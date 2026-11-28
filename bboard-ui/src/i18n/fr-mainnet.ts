@@ -4,7 +4,7 @@
 
 import type { Strings } from './en';
 import { buildMainnet } from './mainnet-overlay';
-import { PROVE_BY_LINK_RUN_ON_MAINNET } from '../config/copy';
+import { LICENSE_PROOF_RUN_ON_MAINNET, PROVE_BY_LINK_RUN_ON_MAINNET } from '../config/copy';
 
 // m.for.6p: proving a record by link has worked on veilcore.org since 27 Nov 2026 (config/copy.ts).
 const sendsCommon: Strings = {
@@ -130,7 +130,8 @@ export const frMainnet = buildMainnet({
     ],
     'm.get.2b': [
       'Intégré au smart contract sur le réseau principal de Midnight ; simulé sur ce site.',
-      'Les licences se font depuis ce site, sur le réseau principal de Midnight. Le titulaire d’une licence peut prouver qu’elle est en vigueur sans la montrer, en répondant à un lien créé sur la page de vérification de l’enregistrement ; cela n’a pas encore été essayé sur le réseau principal.',
+      'Les licences se font depuis ce site, sur le réseau principal de Midnight. Le titulaire d’une licence peut prouver qu’elle est en vigueur sans la montrer, en répondant à un lien créé sur la page de vérification de l’enregistrement' +
+        (LICENSE_PROOF_RUN_ON_MAINNET ? '.' : ' ; cela n’a pas encore été essayé sur le réseau principal.'),
     ],
     'm.demo.lede': [
       'Les licences et les accords avec les laboratoires sont simulés.',

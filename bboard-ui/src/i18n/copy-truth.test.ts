@@ -1606,28 +1606,39 @@ describe('what a walk of the live veilcore.org found (18 Nov 2026)', () => {
     }
   });
 
-  it('proving a live license: says how, and that it has not been tried on mainnet until the flag says so', () => {
+  it('proving a live license: says how, and no longer says it is untried on mainnet, now that it has run there', () => {
     // The site offers it (/prove-license/:id, LicenseProof.tsx, proveLicense paid by the sponsor),
-    // so no string may say it needs a wallet or that the site doesn't offer it. It has no
-    // mainnet call yet (docs/contract-v2.md, section 0.1), so every string says so.
-    expect(copy).toMatch(/export const LICENSE_PROOF_RUN_ON_MAINNET = false;/);
+    // so no string may say it needs a wallet or that the site doesn't offer it. It ran once on
+    // mainnet on 28 Nov 2026: tx 7f5ce785…e2cf, block 3652875, proveLicense on contract version 1,
+    // and the lab's page said "Checked on Midnight: a live license from this record". The flag is
+    // on, so the note and the mainnet sentence (m.get.2b) say how, and not that it is untried.
+    expect(copy).toMatch(/export const LICENSE_PROOF_RUN_ON_MAINNET = true;/);
+    expect(copy).toMatch(/7f5ce785f2d61572799b232adb0c91b3b4cb72cd91d0ee4f0c5f474c39d9e2cf, block 3652875/);
     const live = mainnetStrings({ ...BUILD, chainSends: true, agreementsLive: true });
     expect(live['m.get.2b']).not.toMatch(/wallet/);
-    expect(live['m.get.2b']).toMatch(/check page; that has not been tried on the main network yet\.$/);
+    expect(live['m.get.2b']).toMatch(/by answering a link made on the record's check page\.$/);
     expect(copy).not.toMatch(/That needs a wallet, which this website doesn[’']t use/);
-    expect(copy).toMatch(/This has not been tried on Midnight[’']s main network yet\./);
     const NOT_TRIED: Record<string, RegExp> = {
-      en: /not been tried on Midnight[’']s main network yet/,
+      en: /not been tried on (Midnight[’']s|the) main network yet/,
       de: /noch nicht ausprobiert/,
-      es: /Aún no se ha probado/,
+      es: /Aún no se ha probado|aún no se ha probado/,
       fr: /pas encore été essayé/,
       ja: /まだ試していません/,
     };
     for (const [lang, a] of Object.entries(allApp)) {
       const note = a['app.copy.licenseProofNote'];
       expect(note, lang).toBeTruthy();
-      expect(note, lang).toMatch(NOT_TRIED[lang]);
+      expect(note, lang).not.toMatch(NOT_TRIED[lang]);
       expect(note, lang).not.toMatch(/wallet|Wallet|billetera|portefeuille|ウォレット/);
+    }
+    // veilcore.org's own build, in every language: m.get.2b says how, and not that it is untried.
+    for (const l of Object.keys(NOT_TRIED) as Lang[]) {
+      const site = {
+        ...(LANGUAGES[l].strings as Record<string, string>),
+        ...(networkOverlay({ ...MAINNET, chainSends: true, agreementsLive: true }, l) as Record<string, string>),
+      };
+      expect(site['m.get.2b'], l).toBeTruthy();
+      expect(site['m.get.2b'], l).not.toMatch(NOT_TRIED[l]);
     }
   });
 
