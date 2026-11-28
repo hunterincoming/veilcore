@@ -241,7 +241,7 @@ test('every check page says a date is not who bred it; the terms say not to regi
   await page.goto('/terms');
   await expect(
     page.getByText(
-      'Don’t record a community’s traditional varieties, landraces or breeds, or knowledge about them, without that community’s free, prior and informed consent.',
+      'Don’t record a community’s traditional varieties, landraces or breeds, or knowledge about them, without that community’s free, prior and informed consent',
       {
         exact: false,
       },

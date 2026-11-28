@@ -25,7 +25,8 @@ section.
   The README and llms.txt list microbe and cell-line records as live.
 - Terms of use: "Don't register other people's traditional varieties … as your own breeding" is
   replaced by: don't record a community's traditional varieties, landraces or breeds, or knowledge
-  about them, without that community's free, prior and informed consent.
+  about them, without that community's free, prior and informed consent, given in the way the
+  community itself decides; recording it as your own breeding is still not allowed.
 
 ### Proving a live license: live on veilcore.org (28 Nov 2026, not deployed yet)
 
