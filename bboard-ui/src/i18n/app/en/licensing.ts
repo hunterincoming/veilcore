@@ -65,7 +65,6 @@ export const licensing = {
   'app.lic.row.termValue': '{from} → {to}',
   'app.lic.row.royalty': 'Royalty',
   'app.lic.row.offspring': 'Royalty on offspring',
-  'app.lic.row.handedOnFrom': 'Handed on from',
   'app.lic.row.offspringValue': '{pct}% — on descendants declared from this cultivar',
   'app.lic.row.exclusivity': 'Exclusivity',
   'app.lic.row.sublicensing': 'Sublicensing',
@@ -426,6 +425,7 @@ export const licensing = {
   'app.lic.off.checking': 'checking…',
   'app.lic.off.ownRecord': 'Your record: <b>{name}</b> {key} · {state}',
   'app.lic.off.proposedYou': 'proposed: your turn to accept or decline it below',
+  'app.lic.off.proposedEarlier': 'proposed, waiting for {holder} to accept it on their record',
   'app.lic.off.earlierRecord': '{holder}’s record, from before the hand-on: <b>{name}</b> {key} · {state}',
   'app.lic.off.put': 'Put it on their record',
   'app.lic.off.takeBack': 'Take it back',
@@ -489,7 +489,7 @@ export const licensing = {
   'app.lic.proof.minutes': 'It takes a few minutes. Keep this page open.',
   // ---- a real license, the licensor's side (RealLicensePanel.tsx) ----
   'app.lic.real.toastLive': 'They activated it. The license is live on chain.',
-  'app.lic.real.toastHandedOn': 'Handed on: the license is now {name}’s.',
+  'app.lic.real.toastHandedOn': 'Handed on: {name} now holds the license.',
   'app.lic.real.toastGone': 'This license is no longer on chain: it was revoked or cancelled.',
   'app.lic.real.errNonce':
     'The registry shows a different answer than this page gave. Don’t issue: start over with a new link.',
@@ -644,7 +644,7 @@ export const licensing = {
   'app.lic.hi.nothing': 'Nothing to approve yet.',
   'app.lic.hi.notProposed': 'The current holder has not handed it on to the person you checked. Nothing was sent.',
   'app.lic.hi.notAgreed': '{name} has not agreed to the terms yet. Nothing was sent: approve once they have.',
-  'app.lic.hi.done': 'Handed on. The license is now {name}’s.',
+  'app.lic.hi.done': 'Handed on. {name} now holds the license.',
   'app.lic.hi.askedNote':
     'They ask to hand this license on to <b>{to}</b>: “{note}” It moves only if you agree: start below, or ignore it.',
   'app.lic.hi.asked':

@@ -29,7 +29,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { latestOf } from './deal-order';
-import { agreementRows, type HandOnInvite, type License, type OnChainLicense } from './licenses';
+import type { HandOnInvite, License, OnChainLicense } from './licenses';
 import type { Step } from '../components/licensing/steps';
 import { enT, type Translator } from '../i18n/translate';
 
@@ -138,14 +138,12 @@ export const handOnAsked = (
 };
 
 /**
- * The terms' rows, with today's holder after a hand-on: the signed terms still name the first
- * licensee, so the row says who holds it now and a row below says who it was handed on from.
- * Display only: the terms and their signatures are not changed.
+ * Who holds the license now, after a hand-on, when that is not the licensee the signed terms
+ * name. The terms box keeps the signed name and says this in a line above it. Display only.
  */
-export const holderRows = (l: License, tr: Translator = enT): { k: string; v: string }[] => {
-  const rows = agreementRows(l, tr);
+export const currentHolder = (l: Pick<License, 'terms' | 'onChain'>): string | undefined => {
   const oc = l.onChain;
-  if (!oc?.previous?.length || !oc.label || !rows.length) return rows;
-  const from = oc.previous.map((p, i) => p.label || (i === 0 ? l.terms.licensee : '') || '—');
-  return [{ k: rows[0].k, v: oc.label }, { k: tr.t('app.lic.row.handedOnFrom'), v: from.join(', ') }, ...rows.slice(1)];
+  const now = oc?.previous?.length ? oc.label?.trim() : undefined;
+  const named = l.terms?.licensee?.trim();
+  return now && now !== named ? now : undefined;
 };

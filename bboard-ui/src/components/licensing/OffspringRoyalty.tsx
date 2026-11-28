@@ -68,7 +68,9 @@ export const obligationWords = (
       : status === 'proposed'
         ? side === 'licensee' && holdsRecord
           ? 'app.lic.off.proposedYou'
-          : 'app.lic.off.proposed'
+          : fromEarlier
+            ? 'app.lic.off.proposedEarlier'
+            : 'app.lic.off.proposed'
         : status === 'none'
           ? 'app.lic.off.notYet'
           : 'app.lic.off.checking',
@@ -218,7 +220,7 @@ export const OffspringRoyalty: React.FC<{
               // On the licensee's own page, the name this device knows the record by.
               name: (side === 'licensee' && myPlant?.name) || plant.name,
               key: <span style={{ fontFamily: CODE_FONT }}>{plant.recordIdentity.slice(0, 8)}…</span>,
-              state: tr.t(words.state),
+              state: tr.t(words.state, { holder: earlier?.holder ?? '' }),
             },
           )}
         </Typography>

@@ -53,6 +53,9 @@ const shortKey = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 // --- the checker -----------------------------------------------------------------------
 
 /** Wait for the holder's answer and check it on chain. */
+/** When the answer landed, with its time zone, as the prove-by-link answer shows it (ProveWatch.tsx). */
+export const proofTime = (at: number, locale?: string): string => localStamp(at, locale);
+
 export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ ask: initial, asker }) => {
   const tr = useT();
   const [ask, setAsk] = useState(initial);
@@ -134,8 +137,7 @@ export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ as
             {},
             {
               key: <span style={{ fontFamily: CODE_FONT }}>{shortKey(ask.identity)}</span>,
-              // With its time zone, as the prove-by-link answer shows it (ProveWatch.tsx).
-              when: localStamp(ask.confirmed.at, tr.locale),
+              when: proofTime(ask.confirmed.at, tr.locale),
             },
           )}
         </Typography>

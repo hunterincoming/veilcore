@@ -61,7 +61,6 @@ export const licensing = {
   'app.lic.row.termValue': '{from} → {to}',
   'app.lic.row.royalty': 'ロイヤリティ',
   'app.lic.row.offspring': '子孫へのロイヤリティ',
-  'app.lic.row.handedOnFrom': '引き継ぎ元',
   'app.lic.row.offspringValue': '{pct}%（この品種から申告された子孫に対して）',
   'app.lic.row.exclusivity': '独占性',
   'app.lic.row.sublicensing': 'サブライセンス',
@@ -413,6 +412,7 @@ export const licensing = {
   'app.lic.off.checking': '確認中…',
   'app.lic.off.ownRecord': 'あなたの記録：<b>{name}</b> {key} · {state}',
   'app.lic.off.proposedYou': '提案済み：下で受け入れるか断るかはあなたの番です',
+  'app.lic.off.proposedEarlier': '提案済み、{holder}が自分の記録で受け入れるのを待っています',
   'app.lic.off.earlierRecord': '引き継ぎ前の{holder}の記録：<b>{name}</b> {key} · {state}',
   'app.lic.off.put': '相手の記録に付ける',
   'app.lic.off.takeBack': '取り下げる',
@@ -474,7 +474,7 @@ export const licensing = {
   'app.lic.proof.proveIt': '証明する',
   'app.lic.proof.minutes': '数分かかります。このページを開いたままにしてください。',
   'app.lic.real.toastLive': '相手が有効化しました。ライセンスはチェーン上で有効です。',
-  'app.lic.real.toastHandedOn': '引き継ぎ完了：ライセンスは{name}のものになりました。',
+  'app.lic.real.toastHandedOn': '引き継ぎ完了：ライセンスは{name}が保有しています。',
   'app.lic.real.toastGone': 'このライセンスはもうチェーン上にありません。取り消されたか、キャンセルされました。',
   'app.lic.real.errNonce':
     'レジストリに、このページが返したものと違う答えが表示されています。発行しないでください。新しいリンクでやり直してください。',
@@ -635,7 +635,7 @@ export const licensing = {
   'app.lic.hi.notProposed': '現在の保有者は、あなたが確認した人に引き継いでいません。何も送信していません。',
   'app.lic.hi.notAgreed':
     '{name}はまだ条件に同意していません。何も送信していません。同意を確認してから承認してください。',
-  'app.lic.hi.done': '引き継ぎ完了。ライセンスは{name}のものになりました。',
+  'app.lic.hi.done': '引き継ぎ完了。ライセンスは{name}が保有しています。',
   'app.lic.hi.askedNote':
     'このライセンスを<b>{to}</b>に引き継ぎたいという依頼です:「{note}」あなたが同意した場合にのみ移ります。下で始めるか、無視してください。',
   'app.lic.hi.asked':

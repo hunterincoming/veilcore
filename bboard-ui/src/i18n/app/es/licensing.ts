@@ -62,7 +62,6 @@ export const licensing = {
   'app.lic.row.termValue': '{from} → {to}',
   'app.lic.row.royalty': 'Regalía',
   'app.lic.row.offspring': 'Regalía sobre la descendencia',
-  'app.lic.row.handedOnFrom': 'Traspasada desde',
   'app.lic.row.offspringValue': '{pct}%, sobre los descendientes declarados de este cultivar',
   'app.lic.row.exclusivity': 'Exclusividad',
   'app.lic.row.sublicensing': 'Sublicencias',
@@ -423,6 +422,7 @@ export const licensing = {
   'app.lic.off.checking': 'comprobando…',
   'app.lic.off.ownRecord': 'Su propio registro: <b>{name}</b> {key} · {state}',
   'app.lic.off.proposedYou': 'propuesta: le toca aceptarla o rechazarla abajo',
+  'app.lic.off.proposedEarlier': 'propuesta, a la espera de que {holder} la acepte en su registro',
   'app.lic.off.earlierRecord': 'Registro de {holder}, de antes del traspaso: <b>{name}</b> {key} · {state}',
   'app.lic.off.put': 'Ponerla en su registro',
   'app.lic.off.takeBack': 'Retirarla',
@@ -485,7 +485,7 @@ export const licensing = {
   'app.lic.proof.proveIt': 'Demostrarlo',
   'app.lic.proof.minutes': 'Tarda unos minutos. Mantenga esta página abierta.',
   'app.lic.real.toastLive': 'La activaron. La licencia está vigente en la cadena.',
-  'app.lic.real.toastHandedOn': 'Traspasada: la licencia ahora es de {name}.',
+  'app.lic.real.toastHandedOn': 'Traspasada: ahora la licencia la tiene {name}.',
   'app.lic.real.toastGone': 'Esta licencia ya no está en la cadena: fue revocada o cancelada.',
   'app.lic.real.errNonce':
     'El servidor de registros muestra una respuesta distinta a la que dio esta página. No la emita: empiece de nuevo con un enlace nuevo.',
@@ -643,7 +643,7 @@ export const licensing = {
   'app.lic.hi.nothing': 'Todavía no hay nada que aprobar.',
   'app.lic.hi.notProposed': 'El titular actual no la ha traspasado a la persona que usted comprobó. No se envió nada.',
   'app.lic.hi.notAgreed': '{name} aún no ha aceptado las condiciones. No se envió nada: apruébelo cuando lo haga.',
-  'app.lic.hi.done': 'Traspasada. La licencia ahora es de {name}.',
+  'app.lic.hi.done': 'Traspasada. Ahora la licencia la tiene {name}.',
   'app.lic.hi.askedNote':
     'Piden traspasar esta licencia a <b>{to}</b>: “{note}” Solo se mueve si usted está de acuerdo: empiece abajo, o ignórelo.',
   'app.lic.hi.asked':
