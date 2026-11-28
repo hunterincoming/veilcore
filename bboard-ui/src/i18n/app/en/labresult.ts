@@ -161,7 +161,7 @@ export const labresult = {
     'One row per sample and target. Each row becomes its own signed result. A USB barcode scanner can fill the subject column: click a cell in it and scan each sample’s QR code.',
   'app.lr.csv.ready': '{ok} ready to sign. {bad} won’t be signed: fix them and run them again.',
   'app.lr.csv.tooMany':
-    'This file has {rows} rows, and one run signs at most {n}. Nothing was read: split it, and start the next file at line {next}.',
+    'This file has {rows} rows, and one file signs at most {n}, in runs of 100. Nothing was read: split it, and start the next file at line {next}.',
   'app.lr.csv.empty': 'The file has no rows under its header.',
   'app.lr.csv.columns': 'The file has no column for: {cols}. Every row needs them; the template has every column.',
   'app.lr.csv.row': 'Row {line}: {problem}',
@@ -186,6 +186,20 @@ export const labresult = {
     'Read too, when there: tested (if empty, the date above), received, panel, panel version, compared, conflicts 1, conflicts 2, any “qc: …” column, replaces and reason.',
   'app.lr.csv.templateHas': 'The template has every column, with one example row.',
   'app.lr.csv.readyAll': '{ok} ready to sign.',
+  'app.lr.csv.purity': 'Seed purity and variety identity (match, off-types)',
+  'app.lr.csv.col.match': 'the match to the variety’s reference profile, in % (99.20)',
+  'app.lr.csv.col.variety': 'the variety’s registration or certificate number, digits only',
+  'app.lr.csv.col.panelCode':
+    'the marker panel: 1 BARCSoySNP6K, 2 the ISF maize SNP set, 3 INASE’s 56-SNP soybean set, 0 another (name it in panel)',
+  'app.lr.csv.also.purity':
+    'Read too, when there: units tested, off-types, tested (if empty, the date above), received, panel, panel version, any “qc: …” column, replaces and reason.',
+  'app.lr.csv.runs':
+    'More than {n} rows: they are signed in {runs} runs of up to {n}, one after another. Each run is signed and kept on its own, and you can download each one.',
+  'app.lr.tools.run': 'Run {run} of {runs}: rows {first} to {last}, {n} signed',
+  'app.lr.tools.runFailed':
+    'Run {run} of {runs} couldn’t be kept ({error}). The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
+  'app.lr.problem.number':
+    'A number this column can’t take. Whole numbers only, except the match: a percentage up to 100 with at most two decimals (99.25). No more off-types than units tested.',
   'app.lr.csv.missing': 'Missing: {cols}.',
   'app.lr.csv.dupes.one':
     '{count} of these rows was already signed in this browser: the same record, sample ID, accession and result (row {rows}). Signing it again makes a second copy.',

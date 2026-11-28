@@ -24,6 +24,7 @@ import {
   type LabResultStatement,
   type ProblemCode,
 } from './lab-result';
+import { csvRuns } from './lab-result-csv';
 import { createRecords, newRecordId, setLabResultBinding, type NewRecordInput, type StrainRecord } from './records';
 
 export type SignedResult =
@@ -208,4 +209,42 @@ export const signResults = async (
     onProgress?.(++done, toKeep.length);
   }
   return out;
+};
+
+/** One run of a spreadsheet signed: the rows it took (by the spreadsheet's numbers) and what came of each. */
+export type SignedRun = { readonly first: number; readonly last: number; readonly results: readonly SignedResult[] };
+
+/**
+ * Sign a spreadsheet's rows in runs of `size` (lab-result-csv.ts csvRuns), one after another,
+ * each kept in a save of its own exactly as a run of that size always was: a run is signed and
+ * checkable on its own. When a run's save fails, the runs before it stand and the rest aren't
+ * tried; `failed` says which run, and why.
+ */
+export const signInRuns = async (
+  attester: AttesterProfile,
+  rows: readonly { readonly line: number; readonly input: LabResultInput }[],
+  mine: readonly StrainRecord[],
+  size: number,
+  onProgress?: (done: number, total: number) => void,
+  wait = pause,
+): Promise<{ runs: SignedRun[]; failed?: { run: number; error: string } }> => {
+  const chunks = csvRuns(rows, size);
+  const runs: SignedRun[] = [];
+  let before = 0;
+  for (const [i, chunk] of chunks.entries()) {
+    try {
+      const results = await signResults(
+        attester,
+        chunk.map((r) => r.input),
+        mine,
+        (d) => onProgress?.(before + d, rows.length),
+        wait,
+      );
+      runs.push({ first: chunk[0].line, last: chunk[chunk.length - 1].line, results });
+      before += chunk.length;
+    } catch (e) {
+      return { runs, failed: { run: i + 1, error: e instanceof Error ? e.message : String(e) } };
+    }
+  }
+  return { runs };
 };

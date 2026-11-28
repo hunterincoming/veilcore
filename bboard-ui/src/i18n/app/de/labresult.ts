@@ -151,7 +151,7 @@ export const labresult = {
   'app.lr.csv.ready':
     '{ok} bereit zum Signieren. {bad} werden nicht signiert: Korrigieren Sie sie und signieren Sie sie erneut.',
   'app.lr.csv.tooMany':
-    'Diese Datei hat {rows} Zeilen, und ein Durchgang signiert höchstens {n}. Nichts wurde gelesen: Teilen Sie sie und beginnen Sie die nächste Datei bei Zeile {next}.',
+    'Diese Datei hat {rows} Zeilen, und eine Datei signiert höchstens {n}, in Durchgängen zu 100. Nichts wurde gelesen: Teilen Sie sie und beginnen Sie die nächste Datei bei Zeile {next}.',
   'app.lr.csv.empty': 'Die Datei hat keine Zeilen unter der Kopfzeile.',
   'app.lr.csv.columns':
     'Der Datei fehlt eine Spalte für: {cols}. Jede Zeile braucht sie; die Vorlage hat alle Spalten.',
@@ -177,6 +177,20 @@ export const labresult = {
     'Ebenfalls gelesen, wenn vorhanden: tested (wenn leer, das Datum oben), received, panel, panel version, compared, conflicts 1, conflicts 2, jede Spalte „qc: …“, replaces und reason.',
   'app.lr.csv.templateHas': 'Die Vorlage hat alle Spalten und eine Beispielzeile.',
   'app.lr.csv.readyAll': '{ok} bereit zum Signieren.',
+  'app.lr.csv.purity': 'Saatgutreinheit und Sortenidentität (Übereinstimmung, Abweicher)',
+  'app.lr.csv.col.match': 'die Übereinstimmung mit dem Referenzprofil der Sorte, in % (99.20)',
+  'app.lr.csv.col.variety': 'die Register- oder Zertifikatsnummer der Sorte, nur Ziffern',
+  'app.lr.csv.col.panelCode':
+    'das Markerpanel: 1 BARCSoySNP6K, 2 der ISF-SNP-Satz für Mais, 3 der 56-SNP-Sojasatz des INASE, 0 ein anderes (in panel benennen)',
+  'app.lr.csv.also.purity':
+    'Ebenfalls gelesen, wenn vorhanden: units tested, off-types, tested (wenn leer, das Datum oben), received, panel, panel version, jede Spalte „qc: …“, replaces und reason.',
+  'app.lr.csv.runs':
+    'Mehr als {n} Zeilen: Sie werden in {runs} Durchgängen zu höchstens {n} nacheinander signiert. Jeder Durchgang wird für sich signiert und aufbewahrt, und Sie können jeden einzeln herunterladen.',
+  'app.lr.tools.run': 'Durchgang {run} von {runs}: Zeilen {first} bis {last}, {n} signiert',
+  'app.lr.tools.runFailed':
+    'Durchgang {run} von {runs} konnte nicht aufbewahrt werden ({error}). Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
+  'app.lr.problem.number':
+    'Eine Zahl, die diese Spalte nicht annimmt. Nur ganze Zahlen, außer der Übereinstimmung: ein Prozentwert bis 100 mit höchstens zwei Nachkommastellen (99.25). Nicht mehr Abweicher als geprüft.',
   'app.lr.csv.missing': 'Fehlt: {cols}.',
   'app.lr.csv.dupes.one':
     '{count} dieser Zeilen wurde in diesem Browser schon signiert: derselbe Datensatz, dieselbe Proben-ID, Accession und dasselbe Ergebnis (Zeile {rows}). Erneut signiert, gibt es sie doppelt.',

@@ -11,9 +11,14 @@
 // target, sample type) can be typed once on the page; a cell fills or overrides it for its row.
 // Columns named "qc: <name>" become run and QC details. A row with a problem is shown with every
 // problem it has at once, listed in the summary as not signed, and never signed; the rest are.
-// A file with more rows than one run takes, or without a column no row can do without, is
-// refused whole, so no row is quietly left out. Rows this browser already signed (the same
-// result again) are found before signing, so a file run twice isn't signed twice by mistake.
+// A file of more rows than one run takes is signed in runs of CSV_MAX_ROWS (csvRuns), each run
+// signed and kept on its own. A file with more rows than CSV_MAX_FILE_ROWS, or without a column
+// no row can do without, is refused whole, so no row is quietly left out. Rows this browser
+// already signed (the same result again) are found before signing, so a file run twice isn't
+// signed twice by mistake.
+// Purity rows are signed as numbers under the published variety-identity/v1 form (SPEC 11.12,
+// kind `numbers`): the match to the variety's reference profile, units tested, off-types found,
+// the variety's registration number and the panel's code, exactly as one result typed by hand.
 // SPDX-License-Identifier: Apache-2.0
 
 import { normalizeDate, parseCsv } from './bulk-import';
@@ -34,12 +39,28 @@ import {
   type ReplaceReason,
 } from './lab-result';
 import { proofCodeOf } from './lab-result-draft';
+import { numbersOf } from './field-set';
+import { labNumbersProblem } from './lab-numbers';
 
-/** The kinds a spreadsheet can carry: one call per row, no numbers form, no sequence. */
-export const CSV_KINDS = ['pathogen', 'match', 'lineage'] as const;
+/**
+ * The kinds a spreadsheet can carry: one call per row (no sequence), or a purity result, the
+ * numbers of PURITY_FORM.
+ */
+export const CSV_KINDS = ['pathogen', 'match', 'lineage', 'purity'] as const;
 export type CsvKind = (typeof CSV_KINDS)[number];
+/** The published form a purity row's numbers are signed under, as a result typed by hand is. */
+export const PURITY_FORM = 'veilcore/schema/variety-identity/v1';
 /** At most this many rows per run (a 96-well plate fits): each posts the lab's binding. */
 export const CSV_MAX_ROWS = 100;
+/**
+ * At most this many rows per file, in runs of CSV_MAX_ROWS: as many as a file of results holds
+ * when read back (RESULTS_FILE_MAX), so the lab's one-file copy of them all still checks whole.
+ */
+export const CSV_MAX_FILE_ROWS = 500;
+
+/** Rows in runs of at most `size`, in the file's order: each run is signed and kept on its own. */
+export const csvRuns = <T>(rows: readonly T[], size = CSV_MAX_ROWS): T[][] =>
+  Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size));
 
 /** What the lab types once on the page for every row. */
 export type CsvDefaults = {
@@ -59,7 +80,13 @@ export type CsvDefaults = {
 export type CsvProblem = { readonly code: ProblemCode; readonly column: string; readonly missing?: true };
 
 export type CsvRow =
-  | { readonly line: number; readonly ok: true; readonly statement: Omit<LabResultStatement, 'format'> }
+  | {
+      readonly line: number;
+      readonly ok: true;
+      readonly statement: Omit<LabResultStatement, 'format'>;
+      /** A purity row's numbers under PURITY_FORM, as stored (the value times the slot's scale). */
+      readonly values?: readonly (bigint | null)[];
+    }
   | {
       readonly line: number;
       readonly ok: false;
@@ -114,9 +141,23 @@ const ALIASES: Readonly<Record<string, readonly string[]>> = {
   conflicts2: ['conflicts2', 'conflictsparent2', 'conflictssecond'],
   replaces: ['replaces', 'replacesresult'],
   reason: ['reason', 'replacereason'],
+  // A purity row's numbers (PURITY_FORM's slots 0 to 4).
+  match: ['match', 'match%', 'matchpercent', 'identity', 'identity%'],
+  unitsTested: ['unitstested', 'seedstested', 'plantstested'],
+  offTypes: ['offtypes', 'offtypesfound', 'offtype'],
+  variety: ['variety', 'varietynumber', 'registrationnumber', 'varietyregistration'],
+  panelCode: ['panelcode', 'markerpanelcode'],
 };
+/** A purity row's columns, by the slot of PURITY_FORM each fills; slots 0, 3 and 4 are needed. */
+const PURITY_SLOTS = [
+  { key: 'match', slot: 0, name: 'match %', needed: true },
+  { key: 'unitsTested', slot: 1, name: 'units tested', needed: false },
+  { key: 'offTypes', slot: 2, name: 'off-types', needed: false },
+  { key: 'variety', slot: 3, name: 'variety', needed: true },
+  { key: 'panelCode', slot: 4, name: 'panel code', needed: true },
+] as const;
 
-const CALLS: Readonly<Record<CsvKind, Readonly<Record<string, boolean>>>> = {
+const CALLS: Readonly<Record<Exclude<CsvKind, 'purity'>, Readonly<Record<string, boolean>>>> = {
   pathogen: {
     detected: true,
     positive: true,
@@ -227,6 +268,20 @@ const TEMPLATE: Readonly<Record<CsvKind, { method: [string, string]; head: strin
       '99.1',
     ],
   },
+  purity: {
+    method: ['SNP variety identity', '2'],
+    head: [
+      'match %',
+      'units tested',
+      'off-types',
+      'variety',
+      'panel code',
+      'panel',
+      'panel version',
+      'qc: call rate %',
+    ],
+    example: ['99.20', '400', '3', '201900123', '1', 'BARCSoySNP6K', '1', '99.0'],
+  },
 };
 
 /** A template a lab can open in a spreadsheet: the header row, and one example row. */
@@ -280,6 +335,7 @@ const COLUMN_OF: Partial<Record<ProblemCode, string>> = {
   counts: 'compared',
   replaces: 'replaces',
   duplicate: 'accession',
+  calls: 'match %',
 };
 
 /** The columns a row of this kind can't do without and nothing on the page fills. */
@@ -287,7 +343,9 @@ const neededColumns = (kind: CsvKind): readonly { key: string; name: string; or?
   { key: 'subject', name: 'subject' },
   { key: 'sampleId', name: 'sample id' },
   { key: 'accession', name: 'accession' },
-  { key: 'result', name: 'result' },
+  ...(kind === 'purity'
+    ? PURITY_SLOTS.filter((p) => p.needed).map((p) => ({ key: p.key, name: p.name }))
+    : [{ key: 'result', name: 'result' }]),
   ...(kind === 'match' ? [{ key: 'other', name: 'other' }] : []),
   ...(kind === 'lineage' ? [{ key: 'parent1', name: 'parent 1', or: ['parents', 'parent2'] }] : []),
 ];
@@ -308,8 +366,9 @@ const failRow = (
 /**
  * The rows of a lab's CSV as statements, each checked by the statement's own rules, or every
  * reason one can't be signed (each empty or unusable cell, all at once). `line` is the row's
- * number in a spreadsheet, the header being row 1. A file with more than CSV_MAX_ROWS rows, or
- * without a column no row can do without, is refused whole, every missing column named.
+ * number in a spreadsheet, the header being row 1. A file with more than CSV_MAX_FILE_ROWS rows,
+ * or without a column no row can do without, is refused whole, every missing column named; up
+ * to that, the rows are signed in runs (csvRuns).
  */
 export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now = new Date()): CsvRead => {
   const { rows: all } = parseCsv(text);
@@ -328,7 +387,7 @@ export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now 
     .filter((x) => x.m)
     .map((x) => ({ i: x.i, name: x.m![1] }));
   const body = rows.slice(1);
-  if (body.length > CSV_MAX_ROWS) return { error: 'tooMany', rows: body.length, lastLine: CSV_MAX_ROWS + 1 };
+  if (body.length > CSV_MAX_FILE_ROWS) return { error: 'tooMany', rows: body.length, lastLine: CSV_MAX_FILE_ROWS + 1 };
   const out: CsvRow[] = [];
   for (const { cells, line } of body) {
     const get = (k: string): string => {
@@ -370,13 +429,33 @@ export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now 
     const methodVersion = line1(or('methodVersion', d.methodVersion), 'method', 'method version');
 
     const cell = norm(get('result'));
-    const call: boolean | undefined = INCONCLUSIVE.has(cell) ? undefined : CALLS[kind][cell];
-    if (!cell) empty('result', 'result');
-    else if (INCONCLUSIVE.has(cell)) bad('inconclusive', 'result');
-    else if (call === undefined) bad('result', 'result');
+    const call: boolean | undefined = kind === 'purity' || INCONCLUSIVE.has(cell) ? undefined : CALLS[kind][cell];
+    // A purity row has no call: its numbers are the result.
+    if (kind !== 'purity') {
+      if (!cell) empty('result', 'result');
+      else if (INCONCLUSIVE.has(cell)) bad('inconclusive', 'result');
+      else if (call === undefined) bad('result', 'result');
+    }
 
     let result: LabResultStatement['result'] | undefined;
-    if (kind === 'pathogen') {
+    let values: (bigint | null)[] | undefined;
+    if (kind === 'purity') {
+      const typed: Record<number, string> = {};
+      for (const p of PURITY_SLOTS) {
+        const v = get(p.key);
+        if (v) typed[p.slot] = v;
+        else if (p.needed) empty('calls', p.name);
+      }
+      const read = numbersOf(PURITY_FORM, typed);
+      for (const slot of read.bad) bad('number', PURITY_SLOTS.find((p) => p.slot === slot)!.name);
+      const [match, units, off] = read.values;
+      if (match !== null && match > 10000n) bad('number', 'match %');
+      if (units !== null && off !== null && off > units) bad('number', 'off-types');
+      if (problems.length === 0) {
+        values = read.values;
+        result = { form: PURITY_FORM };
+      }
+    } else if (kind === 'pathogen') {
       line1(named.target, 'target', 'target');
       const sampleType = line1(or('sampleType', d.sampleType), 'sampleType', 'sample type');
       const raw = get('ct').replace(',', '.');
@@ -469,7 +548,7 @@ export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now 
       continue;
     }
     const statement = {
-      kind,
+      kind: kind === 'purity' ? ('numbers' as const) : kind,
       subject,
       sampleId: named.sampleId,
       accession: named.accession,
@@ -484,7 +563,12 @@ export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now 
     // The statement's own rules have the last word: anything the checks above don't cover.
     try {
       checkedStatement({ format: LAB_RESULT_FORMAT, ...statement });
-      out.push({ line, ok: true, statement });
+      // The form's own rules too, as when the numbers are typed by hand (makeLabResult).
+      if (values && labNumbersProblem(PURITY_FORM, values)) {
+        out.push(failRow(line, [{ code: 'calls', column: 'match %' }], named));
+        continue;
+      }
+      out.push({ line, ok: true, statement, ...(values ? { values } : {}) });
     } catch (e) {
       const p = problemOf(e);
       out.push(failRow(line, [{ code: p.code, column: COLUMN_OF[p.code] ?? '' }], named));
@@ -513,25 +597,36 @@ export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now 
 export type SignedBefore = {
   readonly statement: Pick<LabResultStatement, 'kind' | 'subject' | 'sampleId' | 'accession' | 'result'>;
   readonly code: string;
+  /** A numbers result's numbers, as stored (its record's field set). */
+  readonly values?: readonly (string | bigint | null)[];
 };
 
 /**
  * What makes two results the same result signed twice: the same record, sample ID, accession,
  * kind and call, about the same target (pathogen), other record (comparison) or parents
- * (parentage). A different call is not a copy: it is a conflicting result, which names the one
- * it replaces.
+ * (parentage), or the same numbers under the same form (purity). A different call is not a
+ * copy: it is a conflicting result, which names the one it replaces.
  */
-const sameResultKey = (s: SignedBefore['statement']): string | undefined => {
+const sameResultKey = (
+  s: SignedBefore['statement'],
+  values?: readonly (string | bigint | null)[],
+): string | undefined => {
   const r = s.result as Record<string, unknown> | undefined;
   if (!r) return undefined;
   const about =
-    s.kind === 'pathogen'
-      ? `${String(r.target).toLowerCase()}:${String(r.detected)}`
-      : s.kind === 'match'
-        ? `${String(r.other)}:${String(r.matches)}`
-        : s.kind === 'lineage'
-          ? `${[...(r.parents as string[])].sort().join('+')}:${String(r.consistent)}`
-          : undefined;
+    s.kind === 'numbers'
+      ? values &&
+        `${String(r.form)}:${values
+          .map((v) => (v === null ? '' : v.toString()))
+          .join(',')
+          .replace(/,+$/, '')}`
+      : s.kind === 'pathogen'
+        ? `${String(r.target).toLowerCase()}:${String(r.detected)}`
+        : s.kind === 'match'
+          ? `${String(r.other)}:${String(r.matches)}`
+          : s.kind === 'lineage'
+            ? `${[...(r.parents as string[])].sort().join('+')}:${String(r.consistent)}`
+            : undefined;
   return about === undefined ? undefined : [s.kind, s.subject, s.sampleId, s.accession, about].join('\u0000');
 };
 
@@ -546,13 +641,13 @@ export const alreadySigned = (
 ): ReadonlyMap<number, string> => {
   const earlier = new Map<string, string>();
   for (const b of before) {
-    const k = sameResultKey(b.statement);
+    const k = sameResultKey(b.statement, b.values);
     if (k && !earlier.has(k)) earlier.set(k, b.code);
   }
   const out = new Map<number, string>();
   for (const r of rows) {
     if (!r.ok || r.statement.replaces) continue;
-    const k = sameResultKey(r.statement);
+    const k = sameResultKey(r.statement, r.values);
     const code = k ? earlier.get(k) : undefined;
     if (code) out.set(r.line, code);
   }

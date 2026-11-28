@@ -6,7 +6,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateKeypair } from 'veilcore-records';
 
-const calls = { attest: [] as string[], retract: [] as string[], bound: new Map<string, string>() };
+const calls = {
+  attest: [] as string[],
+  retract: [] as string[],
+  bound: new Map<string, string>(),
+  saves: [] as number[],
+};
 let attestAnswer: (n: number) => { attestationId?: string; error?: string } = () => ({ attestationId: 'att_ok' });
 let retractAnswer: () => { retracted?: boolean; error?: string } = () => ({ retracted: true });
 
@@ -24,13 +29,17 @@ vi.mock('./records', () => {
   let n = 0;
   return {
     newRecordId: () => `rec_${++n}`,
-    createRecords: () => Promise.resolve({ ok: true, refused: [] }),
+    createRecords: (inputs: unknown[]) => {
+      calls.saves.push(inputs.length);
+      return Promise.resolve({ ok: true, refused: [] });
+    },
     setLabResultBinding: (id: string, b: string) => calls.bound.set(id, b),
   };
 });
 
-const { signResults, recordInputFor, withdrawReplaced, nameUnbound } = await import('./lab-result-sign');
-const { makeLabResult, readLabResult } = await import('./lab-result');
+const { signResults, signInRuns, recordInputFor, withdrawReplaced, nameUnbound } = await import('./lab-result-sign');
+const { makeLabResult, readLabResult, readResultsText, resultsFile } = await import('./lab-result');
+const { readResultsCsv, CSV_MAX_ROWS, PURITY_FORM } = await import('./lab-result-csv');
 const { committedOnly } = await import('./lab-numbers');
 
 const A = 'a1'.repeat(32);
@@ -51,6 +60,7 @@ beforeEach(() => {
   calls.attest = [];
   calls.retract = [];
   calls.bound.clear();
+  calls.saves = [];
   attestAnswer = () => ({ attestationId: 'att_ok' });
   retractAnswer = () => ({ retracted: true });
 });
@@ -168,5 +178,92 @@ describe('signing a run', () => {
     calls.attest = [];
     attestAnswer = (n) => (n === 1 ? { attestationId: 'att_1' } : { error: 'too many requests' });
     expect(await nameUnbound(attester, held)).toMatchObject({ named: 1, left: 1 });
+  });
+});
+
+describe('a spreadsheet of more than one run', () => {
+  const defaults = {
+    method: 'RT-qPCR',
+    methodVersion: '3',
+    panel: '',
+    panelVersion: '',
+    tested: '2026-11-05',
+    target: 'HLVd',
+    sampleType: 'leaf',
+  };
+  const now = new Date(2026, 10, 7);
+
+  it('a 250-row sheet is signed as 3 runs of 100, 100 and 50, each kept in its own save and each checking on its own', async () => {
+    const csv = [
+      'subject,sample id,accession,result',
+      ...Array.from({ length: 250 }, (_, i) => `${A},S-${i},L-${i},not detected`),
+    ].join('\n');
+    const read = readResultsCsv(csv, 'pathogen', defaults, now);
+    if ('error' in read) throw new Error(read.error);
+    const rows = read.rows.flatMap((r) =>
+      r.ok ? [{ line: r.line, input: { labName: 'E2E Lab', statement: r.statement } }] : [],
+    );
+    expect(rows).toHaveLength(250);
+    const progress: number[] = [];
+    const { runs, failed } = await signInRuns(attester, rows, [], CSV_MAX_ROWS, (d) => progress.push(d));
+    expect(failed).toBeUndefined();
+    expect(runs.map((r) => r.results.length)).toEqual([100, 100, 50]);
+    expect(runs.map((r) => [r.first, r.last])).toEqual([
+      [2, 101],
+      [102, 201],
+      [202, 251],
+    ]);
+    // The same save a run of 100 always made, once per run.
+    expect(calls.saves).toEqual([100, 100, 50]);
+    expect(progress.at(-1)).toBe(250);
+    for (const run of runs) {
+      const bundles = run.results.flatMap((r) => (r.ok ? [r.bundle] : []));
+      expect(bundles).toHaveLength(run.results.length);
+      // Each run's results, handed over in one file, check without the other runs.
+      const back = await readResultsText(JSON.stringify(resultsFile(bundles)));
+      expect(back.every((b) => b.ok)).toBe(true);
+      expect(back).toHaveLength(bundles.length);
+    }
+    const codes = runs.flatMap((r) => r.results.map((x) => (x.ok ? x.code : '')));
+    expect(new Set(codes).size).toBe(250);
+  }, 120_000);
+
+  it('a run whose save fails stops there: the runs before it stand, and which run failed is said', async () => {
+    const rows = Array.from({ length: 150 }, (_, i) => ({
+      line: i + 2,
+      input: { labName: 'E2E Lab', statement: statement(`R${i}`) },
+    }));
+    const { createRecords } = (await import('./records')) as unknown as { createRecords: (x: unknown[]) => unknown };
+    let n = 0;
+    const spy = vi
+      .spyOn(await import('./records'), 'createRecords')
+      .mockImplementation(((x: unknown[]) =>
+        ++n === 2
+          ? Promise.resolve({ ok: false, refused: [{ id: '*', reason: 'over the daily limit' }] })
+          : createRecords(x)) as never);
+    const { runs, failed } = await signInRuns(attester, rows, [], CSV_MAX_ROWS);
+    spy.mockRestore();
+    expect(runs.map((r) => r.results.length)).toEqual([100]);
+    expect(failed).toEqual({ run: 2, error: 'over the daily limit' });
+  }, 60_000);
+
+  it('a purity row round-trips: signed from the sheet, read back with the same numbers under the same form', async () => {
+    const csv = `subject,sample id,accession,match %,units tested,off-types,variety,panel code,panel,panel version\n${A},S-1,L-1,99.20,400,3,201900123,1,BARCSoySNP6K,1\n`;
+    const read = readResultsCsv(csv, 'purity', defaults, now);
+    if ('error' in read || !read.rows[0].ok) throw new Error('not read');
+    const row = read.rows[0];
+    const { runs } = await signInRuns(
+      attester,
+      [{ line: row.line, input: { labName: 'E2E Lab', statement: row.statement, values: row.values } }],
+      [],
+      CSV_MAX_ROWS,
+    );
+    const signed = runs[0].results[0];
+    if (!signed.ok) throw new Error(signed.message);
+    const back = await readLabResult(JSON.parse(JSON.stringify(signed.bundle)) as Record<string, unknown>);
+    expect(back.statement).toMatchObject({ kind: 'numbers', result: { form: PURITY_FORM }, accession: 'L-1' });
+    expect(back.record.fieldSet.schema).toBe(PURITY_FORM);
+    expect(back.record.fieldSet.values.slice(0, 5)).toEqual(['9920', '400', '3', '201900123', '1']);
+    expect(back.signature.record).toBe(signed.code);
   });
 });

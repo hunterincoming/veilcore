@@ -219,6 +219,7 @@ export const PROBLEM_CODES = [
   'lodNumber',
   'countNumber',
   'countUnitAlone',
+  'number',
 ] as const;
 export type ProblemCode = (typeof PROBLEM_CODES)[number];
 

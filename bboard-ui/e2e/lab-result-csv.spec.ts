@@ -5,7 +5,9 @@
 //     all (method and method version too) with one example row;
 //   - a file with problems lists every problem in every row at once, by row and column, and a
 //     file missing columns names every one of them;
-//   - "won't be signed" shows only when some row won't be.
+//   - "won't be signed" shows only when some row won't be;
+//   - a sheet of more than 100 rows is read whole and said to be signed in runs of 100, and a
+//     purity sheet (seed purity and variety identity) reads, its bad numbers named.
 // Signing a file twice (the warning, skip by default) needs a real registry: lab-result.spec.ts.
 // E2E_SHOTS saves screenshots at 390 and 1366 px.
 // SPDX-License-Identifier: Apache-2.0
@@ -99,6 +101,59 @@ test('the help and the template list every column a row needs, for each kind', a
   await choose(page, 'What the rows are', /Parentage/);
   expect(await needs()).toContain('parent 1');
   await expect(help).toContainText('“consistent” or “excluded”');
+  // Purity: its numbers are the result, so no result column.
+  await choose(page, 'What the rows are', /Seed purity/);
+  expect(await needs()).toEqual([
+    'subject',
+    'sample id',
+    'accession',
+    'method, method version',
+    'match %',
+    'variety',
+    'panel code',
+  ]);
+  await expect(help).toContainText('in % (99.20)');
+  expectNoErrors(errors);
+});
+
+test('a sheet of more than 100 rows is read whole and signed in runs of 100; a purity sheet reads', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const csv = await openCsv(page);
+  await csv.getByLabel('Method or SOP').fill('RT-qPCR HLVd SOP-14');
+  await csv.getByLabel('Method version').fill('3');
+  await csv.getByLabel(/Sample type/).fill('leaf');
+  await upload(page, 'big.csv', [
+    'subject,sample id,accession,result',
+    ...Array.from({ length: 250 }, (_, i) => `${FP},S-${i},L-${i},not detected`),
+  ]);
+  await expect(csv.locator('[data-csv-ready]')).toHaveText('250 ready to sign.');
+  await expect(csv.locator('[data-csv-runs="3"]')).toHaveText(
+    'More than 100 rows: they are signed in 3 runs of up to 100, one after another. Each run is signed and kept on its own, and you can download each one.',
+  );
+  await expect(csv.getByRole('button', { name: 'Sign 250 results' })).toBeVisible();
+  await expect(csv.locator('[data-csv-refused]')).toHaveCount(0);
+  await shoot(page, 'lab-csv-runs', () => csv.locator('[data-csv-runs]').scrollIntoViewIfNeeded());
+
+  // 100 rows or fewer: one run, as always, and nothing said about runs.
+  await upload(page, 'plate.csv', [
+    'subject,sample id,accession,result',
+    ...Array.from({ length: 96 }, (_, i) => `${FP},S-${i},L-${i},not detected`),
+  ]);
+  await expect(csv.locator('[data-csv-ready]')).toHaveText('96 ready to sign.');
+  await expect(csv.locator('[data-csv-runs]')).toHaveCount(0);
+
+  await choose(page, 'What the rows are', /Seed purity/);
+  await upload(page, 'purity.csv', [
+    'subject,sample id,accession,match %,units tested,off-types,variety,panel code',
+    `${FP},S-1,L-1,99.20,400,3,201900123,1`,
+    `${FP},S-2,L-2,100.5,10,11,7,1`,
+  ]);
+  await expect(csv.locator('[data-csv-ready]')).toHaveText(
+    '1 ready to sign. 1 won’t be signed: fix them and run them again.',
+  );
+  await expect(csv.locator('[data-csv-bad="3"]')).toContainText('Row 3: A number this column can’t take.');
   expectNoErrors(errors);
 });
 
