@@ -148,8 +148,6 @@ export const labresult = {
   'app.lr.csv.intro':
     '1サンプル・1標的につき1行です。各行がそれぞれ署名された結果になります。subject列はUSBバーコードスキャナーで入力できます。列のセルをクリックして、各サンプルのQRコードを読み取ってください。',
   'app.lr.csv.ready': '署名できるもの{ok}件。{bad}件は署名されません。直して、もう一度署名してください。',
-  'app.lr.csv.tooMany':
-    'このファイルは{rows}行あり、1つのファイルで署名できるのは100行ずつ、{n}行までです。何も読み込んでいません。分割して、次のファイルは{next}行目から始めてください。',
   'app.lr.csv.empty': 'ファイルの見出し行の下に行がありません。',
   'app.lr.csv.columns':
     'ファイルに次の列がありません：{cols}。どの行にも必要です。テンプレートにはすべての列があります。',
@@ -174,20 +172,15 @@ export const labresult = {
     '次の列もあれば読み込みます：tested（空なら上の日付）、received、panel、panel version、compared、conflicts 1、conflicts 2、「qc: …」の列、replaces、reason。',
   'app.lr.csv.templateHas': 'テンプレートにはすべての列と、例の行が1行あります。',
   'app.lr.csv.readyAll': '署名できるもの{ok}件。',
-  'app.lr.csv.purity': '種子の純度・品種の同一性（一致率、異型個体）',
-  'app.lr.csv.col.match': '品種の参照プロファイルとの一致率（%、例：99.20）',
-  'app.lr.csv.col.variety': '品種の登録番号または証明書番号（数字のみ）',
-  'app.lr.csv.col.panelCode':
-    'マーカーパネル：1 BARCSoySNP6K、2 ISFのトウモロコシSNPセット、3 INASEの大豆56 SNPセット、0 その他（panelに名前を記入）',
-  'app.lr.csv.also.purity':
-    '次の列もあれば読み込みます：units tested、off-types、tested（空なら上の日付）、received、panel、panel version、「qc: …」の列、replaces、reason。',
-  'app.lr.csv.runs':
-    '{n}行を超えています。{n}行までずつ{runs}回に分けて、順に署名します。各回はそれぞれ署名・保管され、回ごとにダウンロードできます。',
   'app.lr.tools.run': '{run}回目（全{runs}回）：{first}〜{last}行目、署名{n}件',
+  'app.lr.tools.runOne': '{run}回目（全{runs}回）：{first}行目、署名{n}件',
+  'app.lr.tools.runDownload': '{run}回目をダウンロード',
   'app.lr.tools.runFailed':
-    '{run}回目（全{runs}回）を保管できませんでした（{error}）。それより前の回は署名済みです。同じファイルをもう一度選んでください。署名済みの行は見つけて飛ばします。',
-  'app.lr.problem.number':
-    'この列に入れられない数値です。一致率以外は整数のみ。一致率は100以下、小数は2桁まで（99.25）。異型個体数は検査数を超えられません。',
+    '{run}回目（全{runs}回）を保存できませんでした（{error}）。この回以降は署名されていません：{n}行。概要には未署名として記載されます。それより前の回は署名済みです。同じファイルをもう一度選んでください。署名済みの行は見つけて飛ばします。',
+  'app.lr.csv.runs':
+    '{n}行を超えています。{n}行までずつ{runs}回に分けて、順に署名します。各回はそれぞれ保存され、回ごとにダウンロードできます。',
+  'app.lr.csv.tooMany':
+    'このファイルは{rows}行あり、1つのファイルで署名できるのは{size}行ずつ、{n}行までです。何も読み込んでいません。分割して、次のファイルは{next}行目から始めてください。',
   'app.lr.csv.missing': '未入力：{cols}。',
   'app.lr.csv.dupes.other':
     'このうち{count}行は、このブラウザーですでに署名されています。記録、サンプルID、accession、結果が同じです（{rows}行目）。もう一度署名すると、それぞれ2つ目のコピーができます。',

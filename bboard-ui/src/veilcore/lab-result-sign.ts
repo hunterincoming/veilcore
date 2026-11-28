@@ -216,9 +216,10 @@ export type SignedRun = { readonly first: number; readonly last: number; readonl
 
 /**
  * Sign a spreadsheet's rows in runs of `size` (lab-result-csv.ts csvRuns), one after another,
- * each kept in a save of its own exactly as a run of that size always was: a run is signed and
- * checkable on its own. When a run's save fails, the runs before it stand and the rest aren't
- * tried; `failed` says which run, and why.
+ * each kept in a save of its own exactly as a run of that size always was: each result checks on
+ * its own. A run whose save meets the registry's write limit is tried once more after a minute.
+ * When a run's save fails, the runs before it stand and the rest aren't tried: `failed` says
+ * which run and why, and `untried` gives the line of every row not tried, so none is forgotten.
  */
 export const signInRuns = async (
   attester: AttesterProfile,
@@ -227,24 +228,38 @@ export const signInRuns = async (
   size: number,
   onProgress?: (done: number, total: number) => void,
   wait = pause,
-): Promise<{ runs: SignedRun[]; failed?: { run: number; error: string } }> => {
+): Promise<{ runs: SignedRun[]; failed?: { run: number; error: string }; untried: number[] }> => {
   const chunks = csvRuns(rows, size);
   const runs: SignedRun[] = [];
   let before = 0;
   for (const [i, chunk] of chunks.entries()) {
-    try {
-      const results = await signResults(
+    const once = () =>
+      signResults(
         attester,
         chunk.map((r) => r.input),
         mine,
         (d) => onProgress?.(before + d, rows.length),
         wait,
       );
+    try {
+      let results: SignedResult[];
+      try {
+        results = await once();
+      } catch (e) {
+        // Nothing of the run was kept (the save is refused whole), so it is signed afresh.
+        if (!isRateLimited(e instanceof Error ? e.message : String(e))) throw e;
+        await wait(61_000);
+        results = await once();
+      }
       runs.push({ first: chunk[0].line, last: chunk[chunk.length - 1].line, results });
       before += chunk.length;
     } catch (e) {
-      return { runs, failed: { run: i + 1, error: e instanceof Error ? e.message : String(e) } };
+      return {
+        runs,
+        failed: { run: i + 1, error: e instanceof Error ? e.message : String(e) },
+        untried: chunks.slice(i).flatMap((c) => c.map((r) => r.line)),
+      };
     }
   }
-  return { runs };
+  return { runs, untried: [] };
 };

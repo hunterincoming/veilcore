@@ -43,6 +43,7 @@ import {
   CSV_MAX_ROWS,
   alreadySigned,
   csvTemplate,
+  untriedSummary,
   readResultsCsv,
   resultsSummaryCsv,
   type CsvDefaults,
@@ -77,6 +78,8 @@ type Done = {
   /** A spreadsheet of more than CSV_MAX_ROWS rows: its runs, and the one whose save failed. */
   readonly runs?: readonly SignedRun[];
   readonly failed?: { readonly run: number; readonly of: number; readonly error: string };
+  /** Rows of the failed run and every run after it: not tried, so listed as not signed. */
+  readonly untried?: readonly CsvOk[];
 };
 
 /** Names in a list, the language's way (column names stay as the file has them). */
@@ -143,6 +146,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
     download(zipSync(files), 'lab-results-one-file-each.zip', 'application/zip');
   };
   const runCount = done.failed?.of ?? done.runs?.length ?? 0;
+  const notSigned = (done.unsigned?.length ?? 0) + (done.untried?.length ?? 0);
   const nameOf = new Map(ok.map((r, i) => [r.code, names[i]]));
   const zipRun = async (i: number) => {
     const { zipSync, strToU8 } = await import('fflate');
@@ -191,6 +195,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
             run: String(done.failed.run),
             runs: String(done.failed.of),
             error: done.failed.error,
+            n: String(done.untried?.length ?? 0),
           })}
         </Alert>
       )}
@@ -203,7 +208,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
           {done.runs!.map((run, i) => (
             <Stack key={run.first} direction="row" spacing={1} sx={{ alignItems: 'center' }} data-signed-run={i + 1}>
               <Typography variant="body2" sx={{ flex: 1, overflowWrap: 'anywhere', fontWeight: 700 }}>
-                {t('app.lr.tools.run', {
+                {t(run.first === run.last ? 'app.lr.tools.runOne' : 'app.lr.tools.run', {
                   run: String(i + 1),
                   runs: String(runCount),
                   first: String(run.first),
@@ -217,7 +222,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
                 sx={{ minHeight: 40, flexShrink: 0 }}
                 data-run-download={i + 1}
               >
-                {t('app.lr.tools.downloadOne')}
+                {t('app.lr.tools.runDownload', { run: String(i + 1) })}
               </Button>
             </Stack>
           ))}
@@ -266,9 +271,9 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
           {r.code === 'unreadable' ? ` ${r.message}` : ''}
         </Alert>
       ))}
-      {(done.unsigned?.length ?? 0) > 0 && (
-        <Alert severity="warning" variant="outlined" data-unsigned={done.unsigned!.length}>
-          {t('app.lr.tools.unsigned', { n: String(done.unsigned!.length) })}
+      {notSigned > 0 && (
+        <Alert severity="warning" variant="outlined" data-unsigned={notSigned}>
+          {t('app.lr.tools.unsigned', { n: String(notSigned) })}
         </Alert>
       )}
       {(done.skipped?.length ?? 0) > 0 && (
@@ -302,7 +307,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
             {t('app.lr.tools.archive')}
           </Button>
         )}
-        {(ok.length > 0 || (done.unsigned?.length ?? 0) > 0 || (done.skipped?.length ?? 0) > 0) && (
+        {(ok.length > 0 || notSigned > 0 || (done.skipped?.length ?? 0) > 0) && (
           <Button
             variant="outlined"
             onClick={() =>
@@ -318,6 +323,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
                     },
                   })),
                   ...(done.skipped ?? []).map((k) => ({ already: k.row.statement, code: k.code })),
+                  ...(done.failed ? untriedSummary(done.untried ?? [], done.failed) : []),
                 ]),
                 'lab-results-summary.csv',
                 'text/csv',
@@ -408,21 +414,11 @@ const neededHelp = (kind: CsvKind): readonly { cols: string; what: AppKey }[] =>
   { cols: 'sample id', what: 'app.lr.csv.col.sampleId' },
   { cols: 'accession', what: 'app.lr.csv.col.accession' },
   { cols: 'method, method version', what: 'app.lr.csv.col.typed' },
-  ...(kind === 'purity'
-    ? [
-        { cols: 'match %', what: 'app.lr.csv.col.match' as AppKey },
-        { cols: 'variety', what: 'app.lr.csv.col.variety' as AppKey },
-        { cols: 'panel code', what: 'app.lr.csv.col.panelCode' as AppKey },
-      ]
-    : [{ cols: 'result', what: `app.lr.csv.col.result.${kind}` as AppKey }]),
+  { cols: 'result', what: `app.lr.csv.col.result.${kind}` },
   ...(kind === 'pathogen' ? [{ cols: 'target, sample type', what: 'app.lr.csv.col.typed' as AppKey }] : []),
   ...(kind === 'match' ? [{ cols: 'other', what: 'app.lr.csv.col.other' as AppKey }] : []),
   ...(kind === 'lineage' ? [{ cols: 'parent 1', what: 'app.lr.csv.col.parent' as AppKey }] : []),
 ];
-
-/** A spreadsheet kind in words: purity is the numbers of a published form, so it has its own. */
-const csvKindWords = (k: CsvKind, tr: Translator): string =>
-  k === 'purity' ? tr.t('app.lr.csv.purity') : kindWords(k, tr);
 
 /** At most this many row numbers are listed in the "already signed" warning; the rest as "…". */
 const ROWS_LISTED = 12;
@@ -484,11 +480,11 @@ const CsvResults: React.FC<{
       if (!attester) throw new Error('no signing key');
       const { signInRuns } = await import('../../veilcore/lab-result-sign');
       // Up to CSV_MAX_ROWS in one run, as always; more in runs of that many, one after another.
-      const { runs, failed } = await signInRuns(
+      const { runs, failed, untried } = await signInRuns(
         attester,
         toSign.map((r) => ({
           line: r.line,
-          input: { labName: name, statement: r.statement, ...(r.values ? { values: r.values } : {}) },
+          input: { labName: name, statement: r.statement },
         })),
         records,
         CSV_MAX_ROWS,
@@ -502,7 +498,7 @@ const CsvResults: React.FC<{
         unsigned: bad,
         skipped,
         ...(of > 1 ? { runs } : {}),
-        ...(failed ? { failed: { ...failed, of } } : {}),
+        ...(failed ? { failed: { ...failed, of }, untried: toSign.filter((r) => untried.includes(r.line)) } : {}),
       });
     } catch (e) {
       setError(t('app.lr.tools.failed', { error: errorReason(e, tr) }));
@@ -526,7 +522,7 @@ const CsvResults: React.FC<{
       >
         {CSV_KINDS.map((k) => (
           <MenuItem key={k} value={k}>
-            {csvKindWords(k, tr)}
+            {kindWords(k, tr)}
           </MenuItem>
         ))}
       </TextField>
@@ -600,6 +596,7 @@ const CsvResults: React.FC<{
             ? t('app.lr.csv.tooMany', {
                 rows: String(read.rows),
                 n: String(CSV_MAX_FILE_ROWS),
+                size: String(CSV_MAX_ROWS),
                 next: String(read.lastLine + 1),
               })
             : read.error === 'columns'
@@ -736,12 +733,7 @@ export const LabResultsPage: React.FC = () => {
   const myKey = useMemo(() => (attester ? claimsKeyFor(attester.keypair.privateKey).keyText : undefined), [attester]);
   const mineRecords = records.filter((r) => r.labResult && r.labSignature && r.labSignature.key === myKey);
   const signedBefore: SignedBefore[] = useMemo(
-    () =>
-      mineRecords.map((r) => ({
-        statement: r.labResult!.statement,
-        code: r.labSignature!.record,
-        ...(r.labResult!.statement.kind === 'numbers' && r.fieldSet ? { values: r.fieldSet.values } : {}),
-      })),
+    () => mineRecords.map((r) => ({ statement: r.labResult!.statement, code: r.labSignature!.record })),
     [records, myKey],
   );
   const mine: MyResult[] = mineRecords.map((r) => {

@@ -10,7 +10,6 @@ import {
   resultsSummaryCsv,
   CSV_MAX_ROWS,
   CSV_MAX_FILE_ROWS,
-  PURITY_FORM,
   csvRuns,
   type CsvRead,
   type CsvRow,
@@ -171,56 +170,18 @@ describe('a lab’s CSV of results', () => {
     expect(rowsOf(readResultsCsv(many(CSV_MAX_FILE_ROWS), 'pathogen', d, NOW))).toHaveLength(CSV_MAX_FILE_ROWS);
   });
 
-  it('splits rows into runs of 100 in the file’s order, the last run taking what is left', () => {
-    const rows = Array.from({ length: 250 }, (_, i) => i);
-    const runs = csvRuns(rows);
-    expect(runs.map((r) => r.length)).toEqual([100, 100, 50]);
-    expect(runs.flat()).toEqual(rows);
-    expect(csvRuns(rows.slice(0, 100))).toHaveLength(1);
-    expect(csvRuns([])).toEqual([]);
-  });
-
-  it('reads a purity row as numbers under the published variety-identity form, as typed by hand', () => {
-    const csv = [
-      'subject,sample id,accession,match %,units tested,off-types,variety,panel code,panel,panel version',
-      `${A},S-1,L-1,99.20,400,3,201900123,1,BARCSoySNP6K,1`,
-      `${A},S-2,L-2,"99,5",,,201900123,2,,`,
-      `${A},S-3,L-3,100.5,10,11,12a,1,,`,
-      `${A},S-4,L-4,,,,,,,`,
-    ].join('\n');
-    const [r1, r2, r3, r4] = rowsOf(readResultsCsv(csv, 'purity', d, NOW));
-    expect(r1).toMatchObject({
-      ok: true,
-      statement: { kind: 'numbers', result: { form: PURITY_FORM }, panel: { id: 'BARCSoySNP6K', version: '1' } },
-    });
-    expect(r1.ok && r1.values!.slice(0, 5)).toEqual([9920n, 400n, 3n, 201900123n, 1n]);
-    expect(r2.ok && r2.values!.slice(0, 5)).toEqual([9950n, null, null, 201900123n, 2n]);
-    // Over 100 %, more off-types than tested, and a registration number that isn't digits.
-    expect(r3).toMatchObject({ ok: false, code: 'number' });
-    expect(!r3.ok && r3.problems.map((p) => p.column).sort()).toEqual(['match %', 'off-types', 'variety']);
-    expect(r4).toMatchObject({ ok: false });
-    expect(!r4.ok && r4.message).toBe('empty: match %; empty: variety; empty: panel code');
-    // A file without the columns a purity row can't do without: each named.
-    expect(readResultsCsv(`subject,sample id,accession\n${A},S,L\n`, 'purity', d, NOW)).toEqual({
-      error: 'columns',
-      missing: ['match %', 'variety', 'panel code'],
-    });
-  });
-
-  it('finds a purity row already signed by its numbers, not by its record alone', () => {
-    const csv = `subject,sample id,accession,match %,variety,panel code\n${A},S-1,L-1,99.2,7,1\n${A},S-2,L-1,99.2,7,1\n`;
-    const [r1, r2] = rowsOf(readResultsCsv(csv, 'purity', d, NOW));
-    const signed = (values: (string | null)[]) => ({
-      statement: r1.ok ? r1.statement : (undefined as never),
-      code: B,
-      values,
-    });
-    expect([...alreadySigned([r1, r2], [signed(['9920', null, null, '7', '1', null])]).keys()]).toEqual([2]);
-    expect(alreadySigned([r1], [signed(['9910', null, null, '7', '1'])]).size).toBe(0);
+  it('splits rows into runs of 100 in the file’s order, exactly, the last run taking what is left', () => {
+    const rows = Array.from({ length: 501 }, (_, i) => i);
+    expect(csvRuns(rows.slice(0, 250)).map((r) => r.length)).toEqual([100, 100, 50]);
+    for (const n of [0, 1, 99, 100, 101, 200, 201, 500]) {
+      const runs = csvRuns(rows.slice(0, n));
+      expect(runs.flat()).toEqual(rows.slice(0, n));
+      expect(runs.every((r) => r.length > 0 && r.length <= CSV_MAX_ROWS)).toBe(true);
+    }
   });
 
   it('its templates read back, and the summary lists every row, keeping a formula as text', () => {
-    for (const k of ['pathogen', 'match', 'lineage', 'purity'] as const) {
+    for (const k of ['pathogen', 'match', 'lineage'] as const) {
       const out = readResultsCsv(csvTemplate(k), k, d, NOW);
       expect('error' in out ? out.error : out.rows.length).toBe(1);
     }
@@ -306,13 +267,11 @@ describe('a lab’s CSV of results', () => {
       pathogen: ['target', 'sample type'],
       match: ['other'],
       lineage: ['parent 1'],
-      purity: ['match %', 'variety', 'panel code'],
     } as const;
-    for (const k of ['pathogen', 'match', 'lineage', 'purity'] as const) {
+    for (const k of ['pathogen', 'match', 'lineage'] as const) {
       const [head, example, ...more] = parseCsv(csvTemplate(k)).rows.filter((r) => r.some(Boolean));
       expect(more, k).toEqual([]);
-      const call = k === 'purity' ? [] : ['result'];
-      for (const c of ['subject', 'sample id', 'accession', 'method', 'method version', ...call, ...needs[k]])
+      for (const c of ['subject', 'sample id', 'accession', 'method', 'method version', 'result', ...needs[k]])
         expect(head, `${k}: ${c}`).toContain(c);
       expect(example.length).toBe(head.length);
       // With nothing typed on the page and the placeholders swapped for real codes, it signs.

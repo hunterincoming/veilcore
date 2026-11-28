@@ -150,8 +150,6 @@ export const labresult = {
   'app.lr.csv.intro':
     'Une ligne par échantillon et par cible. Chaque ligne devient son propre résultat signé. Une douchette USB peut remplir la colonne subject : cliquez sur une cellule de cette colonne et scannez le code QR de chaque échantillon.',
   'app.lr.csv.ready': '{ok} prêts à signer. {bad} ne seront pas signés : corrigez-les et signez-les de nouveau.',
-  'app.lr.csv.tooMany':
-    'Ce fichier a {rows} lignes, et un fichier en signe {n} au plus, par séries de 100. Rien n’a été lu : divisez-le et commencez le fichier suivant à la ligne {next}.',
   'app.lr.csv.empty': 'Le fichier n’a aucune ligne sous son en-tête.',
   'app.lr.csv.columns':
     'Il manque au fichier une colonne pour : {cols}. Chaque ligne en a besoin ; le modèle a toutes les colonnes.',
@@ -177,20 +175,15 @@ export const labresult = {
     'Lues aussi, si elles sont là : tested (si vide, la date ci-dessus), received, panel, panel version, compared, conflicts 1, conflicts 2, toute colonne « qc: … », replaces et reason.',
   'app.lr.csv.templateHas': 'Le modèle a toutes les colonnes, avec une ligne d’exemple.',
   'app.lr.csv.readyAll': '{ok} prêts à signer.',
-  'app.lr.csv.purity': 'Pureté des semences et identité variétale (correspondance, hors-types)',
-  'app.lr.csv.col.match': 'la correspondance au profil de référence de la variété, en % (99.20)',
-  'app.lr.csv.col.variety': 'le numéro d’enregistrement ou de certificat de la variété, chiffres seulement',
-  'app.lr.csv.col.panelCode':
-    'le panel de marqueurs : 1 BARCSoySNP6K, 2 le jeu SNP maïs de l’ISF, 3 le jeu de 56 SNP soja de l’INASE, 0 un autre (nommez-le dans panel)',
-  'app.lr.csv.also.purity':
-    'Lues aussi, si elles sont là : units tested, off-types, tested (si vide, la date ci-dessus), received, panel, panel version, toute colonne « qc: … », replaces et reason.',
-  'app.lr.csv.runs':
-    'Plus de {n} lignes : elles sont signées en {runs} séries de {n} au plus, l’une après l’autre. Chaque série est signée et conservée à part, et vous pouvez télécharger chacune.',
   'app.lr.tools.run': 'Série {run} sur {runs} : lignes {first} à {last}, {n} signés',
+  'app.lr.tools.runOne': 'Série {run} sur {runs} : ligne {first}, {n} signés',
+  'app.lr.tools.runDownload': 'Télécharger la série {run}',
   'app.lr.tools.runFailed':
-    'La série {run} sur {runs} n’a pas pu être conservée ({error}). Les séries d’avant sont signées. Choisissez à nouveau le même fichier : les lignes déjà signées sont repérées et ignorées.',
-  'app.lr.problem.number':
-    'Un nombre que cette colonne n’accepte pas. Nombres entiers seulement, sauf la correspondance : un pourcentage jusqu’à 100 avec deux décimales au plus (99.25). Pas plus de hors-types que d’unités testées.',
+    'La série {run} sur {runs} n’a pas pu être enregistrée ({error}). Cette série et les suivantes n’ont pas été signées : {n} lignes, listées comme non signées dans le résumé. Les séries d’avant sont signées. Choisissez à nouveau le même fichier : les lignes déjà signées sont repérées et ignorées.',
+  'app.lr.csv.runs':
+    'Plus de {n} lignes : elles sont signées en {runs} séries de {n} au plus, l’une après l’autre. Chaque série est enregistrée à part, et vous pouvez télécharger chacune.',
+  'app.lr.csv.tooMany':
+    'Ce fichier a {rows} lignes, et un fichier en signe {n} au plus, par séries de {size}. Rien n’a été lu : divisez-le et commencez le fichier suivant à la ligne {next}.',
   'app.lr.csv.missing': 'Manque : {cols}.',
   'app.lr.csv.dupes.one':
     '{count} de ces lignes a déjà été signée dans ce navigateur : même enregistrement, même identifiant d’échantillon, même accession et même résultat (ligne {rows}). La signer de nouveau en fait une deuxième copie.',

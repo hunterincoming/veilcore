@@ -150,8 +150,6 @@ export const labresult = {
   'app.lr.csv.intro':
     'Una fila por muestra y blanco. Cada fila se convierte en su propio resultado firmado. Un lector de códigos de barras USB puede rellenar la columna subject: haga clic en una celda de ella y escanee el código QR de cada muestra.',
   'app.lr.csv.ready': '{ok} listos para firmar. {bad} no se firmarán: corríjalos y fírmelos de nuevo.',
-  'app.lr.csv.tooMany':
-    'Este archivo tiene {rows} filas, y un archivo firma como mucho {n}, en tandas de 100. No se leyó nada: divídalo y empiece el siguiente archivo en la línea {next}.',
   'app.lr.csv.empty': 'El archivo no tiene filas bajo su encabezado.',
   'app.lr.csv.columns':
     'Al archivo le falta una columna para: {cols}. Cada fila las necesita; la plantilla tiene todas las columnas.',
@@ -177,20 +175,15 @@ export const labresult = {
     'También se leen, si están: tested (si está vacía, la fecha de arriba), received, panel, panel version, compared, conflicts 1, conflicts 2, cualquier columna «qc: …», replaces y reason.',
   'app.lr.csv.templateHas': 'La plantilla tiene todas las columnas, con una fila de ejemplo.',
   'app.lr.csv.readyAll': '{ok} listos para firmar.',
-  'app.lr.csv.purity': 'Pureza de semilla e identidad varietal (coincidencia, fuera de tipo)',
-  'app.lr.csv.col.match': 'la coincidencia con el perfil de referencia de la variedad, en % (99.20)',
-  'app.lr.csv.col.variety': 'el número de registro o certificado de la variedad, solo dígitos',
-  'app.lr.csv.col.panelCode':
-    'el panel de marcadores: 1 BARCSoySNP6K, 2 el conjunto SNP de maíz de la ISF, 3 el conjunto de 56 SNP de soja del INASE, 0 otro (nómbrelo en panel)',
-  'app.lr.csv.also.purity':
-    'También se leen, si están: units tested, off-types, tested (si está vacía, la fecha de arriba), received, panel, panel version, cualquier columna «qc: …», replaces y reason.',
-  'app.lr.csv.runs':
-    'Más de {n} filas: se firman en {runs} tandas de hasta {n}, una tras otra. Cada tanda se firma y se guarda por separado, y puede descargar cada una.',
   'app.lr.tools.run': 'Tanda {run} de {runs}: filas {first} a {last}, {n} firmados',
+  'app.lr.tools.runOne': 'Tanda {run} de {runs}: fila {first}, {n} firmados',
+  'app.lr.tools.runDownload': 'Descargar tanda {run}',
   'app.lr.tools.runFailed':
-    'La tanda {run} de {runs} no se pudo guardar ({error}). Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas ya firmadas se detectan y se omiten.',
-  'app.lr.problem.number':
-    'Un número que esta columna no admite. Solo números enteros, salvo la coincidencia: un porcentaje hasta 100 con dos decimales como mucho (99.25). No más fuera de tipo que unidades analizadas.',
+    'La tanda {run} de {runs} no se pudo guardar ({error}). Esa tanda y las siguientes no se firmaron: {n} filas, que el resumen lista como no firmadas. Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas ya firmadas se detectan y se omiten.',
+  'app.lr.csv.runs':
+    'Más de {n} filas: se firman en {runs} tandas de hasta {n}, una tras otra. Cada tanda se guarda por separado, y puede descargar cada una.',
+  'app.lr.csv.tooMany':
+    'Este archivo tiene {rows} filas, y un archivo firma como mucho {n}, en tandas de {size}. No se leyó nada: divídalo y empiece el siguiente archivo en la línea {next}.',
   'app.lr.csv.missing': 'Falta: {cols}.',
   'app.lr.csv.dupes.one':
     '{count} de estas filas ya se firmó en este navegador: el mismo registro, ID de muestra, accession y resultado (fila {rows}). Firmarla de nuevo crea una segunda copia.',

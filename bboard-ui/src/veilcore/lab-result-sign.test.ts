@@ -39,7 +39,7 @@ vi.mock('./records', () => {
 
 const { signResults, signInRuns, recordInputFor, withdrawReplaced, nameUnbound } = await import('./lab-result-sign');
 const { makeLabResult, readLabResult, readResultsText, resultsFile } = await import('./lab-result');
-const { readResultsCsv, CSV_MAX_ROWS, PURITY_FORM } = await import('./lab-result-csv');
+const { readResultsCsv, resultsSummaryCsv, untriedSummary, CSV_MAX_ROWS } = await import('./lab-result-csv');
 const { committedOnly } = await import('./lab-numbers');
 
 const A = 'a1'.repeat(32);
@@ -228,42 +228,105 @@ describe('a spreadsheet of more than one run', () => {
     expect(new Set(codes).size).toBe(250);
   }, 120_000);
 
-  it('a run whose save fails stops there: the runs before it stand, and which run failed is said', async () => {
-    const rows = Array.from({ length: 150 }, (_, i) => ({
-      line: i + 2,
-      input: { labName: 'E2E Lab', statement: statement(`R${i}`) },
-    }));
-    const { createRecords } = (await import('./records')) as unknown as { createRecords: (x: unknown[]) => unknown };
+  /** Make the registry's answer to the nth save (counting from 1) a refusal of the whole save. */
+  const refuseSaves = async (refuse: (n: number) => string | undefined) => {
+    const records = await import('./records');
+    const real = records.createRecords as unknown as (x: unknown[]) => unknown;
     let n = 0;
-    const spy = vi
-      .spyOn(await import('./records'), 'createRecords')
-      .mockImplementation(((x: unknown[]) =>
-        ++n === 2
-          ? Promise.resolve({ ok: false, refused: [{ id: '*', reason: 'over the daily limit' }] })
-          : createRecords(x)) as never);
-    const { runs, failed } = await signInRuns(attester, rows, [], CSV_MAX_ROWS);
-    spy.mockRestore();
-    expect(runs.map((r) => r.results.length)).toEqual([100]);
-    expect(failed).toEqual({ run: 2, error: 'over the daily limit' });
-  }, 60_000);
+    return vi.spyOn(records, 'createRecords').mockImplementation(((x: unknown[]) => {
+      const why = refuse(++n);
+      return why ? Promise.resolve({ ok: false, refused: [{ id: '*', reason: why }] }) : real(x);
+    }) as never);
+  };
+  const sheet250 = () => {
+    const csv = [
+      'subject,sample id,accession,result',
+      ...Array.from({ length: 250 }, (_, i) => `${A},S-${i},L-${i},not detected`),
+    ].join('\n');
+    const read = readResultsCsv(csv, 'pathogen', defaults, now);
+    if ('error' in read) throw new Error(read.error);
+    return read.rows.flatMap((r) => (r.ok ? [r] : []));
+  };
+  const TOO_MANY = 'too many requests; try again in a minute';
 
-  it('a purity row round-trips: signed from the sheet, read back with the same numbers under the same form', async () => {
-    const csv = `subject,sample id,accession,match %,units tested,off-types,variety,panel code,panel,panel version\n${A},S-1,L-1,99.20,400,3,201900123,1,BARCSoySNP6K,1\n`;
-    const read = readResultsCsv(csv, 'purity', defaults, now);
-    if ('error' in read || !read.rows[0].ok) throw new Error('not read');
-    const row = read.rows[0];
-    const { runs } = await signInRuns(
+  it('a run whose save fails stops there; the summary still lists every row of the sheet, the untried ones as not signed', async () => {
+    // Review round 1 (PR 249): run 2's save answered "too many" (and again after the minute).
+    const good = sheet250();
+    const spy = await refuseSaves((n) => (n === 2 || n === 3 ? TOO_MANY : undefined));
+    const waited: number[] = [];
+    const { runs, failed, untried } = await signInRuns(
       attester,
-      [{ line: row.line, input: { labName: 'E2E Lab', statement: row.statement, values: row.values } }],
+      good.map((r) => ({ line: r.line, input: { labName: 'E2E Lab', statement: r.statement } })),
       [],
       CSV_MAX_ROWS,
+      undefined,
+      (ms) => {
+        waited.push(ms);
+        return Promise.resolve();
+      },
     );
-    const signed = runs[0].results[0];
-    if (!signed.ok) throw new Error(signed.message);
-    const back = await readLabResult(JSON.parse(JSON.stringify(signed.bundle)) as Record<string, unknown>);
-    expect(back.statement).toMatchObject({ kind: 'numbers', result: { form: PURITY_FORM }, accession: 'L-1' });
-    expect(back.record.fieldSet.schema).toBe(PURITY_FORM);
-    expect(back.record.fieldSet.values.slice(0, 5)).toEqual(['9920', '400', '3', '201900123', '1']);
-    expect(back.signature.record).toBe(signed.code);
-  });
+    spy.mockRestore();
+    expect(runs.map((r) => r.results.length)).toEqual([100]);
+    expect(failed).toEqual({ run: 2, error: TOO_MANY });
+    expect(waited).toEqual([61_000]);
+    expect(untried).toEqual(good.slice(100).map((r) => r.line));
+    // The summary as the page builds it: one line for every row of the sheet.
+    const ok = runs.flatMap((r) => r.results).flatMap((r) => (r.ok ? [r] : []));
+    const summary = resultsSummaryCsv([
+      ...ok.map((r) => ({ statement: r.bundle.statement, code: r.code, recordId: r.recordId })),
+      ...untriedSummary(
+        good.filter((r) => untried.includes(r.line)),
+        { run: failed!.run, of: 3 },
+      ),
+    ]);
+    const lines = summary.trim().split('\n').slice(1);
+    expect(lines).toHaveLength(250);
+    expect(lines.filter((l) => l.startsWith('signed,'))).toHaveLength(100);
+    expect(summary).toContain(
+      "not signed: row 152: run 2 of 3 wasn't saved and nothing from it on was signed: choose the file again,L-150,S-150,HLVd",
+    );
+  }, 120_000);
+
+  it('a save refused for the write limit is tried once more after a minute, and the run goes on', async () => {
+    const good = sheet250();
+    const spy = await refuseSaves((n) => (n === 2 ? TOO_MANY : undefined));
+    const waited: number[] = [];
+    const { runs, failed, untried } = await signInRuns(
+      attester,
+      good.map((r) => ({ line: r.line, input: { labName: 'E2E Lab', statement: r.statement } })),
+      [],
+      CSV_MAX_ROWS,
+      undefined,
+      (ms) => {
+        waited.push(ms);
+        return Promise.resolve();
+      },
+    );
+    spy.mockRestore();
+    expect(failed).toBeUndefined();
+    expect(untried).toEqual([]);
+    expect(waited).toEqual([61_000]);
+    expect(runs.map((r) => r.results.filter((x) => x.ok).length)).toEqual([100, 100, 50]);
+  }, 120_000);
+
+  it('a save refused for any other reason is not tried again', async () => {
+    const good = sheet250();
+    const spy = await refuseSaves((n) => (n === 2 ? 'over the daily limit' : undefined));
+    const waited: number[] = [];
+    const { failed, untried } = await signInRuns(
+      attester,
+      good.map((r) => ({ line: r.line, input: { labName: 'E2E Lab', statement: r.statement } })),
+      [],
+      CSV_MAX_ROWS,
+      undefined,
+      (ms) => {
+        waited.push(ms);
+        return Promise.resolve();
+      },
+    );
+    spy.mockRestore();
+    expect(failed).toEqual({ run: 2, error: 'over the daily limit' });
+    expect(waited).toEqual([]);
+    expect(untried).toHaveLength(150);
+  }, 120_000);
 });
