@@ -434,7 +434,8 @@ describe('attack round C: the CLI claims options', () => {
     expect(all).not.toContain(lab.secret.toString(16));
     expect(all).not.toContain('Harbour Mist');
     expect(all).not.toContain('96.50');
-    expect(all).not.toContain('9650');
+    // As a number of its own: the lab's random public key, printed in full, can hold the digits.
+    expect(all).not.toMatch(/(^|[^0-9a-fA-F])9650([^0-9a-fA-F]|$)/m);
     expect(ch.txs.size).toBe(2);
     expect(r.lines.join('\n')).toContain('on values a laboratory signed');
   });
