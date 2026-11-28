@@ -291,7 +291,7 @@ export const plant = {
   'app.plant.chain.receipt': 'Empfang bestätigt',
   'app.plant.chain.licensed': 'Lizenziert',
   'app.plant.chain.licensedN': 'Lizenziert ({n})',
-  'app.plant.date.chipNotAnchored': 'In einem Stapel, noch nicht verankert',
+  'app.plant.date.chipNotAnchored': 'Im Stapel, hier noch ohne Midnight-Datum',
   'app.plant.date.chipChecked': 'In einem Stapel · Datum auf {network} geprüft',
   'app.plant.date.chipFailed': 'In einem Stapel · Datumsstempel nicht bestätigt',
   'app.plant.date.chipReported': 'In einem Stapel · Verankerung auf {network} gemeldet',
@@ -305,7 +305,7 @@ export const plant = {
   'app.plant.date.notInBatch':
     'Auf Ihrem Gerät versiegelt und auf {server} aufbewahrt. Er ist noch in keinem Stapel, daher ist er nicht verankert. Wir verankern Datensätze gemeinsam, in Stapeln (ein neuer Datensatz wartet auf den nächsten), sodass eine Transaktion viele abdeckt und Sie nie eine Wallet brauchen. Bis dahin beruht sein Datum auf den Aufzeichnungen dieses Registers.',
   'app.plant.date.inBatchNotAnchored':
-    'In diesem Browser geprüft: Der Prüfcode Ihres Datensatzes ist in Stapel {batch}, der noch nicht verankert wurde. Sobald er es ist, erhält der Nachweis einen Verweis auf die Transaktion. An Ihrem Datensatz ändert sich nichts.',
+    'In diesem Browser geprüft: Der Prüfcode Ihres Datensatzes ist in Stapel {batch}. Dieser Browser hat noch keine verwendbare Midnight-Transaktion für diesen Stapel. Sobald er eine hat, erhält der Nachweis einen Verweis darauf. An Ihrem Datensatz ändert sich nichts.',
   'app.plant.date.batchLine': 'Stapel {batch}',
   'app.plant.date.batchNotGiven': '(nicht angegeben)',
   'app.plant.date.rootLine': 'Wurzel {root}…',

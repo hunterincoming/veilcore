@@ -290,7 +290,9 @@ describe('the pages', () => {
     expect(row(g1.id)).toContain('2026-10-15 11:00 UTC, on Midnight&#39;s main network');
     expect(row(g1.id)).toContain(`Check it with verify.html in evidence/${g1.id}-evidence/.`);
     expect(row(g2.id)).toContain('data-dated="no"');
-    expect(row(g2.id)).toContain('In a batch, not dated on any network yet.');
+    expect(row(g2.id)).toContain(
+      'In a batch. When this history was made, the browser that made it had no usable Midnight transaction for the batch.',
+    );
     expect(row(g3.id)).toContain('Not dated on any network yet.');
     // Stage and selection read from the notes; the breeder's date labelled as theirs.
     expect(row(g3.id)).toContain('F3');
@@ -304,8 +306,8 @@ describe('the pages', () => {
       'Gen 3 (#3) from [Gen 2 (#2) from [Gen 1 (#1) from Their Mother (linked record VEIL-THEIRS0000000000000000000000001, held by someone else: their record, not in this history)]] × Pollen donor (named by the breeder, no record)',
     );
     // Two of three undated: the page and the cover say so up front.
-    expect(page).toContain('2 of the 3 records are not dated on any network yet.');
-    expect(coverNoteHtml({ history: h, facts, madeAt: NOW })).toContain('2 of the 3 records are not dated');
+    expect(page).toContain('2 of the 3 records have no Midnight date in this history.');
+    expect(coverNoteHtml({ history: h, facts, madeAt: NOW })).toContain('2 of the 3 records have no Midnight date');
   });
 
   it('date stamp words for each case, test networks called practice data', () => {
@@ -360,7 +362,7 @@ describe('the pages', () => {
     const cover = coverNoteHtml({ history: h, facts, madeAt: NOW });
     expect(cover).toContain('Records of the breeding steps of');
     expect(cover).toContain(
-      '5 records. 4 are not dated on any network yet; 1 is dated on a network, as VeilCore’s registry reported it.',
+      '5 records. 4 have no Midnight date here; 1 is dated on a network, as VeilCore’s registry reported it.',
     );
     expect(cover).toContain(
       '1 of them came through a VeilCore delivery from someone else: what it says came from them.',
@@ -472,7 +474,7 @@ describe('breedingHistoryFiles: the zip', () => {
     expect(page).toMatch(new RegExp(`<tr data-record="${g1.id}" data-dated="yes"`));
     expect(page).toMatch(new RegExp(`<tr data-record="${g3.id}" data-dated="no"`));
     expect(page).toContain('2026-10-15 11:00 UTC, on Midnight preprod (a test network)');
-    expect(page).toContain('1 of the 3 records is not dated on any network yet.');
+    expect(page).toContain('1 of the 3 records has no Midnight date in this history.');
     // The bundle's own facts agree with the row.
     const ev = JSON.parse(strFromU8(out.files[`${top}/evidence/${g1.id}-evidence/evidence.json`])) as {
       record: { id: string };

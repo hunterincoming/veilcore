@@ -251,7 +251,7 @@ test.describe('breeding history (draft)', () => {
     await expect(c.page.locator('body')).toContainText('Draft. Not legal advice.');
     await expect(c.page.locator('body')).toContainText('covers hemp only: 0.3% or less delta-9 THC');
     await expect(c.page.locator('body')).toContainText('USPTO plant patent');
-    await expect(c.page.locator('body')).toContainText('1 of the 3 records is not dated on any network yet.');
+    await expect(c.page.locator('body')).toContainText('1 of the 3 records has no Midnight date in this history.');
     expect(c.requests).toEqual([]);
     expectNoErrors(c.errors);
     await c.ctx.close();

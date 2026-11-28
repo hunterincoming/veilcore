@@ -28,7 +28,8 @@ import {
   type PackFacts,
 } from './authority-pack';
 import { dateFactsOf, gatherPackFacts } from './authority-pack-gather';
-import { proofFor } from './proofs';
+import { checkProof, proofFor } from './proofs';
+import { buildBatch } from 'veilcore-records';
 import { KIND_SCHEMA_ID } from './document-kind';
 import { DOCUMENT_PROFILE } from './document-profile';
 import { emptyOrigin, originNotes, parseOriginBlock } from './origin-notes';
@@ -437,8 +438,41 @@ describe('what each date rests on', () => {
 
   it('not dated, in a batch, or not sealed: said plainly, with no date', () => {
     expect(dateLines({ state: 'none' }, enT)).toEqual(['Not dated on any network yet.']);
-    expect(dateLines({ state: 'pending' }, enT)).toEqual(['In a batch, not dated on any network yet.']);
+    expect(dateLines({ state: 'pending' }, enT)).toEqual([
+      'In a batch. When the pack was made, this browser had no usable Midnight transaction for the batch.',
+    ]);
     expect(dateLines({ state: 'unsealed' }, enT)).toEqual(['Not sealed, so nothing dates it.']);
+  });
+
+  it('a batch whose anchor the registry gave out of its form: no usable transaction, never "not dated"', async () => {
+    // The batch may well be on Midnight; only the registry's answer was unusable (PR #242), so the
+    // pack says what this browser had, not that the batch is undated.
+    const fp = 'ab'.repeat(32);
+    const { proofs } = await buildBatch([fp, 'cd'.repeat(32)], 'B-20261126-35C4');
+    const anchor = {
+      chain: 'midnight',
+      network: 'Mainnet',
+      txHash: 'ef'.repeat(32),
+      contractAddress: 'a0'.repeat(32),
+      blockHeight: 9999,
+      anchoredAt: '2026-11-27T12:00:00.000Z',
+    };
+    const st = await checkProof(fp, { ...proofs[fp], anchor, anchors: [{ kind: 'ledger', ...anchor }] });
+    const d = await dateFactsOf(plant('VEIL-D', { recordFingerprint: fp }), {
+      proof: () => Promise.resolve(st),
+      anchor: () => undefined,
+    });
+    expect(d.state).toBe('pending');
+    expect(dateLines(d, enT)).toEqual([
+      'In a batch. When the pack was made, this browser had no usable Midnight transaction for the batch.',
+    ]);
+    const ja = makeTranslator('ja', appJa);
+    expect(dateLines(d, ja)[0]).toContain('について使えるMidnightのトランザクションがありませんでした');
+    expect(enT.tp('app.pack.gap.undated', 1)).toBe('One VeilCore record has no Midnight date in this pack.');
+    for (const tr of [enT, es, ja, makeTranslator('de', appDe), makeTranslator('fr', appFr)])
+      expect([...dateLines(d, tr), tr.tp('app.pack.gap.undated', 2)].join(' ')).not.toMatch(
+        /not dated on any network|aún no (está )?fechad|pas encore daté|noch in keinem Netzwerk|まだどのネットワーク/,
+      );
   });
 
   it('Bitcoin and RFC 3161 are the batch root’s, and a qualified authority is the registry’s statement to check', () => {

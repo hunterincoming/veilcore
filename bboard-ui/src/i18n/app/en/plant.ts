@@ -286,7 +286,7 @@ export const plant = {
   'app.plant.chain.licensed': 'Licensed',
   'app.plant.chain.licensedN': 'Licensed ({n})',
   // settlement-words.ts and SettlementStatus.tsx: the record's date on Midnight.
-  'app.plant.date.chipNotAnchored': 'In a batch, not yet anchored',
+  'app.plant.date.chipNotAnchored': 'In a batch, no Midnight date here yet',
   'app.plant.date.chipChecked': 'In a batch · date checked on {network}',
   'app.plant.date.chipFailed': 'In a batch · date stamp not confirmed',
   'app.plant.date.chipReported': 'In a batch · anchor reported on {network}',
@@ -300,7 +300,7 @@ export const plant = {
   'app.plant.date.notInBatch':
     "Sealed on your device and kept on {server}. It isn't in a batch yet, so it isn't anchored. We anchor records together, in batches (a new record waits for the next one), so one transaction covers many and you never need a wallet. Until then its date rests on this registry's records.",
   'app.plant.date.inBatchNotAnchored':
-    "Checked in this browser: your record's proof code is in batch {batch}, which has not been anchored yet. When it is, the proof gains a reference to the transaction. Nothing about your record changes.",
+    "Checked in this browser: your record's proof code is in batch {batch}. This browser has no usable Midnight transaction for that batch yet. When it has one, the proof gains a reference to it. Nothing about your record changes.",
   'app.plant.date.batchLine': 'batch {batch}',
   'app.plant.date.batchNotGiven': '(not given)',
   'app.plant.date.rootLine': 'root {root}…',

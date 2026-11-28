@@ -23,7 +23,7 @@ const OK = {
 
 describe('the chip', () => {
   it('says "checked on Midnight" only once this browser found the root there', () => {
-    expect(settlementChip(false, 'mainnet', undefined)).toBe('In a batch, not yet anchored');
+    expect(settlementChip(false, 'mainnet', undefined)).toBe('In a batch, no Midnight date here yet');
     expect(settlementChip(true, 'mainnet', OK)).toBe('In a batch · date checked on Midnight’s main network');
     for (const a of [undefined, 'checking', { status: 'unreachable', reason: 'x' }] as const)
       expect(settlementChip(true, 'mainnet', a)).toBe('In a batch · anchor reported on Midnight’s main network');
