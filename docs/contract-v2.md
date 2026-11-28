@@ -63,14 +63,16 @@ confirmed the count against their own records. Anyone can still make a v1 record
 the count is re-checked before the v2 code freeze and again before the public switch.
 
 **Since that read (26 to 28 November 2026),** the team's own mainnet test runs from veilcore.org
-made v1 calls the table shows as 0, all on invented test records: a parent link
-(`proposeParent` block 3627594, `confirmParent` block 3627904), control proofs (`proveOwnership`,
-one in block 3638190), a licence activated (`countersignLicense`, block 3652823) and proved
-live (`proveLicense`, block 3652875), an obligation (`proposeObligation` block 3652916,
-`acceptObligation` block 3652944), the licence handed on (`proposeTransfer` block 3653162,
-`approveTransfer` block 3653190) and then revoked (`revokeLicense`, block 3653238). These are
-from the run log, each read back through the indexer relay, not from a new full chain read; the
-counts above are as of block 3,553,843. The paragraph below is about v1's state on 23 November.
+made more v1 calls, all on invented test records. Of calls the table shows as 0: a parent link
+(`proposeParent` block 3627594, `confirmParent` block 3627904), two control proofs
+(`proveOwnership`, blocks 3627363 and 3638190), a licence proved live (`proveLicense`, block
+3652875), an obligation (`proposeObligation` block 3652916, `acceptObligation` block 3652944),
+the licence handed on (`proposeTransfer` block 3653162, `approveTransfer` block 3653190) and then
+revoked (`revokeLicense`, block 3653238). Of calls it already counts: a licence issued
+(`issueLicense`, block 3628181) and activated (`countersignLicense`, block 3652823), besides new
+`anchor` and `anchorBatch` calls. These are from the run log, each read back through the indexer
+relay, not from a new full chain read; the counts above are as of block 3,553,843. The paragraph
+below is about v1's state on 23 November.
 
 **What follows.** v1 holds no lineage, obligations, transfers, rotations or recoveries, and its
 maintenance history is clean: 16 updates, all in the deploy minutes, matching counter 16 in
@@ -340,16 +342,15 @@ state with keys missing. v2's table is its own, never `pinnedVerifierKeys('veilc
     (`83a20106`, dated 21:13 UTC) writes 0.5.0 (`releases/mainnet/`);
   - test the published script from npm against a post-fork mainnet batch: no run is logged yet.
 
-  **Re-issue the bundles made between 6 November and that 23 November deploy.** They still name
-  0.2.0, which can't read a batch dated since the fork. A new bundle made from the same record
-  names 0.5.0. A holder who can't make a new one can run
-  `npm install --save-exact @veilcore/contracts@0.4.0` in the bundle's proof folder and check
-  again (CHANGELOG, 23 November 2026). Bundles made before 6 November name 0.2.0 too; the same
-  CHANGELOG entry says 0.2.0 looked a transaction up by identifier while bundles give its hash,
-  so re-issuing those is the safe course as well.
+  **Re-issue every bundle made before that 23 November deploy.** They name 0.2.0, and every kit
+  published until then looked a transaction up by identifier while bundles give its hash, so their
+  check answers "No such transaction." for every batch, before the fork or after it (CHANGELOG,
+  23 November 2026). A new bundle made from the same record names 0.5.0. A holder who can't make
+  a new one runs `npm install --save-exact @veilcore/contracts@0.5.0` in the bundle's `proof`
+  folder and checks again ([PARTNERS.md](PARTNERS.md)).
 
-  0.2.0 is never unpublished. It checks only pre-fork batches, and only while an indexer
-  serves their pre-fork bytes.
+  0.2.0 is never unpublished. Given a transaction identifier, it reads only pre-fork batches, and
+  only while an indexer serves their pre-fork bytes; it can't check a bundle.
 
 ---
 
@@ -487,7 +488,7 @@ seal removes that power for good.
 
 1. **Ship the 0.4.0 kit and repoint the bundles** (3.4). Done: 0.4.0 and 0.5.0 on npm (23 and
    24 November 2026), and new bundles name 0.5.0. Still open: the published script tested
-   against a post-fork batch, and re-issuing the bundles made from 6 to 23 November.
+   against a post-fork batch, and re-issuing the bundles made before the 23 November deploy.
 2. **Archive v1** (3.4), and the v1 `.verifier` files (6).
 3. **The stamp-screen line** (0.3), in its own PR, in five languages.
 4. **Re-run the v1 record count** at each step below.
