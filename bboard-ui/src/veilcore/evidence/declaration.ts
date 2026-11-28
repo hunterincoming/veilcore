@@ -165,7 +165,7 @@ export const declarationText = async (
       anchor
         ? `NOTE: this record is dated on ${t(networkWords(anchor.network))}. A test network can be reset and its dates carry no weight. This bundle is practice data: do not use it as evidence.`
         : ev.batch
-          ? "NOTE: when this bundle was made, VeilCore's registry had given this browser no Midnight transaction for the batch in a form this bundle can use. So no Midnight transaction in this bundle dates the record."
+          ? "NOTE: when this bundle was made, VeilCore's registry had given the browser that made it no Midnight transaction for the batch in a form this bundle can use. So no Midnight transaction in this bundle dates the record."
           : 'NOTE: this record is not dated on any network yet. Until it is, nothing in this bundle dates it.',
     );
   }
@@ -236,7 +236,7 @@ export const declarationText = async (
         );
     } else {
       add(
-        "   When this bundle was made, VeilCore's registry had given this browser no Midnight transaction for the batch in a form this bundle can use.",
+        "   When this bundle was made, VeilCore's registry had given the browser that made it no Midnight transaction for the batch in a form this bundle can use.",
       );
     }
     if (ots) {

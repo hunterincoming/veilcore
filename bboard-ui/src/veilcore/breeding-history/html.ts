@@ -102,7 +102,7 @@ export const dateStampWords = (f: RowFacts | undefined): string => {
     case 'unsealed':
       return 'Not sealed, so nothing dates it.';
     case 'batch-only':
-      return 'In a batch. When this history was made, this browser had no usable Midnight transaction for the batch.';
+      return 'In a batch. When this history was made, the browser that made it had no usable Midnight transaction for the batch.';
     case 'none':
       return `Not dated on any network yet.${s.proofRefused ? ' The registry’s proof didn’t check against this record, so it was left out.' : ''}`;
     case 'stamped': {

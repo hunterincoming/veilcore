@@ -195,7 +195,7 @@ export const Step3Certificate: React.FC<{
       : anchor.status === 'anchor-reported'
         ? `Not confirmed. In batch ${batchIdWords(anchor.proof.batchId)} (inclusion checked); the registry reports the root on ${networkLabel(anchor.proof.anchor?.network ?? NETWORK)}, tx ${anchor.proof.anchor?.txHash ?? ''}. Look it up before relying on the date.`
         : anchor.status === 'pending'
-          ? 'Not yet: in a batch, and this browser has no usable Midnight transaction for the batch yet. Until then, its date rests on this registry’s records.'
+          ? 'In a batch. When this certificate was made, the browser that made it had no usable Midnight transaction for the batch, so for now its date rests on this registry’s records.'
           : 'Not yet. Until it is anchored, its date rests on this registry’s records.';
 
   // The link and QR code name the record's fingerprint: the verify page checks the
@@ -391,7 +391,7 @@ export const Step3Certificate: React.FC<{
                 </>
               )}
               <Field label="Logged (the sealing device's clock)">{fmtStamp(record.loggedAt)}</Field>
-              <Field label="Anchored">
+              <Field label="Date on Midnight">
                 <Box component="span" sx={{ color: CERT.muted }}>
                   {anchorLine}
                 </Box>

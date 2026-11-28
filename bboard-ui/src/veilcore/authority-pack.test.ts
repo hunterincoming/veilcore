@@ -467,7 +467,7 @@ describe('what each date rests on', () => {
       'In a batch. When the pack was made, this browser had no usable Midnight transaction for the batch.',
     ]);
     const ja = makeTranslator('ja', appJa);
-    expect(dateLines(d, ja)[0]).toContain('使えるMidnightのトランザクションがありませんでした');
+    expect(dateLines(d, ja)[0]).toContain('について使えるMidnightのトランザクションがありませんでした');
     expect(enT.tp('app.pack.gap.undated', 1)).toBe('One VeilCore record has no Midnight date in this pack.');
     for (const tr of [enT, es, ja, makeTranslator('de', appDe), makeTranslator('fr', appFr)])
       expect([...dateLines(d, tr), tr.tp('app.pack.gap.undated', 2)].join(' ')).not.toMatch(

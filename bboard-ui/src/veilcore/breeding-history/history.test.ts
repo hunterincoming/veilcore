@@ -291,7 +291,7 @@ describe('the pages', () => {
     expect(row(g1.id)).toContain(`Check it with verify.html in evidence/${g1.id}-evidence/.`);
     expect(row(g2.id)).toContain('data-dated="no"');
     expect(row(g2.id)).toContain(
-      'In a batch. When this history was made, this browser had no usable Midnight transaction for the batch.',
+      'In a batch. When this history was made, the browser that made it had no usable Midnight transaction for the batch.',
     );
     expect(row(g3.id)).toContain('Not dated on any network yet.');
     // Stage and selection read from the notes; the breeder's date labelled as theirs.

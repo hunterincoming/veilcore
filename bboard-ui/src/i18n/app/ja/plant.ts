@@ -280,7 +280,7 @@ export const plant = {
   'app.plant.chain.receipt': '受領を確認済み',
   'app.plant.chain.licensed': 'ライセンス済み',
   'app.plant.chain.licensedN': 'ライセンス済み（{n}）',
-  'app.plant.date.chipNotAnchored': 'バッチに入っています。ここではまだMidnightの日付がありません',
+  'app.plant.date.chipNotAnchored': 'バッチ内・ここではMidnightの日付なし',
   'app.plant.date.chipChecked': 'バッチに入っています · {network}で日付を確認済み',
   'app.plant.date.chipFailed': 'バッチに入っています · 日付スタンプは未確認',
   'app.plant.date.chipReported': 'バッチに入っています · {network}でのアンカーが報告されています',
@@ -294,7 +294,7 @@ export const plant = {
   'app.plant.date.notInBatch':
     'お使いの端末で封印し、{server}に保管されています。まだバッチに入っていないので、アンカーされていません。記録はバッチにまとめてアンカーします（新しい記録は次のバッチを待ちます）。1つのトランザクションで多くの記録をまかなえるので、ウォレットは不要です。それまで、日付はこのレジストリの記録に基づきます。',
   'app.plant.date.inBatchNotAnchored':
-    'このブラウザで確認しました：あなたの記録の証明コードはバッチ {batch} に入っています。このブラウザには、そのバッチの使えるMidnightのトランザクションがまだありません。届くと、証明にそのトランザクションへの参照が加わります。あなたの記録は何も変わりません。',
+    'このブラウザで確認しました：あなたの記録の証明コードはバッチ {batch} に入っています。このブラウザには、そのバッチについて使えるMidnightのトランザクションがまだありません。届くと、証明にそのトランザクションへの参照が加わります。あなたの記録は何も変わりません。',
   'app.plant.date.batchLine': 'バッチ {batch}',
   'app.plant.date.batchNotGiven': '（記載なし）',
   'app.plant.date.rootLine': 'ルート {root}…',

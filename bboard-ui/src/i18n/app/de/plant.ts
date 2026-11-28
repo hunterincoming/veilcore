@@ -291,7 +291,7 @@ export const plant = {
   'app.plant.chain.receipt': 'Empfang bestätigt',
   'app.plant.chain.licensed': 'Lizenziert',
   'app.plant.chain.licensedN': 'Lizenziert ({n})',
-  'app.plant.date.chipNotAnchored': 'In einem Stapel, hier noch kein Datum auf Midnight',
+  'app.plant.date.chipNotAnchored': 'Im Stapel, hier noch ohne Midnight-Datum',
   'app.plant.date.chipChecked': 'In einem Stapel · Datum auf {network} geprüft',
   'app.plant.date.chipFailed': 'In einem Stapel · Datumsstempel nicht bestätigt',
   'app.plant.date.chipReported': 'In einem Stapel · Verankerung auf {network} gemeldet',

@@ -2719,7 +2719,7 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
       // What the registry gave, true whether the batch is pending or its anchor was dropped
       // (review 2 of PR #242, blocker 1): never "not recorded".
       const gave =
-        "VeilCore's registry had given this browser no Midnight transaction for the batch in a form this bundle can use.";
+        "VeilCore's registry had given the browser that made it no Midnight transaction for the batch in a form this bundle can use.";
       for (const f of ['readme', 'examiner', 'declaration', 'verify'] as const) {
         expect(flat(texts[f]), f).toContain(gave);
         expect(flat(texts[f]), f).not.toMatch(/not (been )?recorded|not dated on any network|isn.t recorded/);
