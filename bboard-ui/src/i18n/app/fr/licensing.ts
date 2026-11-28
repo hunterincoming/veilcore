@@ -421,6 +421,10 @@ export const licensing = {
   'app.lic.off.proposed': 'proposée, en attente de l’acceptation du licencié',
   'app.lic.off.notYet': 'pas encore sur Midnight',
   'app.lic.off.checking': 'vérification…',
+  'app.lic.off.ownRecord': 'Votre enregistrement : <b>{name}</b> {key} · {state}',
+  'app.lic.off.proposedYou': 'proposée : à vous de l’accepter ou de la refuser ci-dessous',
+  'app.lic.off.proposedEarlier': 'proposée, en attente de l’acceptation de {holder} sur son enregistrement',
+  'app.lic.off.earlierRecord': 'Enregistrement de {holder}, d’avant la transmission : <b>{name}</b> {key} · {state}',
   'app.lic.off.put': 'La placer sur leur enregistrement',
   'app.lic.off.takeBack': 'La reprendre',
   'app.lic.off.release': 'La lever',
@@ -567,6 +571,11 @@ export const licensing = {
   'app.lic.inv.signing': 'Signature de votre acceptation des conditions…',
   'app.lic.inv.h.handedOn': 'Vous avez transmis cette licence',
   'app.lic.inv.h.cancelled': 'Cette licence a été annulée',
+  'app.lic.inv.h.revoked': 'Cette licence a été révoquée',
+  'app.lic.inv.goneRevoked':
+    'Elle n’est plus sur Midnight : le concédant l’a révoquée. Demandez-lui si vous pensez que c’est une erreur.',
+  'app.lic.inv.termsName':
+    'Ces conditions nomment {old} comme licencié. Par la transmission, elles s’appliquent à {name} ; les conditions signées elles-mêmes ne changent pas.',
   'app.lic.inv.h.live': 'Votre licence est valide',
   'app.lic.inv.h.handOn': 'Une licence vous est transmise',
   'app.lic.inv.h.offered': 'On vous propose une licence',

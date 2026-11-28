@@ -425,6 +425,10 @@ export const licensing = {
   'app.lic.off.proposed': 'vorgeschlagen, wartet auf Annahme durch den Lizenznehmer',
   'app.lic.off.notYet': 'noch nicht auf Midnight',
   'app.lic.off.checking': 'wird geprüft…',
+  'app.lic.off.ownRecord': 'Ihr eigener Datensatz: <b>{name}</b> {key} · {state}',
+  'app.lic.off.proposedYou': 'vorgeschlagen: Sie sind dran, unten annehmen oder ablehnen',
+  'app.lic.off.proposedEarlier': 'vorgeschlagen, wartet darauf, dass {holder} ihn auf dem eigenen Datensatz annimmt',
+  'app.lic.off.earlierRecord': 'Datensatz von {holder}, aus der Zeit vor der Weitergabe: <b>{name}</b> {key} · {state}',
   'app.lic.off.put': 'Auf ihren Datensatz setzen',
   'app.lic.off.takeBack': 'Zurücknehmen',
   'app.lic.off.release': 'Aufheben',
@@ -576,6 +580,11 @@ export const licensing = {
   'app.lic.inv.signing': 'Ihre Zustimmung zu den Bedingungen wird unterzeichnet…',
   'app.lic.inv.h.handedOn': 'Sie haben diese Lizenz weitergegeben',
   'app.lic.inv.h.cancelled': 'Diese Lizenz wurde storniert',
+  'app.lic.inv.h.revoked': 'Diese Lizenz wurde widerrufen',
+  'app.lic.inv.goneRevoked':
+    'Sie ist nicht mehr auf Midnight: Der Lizenzgeber hat sie widerrufen. Fragen Sie nach, wenn Sie das für einen Fehler halten.',
+  'app.lic.inv.termsName':
+    'Diese Bedingungen nennen {old} als Lizenznehmer. Durch die Weitergabe gelten sie für {name}; die unterzeichneten Bedingungen selbst ändern sich nicht.',
   'app.lic.inv.h.live': 'Ihre Lizenz ist gültig',
   'app.lic.inv.h.handOn': 'Eine Lizenz wird an Sie weitergegeben',
   'app.lic.inv.h.offered': 'Ihnen wurde eine Lizenz angeboten',

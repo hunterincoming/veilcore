@@ -29,7 +29,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { latestOf } from './deal-order';
-import type { HandOnInvite, OnChainLicense } from './licenses';
+import type { HandOnInvite, License, OnChainLicense } from './licenses';
 import type { Step } from '../components/licensing/steps';
 import { enT, type Translator } from '../i18n/translate';
 
@@ -54,13 +54,15 @@ export const issuerHandOnSteps = (
 
 /** The new holder's steps. */
 export const newHolderSteps = (
-  s: { accepted: boolean; backedUp: boolean; agreed: boolean; live: boolean },
+  s: { accepted: boolean; backedUp: boolean; agreed: boolean; live: boolean; termsIn?: boolean },
   tr: Translator = enT,
 ): Step[] =>
   stepsOf([
     [tr.t('app.lic.steps.l.accept'), s.accepted],
     [tr.t('app.lic.steps.l.backup'), s.accepted && s.backedUp],
-    [tr.t('app.lic.handon.steps.n.code'), s.agreed || s.live],
+    // The terms come only after the licensor checked the code: once they are in, reading them
+    // and agreeing (step 4) is the step now, not the code.
+    [tr.t('app.lic.handon.steps.n.code'), s.termsIn || s.agreed || s.live],
     [tr.t('app.lic.handon.steps.n.agree'), s.agreed],
     [tr.t('app.lic.handon.steps.n.wait'), s.live],
   ]);
@@ -133,4 +135,15 @@ export const handOnAsked = (
   );
   if (!ask || typeof ask.to !== 'string' || (startedAt && ask.at <= startedAt)) return undefined;
   return { to: ask.to, at: ask.at, ...(typeof ask.note === 'string' ? { note: ask.note } : {}) };
+};
+
+/**
+ * Who holds the license now, after a hand-on, when that is not the licensee the signed terms
+ * name. The terms box keeps the signed name and says this in a line above it. Display only.
+ */
+export const currentHolder = (l: Pick<License, 'terms' | 'onChain'>): string | undefined => {
+  const oc = l.onChain;
+  const now = oc?.previous?.length ? oc.label?.trim() : undefined;
+  const named = l.terms?.licensee?.trim();
+  return now && now !== named ? now : undefined;
 };

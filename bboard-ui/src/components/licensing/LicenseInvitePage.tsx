@@ -77,6 +77,21 @@ const Frame: React.FC<React.PropsWithChildren> = ({ children }) => (
   </Box>
 );
 
+/**
+ * The words for a license that is gone from the chain. Live once and gone now: only the licensor
+ * can do that to a live license, so it was revoked. Gone before it was ever live: cancelled.
+ */
+export const goneWords = (held?: {
+  readonly activateTx?: string;
+  readonly activatedAt?: number;
+}): {
+  heading: 'app.lic.inv.h.revoked' | 'app.lic.inv.h.cancelled';
+  text: 'app.lic.inv.goneRevoked' | 'app.lic.inv.gone';
+} =>
+  held?.activateTx || held?.activatedAt
+    ? { heading: 'app.lic.inv.h.revoked', text: 'app.lic.inv.goneRevoked' }
+    : { heading: 'app.lic.inv.h.cancelled', text: 'app.lic.inv.gone' };
+
 export const LicenseInvitePage: React.FC = () => {
   const { id = '' } = useParams();
   const { hash } = useLocation();
@@ -252,6 +267,7 @@ export const LicenseInvitePage: React.FC = () => {
   const gone = Boolean(onChain === 'none' && (held?.issueTx || held?.activateTx || held?.activatedAt));
   // Gone because this side handed it on and the licensor approved it.
   const handedOn = Boolean(gone && (held?.handOnTx || held?.handedOnSeenAt));
+  const gw = goneWords(held);
   // Once accepted, the record is the one this device accepted for, whatever the registry says now.
   const issuerKey = held?.identity ?? invite.identity;
   const swapped = held && held.identity !== invite.identity;
@@ -308,7 +324,7 @@ export const LicenseInvitePage: React.FC = () => {
         {handedOn
           ? tr.t('app.lic.inv.h.handedOn')
           : gone
-            ? tr.t('app.lic.inv.h.cancelled')
+            ? tr.t(gw.heading)
             : isLive
               ? tr.t('app.lic.inv.h.live')
               : handOnMode
@@ -368,6 +384,7 @@ export const LicenseInvitePage: React.FC = () => {
               backedUp: !!held?.backedUpAt,
               agreed: !!held?.agreedAt,
               live: isLive,
+              termsIn: offered?.ok === true,
             },
             tr,
           )}
@@ -427,7 +444,7 @@ export const LicenseInvitePage: React.FC = () => {
           {held && held.backedUpAt && !held.agreedAt && offered?.ok === true && (
             <Stack spacing={1.25}>
               <Typography variant="body2">{tr.t('app.lic.inv.takeOverTerms')}</Typography>
-              <TermsBox offered={offered} />
+              <TermsBox offered={offered} holder={invite.label} />
               <FormControlLabel
                 control={<Checkbox checked={agreeChecked} onChange={(e) => setAgreeChecked(e.target.checked)} />}
                 label={tr.t('app.lic.inv.iAgree')}
@@ -545,7 +562,7 @@ export const LicenseInvitePage: React.FC = () => {
       )}
       {gone && !handedOn && (
         <Alert severity="error" variant="outlined" sx={{ mb: 2 }}>
-          {tr.t('app.lic.inv.gone')}
+          {tr.t(gw.text)}
         </Alert>
       )}
       {/* Revoked for non-payment: the licensor's signed notice stays readable, and can still be disputed. */}
@@ -564,7 +581,11 @@ export const LicenseInvitePage: React.FC = () => {
 
       {held && isLive && !gone && held.agreement && (
         <Box sx={{ mb: 2 }}>
-          <TermsBox offered={{ ok: true, copy: held.agreement }} agreedAt={held.agreedAt} />
+          <TermsBox
+            offered={{ ok: true, copy: held.agreement }}
+            agreedAt={held.agreedAt}
+            holder={handOnMode ? invite.label : undefined}
+          />
         </Box>
       )}
 

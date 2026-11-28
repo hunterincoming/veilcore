@@ -99,6 +99,11 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
   const party = oc ? dealParty(oc) : undefined;
   // The deal's channel, once the terms have gone: their agreement and royalties come back here.
   const deal = useDeal(oc?.termsSentAt ? party : undefined);
+  // After a hand-on: the deal with the holder it came from (hand-on.ts afterHandOn keeps it in
+  // `previous`). An offspring obligation on their record stays until the breeder releases it.
+  const before = oc?.previous?.at(-1);
+  const beforeParty = before?.termsSentAt ? dealParty(before) : undefined;
+  const beforeDeal = useDeal(hasOffspringRoyalty(license.terms) ? beforeParty : undefined, 120_000);
   const agreed = deal.entries?.find(
     (e) => e.type === 'agree' && !e.mine && e.agreementFingerprint === license.agreementFingerprint,
   );
@@ -634,6 +639,11 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
               beneficiary={oc.identity}
               issuerSecret={keys.recordSecret}
               kind={subjectOf(license.terms)}
+              earlier={
+                before
+                  ? { holder: before.label || license.terms.licensee || '', entries: beforeDeal.entries }
+                  : undefined
+              }
             />
           )}
           {party && oc.termsSentAt && (
