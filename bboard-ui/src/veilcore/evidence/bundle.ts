@@ -1745,7 +1745,7 @@ export const readmeText = (
       anchor
         ? `This record is dated on ${networkWords(anchor.network)}. A test network can be reset and its dates carry no weight: treat this as practice data.`
         : ev.batch
-          ? "When this bundle was made, VeilCore's registry had given no Midnight transaction for the batch in a form this bundle can use. So no Midnight transaction here dates the record."
+          ? "When this bundle was made, VeilCore's registry had given this browser no Midnight transaction for the batch in a form this bundle can use. So no Midnight transaction here dates the record."
           : 'This record is not dated on any network yet. Until it is, nothing here dates it.',
     );
   }
@@ -1769,7 +1769,7 @@ export const readmeText = (
     midnightSteps(lookup).forEach((step, i) => L.push(`   ${String.fromCharCode(97 + i)}. ${step}`));
   } else if (ev.batch) {
     L.push(
-      "2. Date it on Midnight: when this bundle was made, VeilCore's registry had given no Midnight transaction for the batch in a form this bundle can use. Download a new bundle later.",
+      "2. Date it on Midnight: when this bundle was made, VeilCore's registry had given this browser no Midnight transaction for the batch in a form this bundle can use. Download a new bundle later.",
     );
   } else if (ev.registry.fileRoots?.length) {
     L.push(

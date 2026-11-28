@@ -288,7 +288,7 @@ export const plant = {
   'app.plant.chain.receipt': 'Réception confirmée',
   'app.plant.chain.licensed': 'Sous licence',
   'app.plant.chain.licensedN': 'Sous licence ({n})',
-  'app.plant.date.chipNotAnchored': 'Dans un lot, pas encore ancré',
+  'app.plant.date.chipNotAnchored': 'Dans un lot, pas encore de date Midnight ici',
   'app.plant.date.chipChecked': 'Dans un lot · date vérifiée sur {network}',
   'app.plant.date.chipFailed': 'Dans un lot · horodatage non confirmé',
   'app.plant.date.chipReported': 'Dans un lot · ancrage signalé sur {network}',
@@ -302,7 +302,7 @@ export const plant = {
   'app.plant.date.notInBatch':
     'Scellé sur votre appareil et conservé sur {server}. Il n’est pas encore dans un lot, il n’est donc pas ancré. Nous ancrons les enregistrements ensemble, par lots (un nouvel enregistrement attend le suivant), pour qu’une seule transaction en couvre beaucoup et que vous n’ayez jamais besoin de portefeuille. D’ici là, sa date repose sur les données de ce registre.',
   'app.plant.date.inBatchNotAnchored':
-    'Vérifié dans ce navigateur : le code de preuve de votre enregistrement est dans le lot {batch}, qui n’a pas encore été ancré. Quand il le sera, la preuve gagnera une référence à la transaction. Rien ne change dans votre enregistrement.',
+    'Vérifié dans ce navigateur : le code de preuve de votre enregistrement est dans le lot {batch}. Ce navigateur n’a pas encore de transaction Midnight utilisable pour ce lot. Quand il en aura une, la preuve gagnera une référence à celle-ci. Rien ne change dans votre enregistrement.',
   'app.plant.date.batchLine': 'lot {batch}',
   'app.plant.date.batchNotGiven': '(non indiqué)',
   'app.plant.date.rootLine': 'racine {root}…',

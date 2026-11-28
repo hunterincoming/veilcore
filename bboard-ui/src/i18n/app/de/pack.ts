@@ -126,7 +126,8 @@ export const pack = {
   'app.pack.doc.signDate': 'Datum',
   'app.pack.date.unsealed': 'Nicht versiegelt, daher datiert ihn nichts.',
   'app.pack.date.none': 'Noch in keinem Netzwerk datiert.',
-  'app.pack.date.pending': 'In einem Stapel, noch in keinem Netzwerk datiert.',
+  'app.pack.date.pending':
+    'In einem Stapel. Beim Erstellen der Unterlagen hatte dieser Browser keine verwendbare Midnight-Transaktion für den Stapel.',
   'app.pack.date.test': ' Ein Testnetz: Übungsdaten, kein echtes Datum.',
   'app.pack.date.checked':
     'Auf {where}: von diesem Browser beim Erstellen der Unterlagen geprüft. Die Stapelwurzel steht in Transaktion {tx}, Block {block}, {at}.{test}',
@@ -156,8 +157,8 @@ export const pack = {
   'app.pack.gap.inFlowerPartial.other':
     '{count} Anbauchargen im Zeitraum haben keine versiegelte Zahl der Pflanzen in Blüte.',
   'app.pack.gap.patients': 'Anzahl der zugeordneten Patientinnen und Patienten: nicht angegeben.',
-  'app.pack.gap.undated.one': 'Ein VeilCore-Eintrag ist noch in keinem Netzwerk datiert.',
-  'app.pack.gap.undated.other': '{count} VeilCore-Einträge sind noch in keinem Netzwerk datiert.',
+  'app.pack.gap.undated.one': 'Ein VeilCore-Eintrag hat in diesen Unterlagen kein Datum auf Midnight.',
+  'app.pack.gap.undated.other': '{count} VeilCore-Einträge haben in diesen Unterlagen kein Datum auf Midnight.',
   'app.pack.gap.unchecked.one':
     'Ein Datum ist die Meldung des Registers von VeilCore, nicht von diesem Browser im Hauptnetz von Midnight geprüft.',
   'app.pack.gap.unchecked.other':

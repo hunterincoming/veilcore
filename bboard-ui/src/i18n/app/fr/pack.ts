@@ -129,7 +129,8 @@ export const pack = {
   'app.pack.doc.signDate': 'Date',
   'app.pack.date.unsealed': 'Non scellé : rien ne le date.',
   'app.pack.date.none': 'Pas encore daté sur aucun réseau.',
-  'app.pack.date.pending': 'Dans un lot du registre, pas encore daté sur aucun réseau.',
+  'app.pack.date.pending':
+    'Dans un lot. À l’établissement du dossier, ce navigateur n’avait aucune transaction Midnight utilisable pour ce lot.',
   'app.pack.date.test': ' Un réseau de test : données d’exercice, pas une vraie date.',
   'app.pack.date.checked':
     'Sur {where} : vérifié par ce navigateur à l’établissement du dossier. La racine du lot figure dans la transaction {tx}, bloc {block}, {at}.{test}',
@@ -160,8 +161,8 @@ export const pack = {
   'app.pack.gap.inFlowerPartial.other':
     '{count} lots de culture de la période n’ont aucun comptage scellé des plantes en floraison.',
   'app.pack.gap.patients': 'Nombre de patients rattachés : non indiqué.',
-  'app.pack.gap.undated.one': 'Un enregistrement VeilCore n’est encore daté sur aucun réseau.',
-  'app.pack.gap.undated.other': '{count} enregistrements VeilCore ne sont encore datés sur aucun réseau.',
+  'app.pack.gap.undated.one': 'Un enregistrement VeilCore n’a pas de date sur Midnight dans ce dossier.',
+  'app.pack.gap.undated.other': '{count} enregistrements VeilCore n’ont pas de date sur Midnight dans ce dossier.',
   'app.pack.gap.unchecked.one':
     'Une date est celle que donne le registre de VeilCore, non vérifiée sur le réseau principal de Midnight par ce navigateur.',
   'app.pack.gap.unchecked.other':

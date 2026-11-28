@@ -131,7 +131,8 @@ export const pack = {
   'app.pack.doc.signDate': 'Fecha',
   'app.pack.date.unsealed': 'No está sellado, así que nada lo fecha.',
   'app.pack.date.none': 'Aún no está fechado en ninguna red.',
-  'app.pack.date.pending': 'En un lote del servidor de registros, aún no fechado en ninguna red.',
+  'app.pack.date.pending':
+    'En un lote. Al armar la documentación, este navegador no tenía una transacción de Midnight utilizable para el lote.',
   'app.pack.date.test': ' Una red de pruebas: datos de práctica, no una fecha real.',
   'app.pack.date.checked':
     'En {where}: comprobado por este navegador al armar la documentación. La raíz del lote está en la transacción {tx}, bloque {block}, {at}.{test}',
@@ -162,8 +163,8 @@ export const pack = {
   'app.pack.gap.inFlowerPartial.other':
     '{count} lotes de cultivo del período no tienen sellado el recuento de plantas en floración.',
   'app.pack.gap.patients': 'Cantidad de pacientes vinculados: no indicada.',
-  'app.pack.gap.undated.one': 'Un registro VeilCore aún no está fechado en ninguna red.',
-  'app.pack.gap.undated.other': '{count} registros VeilCore aún no están fechados en ninguna red.',
+  'app.pack.gap.undated.one': 'Un registro VeilCore no tiene fecha en Midnight en esta documentación.',
+  'app.pack.gap.undated.other': '{count} registros VeilCore no tienen fecha en Midnight en esta documentación.',
   'app.pack.gap.unchecked.one':
     'Una fecha es lo que informa el servidor de registros de VeilCore, no comprobada en la red principal de Midnight por este navegador.',
   'app.pack.gap.unchecked.other':

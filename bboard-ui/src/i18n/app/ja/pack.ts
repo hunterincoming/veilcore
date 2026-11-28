@@ -123,7 +123,8 @@ export const pack = {
   'app.pack.doc.signDate': '日付',
   'app.pack.date.unsealed': '封印されていないため、日付はありません。',
   'app.pack.date.none': 'まだどのネットワークでも日付が付いていません。',
-  'app.pack.date.pending': 'バッチに入っていますが、まだどのネットワークでも日付が付いていません。',
+  'app.pack.date.pending':
+    'バッチに入っています。資料の作成時、このブラウザにはそのバッチの使えるMidnightのトランザクションがありませんでした。',
   'app.pack.date.test': 'テストネットワークです。練習用のデータで、本当の日付ではありません。',
   'app.pack.date.checked':
     '{where}：資料の作成時にこのブラウザが確認しました。バッチのルートはトランザクション {tx}、ブロック {block}、{at} にあります。{test}',
@@ -150,7 +151,7 @@ export const pack = {
   'app.pack.gap.plantsPartial.other': '期間内の栽培バッチ {count} 件に、封印された株数がありません。',
   'app.pack.gap.inFlowerPartial.other': '期間内の栽培バッチ {count} 件に、封印された開花中の株数がありません。',
   'app.pack.gap.patients': '紐づく患者数：未記入です。',
-  'app.pack.gap.undated.other': 'VeilCoreの記録 {count} 件は、まだどのネットワークでも日付が付いていません。',
+  'app.pack.gap.undated.other': 'VeilCoreの記録 {count} 件は、この資料ではMidnightの日付がありません。',
   'app.pack.gap.unchecked.other':
     '{count} 件の日付はVeilCoreの登録サーバーによるもので、このブラウザはMidnightのメインネットワークで確認していません。',
   'app.pack.gap.testing.other':

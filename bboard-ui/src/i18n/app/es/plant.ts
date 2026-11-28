@@ -285,7 +285,7 @@ export const plant = {
   'app.plant.chain.receipt': 'Recepción confirmada',
   'app.plant.chain.licensed': 'Licenciado',
   'app.plant.chain.licensedN': 'Licenciado ({n})',
-  'app.plant.date.chipNotAnchored': 'En un lote, todavía sin anclar',
+  'app.plant.date.chipNotAnchored': 'En un lote, aquí aún sin fecha en Midnight',
   'app.plant.date.chipChecked': 'En un lote · fecha comprobada en {network}',
   'app.plant.date.chipFailed': 'En un lote · sello de fecha no confirmado',
   'app.plant.date.chipReported': 'En un lote · anclaje informado en {network}',
@@ -299,7 +299,7 @@ export const plant = {
   'app.plant.date.notInBatch':
     'Sellado en su dispositivo y guardado en {server}. Todavía no está en un lote, así que no está anclado. Anclamos los registros juntos, en lotes (un registro nuevo espera al siguiente), para que una transacción cubra muchos y usted nunca necesite una billetera. Hasta entonces, su fecha se basa en los registros de este servidor.',
   'app.plant.date.inBatchNotAnchored':
-    'Comprobado en este navegador: el código de prueba de su registro está en el lote {batch}, que todavía no se ha anclado. Cuando se ancle, la prueba sumará una referencia a la transacción. Nada de su registro cambia.',
+    'Comprobado en este navegador: el código de prueba de su registro está en el lote {batch}. Este navegador aún no tiene una transacción de Midnight utilizable para ese lote. Cuando la tenga, la prueba sumará una referencia a ella. Nada de su registro cambia.',
   'app.plant.date.batchLine': 'lote {batch}',
   'app.plant.date.batchNotGiven': '(no indicado)',
   'app.plant.date.rootLine': 'raíz {root}…',
