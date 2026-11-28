@@ -10,6 +10,23 @@ section.
 
 ## [Unreleased]
 
+### Handing a license on, and microbe and cell-line records: live on veilcore.org (28 Nov 2026, not deployed yet)
+
+- 28 November 2026: a live license on veilcore.org was handed on to a new grower with the
+  breeder's approval (`proposeTransfer`, transaction
+  `7876d0ea27d807c2f3c08dfafa6a6dfd3cf79337482834dc2c7fe821e96288cb`, block 3653162;
+  `approveTransfer`, transaction `048056f1a4cb2767ddaf51ca3748b0f00d9d48c986fb770507ef11fd9e5c4e98`,
+  block 3653190; contract version 1), and then revoked (block 3653238). The same day an obligation
+  was proposed and accepted on the licensee's record (blocks 3652916 and 3652944) and a lender pack
+  was made from the live license. `HAND_ON_RUN_ON_MAINNET` is on: the "What's live where" license
+  cell no longer says handing a license on is untried there, in all five languages, and the README
+  and llms.txt list it as live.
+- 26 November 2026: a yeast strain record was sealed on veilcore.org (key stamp in block 3626914).
+  The README and llms.txt list microbe and cell-line records as live.
+- Terms of use: "Don't register other people's traditional varieties … as your own breeding" is
+  replaced by: don't record a community's traditional varieties, landraces or breeds, or knowledge
+  about them, without that community's free, prior and informed consent.
+
 ### Proving a live license: live on veilcore.org (28 Nov 2026, not deployed yet)
 
 - 28 November 2026: a lab's link, made on a record's check page on veilcore.org, was answered from

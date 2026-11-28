@@ -402,7 +402,7 @@ back (docs/log/preprod-run-4oct.md). Everything else needs much less.
 | Recovery secrets | you, from one master sheet VeilCore never sees (recommended); or VeilCore | you | you |
 | What you need | a safe for one sheet of paper (your master secret) | a developer, Node 24, Docker, a DUST wallet | a browser, nothing else |
 | Leaving | any time, in two parts. VeilCore hands you a bundle only your master opens, and (assisted) moves every record off the secrets it stored, or (self) stops acting. Then **you** take each record back with your own recovery secret (`partner-recover`, which needs a DUST wallet): only after that does nothing VeilCore's software made or held control your records. Licences you hold stay usable with VeilCore's old copy until their issuer approves the move. VeilCore then deletes its copies, as far as deleting can (MANAGED.md) | nothing to leave | nothing to leave |
-| Available | built ([MANAGED.md](MANAGED.md)) | now: `@veilcore/contracts` 0.3.0 on npm (this guide) | **on veilcore.org now** for records, date stamps, proofs by link, DNA pairings, licences and royalty reports, and proving a fact; handing a licence on is built, not yet run on mainnet |
+| Available | built ([MANAGED.md](MANAGED.md)) | now: `@veilcore/contracts` 0.3.0 on npm (this guide) | **on veilcore.org now** for records, date stamps, proofs by link, DNA pairings, licences and royalty reports, proving a fact, and handing a licence on (since 28 Nov 2026) |
 
 VeilCore-run is built on this package's public surface only: VeilCore does for you exactly
 what your own developer would do with it, nothing more. What it means that VeilCore holds

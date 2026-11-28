@@ -6,7 +6,9 @@ dated, using everything plant records already use.
 
 **Final, on every network.** The profile `veilcore/profile/strain/v1` (SPEC section 11.9) was
 marked final on 3 November 2026 with no field changed, and "Microbes and cell lines" is offered
-on veilcore.org too (`STRAIN_RECORDS_ENABLED` in `bboard-ui/src/config/network.ts`). Any change
+on veilcore.org too (`STRAIN_RECORDS_ENABLED` in `bboard-ui/src/config/network.ts`). The first
+one sealed there, a yeast strain made for testing through a lab's intake link, was dated on
+26 November 2026 (its key stamp in block 3626914). Any change
 to its fields is a new profile, v2. Every deploy refuses a registry whose `/health` doesn't
 list `strain-profile-v1` (`scripts/registry-features.mjs`).
 

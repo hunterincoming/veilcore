@@ -3,8 +3,9 @@
 Status: live on veilcore.org. On 8 November 2026 Hunter ran it end to end on mainnet: a licence
 accepted in a private window, then a royalty report sent, answered, marked paid and confirmed
 received. `ROYALTIES_RUN_ON_MAINNET` (`bboard-ui/src/config/copy.ts`) is on, so the home page's
-veilcore.org cell says "Yes". Handing a licence on has not been tried on mainnet yet, and the
-cell says so. Licences are on the test network (test.veilcore.org) too: the licence steps of the
+veilcore.org cell says "Yes". On 28 November 2026 a licence was handed on there too, with the
+breeder's approval (`approveTransfer`, block 3653190; `HAND_ON_RUN_ON_MAINNET`, same file), and
+then revoked (block 3653238). Licences are on the test network (test.veilcore.org) too: the licence steps of the
 test run ([agreements-test-run.md](agreements-test-run.md)) went through there with a phone.
 Royalties v2 has not been run there: the test-site cell says royalties are built, not live,
 until it has (`ROYALTIES_RUN_ON_TEST`, same file, turned on by a reviewed commit after that
