@@ -24,6 +24,7 @@ import {
   DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET,
   DEVICE_ONLY_RUN_ON_MAINNET,
   DOCUMENT_CHAIN_RUN_ON_MAINNET,
+  HAND_ON_RUN_ON_MAINNET,
   LAB_SIGNING_RUN_ON_MAINNET,
   ROYALTIES_RUN_ON_MAINNET,
 } from './config/copy';
@@ -37,6 +38,7 @@ const FLAG_NAMES = [
   'deviceOnlyRunOnMainnet',
   'deviceOnlyClaimsRunOnMainnet',
   'documentChainRunOnMainnet',
+  'handOnRunOnMainnet',
 ] as const;
 /** Every combination of the switches llms.txt reads. */
 const ALL_FLAGS: StatusFlags[] = Array.from(
@@ -67,6 +69,7 @@ describe('being found', () => {
       deviceOnlyRunOnMainnet: DEVICE_ONLY_RUN_ON_MAINNET,
       deviceOnlyClaimsRunOnMainnet: DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET,
       documentChainRunOnMainnet: DOCUMENT_CHAIN_RUN_ON_MAINNET,
+      handOnRunOnMainnet: HAND_ON_RUN_ON_MAINNET,
     });
   });
 
@@ -104,9 +107,13 @@ describe('being found', () => {
     expect(llmsTxt(OFF)).toMatch(/switched off until a final test run/);
     for (const f of ALL_FLAGS.filter((x) => x.agreementsLive)) {
       expect(llmsTxt(f)).not.toMatch(/switched off until a final test run/);
-      // Handing a license on has not run on mainnet: never in the live line.
-      expect(llmsTxt(f)).toMatch(/^- Built, not yet run on mainnet: .*handing a license on/m);
-      expect(llmsTxt(f)).not.toMatch(/^- Live on veilcore\.org: .*handing a license on/m);
+      // Handing a license on is in the live line only once it has run on mainnet (28 Nov 2026,
+      // HAND_ON_RUN_ON_MAINNET), and in the built line until then.
+      const [yes, no] = f.handOnRunOnMainnet
+        ? ['Live on veilcore\\.org', 'Built, not yet run on mainnet']
+        : ['Built, not yet run on mainnet', 'Live on veilcore\\.org'];
+      expect(llmsTxt(f)).toMatch(new RegExp(`^- ${yes}: .*handing a license on`, 'm'));
+      expect(llmsTxt(f)).not.toMatch(new RegExp(`^- ${no}: .*handing a license on`, 'm'));
     }
   });
 

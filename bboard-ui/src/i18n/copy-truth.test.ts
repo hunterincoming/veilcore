@@ -466,10 +466,19 @@ describe("what's live where", () => {
     expect(fs.readFileSync(path.join(SRC, 'config/copy.ts'), 'utf8')).toMatch(
       /export const ROYALTIES_RUN_ON_MAINNET = true;/,
     );
-    // The "Yes" claims only what ran on mainnet: reports, answers, "I paid", "received". Handing a
-    // license on hasn't been tried there, and paying on Midnight itself is test-only.
+    // The "Yes" claims only what ran on mainnet: reports, answers, "I paid", "received", and (28 Nov
+    // 2026, HAND_ON_RUN_ON_MAINNET: proposeTransfer block 3653162, approveTransfer block 3653190;
+    // revokeLicense block 3653238) handing a license on and revoking one. Paying on Midnight itself
+    // is test-only.
     expect(e['m.live.lic.live']).toMatch(/^Yes: licenses, with real transactions, and royalty reports/);
-    expect(e['m.live.lic.live']).toMatch(/Handing a license on is built, not yet tried on the main network\./);
+    expect(fs.readFileSync(path.join(SRC, 'config/copy.ts'), 'utf8')).toMatch(
+      /export const HAND_ON_RUN_ON_MAINNET = true;/,
+    );
+    expect(e['m.live.lic.live']).toMatch(/Handing a license on and revoking one, too\./);
+    for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const)
+      expect((LANGUAGES[lang].strings as Record<string, string>)['m.live.lic.live'], lang).not.toMatch(
+        /not yet tried|noch nicht ausprobiert|aún no se ha probado|pas encore essayée|まだ試していません/,
+      );
     // The same fact as the test-site cell (live walk, 18 Nov): offered there only, and not yet
     // worked end to end there (ROYALTIES_RUN_ON_TEST is off), never "works there".
     expect(e['m.live.lic.live']).toMatch(

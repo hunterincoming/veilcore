@@ -28,8 +28,8 @@ and a Rust implementation in [veilcore-rs](https://github.com/hunterincoming/vei
 
 | Status | |
 |---|---|
-| **Live on veilcore.org** | Sealing records, dated in batches on Midnight mainnet; check pages; dating a DNA report pairing; lab codes and signed receipts; licenses and royalty reports; documents kept on the device only; proving a fact from a sealed document; production chains of linked document records; numbers and results a lab signs, since a run on 18 November 2026 ([docs/lab-signing.md](docs/lab-signing.md), [docs/lab-mainnet-test.md](docs/lab-mainnet-test.md)); a lab signing a spreadsheet of results, adding a lab's result file to another breeder's records, and five of ICAR 2023's parentage checks proved from a lab's result, since a run on 21 November 2026 with a DEMO lab key and invented data ([docs/lab-mainnet-test.md](docs/lab-mainnet-test.md), [docs/parentage.md](docs/parentage.md)); proving a record by link, since a run on 27 November 2026 (transaction `531b3126…8d05`, block 3638190); proving you hold a live license from a record, since a run on 28 November 2026 (transaction `7f5ce785…e2cf`, block 3652875). No wallet needed: VeilCore's fee service pays the network fee. |
-| **Built, not yet run on mainnet** | Handing a license on to another grower, with the breeder's approval. Microbe and cell-line records: offered on veilcore.org, none sealed on mainnet yet ([docs/strain-profile.md](docs/strain-profile.md)). |
+| **Live on veilcore.org** | Sealing records, dated in batches on Midnight mainnet; check pages; dating a DNA report pairing; lab codes and signed receipts; licenses and royalty reports; documents kept on the device only; proving a fact from a sealed document; production chains of linked document records; numbers and results a lab signs, since a run on 18 November 2026 ([docs/lab-signing.md](docs/lab-signing.md), [docs/lab-mainnet-test.md](docs/lab-mainnet-test.md)); a lab signing a spreadsheet of results, adding a lab's result file to another breeder's records, and five of ICAR 2023's parentage checks proved from a lab's result, since a run on 21 November 2026 with a DEMO lab key and invented data ([docs/lab-mainnet-test.md](docs/lab-mainnet-test.md), [docs/parentage.md](docs/parentage.md)); proving a record by link, since a run on 27 November 2026 (transaction `531b3126…8d05`, block 3638190); proving you hold a live license from a record, since a run on 28 November 2026 (transaction `7f5ce785…e2cf`, block 3652875); handing a license on to another grower, with the breeder's approval, since a run on 28 November 2026 (`proposeTransfer` block 3653162, `approveTransfer` block 3653190); microbe and cell-line records, since a yeast strain record was sealed on 26 November 2026 (its key stamp in block 3626914; [docs/strain-profile.md](docs/strain-profile.md)). No wallet needed: VeilCore's fee service pays the network fee. |
+| **Built, not yet run on mainnet** | Proving that two records differ, or that a correction changed only some values: on veilcore.org, but VeilCore's fee service doesn't pay for them yet, so neither has run on mainnet (`TWO_RECORD_CLAIMS_SPONSORED` in `bboard-ui/src/config/copy.ts`). |
 | **Test network only** | A lab's viability result for a sample before or after a kill step. |
 | **Built, switched off** | Paid plans for labs: built in the registry, switched off; not on veilcore.org (`veilcore-api` README, "Paid plans"). A plan that hides which records are a lab's is a design only ([docs/lab-plan.md](docs/lab-plan.md)). |
 
@@ -129,7 +129,17 @@ indexer of your own choosing instead of ours, see [docs/reproduce-build.md](docs
   `bboard-ui/src/config/copy.ts`).
 - **Licenses and royalties: live on veilcore.org.** On 8 November 2026 a license was accepted
   and a royalty report sent, answered, marked paid and confirmed received, end to end on
-  mainnet. Handing a license on has not been tried on mainnet yet. A breeder licenses a record to a grower
+  mainnet. On 28 November 2026 the rest of a license's life ran there too, with invented test
+  records: activated (`countersignLicense`, block 3652823), an obligation proposed and accepted on
+  the licensee's record (`proposeObligation` block 3652916, `acceptObligation` block 3652944), a
+  royalty report settled, a lender pack made from the live license and checked with the free
+  checker (veilcore-records 0.18.1: 7 of 7 signed), the license handed on to a new grower with the
+  breeder's approval (`proposeTransfer`, transaction
+  `7876d0ea27d807c2f3c08dfafa6a6dfd3cf79337482834dc2c7fe821e96288cb`, block 3653162;
+  `approveTransfer`, transaction
+  `048056f1a4cb2767ddaf51ca3748b0f00d9d48c986fb770507ef11fd9e5c4e98`, block 3653190;
+  `HAND_ON_RUN_ON_MAINNET` in `bboard-ui/src/config/copy.ts`), and then revoked (`revokeLicense`,
+  block 3653238), all on contract version 1. A breeder licenses a record to a grower
   with real transactions: two devices, a 6-digit code read
   aloud, a private signed channel per deal for terms and royalty statements, payment straight
   from payer to payee or through a payment partner (VeilCore never holds money; paying in NIGHT

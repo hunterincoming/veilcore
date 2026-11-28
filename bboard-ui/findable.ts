@@ -64,6 +64,8 @@ export interface StatusFlags {
   deviceOnlyClaimsRunOnMainnet: boolean;
   /** DOCUMENT_CHAIN_RUN_ON_MAINNET: a production chain of document records has worked there. */
   documentChainRunOnMainnet: boolean;
+  /** HAND_ON_RUN_ON_MAINNET: handing a license on, with the breeder's approval, has worked there. */
+  handOnRunOnMainnet: boolean;
 }
 
 export const statusFlags = (root: string): StatusFlags => ({
@@ -73,6 +75,7 @@ export const statusFlags = (root: string): StatusFlags => ({
   deviceOnlyRunOnMainnet: copyFlag(root, 'DEVICE_ONLY_RUN_ON_MAINNET'),
   deviceOnlyClaimsRunOnMainnet: copyFlag(root, 'DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET'),
   documentChainRunOnMainnet: copyFlag(root, 'DOCUMENT_CHAIN_RUN_ON_MAINNET'),
+  handOnRunOnMainnet: copyFlag(root, 'HAND_ON_RUN_ON_MAINNET'),
 });
 
 /** The rows of the README's status table, in its order. */
@@ -132,14 +135,24 @@ export const statusItems = (f: StatusFlags): StatusItem[] => {
   );
   if (f.agreementsLive) {
     items.push({
-      where: 'built',
+      where: ran(f.handOnRunOnMainnet),
       text: 'handing a license on to another grower, with the breeder’s approval',
       key: /Handing a license on/i,
     });
   }
   items.push(
+    // Ran on veilcore.org on 28 Nov 2026 (proveLicense, block 3652875; LICENSE_PROOF_RUN_ON_MAINNET).
+    { where: 'live', text: 'proving you hold a live license from a record', key: /proving you hold a live license/i },
+    // A yeast strain record was sealed on veilcore.org on 26 Nov 2026 (key stamp in block 3626914).
+    { where: 'live', text: 'microbe and cell-line records', key: /Microbe and cell-line records/i },
     // Ran on veilcore.org on 21 Nov 2026 (docs/lab-mainnet-test.md, third run).
     { where: 'live', text: 'adding a lab’s result file to another breeder’s records', key: /lab's result file/i },
+    // The site offers both, but the fee service doesn't pay for them yet (TWO_RECORD_CLAIMS_SPONSORED).
+    {
+      where: 'built',
+      text: 'proving that two records differ, or that a correction changed only some values',
+      key: /Proving that two records differ/i,
+    },
     { where: 'test', text: 'a lab’s viability result for a sample before or after a kill step', key: /viability/i },
     // Paying royalties in NIGHT stays on test networks and out of the public status lists until
     // there is a decision to ship it (summit fix list 5a, item 7). README "Where it stands" still says so.

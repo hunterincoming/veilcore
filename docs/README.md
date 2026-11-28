@@ -12,7 +12,7 @@ VeilCore, and how: [agent-team.md](agent-team.md).
 | [claims-design.md](claims-design.md) | The claims contract: proving one fact about a sealed record |
 | [identity-in-record.md](identity-in-record.md) | A record that names its own key |
 | [animal-profile.md](animal-profile.md) | Animal records |
-| [strain-profile.md](strain-profile.md) | Strain and line records: microbes, cell lines, insect lines (offered on veilcore.org, not yet run on mainnet) |
+| [strain-profile.md](strain-profile.md) | Strain and line records: microbes, cell lines, insect lines (live on veilcore.org: a yeast strain record sealed on 26 Nov 2026, block 3626914) |
 | [without-veilcore.md](without-veilcore.md) | If VeilCore disappears: what a holder can still do, and the gaps still open |
 | [spec-handover.md](spec-handover.md) | Moving the spec, profiles and code to homes that aren't VeilCore |
 | [simple-flow.md](simple-flow.md) | The order of steps in the web app, and why |

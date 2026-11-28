@@ -58,8 +58,8 @@ record: fingerprinted on the device, dated, and shown only when the holder choos
 
 Every line is the holder's own statement; VeilCore checks none of it. Every check page says:
 "The date shows the holder had this record by then. It doesn't show who bred it or where it came
-from." The terms of use ask nobody to register other people's traditional varieties as
-their own breeding.
+from." The terms of use say not to record a community's traditional varieties, landraces or
+breeds, or knowledge about them, without that community's free, prior and informed consent.
 
 ## Words to use and to avoid
 
