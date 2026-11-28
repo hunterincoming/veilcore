@@ -45,6 +45,7 @@ import { forKind, type RecordKind } from '../../i18n/translate';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { errorReason } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
+import { localStamp } from '../../veilcore/time';
 
 const WEEK = 7 * 24 * 60 * 60_000;
 const shortKey = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
@@ -133,7 +134,8 @@ export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ as
             {},
             {
               key: <span style={{ fontFamily: CODE_FONT }}>{shortKey(ask.identity)}</span>,
-              when: new Date(ask.confirmed.at).toLocaleString(tr.locale),
+              // With its time zone, as the prove-by-link answer shows it (ProveWatch.tsx).
+              when: localStamp(ask.confirmed.at, tr.locale),
             },
           )}
         </Typography>

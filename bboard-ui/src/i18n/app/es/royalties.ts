@@ -212,6 +212,7 @@ export const royalties = {
   'app.roy.home.go.fix': 'Abrir el informe {n}',
   'app.roy.home.go.done': 'Abrir el informe {n}',
   'app.roy.home.nextStarts': 'El primer período empieza el',
+  'app.roy.home.nextPeriodStarts': 'El siguiente período empieza el',
   'app.roy.home.allDone': 'La licencia terminó. Todos los informes están pagados y confirmados.',
   'app.roy.home.balance': 'Aceptado, aún sin pagar',
   'app.roy.home.minimum': 'Mínimo anual',

@@ -65,6 +65,7 @@ export const licensing = {
   'app.lic.row.termValue': '{from} → {to}',
   'app.lic.row.royalty': 'Royalty',
   'app.lic.row.offspring': 'Royalty on offspring',
+  'app.lic.row.handedOnFrom': 'Handed on from',
   'app.lic.row.offspringValue': '{pct}% — on descendants declared from this cultivar',
   'app.lic.row.exclusivity': 'Exclusivity',
   'app.lic.row.sublicensing': 'Sublicensing',
@@ -423,6 +424,9 @@ export const licensing = {
   'app.lic.off.proposed': 'proposed, waiting for the licensee to accept',
   'app.lic.off.notYet': 'not on Midnight yet',
   'app.lic.off.checking': 'checking…',
+  'app.lic.off.ownRecord': 'Your record: <b>{name}</b> {key} · {state}',
+  'app.lic.off.proposedYou': 'proposed: your turn to accept or decline it below',
+  'app.lic.off.earlierRecord': '{holder}’s record, from before the hand-on: <b>{name}</b> {key} · {state}',
   'app.lic.off.put': 'Put it on their record',
   'app.lic.off.takeBack': 'Take it back',
   'app.lic.off.release': 'Release it',
@@ -567,6 +571,11 @@ export const licensing = {
   'app.lic.inv.signing': 'Signing your agreement to the terms…',
   'app.lic.inv.h.handedOn': 'You handed this license on',
   'app.lic.inv.h.cancelled': 'This license was cancelled',
+  'app.lic.inv.h.revoked': 'This license was revoked',
+  'app.lic.inv.goneRevoked':
+    'It is no longer on Midnight: the licensor revoked it. Ask them if you think that’s a mistake.',
+  'app.lic.inv.termsName':
+    'These terms name {old} as the licensee. Through the hand-on they apply to {name}; the signed terms themselves don’t change.',
   'app.lic.inv.h.live': 'Your license is live',
   'app.lic.inv.h.handOn': 'A license is being handed on to you',
   'app.lic.inv.h.offered': 'You’ve been offered a license',
@@ -579,7 +588,7 @@ export const licensing = {
     'This link was already accepted on another device. If that wasn’t you, tell whoever sent it: they should make a new link and not issue this one.',
   'app.lic.inv.accepting': 'Accepting…',
   'app.lic.inv.howHandOn':
-    'Someone holds a live license from this record and is handing it on to you, with the licensor’s agreement. Accepting makes your own license key on this device; it never leaves it. You read the licensor a code, read and agree to the terms, and once the current holder hands it on and the licensor approves, it’s yours on Midnight. VeilCore pays the network fee and never sees the terms.',
+    'Someone holds a live license from this record and is handing it on to you, with the licensor’s agreement. Accepting makes your own license key on this device; it never leaves it. You read the licensor a code, read and agree to the terms, and once the current holder hands it on and the licensor approves, you hold it on Midnight. VeilCore pays the network fee and never sees the terms.',
   'app.lic.inv.backupHandOn':
     'Your license key is on this device only. Save your backup now: without it you can’t show this license from another device.',
   'app.lic.inv.readToLicensor': 'Read this code to the licensor, by phone or in person:',
@@ -618,7 +627,7 @@ export const licensing = {
   'app.lic.inv.issuedRead': 'They issued it on Midnight (checked on chain). Read the terms:',
   'app.lic.inv.agreeActivate': 'Agree and activate',
   'app.lic.inv.handedOn':
-    'The licensor approved it: this license is now {name}’s, not yours. Your royalty history is kept in your backup.',
+    'The licensor approved it: the license now passes to {name}, and you no longer hold it. Your royalty history is kept in your backup.',
   'app.lic.inv.gone':
     'It is no longer on Midnight: the sender cancelled or revoked it. Ask them if you think that’s a mistake.',
   'app.lic.inv.liveSince': 'Live on Midnight since {date}. Keep your backup: it’s how you prove this license later.',
@@ -653,7 +662,7 @@ export const licensing = {
   'app.lic.hi.waiting':
     'Waiting for {holder} to hand it on from their page, and for {name} to agree to the terms. This page reads the chain itself and moves on when they do.',
   'app.lic.hi.ready':
-    '{holder} handed it on to {name}, the person who read you the code (checked on chain). Approve it to finish: from then on the license is {name}’s.',
+    '{holder} handed it on to {name}, the person who read you the code (checked on chain). Approve it to finish: from then on {name} holds the license.',
   'app.lic.hi.approve': 'Approve the hand-on',
   'app.lic.hi.wrong':
     '{holder} proposed handing it to someone other than the person who read you the code. Don’t approve: this page won’t. Ask them to withdraw it.',
@@ -661,14 +670,14 @@ export const licensing = {
   'app.lic.hi.cancelQ': 'Stop handing this license on to {name}? The license stays with {holder}.',
   'app.lic.hh.noOffer': 'They have not named the new holder yet.',
   'app.lic.hh.proposedTo':
-    'You handed this license on to {name}. It is still yours until the licensor approves it; then it is theirs and stops being yours.',
+    'You handed this license on to {name}. You still hold it until the licensor approves; then it passes to them and you no longer hold it.',
   'app.lic.hh.proposed':
-    'You handed this license on. It is still yours until the licensor approves it; then it is theirs and stops being yours.',
+    'You handed this license on. You still hold it until the licensor approves; then it passes to the new holder and you no longer hold it.',
   'app.lic.hh.takeBack': 'Take it back',
-  'app.lic.hh.takeBackQ': 'Withdraw handing it on? It stays yours. This goes on Midnight.',
+  'app.lic.hh.takeBackQ': 'Withdraw handing it on? You keep holding it. This goes on Midnight.',
   'app.lic.hh.takeBackYes': 'Yes, withdraw',
   'app.lic.hh.offer':
-    'The licensor set up handing this license on to <b>{name}</b> and checked them by code. If you agreed to this, hand it on. Once they approve it, it is {name}’s and no longer yours. Your royalty history stays with the license.',
+    'The licensor set up handing this license on to <b>{name}</b> and checked them by code. If you agreed to this, hand it on. Once they approve it, the license passes to {name} and you no longer hold it. Your royalty history stays with the license.',
   'app.lic.hh.handOn': 'Hand it on to {name}',
   'app.lic.hh.handOnQ':
     'Hand this license on to {name}? This goes on Midnight. You can take it back until the licensor approves it.',

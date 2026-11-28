@@ -62,6 +62,7 @@ export const licensing = {
   'app.lic.row.termValue': '{from} → {to}',
   'app.lic.row.royalty': 'Regalía',
   'app.lic.row.offspring': 'Regalía sobre la descendencia',
+  'app.lic.row.handedOnFrom': 'Traspasada desde',
   'app.lic.row.offspringValue': '{pct}%, sobre los descendientes declarados de este cultivar',
   'app.lic.row.exclusivity': 'Exclusividad',
   'app.lic.row.sublicensing': 'Sublicencias',
@@ -420,6 +421,9 @@ export const licensing = {
   'app.lic.off.proposed': 'propuesta, a la espera de que el licenciatario la acepte',
   'app.lic.off.notYet': 'aún no está en Midnight',
   'app.lic.off.checking': 'comprobando…',
+  'app.lic.off.ownRecord': 'Su propio registro: <b>{name}</b> {key} · {state}',
+  'app.lic.off.proposedYou': 'propuesta: le toca aceptarla o rechazarla abajo',
+  'app.lic.off.earlierRecord': 'Registro de {holder}, de antes del traspaso: <b>{name}</b> {key} · {state}',
   'app.lic.off.put': 'Ponerla en su registro',
   'app.lic.off.takeBack': 'Retirarla',
   'app.lic.off.release': 'Liberarla',
@@ -563,6 +567,10 @@ export const licensing = {
   'app.lic.inv.signing': 'Firmando su aceptación de las condiciones…',
   'app.lic.inv.h.handedOn': 'Traspasó esta licencia',
   'app.lic.inv.h.cancelled': 'Esta licencia fue cancelada',
+  'app.lic.inv.h.revoked': 'Esta licencia fue revocada',
+  'app.lic.inv.goneRevoked': 'Ya no está en Midnight: el licenciante la revocó. Pregúntele si cree que es un error.',
+  'app.lic.inv.termsName':
+    'Estas condiciones nombran a {old} como licenciatario. Con el traspaso se aplican a {name}; las condiciones firmadas no cambian.',
   'app.lic.inv.h.live': 'Su licencia está vigente',
   'app.lic.inv.h.handOn': 'Le están traspasando una licencia',
   'app.lic.inv.h.offered': 'Le ofrecieron una licencia',
@@ -575,7 +583,7 @@ export const licensing = {
     'Este enlace ya se aceptó en otro dispositivo. Si no fue usted, avísele a quien se lo envió: debe crear un enlace nuevo y no emitir este.',
   'app.lic.inv.accepting': 'Aceptando…',
   'app.lic.inv.howHandOn':
-    'Alguien tiene una licencia vigente de este registro y se la está traspasando, con el acuerdo del licenciante. Al aceptar se crea su propia clave de licencia en este dispositivo; nunca sale de él. Usted le lee un código al licenciante, lee y acepta las condiciones, y cuando el titular actual la traspase y el licenciante lo apruebe, es suya en Midnight. VeilCore paga la tarifa de la red y nunca ve las condiciones.',
+    'Alguien tiene una licencia vigente de este registro y se la está traspasando, con el acuerdo del licenciante. Al aceptar se crea su propia clave de licencia en este dispositivo; nunca sale de él. Usted le lee un código al licenciante, lee y acepta las condiciones, y cuando el titular actual la traspase y el licenciante lo apruebe, usted la tiene en Midnight. VeilCore paga la tarifa de la red y nunca ve las condiciones.',
   'app.lic.inv.backupHandOn':
     'Su clave de licencia está solo en este dispositivo. Guarde su copia de seguridad ahora: sin ella no podrá mostrar esta licencia desde otro dispositivo.',
   'app.lic.inv.readToLicensor': 'Léale este código al licenciante, por teléfono o en persona:',
@@ -617,7 +625,7 @@ export const licensing = {
   'app.lic.inv.issuedRead': 'La emitieron en Midnight (comprobado en la cadena). Lea las condiciones:',
   'app.lic.inv.agreeActivate': 'Aceptar y activar',
   'app.lic.inv.handedOn':
-    'El licenciante lo aprobó: esta licencia ahora es de {name}, no suya. Su historial de regalías se conserva en su copia de seguridad.',
+    'El licenciante lo aprobó: la licencia pasa ahora a {name} y usted ya no la tiene. Su historial de regalías se conserva en su copia de seguridad.',
   'app.lic.inv.gone':
     'Ya no está en Midnight: el remitente la canceló o la revocó. Pregúntele si cree que es un error.',
   'app.lic.inv.liveSince':
@@ -654,7 +662,7 @@ export const licensing = {
   'app.lic.hi.waiting':
     'Esperando a que {holder} la traspase desde su página y a que {name} acepte las condiciones. Esta página lee la cadena por sí misma y avanza cuando lo hagan.',
   'app.lic.hi.ready':
-    '{holder} la traspasó a {name}, la persona que le leyó el código (comprobado en la cadena). Apruébelo para terminar: desde entonces la licencia es de {name}.',
+    '{holder} la traspasó a {name}, la persona que le leyó el código (comprobado en la cadena). Apruébelo para terminar: desde entonces {name} tiene la licencia.',
   'app.lic.hi.approve': 'Aprobar el traspaso',
   'app.lic.hi.wrong':
     '{holder} propuso traspasarla a alguien distinto de quien le leyó el código. No lo apruebe: esta página no lo hará. Pídale que lo retire.',
@@ -662,14 +670,14 @@ export const licensing = {
   'app.lic.hi.cancelQ': '¿Dejar de traspasar esta licencia a {name}? La licencia sigue con {holder}.',
   'app.lic.hh.noOffer': 'Todavía no han indicado al nuevo titular.',
   'app.lic.hh.proposedTo':
-    'Traspasó esta licencia a {name}. Sigue siendo suya hasta que el licenciante lo apruebe; entonces pasa a ser de esa persona y deja de ser suya.',
+    'Traspasó esta licencia a {name}. Usted la sigue teniendo hasta que el licenciante lo apruebe; entonces pasa a esa persona y usted ya no la tiene.',
   'app.lic.hh.proposed':
-    'Traspasó esta licencia. Sigue siendo suya hasta que el licenciante lo apruebe; entonces pasa a ser de esa persona y deja de ser suya.',
+    'Traspasó esta licencia. Usted la sigue teniendo hasta que el licenciante lo apruebe; entonces pasa al nuevo titular y usted ya no la tiene.',
   'app.lic.hh.takeBack': 'Retirarlo',
-  'app.lic.hh.takeBackQ': '¿Retirar el traspaso? Sigue siendo suya. Esto queda en Midnight.',
+  'app.lic.hh.takeBackQ': '¿Retirar el traspaso? Usted la sigue teniendo. Esto queda en Midnight.',
   'app.lic.hh.takeBackYes': 'Sí, retirarlo',
   'app.lic.hh.offer':
-    'El licenciante preparó el traspaso de esta licencia a <b>{name}</b> y lo comprobó con un código. Si usted estuvo de acuerdo, traspásela. Cuando el licenciante lo apruebe, será de {name} y dejará de ser suya. Su historial de regalías queda con la licencia.',
+    'El licenciante preparó el traspaso de esta licencia a <b>{name}</b> y lo comprobó con un código. Si usted estuvo de acuerdo, traspásela. Cuando el licenciante lo apruebe, la licencia pasa a {name} y usted ya no la tiene. Su historial de regalías queda con la licencia.',
   'app.lic.hh.handOn': 'Traspasarla a {name}',
   'app.lic.hh.handOnQ':
     '¿Traspasar esta licencia a {name}? Esto queda en Midnight. Puede retirarlo hasta que el licenciante lo apruebe.',

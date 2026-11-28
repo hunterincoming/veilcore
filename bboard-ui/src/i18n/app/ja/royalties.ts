@@ -205,6 +205,7 @@ export const royalties = {
   'app.roy.home.go.fix': '報告{n}を開く',
   'app.roy.home.go.done': '報告{n}を開く',
   'app.roy.home.nextStarts': '最初の期間の開始日は',
+  'app.roy.home.nextPeriodStarts': '次の期間の開始日は',
   'app.roy.home.allDone': 'ライセンスは終了しました。すべての報告が支払い・確認済みです。',
   'app.roy.home.balance': '承認済み・未払い',
   'app.roy.home.minimum': '年間最低額',

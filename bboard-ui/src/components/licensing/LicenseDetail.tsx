@@ -17,7 +17,6 @@ import {
   addRoyalty,
   effectiveState,
   agreementType,
-  agreementRows,
   agreementLabel,
   dealValueOf,
   signedByTwoParties,
@@ -25,6 +24,7 @@ import {
   type License,
   useAgreementsWaitForBackup,
 } from '../../veilcore/licenses';
+import { holderRows } from '../../veilcore/hand-on';
 import { canonicalUrl } from '../../config/network';
 import { currencyDigits, formatMoney } from '../../veilcore/money';
 import { currencyOf } from '../../veilcore/royalty-terms';
@@ -51,7 +51,7 @@ const money = (n: number, tr: Translator, currency: string) =>
 
 const TermsSummary: React.FC<{ l: License; tr: Translator }> = ({ l, tr }) => (
   <Stack spacing={1}>
-    {agreementRows(l, tr).map((r) => (
+    {holderRows(l, tr).map((r) => (
       <Row key={r.k} k={r.k} v={r.v} />
     ))}
   </Stack>

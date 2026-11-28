@@ -14,12 +14,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { hexBytes, useRecordKeys } from '../../veilcore/record-keys';
-import { allRecords } from '../../veilcore/records';
+import { useRecords, type StrainRecord } from '../../veilcore/records';
+import { recordTitle } from '../../veilcore/animal-profile';
 import { say, type DealEntry, type DealParty } from '../../veilcore/deal-client';
 import { useChainCall } from '../chain/useChainCall';
 import { ChainStatusLine } from '../chain/ChainStatusLine';
 import { ConfirmInline } from './DealSteps';
 import { rich, useT } from '../../i18n/app';
+import type { AppKey } from '../../i18n/app/en';
 import { forKind, type RecordKind } from '../../i18n/translate';
 import type { LicenseTerms } from '../../veilcore/licenses';
 import { currencyOf, isControlledTerms, offspringOf, ruleText } from '../../veilcore/royalty-terms';
@@ -36,6 +38,41 @@ const RECEIPT_FOR: Record<string, readonly ReceiptCircuit[]> = {
 };
 
 type Status = 'none' | 'proposed' | 'in-force';
+
+/** What the licensee's picker calls a record: what its own page calls it (an animal's name, or its ID). */
+export const pickerName = (records: readonly StrainRecord[], recordId: string): string => {
+  const r = records.find((x) => x.id === recordId);
+  return (r && recordTitle(r)) || recordId;
+};
+
+/**
+ * The words of the obligation line. The licensee's own page says "Your record", and that a
+ * proposal is theirs to answer; the licensor's says "Their record", or after a hand-on, whose
+ * record it was before.
+ */
+export const obligationWords = (
+  side: 'issuer' | 'licensee',
+  fromEarlier: boolean,
+  status: Status | undefined,
+  holdsRecord: boolean,
+): { line: AppKey; state: AppKey } => ({
+  line:
+    side === 'licensee'
+      ? 'app.lic.off.ownRecord'
+      : fromEarlier
+        ? 'app.lic.off.earlierRecord'
+        : 'app.lic.off.theirRecord',
+  state:
+    status === 'in-force'
+      ? 'app.lic.off.inForce'
+      : status === 'proposed'
+        ? side === 'licensee' && holdsRecord
+          ? 'app.lic.off.proposedYou'
+          : 'app.lic.off.proposed'
+        : status === 'none'
+          ? 'app.lic.off.notYet'
+          : 'app.lic.off.checking',
+});
 
 const statusOf = async (record: string, obligation: string, beneficiary: string): Promise<Status> => {
   const { latestLedger } = await import('../../veilcore/license-invites');
@@ -60,14 +97,24 @@ export const OffspringRoyalty: React.FC<{
   issuerSecret?: string;
   /** What the licensed record is about (the terms' subject), for its words. */
   kind?: RecordKind;
-}> = ({ side, party, entries, refresh, terms, obligation, beneficiary, issuerSecret, kind = 'plant' }) => {
+  /**
+   * The licensor's side after a hand-on: the deal with the holder it was handed on from. The
+   * obligation stays on that holder's record until the breeder releases it, so it still shows
+   * here while the new holder hasn't named a record of their own.
+   */
+  earlier?: { holder: string; entries: readonly DealEntry[] | undefined };
+}> = ({ side, party, entries, refresh, terms, obligation, beneficiary, issuerSecret, kind = 'plant', earlier }) => {
   const tr = forKind(useT(), kind);
   const rule = offspringOf(terms)?.rule;
   const pct = rule ? ruleText(rule, currencyOf(terms), tr, isControlledTerms(terms)) : '';
   const allKeys = useRecordKeys();
-  const plant = [...(entries ?? [])].reverse().find((e) => e.type === 'plant-record' && e.from === 'licensee') as
-    | Extract<DealEntry, { type: 'plant-record' }>
-    | undefined;
+  const named = (es: readonly DealEntry[] | undefined) =>
+    [...(es ?? [])].reverse().find((e) => e.type === 'plant-record' && e.from === 'licensee') as
+      | Extract<DealEntry, { type: 'plant-record' }>
+      | undefined;
+  const current = named(entries);
+  const before = side === 'issuer' && !current ? named(earlier?.entries) : undefined;
+  const plant = current ?? before;
   const [status, setStatus] = useState<Status>();
   const [pick, setPick] = useState('');
   const call = useChainCall<unknown>();
@@ -84,15 +131,14 @@ export const OffspringRoyalty: React.FC<{
     return () => clearInterval(t);
   }, [check]);
 
-  // The licensee's own anchored records held here: what it can name.
+  // The licensee's own anchored records held here: what it can name. Called what the record's
+  // own page calls it (an animal's name, or its individual ID), read as the records load.
+  const records = useRecords();
   const mine = Object.values(allKeys)
     .filter((k) => k.anchor)
-    .map((k) => ({
-      identity: k.anchor!.identity,
-      name: allRecords().find((r) => r.id === k.recordId)?.strainName ?? k.recordId,
-      secret: k.recordSecret,
-    }));
+    .map((k) => ({ identity: k.anchor!.identity, name: pickerName(records, k.recordId), secret: k.recordSecret }));
   const myPlant = plant ? mine.find((m) => m.identity === plant.recordIdentity) : undefined;
+  const words = obligationWords(side, Boolean(before), status, Boolean(myPlant));
 
   const after = async <T,>(p: Promise<T>) => {
     const out = await p;
@@ -156,35 +202,32 @@ export const OffspringRoyalty: React.FC<{
             </Button>
           </Stack>
         ))}
-      {!plant && side === 'issuer' && (
+      {(!plant || (before && status === 'none')) && side === 'issuer' && (
         <Typography variant="body2" color="text.secondary">
           {tr.t('app.lic.off.waitName')}
         </Typography>
       )}
 
-      {plant && (
-        <Typography variant="body2">
+      {plant && !(before && status === 'none') && (
+        <Typography variant="body2" data-obligation-line="">
           {rich(
-            tr.t('app.lic.off.theirRecord'),
+            tr.t(words.line),
             { b: (c) => <b>{c}</b> },
             {
-              name: plant.name,
+              holder: earlier?.holder ?? '',
+              // On the licensee's own page, the name this device knows the record by.
+              name: (side === 'licensee' && myPlant?.name) || plant.name,
               key: <span style={{ fontFamily: CODE_FONT }}>{plant.recordIdentity.slice(0, 8)}…</span>,
-              state:
-                status === 'in-force'
-                  ? tr.t('app.lic.off.inForce')
-                  : status === 'proposed'
-                    ? tr.t('app.lic.off.proposed')
-                    : status === 'none'
-                      ? tr.t('app.lic.off.notYet')
-                      : tr.t('app.lic.off.checking'),
+              state: tr.t(words.state),
             },
           )}
         </Typography>
       )}
 
-      {plant && receiptCircuits && <DisclosureReceipt circuits={receiptCircuits} dense />}
-      {plant && side === 'issuer' && issuerSecret && status === 'none' && (
+      {plant && receiptCircuits && !(before && status === 'none') && (
+        <DisclosureReceipt circuits={receiptCircuits} dense />
+      )}
+      {plant && !before && side === 'issuer' && issuerSecret && status === 'none' && (
         <Button
           variant="contained"
           disabled={call.busy}
