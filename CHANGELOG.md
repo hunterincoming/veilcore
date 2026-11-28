@@ -10,6 +10,16 @@ section.
 
 ## [Unreleased]
 
+### Proving a live license: live on veilcore.org (28 Nov 2026, not deployed yet)
+
+- 28 November 2026: a lab's link, made on a record's check page on veilcore.org, was answered from
+  the licensee's browser and checked on Midnight's main network; the lab's page said "Checked on
+  Midnight: a live license from this record". Transaction
+  `7f5ce785f2d61572799b232adb0c91b3b4cb72cd91d0ee4f0c5f474c39d9e2cf`, block 3652875,
+  `proveLicense` on contract version 1. `LICENSE_PROOF_RUN_ON_MAINNET` is on, so the license
+  proof note and the home page's license sentence no longer say it hasn't been tried on the main
+  network, in all five languages.
+
 ### Proving keys served from keys.veilcore.org, not stored with every deploy (27 Nov 2026, not deployed yet)
 
 - The proving keys and public parameters (over 135 MB) are no longer in the site's build. They are

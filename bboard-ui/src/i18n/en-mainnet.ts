@@ -36,7 +36,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { StringKey } from './en';
-import { PROVE_BY_LINK_RUN_ON_MAINNET } from '../config/copy';
+import { LICENSE_PROOF_RUN_ON_MAINNET, PROVE_BY_LINK_RUN_ON_MAINNET } from '../config/copy';
 import { applyLiveSwaps, withoutCadence, type LiveSwaps } from './mainnet-overlay';
 
 type Overlay = Partial<Record<StringKey, string>>;
@@ -238,7 +238,8 @@ export const LIVE_SWAPS: LiveSwaps = {
   ],
   'm.get.2b': [
     "Built into the contract on Midnight's main network; simulated on this website.",
-    "Licenses are made from this website, on Midnight's main network. A license holder can prove a license is in force without showing it, by answering a link made on the record's check page; that has not been tried on the main network yet.",
+    "Licenses are made from this website, on Midnight's main network. A license holder can prove a license is in force without showing it, by answering a link made on the record's check page" +
+      (LICENSE_PROOF_RUN_ON_MAINNET ? '.' : '; that has not been tried on the main network yet.'),
   ],
   'm.demo.lede': ['Licenses and lab agreements are simulated.', 'Licenses and lab agreements go on Midnight too.'],
   'm.for.3p': [

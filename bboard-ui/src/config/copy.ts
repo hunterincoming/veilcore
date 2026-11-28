@@ -42,12 +42,16 @@ export const CLAIMS_WHERE = claimsWhere('en', { onSite: CLAIMS_ON_THIS_SITE, liv
 /**
  * Whether proving a live license (/prove-license/:id, LicenseProof.tsx, the contract's
  * proveLicense) has worked on veilcore.org: a request made on a record's check page, answered
- * from the device that holds the license, and checked on chain. Until it has, the license
- * proof note says it has not been tried on the main network yet. The chain read on 23 November
- * 2026 found no proveLicense call on mainnet (docs/contract-v2.md, section 0.1). Hunter turns it on in a
- * reviewed commit after that first run, never before.
+ * from the device that holds the license, and checked on chain. Until it had, the license proof
+ * note and the mainnet sentence about it (m.get.2b) said it had not been tried on the main network
+ * yet. On: on 28 November 2026 a lab's link made on a record's check page on veilcore.org was
+ * answered from the licensee's browser (transaction
+ * 7f5ce785f2d61572799b232adb0c91b3b4cb72cd91d0ee4f0c5f474c39d9e2cf, block 3652875, proveLicense
+ * on contract version 1) and the lab's page said "Checked on Midnight: a live license from this
+ * record". The note and m.get.2b no longer say it is untried, in every language
+ * (copy-truth.test.ts holds them to this flag).
  */
-export const LICENSE_PROOF_RUN_ON_MAINNET = false;
+export const LICENSE_PROOF_RUN_ON_MAINNET = true;
 
 /**
  * Whether proving a record by link (/prove, the contract's proveOwnership control proof) has

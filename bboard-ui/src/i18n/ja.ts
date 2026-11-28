@@ -11,7 +11,7 @@
 import type { Strings } from './en';
 import { policyJa } from './privacy-policy/ja';
 import { applyLiveSwaps, withoutCadence, type LiveSwaps } from './mainnet-overlay';
-import { PROVE_BY_LINK_RUN_ON_MAINNET } from '../config/copy';
+import { LICENSE_PROOF_RUN_ON_MAINNET, PROVE_BY_LINK_RUN_ON_MAINNET } from '../config/copy';
 export const ja: Strings = {
   // Header and footer
   'nav.language': '言語',
@@ -955,7 +955,8 @@ const JA_LIVE: LiveSwaps = {
   ],
   'm.get.2b': [
     'Midnightのメインネットワーク上のコントラクトに組み込まれており、このウェブサイトではシミュレーションです。',
-    'ライセンスはこのウェブサイトから、Midnightのメインネットワーク上で結べます。ライセンスの保有者は、記録の確認ページで作られたリンクに答えることで、ライセンスを見せずに有効であることを証明できます。メインネットワークではまだ試していません。',
+    'ライセンスはこのウェブサイトから、Midnightのメインネットワーク上で結べます。ライセンスの保有者は、記録の確認ページで作られたリンクに答えることで、ライセンスを見せずに有効であることを証明できます。' +
+      (LICENSE_PROOF_RUN_ON_MAINNET ? '' : 'メインネットワークではまだ試していません。'),
   ],
   'm.demo.lede': ['ライセンスとラボとの契約はシミュレーションです。', 'ライセンスとラボとの契約もMidnightに載ります。'],
   'm.for.3p': [
