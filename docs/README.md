@@ -1,7 +1,8 @@
 # VeilCore documentation
 
 Start with [design.md](design.md). The record format itself is specified in
-[veilcore-sdk](https://github.com/hunterincoming/veilcore-sdk) (SPEC.md).
+[veilcore-sdk](https://github.com/hunterincoming/veilcore-sdk) (SPEC.md). Who builds and reviews
+VeilCore, and how: [agent-team.md](agent-team.md).
 
 ## How it works
 
