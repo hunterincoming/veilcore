@@ -123,6 +123,8 @@ export const pack = {
   'app.pack.doc.signDate': '日付',
   'app.pack.date.unsealed': '封印されていないため、日付はありません。',
   'app.pack.date.none': 'まだどのネットワークでも日付が付いていません。',
+  'app.pack.date.unchecked':
+    '資料の作成時、VeilCoreの登録サーバーが応答しなかったため、日付を確認できませんでした。1分ほどしてから資料をもう一度作成してください。',
   'app.pack.date.pending':
     'バッチに入っています。資料の作成時、このブラウザにはそのバッチについて使えるMidnightのトランザクションがありませんでした。',
   'app.pack.date.test': 'テストネットワークです。練習用のデータで、本当の日付ではありません。',

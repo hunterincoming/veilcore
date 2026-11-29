@@ -308,6 +308,9 @@ export const NOTHING_IN_FILE = 'That backup file has no date proofs for this rec
 const fromPublicRoutes = async (fingerprint: string, fetcher: typeof fetch): Promise<Gathered | { error: string }> => {
   try {
     const p = await fetcher(`${BASE}/proof/${encodeURIComponent(fingerprint)}`, { cache: 'no-store' });
+    // Only the registry's 404 says "not in a batch"; any other failure is a lookup that failed,
+    // never written down as undated (the kept copy is used instead, as when it can't be reached).
+    if (!p.ok && p.status !== 404) return { error: unreachable };
     const proof = p.ok ? await readJson(p) : null;
     const a = await fetcher(`${BASE}/attestations/subject/${encodeURIComponent(fingerprint)}?limit=100`, {
       cache: 'no-store',

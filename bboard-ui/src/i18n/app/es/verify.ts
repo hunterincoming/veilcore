@@ -109,7 +109,8 @@ export const verify = {
     'Lo que informa el servidor de registros: este enlace no tiene código de prueba con el que comprobarlo',
   'app.verify.heading.checking': 'Comprobando…',
   'app.verify.heading.reported': 'Sello de fecha informado por el servidor de registros, no comprobado aquí',
-  'app.verify.heading.pending': 'En un lote, todavía sin sello de fecha',
+  'app.verify.heading.pending': 'En un lote, aquí todavía sin sello de fecha',
+  'app.verify.heading.unchecked': 'No se pudo comprobar el sello de fecha ahora',
   'app.verify.heading.none': 'Todavía sin sello de fecha',
   'app.verify.thisId': 'este ID',
   'app.verify.kindReceipt': 'Acuse de recibo de laboratorio de una muestra',
@@ -144,6 +145,9 @@ export const verify = {
     'No se pudo comprobar la fecha ahora. El servidor de VeilCore dice que este registro está fechado, pero esta página no pudo confirmarlo. Inténtelo de nuevo en un minuto.',
   'app.verify.verdict.notYetFailed':
     'Todavía sin fecha, y no todas las comprobaciones se superaron. Vea las comprobaciones más abajo.',
+  'app.verify.verdict.inBatch': 'En un lote, aquí aún sin fecha en Midnight.',
+  'app.verify.verdict.inBatchFailed':
+    'En un lote, aquí aún sin fecha en Midnight, y no todas las comprobaciones se superaron. Vea las comprobaciones más abajo.',
   'app.verify.verdict.unbound':
     'Este enlace no lleva el código de prueba del registro, así que su navegador no puede saber si el servidor de VeilCore respondió sobre este registro. Pida un enlace nuevo a quien se lo envió.',
   'app.verify.verdict.nothing': 'No se puede comprobar nada de este registro: no tiene código de prueba.',

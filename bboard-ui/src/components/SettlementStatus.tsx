@@ -22,7 +22,7 @@ import React from 'react';
 import { Box, Button, Chip, Stack, Typography } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import LinkIcon from '@mui/icons-material/LaunchOutlined';
-import { bitcoinStampFor, downloadProof } from '../veilcore/proofs';
+import { bitcoinStampFor, downloadProof, proofUnreachable } from '../veilcore/proofs';
 import type { StrainRecord } from '../veilcore/records';
 import { NETWORK, explorerFor } from '../config/network';
 import { rich, useT } from '../i18n/app';
@@ -50,7 +50,9 @@ export const SettlementStatus: React.FC<{ record: StrainRecord }> = ({ record })
           {t('app.plant.date.title')}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {t('app.plant.date.notInBatch', { server: t('app.copy.ourServer') })}
+          {proofUnreachable(state)
+            ? t('app.plant.dateUnchecked')
+            : t('app.plant.date.notInBatch', { server: t('app.copy.ourServer') })}
         </Typography>
       </Stack>
     );

@@ -16,6 +16,7 @@ import { useOfflineState } from '../../offline/register';
 import { useStampRetries } from '../chain/useKeyStamp';
 import type { RecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
+import { proofUnreachable } from '../../veilcore/proofs';
 import { LAB_RESULTS_ENABLED } from '../../config/network';
 import { useRecordDate } from '../verify/useAnchorCheck';
 import { STAMP_WORD, stampStateFor } from '../verify/anchor-words';
@@ -277,7 +278,7 @@ export const PlantStatus: React.FC<{
     return at && !Number.isNaN(Date.parse(at)) ? at : undefined;
   })();
   const datedValue =
-    proof === 'checking' || dated.mark === 'failed' || !sent
+    proof === 'checking' || dated.mark === 'failed' || !sent || proofUnreachable(proof)
       ? dated.value
       : proof.status === 'pending'
         ? t('app.plant.date.inBatch')

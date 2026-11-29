@@ -64,9 +64,18 @@ describe('the check page’s one line', () => {
       key: 'app.verify.verdict.dateUnchecked',
     });
     expect(recordVerdict({ ...base, proof: { status: 'none' }, document: true }).key).toBe('app.doc.verdict.noDate');
-    expect(recordVerdict({ ...base, proof: { status: 'pending' } as ProofState, anchoredReported: true }).key).toBe(
-      'app.verify.verdict.notYet',
-    );
+    // In a batch with no usable Midnight transaction here: the same words whether the batch is
+    // still waiting or the registry says it is dated and its anchor was dropped (review of #243).
+    const pending = { status: 'pending' } as ProofState;
+    for (const anchoredReported of [false, true]) {
+      expect(recordVerdict({ ...base, proof: pending, anchoredReported })).toMatchObject({
+        tone: 'wait',
+        key: 'app.verify.verdict.inBatch',
+      });
+      expect(recordVerdict({ ...base, proof: pending, anchoredReported, failed: true }).key).toBe(
+        'app.verify.verdict.inBatchFailed',
+      );
+    }
   });
 });
 

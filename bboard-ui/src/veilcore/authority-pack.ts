@@ -187,8 +187,12 @@ export const packRecords = (s: PackSelection): StrainRecord[] => {
 
 /** What a record's date rests on, as looked up when the pack was made. */
 export type DateFacts = {
-  /** unsealed: no proof code. none: not in a batch. pending: in a batch, no anchor. anchored: the registry reports one. */
-  readonly state: 'unsealed' | 'none' | 'pending' | 'anchored';
+  /**
+   * unsealed: no proof code. none: not in a batch. unchecked: the registry didn't answer, so the
+   * date couldn't be checked (never said as undated). pending: in a batch, no anchor. anchored:
+   * the registry reports one.
+   */
+  readonly state: 'unsealed' | 'none' | 'unchecked' | 'pending' | 'anchored';
   readonly midnight?: {
     readonly network: string;
     readonly txHash?: string;
@@ -258,6 +262,7 @@ export const dateLineItems = (
 const dateLineTexts = (d: DateFacts | undefined, tr: Translator): string[] => {
   if (!d || d.state === 'unsealed') return [tr.t('app.pack.date.unsealed')];
   if (d.state === 'none') return [tr.t('app.pack.date.none')];
+  if (d.state === 'unchecked') return [tr.t('app.pack.date.unchecked')];
   if (d.state === 'pending') return [tr.t('app.pack.date.pending')];
   const m = d.midnight;
   const out: string[] = [];

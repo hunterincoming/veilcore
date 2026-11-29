@@ -183,6 +183,7 @@ export const plant = {
   'app.plant.nSent': '{n} gesendet',
   'app.plant.withdrawnSendNew': 'zurückgezogen (Sie können einen neuen senden)',
   'app.plant.waitingBatch': 'wartet auf einen Stapel',
+  'app.plant.dateUnchecked': 'Das Datum ließ sich gerade nicht prüfen. Versuchen Sie es in einer Minute noch einmal.',
   'app.plant.inBatchWaiting': 'in einem Stapel, wartet auf seinen Datumsstempel',
   'app.plant.onTestNetwork': ' In einem Testnetz: Übungsdaten, kein echtes Datum.',
   'app.plant.checkedOnMidnight': '{date} – auf Midnight geprüft',

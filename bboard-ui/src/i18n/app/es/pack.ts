@@ -131,6 +131,8 @@ export const pack = {
   'app.pack.doc.signDate': 'Fecha',
   'app.pack.date.unsealed': 'No está sellado, así que nada lo fecha.',
   'app.pack.date.none': 'Aún no está fechado en ninguna red.',
+  'app.pack.date.unchecked':
+    'No se pudo comprobar la fecha al armar la documentación: el servidor de registros de VeilCore no respondió. Vuelva a armarla en un minuto.',
   'app.pack.date.pending':
     'En un lote. Al armar la documentación, este navegador no tenía una transacción de Midnight utilizable para el lote.',
   'app.pack.date.test': ' Una red de pruebas: datos de práctica, no una fecha real.',

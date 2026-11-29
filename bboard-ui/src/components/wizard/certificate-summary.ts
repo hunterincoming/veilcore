@@ -9,6 +9,26 @@
 
 import { shareableRecord, type StrainRecord } from '../../veilcore/records';
 import type { License } from '../../veilcore/licenses';
+import type { ProofState } from '../../veilcore/proofs';
+import { NETWORK, networkLabel } from '../../config/network';
+import { batchIdWords } from '../../veilcore/batch-id-rule';
+
+/**
+ * The certificate's "Date on Midnight" line, also the summary's `anchored`. Only a proof checked
+ * here (bound to this record, folding to its root) is printed, and its anchor as the registry's
+ * report: nothing on a certificate says "anchored" on the registry's word alone (attack round D).
+ * A registry that didn't answer is said as that, never as "not yet".
+ */
+export const certificateDateLine = (anchor: ProofState | 'checking'): string =>
+  anchor === 'checking'
+    ? 'checking…'
+    : anchor.status === 'anchor-reported'
+      ? `Not confirmed. In batch ${batchIdWords(anchor.proof.batchId)} (inclusion checked); the registry reports the root on ${networkLabel(anchor.proof.anchor?.network ?? NETWORK)}, tx ${anchor.proof.anchor?.txHash ?? ''}. Look it up before relying on the date.`
+      : anchor.status === 'pending'
+        ? 'In a batch. When this certificate was made, the browser that made it had no usable Midnight transaction for the batch, so for now its date rests on this registry’s records.'
+        : anchor.unreachable
+          ? 'Couldn’t be checked when this certificate was made: VeilCore’s registry didn’t answer. Try again in a minute.'
+          : 'Not yet. Until it is anchored, its date rests on this registry’s records.';
 
 export type SummaryInput = {
   readonly practice?: string;

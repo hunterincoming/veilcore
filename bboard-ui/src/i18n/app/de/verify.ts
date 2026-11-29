@@ -109,7 +109,8 @@ export const verify = {
   'app.verify.heading.unbound': 'Die Meldung des Registers: Dieser Link hat keinen Prüfcode zum Abgleichen',
   'app.verify.heading.checking': 'Wird geprüft…',
   'app.verify.heading.reported': 'Datumsstempel vom Register gemeldet, hier nicht geprüft',
-  'app.verify.heading.pending': 'In einem Stapel, noch kein Datumsstempel',
+  'app.verify.heading.pending': 'In einem Stapel, hier noch kein Datumsstempel',
+  'app.verify.heading.unchecked': 'Der Datumsstempel ließ sich gerade nicht prüfen',
   'app.verify.heading.none': 'Noch kein Datumsstempel',
   'app.verify.thisId': 'diese ID',
   'app.verify.kindReceipt': 'Empfangsbestätigung eines Labors für eine Probe',
@@ -145,6 +146,9 @@ export const verify = {
     'Das Datum ließ sich gerade nicht prüfen. Laut dem Server von VeilCore ist dieser Datensatz datiert, aber diese Seite konnte das nicht bestätigen. Versuchen Sie es in einer Minute noch einmal.',
   'app.verify.verdict.notYetFailed':
     'Noch nicht datiert, und nicht alle Prüfungen sind bestanden. Siehe die Prüfungen unten.',
+  'app.verify.verdict.inBatch': 'Im Stapel, hier noch ohne Midnight-Datum.',
+  'app.verify.verdict.inBatchFailed':
+    'Im Stapel, hier noch ohne Midnight-Datum, und nicht alle Prüfungen sind bestanden. Siehe die Prüfungen unten.',
   'app.verify.verdict.unbound':
     'Dieser Link enthält den Prüfcode des Datensatzes nicht. Ihr Browser kann daher nicht feststellen, ob der Server von VeilCore zu diesem Datensatz geantwortet hat. Bitten Sie den Absender um einen neuen Link.',
   'app.verify.verdict.nothing': 'An diesem Datensatz lässt sich nichts prüfen: Er hat keinen Prüfcode.',

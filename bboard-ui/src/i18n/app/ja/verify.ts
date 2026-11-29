@@ -95,7 +95,8 @@ export const verify = {
   'app.verify.heading.unbound': 'レジストリの報告：このリンクには照合する証明コードがありません',
   'app.verify.heading.checking': '確認しています…',
   'app.verify.heading.reported': 'レジストリが報告した日付スタンプ。ここでは未確認',
-  'app.verify.heading.pending': 'バッチに入っています。日付スタンプはまだです',
+  'app.verify.heading.pending': 'バッチに入っています。ここでは日付スタンプはまだです',
+  'app.verify.heading.unchecked': '今は日付スタンプを確認できませんでした',
   'app.verify.heading.none': '日付スタンプはまだありません',
   'app.verify.thisId': 'このID',
   'app.verify.kindReceipt': 'サンプルについてのラボの受領書',
@@ -129,6 +130,9 @@ export const verify = {
   'app.verify.verdict.dateUnchecked':
     '今は日付を確認できませんでした。VeilCoreのサーバーは日付が付いているとしていますが、このページでは確かめられませんでした。1分ほどしてからもう一度試してください。',
   'app.verify.verdict.notYetFailed': 'まだ日付は付いておらず、通らなかった確認もあります。下の確認内容を見てください。',
+  'app.verify.verdict.inBatch': 'バッチに入っていますが、ここではまだMidnightの日付がありません。',
+  'app.verify.verdict.inBatchFailed':
+    'バッチに入っていますが、ここではまだMidnightの日付がなく、通らなかった確認もあります。下の確認内容を見てください。',
   'app.verify.verdict.unbound':
     'このリンクには記録の証明コードが入っていないため、VeilCoreのサーバーがこの記録について答えたかどうかを、このブラウザでは確かめられません。送ってきた相手に新しいリンクを頼んでください。',
   'app.verify.verdict.nothing': 'この記録には証明コードがないため、何も確かめられません。',

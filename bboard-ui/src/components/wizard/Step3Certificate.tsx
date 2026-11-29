@@ -23,7 +23,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { toPng } from 'html-to-image';
 import { getRecord, checkIntegrity, type IntegrityCheck, type StrainRecord } from '../../veilcore/records';
 import { proofFor, type ProofState } from '../../veilcore/proofs';
-import { CANONICAL_HOST, IS_MAINNET, NETWORK, networkLabel, canonicalUrl } from '../../config/network';
+import { CANONICAL_HOST, IS_MAINNET, canonicalUrl } from '../../config/network';
 import { useLicenses, activeLicenseCount, licensesForRecord } from '../../veilcore/licenses';
 import { shortFingerprint } from '../../veilcore/commitment';
 import { PROOF_END_FONT, proofEnd } from '../../veilcore/proof-end';
@@ -43,12 +43,11 @@ import { dnaTieMeaning, dnaTieParts, dnaTieSentence, type DnaDate, type DnaTie }
 import { useDnaTie } from '../flow/useDnaTie';
 import { InEnglishNote, useRecordT } from '../../i18n/app';
 import { enT, forKind, type Translator } from '../../i18n/translate';
-import { certificateSummary } from './certificate-summary';
+import { certificateDateLine, certificateSummary } from './certificate-summary';
 import { damOf, isAnimal, parentLine, recordTitle, sireOf } from '../../veilcore/animal-profile';
 import { isStrain } from '../../veilcore/strain-profile';
 import { strainGroupWords, strainParentWords } from '../flow/StrainForm';
 import { CODE_FONT } from '../../config/theme';
-import { batchIdWords } from '../../veilcore/batch-id-rule';
 
 // The certificate's own colours: a specimen sheet, ink on archival paper, every pair at
 // least 4.5:1. A check that passed is a ✓ in the quiet green; one that failed is a ✗ in the
@@ -186,17 +185,7 @@ export const Step3Certificate: React.FC<{
   };
   const integrityLine = integrityText[integrity];
 
-  // Only a proof checked here (bound to this record, folding to its root) is printed,
-  // and its anchor as the registry's report. Nothing on a certificate says "anchored"
-  // on the registry's word alone (attack round D).
-  const anchorLine =
-    anchor === 'checking'
-      ? 'checking…'
-      : anchor.status === 'anchor-reported'
-        ? `Not confirmed. In batch ${batchIdWords(anchor.proof.batchId)} (inclusion checked); the registry reports the root on ${networkLabel(anchor.proof.anchor?.network ?? NETWORK)}, tx ${anchor.proof.anchor?.txHash ?? ''}. Look it up before relying on the date.`
-        : anchor.status === 'pending'
-          ? 'In a batch. When this certificate was made, the browser that made it had no usable Midnight transaction for the batch, so for now its date rests on this registry’s records.'
-          : 'Not yet. Until it is anchored, its date rests on this registry’s records.';
+  const anchorLine = certificateDateLine(anchor);
 
   // The link and QR code name the record's fingerprint: the verify page checks the
   // proof and attestations against it, not against the registry's answer. The name goes

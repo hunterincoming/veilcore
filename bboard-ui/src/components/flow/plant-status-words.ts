@@ -5,7 +5,7 @@
 import type { LabReceipt } from '../../veilcore/custody';
 import type { RecordKeys } from '../../veilcore/record-keys';
 import type { StrainRecord, UnsavedReason } from '../../veilcore/records';
-import type { ProofState } from '../../veilcore/proofs';
+import { proofUnreachable, type ProofState } from '../../veilcore/proofs';
 import { unreachableWhy, v2CautionWords, type AnchorState } from '../verify/anchor-words';
 import { isTestNetwork } from '../../config/network';
 import { utcDate } from '../../veilcore/time';
@@ -168,6 +168,8 @@ export const recordDateRow = (
   caution?: string;
 } => {
   if (proof === 'checking') return { mark: 'wait', value: tr.t('app.plant.checking') };
+  // The registry didn't answer: the date is unknown, never "waiting for a batch".
+  if (proofUnreachable(proof)) return { mark: 'wait', value: tr.t('app.plant.dateUnchecked') };
   if (proof.status === 'none')
     return nextBatch
       ? { mark: 'wait', value: nextBatch.value, ...(nextBatch.sub ? { sub: nextBatch.sub } : {}) }

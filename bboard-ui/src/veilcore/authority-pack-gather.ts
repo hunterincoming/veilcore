@@ -74,7 +74,7 @@ const bitcoinOf = (proof: InclusionProof): DateFacts['bitcoin'] => {
 export const dateFactsOf = async (r: StrainRecord, deps: Pick<GatherDeps, 'proof' | 'anchor'>): Promise<DateFacts> => {
   if (!HEX64.test(r.recordFingerprint ?? '')) return { state: 'unsealed' };
   const state = await deps.proof(r.recordFingerprint);
-  if (state.status === 'none') return { state: 'none' };
+  if (state.status === 'none') return { state: state.unreachable ? 'unchecked' : 'none' };
   const proof = state.proof;
   const [tsa, bitcoin] = [await tsaOf(proof), bitcoinOf(proof)];
   const extra = { ...(tsa ? { tsa } : {}), ...(bitcoin ? { bitcoin } : {}) };

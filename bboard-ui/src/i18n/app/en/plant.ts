@@ -178,6 +178,7 @@ export const plant = {
   'app.plant.nSent': '{n} sent',
   'app.plant.withdrawnSendNew': 'withdrawn (you can send a new one)',
   'app.plant.waitingBatch': 'waiting for a batch',
+  'app.plant.dateUnchecked': 'Couldn’t check the date right now. Try again in a minute.',
   'app.plant.inBatchWaiting': 'in a batch, waiting for its date stamp',
   'app.plant.onTestNetwork': ' On a test network: practice data, not a real date.',
   'app.plant.checkedOnMidnight': '{date} — checked on Midnight',

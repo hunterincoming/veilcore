@@ -36,8 +36,12 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const MAX_DEPTH = 64;
 
 export type ProofState =
-  /** Not batched yet, or no proof this page could check. */
-  | { status: 'none' }
+  /**
+   * Not batched yet, or no proof this page could check. `unreachable`: the registry didn't answer
+   * (or gave anything but its own 404), so the date couldn't be checked right now: never said as
+   * "not dated".
+   */
+  | { status: 'none'; unreachable?: true }
   /** In a sealed batch, checked here; the registry reports no anchor. */
   | { status: 'pending'; proof: InclusionProof }
   /**
@@ -46,6 +50,10 @@ export type ProofState =
    * calls the date checked only after checkAnchorOnChain (chain/anchor-check.ts) confirms it.
    */
   | { status: 'anchor-reported'; proof: InclusionProof };
+
+/** The registry couldn't be asked just now: the date is unknown, not missing. */
+export const proofUnreachable = (s: ProofState | 'checking'): boolean =>
+  s !== 'checking' && s.status === 'none' && s.unreachable === true;
 
 /** True when the proof was checked here: bound to the record and folding to its root. */
 export const proofChecked = (s: ProofState): s is Exclude<ProofState, { status: 'none' }> => s.status !== 'none';
@@ -132,10 +140,12 @@ export const proofFor = async (commitment?: string): Promise<ProofState> => {
   if (!commitment || !HEX64.test(commitment)) return { status: 'none' };
   try {
     const res = await fetch(`${BASE}/proof/${encodeURIComponent(commitment)}`);
-    if (!res.ok) return { status: 'none' };
+    // The registry's own answer for a proof code it hasn't batched is a 404; anything else that
+    // isn't an answer is a lookup that failed, like dateForDelete's 'unknown'.
+    if (!res.ok) return res.status === 404 ? { status: 'none' } : { status: 'none', unreachable: true };
     return await checkProof(commitment, (await res.json()) as unknown);
   } catch {
-    return { status: 'none' };
+    return { status: 'none', unreachable: true };
   }
 };
 

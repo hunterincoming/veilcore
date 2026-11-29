@@ -35,9 +35,13 @@ describe('the check page heading', () => {
       verifyHeading({ sealed: true, bound: true, proof: 'anchor-reported' }),
       verifyHeading({ sealed: true, bound: true, proof: 'pending' }),
       verifyHeading({ sealed: true, bound: true, proof: 'none' }),
+      verifyHeading({ sealed: true, bound: true, proof: 'unchecked' }),
     ];
     expect(all[5]).toBe('No date stamp yet');
-    expect(all[4]).toBe('In a batch, no date stamp yet');
+    // "here": with a dropped anchor the batch may be dated; this page just has no usable stamp.
+    expect(all[4]).toBe('In a batch, no date stamp here yet');
+    // The registry didn't answer: never "no date stamp yet".
+    expect(all[6]).toBe('Couldn’t check the date stamp right now');
     expect(all[3]).toBe('Date stamp reported by the registry, not checked here');
     for (const h of all) {
       expect(h).not.toMatch(/FINGERPRINT ON FILE|not in a batch this page could check|·/i);
