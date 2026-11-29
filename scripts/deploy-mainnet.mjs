@@ -188,7 +188,12 @@ const main = async () => {
   if (live && !sponsor)
     fail('Licenses are switched on (AGREEMENTS_LIVE), and they need the sponsor: set VEILCORE_MAINNET_SPONSOR and VITE_INDEXER_RELAY_URL, then run this again.');
   // The two-record claims (TWO_RECORD_CLAIMS_SPONSORED): only against a sponsor that lists both (two-record-claims.mjs).
-  const twoRecord = twoRecordClaimsOn();
+  let twoRecord = true;
+  try {
+    twoRecord = twoRecordClaimsOn();
+  } catch (e) {
+    fail(e.message);
+  }
   if (twoRecord && !sponsor) fail(twoRecordProblem(true, undefined, () => true));
 
   // The proving keys and parameters, from VeilCore's proof file host: every pinned file there,

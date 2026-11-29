@@ -154,7 +154,13 @@ const main = async () => {
   if (!claims.ok) fail(claims.problem);
   console.log(claims.line);
   // The two-record claims (TWO_RECORD_CLAIMS_SPONSORED): only against a sponsor that lists both (two-record-claims.mjs).
-  const twoProblem = twoRecordProblem(twoRecordClaimsOn(), status, (f) => Object.hasOwn(proof.files, f));
+  let twoRecord = true;
+  try {
+    twoRecord = twoRecordClaimsOn();
+  } catch (e) {
+    fail(e.message);
+  }
+  const twoProblem = twoRecordProblem(twoRecord, status, (f) => Object.hasOwn(proof.files, f));
   if (twoProblem) fail(twoProblem);
   const relay = await fetch(`${sponsor}/indexer`, {
     method: 'POST',

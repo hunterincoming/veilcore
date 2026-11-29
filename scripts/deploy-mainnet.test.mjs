@@ -121,3 +121,24 @@ test('two-record claims on: only against a sponsor that lists both, with their f
   assert.equal(twoRecordClaimsOn(), false);
   assert.equal(twoRecordClaimsOn('export const TWO_RECORD_CLAIMS_SPONSORED = true;'), true);
 });
+
+test('the two-record switch fails closed: off only when its value is exactly false, refused when unreadable', async () => {
+  const { twoRecordClaimsOn } = await import('./two-record-claims.mjs');
+  const D = 'export const TWO_RECORD_CLAIMS_SPONSORED';
+  for (const off of [`${D} = false;`, `${D}: boolean = false;`, `${D} =\n  false;`, `${D} = false`, `/** x */\n${D}  =  false ;\nexport const OTHER = true;`])
+    assert.equal(twoRecordClaimsOn(off), false, off);
+  for (const on of [
+    `${D} = true;`,
+    `${D}: boolean = true;`,
+    `${D} = true as const;`,
+    `${D} =\n  true;`,
+    `${D} = !false;`,
+    `${D} = import.meta.env.VITE_TWO_RECORD === '1';`,
+    `${D} = true`,
+    `${D} = false as boolean;`,
+    `${D} = Boolean(0);`,
+  ])
+    assert.equal(twoRecordClaimsOn(on), true, on);
+  for (const unreadable of ['', '// TWO_RECORD_CLAIMS_SPONSORED = false', `${D} = false;\n${D} = true;`, 'const TWO_RECORD_CLAIMS_SPONSORED = false;'])
+    assert.throws(() => twoRecordClaimsOn(unreadable), /Could not read TWO_RECORD_CLAIMS_SPONSORED/, unreadable);
+});

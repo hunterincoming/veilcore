@@ -19,9 +19,21 @@ export const TWO_RECORD_FILES = Object.freeze([
 
 const COPY = new URL('../bboard-ui/src/config/copy.ts', import.meta.url);
 
-/** Whether this checkout builds a site that offers the two-record claims. */
-export const twoRecordClaimsOn = (src = readFileSync(COPY, 'utf8')) =>
-  /export const TWO_RECORD_CLAIMS_SPONSORED = true;/.test(src);
+/**
+ * Whether this checkout builds a site that offers the two-record claims. Fails closed: the flag
+ * counts as off only when its value is exactly `false`; any other value (`true`, `true as const`,
+ * `!false`, an environment setting, on the next line, with or without a semicolon or a type)
+ * counts as on, so the checks below run. Throws when the declaration can't be found, or is
+ * there more than once, so the deploy is refused rather than guessing.
+ */
+export const twoRecordClaimsOn = (src = readFileSync(COPY, 'utf8')) => {
+  const found = [...src.matchAll(/export\s+const\s+TWO_RECORD_CLAIMS_SPONSORED\b[^=]*=\s*([^;\n]+)/g)];
+  if (found.length !== 1)
+    throw new Error(
+      `Could not read TWO_RECORD_CLAIMS_SPONSORED in bboard-ui/src/config/copy.ts (found ${found.length} declarations). Nothing was deployed.`,
+    );
+  return found[0][1].trim() !== 'false';
+};
 
 /**
  * What stops a build with the two-record claims on, or undefined when nothing does.

@@ -18,15 +18,27 @@ const dist = join(here, '..', 'dist');
 const CIRCUITS = ['proveRange', 'proveValue', 'proveAttested', 'proveDistinct', 'proveUnchanged'];
 
 let copied = 0;
+const missing = [];
 mkdirSync(join(dist, 'zkir'), { recursive: true });
 for (const c of CIRCUITS) {
+  let found = 0;
   for (const f of [`${c}.bzkir`, `${c}.zkir`]) {
     const from = join(managed, 'zkir', f);
     if (existsSync(from)) {
       cpSync(from, join(dist, 'zkir', f));
       copied++;
+      found++;
     }
   }
+  // At least one form of each circuit (a compile without keys has the .zkir only), or the
+  // browser could not prove it: refuse the build here rather than at a visitor's first proof.
+  if (found === 0) missing.push(c);
+}
+if (missing.length) {
+  console.error(
+    `copy-claims-keys: no circuit file for ${missing.join(', ')} in ${join(managed, 'zkir')}; compile the contracts first.`,
+  );
+  process.exit(1);
 }
 console.log(`copy-claims-keys: ${copied} claims circuit files copied (the proving keys come from the proof file host)`);
 
