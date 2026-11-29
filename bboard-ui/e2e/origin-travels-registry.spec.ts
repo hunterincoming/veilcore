@@ -135,7 +135,8 @@ test('a landrace’s origin lines go with it to a second holder and on to a thir
   // B didn't tick the community and place lines: they stop with B.
   await expect(atC.sent).not.toContainText(LINES.from);
   await expect(atC.sent).not.toContainText(LINES.collection);
-  await expect(atC.sent).not.toContainText('Country of origin');
+  // The country goes with the agreements (review of #254, round 2): it names no community.
+  await expect(atC.sent).toContainText('Country of origin: MEX');
   await shot(C.page, 'origin-hop2-received');
   expect(atC.id).not.toBe(atB.id);
 

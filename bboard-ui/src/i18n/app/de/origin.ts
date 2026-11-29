@@ -142,14 +142,16 @@ export const origin = {
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
   'app.origin.travel.title': 'Herkunft',
   'app.origin.travel.help':
-    'Verschlossen wie der Rest. Die Person oder das Labor, an die Sie senden, sieht die Zeilen, die Sie mitsenden, und sie gehen mit, wenn das Material weitergegeben wird.',
+    'Verschlossen wie der Rest. Die Person oder das Labor, an die Sie senden, sieht die Zeilen, die Sie mitsenden, und sie können mitgehen, wenn das Material weitergegeben wird.',
   'app.origin.travel.agreements': 'Vereinbarungen und Genehmigungen',
   'app.origin.travel.agreementsHelp': 'Diese müssen normalerweise mit dem Material mitgehen.',
   'app.origin.travel.sendAgreements': 'Diese mitsenden',
   'app.origin.travel.agreementsLeftOut': 'Weggelassen. Der Datensatz, den der Empfänger erhält, zeigt sie nicht.',
-  'app.origin.travel.community': 'Gemeinschaft und Ort',
+  'app.origin.travel.agreementsTyped':
+    'Alles, was in diesen Zeilen steht, geht mit. Der Name einer Gemeinschaft gehört deshalb nicht hierher.',
+  'app.origin.travel.community': 'Gemeinschaft, Ort und Abstammung',
   'app.origin.travel.communityHelp':
-    'Aus, solange Sie es nicht ankreuzen, jedes Mal. Senden Sie diese nur, wenn die Gemeinschaft zugestimmt hat: Wer sie erhält, kann sie weitergeben.',
+    'Aus, solange Sie es nicht ankreuzen, jedes Mal. Wenn eine dieser Zeilen eine Gemeinschaft nennt, senden Sie sie nur mit deren Zustimmung. Wer sie erhält, kann sie weitergeben.',
   'app.origin.travel.sendCommunity': 'Diese auch senden',
   'app.origin.sentWith': 'Herkunft, wie der Absender sie angab',
   'app.origin.sentWithHelp': 'Mitgesendet und in diesem Datensatz versiegelt. Niemand hat es geprüft.',

@@ -46,6 +46,7 @@ const SENDER_ORIGIN = {
 };
 const NOTES = `Stage: Mother\n\n${originNotes(SENDER_ORIGIN, 'my own private notes')}`;
 const AGREEMENTS = {
+  country: 'MEX',
   permit: SENDER_ORIGIN.permit,
   smta: '00AB12',
   ircc: SENDER_ORIGIN.ircc,
@@ -58,7 +59,6 @@ const AGREEMENTS = {
 const COMMUNITY = {
   from: SENDER_ORIGIN.from,
   collection: SENDER_ORIGIN.collection,
-  country: 'MEX',
   collSite: 'Huautla',
   ancest: 'Local population',
 };

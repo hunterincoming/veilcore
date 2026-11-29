@@ -154,14 +154,16 @@ export const origin = {
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
   'app.origin.travel.title': 'Where it came from',
   'app.origin.travel.help':
-    'Locked like the rest. The person or lab you send it to will see the lines you send, and they go with it if it’s passed on again.',
+    'Locked like the rest. The person or lab you send it to will see the lines you send, and they can go with it if it’s passed on again.',
   'app.origin.travel.agreements': 'Agreements and permits',
   'app.origin.travel.agreementsHelp': 'These normally have to go with the material.',
   'app.origin.travel.sendAgreements': 'Send these with it',
   'app.origin.travel.agreementsLeftOut': 'Left out. The record they receive won’t show them.',
-  'app.origin.travel.community': 'Community and place',
+  'app.origin.travel.agreementsTyped':
+    'Anything written in these lines goes with them, so a community’s name doesn’t belong here.',
+  'app.origin.travel.community': 'Community, place and pedigree',
   'app.origin.travel.communityHelp':
-    'Off unless you tick it, every time. Send these only if the community agreed: whoever receives them can pass them on.',
+    'Off unless you tick it, every time. If any of these name a community, send them only if it agreed. Whoever receives them can pass them on.',
   'app.origin.travel.sendCommunity': 'Send these too',
   'app.origin.sentWith': 'Where it came from, as the sender gave it',
   'app.origin.sentWithHelp': 'Sent with it and sealed in this record. Nobody checked it.',

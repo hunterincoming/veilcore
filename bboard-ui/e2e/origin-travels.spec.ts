@@ -70,11 +70,10 @@ const LANDRACE_NOTES = [
   'My own notes',
 ].join('\n');
 
-const AGREEMENTS = { smta: '00AB12', ircc: 'ABSCH-IRCC-MX-123456-1' };
+const AGREEMENTS = { country: 'MEX', smta: '00AB12', ircc: 'ABSCH-IRCC-MX-123456-1' };
 const COMMUNITY = {
   from: 'Sierra Mazateca, community seed bank',
   collection: 'Banco Comunitario de Semillas',
-  country: 'MEX',
 };
 
 /** What a received record holds when the sender sent both kinds (origin-travels.ts receivedOrigin). */
@@ -212,13 +211,15 @@ for (const { lang, locale, o, p, l } of LANGS) {
       const c = block.locator('[data-origin-group="community"]');
       await expect(a).toContainText(o['app.origin.travel.agreements']);
       await expect(a).toContainText(o['app.origin.travel.agreementsHelp']);
+      await expect(a.locator('[data-origin-note="agreements"]')).toHaveText(o['app.origin.travel.agreementsTyped']);
       await expect(a).toContainText(line(o['app.origin.x.smta'], '00AB12'));
       await expect(a).toContainText(line(o['app.origin.x.ircc'], 'ABSCH-IRCC-MX-123456-1'));
       await expect(a.getByRole('checkbox', { name: o['app.origin.travel.sendAgreements'] })).toBeChecked();
       await expect(c).toContainText(o['app.origin.travel.community']);
       await expect(c).toContainText(o['app.origin.travel.communityHelp']);
       await expect(c).toContainText(line(o['app.origin.x.collection'], 'Banco Comunitario de Semillas'));
-      await expect(c).toContainText(line(o['app.origin.x.country'], 'MEX'));
+      await expect(a).toContainText(line(o['app.origin.x.country'], 'MEX'));
+      await expect(c).not.toContainText(line(o['app.origin.x.country'], 'MEX'));
       await expect(c.getByRole('checkbox', { name: o['app.origin.travel.sendCommunity'] })).not.toBeChecked();
       // The sender's own receipt and notes are in neither.
       for (const v of ['2019-03-04', 'Someone the sender got it from', 'My own notes'])

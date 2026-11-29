@@ -5,11 +5,14 @@
 //
 // Two kinds of line, two choices, made by the sender on every send (review of #254, F1):
 //
-//   - Agreements and permits (SMTA, IRCC, permit, permanent ID, Multilateral System status,
-//     biological status, collecting source, variety registration). The law expects these to go
-//     with the material (SMTA 6.4 and 6.5; EU Regulation 511/2014 Art. 4(3): keep the information
-//     and pass it on to the next user). Sent unless the sender unticks them.
-//   - Community and place (where it came from, the collection or community, the country, the
+//   - Agreements and permits (country of origin, SMTA, IRCC, permit, permanent ID, Multilateral
+//     System status, biological status, collecting source, variety registration). The law expects
+//     these to go with the material (SMTA 6.4 and 6.5; EU Regulation 511/2014 Art. 4(3): keep the
+//     information, the place of access included, and pass it on to the next user). Sent unless the
+//     sender unticks them. A country alone names no community, and an IRCC number carries it anyway
+//     (ABSCH-IRCC-MX-...), so it travels with them (review of #254, round 2). Free text typed into
+//     any of these goes with them too: the dialog says a community's name doesn't belong there.
+//   - Community, place and pedigree (where it came from, the collection or community, the
 //     collecting site, the pedigree, which may name a people or a place). Never sent unless the
 //     sender ticks them, on that send: free, prior and informed consent is the community's to
 //     give, and a community's name and village travelling by default is a map for the next
@@ -52,6 +55,7 @@ export const hasOriginStep = (r: { readonly profile?: string }): boolean =>
 
 /** Agreements and permits: the law expects them to go with the material. Sent unless unticked. */
 export const AGREEMENT_FIELDS: readonly OriginField[] = [
+  'country',
   'permit',
   'smta',
   'ircc',
@@ -63,7 +67,7 @@ export const AGREEMENT_FIELDS: readonly OriginField[] = [
 ];
 
 /** Lines that can name a people or a place: sent only when the sender ticks them, on that send. */
-export const COMMUNITY_FIELDS: readonly OriginField[] = ['from', 'collection', 'country', 'collSite', 'ancest'];
+export const COMMUNITY_FIELDS: readonly OriginField[] = ['from', 'collection', 'collSite', 'ancest'];
 
 /** Every line an offer may carry. Never the sender's own received date, donor or holding institute. */
 export const TRAVELLING_FIELDS: readonly OriginField[] = [...AGREEMENT_FIELDS, ...COMMUNITY_FIELDS];

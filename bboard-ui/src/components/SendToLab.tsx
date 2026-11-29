@@ -321,6 +321,7 @@ export const SendToLab: React.FC<{
                       setOn={(agreements) => setOriginChoice({ ...originChoice, agreements })}
                       title={t('app.origin.travel.agreements')}
                       help={t('app.origin.travel.agreementsHelp')}
+                      note={t('app.origin.travel.agreementsTyped')}
                       tick={t('app.origin.travel.sendAgreements')}
                       leftOut={t('app.origin.travel.agreementsLeftOut')}
                     />
@@ -512,9 +513,11 @@ const OriginGroup: React.FC<{
   setOn: (on: boolean) => void;
   title: string;
   help: string;
+  /** A second plain line under the lines, when there is one. */
+  note?: string;
   tick: string;
   leftOut?: string;
-}> = ({ kind, lines, on, setOn, title, help, tick, leftOut }) => (
+}> = ({ kind, lines, on, setOn, title, help, note, tick, leftOut }) => (
   <Box data-origin-group={kind} data-send={on ? 'yes' : 'no'} sx={{ mt: 1.5 }}>
     <Typography variant="body2" sx={{ fontWeight: 700 }}>
       {title}
@@ -525,6 +528,11 @@ const OriginGroup: React.FC<{
     <Box sx={on ? undefined : { opacity: 0.6, textDecoration: 'line-through' }}>
       <OriginLines origin={lines} />
     </Box>
+    {note && (
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }} data-origin-note={kind}>
+        {note}
+      </Typography>
+    )}
     <FormControlLabel
       sx={{ mt: 0.5 }}
       control={<Checkbox checked={on} onChange={(e) => setOn(e.target.checked)} />}

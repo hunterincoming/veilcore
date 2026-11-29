@@ -140,14 +140,16 @@ export const origin = {
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
   'app.origin.travel.title': 'Origine',
   'app.origin.travel.help':
-    'Verrouillées comme le reste. La personne ou le laboratoire à qui vous l’envoyez verra les lignes envoyées, et elles suivent le matériel s’il est transmis à nouveau.',
+    'Verrouillées comme le reste. La personne ou le laboratoire à qui vous l’envoyez verra les lignes envoyées, et elles peuvent suivre le matériel s’il est transmis à nouveau.',
   'app.origin.travel.agreements': 'Accords et permis',
   'app.origin.travel.agreementsHelp': 'Ils doivent normalement accompagner le matériel.',
   'app.origin.travel.sendAgreements': 'Les envoyer avec',
   'app.origin.travel.agreementsLeftOut': 'Laissées de côté. L’enregistrement reçu ne les montrera pas.',
-  'app.origin.travel.community': 'Communauté et lieu',
+  'app.origin.travel.agreementsTyped':
+    'Tout ce qui est écrit dans ces lignes part avec elles : le nom d’une communauté n’a donc pas sa place ici.',
+  'app.origin.travel.community': 'Communauté, lieu et pedigree',
   'app.origin.travel.communityHelp':
-    'Non coché sauf si vous le cochez, à chaque fois. Ne les envoyez que si la communauté a donné son accord : qui les reçoit peut les transmettre.',
+    'Non coché sauf si vous le cochez, à chaque fois. Si l’une de ces lignes nomme une communauté, ne l’envoyez qu’avec son accord. Qui les reçoit peut les transmettre.',
   'app.origin.travel.sendCommunity': 'Les envoyer aussi',
   'app.origin.sentWith': 'Origine, selon l’expéditeur',
   'app.origin.sentWithHelp': 'Envoyé avec le matériel et scellé dans cet enregistrement. Personne ne l’a vérifié.',

@@ -259,8 +259,12 @@ describe('leaks and hops', () => {
     const B = await browser('lb4');
     const atB = await receive(B, (await offer(A, rec.id)).code);
     if ('error' in atB) throw new Error(atB.error);
-    expect(sentOriginOf(atB.record.notes)?.origin).toEqual({ smta: 'SMTAZQX1', ircc: 'ABSCH-IRCC-ZQX' });
-    for (const s of ['Comunitario ZQX', 'HuautlaZQX', 'Sierra Mazateca', 'MEX'])
+    expect(sentOriginOf(atB.record.notes)?.origin).toEqual({
+      country: 'MEX',
+      smta: 'SMTAZQX1',
+      ircc: 'ABSCH-IRCC-ZQX',
+    });
+    for (const s of ['Comunitario ZQX', 'HuautlaZQX', 'Sierra Mazateca', 'MEXZQX'])
       expect(atB.record.notes).not.toContain(s);
   });
 });

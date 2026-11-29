@@ -141,14 +141,16 @@ export const origin = {
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
   'app.origin.travel.title': '由来',
   'app.origin.travel.help':
-    'ほかの項目と同じく鍵がかかります。送り先の人やラボは送った行を見ることができ、さらに渡されるときにもいっしょに渡ります。',
+    'ほかの項目と同じく鍵がかかります。送り先の人やラボは送った行を見ることができ、さらに渡されるときにもいっしょに渡ることがあります。',
   'app.origin.travel.agreements': '契約と許可',
   'app.origin.travel.agreementsHelp': 'これらは通常、素材といっしょに渡す必要があります。',
-  'app.origin.travel.sendAgreements': 'これらもいっしょに送る',
+  'app.origin.travel.sendAgreements': 'これらをいっしょに送る',
   'app.origin.travel.agreementsLeftOut': '送りません。相手が受け取る記録には表示されません。',
-  'app.origin.travel.community': '地域社会と場所',
+  'app.origin.travel.agreementsTyped':
+    'これらの行に書かれた内容はすべていっしょに送られます。コミュニティの名前はここに書かないでください。',
+  'app.origin.travel.community': 'コミュニティ・場所・系譜',
   'app.origin.travel.communityHelp':
-    'チェックしない限り送られません（毎回）。地域社会が同意した場合にだけ送ってください。受け取った人はさらに渡すことができます。',
+    'チェックしない限り送られません（毎回）。コミュニティの名前が含まれる場合は、そのコミュニティが同意したときだけ送ってください。受け取った人はさらに渡すことができます。',
   'app.origin.travel.sendCommunity': 'これらも送る',
   'app.origin.sentWith': '由来（送り主の記載どおり）',
   'app.origin.sentWithHelp': 'いっしょに送られ、この記録に封印されています。誰も確認していません。',
