@@ -52,14 +52,11 @@ export type SignedResult =
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * A save the registry never answered (offline, a dropped connection): it may or may not have been
- * stored. Choosing the same file again finds what was (alreadySigned) and signs the rest.
+ * A save the registry never answered (offline, a dropped connection), or answered with an error
+ * it didn't send on purpose (a 5xx, a 200 this page can't read): it may or may not have been
+ * stored. Once the set is read again from the registry, alreadySigned finds what was.
  */
-export class SaveUnconfirmed extends Error {
-  constructor() {
-    super('could not reach the registry');
-  }
-}
+export class SaveUnconfirmed extends Error {}
 
 const TOO_MANY = /too many requests/i;
 /** The registry's answer when its write limit is reached: binding more now only waits. */
@@ -176,9 +173,12 @@ export const signResults = async (
   if (toKeep.length) {
     const saved = await createRecords(toKeep.map((m) => m.input));
     const all = saved.refused.find((r) => r.id === '*');
+    // No answer, or an error answer the registry didn't send on purpose: the save may have been
+    // stored all the same. Only a refusal the registry sent (a 4xx: the write limit, a full plan,
+    // a save too large) means nothing was stored.
+    if (saved.offline) throw new SaveUnconfirmed('could not reach the registry');
+    if (all?.maybeStored) throw new SaveUnconfirmed(all.reason);
     if (all) throw new Error(all.reason);
-    // No answer: the save may have been stored all the same. Not the same as a refusal.
-    if (saved.offline) throw new SaveUnconfirmed();
     const refused = new Map(saved.refused.map((r) => [r.id, r.reason]));
     for (const m of toKeep) {
       const why = refused.get(m.input.id ?? '');
@@ -265,7 +265,8 @@ export const signInRuns = async (
         results = await once();
       } catch (e) {
         // Nothing of the run was kept (the save is refused whole), so it is signed afresh.
-        if (!isRateLimited(e instanceof Error ? e.message : String(e))) throw e;
+        // Only a refusal is tried again: a save that may have been stored never is.
+        if (e instanceof SaveUnconfirmed || !isRateLimited(e instanceof Error ? e.message : String(e))) throw e;
         await wait(61_000);
         results = await once();
       }

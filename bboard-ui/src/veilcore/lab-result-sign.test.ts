@@ -366,6 +366,63 @@ describe('a spreadsheet of more than one run', () => {
     expect(summary).not.toMatch(/row 1\d\d: run 2 of 3 wasn't saved/);
   }, 120_000);
 
+  it('review round 3: a 429 then no answer on the retry is "not confirmed"; so is an error answer that may have been stored', async () => {
+    const good = sheet250();
+    const records = await import('./records');
+    const real = records.createRecords as unknown as (x: unknown[]) => unknown;
+    let n = 0;
+    const spy = vi.spyOn(records, 'createRecords').mockImplementation(((x: unknown[]) => {
+      ++n;
+      if (n === 2) return Promise.resolve({ ok: false, refused: [{ id: '*', reason: TOO_MANY }] });
+      if (n === 3) return Promise.resolve({ ok: false, refused: [], offline: true });
+      return real(x);
+    }) as never);
+    const waited: number[] = [];
+    const a = await signInRuns(
+      attester,
+      good.map((r) => ({ line: r.line, input: { labName: 'E2E Lab', statement: r.statement } })),
+      [],
+      CSV_MAX_ROWS,
+      undefined,
+      (ms) => {
+        waited.push(ms);
+        return Promise.resolve();
+      },
+    );
+    spy.mockRestore();
+    expect(waited).toEqual([61_000]);
+    expect(a.failed?.unconfirmed).toHaveLength(100);
+    // A 502 from a gateway, after the registry stored the run: api-store marks it maybe stored.
+    const records2 = await import('./records');
+    const real2 = records2.createRecords as unknown as (x: unknown[]) => unknown;
+    let k = 0;
+    const spy2 = vi.spyOn(records2, 'createRecords').mockImplementation(((x: unknown[]) =>
+      ++k === 2
+        ? Promise.resolve({
+            ok: false,
+            refused: [{ id: '*', reason: 'too many requests (the registry answered 502)', maybeStored: true }],
+          })
+        : real2(x)) as never);
+    const b = await signInRuns(
+      attester,
+      good.map((r) => ({ line: r.line, input: { labName: 'E2E Lab', statement: r.statement } })),
+      [],
+      CSV_MAX_ROWS,
+      undefined,
+      () => Promise.resolve(),
+    );
+    spy2.mockRestore();
+    // Not retried, though its words say "too many requests": it may have been stored.
+    expect(k).toBe(2);
+    expect(b.failed?.unconfirmed).toHaveLength(100);
+    const lines = untriedSummary(
+      good.filter((r) => b.untried.includes(r.line)),
+      { ...b.failed!, of: 3 },
+    ).map((u) => u.unsigned.status ?? 'not signed');
+    expect(lines.filter((l) => l === 'not confirmed')).toHaveLength(100);
+    expect(lines.filter((l) => l === 'not signed')).toHaveLength(50);
+  }, 120_000);
+
   it('a save refused for any other reason is not tried again', async () => {
     const good = sheet250();
     const spy = await refuseSaves((n) => (n === 2 ? 'over the daily limit' : undefined));

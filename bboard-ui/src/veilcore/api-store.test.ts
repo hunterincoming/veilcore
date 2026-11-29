@@ -892,6 +892,45 @@ describe('a name saved in the clear before round 5', () => {
   });
 });
 
+describe('a whole save refused, or maybe stored (PR 249 review round 3)', () => {
+  const RECORDS = 'veilcore.records.v1';
+  /** The registry stores every row sent, then answers with `res` (what a gateway or the registry said). */
+  const answering = (res: () => Response) =>
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (method !== 'PUT' || new URL(url).pathname !== '/api/records') return registry(input, init);
+      for (const r of JSON.parse(init!.body as string) as Row[]) rows.set(r.id, r);
+      return res();
+    });
+  const one = async (id: string) => ({ id, ...(await plantInput({ nonce: randomBytes(16).toString('hex') })) });
+
+  it('a 5xx, or a 200 this page can’t read, may have been stored: said so on the refusal', async () => {
+    answering(
+      () => new Response('<html>Bad gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } }),
+    );
+    const { api } = await modules();
+    const a = await api.apiStore.save(RECORDS, [await one('VEIL-502')]);
+    expect(a.refused).toEqual([{ id: '*', reason: 'the registry answered 502', maybeStored: true }]);
+    expect(rows.has('VEIL-502')).toBe(true);
+    answering(() => new Response('not json', { status: 200 }));
+    const b = await api.apiStore.save(RECORDS, [await one('VEIL-200')]);
+    expect(b.refused).toEqual([{ id: '*', reason: 'unexpected response from the registry', maybeStored: true }]);
+  });
+
+  it('a refusal the registry sends on purpose (429, 413) is a refusal: nothing stored', async () => {
+    const json = (status: number, error: string) => () =>
+      new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json' } });
+    answering(json(429, 'too many requests; try again in a minute'));
+    const { api } = await modules();
+    const a = await api.apiStore.save(RECORDS, [await one('VEIL-429')]);
+    expect(a.refused).toEqual([{ id: '*', reason: 'too many requests; try again in a minute' }]);
+    answering(json(413, 'too large'));
+    const b = await api.apiStore.save(RECORDS, [await one('VEIL-413')]);
+    expect(b.refused).toEqual([{ id: '*', reason: 'too large' }]);
+  });
+});
+
 describe('a change made back before the first save is answered', () => {
   const RECORDS = 'veilcore.records.v1';
   const putsOf = () =>

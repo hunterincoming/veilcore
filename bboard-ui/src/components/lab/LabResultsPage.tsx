@@ -27,7 +27,7 @@ import { OPEN_SIGNING_KEY_EVENT } from '../AttesterSetup';
 import { LAB_SIGNING_ENABLED, viabilityNotRead } from '../../config/network';
 import { loadAttester } from '../../veilcore/attester-keys';
 import { claimsKeyFor } from '../../veilcore/claims-key';
-import { useRecords, type StrainRecord } from '../../veilcore/records';
+import { hydrateAnswered, useRecords, type StrainRecord } from '../../veilcore/records';
 import {
   RESULT_KINDS,
   resultsFile,
@@ -135,6 +135,19 @@ export const useLeaveGuard = (on: boolean, question: string) => {
   }, [on, question]);
 };
 
+/**
+ * After a run whose save got no answer, the rows it may have stored aren't in this browser's set
+ * yet: signing the same file again would sign them a second time. So nothing more is signed on
+ * this page until the set has been read again from the registry (rereadFirst says whether it was).
+ */
+let mustReread = false;
+const rereadFirst = async (): Promise<boolean> => {
+  if (!mustReread) return true;
+  if (!(await hydrateAnswered())) return false;
+  mustReread = false;
+  return true;
+};
+
 const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAgain }) => {
   const tr = useT();
   const { t } = tr;
@@ -162,16 +175,43 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
       if (r.ok) files[nameOf.get(r.code)!] = strToU8(JSON.stringify(r.bundle, null, 2));
     download(zipSync(files), `lab-results-run-${i + 1}-of-${runCount}.zip`, 'application/zip');
   };
+  const [checking, setChecking] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  // "Sign another" after a run with no answer: only once the registry has been read again.
+  const again = async () => {
+    setChecking(true);
+    const answered = await rereadFirst();
+    setChecking(false);
+    setWaiting(!answered);
+    if (answered) onAgain();
+  };
+  const f = done.failed;
+  const unsureWords = !f
+    ? ''
+    : f.of === 1
+      ? t('app.lr.tools.unsure.single', { error: f.error })
+      : [
+          t('app.lr.tools.unsure.run', { run: String(f.run), runs: String(f.of), error: f.error }),
+          ...(f.run > 1 ? [t('app.lr.tools.unsure.before')] : []),
+          ...(f.run < f.of ? [t('app.lr.tools.unsure.after')] : []),
+          t('app.lr.tools.unsure.again'),
+        ].join(tr.lang === 'ja' ? '' : ' ');
   const notBound = ok.filter((r) => !r.bound);
   const withdrawFailed = ok.filter((r) => r.withdrew && !r.withdrew.ok);
   return (
     <Stack spacing={2} data-lab-signed-run="">
       <Typography variant="h5" component="h2" tabIndex={-1} data-screen-heading="">
-        {ok.length === 1 ? t('app.lr.tools.signedOne') : t('app.lr.tools.signedMany', { n: String(ok.length) })}
+        {ok.length === 0 && unconfirmed
+          ? t('app.lr.tools.unsure.heading')
+          : ok.length === 1
+            ? t('app.lr.tools.signedOne')
+            : t('app.lr.tools.signedMany', { n: String(ok.length) })}
       </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t('app.lr.tools.signedText')}
-      </Typography>
+      {ok.length > 0 && (
+        <Typography variant="body2" color="text.secondary">
+          {t('app.lr.tools.signedText')}
+        </Typography>
+      )}
       {[...done.openings.entries()].map(([code, o]) => (
         <Alert
           key={`m${code}`}
@@ -204,11 +244,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
           data-run-unconfirmed={unconfirmed || undefined}
         >
           {unconfirmed
-            ? t('app.lr.tools.runUnsure', {
-                run: String(done.failed.run),
-                runs: String(done.failed.of),
-                error: done.failed.error,
-              })
+            ? unsureWords
             : tr.tp('app.lr.tools.runFailed', done.untried?.length ?? 0, {
                 run: String(done.failed.run),
                 runs: String(done.failed.of),
@@ -324,7 +360,7 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
             {t('app.lr.tools.archive')}
           </Button>
         )}
-        {(ok.length > 0 || notSigned > 0 || (done.skipped?.length ?? 0) > 0) && (
+        {(ok.length > 0 || notSigned > 0 || (done.skipped?.length ?? 0) > 0 || !!done.failed) && (
           <Button
             variant="outlined"
             onClick={() =>
@@ -351,10 +387,20 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
             {t('app.lr.tools.summary')}
           </Button>
         )}
-        <Button onClick={onAgain} disabled={unsavedMarks.length > 0} sx={{ minHeight: 44 }} data-sign-another="">
+        <Button
+          onClick={() => void again()}
+          disabled={unsavedMarks.length > 0 || checking}
+          sx={{ minHeight: 44 }}
+          data-sign-another=""
+        >
           {t('app.lr.tools.another')}
         </Button>
       </Stack>
+      {waiting && (
+        <Alert severity="warning" variant="outlined" data-reread-waiting="">
+          {t('app.lr.tools.unsure.waiting')}
+        </Alert>
+      )}
       {unsavedMarks.length > 0 && (
         <Typography variant="body2" color="warning.main">
           {t('app.lr.tools.markFirst')}
@@ -388,6 +434,7 @@ const OneResult: React.FC<{
   const [error, setError] = useState<string>();
   const sign = async () => {
     setError(undefined);
+    if (!(await rereadFirst())) return setError(t('app.lr.tools.unsure.waiting'));
     const attester = loadAttester();
     const d = tryDraft(draft, attester?.displayName ?? '');
     if (!d.ok) return setProblem({ code: d.code, message: d.message });
@@ -463,6 +510,7 @@ const CsvResults: React.FC<{
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const [error, setError] = useState<string>();
+  const [note, setNote] = useState<string>();
   // Rows already signed in this browser are skipped unless the lab says to sign them again.
   const [signAgain, setSignAgain] = useState(false);
   const read = useMemo(
@@ -489,8 +537,18 @@ const CsvResults: React.FC<{
     />
   );
   const sign = async () => {
-    setBusy(true);
     setError(undefined);
+    setNote(undefined);
+    // After a run with no answer: read the set again first, so rows it stored are found, and
+    // let the lab look at the rows again before anything is signed.
+    if (mustReread) {
+      setBusy(true);
+      const answered = await rereadFirst();
+      setBusy(false);
+      if (!answered) return setError(t('app.lr.tools.unsure.waiting'));
+      return setNote(t('app.lr.tools.unsure.checked'));
+    }
+    setBusy(true);
     const name = loadAttester()?.displayName ?? '';
     try {
       const attester = loadAttester();
@@ -508,6 +566,10 @@ const CsvResults: React.FC<{
         (done, total) => setProgress({ done, total }),
       );
       const of = Math.ceil(toSign.length / CSV_MAX_ROWS);
+      if (failed?.unconfirmed) {
+        mustReread = true;
+        void rereadFirst();
+      }
       // Nothing kept for sure and nothing that may have been: say so as any failed signing does.
       if (runs.length === 0 && failed && !failed.unconfirmed) throw new Error(failed.error);
       onDone({
@@ -692,6 +754,11 @@ const CsvResults: React.FC<{
             {t('app.lr.csv.progress', { done: String(progress.done), total: String(progress.total) })}
           </Typography>
         </Box>
+      )}
+      {note && (
+        <Alert severity="info" variant="outlined" data-reread-checked="">
+          {note}
+        </Alert>
       )}
       {error && (
         <Alert severity="error" variant="outlined">

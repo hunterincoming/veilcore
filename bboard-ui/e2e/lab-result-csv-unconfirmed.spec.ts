@@ -1,0 +1,171 @@
+// A spreadsheet run whose save may have been stored without this page knowing (PR 249, review
+// round 3), against a real registry: run 2's save reaches the registry but its answer is lost,
+// or comes back as a gateway's 502. The page says the run may or may not have been saved, never
+// "not signed", and signs nothing more until it has read the set again from the registry, so
+// choosing the same file again in the same page (no reload) signs no row twice. A sheet of one
+// run says the same without any talk of runs, and offers the summary it names. Practice data.
+// SPDX-License-Identifier: Apache-2.0
+import { readFileSync, writeFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { API, REAL_REGISTRY, isolate, backupAfterLogging, receiveWithBackupFirst, startPlant } from './helpers';
+
+test.skip(!REAL_REGISTRY, 'needs a real registry: set E2E_API_BASE and build with it');
+
+test('a run that may have been stored is never signed twice, and is never called "not signed"', async ({
+  browser,
+}, info) => {
+  test.setTimeout(900_000);
+  const breederCtx = await browser.newContext({ acceptDownloads: true });
+  const breeder = await breederCtx.newPage();
+  await isolate(breeder);
+  await breeder.goto('/records');
+  await breeder.locator('main').getByRole('link', { name: 'Make a record', exact: true }).click();
+  await startPlant(breeder);
+  await breeder.getByLabel(/Plant or line name/).fill(`E2E unconfirmed ${Date.now()}`);
+  await breeder.getByLabel(/Bred by/).fill('E2E breeder');
+  await breeder.getByRole('button', { name: /Next: check it/ }).click();
+  await breeder.getByRole('button', { name: /Seal it/ }).click();
+  await breeder.getByRole('button', { name: /Go on without waiting/ }).click({ timeout: 90_000 });
+  const recordId = await breeder.evaluate(
+    () => Object.keys(JSON.parse(localStorage.getItem('veilcore.record-keys.v1') ?? '{}') as object)[0],
+  );
+  await backupAfterLogging(breeder, recordId);
+  const subject = await breeder.evaluate(
+    async ({ api, id }) => {
+      const res = await fetch(`${api}/api/records`, {
+        headers: { 'x-holder-key': localStorage.getItem('veilcore.holder.v1') ?? '' },
+      });
+      const rows = (await res.json()) as { id: string; recordFingerprint: string }[];
+      return rows.find((r) => r.id === id)?.recordFingerprint ?? '';
+    },
+    { api: API, id: recordId },
+  );
+  await breeder.goto(`/record/${recordId}`);
+  await breeder.getByText('Send it to a lab or breeder').click();
+  await breeder.getByLabel(/Who are you sending it to/).fill('lab@e2e');
+  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  const code = (await breeder.getByText(/^TR-[0-9A-F]{8}\./).innerText()).trim();
+  await breeder.getByRole('button', { name: /^Done$/ }).click();
+
+  const labCtx = await browser.newContext({ acceptDownloads: true });
+  const lab = await labCtx.newPage();
+  await isolate(lab);
+  await lab.goto('/records');
+  await lab.getByRole('button', { name: "I'm a lab" }).click();
+  await lab.getByRole('button', { name: /I run a lab/ }).click();
+  await lab.getByRole('button', { name: /Set up your lab.s signing key/ }).click();
+  await lab.getByLabel(/^Name/).fill('E2E Lab');
+  await lab.getByRole('button', { name: /Create my key/ }).click();
+  await lab.getByRole('button', { name: /^(Continue|Done)$/ }).click();
+  await receiveWithBackupFirst(lab, code);
+  await lab.getByLabel(/I physically received this material/).check();
+  await lab.getByRole('button', { name: /Sign with my key/ }).click();
+  await expect(lab).toHaveURL(/\/record\//);
+
+  await lab.goto('/lab/results?lang=en');
+  const box = lab.locator('[data-lab-csv]');
+  const csvTab = () => lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
+  await csvTab();
+  const sheet = (n: number, tag: string) => {
+    const p = info.outputPath(`${tag}.csv`);
+    writeFileSync(
+      p,
+      [
+        'subject,sample id,accession,result,target,sample type,method,method version',
+        ...Array.from({ length: n }, (_, i) => `${subject},${tag}-${i},A${tag}-${i},not detected,HLVd,leaf,RT-qPCR,3`),
+      ].join('\n'),
+    );
+    return p;
+  };
+  const count = () =>
+    lab.evaluate(async (api) => {
+      const res = await fetch(`${api}/api/records`, {
+        headers: { 'x-holder-key': localStorage.getItem('veilcore.holder.v1') ?? '' },
+      });
+      return ((await res.json()) as unknown[]).length;
+    }, API);
+  /**
+   * The first save of `len` rows reaches the registry; its answer is lost, or replaced by a 502.
+   * With `blockReads`, reading the set fails from then on, until unrouted.
+   */
+  const breakSave = async (len: number, how: 'lose' | '502', blockReads = false) => {
+    let hit = false;
+    await lab.route(/\/api\/records(\?.*)?$/, async (route) => {
+      const req = route.request();
+      if (req.method() === 'GET') return hit && blockReads ? route.abort('connectionreset') : route.continue();
+      if (req.method() !== 'PUT' || hit) return route.continue();
+      if ((JSON.parse(req.postData() ?? '[]') as unknown[]).length !== len) return route.continue();
+      hit = true;
+      await route.fetch();
+      if (how === 'lose') return route.abort('connectionreset');
+      return route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad gateway</html>' });
+    });
+  };
+  const summary = async () => {
+    const d = lab.waitForEvent('download');
+    await lab.getByRole('button', { name: /summary for your LIMS/ }).click();
+    return readFileSync(await (await d).path(), 'utf8');
+  };
+
+  // 1. 150 rows; run 2's answer is lost, and the registry can't be read for now.
+  const n0 = await count();
+  const p150 = sheet(150, 'AG');
+  await lab.locator('[data-csv-input]').setInputFiles(p150);
+  await breakSave(50, 'lose', true);
+  await box.getByRole('button', { name: 'Sign 150 results' }).click();
+  const failed = lab.locator('[data-run-failed]');
+  await expect(failed).toHaveAttribute('data-run-unconfirmed', '50', { timeout: 300_000 });
+  await expect(failed).toContainText('Run 2 of 2 got no answer from the registry');
+  await expect(failed).toContainText('The runs before it are signed.');
+  await expect(failed).not.toContainText('runs after it');
+  await expect(lab.locator('[data-lab-signed-run]')).not.toContainText('weren’t signed');
+  const s1 = await summary();
+  expect(s1.match(/^signed,/gm)).toHaveLength(100);
+  expect(s1.match(/^not confirmed: /gm)).toHaveLength(50);
+  expect(s1).not.toMatch(/^not signed/m);
+  // Nothing more is signed until the registry has been read again.
+  await lab.locator('[data-sign-another]').click();
+  await expect(lab.locator('[data-reread-waiting]')).toBeVisible();
+  await expect(lab.locator('[data-lab-signed-run]')).toBeVisible();
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  expect(await count()).toBe(n0 + 150);
+  // The registry answers: the same file again, in the same page, finds all 150 and signs none.
+  await lab.locator('[data-sign-another]').click();
+  await csvTab();
+  await lab.locator('[data-csv-input]').setInputFiles(p150);
+  await expect(box.locator('[data-csv-dupes]')).toHaveAttribute('data-csv-dupes', '150');
+  await expect(box.locator('[data-csv-nothing-new]')).toBeVisible();
+  expect(await count()).toBe(n0 + 150);
+
+  // 2. One run (60 rows) whose answer is lost: no count as fact, no runs, and the summary is there.
+  const p60 = sheet(60, 'SG');
+  await lab.locator('[data-csv-input]').setInputFiles(p60);
+  await breakSave(60, 'lose');
+  await box.getByRole('button', { name: 'Sign 60 results' }).click();
+  await expect(lab.getByRole('heading', { name: 'No answer from the registry' })).toBeVisible({ timeout: 300_000 });
+  await expect(failed).toContainText('these results may or may not have been saved');
+  await expect(failed).not.toContainText(/run/i);
+  await expect(lab.locator('[data-lab-signed-run]')).not.toContainText('Signed and kept');
+  const s2 = await summary();
+  expect(s2.match(/^not confirmed: /gm)).toHaveLength(60);
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  await lab.locator('[data-sign-another]').click();
+  await csvTab();
+  await lab.locator('[data-csv-input]').setInputFiles(p60);
+  await expect(box.locator('[data-csv-dupes]')).toHaveAttribute('data-csv-dupes', '60');
+  expect(await count()).toBe(n0 + 210);
+
+  // 3. 150 rows; run 2 stored, but a gateway answers 502: may have been stored, not "not signed".
+  const p502 = sheet(150, 'BG');
+  await lab.locator('[data-csv-input]').setInputFiles(p502);
+  await breakSave(50, '502');
+  await box.getByRole('button', { name: 'Sign 150 results' }).click();
+  await expect(failed).toHaveAttribute('data-run-unconfirmed', '50', { timeout: 300_000 });
+  await expect(failed).toContainText('(the registry answered 502)');
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  await lab.locator('[data-sign-another]').click();
+  await csvTab();
+  await lab.locator('[data-csv-input]').setInputFiles(p502);
+  await expect(box.locator('[data-csv-dupes]')).toHaveAttribute('data-csv-dupes', '150');
+  expect(await count()).toBe(n0 + 360);
+});
