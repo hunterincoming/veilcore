@@ -13,6 +13,7 @@ export const errors = {
   'app.err.registry.notAsExpected': 'レジストリが想定どおりに応答しませんでした。',
   'app.err.registry.answered': 'レジストリの応答は{status}でした',
   'app.err.registry.unexpectedLower': 'レジストリからの予期しない応答',
+  'app.err.registry.unreachableLower': 'レジストリに接続できませんでした',
   'app.err.registry.refusedCorrection': 'レジストリがこの訂正を受け付けなかったため、何も変更していません。{refusals}',
 
   'app.err.chain.unreachable':

@@ -222,6 +222,8 @@ export const verify = {
     'Das Register meldet einen Datensatz mit dem Prüfcode {fp}{firstSeen}. Die erfassten Felder werden nicht geteilt, daher kann diese Seite ihn nicht neu berechnen.',
   'app.verify.noFpInLink':
     'Dieser Link nennt den Prüfcode des Datensatzes nicht, daher kann diese Seite nicht sagen, ob das Register mit dem Prüfcode dieses Datensatzes oder eines anderen geantwortet hat. Nichts unten ist abgehakt. Ein jetzt aus dem Datensatz erstellter Link endet auf ?fp=…; bitten Sie den Inhaber um einen.',
+  'app.verify.stampUnchecked':
+    'Der Datumsstempel ließ sich gerade nicht prüfen: Diese Seite hat keine verwertbare Antwort zum Stapel des Datensatzes erhalten und kann daher nicht sagen, ob der Datensatz datiert ist.',
   'app.verify.noStampYet':
     'Noch kein Datumsstempel, soweit diese Seite erkennen kann: Hier gibt es keinen Nachweis, dass der Datensatz in einem Stapel mit Datumsstempel ist, also gibt es nichts zu prüfen.',
   'app.verify.batchBound':

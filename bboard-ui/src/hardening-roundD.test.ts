@@ -1046,7 +1046,10 @@ describe.skipIf(!haveBrowser)('browser: built site under the production headers'
             : undefined,
     );
     await pg.goto(`${origin}/verify/VEIL-X`, { waitUntil: 'networkidle' });
-    await pg.waitForSelector('text=No date stamp yet, as far as this page can tell', { timeout: 15_000 });
+    // A proof of another record is no answer this page can use: the date couldn't be checked (#253).
+    await pg.waitForSelector('text=Couldn’t check the date stamp right now: this page got no answer it could use', {
+      timeout: 15_000,
+    });
     const text = await pg.evaluate(() => document.body.innerText);
     const badge = await pg.evaluate(() => document.querySelector('[data-checked]')?.getAttribute('data-checked'));
     expect(text).not.toMatch(/Anchored on/);

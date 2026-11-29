@@ -215,6 +215,8 @@ export const verify = {
     'The registry reports a record with proof code {fp}{firstSeen}. The fields it covers are not shared, so this page cannot recompute it.',
   'app.verify.noFpInLink':
     "This link does not name the record's proof code, so this page cannot tell whether the registry answered with this record's proof code or another's. Nothing below is ticked. A link made now from the record ends in ?fp=…; ask the holder for one.",
+  'app.verify.stampUnchecked':
+    'Couldn’t check the date stamp right now: this page got no answer it could use about the record’s batch, so it can’t say whether the record is dated.',
   'app.verify.noStampYet':
     'No date stamp yet, as far as this page can tell: there is no proof here that the record is in a batch with a date stamp, so there is nothing to check.',
   'app.verify.batchBound':

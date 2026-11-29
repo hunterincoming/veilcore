@@ -115,7 +115,7 @@ test('a run that may have been stored is never signed twice, and is never called
   await box.getByRole('button', { name: 'Sign 150 results' }).click();
   const failed = lab.locator('[data-run-failed]');
   await expect(failed).toHaveAttribute('data-run-unconfirmed', '50', { timeout: 300_000 });
-  await expect(failed).toContainText('Run 2 of 2 got no answer from the registry');
+  await expect(failed).toContainText('Run 2 of 2 didn’t get a clear answer from the registry');
   await expect(failed).toContainText('The runs before it are signed.');
   await expect(failed).not.toContainText('runs after it');
   await expect(lab.locator('[data-lab-signed-run]')).not.toContainText('weren’t signed');
@@ -142,7 +142,9 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.locator('[data-csv-input]').setInputFiles(p60);
   await breakSave(60, 'lose');
   await box.getByRole('button', { name: 'Sign 60 results' }).click();
-  await expect(lab.getByRole('heading', { name: 'No answer from the registry' })).toBeVisible({ timeout: 300_000 });
+  await expect(lab.getByRole('heading', { name: 'No clear answer from the registry' })).toBeVisible({
+    timeout: 300_000,
+  });
   await expect(failed).toContainText('these results may or may not have been saved');
   await expect(failed).not.toContainText(/run/i);
   await expect(lab.locator('[data-lab-signed-run]')).not.toContainText('Signed and kept');
@@ -168,4 +170,74 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.locator('[data-csv-input]').setInputFiles(p502);
   await expect(box.locator('[data-csv-dupes]')).toHaveAttribute('data-csv-dupes', '150');
   expect(await count()).toBe(n0 + 360);
+
+  // 4. One result in the form, stored, its answer replaced by a 502 (review of #249): never
+  // "Nothing was signed", and Sign again finds it instead of storing a second copy.
+  await lab.getByRole('tab', { name: 'One result' }).click();
+  const form = lab.locator('[data-result-form]');
+  await form.getByLabel(/Proof code the sender gave for this sample/).fill(subject);
+  await form.getByLabel(/Sample ID/).fill('ONE-1');
+  await form.getByLabel('Your accession number').fill('AONE-1');
+  await form.getByLabel('Method or SOP').fill('RT-qPCR');
+  await form.getByLabel('Method version').fill('3');
+  await form.getByLabel(/Sample type/).fill('leaf');
+  await lab.getByLabel('Result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'Not detected' }).click();
+  await breakSave(1, '502');
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  const unsure = lab.locator('[data-one-unsure]');
+  await expect(unsure).toContainText('this result may or may not have been saved', { timeout: 60_000 });
+  await expect(lab.getByText(/Nothing was signed/)).toHaveCount(0);
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  expect(await count()).toBe(n0 + 361);
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(lab.locator('[data-one-found]')).toBeVisible({ timeout: 60_000 });
+  expect(await count()).toBe(n0 + 361);
+  // The same form once more: still found, never a second copy (review of #255, F3).
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(lab.locator('[data-one-found]')).toBeVisible();
+  expect(await count()).toBe(n0 + 361);
+
+  // 5. A DNA mark, stored, its answer replaced by a 502 (review of #255, F1): its sequence file is
+  // offered with the warning, and again with "saved after all"; the mark is stored once.
+  await lab.getByLabel('What kind of result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'DNA mark' }).click();
+  await form.getByLabel(/Proof code the sender gave for this sample/).fill(subject);
+  await form.getByLabel(/Sample ID/).fill('MARK-1');
+  await form.getByLabel('Your accession number').fill('AMARK-1');
+  await form.getByLabel('Method or SOP').fill('Mark PCR');
+  await form.getByLabel('Method version').fill('1');
+  await form.getByLabel(/The mark’s sequence/).fill('acgtacgtacgttgcaacgt');
+  await lab.getByLabel('Result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'Mark found' }).click();
+  await breakSave(1, '502');
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(unsure).toBeVisible({ timeout: 60_000 });
+  await expect(lab.locator('[data-mark-keep="unsaved"] [data-mark-download]')).toBeVisible();
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  expect(await count()).toBe(n0 + 362);
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(lab.locator('[data-one-found]')).toBeVisible({ timeout: 60_000 });
+  // Switching tabs asks first, and the file stays offered with its sample (review of #255, B1).
+  const asked: string[] = [];
+  lab.on('dialog', (d) => {
+    asked.push(d.message());
+    void d.accept();
+  });
+  await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(1);
+  await lab.getByRole('tab', { name: 'One result' }).click();
+  expect(asked).toHaveLength(2);
+  expect(asked[0]).toContain('isn’t downloaded yet');
+  await expect(lab.locator('[data-mark-sample]')).toHaveText('Sample ID: MARK-1');
+  const markFile = lab.waitForEvent('download');
+  await lab.locator('[data-mark-download]').click();
+  const opening = JSON.parse(readFileSync(await (await markFile).path(), 'utf8')) as { kind: string; sequence: string };
+  expect(opening.kind).toBe('veilcore-dna-mark-opening');
+  expect(opening.sequence).toMatch(/acgt/i);
+  // Downloaded: no longer offered, and a tab switch no longer asks.
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(0);
+  await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
+  expect(asked).toHaveLength(2);
+  expect(await count()).toBe(n0 + 362);
 });

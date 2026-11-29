@@ -280,7 +280,7 @@ test('seal a document from its files, compare a file, and check it from the link
   const hash = link.slice(link.indexOf('#'));
   for (const [lang, line] of [
     ['de', 'Das Datum ließ sich gerade nicht prüfen. Versuchen Sie es in einer Minute noch einmal.'],
-    ['ja', '今は日付を確認できませんでした。1分ほどしてからもう一度試してください。'],
+    ['ja', '今は日付を確認できませんでした。1\u2060分ほどしてからもう一度試してください。'],
     // English last, so the rest of the test reads in English.
     ['en', 'Couldn’t check the date right now. Try again in a minute.'],
   ] as const) {

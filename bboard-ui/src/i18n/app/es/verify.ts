@@ -219,6 +219,8 @@ export const verify = {
     'El servidor de registros informa un registro con el código de prueba {fp}{firstSeen}. Los campos que cubre no se comparten, así que esta página no puede recalcularlo.',
   'app.verify.noFpInLink':
     'Este enlace no nombra el código de prueba del registro, así que esta página no puede saber si el servidor de registros respondió con el código de prueba de este registro o con el de otro. No se marca nada de lo que sigue. Un enlace hecho ahora desde el registro termina en ?fp=…; pídale uno al titular.',
+  'app.verify.stampUnchecked':
+    'No se pudo comprobar el sello de fecha ahora: esta página no recibió una respuesta que pudiera usar sobre el lote del registro, así que no puede decir si el registro tiene fecha.',
   'app.verify.noStampYet':
     'Todavía sin sello de fecha, hasta donde esta página puede saber: aquí no hay prueba de que el registro esté en un lote con sello de fecha, así que no hay nada que comprobar.',
   'app.verify.batchBound':

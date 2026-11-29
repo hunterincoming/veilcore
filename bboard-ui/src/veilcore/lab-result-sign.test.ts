@@ -355,13 +355,13 @@ describe('a spreadsheet of more than one run', () => {
     const run2 = lines.filter((l) => l.startsWith('not confirmed: '));
     expect(run2).toHaveLength(100);
     expect(run2[0]).toContain(
-      'not confirmed: row 102: run 2 of 3 got no answer from the registry and may have been saved: choose the file again to find out,L-100,S-100',
+      'not confirmed: row 102: run 2 of 3 got no clear answer from the registry and may have been saved: choose the file again to find out,L-100,S-100',
     );
     // Run 3 was never tried: not signed, and says why.
     const run3 = lines.filter((l) => l.startsWith('not signed: '));
     expect(run3).toHaveLength(50);
     expect(run3[0]).toContain(
-      'not signed: row 202: not tried since run 2 of 3 before it got no answer from the registry: choose the file again,L-200,S-200',
+      'not signed: row 202: not tried since run 2 of 3 before it got no clear answer from the registry: choose the file again,L-200,S-200',
     );
     expect(summary).not.toMatch(/row 1\d\d: run 2 of 3 wasn't saved/);
   }, 120_000);

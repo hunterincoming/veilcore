@@ -15,6 +15,7 @@ export const errors = {
   'app.err.registry.notAsExpected': 'The registry did not answer as expected.',
   'app.err.registry.answered': 'the registry answered {status}',
   'app.err.registry.unexpectedLower': 'unexpected response from the registry',
+  'app.err.registry.unreachableLower': 'could not reach the registry',
   'app.err.registry.refusedCorrection': 'The registry refused this correction, so nothing was changed. {refusals}',
 
   // The network and the contracts.

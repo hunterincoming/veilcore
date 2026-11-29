@@ -128,12 +128,12 @@ export const verify = {
   'app.verify.verdict.datedWithdrawn':
     '{date}に日付が付いていますが、ラボが署名を取り下げています。下の確認内容を見てください。',
   'app.verify.verdict.dateUnchecked':
-    '今は日付を確認できませんでした。VeilCoreのサーバーは日付が付いているとしていますが、このページでは確かめられませんでした。1分ほどしてからもう一度試してください。',
+    '今は日付を確認できませんでした。VeilCoreのサーバーは日付が付いているとしていますが、このページでは確かめられませんでした。1\u2060分ほどしてからもう一度試してください。',
   'app.verify.verdict.notYetFailed': 'まだ日付は付いておらず、通らなかった確認もあります。下の確認内容を見てください。',
   'app.verify.verdict.inBatch': 'バッチに入っていますが、ここではまだMidnightの日付がありません。',
   'app.verify.verdict.inBatchFailed':
     'バッチに入っていますが、ここではまだMidnightの日付がなく、通らなかった確認もあります。下の確認内容を見てください。',
-  'app.verify.verdict.unchecked': '今は日付を確認できませんでした。1分ほどしてからもう一度試してください。',
+  'app.verify.verdict.unchecked': '今は日付を確認できませんでした。1\u2060分ほどしてからもう一度試してください。',
   'app.verify.verdict.uncheckedFailed':
     '今は日付を確認できず、通らなかった確認もあります。下の確認内容を見てください。',
   'app.verify.verdict.unbound':
@@ -149,7 +149,7 @@ export const verify = {
   'app.verify.another.bad': '記録IDでも確認用リンクでもありません。',
   'app.verify.unreachable.title': '今はこの記録を確認できませんでした',
   'app.verify.unreachable.text':
-    'VeilCoreのサーバーから応答がないか、このページで読めない応答が返ってきました。1分ほどしてからもう一度試してください。',
+    'VeilCoreのサーバーから応答がないか、このページで読めない応答が返ってきました。1\u2060分ほどしてからもう一度試してください。',
   'app.verify.unreachable.retry': 'もう一度試す',
   'app.verify.deleted.title': '{id} は保有者によって削除されました',
   'app.verify.deleted.when': '{date} に削除されました。詳細はもう表示されません。',
@@ -202,6 +202,8 @@ export const verify = {
     'レジストリは、証明コード {fp} の記録を報告しています{firstSeen}。対象となる項目は共有されていないため、このページでは再計算できません。',
   'app.verify.noFpInLink':
     'このリンクは記録の証明コードを示していないため、レジストリがこの記録の証明コードで答えたのか、別のもので答えたのか、このページではわかりません。下の項目にはチェックが付きません。今この記録から作るリンクは ?fp=… で終わります。保有者に依頼してください。',
+  'app.verify.stampUnchecked':
+    '今は日付スタンプを確認できませんでした。記録のバッチについて、このページで使える応答が得られなかったため、日付が付いているかどうかはわかりません。',
   'app.verify.noStampYet':
     'このページでわかる限り、日付スタンプはまだありません。記録が日付スタンプ付きのバッチに入っている証明がここにないため、確認するものがありません。',
   'app.verify.batchBound':
@@ -351,7 +353,7 @@ export const verify = {
     'Midnightがバッチに日付を付け、このページがMidnight上でそれを確認しました。この記録がそのバッチに含まれることは、VeilCoreのレジストリが述べているだけです（リンクに確認できる証明コードがありません）。',
   'app.verify.who.date.pending': 'まだありません。このページには、そのバッチのMidnightの日付がありません。',
   'app.verify.who.date.unchecked':
-    '確認できていません。このページでは今は日付を確認できませんでした。1分ほどしてからもう一度試してください。',
+    '確認できていません。このページでは今は日付を確認できませんでした。1\u2060分ほどしてからもう一度試してください。',
   'app.verify.who.code': '証明コード',
   'app.verify.who.code.page': 'このページ：送られてきたリンクのコードと一致します。',
   'app.verify.who.code.registry': 'VeilCoreのレジストリ。送られてきたリンクには照合できる証明コードがありません。',

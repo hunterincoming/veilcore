@@ -86,6 +86,9 @@ export const labresult = {
   'app.lr.tools.bound': 'El nombre de su laboratorio figura en él.',
   'app.lr.tools.notBound':
     'Firmados y guardados, pero el nombre de su laboratorio aún no figura en {n} de ellos ({error}). Hasta entonces, quien compruebe solo ve su clave: use “Agregar el nombre de su laboratorio” abajo.',
+  'app.lr.tools.markOf': 'ID de la muestra: {id}',
+  'app.lr.tools.markTab':
+    'El archivo de secuencia de la marca todavía no está descargado. Sigue ofrecido en esta página hasta que lo descargue. ¿Cambiar de todos modos?',
   'app.lr.tools.markKeep':
     'Descargue el archivo de secuencia de la marca y guárdelo en lugar seguro. Sin él, la secuencia no puede mostrarse en una disputa, y VeilCore no guarda copia.',
   'app.lr.tools.markDownload': 'Descargar el archivo de secuencia de la marca',
@@ -182,19 +185,23 @@ export const labresult = {
     'La tanda {run} de {runs} no se pudo guardar ({error}). Esa tanda y las siguientes no se firmaron: {count} fila, que el resumen lista como no firmada. Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas ya firmadas se detectan y se omiten.',
   'app.lr.tools.runFailed.other':
     'La tanda {run} de {runs} no se pudo guardar ({error}). Esa tanda y las siguientes no se firmaron: {count} filas, que el resumen lista como no firmadas. Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas ya firmadas se detectan y se omiten.',
-  'app.lr.tools.unsure.heading': 'Sin respuesta del servidor de registros',
+  'app.lr.tools.unsure.heading': 'Sin respuesta clara del servidor de registros',
   'app.lr.tools.unsure.single':
-    'El servidor de registros no respondió ({error}), así que puede que estos resultados se hayan guardado o no. Elija el mismo archivo otra vez: las filas guardadas se detectan y se omiten, y el resto se firma. El resumen lista estas filas como no confirmadas.',
+    'El servidor de registros no dio una respuesta clara ({error}), así que puede que estos resultados se hayan guardado o no. Elija el mismo archivo otra vez: las filas guardadas se detectan y se omiten, y el resto se firma. El resumen lista estas filas como no confirmadas.',
   'app.lr.tools.unsure.run':
-    'La tanda {run} de {runs} no recibió respuesta del servidor de registros ({error}), así que puede que se haya guardado o no.',
+    'La tanda {run} de {runs} no recibió una respuesta clara del servidor de registros ({error}), así que puede que se haya guardado o no.',
   'app.lr.tools.unsure.before': 'Las tandas anteriores están firmadas.',
   'app.lr.tools.unsure.after': 'Las tandas posteriores no se firmaron.',
   'app.lr.tools.unsure.again':
     'Elija el mismo archivo otra vez: las filas guardadas se detectan y se omiten, y el resto se firma. El resumen lista las filas de esa tanda como no confirmadas.',
   'app.lr.tools.unsure.waiting':
-    'El servidor de registros aún no ha respondido, así que no se pueden encontrar las filas que guardó. No se firma nada más hasta que responda: vuelva a intentarlo en un momento.',
+    'No se pudo contactar al servidor de registros para comprobar lo que guardó. No se firma nada más hasta que responda: vuelva a intentarlo en un momento.',
   'app.lr.tools.unsure.checked':
     'Comprobado con el servidor de registros: ahora se detectan las filas que guardó. Revise las filas otra vez y luego firme.',
+  'app.lr.tools.unsure.form':
+    'El servidor de registros no dio una respuesta clara ({error}), así que puede que este resultado se haya guardado o no. Toque «Firmar este resultado» de nuevo: esta página consulta primero al servidor de registros, para que un resultado guardado no se firme otra vez.',
+  'app.lr.tools.unsure.formFound':
+    'Comprobado con el servidor de registros: este resultado sí se guardó. Aparece en «Resultados que usted firmó». No se firmó nada nuevo.',
   'app.lr.tools.unsigned': 'Filas no firmadas: {n}. El resumen lista cada una con el motivo.',
   'app.lr.csv.runs':
     'Más de {n} filas: se firman en {runs} tandas de hasta {n}, una tras otra. Cada tanda se guarda por separado, y puede descargar cada una.',

@@ -219,6 +219,8 @@ export const verify = {
     'Le registre signale un enregistrement de code de preuve {fp}{firstSeen}. Les champs qu’il couvre ne sont pas partagés : cette page ne peut donc pas le recalculer.',
   'app.verify.noFpInLink':
     'Ce lien ne nomme pas le code de preuve de l’enregistrement : cette page ne peut donc pas dire si le registre a répondu avec le code de preuve de cet enregistrement ou celui d’un autre. Rien ci-dessous n’est coché. Un lien créé maintenant depuis l’enregistrement se termine par ?fp=… ; demandez-en un au détenteur.',
+  'app.verify.stampUnchecked':
+    'Impossible de vérifier l’horodatage pour le moment : cette page n’a reçu aucune réponse exploitable sur le lot de l’enregistrement, elle ne peut donc pas dire si l’enregistrement est daté.',
   'app.verify.noStampYet':
     'Pas encore d’horodatage, pour autant que cette page puisse le dire : il n’y a ici aucune preuve que l’enregistrement est dans un lot horodaté, il n’y a donc rien à vérifier.',
   'app.verify.batchBound':
