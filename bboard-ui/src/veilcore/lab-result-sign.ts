@@ -51,6 +51,16 @@ export type SignedResult =
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * A save the registry never answered (offline, a dropped connection): it may or may not have been
+ * stored. Choosing the same file again finds what was (alreadySigned) and signs the rest.
+ */
+export class SaveUnconfirmed extends Error {
+  constructor() {
+    super('could not reach the registry');
+  }
+}
+
 const TOO_MANY = /too many requests/i;
 /** The registry's answer when its write limit is reached: binding more now only waits. */
 export const isRateLimited = (error: string | undefined): boolean => !!error && TOO_MANY.test(error);
@@ -166,7 +176,9 @@ export const signResults = async (
   if (toKeep.length) {
     const saved = await createRecords(toKeep.map((m) => m.input));
     const all = saved.refused.find((r) => r.id === '*');
-    if (all || saved.offline) throw new Error(all?.reason ?? 'could not reach the registry');
+    if (all) throw new Error(all.reason);
+    // No answer: the save may have been stored all the same. Not the same as a refusal.
+    if (saved.offline) throw new SaveUnconfirmed();
     const refused = new Map(saved.refused.map((r) => [r.id, r.reason]));
     for (const m of toKeep) {
       const why = refused.get(m.input.id ?? '');
@@ -220,6 +232,8 @@ export type SignedRun = { readonly first: number; readonly last: number; readonl
  * its own. A run whose save meets the registry's write limit is tried once more after a minute.
  * When a run's save fails, the runs before it stand and the rest aren't tried: `failed` says
  * which run and why, and `untried` gives the line of every row not tried, so none is forgotten.
+ * A save that got no answer may have been stored: `failed.unconfirmed` then gives that run's
+ * lines, which are neither signed nor not signed for sure. Later runs' rows were not tried.
  */
 export const signInRuns = async (
   attester: AttesterProfile,
@@ -228,7 +242,11 @@ export const signInRuns = async (
   size: number,
   onProgress?: (done: number, total: number) => void,
   wait = pause,
-): Promise<{ runs: SignedRun[]; failed?: { run: number; error: string }; untried: number[] }> => {
+): Promise<{
+  runs: SignedRun[];
+  failed?: { run: number; error: string; unconfirmed?: number[] };
+  untried: number[];
+}> => {
   const chunks = csvRuns(rows, size);
   const runs: SignedRun[] = [];
   let before = 0;
@@ -256,7 +274,11 @@ export const signInRuns = async (
     } catch (e) {
       return {
         runs,
-        failed: { run: i + 1, error: e instanceof Error ? e.message : String(e) },
+        failed: {
+          run: i + 1,
+          error: e instanceof Error ? e.message : String(e),
+          ...(e instanceof SaveUnconfirmed ? { unconfirmed: chunk.map((r) => r.line) } : {}),
+        },
         untried: chunks.slice(i).flatMap((c) => c.map((r) => r.line)),
       };
     }

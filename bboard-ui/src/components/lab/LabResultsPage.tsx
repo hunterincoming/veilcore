@@ -77,8 +77,14 @@ type Done = {
   readonly skipped?: readonly { readonly row: CsvOk; readonly code: string }[];
   /** A spreadsheet of more than CSV_MAX_ROWS rows: its runs, and the one whose save failed. */
   readonly runs?: readonly SignedRun[];
-  readonly failed?: { readonly run: number; readonly of: number; readonly error: string };
-  /** Rows of the failed run and every run after it: not tried, so listed as not signed. */
+  readonly failed?: {
+    readonly run: number;
+    readonly of: number;
+    readonly error: string;
+    /** The failed run's lines when its save got no answer: it may have been stored. */
+    readonly unconfirmed?: readonly number[];
+  };
+  /** Rows of the failed run and every run after it: not signed, or for a run with no answer, not confirmed. */
   readonly untried?: readonly CsvOk[];
 };
 
@@ -146,7 +152,8 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
     download(zipSync(files), 'lab-results-one-file-each.zip', 'application/zip');
   };
   const runCount = done.failed?.of ?? done.runs?.length ?? 0;
-  const notSigned = (done.unsigned?.length ?? 0) + (done.untried?.length ?? 0);
+  const unconfirmed = done.failed?.unconfirmed?.length ?? 0;
+  const notSigned = (done.unsigned?.length ?? 0) + (done.untried?.length ?? 0) - unconfirmed;
   const nameOf = new Map(ok.map((r, i) => [r.code, names[i]]));
   const zipRun = async (i: number) => {
     const { zipSync, strToU8 } = await import('fflate');
@@ -190,13 +197,23 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
         </Alert>
       ))}
       {done.failed && (
-        <Alert severity="error" variant="outlined" data-run-failed={done.failed.run}>
-          {t('app.lr.tools.runFailed', {
-            run: String(done.failed.run),
-            runs: String(done.failed.of),
-            error: done.failed.error,
-            n: String(done.untried?.length ?? 0),
-          })}
+        <Alert
+          severity={unconfirmed ? 'warning' : 'error'}
+          variant="outlined"
+          data-run-failed={done.failed.run}
+          data-run-unconfirmed={unconfirmed || undefined}
+        >
+          {unconfirmed
+            ? t('app.lr.tools.runUnsure', {
+                run: String(done.failed.run),
+                runs: String(done.failed.of),
+                error: done.failed.error,
+              })
+            : tr.tp('app.lr.tools.runFailed', done.untried?.length ?? 0, {
+                run: String(done.failed.run),
+                runs: String(done.failed.of),
+                error: done.failed.error,
+              })}
         </Alert>
       )}
       {runCount > 1 && (
@@ -491,7 +508,8 @@ const CsvResults: React.FC<{
         (done, total) => setProgress({ done, total }),
       );
       const of = Math.ceil(toSign.length / CSV_MAX_ROWS);
-      if (runs.length === 0 && failed) throw new Error(failed.error);
+      // Nothing kept for sure and nothing that may have been: say so as any failed signing does.
+      if (runs.length === 0 && failed && !failed.unconfirmed) throw new Error(failed.error);
       onDone({
         results: runs.flatMap((r) => r.results),
         openings: new Map(),

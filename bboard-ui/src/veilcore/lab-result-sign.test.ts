@@ -309,6 +309,63 @@ describe('a spreadsheet of more than one run', () => {
     expect(runs.map((r) => r.results.filter((x) => x.ok).length)).toEqual([100, 100, 50]);
   }, 120_000);
 
+  it('a save that got no answer may have landed: not retried, its run "not confirmed", later runs not signed', async () => {
+    // Review round 2 (PR 249): run 2's save reached the registry, but the answer was lost.
+    const good = sheet250();
+    const records = await import('./records');
+    const real = records.createRecords as unknown as (x: unknown[]) => unknown;
+    let n = 0;
+    const spy = vi
+      .spyOn(records, 'createRecords')
+      .mockImplementation(((x: unknown[]) =>
+        ++n === 2 ? Promise.resolve({ ok: false, refused: [], offline: true }) : real(x)) as never);
+    const waited: number[] = [];
+    const { runs, failed, untried } = await signInRuns(
+      attester,
+      good.map((r) => ({ line: r.line, input: { labName: 'E2E Lab', statement: r.statement } })),
+      [],
+      CSV_MAX_ROWS,
+      undefined,
+      (ms) => {
+        waited.push(ms);
+        return Promise.resolve();
+      },
+    );
+    spy.mockRestore();
+    expect(n).toBe(2);
+    expect(waited).toEqual([]);
+    expect(runs.map((r) => r.results.length)).toEqual([100]);
+    expect(failed).toEqual({
+      run: 2,
+      error: 'could not reach the registry',
+      unconfirmed: good.slice(100, 200).map((r) => r.line),
+    });
+    expect(untried).toEqual(good.slice(100).map((r) => r.line));
+    const ok = runs.flatMap((r) => r.results).flatMap((r) => (r.ok ? [r] : []));
+    const summary = resultsSummaryCsv([
+      ...ok.map((r) => ({ statement: r.bundle.statement, code: r.code, recordId: r.recordId })),
+      ...untriedSummary(
+        good.filter((r) => untried.includes(r.line)),
+        { ...failed!, of: 3 },
+      ),
+    ]);
+    const lines = summary.trim().split('\n').slice(1);
+    expect(lines).toHaveLength(250);
+    // Run 2's rows may have been signed: never "not signed".
+    const run2 = lines.filter((l) => l.startsWith('not confirmed: '));
+    expect(run2).toHaveLength(100);
+    expect(run2[0]).toContain(
+      'not confirmed: row 102: run 2 of 3 got no answer from the registry and may have been saved: choose the file again to find out,L-100,S-100',
+    );
+    // Run 3 was never tried: not signed, and says why.
+    const run3 = lines.filter((l) => l.startsWith('not signed: '));
+    expect(run3).toHaveLength(50);
+    expect(run3[0]).toContain(
+      'not signed: row 202: not tried since run 2 of 3 before it got no answer from the registry: choose the file again,L-200,S-200',
+    );
+    expect(summary).not.toMatch(/row 1\d\d: run 2 of 3 wasn't saved/);
+  }, 120_000);
+
   it('a save refused for any other reason is not tried again', async () => {
     const good = sheet250();
     const spy = await refuseSaves((n) => (n === 2 ? 'over the daily limit' : undefined));

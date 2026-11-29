@@ -573,20 +573,30 @@ export const alreadySigned = (
 
 /**
  * The rows of runs that weren't tried because an earlier run's save failed, as the summary's
- * "not signed" lines: none of them is left out of the summary the lab's LIMS keeps.
+ * lines: none of them is left out of the summary the lab's LIMS keeps. A run whose save got no
+ * answer (`unconfirmed`, its lines) may have been stored: its rows are "not confirmed", never
+ * "not signed". The rows of the runs after it were not tried, so they are not signed.
  */
 export const untriedSummary = (
   rows: readonly Extract<CsvRow, { ok: true }>[],
-  failed: { readonly run: number; readonly of: number },
-): { unsigned: { sampleId: string; accession: string; target: string; why: string } }[] =>
-  rows.map((r) => ({
-    unsigned: {
-      sampleId: r.statement.sampleId,
-      accession: r.statement.accession,
-      target: r.statement.kind === 'pathogen' ? (r.statement.result as PathogenResult).target : '',
-      why: `row ${r.line}: run ${failed.run} of ${failed.of} wasn't saved and nothing from it on was signed: choose the file again`,
-    },
-  }));
+  failed: { readonly run: number; readonly of: number; readonly unconfirmed?: readonly number[] },
+): { unsigned: { sampleId: string; accession: string; target: string; why: string; status?: 'not confirmed' } }[] =>
+  rows.map((r) => {
+    const unsure = failed.unconfirmed?.includes(r.line);
+    return {
+      unsigned: {
+        sampleId: r.statement.sampleId,
+        accession: r.statement.accession,
+        target: r.statement.kind === 'pathogen' ? (r.statement.result as PathogenResult).target : '',
+        why: unsure
+          ? `row ${r.line}: run ${failed.run} of ${failed.of} got no answer from the registry and may have been saved: choose the file again to find out`
+          : failed.unconfirmed
+            ? `row ${r.line}: not tried since run ${failed.run} of ${failed.of} before it got no answer from the registry: choose the file again`
+            : `row ${r.line}: run ${failed.run} of ${failed.of} wasn't saved and nothing from it on was signed: choose the file again`,
+        ...(unsure ? { status: 'not confirmed' as const } : {}),
+      },
+    };
+  });
 
 type Summarised = Pick<
   LabResultStatement,
@@ -600,7 +610,16 @@ type Summarised = Pick<
 export const resultsSummaryCsv = (
   rows: readonly (
     | { readonly statement: Summarised; readonly code: string; readonly recordId?: string }
-    | { readonly unsigned: { sampleId: string; accession: string; target: string; why: string } }
+    | {
+        readonly unsigned: {
+          sampleId: string;
+          accession: string;
+          target: string;
+          why: string;
+          /** A row whose run got no answer: it may have been signed and kept. */
+          status?: 'not confirmed';
+        };
+      }
     /** Skipped: already signed in this browser, under `code`. */
     | { readonly already: Summarised; readonly code: string }
   )[],
@@ -660,7 +679,7 @@ export const resultsSummaryCsv = (
         }
         if ('unsigned' in r)
           return [
-            `not signed: ${r.unsigned.why}`,
+            `${r.unsigned.status ?? 'not signed'}: ${r.unsigned.why}`,
             r.unsigned.accession,
             r.unsigned.sampleId,
             r.unsigned.target,

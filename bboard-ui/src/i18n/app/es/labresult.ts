@@ -178,8 +178,13 @@ export const labresult = {
   'app.lr.tools.run': 'Tanda {run} de {runs}: filas {first} a {last}, {n} firmados',
   'app.lr.tools.runOne': 'Tanda {run} de {runs}: fila {first}, {n} firmados',
   'app.lr.tools.runDownload': 'Descargar tanda {run}',
-  'app.lr.tools.runFailed':
-    'La tanda {run} de {runs} no se pudo guardar ({error}). Esa tanda y las siguientes no se firmaron: {n} filas, que el resumen lista como no firmadas. Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas ya firmadas se detectan y se omiten.',
+  'app.lr.tools.runFailed.one':
+    'La tanda {run} de {runs} no se pudo guardar ({error}). Esa tanda y las siguientes no se firmaron: {count} fila, que el resumen lista como no firmada. Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas ya firmadas se detectan y se omiten.',
+  'app.lr.tools.runFailed.other':
+    'La tanda {run} de {runs} no se pudo guardar ({error}). Esa tanda y las siguientes no se firmaron: {count} filas, que el resumen lista como no firmadas. Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas ya firmadas se detectan y se omiten.',
+  'app.lr.tools.runUnsure':
+    'La tanda {run} de {runs} no recibió respuesta del servidor de registros ({error}), así que puede que se haya guardado o no. Las tandas posteriores no se firmaron. Las tandas anteriores están firmadas. Elija el mismo archivo otra vez: las filas guardadas se detectan y se omiten, y el resto se firma. El resumen lista las filas de esa tanda como no confirmadas.',
+  'app.lr.tools.unsigned': 'Filas no firmadas: {n}. El resumen lista cada una con el motivo.',
   'app.lr.csv.runs':
     'Más de {n} filas: se firman en {runs} tandas de hasta {n}, una tras otra. Cada tanda se guarda por separado, y puede descargar cada una.',
   'app.lr.csv.tooMany':
@@ -275,8 +280,6 @@ export const labresult = {
   'app.lr.tools.archive': 'Descargar todos los resultados en un archivo (para su archivo, no para enviar)',
   'app.lr.tools.withdrawFailed':
     'El resultado {code} aún lleva el nombre de su laboratorio: falló la retirada ({error}). Firme la retirada otra vez desde el navegador donde se firmó {code}.',
-  'app.lr.tools.unsigned':
-    'Filas sin firmar: {n}. El resumen las lista como no firmadas: corríjalas y fírmelas de nuevo.',
   'app.lr.tools.markFirst': 'Guarde el archivo de secuencia de la marca antes de firmar otro.',
   'app.lr.tools.nameRetry': 'Agregar el nombre de su laboratorio a {n} resultados',
   'app.lr.tools.nameLeft': 'Agregado a {named}. Faltan {left} ({error}): inténtelo de nuevo en un minuto.',

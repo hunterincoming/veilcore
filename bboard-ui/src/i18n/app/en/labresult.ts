@@ -187,8 +187,13 @@ export const labresult = {
   'app.lr.tools.run': 'Run {run} of {runs}: rows {first} to {last}, {n} signed',
   'app.lr.tools.runOne': 'Run {run} of {runs}: row {first}, {n} signed',
   'app.lr.tools.runDownload': 'Download run {run}',
-  'app.lr.tools.runFailed':
-    'Run {run} of {runs} couldn’t be saved ({error}). That run and any after it weren’t signed: {n} rows, listed as not signed in the summary. The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
+  'app.lr.tools.runFailed.one':
+    'Run {run} of {runs} couldn’t be saved ({error}). That run and any after it weren’t signed: {count} row, listed as not signed in the summary. The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
+  'app.lr.tools.runFailed.other':
+    'Run {run} of {runs} couldn’t be saved ({error}). That run and any after it weren’t signed: {count} rows, listed as not signed in the summary. The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
+  'app.lr.tools.runUnsure':
+    'Run {run} of {runs} got no answer from the registry ({error}), so it may or may not have been saved. Any runs after it weren’t signed. The runs before it are signed. Choose the same file again: rows that were saved are found and skipped, and the rest are signed. The summary lists that run’s rows as not confirmed.',
+  'app.lr.tools.unsigned': 'Rows not signed: {n}. The summary lists each one, with why.',
   'app.lr.csv.runs':
     'More than {n} rows: they are signed in {runs} runs of up to {n}, one after another. Each run is saved on its own, and you can download each one.',
   'app.lr.csv.tooMany':
@@ -290,7 +295,6 @@ export const labresult = {
   'app.lr.tools.archive': 'Download all results in one file (for your records, not to send)',
   'app.lr.tools.withdrawFailed':
     'Result {code} still carries your lab’s name: withdrawing it failed ({error}). Sign the withdrawal again from the browser where {code} was signed.',
-  'app.lr.tools.unsigned': 'Rows not signed: {n}. The summary lists them as not signed: fix them and run them again.',
   'app.lr.tools.markFirst': 'Save the mark’s sequence file before you sign another.',
   'app.lr.tools.nameRetry': 'Add your lab’s name to {n} results',
   'app.lr.tools.nameLeft': 'Added to {named}. {left} still to do ({error}): try again in a minute.',

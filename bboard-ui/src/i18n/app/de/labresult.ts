@@ -178,8 +178,13 @@ export const labresult = {
   'app.lr.tools.run': 'Durchgang {run} von {runs}: Zeilen {first} bis {last}, {n} signiert',
   'app.lr.tools.runOne': 'Durchgang {run} von {runs}: Zeile {first}, {n} signiert',
   'app.lr.tools.runDownload': 'Durchgang {run} herunterladen',
-  'app.lr.tools.runFailed':
-    'Durchgang {run} von {runs} konnte nicht gespeichert werden ({error}). Dieser und alle folgenden Durchgänge wurden nicht signiert: {n} Zeilen, in der Zusammenfassung als nicht signiert aufgeführt. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
+  'app.lr.tools.runFailed.one':
+    'Durchgang {run} von {runs} konnte nicht gespeichert werden ({error}). Dieser und alle folgenden Durchgänge wurden nicht signiert: {count} Zeile, in der Zusammenfassung als nicht signiert aufgeführt. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
+  'app.lr.tools.runFailed.other':
+    'Durchgang {run} von {runs} konnte nicht gespeichert werden ({error}). Dieser und alle folgenden Durchgänge wurden nicht signiert: {count} Zeilen, in der Zusammenfassung als nicht signiert aufgeführt. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
+  'app.lr.tools.runUnsure':
+    'Durchgang {run} von {runs} hat keine Antwort vom Register erhalten ({error}): Er wurde vielleicht gespeichert, vielleicht nicht. Spätere Durchgänge wurden nicht signiert. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Gespeicherte Zeilen werden erkannt und übersprungen, die übrigen werden signiert. Die Zusammenfassung führt die Zeilen dieses Durchgangs als nicht bestätigt auf.',
+  'app.lr.tools.unsigned': 'Nicht signierte Zeilen: {n}. Die Zusammenfassung führt jede mit dem Grund auf.',
   'app.lr.csv.runs':
     'Mehr als {n} Zeilen: Sie werden in {runs} Durchgängen zu höchstens {n} nacheinander signiert. Jeder Durchgang wird für sich gespeichert, und Sie können jeden einzeln herunterladen.',
   'app.lr.csv.tooMany':
@@ -277,8 +282,6 @@ export const labresult = {
   'app.lr.tools.archive': 'Alle Ergebnisse in einer Datei herunterladen (für Ihre Unterlagen, nicht zum Versenden)',
   'app.lr.tools.withdrawFailed':
     'Ergebnis {code} trägt noch den Namen Ihres Labors: Die Rücknahme ist fehlgeschlagen ({error}). Signieren Sie die Rücknahme erneut in dem Browser, in dem {code} signiert wurde.',
-  'app.lr.tools.unsigned':
-    'Nicht signierte Zeilen: {n}. Die Übersicht führt sie als nicht signiert: Korrigieren Sie sie und signieren Sie sie erneut.',
   'app.lr.tools.markFirst': 'Speichern Sie die Sequenzdatei der Markierung, bevor Sie ein weiteres Ergebnis signieren.',
   'app.lr.tools.nameRetry': 'Namen Ihres Labors zu {n} Ergebnissen hinzufügen',
   'app.lr.tools.nameLeft':

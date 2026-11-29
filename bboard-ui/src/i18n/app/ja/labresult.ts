@@ -175,8 +175,11 @@ export const labresult = {
   'app.lr.tools.run': '{run}回目（全{runs}回）：{first}〜{last}行目、署名{n}件',
   'app.lr.tools.runOne': '{run}回目（全{runs}回）：{first}行目、署名{n}件',
   'app.lr.tools.runDownload': '{run}回目をダウンロード',
-  'app.lr.tools.runFailed':
-    '{run}回目（全{runs}回）を保存できませんでした（{error}）。この回以降は署名されていません：{n}行。概要には未署名として記載されます。それより前の回は署名済みです。同じファイルをもう一度選んでください。署名済みの行は見つけて飛ばします。',
+  'app.lr.tools.runFailed.other':
+    '{run}回目（全{runs}回）を保存できませんでした（{error}）。この回以降は署名されていません：{count}行。概要には未署名として記載されます。それより前の回は署名済みです。同じファイルをもう一度選んでください。署名済みの行は見つけて飛ばします。',
+  'app.lr.tools.runUnsure':
+    '{run}回目（全{runs}回）は登録先から応答がありませんでした（{error}）。保存されたかどうかは分かりません。それより後の回は署名されていません。それより前の回は署名済みです。同じファイルをもう一度選んでください。保存済みの行は見つけて飛ばし、残りを署名します。概要では、この回の行を「未確認」として記載します。',
+  'app.lr.tools.unsigned': '署名されていない行：{n}行。概要に、それぞれの理由とともに記載します。',
   'app.lr.csv.runs':
     '{n}行を超えています。{n}行までずつ{runs}回に分けて、順に署名します。各回はそれぞれ保存され、回ごとにダウンロードできます。',
   'app.lr.csv.tooMany':
@@ -266,8 +269,6 @@ export const labresult = {
   'app.lr.tools.archive': 'すべての結果を1つのファイルでダウンロード（保管用、送付しないでください）',
   'app.lr.tools.withdrawFailed':
     '結果{code}にはまだラボの名前が付いています。撤回に失敗しました（{error}）。{code}を署名したブラウザから、もう一度撤回に署名してください。',
-  'app.lr.tools.unsigned':
-    '署名されなかった行：{n}。一覧には未署名として載っています。直して、もう一度署名してください。',
   'app.lr.tools.markFirst': '次の結果に署名する前に、マークの配列ファイルを保存してください。',
   'app.lr.tools.nameRetry': '{n}件の結果にラボの名前を付ける',
   'app.lr.tools.nameLeft': '{named}件に付けました。残り{left}件（{error}）：1分後にもう一度試してください。',
