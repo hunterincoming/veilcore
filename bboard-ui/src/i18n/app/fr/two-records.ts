@@ -14,7 +14,7 @@ export const twoRecords = {
   'app.tworec.status.notYet': 'Construit, pas encore utilisé sur le réseau principal de Midnight.',
   'app.tworec.status.ran': 'Cela a été utilisé sur le réseau principal de Midnight.',
   'app.tworec.unpaid':
-    'Cela ne peut pas encore être envoyé depuis ce site : le service de frais de VeilCore ne paie pas encore ces deux preuves. Vous pouvez voir ce qui serait prouvé. Rien n’est envoyé.',
+    'Cela ne peut pas encore être envoyé depuis ce site : ces deux preuves n’y sont pas encore activées. Vous pouvez voir ce qui serait prouvé. Rien n’est envoyé.',
   'app.tworec.what': 'Ce qu’il faut prouver',
   'app.tworec.this': 'Cet enregistrement',
   'app.tworec.other': 'L’autre enregistrement',
@@ -46,7 +46,7 @@ export const twoRecords = {
   'app.tworec.refuse.undeclared':
     '{list} a changé mais n’est pas coché. Cochez-le, sinon cela ne peut pas être prouvé. Rien n’a été envoyé.',
   'app.tworec.refuse.saysNothing': 'Avec tous les chiffres cochés, cela ne dit rien. Laissez-en au moins un non coché.',
-  'app.tworec.err.unpaid': 'Le service de frais de VeilCore ne paie pas encore cette preuve : rien n’a été envoyé.',
+  'app.tworec.err.unpaid': 'Cette preuve n’est pas encore activée sur ce site : rien n’a été envoyé.',
   'app.tworec.err.deviceOnly':
     'Un enregistrement conservé seulement sur cet appareil ne peut pas être comparé ainsi. Rien n’a été envoyé.',
   'app.tworec.err.tooFew':

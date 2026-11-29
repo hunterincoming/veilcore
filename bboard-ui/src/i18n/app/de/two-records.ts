@@ -14,7 +14,7 @@ export const twoRecords = {
   'app.tworec.status.notYet': 'Gebaut, im Hauptnetz von Midnight noch nicht ausgeführt.',
   'app.tworec.status.ran': 'Das ist im Hauptnetz von Midnight gelaufen.',
   'app.tworec.unpaid':
-    'Von dieser Website lässt sich das noch nicht senden: Der Gebührendienst von VeilCore bezahlt diese zwei Belege noch nicht. Sie sehen, was belegt würde. Es wird nichts gesendet.',
+    'Von dieser Website lässt sich das noch nicht senden: Diese zwei Belege sind hier noch nicht eingeschaltet. Sie sehen, was belegt würde. Es wird nichts gesendet.',
   'app.tworec.what': 'Was belegt werden soll',
   'app.tworec.this': 'Dieser Datensatz',
   'app.tworec.other': 'Der andere Datensatz',
@@ -45,8 +45,7 @@ export const twoRecords = {
   'app.tworec.refuse.undeclared':
     '{list} hat sich geändert, ist aber nicht angehakt. Haken Sie es an, sonst lässt sich das nicht belegen. Es wurde nichts gesendet.',
   'app.tworec.refuse.saysNothing': 'Wenn jede Zahl angehakt ist, sagt das nichts aus. Lassen Sie mindestens eine frei.',
-  'app.tworec.err.unpaid':
-    'Der Gebührendienst von VeilCore bezahlt diesen Beleg noch nicht, daher wurde nichts gesendet.',
+  'app.tworec.err.unpaid': 'Dieser Beleg ist auf dieser Website noch nicht eingeschaltet, daher wurde nichts gesendet.',
   'app.tworec.err.deviceOnly':
     'Ein nur auf diesem Gerät aufbewahrter Datensatz lässt sich so nicht vergleichen. Es wurde nichts gesendet.',
   'app.tworec.err.tooFew':

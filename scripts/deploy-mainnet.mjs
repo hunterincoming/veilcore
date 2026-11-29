@@ -44,6 +44,7 @@ import { agreementsLive } from './registry-features.mjs';
 import { deployGate } from './deploy-gate.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
 import { PROOF_FILES_HOST, PROOF_FILES_TABLE, bigFilesInBuild, proofFilesReady } from './proof-files.mjs';
+import { twoRecordClaimsOn, twoRecordProblem } from './two-record-claims.mjs';
 
 /** The production registry: what the site talks to when VEILCORE_MAINNET_REGISTRY is unset. */
 export const MAINNET_REGISTRY = 'https://veilcore-api-production.up.railway.app';
@@ -186,6 +187,14 @@ const main = async () => {
   const live = await agreementsLive();
   if (live && !sponsor)
     fail('Licenses are switched on (AGREEMENTS_LIVE), and they need the sponsor: set VEILCORE_MAINNET_SPONSOR and VITE_INDEXER_RELAY_URL, then run this again.');
+  // The two-record claims (TWO_RECORD_CLAIMS_SPONSORED): only against a sponsor that lists both (two-record-claims.mjs).
+  let twoRecord = true;
+  try {
+    twoRecord = twoRecordClaimsOn();
+  } catch (e) {
+    fail(e.message);
+  }
+  if (twoRecord && !sponsor) fail(twoRecordProblem(true, undefined, () => true));
 
   // The proving keys and parameters, from VeilCore's proof file host: every pinned file there,
   // byte for byte, or nothing is built (it downloads them all, over 135 MB).
@@ -205,6 +214,9 @@ const main = async () => {
     if (!claims.ok) fail(claims.problem);
     claimsAddress = claims.address;
     console.log(claims.line);
+    const twoProblem = twoRecordProblem(twoRecord, status, pinned);
+    if (twoProblem) fail(twoProblem);
+    if (twoRecord) console.log('Two-record claims: on, and the sponsor pays for both.');
     const probe = await fetch(chain.VITE_INDEXER_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: 'https://veilcore.org' },

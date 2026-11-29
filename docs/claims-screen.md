@@ -107,9 +107,12 @@ a fact" says so before the button, for every record, in five languages (`app.cla
    list that covers every number the form describes (SPEC 4.5 check 8), dates both records and
    says what the claim doesn't show. Its top line, like the one-number claim page's, is a warning and never green while a record the claim names has no date confirmed on Midnight (SPEC 4.5 check 2). Before a correction is proved, the panel lists what earlier claims on the earlier record already made public, which then holds for the correction too for every number left unticked (SPEC 4.5, disclosure accounting). Not offered on a lab's copy of its own result. Checked here: the inputs pass the claims contract's compiled
    circuits and Midnight's own circuit checker, and a pair the contract would refuse is refused
-   in the browser first. **Not yet possible on any network:** the sponsor doesn't pay for these
-   two circuits (`sponsor/src/policy.ts` `CLAIMS_CIRCUITS`), so the button stays off
-   (`TWO_RECORD_CLAIMS_SPONSORED`, held to the sponsor's list by a test); the site doesn't host
-   the k=17 public parameters (`bboard-ui/scripts/fetch-params.mjs`) or copy these two circuits'
-   proving files (`bboard-ui/scripts/copy-claims-keys.mjs`). Until a real run on veilcore.org,
-   the page says "Built, not yet run on Midnight's main network" (`TWO_RECORD_CLAIMS_RUN_ON_MAINNET`).
+   in the browser first. **Not yet possible on any network:** from 28 November 2026 the sponsor's
+   code pays for these two circuits (`sponsor/src/policy.ts` `CLAIMS_CIRCUITS`), their proving
+   keys and the k=17 public parameters are pinned (`proof-files.json`, published on
+   keys.veilcore.org with `npm run publish:proof-files`), and the site's build carries their
+   circuits (`bboard-ui/scripts/copy-claims-keys.mjs`). The button stays off until that sponsor
+   is deployed and `TWO_RECORD_CLAIMS_SPONSORED` is turned on in its own reviewed change (a test
+   holds it off while the sponsor's list leaves either out). Proving at k=17 in a browser has not
+   been measured yet (`docs/claims-on-site.md`). Until a real run on veilcore.org, the page says
+   "Built, not yet run on Midnight's main network" (`TWO_RECORD_CLAIMS_RUN_ON_MAINNET`).

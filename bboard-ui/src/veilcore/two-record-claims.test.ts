@@ -295,8 +295,10 @@ describe('proving from the page (prove-two.ts)', () => {
   it('sends nothing while the sponsor doesn’t pay for them', async () => {
     const a = await sealedNumbers(POTENCY, potency(210n, 11400n));
     const b = await sealedNumbers(POTENCY, potency(300n, 11400n));
-    await expect(proveDistinct(a, b, { sponsored: false })).rejects.toThrow(/doesn’t pay for this proof yet/);
-    await expect(proveUnchanged(a, b, [0], { sponsored: false })).rejects.toThrow(/doesn’t pay for this proof yet/);
+    await expect(proveDistinct(a, b, { sponsored: false })).rejects.toThrow(/isn’t switched on for this site yet/);
+    await expect(proveUnchanged(a, b, [0], { sponsored: false })).rejects.toThrow(
+      /isn’t switched on for this site yet/,
+    );
   });
 
   it('refuses before any call: the same record, too few differences, an unlisted change', async () => {

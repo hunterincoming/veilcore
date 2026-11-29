@@ -209,10 +209,35 @@ describe("queue", () => {
 
 describe("every circuit the sponsor pays for has a per-browser allowance", () => {
   it("none is missing (a missing one refuses its first call)", async () => {
-    const { AGREEMENT_CIRCUITS, PHASE1_PUBLIC_CIRCUITS } =
+    const { AGREEMENT_CIRCUITS, CLAIMS_CIRCUITS, PHASE1_PUBLIC_CIRCUITS } =
       await import("./policy.js");
-    for (const c of [...PHASE1_PUBLIC_CIRCUITS, ...AGREEMENT_CIRCUITS])
+    for (const c of [
+      ...PHASE1_PUBLIC_CIRCUITS,
+      ...AGREEMENT_CIRCUITS,
+      ...CLAIMS_CIRCUITS,
+    ])
       expect(DEFAULT_LIMITS.perTicketDay[c] ?? 0, c).toBeGreaterThan(0);
+  });
+  it("the two-record claims get the same allowance as the other claims, and then stop", () => {
+    const c = clock();
+    const l = new Limits(
+      { ...DEFAULT_LIMITS, perIpHour: 1000, perIpDay: 1000 },
+      c.now,
+    );
+    for (const circuit of ["proveDistinct", "proveUnchanged"]) {
+      expect(DEFAULT_LIMITS.perTicketDay[circuit]).toBe(
+        DEFAULT_LIMITS.perTicketDay.proveRange,
+      );
+      for (let i = 0; i < DEFAULT_LIMITS.perTicketDay[circuit]; i++) {
+        expect(l.canSponsor("203.0.113.0/24", T1, circuit), circuit).toEqual({
+          ok: true,
+        });
+        l.commit("203.0.113.0/24", T1, circuit);
+      }
+      expect(l.canSponsor("203.0.113.0/24", T1, circuit).ok, circuit).toBe(
+        false,
+      );
+    }
   });
   it("a first license call from a fresh browser goes through", () => {
     const c = clock();

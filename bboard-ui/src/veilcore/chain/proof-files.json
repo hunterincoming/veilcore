@@ -29,12 +29,16 @@
     "keys/proposeTransfer.verifier": "b74d32cd0cbc9d9aa0ada29badca4dd315796dbb43c4120d1d8d40adb58ab686",
     "keys/proveAttested.prover": "2abb918cd2a749716e61346e82d69550ff3015e5892a540c69d2b2512310e451",
     "keys/proveAttested.verifier": "3a26f2f34082eccb6a1c96fc9ec20243247d2c723666f218bd61a479432d9f38",
+    "keys/proveDistinct.prover": "79c10171a6438316f79fb9d3c0c0b262c82514d51009b0696cfde6867a156ae1",
+    "keys/proveDistinct.verifier": "6d1b1166d5ca9e8e3e2e2dcfb83079bfa192f8fdd8a617a74bb15166e921cf24",
     "keys/proveLicense.prover": "9e191bb84a5ca5a771da0265297c734e09be3fae46a303fc3a76dbe64394d11a",
     "keys/proveLicense.verifier": "b338dda3501ae2dec26b241b353495580debcb359455b0671b6619197f29d59b",
     "keys/proveOwnership.prover": "bcaabf722cf456ee06d362b88b50bcf2dc8e90f16659ed17268afab507fad329",
     "keys/proveOwnership.verifier": "348ea64c7c532fa9ab4d1ad9097de2d2f0f3e4dd4b9369bda4d0fcdc7ae38462",
     "keys/proveRange.prover": "f13517970ac4f81537d766f1d48e3567c5d3525420e9071df5c01096f2119397",
     "keys/proveRange.verifier": "54c8245f19f8296a60dc1110fade6e1b52ba6a3e72ba5be832206c86c145c1ae",
+    "keys/proveUnchanged.prover": "f01607396d5d01a3fb3756dea3fddcb98f35ab730fab316fd6629b40ff432fb2",
+    "keys/proveUnchanged.verifier": "cb7d9e9cdbaa82f7b9cc9046405174b40b5b070037d8e79d4d54859b4150b103",
     "keys/proveValue.prover": "e1f159dbaa4649f8d5622f8d2703770125bc16f54c0bc92a78b8af1002423ab7",
     "keys/proveValue.verifier": "af639a1af8e84cde7bf44c4df401db73ecd8ec46074e34e2d9e8a4679834c2ef",
     "keys/recoverRecordSecret.prover": "b70e052751d77e607ff7a536a5e6d3fd618e0c528cb196ce658091fc69579e8b",
@@ -58,6 +62,7 @@
     "params/bls_midnight_2p13": "d3324910969c4cc54143b8045b649e5c3a4bd5fb7b8f85fe1b770f640ce1c803",
     "params/bls_midnight_2p14": "fc253016885ec830e97808c9ec920bb5cab5c21af590380a6cb5eb0538e2b244",
     "params/bls_midnight_2p15": "724c7c3d779148bb113c7ee9c034b2f27db16e6bdf315fde90105a9bad00b1de",
-    "params/bls_midnight_2p16": "09c877216d6589b370263e18af40a030a901b41a7a7c37ef58c9901db41f05c6"
+    "params/bls_midnight_2p16": "09c877216d6589b370263e18af40a030a901b41a7a7c37ef58c9901db41f05c6",
+    "params/bls_midnight_2p17": "4a9ef6c7c0619aab74eede44b13e753e3ba54508a02dd3b7106a949aabb73b74"
   }
 }

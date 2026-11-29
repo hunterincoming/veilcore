@@ -1,8 +1,10 @@
 # Proof files: keys.veilcore.org
 
 The proving keys and Midnight's public parameters are the big files the browser needs to make a
-proof: 54 keys (135.5 MB) and 4 parameter files (k=13 to k=16). They never change for a
-contract version.
+proof: 58 keys (212.7 MB) and 5 parameter files (k=13 to k=17). They never change for a
+contract version. The last four keys and k=17 (28 November 2026) are the two claims about a pair
+of records, proveDistinct and proveUnchanged (about 38.6 MB of prover key each), pinned when the
+sponsor started paying for them.
 
 Until 27 November 2026 every build of the site carried a full copy, so every `deploy:mainnet` and
 `deploy:test` stored another copy on Vercel. The Hobby team has 10 GB of deployment storage, and
@@ -107,8 +109,9 @@ What the commands do:
 
 ## Storage
 
-One copy of the proof files now sits in `veilcore-proof-files`, once: the 54 keys are
-135.5 MB (sizes of the `zk-r4` release assets), plus the four parameter files. Each site deploy
+One copy of the proof files now sits in `veilcore-proof-files`, once: the 58 keys are
+212.7 MB (sizes of the `zk-r4` release assets; 135.5 MB before the two-record claims' four were
+added on 28 November 2026), plus the five parameter files. Each site deploy
 drops from about 206 MB plus the parameters to about 70 MB (measured 27 November 2026 on a build
 of this commit: the site's own files are about 70 MB, of which the videos in `/media` are 22 MB).
 Older site deployments still holding

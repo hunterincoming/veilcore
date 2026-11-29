@@ -14,7 +14,7 @@ export const twoRecords = {
   'app.tworec.status.notYet': 'Construido, aún no usado en la red principal de Midnight.',
   'app.tworec.status.ran': 'Esto ya se usó en la red principal de Midnight.',
   'app.tworec.unpaid':
-    'Esto todavía no se puede enviar desde este sitio: el servicio de comisiones de VeilCore aún no paga estas dos pruebas. Puede ver lo que se probaría. No se envía nada.',
+    'Esto todavía no se puede enviar desde este sitio: estas dos pruebas aún no están activadas aquí. Puede ver lo que se probaría. No se envía nada.',
   'app.tworec.what': 'Qué probar',
   'app.tworec.this': 'Este registro',
   'app.tworec.other': 'El otro registro',
@@ -44,7 +44,7 @@ export const twoRecords = {
   'app.tworec.refuse.undeclared':
     '{list} cambió pero no está marcado. Márquelo, o no se puede probar. No se envió nada.',
   'app.tworec.refuse.saysNothing': 'Con todos los números marcados esto no dice nada. Deje al menos uno sin marcar.',
-  'app.tworec.err.unpaid': 'El servicio de comisiones de VeilCore aún no paga esta prueba, así que no se envió nada.',
+  'app.tworec.err.unpaid': 'Esta prueba aún no está activada en este sitio, así que no se envió nada.',
   'app.tworec.err.deviceOnly':
     'Un registro guardado solo en este dispositivo no se puede comparar así. No se envió nada.',
   'app.tworec.err.tooFew':

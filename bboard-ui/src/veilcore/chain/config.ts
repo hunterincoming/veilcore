@@ -327,7 +327,7 @@ export const CLAIMS_CONTRACT: string | undefined = /^[0-9a-f]{64}$/.test(claimsA
 /**
  * The claims circuits the browser may call. proveRange is k=16, proveValue k=15, proveAttested
  * k=13; proveDistinct and proveUnchanged (two records, two-record-claims.ts) are k=17, and the
- * sponsor doesn't pay for those two yet (config/copy.ts TWO_RECORD_CLAIMS_SPONSORED).
+ * site offers those two only once config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is on.
  */
 export const CLAIMS_BROWSER_CIRCUITS = [
   'proveRange',

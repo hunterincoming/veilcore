@@ -1,5 +1,6 @@
-// Download the public proving parameters the browser prover needs (k=13 to k=16: the main
-// contract's circuits, and the claims contract's proveValue and proveRange) into public/params.
+// Download the public proving parameters the browser prover needs (k=13 to k=17: the main
+// contract's circuits, and the claims contract's proveValue, proveRange, and proveDistinct and
+// proveUnchanged at k=17) into public/params.
 // VeilCore serves them itself, from its proof file host (scripts/publish-proof-files.mjs reads
 // them from here and publishes them once), so the site does not depend on a third-party host at
 // proving time. The site build leaves them out (they were in every deploy); a local `npm run dev`
@@ -16,7 +17,7 @@
 // Usage:
 //   node scripts/fetch-params.mjs           download what is missing, check every file
 //   node scripts/fetch-params.mjs --pin     record the SHA-256 of a file with no pin yet
-//                                           (only for a new k; k=13 to k=16 are pinned)
+//                                           (only for a new k; k=13 to k=17 are pinned)
 //
 // Not kept in git (public/params is ignored): run this before publishing the proof files, or
 // for a local build that proves without a proof file host.
@@ -31,8 +32,9 @@ import { fileURLToPath } from 'node:url';
 // second host is only a fallback for availability (the development bucket is the one
 // Midnight's browser prover uses).
 const SOURCES = ['https://srs.midnight.network', 'https://midnight-s3-fileshare-dev-eu-west-1.s3.eu-west-1.amazonaws.com'];
-// 15 and 16: the claims contract's proveValue and proveRange (docs/claims-screen.md).
-const K = [13, 14, 15, 16];
+// 15 and 16: the claims contract's proveValue and proveRange (docs/claims-screen.md); 17: its
+// proveDistinct and proveUnchanged (two records).
+const K = [13, 14, 15, 16, 17];
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'public', 'params');
 const pinsFile = join(here, 'params.sha256.json');

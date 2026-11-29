@@ -16,7 +16,7 @@ export const twoRecords = {
   'app.tworec.status.notYet': 'Built, not yet run on Midnight’s main network.',
   'app.tworec.status.ran': 'This has run on Midnight’s main network.',
   'app.tworec.unpaid':
-    'This can’t be sent from this site yet: VeilCore’s fee service doesn’t pay for these two proofs yet. You can see what would be proved. Nothing is sent.',
+    'This can’t be sent yet: these two proofs aren’t switched on for this site. You can see what would be proved. Nothing is sent.',
   'app.tworec.what': 'What to prove',
   'app.tworec.this': 'This record',
   'app.tworec.other': 'The other record',
@@ -45,7 +45,7 @@ export const twoRecords = {
   'app.tworec.refuse.undeclared':
     '{list} changed but isn’t ticked. Tick it, or this can’t be proved. Nothing was sent.',
   'app.tworec.refuse.saysNothing': 'With every number ticked this says nothing. Leave at least one unticked.',
-  'app.tworec.err.unpaid': 'VeilCore’s fee service doesn’t pay for this proof yet, so nothing was sent.',
+  'app.tworec.err.unpaid': 'This proof isn’t switched on for this site yet, so nothing was sent.',
   'app.tworec.err.deviceOnly': 'A record kept on this device only can’t be compared this way. Nothing was sent.',
   'app.tworec.err.tooFew':
     'These two records don’t differ in enough of the compared numbers, so this can’t be proved. Nothing was sent.',

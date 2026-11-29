@@ -12,7 +12,7 @@ export const twoRecords = {
   'app.tworec.status.notYet': '作成済みですが、Midnightのメインネットワークではまだ実行していません。',
   'app.tworec.status.ran': 'これはMidnightのメインネットワークで実行済みです。',
   'app.tworec.unpaid':
-    'このサイトからはまだ送信できません。VeilCoreの手数料サービスが、この二つの証明の手数料をまだ支払っていないためです。何が証明されるかは確認できます。何も送信しません。',
+    'このサイトからはまだ送信できません。この二つの証明は、このサイトではまだ有効になっていません。何が証明されるかは確認できます。何も送信しません。',
   'app.tworec.what': '証明すること',
   'app.tworec.this': 'この記録',
   'app.tworec.other': 'もう一方の記録',
@@ -41,7 +41,7 @@ export const twoRecords = {
     '{list}が変わっていますが、チェックが入っていません。チェックを入れないと証明できません。何も送信していません。',
   'app.tworec.refuse.saysNothing':
     'すべての数値にチェックを入れると、何も示しません。少なくとも一つはチェックを外してください。',
-  'app.tworec.err.unpaid': 'VeilCoreの手数料サービスはこの証明の手数料をまだ支払っていないため、何も送信していません。',
+  'app.tworec.err.unpaid': 'この証明はこのサイトではまだ有効になっていないため、何も送信していません。',
   'app.tworec.err.deviceOnly': 'この端末だけに保管した記録は、この方法では比べられません。何も送信していません。',
   'app.tworec.err.tooFew':
     'この二つの記録は、比較対象の数値で十分に異なっていないため、証明できません。何も送信していません。',

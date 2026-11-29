@@ -36,6 +36,7 @@ import { vercelEnv } from './vercel-token.mjs';
 import { deployGate } from './deploy-gate.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
 import { PROOF_FILES_HOST, PROOF_FILES_TABLE, bigFilesInBuild, proofFilesReady } from './proof-files.mjs';
+import { twoRecordClaimsOn, twoRecordProblem } from './two-record-claims.mjs';
 
 const CONTRACT = '72fe33436d424fcf247919c8e2f0de224175cc55061739be0ebffb2d650f2f73'; // practice contract, 7 Oct
 const DOMAIN = 'test.veilcore.org';
@@ -152,6 +153,15 @@ const main = async () => {
   const claims = claimsFor(status, (f) => Object.hasOwn(proof.files, f));
   if (!claims.ok) fail(claims.problem);
   console.log(claims.line);
+  // The two-record claims (TWO_RECORD_CLAIMS_SPONSORED): only against a sponsor that lists both (two-record-claims.mjs).
+  let twoRecord = true;
+  try {
+    twoRecord = twoRecordClaimsOn();
+  } catch (e) {
+    fail(e.message);
+  }
+  const twoProblem = twoRecordProblem(twoRecord, status, (f) => Object.hasOwn(proof.files, f));
+  if (twoProblem) fail(twoProblem);
   const relay = await fetch(`${sponsor}/indexer`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: `https://${DOMAIN}` },

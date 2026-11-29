@@ -48,13 +48,13 @@ const hostFetch = (serve, { cors = true, status } = {}) => {
 };
 const good = () => hostFetch({ [`${HOST}/sha256/${sha(A)}`]: A, [`${HOST}/sha256/${sha(B)}`]: B });
 
-test('the site’s pin table is well formed: 54 keys and the k=13 to k=16 parameters', () => {
+test('the site’s pin table is well formed: 58 keys and the k=13 to k=17 parameters', () => {
   const t = readProofFiles();
   assert.equal(t.ok, true, t.problem);
-  assert.equal(Object.keys(t.files).filter((p) => p.startsWith('keys/')).length, 54);
+  assert.equal(Object.keys(t.files).filter((p) => p.startsWith('keys/')).length, 58);
   assert.deepEqual(
     Object.keys(t.files).filter((p) => p.startsWith('params/')),
-    [13, 14, 15, 16].map((k) => `params/bls_midnight_2p${k}`),
+    [13, 14, 15, 16, 17].map((k) => `params/bls_midnight_2p${k}`),
   );
 });
 

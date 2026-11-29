@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AGREEMENT_CIRCUITS,
   CLAIMS_CIRCUITS,
+  claimsCircuitsPaid,
   MAINNET_CLAIMS,
   allowList,
   defaultCircuits,
@@ -108,12 +109,37 @@ describe('sponsor policy: claims (docs/claims-screen.md)', () => {
   it('pays for no claim without a claims contract', async () => {
     expect(code(await sealedCall('proveRange', ttlIn(600_000), OTHER))).toBe('wrong-contract');
   });
-  it('never pays for the heavy claims, or a main-contract circuit, on the claims contract', async () => {
-    for (const c of ['proveDistinct', 'proveUnchanged', 'anchor', 'anchorBatch'])
+  it('pays for the two claims about a pair of records, as for the other claims', () => {
+    expect([...CLAIMS_CIRCUITS]).toEqual(['proveRange', 'proveValue', 'proveAttested', 'proveDistinct', 'proveUnchanged']);
+  });
+  it('never pays for a main-contract circuit, or one the claims contract does not have, on the claims contract', async () => {
+    for (const c of ['anchor', 'anchorBatch', 'proveOwnership', 'proveLicense', 'proveDistinctX'])
       expect(code(await sealedCall(c, ttlIn(600_000), OTHER), withClaims), c).toBe('circuit-not-allowed');
   });
-  it('never pays for a claim circuit on the main contract', async () => {
-    expect(code(await sealedCall('proveRange'), withClaims)).toBe('circuit-not-allowed');
+  it('never pays for a claim circuit on the main contract, the two-record ones included', async () => {
+    for (const c of CLAIMS_CIRCUITS) expect(code(await sealedCall(c), withClaims), c).toBe('circuit-not-allowed');
+  });
+  it('the status lists the claims circuits paid for: all five with a claims contract, none without', () => {
+    expect(claimsCircuitsPaid(OTHER)).toEqual(['proveRange', 'proveValue', 'proveAttested', 'proveDistinct', 'proveUnchanged']);
+    expect(claimsCircuitsPaid(undefined)).toEqual([]);
+    // What the status lists is exactly what the policy pays for (inspect), circuit by circuit.
+    return Promise.all(
+      claimsCircuitsPaid(OTHER).map(async (c) =>
+        expect(code(await sealedCall(c, ttlIn(600_000), OTHER), withClaims), c).toBe('ok'),
+      ),
+    );
+  });
+  it('pays for no two-record claim without a claims contract', async () => {
+    for (const c of ['proveDistinct', 'proveUnchanged'])
+      expect(code(await sealedCall(c, ttlIn(600_000), OTHER)), c).toBe('wrong-contract');
+  });
+  it('a two-record claim gets the same size and expiry checks as every other call', async () => {
+    for (const c of ['proveDistinct', 'proveUnchanged'] as const) {
+      const bytes = await sealedCall(c, ttlIn(600_000), OTHER);
+      expect(code(bytes, { ...withClaims, maxBytes: 100 }), c).toBe('too-large');
+      expect(code(await sealedCall(c, ttlIn(60_000), OTHER), withClaims, new Date(Date.now() + 120_000)), c).toBe('expired');
+      expect(code(await sealedCall(c, ttlIn(3 * 60 * 60_000), OTHER), withClaims), c).toBe('ttl-too-far');
+    }
   });
   it('is on for mainnet, and then only on VeilCore’s claims contract', async () => {
     expect(MAINNET_CLAIMS).toBe(true);

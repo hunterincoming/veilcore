@@ -1,7 +1,7 @@
 // Copy the claims contract's circuits into the build, next to the main contract's
 // (dist/zkir/<circuit>.bzkir|.zkir), for the circuits the browser proves (docs/claims-screen.md):
-// proveRange, proveValue, proveAttested. Their names don't collide with the main contract's
-// circuits.
+// proveRange, proveValue, proveAttested, and the two claims about a pair of records,
+// proveDistinct and proveUnchanged. Their names don't collide with the main contract's circuits.
 //
 // The proving keys are no longer copied into the build (they were about 135 MB of every deploy):
 // they are published once on VeilCore's proof file host and checked against the fingerprints
@@ -15,18 +15,30 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const managed = join(here, '..', '..', 'contract', 'src', 'managed', 'veilcore-claims');
 const dist = join(here, '..', 'dist');
-const CIRCUITS = ['proveRange', 'proveValue', 'proveAttested'];
+const CIRCUITS = ['proveRange', 'proveValue', 'proveAttested', 'proveDistinct', 'proveUnchanged'];
 
 let copied = 0;
+const missing = [];
 mkdirSync(join(dist, 'zkir'), { recursive: true });
 for (const c of CIRCUITS) {
+  let found = 0;
   for (const f of [`${c}.bzkir`, `${c}.zkir`]) {
     const from = join(managed, 'zkir', f);
     if (existsSync(from)) {
       cpSync(from, join(dist, 'zkir', f));
       copied++;
+      found++;
     }
   }
+  // At least one form of each circuit (a compile without keys has the .zkir only), or the
+  // browser could not prove it: refuse the build here rather than at a visitor's first proof.
+  if (found === 0) missing.push(c);
+}
+if (missing.length) {
+  console.error(
+    `copy-claims-keys: no circuit file for ${missing.join(', ')} in ${join(managed, 'zkir')}; fetch them with: npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed`,
+  );
+  process.exit(1);
 }
 console.log(`copy-claims-keys: ${copied} claims circuit files copied (the proving keys come from the proof file host)`);
 
