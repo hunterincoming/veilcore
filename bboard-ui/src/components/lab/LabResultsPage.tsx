@@ -4,7 +4,7 @@
 // file. Behind the same switch as every lab signature (LAB_SIGNING_ENABLED, on on mainnet too).
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Alert,
@@ -158,16 +158,73 @@ const signedByKey = (key: string | undefined): SignedBefore[] =>
     .filter((r) => r.labResult && r.labSignature && r.labSignature.key === key)
     .map((r) => ({ statement: r.labResult!.statement, code: r.labSignature!.record }));
 
+/**
+ * The sequence files of DNA marks whose save got no clear answer, not downloaded yet: each may open
+ * a seal the registry holds, and VeilCore keeps no copy. Held for the page, not for one tab or
+ * form, so nothing but a download takes one away (review of #255, B1 and S1).
+ */
+type MarkToKeep = { readonly opening: MarkOpening; readonly sampleId: string };
+let marksToKeep: readonly MarkToKeep[] = [];
+const marksListeners = new Set<() => void>();
+const setMarksToKeep = (next: readonly MarkToKeep[]) => {
+  marksToKeep = next;
+  for (const l of marksListeners) l();
+};
+const keepMark = (opening: MarkOpening, sampleId: string) => {
+  if (!marksToKeep.some((m) => m.opening.seal === opening.seal))
+    setMarksToKeep([...marksToKeep, { opening, sampleId }]);
+};
+const markDownloaded = (seal: string) => setMarksToKeep(marksToKeep.filter((m) => m.opening.seal !== seal));
+const useMarksToKeep = (): readonly MarkToKeep[] =>
+  useSyncExternalStore(
+    (cb) => {
+      marksListeners.add(cb);
+      return () => {
+        marksListeners.delete(cb);
+      };
+    },
+    () => marksToKeep,
+  );
+
+/** Every mark file still to download, each with its sample, until it is downloaded. */
+const MarksToKeep: React.FC = () => {
+  const marks = useMarksToKeep();
+  const { t } = useT();
+  useLeaveGuard(marks.length > 0, t('app.lr.tools.markLeave'));
+  if (!marks.length) return null;
+  return (
+    <Stack spacing={1.5} data-marks-to-keep={marks.length}>
+      {marks.map((m) => (
+        <MarkKeep
+          key={m.opening.seal}
+          opening={m.opening}
+          sampleId={m.sampleId}
+          name={`mark-sequence-${m.opening.seal.slice(0, 12)}.json`}
+          saved={false}
+          onSaved={() => markDownloaded(m.opening.seal)}
+        />
+      ))}
+    </Stack>
+  );
+};
+
 /** A DNA mark's sequence file to download and keep: without it the mark's seal can't be opened. */
-const MarkKeep: React.FC<{ opening: MarkOpening; name: string; saved: boolean; onSaved: () => void }> = ({
-  opening,
-  name,
-  saved,
-  onSaved,
-}) => {
+const MarkKeep: React.FC<{
+  opening: MarkOpening;
+  name: string;
+  saved: boolean;
+  onSaved: () => void;
+  /** The sample it is for, when more than one may be waiting. */
+  sampleId?: string;
+}> = ({ opening, name, saved, onSaved, sampleId }) => {
   const { t } = useT();
   return (
     <Alert severity={saved ? 'success' : 'warning'} variant="outlined" data-mark-keep={saved ? 'saved' : 'unsaved'}>
+      {sampleId !== undefined && (
+        <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }} data-mark-sample="">
+          {t('app.lr.tools.markOf', { id: sampleId })}
+        </Typography>
+      )}
       {t('app.lr.tools.markKeep')}
       <Box>
         <Button
@@ -460,11 +517,6 @@ const OneResult: React.FC<{
   const [found, setFound] = useState(false);
   /** The form as it was when "saved after all" was said: the same form again is never signed twice. */
   const [foundDraft, setFoundDraft] = useState<string>();
-  /** A DNA mark whose save got no clear answer: its file is offered at once, and kept until saved. */
-  const [keep, setKeep] = useState<{ opening: MarkOpening; saved: boolean } | undefined>(() =>
-    oneUnsure?.opening ? { opening: oneUnsure.opening, saved: false } : undefined,
-  );
-  useLeaveGuard(!!keep && !keep.saved, t('app.lr.tools.markLeave'));
   const sign = async () => {
     setError(undefined);
     setUnsure(undefined);
@@ -482,8 +534,6 @@ const OneResult: React.FC<{
     const key = attester ? claimsKeyFor(attester.keypair.privateKey).keyText : undefined;
     let input: LabResultInput | undefined;
     let opening: MarkOpening | undefined;
-    /** A mark stored by the unconfirmed save whose file isn't saved yet: it goes to the signed panel too. */
-    let keptMark: [string, MarkOpening] | undefined;
     const kept = oneUnsure;
     if (kept) {
       oneUnsure = undefined;
@@ -496,8 +546,8 @@ const OneResult: React.FC<{
         // Not stored: sign that same input again, so a mark keeps the one opening already offered.
         input = kept.input;
         opening = kept.opening;
-      } else if (stored && kept.opening && !keep?.saved) keptMark = [stored, kept.opening];
-      else if (!stored) setKeep(undefined);
+      }
+      // An edited form is a new sign. A mark file from the earlier try stays offered until downloaded.
     }
     if (!input) {
       const d = tryDraft(draft, attester?.displayName ?? '');
@@ -515,7 +565,10 @@ const OneResult: React.FC<{
       if (first?.ok)
         onDone({
           results,
-          openings: new Map([...(opening ? [[first.code, opening] as const] : []), ...(keptMark ? [keptMark] : [])]),
+          // A file already offered on the page (marksToKeep) is offered there, not twice.
+          openings: new Map(
+            opening && !marksToKeep.some((m) => m.opening.seal === opening.seal) ? [[first.code, opening]] : [],
+          ),
         });
     } catch (e) {
       const { SaveUnconfirmed } = await import('../../veilcore/lab-result-sign');
@@ -526,7 +579,7 @@ const OneResult: React.FC<{
         void rereadFirst();
         setUnsure(t('app.lr.tools.unsure.form', { error: errorReason(e, tr) }));
         // The file is right if the save landed: offered now, not after the next press.
-        if (opening) setKeep({ opening, saved: false });
+        if (opening) keepMark(opening, input.statement.sampleId);
       } else setError(t('app.lr.tools.failed', { error: errorReason(e, tr) }));
     } finally {
       setBusy(false);
@@ -556,14 +609,7 @@ const OneResult: React.FC<{
           {t('app.lr.tools.unsure.formFound')}
         </Alert>
       )}
-      {keep && (
-        <MarkKeep
-          opening={keep.opening}
-          name={`mark-sequence-${keep.opening.seal.slice(0, 12)}.json`}
-          saved={keep.saved}
-          onSaved={() => setKeep({ ...keep, saved: true })}
-        />
-      )}
+      <MarksToKeep />
       <Button variant="contained" size="large" disabled={busy} onClick={() => void sign()} sx={{ py: 1.4 }}>
         {busy ? t('app.lr.form.signing') : t('app.lr.form.sign')}
       </Button>
@@ -948,7 +994,16 @@ export const LabResultsPage: React.FC = () => {
     <SignedPanel done={done} onAgain={() => setDone(undefined)} />
   ) : (
     <>
-      <Tabs value={tab} onChange={(_, v) => setTab(v as 'one' | 'csv')} variant="fullWidth" sx={{ mb: 2 }}>
+      <Tabs
+        value={tab}
+        onChange={(_, v) => {
+          // A mark file not downloaded stays offered on the page, but the switch asks first (review of #255, B1).
+          if (marksToKeep.length && !window.confirm(t('app.lr.tools.markTab'))) return;
+          setTab(v as 'one' | 'csv');
+        }}
+        variant="fullWidth"
+        sx={{ mb: 2 }}
+      >
         <Tab value="one" label={t('app.lr.tools.single')} sx={{ minHeight: 48 }} />
         <Tab value="csv" label={t('app.lr.tools.csv')} sx={{ minHeight: 48 }} />
       </Tabs>
@@ -975,7 +1030,15 @@ export const LabResultsPage: React.FC = () => {
             <RouterLink to="/check-lab-result">{t('app.lr.tools.check')}</RouterLink>
           </Typography>
         </Box>
-        <Paper sx={{ p: { xs: 2, md: 3 } }}>{body}</Paper>
+        <Paper sx={{ p: { xs: 2, md: 3 } }}>
+          {body}
+          {/* The one-result form shows them by its warning; anywhere else, here. */}
+          {LAB_SIGNING_ENABLED && attester && (done || tab !== 'one') && (
+            <Box sx={{ mt: 2 }}>
+              <MarksToKeep />
+            </Box>
+          )}
+        </Paper>
         {LAB_SIGNING_ENABLED && attester && (
           <Paper sx={{ p: { xs: 2, md: 3 } }} data-my-results="">
             <Typography variant="h6" component="h2" sx={{ mb: 1 }}>

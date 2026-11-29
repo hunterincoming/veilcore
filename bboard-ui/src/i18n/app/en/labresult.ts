@@ -92,6 +92,9 @@ export const labresult = {
   'app.lr.tools.bound': 'Your lab’s name is on it.',
   'app.lr.tools.notBound':
     'Signed and kept, but your lab’s name isn’t on {n} of them yet ({error}). A checker sees only your key until it is: use “Add your lab’s name” below.',
+  'app.lr.tools.markOf': 'Sample ID: {id}',
+  'app.lr.tools.markTab':
+    'The mark’s sequence file isn’t downloaded yet. It stays offered on this page until you download it. Switch anyway?',
   'app.lr.tools.markKeep':
     'Download the mark’s sequence file and keep it safe. Without it the sequence can’t be shown in a dispute, and VeilCore doesn’t keep a copy.',
   'app.lr.tools.markDownload': 'Download the mark’s sequence file',

@@ -85,6 +85,9 @@ export const labresult = {
   'app.lr.tools.bound': 'Der Name Ihres Labors steht darauf.',
   'app.lr.tools.notBound':
     'Signiert und aufbewahrt, aber der Name Ihres Labors steht noch nicht auf {n} davon ({error}). Bis dahin sehen Prüfende nur Ihren Schlüssel: Nutzen Sie unten „Namen Ihres Labors hinzufügen“.',
+  'app.lr.tools.markOf': 'Proben-ID: {id}',
+  'app.lr.tools.markTab':
+    'Die Sequenzdatei der Markierung ist noch nicht heruntergeladen. Sie bleibt auf dieser Seite angeboten, bis Sie sie herunterladen. Trotzdem wechseln?',
   'app.lr.tools.markKeep':
     'Laden Sie die Sequenzdatei der Markierung herunter und bewahren Sie sie sicher auf. Ohne sie lässt sich die Sequenz in einem Streitfall nicht zeigen, und VeilCore hat keine Kopie.',
   'app.lr.tools.markDownload': 'Sequenzdatei der Markierung herunterladen',

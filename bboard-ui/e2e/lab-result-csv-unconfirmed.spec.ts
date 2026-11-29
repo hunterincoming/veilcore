@@ -218,11 +218,26 @@ test('a run that may have been stored is never signed twice, and is never called
   expect(await count()).toBe(n0 + 362);
   await lab.getByRole('button', { name: 'Sign this result' }).click();
   await expect(lab.locator('[data-one-found]')).toBeVisible({ timeout: 60_000 });
+  // Switching tabs asks first, and the file stays offered with its sample (review of #255, B1).
+  const asked: string[] = [];
+  lab.on('dialog', (d) => {
+    asked.push(d.message());
+    void d.accept();
+  });
+  await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(1);
+  await lab.getByRole('tab', { name: 'One result' }).click();
+  expect(asked).toHaveLength(2);
+  expect(asked[0]).toContain('isn’t downloaded yet');
+  await expect(lab.locator('[data-mark-sample]')).toHaveText('Sample ID: MARK-1');
   const markFile = lab.waitForEvent('download');
   await lab.locator('[data-mark-download]').click();
   const opening = JSON.parse(readFileSync(await (await markFile).path(), 'utf8')) as { kind: string; sequence: string };
   expect(opening.kind).toBe('veilcore-dna-mark-opening');
   expect(opening.sequence).toMatch(/acgt/i);
-  await expect(lab.locator('[data-mark-keep="saved"]')).toBeVisible();
+  // Downloaded: no longer offered, and a tab switch no longer asks.
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(0);
+  await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
+  expect(asked).toHaveLength(2);
   expect(await count()).toBe(n0 + 362);
 });

@@ -86,6 +86,9 @@ export const labresult = {
   'app.lr.tools.bound': 'Le nom de votre laboratoire y figure.',
   'app.lr.tools.notBound':
     'Signés et gardés, mais le nom de votre laboratoire ne figure pas encore sur {n} d’entre eux ({error}). D’ici là, qui vérifie ne voit que votre clé : utilisez « Ajouter le nom de votre laboratoire » ci-dessous.',
+  'app.lr.tools.markOf': 'ID de l’échantillon : {id}',
+  'app.lr.tools.markTab':
+    'Le fichier de séquence de la marque n’est pas encore téléchargé. Il reste proposé sur cette page jusqu’à ce que vous le téléchargiez. Changer quand même ?',
   'app.lr.tools.markKeep':
     'Téléchargez le fichier de séquence de la marque et gardez-le en lieu sûr. Sans lui, la séquence ne peut pas être montrée en cas de litige, et VeilCore n’en garde pas de copie.',
   'app.lr.tools.markDownload': 'Télécharger le fichier de séquence de la marque',

@@ -85,6 +85,9 @@ export const labresult = {
   'app.lr.tools.bound': 'ラボの名前が付いています。',
   'app.lr.tools.notBound':
     '署名して保管しましたが、そのうち{n}件にはまだラボの名前が付いていません（{error}）。それまで確認する人には鍵だけが見えます。下の「ラボの名前を付ける」を使ってください。',
+  'app.lr.tools.markOf': 'サンプルID：{id}',
+  'app.lr.tools.markTab':
+    'マークの配列ファイルはまだダウンロードされていません。ダウンロードするまでこのページに表示されたままです。それでも切り替えますか？',
   'app.lr.tools.markKeep':
     'マークの配列ファイルをダウンロードして、安全に保管してください。これがないと紛争で配列を示せず、VeilCoreは写しを持っていません。',
   'app.lr.tools.markDownload': 'マークの配列ファイルをダウンロード',
