@@ -4,7 +4,7 @@
 // file. Behind the same switch as every lab signature (LAB_SIGNING_ENABLED, on on mainnet too).
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Alert,
@@ -190,7 +190,8 @@ const useMarksToKeep = (): readonly MarkToKeep[] =>
 const MarksToKeep: React.FC = () => {
   const marks = useMarksToKeep();
   const { t } = useT();
-  useLeaveGuard(marks.length > 0, t('app.lr.tools.markLeave'));
+  // Held in this tab's memory: kept across VeilCore's own links, lost on close or reload.
+  useLeaveGuard(marks.length > 0, t('app.lr.tools.markLeaveKept'));
   if (!marks.length) return null;
   return (
     <Stack spacing={1.5} data-marks-to-keep={marks.length}>
@@ -218,10 +219,16 @@ const MarkKeep: React.FC<{
   sampleId?: string;
 }> = ({ opening, name, saved, onSaved, sampleId }) => {
   const { t } = useT();
+  const id = useId();
   return (
     <Alert severity={saved ? 'success' : 'warning'} variant="outlined" data-mark-keep={saved ? 'saved' : 'unsaved'}>
       {sampleId !== undefined && (
-        <Typography variant="body2" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }} data-mark-sample="">
+        <Typography
+          id={`${id}-sample`}
+          variant="body2"
+          sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}
+          data-mark-sample=""
+        >
           {t('app.lr.tools.markOf', { id: sampleId })}
         </Typography>
       )}
@@ -236,8 +243,10 @@ const MarkKeep: React.FC<{
             onSaved();
           }}
           data-mark-download=""
+          // Each button's name carries its sample, so two of them can be told apart by ear.
+          {...(sampleId !== undefined ? { 'aria-labelledby': `${id}-button ${id}-sample` } : {})}
         >
-          {t('app.lr.tools.markDownload')}
+          <span id={`${id}-button`}>{t('app.lr.tools.markDownload')}</span>
         </Button>
       </Box>
     </Alert>
@@ -547,7 +556,9 @@ const OneResult: React.FC<{
         input = kept.input;
         opening = kept.opening;
       }
-      // An edited form is a new sign. A mark file from the earlier try stays offered until downloaded.
+      // An edited form is a new sign. A mark file from the earlier try stays offered until downloaded,
+      // even when this read didn't find the mark: a registry still storing behind a gateway timeout can
+      // store it later, and then that file is the only way to open its seal (review of #255, L3).
     }
     if (!input) {
       const d = tryDraft(draft, attester?.displayName ?? '');

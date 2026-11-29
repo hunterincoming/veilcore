@@ -85,7 +85,10 @@ test('a run that may have been stored is never signed twice, and is never called
       return ((await res.json()) as unknown[]).length;
     }, API);
   /**
-   * The first save of `len` rows reaches the registry; its answer is lost, or replaced by a 502.
+   * The first save of `len` rows that the registry stores; its answer is lost, or replaced by a 502.
+   * A save the registry turns down (its 429 write limit, shared by every local run) is passed through
+   * as it is: the page sends it again, and the next one is broken instead. Otherwise a 429 made into a
+   * 502 stores nothing, and the counts below would be wrong (review of #255, L4: the flake).
    * With `blockReads`, reading the set fails from then on, until unrouted.
    */
   const breakSave = async (len: number, how: 'lose' | '502', blockReads = false) => {
@@ -96,7 +99,14 @@ test('a run that may have been stored is never signed twice, and is never called
       if (req.method() !== 'PUT' || hit) return route.continue();
       if ((JSON.parse(req.postData() ?? '[]') as unknown[]).length !== len) return route.continue();
       hit = true;
-      await route.fetch();
+      const real = await route.fetch();
+      const said = `${len} rows: the registry said ${real.status()}`;
+      info.annotations.push({ type: 'broken save', description: said });
+      console.log(`broken save: ${said}`);
+      if (!real.ok()) {
+        hit = false;
+        return route.fulfill({ response: real });
+      }
       if (how === 'lose') return route.abort('connectionreset');
       return route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad gateway</html>' });
     });
@@ -230,6 +240,17 @@ test('a run that may have been stored is never signed twice, and is never called
   expect(asked).toHaveLength(2);
   expect(asked[0]).toContain('isn’t downloaded yet');
   await expect(lab.locator('[data-mark-sample]')).toHaveText('Sample ID: MARK-1');
+  // Its button is named with its sample (review of #255, L2).
+  await expect(
+    lab.getByRole('button', { name: 'Download the mark’s sequence file Sample ID: MARK-1', exact: true }),
+  ).toBeVisible();
+  // An in-app link asks, and says the file is lost only on close or reload; back again, it is still
+  // offered (L1).
+  await lab.getByRole('link', { name: 'Check a result file' }).click();
+  await expect(lab).toHaveURL(/\/check-lab-result/);
+  expect(asked[2]).toContain('If you close or reload this tab, it is lost for good');
+  await lab.goBack();
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(1);
   const markFile = lab.waitForEvent('download');
   await lab.locator('[data-mark-download]').click();
   const opening = JSON.parse(readFileSync(await (await markFile).path(), 'utf8')) as { kind: string; sequence: string };
@@ -238,6 +259,6 @@ test('a run that may have been stored is never signed twice, and is never called
   // Downloaded: no longer offered, and a tab switch no longer asks.
   await expect(lab.locator('[data-mark-download]')).toHaveCount(0);
   await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
-  expect(asked).toHaveLength(2);
+  expect(asked).toHaveLength(3);
   expect(await count()).toBe(n0 + 362);
 });

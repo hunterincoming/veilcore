@@ -337,6 +337,8 @@ export const labresult = {
   'app.lr.claim.choose': 'Choose the lab’s result file',
   'app.lr.claim.same': 'The result file is for the same signed result as this claim:',
   'app.lr.claim.otherResult': 'That file is for a different result, not the one this claim is about.',
+  'app.lr.tools.markLeaveKept':
+    'The mark’s sequence file isn’t downloaded. If you go elsewhere in VeilCore, it is still offered here when you come back. If you close or reload this tab, it is lost for good, and the seal can never be opened in a dispute. Leave anyway?',
   'app.lr.tools.markLeave':
     'The mark’s sequence file isn’t saved. If you leave now it is lost for good, and the seal can never be opened in a dispute. Leave anyway?',
   'app.lr.problem.ctMissing':

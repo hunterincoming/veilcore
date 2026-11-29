@@ -326,6 +326,8 @@ export const labresult = {
   'app.lr.claim.choose': 'Ergebnisdatei des Labors auswählen',
   'app.lr.claim.same': 'Die Ergebnisdatei gehört zu demselben signierten Ergebnis wie dieser Beleg:',
   'app.lr.claim.otherResult': 'Diese Datei gehört zu einem anderen Ergebnis, nicht zu dem dieses Belegs.',
+  'app.lr.tools.markLeaveKept':
+    'Die Sequenzdatei der Markierung ist nicht heruntergeladen. Wenn Sie in VeilCore woandershin gehen, wird sie hier weiter angeboten, wenn Sie zurückkommen. Wenn Sie diesen Tab schließen oder neu laden, ist sie endgültig verloren, und das Siegel lässt sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
   'app.lr.tools.markLeave':
     'Die Sequenzdatei der Markierung ist nicht gespeichert. Wenn Sie jetzt gehen, ist sie endgültig verloren, und das Siegel lässt sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
   'app.lr.problem.ctMissing':
