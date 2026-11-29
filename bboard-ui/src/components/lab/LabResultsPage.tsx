@@ -253,23 +253,16 @@ const MarkKeep: React.FC<{
   );
 };
 
-const SignedPanel: React.FC<{
-  done: Done;
-  onAgain: () => void;
-  /** How many of this screen's own mark files aren't downloaded (the page asks before leaving). */
-  onUnsaved: (n: number) => void;
-}> = ({ done, onAgain, onUnsaved }) => {
+const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAgain }) => {
   const tr = useT();
   const { t } = tr;
   const ok = done.results.filter((r): r is Extract<SignedResult, { ok: true }> => r.ok);
   const bad = done.results.filter((r): r is Extract<SignedResult, { ok: false }> => !r.ok);
   const names = resultFileNames(ok.map((r) => r.bundle.statement));
-  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
-  const unsavedMarks = [...done.openings.keys()].filter((c) => !saved.has(c));
-  useEffect(() => {
-    onUnsaved(unsavedMarks.length);
-  }, [unsavedMarks.length]);
-  useEffect(() => () => onUnsaved(0), []);
+  // This result's mark file is held for the page (marksToKeep), so Back, the view menu or any other
+  // way out of this screen keeps it; only a download takes it away (review of #256, round 2).
+  const held = useMarksToKeep();
+  const unsavedMarks = [...done.openings.values()].filter((o) => held.some((m) => m.opening.seal === o.seal));
   const one = (i: number) => download(JSON.stringify(ok[i].bundle, null, 2), names[i]);
   const zipAll = async () => {
     const { zipSync, strToU8 } = await import('fflate');
@@ -325,15 +318,7 @@ const SignedPanel: React.FC<{
           {t('app.lr.tools.signedText')}
         </Typography>
       )}
-      {[...done.openings.entries()].map(([code, o]) => (
-        <MarkKeep
-          key={`m${code}`}
-          opening={o}
-          name={`mark-sequence-${code.slice(0, 12)}.json`}
-          saved={saved.has(code)}
-          onSaved={() => setSaved(new Set([...saved, code]))}
-        />
-      ))}
+      <MarksToKeep />
       {done.failed && (
         <Alert
           severity={unconfirmed ? 'warning' : 'error'}
@@ -581,14 +566,11 @@ const OneResult: React.FC<{
       const results = await runSign([input], records, () => undefined);
       const first = results[0];
       if (first && !first.ok) setProblem({ code: first.code, message: first.message });
-      if (first?.ok)
-        onDone({
-          results,
-          // A file already offered on the page (marksToKeep) is offered there, not twice.
-          openings: new Map(
-            opening && !marksToKeep.some((m) => m.opening.seal === opening.seal) ? [[first.code, opening]] : [],
-          ),
-        });
+      if (first?.ok) {
+        // The mark's file is held for the page until it is downloaded, whatever screen comes next.
+        if (opening) keepMark(opening, input.statement.sampleId);
+        onDone({ results, openings: new Map(opening ? [[first.code, opening]] : []) });
+      }
     } catch (e) {
       const { SaveUnconfirmed } = await import('../../veilcore/lab-result-sign');
       if (e instanceof SaveUnconfirmed) {
@@ -978,21 +960,10 @@ export const LabResultsPage: React.FC = () => {
   const records = useRecords();
   const [tab, setTab] = useState<'one' | 'csv'>('one');
   const [done, setDone] = useState<Done>();
-  // One question for the page, true for every file waiting: the signed screen's own files are lost
-  // on leaving it; files held for the page (marksToKeep) only on closing or reloading the tab.
-  const [panelUnsaved, setPanelUnsaved] = useState(0);
+  // Every mark file waiting is held for the page (marksToKeep): moving inside VeilCore keeps it, and
+  // only closing or reloading the tab loses it. One question, true for one file or several.
   const pageMarks = useMarksToKeep().length;
-  const ownWaiting = !!done && panelUnsaved > 0;
-  useLeaveGuard(
-    ownWaiting || pageMarks > 0,
-    t(
-      ownWaiting && pageMarks > 0
-        ? 'app.lr.tools.markLeaveBoth'
-        : ownWaiting
-          ? 'app.lr.tools.markLeave'
-          : 'app.lr.tools.markLeaveKept',
-    ),
-  );
+  useLeaveGuard(pageMarks > 0, tr.tp('app.lr.tools.markLeaveKept', pageMarks));
   const attester = loadAttester();
   const myKey = useMemo(() => (attester ? claimsKeyFor(attester.keypair.privateKey).keyText : undefined), [attester]);
   const mineRecords = records.filter((r) => r.labResult && r.labSignature && r.labSignature.key === myKey);
@@ -1025,14 +996,14 @@ export const LabResultsPage: React.FC = () => {
       </Button>
     </Alert>
   ) : done ? (
-    <SignedPanel done={done} onAgain={() => setDone(undefined)} onUnsaved={setPanelUnsaved} />
+    <SignedPanel done={done} onAgain={() => setDone(undefined)} />
   ) : (
     <>
       <Tabs
         value={tab}
         onChange={(_, v) => {
           // A mark file not downloaded stays offered on the page, but the switch asks first (review of #255, B1).
-          if (marksToKeep.length && !window.confirm(t('app.lr.tools.markTab'))) return;
+          if (marksToKeep.length && !window.confirm(tr.tp('app.lr.tools.markTab', marksToKeep.length))) return;
           setTab(v as 'one' | 'csv');
         }}
         variant="fullWidth"
@@ -1067,7 +1038,7 @@ export const LabResultsPage: React.FC = () => {
         <Paper sx={{ p: { xs: 2, md: 3 } }}>
           {body}
           {/* The one-result form shows them by its warning; anywhere else, here. */}
-          {LAB_SIGNING_ENABLED && attester && (done || tab !== 'one') && (
+          {LAB_SIGNING_ENABLED && attester && !done && tab !== 'one' && (
             <Box sx={{ mt: 2 }}>
               <MarksToKeep />
             </Box>

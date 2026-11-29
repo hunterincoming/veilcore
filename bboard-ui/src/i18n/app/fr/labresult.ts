@@ -87,8 +87,10 @@ export const labresult = {
   'app.lr.tools.notBound':
     'Signés et gardés, mais le nom de votre laboratoire ne figure pas encore sur {n} d’entre eux ({error}). D’ici là, qui vérifie ne voit que votre clé : utilisez « Ajouter le nom de votre laboratoire » ci-dessous.',
   'app.lr.tools.markOf': 'ID de l’échantillon : {id}',
-  'app.lr.tools.markTab':
-    'Le fichier de séquence de la marque n’est pas encore téléchargé. Il reste proposé sur cette page jusqu’à ce que vous le téléchargiez. Changer quand même ?',
+  'app.lr.tools.markTab.one':
+    'Un fichier de séquence de marque n’est pas encore téléchargé. Il reste proposé sur cette page jusqu’à ce que vous le téléchargiez. Changer quand même ?',
+  'app.lr.tools.markTab.other':
+    '{count} fichiers de séquence de marques ne sont pas encore téléchargés. Ils restent proposés sur cette page jusqu’à ce que vous les téléchargiez. Changer quand même ?',
   'app.lr.tools.markKeep':
     'Téléchargez le fichier de séquence de la marque et gardez-le en lieu sûr. Sans lui, la séquence ne peut pas être montrée en cas de litige, et VeilCore n’en garde pas de copie.',
   'app.lr.tools.markDownload': 'Télécharger le fichier de séquence de la marque',
@@ -325,12 +327,10 @@ export const labresult = {
   'app.lr.claim.choose': 'Choisir le fichier de résultat du laboratoire',
   'app.lr.claim.same': 'Le fichier de résultat porte sur le même résultat signé que cette preuve :',
   'app.lr.claim.otherResult': 'Ce fichier porte sur un autre résultat, pas sur celui de cette preuve.',
-  'app.lr.tools.markLeaveKept':
-    'Le fichier de séquence de la marque n’est pas téléchargé. Si vous allez ailleurs dans VeilCore, il sera toujours proposé ici à votre retour. Si vous fermez ou rechargez cet onglet, il est perdu pour de bon, et le sceau ne pourra jamais être ouvert en cas de litige. Partir quand même ?',
-  'app.lr.tools.markLeaveBoth':
-    'Des fichiers de séquence de marques ne sont pas téléchargés. Celui de cet écran est perdu pour de bon si vous le quittez, et son sceau ne pourra jamais être ouvert en cas de litige. Les autres restent proposés sur cette page jusqu’à ce que vous fermiez ou rechargiez cet onglet. Partir quand même ?',
-  'app.lr.tools.markLeave':
-    'Le fichier de séquence de la marque n’est pas enregistré. Si vous partez maintenant, il est perdu pour de bon, et le sceau ne pourra jamais être ouvert en cas de litige. Partir quand même ?',
+  'app.lr.tools.markLeaveKept.one':
+    'Un fichier de séquence de marque n’est pas téléchargé. Si vous allez ailleurs dans VeilCore, il sera toujours proposé sur cette page à votre retour. Si vous fermez ou rechargez cet onglet, il est perdu pour de bon, et son sceau ne pourra jamais être ouvert en cas de litige. Partir quand même ?',
+  'app.lr.tools.markLeaveKept.other':
+    '{count} fichiers de séquence de marques ne sont pas téléchargés. Si vous allez ailleurs dans VeilCore, ils seront toujours proposés sur cette page à votre retour. Si vous fermez ou rechargez cet onglet, ils sont perdus pour de bon, et leurs sceaux ne pourront jamais être ouverts en cas de litige. Partir quand même ?',
   'app.lr.problem.ctMissing':
     'Un résultat détecté sans Ct (Undetermined, N/A, >40) se contredit. Vérifiez que les colonnes du résultat et du Ct ne sont pas inversées.',
   'app.lr.problem.bindingSalt':

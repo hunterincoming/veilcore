@@ -87,8 +87,10 @@ export const labresult = {
   'app.lr.tools.notBound':
     'Firmados y guardados, pero el nombre de su laboratorio aún no figura en {n} de ellos ({error}). Hasta entonces, quien compruebe solo ve su clave: use “Agregar el nombre de su laboratorio” abajo.',
   'app.lr.tools.markOf': 'ID de la muestra: {id}',
-  'app.lr.tools.markTab':
-    'El archivo de secuencia de la marca todavía no está descargado. Sigue ofrecido en esta página hasta que lo descargue. ¿Cambiar de todos modos?',
+  'app.lr.tools.markTab.one':
+    'Un archivo de secuencia de una marca todavía no está descargado. Sigue ofrecido en esta página hasta que lo descargue. ¿Cambiar de todos modos?',
+  'app.lr.tools.markTab.other':
+    '{count} archivos de secuencia de marcas todavía no están descargados. Siguen ofrecidos en esta página hasta que los descargue. ¿Cambiar de todos modos?',
   'app.lr.tools.markKeep':
     'Descargue el archivo de secuencia de la marca y guárdelo en lugar seguro. Sin él, la secuencia no puede mostrarse en una disputa, y VeilCore no guarda copia.',
   'app.lr.tools.markDownload': 'Descargar el archivo de secuencia de la marca',
@@ -322,12 +324,10 @@ export const labresult = {
   'app.lr.claim.choose': 'Elegir el archivo de resultado del laboratorio',
   'app.lr.claim.same': 'El archivo de resultado es del mismo resultado firmado que esta prueba:',
   'app.lr.claim.otherResult': 'Ese archivo es de otro resultado, no del que trata esta prueba.',
-  'app.lr.tools.markLeaveKept':
-    'El archivo de secuencia de la marca no está descargado. Si va a otra parte de VeilCore, seguirá ofrecido aquí cuando vuelva. Si cierra o recarga esta pestaña, se pierde para siempre, y el sello nunca podrá abrirse en una disputa. ¿Salir de todos modos?',
-  'app.lr.tools.markLeaveBoth':
-    'Hay archivos de secuencia de marcas sin descargar. El de esta pantalla se pierde para siempre si sale de ella, y su sello nunca podrá abrirse en una disputa. Los demás siguen ofrecidos en esta página hasta que cierre o recargue esta pestaña. ¿Salir de todos modos?',
-  'app.lr.tools.markLeave':
-    'El archivo de secuencia de la marca no está guardado. Si sale ahora se pierde para siempre, y el sello nunca podrá abrirse en una disputa. ¿Salir de todos modos?',
+  'app.lr.tools.markLeaveKept.one':
+    'Un archivo de secuencia de una marca no está descargado. Si va a otra parte de VeilCore, seguirá ofrecido en esta página cuando vuelva. Si cierra o recarga esta pestaña, se pierde para siempre, y su sello nunca podrá abrirse en una disputa. ¿Salir de todos modos?',
+  'app.lr.tools.markLeaveKept.other':
+    '{count} archivos de secuencia de marcas no están descargados. Si va a otra parte de VeilCore, seguirán ofrecidos en esta página cuando vuelva. Si cierra o recarga esta pestaña, se pierden para siempre, y sus sellos nunca podrán abrirse en una disputa. ¿Salir de todos modos?',
   'app.lr.problem.ctMissing':
     'Un resultado detectado sin Ct (Undetermined, N/A, >40) se contradice. Compruebe que las columnas de resultado y Ct no estén mezcladas.',
   'app.lr.problem.bindingSalt':
