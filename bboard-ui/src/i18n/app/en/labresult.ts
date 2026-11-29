@@ -160,8 +160,6 @@ export const labresult = {
   'app.lr.csv.intro':
     'One row per sample and target. Each row becomes its own signed result. A USB barcode scanner can fill the subject column: click a cell in it and scan each sample’s QR code.',
   'app.lr.csv.ready': '{ok} ready to sign. {bad} won’t be signed: fix them and run them again.',
-  'app.lr.csv.tooMany':
-    'This file has {rows} rows, and one run signs at most {n}. Nothing was read: split it, and start the next file at line {next}.',
   'app.lr.csv.empty': 'The file has no rows under its header.',
   'app.lr.csv.columns': 'The file has no column for: {cols}. Every row needs them; the template has every column.',
   'app.lr.csv.row': 'Row {line}: {problem}',
@@ -186,6 +184,31 @@ export const labresult = {
     'Read too, when there: tested (if empty, the date above), received, panel, panel version, compared, conflicts 1, conflicts 2, any “qc: …” column, replaces and reason.',
   'app.lr.csv.templateHas': 'The template has every column, with one example row.',
   'app.lr.csv.readyAll': '{ok} ready to sign.',
+  'app.lr.tools.run': 'Run {run} of {runs}: rows {first} to {last}, {n} signed',
+  'app.lr.tools.runOne': 'Run {run} of {runs}: row {first}, {n} signed',
+  'app.lr.tools.runDownload': 'Download run {run}',
+  'app.lr.tools.runFailed.one':
+    'Run {run} of {runs} couldn’t be saved ({error}). That run and any after it weren’t signed: {count} row, listed as not signed in the summary. The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
+  'app.lr.tools.runFailed.other':
+    'Run {run} of {runs} couldn’t be saved ({error}). That run and any after it weren’t signed: {count} rows, listed as not signed in the summary. The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
+  'app.lr.tools.unsure.heading': 'No answer from the registry',
+  'app.lr.tools.unsure.single':
+    'The registry gave no answer ({error}), so these results may or may not have been saved. Choose the same file again: rows that were saved are found and skipped, and the rest are signed. The summary lists these rows as not confirmed.',
+  'app.lr.tools.unsure.run':
+    'Run {run} of {runs} got no answer from the registry ({error}), so it may or may not have been saved.',
+  'app.lr.tools.unsure.before': 'The runs before it are signed.',
+  'app.lr.tools.unsure.after': 'The runs after it weren’t signed.',
+  'app.lr.tools.unsure.again':
+    'Choose the same file again: rows that were saved are found and skipped, and the rest are signed. The summary lists that run’s rows as not confirmed.',
+  'app.lr.tools.unsure.waiting':
+    'The registry hasn’t answered yet, so the rows it saved can’t be found. Nothing more is signed until it answers: try again in a moment.',
+  'app.lr.tools.unsure.checked':
+    'Checked with the registry: rows it saved are found now. Look at the rows again, then sign.',
+  'app.lr.tools.unsigned': 'Rows not signed: {n}. The summary lists each one, with why.',
+  'app.lr.csv.runs':
+    'More than {n} rows: they are signed in {runs} runs of up to {n}, one after another. Each run is saved on its own, and you can download each one.',
+  'app.lr.csv.tooMany':
+    'This file has {rows} rows, and one file signs at most {n}, in runs of {size}. Nothing was read: split it, and start the next file at line {next}.',
   'app.lr.csv.missing': 'Missing: {cols}.',
   'app.lr.csv.dupes.one':
     '{count} of these rows was already signed in this browser: the same record, sample ID, accession and result (row {rows}). Signing it again makes a second copy.',
@@ -283,7 +306,6 @@ export const labresult = {
   'app.lr.tools.archive': 'Download all results in one file (for your records, not to send)',
   'app.lr.tools.withdrawFailed':
     'Result {code} still carries your lab’s name: withdrawing it failed ({error}). Sign the withdrawal again from the browser where {code} was signed.',
-  'app.lr.tools.unsigned': 'Rows not signed: {n}. The summary lists them as not signed: fix them and run them again.',
   'app.lr.tools.markFirst': 'Save the mark’s sequence file before you sign another.',
   'app.lr.tools.nameRetry': 'Add your lab’s name to {n} results',
   'app.lr.tools.nameLeft': 'Added to {named}. {left} still to do ({error}): try again in a minute.',

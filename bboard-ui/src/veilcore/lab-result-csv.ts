@@ -11,9 +11,11 @@
 // target, sample type) can be typed once on the page; a cell fills or overrides it for its row.
 // Columns named "qc: <name>" become run and QC details. A row with a problem is shown with every
 // problem it has at once, listed in the summary as not signed, and never signed; the rest are.
-// A file with more rows than one run takes, or without a column no row can do without, is
-// refused whole, so no row is quietly left out. Rows this browser already signed (the same
-// result again) are found before signing, so a file run twice isn't signed twice by mistake.
+// A file of more rows than one run takes is signed in runs of CSV_MAX_ROWS (csvRuns), each run
+// saved on its own. A file with more rows than CSV_MAX_FILE_ROWS, or without a column no row can
+// do without, is refused whole, so no row is quietly left out. Rows this browser already signed
+// (the same result again) are found before signing, so a file run twice isn't signed twice by
+// mistake.
 // SPDX-License-Identifier: Apache-2.0
 
 import { normalizeDate, parseCsv } from './bulk-import';
@@ -40,6 +42,15 @@ export const CSV_KINDS = ['pathogen', 'match', 'lineage'] as const;
 export type CsvKind = (typeof CSV_KINDS)[number];
 /** At most this many rows per run (a 96-well plate fits): each posts the lab's binding. */
 export const CSV_MAX_ROWS = 100;
+/**
+ * At most this many rows per file, in runs of CSV_MAX_ROWS: as many as a file of results holds
+ * when read back (RESULTS_FILE_MAX), so the lab's one-file copy of them all still checks whole.
+ */
+export const CSV_MAX_FILE_ROWS = 500;
+
+/** Rows in runs of at most `size`, in the file's order: each run is signed and saved on its own. */
+export const csvRuns = <T>(rows: readonly T[], size = CSV_MAX_ROWS): T[][] =>
+  Array.from({ length: Math.ceil(rows.length / size) }, (_, i) => rows.slice(i * size, (i + 1) * size));
 
 /** What the lab types once on the page for every row. */
 export type CsvDefaults = {
@@ -308,8 +319,9 @@ const failRow = (
 /**
  * The rows of a lab's CSV as statements, each checked by the statement's own rules, or every
  * reason one can't be signed (each empty or unusable cell, all at once). `line` is the row's
- * number in a spreadsheet, the header being row 1. A file with more than CSV_MAX_ROWS rows, or
- * without a column no row can do without, is refused whole, every missing column named.
+ * number in a spreadsheet, the header being row 1. A file with more than CSV_MAX_FILE_ROWS rows,
+ * or without a column no row can do without, is refused whole, every missing column named; up
+ * to that, the rows are signed in runs (csvRuns).
  */
 export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now = new Date()): CsvRead => {
   const { rows: all } = parseCsv(text);
@@ -328,7 +340,7 @@ export const readResultsCsv = (text: string, kind: CsvKind, d: CsvDefaults, now 
     .filter((x) => x.m)
     .map((x) => ({ i: x.i, name: x.m![1] }));
   const body = rows.slice(1);
-  if (body.length > CSV_MAX_ROWS) return { error: 'tooMany', rows: body.length, lastLine: CSV_MAX_ROWS + 1 };
+  if (body.length > CSV_MAX_FILE_ROWS) return { error: 'tooMany', rows: body.length, lastLine: CSV_MAX_FILE_ROWS + 1 };
   const out: CsvRow[] = [];
   for (const { cells, line } of body) {
     const get = (k: string): string => {
@@ -559,6 +571,33 @@ export const alreadySigned = (
   return out;
 };
 
+/**
+ * The rows of runs that weren't tried because an earlier run's save failed, as the summary's
+ * lines: none of them is left out of the summary the lab's LIMS keeps. A run whose save got no
+ * answer (`unconfirmed`, its lines) may have been stored: its rows are "not confirmed", never
+ * "not signed". The rows of the runs after it were not tried, so they are not signed.
+ */
+export const untriedSummary = (
+  rows: readonly Extract<CsvRow, { ok: true }>[],
+  failed: { readonly run: number; readonly of: number; readonly unconfirmed?: readonly number[] },
+): { unsigned: { sampleId: string; accession: string; target: string; why: string; status?: 'not confirmed' } }[] =>
+  rows.map((r) => {
+    const unsure = failed.unconfirmed?.includes(r.line);
+    return {
+      unsigned: {
+        sampleId: r.statement.sampleId,
+        accession: r.statement.accession,
+        target: r.statement.kind === 'pathogen' ? (r.statement.result as PathogenResult).target : '',
+        why: unsure
+          ? `row ${r.line}: run ${failed.run} of ${failed.of} got no answer from the registry and may have been saved: choose the file again to find out`
+          : failed.unconfirmed
+            ? `row ${r.line}: not tried since run ${failed.run} of ${failed.of} before it got no answer from the registry: choose the file again`
+            : `row ${r.line}: run ${failed.run} of ${failed.of} wasn't saved and nothing from it on was signed: choose the file again`,
+        ...(unsure ? { status: 'not confirmed' as const } : {}),
+      },
+    };
+  });
+
 type Summarised = Pick<
   LabResultStatement,
   'kind' | 'subject' | 'sampleId' | 'accession' | 'tested' | 'result' | 'method' | 'replaces'
@@ -571,7 +610,16 @@ type Summarised = Pick<
 export const resultsSummaryCsv = (
   rows: readonly (
     | { readonly statement: Summarised; readonly code: string; readonly recordId?: string }
-    | { readonly unsigned: { sampleId: string; accession: string; target: string; why: string } }
+    | {
+        readonly unsigned: {
+          sampleId: string;
+          accession: string;
+          target: string;
+          why: string;
+          /** A row whose run got no answer: it may have been signed and kept. */
+          status?: 'not confirmed';
+        };
+      }
     /** Skipped: already signed in this browser, under `code`. */
     | { readonly already: Summarised; readonly code: string }
   )[],
@@ -631,7 +679,7 @@ export const resultsSummaryCsv = (
         }
         if ('unsigned' in r)
           return [
-            `not signed: ${r.unsigned.why}`,
+            `${r.unsigned.status ?? 'not signed'}: ${r.unsigned.why}`,
             r.unsigned.accession,
             r.unsigned.sampleId,
             r.unsigned.target,

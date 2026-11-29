@@ -148,8 +148,6 @@ export const labresult = {
   'app.lr.csv.intro':
     '1サンプル・1標的につき1行です。各行がそれぞれ署名された結果になります。subject列はUSBバーコードスキャナーで入力できます。列のセルをクリックして、各サンプルのQRコードを読み取ってください。',
   'app.lr.csv.ready': '署名できるもの{ok}件。{bad}件は署名されません。直して、もう一度署名してください。',
-  'app.lr.csv.tooMany':
-    'このファイルは{rows}行あり、1回で署名できるのは{n}行までです。何も読み込んでいません。分割して、次のファイルは{next}行目から始めてください。',
   'app.lr.csv.empty': 'ファイルの見出し行の下に行がありません。',
   'app.lr.csv.columns':
     'ファイルに次の列がありません：{cols}。どの行にも必要です。テンプレートにはすべての列があります。',
@@ -174,6 +172,29 @@ export const labresult = {
     '次の列もあれば読み込みます：tested（空なら上の日付）、received、panel、panel version、compared、conflicts 1、conflicts 2、「qc: …」の列、replaces、reason。',
   'app.lr.csv.templateHas': 'テンプレートにはすべての列と、例の行が1行あります。',
   'app.lr.csv.readyAll': '署名できるもの{ok}件。',
+  'app.lr.tools.run': '{run}回目（全{runs}回）：{first}〜{last}行目、署名{n}件',
+  'app.lr.tools.runOne': '{run}回目（全{runs}回）：{first}行目、署名{n}件',
+  'app.lr.tools.runDownload': '{run}回目をダウンロード',
+  'app.lr.tools.runFailed.other':
+    '{run}回目（全{runs}回）を保存できませんでした（{error}）。この回以降は署名されていません：{count}行。一覧には未署名として記載されます。それより前の回は署名済みです。同じファイルをもう一度選んでください。署名済みの行は見つけて飛ばします。',
+  'app.lr.tools.unsure.heading': 'レジストリから応答がありません',
+  'app.lr.tools.unsure.single':
+    'レジストリから応答がありませんでした（{error}）。これらの結果が保存されたかどうかは分かりません。同じファイルをもう一度選んでください。保存済みの行は見つけて飛ばし、残りを署名します。一覧では、これらの行を「未確認」として記載します。',
+  'app.lr.tools.unsure.run':
+    '{run}回目（全{runs}回）はレジストリから応答がありませんでした（{error}）。保存されたかどうかは分かりません。',
+  'app.lr.tools.unsure.before': 'それより前の回は署名済みです。',
+  'app.lr.tools.unsure.after': 'それより後の回は署名されていません。',
+  'app.lr.tools.unsure.again':
+    '同じファイルをもう一度選んでください。保存済みの行は見つけて飛ばし、残りを署名します。一覧では、この回の行を「未確認」として記載します。',
+  'app.lr.tools.unsure.waiting':
+    'レジストリからまだ応答がないため、保存済みの行を見つけられません。応答があるまで、これ以上は署名しません。少し待ってからもう一度お試しください。',
+  'app.lr.tools.unsure.checked':
+    'レジストリに確認しました。保存済みの行を見つけられるようになりました。行をもう一度確認してから署名してください。',
+  'app.lr.tools.unsigned': '署名されていない行：{n}行。一覧に、それぞれの理由とともに記載します。',
+  'app.lr.csv.runs':
+    '{n}行を超えています。{n}行までずつ{runs}回に分けて、順に署名します。各回はそれぞれ保存され、回ごとにダウンロードできます。',
+  'app.lr.csv.tooMany':
+    'このファイルは{rows}行あり、1つのファイルで署名できるのは{size}行ずつ、{n}行までです。何も読み込んでいません。分割して、次のファイルは{next}行目から始めてください。',
   'app.lr.csv.missing': '未入力：{cols}。',
   'app.lr.csv.dupes.other':
     'このうち{count}行は、このブラウザーですでに署名されています。記録、サンプルID、accession、結果が同じです（{rows}行目）。もう一度署名すると、それぞれ2つ目のコピーができます。',
@@ -259,8 +280,6 @@ export const labresult = {
   'app.lr.tools.archive': 'すべての結果を1つのファイルでダウンロード（保管用、送付しないでください）',
   'app.lr.tools.withdrawFailed':
     '結果{code}にはまだラボの名前が付いています。撤回に失敗しました（{error}）。{code}を署名したブラウザから、もう一度撤回に署名してください。',
-  'app.lr.tools.unsigned':
-    '署名されなかった行：{n}。一覧には未署名として載っています。直して、もう一度署名してください。',
   'app.lr.tools.markFirst': '次の結果に署名する前に、マークの配列ファイルを保存してください。',
   'app.lr.tools.nameRetry': '{n}件の結果にラボの名前を付ける',
   'app.lr.tools.nameLeft': '{named}件に付けました。残り{left}件（{error}）：1分後にもう一度試してください。',

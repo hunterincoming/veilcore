@@ -24,6 +24,7 @@ import {
   type LabResultStatement,
   type ProblemCode,
 } from './lab-result';
+import { csvRuns } from './lab-result-csv';
 import { createRecords, newRecordId, setLabResultBinding, type NewRecordInput, type StrainRecord } from './records';
 
 export type SignedResult =
@@ -49,6 +50,13 @@ export type SignedResult =
   | { readonly ok: false; readonly code: ProblemCode; readonly message: string };
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * A save the registry never answered (offline, a dropped connection), or answered with an error
+ * it didn't send on purpose (a 5xx, a 200 this page can't read): it may or may not have been
+ * stored. Once the set is read again from the registry, alreadySigned finds what was.
+ */
+export class SaveUnconfirmed extends Error {}
 
 const TOO_MANY = /too many requests/i;
 /** The registry's answer when its write limit is reached: binding more now only waits. */
@@ -165,7 +173,12 @@ export const signResults = async (
   if (toKeep.length) {
     const saved = await createRecords(toKeep.map((m) => m.input));
     const all = saved.refused.find((r) => r.id === '*');
-    if (all || saved.offline) throw new Error(all?.reason ?? 'could not reach the registry');
+    // No answer, or an error answer the registry didn't send on purpose: the save may have been
+    // stored all the same. Only a refusal the registry sent (a 4xx: the write limit, a full plan,
+    // a save too large) means nothing was stored.
+    if (saved.offline) throw new SaveUnconfirmed('could not reach the registry');
+    if (all?.maybeStored) throw new SaveUnconfirmed(all.reason);
+    if (all) throw new Error(all.reason);
     const refused = new Map(saved.refused.map((r) => [r.id, r.reason]));
     for (const m of toKeep) {
       const why = refused.get(m.input.id ?? '');
@@ -208,4 +221,68 @@ export const signResults = async (
     onProgress?.(++done, toKeep.length);
   }
   return out;
+};
+
+/** One run of a spreadsheet signed: the rows it took (by the spreadsheet's numbers) and what came of each. */
+export type SignedRun = { readonly first: number; readonly last: number; readonly results: readonly SignedResult[] };
+
+/**
+ * Sign a spreadsheet's rows in runs of `size` (lab-result-csv.ts csvRuns), one after another,
+ * each kept in a save of its own exactly as a run of that size always was: each result checks on
+ * its own. A run whose save meets the registry's write limit is tried once more after a minute.
+ * When a run's save fails, the runs before it stand and the rest aren't tried: `failed` says
+ * which run and why, and `untried` gives the line of every row not tried, so none is forgotten.
+ * A save that got no answer may have been stored: `failed.unconfirmed` then gives that run's
+ * lines, which are neither signed nor not signed for sure. Later runs' rows were not tried.
+ */
+export const signInRuns = async (
+  attester: AttesterProfile,
+  rows: readonly { readonly line: number; readonly input: LabResultInput }[],
+  mine: readonly StrainRecord[],
+  size: number,
+  onProgress?: (done: number, total: number) => void,
+  wait = pause,
+): Promise<{
+  runs: SignedRun[];
+  failed?: { run: number; error: string; unconfirmed?: number[] };
+  untried: number[];
+}> => {
+  const chunks = csvRuns(rows, size);
+  const runs: SignedRun[] = [];
+  let before = 0;
+  for (const [i, chunk] of chunks.entries()) {
+    const once = () =>
+      signResults(
+        attester,
+        chunk.map((r) => r.input),
+        mine,
+        (d) => onProgress?.(before + d, rows.length),
+        wait,
+      );
+    try {
+      let results: SignedResult[];
+      try {
+        results = await once();
+      } catch (e) {
+        // Nothing of the run was kept (the save is refused whole), so it is signed afresh.
+        // Only a refusal is tried again: a save that may have been stored never is.
+        if (e instanceof SaveUnconfirmed || !isRateLimited(e instanceof Error ? e.message : String(e))) throw e;
+        await wait(61_000);
+        results = await once();
+      }
+      runs.push({ first: chunk[0].line, last: chunk[chunk.length - 1].line, results });
+      before += chunk.length;
+    } catch (e) {
+      return {
+        runs,
+        failed: {
+          run: i + 1,
+          error: e instanceof Error ? e.message : String(e),
+          ...(e instanceof SaveUnconfirmed ? { unconfirmed: chunk.map((r) => r.line) } : {}),
+        },
+        untried: chunks.slice(i).flatMap((c) => c.map((r) => r.line)),
+      };
+    }
+  }
+  return { runs, untried: [] };
 };

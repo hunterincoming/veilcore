@@ -150,8 +150,6 @@ export const labresult = {
     'Eine Zeile pro Probe und Ziel. Jede Zeile wird ein eigenes signiertes Ergebnis. Die Spalte subject kann ein USB-Barcodescanner füllen: Klicken Sie eine Zelle darin an und scannen Sie den QR-Code jeder Probe.',
   'app.lr.csv.ready':
     '{ok} bereit zum Signieren. {bad} werden nicht signiert: Korrigieren Sie sie und signieren Sie sie erneut.',
-  'app.lr.csv.tooMany':
-    'Diese Datei hat {rows} Zeilen, und ein Durchgang signiert höchstens {n}. Nichts wurde gelesen: Teilen Sie sie und beginnen Sie die nächste Datei bei Zeile {next}.',
   'app.lr.csv.empty': 'Die Datei hat keine Zeilen unter der Kopfzeile.',
   'app.lr.csv.columns':
     'Der Datei fehlt eine Spalte für: {cols}. Jede Zeile braucht sie; die Vorlage hat alle Spalten.',
@@ -177,6 +175,31 @@ export const labresult = {
     'Ebenfalls gelesen, wenn vorhanden: tested (wenn leer, das Datum oben), received, panel, panel version, compared, conflicts 1, conflicts 2, jede Spalte „qc: …“, replaces und reason.',
   'app.lr.csv.templateHas': 'Die Vorlage hat alle Spalten und eine Beispielzeile.',
   'app.lr.csv.readyAll': '{ok} bereit zum Signieren.',
+  'app.lr.tools.run': 'Durchgang {run} von {runs}: Zeilen {first} bis {last}, {n} signiert',
+  'app.lr.tools.runOne': 'Durchgang {run} von {runs}: Zeile {first}, {n} signiert',
+  'app.lr.tools.runDownload': 'Durchgang {run} herunterladen',
+  'app.lr.tools.runFailed.one':
+    'Durchgang {run} von {runs} konnte nicht gespeichert werden ({error}). Dieser und alle folgenden Durchgänge wurden nicht signiert: {count} Zeile, in der Übersicht als nicht signiert aufgeführt. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
+  'app.lr.tools.runFailed.other':
+    'Durchgang {run} von {runs} konnte nicht gespeichert werden ({error}). Dieser und alle folgenden Durchgänge wurden nicht signiert: {count} Zeilen, in der Übersicht als nicht signiert aufgeführt. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
+  'app.lr.tools.unsure.heading': 'Keine Antwort vom Register',
+  'app.lr.tools.unsure.single':
+    'Das Register hat nicht geantwortet ({error}): Diese Ergebnisse wurden vielleicht gespeichert, vielleicht nicht. Wählen Sie dieselbe Datei erneut: Gespeicherte Zeilen werden erkannt und übersprungen, die übrigen werden signiert. Die Übersicht führt diese Zeilen als nicht bestätigt auf.',
+  'app.lr.tools.unsure.run':
+    'Durchgang {run} von {runs} hat keine Antwort vom Register erhalten ({error}): Er wurde vielleicht gespeichert, vielleicht nicht.',
+  'app.lr.tools.unsure.before': 'Die Durchgänge davor sind signiert.',
+  'app.lr.tools.unsure.after': 'Die Durchgänge danach wurden nicht signiert.',
+  'app.lr.tools.unsure.again':
+    'Wählen Sie dieselbe Datei erneut: Gespeicherte Zeilen werden erkannt und übersprungen, die übrigen werden signiert. Die Übersicht führt die Zeilen dieses Durchgangs als nicht bestätigt auf.',
+  'app.lr.tools.unsure.waiting':
+    'Das Register hat noch nicht geantwortet, daher können die gespeicherten Zeilen nicht gefunden werden. Bis es antwortet, wird nichts weiter signiert: Versuchen Sie es gleich noch einmal.',
+  'app.lr.tools.unsure.checked':
+    'Beim Register nachgefragt: Gespeicherte Zeilen werden jetzt erkannt. Sehen Sie sich die Zeilen noch einmal an und signieren Sie dann.',
+  'app.lr.tools.unsigned': 'Nicht signierte Zeilen: {n}. Die Übersicht führt jede mit dem Grund auf.',
+  'app.lr.csv.runs':
+    'Mehr als {n} Zeilen: Sie werden in {runs} Durchgängen zu höchstens {n} nacheinander signiert. Jeder Durchgang wird für sich gespeichert, und Sie können jeden einzeln herunterladen.',
+  'app.lr.csv.tooMany':
+    'Diese Datei hat {rows} Zeilen, und eine Datei signiert höchstens {n}, in Durchgängen zu {size}. Nichts wurde gelesen: Teilen Sie sie und beginnen Sie die nächste Datei bei Zeile {next}.',
   'app.lr.csv.missing': 'Fehlt: {cols}.',
   'app.lr.csv.dupes.one':
     '{count} dieser Zeilen wurde in diesem Browser schon signiert: derselbe Datensatz, dieselbe Proben-ID, Accession und dasselbe Ergebnis (Zeile {rows}). Erneut signiert, gibt es sie doppelt.',
@@ -270,8 +293,6 @@ export const labresult = {
   'app.lr.tools.archive': 'Alle Ergebnisse in einer Datei herunterladen (für Ihre Unterlagen, nicht zum Versenden)',
   'app.lr.tools.withdrawFailed':
     'Ergebnis {code} trägt noch den Namen Ihres Labors: Die Rücknahme ist fehlgeschlagen ({error}). Signieren Sie die Rücknahme erneut in dem Browser, in dem {code} signiert wurde.',
-  'app.lr.tools.unsigned':
-    'Nicht signierte Zeilen: {n}. Die Übersicht führt sie als nicht signiert: Korrigieren Sie sie und signieren Sie sie erneut.',
   'app.lr.tools.markFirst': 'Speichern Sie die Sequenzdatei der Markierung, bevor Sie ein weiteres Ergebnis signieren.',
   'app.lr.tools.nameRetry': 'Namen Ihres Labors zu {n} Ergebnissen hinzufügen',
   'app.lr.tools.nameLeft':

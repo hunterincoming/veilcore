@@ -27,6 +27,11 @@ export type SaveRefusal = {
    * which link, so this browser can drop it and save again.
    */
   readonly linksDeleted?: 'supersedes' | 'supersededBy';
+  /**
+   * For the whole save ('*'): the answer was an error the registry didn't send on purpose (a 5xx,
+   * or a 200 this page can't read), so the save may have been stored all the same.
+   */
+  readonly maybeStored?: true;
 };
 
 /**

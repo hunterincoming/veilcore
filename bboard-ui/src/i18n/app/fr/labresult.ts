@@ -150,8 +150,6 @@ export const labresult = {
   'app.lr.csv.intro':
     'Une ligne par échantillon et par cible. Chaque ligne devient son propre résultat signé. Une douchette USB peut remplir la colonne subject : cliquez sur une cellule de cette colonne et scannez le code QR de chaque échantillon.',
   'app.lr.csv.ready': '{ok} prêts à signer. {bad} ne seront pas signés : corrigez-les et signez-les de nouveau.',
-  'app.lr.csv.tooMany':
-    'Ce fichier a {rows} lignes, et une série en signe {n} au plus. Rien n’a été lu : divisez-le et commencez le fichier suivant à la ligne {next}.',
   'app.lr.csv.empty': 'Le fichier n’a aucune ligne sous son en-tête.',
   'app.lr.csv.columns':
     'Il manque au fichier une colonne pour : {cols}. Chaque ligne en a besoin ; le modèle a toutes les colonnes.',
@@ -177,6 +175,31 @@ export const labresult = {
     'Lues aussi, si elles sont là : tested (si vide, la date ci-dessus), received, panel, panel version, compared, conflicts 1, conflicts 2, toute colonne « qc: … », replaces et reason.',
   'app.lr.csv.templateHas': 'Le modèle a toutes les colonnes, avec une ligne d’exemple.',
   'app.lr.csv.readyAll': '{ok} prêts à signer.',
+  'app.lr.tools.run': 'Série {run} sur {runs} : lignes {first} à {last}, {n} signés',
+  'app.lr.tools.runOne': 'Série {run} sur {runs} : ligne {first}, {n} signés',
+  'app.lr.tools.runDownload': 'Télécharger la série {run}',
+  'app.lr.tools.runFailed.one':
+    'La série {run} sur {runs} n’a pas pu être enregistrée ({error}). Cette série et les suivantes n’ont pas été signées : {count} ligne, listée comme non signée dans le récapitulatif. Les séries d’avant sont signées. Choisissez à nouveau le même fichier : les lignes déjà signées sont repérées et ignorées.',
+  'app.lr.tools.runFailed.other':
+    'La série {run} sur {runs} n’a pas pu être enregistrée ({error}). Cette série et les suivantes n’ont pas été signées : {count} lignes, listées comme non signées dans le récapitulatif. Les séries d’avant sont signées. Choisissez à nouveau le même fichier : les lignes déjà signées sont repérées et ignorées.',
+  'app.lr.tools.unsure.heading': 'Pas de réponse du registre',
+  'app.lr.tools.unsure.single':
+    'Le registre n’a pas répondu ({error}) : ces résultats ont peut-être été enregistrés, peut-être pas. Choisissez à nouveau le même fichier : les lignes enregistrées sont repérées et ignorées, et les autres sont signées. Le récapitulatif liste ces lignes comme non confirmées.',
+  'app.lr.tools.unsure.run':
+    'La série {run} sur {runs} n’a reçu aucune réponse du registre ({error}) : elle a peut-être été enregistrée, peut-être pas.',
+  'app.lr.tools.unsure.before': 'Les séries d’avant sont signées.',
+  'app.lr.tools.unsure.after': 'Les séries d’après n’ont pas été signées.',
+  'app.lr.tools.unsure.again':
+    'Choisissez à nouveau le même fichier : les lignes enregistrées sont repérées et ignorées, et les autres sont signées. Le récapitulatif liste les lignes de cette série comme non confirmées.',
+  'app.lr.tools.unsure.waiting':
+    'Le registre n’a pas encore répondu : les lignes qu’il a enregistrées ne peuvent pas être repérées. Rien d’autre n’est signé avant sa réponse : réessayez dans un instant.',
+  'app.lr.tools.unsure.checked':
+    'Vérifié auprès du registre : les lignes qu’il a enregistrées sont repérées maintenant. Regardez à nouveau les lignes, puis signez.',
+  'app.lr.tools.unsigned': 'Lignes non signées : {n}. Le récapitulatif liste chacune avec la raison.',
+  'app.lr.csv.runs':
+    'Plus de {n} lignes : elles sont signées en {runs} séries de {n} au plus, l’une après l’autre. Chaque série est enregistrée à part, et vous pouvez télécharger chacune.',
+  'app.lr.csv.tooMany':
+    'Ce fichier a {rows} lignes, et un fichier en signe {n} au plus, par séries de {size}. Rien n’a été lu : divisez-le et commencez le fichier suivant à la ligne {next}.',
   'app.lr.csv.missing': 'Manque : {cols}.',
   'app.lr.csv.dupes.one':
     '{count} de ces lignes a déjà été signée dans ce navigateur : même enregistrement, même identifiant d’échantillon, même accession et même résultat (ligne {rows}). La signer de nouveau en fait une deuxième copie.',
@@ -270,8 +293,6 @@ export const labresult = {
   'app.lr.tools.archive': 'Télécharger tous les résultats dans un fichier (pour vos archives, pas à envoyer)',
   'app.lr.tools.withdrawFailed':
     'Le résultat {code} porte encore le nom de votre laboratoire : le retrait a échoué ({error}). Signez de nouveau le retrait depuis le navigateur où {code} a été signé.',
-  'app.lr.tools.unsigned':
-    'Lignes non signées : {n}. Le récapitulatif les liste comme non signées : corrigez-les et signez-les de nouveau.',
   'app.lr.tools.markFirst': 'Enregistrez le fichier de séquence de la marque avant d’en signer un autre.',
   'app.lr.tools.nameRetry': 'Ajouter le nom de votre laboratoire à {n} résultats',
   'app.lr.tools.nameLeft': 'Ajouté à {named}. Il en reste {left} ({error}) : réessayez dans une minute.',

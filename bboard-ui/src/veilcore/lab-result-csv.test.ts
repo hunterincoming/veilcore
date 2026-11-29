@@ -1,6 +1,6 @@
 // A lab's CSV of results (lab-result-csv.ts): one statement per row, checked by the statement's
-// own rules; a bad row is named and left out, never tidied into something else, and a file
-// too large for one run is refused whole.
+// own rules; a bad row is named and left out, never tidied into something else; a file of more
+// than one run's rows is split into runs, and one too large for a file is refused whole.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
 import {
@@ -9,6 +9,8 @@ import {
   readResultsCsv,
   resultsSummaryCsv,
   CSV_MAX_ROWS,
+  CSV_MAX_FILE_ROWS,
+  csvRuns,
   type CsvRead,
   type CsvRow,
 } from './lab-result-csv';
@@ -145,7 +147,7 @@ describe('a lab’s CSV of results', () => {
     expect(roles).toEqual({ error: 'columns', missing: ['parent 1'] });
   });
 
-  it('refuses a file without the columns that name the sample, and one too long for a run, whole', () => {
+  it('refuses a file without the columns that name the sample, and one too long for a file, whole', () => {
     // Every column missing is named at once, not one per try.
     expect(readResultsCsv('a,b\n1,2\n', 'pathogen', d, NOW)).toEqual({
       error: 'columns',
@@ -156,15 +158,26 @@ describe('a lab’s CSV of results', () => {
       missing: ['result', 'other'],
     });
     expect(readResultsCsv('subject\n', 'pathogen', d, NOW)).toEqual({ error: 'empty' });
-    const many = [
-      'subject,sample id,accession,result',
-      ...Array.from({ length: CSV_MAX_ROWS + 1 }, (_, i) => `${A},S${i},L${i},nd`),
-    ];
-    expect(readResultsCsv(many.join('\n'), 'pathogen', d, NOW)).toEqual({
+    const many = (n: number) =>
+      ['subject,sample id,accession,result', ...Array.from({ length: n }, (_, i) => `${A},S${i},L${i},nd`)].join('\n');
+    expect(readResultsCsv(many(CSV_MAX_FILE_ROWS + 1), 'pathogen', d, NOW)).toEqual({
       error: 'tooMany',
-      rows: CSV_MAX_ROWS + 1,
-      lastLine: CSV_MAX_ROWS + 1,
+      rows: CSV_MAX_FILE_ROWS + 1,
+      lastLine: CSV_MAX_FILE_ROWS + 1,
     });
+    // More than one run's rows is read whole, to be signed in runs.
+    expect(rowsOf(readResultsCsv(many(CSV_MAX_ROWS + 1), 'pathogen', d, NOW))).toHaveLength(CSV_MAX_ROWS + 1);
+    expect(rowsOf(readResultsCsv(many(CSV_MAX_FILE_ROWS), 'pathogen', d, NOW))).toHaveLength(CSV_MAX_FILE_ROWS);
+  });
+
+  it('splits rows into runs of 100 in the file’s order, exactly, the last run taking what is left', () => {
+    const rows = Array.from({ length: 501 }, (_, i) => i);
+    expect(csvRuns(rows.slice(0, 250)).map((r) => r.length)).toEqual([100, 100, 50]);
+    for (const n of [0, 1, 99, 100, 101, 200, 201, 500]) {
+      const runs = csvRuns(rows.slice(0, n));
+      expect(runs.flat()).toEqual(rows.slice(0, n));
+      expect(runs.every((r) => r.length > 0 && r.length <= CSV_MAX_ROWS)).toBe(true);
+    }
   });
 
   it('its templates read back, and the summary lists every row, keeping a formula as text', () => {

@@ -1114,12 +1114,19 @@ const sendSealed = async (
       };
     }
     const reason = isObject(body) && isString(body.error) ? body.error : `the registry answered ${String(res.status)}`;
-    return { ok: false, refused: [...refused, { id: '*', reason }], pending: sent, accepted: [] };
+    // A 5xx (a gateway, a restart mid-request) may come after the registry stored the save.
+    return {
+      ok: false,
+      refused: [...refused, { id: '*', reason, ...(res.status >= 500 ? { maybeStored: true as const } : {}) }],
+      pending: sent,
+      accepted: [],
+    };
   }
   if (!isObject(body))
     return {
       ok: false,
-      refused: [...refused, { id: '*', reason: 'unexpected response from the registry' }],
+      // A 200 this page can't read: the registry took the save, and what it said is lost.
+      refused: [...refused, { id: '*', reason: 'unexpected response from the registry', maybeStored: true }],
       pending: sent,
       accepted: [],
     };
