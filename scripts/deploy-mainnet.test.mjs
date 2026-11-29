@@ -96,3 +96,28 @@ test('the registry address: production when unset, any plain https address when 
   assert.match(src, /VITE_API_BASE: registry,\n\s+VEILCORE_API_ORIGIN: registry,/);
   assert.equal(src.split('veilcore-api-production.up.railway.app').length, 2);
 });
+
+test('two-record claims on: only against a sponsor that lists both, with their files pinned (two-record-claims.mjs)', async () => {
+  const { twoRecordClaimsOn, twoRecordProblem, TWO_RECORD_FILES } = await import('./two-record-claims.mjs');
+  const all = () => true;
+  const CLAIMS = 'cd'.repeat(32);
+  const newSponsor = { claims: true, claimsAddress: CLAIMS, claimsCircuits: ['proveRange', 'proveValue', 'proveAttested', 'proveDistinct', 'proveUnchanged'] };
+  // Off: nothing is checked, whatever the sponsor runs.
+  assert.equal(twoRecordProblem(false, undefined, () => false), undefined);
+  assert.equal(twoRecordProblem(false, { claims: true, claimsAddress: CLAIMS }, all), undefined);
+  // On, against the new sponsor with the files pinned: goes ahead.
+  assert.equal(twoRecordProblem(true, newSponsor, all), undefined);
+  // On, against a sponsor running older code: "claims": true alone is not enough.
+  assert.match(twoRecordProblem(true, { claims: true, claimsAddress: CLAIMS }, all), /does not pay for proveDistinct and proveUnchanged.*claimsCircuits/);
+  assert.match(twoRecordProblem(true, { ...newSponsor, claimsCircuits: ['proveRange', 'proveDistinct'] }, all), /does not pay for proveUnchanged/);
+  assert.match(twoRecordProblem(true, { ...newSponsor, claimsAddress: undefined, claimsCircuits: [] }, all), /does not pay for/);
+  assert.match(twoRecordProblem(true, undefined, all), /need the sponsor/);
+  // On, with a file unpinned.
+  for (const f of TWO_RECORD_FILES)
+    assert.match(twoRecordProblem(true, newSponsor, (p) => p !== f), new RegExp(f.replace(/[.]/g, '\\.')));
+  // This checkout pins them all, and builds with the switch off.
+  const table = JSON.parse(readFileSync(new URL('../bboard-ui/src/veilcore/chain/proof-files.json', import.meta.url), 'utf8'));
+  assert.equal(twoRecordProblem(true, newSponsor, (f) => Object.hasOwn(table.files, f)), undefined);
+  assert.equal(twoRecordClaimsOn(), false);
+  assert.equal(twoRecordClaimsOn('export const TWO_RECORD_CLAIMS_SPONSORED = true;'), true);
+});

@@ -14,7 +14,7 @@ import {
   ConfigError,
   loadConfig,
 } from "./config.js";
-import { paysForAgreements } from "./policy.js";
+import { claimsCircuitsPaid, paysForAgreements } from "./policy.js";
 import { FacadeWallet } from "./wallet.js";
 import { alertReport, SYNC_GRACE_MS } from "./alerts.js";
 import { FuelGauge } from "./fuel.js";
@@ -308,6 +308,9 @@ const main = async (): Promise<void> => {
         agreements: paysForAgreements(cfg.allowedCircuits),
         // Whether this sponsor pays for claims (policy.ts CLAIMS_CIRCUITS), and on which contract.
         claims: cfg.claimsAddress !== undefined,
+        // Which claims circuits it pays for (policy.ts claimsCircuitsPaid): how a site deploy
+        // tells this sponsor from one running older code (scripts/two-record-claims.mjs).
+        claimsCircuits: claimsCircuitsPaid(cfg.claimsAddress),
         ...(cfg.claimsAddress ? { claimsAddress: cfg.claimsAddress } : {}),
         // True while the wallet sync has applied nothing for 30 minutes (wallet.ts checkStall).
         syncStalled: wallet.syncStalled(),

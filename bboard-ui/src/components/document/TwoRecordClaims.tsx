@@ -9,8 +9,8 @@
 // does not show (SPEC 4.5, "Limits that shall be stated wherever claims are offered"). A pair the
 // contract would refuse is refused here first, in plain words. Built, not yet run on Midnight's
 // main network: the status line says so until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is
-// turned on, and the button stays off while the sponsor doesn't pay for these two calls
-// (TWO_RECORD_CLAIMS_SPONSORED).
+// turned on, and the button stays off until TWO_RECORD_CLAIMS_SPONSORED is turned on (after the
+// sponsor that pays for these two calls is deployed; scripts/two-record-claims.mjs checks it).
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useState } from 'react';

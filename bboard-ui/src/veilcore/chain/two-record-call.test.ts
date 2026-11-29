@@ -5,8 +5,10 @@
 // the contract would refuse never leaves the browser, the sponsor's policy pays for both on the
 // claims contract (sponsor/src/policy.ts CLAIMS_CIRCUITS) and its check before sending
 // (sponsor/src/preflight.ts) passes them on everything but the fee it adds itself. The page only
-// offers the button once config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is on, which is turned on
-// after the sponsor with this policy is deployed, never before: the last test holds that order.
+// offers the button once config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is on. The last test only
+// holds that it is off in this source; the order (sponsor deployed first) is held by the site
+// deploys, which refuse a build with it on unless the live sponsor's /sponsor/status lists both
+// circuits (scripts/two-record-claims.mjs).
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
 import { LedgerParameters, Transaction } from '@midnightntwrk/ledger-v9';
@@ -91,10 +93,8 @@ describe('a claim about two records from the browser (stand-in network, real spo
       (CLAIMS_CIRCUITS as readonly string[]).includes(c),
     );
     expect(paid).toBe(true);
-    // The site's flag can only be on if the sponsor's list pays for both (never the other way
-    // round). It stays off until the sponsor with this list is running on mainnet: the site is
-    // deployed after the sponsor (CLAUDE.md), and the flag is turned on in its own reviewed change.
-    if (TWO_RECORD_CLAIMS_SPONSORED) expect(paid).toBe(true);
+    // Off in this source: it is turned on in its own reviewed change, after the sponsor with this
+    // list is deployed (the deploys check the live sponsor, scripts/two-record-claims.mjs).
     expect(TWO_RECORD_CLAIMS_SPONSORED).toBe(false);
   });
 });

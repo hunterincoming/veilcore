@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AGREEMENT_CIRCUITS,
   CLAIMS_CIRCUITS,
+  claimsCircuitsPaid,
   MAINNET_CLAIMS,
   allowList,
   defaultCircuits,
@@ -117,6 +118,16 @@ describe('sponsor policy: claims (docs/claims-screen.md)', () => {
   });
   it('never pays for a claim circuit on the main contract, the two-record ones included', async () => {
     for (const c of CLAIMS_CIRCUITS) expect(code(await sealedCall(c), withClaims), c).toBe('circuit-not-allowed');
+  });
+  it('the status lists the claims circuits paid for: all five with a claims contract, none without', () => {
+    expect(claimsCircuitsPaid(OTHER)).toEqual(['proveRange', 'proveValue', 'proveAttested', 'proveDistinct', 'proveUnchanged']);
+    expect(claimsCircuitsPaid(undefined)).toEqual([]);
+    // What the status lists is exactly what the policy pays for (inspect), circuit by circuit.
+    return Promise.all(
+      claimsCircuitsPaid(OTHER).map(async (c) =>
+        expect(code(await sealedCall(c, ttlIn(600_000), OTHER), withClaims), c).toBe('ok'),
+      ),
+    );
   });
   it('pays for no two-record claim without a claims contract', async () => {
     for (const c of ['proveDistinct', 'proveUnchanged'])

@@ -66,6 +66,15 @@ export const CLAIMS_CIRCUITS = [
 ] as const;
 
 /**
+ * The claims circuits this sponsor pays for, as /sponsor/status lists them (`claimsCircuits`):
+ * CLAIMS_CIRCUITS when it names a claims contract, none otherwise. The site's deploys read it
+ * (scripts/two-record-claims.mjs), so a site that offers the two-record claims is never put live
+ * against a sponsor still running code from before they were paid for.
+ */
+export const claimsCircuitsPaid = (claimsAddress: string | undefined): readonly string[] =>
+  claimsAddress === undefined ? [] : [...CLAIMS_CIRCUITS];
+
+/**
  * THE mainnet switch for claims, on the sponsor's side, like MAINNET_AGREEMENTS. On since
  * 2 November 2026: a real claim was proved end to end on the test network in a laptop's browser
  * (31 October, about 80 seconds, block 3205450). Phones haven't been tried, so the site tells

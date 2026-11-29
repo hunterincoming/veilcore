@@ -245,7 +245,7 @@ export const TWO_RECORD_CLAIMS_SPONSORED = false;
  * checked in another browser. Until then the page says they are built and not yet run on
  * Midnight's main network (two-record-claims.ts twoRecordStatusKey), never that they are live.
  * Hunter turns it on in a reviewed commit after that first run, never before; it can't be on
- * while the sponsor doesn't pay for them (components/document/two-record-claims.test.ts).
+ * while TWO_RECORD_CLAIMS_SPONSORED is off (components/document/two-record-claims.test.ts).
  */
 export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET = false;
 
