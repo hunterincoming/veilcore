@@ -230,9 +230,10 @@ test('a run that may have been stored is never signed twice, and is never called
   await expect(lab.locator('[data-one-found]')).toBeVisible({ timeout: 60_000 });
   // Switching tabs asks first, and the file stays offered with its sample (review of #255, B1).
   const asked: string[] = [];
+  let sayNo = false;
   lab.on('dialog', (d) => {
     asked.push(d.message());
-    void d.accept();
+    void (sayNo ? d.dismiss() : d.accept());
   });
   await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
   await expect(lab.locator('[data-mark-download]')).toHaveCount(1);
@@ -261,4 +262,39 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
   expect(asked).toHaveLength(3);
   expect(await count()).toBe(n0 + 362);
+
+  // 6. The signed screen with its own mark file and one held for the page (review of #256): leaving
+  // asks one question, true for both, and a "no" stays.
+  await lab.getByRole('tab', { name: 'One result' }).click();
+  // The tab opens a fresh form.
+  await lab.getByLabel('What kind of result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'DNA mark' }).click();
+  await form.getByLabel(/Proof code the sender gave for this sample/).fill(subject);
+  await form.getByLabel(/Sample ID/).fill('MARK-2');
+  await form.getByLabel('Your accession number').fill('AMARK-2');
+  await form.getByLabel('Method or SOP').fill('Mark PCR');
+  await form.getByLabel('Method version').fill('1');
+  await form.getByLabel(/The mark’s sequence/).fill('ttttggggccccaaaattttgggg');
+  await lab.getByLabel('Result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'Mark found' }).click();
+  await breakSave(1, '502');
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(unsure).toBeVisible({ timeout: 60_000 });
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  await form.getByLabel(/Sample ID/).fill('MARK-3');
+  await form.getByLabel('Your accession number').fill('AMARK-3');
+  await form.getByLabel(/The mark’s sequence/).fill('ggggccccaaaattttggggcccc');
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(lab.getByRole('heading', { name: 'Signed and kept' })).toBeVisible({ timeout: 60_000 });
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(2);
+  await expect(lab.locator('[data-mark-sample]')).toHaveText('Sample ID: MARK-2');
+  expect(await count()).toBe(n0 + 364);
+  sayNo = true;
+  const before = asked.length;
+  await lab.getByRole('link', { name: 'Check a result file' }).click();
+  await expect(lab.getByRole('heading', { name: 'Signed and kept' })).toBeVisible();
+  expect(asked.length - before).toBe(1);
+  expect(asked.at(-1)).toContain('The one on this screen is lost for good if you leave it');
+  expect(asked.at(-1)).toContain('The others stay offered on this page until you close or reload this tab');
+  await expect(lab).toHaveURL(/\/lab\/results/);
 });

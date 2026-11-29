@@ -328,6 +328,8 @@ export const labresult = {
   'app.lr.claim.otherResult': 'Diese Datei gehört zu einem anderen Ergebnis, nicht zu dem dieses Belegs.',
   'app.lr.tools.markLeaveKept':
     'Die Sequenzdatei der Markierung ist nicht heruntergeladen. Wenn Sie in VeilCore woandershin gehen, wird sie hier weiter angeboten, wenn Sie zurückkommen. Wenn Sie diesen Tab schließen oder neu laden, ist sie endgültig verloren, und das Siegel lässt sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
+  'app.lr.tools.markLeaveBoth':
+    'Einige Sequenzdateien von Markierungen sind nicht heruntergeladen. Die auf dieser Ansicht ist endgültig verloren, wenn Sie sie verlassen, und ihr Siegel lässt sich in keinem Streitfall mehr öffnen. Die anderen bleiben auf dieser Seite angeboten, bis Sie diesen Tab schließen oder neu laden. Trotzdem gehen?',
   'app.lr.tools.markLeave':
     'Die Sequenzdatei der Markierung ist nicht gespeichert. Wenn Sie jetzt gehen, ist sie endgültig verloren, und das Siegel lässt sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
   'app.lr.problem.ctMissing':

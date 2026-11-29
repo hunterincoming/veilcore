@@ -327,6 +327,8 @@ export const labresult = {
   'app.lr.claim.otherResult': 'Ce fichier porte sur un autre résultat, pas sur celui de cette preuve.',
   'app.lr.tools.markLeaveKept':
     'Le fichier de séquence de la marque n’est pas téléchargé. Si vous allez ailleurs dans VeilCore, il sera toujours proposé ici à votre retour. Si vous fermez ou rechargez cet onglet, il est perdu pour de bon, et le sceau ne pourra jamais être ouvert en cas de litige. Partir quand même ?',
+  'app.lr.tools.markLeaveBoth':
+    'Des fichiers de séquence de marques ne sont pas téléchargés. Celui de cet écran est perdu pour de bon si vous le quittez, et son sceau ne pourra jamais être ouvert en cas de litige. Les autres restent proposés sur cette page jusqu’à ce que vous fermiez ou rechargiez cet onglet. Partir quand même ?',
   'app.lr.tools.markLeave':
     'Le fichier de séquence de la marque n’est pas enregistré. Si vous partez maintenant, il est perdu pour de bon, et le sceau ne pourra jamais être ouvert en cas de litige. Partir quand même ?',
   'app.lr.problem.ctMissing':

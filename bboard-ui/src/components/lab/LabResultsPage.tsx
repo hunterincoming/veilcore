@@ -110,9 +110,11 @@ export const rowProblems = (tr: Translator, r: CsvBad): string => {
 };
 
 /**
- * Leaving the page with a mark's sequence file not yet saved loses it for good. Closing or
- * reloading the tab asks (beforeunload); so does any link in the app, the header's included: the
- * click is caught before the router sees it, and goes ahead only if the person says so.
+ * Leaving the page with a mark's sequence file not yet saved can lose it. Closing or reloading the
+ * tab asks (beforeunload); so does any link in the app, the header's included: the click is caught
+ * before the router sees it, and goes ahead only if the person says so. A link that opens a new tab
+ * or a mail program leaves nothing, so it doesn't ask. The page has one guard, so one question
+ * (LabResultsPage), and a "no" stops the click there.
  */
 export const useLeaveGuard = (on: boolean, question: string) => {
   useEffect(() => {
@@ -124,9 +126,10 @@ export const useLeaveGuard = (on: boolean, question: string) => {
     const click = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.('a[href]');
       if (!a || a.hasAttribute('download')) return;
+      if (a.getAttribute('target') === '_blank' || /^mailto:/i.test(a.getAttribute('href') ?? '')) return;
       if (!window.confirm(question)) {
         e.preventDefault();
-        e.stopPropagation();
+        e.stopImmediatePropagation();
       }
     };
     window.addEventListener('beforeunload', stop);
@@ -189,9 +192,6 @@ const useMarksToKeep = (): readonly MarkToKeep[] =>
 /** Every mark file still to download, each with its sample, until it is downloaded. */
 const MarksToKeep: React.FC = () => {
   const marks = useMarksToKeep();
-  const { t } = useT();
-  // Held in this tab's memory: kept across VeilCore's own links, lost on close or reload.
-  useLeaveGuard(marks.length > 0, t('app.lr.tools.markLeaveKept'));
   if (!marks.length) return null;
   return (
     <Stack spacing={1.5} data-marks-to-keep={marks.length}>
@@ -253,7 +253,12 @@ const MarkKeep: React.FC<{
   );
 };
 
-const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAgain }) => {
+const SignedPanel: React.FC<{
+  done: Done;
+  onAgain: () => void;
+  /** How many of this screen's own mark files aren't downloaded (the page asks before leaving). */
+  onUnsaved: (n: number) => void;
+}> = ({ done, onAgain, onUnsaved }) => {
   const tr = useT();
   const { t } = tr;
   const ok = done.results.filter((r): r is Extract<SignedResult, { ok: true }> => r.ok);
@@ -261,7 +266,10 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
   const names = resultFileNames(ok.map((r) => r.bundle.statement));
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const unsavedMarks = [...done.openings.keys()].filter((c) => !saved.has(c));
-  useLeaveGuard(unsavedMarks.length > 0, t('app.lr.tools.markLeave'));
+  useEffect(() => {
+    onUnsaved(unsavedMarks.length);
+  }, [unsavedMarks.length]);
+  useEffect(() => () => onUnsaved(0), []);
   const one = (i: number) => download(JSON.stringify(ok[i].bundle, null, 2), names[i]);
   const zipAll = async () => {
     const { zipSync, strToU8 } = await import('fflate');
@@ -970,6 +978,21 @@ export const LabResultsPage: React.FC = () => {
   const records = useRecords();
   const [tab, setTab] = useState<'one' | 'csv'>('one');
   const [done, setDone] = useState<Done>();
+  // One question for the page, true for every file waiting: the signed screen's own files are lost
+  // on leaving it; files held for the page (marksToKeep) only on closing or reloading the tab.
+  const [panelUnsaved, setPanelUnsaved] = useState(0);
+  const pageMarks = useMarksToKeep().length;
+  const ownWaiting = !!done && panelUnsaved > 0;
+  useLeaveGuard(
+    ownWaiting || pageMarks > 0,
+    t(
+      ownWaiting && pageMarks > 0
+        ? 'app.lr.tools.markLeaveBoth'
+        : ownWaiting
+          ? 'app.lr.tools.markLeave'
+          : 'app.lr.tools.markLeaveKept',
+    ),
+  );
   const attester = loadAttester();
   const myKey = useMemo(() => (attester ? claimsKeyFor(attester.keypair.privateKey).keyText : undefined), [attester]);
   const mineRecords = records.filter((r) => r.labResult && r.labSignature && r.labSignature.key === myKey);
@@ -1002,7 +1025,7 @@ export const LabResultsPage: React.FC = () => {
       </Button>
     </Alert>
   ) : done ? (
-    <SignedPanel done={done} onAgain={() => setDone(undefined)} />
+    <SignedPanel done={done} onAgain={() => setDone(undefined)} onUnsaved={setPanelUnsaved} />
   ) : (
     <>
       <Tabs

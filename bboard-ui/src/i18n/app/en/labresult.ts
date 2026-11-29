@@ -339,6 +339,8 @@ export const labresult = {
   'app.lr.claim.otherResult': 'That file is for a different result, not the one this claim is about.',
   'app.lr.tools.markLeaveKept':
     'The mark’s sequence file isn’t downloaded. If you go elsewhere in VeilCore, it is still offered here when you come back. If you close or reload this tab, it is lost for good, and the seal can never be opened in a dispute. Leave anyway?',
+  'app.lr.tools.markLeaveBoth':
+    'Some marks’ sequence files aren’t downloaded. The one on this screen is lost for good if you leave it, and its seal can never be opened in a dispute. The others stay offered on this page until you close or reload this tab. Leave anyway?',
   'app.lr.tools.markLeave':
     'The mark’s sequence file isn’t saved. If you leave now it is lost for good, and the seal can never be opened in a dispute. Leave anyway?',
   'app.lr.problem.ctMissing':
