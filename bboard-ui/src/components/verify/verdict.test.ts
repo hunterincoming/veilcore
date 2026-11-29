@@ -64,6 +64,23 @@ describe('the check page’s one line', () => {
       key: 'app.verify.verdict.dateUnchecked',
     });
     expect(recordVerdict({ ...base, proof: { status: 'none' }, document: true }).key).toBe('app.doc.verdict.noDate');
+    // The proof lookup couldn't be checked (review of #253): its own words, never "Not dated yet",
+    // on a record's page and a document's alike, whatever /verify said.
+    const unchecked = { status: 'none', unreachable: true } as ProofState;
+    for (const anchoredReported of [false, undefined]) {
+      for (const document of [false, true]) {
+        expect(recordVerdict({ ...base, proof: unchecked, anchoredReported, document })).toMatchObject({
+          tone: 'warn',
+          key: 'app.verify.verdict.unchecked',
+        });
+        expect(recordVerdict({ ...base, proof: unchecked, anchoredReported, document, failed: true }).key).toBe(
+          'app.verify.verdict.uncheckedFailed',
+        );
+      }
+    }
+    expect(recordVerdict({ ...base, proof: unchecked, anchoredReported: true }).key).toBe(
+      'app.verify.verdict.dateUnchecked',
+    );
     // In a batch with no usable Midnight transaction here: the same words whether the batch is
     // still waiting or the registry says it is dated and its anchor was dropped (review of #243).
     const pending = { status: 'pending' } as ProofState;

@@ -37,9 +37,9 @@ const MAX_DEPTH = 64;
 
 export type ProofState =
   /**
-   * Not batched yet, or no proof this page could check. `unreachable`: the registry didn't answer
-   * (or gave anything but its own 404), so the date couldn't be checked right now: never said as
-   * "not dated".
+   * Not batched yet (the registry's own 404). `unreachable`: the date couldn't be checked right
+   * now: the registry didn't answer, answered with anything but that 404, or gave a body that isn't
+   * a proof of this record. Never said as "not dated", and never as dated.
    */
   | { status: 'none'; unreachable?: true }
   /** In a sealed batch, checked here; the registry reports no anchor. */
@@ -54,6 +54,10 @@ export type ProofState =
 /** The registry couldn't be asked just now: the date is unknown, not missing. */
 export const proofUnreachable = (s: ProofState | 'checking'): boolean =>
   s !== 'checking' && s.status === 'none' && s.unreachable === true;
+
+/** The proof's status for a page's words, with a lookup that couldn't be checked as its own. */
+export const proofStatusOf = (s: ProofState): ProofState['status'] | 'unchecked' =>
+  proofUnreachable(s) ? 'unchecked' : s.status;
 
 /** True when the proof was checked here: bound to the record and folding to its root. */
 export const proofChecked = (s: ProofState): s is Exclude<ProofState, { status: 'none' }> => s.status !== 'none';
@@ -143,7 +147,9 @@ export const proofFor = async (commitment?: string): Promise<ProofState> => {
     // The registry's own answer for a proof code it hasn't batched is a 404; anything else that
     // isn't an answer is a lookup that failed, like dateForDelete's 'unknown'.
     if (!res.ok) return res.status === 404 ? { status: 'none' } : { status: 'none', unreachable: true };
-    return await checkProof(commitment, (await res.json()) as unknown);
+    // A body that isn't a proof of this record is an answer this page can't use, not "not in a batch".
+    const s = await checkProof(commitment, (await res.json()) as unknown);
+    return s.status === 'none' ? { status: 'none', unreachable: true } : s;
   } catch {
     return { status: 'none', unreachable: true };
   }

@@ -13,7 +13,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { AppKey } from '../../i18n/app/en';
-import type { ProofState } from '../../veilcore/proofs';
+import { proofUnreachable, type ProofState } from '../../veilcore/proofs';
 import type { AnchorState } from './anchor-words';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
 
@@ -93,8 +93,15 @@ export const recordVerdict = (f: {
       return problem
         ? { tone: 'warn', key: 'app.verify.verdict.inBatchFailed' }
         : { tone: 'wait', key: 'app.verify.verdict.inBatch' };
+    // The proof lookup failed or gave nothing usable (proofs.ts): the date is unknown, never "not dated".
+    if (proofUnreachable(f.proof)) {
+      if (problem) return { tone: 'warn', key: 'app.verify.verdict.uncheckedFailed' };
+      return f.anchoredReported
+        ? { tone: 'warn', key: 'app.verify.verdict.dateUnchecked' }
+        : { tone: 'warn', key: 'app.verify.verdict.unchecked' };
+    }
     if (problem) return { tone: 'warn', key: 'app.verify.verdict.notYetFailed' };
-    // "none" is also what a failed proof request or a proof that didn't fold gives (proofs.ts).
+    // The registry said "not in a batch" (its 404) but /verify says dated: it can't be "waiting".
     if (f.anchoredReported) return { tone: 'warn', key: 'app.verify.verdict.dateUnchecked' };
     if (f.document) return { tone: 'warn', key: 'app.doc.verdict.noDate' };
     return { tone: 'wait', key: 'app.verify.verdict.notYet' };

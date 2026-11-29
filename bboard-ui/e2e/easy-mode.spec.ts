@@ -8,6 +8,7 @@
 //   - a partner link that can't be used isn't a dead end.
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { REAL_REGISTRY, expectNoErrors, isolate, json, seeChecks, watch } from './helpers';
 
@@ -20,6 +21,9 @@ const fixture = JSON.parse(
 const RECORD = `VEIL-${'5D'.repeat(16)}`;
 const MISSING = `VEIL-${'AB'.repeat(16)}`;
 const DOWN = `VEIL-${'CD'.repeat(16)}`;
+// A record /verify answers for, while /proof doesn't (rate limited, say).
+const PROOF_DOWN = `VEIL-${'E1'.repeat(16)}`;
+const PROOF_DOWN_FP = 'e1'.repeat(32);
 const TX = 'e13c88f5a2fb38cf4feb08d7188d1c0dc3c575a4fb4dba3dbacb2f601896bcbf';
 const CONTRACT = '00'.repeat(32);
 const ANCHOR = {
@@ -58,15 +62,18 @@ const registry = async (page: Page) => {
         ? json(route, 404, { found: false })
         : url.pathname.endsWith(DOWN)
           ? route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' })
-          : json(route, 200, {
-              found: true,
-              id: RECORD,
-              recordFingerprint: fixture.fingerprint,
-              anchored: true,
-              anchor: { network: 'preview', txHash: TX },
-              disclosed: [],
-            }),
+          : url.pathname.endsWith(PROOF_DOWN)
+            ? json(route, 200, { found: true, id: PROOF_DOWN, recordFingerprint: PROOF_DOWN_FP, disclosed: [] })
+            : json(route, 200, {
+                found: true,
+                id: RECORD,
+                recordFingerprint: fixture.fingerprint,
+                anchored: true,
+                anchor: { network: 'preview', txHash: TX },
+                disclosed: [],
+              }),
     [`GET /proof/${fixture.fingerprint}`]: (route) => json(route, 200, { ...fixture.proof, anchor: ANCHOR }),
+    [`GET /proof/${PROOF_DOWN_FP}`]: (route) => json(route, 429, { error: 'too many requests' }),
   });
   await page.route('https://indexer.preview.midnight.network/**', indexer);
 };
@@ -151,6 +158,37 @@ test('not found: a way forward; no answer: "couldn’t check", never "no record"
   await expect(page.getByText(/No record found/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
+
+// Review of #253 (B1): the record is found but its proof can't be looked up. The top line and the
+// card both say the date couldn't be checked, never "Not dated yet". E2E_SHOTS keeps each at 390 px.
+for (const [lang, line, heading] of [
+  ['en', 'Couldn’t check the date right now. Try again in a minute.', 'Couldn’t check the date stamp right now'],
+  [
+    'de',
+    'Das Datum ließ sich gerade nicht prüfen. Versuchen Sie es in einer Minute noch einmal.',
+    'Der Datumsstempel ließ sich gerade nicht prüfen',
+  ],
+  [
+    'ja',
+    '今は日付を確認できませんでした。1分ほどしてからもう一度試してください。',
+    '今は日付スタンプを確認できませんでした',
+  ],
+] as const)
+  test(`a proof that can’t be looked up: "couldn’t check the date", never "not dated" (${lang})`, async ({ page }) => {
+    const errors = watch(page);
+    await registry(page);
+    await page.goto(`/verify/${PROOF_DOWN}?fp=${PROOF_DOWN_FP}&lang=${lang}`);
+    const verdict = page.locator('[data-verdict]');
+    await expect(verdict).toHaveText(line, { timeout: 30_000 });
+    await expect(verdict).toHaveAttribute('data-verdict', 'warn');
+    await expect(page.getByText(heading, { exact: true })).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(
+      lang === 'en' ? 'Not dated yet' : lang === 'de' ? 'Noch nicht datiert' : 'まだ日付は付いていません',
+    );
+    if (process.env.E2E_SHOTS)
+      await page.screenshot({ path: path.join(process.env.E2E_SHOTS, `check-proof-down-${lang}-390.png`) });
+    expectNoErrors(errors);
+  });
 
 test('an iPhone Home Screen launch with nothing stored: nothing is lost, and how to bring records in', async ({
   page,

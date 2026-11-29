@@ -23,6 +23,7 @@ import {
   type ReadLink,
 } from '../../veilcore/document-link';
 import { verifyPath } from '../../veilcore/verify-link';
+import { proofStatusOf } from '../../veilcore/proofs';
 import { DOCUMENT_CHAIN_ENABLED, NETWORK, isTestNetwork } from '../../config/network';
 import { READS_THROUGH_RELAY } from '../../veilcore/chain/config';
 import { useT } from '../../i18n/app';
@@ -146,7 +147,7 @@ export const DocumentCheck: React.FC = () => {
                 rows={whoVouches(
                   {
                     bound: true,
-                    proof: date.proof.status,
+                    proof: proofStatusOf(date.proof),
                     anchorConfirmed: anchorConfirmed(date.anchor),
                     anchorFailed: anchorCheckFailed(date.anchor),
                     testNetwork: isTestNetwork(

@@ -130,7 +130,7 @@ export const pack = {
   'app.pack.date.unsealed': 'Non scellé : rien ne le date.',
   'app.pack.date.none': 'Pas encore daté sur aucun réseau.',
   'app.pack.date.unchecked':
-    'La date n’a pas pu être vérifiée à l’établissement du dossier : le registre de VeilCore n’a pas répondu. Établissez le dossier à nouveau dans une minute.',
+    'La date n’a pas pu être vérifiée à l’établissement du dossier. Établissez le dossier à nouveau dans une minute.',
   'app.pack.date.pending':
     'Dans un lot. À l’établissement du dossier, ce navigateur n’avait aucune transaction Midnight utilisable pour ce lot.',
   'app.pack.date.test': ' Un réseau de test : données d’exercice, pas une vraie date.',

@@ -173,7 +173,7 @@ export const plant = {
   'app.plant.nSent': '{n}件送付',
   'app.plant.withdrawnSendNew': '撤回済み（新しく送れます）',
   'app.plant.waitingBatch': 'バッチを待っています',
-  'app.plant.dateUnchecked': '今は日付を確認できませんでした。1分ほどしてからもう一度試してください。',
+  'app.plant.dateUnchecked': '今は日付を確認できません。1分ほどしてから再度お試しください',
   'app.plant.inBatchWaiting': 'バッチに入り、日付スタンプを待っています',
   'app.plant.onTestNetwork': 'テストネットワーク上です。練習用のデータで、本当の日付ではありません。',
   'app.plant.checkedOnMidnight': '{date}（Midnightで確認済み）',

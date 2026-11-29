@@ -131,8 +131,7 @@ export const pack = {
   // What each date rests on (authority-pack.ts dateLines).
   'app.pack.date.unsealed': 'Not sealed, so nothing dates it.',
   'app.pack.date.none': 'Not dated on any network yet.',
-  'app.pack.date.unchecked':
-    'The date couldn’t be checked when the pack was made: VeilCore’s registry didn’t answer. Make the pack again in a minute.',
+  'app.pack.date.unchecked': 'The date couldn’t be checked when the pack was made. Make the pack again in a minute.',
   'app.pack.date.pending':
     'In a batch. When the pack was made, this browser had no usable Midnight transaction for the batch.',
   'app.pack.date.test': ' A test network: practice data, not a real date.',

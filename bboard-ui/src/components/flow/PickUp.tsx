@@ -8,7 +8,7 @@ import { Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/mate
 import { useNavigate } from 'react-router-dom';
 import { proofCodeSent, waitsToBeSent, type StrainRecord } from '../../veilcore/records';
 import { useRecordKeys } from '../../veilcore/record-keys';
-import { proofFor } from '../../veilcore/proofs';
+import { proofFor, proofUnreachable } from '../../veilcore/proofs';
 import { effectiveState, useLicenses } from '../../veilcore/licenses';
 import { sentByMe, type SentTransfer } from '../../veilcore/transfers';
 import { recordTitle } from '../../veilcore/animal-profile';
@@ -47,8 +47,10 @@ const useDatingStages = (own: readonly StrainRecord[]): Record<string, DatingSta
           continue;
         }
         const p = await proofFor(r.recordFingerprint);
-        next[r.id] =
-          p.status === 'anchor-reported'
+        // Couldn't check right now: the last stage known, never "in the next batch" (review of #253).
+        next[r.id] = proofUnreachable(p)
+          ? stages[r.id]
+          : p.status === 'anchor-reported'
             ? 'dated'
             : p.status === 'pending'
               ? 'batched'

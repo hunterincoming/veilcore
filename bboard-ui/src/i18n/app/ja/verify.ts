@@ -133,6 +133,9 @@ export const verify = {
   'app.verify.verdict.inBatch': 'バッチに入っていますが、ここではまだMidnightの日付がありません。',
   'app.verify.verdict.inBatchFailed':
     'バッチに入っていますが、ここではまだMidnightの日付がなく、通らなかった確認もあります。下の確認内容を見てください。',
+  'app.verify.verdict.unchecked': '今は日付を確認できませんでした。1分ほどしてからもう一度試してください。',
+  'app.verify.verdict.uncheckedFailed':
+    '今は日付を確認できず、通らなかった確認もあります。下の確認内容を見てください。',
   'app.verify.verdict.unbound':
     'このリンクには記録の証明コードが入っていないため、VeilCoreのサーバーがこの記録について答えたかどうかを、このブラウザでは確かめられません。送ってきた相手に新しいリンクを頼んでください。',
   'app.verify.verdict.nothing': 'この記録には証明コードがないため、何も確かめられません。',
@@ -346,7 +349,9 @@ export const verify = {
     'VeilCoreのレジストリがそう報告しています。このページはMidnight上で確認していません。',
   'app.verify.who.date.batchOnly':
     'Midnightがバッチに日付を付け、このページがMidnight上でそれを確認しました。この記録がそのバッチに含まれることは、VeilCoreのレジストリが述べているだけです（リンクに確認できる証明コードがありません）。',
-  'app.verify.who.date.pending': 'まだありません。バッチがMidnightで日付を付けられるのを待っています。',
+  'app.verify.who.date.pending': 'まだありません。このページには、そのバッチのMidnightの日付がありません。',
+  'app.verify.who.date.unchecked':
+    '確認できていません。このページでは今は日付を確認できませんでした。1分ほどしてからもう一度試してください。',
   'app.verify.who.code': '証明コード',
   'app.verify.who.code.page': 'このページ：送られてきたリンクのコードと一致します。',
   'app.verify.who.code.registry': 'VeilCoreのレジストリ。送られてきたリンクには照合できる証明コードがありません。',

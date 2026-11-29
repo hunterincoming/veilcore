@@ -147,6 +147,9 @@ export const verify = {
   'app.verify.verdict.inBatch': 'Dans un lot, pas encore de date Midnight ici.',
   'app.verify.verdict.inBatchFailed':
     'Dans un lot, pas encore de date Midnight ici, et toutes les vérifications n’ont pas réussi. Voir les vérifications ci-dessous.',
+  'app.verify.verdict.unchecked': 'Impossible de vérifier la date pour le moment. Réessayez dans une minute.',
+  'app.verify.verdict.uncheckedFailed':
+    'Impossible de vérifier la date pour le moment, et toutes les vérifications n’ont pas réussi. Voir les vérifications ci-dessous.',
   'app.verify.verdict.unbound':
     'Ce lien ne contient pas le code de preuve de l’enregistrement : votre navigateur ne peut donc pas savoir si le serveur de VeilCore a répondu au sujet de cet enregistrement. Demandez un nouveau lien à la personne qui vous l’a envoyé.',
   'app.verify.verdict.nothing': 'Rien ne peut être vérifié pour cet enregistrement : il n’a pas de code de preuve.',
@@ -367,7 +370,9 @@ export const verify = {
   'app.verify.who.date.registry': 'Le registre de VeilCore le dit. Cette page ne l’a pas vérifiée sur Midnight.',
   'app.verify.who.date.batchOnly':
     'Midnight a daté le lot, et cette page l’a vérifié sur Midnight. Seul le registre de VeilCore dit que cet enregistrement en fait partie : le lien ne contient pas de code de preuve à vérifier.',
-  'app.verify.who.date.pending': 'Rien pour l’instant. Son lot attend d’être daté sur Midnight.',
+  'app.verify.who.date.pending': 'Rien pour l’instant. Cette page n’a pas de date Midnight pour son lot.',
+  'app.verify.who.date.unchecked':
+    'Rien de vérifié : cette page n’a pas pu vérifier la date pour le moment. Réessayez dans une minute.',
   'app.verify.who.code': 'Le code de preuve',
   'app.verify.who.code.page': 'Cette page : il correspond à celui du lien qu’on vous a envoyé.',
   'app.verify.who.code.registry':

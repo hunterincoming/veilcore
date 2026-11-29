@@ -51,7 +51,7 @@ export const SettlementStatus: React.FC<{ record: StrainRecord }> = ({ record })
         </Typography>
         <Typography variant="body2" color="text.secondary">
           {proofUnreachable(state)
-            ? t('app.plant.dateUnchecked')
+            ? t('app.verify.verdict.unchecked')
             : t('app.plant.date.notInBatch', { server: t('app.copy.ourServer') })}
         </Typography>
       </Stack>

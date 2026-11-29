@@ -18,6 +18,7 @@ import { documentKindOf, type DocumentKind } from '../../veilcore/document-kind'
 import type { AboutTarget } from '../../veilcore/document-link';
 import { DOCUMENT_CHAIN_ENABLED } from '../../config/network';
 import { recordDateRow } from '../flow/plant-status-words';
+import { proofUnreachable } from '../../veilcore/proofs';
 import { useRecordDate } from '../verify/useAnchorCheck';
 import { rich, useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
@@ -219,11 +220,17 @@ export const DocumentDateView: React.FC<{
           {tr.t(anchor?.status === 'unreachable' ? 'app.doc.check.notConfirmed' : 'app.doc.check.registryOnly')}
         </Alert>
       )}
-      {checker && row.mark !== 'done' && row.mark !== 'testing' && row.mark !== 'reported' && proof !== 'checking' && (
-        <Alert severity="warning" variant="outlined" sx={{ mt: 1 }} data-document-not-dated="">
-          {tr.t('app.doc.check.notDated')}
-        </Alert>
-      )}
+      {/* Not when the date couldn't be checked right now: that says nothing about the link (review of #253). */}
+      {checker &&
+        row.mark !== 'done' &&
+        row.mark !== 'testing' &&
+        row.mark !== 'reported' &&
+        proof !== 'checking' &&
+        !proofUnreachable(proof) && (
+          <Alert severity="warning" variant="outlined" sx={{ mt: 1 }} data-document-not-dated="">
+            {tr.t('app.doc.check.notDated')}
+          </Alert>
+        )}
     </Box>
   );
 };

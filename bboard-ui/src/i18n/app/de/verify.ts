@@ -149,6 +149,10 @@ export const verify = {
   'app.verify.verdict.inBatch': 'Im Stapel, hier noch ohne Midnight-Datum.',
   'app.verify.verdict.inBatchFailed':
     'Im Stapel, hier noch ohne Midnight-Datum, und nicht alle Prüfungen sind bestanden. Siehe die Prüfungen unten.',
+  'app.verify.verdict.unchecked':
+    'Das Datum ließ sich gerade nicht prüfen. Versuchen Sie es in einer Minute noch einmal.',
+  'app.verify.verdict.uncheckedFailed':
+    'Das Datum ließ sich gerade nicht prüfen, und nicht alle Prüfungen sind bestanden. Siehe die Prüfungen unten.',
   'app.verify.verdict.unbound':
     'Dieser Link enthält den Prüfcode des Datensatzes nicht. Ihr Browser kann daher nicht feststellen, ob der Server von VeilCore zu diesem Datensatz geantwortet hat. Bitten Sie den Absender um einen neuen Link.',
   'app.verify.verdict.nothing': 'An diesem Datensatz lässt sich nichts prüfen: Er hat keinen Prüfcode.',
@@ -370,7 +374,9 @@ export const verify = {
   'app.verify.who.date.registry': 'Das Register von VeilCore sagt es. Diese Seite hat es nicht auf Midnight geprüft.',
   'app.verify.who.date.batchOnly':
     'Midnight hat den Stapel datiert, und diese Seite hat das dort geprüft. Dass dieser Datensatz darin ist, sagt nur das Register von VeilCore: Der Link enthält keinen Prüfcode zum Abgleich.',
-  'app.verify.who.date.pending': 'Noch nichts. Sein Stapel wartet darauf, auf Midnight datiert zu werden.',
+  'app.verify.who.date.pending': 'Noch nichts. Diese Seite hat kein Midnight-Datum für seinen Stapel.',
+  'app.verify.who.date.unchecked':
+    'Nichts geprüft: Diese Seite konnte das Datum gerade nicht prüfen. Versuchen Sie es in einer Minute noch einmal.',
   'app.verify.who.code': 'Der Prüfcode',
   'app.verify.who.code.page': 'Diese Seite: Er stimmt mit dem im Link überein, den Sie erhalten haben.',
   'app.verify.who.code.registry':

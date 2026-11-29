@@ -180,7 +180,7 @@ export const plant = {
   'app.plant.nSent': '{n} envoyé(s)',
   'app.plant.withdrawnSendNew': 'retiré (vous pouvez en envoyer un nouveau)',
   'app.plant.waitingBatch': 'en attente d’un lot',
-  'app.plant.dateUnchecked': 'Impossible de vérifier la date pour le moment. Réessayez dans une minute.',
+  'app.plant.dateUnchecked': 'date non vérifiée pour le moment ; réessayez dans une minute',
   'app.plant.inBatchWaiting': 'dans un lot, en attente de son horodatage',
   'app.plant.onTestNetwork': ' Sur un réseau de test : données d’entraînement, pas une vraie date.',
   'app.plant.checkedOnMidnight': '{date} — vérifié sur Midnight',

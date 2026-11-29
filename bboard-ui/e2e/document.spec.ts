@@ -273,6 +273,29 @@ test('seal a document from its files, compare a file, and check it from the link
     .setInputFiles({ name: 'sent.pdf', mimeType: 'application/pdf', buffer: PERMIT });
   await expect(page.locator('[data-compare="match"]')).toContainText('is byte for byte permit 0042.pdf');
 
+  // 6b. Review of #253 (B1): with the proof lookup refused, the page says it couldn't check the
+  //     date, never that VeilCore has no date for it or that the link was changed. E2E_SHOTS keeps
+  //     it at 390 px in German and Japanese.
+  await page.route('**/proof/*', (route) => json(route, 503, { error: 'down (test)' }));
+  const hash = link.slice(link.indexOf('#'));
+  for (const [lang, line] of [
+    ['de', 'Das Datum ließ sich gerade nicht prüfen. Versuchen Sie es in einer Minute noch einmal.'],
+    ['ja', '今は日付を確認できませんでした。1分ほどしてからもう一度試してください。'],
+    // English last, so the rest of the test reads in English.
+    ['en', 'Couldn’t check the date right now. Try again in a minute.'],
+  ] as const) {
+    await page.goto(`/check-document?lang=${lang}${hash}`);
+    await expect(page.locator('[data-verdict]')).toHaveText(line, { timeout: 30_000 });
+    await expect(page.locator('[data-document-not-dated]')).toHaveCount(0);
+    if (lang === 'en') {
+      await expect(page.locator('main')).not.toContainText('VeilCore has no date for this exact document');
+      await expect(page.locator('main')).not.toContainText('the link was changed');
+    }
+    if (process.env.E2E_SHOTS)
+      await page.screenshot({ path: path.join(process.env.E2E_SHOTS, `document-check-proof-down-${lang}-390.png`) });
+  }
+  await page.unroute('**/proof/*');
+
   // 7. A link someone changed (one character of a file fingerprint) recomputes to another proof code.
   const json1 = JSON.parse(Buffer.from(link.split('#d=')[1], 'base64url').toString('utf8')) as {
     fields: { files: { sha256: string }[] };

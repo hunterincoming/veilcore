@@ -24,6 +24,27 @@ const failures: [string, () => Promise<Response>][] = [
   ['429', answer(429)],
   ['unreadable', () => Promise.resolve(new Response('not json', { status: 200 }))],
 ];
+// A 200 whose body isn't a proof of this record (review of #253, S1): couldn't check, never "not in
+// a batch", and never dated.
+const ok = (body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+const unusable: [string, () => Promise<Response>][] = [
+  ['an empty object', ok({})],
+  ['null', ok(null)],
+  ['a list', ok([])],
+  [
+    'a proof of another record',
+    ok({ commitment: 'cd'.repeat(32), root: 'cd'.repeat(32), batchId: 'B-20261128-0001', path: [] }),
+  ],
+  [
+    'a path that doesn’t fold',
+    ok({
+      commitment: FP,
+      root: 'ef'.repeat(32),
+      batchId: 'B-20261128-0001',
+      path: [{ sibling: '01'.repeat(32), siblingIsLeft: false }],
+    }),
+  ],
+];
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,7 +56,7 @@ describe('a proof lookup that failed', () => {
     expect(proofUnreachable(s)).toBe(false);
   });
 
-  it.each(failures)('%s: unreachable, on every page that shows the date', async (_what, f) => {
+  it.each([...failures, ...unusable])('%s: unreachable, on every page that shows the date', async (_what, f) => {
     vi.stubGlobal('fetch', f);
     const s = await proofFor(FP);
     expect(proofUnreachable(s)).toBe(true);
@@ -47,7 +68,7 @@ describe('a proof lookup that failed', () => {
     });
     expect(d).toEqual({ state: 'unchecked' });
     expect(dateLines(d, enT)).toEqual([
-      'The date couldn’t be checked when the pack was made: VeilCore’s registry didn’t answer. Make the pack again in a minute.',
+      'The date couldn’t be checked when the pack was made. Make the pack again in a minute.',
     ]);
     expect(dateLines(d, ja)[0]).toContain('日付を確認できませんでした');
     for (const line of [...dateLines(d, enT), ...dateLines(d, ja)]) {
@@ -57,12 +78,12 @@ describe('a proof lookup that failed', () => {
 
     // The certificate (and its summary's `anchored`).
     const cert = certificateDateLine(s);
-    expect(cert).toMatch(/^Couldn’t be checked when this certificate was made: .*Try again in a minute\.$/);
+    expect(cert).toBe('Couldn’t be checked when this certificate was made. Try again in a minute.');
     expect(cert).not.toMatch(/Not yet/);
 
     // The record page's date row: never "waiting for a batch" or "in the next batch".
     const row = recordDateRow(s, undefined, enT, { value: 'in the next batch' });
-    expect(row.value).toBe('Couldn’t check the date right now. Try again in a minute.');
+    expect(row.value).toBe('date not checked right now; try again in a minute');
     expect(recordDateRow(s, undefined, ja).value).toBe(ja.t('app.plant.dateUnchecked'));
   });
 
@@ -78,7 +99,8 @@ describe('a proof lookup that failed', () => {
     expect(dateLines(d, enT)).toEqual(['Not dated on any network yet.']);
   });
 
-  it.each(failures.filter(([w]) => w !== 'unreadable'))(
+  // 'unreadable' included: the public route's readJson throws on it, which is the same refusal.
+  it.each(failures)(
     'the breeding history’s evidence (%s): nothing is made rather than "not dated"',
     async (_what, f) => {
       const g = await gatherEvidence({ id: 'VEIL-U', recordFingerprint: FP }, f);
