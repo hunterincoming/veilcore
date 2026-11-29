@@ -231,10 +231,12 @@ export const DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET = true;
  * Whether VeilCore's fee sponsor pays for the two claims about a pair of records, proveDistinct
  * ("these two records are different") and proveUnchanged ("a correction only changed what it
  * says"), on the claims contract ("More ways to prove" on a record, components/document/TwoRecordClaims.tsx).
- * It doesn't: sponsor/src/policy.ts CLAIMS_CIRCUITS lists only proveRange, proveValue and
- * proveAttested (26 November 2026), on every network. Until it does, the page shows what would be
- * proved and sends nothing. veilcore/chain/two-record-call.test.ts holds this to the sponsor's own list, so it
- * changes only in the same reviewed change as the sponsor's.
+ * The sponsor's code pays for them (sponsor/src/policy.ts CLAIMS_CIRCUITS, from 28 November 2026),
+ * but this stays off until that sponsor is deployed on mainnet and its /sponsor/status says
+ * synced: the sponsor is deployed before the site (CLAUDE.md), and this is turned on in its own
+ * reviewed change after that. Until then the page shows what would be proved and sends nothing.
+ * veilcore/chain/two-record-call.test.ts holds that it is never on while the sponsor's list
+ * leaves either out.
  */
 export const TWO_RECORD_CLAIMS_SPONSORED = false;
 

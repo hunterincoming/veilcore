@@ -6,8 +6,9 @@
 // Two more are about a pair of the holder's records (two-record-claims.ts): they differ in at
 // least k of their form's compared numbers (proveDistinct), or a correction changed nothing
 // outside a published list (proveUnchanged). Both records' numbers and salts are the private
-// input. The sponsor doesn't pay for these two yet (config/copy.ts TWO_RECORD_CLAIMS_SPONSORED),
-// so a call reaches it and is refused there, after proving: the page doesn't offer the button.
+// input. The sponsor's code pays for these two (sponsor/src/policy.ts CLAIMS_CIRCUITS); the page
+// offers the button only once config/copy.ts TWO_RECORD_CLAIMS_SPONSORED says that sponsor is
+// deployed.
 //
 // The same steps as the main contract's calls (actions.ts): run the circuit here against the
 // contract's current state (a false bound is refused here, before anything is proved or sent),

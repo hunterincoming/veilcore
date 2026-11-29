@@ -8,9 +8,9 @@
 // allowed to change. Never a number or a salt. The registry is sent nothing new: the claim is
 // kept on this device's copy of both records.
 //
-// The sponsor doesn't pay for these two calls yet (config/copy.ts TWO_RECORD_CLAIMS_SPONSORED), so
-// nothing is sent from a real build until it does; only a test or the end-to-end build's stand-in
-// for Midnight (chain/e2e-chain.ts `proveTwo`) gets past that.
+// Nothing is sent from a real build until config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is on (after
+// the sponsor that pays for these two calls is deployed); only a test or the end-to-end build's
+// stand-in for Midnight (chain/e2e-chain.ts `proveTwo`) gets past that.
 // SPDX-License-Identifier: Apache-2.0
 
 import { addTwoClaim, isKeptOnDeviceOnly, type StrainRecord } from './records';

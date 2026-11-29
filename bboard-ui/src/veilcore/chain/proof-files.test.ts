@@ -309,7 +309,7 @@ describe('the pins this site is built with', () => {
       readFileSync(path.resolve(HERE, '../../../scripts/params.sha256.json'), 'utf8'),
     ) as Record<string, string>;
     const keys = Object.entries(PROOF_FILES).filter(([p]) => p.startsWith('keys/'));
-    expect(keys.length).toBe(54);
+    expect(keys.length).toBe(58);
     for (const [p, h] of keys) {
       const owner = (['veilcore', 'veilcore-claims'] as const).filter(
         (c) => (FINGERPRINTS[c] as Record<string, string>)[p] === h,
@@ -322,19 +322,18 @@ describe('the pins this site is built with', () => {
       Object.keys(PROOF_FILES)
         .filter((p) => p.startsWith('params/'))
         .sort(),
-    ).toEqual([13, 14, 15, 16].map((k) => `params/bls_midnight_2p${k}`));
+    ).toEqual([13, 14, 15, 16, 17].map((k) => `params/bls_midnight_2p${k}`));
   });
 
-  it('every circuit the browser proves has its prover and verifier keys pinned (the k=17 two, not yet)', () => {
-    // proveDistinct and proveUnchanged are k=17 (config.ts): no k=17 parameters are pinned, and
-    // the sponsor doesn't pay for them yet, so their keys aren't pinned either. When they are,
-    // this list goes and the test covers them like the rest.
-    const NOT_YET = ['proveDistinct', 'proveUnchanged'];
-    const proved = [...BROWSER_CIRCUITS, ...CLAIMS_BROWSER_CIRCUITS].filter((c) => !NOT_YET.includes(c));
-    expect(proved.length).toBeGreaterThan(18);
+  it('every circuit the browser proves has its prover and verifier keys pinned, the k=17 two included', () => {
+    // proveDistinct and proveUnchanged are k=17 (config.ts): their keys and the k=17 parameters
+    // are pinned since the sponsor pays for them (sponsor/src/policy.ts CLAIMS_CIRCUITS).
+    const proved = [...BROWSER_CIRCUITS, ...CLAIMS_BROWSER_CIRCUITS];
+    expect(proved).toEqual(expect.arrayContaining(['proveDistinct', 'proveUnchanged']));
+    expect(proved.length).toBeGreaterThan(20);
     for (const c of proved)
       for (const f of [`keys/${c}.prover`, `keys/${c}.verifier`]) expect(Object.hasOwn(PROOF_FILES, f), f).toBe(true);
-    for (const c of NOT_YET) expect(Object.hasOwn(PROOF_FILES, `keys/${c}.prover`), c).toBe(false);
+    expect(Object.hasOwn(PROOF_FILES, 'params/bls_midnight_2p17')).toBe(true);
     // The circuits themselves (/zkir) come from this site, not the host, so none is pinned.
     expect(Object.keys(PROOF_FILES).filter((p) => !/^(keys|params)\//.test(p))).toEqual([]);
   });

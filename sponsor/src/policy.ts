@@ -49,11 +49,21 @@ export const MAINNET_AGREEMENTS = true;
 
 /**
  * The claims contract's calls a visitor's browser makes (docs/claims-screen.md): proving one
- * number from a sealed certificate is at most or at least a bound, or is a stated value, and a
- * laboratory's signature on a record. The heavy two (proveDistinct, proveUnchanged) are not
- * paid for: nothing on the site makes them yet.
+ * number from a sealed certificate is at most or at least a bound, or is a stated value, a
+ * laboratory's signature on a record, and the two claims about a pair of records: that two
+ * records are different (proveDistinct) and that a correction changed only what it says
+ * (proveUnchanged). Each is paid within the same limits and checks as the others: one call on
+ * VeilCore's claims contract and nothing else, its own per-browser allowance (limits.ts), and the
+ * check before sending (preflight.ts). The site offers the pair only once its own
+ * TWO_RECORD_CLAIMS_SPONSORED (bboard-ui/src/config/copy.ts) is turned on, after this is deployed.
  */
-export const CLAIMS_CIRCUITS = ['proveRange', 'proveValue', 'proveAttested'] as const;
+export const CLAIMS_CIRCUITS = [
+  'proveRange',
+  'proveValue',
+  'proveAttested',
+  'proveDistinct',
+  'proveUnchanged',
+] as const;
 
 /**
  * THE mainnet switch for claims, on the sponsor's side, like MAINNET_AGREEMENTS. On since
