@@ -71,7 +71,7 @@ import { checkProblems, recordVerdict, VERDICT_DATE } from '../components/verify
 import { WhoVouches } from '../components/verify/WhoVouches';
 import { whoVouches } from '../components/verify/who-vouches';
 import { DISCLOSURE_FIELDS, LEGACY_NAME, toDisclosureKey, labelOf } from '../veilcore/disclosure';
-import { proofFor, proofStatusOf, type ProofState } from '../veilcore/proofs';
+import { proofFor, proofStatusOf, proofUnreachable, type ProofState } from '../veilcore/proofs';
 import {
   attestationsFor,
   countsAsSigned,
@@ -1283,7 +1283,10 @@ export const VerifyPage: React.FC = () => {
 
                     {result.recordFingerprint &&
                       (proof === 'checking' ? null : proof.status === 'none' ? (
-                        <Fact ok={false}>{t('app.verify.noStampYet')}</Fact>
+                        <Fact ok={false}>
+                          {/* The lookup failed or gave nothing usable: couldn't check, never "no date stamp yet". */}
+                          {t(proofUnreachable(proof) ? 'app.verify.stampUnchecked' : 'app.verify.noStampYet')}
+                        </Fact>
                       ) : (
                         <>
                           {bound ? (

@@ -27,7 +27,7 @@ import { OPEN_SIGNING_KEY_EVENT } from '../AttesterSetup';
 import { LAB_SIGNING_ENABLED, viabilityNotRead } from '../../config/network';
 import { loadAttester } from '../../veilcore/attester-keys';
 import { claimsKeyFor } from '../../veilcore/claims-key';
-import { hydrateAnswered, useRecords, type StrainRecord } from '../../veilcore/records';
+import { allRecords, hydrateAnswered, useRecords, type StrainRecord } from '../../veilcore/records';
 import {
   RESULT_KINDS,
   resultsFile,
@@ -43,6 +43,7 @@ import {
   CSV_MAX_ROWS,
   alreadySigned,
   csvTemplate,
+  savedSince,
   untriedSummary,
   readResultsCsv,
   resultsSummaryCsv,
@@ -58,6 +59,7 @@ import type { AppKey } from '../../i18n/app/en';
 import type { Translator } from '../../i18n/translate';
 import { ResultForm, type MyResult } from './ResultForm';
 import { download, resultFileNames } from './download';
+import { rereadGate } from './reread-gate';
 import { ResultFacts, callWords, kindWords } from './ResultFacts';
 import { errorReason } from '../../i18n/error-words';
 
@@ -136,17 +138,22 @@ export const useLeaveGuard = (on: boolean, question: string) => {
 };
 
 /**
- * After a run whose save got no answer, the rows it may have stored aren't in this browser's set
- * yet: signing the same file again would sign them a second time. So nothing more is signed on
- * this page until the set has been read again from the registry (rereadFirst says whether it was).
+ * After a save that got no clear answer, the results it may have stored aren't in this browser's
+ * set yet: signing again would sign them a second time. So nothing more is signed on this page
+ * until the set has been read again from the registry (reread-gate.ts; it gives up after 15 s).
  */
-let mustReread = false;
-const rereadFirst = async (): Promise<boolean> => {
-  if (!mustReread) return true;
-  if (!(await hydrateAnswered())) return false;
-  mustReread = false;
-  return true;
-};
+const gate = rereadGate(hydrateAnswered);
+const rereadFirst = gate.first;
+/**
+ * The one-result form's save that got no clear answer: what it signed, and the codes of this
+ * lab's results known then, so the next Sign finds it if it was stored after all.
+ */
+let oneUnsure: { statement: SignedBefore['statement']; known: ReadonlySet<string> } | undefined;
+/** This lab key's results in the set as it stands now (just read again). */
+const signedByKey = (key: string | undefined): SignedBefore[] =>
+  allRecords()
+    .filter((r) => r.labResult && r.labSignature && r.labSignature.key === key)
+    .map((r) => ({ statement: r.labResult!.statement, code: r.labSignature!.record }));
 
 const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAgain }) => {
   const tr = useT();
@@ -189,9 +196,9 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
   const unsureWords = !f
     ? ''
     : f.of === 1
-      ? t('app.lr.tools.unsure.single', { error: f.error })
+      ? t('app.lr.tools.unsure.single', { error: errorReason(f.error, tr) })
       : [
-          t('app.lr.tools.unsure.run', { run: String(f.run), runs: String(f.of), error: f.error }),
+          t('app.lr.tools.unsure.run', { run: String(f.run), runs: String(f.of), error: errorReason(f.error, tr) }),
           ...(f.run > 1 ? [t('app.lr.tools.unsure.before')] : []),
           ...(f.run < f.of ? [t('app.lr.tools.unsure.after')] : []),
           t('app.lr.tools.unsure.again'),
@@ -432,21 +439,43 @@ const OneResult: React.FC<{
   const [problem, setProblem] = useState<{ code: ProblemCode; message: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [unsure, setUnsure] = useState<string>();
+  const [found, setFound] = useState(false);
   const sign = async () => {
     setError(undefined);
-    if (!(await rereadFirst())) return setError(t('app.lr.tools.unsure.waiting'));
+    setUnsure(undefined);
+    setFound(false);
+    setBusy(true);
+    const answered = await rereadFirst();
+    setBusy(false);
+    if (!answered) return setError(t('app.lr.tools.unsure.waiting'));
     const attester = loadAttester();
+    const key = attester ? claimsKeyFor(attester.keypair.privateKey).keyText : undefined;
+    // The last save got no clear answer: the set has been read again, so a result it stored is here now.
+    if (oneUnsure) {
+      const stored = savedSince(oneUnsure.statement, signedByKey(key), oneUnsure.known);
+      oneUnsure = undefined;
+      if (stored) return setFound(true);
+    }
     const d = tryDraft(draft, attester?.displayName ?? '');
     if (!d.ok) return setProblem({ code: d.code, message: d.message });
     setProblem(undefined);
     setBusy(true);
+    const known = new Set(signedByKey(key).map((b) => b.code));
     try {
       const results = await runSign([d.input], records, () => undefined);
       const first = results[0];
       if (first && !first.ok) setProblem({ code: first.code, message: first.message });
       if (first?.ok) onDone({ results, openings: new Map(d.opening ? [[first.code, d.opening]] : []) });
     } catch (e) {
-      setError(t('app.lr.tools.failed', { error: errorReason(e, tr) }));
+      const { SaveUnconfirmed } = await import('../../veilcore/lab-result-sign');
+      if (e instanceof SaveUnconfirmed) {
+        // It may have been stored: never "Nothing was signed", and no second copy (as a spreadsheet run, #249).
+        oneUnsure = { statement: d.input.statement, known };
+        gate.close();
+        void rereadFirst();
+        setUnsure(t('app.lr.tools.unsure.form', { error: errorReason(e, tr) }));
+      } else setError(t('app.lr.tools.failed', { error: errorReason(e, tr) }));
     } finally {
       setBusy(false);
     }
@@ -463,6 +492,16 @@ const OneResult: React.FC<{
       {error && (
         <Alert severity="error" variant="outlined">
           {error}
+        </Alert>
+      )}
+      {unsure && (
+        <Alert severity="warning" variant="outlined" data-one-unsure="">
+          {unsure}
+        </Alert>
+      )}
+      {found && (
+        <Alert severity="info" variant="outlined" data-one-found="">
+          {t('app.lr.tools.unsure.formFound')}
         </Alert>
       )}
       <Button variant="contained" size="large" disabled={busy} onClick={() => void sign()} sx={{ py: 1.4 }}>
@@ -541,7 +580,7 @@ const CsvResults: React.FC<{
     setNote(undefined);
     // After a run with no answer: read the set again first, so rows it stored are found, and
     // let the lab look at the rows again before anything is signed.
-    if (mustReread) {
+    if (gate.needed()) {
       setBusy(true);
       const answered = await rereadFirst();
       setBusy(false);
@@ -567,7 +606,7 @@ const CsvResults: React.FC<{
       );
       const of = Math.ceil(toSign.length / CSV_MAX_ROWS);
       if (failed?.unconfirmed) {
-        mustReread = true;
+        gate.close();
         void rereadFirst();
       }
       // Nothing kept for sure and nothing that may have been: say so as any failed signing does.

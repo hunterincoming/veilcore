@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   alreadySigned,
+  savedSince,
   csvTemplate,
   readResultsCsv,
   resultsSummaryCsv,
@@ -13,6 +14,7 @@ import {
   csvRuns,
   type CsvRead,
   type CsvRow,
+  type SignedBefore,
 } from './lab-result-csv';
 import { parseCsv } from './bulk-import';
 
@@ -433,5 +435,38 @@ describe('rows already signed in this browser', () => {
     const s = resultsSummaryCsv([{ already: r.statement, code: 'e'.repeat(64) }]);
     expect(s).toContain(`already signed before: skipped,L-1,S-1,HLVd,${A},pathogen,not detected`);
     expect(s).toContain('e'.repeat(64));
+  });
+});
+
+describe('one result whose save got no clear answer, after the set is read again (savedSince)', () => {
+  const st = (sampleId: string, accession = 'L-1', subject = A): SignedBefore['statement'] =>
+    ({
+      kind: 'pathogen',
+      subject,
+      sampleId,
+      accession,
+      result: { target: 'HLVd', detected: false },
+    }) as unknown as SignedBefore['statement'];
+  const code = (c: string) => c.repeat(64);
+
+  it('finds the result the lost save stored, and only one that is new since the save', () => {
+    const earlier = { statement: st('S-1'), code: code('a') };
+    const landed = { statement: st('S-1'), code: code('b') };
+    const known = new Set([earlier.code]);
+    // Not stored: the set read again holds only what was known before.
+    expect(savedSince(st('S-1'), [earlier], known)).toBeUndefined();
+    // Stored: the new one is found, never the earlier signing of the same sample.
+    expect(savedSince(st('S-1'), [earlier, landed], known)).toBe(landed.code);
+  });
+
+  it('a new result for another sample, accession, record or kind is not this one', () => {
+    const known = new Set<string>();
+    for (const other of [
+      st('S-2'),
+      st('S-1', 'L-2'),
+      st('S-1', 'L-1', B),
+      { ...st('S-1'), kind: 'match' } as SignedBefore['statement'],
+    ])
+      expect(savedSince(st('S-1'), [{ statement: other, code: code('c') }], known)).toBeUndefined();
   });
 });

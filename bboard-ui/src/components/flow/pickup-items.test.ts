@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { pickUpItems, datingStep, type PickUpFacts } from './pickup-items';
+import { pickUpItems, datingStep, nextStage, type PickUpFacts } from './pickup-items';
+import type { ProofState } from '../../veilcore/proofs';
 import { keysHeldBySealedCopy } from './keys-only-here';
 import { nextBatchRow, nextBatchWords } from './dating-words';
 import { recordDateRow } from './plant-status-words';
@@ -116,5 +117,36 @@ describe('the record’s date while its proof code waits for the next batch', ()
     });
     // Rows that don't pass it (a DNA report's dating record) keep their words.
     expect(recordDateRow({ status: 'none' }, undefined)).toEqual({ mark: 'wait', value: 'waiting for a batch' });
+  });
+});
+
+describe("a record's next stage on Home (nextStage)", () => {
+  const proof = {} as Extract<ProofState, { proof: unknown }>['proof'];
+  const unchecked: ProofState = { status: 'none', unreachable: true };
+  const notBatched: ProofState = { status: 'none' };
+  const pending: ProofState = { status: 'pending', proof };
+  const dated: ProofState = { status: 'anchor-reported', proof };
+
+  it('from each answer: not sent, next batch, in a batch, dated', () => {
+    expect(nextStage(undefined, notBatched, false)).toBe('not-sent');
+    expect(nextStage(undefined, notBatched, true)).toBe('next-batch');
+    expect(nextStage('next-batch', pending, true)).toBe('batched');
+    expect(nextStage('batched', dated, true)).toBe('dated');
+  });
+
+  it('couldn\'t check: the stage known before, never "in the next batch"', () => {
+    expect(nextStage('batched', unchecked, true)).toBe('batched');
+    expect(nextStage('not-sent', unchecked, false)).toBe('not-sent');
+    expect(nextStage('next-batch', unchecked, true)).toBe('next-batch');
+    // Nothing known yet: still nothing, so the record isn't listed (pickUpItems leaves it out).
+    expect(nextStage(undefined, unchecked, true)).toBeUndefined();
+    expect(
+      pickUpItems({ ...none, own: [{ id: 'A', name: 'A' }], dating: { A: nextStage(undefined, unchecked, true) } })
+        .items,
+    ).toEqual([]);
+  });
+
+  it('dated stays dated, whatever a later lookup says', () => {
+    for (const p of [unchecked, notBatched, pending]) expect(nextStage('dated', p, true)).toBe('dated');
   });
 });

@@ -182,19 +182,23 @@ export const labresult = {
     'La série {run} sur {runs} n’a pas pu être enregistrée ({error}). Cette série et les suivantes n’ont pas été signées : {count} ligne, listée comme non signée dans le récapitulatif. Les séries d’avant sont signées. Choisissez à nouveau le même fichier : les lignes déjà signées sont repérées et ignorées.',
   'app.lr.tools.runFailed.other':
     'La série {run} sur {runs} n’a pas pu être enregistrée ({error}). Cette série et les suivantes n’ont pas été signées : {count} lignes, listées comme non signées dans le récapitulatif. Les séries d’avant sont signées. Choisissez à nouveau le même fichier : les lignes déjà signées sont repérées et ignorées.',
-  'app.lr.tools.unsure.heading': 'Pas de réponse du registre',
+  'app.lr.tools.unsure.heading': 'Pas de réponse claire du registre',
   'app.lr.tools.unsure.single':
-    'Le registre n’a pas répondu ({error}) : ces résultats ont peut-être été enregistrés, peut-être pas. Choisissez à nouveau le même fichier : les lignes enregistrées sont repérées et ignorées, et les autres sont signées. Le récapitulatif liste ces lignes comme non confirmées.',
+    'Le registre n’a pas donné de réponse claire ({error}) : ces résultats ont peut-être été enregistrés, peut-être pas. Choisissez à nouveau le même fichier : les lignes enregistrées sont repérées et ignorées, et les autres sont signées. Le récapitulatif liste ces lignes comme non confirmées.',
   'app.lr.tools.unsure.run':
-    'La série {run} sur {runs} n’a reçu aucune réponse du registre ({error}) : elle a peut-être été enregistrée, peut-être pas.',
+    'La série {run} sur {runs} n’a pas reçu de réponse claire du registre ({error}) : elle a peut-être été enregistrée, peut-être pas.',
   'app.lr.tools.unsure.before': 'Les séries d’avant sont signées.',
   'app.lr.tools.unsure.after': 'Les séries d’après n’ont pas été signées.',
   'app.lr.tools.unsure.again':
     'Choisissez à nouveau le même fichier : les lignes enregistrées sont repérées et ignorées, et les autres sont signées. Le récapitulatif liste les lignes de cette série comme non confirmées.',
   'app.lr.tools.unsure.waiting':
-    'Le registre n’a pas encore répondu : les lignes qu’il a enregistrées ne peuvent pas être repérées. Rien d’autre n’est signé avant sa réponse : réessayez dans un instant.',
+    'Impossible de joindre le registre pour vérifier ce qu’il a enregistré. Rien d’autre n’est signé avant sa réponse : réessayez dans un instant.',
   'app.lr.tools.unsure.checked':
     'Vérifié auprès du registre : les lignes qu’il a enregistrées sont repérées maintenant. Regardez à nouveau les lignes, puis signez.',
+  'app.lr.tools.unsure.form':
+    'Le registre n’a pas donné de réponse claire ({error}) : ce résultat a peut-être été enregistré, peut-être pas. Touchez de nouveau « Signer ce résultat » : cette page vérifie d’abord auprès du registre, pour qu’un résultat enregistré ne soit pas signé une deuxième fois.',
+  'app.lr.tools.unsure.formFound':
+    'Vérifié auprès du registre : ce résultat a bien été enregistré. Il figure dans « Résultats que vous avez signés ». Rien de nouveau n’a été signé.',
   'app.lr.tools.unsigned': 'Lignes non signées : {n}. Le récapitulatif liste chacune avec la raison.',
   'app.lr.csv.runs':
     'Plus de {n} lignes : elles sont signées en {runs} séries de {n} au plus, l’une après l’autre. Chaque série est enregistrée à part, et vous pouvez télécharger chacune.',

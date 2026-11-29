@@ -160,18 +160,30 @@ test('not found: a way forward; no answer: "couldn’t check", never "no record"
 });
 
 // Review of #253 (B1): the record is found but its proof can't be looked up. The top line and the
-// card both say the date couldn't be checked, never "Not dated yet". E2E_SHOTS keeps each at 390 px.
-for (const [lang, line, heading] of [
-  ['en', 'Couldn’t check the date right now. Try again in a minute.', 'Couldn’t check the date stamp right now'],
+// card both say the date couldn't be checked, never "Not dated yet", and so does the line inside
+// "See the checks" (never "No date stamp yet"). In Japanese "1" and "分" stay on one line.
+// E2E_SHOTS keeps each at 390 px.
+for (const [lang, line, heading, inChecks, notInChecks] of [
+  [
+    'en',
+    'Couldn’t check the date right now. Try again in a minute.',
+    'Couldn’t check the date stamp right now',
+    'Couldn’t check the date stamp right now: this page got no answer it could use',
+    'No date stamp yet',
+  ],
   [
     'de',
     'Das Datum ließ sich gerade nicht prüfen. Versuchen Sie es in einer Minute noch einmal.',
     'Der Datumsstempel ließ sich gerade nicht prüfen',
+    'Der Datumsstempel ließ sich gerade nicht prüfen: Diese Seite hat keine verwertbare Antwort',
+    'Noch kein Datumsstempel',
   ],
   [
     'ja',
-    '今は日付を確認できませんでした。1分ほどしてからもう一度試してください。',
+    '今は日付を確認できませんでした。1\u2060分ほどしてからもう一度試してください。',
     '今は日付スタンプを確認できませんでした',
+    '記録のバッチについて、このページで使える応答が得られなかったため',
+    '日付スタンプはまだありません',
   ],
 ] as const)
   test(`a proof that can’t be looked up: "couldn’t check the date", never "not dated" (${lang})`, async ({ page }) => {
@@ -185,8 +197,38 @@ for (const [lang, line, heading] of [
     await expect(page.locator('main')).not.toContainText(
       lang === 'en' ? 'Not dated yet' : lang === 'de' ? 'Noch nicht datiert' : 'まだ日付は付いていません',
     );
+    if (lang === 'ja') {
+      // The "1" and the "分" of "1分ほど" are on the same line at 390 px (review of #253, round 2).
+      const sameLine = await verdict.evaluate((el) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const text = n.textContent ?? '';
+          const at = text.indexOf('1\u2060分');
+          if (at < 0) continue;
+          const box = (from: number) => {
+            const r = document.createRange();
+            r.setStart(n, from);
+            r.setEnd(n, from + 1);
+            return r.getBoundingClientRect().top;
+          };
+          return Math.abs(box(at) - box(at + 2)) < 2;
+        }
+        return false;
+      });
+      expect(sameLine).toBe(true);
+    }
     if (process.env.E2E_SHOTS)
       await page.screenshot({ path: path.join(process.env.E2E_SHOTS, `check-proof-down-${lang}-390.png`) });
+    await seeChecks(page);
+    const checks = page.locator('[data-checks="open"]');
+    const line2 = checks.getByText(inChecks);
+    await line2.scrollIntoViewIfNeeded();
+    await expect(line2).toBeVisible();
+    await expect(checks).not.toContainText(notInChecks);
+    // Nothing scrolls sideways at 390 px.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    if (process.env.E2E_SHOTS)
+      await page.screenshot({ path: path.join(process.env.E2E_SHOTS, `check-proof-down-checks-${lang}-390.png`) });
     expectNoErrors(errors);
   });
 

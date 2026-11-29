@@ -182,19 +182,23 @@ export const labresult = {
     'Durchgang {run} von {runs} konnte nicht gespeichert werden ({error}). Dieser und alle folgenden Durchgänge wurden nicht signiert: {count} Zeile, in der Übersicht als nicht signiert aufgeführt. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
   'app.lr.tools.runFailed.other':
     'Durchgang {run} von {runs} konnte nicht gespeichert werden ({error}). Dieser und alle folgenden Durchgänge wurden nicht signiert: {count} Zeilen, in der Übersicht als nicht signiert aufgeführt. Die Durchgänge davor sind signiert. Wählen Sie dieselbe Datei erneut: Bereits signierte Zeilen werden erkannt und übersprungen.',
-  'app.lr.tools.unsure.heading': 'Keine Antwort vom Register',
+  'app.lr.tools.unsure.heading': 'Keine eindeutige Antwort vom Register',
   'app.lr.tools.unsure.single':
-    'Das Register hat nicht geantwortet ({error}): Diese Ergebnisse wurden vielleicht gespeichert, vielleicht nicht. Wählen Sie dieselbe Datei erneut: Gespeicherte Zeilen werden erkannt und übersprungen, die übrigen werden signiert. Die Übersicht führt diese Zeilen als nicht bestätigt auf.',
+    'Das Register hat keine eindeutige Antwort gegeben ({error}): Diese Ergebnisse wurden vielleicht gespeichert, vielleicht nicht. Wählen Sie dieselbe Datei erneut: Gespeicherte Zeilen werden erkannt und übersprungen, die übrigen werden signiert. Die Übersicht führt diese Zeilen als nicht bestätigt auf.',
   'app.lr.tools.unsure.run':
-    'Durchgang {run} von {runs} hat keine Antwort vom Register erhalten ({error}): Er wurde vielleicht gespeichert, vielleicht nicht.',
+    'Durchgang {run} von {runs} hat keine eindeutige Antwort vom Register erhalten ({error}): Er wurde vielleicht gespeichert, vielleicht nicht.',
   'app.lr.tools.unsure.before': 'Die Durchgänge davor sind signiert.',
   'app.lr.tools.unsure.after': 'Die Durchgänge danach wurden nicht signiert.',
   'app.lr.tools.unsure.again':
     'Wählen Sie dieselbe Datei erneut: Gespeicherte Zeilen werden erkannt und übersprungen, die übrigen werden signiert. Die Übersicht führt die Zeilen dieses Durchgangs als nicht bestätigt auf.',
   'app.lr.tools.unsure.waiting':
-    'Das Register hat noch nicht geantwortet, daher können die gespeicherten Zeilen nicht gefunden werden. Bis es antwortet, wird nichts weiter signiert: Versuchen Sie es gleich noch einmal.',
+    'Das Register war nicht erreichbar, daher lässt sich nicht prüfen, was es gespeichert hat. Bis es antwortet, wird nichts weiter signiert: Versuchen Sie es gleich noch einmal.',
   'app.lr.tools.unsure.checked':
     'Beim Register nachgefragt: Gespeicherte Zeilen werden jetzt erkannt. Sehen Sie sich die Zeilen noch einmal an und signieren Sie dann.',
+  'app.lr.tools.unsure.form':
+    'Das Register hat keine eindeutige Antwort gegeben ({error}): Dieses Ergebnis wurde vielleicht gespeichert, vielleicht nicht. Tippen Sie erneut auf „Dieses Ergebnis signieren“: Diese Seite fragt zuerst beim Register nach, damit ein gespeichertes Ergebnis nicht noch einmal signiert wird.',
+  'app.lr.tools.unsure.formFound':
+    'Beim Register nachgefragt: Dieses Ergebnis wurde doch gespeichert. Es steht unter „Ergebnisse, die Sie signiert haben“. Nichts Neues wurde signiert.',
   'app.lr.tools.unsigned': 'Nicht signierte Zeilen: {n}. Die Übersicht führt jede mit dem Grund auf.',
   'app.lr.csv.runs':
     'Mehr als {n} Zeilen: Sie werden in {runs} Durchgängen zu höchstens {n} nacheinander signiert. Jeder Durchgang wird für sich gespeichert, und Sie können jeden einzeln herunterladen.',

@@ -572,6 +572,25 @@ export const alreadySigned = (
 };
 
 /**
+ * After one result's save got no clear answer and the set was read again: the code of a result
+ * signed since then (not in `known`, the codes known when the save was tried) for the same record,
+ * kind, sample ID and accession. Found: the save landed, and signing again would store a copy.
+ */
+export const savedSince = (
+  statement: SignedBefore['statement'],
+  before: readonly SignedBefore[],
+  known: ReadonlySet<string>,
+): string | undefined =>
+  before.find(
+    (b) =>
+      !known.has(b.code) &&
+      b.statement.kind === statement.kind &&
+      b.statement.subject === statement.subject &&
+      b.statement.sampleId === statement.sampleId &&
+      b.statement.accession === statement.accession,
+  )?.code;
+
+/**
  * The rows of runs that weren't tried because an earlier run's save failed, as the summary's
  * lines: none of them is left out of the summary the lab's LIMS keeps. A run whose save got no
  * answer (`unconfirmed`, its lines) may have been stored: its rows are "not confirmed", never
@@ -589,9 +608,9 @@ export const untriedSummary = (
         accession: r.statement.accession,
         target: r.statement.kind === 'pathogen' ? (r.statement.result as PathogenResult).target : '',
         why: unsure
-          ? `row ${r.line}: run ${failed.run} of ${failed.of} got no answer from the registry and may have been saved: choose the file again to find out`
+          ? `row ${r.line}: run ${failed.run} of ${failed.of} got no clear answer from the registry and may have been saved: choose the file again to find out`
           : failed.unconfirmed
-            ? `row ${r.line}: not tried since run ${failed.run} of ${failed.of} before it got no answer from the registry: choose the file again`
+            ? `row ${r.line}: not tried since run ${failed.run} of ${failed.of} before it got no clear answer from the registry: choose the file again`
             : `row ${r.line}: run ${failed.run} of ${failed.of} wasn't saved and nothing from it on was signed: choose the file again`,
         ...(unsure ? { status: 'not confirmed' as const } : {}),
       },

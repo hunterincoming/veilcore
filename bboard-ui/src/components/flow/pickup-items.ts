@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { StampRetryEntry } from '../../veilcore/chain/key-stamp';
+import { proofUnreachable, type ProofState } from '../../veilcore/proofs';
 
 /** Where a record's own date stands, as far as this browser can tell. */
 export type DatingStage =
@@ -25,6 +26,24 @@ export type DatingStage =
 export const DATING_STEPS = 4;
 export const datingStep = (s: DatingStage): number =>
   s === 'not-sent' ? 1 : s === 'next-batch' ? 2 : s === 'batched' ? 3 : 4;
+
+/**
+ * A record's next stage, from the one known before and its proof lookup just now. `sent`: VeilCore
+ * has its proof code (or it isn't waiting to be sent). Dated stays dated. A lookup that couldn't
+ * be checked keeps the stage known before, never "in the next batch" (review of #253).
+ */
+export const nextStage = (prev: DatingStage | undefined, proof: ProofState, sent: boolean): DatingStage | undefined =>
+  prev === 'dated'
+    ? 'dated'
+    : proofUnreachable(proof)
+      ? prev
+      : proof.status === 'anchor-reported'
+        ? 'dated'
+        : proof.status === 'pending'
+          ? 'batched'
+          : sent
+            ? 'next-batch'
+            : 'not-sent';
 
 export type PickUpItem =
   | { readonly kind: 'dating'; readonly recordId: string; readonly name: string; readonly stage: DatingStage }

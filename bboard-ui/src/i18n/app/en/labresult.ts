@@ -191,19 +191,23 @@ export const labresult = {
     'Run {run} of {runs} couldn’t be saved ({error}). That run and any after it weren’t signed: {count} row, listed as not signed in the summary. The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
   'app.lr.tools.runFailed.other':
     'Run {run} of {runs} couldn’t be saved ({error}). That run and any after it weren’t signed: {count} rows, listed as not signed in the summary. The runs before it are signed. Choose the same file again: rows already signed are found and skipped.',
-  'app.lr.tools.unsure.heading': 'No answer from the registry',
+  'app.lr.tools.unsure.heading': 'No clear answer from the registry',
   'app.lr.tools.unsure.single':
-    'The registry gave no answer ({error}), so these results may or may not have been saved. Choose the same file again: rows that were saved are found and skipped, and the rest are signed. The summary lists these rows as not confirmed.',
+    'The registry didn’t give a clear answer ({error}), so these results may or may not have been saved. Choose the same file again: rows that were saved are found and skipped, and the rest are signed. The summary lists these rows as not confirmed.',
   'app.lr.tools.unsure.run':
-    'Run {run} of {runs} got no answer from the registry ({error}), so it may or may not have been saved.',
+    'Run {run} of {runs} didn’t get a clear answer from the registry ({error}), so it may or may not have been saved.',
   'app.lr.tools.unsure.before': 'The runs before it are signed.',
   'app.lr.tools.unsure.after': 'The runs after it weren’t signed.',
   'app.lr.tools.unsure.again':
     'Choose the same file again: rows that were saved are found and skipped, and the rest are signed. The summary lists that run’s rows as not confirmed.',
   'app.lr.tools.unsure.waiting':
-    'The registry hasn’t answered yet, so the rows it saved can’t be found. Nothing more is signed until it answers: try again in a moment.',
+    'Couldn’t reach the registry to check what it saved. Nothing more is signed until it answers: try again in a moment.',
   'app.lr.tools.unsure.checked':
     'Checked with the registry: rows it saved are found now. Look at the rows again, then sign.',
+  'app.lr.tools.unsure.form':
+    'The registry didn’t give a clear answer ({error}), so this result may or may not have been saved. Tap “Sign this result” again: this page checks with the registry first, so a result that was saved isn’t signed again.',
+  'app.lr.tools.unsure.formFound':
+    'Checked with the registry: this result was saved after all. It is listed under “Results you signed”. Nothing new was signed.',
   'app.lr.tools.unsigned': 'Rows not signed: {n}. The summary lists each one, with why.',
   'app.lr.csv.runs':
     'More than {n} rows: they are signed in {runs} runs of up to {n}, one after another. Each run is saved on its own, and you can download each one.',

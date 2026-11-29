@@ -115,7 +115,7 @@ test('a run that may have been stored is never signed twice, and is never called
   await box.getByRole('button', { name: 'Sign 150 results' }).click();
   const failed = lab.locator('[data-run-failed]');
   await expect(failed).toHaveAttribute('data-run-unconfirmed', '50', { timeout: 300_000 });
-  await expect(failed).toContainText('Run 2 of 2 got no answer from the registry');
+  await expect(failed).toContainText('Run 2 of 2 didn’t get a clear answer from the registry');
   await expect(failed).toContainText('The runs before it are signed.');
   await expect(failed).not.toContainText('runs after it');
   await expect(lab.locator('[data-lab-signed-run]')).not.toContainText('weren’t signed');
@@ -142,7 +142,9 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.locator('[data-csv-input]').setInputFiles(p60);
   await breakSave(60, 'lose');
   await box.getByRole('button', { name: 'Sign 60 results' }).click();
-  await expect(lab.getByRole('heading', { name: 'No answer from the registry' })).toBeVisible({ timeout: 300_000 });
+  await expect(lab.getByRole('heading', { name: 'No clear answer from the registry' })).toBeVisible({
+    timeout: 300_000,
+  });
   await expect(failed).toContainText('these results may or may not have been saved');
   await expect(failed).not.toContainText(/run/i);
   await expect(lab.locator('[data-lab-signed-run]')).not.toContainText('Signed and kept');
@@ -168,4 +170,27 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.locator('[data-csv-input]').setInputFiles(p502);
   await expect(box.locator('[data-csv-dupes]')).toHaveAttribute('data-csv-dupes', '150');
   expect(await count()).toBe(n0 + 360);
+
+  // 4. One result in the form, stored, its answer replaced by a 502 (review of #249): never
+  // "Nothing was signed", and Sign again finds it instead of storing a second copy.
+  await lab.getByRole('tab', { name: 'One result' }).click();
+  const form = lab.locator('[data-result-form]');
+  await form.getByLabel(/Proof code the sender gave for this sample/).fill(subject);
+  await form.getByLabel(/Sample ID/).fill('ONE-1');
+  await form.getByLabel('Your accession number').fill('AONE-1');
+  await form.getByLabel('Method or SOP').fill('RT-qPCR');
+  await form.getByLabel('Method version').fill('3');
+  await form.getByLabel(/Sample type/).fill('leaf');
+  await lab.getByLabel('Result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'Not detected' }).click();
+  await breakSave(1, '502');
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  const unsure = lab.locator('[data-one-unsure]');
+  await expect(unsure).toContainText('this result may or may not have been saved', { timeout: 60_000 });
+  await expect(lab.getByText(/Nothing was signed/)).toHaveCount(0);
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  expect(await count()).toBe(n0 + 361);
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(lab.locator('[data-one-found]')).toBeVisible({ timeout: 60_000 });
+  expect(await count()).toBe(n0 + 361);
 });

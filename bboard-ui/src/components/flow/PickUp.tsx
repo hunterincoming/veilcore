@@ -8,7 +8,7 @@ import { Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/mate
 import { useNavigate } from 'react-router-dom';
 import { proofCodeSent, waitsToBeSent, type StrainRecord } from '../../veilcore/records';
 import { useRecordKeys } from '../../veilcore/record-keys';
-import { proofFor, proofUnreachable } from '../../veilcore/proofs';
+import { proofFor } from '../../veilcore/proofs';
 import { effectiveState, useLicenses } from '../../veilcore/licenses';
 import { sentByMe, type SentTransfer } from '../../veilcore/transfers';
 import { recordTitle } from '../../veilcore/animal-profile';
@@ -20,7 +20,7 @@ import { useStampRetries } from '../chain/useKeyStamp';
 import { useT, type Translator } from '../../i18n/app';
 import { localStamp } from '../../veilcore/time';
 import { useAnchorCadence } from './dating-words';
-import { DATING_STEPS, datingStep, pickUpItems, type DatingStage, type PickUpItem } from './pickup-items';
+import { DATING_STEPS, datingStep, nextStage, pickUpItems, type DatingStage, type PickUpItem } from './pickup-items';
 
 /** How often Home looks again while it is open, so a record's progress moves on its own. */
 const REFRESH_MS = 60_000;
@@ -47,16 +47,7 @@ const useDatingStages = (own: readonly StrainRecord[]): Record<string, DatingSta
           continue;
         }
         const p = await proofFor(r.recordFingerprint);
-        // Couldn't check right now: the last stage known, never "in the next batch" (review of #253).
-        next[r.id] = proofUnreachable(p)
-          ? stages[r.id]
-          : p.status === 'anchor-reported'
-            ? 'dated'
-            : p.status === 'pending'
-              ? 'batched'
-              : proofCodeSent(r.id) || !waitsToBeSent(r.id)
-                ? 'next-batch'
-                : 'not-sent';
+        next[r.id] = nextStage(stages[r.id], p, proofCodeSent(r.id) || !waitsToBeSent(r.id));
       }
       if (live) setStages(next);
     })();
