@@ -125,7 +125,7 @@ const openOffer = (code: string, recordId: string, fingerprint: string, box: { i
   const part = code.split('.').find((p) => /^o1[A-Za-z0-9_-]{43}$/.test(p)) ?? '';
   const key = Buffer.from(part.slice(2), 'base64url');
   const raw = Buffer.from(box.ct, 'base64url');
-  const d = createDecipheriv('aes-256-gcm', key, Buffer.from(box.iv, 'base64url'));
+  const d = createDecipheriv('aes-256-gcm', key, Buffer.from(box.iv, 'base64url'), { authTagLength: 16 });
   d.setAAD(Buffer.from(`veilcore:offer:v1\0${recordId}\0${fingerprint}`, 'utf8'));
   d.setAuthTag(raw.subarray(raw.length - 16));
   const pt = Buffer.concat([d.update(raw.subarray(0, raw.length - 16)), d.final()]).toString('utf8');
