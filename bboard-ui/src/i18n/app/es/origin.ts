@@ -137,4 +137,13 @@ export const origin = {
   'app.batch.bornFuture': 'Una fecha de nacimiento no es una fecha real o todavía no ha llegado.',
   'app.plant.fix.c.none':
     'Nada más se ve afectado: este registro no tiene descendencia ni acuerdos en este navegador. La versión anterior se conserva y la corrección remite a ella.',
+
+  // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
+  'app.origin.travel.title': 'De dónde viene va con ella',
+  'app.origin.travel.help':
+    'Quien la recibe obtiene estas líneas de este registro, cifradas como el resto, y se sellan en el registro que recibe. Su propia fecha de recepción y su donante quedan aquí.',
+  'app.origin.travel.send': 'Enviar estas líneas con ella',
+  'app.origin.travel.leftOut': 'Se dejan fuera. El registro que reciba no dirá de dónde viene.',
+  'app.origin.sentWith': 'De dónde viene, según quien la envió',
+  'app.origin.sentWithHelp': 'Llegó con ella y está sellado en este registro. Nadie lo comprobó.',
 } satisfies Partial<AppTranslation>;

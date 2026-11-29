@@ -150,4 +150,13 @@ export const origin = {
   'app.batch.bornFuture': 'A date of birth is not a real date, or is still to come.',
   'app.plant.fix.c.none':
     'Nothing else is affected: this record has no offspring or agreements in this browser. The old version stays on record, and the correction points back to it.',
+
+  // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
+  'app.origin.travel.title': 'Where it came from goes with it',
+  'app.origin.travel.help':
+    'They get these lines from this record, locked like the rest, and they are sealed in the record they receive. Your own date received and donor stay here.',
+  'app.origin.travel.send': 'Send these lines with it',
+  'app.origin.travel.leftOut': 'Left out. The record they receive won’t say where it came from.',
+  'app.origin.sentWith': 'Where it came from, as the sender gave it',
+  'app.origin.sentWithHelp': 'Sent with it and sealed in this record. Nobody checked it.',
 };

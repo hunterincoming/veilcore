@@ -11,10 +11,12 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   Stack,
   TextField,
   Typography,
@@ -47,6 +49,8 @@ import { resultRecipientFor } from '../veilcore/lab-results';
 import { integrityOf, recordSecretSaved, type StrainRecord } from '../veilcore/records';
 import { rich, useRecordT, useT } from '../i18n/app';
 import { recordTitle } from '../veilcore/animal-profile';
+import { originToSend } from '../veilcore/origin-travels';
+import { OriginLines } from './flow/OriginStep';
 import { SupportDetails } from './SupportDetails';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
@@ -66,6 +70,10 @@ export const SendToLab: React.FC<{
   // The sample's chain of custody (transfers.ts SampleDetails), all optional.
   const [sample, setSample] = useState<Record<keyof SampleDetails, string>>(EMPTY_SAMPLE);
   const [showSample, setShowSample] = useState(false);
+  // Where it came from goes with it (summit 5b.4): the lines that will travel, and whether the
+  // sender still sends them. Ticked unless the sender unticks it; a record with none shows nothing.
+  const travelling = originToSend(record);
+  const [sendOrigin, setSendOrigin] = useState(true);
   const [busy, setBusy] = useState(false);
   const [transferId, setTransferId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +114,7 @@ export const SendToLab: React.FC<{
       quantity: quantity.trim() || undefined,
       note: note.trim() || undefined,
       from: from.trim() || undefined,
+      ...(sendOrigin ? {} : { leaveOutOrigin: true }),
       sample,
       ...(plantLock ? { resultLock: plantLock } : {}),
     });
@@ -137,6 +146,7 @@ export const SendToLab: React.FC<{
     setNote('');
     setSample(EMPTY_SAMPLE);
     setShowSample(false);
+    setSendOrigin(true);
     setError(null);
     setSampleError(null);
   };
@@ -293,6 +303,30 @@ export const SendToLab: React.FC<{
                 slotProps={{ htmlInput: { maxLength: OFFER_NOTE_MAX } }}
                 fullWidth
               />
+              {travelling && (
+                <Box
+                  data-origin-travels={sendOrigin ? 'send' : 'left-out'}
+                  sx={{ p: 1.5, borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
+                >
+                  <Typography variant="subtitle2">{t('app.origin.travel.title')}</Typography>
+                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+                    {t('app.origin.travel.help')}
+                  </Typography>
+                  <Box sx={sendOrigin ? undefined : { opacity: 0.6, textDecoration: 'line-through' }}>
+                    <OriginLines origin={travelling} />
+                  </Box>
+                  <FormControlLabel
+                    sx={{ mt: 0.5 }}
+                    control={<Checkbox checked={sendOrigin} onChange={(e) => setSendOrigin(e.target.checked)} />}
+                    label={t('app.origin.travel.send')}
+                  />
+                  {!sendOrigin && (
+                    <Alert severity="warning" variant="outlined" data-origin-left-out="">
+                      {t('app.origin.travel.leftOut')}
+                    </Alert>
+                  )}
+                </Box>
+              )}
               {showSample ? (
                 <Stack spacing={1.5} data-sample-details="">
                   <Typography variant="subtitle2">{t('app.lab.send.sample')}</Typography>

@@ -106,6 +106,8 @@ import { holderKey, holderKeyIfAny, holderRequestsPaused } from './holder';
 import { mirrorDatingQueue } from '../offline/dating-mirror';
 import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
+import { originNotes, type Origin } from './origin-notes';
+import { hasOriginStep, originFromOffer, receivedOrigin } from './origin-travels';
 
 /**
  * A second party confirming they received this material.
@@ -2565,6 +2567,11 @@ export type OfferFields = {
   /** The sender's name, as they typed it (sealed offers made since 17 Oct). */
   readonly from?: string;
   /**
+   * The plant's "Where it came from" lines, as the sender sent them (summit 5b.4,
+   * origin-travels.ts). Only from a sealed offer opened with the code's key (receive.ts).
+   */
+  readonly origin?: Partial<Origin>;
+  /**
    * The breeder's lock for lab reports, inside the sealed offer (round 3, P1): only a
    * sealed offer opened with the code's key is a source for it, never the registry.
    */
@@ -2608,6 +2615,8 @@ export const offerFieldsOf = (v: unknown): OfferFields => {
     };
   const lock = text(o.resultLock)?.toLowerCase();
   if (lock && LOCK.test(lock)) out.resultLock = lock;
+  const origin = originFromOffer(o.origin);
+  if (origin) out.origin = origin;
   return out;
 };
 
@@ -2615,8 +2624,9 @@ export const offerFieldsOf = (v: unknown): OfferFields => {
  * The received record, built in the recipient's browser from the claim's stub and the
  * sender's offer. What crosses is what names the material and where it came from, as the
  * registry's claim used to build it: the name, breeder, date, profile and taxon, and for
- * an animal its individual ID, scheme, breed and sex. The sender's notes, parents, method
- * and DNA report stay with the sender.
+ * an animal its individual ID, scheme, breed and sex. For a plant, the "Where it came from"
+ * lines the sender sent are sealed in its notes, redone for the new holder (origin-travels.ts
+ * receivedOrigin). The sender's own notes, parents, method and DNA report stay with the sender.
  */
 const receivedFields = (r: StrainRecord, offer: OfferFields): StrainRecord => {
   // Only the registry's own fields of the stub (CONTRACT.md #8): anything else on it is the
@@ -2642,6 +2652,13 @@ const receivedFields = (r: StrainRecord, offer: OfferFields): StrainRecord => {
   if (profile !== undefined) base.profile = profile;
   if (offer.taxon !== undefined) base.taxon = offer.taxon;
   if (offer.quantity) base.quantity = offer.quantity;
+  // A plant's origin lines, as the sender sent them, so the next holder (and the one after)
+  // still has them (summit 5b.4). Not for an animal, a strain or a document: they have no
+  // "Where it came from" step yet.
+  if (hasOriginStep(base)) {
+    const origin = receivedOrigin(offer.origin, r.receivedAt);
+    if (origin) base.notes = originNotes(origin, '');
+  }
   if (isAnimal(base)) {
     base.refId = offer.refId ?? '';
     base.animal = {

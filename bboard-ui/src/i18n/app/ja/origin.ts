@@ -137,4 +137,13 @@ export const origin = {
   'app.batch.bornFuture': '生年月日に実在しない日付か、まだ来ていない日付があります。',
   'app.plant.fix.c.none':
     'ほかに影響はありません。このブラウザでは、この記録に子も契約もありません。元の版は残り、訂正はそれを指します。',
+
+  // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
+  'app.origin.travel.title': '由来もいっしょに送られます',
+  'app.origin.travel.help':
+    '相手はこの記録のこれらの行を、ほかの項目と同じく鍵がかかった状態で受け取り、受け取る記録に封印されます。あなた自身の受け取った日と提供元はここに残ります。',
+  'app.origin.travel.send': 'これらの行もいっしょに送る',
+  'app.origin.travel.leftOut': '送りません。相手が受け取る記録には、どこから来たかが書かれません。',
+  'app.origin.sentWith': '由来（送り主の記載どおり）',
+  'app.origin.sentWithHelp': 'いっしょに送られ、この記録に封印されています。誰も確認していません。',
 } satisfies Partial<AppTranslation>;

@@ -47,6 +47,11 @@ database file (give its path as `E2E_REGISTRY_DB`, e.g. `E2E_REGISTRY_DB=/tmp/e2
 test is skipped without it); a backup restored in a fresh browser opens the records; and a
 browser with the holder key but not the vault key shows them as locked.
 
+`origin-travels-registry.spec.ts` logs a landrace with its SMTA, IRCC, country and community,
+sends it to a second holder and on to a third, and checks each received record still says where
+it came from, as the sender gave it (summit 5b.4). With `E2E_REGISTRY_DB`, none of those lines is
+in the registry's database file.
+
 `evidence-bundle.spec.ts` downloads a record's evidence bundle from the plant page and opens
 its `verify.html` from `file://` with the network off. Against a real registry it also
 needs an operator token and an anchor contract (`E2E_OPERATOR_TOKEN`,

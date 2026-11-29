@@ -136,4 +136,13 @@ export const origin = {
   'app.batch.bornFuture': 'Une date de naissance n’est pas une vraie date, ou elle est à venir.',
   'app.plant.fix.c.none':
     'Rien d’autre n’est touché : cet enregistrement n’a ni descendance ni accord dans ce navigateur. L’ancienne version reste enregistrée, et la correction y renvoie.',
+
+  // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
+  'app.origin.travel.title': 'D’où elle vient part avec elle',
+  'app.origin.travel.help':
+    'Le destinataire reçoit ces lignes de cet enregistrement, verrouillées comme le reste, et elles sont scellées dans l’enregistrement qu’il reçoit. Votre propre date de réception et votre donateur restent ici.',
+  'app.origin.travel.send': 'Envoyer ces lignes avec elle',
+  'app.origin.travel.leftOut': 'Laissées de côté. L’enregistrement qu’il reçoit ne dira pas d’où elle vient.',
+  'app.origin.sentWith': 'D’où elle vient, selon l’expéditeur',
+  'app.origin.sentWithHelp': 'Envoyé avec elle et scellé dans cet enregistrement. Personne ne l’a vérifié.',
 } satisfies Partial<AppTranslation>;

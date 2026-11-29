@@ -138,4 +138,13 @@ export const origin = {
   'app.batch.bornFuture': 'Ein Geburtsdatum ist kein echtes Datum oder liegt in der Zukunft.',
   'app.plant.fix.c.none':
     'Sonst ist nichts betroffen: Dieser Datensatz hat in diesem Browser keine Nachkommen und keine Vereinbarungen. Die alte Fassung bleibt erhalten, und die Korrektur verweist auf sie.',
+
+  // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
+  'app.origin.travel.title': 'Woher sie stammt, geht mit',
+  'app.origin.travel.help':
+    'Der Empfänger erhält diese Zeilen aus diesem Datensatz, verschlossen wie der Rest, und sie werden in dem Datensatz versiegelt, den er erhält. Ihr eigenes Empfangsdatum und Ihr Geber bleiben hier.',
+  'app.origin.travel.send': 'Diese Zeilen mitsenden',
+  'app.origin.travel.leftOut': 'Weggelassen. Der Datensatz, den der Empfänger erhält, sagt nicht, woher sie stammt.',
+  'app.origin.sentWith': 'Woher sie stammt, wie der Absender es angab',
+  'app.origin.sentWithHelp': 'Mitgesendet und in diesem Datensatz versiegelt. Niemand hat es geprüft.',
 } satisfies Partial<AppTranslation>;
