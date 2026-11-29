@@ -186,7 +186,18 @@
         "rfc 3161",
         "registry",
         "next batch",
-        "evidence bundle"
+        "evidence bundle",
+        "first",
+        "earliest",
+        "before anyone",
+        "proves origin",
+        "guaranteed",
+        "insured",
+        "insurers require",
+        "protects traditional knowledge",
+        "protects your landraces",
+        "indigenous-approved",
+        "community-endorsed"
       ],
       "de": [
         "prüfcode",
@@ -204,7 +215,33 @@
         "rfc 3161",
         "register",
         "nächsten stapel",
-        "nachweispaket"
+        "nachweispaket",
+        "ersten",
+        "erster",
+        "erstes",
+        "erstem",
+        "erste ",
+        "erstmals",
+        "zuerst",
+        "früheste",
+        "vor allen anderen",
+        "vor jedem anderen",
+        "beweist die herkunft",
+        "belegt die herkunft",
+        "herkunftsnachweis",
+        "garantiert",
+        "versichert",
+        "versicherer verlangen",
+        "versicherer fordern",
+        "schützt traditionelles wissen",
+        "schützt traditionelle kenntnisse",
+        "schützt ihre landsorten",
+        "von indigenen genehmigt",
+        "von indigenen gebilligt",
+        "von indigenen anerkannt",
+        "von der gemeinschaft gebilligt",
+        "von der gemeinschaft empfohlen",
+        "von der gemeinschaft unterstützt"
       ],
       "es": [
         "código de prueba",
@@ -222,7 +259,30 @@
         "rfc 3161",
         "servidor de registros",
         "próximo lote",
-        "paquete de evidencia"
+        "paquete de evidencia",
+        "primer",
+        "más antigu",
+        "más tempran",
+        "antes que nadie",
+        "antes que cualquier otro",
+        "prueba el origen",
+        "demuestra el origen",
+        "prueba la procedencia",
+        "garantizad",
+        "asegurad",
+        "las aseguradoras exigen",
+        "las aseguradoras piden",
+        "protege el conocimiento tradicional",
+        "protege los conocimientos tradicionales",
+        "protege los saberes tradicionales",
+        "protege sus variedades locales",
+        "protege sus variedades criollas",
+        "protege tus variedades",
+        "aprobado por indígenas",
+        "aprobado por pueblos indígenas",
+        "aprobado por los pueblos indígenas",
+        "respaldado por la comunidad",
+        "avalado por la comunidad"
       ],
       "fr": [
         "code de preuve",
@@ -240,7 +300,30 @@
         "rfc 3161",
         "registre",
         "prochain lot",
-        "dossier de preuve"
+        "dossier de preuve",
+        "premier",
+        "première",
+        "en premier",
+        "plus ancien",
+        "plus précoce",
+        "avant tout le monde",
+        "avant quiconque",
+        "prouve l’origine",
+        "prouve l'origine",
+        "prouve la provenance",
+        "garanti",
+        "assuré",
+        "les assureurs exigent",
+        "les assureurs demandent",
+        "protège les savoirs traditionnels",
+        "protège les connaissances traditionnelles",
+        "protège vos variétés locales",
+        "protège vos variétés de pays",
+        "approuvé par les autochtones",
+        "approuvé par les peuples autochtones",
+        "approuvé par la communauté",
+        "soutenu par la communauté",
+        "validé par la communauté"
       ],
       "ja": [
         "証明コード",
@@ -258,15 +341,39 @@
         "rfc 3161",
         "レジストリ",
         "次のバッチ",
-        "証拠バンドル"
+        "証拠バンドル",
+        "最初",
+        "初めて",
+        "最も早",
+        "最古",
+        "誰よりも先",
+        "誰よりも早",
+        "起源を証明",
+        "由来を証明",
+        "出所を証明",
+        "保証",
+        "保険",
+        "保険会社が求め",
+        "保険会社が要求",
+        "伝統的知識を守",
+        "伝統的知識を保護",
+        "伝統知識を守",
+        "在来種を守",
+        "在来品種を守",
+        "先住民が承認",
+        "先住民の承認",
+        "先住民承認",
+        "コミュニティが承認",
+        "コミュニティの承認",
+        "コミュニティ公認"
       ]
     },
     "today": {
       "check": {
         "en": ["proof code", "anchor", "registry"],
         "de": ["prüfcode", "verank", "register"],
-        "es": ["código de prueba", "anclad", "servidor de registros"],
-        "fr": ["code de preuve", "ancr", "registre"],
+        "es": ["código de prueba", "anclad", "servidor de registros", "más antigu"],
+        "fr": ["code de preuve", "ancr", "registre", "plus ancien"],
         "ja": ["証明コード", "アンカー", "レジストリ"]
       },
       "site.how": {
@@ -278,9 +385,21 @@
           "wallet",
           "zero-knowledge",
           "registry",
-          "evidence bundle"
+          "evidence bundle",
+          "first"
         ],
-        "de": ["prüfcode", "verank", "transaktion", "wallet", "zero-knowledge", "register", "nachweispaket"],
+        "de": [
+          "prüfcode",
+          "verank",
+          "transaktion",
+          "wallet",
+          "zero-knowledge",
+          "register",
+          "nachweispaket",
+          "ersten",
+          "erste ",
+          "zuerst"
+        ],
         "es": [
           "código de prueba",
           "raíz del lote",
@@ -289,9 +408,10 @@
           "billetera",
           "conocimiento cero",
           "servidor de registros",
-          "paquete de evidencia"
+          "paquete de evidencia",
+          "primer"
         ],
-        "fr": ["code de preuve", "ancr", "transaction", "portefeuille", "registre", "dossier de preuve"],
+        "fr": ["code de preuve", "ancr", "transaction", "portefeuille", "registre", "dossier de preuve", "premier"],
         "ja": [
           "証明コード",
           "バッチのルート",
@@ -300,8 +420,27 @@
           "ウォレット",
           "ゼロ知識",
           "レジストリ",
-          "証拠バンドル"
+          "証拠バンドル",
+          "最初",
+          "保証"
         ]
+      },
+      "site.home": {
+        "en": ["first"],
+        "de": ["ersten"],
+        "es": ["primer"],
+        "fr": ["premier"],
+        "ja": ["最初"]
+      },
+      "home.empty": {
+        "en": ["first"],
+        "de": ["ersten", "zuerst"],
+        "es": ["primer"],
+        "fr": ["premier", "en premier"],
+        "ja": ["最初"]
+      },
+      "home.records": {
+        "ja": ["最初"]
       }
     }
   }
