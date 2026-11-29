@@ -71,7 +71,7 @@ import { checkProblems, recordVerdict, VERDICT_DATE } from '../components/verify
 import { WhoVouches } from '../components/verify/WhoVouches';
 import { whoVouches } from '../components/verify/who-vouches';
 import { DISCLOSURE_FIELDS, LEGACY_NAME, toDisclosureKey, labelOf } from '../veilcore/disclosure';
-import { proofFor, type ProofState } from '../veilcore/proofs';
+import { proofFor, proofStatusOf, type ProofState } from '../veilcore/proofs';
 import {
   attestationsFor,
   countsAsSigned,
@@ -964,7 +964,7 @@ export const VerifyPage: React.FC = () => {
                         {
                           sealed: !!result.recordFingerprint,
                           bound,
-                          proof: proof === 'checking' ? 'checking' : proof.status,
+                          proof: proof === 'checking' ? 'checking' : proofStatusOf(proof),
                         },
                         tr,
                       ),
@@ -1170,7 +1170,7 @@ export const VerifyPage: React.FC = () => {
                       rows={whoVouches(
                         {
                           bound,
-                          proof: proof.status,
+                          proof: proofStatusOf(proof),
                           anchorConfirmed:
                             anchorCheckedOnChain && anchor !== 'checking' && anchor?.status === 'checked',
                           anchorFailed: anchorCheckFailed(anchor),

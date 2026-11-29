@@ -106,7 +106,8 @@ export const verify = {
   'app.verify.heading.unbound': 'The registry’s report: this link has no proof code to check against',
   'app.verify.heading.checking': 'Checking…',
   'app.verify.heading.reported': 'Date stamp reported by the registry, not checked here',
-  'app.verify.heading.pending': 'In a batch, no date stamp yet',
+  'app.verify.heading.pending': 'In a batch, no date stamp here yet',
+  'app.verify.heading.unchecked': 'Couldn’t check the date stamp right now',
   'app.verify.heading.none': 'No date stamp yet',
   // pages/VerifyPage.tsx: the public check page.
   'app.verify.thisId': 'this ID',
@@ -141,6 +142,12 @@ export const verify = {
   'app.verify.verdict.dateUnchecked':
     'Couldn’t check the date right now. VeilCore’s server says this record is dated, but this page couldn’t confirm it. Try again in a minute.',
   'app.verify.verdict.notYetFailed': 'Not dated yet, and not every check passed. See the checks below.',
+  'app.verify.verdict.inBatch': 'In a batch, with no Midnight date here yet.',
+  'app.verify.verdict.inBatchFailed':
+    'In a batch, with no Midnight date here yet, and not every check passed. See the checks below.',
+  'app.verify.verdict.unchecked': 'Couldn’t check the date right now. Try again in a minute.',
+  'app.verify.verdict.uncheckedFailed':
+    'Couldn’t check the date right now, and not every check passed. See the checks below.',
   'app.verify.verdict.unbound':
     'This link doesn’t carry the record’s proof code, so your browser can’t tell whether VeilCore’s server answered about this record. Ask the sender for a new link.',
   'app.verify.verdict.nothing': 'Nothing about this record can be checked: it has no proof code.',
@@ -352,7 +359,9 @@ export const verify = {
   'app.verify.who.date.registry': 'VeilCore’s registry says so. This page hasn’t checked it on Midnight.',
   'app.verify.who.date.batchOnly':
     'Midnight dated the batch, and this page checked that there. Only VeilCore’s registry says this record is in it: the link carries no proof code to check.',
-  'app.verify.who.date.pending': 'Nothing yet. Its batch is waiting to be dated on Midnight.',
+  'app.verify.who.date.pending': 'Nothing yet. This page has no Midnight date for its batch.',
+  'app.verify.who.date.unchecked':
+    'Nothing checked: this page couldn’t check the date right now. Try again in a minute.',
   'app.verify.who.code': 'The proof code',
   'app.verify.who.code.page': 'This page: it matches the one in the link you were sent.',
   'app.verify.who.code.registry': 'VeilCore’s registry. The link you were sent carries no proof code to match it with.',

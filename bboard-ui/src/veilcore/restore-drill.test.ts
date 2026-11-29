@@ -1273,7 +1273,9 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
     w.goDown();
     const proofs = JSON.parse(JSON.stringify(inner.proofs)) as Record<string, Record<string, unknown>>;
     proofs[fps[0]].anchor = null;
-    proofs[fps[1]].extra = { deep: [null, 1, 'x'] };
+    // On every record but the first, so the plant and animal checked below carry it too. The marker
+    // has a space, so it can't turn up by chance in a stamp's base64 ("deep" alone can).
+    for (const fp of fps.slice(1)) proofs[fp].extra = { 'deep junk': [null, 1, 'x'] };
     const junk = {
       ...(inner.stamps as object),
       changed: [1, 'x', null, { proofs: 'no' }, { batchId: 3, proofs: { [fps[0]]: 7 } }],
@@ -1287,7 +1289,7 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
     for (const id of [made.plant, made.animal]) {
       const { ev } = (await bundleFromFile(N, id, text))!;
       expect(ev.registry.fileRoots?.map((c) => c.root)).toEqual([root]);
-      expect(JSON.stringify(ev.registry.fileRoots)).not.toContain('deep');
+      expect(JSON.stringify(ev.registry.fileRoots)).not.toContain('deep junk');
     }
     expect(await storageOf(N)).toEqual(before);
   });

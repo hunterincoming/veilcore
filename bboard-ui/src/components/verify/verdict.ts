@@ -13,7 +13,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { AppKey } from '../../i18n/app/en';
-import type { ProofState } from '../../veilcore/proofs';
+import { proofUnreachable, type ProofState } from '../../veilcore/proofs';
 import type { AnchorState } from './anchor-words';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
 
@@ -87,11 +87,23 @@ export const recordVerdict = (f: {
   if (!f.bound) return { tone: 'warn', key: 'app.verify.verdict.unbound' };
   if (f.proof === 'checking' || f.signaturesChecking) return { tone: 'wait', key: 'app.verify.verdict.checking' };
   if (f.proof.status !== 'anchor-reported') {
+    // In a batch with no usable Midnight transaction here: the batch may still be waiting, or its
+    // anchor was dropped for being out of form (proofs.ts inForm). Said so it is true either way.
+    if (f.proof.status === 'pending')
+      return problem
+        ? { tone: 'warn', key: 'app.verify.verdict.inBatchFailed' }
+        : { tone: 'wait', key: 'app.verify.verdict.inBatch' };
+    // The proof lookup failed or gave nothing usable (proofs.ts): the date is unknown, never "not dated".
+    if (proofUnreachable(f.proof)) {
+      if (problem) return { tone: 'warn', key: 'app.verify.verdict.uncheckedFailed' };
+      return f.anchoredReported
+        ? { tone: 'warn', key: 'app.verify.verdict.dateUnchecked' }
+        : { tone: 'warn', key: 'app.verify.verdict.unchecked' };
+    }
     if (problem) return { tone: 'warn', key: 'app.verify.verdict.notYetFailed' };
-    // "none" is also what a failed proof request or a proof that didn't fold gives (proofs.ts).
-    if (f.proof.status === 'none' && f.anchoredReported)
-      return { tone: 'warn', key: 'app.verify.verdict.dateUnchecked' };
-    if (f.proof.status === 'none' && f.document) return { tone: 'warn', key: 'app.doc.verdict.noDate' };
+    // The registry said "not in a batch" (its 404) but /verify says dated: it can't be "waiting".
+    if (f.anchoredReported) return { tone: 'warn', key: 'app.verify.verdict.dateUnchecked' };
+    if (f.document) return { tone: 'warn', key: 'app.doc.verdict.noDate' };
     return { tone: 'wait', key: 'app.verify.verdict.notYet' };
   }
   const a = f.anchor;

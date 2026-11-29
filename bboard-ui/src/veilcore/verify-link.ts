@@ -274,7 +274,8 @@ export const verifyHeading = (
   s: {
     sealed: boolean;
     bound: boolean;
-    proof: 'checking' | 'none' | 'pending' | 'anchor-reported';
+    /** `unchecked`: the registry didn't answer the proof lookup (proofs.ts proofUnreachable). */
+    proof: 'checking' | 'none' | 'unchecked' | 'pending' | 'anchor-reported';
   },
   tr: Translator = enT,
 ): string =>
@@ -289,5 +290,7 @@ export const verifyHeading = (
             ? 'app.verify.heading.reported'
             : s.proof === 'pending'
               ? 'app.verify.heading.pending'
-              : 'app.verify.heading.none',
+              : s.proof === 'unchecked'
+                ? 'app.verify.heading.unchecked'
+                : 'app.verify.heading.none',
   );

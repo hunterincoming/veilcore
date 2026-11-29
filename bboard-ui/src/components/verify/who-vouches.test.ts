@@ -21,6 +21,20 @@ const base: WhoInput = {
 const rows = (i: Partial<WhoInput>) => whoVouches({ ...base, ...i });
 
 describe('what each fact rests on', () => {
+  it('a batch with no usable date here, or a lookup that couldn’t be checked, never says "waiting" (review of #253)', () => {
+    expect(rows({ proof: 'pending' })[0]).toEqual({
+      fact: 'The Midnight date',
+      who: 'Nothing yet. This page has no Midnight date for its batch.',
+      basis: 'none',
+    });
+    expect(rows({ proof: 'pending' })[0].who).not.toMatch(/waiting/);
+    expect(rows({ proof: 'unchecked' })[0]).toEqual({
+      fact: 'The Midnight date',
+      who: 'Nothing checked: this page couldn’t check the date right now. Try again in a minute.',
+      basis: 'none',
+    });
+  });
+
   it('the date is Midnight only when this page found the anchor itself, for the link’s own code', () => {
     expect(rows({})[0]).toEqual({
       fact: 'The Midnight date',

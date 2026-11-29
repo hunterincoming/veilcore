@@ -5,7 +5,7 @@
 // Kept apart from the components so it loads without the UI library.
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ProofState } from '../../veilcore/proofs';
+import { proofUnreachable, type ProofState } from '../../veilcore/proofs';
 import { v2CautionWords, type AnchorState } from '../verify/anchor-words';
 import { enT, type Translator } from '../../i18n/translate';
 
@@ -34,6 +34,8 @@ export const documentHomeDate = (
 } => {
   const sealed = tr.t('app.doc.home.sealedOn', { date: tr.date(loggedAt) });
   if (proof === 'checking') return { mark: 'checking', text: sealed };
+  // Couldn't check right now (proofs.ts): never "waiting for its date".
+  if (proofUnreachable(proof)) return { mark: 'checking', text: `${sealed} · ${tr.t('app.plant.dateUnchecked')}` };
   if (proof.status !== 'anchor-reported')
     return { mark: 'waiting', text: `${sealed} · ${tr.t('app.doc.home.waiting')}` };
   if (anchor !== undefined && anchor !== 'checking') {

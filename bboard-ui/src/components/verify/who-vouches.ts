@@ -100,7 +100,8 @@ export type WhoInput = {
   /** The link carried the proof code and the registry reported the same one. */
   readonly bound: boolean;
   /** Where the record's batch stands, as this page found it. */
-  readonly proof: 'checking' | 'none' | 'pending' | 'anchor-reported';
+  /** `unchecked`: the proof lookup couldn't be checked right now (proofs.ts proofStatusOf). */
+  readonly proof: 'checking' | 'none' | 'unchecked' | 'pending' | 'anchor-reported';
   /** This page found the batch's anchor on Midnight itself. */
   readonly anchorConfirmed: boolean;
   /** This page tried to check the anchor on Midnight and the check failed or couldn't reach it. */
@@ -171,6 +172,8 @@ export const whoVouches = (i: WhoInput, tr: Translator = enT): WhoRow[] => {
     );
   } else if (i.proof === 'pending') {
     rows.push({ fact: date, who: t(tr, 'app.verify.who.date.pending'), basis: 'none' });
+  } else if (i.proof === 'unchecked') {
+    rows.push({ fact: date, who: t(tr, 'app.verify.who.date.unchecked'), basis: 'none' });
   } else if (i.proof === 'none') {
     rows.push({ fact: date, who: t(tr, 'app.verify.who.date.none'), basis: 'none' });
   }

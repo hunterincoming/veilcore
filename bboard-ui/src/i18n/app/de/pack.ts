@@ -126,6 +126,8 @@ export const pack = {
   'app.pack.doc.signDate': 'Datum',
   'app.pack.date.unsealed': 'Nicht versiegelt, daher datiert ihn nichts.',
   'app.pack.date.none': 'Noch in keinem Netzwerk datiert.',
+  'app.pack.date.unchecked':
+    'Das Datum ließ sich beim Erstellen der Unterlagen nicht prüfen. Erstellen Sie die Unterlagen in einer Minute noch einmal.',
   'app.pack.date.pending':
     'In einem Stapel. Beim Erstellen der Unterlagen hatte dieser Browser keine verwendbare Midnight-Transaktion für den Stapel.',
   'app.pack.date.test': ' Ein Testnetz: Übungsdaten, kein echtes Datum.',

@@ -32,6 +32,13 @@ describe('a document on the records list', () => {
       expect(line(p)).toEqual({ mark: 'waiting', text: `${sealed} · waiting for its date` });
   });
 
+  it('a lookup that couldn’t be checked is said as that, never "waiting" (review of #253)', () => {
+    expect(line({ status: 'none', unreachable: true })).toEqual({
+      mark: 'checking',
+      text: `${sealed} · date not checked right now; try again in a minute`,
+    });
+  });
+
   it('says "Dated" only once the date is checked on Midnight, with the block’s time', () => {
     const blockTime = Date.parse('2026-11-19T04:00:00.000Z');
     const checked = { status: 'checked', txHash: 'c3', blockHeight: 1, blockTime, indexers: 1 } as const;
