@@ -1,8 +1,9 @@
-// Where it came from goes with the material (summit 5b.4 / A2, origin-travels.ts): a plant's
-// origin lines travel in the sealed offer, the received record is sealed with them (the
-// material's lines as sent, "Received on" and "Donor" redone for the new holder), the next
-// stage inherits them, and they are still there after a second hand-off. Only from a sealed
-// offer, never from a plain one the registry gave; left out only when the sender unticks them.
+// Where it came from goes with the material (summit 5b.4 / A2, origin-travels.ts), in two kinds
+// the sender chooses on every send (review of #254, F1): agreements and permits go unless
+// unticked; community and place lines go only when ticked, and a later holder sends them on only
+// if that holder ticks them too. The received record is sealed with exactly the lines sent,
+// nothing worked out for the receiver (F2). Only from a sealed offer, never from a plain one the
+// registry gave; only for plants, on both sides.
 // SPDX-License-Identifier: Apache-2.0
 
 import { randomBytes } from 'node:crypto';
@@ -11,7 +12,17 @@ import { fakeRegistry, type FakeRegistry } from './fixtures/fake-registry';
 import { browser, installStorage, type Browser } from './fixtures/browsers';
 import { stubWebLocks } from './fixtures/web-locks';
 import { originNotes, parseOriginBlock, ORIGIN_MAX, emptyOrigin } from './origin-notes';
-import { originFromOffer, originToSend, receivedOrigin, sentOriginOf, TRAVELLING_FIELDS } from './origin-travels';
+import {
+  AGREEMENT_FIELDS,
+  COMMUNITY_FIELDS,
+  DEFAULT_ORIGIN_CHOICE,
+  originFromOffer,
+  originGroupsOf,
+  originToSend,
+  receivedOrigin,
+  sentOriginOf,
+  type OriginChoice,
+} from './origin-travels';
 import { inheritedOrigin } from '../components/flow/log-flow-state';
 
 /** A landrace's block as the plant flow and a passport import seal it, with the holder's own notes after it. */
@@ -34,46 +45,84 @@ const SENDER_ORIGIN = {
   registration: 'SNICS 999',
 };
 const NOTES = `Stage: Mother\n\n${originNotes(SENDER_ORIGIN, 'my own private notes')}`;
+const AGREEMENTS = {
+  permit: SENDER_ORIGIN.permit,
+  smta: '00AB12',
+  ircc: SENDER_ORIGIN.ircc,
+  doi: SENDER_ORIGIN.doi,
+  mlsStat: SENDER_ORIGIN.mlsStat,
+  sampStat: SENDER_ORIGIN.sampStat,
+  collSrc: SENDER_ORIGIN.collSrc,
+  registration: 'SNICS 999',
+};
+const COMMUNITY = {
+  from: SENDER_ORIGIN.from,
+  collection: SENDER_ORIGIN.collection,
+  country: 'MEX',
+  collSite: 'Huautla',
+  ancest: 'Local population',
+};
+const BOTH: OriginChoice = { agreements: true, community: true };
+const NEITHER: OriginChoice = { agreements: false, community: false };
+
+describe('the two kinds of line', () => {
+  it('every line an offer may carry is one kind or the other; the sender’s own receipt is neither', () => {
+    expect(new Set([...AGREEMENT_FIELDS, ...COMMUNITY_FIELDS]).size).toBe(
+      AGREEMENT_FIELDS.length + COMMUNITY_FIELDS.length,
+    );
+    for (const k of ['received', 'donor', 'instCode'] as const) {
+      expect(AGREEMENT_FIELDS).not.toContain(k);
+      expect(COMMUNITY_FIELDS).not.toContain(k);
+    }
+    // Everything else the origin block can hold is in one of them.
+    const all = Object.keys(emptyOrigin()).filter((k) => !['received', 'donor', 'instCode'].includes(k));
+    expect([...AGREEMENT_FIELDS, ...COMMUNITY_FIELDS].sort()).toEqual(all.sort());
+  });
+
+  it('a record’s lines in their two kinds', () => {
+    expect(originGroupsOf({ notes: NOTES })).toEqual({ agreements: AGREEMENTS, community: COMMUNITY });
+    expect(originGroupsOf({ notes: originNotes({ smta: 'X' }, '') })).toEqual({
+      agreements: { smta: 'X' },
+      community: undefined,
+    });
+  });
+});
 
 describe('what the sender sends', () => {
-  it('the material’s lines and its holding institute; never the sender’s own receipt date, donor or notes', () => {
+  it('by default: agreements and permits only; never a community or place line, the sender’s receipt or notes', () => {
+    expect(DEFAULT_ORIGIN_CHOICE).toEqual({ agreements: true, community: false });
     const sent = originToSend({ notes: NOTES });
-    expect(sent).toEqual({
-      from: SENDER_ORIGIN.from,
-      collection: SENDER_ORIGIN.collection,
-      country: 'MEX',
-      permit: SENDER_ORIGIN.permit,
-      smta: '00AB12',
-      ircc: SENDER_ORIGIN.ircc,
-      doi: SENDER_ORIGIN.doi,
-      sampStat: SENDER_ORIGIN.sampStat,
-      collSrc: SENDER_ORIGIN.collSrc,
-      instCode: 'MEX001',
-      collSite: 'Huautla',
-      mlsStat: SENDER_ORIGIN.mlsStat,
-      ancest: 'Local population',
-      registration: 'SNICS 999',
-    });
-    expect(JSON.stringify(sent)).not.toContain('private');
-    expect(JSON.stringify(sent)).not.toContain('2019-03-04');
-    expect(JSON.stringify(sent)).not.toContain('Someone the sender got it from');
+    expect(sent).toEqual(AGREEMENTS);
+    const json = JSON.stringify(sent);
+    for (const v of [...Object.values(COMMUNITY), 'private', '2019-03-04', 'Someone the sender got it from', 'MEX001'])
+      expect(json).not.toContain(v);
+  });
+
+  it('community and place lines only when ticked; each tick on its own', () => {
+    expect(originToSend({ notes: NOTES }, BOTH)).toEqual({ ...AGREEMENTS, ...COMMUNITY });
+    expect(originToSend({ notes: NOTES }, { agreements: false, community: true })).toEqual(COMMUNITY);
+    expect(originToSend({ notes: NOTES }, NEITHER)).toBeUndefined();
+    // Only community lines, not ticked: nothing goes.
+    expect(originToSend({ notes: originNotes(COMMUNITY, '') })).toBeUndefined();
   });
 
   it('nothing for a plant with no origin lines, or an animal, a strain or a document', () => {
-    expect(originToSend({ notes: 'just my notes' })).toBeUndefined();
-    expect(originToSend({ notes: '' })).toBeUndefined();
-    // Only the sender's own receipt lines: nothing about the material, nothing to send.
-    expect(originToSend({ notes: originNotes({ received: '2020-01-01', donor: 'X' }, '') })).toBeUndefined();
+    expect(originToSend({ notes: 'just my notes' }, BOTH)).toBeUndefined();
+    expect(originToSend({ notes: '' }, BOTH)).toBeUndefined();
+    expect(originToSend({ notes: originNotes({ received: '2020-01-01', donor: 'X', instCode: 'Y' }, '') }, BOTH)).toBe(
+      undefined,
+    );
     for (const profile of [
       'veilcore/profile/animal-individual/v1',
       'veilcore/profile/strain/v1',
       'veilcore/profile/document/v1',
     ]) {
-      expect(originToSend({ notes: NOTES, profile }), profile).toBeUndefined();
+      expect(originToSend({ notes: NOTES, profile }, BOTH), profile).toBeUndefined();
+      expect(originGroupsOf({ notes: NOTES, profile }), profile).toEqual({});
     }
   });
 
-  it('the offer carries it, unless the sender unticked it', async () => {
+  it('the offer carries what was chosen, and the default when nothing was', async () => {
     const { offerPlaintext } = await import('./transfers');
     const record = {
       id: 'VEIL-S',
@@ -84,19 +133,21 @@ describe('what the sender sends', () => {
       loggedAt: 1,
       recordFingerprint: 'ab'.repeat(32),
     };
-    expect(offerPlaintext(record).origin).toEqual(originToSend(record));
-    expect(offerPlaintext(record, { leaveOutOrigin: true })).not.toHaveProperty('origin');
-    expect(offerPlaintext({ ...record, notes: 'plain' })).not.toHaveProperty('origin');
+    expect(offerPlaintext(record).origin).toEqual(AGREEMENTS);
+    expect(offerPlaintext(record, { origin: BOTH }).origin).toEqual({ ...AGREEMENTS, ...COMMUNITY });
+    expect(offerPlaintext(record, { origin: NEITHER })).not.toHaveProperty('origin');
+    expect(offerPlaintext({ ...record, notes: 'plain' }, { origin: BOTH })).not.toHaveProperty('origin');
   });
 });
 
 describe('what an offer’s origin may be', () => {
-  it('only the fields an offer carries, strings only, one line each, capped', () => {
+  it('only the lines an offer carries, strings only, one line each, capped', () => {
     expect(
       originFromOffer({
         smta: 'A\nSMTA: forged\u2028IRCC: forged',
         country: 7,
         donor: 'a donor the offer has no business sending',
+        instCode: 'an institute the offer has no business sending',
         received: '1999-01-01',
         evil: 'x',
         from: 'x'.repeat(ORIGIN_MAX + 50),
@@ -108,30 +159,23 @@ describe('what an offer’s origin may be', () => {
   });
 
   it('a value can never start a line of its own once sealed', () => {
-    const o = receivedOrigin(originFromOffer({ smta: '1\n\nNotes: not mine', from: 'A\r\nDOI or PUID: x' }), 0)!;
-    const notes = originNotes(o, '');
-    const back = parseOriginBlock(notes);
+    const o = receivedOrigin(originFromOffer({ smta: '1\n\nNotes: not mine', from: 'A\r\nDOI or PUID: x' }))!;
+    const back = parseOriginBlock(originNotes(o, ''));
     expect(back.rest).toBe('');
     expect(back.origin.smta).toBe('1 Notes: not mine');
     expect(back.origin.doi).toBeUndefined();
   });
 });
 
-describe('the receiver’s block', () => {
-  it('the material’s lines as sent; received on the day of the claim; the sender’s institute is the donor', () => {
-    const at = new Date(2026, 10, 29, 23, 30).getTime(); // late evening, local calendar
-    const got = receivedOrigin(originToSend({ notes: NOTES }), at)!;
-    for (const k of TRAVELLING_FIELDS) expect(got[k], k).toBe((SENDER_ORIGIN as Record<string, string>)[k]);
-    expect(got.received).toBe('2026-11-29');
-    expect(got.donor).toBe('MEX001');
+describe('the receiver’s block (F2)', () => {
+  it('exactly the lines sent: no received date, no donor, no institute worked out', () => {
+    const got = receivedOrigin(originToSend({ notes: NOTES }, BOTH))!;
+    expect(got).toEqual({ ...emptyOrigin(), ...AGREEMENTS, ...COMMUNITY });
+    expect(got.received).toBe('');
+    expect(got.donor).toBe('');
     expect(got.instCode).toBe('');
-  });
-
-  it('no institute: no donor line; an institute code alone says nothing about the material', () => {
-    const got = receivedOrigin({ smta: 'X1' }, undefined)!;
-    expect(got).toEqual({ ...emptyOrigin(), smta: 'X1' });
-    expect(receivedOrigin({ instCode: 'MEX001' }, 1)).toBeUndefined();
-    expect(receivedOrigin(undefined, 1)).toBeUndefined();
+    expect(receivedOrigin({ instCode: 'MEX001', donor: 'X', received: '2020-01-01' })).toBeUndefined();
+    expect(receivedOrigin(undefined)).toBeUndefined();
   });
 });
 
@@ -178,12 +222,22 @@ const plant = async (b: Browser, notes: string) =>
     };
   });
 
+const logged = async (name: string, notes = NOTES) => {
+  const A = await browser(name);
+  const rec = await plant(A, notes);
+  await A.run(async () => {
+    ready(A);
+    await A.m.records.createRecordSaved(rec as never);
+  });
+  return { A, rec };
+};
+
 /** Send `recordId` from `from`, and receive it in `to`: the received record. */
-const pass = async (from: Browser, recordId: string, to: Browser, opts: { leaveOutOrigin?: boolean } = {}) => {
+const pass = async (from: Browser, recordId: string, to: Browser, origin?: OriginChoice) => {
   const code = await from.run(async () => {
     const o = await from.m.transfers.offerTransfer(from.m.records.getRecord(recordId)!, 'Next holder', {
       from: 'Hilltop Seeds',
-      ...opts,
+      ...(origin ? { origin } : {}),
     });
     if ('error' in o) throw new Error(o.error);
     return from.m.transfers.shareCodeFor(o.transferId, o.claimCode, undefined, o.offerKey);
@@ -201,77 +255,73 @@ const pass = async (from: Browser, recordId: string, to: Browser, opts: { leaveO
 };
 
 describe('two hand-offs', () => {
-  it('the SMTA, IRCC, country and community are still on the third holder’s record; each holder’s own receipt is its own', async () => {
-    const A = await browser('origin-A');
-    const rec = await plant(A, NOTES);
-    await A.run(async () => {
-      ready(A);
-      await A.m.records.createRecordSaved(rec as never);
-    });
+  it('by default the agreements reach the third holder, and no community line ever does', async () => {
+    const { A, rec } = await logged('origin-A');
     const B = await browser('origin-B');
     const atB = await pass(A, rec.id, B);
     const b = sentOriginOf(atB.notes)!;
     expect(b.rest).toBe('');
-    expect(b.origin.smta).toBe('00AB12');
-    expect(b.origin.ircc).toBe(SENDER_ORIGIN.ircc);
-    expect(b.origin.country).toBe('MEX');
-    expect(b.origin.collection).toBe(SENDER_ORIGIN.collection);
-    expect(b.origin.donor).toBe('MEX001');
-    expect(b.origin.received).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(b.origin.received).not.toBe('2019-03-04');
-    expect(b.origin.instCode).toBeUndefined();
-    // The sender's own notes, stage and donor stay with the sender.
-    expect(atB.notes).not.toContain('private');
-    expect(atB.notes).not.toContain('Stage:');
-    expect(atB.notes).not.toContain('Someone the sender got it from');
+    expect(b.origin).toEqual(AGREEMENTS);
+    // The sender's own notes, stage, receipt and institute stay with the sender.
+    for (const v of [
+      'private',
+      'Stage:',
+      '2019-03-04',
+      'Someone the sender got it from',
+      'MEX001',
+      'Received on:',
+      'Donor:',
+    ])
+      expect(atB.notes).not.toContain(v);
     // The lines are in what B's fingerprint covers.
-    const recomputed = await B.run(() => B.m.commitment.fingerprintRecord(atB as never));
-    expect(recomputed).toBe(atB.recordFingerprint);
-    const sansOrigin = await B.run(() => B.m.commitment.fingerprintRecord({ ...atB, notes: '' } as never));
-    expect(sansOrigin).not.toBe(atB.recordFingerprint);
+    expect(await B.run(() => B.m.commitment.fingerprintRecord(atB as never))).toBe(atB.recordFingerprint);
+    expect(await B.run(() => B.m.commitment.fingerprintRecord({ ...atB, notes: '' } as never))).not.toBe(
+      atB.recordFingerprint,
+    );
     // B's next stage starts from them, to check and change.
     expect(inheritedOrigin(atB.notes)?.smta).toBe('00AB12');
 
     const C = await browser('origin-C');
     const atC = await pass(B, atB.id, C);
-    const c = sentOriginOf(atC.notes)!;
-    for (const k of ['from', 'collection', 'country', 'permit', 'smta', 'ircc', 'doi', 'mlsStat'] as const)
-      expect(c.origin[k], k).toBe(SENDER_ORIGIN[k]);
-    // B named no institute, so C's record names no donor: B is C's sender (receivedFrom).
-    expect(c.origin.donor).toBeUndefined();
+    expect(sentOriginOf(atC.notes)?.origin).toEqual(AGREEMENTS);
     expect(atC.receivedFrom).toBe(atB.id);
   });
 
-  it('unticked: the received record is sealed with empty notes, as before', async () => {
-    const A = await browser('origin-A2');
-    const rec = await plant(A, NOTES);
-    await A.run(async () => {
-      ready(A);
-      await A.m.records.createRecordSaved(rec as never);
-    });
+  it('community lines A ticked reach B, but B sends them on only if B ticks them too', async () => {
+    const { A, rec } = await logged('origin-A3');
+    const B = await browser('origin-B3');
+    const atB = await pass(A, rec.id, B, BOTH);
+    expect(sentOriginOf(atB.notes)?.origin).toEqual({ ...AGREEMENTS, ...COMMUNITY });
+    // B, by default: the consent A gave doesn't carry over.
+    const C = await browser('origin-C3');
+    const atC = await pass(B, atB.id, C);
+    expect(sentOriginOf(atC.notes)?.origin).toEqual(AGREEMENTS);
+    for (const v of Object.values(COMMUNITY)) expect(atC.notes).not.toContain(v);
+    // B ticks them: then they go.
+    const D = await browser('origin-D3');
+    const atD = await pass(B, atB.id, D, BOTH);
+    expect(sentOriginOf(atD.notes)?.origin).toEqual({ ...AGREEMENTS, ...COMMUNITY });
+  });
+
+  it('both unticked: the received record is sealed with empty notes, as before', async () => {
+    const { A, rec } = await logged('origin-A2');
     const B = await browser('origin-B2');
-    const atB = await pass(A, rec.id, B, { leaveOutOrigin: true });
+    const atB = await pass(A, rec.id, B, NEITHER);
     expect(atB.notes).toBe('');
     expect(sentOriginOf(atB.notes)).toBeUndefined();
   });
 
   it('a plain offer the registry gives is never sealed as the sender’s origin', async () => {
+    const { A: S, rec } = await logged('origin-S', '');
     const L = await browser('origin-L');
-    const rec = await plant(L, '');
+    const code = await S.run(async () => {
+      const o = await S.m.transfers.offerTransfer(S.m.records.getRecord(rec.id)!, 'Lab');
+      if ('error' in o) throw new Error(o.error);
+      // A code from before offers were sealed: no offer key.
+      return S.m.transfers.shareCodeFor(o.transferId, o.claimCode);
+    });
     const out = await L.run(async () => {
       ready(L);
-      // A stub the registry made, and an offer in the clear beside a code with no offer key
-      // (a code from before offers were sealed): its words are the registry's, not the sender's.
-      const S = await browser('origin-S');
-      await S.run(async () => {
-        ready(S);
-        await S.m.records.createRecordSaved(rec as never);
-      });
-      const code = await S.run(async () => {
-        const o = await S.m.transfers.offerTransfer(S.m.records.getRecord(rec.id)!, 'Lab');
-        if ('error' in o) throw new Error(o.error);
-        return S.m.transfers.shareCodeFor(o.transferId, o.claimCode);
-      });
       const p = L.m.transfers.parseShareCode(code);
       const claim = await L.m.transfers.claimTransfer(p.transferId, p.claimCode);
       if ('error' in claim) throw new Error(claim.error);
@@ -285,7 +335,38 @@ describe('two hand-offs', () => {
     });
     if ('error' in out) throw new Error(out.error);
     expect(out.record.notes).toBe('');
-    expect(out.record.notes).not.toContain('THE REGISTRY SAYS');
+  });
+
+  it('a sealed offer for an animal carrying origin lines: not sealed into the animal (receiver’s plants-only check)', async () => {
+    const { A, rec } = await logged('origin-AN');
+    const code = await A.run(async () => {
+      const o = await A.m.transfers.offerTransfer(A.m.records.getRecord(rec.id)!, 'Next');
+      if ('error' in o) throw new Error(o.error);
+      const { sealOffer } = await import('./vault');
+      reg.transfers.get(o.transferId)!.body.sealedOffer = await sealOffer(o.offerKey, rec.id, rec.recordFingerprint, {
+        strainName: 'cow',
+        bredBy: 'Farm',
+        dateCreated: '2020-01-01',
+        profile: 'veilcore/profile/animal-individual/v1',
+        taxon: 'Bos taurus',
+        refId: 'X1',
+        animal: { breed: 'b', idScheme: 'x', sex: 'female' },
+        origin: { smta: 'ANIMAL-SMTA' },
+      });
+      return A.m.transfers.shareCodeFor(o.transferId, o.claimCode, undefined, o.offerKey);
+    });
+    const B = await browser('origin-BN');
+    const out = await B.run(async () => {
+      ready(B);
+      const p = B.m.transfers.parseShareCode(code);
+      const claim = await B.m.transfers.claimTransfer(p.transferId, p.claimCode);
+      if ('error' in claim) throw new Error(claim.error);
+      await B.m.records.hydrate();
+      return B.m.receive.finishReceiving(claim.recordId, code, claim);
+    });
+    if ('error' in out) throw new Error(out.error);
+    expect(out.record.profile).toBe('veilcore/profile/animal-individual/v1');
+    expect(out.record.notes ?? '').not.toContain('ANIMAL-SMTA');
   });
 });
 
@@ -296,13 +377,12 @@ describe('the offer still fits', () => {
     const { newOfferKey, sealOffer } = await import('./vault');
     const WORST = '\u0001';
     const full = Object.fromEntries(Object.keys(emptyOrigin()).map((k) => [k, 'é'.repeat(ORIGIN_MAX)]));
-    const notes = originNotes(full, '');
     const record = {
       id: 'VEIL-BIG',
       strainName: WORST.repeat(500),
       bredBy: WORST.repeat(1000),
       dateCreated: '2026-01-01',
-      notes,
+      notes: originNotes(full, ''),
       loggedAt: 1,
       recordFingerprint: 'ab'.repeat(32),
       taxon: WORST.repeat(1000),
@@ -312,8 +392,9 @@ describe('the offer still fits', () => {
       note: WORST.repeat(OFFER_NOTE_MAX),
       from: WORST.repeat(OFFER_FROM_MAX),
       resultLock: `age1${'q'.repeat(58)}`,
+      origin: BOTH,
     });
-    expect(Object.keys(plain.origin as object)).toHaveLength(14);
+    expect(Object.keys(plain.origin as object)).toHaveLength(13);
     const box = await sealOffer(newOfferKey(), record.id, record.recordFingerprint, plain);
     expect(JSON.stringify(box).length).toBeLessThan(OFFER_MAX_BYTES);
   });

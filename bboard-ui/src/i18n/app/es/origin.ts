@@ -139,11 +139,17 @@ export const origin = {
     'Nada más se ve afectado: este registro no tiene descendencia ni acuerdos en este navegador. La versión anterior se conserva y la corrección remite a ella.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'De dónde viene va con ella',
+  'app.origin.travel.title': 'Origen',
   'app.origin.travel.help':
-    'Quien la recibe obtiene estas líneas de este registro, cifradas como el resto, y se sellan en el registro que recibe. Su propia fecha de recepción y su donante quedan aquí.',
-  'app.origin.travel.send': 'Enviar estas líneas con ella',
-  'app.origin.travel.leftOut': 'Se dejan fuera. El registro que reciba no dirá de dónde viene.',
-  'app.origin.sentWith': 'De dónde viene, según quien la envió',
-  'app.origin.sentWithHelp': 'Llegó con ella y está sellado en este registro. Nadie lo comprobó.',
+    'Cifradas como el resto. La persona o el laboratorio al que lo envíe verá las líneas que envíe, y van con el material si se vuelve a pasar.',
+  'app.origin.travel.agreements': 'Acuerdos y permisos',
+  'app.origin.travel.agreementsHelp': 'Normalmente deben ir con el material.',
+  'app.origin.travel.sendAgreements': 'Enviarlas con el material',
+  'app.origin.travel.agreementsLeftOut': 'Se dejan fuera. El registro que reciba no las mostrará.',
+  'app.origin.travel.community': 'Comunidad y lugar',
+  'app.origin.travel.communityHelp':
+    'Sin marcar salvo que lo marque, cada vez. Envíelas solo si la comunidad estuvo de acuerdo: quien las reciba puede pasarlas a otros.',
+  'app.origin.travel.sendCommunity': 'Enviarlas también',
+  'app.origin.sentWith': 'Origen, según quien lo envió',
+  'app.origin.sentWithHelp': 'Llegó con el envío y está sellado en este registro. Nadie lo comprobó.',
 } satisfies Partial<AppTranslation>;

@@ -139,11 +139,17 @@ export const origin = {
     'ほかに影響はありません。このブラウザでは、この記録に子も契約もありません。元の版は残り、訂正はそれを指します。',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': '由来もいっしょに送られます',
+  'app.origin.travel.title': '由来',
   'app.origin.travel.help':
-    '相手はこの記録のこれらの行を、ほかの項目と同じく鍵がかかった状態で受け取り、受け取る記録に封印されます。あなた自身の受け取った日と提供元はここに残ります。',
-  'app.origin.travel.send': 'これらの行もいっしょに送る',
-  'app.origin.travel.leftOut': '送りません。相手が受け取る記録には、どこから来たかが書かれません。',
+    'ほかの項目と同じく鍵がかかります。送り先の人やラボは送った行を見ることができ、さらに渡されるときにもいっしょに渡ります。',
+  'app.origin.travel.agreements': '契約と許可',
+  'app.origin.travel.agreementsHelp': 'これらは通常、素材といっしょに渡す必要があります。',
+  'app.origin.travel.sendAgreements': 'これらもいっしょに送る',
+  'app.origin.travel.agreementsLeftOut': '送りません。相手が受け取る記録には表示されません。',
+  'app.origin.travel.community': '地域社会と場所',
+  'app.origin.travel.communityHelp':
+    'チェックしない限り送られません（毎回）。地域社会が同意した場合にだけ送ってください。受け取った人はさらに渡すことができます。',
+  'app.origin.travel.sendCommunity': 'これらも送る',
   'app.origin.sentWith': '由来（送り主の記載どおり）',
   'app.origin.sentWithHelp': 'いっしょに送られ、この記録に封印されています。誰も確認していません。',
 } satisfies Partial<AppTranslation>;

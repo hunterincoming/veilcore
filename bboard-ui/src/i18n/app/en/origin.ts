@@ -152,11 +152,17 @@ export const origin = {
     'Nothing else is affected: this record has no offspring or agreements in this browser. The old version stays on record, and the correction points back to it.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'Where it came from goes with it',
+  'app.origin.travel.title': 'Where it came from',
   'app.origin.travel.help':
-    'They get these lines from this record, locked like the rest, and they are sealed in the record they receive. Your own date received and donor stay here.',
-  'app.origin.travel.send': 'Send these lines with it',
-  'app.origin.travel.leftOut': 'Left out. The record they receive won’t say where it came from.',
+    'Locked like the rest. The person or lab you send it to will see the lines you send, and they go with it if it’s passed on again.',
+  'app.origin.travel.agreements': 'Agreements and permits',
+  'app.origin.travel.agreementsHelp': 'These normally have to go with the material.',
+  'app.origin.travel.sendAgreements': 'Send these with it',
+  'app.origin.travel.agreementsLeftOut': 'Left out. The record they receive won’t show them.',
+  'app.origin.travel.community': 'Community and place',
+  'app.origin.travel.communityHelp':
+    'Off unless you tick it, every time. Send these only if the community agreed: whoever receives them can pass them on.',
+  'app.origin.travel.sendCommunity': 'Send these too',
   'app.origin.sentWith': 'Where it came from, as the sender gave it',
   'app.origin.sentWithHelp': 'Sent with it and sealed in this record. Nobody checked it.',
 };

@@ -138,11 +138,17 @@ export const origin = {
     'Rien d’autre n’est touché : cet enregistrement n’a ni descendance ni accord dans ce navigateur. L’ancienne version reste enregistrée, et la correction y renvoie.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'D’où elle vient part avec elle',
+  'app.origin.travel.title': 'Origine',
   'app.origin.travel.help':
-    'Le destinataire reçoit ces lignes de cet enregistrement, verrouillées comme le reste, et elles sont scellées dans l’enregistrement qu’il reçoit. Votre propre date de réception et votre donateur restent ici.',
-  'app.origin.travel.send': 'Envoyer ces lignes avec elle',
-  'app.origin.travel.leftOut': 'Laissées de côté. L’enregistrement qu’il reçoit ne dira pas d’où elle vient.',
-  'app.origin.sentWith': 'D’où elle vient, selon l’expéditeur',
-  'app.origin.sentWithHelp': 'Envoyé avec elle et scellé dans cet enregistrement. Personne ne l’a vérifié.',
+    'Verrouillées comme le reste. La personne ou le laboratoire à qui vous l’envoyez verra les lignes envoyées, et elles suivent le matériel s’il est transmis à nouveau.',
+  'app.origin.travel.agreements': 'Accords et permis',
+  'app.origin.travel.agreementsHelp': 'Ils doivent normalement accompagner le matériel.',
+  'app.origin.travel.sendAgreements': 'Les envoyer avec',
+  'app.origin.travel.agreementsLeftOut': 'Laissées de côté. L’enregistrement reçu ne les montrera pas.',
+  'app.origin.travel.community': 'Communauté et lieu',
+  'app.origin.travel.communityHelp':
+    'Non coché sauf si vous le cochez, à chaque fois. Ne les envoyez que si la communauté a donné son accord : qui les reçoit peut les transmettre.',
+  'app.origin.travel.sendCommunity': 'Les envoyer aussi',
+  'app.origin.sentWith': 'Origine, selon l’expéditeur',
+  'app.origin.sentWithHelp': 'Envoyé avec le matériel et scellé dans cet enregistrement. Personne ne l’a vérifié.',
 } satisfies Partial<AppTranslation>;

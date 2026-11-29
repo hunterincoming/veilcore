@@ -1,26 +1,30 @@
 // "Where it came from" goes with the material (summit, 5b.4 / A2): when a holder sends a record
-// on, its origin lines travel inside the sealed offer, and the received record is sealed with
-// them in its notes. Two hops used to be enough for the SMTA, the IRCC, the country and the
-// community to be gone: the received record started with empty notes.
+// on, the origin lines the sender chooses travel inside the sealed offer, and the received record
+// is sealed with them in its notes. Two hops used to be enough for the SMTA and the IRCC to be
+// gone: the received record started with empty notes.
 //
-// What travels follows the genebanks' own rule for an accession that changes hands (FAO/
-// Bioversity Multi-Crop Passport Descriptors v2.1, as Genesys, GRIN-Global and EURISCO use it):
-// the material's passport goes unchanged (country, collecting site, biological status, pedigree,
-// Multilateral System status, permanent ID), and the fields about who holds it are redone by the
-// new holder. INSTCODE becomes the new holder's own, ACQDATE the day it entered their
-// collection, and the institute that sent it becomes the DONORCODE. EU Regulation 511/2014
-// Art. 4(3) asks the same of a user of genetic resources: keep the certificate or the
-// information, and pass it on to the next user.
+// Two kinds of line, two choices, made by the sender on every send (review of #254, F1):
 //
-// So the sender's own "Received on" date and donor stay with the sender: they are about the
-// sender's own receipt, and on the receiver's record they would say something false. The
-// receiver's "Received on" is the day the registry recorded the claim (the received record's
-// loggedAt), and the sender's holding institute, when the record names one, is the receiver's
-// donor.
+//   - Agreements and permits (SMTA, IRCC, permit, permanent ID, Multilateral System status,
+//     biological status, collecting source, variety registration). The law expects these to go
+//     with the material (SMTA 6.4 and 6.5; EU Regulation 511/2014 Art. 4(3): keep the information
+//     and pass it on to the next user). Sent unless the sender unticks them.
+//   - Community and place (where it came from, the collection or community, the country, the
+//     collecting site, the pedigree, which may name a people or a place). Never sent unless the
+//     sender ticks them, on that send: free, prior and informed consent is the community's to
+//     give, and a community's name and village travelling by default is a map for the next
+//     collector (summit, Indigenous seat). A record that received them doesn't pass them on by
+//     default either: inheriting the lines doesn't inherit the consent.
+//
+// Only the sender's lines are sealed in the received record, as the sender gave them. Nothing is
+// worked out for the receiver (no donor from an institute code, no received date in the block):
+// the receiver's own receipt is on the record already (receivedFrom, receivedAt), and a line
+// VeilCore made up would sit under "as the sender gave it" and be sealed for good (review F2).
+// The sender's own "Received on" date, donor and holding institute stay with the sender: they are
+// about the sender's own receipt.
 //
 // It is a courtesy, never a provenance control (summit, cryptographer's seat): a sender can
-// leave the lines out or write them wrong, and nobody checked them. The received record says
-// they are "as the sender gave it".
+// leave the lines out or write them wrong, and nobody checked them.
 //
 // Only for a plant record: animals and strains have no "Where it came from" step yet (5b.21).
 // Nothing about how a record is fingerprinted changes: the lines go in the notes, which are
@@ -46,25 +50,29 @@ import { isDocument } from './document-profile';
 export const hasOriginStep = (r: { readonly profile?: string }): boolean =>
   !isAnimal(r) && !isStrain(r) && !isDocument(r);
 
-/** The material's own lines: they go with it unchanged. */
-export const TRAVELLING_FIELDS: readonly OriginField[] = [
-  'from',
-  'collection',
-  'country',
+/** Agreements and permits: the law expects them to go with the material. Sent unless unticked. */
+export const AGREEMENT_FIELDS: readonly OriginField[] = [
   'permit',
   'smta',
   'ircc',
   'doi',
+  'mlsStat',
   'sampStat',
   'collSrc',
-  'collSite',
-  'mlsStat',
-  'ancest',
   'registration',
 ];
 
-/** What a sealed offer may carry: the material's lines, and the institute that holds it (the receiver's donor). */
-const OFFER_FIELDS: readonly OriginField[] = [...TRAVELLING_FIELDS, 'instCode'];
+/** Lines that can name a people or a place: sent only when the sender ticks them, on that send. */
+export const COMMUNITY_FIELDS: readonly OriginField[] = ['from', 'collection', 'country', 'collSite', 'ancest'];
+
+/** Every line an offer may carry. Never the sender's own received date, donor or holding institute. */
+export const TRAVELLING_FIELDS: readonly OriginField[] = [...AGREEMENT_FIELDS, ...COMMUNITY_FIELDS];
+
+/** What the sender chose to send: agreements and permits, and community and place lines. */
+export type OriginChoice = { readonly agreements: boolean; readonly community: boolean };
+
+/** The default on every send: agreements go, community and place lines don't. */
+export const DEFAULT_ORIGIN_CHOICE: OriginChoice = { agreements: true, community: false };
 
 /** The origin block at the start of a record's notes, after a stage header if there is one. */
 export const originOfNotes = (notes: unknown): Partial<Origin> => parseOriginBlock(parseStageHeader(notes).rest).origin;
@@ -81,43 +89,41 @@ const pick = (o: Partial<Record<string, unknown>>, fields: readonly OriginField[
   return originHasContent(out) ? out : undefined;
 };
 
-/**
- * The origin lines a record's sealed offer carries: the material's own lines and its holding
- * institute, read from its notes. Undefined for a record with none, and for any record that
- * isn't a plant record.
- */
-export const originToSend = (r: {
+/** A record's origin lines in their two kinds, read from its notes; empty for anything but a plant. */
+export const originGroupsOf = (r: {
   readonly notes?: unknown;
   readonly profile?: string;
-}): Partial<Origin> | undefined => (hasOriginStep(r) ? pick(originOfNotes(r.notes), OFFER_FIELDS) : undefined);
-
-/** An offer's `origin`, as sent: only the fields an offer may carry, strings only, capped. */
-export const originFromOffer = (v: unknown): Partial<Origin> | undefined =>
-  v && typeof v === 'object' && !Array.isArray(v) ? pick(v, OFFER_FIELDS) : undefined;
-
-/** A day on the holder's own calendar, YYYY-MM-DD. */
-const localDay = (ms: number): string => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}): { agreements?: Partial<Origin>; community?: Partial<Origin> } => {
+  if (!hasOriginStep(r)) return {};
+  const o = originOfNotes(r.notes);
+  return { agreements: pick(o, AGREEMENT_FIELDS), community: pick(o, COMMUNITY_FIELDS) };
 };
 
 /**
- * The receiver's block, from what the offer carried: the material's lines as sent, "Received on"
- * the day of the claim, and the sender's holding institute as the donor. Undefined when the offer
- * carried none of the material's lines (an institute code alone says nothing about the material).
+ * The origin lines a record's sealed offer carries, as the sender chose (agreements unless
+ * unticked; community and place lines only when ticked). Undefined when nothing is left, and for
+ * any record that isn't a plant record.
  */
-export const receivedOrigin = (
-  sent: Partial<Origin> | undefined,
-  receivedAt: number | undefined,
-): Origin | undefined => {
-  const material = sent ? pick(sent, TRAVELLING_FIELDS) : undefined;
-  if (!material) return undefined;
-  return {
-    ...emptyOrigin(),
-    ...material,
-    ...(receivedAt !== undefined && Number.isFinite(receivedAt) ? { received: localDay(receivedAt) } : {}),
-    ...(sent?.instCode ? { donor: sent.instCode } : {}),
-  };
+export const originToSend = (
+  r: { readonly notes?: unknown; readonly profile?: string },
+  choice: OriginChoice = DEFAULT_ORIGIN_CHOICE,
+): Partial<Origin> | undefined => {
+  const { agreements, community } = originGroupsOf(r);
+  const out = { ...(choice.agreements ? agreements : {}), ...(choice.community ? community : {}) };
+  return originHasContent(out) ? out : undefined;
+};
+
+/** An offer's `origin`, as sent: only the lines an offer may carry, strings only, one line each, capped. */
+export const originFromOffer = (v: unknown): Partial<Origin> | undefined =>
+  v && typeof v === 'object' && !Array.isArray(v) ? pick(v, TRAVELLING_FIELDS) : undefined;
+
+/**
+ * The receiver's block: exactly the lines the sender sent, nothing worked out (review F2).
+ * Undefined when the offer carried none.
+ */
+export const receivedOrigin = (sent: Partial<Origin> | undefined): Origin | undefined => {
+  const lines = sent ? pick(sent, TRAVELLING_FIELDS) : undefined;
+  return lines ? { ...emptyOrigin(), ...lines } : undefined;
 };
 
 /** The fields of `o` with a value, in the order they are sealed (ORIGIN_LABELS). */

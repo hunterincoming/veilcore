@@ -140,11 +140,17 @@ export const origin = {
     'Sonst ist nichts betroffen: Dieser Datensatz hat in diesem Browser keine Nachkommen und keine Vereinbarungen. Die alte Fassung bleibt erhalten, und die Korrektur verweist auf sie.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'Woher sie stammt, geht mit',
+  'app.origin.travel.title': 'Herkunft',
   'app.origin.travel.help':
-    'Der Empfänger erhält diese Zeilen aus diesem Datensatz, verschlossen wie der Rest, und sie werden in dem Datensatz versiegelt, den er erhält. Ihr eigenes Empfangsdatum und Ihr Geber bleiben hier.',
-  'app.origin.travel.send': 'Diese Zeilen mitsenden',
-  'app.origin.travel.leftOut': 'Weggelassen. Der Datensatz, den der Empfänger erhält, sagt nicht, woher sie stammt.',
-  'app.origin.sentWith': 'Woher sie stammt, wie der Absender es angab',
+    'Verschlossen wie der Rest. Die Person oder das Labor, an die Sie senden, sieht die Zeilen, die Sie mitsenden, und sie gehen mit, wenn das Material weitergegeben wird.',
+  'app.origin.travel.agreements': 'Vereinbarungen und Genehmigungen',
+  'app.origin.travel.agreementsHelp': 'Diese müssen normalerweise mit dem Material mitgehen.',
+  'app.origin.travel.sendAgreements': 'Diese mitsenden',
+  'app.origin.travel.agreementsLeftOut': 'Weggelassen. Der Datensatz, den der Empfänger erhält, zeigt sie nicht.',
+  'app.origin.travel.community': 'Gemeinschaft und Ort',
+  'app.origin.travel.communityHelp':
+    'Aus, solange Sie es nicht ankreuzen, jedes Mal. Senden Sie diese nur, wenn die Gemeinschaft zugestimmt hat: Wer sie erhält, kann sie weitergeben.',
+  'app.origin.travel.sendCommunity': 'Diese auch senden',
+  'app.origin.sentWith': 'Herkunft, wie der Absender sie angab',
   'app.origin.sentWithHelp': 'Mitgesendet und in diesem Datensatz versiegelt. Niemand hat es geprüft.',
 } satisfies Partial<AppTranslation>;

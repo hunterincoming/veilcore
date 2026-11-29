@@ -1,8 +1,10 @@
 // Where it came from goes with the material, against a REAL registry (E2E_API_BASE, see
 // e2e/README.md): a landrace logged with its SMTA, IRCC, country and community is sent to a
-// second holder, who sends it on to a third. Each received record is sealed with the lines, and
-// the third holder's page still shows them, two hand-offs later (summit 5b.4). With
-// E2E_REGISTRY_DB, none of the lines is in the registry's database file: they go sealed.
+// second holder, the first holder ticking the community and place lines too; the second holder
+// sends it on to a third without ticking them. The SMTA and IRCC reach the third holder; the
+// community lines stop at the second, because the consent to send them was the first holder's
+// alone (summit 5b.4; review of #254, F1). With E2E_REGISTRY_DB, none of the lines is in the
+// registry's database file: they go sealed.
 // Skipped without a real registry.
 // SPDX-License-Identifier: Apache-2.0
 import fs from 'node:fs';
@@ -47,12 +49,17 @@ const holder = async (browser: Browser) => {
 };
 
 /** Make a code for the record open on `page`, and give it back. */
-const makeCode = async (page: Page, name: string) => {
+const makeCode = async (page: Page, name: string, community: boolean) => {
   await page.getByText('Send it to a lab or breeder', { exact: true }).click();
-  const block = page.locator('[data-origin-travels]');
-  await expect(block).toHaveAttribute('data-origin-travels', 'send');
-  await expect(block).toContainText(`SMTA: ${LINES.smta}`);
-  await expect(block).toContainText(`IRCC: ${LINES.ircc}`);
+  const a = page.locator('[data-origin-group="agreements"]');
+  const c = page.locator('[data-origin-group="community"]');
+  await expect(a).toHaveAttribute('data-send', 'yes');
+  await expect(a).toContainText(`SMTA: ${LINES.smta}`);
+  await expect(a).toContainText(`IRCC: ${LINES.ircc}`);
+  // Off every time the dialog opens, also on a record that received them.
+  await expect(c).toHaveAttribute('data-send', 'no');
+  await expect(c).toContainText(`Collection or community: ${LINES.collection}`);
+  if (community) await c.getByRole('checkbox').check();
   await shot(page, `${name}-send`);
   await page.getByLabel(/Who are you sending it to/).fill(`next@${name}`);
   await page.getByRole('button', { name: /Make a code/ }).click();
@@ -100,7 +107,7 @@ test('a landrace’s origin lines go with it to a second holder and on to a thir
   );
   await backupAfterLogging(A.page, recordId);
   await A.page.goto(`/record/${recordId}`);
-  const code1 = await makeCode(A.page, 'origin-hop1');
+  const code1 = await makeCode(A.page, 'origin-hop1', true);
 
   // The second holder: the received record is sealed with the lines, "as the sender gave it".
   const B = await holder(browser);
@@ -110,20 +117,25 @@ test('a landrace’s origin lines go with it to a second holder and on to a thir
   await expect(atB.sent).toContainText('Country of origin: MEX');
   await expect(atB.sent).toContainText(`Collection or community: ${LINES.collection}`);
   await expect(atB.sent).toContainText('Nobody checked it.');
-  // B's own receipt date, never A's.
+  // Only A's lines: never A's own receipt date, and nothing worked out for B.
   await expect(atB.sent).not.toContainText('2019-03-04');
+  await expect(atB.sent.locator('[data-origin-line="received"]')).toHaveCount(0);
+  await expect(atB.sent.locator('[data-origin-line="donor"]')).toHaveCount(0);
   await shot(B.page, 'origin-hop1-received');
 
   // On to a third holder: still there. The code box opened the lab's view; B is a grower
   // passing material on, so B switches to the breeder's view first.
   await B.page.evaluate(() => localStorage.setItem('veilcore.role.v1', 'breeder'));
   await B.page.reload();
-  const code2 = await makeCode(B.page, 'origin-hop2');
+  const code2 = await makeCode(B.page, 'origin-hop2', false);
   const C = await holder(browser);
   const atC = await receive(C.page, code2);
   await expect(atC.sent).toContainText(`SMTA: ${LINES.smta}`);
   await expect(atC.sent).toContainText(`IRCC: ${LINES.ircc}`);
-  await expect(atC.sent).toContainText(`From: ${LINES.from}`);
+  // B didn't tick the community and place lines: they stop with B.
+  await expect(atC.sent).not.toContainText(LINES.from);
+  await expect(atC.sent).not.toContainText(LINES.collection);
+  await expect(atC.sent).not.toContainText('Country of origin');
   await shot(C.page, 'origin-hop2-received');
   expect(atC.id).not.toBe(atB.id);
 

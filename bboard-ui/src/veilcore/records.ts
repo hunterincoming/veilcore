@@ -2625,7 +2625,7 @@ export const offerFieldsOf = (v: unknown): OfferFields => {
  * sender's offer. What crosses is what names the material and where it came from, as the
  * registry's claim used to build it: the name, breeder, date, profile and taxon, and for
  * an animal its individual ID, scheme, breed and sex. For a plant, the "Where it came from"
- * lines the sender sent are sealed in its notes, redone for the new holder (origin-travels.ts
+ * lines the sender chose to send are sealed in its notes, exactly as sent (origin-travels.ts
  * receivedOrigin). The sender's own notes, parents, method and DNA report stay with the sender.
  */
 const receivedFields = (r: StrainRecord, offer: OfferFields): StrainRecord => {
@@ -2656,7 +2656,7 @@ const receivedFields = (r: StrainRecord, offer: OfferFields): StrainRecord => {
   // still has them (summit 5b.4). Not for an animal, a strain or a document: they have no
   // "Where it came from" step yet.
   if (hasOriginStep(base)) {
-    const origin = receivedOrigin(offer.origin, r.receivedAt);
+    const origin = receivedOrigin(offer.origin);
     if (origin) base.notes = originNotes(origin, '');
   }
   if (isAnimal(base)) {
