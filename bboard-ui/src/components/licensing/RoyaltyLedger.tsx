@@ -513,6 +513,10 @@ type Ctx = {
 
 const NO_ENTRIES: readonly DealEntry[] = [];
 
+/** "The first period starts on" only before period 1; after that, the one coming is the next. */
+export const nextStartsKey = (next: { readonly index: number }): AppKey =>
+  next.index === 1 ? 'app.roy.home.nextStarts' : 'app.roy.home.nextPeriodStarts';
+
 type PayoutKind = 'other' | 'midnight' | 'cardano';
 
 // ---- the home card: the next date, the balance, one button -------------------------------------
@@ -583,7 +587,7 @@ const HomeCard: React.FC<{
         ) : (
           <>
             <Typography variant="body2" color="text.secondary">
-              {next ? tr.t('app.roy.home.nextStarts') : tr.t('app.roy.home.allDone')}
+              {tr.t(next ? nextStartsKey(next) : 'app.roy.home.allDone')}
             </Typography>
             {bigDate && (
               <Typography variant="h4" component="p" sx={{ fontWeight: 700 }} data-next-date="">

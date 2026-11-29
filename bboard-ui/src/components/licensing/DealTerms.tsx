@@ -66,7 +66,22 @@ export const useOfferedTerms = (entries: readonly DealEntry[] | undefined): Offe
   return offered;
 };
 
-export const TermsBox: React.FC<{ offered: Offered; agreedAt?: number }> = ({ offered, agreedAt }) => {
+/** After a hand-on, who the terms now apply to, when that is not the licensee they name. */
+export const termsAppliesTo = (terms: { readonly licensee?: string }, holder?: string): string | undefined => {
+  const named = terms.licensee?.trim();
+  const now = holder?.trim();
+  return now && named && now !== named ? now : undefined;
+};
+
+export const TermsBox: React.FC<{
+  offered: Offered;
+  agreedAt?: number;
+  /**
+   * Who holds the license now, after a hand-on: the signed terms still name the first licensee,
+   * so a line above them says who they apply to. Display only: the terms are not changed.
+   */
+  holder?: string;
+}> = ({ offered, agreedAt, holder }) => {
   const tr = useT();
   if (!offered) {
     return (
@@ -91,11 +106,18 @@ export const TermsBox: React.FC<{ offered: Offered; agreedAt?: number }> = ({ of
   );
   const terms = offered.copy.terms as unknown as LicenseTerms;
   const kt = forKind(tr, subjectOf(terms));
+  const named = terms.licensee?.trim();
+  const appliesTo = termsAppliesTo(terms, holder);
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>
       <Typography variant="subtitle2" sx={{ mb: 1 }}>
         {agreedAt ? tr.t('app.lic.terms.titleAgreed', { date: tr.date(agreedAt) }) : tr.t('app.lic.terms.title')}
       </Typography>
+      {appliesTo && (
+        <Alert severity="info" variant="outlined" sx={{ mb: 1.25 }} data-terms-holder="">
+          {tr.t('app.lic.inv.termsName', { old: named, name: appliesTo })}
+        </Alert>
+      )}
       {/* The deal in one paragraph, every value in it (royalty-terms.ts): new terms only. */}
       {isNewTerms(terms) && (
         <Typography variant="body2" sx={{ mb: 1.25 }} data-terms-sentence="">

@@ -403,6 +403,31 @@ test.describe('royalties: overdue, reminders, revoke for non-payment, the public
     expectNoErrors([...errors, ...lErrors]);
   });
 
+  test('every button in the licensee’s pay box has a name a screen reader can say', async ({ browser }) => {
+    // The 28 Nov 2026 mainnet run counted two buttons in the pay box with no visible text and no
+    // label. They were the two download buttons under "Download records and files", inside a
+    // closed section, where the page draws no text; each has its own words. Held here: every
+    // button the page lays out has words or a label, and the ones a reader can reach say them.
+    test.setTimeout(180_000);
+    const state = registry();
+    const licensee = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = watch(licensee);
+    await asHolder(licensee, 'en');
+    await standIn(licensee, state);
+    await licensee.goto('/e2e/royalty-pay?side=licensee&scenario=overdue');
+    await expect(licensee.locator('[data-i-paid]')).toBeVisible({ timeout: 60_000 });
+    const unnamed = await licensee.$$eval('button', (bs) =>
+      bs
+        .filter((b) => (b as HTMLElement).offsetParent)
+        .filter((b) => !(b.getAttribute('aria-label') || b.getAttribute('aria-labelledby') || b.textContent?.trim()))
+        .map((b) => b.outerHTML.slice(0, 200)),
+    );
+    expect(unnamed).toEqual([]);
+    for (const name of ['Download the signed record of this deal', 'Download all reports and payments (CSV)'])
+      await expect(licensee.getByRole('button', { name, includeHidden: true })).toHaveCount(1);
+    expectNoErrors(errors);
+  });
+
   test('due soon: a reminder on both sides, nothing on the public page', async ({ browser }) => {
     test.setTimeout(180_000);
     const state = registry();

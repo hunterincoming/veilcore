@@ -54,6 +54,20 @@ export const CLAIMS_WHERE = claimsWhere('en', { onSite: CLAIMS_ON_THIS_SITE, liv
 export const LICENSE_PROOF_RUN_ON_MAINNET = true;
 
 /**
+ * Whether handing a license on to another grower, with the breeder's approval (veilcore/hand-on.ts,
+ * the contract's proposeTransfer and approveTransfer), has worked on veilcore.org. Until it had, the
+ * "What's live where" license cell (m.live.lic.live), the README and llms.txt (findable.ts) said it
+ * was built and not yet tried on the main network. On: on 28 November 2026 a licensee handed a live
+ * license on to a new grower from veilcore.org and the breeder approved it (proposeTransfer,
+ * transaction 7876d0ea27d807c2f3c08dfafa6a6dfd3cf79337482834dc2c7fe821e96288cb, block 3653162;
+ * approveTransfer, transaction 048056f1a4cb2767ddaf51ca3748b0f00d9d48c986fb770507ef11fd9e5c4e98,
+ * block 3653190; contract version 1), and the new holder's page said "Your license is live". The
+ * same license was then revoked (revokeLicense, block 3653238). copy-truth.test.ts and
+ * findable.test.ts hold the cell and llms.txt to this flag.
+ */
+export const HAND_ON_RUN_ON_MAINNET = true;
+
+/**
  * Whether proving a record by link (/prove, the contract's proveOwnership control proof) has
  * worked on veilcore.org: a request sent, answered from the holder's device, and checked on chain.
  * Until it had, the "What's live where" cell for it said built, not yet tried on the main network
@@ -243,4 +257,4 @@ export const PRACTICE_LABEL = AGREEMENTS_LIVE ? '' : 'Practice only';
 export const OPERATOR = 'VeilCore’s founders, until VeilCore is incorporated';
 
 /** The date the terms of use last changed: change it with them. */
-export const TERMS_UPDATED = '7 November 2026';
+export const TERMS_UPDATED = '28 November 2026';

@@ -278,7 +278,14 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
    labs need a data processing agreement from us?
 3. **Is a fingerprint personal data?** Batch roots on public networks can't be deleted. EU
    data protection authorities advise keeping personal data off chain and treating hashes
-   with care ([EDPB Guidelines 02/2025 on blockchain](https://www.edpb.europa.eu/our-work-tools/documents/public-consultations/2025/guidelines-022025-processing-personal-data_sv?page=15)).
+   with care ([EDPB Guidelines 02/2025 on processing of personal data through blockchain
+   technologies, version 2.0, adopted 7 July 2026 after public consultation](https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202502_blockchain_v2_en.pdf)).
+   Version 2.0 says a hash of personal data is itself personal data (paragraph 52) and that
+   registering personal data on a chain in clear, encrypted or hashed form is not advisable
+   (paragraph 104); a commitment from a perfectly hiding scheme, once its data and witness are deleted, can't be
+   used to recover or recognise them (paragraph 53). VeilCore's commitments are salted SHA-256
+   hashes, which hide only computationally, so paragraph 52 (a salted hash is still personal
+   data) is the closer match.
    Our design puts only salted commitments on chain. Is a written data protection impact
    assessment needed, and is this design enough?
 4. **Names in records.** Breeder names, witness names, the asker's name on a check request,

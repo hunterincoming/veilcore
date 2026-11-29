@@ -395,7 +395,7 @@ export const examinerSummaryHtml = (ev: Evidence, sigs: readonly SignatureLine[]
         ? `Practice data. This record is dated on ${networkWords(anchor.network)}. A test network can be reset and its dates carry no weight.`
         : !ev.batch
           ? 'This record is not dated on any network yet. Until it is, nothing here dates it.'
-          : `When this bundle was made, VeilCore’s registry had given no Midnight transaction for the batch in a form this bundle can use.${tsa || ots?.status === 'bitcoin' ? ` The ${tsa ? 'RFC 3161 token' : 'Bitcoin stamp'} below dates its batch root.` : ' So no Midnight transaction here dates the record.'}`
+          : `When this bundle was made, VeilCore’s registry had given the browser that made it no Midnight transaction for the batch in a form this bundle can use.${tsa || ots?.status === 'bitcoin' ? ` The ${tsa ? 'RFC 3161 token' : 'Bitcoin stamp'} below dates its batch root.` : ' So no Midnight transaction here dates the record.'}`
       : null;
 
   // How it was checked: what the site did when it made the bundle, and what it did not do.
@@ -481,7 +481,7 @@ export const examinerSummaryHtml = (ev: Evidence, sigs: readonly SignatureLine[]
       'Network',
       anchor
         ? networkWords(anchor.network)
-        : 'When this bundle was made, VeilCore’s registry had given no Midnight transaction for the batch in a form this bundle can use.',
+        : 'When this bundle was made, VeilCore’s registry had given the browser that made it no Midnight transaction for the batch in a form this bundle can use.',
     ],
     ['Contract', anchor && isString(anchor.contractAddress) ? anchor.contractAddress : null],
     ['Transaction', tx],

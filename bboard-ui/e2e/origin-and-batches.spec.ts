@@ -3,7 +3,7 @@
 //     came from" step, the review, and the record sealed with the origin in its notes;
 //   - clones cut from it with a lot name and a plant tag each;
 //   - every check page says a date is not who bred it or where it came from; the terms say not to
-//     register other people's traditional varieties;
+//     record a community's traditional varieties without its free, prior and informed consent;
 //   - a genebank passport sheet (MCPD) maps its columns by name in the import;
 //   - a litter by a sire not on VeilCore, with his semen code, each calf's sex, ID and birth date
 //     set before Save, then one calf's sex and ID corrected as a new record.
@@ -240,9 +240,12 @@ test('every check page says a date is not who bred it; the terms say not to regi
   await expect(page.locator('[data-dated-not-origin]')).toContainText('動植物はずっと古いこともあります');
   await page.goto('/terms');
   await expect(
-    page.getByText('Don’t register other people’s traditional varieties, landraces or breeds as your own breeding.', {
-      exact: false,
-    }),
+    page.getByText(
+      'Don’t record a community’s traditional varieties, landraces or breeds, or knowledge about them, without that community’s free, prior and informed consent',
+      {
+        exact: false,
+      },
+    ),
   ).toBeVisible();
 });
 

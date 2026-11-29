@@ -102,7 +102,7 @@ export const dateStampWords = (f: RowFacts | undefined): string => {
     case 'unsealed':
       return 'Not sealed, so nothing dates it.';
     case 'batch-only':
-      return 'In a batch, not dated on any network yet.';
+      return 'In a batch. When this history was made, the browser that made it had no usable Midnight transaction for the batch.';
     case 'none':
       return `Not dated on any network yet.${s.proofRefused ? ' The registry’s proof didn’t check against this record, so it was left out.' : ''}`;
     case 'stamped': {
@@ -396,7 +396,7 @@ const datingNote = (pages: HistoryPages): string => {
   const lines: string[] = [];
   if (dated < n)
     lines.push(
-      `${n - dated} of the ${n} records ${n - dated === 1 ? 'is' : 'are'} not dated on any network yet. Their rows say so; nothing here dates them.`,
+      `${n - dated} of the ${n} records ${n - dated === 1 ? 'has' : 'have'} no Midnight date in this history. Their rows say so; nothing here dates them.`,
     );
   if (test) lines.push('Some dates are on a test network. A test network can be reset: treat those as practice data.');
   return lines.length ? `<div class="note warn" data-practice="yes">${lines.map((l) => p(l)).join('')}</div>` : '';
@@ -461,7 +461,7 @@ ${p(DRAFT_LINE, 'draft')}
 ${p(`Made ${made} by the VeilCore site, from the holder’s own copy of the records.`, 'muted')}
 ${datingNote(pages)}
 <h2>What this is</h2>
-${p(`Records of the breeding steps of ${name}, one record per step, from the holder’s own copy: ${n} record${n === 1 ? '' : 's'}. ${n - dated} ${n - dated === 1 ? 'is' : 'are'} not dated on any network yet; ${dated} ${dated === 1 ? 'is' : 'are'} dated on a network, as VeilCore’s registry reported it.${received ? ` ${received} of them came through a VeilCore delivery from someone else: what ${received === 1 ? 'it says' : 'they say'} came from them.` : ''} Each record comes with its own evidence bundle, which anyone can check without VeilCore. An applicant may add this as supporting material (for example to US PVP Exhibit D, or as an annex to a technical questionnaire). No office requires it or has endorsed it.`)}
+${p(`Records of the breeding steps of ${name}, one record per step, from the holder’s own copy: ${n} record${n === 1 ? '' : 's'}. ${n - dated} ${n - dated === 1 ? 'has' : 'have'} no Midnight date here; ${dated} ${dated === 1 ? 'is' : 'are'} dated on a network, as VeilCore’s registry reported it.${received ? ` ${received} of them came through a VeilCore delivery from someone else: what ${received === 1 ? 'it says' : 'they say'} came from them.` : ''} Each record comes with its own evidence bundle, which anyone can check without VeilCore. An applicant may add this as supporting material (for example to US PVP Exhibit D, or as an annex to a technical questionnaire). No office requires it or has endorsed it.`)}
 <h2>What it shows</h2>
 ${list([
   'For each record with a date stamp, once the stamp is looked up (each record’s verify.html says how): that record existed, unchanged, by that date. So the pedigree, stage and selection the breeder wrote in it existed by then.',

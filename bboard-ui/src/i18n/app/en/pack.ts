@@ -131,7 +131,8 @@ export const pack = {
   // What each date rests on (authority-pack.ts dateLines).
   'app.pack.date.unsealed': 'Not sealed, so nothing dates it.',
   'app.pack.date.none': 'Not dated on any network yet.',
-  'app.pack.date.pending': 'In a batch, not dated on any network yet.',
+  'app.pack.date.pending':
+    'In a batch. When the pack was made, this browser had no usable Midnight transaction for the batch.',
   'app.pack.date.test': ' A test network: practice data, not a real date.',
   'app.pack.date.checked':
     'On {where}: checked by this browser when the pack was made. The batch root is in transaction {tx}, block {block}, {at}.{test}',
@@ -161,8 +162,8 @@ export const pack = {
   'app.pack.gap.inFlowerPartial.one': 'One grow batch in the period has no sealed count of plants in flower.',
   'app.pack.gap.inFlowerPartial.other': '{count} grow batches in the period have no sealed count of plants in flower.',
   'app.pack.gap.patients': 'Number of linked patients: not given.',
-  'app.pack.gap.undated.one': 'One VeilCore record is not dated on any network yet.',
-  'app.pack.gap.undated.other': '{count} VeilCore records are not dated on any network yet.',
+  'app.pack.gap.undated.one': 'One VeilCore record has no Midnight date in this pack.',
+  'app.pack.gap.undated.other': '{count} VeilCore records have no Midnight date in this pack.',
   'app.pack.gap.unchecked.one':
     'One date is VeilCore’s registry’s report, not checked on Midnight’s main network by this browser.',
   'app.pack.gap.unchecked.other':

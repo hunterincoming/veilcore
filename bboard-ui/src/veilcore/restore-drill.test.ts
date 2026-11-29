@@ -1474,7 +1474,8 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
     const next = await opened(A, await backUp(A));
     expect(stampsOf(next)!.batches[BATCH_ID], 'the first root and its finished stamp are in the file').toEqual(done);
     expect(stampsOf(next)!.changed?.some((c) => c.root === evil.root)).toBe(true);
-    expect(JSON.stringify(stampsOf(next))).not.toContain('null');
+    // A JSON null, not the letters "null" inside a token's base64.
+    expect(JSON.stringify(stampsOf(next))).not.toMatch(/[:,[]null[,}\]]/);
     expect(await A.run(() => A.m.stamps.rootChanges())).toBe(fps.length);
     // And again, the next backup too.
     expect(stampsOf(await opened(A, await backUp(A)))!.batches[BATCH_ID]).toEqual(done);
@@ -2671,9 +2672,11 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
     ],
     ['network with RLO', { network: 'main\u202Enet' }],
   ];
+  // The markers have a space in them, so they can't turn up by chance inside the base64 of an
+  // RFC 3161 token ("ZQX" alone did, about one run in 23 per check).
   const noJunk = (name: string, texts: Record<string, string>) => {
     for (const [f, t] of Object.entries(texts)) {
-      expect(t, `${name} ${f}`).not.toContain('ZQX');
+      expect(t, `${name} ${f}`).not.toContain('declare ZQXs');
       expect(t, `${name} ${f}`).not.toContain('I also declare');
       expect(t, `${name} ${f}`).not.toMatch(BIDI);
       expect(t, `${name} ${f}`).not.toMatch(/\u200B/);
@@ -2718,7 +2721,8 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
       expect(flat(texts.declaration)).not.toContain('in transaction:');
       // What the registry gave, true whether the batch is pending or its anchor was dropped
       // (review 2 of PR #242, blocker 1): never "not recorded".
-      const gave = "VeilCore's registry had given no Midnight transaction for the batch in a form this bundle can use.";
+      const gave =
+        "VeilCore's registry had given the browser that made it no Midnight transaction for the batch in a form this bundle can use.";
       for (const f of ['readme', 'examiner', 'declaration', 'verify'] as const) {
         expect(flat(texts[f]), f).toContain(gave);
         expect(flat(texts[f]), f).not.toMatch(/not (been )?recorded|not dated on any network|isn.t recorded/);
@@ -2726,7 +2730,9 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
       expect(texts.readme).not.toContain(MAINNET.txHash);
       // Nothing of it is kept, and a bundle from the kept copy prints none of it.
       await backUp(A);
-      expect(await keptStamps(A)).not.toContain('ZQX');
+      const kept = await keptStamps(A);
+      expect(kept).not.toContain('declare ZQXs');
+      expect(kept).not.toMatch(BIDI);
       w.goDown();
       const dev = await bundleOf(A, made.plant);
       expect(dev.ev.registry.source).toBe('this-device');
@@ -2762,7 +2768,7 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
     serveFolded(MAINNET);
     const later = await bundleOf(A, made.plant);
     noJunk('aside', await everyText(later.file));
-    expect(await keptStamps(A)).not.toContain('ZQX');
+    expect(await keptStamps(A)).not.toContain('declare ZQXs');
   });
 
   // ---- review 1 of PR #242, blocker 2: a dropped batch id keeps its Bitcoin stamp and tokens ------
@@ -2782,7 +2788,8 @@ describe('the backup restore drill: the Bitcoin and RFC 3161 files', () => {
     await backUp(A);
     const text = await backUp(A);
     const inner = await opened(A, text);
-    expect(JSON.stringify(inner)).not.toContain('ZQX');
+    // With its space, as typed or as a URL (%20): neither can occur in base64.
+    expect(JSON.stringify(inner)).not.toMatch(/junk( |%20)ZQXj/);
     const s = stampsOf(inner)!;
     const root = String((await bundleOf(A, made.plant)).ev.batch?.root);
     expect(Object.keys(s.batches)).toEqual([root]);

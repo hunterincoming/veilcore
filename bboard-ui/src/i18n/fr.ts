@@ -555,7 +555,7 @@ export const fr: Strings = {
     'Construit. Mis en service avec le prochain déploiement de veilcore.org, une fois qu’une vraie licence aura fonctionné de bout en bout sur le réseau principal.',
   // Licenses on, on veilcore.org's own build (AGREEMENTS_LIVE, mainnet sponsor live): the main-network cell (components/site/Home.tsx).
   'm.live.lic.live':
-    'Oui : licences, avec de vraies transactions, et rapports de redevances avec leur réponse, « J’ai payé » et « Réception confirmée ». La transmission d’une licence est construite, mais pas encore essayée sur le réseau principal. Payer les redevances sur Midnight même n’est proposé que sur le site de test, et n’y a pas encore fonctionné de bout en bout.',
+    'Oui : licences, avec de vraies transactions, et rapports de redevances avec leur réponse, « J’ai payé » et « Réception confirmée ». La transmission et la révocation d’une licence aussi. Payer les redevances sur Midnight même n’est proposé que sur le site de test, et n’y a pas encore fonctionné de bout en bout.',
   'm.live.chain.t': 'La page de vérification lit Midnight elle-même',
   'm.live.chain.main': 'Pas encore : il faut notre relais en lecture seule.',
   'm.live.chain.test': 'Oui.',

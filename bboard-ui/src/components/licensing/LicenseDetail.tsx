@@ -17,14 +17,15 @@ import {
   addRoyalty,
   effectiveState,
   agreementType,
-  agreementRows,
   agreementLabel,
   dealValueOf,
   signedByTwoParties,
   royaltyProtectionPending,
   type License,
   useAgreementsWaitForBackup,
+  agreementRows,
 } from '../../veilcore/licenses';
+import { currentHolder } from '../../veilcore/hand-on';
 import { canonicalUrl } from '../../config/network';
 import { currencyDigits, formatMoney } from '../../veilcore/money';
 import { currencyOf } from '../../veilcore/royalty-terms';
@@ -49,13 +50,23 @@ import { color, mix } from '../../config/tokens';
 const money = (n: number, tr: Translator, currency: string) =>
   formatMoney((Number.isFinite(n) ? n : 0).toFixed(currencyDigits(currency)), currency, tr.locale);
 
-const TermsSummary: React.FC<{ l: License; tr: Translator }> = ({ l, tr }) => (
-  <Stack spacing={1}>
-    {agreementRows(l, tr).map((r) => (
-      <Row key={r.k} k={r.k} v={r.v} />
-    ))}
-  </Stack>
-);
+// After a hand-on the rows keep the licensee the terms were signed with, and a line above them
+// says who holds the license now, as the new holder's page does (DealTerms.tsx TermsBox).
+const TermsSummary: React.FC<{ l: License; tr: Translator }> = ({ l, tr }) => {
+  const holder = currentHolder(l);
+  return (
+    <Stack spacing={1}>
+      {holder && (
+        <Alert severity="info" variant="outlined" data-terms-holder="">
+          {tr.t('app.lic.inv.termsName', { old: l.terms.licensee ?? '', name: holder })}
+        </Alert>
+      )}
+      {agreementRows(l, tr).map((r) => (
+        <Row key={r.k} k={r.k} v={r.v} />
+      ))}
+    </Stack>
+  );
+};
 
 // The label keeps its own width (up to under half the row) and the value wraps: with the
 // app's overflow-wrap: anywhere (App.tsx), a long value used to squeeze the label until it

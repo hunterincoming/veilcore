@@ -45,6 +45,7 @@ import { forKind, type RecordKind } from '../../i18n/translate';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { errorReason } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
+import { localStamp } from '../../veilcore/time';
 
 const WEEK = 7 * 24 * 60 * 60_000;
 const shortKey = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
@@ -52,6 +53,9 @@ const shortKey = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 // --- the checker -----------------------------------------------------------------------
 
 /** Wait for the holder's answer and check it on chain. */
+/** When the answer landed, with its time zone, as the prove-by-link answer shows it (ProveWatch.tsx). */
+export const proofTime = (at: number, locale?: string): string => localStamp(at, locale);
+
 export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ ask: initial, asker }) => {
   const tr = useT();
   const [ask, setAsk] = useState(initial);
@@ -133,7 +137,7 @@ export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ as
             {},
             {
               key: <span style={{ fontFamily: CODE_FONT }}>{shortKey(ask.identity)}</span>,
-              when: new Date(ask.confirmed.at).toLocaleString(tr.locale),
+              when: proofTime(ask.confirmed.at, tr.locale),
             },
           )}
         </Typography>
