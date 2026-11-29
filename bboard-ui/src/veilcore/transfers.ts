@@ -33,6 +33,7 @@ import { noteSentTo, offerKeyInRecords, sentToName, type StrainRecord } from './
 import { registerCustodySummaries, type CustodySummaryEntry } from './disclosure';
 import { inOutbox, neverSend } from './outbox';
 import { rowStateOf } from './api-store';
+import { originToSend, type OriginChoice } from './origin-travels';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
@@ -554,13 +555,18 @@ export const MISSING_LOCK_WORDS =
  * The offer's plaintext (CONTRACT.md #8): what names the material, as the claim used to
  * copy it across. An animal's individual ID, scheme, breed and sex go with it, so the lab's
  * record says which animal a sample is from; a plant's own reference doesn't.
+ *
+ * A plant's "Where it came from" lines go with it too, as the sender chose (summit 5b.4,
+ * origin-travels.ts): agreements and permits unless unticked, community and place lines only
+ * when ticked on this send. Never the sender's own receipt date, donor or holding institute.
  */
 export const offerPlaintext = (
   r: StrainRecord,
-  opts: { quantity?: string; note?: string; resultLock?: string; from?: string } = {},
+  opts: { quantity?: string; note?: string; resultLock?: string; from?: string; origin?: OriginChoice } = {},
 ): Record<string, unknown> => {
   const animal = isAnimal(r);
   const strain = isStrain(r);
+  const origin = originToSend(r, opts.origin);
   return {
     strainName: r.strainName,
     bredBy: r.bredBy,
@@ -583,6 +589,7 @@ export const offerPlaintext = (
           animal: { breed: r.animal?.breed ?? '', idScheme: r.animal?.idScheme ?? '', sex: r.animal?.sex ?? 'unknown' },
         }
       : {}),
+    ...(origin ? { origin } : {}),
     ...(opts.quantity ? { quantity: opts.quantity } : {}),
     ...(opts.note ? { note: opts.note } : {}),
     // Who it's from, as the sender typed it (persona review, 17 Oct): the receiver's page says
@@ -638,9 +645,14 @@ export const offerTransfer = async (
     resultLock?: string;
     /** The sender's name or business, as they want the receiver to see it. */
     from?: string;
+    /**
+     * Which of the record's origin lines go (origin-travels.ts): agreements and permits unless
+     * unticked, community and place lines only when ticked. The default sends no community line.
+     */
+    origin?: OriginChoice;
   } = {},
 ): Promise<{ transferId: string; claimCode?: string; offerKey: string; sampleError?: string } | { error: string }> => {
-  const { sample, quantity, note, resultLock } = opts;
+  const { sample, quantity, note, resultLock, origin } = opts;
   const from = opts.from?.normalize('NFC').trim().slice(0, OFFER_FROM_MAX) || undefined;
   // SendToLab.tsx caps both while typing; anything longer never leaves this browser.
   if ((quantity?.length ?? 0) > OFFER_QUANTITY_MAX || (note?.length ?? 0) > OFFER_NOTE_MAX) {
@@ -670,7 +682,7 @@ export const offerTransfer = async (
       offerKey,
       record.id,
       record.recordFingerprint ?? '',
-      offerPlaintext(record, { quantity, note, resultLock, from }),
+      offerPlaintext(record, { quantity, note, resultLock, from, origin }),
     );
     if (JSON.stringify(sealedOffer).length > OFFER_MAX_BYTES) return { error: 'this record is too large to send' };
     const res = await fetch(`${BASE}/transfers`, {

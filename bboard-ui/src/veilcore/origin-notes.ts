@@ -36,7 +36,7 @@
  * One line: every line break, control character, line or paragraph separator and bidirectional
  * override or isolate becomes a space (an override could make a value display as another).
  */
-const flattenAnswer = (s: string | undefined): string =>
+export const flattenAnswer = (s: string | undefined): string =>
   (s ?? '')
     .replace(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]+/gu, ' ')
     .replace(/\s+/g, ' ')

@@ -137,4 +137,21 @@ export const origin = {
   'app.batch.bornFuture': 'Una fecha de nacimiento no es una fecha real o todavía no ha llegado.',
   'app.plant.fix.c.none':
     'Nada más se ve afectado: este registro no tiene descendencia ni acuerdos en este navegador. La versión anterior se conserva y la corrección remite a ella.',
+
+  // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
+  'app.origin.travel.title': 'Origen',
+  'app.origin.travel.help':
+    'Cifradas como el resto. La persona o el laboratorio al que lo envíe verá las líneas que envíe, y pueden ir con el material si se vuelve a pasar.',
+  'app.origin.travel.agreements': 'Acuerdos y permisos',
+  'app.origin.travel.agreementsHelp': 'Normalmente deben ir con el material.',
+  'app.origin.travel.sendAgreements': 'Enviarlas con el material',
+  'app.origin.travel.agreementsLeftOut': 'Se dejan fuera. El registro que reciba no las mostrará.',
+  'app.origin.travel.agreementsTyped':
+    'Todo lo escrito en estas líneas va con ellas, así que el nombre de una comunidad no va aquí.',
+  'app.origin.travel.community': 'Comunidad, lugar y pedigrí',
+  'app.origin.travel.communityHelp':
+    'Sin marcar salvo que lo marque, cada vez. Si alguna nombra a una comunidad, envíelas solo si la comunidad estuvo de acuerdo. Quien las reciba puede pasarlas a otros.',
+  'app.origin.travel.sendCommunity': 'Enviarlas también',
+  'app.origin.sentWith': 'Origen, según quien lo envió',
+  'app.origin.sentWithHelp': 'Llegó con el envío y está sellado en este registro. Nadie lo comprobó.',
 } satisfies Partial<AppTranslation>;

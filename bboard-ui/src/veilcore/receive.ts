@@ -104,8 +104,11 @@ export const finishReceiving = async (
   // before offers were sealed) is the registry's copy, so its lock isn't taken.
   const offerLock = sealedOffer ? fields.resultLock : undefined;
   const lock = parsed.resultLock ?? offerLock;
-  const { resultLock: _fromOffer, from: sender, ...offerFields } = fields;
+  const { resultLock: _fromOffer, from: sender, origin: sentOrigin, ...rest } = fields;
   void _fromOffer;
+  // Where it came from (summit 5b.4): sealed into the received record as the sender's word, so
+  // only from inside the sealed offer, never from a plain offer the registry gave.
+  const offerFields = sealedOffer && sentOrigin ? { ...rest, origin: sentOrigin } : rest;
   // Who sent it: only the sender's own word, from inside the sealed offer.
   const senderName = sealedOffer ? sender?.slice(0, 200) : undefined;
   const out = await finishReceived(

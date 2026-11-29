@@ -43,7 +43,7 @@ const FIELDS: readonly {
 ];
 
 /** How each sealed line reads on screen, in the visitor's language. */
-const LINE_WORDS: Record<OriginField, AppKey> = {
+export const LINE_WORDS: Record<OriginField, AppKey> = {
   from: 'app.origin.x.from',
   collection: 'app.origin.x.collection',
   country: 'app.origin.x.country',
@@ -150,5 +150,27 @@ export const OriginReviewLine: React.FC<{ origin: Partial<Origin> | undefined; o
         {has ? t('app.common.change') : t('app.common.add')}
       </Button>
     </Stack>
+  );
+};
+
+/**
+ * An origin block as lines in the visitor's language, one per value (the send dialog and a
+ * received record's page: where it came from goes with the material, origin-travels.ts).
+ */
+export const OriginLines: React.FC<{ origin: Partial<Origin> | undefined }> = ({ origin }) => {
+  const { t } = useT();
+  return (
+    <>
+      {ORIGIN_LABELS.flatMap(([k]) => {
+        const v = (origin?.[k] ?? '').replace(/\s+/g, ' ').trim();
+        return v
+          ? [
+              <Typography key={k} variant="body2" sx={{ wordBreak: 'break-word' }} data-origin-line={k}>
+                {t(LINE_WORDS[k], { v })}
+              </Typography>,
+            ]
+          : [];
+      })}
+    </>
   );
 };

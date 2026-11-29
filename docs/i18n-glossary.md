@@ -66,6 +66,7 @@ is the source text, and the terms of use say the English governs.
 | screen lock (Android, on the button) | 端末のPIN・パターン・パスワードを使う (what the phone actually asks for; 画面ロック names the setting, not what is typed) | easy mode step 2, 19 Nov 2026 |
 | herd book (on the recovery sheet) | 血統書 (the papers a Japanese breeder keeps with it) | easy mode step 3 |
 | tap | タップ | 77bank app help: 「…をタップし」 |
+| community (a people or community that kept a variety) | コミュニティ (not 地域社会, which reads as "local society") | PR #254 review round 2 (W2) |
 
 Typography: no space between a Latin word and Japanese (`VeilCoreの`, `記録ID`), and the
 full-width colon `：` (19 Nov 2026 review, S12, S13).

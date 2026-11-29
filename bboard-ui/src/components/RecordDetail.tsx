@@ -75,6 +75,8 @@ import { AnchorOnChainPanel } from './chain/AnchorOnChainPanel';
 import { AttestationPanel } from './AttestationPanel';
 import { RecordHistory } from './RecordHistory';
 import { SendToLab } from './SendToLab';
+import { OriginLines } from './flow/OriginStep';
+import { hasOriginStep, sentOriginOf } from '../veilcore/origin-travels';
 import { CorrectRecord } from './CorrectRecord';
 import { LicenseStateChip } from './licensing/LicenseStateChip';
 import { AgreementTypeChip } from './licensing/AgreementTypeChip';
@@ -324,6 +326,8 @@ export const RecordDetail: React.FC = () => {
   const role = useRole();
   const labOnly = isLab(role) && !isBreeder(role);
   const received = !!record?.receivedFrom;
+  // What the sender sent about where it came from, sealed in a received plant's notes.
+  const sentOrigin = received && record && hasOriginStep(record) ? sentOriginOf(record.notes) : undefined;
   // The breeder's: open codes, and lab reports labs sent back (lab-results.ts).
   const deliveries = useDeliveries(record?.id, !!record && !received);
   const arrived = deliveries?.arrived ?? null;
@@ -783,7 +787,23 @@ export const RecordDetail: React.FC = () => {
                         {t('app.plant.f.photosSealed', { n: record.photoFingerprints.length })}
                       </Field>
                     )}
-                    {record.notes && <Field label={t('app.log.notes')}>{record.notes}</Field>}
+                    {/* A received plant's "Where it came from" lines, as the sender sent them
+                        (summit 5b.4, origin-travels.ts): in the visitor's language, said to be
+                        the sender's word, and the notes field then holds only the rest. */}
+                    {sentOrigin ? (
+                      <Box data-origin-sent-with="">
+                        <Typography variant="overline" sx={{ display: 'block' }}>
+                          {t('app.origin.sentWith')}
+                        </Typography>
+                        <OriginLines origin={sentOrigin.origin} />
+                        <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+                          {t('app.origin.sentWithHelp')}
+                        </Typography>
+                      </Box>
+                    ) : null}
+                    {(sentOrigin ? sentOrigin.rest : record.notes) && (
+                      <Field label={t('app.log.notes')}>{sentOrigin ? sentOrigin.rest : record.notes}</Field>
+                    )}
                     <Field label={t('app.plant.dnaReport')}>
                       {record.dnaFingerprint
                         ? t('app.plant.f.reportSaved', {

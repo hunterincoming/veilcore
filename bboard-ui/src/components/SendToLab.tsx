@@ -11,10 +11,12 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   Stack,
   TextField,
   Typography,
@@ -47,6 +49,8 @@ import { resultRecipientFor } from '../veilcore/lab-results';
 import { integrityOf, recordSecretSaved, type StrainRecord } from '../veilcore/records';
 import { rich, useRecordT, useT } from '../i18n/app';
 import { recordTitle } from '../veilcore/animal-profile';
+import { DEFAULT_ORIGIN_CHOICE, originGroupsOf, type OriginChoice } from '../veilcore/origin-travels';
+import { OriginLines } from './flow/OriginStep';
 import { SupportDetails } from './SupportDetails';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
@@ -66,6 +70,11 @@ export const SendToLab: React.FC<{
   // The sample's chain of custody (transfers.ts SampleDetails), all optional.
   const [sample, setSample] = useState<Record<keyof SampleDetails, string>>(EMPTY_SAMPLE);
   const [showSample, setShowSample] = useState(false);
+  // Where it came from goes with it (summit 5b.4, origin-travels.ts), in two kinds the sender
+  // chooses on every send: agreements and permits ticked, community and place lines not (review
+  // of #254, F1: consent first). A record with neither shows nothing.
+  const groups = originGroupsOf(record);
+  const [originChoice, setOriginChoice] = useState<OriginChoice>(DEFAULT_ORIGIN_CHOICE);
   const [busy, setBusy] = useState(false);
   const [transferId, setTransferId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +115,7 @@ export const SendToLab: React.FC<{
       quantity: quantity.trim() || undefined,
       note: note.trim() || undefined,
       from: from.trim() || undefined,
+      origin: originChoice,
       sample,
       ...(plantLock ? { resultLock: plantLock } : {}),
     });
@@ -137,6 +147,7 @@ export const SendToLab: React.FC<{
     setNote('');
     setSample(EMPTY_SAMPLE);
     setShowSample(false);
+    setOriginChoice(DEFAULT_ORIGIN_CHOICE);
     setError(null);
     setSampleError(null);
   };
@@ -293,6 +304,41 @@ export const SendToLab: React.FC<{
                 slotProps={{ htmlInput: { maxLength: OFFER_NOTE_MAX } }}
                 fullWidth
               />
+              {(groups.agreements || groups.community) && (
+                <Box
+                  data-origin-travels=""
+                  sx={{ p: 1.5, borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
+                >
+                  <Typography variant="subtitle2">{t('app.origin.travel.title')}</Typography>
+                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
+                    {t('app.origin.travel.help')}
+                  </Typography>
+                  {groups.agreements && (
+                    <OriginGroup
+                      kind="agreements"
+                      lines={groups.agreements}
+                      on={originChoice.agreements}
+                      setOn={(agreements) => setOriginChoice({ ...originChoice, agreements })}
+                      title={t('app.origin.travel.agreements')}
+                      help={t('app.origin.travel.agreementsHelp')}
+                      note={t('app.origin.travel.agreementsTyped')}
+                      tick={t('app.origin.travel.sendAgreements')}
+                      leftOut={t('app.origin.travel.agreementsLeftOut')}
+                    />
+                  )}
+                  {groups.community && (
+                    <OriginGroup
+                      kind="community"
+                      lines={groups.community}
+                      on={originChoice.community}
+                      setOn={(community) => setOriginChoice({ ...originChoice, community })}
+                      title={t('app.origin.travel.community')}
+                      help={t('app.origin.travel.communityHelp')}
+                      tick={t('app.origin.travel.sendCommunity')}
+                    />
+                  )}
+                </Box>
+              )}
               {showSample ? (
                 <Stack spacing={1.5} data-sample-details="">
                   <Typography variant="subtitle2">{t('app.lab.send.sample')}</Typography>
@@ -454,3 +500,48 @@ export const WaitingDeliveries: React.FC<{ open: readonly SentTransfer[] }> = ({
     </Stack>
   );
 };
+
+/**
+ * One kind of origin line in the send dialog: its lines (struck through while they won't go), a
+ * plain line about it, and its own tick. `leftOut` is said when a kind that normally goes is
+ * unticked.
+ */
+const OriginGroup: React.FC<{
+  kind: 'agreements' | 'community';
+  lines: Parameters<typeof OriginLines>[0]['origin'];
+  on: boolean;
+  setOn: (on: boolean) => void;
+  title: string;
+  help: string;
+  /** A second plain line under the lines, when there is one. */
+  note?: string;
+  tick: string;
+  leftOut?: string;
+}> = ({ kind, lines, on, setOn, title, help, note, tick, leftOut }) => (
+  <Box data-origin-group={kind} data-send={on ? 'yes' : 'no'} sx={{ mt: 1.5 }}>
+    <Typography variant="body2" sx={{ fontWeight: 700 }}>
+      {title}
+    </Typography>
+    <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 0.5 }}>
+      {help}
+    </Typography>
+    <Box sx={on ? undefined : { opacity: 0.6, textDecoration: 'line-through' }}>
+      <OriginLines origin={lines} />
+    </Box>
+    {note && (
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }} data-origin-note={kind}>
+        {note}
+      </Typography>
+    )}
+    <FormControlLabel
+      sx={{ mt: 0.5 }}
+      control={<Checkbox checked={on} onChange={(e) => setOn(e.target.checked)} />}
+      label={tick}
+    />
+    {!on && leftOut && (
+      <Alert severity="warning" variant="outlined" data-origin-left-out={kind}>
+        {leftOut}
+      </Alert>
+    )}
+  </Box>
+);
