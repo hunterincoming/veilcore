@@ -36,7 +36,7 @@ for (const c of CIRCUITS) {
 }
 if (missing.length) {
   console.error(
-    `copy-claims-keys: no circuit file for ${missing.join(', ')} in ${join(managed, 'zkir')}; compile the contracts first.`,
+    `copy-claims-keys: no circuit file for ${missing.join(', ')} in ${join(managed, 'zkir')}; fetch them with: npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed`,
   );
   process.exit(1);
 }

@@ -16,7 +16,7 @@ export const twoRecords = {
   'app.tworec.status.notYet': 'Built, not yet run on Midnight’s main network.',
   'app.tworec.status.ran': 'This has run on Midnight’s main network.',
   'app.tworec.unpaid':
-    'This can’t be sent yet: these two proofs aren’t switched on for this site yet. You can see what would be proved. Nothing is sent.',
+    'This can’t be sent yet: these two proofs aren’t switched on for this site. You can see what would be proved. Nothing is sent.',
   'app.tworec.what': 'What to prove',
   'app.tworec.this': 'This record',
   'app.tworec.other': 'The other record',
