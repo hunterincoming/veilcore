@@ -69,7 +69,7 @@ test('the manifest says which files the release reads from the proof file host, 
     const build = { mode: 'mainnet', settings: { VITE_PROOF_FILES_URL: 'https://keys.veilcore.org' }, node: 'v24', npm: '11' };
     const proofFiles = proofFilesFor(build);
     assert.equal(proofFiles.url, 'https://keys.veilcore.org');
-    assert.equal(Object.keys(proofFiles.files).length, 58);
+    assert.equal(Object.keys(proofFiles.files).length, 63);
     assert.ok(Object.keys(proofFiles.files).every((p) => /^\/(keys|params)\//.test(p)));
     const { manifest } = writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: COMMIT, date: '2026-11-27T00:00:00.000Z', uncommittedChanges: false, build, proofFiles });
     assert.ok(isManifest(manifest));
