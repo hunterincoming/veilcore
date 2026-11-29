@@ -90,6 +90,10 @@ export const labresult = {
     'Eine Sequenzdatei einer Markierung ist noch nicht heruntergeladen. Sie bleibt auf dieser Seite angeboten, bis Sie sie herunterladen. Trotzdem wechseln?',
   'app.lr.tools.markTab.other':
     '{count} Sequenzdateien von Markierungen sind noch nicht heruntergeladen. Sie bleiben auf dieser Seite angeboten, bis Sie sie herunterladen. Trotzdem wechseln?',
+  'app.lr.tools.markDownloaded': 'Heruntergeladen. Bewahren Sie diese Datei sicher auf.',
+  'app.lr.tools.markDownloadAgain': 'Erneut herunterladen',
+  'app.lr.tools.marksWaiting.one': '1 Sequenzdatei einer Markierung wartet auf den Download',
+  'app.lr.tools.marksWaiting.other': '{count} Sequenzdateien von Markierungen warten auf den Download',
   'app.lr.tools.markKeep':
     'Laden Sie die Sequenzdatei der Markierung herunter und bewahren Sie sie sicher auf. Ohne sie lässt sich die Sequenz in einem Streitfall nicht zeigen, und VeilCore hat keine Kopie.',
   'app.lr.tools.markDownload': 'Sequenzdatei der Markierung herunterladen',

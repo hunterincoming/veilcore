@@ -88,6 +88,9 @@ export const labresult = {
   'app.lr.tools.markOf': 'サンプルID：{id}',
   'app.lr.tools.markTab.other':
     'ダウンロードされていないマークの配列ファイルが{count}件あります。ダウンロードするまでこのページに表示されたままです。それでも切り替えますか？',
+  'app.lr.tools.markDownloaded': 'ダウンロードしました。このファイルを安全に保管してください。',
+  'app.lr.tools.markDownloadAgain': 'もう一度ダウンロード',
+  'app.lr.tools.marksWaiting.other': 'ダウンロード待ちのマークの配列ファイルが{count}件あります',
   'app.lr.tools.markKeep':
     'マークの配列ファイルをダウンロードして、安全に保管してください。これがないと紛争で配列を示せず、VeilCoreは写しを持っていません。',
   'app.lr.tools.markDownload': 'マークの配列ファイルをダウンロード',

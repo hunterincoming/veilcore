@@ -91,6 +91,10 @@ export const labresult = {
     'Un fichier de séquence de marque n’est pas encore téléchargé. Il reste proposé sur cette page jusqu’à ce que vous le téléchargiez. Changer quand même ?',
   'app.lr.tools.markTab.other':
     '{count} fichiers de séquence de marques ne sont pas encore téléchargés. Ils restent proposés sur cette page jusqu’à ce que vous les téléchargiez. Changer quand même ?',
+  'app.lr.tools.markDownloaded': 'Téléchargé. Conservez ce fichier en lieu sûr.',
+  'app.lr.tools.markDownloadAgain': 'Télécharger à nouveau',
+  'app.lr.tools.marksWaiting.one': '1 fichier de séquence de marque à télécharger',
+  'app.lr.tools.marksWaiting.other': '{count} fichiers de séquence de marques à télécharger',
   'app.lr.tools.markKeep':
     'Téléchargez le fichier de séquence de la marque et gardez-le en lieu sûr. Sans lui, la séquence ne peut pas être montrée en cas de litige, et VeilCore n’en garde pas de copie.',
   'app.lr.tools.markDownload': 'Télécharger le fichier de séquence de la marque',

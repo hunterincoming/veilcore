@@ -91,6 +91,10 @@ export const labresult = {
     'Un archivo de secuencia de una marca todavía no está descargado. Sigue ofrecido en esta página hasta que lo descargue. ¿Cambiar de todos modos?',
   'app.lr.tools.markTab.other':
     '{count} archivos de secuencia de marcas todavía no están descargados. Siguen ofrecidos en esta página hasta que los descargue. ¿Cambiar de todos modos?',
+  'app.lr.tools.markDownloaded': 'Descargado. Guarde este archivo en un lugar seguro.',
+  'app.lr.tools.markDownloadAgain': 'Descargar de nuevo',
+  'app.lr.tools.marksWaiting.one': '1 archivo de secuencia de marca pendiente de descarga',
+  'app.lr.tools.marksWaiting.other': '{count} archivos de secuencia de marcas pendientes de descarga',
   'app.lr.tools.markKeep':
     'Descargue el archivo de secuencia de la marca y guárdelo en lugar seguro. Sin él, la secuencia no puede mostrarse en una disputa, y VeilCore no guarda copia.',
   'app.lr.tools.markDownload': 'Descargar el archivo de secuencia de la marca',

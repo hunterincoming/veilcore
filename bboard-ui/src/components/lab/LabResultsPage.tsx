@@ -4,7 +4,7 @@
 // file. Behind the same switch as every lab signature (LAB_SIGNING_ENABLED, on on mainnet too).
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Alert,
@@ -61,6 +61,7 @@ import type { Translator } from '../../i18n/translate';
 import { ResultForm, type MyResult } from './ResultForm';
 import { download, resultFileNames } from './download';
 import { rereadGate } from './reread-gate';
+import { dropDownloaded, keepMark, markDownloaded, marksWaiting, useMarkFiles } from '../../veilcore/mark-files';
 import { ResultFacts, callWords, kindWords } from './ResultFacts';
 import { errorReason } from '../../i18n/error-words';
 
@@ -110,19 +111,15 @@ export const rowProblems = (tr: Translator, r: CsvBad): string => {
 };
 
 /**
- * Leaving the page with a mark's sequence file not yet saved can lose it. Closing or reloading the
- * tab asks (beforeunload); so does any link in the app, the header's included: the click is caught
- * before the router sees it, and goes ahead only if the person says so. A link that opens a new tab
- * or a mail program leaves nothing, so it doesn't ask. The page has one guard, so one question
- * (LabResultsPage), and a "no" stops the click there.
+ * While a mark's sequence file waits to be downloaded, any link on this page asks first, the
+ * header's included: the click is caught before the router sees it, and goes ahead only if the
+ * person says so. A link that opens a new tab or a mail program leaves nothing, so it doesn't ask.
+ * The page has one guard, so one question (LabResultsPage), and a "no" stops the click there.
+ * Closing or reloading the tab asks on every page, not only here (veilcore/mark-files.ts).
  */
 export const useLeaveGuard = (on: boolean, question: string) => {
   useEffect(() => {
     if (!on) return;
-    const stop = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
     const click = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.('a[href]');
       if (!a || a.hasAttribute('download')) return;
@@ -132,10 +129,8 @@ export const useLeaveGuard = (on: boolean, question: string) => {
         e.stopImmediatePropagation();
       }
     };
-    window.addEventListener('beforeunload', stop);
     window.addEventListener('click', click, true);
     return () => {
-      window.removeEventListener('beforeunload', stop);
       window.removeEventListener('click', click, true);
     };
   }, [on, question]);
@@ -162,36 +157,11 @@ const signedByKey = (key: string | undefined): SignedBefore[] =>
     .map((r) => ({ statement: r.labResult!.statement, code: r.labSignature!.record }));
 
 /**
- * The sequence files of DNA marks whose save got no clear answer, not downloaded yet: each may open
- * a seal the registry holds, and VeilCore keeps no copy. Held for the page, not for one tab or
- * form, so nothing but a download takes one away (review of #255, B1 and S1).
+ * Every mark file held (veilcore/mark-files.ts), each with its sample: waiting ones to download,
+ * downloaded ones with "Download again" until the next sign or leaving this page.
  */
-type MarkToKeep = { readonly opening: MarkOpening; readonly sampleId: string };
-let marksToKeep: readonly MarkToKeep[] = [];
-const marksListeners = new Set<() => void>();
-const setMarksToKeep = (next: readonly MarkToKeep[]) => {
-  marksToKeep = next;
-  for (const l of marksListeners) l();
-};
-const keepMark = (opening: MarkOpening, sampleId: string) => {
-  if (!marksToKeep.some((m) => m.opening.seal === opening.seal))
-    setMarksToKeep([...marksToKeep, { opening, sampleId }]);
-};
-const markDownloaded = (seal: string) => setMarksToKeep(marksToKeep.filter((m) => m.opening.seal !== seal));
-const useMarksToKeep = (): readonly MarkToKeep[] =>
-  useSyncExternalStore(
-    (cb) => {
-      marksListeners.add(cb);
-      return () => {
-        marksListeners.delete(cb);
-      };
-    },
-    () => marksToKeep,
-  );
-
-/** Every mark file still to download, each with its sample, until it is downloaded. */
 const MarksToKeep: React.FC = () => {
-  const marks = useMarksToKeep();
+  const marks = useMarkFiles();
   if (!marks.length) return null;
   return (
     <Stack spacing={1.5} data-marks-to-keep={marks.length}>
@@ -201,7 +171,7 @@ const MarksToKeep: React.FC = () => {
           opening={m.opening}
           sampleId={m.sampleId}
           name={`mark-sequence-${m.opening.seal.slice(0, 12)}.json`}
-          saved={false}
+          saved={!!m.downloaded}
           onSaved={() => markDownloaded(m.opening.seal)}
         />
       ))}
@@ -232,11 +202,17 @@ const MarkKeep: React.FC<{
           {t('app.lr.tools.markOf', { id: sampleId })}
         </Typography>
       )}
-      {t('app.lr.tools.markKeep')}
+      {saved ? (
+        <Typography variant="body2" data-mark-downloaded="">
+          {t('app.lr.tools.markDownloaded')}
+        </Typography>
+      ) : (
+        t('app.lr.tools.markKeep')
+      )}
       <Box>
         <Button
           size="small"
-          variant="contained"
+          variant={saved ? 'outlined' : 'contained'}
           sx={{ mt: 1, minHeight: 40 }}
           onClick={() => {
             download(JSON.stringify(opening, null, 2), name);
@@ -246,7 +222,7 @@ const MarkKeep: React.FC<{
           // Each button's name carries its sample, so two of them can be told apart by ear.
           {...(sampleId !== undefined ? { 'aria-labelledby': `${id}-button ${id}-sample` } : {})}
         >
-          <span id={`${id}-button`}>{t('app.lr.tools.markDownload')}</span>
+          <span id={`${id}-button`}>{t(saved ? 'app.lr.tools.markDownloadAgain' : 'app.lr.tools.markDownload')}</span>
         </Button>
       </Box>
     </Alert>
@@ -261,8 +237,10 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
   const names = resultFileNames(ok.map((r) => r.bundle.statement));
   // This result's mark file is held for the page (marksToKeep), so Back, the view menu or any other
   // way out of this screen keeps it; only a download takes it away (review of #256, round 2).
-  const held = useMarksToKeep();
-  const unsavedMarks = [...done.openings.values()].filter((o) => held.some((m) => m.opening.seal === o.seal));
+  const held = useMarkFiles();
+  const unsavedMarks = [...done.openings.values()].filter((o) =>
+    held.some((m) => m.opening.seal === o.seal && !m.downloaded),
+  );
   const one = (i: number) => download(JSON.stringify(ok[i].bundle, null, 2), names[i]);
   const zipAll = async () => {
     const { zipSync, strToU8 } = await import('fflate');
@@ -289,7 +267,10 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
     const answered = await rereadFirst();
     setChecking(false);
     setWaiting(!answered);
-    if (answered) onAgain();
+    if (answered) {
+      dropDownloaded();
+      onAgain();
+    }
   };
   const f = done.failed;
   const unsureWords = !f
@@ -520,6 +501,7 @@ const OneResult: React.FC<{
   /** The form as it was when "saved after all" was said: the same form again is never signed twice. */
   const [foundDraft, setFoundDraft] = useState<string>();
   const sign = async () => {
+    dropDownloaded();
     setError(undefined);
     setUnsure(undefined);
     setFound(false);
@@ -683,6 +665,7 @@ const CsvResults: React.FC<{
     />
   );
   const sign = async () => {
+    dropDownloaded();
     setError(undefined);
     setNote(undefined);
     // After a run with no answer: read the set again first, so rows it stored are found, and
@@ -960,10 +943,12 @@ export const LabResultsPage: React.FC = () => {
   const records = useRecords();
   const [tab, setTab] = useState<'one' | 'csv'>('one');
   const [done, setDone] = useState<Done>();
-  // Every mark file waiting is held for the page (marksToKeep): moving inside VeilCore keeps it, and
+  // Every mark file waiting is held for the app (veilcore/mark-files.ts): moving inside VeilCore keeps
   // only closing or reloading the tab loses it. One question, true for one file or several.
-  const pageMarks = useMarksToKeep().length;
+  const pageMarks = marksWaiting(useMarkFiles());
   useLeaveGuard(pageMarks > 0, tr.tp('app.lr.tools.markLeaveKept', pageMarks));
+  // Leaving this page: files already downloaded go; waiting ones stay held.
+  useEffect(() => () => dropDownloaded(), []);
   const attester = loadAttester();
   const myKey = useMemo(() => (attester ? claimsKeyFor(attester.keypair.privateKey).keyText : undefined), [attester]);
   const mineRecords = records.filter((r) => r.labResult && r.labSignature && r.labSignature.key === myKey);
@@ -1003,7 +988,7 @@ export const LabResultsPage: React.FC = () => {
         value={tab}
         onChange={(_, v) => {
           // A mark file not downloaded stays offered on the page, but the switch asks first (review of #255, B1).
-          if (marksToKeep.length && !window.confirm(tr.tp('app.lr.tools.markTab', marksToKeep.length))) return;
+          if (pageMarks && !window.confirm(tr.tp('app.lr.tools.markTab', pageMarks))) return;
           setTab(v as 'one' | 'csv');
         }}
         variant="fullWidth"

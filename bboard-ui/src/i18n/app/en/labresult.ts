@@ -97,6 +97,10 @@ export const labresult = {
     'A mark’s sequence file isn’t downloaded yet. It stays offered on this page until you download it. Switch anyway?',
   'app.lr.tools.markTab.other':
     '{count} marks’ sequence files aren’t downloaded yet. They stay offered on this page until you download them. Switch anyway?',
+  'app.lr.tools.markDownloaded': 'Downloaded. Keep this file safe.',
+  'app.lr.tools.markDownloadAgain': 'Download again',
+  'app.lr.tools.marksWaiting.one': '1 mark sequence file waiting to download',
+  'app.lr.tools.marksWaiting.other': '{count} mark sequence files waiting to download',
   'app.lr.tools.markKeep':
     'Download the mark’s sequence file and keep it safe. Without it the sequence can’t be shown in a dispute, and VeilCore doesn’t keep a copy.',
   'app.lr.tools.markDownload': 'Download the mark’s sequence file',

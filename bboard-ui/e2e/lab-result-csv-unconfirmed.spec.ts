@@ -257,8 +257,11 @@ test('a run that may have been stored is never signed twice, and is never called
   const opening = JSON.parse(readFileSync(await (await markFile).path(), 'utf8')) as { kind: string; sequence: string };
   expect(opening.kind).toBe('veilcore-dna-mark-opening');
   expect(opening.sequence).toMatch(/acgt/i);
-  // Downloaded: no longer offered, and a tab switch no longer asks.
-  await expect(lab.locator('[data-mark-download]')).toHaveCount(0);
+  // Downloaded: said on the page, with "Download again" kept (review of #257, S1); a tab switch no
+  // longer asks.
+  await expect(lab.locator('[data-mark-keep]')).toHaveAttribute('data-mark-keep', 'saved');
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveText('Downloaded. Keep this file safe.');
+  await expect(lab.locator('[data-mark-download]')).toHaveText('Download again');
   await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
   expect(asked).toHaveLength(3);
   expect(await count()).toBe(n0 + 362);
@@ -347,4 +350,22 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.goBack();
   await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
   expect(await sameDocument()).toBe(true);
+
+  // 8. Off the lab results page (review of #257, B1): every app page says files are waiting and
+  // links back to them, and a reload there asks first; saying no keeps the page and the files.
+  await lab.locator('[data-view-switch]').first().click();
+  await lab.locator('[data-view-choice="breeder"]').click();
+  await expect(lab).toHaveURL(/\/records/);
+  const waitingLine = lab.locator('[data-mark-files-waiting]');
+  await expect(waitingLine).toHaveText('3 mark sequence files waiting to download');
+  sayNo = true;
+  const before8 = asked.length;
+  await lab.reload({ timeout: 5_000 }).catch(() => undefined);
+  await expect.poll(() => asked.length - before8).toBe(1);
+  expect(await sameDocument()).toBe(true);
+  await expect(waitingLine).toBeVisible();
+  await waitingLine.getByRole('link').click();
+  await expect(lab).toHaveURL(/\/lab\/results/);
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
+  await expect(waitingLine).toHaveCount(0);
 });
