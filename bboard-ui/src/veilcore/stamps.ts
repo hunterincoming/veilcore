@@ -9,7 +9,8 @@
 //
 // What this browser keeps is only what VeilCore's registry answered it. Each backup
 // (backup.ts withRecordsAndProofs) asks the registry for each record's proof, its batch's Bitcoin
-// file and tokens, and the record's own tokens, checks each against the record or the batch root,
+// file and tokens, and the record's own tokens, checks each against the record or the batch root
+// (a token also against the timestamp authorities this site pins, within each pin's dates),
 // keeps them, and writes them into the file. A pending Bitcoin file is kept and the finished one
 // taken when the registry has it; a finished one is never swapped back. A proof the registry
 // answers again for the same batch and root replaces the kept one, so its Midnight anchor follows
@@ -40,15 +41,15 @@
 
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { base64 } from '@scure/base';
-import { verifyTimestampToken, type InclusionProof } from 'veilcore-records';
+import type { InclusionProof } from 'veilcore-records';
 import { VeilcoreVerify } from '../../evidence-page/verify-core.js';
 import { checkProof, registryBatchIdOf } from './proofs';
 import { batchIdOrNone, isBatchId } from './batch-id-rule';
 import { anchorFormOk } from './anchor-form';
 import { isNumber, isObject, isString } from './json';
 import { wasForgotten } from './record-keys';
-import { TSA_PINS, withinPin } from './instant-stamp';
-import { pinOf, stripCertificates, type TsaPin } from '../../../scripts/tsa-signer.mjs';
+import { TSA_PINS, pinnedToken } from './instant-stamp';
+import type { TsaPin } from '../../../scripts/tsa-signer.mjs';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 export const STAMPS_KEY = 'veilcore.stamps.v1';
@@ -194,34 +195,18 @@ const b64Bytes = (s: string): Uint8Array | undefined => {
   }
 };
 
-/** A token from the registry: it verifies against the bytes it stamps (imprint and signature, veilcore-records). */
-const tokenChecks = async (t: unknown, stamped: Uint8Array): Promise<boolean> => {
-  if (!isString(t) || t.length > MAX_FILE_CHARS) return false;
-  try {
-    return (await verifyTimestampToken(t, stamped)).ok;
-  } catch {
-    return false;
-  }
-};
-
 /**
- * A token from a backup file: small, it verifies against the bytes it stamps with the certificate
- * this site pins for its authority, and its time lies within that certificate's life
- * (instant-stamp.ts; security review of PR #145, TSA-1). A token signed by a certificate of
- * anyone's making is not taken.
+ * A token, from the registry or from a backup file: small, it verifies against the bytes it
+ * stamps with the certificate this site pins for its authority, and its time lies within that
+ * pin's window (instant-stamp.ts pinnedToken; security review of PR #145, TSA-1). A token signed
+ * by a certificate of anyone's making is not taken. Registry tokens used to be taken on their
+ * signature alone, so a registry that lied could put a self-signed "DigiCert" token with any time
+ * into a backup file (RSA review, 29 Nov 2026, F3): now every token is held to the pins.
  */
 const pinnedTokenChecks = async (t: unknown, stamped: Uint8Array, pins: readonly TsaPin[]): Promise<boolean> => {
   if (!isString(t) || t.length > MAX_FILE_CHARS || pins.length === 0) return false;
-  try {
-    const der = b64Bytes(t);
-    if (!der) return false;
-    const pin = await pinOf(der, pins);
-    if (!pin) return false;
-    const v = await verifyTimestampToken(stripCertificates(der), stamped, { certificates: [pin.cert] });
-    return v.ok && !!v.genTime && withinPin(pin, v.genTime);
-  } catch {
-    return false;
-  }
+  const der = b64Bytes(t);
+  return !!der && (await pinnedToken(der, stamped, pins)) !== null;
 };
 
 /** What a Bitcoin stamp file shows about this root, read as verify.html reads it; null if it isn't about it. */
@@ -250,12 +235,16 @@ const mergeTokens = (had: readonly TokenEntry[] = [], add: readonly TokenEntry[]
   return out;
 };
 
-/** The checked tokens of a list as it arrived: from the registry, or (with `pins`) from a backup file. */
-const checkedTokens = async (list: unknown, stamped: Uint8Array, pins?: readonly TsaPin[]): Promise<TokenEntry[]> => {
+/** The checked tokens of a list as it arrived, from the registry or a backup file: only pinned ones. */
+const checkedTokens = async (
+  list: unknown,
+  stamped: Uint8Array,
+  pins: readonly TsaPin[] = TSA_PINS,
+): Promise<TokenEntry[]> => {
   const out: TokenEntry[] = [];
   for (const t of Array.isArray(list) ? (list as unknown[]).slice(0, MAX_TOKENS) : []) {
     if (!isObject(t)) continue;
-    if (!(await (pins ? pinnedTokenChecks(t.token, stamped, pins) : tokenChecks(t.token, stamped)))) continue;
+    if (!(await pinnedTokenChecks(t.token, stamped, pins))) continue;
     if (out.some((x) => x.token === t.token)) continue;
     out.push({ token: t.token as string, ...(isString(t.tsa) && t.tsa.length < 512 ? { tsa: t.tsa } : {}) });
   }
@@ -515,11 +504,54 @@ export const stampsForBackup = async (
   } catch {
     /* what the registry gave before stays, and goes in the file */
   }
+  try {
+    await keepPinnedOnly(own, wanted);
+  } catch {
+    /* left as it was: a file read back holds its tokens to the pins all the same */
+  }
   save(own);
   try {
     return inFile(own, wanted);
   } catch {
     return undefined;
+  }
+};
+
+/**
+ * Tokens this browser kept before every registry token was held to the pins (RSA review,
+ * 29 Nov 2026, F3) are checked again, and any that a pinned authority didn't sign (or dated
+ * outside its pin's window) are dropped, so they never reach a backup file.
+ */
+const keepPinnedOnly = async (own: Own, wanted: ReadonlySet<string>): Promise<void> => {
+  const pinned = async (list: readonly TokenEntry[] | undefined, stamped: string) => {
+    const out: TokenEntry[] = [];
+    for (const t of list ?? []) if (await pinnedTokenChecks(t.token, hexBytes(stamped), TSA_PINS)) out.push(t);
+    return out;
+  };
+  const done = new Set<string>();
+  for (const fp of wanted) {
+    const p = own.proofs[fp];
+    const key = p ? batchKey(p.batchId, p.root) : undefined;
+    const b = key ? own.batches[key] : undefined;
+    if (p && key && b?.tsts?.length && !done.has(key)) {
+      done.add(key);
+      const tsts = await pinned(b.tsts, p.root);
+      if (tsts.length !== b.tsts.length) {
+        const { tsts: _drop, ...rest } = b;
+        void _drop;
+        if (tsts.length || rest.ots) own.batches[key] = tsts.length ? { ...rest, tsts } : rest;
+        else delete own.batches[key];
+      }
+    }
+    const r = own.records[fp];
+    if (r?.instant?.length) {
+      const instant = await pinned(r.instant, fp);
+      if (instant.length !== r.instant.length) {
+        const { instant: _drop, ...rest } = r;
+        void _drop;
+        own.records[fp] = instant.length ? { ...rest, instant } : rest;
+      }
+    }
   }
 };
 

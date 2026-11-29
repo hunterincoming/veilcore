@@ -385,6 +385,27 @@ return canonicalise;
   // by render, read by the file checks.
   var SUBJECT = 'plant';
 
+  // Which date to rely on (the site's veilcore/date-rule.ts, RSA review of 29 Nov 2026): a
+  // Bitcoin or Midnight date outranks the batch's RFC 3161 token, and a token more than 24 hours
+  // before the earliest of them is a conflict, not the record's date. The rule is
+  // VeilcoreVerify.dateRule, the same function the site uses; these are the same words README.txt has.
+  var DATE_RULE_WORDS = 'Which date to rely on: the Bitcoin date or the Midnight date. A timestamp token can make that date more precise, but never earlier by more than 24 hours. A token is signed with one company’s key, and that key could be forged; a Bitcoin or Midnight date can’t be. So a token dated more than 24 hours before the Bitcoin or Midnight date is a conflict to explain, not the record’s date.';
+  var TOKEN_ONLY_WORDS = 'Until the batch root is dated on Bitcoin or Midnight, the token’s time is the only date here, and it is only as strong as the authority’s key: a token is signed with one company’s key, and that key could be forged.';
+  var LEFT_OUT_WORDS = 'VeilCore’s registry gave a timestamp token for this batch that doesn’t check against the timestamp authorities this site trusts (or is dated outside the time this site trusts that authority’s key for), so it is not in this bundle and dates nothing.';
+  function tokenRule(ev) {
+    var b = ev && ev.batch && typeof ev.batch === 'object' ? ev.batch : null;
+    var tk = b && b.rfc3161 && b.rfc3161.available ? b.rfc3161 : null;
+    var ots = b && b.opentimestamps && typeof b.opentimestamps === 'object' ? b.opentimestamps : null;
+    var ledger = [ots && ots.status === 'bitcoin' ? ots.bitcoinBlockTime : null, b && b.anchor && typeof b.anchor === 'object' ? b.anchor.anchoredAt : null];
+    var earlier = b && Array.isArray(b.earlierAnchors) ? b.earlierAnchors : [];
+    for (var i = 0; i < earlier.length; i++) ledger.push(earlier[i] && typeof earlier[i] === 'object' ? earlier[i].anchoredAt : null);
+    var r = VeilcoreVerify.dateRule(ledger, [tk ? tk.genTime : null]);
+    return { token: tk, ledger: r.ledger, conflict: !!tk && r.conflict };
+  }
+  function conflictWords(tokenAt, ledgerAt) {
+    return 'The timestamp token says ' + (VeilcoreVerify.utc(tokenAt) || plain(tokenAt)) + ', more than 24 hours before the batch root’s earliest Bitcoin or Midnight date (' + (VeilcoreVerify.utc(ledgerAt) || plain(ledgerAt)) + '). That is not the record’s date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.';
+  }
+
   // Whether the bundle names a Midnight transaction of its own (not from a backup file's folders).
   function L0tx(LK) {
     return !!(LK.midnight && LK.midnight.some(function (a) { return a.txHash; }));
@@ -461,7 +482,9 @@ return canonicalise;
     var fileTx = (LK.fileRoots || []).some(function (x) { return x.midnight && x.midnight.txHash; });
     var anyTx = L0tx(LK) || fileTx;
     var anyBtc = !!LK.bitcoin || FRall.some(function (x) { return x.stamp && (x.stamp.status === 'bitcoin' || x.stamp.status === 'pending'); });
-    var anyTok = !!(ev.batch && ev.batch.rfc3161 && ev.batch.rfc3161.available) || FRall.some(function (x) { return x.tokens > 0; });
+    // A token more than 24 hours before the batch's Bitcoin or Midnight date dates nothing (date rule).
+    var RULE = tokenRule(ev);
+    var anyTok = (!!(ev.batch && ev.batch.rfc3161 && ev.batch.rfc3161.available) && !RULE.conflict) || FRall.some(function (x) { return x.tokens > 0; });
     var fromFolders = (LK.fileRoots || []).length > 0;
     var until = [
       anyTx ? (fromFolders ? 'you find a folder’s batch root in the Midnight transaction that folder names' : 'you find the batch root in the Midnight transaction named above') : null,
@@ -659,6 +682,17 @@ return canonicalise;
         lk.appendChild(result(kind, 'Bitcoin stamp file', [list(VeilcoreVerify.bitcoinSteps(pendingSteps)), stepPara(shows)], 'lookup-bitcoin'));
       } else {
         lk.appendChild(para(['No Bitcoin stamp file in this bundle.']));
+      }
+      // The batch's RFC 3161 token: never ranked above the Bitcoin or Midnight date.
+      var tokR = tokenRule(ev);
+      if (tokR.conflict) {
+        lk.appendChild(result('bad', 'The timestamp token conflicts with the Bitcoin or Midnight date', [para([conflictWords(tokR.token.genTime, tokR.ledger)]), para([DATE_RULE_WORDS])], 'lookup-tsa'));
+      } else if (tokR.token) {
+        var tokenLines = [para(['The token (proof/root.tst) says the batch root existed by ' + (VeilcoreVerify.utc(tokR.token.genTime) || 'the time it states') + '. The VeilCore page that made this bundle checked its signature against the authority’s key that VeilCore lists; this page doesn’t check it again: README.txt gives the openssl step.']), para([DATE_RULE_WORDS])];
+        if (!tokR.ledger) tokenLines.push(para([TOKEN_ONLY_WORDS]));
+        lk.appendChild(result('info', 'Timestamp token (RFC 3161)', tokenLines, 'lookup-tsa'));
+      } else if (ev.batch && ev.batch.rfc3161 && ev.batch.rfc3161.leftOut === true) {
+        lk.appendChild(result('info', 'Timestamp token left out', [para([LEFT_OUT_WORDS])], 'lookup-tsa'));
       }
     }
 

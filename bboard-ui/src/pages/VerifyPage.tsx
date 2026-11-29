@@ -126,6 +126,7 @@ import { evidenceLayers } from '../components/verify/evidence-layers';
 import { deletedDateKey } from '../components/verify/deleted-words';
 import { utcSeconds, utcStamp } from '../veilcore/time';
 import { useInstantStamp } from '../veilcore/instant-stamp';
+import { dateRule } from '../veilcore/date-rule';
 import { instantLines } from '../components/offline/offline-words';
 import { VerifierChallengePanel } from '../components/chain/VerifierChallengePanel';
 import { LicenseProofPanel } from '../components/licensing/LicenseProof';
@@ -655,7 +656,19 @@ export const VerifyPage: React.FC = () => {
   // The record's own timestamps, in seconds (veilcore/instant-stamp.ts): each token checked here
   // against the proof code before it is shown.
   const instant = useInstantStamp(fingerprint);
-  const instantTokens = instant?.status === 'stamped' ? instant.tokens : [];
+  const instantStamped = instant?.status === 'stamped' ? instant.tokens : [];
+  // Which date to rely on (veilcore/date-rule.ts; RSA review, 29 Nov 2026): the Midnight or
+  // Bitcoin date. A record's own timestamp more than 24 hours before the earliest of them is a
+  // conflict, not its date: it leads nothing, and the checks list says why.
+  const instantRule = dateRule(
+    [
+      anchor !== undefined && anchor !== 'checking' && anchor.status === 'checked' ? anchor.blockTime : undefined,
+      proof !== 'checking' && proof.status === 'anchor-reported' ? proof.proof.anchor?.anchoredAt : undefined,
+      bitcoin.row?.state === 'linked' ? bitcoin.row.time * 1000 : undefined,
+    ],
+    instantStamped.map((x) => x.at),
+  );
+  const instantTokens = instantStamped.map((x, i) => (instantRule.conflicts[i] ? { ...x, conflict: true } : x));
 
   // A tick (and the stamp) only for a check against the link's own fingerprint.
   const checked = bound && proof !== 'checking' && proof.status !== 'none';
@@ -996,6 +1009,7 @@ export const VerifyPage: React.FC = () => {
                 bound &&
                 instantTokens.length > 0 &&
                 !(instant?.status === 'stamped' && instant.disagree) &&
+                !instantRule.conflict &&
                 !(proof !== 'checking' && proof.status === 'anchor-reported') && (
                   <Typography variant="body2" sx={{ mb: 2 }} data-instant-stamp="">
                     {instantLines(instant, false, tr)[0]}
@@ -1340,13 +1354,21 @@ export const VerifyPage: React.FC = () => {
                   proof code, checked here; ticked only against the link's own proof code. */}
                     {result.recordFingerprint &&
                       instantTokens.map((tok, i) => (
-                        <Box key={`tsa-${String(i)}`} data-instant-fact={tok.tsa}>
-                          <Fact ok={bound && !(instant?.status === 'stamped' && instant.disagree)}>
+                        <Box
+                          key={`tsa-${String(i)}`}
+                          data-instant-fact={tok.tsa}
+                          data-instant-conflict={'conflict' in tok ? '' : undefined}
+                        >
+                          <Fact
+                            ok={bound && !(instant?.status === 'stamped' && instant.disagree)}
+                            {...('conflict' in tok ? { status: 'failed' as const } : {})}
+                          >
                             {bound ? '' : forWhom}
                             {t('app.instant.fact', { tsa: tok.tsa, time: utcSeconds(tok.at) })}
                             {instant?.status === 'stamped' && instant.disagree
                               ? ` ${t('app.verify.who.tsa.disagree')}`
                               : ''}
+                            {'conflict' in tok ? ` ${t('app.verify.who.tsa.conflict')}` : ''}
                           </Fact>
                         </Box>
                       ))}

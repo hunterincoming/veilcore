@@ -49,4 +49,6 @@ export const offline = {
   'app.instant.disagree':
     'Los sellos de tiempo de más de una autoridad difieren en más de cinco minutos. La página de comprobación del registro muestra cada uno.',
   'app.verify.who.tsa.disagree': 'Estos sellos de tiempo difieren en más de cinco minutos.',
+  'app.verify.who.tsa.conflict':
+    'Más de 24 horas antes de la fecha de este registro en Midnight o Bitcoin, así que no es la fecha del registro. Un sello de tiempo se firma con la clave de una sola empresa, que podría falsificarse; una fecha en Midnight o Bitcoin no.',
 } satisfies Partial<AppTranslation>;

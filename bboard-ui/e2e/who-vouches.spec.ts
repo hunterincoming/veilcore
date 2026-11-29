@@ -4,11 +4,14 @@
 //     the proof code rest on this page's own checks, the name on the holder's word, no lab;
 //   - the same record's link without its proof code: the proof code is the registry's word;
 //   - a document's check page: the file row is the checker's own device, and says the file is
-//     the one sealed only once a picked file matched (and that it isn't, for another file).
+//     the one sealed only once a picked file matched (and that it isn't, for another file);
+//   - a record's own timestamp more than 24 hours before its Midnight date: a conflict, not its
+//     date, in English, German and Japanese on a phone (RSA review, 29 Nov 2026).
 // SPDX-License-Identifier: Apache-2.0
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { testTsa } from '../src/veilcore/fixtures/test-stamps';
 import {
   REAL_REGISTRY,
   expectNoErrors,
@@ -39,8 +42,8 @@ const ANCHOR = {
   anchoredAt: '2026-10-11T14:00:00.000Z',
 };
 
-/** The indexer confirms the batch root was written by that transaction. */
-const indexer = (route: Route) =>
+/** The indexer confirms the batch root was written by that transaction (in that block, at `at`). */
+const indexer = (route: Route, at = Date.UTC(2026, 9, 11, 14, 3, 7)) =>
   route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -50,7 +53,7 @@ const indexer = (route: Route) =>
         byHash: [
           {
             hash: TX,
-            block: { height: 2973563, timestamp: Date.UTC(2026, 9, 11, 14, 3, 7) },
+            block: { height: 2973563, timestamp: at },
             identifiers: ['ab'.repeat(32)],
             transactionResult: { status: 'SUCCESS' },
             contractActions: [{ address: CONTRACT, state: fixture.stateHex, entryPoint: 'anchorBatch' }],
@@ -74,7 +77,7 @@ const openCheck = async (page: Page, query: string) => {
       }),
     [`GET /proof/${fixture.fingerprint}`]: (route) => json(route, 200, { ...fixture.proof, anchor: ANCHOR }),
   });
-  await page.route('https://indexer.preview.midnight.network/**', indexer);
+  await page.route('https://indexer.preview.midnight.network/**', (route) => indexer(route));
   await page.goto(`/verify/${RECORD}${query}`);
   // "What each fact rests on" is among the checks folded under "See the checks".
   await seeChecks(page);
@@ -189,3 +192,58 @@ test('a document: the file row waits for a file, then says whether the picked on
   await expect(row(page, 'The file')).toHaveAttribute('data-who-row', 'checked');
   expectNoErrors(errors);
 });
+
+for (const lang of ['en', 'de', 'ja'] as const) {
+  test(`a timestamp more than 24 hours before the Midnight date is a conflict, not the date (${lang})`, async ({
+    page,
+  }) => {
+    const errors = watch(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    // The record's own token is made now; its batch's Midnight block is put three days later.
+    const tsa = testTsa('E2E TSA');
+    try {
+      const token = tsa.tokenFor(fixture.fingerprint);
+      const later = Date.now() + 3 * 86_400_000;
+      await page.addInitScript((pin) => {
+        localStorage.setItem('veilcore.e2e.tsa-pins', JSON.stringify({ format: 'veilcore-tsa-pins/v1', pins: [pin] }));
+      }, tsa.pin);
+      await isolate(page, {
+        'GET /verify/:record': (route) =>
+          json(route, 200, {
+            found: true,
+            id: RECORD,
+            recordFingerprint: fixture.fingerprint,
+            anchored: true,
+            anchor: { network: 'preview', txHash: TX },
+            disclosed: [],
+          }),
+        [`GET /proof/${fixture.fingerprint}`]: (route) =>
+          json(route, 200, { ...fixture.proof, anchor: { ...ANCHOR, anchoredAt: new Date(later).toISOString() } }),
+        [`GET /proof/${fixture.fingerprint}/instant`]: (route) =>
+          json(route, 200, {
+            status: 'stamped',
+            tokens: [{ kind: 'rfc3161', token, tsa: 'https://tsa.e2e.invalid/' }],
+          }),
+      });
+      await page.route('https://indexer.preview.midnight.network/**', (route) => indexer(route, later));
+      await page.goto(`/verify/${RECORD}?fp=${fixture.fingerprint}&lang=${lang}`);
+      await seeChecks(page);
+      const fact = page.locator('[data-instant-fact="E2E TSA"]');
+      await expect(fact).toHaveAttribute('data-instant-conflict', '');
+      await expect(fact.locator('[data-fact]')).toHaveAttribute('data-fact', 'failed');
+      await expect(fact).toContainText(
+        { en: 'More than 24 hours before', de: 'Mehr als 24 Stunden vor', ja: '24時間を超えて前' }[lang],
+      );
+      await expect(page.locator('[data-instant-stamp]')).toHaveCount(0);
+      await expect(row(page, { en: 'A timestamp', de: 'Ein Zeitstempel', ja: 'タイムスタンプ' }[lang])).toContainText(
+        { en: 'which could be forged', de: 'gefälscht werden könnte', ja: '偽造されるおそれ' }[lang],
+      );
+      await page
+        .locator('#verify-checks')
+        .screenshot({ path: test.info().outputPath(`timestamp-conflict-${lang}.png`) });
+      expectNoErrors(errors);
+    } finally {
+      tsa.done();
+    }
+  });
+}

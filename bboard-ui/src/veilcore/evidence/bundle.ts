@@ -19,7 +19,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { zipSync, strToU8 } from 'fflate';
-import { timestampTokenBytes, verifyAttestation, verifyRetraction, verifyTimestampToken } from 'veilcore-records';
+import { timestampTokenBytes, verifyAttestation, verifyRetraction } from 'veilcore-records';
+import { TSA_PINS, pinnedToken } from '../instant-stamp';
+import type { TsaPin } from '../../../../scripts/tsa-signer.mjs';
+import { DATE_RULE_WORDS, LEFT_OUT_WORDS, TOKEN_ONLY_WORDS, conflictWords, dateRule } from '../date-rule';
 import type { InclusionProof, SignedAttestation, Retraction } from 'veilcore-records';
 import type { StrainRecord } from '../records';
 import type { RecordKeys } from '../record-keys';
@@ -106,8 +109,9 @@ export type BatchFacts = {
   };
   /**
    * An RFC 3161 timestamp on the batch root from a Time Stamping Authority (registry
-   * lineage/tsa.mjs). Kept only when the token checks here against the root; genTime and
-   * signer are read from the token itself, tsa and qualified are what the registry said.
+   * lineage/tsa.mjs). Kept only when the token checks here against the root and is signed by a
+   * timestamp authority this site pins, within that pin's dates; genTime and signer are read from
+   * the token itself, tsa and qualified are what the registry said.
    */
   readonly rfc3161: {
     readonly available: boolean;
@@ -118,6 +122,11 @@ export type BatchFacts = {
     /** The token was asked for well after sealing (registry: over two hours), so its time is later. */
     readonly requestedAfterSeal?: boolean;
     readonly file?: string;
+    /**
+     * The registry gave a token that doesn't check here (against the root, and against the
+     * timestamp authorities this site pins, within their dates), so it is not in the bundle.
+     */
+    readonly leftOut?: boolean;
   };
 };
 
@@ -200,6 +209,7 @@ export const reconcile = async (
     ots?: Uint8Array | null;
     attestations?: unknown;
   },
+  pins: readonly TsaPin[] = TSA_PINS,
 ): Promise<Gathered> => {
   let tst: Uint8Array | null = null;
   const state =
@@ -231,16 +241,22 @@ export const reconcile = async (
       (isObject(proofTsa) && isString(proofTsa.token) ? proofTsa : null);
     let rfc3161: BatchFacts['rfc3161'] = { available: false };
     if (tsaFacts) {
+      // Checked against the timestamp authorities this site pins, within each pin's dates
+      // (instant-stamp.ts pinnedToken), not on its signature alone: a registry that lied could
+      // otherwise put in a token signed by a certificate of its own making, named after any
+      // authority, with any time (RSA review, 29 Nov 2026, F3). One that doesn't check is left
+      // out, and README.txt and verify.html say so.
       const bytes = timestampTokenBytes(tsaFacts.token as string);
       const rootBytes = Uint8Array.from(proof.root.match(/../g) ?? [], (x) => parseInt(x, 16));
-      const v = bytes ? await verifyTimestampToken(bytes, rootBytes).catch(() => null) : null;
-      if (bytes && v?.ok) {
+      const v = bytes ? await pinnedToken(bytes, rootBytes, pins) : null;
+      if (!bytes || !v) rfc3161 = { available: false, leftOut: true };
+      if (bytes && v) {
         tst = bytes;
         const q = isObject(tsaFacts.qualified) && isString(tsaFacts.qualified.scheme) ? tsaFacts.qualified : null;
         rfc3161 = {
           available: true,
-          ...(v.genTime ? { genTime: v.genTime } : {}),
-          ...(v.signerSubject ? { signer: v.signerSubject } : {}),
+          genTime: v.genTime,
+          ...(v.signer ? { signer: v.signer } : {}),
           ...(isTsaUrl(tsaFacts.tsa) ? { tsa: tsaFacts.tsa } : {}),
           ...(tsaFacts.requestedAfterSeal === true ? { requestedAfterSeal: true } : {}),
           ...(q
@@ -1667,6 +1683,29 @@ export const inFolder = (step: string, c: FileRootFacts): string =>
       );
 
 /** README.txt: what each file is, what it proves, what it doesn't. Plain words; formulas at the end. */
+/**
+ * The batch's Bitcoin and Midnight times as the bundle gives them (the Bitcoin block time once
+ * the stamp names a block, each Midnight transaction's time), for the date rule (date-rule.ts).
+ */
+export const ledgerTimesOf = (b: BatchFacts | null | undefined): string[] =>
+  b
+    ? [
+        b.opentimestamps.status === 'bitcoin' ? b.opentimestamps.bitcoinBlockTime : undefined,
+        b.anchor?.anchoredAt,
+        ...(b.earlierAnchors ?? []).map((a) => a.anchoredAt),
+      ].filter(isString)
+    : [];
+
+/** The batch's token, when it is more than 24 hours before the earliest Bitcoin or Midnight date. */
+export const tokenConflictOf = (
+  b: BatchFacts | null | undefined,
+): { readonly tokenAt: string; readonly ledgerAt: string } | null => {
+  const at = b?.rfc3161.available ? b.rfc3161.genTime : undefined;
+  if (!b || !at) return null;
+  const r = dateRule(ledgerTimesOf(b), [at]);
+  return r.conflict && r.ledger ? { tokenAt: at, ledgerAt: r.ledger } : null;
+};
+
 export const readmeText = (
   ev: Evidence,
   sigs: readonly SignatureLine[],
@@ -1717,14 +1756,27 @@ export const readmeText = (
         ? 'To date the record: in the folder, check on Midnight that the transaction it names wrote its batch root (README steps below, and verify.html), and check its stamp files with the tools named below. Only what you check yourself dates anything.'
         : 'To date the record: in the folder, check its stamp files with the tools named below (the backup file names no Midnight transaction). Only what you check yourself dates anything.',
     );
+    L.push(DATE_RULE_WORDS);
   }
   const tsa = ev.batch?.rfc3161?.available ? ev.batch.rfc3161 : null;
+  const conflict = tokenConflictOf(ev.batch);
   if (ev.batch && (bitcoin || tsa)) {
     L.push('');
     L.push('THE DATES');
     L.push(
-      `The batch root is dated ${[bitcoin ? 'on Bitcoin (OpenTimestamps)' : null, tsa ? 'by a Time Stamping Authority (RFC 3161)' : null, anchor ? 'on Midnight' : null].filter(Boolean).join(', ')}. Each is separate. ${bitcoin || tsa ? `${[bitcoin ? 'The Bitcoin stamp' : null, tsa ? 'the timestamp token' : null].filter(Boolean).join(' and ')} can be checked with standard public tools, by anyone, without VeilCore or Midnight. ` : ''}Rely on the earliest date you have checked yourself.`,
+      `The batch root is dated ${[bitcoin ? 'on Bitcoin (OpenTimestamps)' : null, tsa ? 'by a Time Stamping Authority (RFC 3161)' : null, anchor ? 'on Midnight' : null].filter(Boolean).join(', ')}. Each is separate. ${bitcoin || tsa ? `${[bitcoin ? 'The Bitcoin stamp' : null, tsa ? (bitcoin ? 'the timestamp token' : 'The timestamp token') : null].filter(Boolean).join(' and ')} can be checked with standard public tools, by anyone, without VeilCore or Midnight.` : ''}`,
     );
+    // Which date to rely on (RSA review, 29 Nov 2026): a ledger date outranks a token's.
+    L.push(DATE_RULE_WORDS);
+    if (tsa && ledgerTimesOf(ev.batch).length === 0) L.push(TOKEN_ONLY_WORDS);
+  }
+  if (conflict) {
+    L.push('');
+    L.push(`CONFLICT: ${conflictWords(conflict.tokenAt, conflict.ledgerAt)}`);
+  }
+  if (ev.batch?.rfc3161?.leftOut) {
+    L.push('');
+    L.push(`LEFT OUT: ${LEFT_OUT_WORDS}`);
   }
   if (lockedParents > 0) {
     L.push('');
@@ -1833,7 +1885,7 @@ export const readmeText = (
   for (const c of fileRoots) L.push(`- ${c.folder}/: ${fileRootFileWords(c)}`);
   L.push('');
   const tsaStep = tsa ? (bitcoin ? '4' : '3') : null;
-  const otherSteps = [bitcoin ? '3' : null, tsaStep].filter(Boolean);
+  const otherSteps = [bitcoin ? '3' : null, conflict ? null : tsaStep].filter(Boolean);
   L.push(
     `WHAT THIS PROVES, once step 2${otherSteps.length ? ` or step ${otherSteps.join(' or step ')}` : ''} checks out`,
   );
@@ -1848,7 +1900,7 @@ export const readmeText = (
       ? `- This record existed, unchanged, by the date that check gives (${fileWays.join(', or ') || 'none yet'}). Whoever had it sealed held this record by that date.`
       : `- This record existed, unchanged, by the date of that transaction${[
           bitcoin ? 'Bitcoin block' : null,
-          tsa ? 'the time the token states' : null,
+          tsa && !conflict ? 'the time the token states' : null,
         ]
           .filter(Boolean)
           .map((x) => ` (or ${x})`)

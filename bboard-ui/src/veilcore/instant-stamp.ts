@@ -71,12 +71,16 @@ export type InstantState =
  * A token's time is within its pinned certificate's life (`notBefore` to `validUntil`, when the
  * pin gives them; every pin the site ships does). A pinned key that leaks once its certificate
  * has expired or been retired can't then date anything outside that window (re-check of PR #145).
+ * And not before `usedFrom`, the day VeilCore's registry first asked that authority, less a short
+ * margin (RSA review, 29 Nov 2026, F4): no honest VeilCore token from that authority is older, so
+ * a forged one can't claim a time from before VeilCore used it.
  */
 export const withinPin = (pin: TsaPin, at: string): boolean => {
   const t = Date.parse(at);
   if (Number.isNaN(t)) return false;
   for (const [k, ok] of [
     ['notBefore', (b: number) => t >= b],
+    ['usedFrom', (b: number) => t >= b],
     ['validUntil', (b: number) => t <= b],
   ] as const) {
     const v = pin[k];
@@ -88,6 +92,32 @@ export const withinPin = (pin: TsaPin, at: string): boolean => {
 };
 
 const bytesOf = (h: string): Uint8Array => Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
+
+/**
+ * One token (DER), checked as this site checks every token before it shows it or puts it in
+ * evidence: over these bytes, signed by a certificate this site pins (by SHA-256), with the pinned
+ * certificate as the only one there is, and its time inside the pin's window (withinPin). The
+ * pin and the token's own time, or null. A token signed by a certificate of anyone's making is
+ * refused, whatever name it carries (TSA-1; RSA review, 29 Nov 2026, F3). Never throws.
+ */
+export const pinnedToken = async (
+  der: Uint8Array,
+  stamped: Uint8Array,
+  pins: readonly TsaPin[] = TSA_PINS,
+): Promise<{ readonly pin: TsaPin; readonly genTime: string; readonly signer?: string } | null> => {
+  if (pins.length === 0) return null;
+  try {
+    const pin = await pinOf(der, pins);
+    if (!pin) return null;
+    // Checked with the pinned certificate as the only one there is: the signature can then only
+    // pass with that key, whatever other certificates the token carried.
+    const v = await verifyTimestampToken(stripCertificates(der), stamped, { certificates: [pin.cert] });
+    if (!v.ok || !v.genTime || !withinPin(pin, v.genTime)) return null;
+    return { pin, genTime: v.genTime, ...(v.signerSubject ? { signer: v.signerSubject } : {}) };
+  } catch {
+    return null;
+  }
+};
 
 /** The answer for one proof code: only tokens checked here and signed by a pinned certificate. Never throws. */
 export const instantStampFor = async (
@@ -119,14 +149,10 @@ export const instantStampFor = async (
     try {
       const der = timestampTokenBytes(t.token);
       if (!der) continue;
-      const pin = await pinOf(der, pins);
-      if (!pin || seen.has(pin.certSha256)) continue;
-      // Checked with the pinned certificate as the only one there is: the signature can then only
-      // pass with that key, whatever other certificates the token carried.
-      const v = await verifyTimestampToken(stripCertificates(der), stamped, { certificates: [pin.cert] });
-      if (!v.ok || !v.genTime || !withinPin(pin, v.genTime)) continue;
-      seen.add(pin.certSha256);
-      tokens.push({ tsa: pin.name, at: v.genTime });
+      const got = await pinnedToken(der, stamped, pins);
+      if (!got || seen.has(got.pin.certSha256)) continue;
+      seen.add(got.pin.certSha256);
+      tokens.push({ tsa: got.pin.name, at: got.genTime });
     } catch {
       /* not a token this page can check: not shown */
     }
