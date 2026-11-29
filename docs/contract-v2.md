@@ -62,6 +62,18 @@ because the sponsor pays for every visitor and nothing names the caller, so the 
 confirmed the count against their own records. Anyone can still make a v1 record today, so
 the count is re-checked before the v2 code freeze and again before the public switch.
 
+**Since that read (26 to 28 November 2026),** the team's own mainnet test runs from veilcore.org
+made more v1 calls, all on invented test records. Of calls the table shows as 0: a parent link
+(`proposeParent` block 3627594, `confirmParent` block 3627904), two control proofs
+(`proveOwnership`, blocks 3627363 and 3638190), a licence proved live (`proveLicense`, block
+3652875), an obligation (`proposeObligation` block 3652916, `acceptObligation` block 3652944),
+the licence handed on (`proposeTransfer` block 3653162, `approveTransfer` block 3653190) and then
+revoked (`revokeLicense`, block 3653238). Of calls it already counts: a licence issued
+(`issueLicense`, block 3628181) and activated (`countersignLicense`, block 3652823), besides new
+`anchor` and `anchorBatch` calls. These are from the run log, each read back through the indexer
+relay, not from a new full chain read; the counts above are as of block 3,553,843. The paragraph
+below is about v1's state on 23 November.
+
 **What follows.** v1 holds no lineage, obligations, transfers, rotations or recoveries, and its
 maintenance history is clean: 16 updates, all in the deploy minutes, matching counter 16 in
 [deployments/mainnet.json](../deployments/mainnet.json). A freeze, a snapshot and a carry would
@@ -321,14 +333,24 @@ state with keys missing. v2's table is its own, never `pinnedVerifierKeys('veilc
   status Proposed) is one more reason.
 - **Old bundles are broken today, v2 or not.** `@veilcore/contracts` 0.2.0 and 0.3.0 depend on
   compact-runtime 0.16 and midnight-js 4.1.1, which can't read the ledger-9 states served for
-  post-fork calls. `bundle.ts` still writes `@0.2.0` into every new bundle's check script.
-  The fix, which ships **now** and not with v2:
-  - publish 0.4.0, which reads both formats and both contracts and applies rule 10;
-  - repoint `CONTRACTS_PACKAGE`;
-  - test the published script from npm against a post-fork mainnet batch.
+  post-fork calls. Until 23 November 2026 `bundle.ts` wrote `@0.2.0` into every new bundle's
+  check script. The fix, and where it stands (28 November 2026):
+  - publish 0.4.0, which reads both formats and both contracts and applies rule 10: **done**,
+    on npm since 23 November 2026 (0.5.0, which adds the pinned list, since 24 November);
+  - repoint `CONTRACTS_PACKAGE`: **done**. veilcore.org's release of 23 November 2026
+    (`5b830a87`, its release list dated 23:23 UTC) wrote 0.4.0, and every release since 25 November
+    (`83a20106`, dated 21:13 UTC) writes 0.5.0 (`releases/mainnet/`);
+  - test the published script from npm against a post-fork mainnet batch: no run is logged yet.
 
-  0.2.0 is never unpublished. It checks only pre-fork batches, and only while an indexer
-  serves their pre-fork bytes.
+  **Re-issue every bundle made before that 23 November deploy.** They name 0.2.0, and every kit
+  published until then looked a transaction up by identifier while bundles give its hash, so their
+  check answers "No such transaction." for every batch, before the fork or after it (CHANGELOG,
+  23 November 2026). A new bundle made from the same record names 0.5.0. A holder who can't make
+  a new one runs `npm install --save-exact @veilcore/contracts@0.5.0` in the bundle's `proof`
+  folder and checks again ([PARTNERS.md](PARTNERS.md)).
+
+  0.2.0 is never unpublished. Given a transaction identifier, it reads only pre-fork batches, and
+  only while an indexer serves their pre-fork bytes; it can't check a bundle.
 
 ---
 
@@ -464,7 +486,9 @@ seal removes that power for good.
 
 ### Now, independent of v2
 
-1. **Ship the 0.4.0 kit and repoint the bundles** (3.4). Bundles are broken today.
+1. **Ship the 0.4.0 kit and repoint the bundles** (3.4). Done: 0.4.0 and 0.5.0 on npm (23 and
+   24 November 2026), and new bundles name 0.5.0. Still open: the published script tested
+   against a post-fork batch, and re-issuing the bundles made before the 23 November deploy.
 2. **Archive v1** (3.4), and the v1 `.verifier` files (6).
 3. **The stamp-screen line** (0.3), in its own PR, in five languages.
 4. **Re-run the v1 record count** at each step below.
@@ -564,15 +588,16 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 
 **Before v2's first mainnet record, these also ship:**
 
-- the 0.4.0 kit and the site with the post-fork bundle fix (3.4);
+- the 0.4.0 kit and the site with the post-fork bundle fix (3.4) (both done: 0.5.0 on npm,
+  and veilcore.org writes it into new bundles since 25 November 2026);
 - the decoder by era tag on ledger-v9 1.0.2 (3.2);
 - `checkBatchAnchor` trying every pinned contract (3.2). **Built, 23 November 2026, not
   published:** partner kit 0.5.0, the site's check page and the evidence-bundle check take the
   pinned list from `deployments/mainnet.json` (`api/src/pinned-contracts.ts`), each contract by
   its address, with version 2's decoder, key table and key states (`api/src/state-check.ts`).
-  Adding v2's entries there is the switch. Still to do: 0.5.0 on npm before the next site
-  deploy; and, on the devnet, that a v2 state's V4 verifier keys survive the kit's carry into
-  runtime 0.16 (`contract/src/contract-state.ts`). **The other checkers, built 24 November 2026,
+  Adding v2's entries there is the switch. 0.5.0 has been on npm since 24 November 2026,
+  before the next site deploy. Still to do: on the devnet, that a v2 state's V4 verifier keys
+  survive the kit's carry into runtime 0.16 (`contract/src/contract-state.ts`). **The other checkers, built 24 November 2026,
   not deployed or published:**
   - `api/src/deploy-guard.ts` and the CLI: the CLI reads version 1 only, so a join or finish of
     an address pinned as version 2 is refused by name (version 2 has its own tools), and the
