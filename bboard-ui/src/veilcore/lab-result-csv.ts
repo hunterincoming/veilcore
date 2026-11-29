@@ -572,23 +572,38 @@ export const alreadySigned = (
 };
 
 /**
+ * A statement as one string, keys sorted, without `format` and `bindingSalt`: signing adds both
+ * (lab-result.ts makeLabResult), so the stored copy has them and the input tried doesn't.
+ */
+const statementText = (s: object): string => {
+  const sorted = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(sorted)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.keys(v)
+              .filter((k) => k !== 'format' && k !== 'bindingSalt')
+              .sort()
+              .map((k) => [k, sorted((v as Record<string, unknown>)[k])]),
+          )
+        : v;
+  return JSON.stringify(sorted(s));
+};
+
+/**
  * After one result's save got no clear answer and the set was read again: the code of a result
- * signed since then (not in `known`, the codes known when the save was tried) for the same record,
- * kind, sample ID and accession. Found: the save landed, and signing again would store a copy.
+ * signed since then (not in `known`, the codes known when the save was tried) whose statement is
+ * exactly the one tried, a DNA mark's seal included. Found: the save landed, and signing again
+ * would store a copy.
  */
 export const savedSince = (
-  statement: SignedBefore['statement'],
+  statement: object,
   before: readonly SignedBefore[],
   known: ReadonlySet<string>,
-): string | undefined =>
-  before.find(
-    (b) =>
-      !known.has(b.code) &&
-      b.statement.kind === statement.kind &&
-      b.statement.subject === statement.subject &&
-      b.statement.sampleId === statement.sampleId &&
-      b.statement.accession === statement.accession,
-  )?.code;
+): string | undefined => {
+  const tried = statementText(statement);
+  return before.find((b) => !known.has(b.code) && statementText(b.statement) === tried)?.code;
+};
 
 /**
  * The rows of runs that weren't tried because an earlier run's save failed, as the summary's

@@ -33,6 +33,7 @@ import {
   resultsFile,
   unboundToName,
   type ProblemCode,
+  type LabResultInput,
   type MarkOpening,
   type ViabilityResult,
 } from '../../veilcore/lab-result';
@@ -145,15 +146,46 @@ export const useLeaveGuard = (on: boolean, question: string) => {
 const gate = rereadGate(hydrateAnswered);
 const rereadFirst = gate.first;
 /**
- * The one-result form's save that got no clear answer: what it signed, and the codes of this
- * lab's results known then, so the next Sign finds it if it was stored after all.
+ * The one-result form's save that got no clear answer: the form as it was, the exact input signed
+ * (a DNA mark's opening with it, the one file that can open its seal), and the codes of this lab's
+ * results known then, so the next Sign finds it if it was stored after all, or signs that same
+ * input again (never a second opening for one mark).
  */
-let oneUnsure: { statement: SignedBefore['statement']; known: ReadonlySet<string> } | undefined;
+let oneUnsure: { draft: string; input: LabResultInput; opening?: MarkOpening; known: ReadonlySet<string> } | undefined;
 /** This lab key's results in the set as it stands now (just read again). */
 const signedByKey = (key: string | undefined): SignedBefore[] =>
   allRecords()
     .filter((r) => r.labResult && r.labSignature && r.labSignature.key === key)
     .map((r) => ({ statement: r.labResult!.statement, code: r.labSignature!.record }));
+
+/** A DNA mark's sequence file to download and keep: without it the mark's seal can't be opened. */
+const MarkKeep: React.FC<{ opening: MarkOpening; name: string; saved: boolean; onSaved: () => void }> = ({
+  opening,
+  name,
+  saved,
+  onSaved,
+}) => {
+  const { t } = useT();
+  return (
+    <Alert severity={saved ? 'success' : 'warning'} variant="outlined" data-mark-keep={saved ? 'saved' : 'unsaved'}>
+      {t('app.lr.tools.markKeep')}
+      <Box>
+        <Button
+          size="small"
+          variant="contained"
+          sx={{ mt: 1, minHeight: 40 }}
+          onClick={() => {
+            download(JSON.stringify(opening, null, 2), name);
+            onSaved();
+          }}
+          data-mark-download=""
+        >
+          {t('app.lr.tools.markDownload')}
+        </Button>
+      </Box>
+    </Alert>
+  );
+};
 
 const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAgain }) => {
   const tr = useT();
@@ -220,28 +252,13 @@ const SignedPanel: React.FC<{ done: Done; onAgain: () => void }> = ({ done, onAg
         </Typography>
       )}
       {[...done.openings.entries()].map(([code, o]) => (
-        <Alert
+        <MarkKeep
           key={`m${code}`}
-          severity={saved.has(code) ? 'success' : 'warning'}
-          variant="outlined"
-          data-mark-keep={saved.has(code) ? 'saved' : 'unsaved'}
-        >
-          {t('app.lr.tools.markKeep')}
-          <Box>
-            <Button
-              size="small"
-              variant="contained"
-              sx={{ mt: 1, minHeight: 40 }}
-              onClick={() => {
-                download(JSON.stringify(o, null, 2), `mark-sequence-${code.slice(0, 12)}.json`);
-                setSaved(new Set([...saved, code]));
-              }}
-              data-mark-download=""
-            >
-              {t('app.lr.tools.markDownload')}
-            </Button>
-          </Box>
-        </Alert>
+          opening={o}
+          name={`mark-sequence-${code.slice(0, 12)}.json`}
+          saved={saved.has(code)}
+          onSaved={() => setSaved(new Set([...saved, code]))}
+        />
       ))}
       {done.failed && (
         <Alert
@@ -441,40 +458,75 @@ const OneResult: React.FC<{
   const [error, setError] = useState<string>();
   const [unsure, setUnsure] = useState<string>();
   const [found, setFound] = useState(false);
+  /** The form as it was when "saved after all" was said: the same form again is never signed twice. */
+  const [foundDraft, setFoundDraft] = useState<string>();
+  /** A DNA mark whose save got no clear answer: its file is offered at once, and kept until saved. */
+  const [keep, setKeep] = useState<{ opening: MarkOpening; saved: boolean } | undefined>(() =>
+    oneUnsure?.opening ? { opening: oneUnsure.opening, saved: false } : undefined,
+  );
+  useLeaveGuard(!!keep && !keep.saved, t('app.lr.tools.markLeave'));
   const sign = async () => {
     setError(undefined);
     setUnsure(undefined);
     setFound(false);
+    const draftText = JSON.stringify(draft);
+    if (foundDraft === draftText) return setFound(true);
+    // While a save is unconfirmed, this press reads the set again itself: a read made before it
+    // (just after the lost answer) may have come before the registry stored the save.
+    if (oneUnsure) gate.close();
     setBusy(true);
     const answered = await rereadFirst();
     setBusy(false);
     if (!answered) return setError(t('app.lr.tools.unsure.waiting'));
     const attester = loadAttester();
     const key = attester ? claimsKeyFor(attester.keypair.privateKey).keyText : undefined;
-    // The last save got no clear answer: the set has been read again, so a result it stored is here now.
-    if (oneUnsure) {
-      const stored = savedSince(oneUnsure.statement, signedByKey(key), oneUnsure.known);
+    let input: LabResultInput | undefined;
+    let opening: MarkOpening | undefined;
+    /** A mark stored by the unconfirmed save whose file isn't saved yet: it goes to the signed panel too. */
+    let keptMark: [string, MarkOpening] | undefined;
+    const kept = oneUnsure;
+    if (kept) {
       oneUnsure = undefined;
-      if (stored) return setFound(true);
+      const stored = savedSince(kept.input.statement, signedByKey(key), kept.known);
+      if (kept.draft === draftText) {
+        if (stored) {
+          setFoundDraft(draftText);
+          return setFound(true);
+        }
+        // Not stored: sign that same input again, so a mark keeps the one opening already offered.
+        input = kept.input;
+        opening = kept.opening;
+      } else if (stored && kept.opening && !keep?.saved) keptMark = [stored, kept.opening];
+      else if (!stored) setKeep(undefined);
     }
-    const d = tryDraft(draft, attester?.displayName ?? '');
-    if (!d.ok) return setProblem({ code: d.code, message: d.message });
+    if (!input) {
+      const d = tryDraft(draft, attester?.displayName ?? '');
+      if (!d.ok) return setProblem({ code: d.code, message: d.message });
+      input = d.input;
+      opening = d.opening;
+    }
     setProblem(undefined);
     setBusy(true);
     const known = new Set(signedByKey(key).map((b) => b.code));
     try {
-      const results = await runSign([d.input], records, () => undefined);
+      const results = await runSign([input], records, () => undefined);
       const first = results[0];
       if (first && !first.ok) setProblem({ code: first.code, message: first.message });
-      if (first?.ok) onDone({ results, openings: new Map(d.opening ? [[first.code, d.opening]] : []) });
+      if (first?.ok)
+        onDone({
+          results,
+          openings: new Map([...(opening ? [[first.code, opening] as const] : []), ...(keptMark ? [keptMark] : [])]),
+        });
     } catch (e) {
       const { SaveUnconfirmed } = await import('../../veilcore/lab-result-sign');
       if (e instanceof SaveUnconfirmed) {
         // It may have been stored: never "Nothing was signed", and no second copy (as a spreadsheet run, #249).
-        oneUnsure = { statement: d.input.statement, known };
+        oneUnsure = { draft: draftText, input, ...(opening ? { opening } : {}), known };
         gate.close();
         void rereadFirst();
         setUnsure(t('app.lr.tools.unsure.form', { error: errorReason(e, tr) }));
+        // The file is right if the save landed: offered now, not after the next press.
+        if (opening) setKeep({ opening, saved: false });
       } else setError(t('app.lr.tools.failed', { error: errorReason(e, tr) }));
     } finally {
       setBusy(false);
@@ -503,6 +555,14 @@ const OneResult: React.FC<{
         <Alert severity="info" variant="outlined" data-one-found="">
           {t('app.lr.tools.unsure.formFound')}
         </Alert>
+      )}
+      {keep && (
+        <MarkKeep
+          opening={keep.opening}
+          name={`mark-sequence-${keep.opening.seal.slice(0, 12)}.json`}
+          saved={keep.saved}
+          onSaved={() => setKeep({ ...keep, saved: true })}
+        />
       )}
       <Button variant="contained" size="large" disabled={busy} onClick={() => void sign()} sx={{ py: 1.4 }}>
         {busy ? t('app.lr.form.signing') : t('app.lr.form.sign')}

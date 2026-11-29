@@ -13,6 +13,7 @@ export const errors = {
   'app.err.registry.notAsExpected': 'Le registre n’a pas répondu comme prévu.',
   'app.err.registry.answered': 'le registre a répondu {status}',
   'app.err.registry.unexpectedLower': 'réponse inattendue du registre',
+  'app.err.registry.unreachableLower': 'impossible de joindre le registre',
   'app.err.registry.refusedCorrection': 'Le registre a refusé cette correction, donc rien n’a été modifié. {refusals}',
 
   'app.err.chain.unreachable':

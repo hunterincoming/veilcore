@@ -193,4 +193,36 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.getByRole('button', { name: 'Sign this result' }).click();
   await expect(lab.locator('[data-one-found]')).toBeVisible({ timeout: 60_000 });
   expect(await count()).toBe(n0 + 361);
+  // The same form once more: still found, never a second copy (review of #255, F3).
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(lab.locator('[data-one-found]')).toBeVisible();
+  expect(await count()).toBe(n0 + 361);
+
+  // 5. A DNA mark, stored, its answer replaced by a 502 (review of #255, F1): its sequence file is
+  // offered with the warning, and again with "saved after all"; the mark is stored once.
+  await lab.getByLabel('What kind of result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'DNA mark' }).click();
+  await form.getByLabel(/Proof code the sender gave for this sample/).fill(subject);
+  await form.getByLabel(/Sample ID/).fill('MARK-1');
+  await form.getByLabel('Your accession number').fill('AMARK-1');
+  await form.getByLabel('Method or SOP').fill('Mark PCR');
+  await form.getByLabel('Method version').fill('1');
+  await form.getByLabel(/The mark’s sequence/).fill('acgtacgtacgttgcaacgt');
+  await lab.getByLabel('Result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'Mark found' }).click();
+  await breakSave(1, '502');
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(unsure).toBeVisible({ timeout: 60_000 });
+  await expect(lab.locator('[data-mark-keep="unsaved"] [data-mark-download]')).toBeVisible();
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  expect(await count()).toBe(n0 + 362);
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  await expect(lab.locator('[data-one-found]')).toBeVisible({ timeout: 60_000 });
+  const markFile = lab.waitForEvent('download');
+  await lab.locator('[data-mark-download]').click();
+  const opening = JSON.parse(readFileSync(await (await markFile).path(), 'utf8')) as { kind: string; sequence: string };
+  expect(opening.kind).toBe('veilcore-dna-mark-opening');
+  expect(opening.sequence).toMatch(/acgt/i);
+  await expect(lab.locator('[data-mark-keep="saved"]')).toBeVisible();
+  expect(await count()).toBe(n0 + 362);
 });

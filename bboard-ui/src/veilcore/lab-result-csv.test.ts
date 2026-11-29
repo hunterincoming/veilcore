@@ -439,6 +439,7 @@ describe('rows already signed in this browser', () => {
 });
 
 describe('one result whose save got no clear answer, after the set is read again (savedSince)', () => {
+  // The exact statement tried: the stored copy may carry `format` and keys in another order.
   const st = (sampleId: string, accession = 'L-1', subject = A): SignedBefore['statement'] =>
     ({
       kind: 'pathogen',
@@ -468,5 +469,34 @@ describe('one result whose save got no clear answer, after the set is read again
       { ...st('S-1'), kind: 'match' } as SignedBefore['statement'],
     ])
       expect(savedSince(st('S-1'), [{ statement: other, code: code('c') }], known)).toBeUndefined();
+  });
+
+  it('only the exact statement tried: another call or another seal on the same sample is not it', () => {
+    const tried = st('S-1');
+    const known = new Set<string>();
+    const other = { ...tried, result: { target: 'HLVd', detected: true } } as unknown as SignedBefore['statement'];
+    expect(savedSince(tried, [{ statement: other, code: code('d') }], known)).toBeUndefined();
+    const mark = (seal: string) =>
+      ({
+        kind: 'mark',
+        subject: A,
+        sampleId: 'M',
+        accession: 'L',
+        result: { seal, found: true },
+      }) as unknown as SignedBefore['statement'];
+    expect(savedSince(mark('aa'), [{ statement: mark('bb'), code: code('e') }], known)).toBeUndefined();
+    // The stored copy, with `format` and its binding salt added and its keys in another order, is still the one tried.
+    const stored = {
+      format: 'veilcore-lab-result-v2',
+      bindingSalt: 'ab'.repeat(16),
+      result: { detected: false, target: 'HLVd' },
+      accession: 'L-1',
+      sampleId: 'S-1',
+      subject: A,
+      kind: 'pathogen',
+    };
+    expect(
+      savedSince(tried, [{ statement: stored as unknown as SignedBefore['statement'], code: code('f') }], known),
+    ).toBe(code('f'));
   });
 });
