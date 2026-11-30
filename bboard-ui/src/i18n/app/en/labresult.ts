@@ -93,8 +93,14 @@ export const labresult = {
   'app.lr.tools.notBound':
     'Signed and kept, but your lab’s name isn’t on {n} of them yet ({error}). A checker sees only your key until it is: use “Add your lab’s name” below.',
   'app.lr.tools.markOf': 'Sample ID: {id}',
-  'app.lr.tools.markTab':
-    'The mark’s sequence file isn’t downloaded yet. It stays offered on this page until you download it. Switch anyway?',
+  'app.lr.tools.markTab.one':
+    'A mark’s sequence file isn’t downloaded yet. It stays offered on this page until you download it. Switch anyway?',
+  'app.lr.tools.markTab.other':
+    '{count} marks’ sequence files aren’t downloaded yet. They stay offered on this page until you download them. Switch anyway?',
+  'app.lr.tools.markDownloaded': 'Downloaded. Keep this file safe.',
+  'app.lr.tools.markDownloadAgain': 'Download again',
+  'app.lr.tools.marksWaiting.one': '1 mark sequence file waiting to download',
+  'app.lr.tools.marksWaiting.other': '{count} mark sequence files waiting to download',
   'app.lr.tools.markKeep':
     'Download the mark’s sequence file and keep it safe. Without it the sequence can’t be shown in a dispute, and VeilCore doesn’t keep a copy.',
   'app.lr.tools.markDownload': 'Download the mark’s sequence file',
@@ -337,12 +343,10 @@ export const labresult = {
   'app.lr.claim.choose': 'Choose the lab’s result file',
   'app.lr.claim.same': 'The result file is for the same signed result as this claim:',
   'app.lr.claim.otherResult': 'That file is for a different result, not the one this claim is about.',
-  'app.lr.tools.markLeaveKept':
-    'The mark’s sequence file isn’t downloaded. If you go elsewhere in VeilCore, it is still offered here when you come back. If you close or reload this tab, it is lost for good, and the seal can never be opened in a dispute. Leave anyway?',
-  'app.lr.tools.markLeaveBoth':
-    'Some marks’ sequence files aren’t downloaded. The one on this screen is lost for good if you leave it, and its seal can never be opened in a dispute. The others stay offered on this page until you close or reload this tab. Leave anyway?',
-  'app.lr.tools.markLeave':
-    'The mark’s sequence file isn’t saved. If you leave now it is lost for good, and the seal can never be opened in a dispute. Leave anyway?',
+  'app.lr.tools.markLeaveKept.one':
+    'A mark’s sequence file isn’t downloaded. If you go elsewhere in VeilCore, it is still offered on this page when you come back. If you close or reload this tab, it is lost for good, and its seal can never be opened in a dispute. Leave anyway?',
+  'app.lr.tools.markLeaveKept.other':
+    '{count} marks’ sequence files aren’t downloaded. If you go elsewhere in VeilCore, they are still offered on this page when you come back. If you close or reload this tab, they are lost for good, and their seals can never be opened in a dispute. Leave anyway?',
   'app.lr.problem.ctMissing':
     'A detected result with no Ct (Undetermined, N/A, >40) contradicts itself. Check that the result and Ct columns aren’t mixed up.',
   'app.lr.problem.bindingSalt': 'The salt of the lab’s name isn’t in its form: 64 hex characters, not all the same.',

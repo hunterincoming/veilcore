@@ -15,3 +15,5 @@ export { ViewSwitch } from './components/ViewSwitch';
 export { AccountKeeper } from './components/flow/KeepSafe';
 // No signal, or a newer version ready (docs/offline.md).
 export { OfflineBar } from './components/offline/OfflineBar';
+// A DNA mark's sequence file waiting to be downloaded, on every app page (lab results).
+export { MarkFilesBar } from './components/lab/MarkFilesBar';

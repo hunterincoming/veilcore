@@ -86,8 +86,14 @@ export const labresult = {
   'app.lr.tools.notBound':
     'Signiert und aufbewahrt, aber der Name Ihres Labors steht noch nicht auf {n} davon ({error}). Bis dahin sehen Prüfende nur Ihren Schlüssel: Nutzen Sie unten „Namen Ihres Labors hinzufügen“.',
   'app.lr.tools.markOf': 'Proben-ID: {id}',
-  'app.lr.tools.markTab':
-    'Die Sequenzdatei der Markierung ist noch nicht heruntergeladen. Sie bleibt auf dieser Seite angeboten, bis Sie sie herunterladen. Trotzdem wechseln?',
+  'app.lr.tools.markTab.one':
+    'Eine Sequenzdatei einer Markierung ist noch nicht heruntergeladen. Sie bleibt auf dieser Seite angeboten, bis Sie sie herunterladen. Trotzdem wechseln?',
+  'app.lr.tools.markTab.other':
+    '{count} Sequenzdateien von Markierungen sind noch nicht heruntergeladen. Sie bleiben auf dieser Seite angeboten, bis Sie sie herunterladen. Trotzdem wechseln?',
+  'app.lr.tools.markDownloaded': 'Heruntergeladen. Bewahren Sie diese Datei sicher auf.',
+  'app.lr.tools.markDownloadAgain': 'Erneut herunterladen',
+  'app.lr.tools.marksWaiting.one': '1 Sequenzdatei einer Markierung wartet auf den Download',
+  'app.lr.tools.marksWaiting.other': '{count} Sequenzdateien von Markierungen warten auf den Download',
   'app.lr.tools.markKeep':
     'Laden Sie die Sequenzdatei der Markierung herunter und bewahren Sie sie sicher auf. Ohne sie lässt sich die Sequenz in einem Streitfall nicht zeigen, und VeilCore hat keine Kopie.',
   'app.lr.tools.markDownload': 'Sequenzdatei der Markierung herunterladen',
@@ -326,12 +332,10 @@ export const labresult = {
   'app.lr.claim.choose': 'Ergebnisdatei des Labors auswählen',
   'app.lr.claim.same': 'Die Ergebnisdatei gehört zu demselben signierten Ergebnis wie dieser Beleg:',
   'app.lr.claim.otherResult': 'Diese Datei gehört zu einem anderen Ergebnis, nicht zu dem dieses Belegs.',
-  'app.lr.tools.markLeaveKept':
-    'Die Sequenzdatei der Markierung ist nicht heruntergeladen. Wenn Sie in VeilCore woandershin gehen, wird sie hier weiter angeboten, wenn Sie zurückkommen. Wenn Sie diesen Tab schließen oder neu laden, ist sie endgültig verloren, und das Siegel lässt sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
-  'app.lr.tools.markLeaveBoth':
-    'Einige Sequenzdateien von Markierungen sind nicht heruntergeladen. Die auf dieser Ansicht ist endgültig verloren, wenn Sie sie verlassen, und ihr Siegel lässt sich in keinem Streitfall mehr öffnen. Die anderen bleiben auf dieser Seite angeboten, bis Sie diesen Tab schließen oder neu laden. Trotzdem gehen?',
-  'app.lr.tools.markLeave':
-    'Die Sequenzdatei der Markierung ist nicht gespeichert. Wenn Sie jetzt gehen, ist sie endgültig verloren, und das Siegel lässt sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
+  'app.lr.tools.markLeaveKept.one':
+    'Eine Sequenzdatei einer Markierung ist nicht heruntergeladen. Wenn Sie in VeilCore woandershin gehen, wird sie auf dieser Seite weiter angeboten, wenn Sie zurückkommen. Wenn Sie diesen Tab schließen oder neu laden, ist sie endgültig verloren, und ihr Siegel lässt sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
+  'app.lr.tools.markLeaveKept.other':
+    '{count} Sequenzdateien von Markierungen sind nicht heruntergeladen. Wenn Sie in VeilCore woandershin gehen, werden sie auf dieser Seite weiter angeboten, wenn Sie zurückkommen. Wenn Sie diesen Tab schließen oder neu laden, sind sie endgültig verloren, und ihre Siegel lassen sich in keinem Streitfall mehr öffnen. Trotzdem gehen?',
   'app.lr.problem.ctMissing':
     'Ein nachgewiesenes Ergebnis ohne Ct (Undetermined, N/A, >40) widerspricht sich. Prüfen Sie, ob die Spalten für Ergebnis und Ct vertauscht sind.',
   'app.lr.problem.bindingSalt':

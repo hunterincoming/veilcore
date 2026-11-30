@@ -124,6 +124,7 @@ const RestoreDrillFixture = E2E_FIXTURES
 const layoutParts = () => import('./app-layout-parts');
 const RolePicker = page<{ ask: boolean }>(layoutParts, 'RolePicker');
 const SaveProblemBar = page(layoutParts, 'SaveProblemBar');
+const MarkFilesBar = page(layoutParts, 'MarkFilesBar');
 const RoleChangeLink = page(layoutParts, 'RoleChangeLink');
 const ViewSwitch = page(layoutParts, 'ViewSwitch');
 const AskLauncher = page(layoutParts, 'AskLauncher');
@@ -186,6 +187,8 @@ const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
         {/* No signal: what still works and what waits (docs/offline.md). */}
         <OfflineBar />
         <SaveProblemBar />
+        {/* A mark's sequence file not downloaded yet: one line on every app page (lab results). */}
+        <MarkFilesBar />
         {/* A page that fails to draw says so plainly, not with a blank screen (round 3, L5). */}
         <PageErrorBoundary>{children}</PageErrorBoundary>
       </Container>
@@ -207,6 +210,7 @@ const layoutPreload: Preloadable = {
     Promise.all([
       RolePicker.preload(),
       SaveProblemBar.preload(),
+      MarkFilesBar.preload(),
       AskLauncher.preload(),
       RoleChangeLink.preload(),
       ViewSwitch.preload(),

@@ -257,8 +257,11 @@ test('a run that may have been stored is never signed twice, and is never called
   const opening = JSON.parse(readFileSync(await (await markFile).path(), 'utf8')) as { kind: string; sequence: string };
   expect(opening.kind).toBe('veilcore-dna-mark-opening');
   expect(opening.sequence).toMatch(/acgt/i);
-  // Downloaded: no longer offered, and a tab switch no longer asks.
-  await expect(lab.locator('[data-mark-download]')).toHaveCount(0);
+  // Downloaded: said on the page, with "Download again" kept (review of #257, S1); a tab switch no
+  // longer asks.
+  await expect(lab.locator('[data-mark-keep]')).toHaveAttribute('data-mark-keep', 'saved');
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveText('Downloaded. Keep this file safe.');
+  await expect(lab.locator('[data-mark-download]')).toHaveText('Download again');
   await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
   expect(asked).toHaveLength(3);
   expect(await count()).toBe(n0 + 362);
@@ -285,16 +288,84 @@ test('a run that may have been stored is never signed twice, and is never called
   await form.getByLabel('Your accession number').fill('AMARK-3');
   await form.getByLabel(/The mark’s sequence/).fill('ggggccccaaaattttggggcccc');
   await lab.getByRole('button', { name: 'Sign this result' }).click();
-  await expect(lab.getByRole('heading', { name: 'Signed and kept' })).toBeVisible({ timeout: 60_000 });
+  // Up to 3 min: under the registry's shared write limit, naming the lab waits 61 s between tries.
+  await expect(lab.getByRole('heading', { name: 'Signed and kept' })).toBeVisible({ timeout: 180_000 });
+  // Both files are held for the page: the stored MARK-2 and the signed MARK-3.
   await expect(lab.locator('[data-mark-download]')).toHaveCount(2);
-  await expect(lab.locator('[data-mark-sample]')).toHaveText('Sample ID: MARK-2');
+  await expect(lab.locator('[data-mark-sample]')).toHaveText(['Sample ID: MARK-2', 'Sample ID: MARK-3']);
   expect(await count()).toBe(n0 + 364);
   sayNo = true;
   const before = asked.length;
   await lab.getByRole('link', { name: 'Check a result file' }).click();
   await expect(lab.getByRole('heading', { name: 'Signed and kept' })).toBeVisible();
   expect(asked.length - before).toBe(1);
-  expect(asked.at(-1)).toContain('The one on this screen is lost for good if you leave it');
-  expect(asked.at(-1)).toContain('The others stay offered on this page until you close or reload this tab');
+  expect(asked.at(-1)).toContain('2 marks’ sequence files aren’t downloaded');
+  expect(asked.at(-1)).toContain('If you close or reload this tab, they are lost for good');
   await expect(lab).toHaveURL(/\/lab\/results/);
+
+  // 7. Leaving the signed screen any way inside VeilCore keeps its file (review of #256, round 2):
+  // the header's view menu, in-app Back, and a link (which asks). Nothing reloads the page.
+  await lab.evaluate(() => ((window as unknown as { __vc: number }).__vc = 1));
+  const sameDocument = () => lab.evaluate(() => (window as unknown as { __vc?: number }).__vc === 1);
+  const before7 = asked.length;
+  await lab.locator('[data-view-switch]').first().click();
+  await lab.locator('[data-view-choice="breeder"]').click();
+  await expect(lab).toHaveURL(/\/records/);
+  await lab.locator('[data-view-switch]').first().click();
+  await lab.locator('[data-view-choice="lab"]').click();
+  await lab.locator('[data-lab-results-link]').first().click();
+  await expect(lab).toHaveURL(/\/lab\/results/);
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(2);
+  expect(await sameDocument()).toBe(true);
+  // A new signed screen with its own file, then in-app Back and Forward.
+  await lab.getByLabel('What kind of result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'DNA mark' }).click();
+  await form.getByLabel(/Proof code the sender gave for this sample/).fill(subject);
+  await form.getByLabel(/Sample ID/).fill('MARK-4');
+  await form.getByLabel('Your accession number').fill('AMARK-4');
+  await form.getByLabel('Method or SOP').fill('Mark PCR');
+  await form.getByLabel('Method version').fill('1');
+  await form.getByLabel(/The mark’s sequence/).fill('aaaaccccggggttttaaaacccc');
+  await lab.getByLabel('Result', { exact: true }).click();
+  await lab.getByRole('option', { name: 'Mark found' }).click();
+  await lab.getByRole('button', { name: 'Sign this result' }).click();
+  // Up to 3 min: under the registry's shared write limit, naming the lab waits 61 s between tries.
+  await expect(lab.getByRole('heading', { name: 'Signed and kept' })).toBeVisible({ timeout: 180_000 });
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
+  expect(await count()).toBe(n0 + 365);
+  await lab.goBack();
+  await expect(lab).toHaveURL(/\/records/);
+  await lab.goForward();
+  await expect(lab).toHaveURL(/\/lab\/results/);
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
+  expect(await sameDocument()).toBe(true);
+  // The view menu and Back asked nothing, and kept every file. A link asks once; "yes" goes, and the
+  // files are still offered on return.
+  expect(asked.length).toBe(before7);
+  sayNo = false;
+  await lab.getByRole('link', { name: 'Check a result file' }).click();
+  await expect(lab).toHaveURL(/\/check-lab-result/);
+  expect(asked.length - before7).toBe(1);
+  expect(asked.at(-1)).toContain('3 marks’ sequence files aren’t downloaded');
+  await lab.goBack();
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
+  expect(await sameDocument()).toBe(true);
+
+  // 8. Off the lab results page (review of #257, B1): every app page says files are waiting and
+  // links back to them, and a reload there asks first; saying no keeps the page and the files.
+  await lab.locator('[data-view-switch]').first().click();
+  await lab.locator('[data-view-choice="breeder"]').click();
+  await expect(lab).toHaveURL(/\/records/);
+  const waitingLine = lab.locator('[data-mark-files-waiting]');
+  await expect(waitingLine).toHaveText('3 mark sequence files waiting to download');
+  sayNo = true;
+  const before8 = asked.length;
+  await lab.reload({ timeout: 5_000 }).catch(() => undefined);
+  await expect.poll(() => asked.length - before8).toBe(1);
+  expect(await sameDocument()).toBe(true);
+  await expect(waitingLine).toBeVisible();
+  await waitingLine.getByRole('link').click();
+  await expect(lab).toHaveURL(/\/lab\/results/);
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
+  await expect(waitingLine).toHaveCount(0);
 });

@@ -142,11 +142,15 @@ test('a lab signs results bound to a record; the breeder checks them, adds one, 
     void d.dismiss();
   });
   await lab.getByRole('link', { name: 'Check a result file' }).click();
-  await expect.poll(() => asked).toContain('sequence file isn’t saved');
+  await expect.poll(() => asked).toContain('sequence file isn’t downloaded');
   await expect(lab).toHaveURL(/\/lab\/results/);
   await expect(lab.locator('[data-mark-keep]')).toHaveAttribute('data-mark-keep', 'unsaved');
   const openingFile = await download(lab, () => lab.locator('[data-mark-download]').click());
+  // Downloaded: the page says so and keeps "Download again" until the next sign; another can be signed.
   await expect(lab.locator('[data-mark-keep]')).toHaveAttribute('data-mark-keep', 'saved');
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveText('Downloaded. Keep this file safe.');
+  await expect(lab.locator('[data-mark-download]')).toHaveText('Download again');
+  await expect(lab.locator('[data-sign-another]')).toBeEnabled();
   const markFile = await download(lab, () => lab.locator('[data-result-download]').click());
   expect(readFileSync(markFile, 'utf8')).not.toContain('ACGTACGTACGTTGCAACGT');
   expect(readFileSync(openingFile, 'utf8')).toContain('ACGTACGTACGTTGCAACGT');
