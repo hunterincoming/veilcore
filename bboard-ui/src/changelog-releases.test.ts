@@ -98,6 +98,7 @@ const missingMessage = (missing: Release[]): string =>
     'If a release first carried nothing the changelog lists, give it no section: add one line to the',
     `section of the release before it, with these words: release \`${short(missing[missing.length - 1].commit)}\` (${headingDate(missing[missing.length - 1].date)}) carried no change listed here.`,
     'Then check the README\'s status table and "Where it stands" still say what is live.',
+    "A changelog-only pull request clears this; re-run other pull requests' checks after it merges.",
   ].join('\n');
 
 /** A push to main: the release-list commit lands there before the changelog can name it. */

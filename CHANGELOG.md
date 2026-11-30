@@ -11,7 +11,8 @@ section. Release lists start on 18 October 2026; earlier work is in the last sec
 A test keeps this file up to date (`bboard-ui/src/changelog-releases.test.ts`): after a release,
 every pull request fails until its release list is named here, by a section headed like the ones
 below (its date in UTC and the first 7 characters of its commit), or, when it carried no listed
-change, by one line with the words "release" and its commit in backticks. The 26 releases before
+change, by one line in the section of the release before it, written like this:
+release `abc1234` (DD Mon YYYY) carried no change listed here. The 26 releases before
 30 November 2026 that have no section are listed in the test.
 
 ## [Unreleased]

@@ -38,7 +38,7 @@ characters of its commit):
 ## 30 Nov 2026: veilcore.org release `70f7bec`
 ```
 
-It also checks the README's status table and "Where it stands" still say what is live. A test
+That pull request also checks the README's status table and "Where it stands" still say what is live. A test
 holds the changelog to this
 (`bboard-ui/src/changelog-releases.test.ts`): once the release list is on `main`, every pull
 request fails until the changelog names that release, and the failure prints the heading to add.
