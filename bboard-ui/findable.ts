@@ -151,7 +151,8 @@ export const statusItems = (f: StatusFlags): StatusItem[] => {
     { where: 'live', text: 'microbe and cell-line records', key: /Microbe and cell-line records/i },
     // Ran on veilcore.org on 21 Nov 2026 (docs/lab-mainnet-test.md, third run).
     { where: 'live', text: 'adding a lab’s result file to another breeder’s records', key: /lab's result file/i },
-    // The site shows both, but they aren't switched on yet (TWO_RECORD_CLAIMS_SPONSORED).
+    // Switched on for veilcore.org (TWO_RECORD_CLAIMS_SPONSORED), but neither has run there yet
+    // (TWO_RECORD_CLAIMS_RUN_ON_MAINNET): built, not live.
     {
       where: 'built',
       text: 'proving that two records differ, or that a correction changed only some values',

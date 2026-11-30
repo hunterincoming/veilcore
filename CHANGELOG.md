@@ -44,6 +44,11 @@ Merged since the 30 November release, not deployed yet:
   are described as exactly that.
 - The README says the operator CLI on `main` cannot load proving keys since the Ledger 9 client
   update, until pull request #117 merges.
+- Proving that two records are different, or that a correction only changed what it says, is
+  switched on for veilcore.org (`TWO_RECORD_CLAIMS_SPONSORED`, mainnet only; the test site keeps
+  it off). Neither has run on mainnet yet, and the page still says so. One takes a few minutes
+  to prove (about 5 minutes measured on a 2-CPU test machine, 1.6 GB of memory), so the panel
+  has its own line saying so and to use a computer. All five languages.
 
 ## 30 Nov 2026: veilcore.org release `70f7bec`
 

@@ -3,7 +3,7 @@
 // app is English-only, so its few network-dependent phrases live here, in one place.
 // SPDX-License-Identifier: Apache-2.0
 
-import { CLAIMS_ON_MAINNET, IS_MAINNET } from './network';
+import { CLAIMS_ON_MAINNET, IS_MAINNET, NETWORK } from './network';
 import { CHAIN_READY, CLAIMS_READY } from '../veilcore/chain/config';
 import { claimsWhere } from '../i18n/app/claims-where';
 
@@ -230,22 +230,30 @@ export const DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET = true;
 /**
  * Whether VeilCore's fee sponsor pays for the two claims about a pair of records, proveDistinct
  * ("these two records are different") and proveUnchanged ("a correction only changed what it
- * says"), on the claims contract ("More ways to prove" on a record, components/document/TwoRecordClaims.tsx).
- * The sponsor's code pays for them (sponsor/src/policy.ts CLAIMS_CIRCUITS, from 28 November 2026),
- * but this stays off until that sponsor is deployed on mainnet and its /sponsor/status says
- * synced: the sponsor is deployed before the site (CLAUDE.md), and this is turned on in its own
- * reviewed change after that. Until then the page shows what would be proved and sends nothing.
- * veilcore/chain/two-record-call.test.ts holds that it is never on while the sponsor's list
- * leaves either out.
+ * says"), on the claims contract ("More ways to prove" on a record, components/document/TwoRecordClaims.tsx),
+ * so this build offers them. The sponsor's code pays for them (sponsor/src/policy.ts CLAIMS_CIRCUITS,
+ * from 28 November 2026), and the mainnet sponsor's /sponsor/status listed both on 30 November 2026.
+ *
+ * Switched on for veilcore.org (mainnet) on 30 November 2026, the networks listed in
+ * TWO_RECORD_CLAIMS_ON; off everywhere else, where the page shows what would be proved and sends
+ * nothing. Proving one takes about 5 minutes on a 2-CPU test machine and 1.6 GB of memory (2 to 3
+ * minutes estimated on a recent laptop); phones are untested, so the panel says to use a computer
+ * (app.tworec.computer). Both site deploys still refuse a build with this on unless the live
+ * sponsor lists both circuits (scripts/two-record-claims.mjs reads this declaration and counts any
+ * value but `false` as on). veilcore/chain/two-record-call.test.ts holds that it is never on while
+ * the sponsor's list leaves either out.
  */
-export const TWO_RECORD_CLAIMS_SPONSORED = false;
+const TWO_RECORD_CLAIMS_ON: readonly string[] = ['mainnet'];
+export const twoRecordClaimsSponsoredFor = (n: string): boolean => TWO_RECORD_CLAIMS_ON.includes(n);
+export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(NETWORK);
 
 /**
  * Whether those two claims have worked on veilcore.org: one of each proved there, its link
  * checked in another browser. Until then the page says they are built and not yet run on
  * Midnight's main network (two-record-claims.ts twoRecordStatusKey), never that they are live.
  * Hunter turns it on in a reviewed commit after that first run, never before; it can't be on
- * while TWO_RECORD_CLAIMS_SPONSORED is off (components/document/two-record-claims.test.ts).
+ * while TWO_RECORD_CLAIMS_SPONSORED is off (components/document/two-record-claims.test.ts). Switching
+ * the claims on (above) does not turn this on: nothing is called live until it has worked once on mainnet.
  */
 export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET = false;
 

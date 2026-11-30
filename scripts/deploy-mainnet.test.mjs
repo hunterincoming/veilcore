@@ -115,10 +115,11 @@ test('two-record claims on: only against a sponsor that lists both, with their f
   // On, with a file unpinned.
   for (const f of TWO_RECORD_FILES)
     assert.match(twoRecordProblem(true, newSponsor, (p) => p !== f), new RegExp(f.replace(/[.]/g, '\\.')));
-  // This checkout pins them all, and builds with the switch off.
+  // This checkout pins them all, and has the switch on (for veilcore.org, 30 Nov 2026: copy.ts sets
+  // it per network, which is not the literal `false`), so both deploys check the live sponsor.
   const table = JSON.parse(readFileSync(new URL('../bboard-ui/src/veilcore/chain/proof-files.json', import.meta.url), 'utf8'));
   assert.equal(twoRecordProblem(true, newSponsor, (f) => Object.hasOwn(table.files, f)), undefined);
-  assert.equal(twoRecordClaimsOn(), false);
+  assert.equal(twoRecordClaimsOn(), true);
   assert.equal(twoRecordClaimsOn('export const TWO_RECORD_CLAIMS_SPONSORED = true;'), true);
 });
 

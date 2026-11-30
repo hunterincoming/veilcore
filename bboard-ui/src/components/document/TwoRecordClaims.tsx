@@ -9,8 +9,10 @@
 // does not show (SPEC 4.5, "Limits that shall be stated wherever claims are offered"). A pair the
 // contract would refuse is refused here first, in plain words. Built, not yet run on Midnight's
 // main network: the status line says so until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is
-// turned on, and the button stays off until TWO_RECORD_CLAIMS_SPONSORED is turned on (after the
-// sponsor that pays for these two calls is deployed; scripts/two-record-claims.mjs checks it).
+// turned on, and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org from
+// 30 November 2026, after the sponsor that pays for these two calls was deployed;
+// scripts/two-record-claims.mjs checks it at every deploy). Proving one takes a few minutes, so the
+// panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useState } from 'react';
@@ -321,8 +323,9 @@ export const TwoRecordPanel: React.FC<{
         </>
       )}
       <TwoRecordLimits kind={kind} />
-      <Typography variant="body2" color="text.secondary">
-        {t('app.claim.computer')}
+      {/* Its own line: about twice a one-number claim's proving (k=17), so a few minutes, not one or two. */}
+      <Typography variant="body2" color="text.secondary" data-two-computer="">
+        {t('app.tworec.computer')}
       </Typography>
       <Typography variant="body2" color="text.secondary" data-two-tie="">
         {t('app.tworec.tie')}
