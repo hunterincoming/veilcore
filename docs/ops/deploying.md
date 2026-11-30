@@ -30,6 +30,22 @@ and push. More in [`docs/ops/mainnet-day-site.md`](mainnet-day-site.md) and `CLA
 "Deploying veilcore.org". test.veilcore.org is published with `npm run deploy:test`
 ([`docs/test-site.md`](../test-site.md)).
 
+After a mainnet deploy, the next pull request adds that release's dated section to
+`CHANGELOG.md`, headed like the others (the release list's date in UTC, and the first 7
+characters of its commit):
+
+```
+## 30 Nov 2026: veilcore.org release `70f7bec`
+```
+
+It also checks the README's status table and "Where it stands" still say what is live. A test
+holds the changelog to this
+(`bboard-ui/src/changelog-releases.test.ts`): once the release list is on `main`, every pull
+request fails until the changelog names that release, and the failure prints the heading to add.
+The deploy and the release-list push are not held up: on a push to `main` the test only warns.
+A release that carried none of the changes the changelog lists gets one line there instead of a
+section, with the word "release" and then its commit in backticks.
+
 **Never run `npm run deploy:prod`.** It is the old deploy from before mainnet. It builds
 veilcore.org without the sponsor and with the test-network wording. It now reads the
 registry's `/.well-known/veilcore-registry` and refuses because the registry anchors on
