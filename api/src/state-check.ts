@@ -178,7 +178,8 @@ export const withMainnetPins = <T extends StateRequirements>(
  * every contract on `network`'s pinned list counted against "exactly one call" (rule 10.2,
  * docs/contract-v2.md 3.1): a transaction that also calls another of VeilCore's pinned
  * contracts, of either version or kind, is refused. Used by the CLI's checks (veilcore-api.ts,
- * claims-api.ts). On today's mainnet the list is the two version 1 contracts.
+ * claims-api.ts). On mainnet the list is every contract in deployments/mainnet.json: four
+ * today, versions 1 and 2 of each kind.
  */
 export const withPinnedLookup = <T extends StateRequirements>(
   check: T,

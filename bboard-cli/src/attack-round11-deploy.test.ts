@@ -378,12 +378,22 @@ describe('verification review: on mainnet a caller cannot replace the pinned key
         authorityCounter: 16n,
       });
       // Every contract pinned in deployments/mainnet.json counts against "exactly one call"
-      // (docs/contract-v2.md 3.1, rule 10.2); today the two version 1 contracts.
+      // (docs/contract-v2.md 3.1, rule 10.2), of either version or kind. Read from the record
+      // itself, so pinning another contract does not leave this test behind.
+      const record = JSON.parse(
+        readFileSync(
+          path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'deployments', 'mainnet.json'),
+          'utf8',
+        ),
+      ) as { contracts: { address: string }[] };
+      const pinned = record.contracts.map((c) => c.address.toLowerCase());
+      expect(pinned).toEqual(expect.arrayContaining([MAINNET_VEILCORE_ADDRESS, MAINNET_CLAIMS_ADDRESS]));
       expect(lookup.check).toEqual({
         verifierKeys: pinnedVerifierKeys('veilcore'),
         authorityCounter: 16n,
-        countedWith: [MAINNET_VEILCORE_ADDRESS, MAINNET_CLAIMS_ADDRESS],
+        countedWith: expect.any(Array),
       });
+      expect([...(lookup.check as { countedWith: string[] }).countedWith].sort()).toEqual([...pinned].sort());
     } finally {
       setNetworkId(was);
     }
