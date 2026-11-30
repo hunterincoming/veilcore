@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and each section below is one release to veilcore.org: the date and commit in its release list
-(`releases/mainnet/<commit>.json`), holding the changes that release first carried. The site
+(`releases/mainnet/<commit>.json`), holding the notable changes that release first carried. The site
 has no version numbers. A release that first carried none of the changes listed here has no
 section. Release lists start on 18 October 2026; earlier work is in the last section.
 
@@ -163,6 +163,55 @@ Nothing that changes the site has merged since the 30 November release. Document
   states.
 - The v2 tools say plainly when Blockfrost answers 403: the project must be a Midnight project,
   not a Cardano one.
+
+### Check pages: testing dates, unreadable Midnight, and the order of the evidence (26 and 27 Nov 2026)
+
+- A date that comes from contract version 2 says it is for VeilCore's own testing and not for
+  your records, and never shows a green tick, a gold stamp or a "make a record" invite. The same
+  when the site can't check the date itself and the registry says it came from version 2.
+- A real record no longer shows a cross just because the site couldn't read Midnight right now:
+  it shows a warning with the registry's date, and checks again on the next look.
+- The examiner summary and the check page show the Bitcoin stamp and the timestamp token first
+  and the Midnight date third, with what each one rests on.
+
+### Two records are different, or a correction only changed what it says: the screen (26 Nov 2026)
+
+- "More ways to prove" on a record: a screen to prove that two of a holder's records differ, or
+  that a correction changed only some values, without showing the values. Neither has run on
+  mainnet (the README's status table).
+
+### Backups, links and downloads (26 and 27 Nov 2026)
+
+- A lab can no longer save its backup file without a password: that file holds the key that
+  signs its results.
+- The backup restore drill: a test on every change that the backup file alone brings back every
+  record, key, lab signature, claim and license (`docs/runbooks/backup-restore-drill.md`).
+- Proving a record by link reaches the person who asked, and a reload while they check no longer
+  throws a good answer away. Copying a claim link works on the first tap on an iPhone, and a
+  link is never made from a wrong answer.
+- The offline copy of the site is downloaded only when asked for on check pages, with Save-Data
+  on, and on 2G.
+- The app's home screen says a new record's public date comes when its batch is dated on
+  Midnight, automatically, not "by hand for now".
+
+### Installing, and documentation (25 to 27 Nov 2026)
+
+- Installing the tools no longer runs other packages' install scripts, and the site says what
+  "we can't read your records" rests on: the website code we publish, with a link to check it.
+- New documents: the design notes on hash-based lab signatures and on hybrid encryption (neither
+  built), the evidence re-stamp, and what VeilCore could be made to hand over
+  (`docs/legal/lawful-requests.md`, `docs/who-could-make-you-show-a-record.md`,
+  `docs/legal/token-and-custody-facts.md`). The site and docs say which features have worked on
+  veilcore.org and which are built but not tried there.
+
+## 25 Nov 2026: veilcore.org release `ffc41a9`
+
+### Farmers' rights on seed licenses, and a selection says where it came from (25 Nov 2026)
+
+- A seed license charges only for seed the licensee sells, never for seed farmers save or share
+  unless the licensor ticks it.
+- A plant picked out of someone else's seed is recorded as a selection, with where it came from,
+  not as the holder's own breeding.
 
 ## 25 Nov 2026: veilcore.org release `83a2010`
 
@@ -628,7 +677,7 @@ Nothing that changes the site has merged since the 30 November release. Document
   method, the portion and the limit of detection, and what a test can't show. They never call a
   batch dead or sterile. A new call form, `/schemas/viability-v1.json`; the claims contract is
   unchanged. In all five languages.
-- Fixes from an independent check: a withdrawn or replaced result no longer reads as paired (the
+- Fixes from a check by an AI reviewer agent that did not build it: a withdrawn or replaced result no longer reads as paired (the
   page says which one was withdrawn); a pair needs both tests to look for the same thing, and says
   so when the methods differ; the lab form refuses "1,000", "1.000", "0,5" and other separated
   numbers, with how to type them, instead of reading "1,000" as 1; none recovered has no count and
