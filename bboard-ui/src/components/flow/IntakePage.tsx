@@ -57,13 +57,27 @@ export const IntakePage: React.FC = () => {
     if (parsed.ok) saveIntake(parsed.request);
   }, [parsed]);
 
+  // Opened with no request at all (typed, or from a search result): nothing is wrong yet, so
+  // what the page is for, not "this link can't be used" (site audit, 30 Nov 2026).
+  const bare = !new URLSearchParams(search).has('return') && !new URLSearchParams(search).has('state');
   if (!parsed.ok)
     return (
       <Frame>
-        <ScreenHeading>{t('app.intake.err.title')}</ScreenHeading>
-        <Alert severity="warning" variant="outlined" data-intake-refused="">
-          {t(`app.intake.err.${parsed.problem}`)} {t('app.intake.err.help')}
-        </Alert>
+        {bare ? (
+          <>
+            <ScreenHeading>{t('app.intake.none.title')}</ScreenHeading>
+            <Typography variant="body1" data-intake-none="">
+              {t('app.intake.none.text')}
+            </Typography>
+          </>
+        ) : (
+          <>
+            <ScreenHeading>{t('app.intake.err.title')}</ScreenHeading>
+            <Alert severity="warning" variant="outlined" data-intake-refused="">
+              {t(`app.intake.err.${parsed.problem}`)} {t('app.intake.err.help')}
+            </Alert>
+          </>
+        )}
         {/* Never a dead end (easy-mode review, 19 Nov): the paste box, your records, or a lab's page. */}
         <Stack spacing={1} data-intake-ways="">
           <Button component={RouterLink} to={PASTE_ENTRY} variant="contained" sx={{ minHeight: 48 }}>

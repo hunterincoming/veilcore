@@ -179,8 +179,9 @@ const OneClaimCheck: React.FC = () => {
           {t('app.claim.check.intro')}
         </Typography>
         <CheckYourself sx={{ mt: -1.5, mb: 3 }} />
-        {/* A number in a document: no plant or animal to be older than the date. */}
-        <DatedNotOrigin kind="document" />
+        {/* A number in a document: no plant or animal to be older than the date. Not before a link
+            is opened: there is no date yet for the line to be about (site audit, 30 Nov 2026). */}
+        {!bare && <DatedNotOrigin kind="document" />}
         {bare ? (
           <NoLinkYet />
         ) : !link ? (
@@ -384,7 +385,8 @@ const OneClaimCheck: React.FC = () => {
             </Typography>
           </Stack>
         )}
-        {!testingDate && <MakeYourOwn />}
+        {/* "A date like this" only once a link has been opened: with no link there is no date. */}
+        {!bare && !testingDate && <MakeYourOwn />}
       </Container>
     </Box>
   );

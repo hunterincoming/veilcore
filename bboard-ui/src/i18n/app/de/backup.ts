@@ -158,6 +158,10 @@ export const backup = {
   'app.intake.send.button': 'An {host} senden',
   'app.intake.send.opening': '{id} wird geöffnet …',
   'app.intake.send.kept': 'Der Datensatz bleibt in jedem Fall in Ihrem VeilCore.',
+  // /intake opened with no request at all (site audit, 30 Nov 2026): what the page is for.
+  'app.intake.none.title': 'Eine Probe für ein Labor oder einen Partner erfassen',
+  'app.intake.none.text':
+    'Ein Labor oder ein anderer Partner kann Ihnen einen Link zu dieser Seite schicken, damit Sie eine Probe für sie erfassen. Sie legen den Datensatz hier an, bei VeilCore, und entscheiden, was zurückgeht. Hier ist noch keine Anfrage: Öffnen Sie den Link, den man Ihnen geschickt hat.',
   'app.intake.err.title': 'Dieser Link kann nicht verwendet werden',
   'app.intake.err.help': 'Bitten Sie den Absender um einen neuen. Es wurde nichts erfasst oder gesendet.',
   'app.intake.err.paste': 'Code oder Link einfügen',

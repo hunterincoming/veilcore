@@ -163,6 +163,10 @@ export const backup = {
   'app.intake.send.button': 'Envoyer à {host}',
   'app.intake.send.opening': 'Ouverture de {id}…',
   'app.intake.send.kept': 'L’enregistrement reste dans votre VeilCore dans tous les cas.',
+  // /intake opened with no request at all (site audit, 30 Nov 2026): what the page is for.
+  'app.intake.none.title': 'Enregistrer un échantillon pour un laboratoire ou un partenaire',
+  'app.intake.none.text':
+    'Un laboratoire ou un autre partenaire peut vous envoyer un lien vers cette page, pour que vous enregistriez un échantillon pour lui. Vous créez l’enregistrement ici, sur VeilCore, et vous choisissez ce que vous lui renvoyez. Il n’y a pas encore de demande ici : ouvrez le lien qu’on vous a envoyé.',
   'app.intake.err.title': 'Ce lien ne peut pas être utilisé',
   'app.intake.err.help': 'Demandez-en un nouveau à la personne qui l’a envoyé. Rien n’a été enregistré ni envoyé.',
   'app.intake.err.paste': 'Coller un code ou un lien',

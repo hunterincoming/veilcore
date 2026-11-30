@@ -139,6 +139,7 @@ import { rich, useT } from '../i18n/app';
 import { enT, forKind, type RecordKind, type Translator } from '../i18n/translate';
 import { networkWords } from '../i18n/network-words';
 import { batchIdWords } from '../veilcore/batch-id-rule';
+import { isExampleId, looksLikeRecordId } from '../veilcore/record-id-form';
 
 const API = import.meta.env.VITE_API_BASE ?? '';
 /** The mark for a date checked on a test network: the warning's amber, never mainnet's gold stamp. */
@@ -572,6 +573,18 @@ export const VerifyPage: React.FC = () => {
     let cancelled = false;
     setLoading(true);
     setUnreachable(false);
+    // Something that can't be a record ID ("abc"): no record, said at once, and nothing is sent
+    // to the registry (site audit, 30 Nov 2026; record-id-form.ts says which forms are kept).
+    // The example's own name, as its page shows it: its page, not a look-up.
+    if (isExampleId(id)) {
+      void navigate('/verify/example', { replace: true });
+      return;
+    }
+    if (!looksLikeRecordId(id)) {
+      setResult({ found: false });
+      setLoading(false);
+      return;
+    }
     // ?show= is passed on so a link made to show less still shows less. It cannot add
     // anything: the registry answers only what the holder granted.
     const url = `${API}/verify/${encodeURIComponent(id)}${show !== null ? `?show=${encodeURIComponent(show)}` : ''}`;
@@ -603,7 +616,7 @@ export const VerifyPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [id, show, attempt]);
+  }, [id, show, attempt, navigate]);
 
   // The two things this page can check for itself. With a fingerprint in the link they
   // are checked against it (and the registry must report the same one); an old link is
@@ -1513,8 +1526,10 @@ export const VerifyPage: React.FC = () => {
             </Paper>
           </>
         )}
-        {/* What a date doesn't show, said under a record that can't be shown too. */}
-        {!loading && !(result?.found && binding.kind !== 'mismatch') && (
+        {/* What a date doesn't show, said under a deleted record's card too, which can show the
+            record's date. Not found, no answer, or a link the registry doesn't answer for: no
+            date on the page, so nothing for the line to be about (site audit, 30 Nov 2026). */}
+        {!loading && !noDateToShow && !result?.found && (
           <Box sx={{ mt: 3 }}>
             <DatedNotOrigin center kind={checkKind} />
           </Box>
