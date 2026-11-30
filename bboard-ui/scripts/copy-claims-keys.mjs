@@ -51,7 +51,11 @@ const infoOf = (contract) => join(here, '..', '..', 'contract', 'src', 'managed'
 const runtimeOf = (f) => JSON.parse(readFileSync(f, 'utf8'))['runtime-version'];
 const mainInfo = infoOf('veilcore');
 if (!existsSync(mainInfo)) {
-  console.error(`copy-claims-keys: ${mainInfo} is missing; compile the contracts first.`);
+  // veilcore-keys fetch brings the keys and circuits, not this file: only a compile makes it, and
+  // the quick one without keys is enough (the site no longer carries the keys).
+  console.error(
+    `copy-claims-keys: ${mainInfo} is missing. It comes from compiling the contracts, which veilcore-keys fetch does not do: in contract/, run compact compile --skip-zk src/veilcore.compact src/managed/veilcore (the full build, npm run compact, makes it too).`,
+  );
   process.exit(1);
 }
 if (existsSync(infoOf('veilcore-claims')) && runtimeOf(infoOf('veilcore-claims')) !== runtimeOf(mainInfo)) {
