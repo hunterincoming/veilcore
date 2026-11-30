@@ -255,7 +255,7 @@ bboard-cli/   # CLI for wallet sync and deployment
 bboard-ui/    # The web app (React + Vite)
 ```
 
-> VeilCore started as a fork of Midnight's bulletin board example, [midnightntwrk/example-bboard](https://github.com/midnightntwrk/example-bboard) (Apache-2.0, Midnight Foundation). The `bboard-` directory names come from it; renaming them touches every relative import for no benefit. The example's bulletin board itself has been removed. Files that still contain its code keep its copyright and licence header.
+> VeilCore started as a fork of Midnight's bulletin board example, [midnightntwrk/example-bboard](https://github.com/midnightntwrk/example-bboard) (Apache-2.0, Midnight Foundation). The `bboard-` directory names come from it; renaming them touches every relative import for no benefit. The example's bulletin board itself has been removed. A few build and test configuration files come from Midnight's counter example, [midnightntwrk/example-counter](https://github.com/midnightntwrk/example-counter). Files that still contain code from either example keep its copyright and licence header.
 
 ## Running it locally
 
