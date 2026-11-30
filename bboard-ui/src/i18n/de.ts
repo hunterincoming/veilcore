@@ -625,7 +625,7 @@ export const de: Strings = {
   'm.home2.s1t': '1. Aufschreiben.',
   'm.home2.stepsTitle': 'So funktioniert es, in drei Schritten',
   'm.home2.lede':
-    'Zeigen Sie, dass Sie eine Pflanze, ein Tier oder eine Linie zu einem Datum hatten, ohne dass Ihre Genetik Ihr Gerät verlässt.',
+    'Zeigen Sie, dass Sie einen Datensatz zu Pflanze, Tier oder Linie zu einem Datum hatten, ohne dass Ihre Genetik Ihr Gerät verlässt.',
   'm.home.tlDated': 'Datensatz datiert',
   'm.home.tlAsks': 'Jemand fragt nach',
   'm.home.matters': 'Wo es zählt.',

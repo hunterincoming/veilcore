@@ -335,7 +335,8 @@ export const en = {
     'What it is and where it came from. Your device locks it before sending: with the website code we publish, we can’t read it.',
   'm.home2.s1t': '1. Write it down.',
   'm.home2.stepsTitle': 'How it works, in three steps',
-  'm.home2.lede': 'Show you held a plant, an animal or a strain by a date, without your genetics leaving your device.',
+  'm.home2.lede':
+    'Show you held a record of a plant, animal or strain by a date, without your genetics leaving your device.',
   'm.home.tlDated': 'Record dated',
   'm.home.tlAsks': 'Someone asks',
   'm.home.matters': 'Where it matters.',
