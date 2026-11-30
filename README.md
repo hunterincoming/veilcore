@@ -394,14 +394,15 @@ release (`SCHEDULED_ANCHORING_RUN_ON_MAINNET`). Licenses run with real transacti
 the test network; on veilcore.org, a license and a royalty report went through end to end on 8 November 2026
 ([`docs/agreements-live.md`](docs/agreements-live.md)).
 
-**The CLI** in `bboard-cli/` is the operator's tool for a deployed contract. **On `main` today
-it cannot prove anything:** since the move to Midnight's Ledger 9 client libraries (midnight-js 5),
-the key loader refuses keys that come without the compiler's integrity manifest, and the pinned
-compiler (0.31.1) writes none. Deploying and every on-chain menu action stop with "no ZK artifact
-manifest ... was found" (reproduced with the libraries `main` installs, 30 November 2026). The fix is open as
-[pull request #117](https://github.com/hunterincoming/veilcore/pull/117) and not merged. The
-website and the fee service are not affected: they already pass the setting that allows it. The numbers below
-are from October, on preprod, before that change. Its smoke test
+**The CLI** in `bboard-cli/` is the operator's tool for a deployed contract. From the move to
+Midnight's Ledger 9 client libraries (midnight-js 5) until 30 November 2026 it could not prove
+anything: the key loader refused keys that come without the compiler's integrity manifest, and
+the pinned compiler (0.31.1) writes none. Since
+[pull request #273](https://github.com/hunterincoming/veilcore/pull/273) (merged 30 November) it
+opens them again (`bboard-cli/src/key-loader.ts`), and a CI test checks every circuit of both
+contracts opens. Since that fix it has made a proof offline that Ledger 9's own checks accepted,
+but has not been run against a proof server or a real network. The numbers below are from
+October, on preprod, before the Ledger 9 change. Its smoke test
 (`bboard-cli/src/smoke.ts`) deploys a fresh contract and calls 16 of the 24 circuits with
 real proofs, checking 26 results, including 8 attempts that must be refused (7 by the contract,
 1 by the verifier's transaction lookup). The claims phase adds 11 checks (37 in all). It does
