@@ -141,6 +141,10 @@ export const backup = {
   'app.intake.send.button': '{host} に送る',
   'app.intake.send.opening': '{id} を開いています…',
   'app.intake.send.kept': 'どちらを選んでも、記録はあなたのVeilCore に残ります。',
+  // /intake opened with no request at all (site audit, 30 Nov 2026): what the page is for.
+  'app.intake.none.title': 'ラボや提携先のためにサンプルを記録する',
+  'app.intake.none.text':
+    'ラボなどの提携先は、このページへのリンクを送って、サンプルの記録を頼むことができます。記録はここVeilCoreで作り、相手に何を送るかはあなたが選びます。まだ依頼はありません。受け取ったリンクを開いてください。',
   'app.intake.err.title': 'このリンクは使えません',
   'app.intake.err.help': '送ってきた相手に新しいリンクを頼んでください。何も記録・送信していません。',
   'app.intake.err.paste': 'コードやリンクを貼り付ける',

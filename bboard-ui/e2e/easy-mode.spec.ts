@@ -284,7 +284,15 @@ test('the same page in a browser tab, or with records here, is the page itself',
 
 test('a partner link that can’t be used is not a dead end', async ({ page }) => {
   await isolate(page);
+  // Opened with no request at all: what the page is for, no error (site audit, 30 Nov 2026).
   await page.goto('/intake');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Record a sample for a lab or partner');
+  await expect(page.locator('[data-intake-none]')).toContainText('open the link they sent you');
+  await expect(page.locator('[data-intake-refused]')).toHaveCount(0);
+  await expect(page.locator('.MuiAlert-colorWarning, .MuiAlert-colorError')).toHaveCount(0);
+  // A request with a part missing is still refused, and says what is wrong.
+  await page.goto('/intake?state=lab-state-0001');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This link can’t be used');
   await expect(page.locator('[data-intake-refused]')).toContainText('It doesn’t say where to send you back.');
   const ways = page.locator('[data-intake-ways]');
   await expect(ways.getByRole('link', { name: 'Paste a code or link' })).toHaveAttribute('href', '/records?paste');

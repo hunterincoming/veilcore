@@ -228,7 +228,7 @@ export const en = {
   'title.intake': 'Record a sample',
   'm.verify.idEmpty': 'Enter a record identifier to check.',
   'm.stat5.b': 'No token',
-  'm.stat5.s': 'VeilCore has never sold a token, coin or presale.',
+  'm.stat5.s': 'VeilCore has never sold a token or coin, and has never held a presale.',
   'm.stat6.b': 'Open since 20 October 2026',
   'm.stat6.s': 'Every record so far is our own test data.',
   'title.forLabs': 'For labs',

@@ -3,7 +3,7 @@
 // moves with its buttons. A tester found the draft held the page still while pinned sections
 // played; nothing here may do that again.
 // SPDX-License-Identifier: Apache-2.0
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoErrors, isolate, watch } from './helpers';
 
 /** The short home page's own sections (22 Nov 2026). */
@@ -32,13 +32,25 @@ const MOVED: [string, string][] = [
   ['keep', '/#private'],
 ];
 
+/**
+ * Wait for the site's own page, not the plain summary index.html carries for readers without
+ * JavaScript (vite.config.ts SUMMARY_HEAD): that is a <main> with an <h1> too, and it shows
+ * until the app has drawn. A test that took its h1 for the page measured the summary: on a busy
+ * machine "How it works…" scrolled the summary's 290 px to its end, the app then drew the real
+ * page at the top, and the wordmark was never in view (5 of 10 runs on main, 30 Nov 2026).
+ */
+const drawn = async (page: Page) => {
+  await expect(page.locator('main.static-summary')).toHaveCount(0);
+  await expect(page.locator('main h1')).toBeVisible();
+};
+
 test.describe('the home page', () => {
   test('scrolls on every step from top to bottom, and pins nothing', async ({ page }) => {
     const errors = watch(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await isolate(page);
     await page.goto('/');
-    await expect(page.locator('h1')).toBeVisible();
+    await drawn(page);
     // Smooth scrolling would make a step land late; this measures where each step lands.
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
     // The pointer over the middle of the page, so each wheel step lands on whatever is there.
@@ -192,7 +204,7 @@ test.describe('the home page', () => {
     await isolate(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/how-it-works');
-    await expect(page.locator('main h1')).toBeVisible();
+    await drawn(page);
     // Right after the opening: the four steps (#how), then share proof, not data (#claims), then
     // the jar photo; each once.
     const order = await page.evaluate(() =>
@@ -214,7 +226,7 @@ test.describe('the home page', () => {
 
     for (const path of ['/', '/how-it-works', '/founders']) {
       await page.goto(path);
-      await expect(page.locator('main h1')).toBeVisible();
+      await drawn(page);
       // "Back to top" is not on the page at the top; it shows after scrolling, and takes the page
       // and the keyboard back to the title.
       const top = page.getByRole('button', { name: 'Back to top' });

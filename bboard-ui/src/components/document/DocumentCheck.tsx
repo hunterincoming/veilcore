@@ -190,7 +190,8 @@ export const DocumentCheck: React.FC = () => {
             </Paper>
           </Stack>
         )}
-        {!testingDate && <MakeYourOwn />}
+        {/* "A date like this" only once a link has been opened: with no link there is no date. */}
+        {!bare && !testingDate && <MakeYourOwn />}
       </Container>
     </Box>
   );

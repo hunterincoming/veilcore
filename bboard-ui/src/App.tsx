@@ -24,7 +24,9 @@ import {
   createRoutesFromChildren,
   matchRoutes,
   useLocation,
+  useNavigate,
   useParams,
+  type RouteObject,
 } from 'react-router-dom';
 import { IS_MAINNET, canonicalUrl } from './config/network';
 import { useI18n } from './i18n';
@@ -409,8 +411,43 @@ const setCanonical = (pathname: string): void => {
   link.href = canonicalUrl(pathname === '/' ? '/' : pathname.replace(/\/+$/, ''));
 };
 
+/**
+ * The address with each fixed part in its route's own case: /Help is /help. The router matches
+ * an address whatever its case, so /Help drew Help, but under the tab title "VeilCore" and with
+ * canonical /Help (site audit, 30 Nov 2026). The parts a route takes from the address (a record
+ * ID, a license's) are left as they are, and an address no route names is left for NotFound.
+ */
+let routeList: RouteObject[] | undefined;
+export const routeCase = (pathname: string): string => {
+  routeList ??= createRoutesFromChildren(routes);
+  const matched = matchRoutes(routeList, pathname);
+  const pattern = matched?.[matched.length - 1]?.route.path;
+  if (!pattern || pattern.includes('*')) return pathname;
+  const want = pattern.split('/');
+  return pathname
+    .split('/')
+    .map((part, i) => {
+      const w = want[i];
+      return w !== undefined && !w.startsWith(':') && w.toLowerCase() === part.toLowerCase() ? w : part;
+    })
+    .join('/');
+};
+
+/** Moves an address in another case to the route's own (the same page, its search and # kept). */
+const RouteCase: React.FC = () => {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const fixed = routeCase(pathname);
+  useEffect(() => {
+    if (fixed !== pathname) void navigate({ pathname: fixed, search, hash }, { replace: true });
+  }, [fixed, pathname, search, hash, navigate]);
+  return null;
+};
+
 const PageTitle: React.FC = () => {
-  const { pathname } = useLocation();
+  const { pathname: asTyped } = useLocation();
+  // Named and made canonical by the route's own case, even before RouteCase has moved the address.
+  const pathname = routeCase(asTyped);
   const { t, lang } = useI18n();
   useEffect(() => {
     const page = PAGE_TITLES.find(([re]) => re.test(pathname))?.[1];
@@ -663,6 +700,7 @@ export const preloadPage = (pathname: string): Promise<unknown> => {
 
 const App: React.FC = () => (
   <MotionConfig reducedMotion="user">
+    <RouteCase />
     <PageTitle />
     <NewPageFocus />
     <Curtain preload={preloadPage} />

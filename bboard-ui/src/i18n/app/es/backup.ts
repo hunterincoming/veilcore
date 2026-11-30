@@ -153,6 +153,10 @@ export const backup = {
   'app.intake.send.button': 'Enviar a {host}',
   'app.intake.send.opening': 'Abriendo {id}…',
   'app.intake.send.kept': 'El registro se queda en su VeilCore en cualquier caso.',
+  // /intake opened with no request at all (site audit, 30 Nov 2026): what the page is for.
+  'app.intake.none.title': 'Registre una muestra para un laboratorio o socio',
+  'app.intake.none.text':
+    'Un laboratorio u otro socio puede enviarle un enlace a esta página para que registre una muestra para ellos. Usted crea el registro aquí, en VeilCore, y decide qué les envía. Aquí todavía no hay ninguna solicitud: abra el enlace que le enviaron.',
   'app.intake.err.title': 'Este enlace no se puede usar',
   'app.intake.err.help': 'Pida uno nuevo a quien se lo envió. No se registró ni se envió nada.',
   'app.intake.err.paste': 'Pegar un código o enlace',

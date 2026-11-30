@@ -1,7 +1,9 @@
 // The one fixed line on every check page: an early date is not authorship. Whoever dates a
 // community's landrace first holds the earliest record of it, and the community, who may never
 // make one, holds none; a stranger reading a check page must not take the date for origination
-// (ethics panel and blueprint section 4, item 3). Shown whatever the record says, found or not.
+// (ethics panel and blueprint section 4, item 3). Shown whatever the record says, wherever the
+// page shows a record or a date. Not where there is nothing to read it against: no record found,
+// no answer, or a check page opened with no link (site audit, 30 Nov 2026).
 // About a plant, an animal or a strain it also says the thing itself may be much older than the
 // date (global summit, 5b item 8), in that kind's words; a document's line stays as it was.
 // SPDX-License-Identifier: Apache-2.0

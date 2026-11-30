@@ -185,7 +185,7 @@ const SUMMARY_TAIL = `<h2>Team</h2>
 <li>Hunter Roberts, co-founder and COO (New Jersey): hunter@veilcore.org</li>
 </ul>
 <h2>No token</h2>
-<p>VeilCore has never sold a token, coin or presale. Anyone offering one in VeilCore's name is not us.</p>
+<p>VeilCore has never sold a token or coin, and has never held a presale. Anyone offering one in VeilCore's name is not us.</p>
 <p>Code and spec: <a href="https://github.com/hunterincoming/veilcore">the app and contracts</a> and <a href="https://github.com/hunterincoming/veilcore-sdk">the open record format</a>.</p>
 </main>`;
 
