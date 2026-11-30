@@ -16,6 +16,7 @@ import { WORDMARK_FONT } from './Wordmark';
 import { TagMark } from './site/TagMark';
 import { Link as RouterLink } from 'react-router-dom';
 import { useI18n } from '../i18n';
+import { IS_MAINNET } from '../config/network';
 
 // On Ink: warm grey links (8.9:1), paper for the group names, and the logo's gold on the mark.
 export const ON_DARK_MUTED = color.onInverseMuted;
@@ -134,7 +135,9 @@ export const AppFooter: React.FC<{
               </Typography>
               <Item to="/how-it-works">{t('m.hero.how')}</Item>
               <Item to="/founders">{t('m.nav.about')}</Item>
-              <Item to="/how-it-works#demo">{t('m.foot.demo')}</Item>
+              {/* On veilcore.org this link is named "Make a record" (i18n/en-mainnet.ts), so it goes
+                  there, as the header's does; on a test site it is "Demo", the section of How it works. */}
+              <Item to={IS_MAINNET ? '/new' : '/how-it-works#demo'}>{t('m.foot.demo')}</Item>
               <Item to="/founders#updates">{t('m.nav.updates')}</Item>
               <Item to="/how-it-works#where">{t('m.live.label')}</Item>
               <Item to="/verify">{t('m.foot.verify')}</Item>

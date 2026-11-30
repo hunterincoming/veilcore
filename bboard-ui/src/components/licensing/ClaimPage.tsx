@@ -70,6 +70,10 @@ export const ClaimPage: React.FC = () => {
   if (!claim)
     return (
       <Frame>
+        {/* The page's heading, here too (site audit, 30 Nov 2026: this state had none). */}
+        <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
+          {tr.t('app.lic.claim.h')}
+        </Typography>
         <Alert severity="warning" variant="outlined">
           {tr.t('app.lic.claim.partial')}
         </Alert>

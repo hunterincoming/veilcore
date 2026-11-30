@@ -155,9 +155,9 @@ const isVeilcoreOrg = (mode: string): boolean => {
 
 // The page description search engines and link previews show, by mode.
 const DESCRIPTION = {
-  test: 'An open record format for plant, animal and microbial genetics. Seal a record on your own computer; only its proof code is dated on Midnight. Test site: practice records on a Midnight test network. No security audit yet.',
+  test: 'An open record format for plant, animal and microbial genetics. Seal a record on your own device; only its proof code is dated on Midnight. Test site: practice records on a Midnight test network. No security audit yet.',
   mainnet:
-    "An open record format for plant, animal and microbial genetics. Seal a record on your own computer; only its proof code is dated, on Midnight's main network. Free to check, no account.",
+    "An open record format for plant, animal and microbial genetics. Seal a record on your own device; only its proof code is dated, on Midnight's main network. Free to check, no account.",
 };
 
 const siteDescription = (mode: string): Plugin => ({
@@ -166,6 +166,9 @@ const siteDescription = (mode: string): Plugin => ({
     html.replace('%VEILCORE_DESCRIPTION%', mode === 'mainnet' ? DESCRIPTION.mainnet : DESCRIPTION.test),
 });
 
+// The same facts as the page's own "Where things stand" list (components/site/LiveWhere.tsx
+// StandList: main network, open since, no audit, no token), so a reader without JavaScript and a
+// reader with it are told the same thing (site audit, 30 Nov 2026).
 // What the page says before its script runs: a plain summary inside #root, which React
 // replaces as soon as it starts. Search engines, link readers and AI assistants that don't
 // run JavaScript read only this, so it carries the facts people look for: what VeilCore is,
@@ -195,17 +198,17 @@ const summaryOf = (live: boolean) => ({
   mainnetSends: `${SUMMARY_HEAD}
 <h2>Where it stands</h2>
 <ul>
-<li>On Midnight's main network since 8 October 2026. Open to first users since 20 October 2026; every record so far is the team's own test data.</li>
+<li>On Midnight's main network since 8 October 2026. Open since 20 October 2026. Every record so far is our own test data.</li>
 <li>Works on veilcore.org: sealing records; batches dated on Midnight automatically; proving a record by link; dating a DNA report pairing; lab receipts and reports signed with the lab's own key. No wallet needed: VeilCore pays the network fee.</li>
 ${live ? LICENSES_LIVE : LICENSES_PRACTICE}
-<li>No formal audit yet. Twelve rounds of adversarial review are public.</li>
+<li>No independent security audit yet. Our own reviews of the contracts are public: twelve rounds of adversarial review.</li>
 </ul>
 ${SUMMARY_TAIL}`,
   mainnet: `${SUMMARY_HEAD}
 <h2>Where it stands</h2>
 <ul>
-<li>On Midnight's main network since 8 October 2026. Every record so far is the team's own test data.</li>
-<li>Practice only on veilcore.org: licenses, royalties and lab agreements. No formal audit yet.</li>
+<li>On Midnight's main network since 8 October 2026. Every record so far is our own test data.</li>
+<li>Practice only on veilcore.org: licenses, royalties and lab agreements. No independent security audit yet.</li>
 </ul>
 ${SUMMARY_TAIL}`,
   test: `${SUMMARY_HEAD}

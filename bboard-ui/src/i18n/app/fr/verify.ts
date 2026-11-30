@@ -119,8 +119,8 @@ export const verify = {
   'app.verify.checkingRecord': 'Vérification de l’enregistrement',
   'app.verify.notFound': 'Aucun enregistrement trouvé pour {id}',
   'app.verify.notFoundText':
-    'Ce lien de vérification ne correspond à aucun enregistrement du registre. Vérifiez que le lien est complet et non modifié.',
-  'app.verify.goHome': 'Aller sur veilcore.org',
+    'Aucun enregistrement ne porte cet identifiant. Si vous l’avez saisi, vérifiez qu’il n’y a pas de faute de frappe. S’il vient d’un lien, vérifiez que le lien est complet.',
+  'app.verify.goHome': 'Accueil',
   'app.verify.verdict.checking': 'Vérification de cet enregistrement dans votre navigateur…',
   'app.verify.verdict.dated': 'Daté du {date}. Toutes les vérifications ont réussi dans votre navigateur.',
   'app.verify.verdict.datedTest':
@@ -157,7 +157,10 @@ export const verify = {
   'app.verify.checks.hide': 'Masquer les vérifications',
   'app.verify.cta': 'Vous voulez une date comme celle-ci pour vos propres enregistrements ?',
   'app.verify.ctaButton': 'Créer un enregistrement, gratuit',
-  'app.verify.notFoundAsk': 'Demandez à la personne qui vous l’a envoyé de vous renvoyer le lien.',
+  'app.verify.notFoundAsk': 'Ou demandez à la personne qui vous l’a donné de vous le renvoyer.',
+  'app.verify.paste.label': 'Identifiant d’enregistrement ou lien de vérification',
+  'app.verify.noLink':
+    'Il n’y a pas de lien à vérifier ici. Ouvrez le lien que vous avez reçu, ou collez-le ci-dessous.',
   'app.verify.another.label': 'Autre identifiant d’enregistrement ou lien de vérification',
   'app.verify.another.go': 'Vérifier',
   'app.verify.another.bad': 'Ce n’est ni un identifiant d’enregistrement ni un lien de vérification.',

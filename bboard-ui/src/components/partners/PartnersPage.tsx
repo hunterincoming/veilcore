@@ -240,8 +240,12 @@ export const PartnersPage: React.FC = () => {
               <Terms items={DEV} />
             </dl>
             <p className="pk-links">
-              <a href={GUIDE}>{t('app.partners.dev.guide')}</a>
-              <a href={KIT}>{t('app.partners.dev.kit')}</a>
+              <a href={GUIDE} target="_blank" rel="noopener noreferrer">
+                {t('app.partners.dev.guide')}
+              </a>
+              <a href={KIT} target="_blank" rel="noopener noreferrer">
+                {t('app.partners.dev.kit')}
+              </a>
             </p>
           </div>
         </section>

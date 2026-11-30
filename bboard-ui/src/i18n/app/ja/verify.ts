@@ -107,8 +107,8 @@ export const verify = {
   'app.verify.checkingRecord': '記録を確認しています',
   'app.verify.notFound': '{id} の記録は見つかりません',
   'app.verify.notFoundText':
-    'この確認用リンクは、レジストリのどの記録とも一致しません。リンクが欠けたり変更されたりしていないか確認してください。',
-  'app.verify.goHome': 'veilcore.org へ',
+    'このIDの記録はありません。手で入力した場合は、打ち間違いがないか確認してください。リンクで届いた場合は、リンクが途中で切れていないか確認してください。',
+  'app.verify.goHome': 'ホーム',
   'app.verify.verdict.checking': 'このブラウザで記録を確認しています…',
   'app.verify.verdict.dated': '{date}に日付が付いています。すべての確認がこのブラウザで通りました。',
   'app.verify.verdict.datedTest':
@@ -143,7 +143,9 @@ export const verify = {
   'app.verify.checks.hide': '確認内容を閉じる',
   'app.verify.cta': '自分の記録にも、このような日付を付けませんか？',
   'app.verify.ctaButton': '無料で記録を作る',
-  'app.verify.notFoundAsk': '送ってきた相手に、リンクをもう一度送ってもらってください。',
+  'app.verify.notFoundAsk': 'または、渡してくれた相手にもう一度送ってもらってください。',
+  'app.verify.paste.label': '記録IDまたは確認用リンク',
+  'app.verify.noLink': 'ここには確認するリンクがありません。受け取ったリンクを開くか、下に貼り付けてください。',
   'app.verify.another.label': 'ほかの記録IDまたは確認用リンク',
   'app.verify.another.go': '確認する',
   'app.verify.another.bad': '記録IDでも確認用リンクでもありません。',

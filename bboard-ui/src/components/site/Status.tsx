@@ -54,7 +54,8 @@ export const Status: React.FC = () => {
                 {when && (
                   <div>
                     <dt>{t('m.status.page.lastRun')}</dt>
-                    <dd>{when.toLocaleString(lang)}</dd>
+                    {/* With its time zone: a time alone could be anyone's (site audit, 30 Nov 2026). */}
+                    <dd>{when.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'long' })}</dd>
                   </div>
                 )}
               </dl>

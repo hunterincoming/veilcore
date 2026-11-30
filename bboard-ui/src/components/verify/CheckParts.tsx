@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useState } from 'react';
-import { Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import CheckCircleIcon from '@mui/icons-material/CheckCircleOutlined';
 import HourglassIcon from '@mui/icons-material/HourglassEmptyOutlined';
@@ -60,6 +60,25 @@ export const SeeTheChecks: React.FC<{ open: boolean; onToggle: () => void; contr
     >
       {open ? t('app.verify.checks.hide') : t('app.verify.checks.see')}
     </Link>
+  );
+};
+
+/**
+ * A check page opened with nothing after the # (typed, or from a search result): nobody sent a
+ * link, so nothing is wrong yet. Said calmly, with the box that opens a link, in place of the red
+ * "this link can't be read" (site audit, 30 Nov 2026). A link that is there and can't be read
+ * still gets the error.
+ */
+export const isBareAddress = (hash: string): boolean => hash.replace(/^#/, '') === '';
+export const NoLinkYet: React.FC = () => {
+  const { t } = useT();
+  return (
+    <Box data-no-link="">
+      <Alert severity="info" variant="outlined">
+        {t('app.verify.noLink')}
+      </Alert>
+      <AnotherRecord first />
+    </Box>
   );
 };
 
@@ -119,7 +138,10 @@ export const checkPagePath = (raw: string): string | undefined => {
  * opens anything (veilcore/paste.ts recognise: a link keeps only its path, so a pasted link never
  * leads off this site), and what was typed is never shown back.
  */
-export const AnotherRecord: React.FC = () => {
+export const AnotherRecord: React.FC<{
+  /** On a check page opened with no link at all: there is no first record, so not "another". */
+  first?: boolean;
+}> = ({ first = false }) => {
   const { t } = useT();
   const navigate = useNavigate();
   const [value, setValue] = useState('');
@@ -136,7 +158,7 @@ export const AnotherRecord: React.FC = () => {
     <Box component="form" onSubmit={go} sx={{ mt: 2, textAlign: 'left' }} data-another-record="">
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'flex-start' } }}>
         <TextField
-          label={t('app.verify.another.label')}
+          label={t(first ? 'app.verify.paste.label' : 'app.verify.another.label')}
           value={value}
           onChange={(e) => {
             setValue(e.target.value);

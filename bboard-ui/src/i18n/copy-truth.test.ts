@@ -1594,8 +1594,17 @@ describe('what a walk of the live veilcore.org found (18 Nov 2026)', () => {
 
   it('the lede does not say more works on the test site: veilcore.org is ahead on several rows', () => {
     expect(en['m.live.lede']).not.toMatch(/more of it works there/);
-    expect(en['m.live.lede']).toMatch(/Some features are tried there first\.$/);
-    expect(site('es')['m.live.lede']).toMatch(/Algunas funciones se prueban allí primero\.$/);
+    // Nor that features are tried there first (site audit, 30 Nov 2026): two rows have run on
+    // veilcore.org and say "Built, not yet tried" for the test site, so the lede says only that
+    // not everything has been run there.
+    expect(en['m.live.lede']).toMatch(/Not everything has been run there\.$/);
+    expect(site('es')['m.live.lede']).toMatch(/No todo se ha ejecutado allí\.$/);
+    for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as Lang[])
+      expect(site(lang)['m.live.lede'], lang).not.toMatch(
+        /tried there first|dort zuerst ausprobiert|se prueban allí primero|essayées d’abord|先に試され/,
+      );
+    for (const row of ['docchain', 'localclaims'] as const)
+      expect(en[`m.live.${row}.test`], row).toMatch(/^Built, not yet tried\./);
     for (const lang of ['de', 'es', 'fr', 'ja'] as Lang[])
       expect(site(lang)['m.live.lede'], lang).not.toMatch(
         /funktioniert mehr|funciona más|davantage y fonctionne|より多い/,

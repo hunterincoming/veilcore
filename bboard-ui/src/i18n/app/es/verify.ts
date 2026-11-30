@@ -121,8 +121,8 @@ export const verify = {
   'app.verify.checkingRecord': 'Comprobando el registro',
   'app.verify.notFound': 'No se encontró ningún registro para {id}',
   'app.verify.notFoundText':
-    'Este enlace de comprobación no coincide con ningún registro del servidor de registros. Compruebe que el enlace esté completo y sin cambios.',
-  'app.verify.goHome': 'Ir a veilcore.org',
+    'No hay ningún registro con este ID. Si lo escribió usted, revise que no tenga errores. Si venía en un enlace, compruebe que el enlace esté completo.',
+  'app.verify.goHome': 'Inicio',
   'app.verify.verdict.checking': 'Comprobando este registro en su navegador…',
   'app.verify.verdict.dated': 'Fechado el {date}. Todas las comprobaciones se superaron en su navegador.',
   'app.verify.verdict.datedTest':
@@ -158,7 +158,9 @@ export const verify = {
   'app.verify.checks.hide': 'Ocultar las comprobaciones',
   'app.verify.cta': '¿Quiere una fecha así para sus propios registros?',
   'app.verify.ctaButton': 'Crear un registro, gratis',
-  'app.verify.notFoundAsk': 'Pida a quien se lo envió que le mande el enlace de nuevo.',
+  'app.verify.notFoundAsk': 'O pida a quien se lo dio que se lo envíe de nuevo.',
+  'app.verify.paste.label': 'ID de registro o enlace de comprobación',
+  'app.verify.noLink': 'Aquí no hay ningún enlace que comprobar. Abra el enlace que le enviaron, o péguelo abajo.',
   'app.verify.another.label': 'Otro ID de registro o enlace de comprobación',
   'app.verify.another.go': 'Comprobar',
   'app.verify.another.bad': 'Eso no es un ID de registro ni un enlace de comprobación.',

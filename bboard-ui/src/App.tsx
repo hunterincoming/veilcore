@@ -1,4 +1,4 @@
-// VeilCore — records, licenses and verification for plant and animal genetics. Routed app: public
+// VeilCore — records, licenses and verification for plant, animal and microbial genetics. Routed app: public
 // pages, records dashboard, guided wizard, per-cultivar detail, licensing, and public
 // verification.
 // SPDX-License-Identifier: Apache-2.0
@@ -17,8 +17,16 @@ import { Box, Container, GlobalStyles, ThemeProvider } from '@mui/material';
 import { MotionConfig } from 'framer-motion';
 import { FONT, appColourStyles, appTheme, lightFocusStyles } from './config/theme';
 import { focusScreenHeading } from './components/flow/FlowFrame';
-import { Navigate, Routes, Route, createRoutesFromChildren, matchRoutes, useLocation } from 'react-router-dom';
-import { IS_MAINNET } from './config/network';
+import {
+  Navigate,
+  Routes,
+  Route,
+  createRoutesFromChildren,
+  matchRoutes,
+  useLocation,
+  useParams,
+} from 'react-router-dom';
+import { IS_MAINNET, canonicalUrl } from './config/network';
 import { useI18n } from './i18n';
 import type { StringKey } from './i18n/en';
 
@@ -181,7 +189,14 @@ const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
         on every app page the chips were noise ("Web app", "Main network": easy-mode review, 19 Nov). */}
       {/* The view (Breeder, Lab or Both) in the header, one tap away on every app page: the footer's
         "change" alone was missed (21 Nov). */}
-      <SiteHeader app badge={IS_MAINNET ? undefined : <NetworkBadge />} view={<ViewSwitch />} />
+      {/* Not on the documents and the implementations list: reference pages, the same for a
+        breeder and a lab, where "Breeder view" changed nothing (site audit, 30 Nov 2026). The
+        footer's "Choose your view" is still there. */}
+      <SiteHeader
+        app
+        badge={IS_MAINNET ? undefined : <NetworkBadge />}
+        view={/^\/(docs\/|implementations)/.test(pathname) ? undefined : <ViewSwitch />}
+      />
       {/* The one main landmark: the header, the page and its notices. The footer stays outside. */}
       <Container component="main" maxWidth="md" sx={{ pt: { xs: 2, md: 4 }, pb: { xs: 3, md: 6 } }}>
         {/* No signal: what still works and what waits (docs/offline.md). */}
@@ -298,7 +313,7 @@ const withLayout = (el: React.ReactNode) => (
   </Light>
 );
 
-/** The browser tab's title for each page; the home page keeps the one in index.html. */
+/** The browser tab's title for each page; the home page has its own (title.home, as in index.html). */
 const PAGE_TITLES: [RegExp, string][] = [
   [/^\/how-it-works/, 'How it works'],
   [/^\/founders/, 'About'],
@@ -327,8 +342,20 @@ const PAGE_TITLES: [RegExp, string][] = [
   [/^\/documents\/new/, 'Make a record'],
   [/^\/record\//, 'Record'],
   [/^\/licenses?(\/|$)/, 'Agreements'],
+  [/^\/(license-invite|prove-license)\//, 'Agreements'],
+  // The pages people are sent to by a link (site audit, 30 Nov 2026: six pages had the home page's title).
+  [/^\/check-document/, 'Check a document'],
+  [/^\/check-claim/, 'Check a claim'],
+  [/^\/check-lab-result/, 'Check a lab result'],
+  [/^\/claim/, 'A claim on your record'],
+  [/^\/lender/, 'Record a claim as a lender'],
+  [/^\/intake/, 'Record a sample'],
 ];
-const HOME_TITLE = typeof document === 'undefined' ? '' : document.title;
+/** The description index.html came with (vite.config.ts DESCRIPTION): the English one, for this build. */
+const HOME_DESCRIPTION =
+  typeof document === 'undefined'
+    ? ''
+    : (document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '');
 
 /** Each title above in the visitor's language (i18n/en.ts title.*). */
 const TITLE_KEYS: Record<string, StringKey> = {
@@ -359,15 +386,49 @@ const TITLE_KEYS: Record<string, StringKey> = {
   'Make a record': 'title.new',
   Record: 'title.record',
   Agreements: 'title.agreements',
+  'Check a document': 'title.checkDocument',
+  'Check a claim': 'title.checkClaim',
+  'Check a lab result': 'title.checkLabResult',
+  'A claim on your record': 'title.claim',
+  'Record a claim as a lender': 'title.lender',
+  'Record a sample': 'title.intake',
+};
+
+/**
+ * The page's own address on the site it belongs to (config/network.ts CANONICAL_ORIGIN), as
+ * <link rel="canonical">: veilcore.org is also served at www.veilcore.org, and a search engine
+ * should count the two as one. The path only: a ?lang= or a link's own # part is not another page.
+ */
+const setCanonical = (pathname: string): void => {
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'canonical';
+    document.head.appendChild(link);
+  }
+  link.href = canonicalUrl(pathname === '/' ? '/' : pathname.replace(/\/+$/, ''));
 };
 
 const PageTitle: React.FC = () => {
   const { pathname } = useLocation();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   useEffect(() => {
     const page = PAGE_TITLES.find(([re]) => re.test(pathname))?.[1];
-    document.title = page ? `${TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : page} · VeilCore` : HOME_TITLE;
-  }, [pathname, t]);
+    // The home page's title in the visitor's language, as every other page's is. A page with no
+    // title of its own is "VeilCore", never the home page's title (NotFound.tsx sets its own).
+    document.title =
+      pathname === '/'
+        ? t('title.home')
+        : page
+          ? `${TITLE_KEYS[page] ? t(TITLE_KEYS[page]) : page} · VeilCore`
+          : 'VeilCore';
+    // The description: English as built; in another language, How it works' first lines, which
+    // say the same thing and are already translated.
+    document.head
+      .querySelector('meta[name="description"]')
+      ?.setAttribute('content', lang === 'en' ? HOME_DESCRIPTION : t('m.hiw.lede'));
+    setCanonical(pathname);
+  }, [pathname, t, lang]);
   return null;
 };
 
@@ -389,6 +450,16 @@ const NewPageFocus: React.FC = () => {
   }, [pathname]);
   return null;
 };
+
+/**
+ * The documents the site carries (veilcore/docs.ts DOCS; doc-route.test.ts keeps the two lists the
+ * same). Any other /docs/… address gets the site's not-found page, like any other unknown address.
+ */
+export const DOC_PAGES = ['spec', 'evidence', 'integrate'];
+const DocRoute = Object.assign(
+  (() => (DOC_PAGES.includes(useParams().doc ?? '') ? withLayout(<DocPage />) : <NotFound />)) as React.FC,
+  { preload: () => Promise.all([layoutPreload.preload(), DocPage.preload()]) },
+);
 
 /** /about is /founders, with the section it was asked for. */
 const AboutRedirect: React.FC = () => <Navigate to={`/founders${useLocation().hash}`} replace />;
@@ -420,7 +491,7 @@ const routes = (
     <Route path="/backup" element={withLayout(<BackupPage />)} />
     <Route path="/settings" element={withLayout(<SettingsPage />)} />
     {/* Documents read here rather than in a code repository. */}
-    <Route path="/docs/:doc" element={withLayout(<DocPage />)} />
+    <Route path="/docs/:doc" element={<DocRoute />} />
     <Route path="/implementations" element={withLayout(<Implementations />)} />
     <Route path="/new" element={withLayout(<LogFlow />)} />
     <Route path="/documents/new" element={withLayout(<DocumentNew />)} />

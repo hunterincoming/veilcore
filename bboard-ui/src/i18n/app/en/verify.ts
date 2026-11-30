@@ -119,8 +119,8 @@ export const verify = {
   'app.verify.checkingRecord': 'Checking the record',
   'app.verify.notFound': 'No record found for {id}',
   'app.verify.notFoundText':
-    "This verification link doesn't match any record in the registry. Check the link is complete and unmodified.",
-  'app.verify.goHome': 'Go to veilcore.org',
+    'No record has this ID. If you typed it, check it for typos. If it came in a link, check the link is complete.',
+  'app.verify.goHome': 'Home',
   // The one plain line at the top of a check page (components/verify/verdict.ts) and the parts
   // around it (CheckParts.tsx; easy-mode review, 19 Nov).
   'app.verify.verdict.checking': 'Checking this record in your browser…',
@@ -155,7 +155,9 @@ export const verify = {
   'app.verify.checks.hide': 'Hide the checks',
   'app.verify.cta': 'Want a date like this for your own records?',
   'app.verify.ctaButton': 'Make a record, free',
-  'app.verify.notFoundAsk': 'Ask the person who sent it to send the link again.',
+  'app.verify.notFoundAsk': 'Or ask whoever gave it to you to send it again.',
+  'app.verify.paste.label': 'Record ID or check link',
+  'app.verify.noLink': 'There is no link here to check. Open the link you were sent, or paste it below.',
   'app.verify.another.label': 'Another record ID or check link',
   'app.verify.another.go': 'Check',
   'app.verify.another.bad': 'That isn’t a record ID or a check link.',

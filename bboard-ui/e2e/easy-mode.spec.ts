@@ -135,7 +135,12 @@ test('not found: a way forward; no answer: "couldn’t check", never "no record"
   await page.goto(`/verify/${MISSING}`);
   const card = page.locator('[data-verify-not-found]');
   await expect(card).toContainText(`No record found for ${MISSING}`);
-  await expect(card).toContainText('Ask the person who sent it to send the link again.');
+  // Said for an ID that was typed as well as for one that came in a link (site audit, 30 Nov 2026).
+  await expect(card).toContainText('No record has this ID. If you typed it, check it for typos.');
+  await expect(card).toContainText('Or ask whoever gave it to you to send it again.');
+  await expect(card.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('href', '/');
+  // No date on this page, so no "a date like this for your own records" under it.
+  await expect(page.locator('[data-make-your-own]')).toHaveCount(0);
   // Something that isn't a record ID or a check link opens nothing, and isn't shown back.
   const box = card.locator('[data-another-record] input');
   await box.fill('CALL-1-800-SCAM');
@@ -157,6 +162,7 @@ test('not found: a way forward; no answer: "couldn’t check", never "no record"
   await expect(page.locator('[data-verify-unreachable]')).toContainText('Couldn’t check this record right now');
   await expect(page.getByText(/No record found/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.locator('[data-make-your-own]')).toHaveCount(0);
 });
 
 // Review of #253 (B1): the record is found but its proof can't be looked up. The top line and the
