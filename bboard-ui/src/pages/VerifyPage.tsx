@@ -658,8 +658,9 @@ export const VerifyPage: React.FC = () => {
   const instant = useInstantStamp(fingerprint);
   const instantStamped = instant?.status === 'stamped' ? instant.tokens : [];
   // Which date to rely on (veilcore/date-rule.ts; RSA review, 29 Nov 2026): the Midnight or
-  // Bitcoin date. A record's own timestamp more than 24 hours before the earliest of them is a
-  // conflict, not its date: it leads nothing, and the checks list says why.
+  // Bitcoin date. A record's own timestamp more than 24 hours before the earliest of them
+  // disagrees with it: it leads nothing, and the checks list says the dates disagree and which to
+  // rely on, never that the token is forged (a batch can reach Midnight or Bitcoin days late).
   // Ranked against the dates this page checked itself; the registry's report only when it checked
   // none (checkPageLedger: a registry that lied can't lower a checked date and hide a conflict).
   const instantRule = dateRule(
@@ -1365,16 +1366,13 @@ export const VerifyPage: React.FC = () => {
                           data-instant-fact={tok.tsa}
                           data-instant-conflict={'conflict' in tok ? '' : undefined}
                         >
-                          <Fact
-                            ok={bound && !(instant?.status === 'stamped' && instant.disagree)}
-                            {...('conflict' in tok ? { status: 'failed' as const } : {})}
-                          >
+                          <Fact ok={bound && !(instant?.status === 'stamped' && instant.disagree)}>
                             {bound ? '' : forWhom}
                             {t('app.instant.fact', { tsa: tok.tsa, time: utcSeconds(tok.at) })}
                             {instant?.status === 'stamped' && instant.disagree
                               ? ` ${t('app.verify.who.tsa.disagree')}`
                               : ''}
-                            {'conflict' in tok ? ` ${t('app.verify.who.tsa.conflict')}` : ''}
+                            {'conflict' in tok ? ` ${t('app.verify.who.tsa.ledgerDisagree')}` : ''}
                           </Fact>
                         </Box>
                       ))}

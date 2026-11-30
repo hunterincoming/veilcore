@@ -148,6 +148,8 @@ export const pack = {
   'app.pack.date.tsa':
     'RFC 3161: la raíz del lote lleva un sello de tiempo de {tsa}, a las {at} según indica el token. El token se comprobó contra la raíz del lote en este navegador; la prueba de inclusión de este registro VeilCore lo vincula con esa raíz.',
   'app.pack.date.tsaUnnamed': 'una autoridad de sellado de tiempo',
+  'app.pack.date.tsaDisagree':
+    'Las fechas no coinciden: este sello de tiempo es de más de 24 horas antes de la fecha en Midnight que comprobó este navegador ({at}). Confíe en la fecha en Midnight: un sello de tiempo no puede hacer más antigua la fecha del registro.',
   'app.pack.date.tsaQualified':
     'El servidor de registros de VeilCore indica que esa autoridad es calificada según {scheme}. Compruebe usted la lista de confianza antes de apoyarse en eso.',
   'app.pack.gap.chromatography': 'Lote {lot}: falta el informe cromatográfico.',

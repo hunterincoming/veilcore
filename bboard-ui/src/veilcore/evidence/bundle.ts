@@ -27,7 +27,7 @@ import {
   LEFT_OUT_WORDS,
   NOT_COMPARED_WORDS,
   TOKEN_ONLY_WORDS,
-  conflictWords,
+  disagreeWords,
   dateRule,
 } from '../date-rule';
 import type { InclusionProof, SignedAttestation, Retraction } from 'veilcore-records';
@@ -908,7 +908,7 @@ export const fileRootConflict = (c: FileRootFacts): { readonly tokenAt: string; 
 export const fileRootConflictWords = (c: FileRootFacts): string | null => {
   const k = fileRootConflict(c);
   return k
-    ? `${c.folder}: a timestamp token there says ${utcWords(k.tokenAt) ?? k.tokenAt}, more than 24 hours before the Midnight time the backup file gives that folder (${utcWords(k.ledgerAt) ?? k.ledgerAt}). That token time is not the record's date: rely on the folder's Bitcoin or Midnight date once you have checked it.`
+    ? `${c.folder}: the dates disagree: a timestamp token there says ${utcWords(k.tokenAt) ?? k.tokenAt}, more than 24 hours before the Midnight time the backup file gives that folder (${utcWords(k.ledgerAt) ?? k.ledgerAt}). Rely on the folder's Bitcoin or Midnight date once you have checked it: a timestamp token can't make the record's date earlier.`
     : null;
 };
 
@@ -1792,7 +1792,7 @@ export const readmeText = (
       );
     for (const c of fileRoots) {
       const k = fileRootConflictWords(c);
-      if (k) L.push(`CONFLICT: ${k}`);
+      if (k) L.push(`DATES DISAGREE: ${k}`);
     }
     if (fileRootsDisagree(ev)) L.push(`MORE THAN ONE ROOT: ${DISAGREE_WORDS}`);
     const twoTx = fileTxConflictLines(ev);
@@ -1821,7 +1821,7 @@ export const readmeText = (
   }
   if (conflict) {
     L.push('');
-    L.push(`CONFLICT: ${conflictWords(conflict.tokenAt, conflict.ledgerAt)}`);
+    L.push(`DATES DISAGREE: ${disagreeWords(conflict.tokenAt, conflict.ledgerAt)}`);
   }
   if (ev.batch?.rfc3161?.leftOut) {
     L.push('');

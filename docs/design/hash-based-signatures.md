@@ -337,8 +337,13 @@ the site's reading rule (29 Nov 2026, `bboard-ui/src/veilcore/date-rule.ts`):
 - A record's date is its Bitcoin or Midnight date. A token can make it more precise, never
   earlier by more than 24 hours. An honest VeilCore token comes only a little before its batch's
   ledger dates (a batch's token is asked for after sealing; a record's own at most about an hour
-  before its batch), so a token more than 24 hours earlier is a conflict to explain, not the date.
-  The bundle's README.txt and `verify.html`, and the check page, show it that way.
+  before its batch). So a token more than 24 hours earlier is not the date: the dates disagree,
+  and the ledger date is the one to rely on. It isn't called forged, because a batch can reach
+  Bitcoin or Midnight late (B-20260811-F4A4 reached Bitcoin 62 days after sealing, B-20260914-7CF9
+  both ledgers 28 days after), so a genuine token can be that much earlier. A token could be called
+  impossible only against a checked lower bound on when the batch existed (its sealing), and no
+  such bound is checked today. The bundle's README.txt, `verify.html` and examiner summary, the
+  check page and the pack for the authority show it that way.
 - Every token goes into a bundle, a backup file or the pack for the authority only when it is
   signed by a certificate the site pins, within the pin's dates, and not before the day VeilCore
   first used that authority (`usedFrom` in `tsa-pins.json`). So a forged token can't claim a time

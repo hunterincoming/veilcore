@@ -18,7 +18,7 @@ import { TSA_PINS } from '../instant-stamp';
 import { examinerSummaryHtml } from './examiner';
 import { practiceBatch, practiceRecord } from './test-records';
 import { testTsa } from '../fixtures/test-stamps';
-import { DATE_RULE_WORDS, LEFT_OUT_WORDS, NOT_COMPARED_WORDS, conflictWords } from '../date-rule';
+import { DATE_RULE_WORDS, LEFT_OUT_WORDS, NOT_COMPARED_WORDS, disagreeWords } from '../date-rule';
 import type { TsaPin } from '../../../../scripts/tsa-signer.mjs';
 import { renderVerifyPage } from '../fixtures/verify-dom';
 
@@ -227,7 +227,7 @@ describe('which date to rely on, and which tokens go in', () => {
     expect(readme).toContain(DATE_RULE_WORDS);
     expect(readme).toContain("signed with one company's key, and that key could be forged");
     expect(readme).not.toMatch(/rely on the earliest/i);
-    expect(readme).not.toContain('CONFLICT:');
+    expect(readme).not.toContain('DATES DISAGREE:');
     // verify.html: the token's own card, with the same rule.
     const page = await pageOf(await bundleFiles(ev, g, { includeKey: false }));
     const lookups = page.text('lookups').replace(/’/g, "'").replace(/\s+/g, ' ');
@@ -267,7 +267,7 @@ describe('which date to rely on, and which tokens go in', () => {
   });
   const iso = (ms: number) => new Date(ms).toISOString();
 
-  it("a token more than 24 hours before the checked Bitcoin date is a conflict, not the record's date", async () => {
+  it('a token more than 24 hours before the checked Bitcoin date: the dates disagree, rely on Bitcoin', async () => {
     const first = await scenario(null);
     const { record, g: plain } = await scenario(tokenFor(first.batch.root));
     // The token is made now; the checked Bitcoin block is put three days after it.
@@ -276,12 +276,13 @@ describe('which date to rely on, and which tokens go in', () => {
     expect(tokenConflictOf(g.batch)).toEqual({ tokenAt: g.batch!.rfc3161.genTime, ledgerAt: later });
     const ev = await buildEvidence(record, g, { includeKey: false, now: new Date() });
     const readme = readmeText(ev, []).replace(/\s+/g, ' ');
-    expect(readme).toContain('CONFLICT: The timestamp token says');
-    expect(readme).toContain("That is not the record's date. Rely on the Bitcoin or Midnight date");
+    expect(readme).toContain('DATES DISAGREE: The dates disagree: the timestamp token says');
+    expect(readme).toContain("Rely on the Bitcoin date: a timestamp token can't make the record's date earlier.");
+    expect(readme).not.toMatch(/CONFLICT|token is forged|forged token/);
     expect(readme).not.toContain('(or the time the token states)');
     // Step 4 doesn't say the token shows the root existed by then (review 1 of PR #258, F4).
     expect(readme).toContain(
-      "That time is not the record's date, and the token doesn't show the batch root existed by then.",
+      "more than 24 hours before the Bitcoin date: see DATES DISAGREE above. Rely on the Bitcoin date; this token doesn't make the record's date earlier.",
     );
     expect(readme).not.toContain('it shows the batch root existed by that time');
     // The examiner summary in the same zip says the same (M2).
@@ -289,12 +290,12 @@ describe('which date to rely on, and which tokens go in', () => {
       .replace(/<[^>]+>/g, ' ')
       .replace(/\s+/g, ' ');
     expect(summary).toContain('Disagrees with the Bitcoin or Midnight date');
-    expect(summary).toContain(conflictWords(g.batch!.rfc3161.genTime!, later).replace(/'/g, '&#39;'));
+    expect(summary).toContain(disagreeWords(g.batch!.rfc3161.genTime!, later).replace(/'/g, '&#39;'));
     // Within 24 hours: no conflict, and the token can refine the date.
     const ok = withDates(plain, { checked: iso(Date.now() + 20 * 3_600_000) });
     expect(tokenConflictOf(ok.batch)).toBeNull();
     const okEv = await buildEvidence(record, ok, { includeKey: false, now: new Date() });
-    expect(readmeText(okEv, [])).not.toContain('CONFLICT:');
+    expect(readmeText(okEv, [])).not.toContain('DATES DISAGREE:');
     expect(examinerSummaryHtml(okEv, [], false)).not.toContain('Disagrees with the Bitcoin or Midnight date');
   });
 
@@ -338,8 +339,9 @@ describe('which date to rely on, and which tokens go in', () => {
     // The same page once its header check gives a block time three days after the token.
     const page = await renderVerifyPage(html.replace(checkedExpr, String(later)));
     const lookups = page.text('lookups').replace(/’/g, "'").replace(/\s+/g, ' ');
-    expect(lookups).toContain('The timestamp token conflicts with the Bitcoin date');
-    expect(lookups).toContain("That is not the record's date.");
+    expect(lookups).toContain('The timestamp token and the Bitcoin date disagree');
+    expect(lookups).toContain("Rely on the Bitcoin date: a timestamp token can't make the record's date earlier.");
+    expect(lookups).not.toMatch(/conflict|token is forged|forged token/i);
     expect(page.text('no-date-yet')).not.toContain('RFC 3161 token checks');
     // And within 24 hours: compared, and said so.
     const near = await renderVerifyPage(html.replace(checkedExpr, String(Date.now() + 3_600_000)));
@@ -371,5 +373,70 @@ describe('which date to rely on, and which tokens go in', () => {
     } finally {
       forger.done();
     }
+  });
+});
+
+describe('a backup-file folder’s token, against the Midnight time the file gives that folder', () => {
+  /** A bundle made from a backup file: one folder, its token made now, its Midnight time `midnightAt`. */
+  const folderBundle = async (midnightAt: string) => {
+    const { record, batch, g } = await scenario(null);
+    const der = Uint8Array.from(Buffer.from(tokenFor(batch.root), 'base64'));
+    const proof = {
+      ...batch.proofs[record.recordFingerprint],
+      anchor: {
+        chain: 'midnight',
+        network: 'mainnet',
+        txHash: 'ab'.repeat(32),
+        contractAddress: 'cd'.repeat(32),
+        blockHeight: 5,
+        anchoredAt: midnightAt,
+      },
+    };
+    const gf = {
+      ...g,
+      source: 'backup-file',
+      batch: null,
+      fileRoots: [
+        {
+          batchId: batch.batchId,
+          root: batch.root,
+          proof,
+          tsts: [der],
+          tokenTimes: [new Date().toISOString().replace(/\.\d+Z$/, 'Z')],
+          later: false,
+        },
+      ],
+    } as unknown as Gathered;
+    const ev = await buildEvidence(record, gf, { includeKey: false, now: new Date() });
+    const files = await bundleFiles(ev, gf, { includeKey: false });
+    const page = await pageOf(files);
+    return {
+      readme: readmeText(ev, []).replace(/\s+/g, ' '),
+      summary: examinerSummaryHtml(ev, [], false)
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&#39;/g, "'")
+        .replace(/\s+/g, ' '),
+      card: page.text('summary').replace(/’/g, "'").replace(/\s+/g, ' '),
+      until: page.text('no-date-yet'),
+    };
+  };
+
+  it('more than 24 hours before it: README.txt, the examiner summary and verify.html say the dates disagree, and the token dates nothing', async () => {
+    const b = await folderBundle(new Date(Date.now() + 3 * 86_400_000).toISOString());
+    const said = 'proof/backup-file-1: the dates disagree: a timestamp token there says';
+    expect(b.readme).toContain(`DATES DISAGREE: ${said}`);
+    expect(b.summary).toContain(`Disagrees with the Bitcoin or Midnight date ${said}`);
+    expect(b.card).toContain('The dates disagree: a timestamp token there says');
+    expect(b.card).toContain("Rely on the folder's Bitcoin or Midnight date once you have checked it");
+    // The folder's token is not counted as a date in "Any date at all, until…".
+    expect(b.until).not.toContain('RFC 3161 token checks');
+  });
+
+  it('within 24 hours: none of them says so, and the token counts', async () => {
+    const b = await folderBundle(new Date(Date.now() + 3_600_000).toISOString());
+    expect(b.readme).not.toContain('DATES DISAGREE');
+    expect(b.summary).not.toContain('Disagrees with the Bitcoin or Midnight date');
+    expect(b.card).not.toContain('The dates disagree');
+    expect(b.until).toContain('a folder’s RFC 3161 token checks');
   });
 });

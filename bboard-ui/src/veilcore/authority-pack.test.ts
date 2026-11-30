@@ -36,7 +36,7 @@ import { emptyOrigin, originNotes, parseOriginBlock } from './origin-notes';
 import { emptyDraft, sealInputOf, parseDraft } from '../components/flow/log-flow-state';
 import { stageNotes } from '../components/stage/stage-notes';
 import type { StrainRecord } from './records';
-import { enT, makeTranslator } from '../i18n/translate';
+import { enT, makeTranslator, type Translator } from '../i18n/translate';
 import { appEs } from '../i18n/app/es';
 import { appDe } from '../i18n/app/de';
 import { appFr } from '../i18n/app/fr';
@@ -434,6 +434,36 @@ describe('what each date rests on', () => {
     // The look-up's reason is English and technical: never put into the pack's language.
     expect(line).not.toContain('no such transaction');
     expect(dateLines(failed, es)[0]).not.toContain('no such transaction');
+  });
+
+  it('a timestamp more than 24 hours before the Midnight date this browser checked: the dates disagree, in five languages', () => {
+    // checked('mainnet') is Midnight block time 2026-09-21 10:02 UTC.
+    const withToken = (genTime: string, d: DateFacts = checked('mainnet')): DateFacts => ({
+      ...d,
+      tsa: { genTime, tsa: 'https://tsa.example/' },
+    });
+    const early = withToken('2026-09-19T10:00:00Z');
+    const en = dateLines(early, enT).join(' ');
+    expect(en).toContain(
+      'The dates disagree: this timestamp is more than 24 hours before the Midnight date this browser checked (2026-09-21 10:02 UTC). Rely on the Midnight date: a timestamp can’t make the record’s date earlier.',
+    );
+    expect(en).not.toMatch(/forg|conflict/i);
+    const words: [Translator, string][] = [
+      [makeTranslator('de', appDe), 'Die Daten weichen ab'],
+      [es, 'Las fechas no coinciden'],
+      [makeTranslator('fr', appFr), 'Les dates ne concordent pas'],
+      [makeTranslator('ja', appJa), '日付が食い違っています'],
+    ];
+    for (const [tr, w] of words) {
+      const line = dateLines(early, tr).join(' ');
+      expect(line).toContain(w);
+      expect(line).toContain('2026-09-21 10:02 UTC');
+    }
+    // Within 24 hours, or later: no line.
+    expect(dateLines(withToken('2026-09-20T10:03:00Z'), enT).join(' ')).not.toContain('The dates disagree');
+    expect(dateLines(withToken('2026-11-06T00:39:00Z'), enT).join(' ')).not.toContain('The dates disagree');
+    // Only against a date this browser checked: the registry's report is never used.
+    expect(dateLines(withToken('2026-09-01T00:00:00Z', reported), enT).join(' ')).not.toContain('The dates disagree');
   });
 
   it('not dated, in a batch, or not sealed: said plainly, with no date', () => {

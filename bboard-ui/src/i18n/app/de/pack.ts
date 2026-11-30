@@ -144,6 +144,8 @@ export const pack = {
   'app.pack.date.tsa':
     'RFC 3161: Die Stapelwurzel trägt einen Zeitstempel von {tsa}, um {at} laut Token. Der Token wurde in diesem Browser gegen die Stapelwurzel geprüft; der Inklusionsnachweis dieses VeilCore-Eintrags verbindet ihn mit dieser Wurzel.',
   'app.pack.date.tsaUnnamed': 'einem Zeitstempeldienst',
+  'app.pack.date.tsaDisagree':
+    'Die Daten weichen ab: Dieser Zeitstempel liegt mehr als 24 Stunden vor dem Datum auf Midnight, das dieser Browser geprüft hat ({at}). Verlassen Sie sich auf das Datum auf Midnight: Ein Zeitstempel kann das Datum des Datensatzes nicht vorverlegen.',
   'app.pack.date.tsaQualified':
     'Das Register von VeilCore gibt an, dass dieser Dienst nach {scheme} qualifiziert ist. Prüfen Sie die Vertrauensliste selbst, bevor Sie sich darauf stützen.',
   'app.pack.gap.chromatography': 'Los {lot}: kein Chromatographiebericht.',
