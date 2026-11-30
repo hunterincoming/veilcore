@@ -35,7 +35,7 @@ import { type ClaimsPrivateState } from '../../contract/src/claims.js';
 import { CLAIMS_MENU, type ClaimsMenuContext, handleClaimsChoice } from './claims-menu';
 import { type WalletFacade } from '@midnightntwrk/wallet-sdk';
 import { pureCircuits } from '../../contract/src/managed/veilcore/contract/index.js';
-import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
+import { keyLoader } from './key-loader.js';
 import { indexerPublicDataProvider } from '@midnight-ntwrk/midnight-js-indexer-public-data-provider';
 import { httpClientProofProvider } from '@midnight-ntwrk/midnight-js-http-client-proof-provider';
 import { type Logger } from 'pino';
@@ -1435,7 +1435,9 @@ export const run = async (config: Config, testEnv: TestEnvironment, logger: Logg
       accountId: seed,
     });
     logger.info(`Private state: ${store.dir}`);
-    const zkConfigProvider = new NodeZkConfigProvider<VeilcoreCircuitKeys>(config.zkConfigPath);
+    // The pinned compiler writes no integrity list, which midnight-js 5 refuses by default
+    // (key-loader.ts). On mainnet the keys were checked against docs/fingerprints.md (checkBuild).
+    const zkConfigProvider = keyLoader<VeilcoreCircuitKeys>(config.zkConfigPath, logger);
     const publicDataProvider = indexerPublicDataProvider(
       envConfiguration.indexer,
       envConfiguration.indexerWS,
@@ -1452,8 +1454,9 @@ export const run = async (config: Config, testEnv: TestEnvironment, logger: Logg
     };
     // The claims contract: its own compiled keys, and its own private-state store, since a
     // provider holds one contract address at a time and the main client sets it too.
-    const claimsZkConfigProvider = new NodeZkConfigProvider<ClaimsCircuitKeys>(
+    const claimsZkConfigProvider = keyLoader<ClaimsCircuitKeys>(
       path.resolve(config.zkConfigPath, '..', 'veilcore-claims'),
+      logger,
     );
     const claimsProviders: ClaimsProviders = {
       privateStateProvider: stores.claims,
