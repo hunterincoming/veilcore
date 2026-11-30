@@ -143,10 +143,12 @@ jobs:
       # The committee launcher (with the mainnet gate and the key slot), the contract v2 deploy
       # command and the v2 smoke run's refusals, each against the ledger's own code. Nothing is
       # sent. (The smoke run's end-to-end test needs contract v2 compiled: the contract-v2 job.)
-      - name: Maintenance committee launcher, and the contract v2 deploy and smoke commands
+      # Then the command-line tool's key loader against the compiled keys this job was handed:
+      # every circuit opens, as it did not after the Ledger 9 upgrade.
+      - name: Maintenance committee launcher, the contract v2 deploy and smoke commands, and the key loader
         working-directory: bboard-cli
         run: |
-          npx vitest run src/launcher/committee.test.ts src/launcher/deploy-v2.test.ts src/launcher/smoke-v2.test.ts
+          npx vitest run src/launcher/committee.test.ts src/launcher/deploy-v2.test.ts src/launcher/smoke-v2.test.ts src/key-loader.test.ts
 
       # The same three tools, run the way the Mac runs them (Node's own loader, not a bundler), with
       # no arguments: each must load all its code and stop at its usage message. Nothing is sent.
