@@ -454,7 +454,7 @@ id, and neither exists yet.
 
 ### Before stablecoin pay is switched on, anywhere
 
-Found by the independent check of 12 November. Not built; each needs doing before any build
+Found by the check of 12 November 2026, by an AI reviewer agent that did not build it. Not built; each needs doing before any build
 (test network included) turns stablecoin pay on:
 
 1. **The relay can fake "settled".** The page settles a report, with no "received", on the

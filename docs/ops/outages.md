@@ -19,7 +19,7 @@ throughout: tokens go in with `read -s`, never into a chat or a note.
 `/alerts` (registry and relay) and `/sponsor/alerts` answer 503 with short codes when something
 needs you; each one is below. The relay's `/health` only says the relay itself is running. Its
 `/alerts` asks Blockfrost for the latest Midnight block, so it is the one that catches Blockfrost
-being down. The relay upstream monitor is new (reliability audit, 19 Nov 2026): add it once the
+being down. The relay upstream monitor is new (our reliability review, 19 Nov 2026): add it once the
 relay with `/alerts` is deployed. The setup checklist is `docs/ops/reliability.md`.
 
 ## What each outage does to people

@@ -1,6 +1,6 @@
 # Staying up: setup checklist and rules
 
-From the reliability audit of 19 November 2026. No web service is up 100% of the time. What
+From our own reliability review of 19 November 2026 (an internal review, not an audit). No web service is up 100% of the time. What
 VeilCore can promise is this:
 
 1. Nothing anyone already has is ever lost or becomes impossible to check.
@@ -129,7 +129,7 @@ at it. The steps are in the `veilcore-api` README, "Putting a backup back into s
 
 ## Design rules (keep these)
 
-These come from the audit's Tier 3. Any change to VeilCore should keep them.
+These come from the review's Tier 3. Any change to VeilCore should keep them.
 
 1. **Nothing a holder already has can be lost when VeilCore is down.** Every record, proof,
    Bitcoin stamp and timestamp-service token the holder has seen is in their backup file

@@ -546,7 +546,8 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 
 **Conditions, all of which must hold before the deploy:**
 
-1. **Own review closed.** Three independent adversarial passes on the frozen v2 **code and
+1. **Own review closed.** Three adversarial passes, each by an AI reviewer agent that did not
+   write it (our own review, not an outside audit), on the frozen v2 **code and
    keys** (contract, verifier, operations), separate from the design reviews already done,
    with every finding fixed or rejected in writing, and all of these pass:
    - every v1 suite on v2;
