@@ -1,6 +1,7 @@
 # VeilCore and the genetic-resources treaties
 
-Written 5 November 2026, after an outside standards review found the docs said nothing
+Written 5 November 2026, after a standards review by an AI reviewer agent that did not write
+the docs (not a person from a standards body) found the docs said nothing
 about the Nagoya Protocol, the Plant Treaty (ITPGRFA) or digital sequence information
 (DSI). Governments that might one day lean on VeilCore read every proposal through these
 treaties, so where VeilCore stands has to be plain. Not legal advice.

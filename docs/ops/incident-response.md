@@ -54,6 +54,26 @@ other, and without a developer on hand.
   security@midnight.foundation.
 - Blockfrost: support through the Blockfrost dashboard.
 
+## Past exposures
+
+Kept here so a reader who finds one in the history can see what it was.
+
+**9 August 2026: a registry access token of the pre-launch demo, in a deploy script.**
+Written up 30 November 2026.
+
+- A `deploy:prod` script added to `package.json` on 9 August 2026 (commit `dd472c06`) carried
+  a registry access token, which the demo site of the time sent in an `x-holder-token` header.
+  The token was taken out of the script the same day (`bf4e43f2`).
+- A built copy of the demo site (`.vercel/output/`, with `.vercel/project.json`) was committed
+  that morning too (`a2e91dd0`, `227935e5`) and removed within minutes (`fc68751a`,
+  `f4eb27cc`). Those commits do not contain the token's value (searched 30 November 2026).
+- All of these commits are still in this repository's public history. We do not rewrite
+  published history, and rewriting would not take back what was published.
+- That kind of token no longer exists. Today's registry (`veilcore-api`, `main` at `415edbe`,
+  read 30 November 2026) has no code that reads an `x-holder-token` header and no setting for
+  a holder token: a holder is known by their own key (`x-holder-key`). The operator token is a
+  different setting (`VEILCORE_OPERATOR_TOKEN`, sent as `x-operator-token`).
+
 ## After
 
 Within two weeks: a short written review. What happened, why our checks missed it, and

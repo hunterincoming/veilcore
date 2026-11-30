@@ -26,6 +26,16 @@ changed while a key exists.
 [contract-v2.md](contract-v2.md). It is a design only: nothing is built or live. These
 corrections apply to the 9 October text below. Each one is also marked where it occurs.
 
+**Correction, 30 November 2026.** "A design only: nothing is built or live" was true on
+23 November and is out of date. Contract version 2 was built (`contract-v2/`) and deployed on
+Midnight mainnet on 25 November 2026: main contract
+`2f3392b65bec383d7b33e9883233e8f7e9c9fd696ba4e135e9cb86cf5abf7406`, claims contract
+`f5bc670dcd8a759a4c0476bc1b7e4183a3f7e3727ee3af7fb54e955fa607f1dc`
+([deployment record revision 5](deployment-record-revision-5.md); pinned in
+`deployments/mainnet.json`). It is deployed on mainnet for testing by VeilCore; not yet
+independently reviewed; not for your records. The site, the fee service and the SDK still use
+version 1, and version 2 is held by one temporary key, not yet by the committee.
+
 1. **There is no royalties contract.** No `.compact` file for one exists on any branch.
    Royalties are v1's obligation circuits plus the registry ([agreements-live.md](agreements-live.md):
    "no contract change"). Version 2 adds no royalties contract.

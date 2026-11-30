@@ -1,4 +1,18 @@
-# VeilCore audit pack
+# VeilCore: pack for an outside security review (none has taken place)
+
+> **What this is, as of 30 November 2026.** A pack we wrote for a future outside reviewer. It is
+> not an audit report: no outside audit has taken place, and the attack rounds in section 8 were
+> our own (round 1) and AI reviewers we directed. The folder is named `audit/` only because of
+> what it prepares for.
+>
+> **What it covers.** Contract version 1 only: the two contracts in `contract/`, on mainnet
+> since 8 October 2026, as checked at `a3d1884` on 6 October 2026. Section 12 lists code changes
+> up to 15 October, and the toolchain table in section 2 was updated in November (it names the Ledger 9 versions).
+>
+> **What it does not cover.** It predates contract version 2 (`contract-v2/`, on mainnet for our
+> own testing since 25 November 2026) and says nothing about it. For version 2 see
+> [../contract-v2.md](../contract-v2.md) and
+> [../deployment-record-revision-5.md](../deployment-record-revision-5.md).
 
 Prepared 6 October 2026 for an outside security review of the VeilCore contracts. No outside
 audit has taken place yet; this pack is what a reviewer would start from. Everything here

@@ -12,8 +12,9 @@ documents in a foreign language need a Japanese translation), and presumes genui
 (真正に成立したものと推定) a document carrying the person's own seal or electronic signature (民事訴訟法 228条4項;
 電子署名法 3条). From 1 December 2026 the amended Seed Act (種苗法) presumes seed sold under
 a registered variety's name is that variety, so a defendant who says otherwise needs dated
-evidence of what they had, and when. An outside review of the evidence path (5 November
-2026) found no Japanese-ready statement in VeilCore.
+evidence of what they had, and when. A review of the evidence path on 5 November 2026, by an
+AI reviewer agent that did not build it (not a lawyer), found no Japanese-ready statement in
+VeilCore.
 
 This is the holder's statement. Facts from the bundle go in the brackets; the holder writes
 everything else in their own words. Attachments are numbered as the party's exhibits

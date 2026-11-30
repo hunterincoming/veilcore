@@ -26,9 +26,15 @@ The off-chain layer built in October 2026, which has had internal review only:
 
 ## Out of scope
 
-- The Compact contract on mainnet (`a04de0a2…2347`). Its source is frozen, it has had two
-  external attacker passes, and it is not changed by any of the above. (Its maintenance key
-  is still live: `docs/maintenance-policy.md`.)
+- The Compact contract on mainnet (`a04de0a2…2347`), because none of the above changes it and
+  its source is frozen. (Its maintenance key is still live: `docs/maintenance-policy.md`.) It has
+  had no audit. Its review history, so you can judge the scope for yourself: one Midnight
+  developer outside the team attacked the licensing circuits of an earlier build in August 2026
+  and, in September, checked a later build against its public transcripts; they have not
+  reviewed the build that is on mainnet. Before it was deployed the contract had twelve rounds of
+  adversarial review, on 30 September and 1 October 2026: round 1 was our own and rounds 2 to 12 were AI reviewers we
+  directed (`docs/deployment-record-revision-4.md`, "What was found and fixed";
+  `docs/security-pass-30sep.md`). If you think it belongs in scope, say so.
 - Midnight itself, the proof server, wallets.
 - Denial of service by volume beyond the per-client limits documented in each registry module.
 
@@ -43,12 +49,14 @@ The off-chain layer built in October 2026, which has had internal review only:
 
 ## Already found and fixed internally
 
-Review rounds 1 to 3 on this layer and an independent attack pass on 21 October 2026 (one
+Review rounds 1 to 3 on this layer and an attack pass on 21 October 2026 by an AI reviewer agent
+that did not build it (one
 High: a credential signed for terms other than the agreed ones; four Medium: passkey copies
 overwriting each other, a passkey copy counting as the backup file, a malformed signed message
 breaking the license page, and a delete using the wrong passkey; all fixed with tests) are in
-the git history of the site's `main` and the registry's `license-invites`. A further independent
-review on 24 October 2026, of handing a license on, lenders' claims and the lender pack, found
+the git history of the site's `main` and the registry's `license-invites`. A further review on
+24 October 2026, also by an AI reviewer agent that did not build it, of handing a license on,
+lenders' claims and the lender pack, found
 one High (the breeder could approve a hand-on before the new holder had agreed to the terms)
 and four smaller issues; all fixed with tests (commit `13d6afc`). The accepted limits are in
 `docs/agreements-live.md`.

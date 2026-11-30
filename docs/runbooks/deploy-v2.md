@@ -635,8 +635,8 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
 
 `contract-v2/scripts/mutation-v2.mjs` removes or weakens each new check one at a time (30
 mutants: the zero-secret assert and each of its nine call sites, the four version literals,
-ten changes to the response range check, and six more from the independent review of the v2
-code), compiles each (without keys), and runs `src/test/v2-changes.test.ts` and
+ten changes to the response range check, and six more from the review of the v2 code by an AI
+reviewer agent that did not write it), compiles each (without keys), and runs `src/test/v2-changes.test.ts` and
 `src/test/v1-pure-circuits.test.ts` (the Schnorr mutants, A1 to A3, also run the Schnorr and attack tests).
 Every mutant must be killed. On the Mac:
 

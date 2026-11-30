@@ -11,8 +11,9 @@ wanted, a technical witness (`DECLARATION-TEMPLATE.txt`, built by
 works: the holder only knows what "the registry reported". US Federal Rules of Evidence
 902(11) and 902(13), and Vermont's 12 V.S.A. 1913, want that from "a qualified person"
 who knows the process and can say it is done as a regular practice. That person is
-VeilCore's registry operator. An outside review of the evidence path (5 November 2026)
-named the missing operator certification as the second biggest gap for courts.
+VeilCore's registry operator. A review of the evidence path on 5 November 2026, by an AI
+reviewer agent that did not build it (not a lawyer), named the missing operator certification
+as the second biggest gap for courts.
 
 The operator signs one of these **on request**, for one batch, after checking every fact
 in it against the registry and the chains. It says what the registry did and when. It says

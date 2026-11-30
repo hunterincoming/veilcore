@@ -9,9 +9,10 @@ threats are in [lab-key-on-website.md](lab-key-on-website.md).
 
 Until now the only way a page could say more than _a key named "Acme Labs" (name not
 checked)_ was VeilCore's operator matching the name (`docs/lab-name-checks.md`). That makes
-VeilCore the one who says whose key it is. Every outside review (5 November 2026: a variety
-office examiner, evidence law, standards bodies and a skeptic) named it as a reason a court
-or a body wouldn't lean on a lab signature.
+VeilCore the one who says whose key it is. Each of four reviews on 5 November 2026 named it as
+a reason a court or a body wouldn't lean on a lab signature. Those reviews were by AI reviewer
+agents that did not build it, one for each angle (a variety office examiner's, evidence law,
+standards bodies and a skeptic's), not by people from those fields.
 
 This turns it round: the lab says it itself. Its key names its website, and the website
 lists the key, so the two vouch for each other and anyone can look at the website without
@@ -62,8 +63,8 @@ veilcore-lab=v1 key=<the 64-character public key>
 The lab's key screen (header → _Your signing key_) saves the file and shows the TXT line;
 the lab types its domain and presses _Look now_. The app signs
 `veilcore:lab-domain:v1\n<public key>\n<domain>\n<issuedAt>` with the lab's key, so
-only the key's holder can name or change its website. An independent attack on the first
-version (5 November 2026) showed why: unsigned, anyone could list a lab's public key on a
+only the key's holder can name or change its website. An attack on the first version by an AI
+reviewer agent that did not build it (5 November 2026) showed why: unsigned, anyone could list a lab's public key on a
 lookalike domain and have it shown beside the lab's signatures, or point the lab's record at
 a domain that lists nothing.
 

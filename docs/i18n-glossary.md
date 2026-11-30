@@ -181,7 +181,8 @@ Register: *vous*. Typography: the typographic apostrophe (’) everywhere, and a
 
 ## Second review (19 November 2026, later the same day)
 
-Two independent passes, one Japanese and one Spanish, then one German and French, read the
+Two more passes by AI reviewer agents that did not write the translations (no fluent human
+reviewer), one Japanese and one Spanish, then one German and French, read the
 strings against the English and the sources above. Every blocker and should-fix item was
 applied, with the CTO's decisions on the open glossary questions; the decisions and their
 sources are in the tables above. `translations.test.ts` ("the glossary terms stay settled")
