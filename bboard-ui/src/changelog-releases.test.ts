@@ -56,13 +56,13 @@ const releaseHeadings = (changelog: string): { line: number; date: string; sha: 
   changelog.split('\n').flatMap((text, i) => {
     // Every heading that starts with a date is a release's; "[Unreleased]" and "Up to …" are not.
     if (!/^## \d/.test(text)) return [];
-    const m = /^## (\d{1,2} [A-Z][a-z]{2} \d{4}): veilcore\.org release `([0-9a-f]{7,40})`$/.exec(text);
+    const m = /^## (\d{1,2} [A-Z][a-z]{2} \d{4}): veilcore\.org release `([0-9a-f]{7})`$/.exec(text);
     return [{ line: i + 1, date: m?.[1] ?? '', sha: m?.[2] ?? '', text }];
   });
 
-/** Every commit the changelog names with the words: release `<commit>`. */
+/** Every commit the changelog names with the words: release `<first 7 characters of the commit>`. */
 const namedReleases = (changelog: string): string[] =>
-  [...changelog.matchAll(/\brelease `([0-9a-f]{7,40})`/g)].map((m) => m[1]);
+  [...changelog.matchAll(/\brelease `([0-9a-f]{7})`/g)].map((m) => m[1]);
 
 const isNamed = (r: Release, named: string[]): boolean => named.some((sha) => r.commit.startsWith(sha));
 
@@ -200,6 +200,9 @@ describe('the changelog check itself', () => {
 
   it('does not take a commit mentioned without the word "release" before it', () => {
     expect(missingReleases(`# Changelog\n\n${section(A)}\n- Fixed in \`bbbbbbb\`.\n`, [A, B])).toEqual([B]);
+    // Only 7 hex characters name a release: the changelog's own placeholder never does.
+    expect(namedReleases('release `xxxxxxx` (DD Mon YYYY) carried no change listed here.')).toEqual([]);
+    expect(namedReleases(`release \`${B.commit}\``)).toEqual([]);
   });
 
   it('refuses a heading with a wrong date, an unknown commit, or another shape', () => {
