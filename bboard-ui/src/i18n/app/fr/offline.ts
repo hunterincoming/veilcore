@@ -50,4 +50,6 @@ export const offline = {
   'app.instant.disagree':
     'Les jetons d’horodatage de plusieurs services diffèrent de plus de cinq minutes. La page de vérification de l’enregistrement les liste tous.',
   'app.verify.who.tsa.disagree': 'Ces jetons d’horodatage diffèrent de plus de cinq minutes.',
+  'app.verify.who.tsa.conflict':
+    'Plus de 24 heures avant la date de cet enregistrement sur Midnight ou Bitcoin : ce n’est donc pas sa date. Un jeton d’horodatage est signé avec la clé d’une seule entreprise, qui pourrait être falsifiée ; une date sur Midnight ou Bitcoin ne peut pas l’être.',
 } satisfies Partial<AppTranslation>;

@@ -918,6 +918,47 @@ var VeilcoreVerify = (function () {
     return iso.slice(0, 10) + ' ' + iso.slice(11, 16) + ' UTC';
   }
 
+  /**
+   * Which date to rely on (RSA review, 29 Nov 2026). A Bitcoin (OpenTimestamps) or Midnight date
+   * outranks an RFC 3161 token's: a token is signed with one company's key, and that key could be
+   * forged, so a forger can make a token with any time on it. Nobody can move a Bitcoin or Midnight
+   * date earlier. Honestly made, a VeilCore token comes a little before its batch's ledger dates at
+   * most (a record's own token about an hour, a batch's token minutes), so a token more than
+   * TOKEN_EARLY_MS before the earliest ledger date is a conflict to explain, not the record's date.
+   * `ledger`: the Bitcoin block time and Midnight times (RFC 3339 text, or milliseconds); `tokens`:
+   * each token's time. Anything that isn't a time is skipped. The site uses this same function
+   * (veilcore/date-rule.ts), so the bundle's page and the site can't rank dates differently.
+   */
+  var TOKEN_EARLY_MS = 24 * 60 * 60 * 1000;
+  // A time as text must say its offset (Z or +hh:mm): one without would be read in this
+  // computer's own time zone, so it is refused, not guessed.
+  var WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+  function msOf(t) {
+    if (typeof t === 'number') return isFinite(t) ? t : null;
+    if (typeof t !== 'string' || !WITH_OFFSET.test(t)) return null;
+    var v = Date.parse(t);
+    return isNaN(v) ? null : v;
+  }
+  function dateRule(ledger, tokens) {
+    var earliest = null;
+    var ls = Array.isArray(ledger) ? ledger : [];
+    for (var i = 0; i < ls.length; i++) {
+      var v = msOf(ls[i]);
+      if (v !== null && (earliest === null || v < earliest)) earliest = v;
+    }
+    var ts = Array.isArray(tokens) ? tokens : [];
+    var conflicts = [];
+    for (var j = 0; j < ts.length; j++) {
+      var w = msOf(ts[j]);
+      conflicts.push(earliest !== null && w !== null && w < earliest - TOKEN_EARLY_MS);
+    }
+    return {
+      ledger: earliest === null ? null : new Date(earliest).toISOString(),
+      conflicts: conflicts,
+      conflict: conflicts.indexOf(true) >= 0,
+    };
+  }
+
   var NETWORK_WORDS = { mainnet: 'Midnight’s main network', preprod: 'Midnight preprod (a test network)', preview: 'Midnight Preview (a test network)' };
   function networkWords(n) {
     if (NETWORK_WORDS[n]) return NETWORK_WORDS[n];
@@ -1104,6 +1145,8 @@ var VeilcoreVerify = (function () {
     parseOts: parseOts,
     networkWords: networkWords,
     utc: utc,
+    dateRule: dateRule,
+    TOKEN_EARLY_MS: TOKEN_EARLY_MS,
     checkFingerprint: checkFingerprint,
     checkProof: checkProof,
     checkKey: checkKey,

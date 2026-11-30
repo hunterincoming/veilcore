@@ -150,7 +150,13 @@ A timestamp is shown only when the certificate that signed it is one this site p
 release as `/tsa-pins.json` (so each release list says which keys it trusts). The name shown
 is the pin's. A token counts only when its own time falls within that certificate's life (the
 pin's `notBefore` and `validUntil`), so a key that leaks after its certificate expires or is
-retired can't date anything. Without the pin, a registry that lied could sign a token with a certificate of its
+retired can't date anything. Nor before the pin's `usedFrom`: the day VeilCore's registry first
+used that authority, less a short margin (FreeTSA 5 Nov 2026, DigiCert 19 Nov 2026, from the
+earliest tokens the mainnet registry holds). No honest VeilCore token from that authority is
+older, so a forged one can't claim an earlier time. The same check is made on every token before
+it goes into a backup file, an evidence bundle or the pack for the authority, whether it came
+from the registry or a backup file. And a token more than 24 hours before the record's Midnight
+or Bitcoin date is not the record's date: the check page says it conflicts and leads with none. It ranks against the dates it checked itself (the Midnight block it looked up, the Bitcoin block it linked); the registry's reported Midnight time is used only when it checked neither. Without the pin, a registry that lied could sign a token with a certificate of its
 own making, name it after any authority and give it any time. With no pins, nothing is shown.
 
 Pinned on 20 November 2026 (copies in `docs/tsa-pins/`):

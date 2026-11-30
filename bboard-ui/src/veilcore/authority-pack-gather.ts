@@ -1,7 +1,7 @@
 // What the pack for the authority looks up (authority-pack.ts), one record at a time: each
 // record's inclusion proof from the registry (GET /proof/<proof code>, checked here), its anchor
 // looked up on Midnight, the batch root's Bitcoin stamp and RFC 3161 token as the proof names
-// them (the token checked here against the root), and, for a lab report with a lab's signature,
+// them (the token checked here against the root and the timestamp authorities this site pins), and, for a lab report with a lab's signature,
 // whether a lab stands behind it (the same look-up as the document page's lab panel).
 //
 // It is given the records and nothing else: the form the officer typed (above all the number of
@@ -11,7 +11,9 @@
 // make it for such a record either.
 // SPDX-License-Identifier: Apache-2.0
 
-import { timestampTokenBytes, verifyTimestampToken, type InclusionProof } from 'veilcore-records';
+import { timestampTokenBytes, type InclusionProof } from 'veilcore-records';
+import { TSA_PINS, pinnedToken } from './instant-stamp';
+import type { TsaPin } from '../../../scripts/tsa-signer.mjs';
 import type { StrainRecord } from './records';
 import type { ProofState } from './proofs';
 import type { AnchorCheck } from './chain/anchor-check';
@@ -39,19 +41,23 @@ const anchorsOf = (proof: InclusionProof): Record<string, unknown>[] => {
   return Array.isArray(a) ? a.filter(isObject) : [];
 };
 
-/** The batch root's RFC 3161 token, when the proof names one and it checks here against the root. */
-const tsaOf = async (proof: InclusionProof): Promise<DateFacts['tsa']> => {
+/**
+ * The batch root's RFC 3161 token, when the proof names one, it checks here against the root, and
+ * it is signed by a timestamp authority this site pins, within that pin's dates (instant-stamp.ts
+ * pinnedToken; RSA review, 29 Nov 2026, F3). Any other token is left out of the pack.
+ */
+export const tsaOf = async (proof: InclusionProof, pins: readonly TsaPin[] = TSA_PINS): Promise<DateFacts['tsa']> => {
   const t = anchorsOf(proof).find((a) => a.kind === 'rfc3161' && isString(a.token));
   if (!t) return undefined;
   try {
     const bytes = timestampTokenBytes(t.token as string);
     if (!bytes) return undefined;
     const root = Uint8Array.from(proof.root.match(/../g) ?? [], (x) => parseInt(x, 16));
-    const v = await verifyTimestampToken(bytes, root);
-    if (!v?.ok) return undefined;
+    const v = await pinnedToken(bytes, root, pins);
+    if (!v) return undefined;
     const q = isObject(t.qualified) && isString(t.qualified.scheme) ? t.qualified.scheme : undefined;
     return {
-      ...(v.genTime ? { genTime: v.genTime } : {}),
+      genTime: v.genTime,
       ...(isString(t.tsa) ? { tsa: t.tsa } : {}),
       ...(q ? { qualified: q } : {}),
     };

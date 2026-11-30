@@ -118,8 +118,12 @@ export type WhoInput = {
     /** The website the key named has since stopped listing it (signerLabel `published.state`). */
     readonly withdrawn?: boolean;
   }[];
-  /** The record's own timestamps, each checked on this page against the proof code (instant-stamp.ts). */
-  readonly instant?: readonly { readonly tsa: string; readonly at: string }[];
+  /**
+   * The record's own timestamps, each checked on this page against the proof code (instant-stamp.ts).
+   * `conflict`: more than 24 hours before the record's Midnight or Bitcoin date (date-rule.ts), so
+   * not its date.
+   */
+  readonly instant?: readonly { readonly tsa: string; readonly at: string; readonly conflict?: boolean }[];
   /** Those timestamps are more than five minutes apart (instant-stamp.ts DISAGREE_MS). */
   readonly instantDisagree?: boolean;
   /** How many signatures to list before "and N more". */
@@ -149,8 +153,9 @@ export const whoVouches = (i: WhoInput, tr: Translator = enT): WhoRow[] => {
       fact: t(tr, 'app.verify.who.tsa', { tsa: tok.tsa }),
       who:
         t(tr, i.bound ? 'app.verify.who.tsa.checked' : 'app.verify.who.tsa.unbound', { time: utcSeconds(tok.at) }) +
-        (i.instantDisagree ? `${t(tr, 'app.signer.sep')}${t(tr, 'app.verify.who.tsa.disagree')}` : ''),
-      basis: i.bound ? 'signed' : 'registry',
+        (i.instantDisagree ? `${t(tr, 'app.signer.sep')}${t(tr, 'app.verify.who.tsa.disagree')}` : '') +
+        (tok.conflict ? `${t(tr, 'app.signer.sep')}${t(tr, 'app.verify.who.tsa.conflict')}` : ''),
+      basis: tok.conflict ? 'none' : i.bound ? 'signed' : 'registry',
     });
   const date = t(tr, 'app.verify.who.date');
   // Said beside a date this page read on Midnight, when it read it through VeilCore's relay.

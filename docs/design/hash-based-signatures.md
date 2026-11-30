@@ -57,7 +57,7 @@ in bits; SHA-256 preimages stay around 2^128 work and AES-256 stays around 2^128
 | A record's proof code (fingerprint) and its inclusion proof | SHA-256 (SPEC 4, 5) | **Survives** | Hash only |
 | Bitcoin date (OpenTimestamps `.ots`, `bitcoin-headers.json` checked in `verify.html`) | SHA-256, Bitcoin proof of work | **Survives** | No signature anywhere on the path from the batch root to a block header. Bitcoin coins secured by ECDSA keys could be stolen, but the header chain's proof of work does not depend on them; rewriting old blocks still needs the work |
 | Midnight anchor (batch root in a contract transaction) | Midnight consensus and transaction signatures (elliptic curve) | **Weakens** | With block-signing keys forgeable, an alternative Midnight history is no longer ruled out by cryptography. The same batch root is on Bitcoin, so the date stands on Bitcoin |
-| RFC 3161 token (`proof/root.tst`) | The TSA's RSA or ECDSA signature (SPEC 3.2) | **Breaks**, unless the token itself was Bitcoin-stamped before the break (section 4) | Anyone could mint a token with any date |
+| RFC 3161 token (`proof/root.tst`) | The TSA's RSA or ECDSA signature (SPEC 3.2). On mainnet: DigiCert signs with RSA-4096 all the way up its chain; FreeTSA's signer is ECDSA P-384 under an RSA-4096 root | **Breaks**, unless the token itself was Bitcoin-stamped before the break (section 4). Under a break of RSA alone, a FreeTSA token survives only when checked against the pinned signer certificate, not by its chain | Anyone could mint a token with any date. The site's reading rule (section 4, "A token forged after the break") keeps such a token from setting a record's date |
 | Lab signatures: attestations, receipts, report signatures, withdrawals | Ed25519 (SPEC 7; `attester-keys.ts`) | **Breaks** | Private key recoverable from the public key |
 | Lab claims key, `proveAttested` | Schnorr over Jubjub (`claims-key.ts`, `contract/src/attest`) | **Breaks** | Same |
 | Lab's key on its website (`lab-domain-keys.md`) | The key's Ed25519 claim; HTTPS (ECDHE, RSA/ECDSA certificates); DNS | **Weakens** | The claim signature is forgeable; the fetch can be intercepted |
@@ -291,10 +291,14 @@ RFC 4998, Evidence Record Syntax, renews timestamps over archived data before th
 algorithms weaken ([RFC 4998](https://www.rfc-editor.org/rfc/rfc4998)).
 
 **What exists today.** Every hourly batch root is already stamped on Bitcoin, so record dates
-are already covered. What is not on Bitcoin: lab signatures and the attestations that carry
-them, withdrawals, key enrolments and name bindings, RFC 3161 tokens, the Midnight anchor
-transactions, and the lab website listings the registry recorded. A lab's signature is over a
-record that is dated; the signature itself is not.
+are already covered. The re-stamp below is built ([restamp.md](../restamp.md), status "built,
+not live": `veilcore-api` `lineage/restamp.mjs`, off by default) and is off on the mainnet
+registry (`GET /restamps` answered that re-stamps are off, 29 Nov 2026). Until the first one
+reaches a Bitcoin block, none of these is on Bitcoin: lab signatures and the attestations that
+carry them, withdrawals, key enrolments and name bindings, RFC 3161 tokens. The Midnight anchor
+transactions and the lab website listings the registry recorded are not in the re-stamp yet
+(restamp.md lists the domain checks as not in yet). A lab's signature is over a record that is
+dated; the signature itself is not.
 
 **The re-stamp.**
 
@@ -323,6 +327,28 @@ lab signature, or an old RFC 3161 token, keeps its weight as long as its re-stam
 cutoff. What it doesn't fix: a key stolen in the ordinary way before that date. That stays
 SPEC 7.3's compromise rule.
 
+**A token forged after the break, with an old time on it.** The re-stamp protects tokens made
+before a break. It does nothing against a token made after one that claims an old time: a forger
+with the authority's key (or a forged chain) signs a token dated, say, a year before the record's
+Bitcoin date, it passes `openssl ts -verify`, and a reader told to "rely on the earliest date"
+would take it. Section 3.1's cutoff rule covers lab signatures; for RFC 3161 tokens the rule is
+the site's reading rule (29 Nov 2026, `bboard-ui/src/veilcore/date-rule.ts`):
+
+- A record's date is its Bitcoin or Midnight date. A token can make it more precise, never
+  earlier by more than 24 hours. An honest VeilCore token comes only a little before its batch's
+  ledger dates (a batch's token is asked for after sealing; a record's own at most about an hour
+  before its batch), so a token more than 24 hours earlier is a conflict to explain, not the date.
+  The bundle's README.txt and `verify.html`, and the check page, show it that way.
+- Every token goes into a bundle, a backup file or the pack for the authority only when it is
+  signed by a certificate the site pins, within the pin's dates, and not before the day VeilCore
+  first used that authority (`usedFrom` in `tsa-pins.json`). So a forged token can't claim a time
+  from before VeilCore used the authority, and a certificate of anyone's making is refused.
+- A token earlier than that could count on its own only when a re-stamp already on Bitcoin
+  includes it. The site doesn't read re-stamps yet, and none has been made, so today no token
+  does.
+
+SPEC 9.2 and the SDK's `datingSummary` do not carry the rule yet.
+
 **How often.** Annual is the floor. A stamp costs nothing (OpenTimestamps calendars are free),
 and its value is entirely in being early, so monthly is better once anything is on watch, and an
 immediate run is the first act on any trigger. A private attack would come before a public one;
@@ -334,7 +360,7 @@ needs to be re-signed for that.
 
 ## 5. Triggers, size and the outside cryptographer
 
-**Ready (now).** This note. Nothing built.
+**Built.** The re-stamp (section 4; [restamp.md](../restamp.md)): built, off on mainnet until it is turned on there; nothing is live until a re-stamp reaches a Bitcoin block. The reading rule for RFC 3161 tokens (section 4, "A token forged after the break") on the site. SLH-DSA dual signing (section 3): not built.
 
 **Worth doing without a trigger, in judgement:** the re-stamp (section 4). It is small, it adds
 dates on Bitcoin for things that have none today (withdrawals, enrolments, tokens) whether or not

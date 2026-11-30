@@ -14,6 +14,7 @@
 
 import { isNumber, isObject, isString } from '../json';
 import { batchIdWords } from '../batch-id-rule';
+import { DATE_RULE_WORDS, conflictWords } from '../date-rule';
 import {
   fileDating,
   fileDatingNote,
@@ -27,6 +28,8 @@ import {
   keptCopy,
   otherContractLine,
   otherRootLine,
+  tokenConflictOf,
+  fileRootConflictWords,
   type Evidence,
   type FileRootFacts,
   type SignatureLine,
@@ -512,9 +515,16 @@ export const examinerSummaryHtml = (ev: Evidence, sigs: readonly SignatureLine[]
       ]
     : [];
 
+  // Which date to rely on (date-rule.ts): the same rule, the same words, as README.txt.
+  const tokenConflict = tokenConflictOf(ev.batch);
   const tsaRows: [string, string | null][] = tsa
     ? [
         ['Time the token states', tsa.genTime ? (utcWords(tsa.genTime) ?? tsa.genTime) : '(not read)'],
+        [
+          'Disagrees with the Bitcoin or Midnight date',
+          tokenConflict ? conflictWords(tokenConflict.tokenAt, tokenConflict.ledgerAt) : null,
+        ],
+        ['Which date to rely on', DATE_RULE_WORDS],
         [`Authority (${said})`, tsa.tsa ? oneLine(tsa.tsa) : null],
         ['Signer named in the token', tsa.signer ? oneLine(tsa.signer) : null],
         ['Token file', 'proof/root.tst, over proof/root.bin (the batch root as 32 bytes)'],
@@ -563,6 +573,7 @@ export const examinerSummaryHtml = (ev: Evidence, sigs: readonly SignatureLine[]
               .join(', ')}`
           : 'None in the backup file',
       ],
+      ['Disagrees with the Bitcoin or Midnight date', fileRootConflictWords(c)],
     ];
     return `<h3>From the holder’s backup file: ${escapeHtml(c.folder)}</h3>${table(rows)}`;
   };

@@ -50,4 +50,6 @@ export const offline = {
   'app.instant.disagree':
     'Timestamps from more than one authority disagree by more than five minutes. The record’s check page lists each.',
   'app.verify.who.tsa.disagree': 'These timestamps disagree by more than five minutes.',
+  'app.verify.who.tsa.conflict':
+    'More than 24 hours before this record’s Midnight or Bitcoin date, so it is not the record’s date. A timestamp is signed with one company’s key, which could be forged; a Midnight or Bitcoin date can’t be.',
 };
