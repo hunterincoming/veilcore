@@ -141,6 +141,8 @@ export const pack = {
   'app.pack.date.tsa':
     'RFC 3161：バッチのルートには {tsa} のタイムスタンプがあり、トークンの記載では {at} です。トークンはこのブラウザでバッチのルートと照合済みで、このVeilCoreの記録の包含証明がそのルートにつないでいます。',
   'app.pack.date.tsaUnnamed': 'タイムスタンプ局',
+  'app.pack.date.tsaDisagree':
+    '日付が食い違っています：このタイムスタンプは、このブラウザが確認したMidnightでの日付（{at}）より24時間を超えて前です。Midnightでの日付を頼りにしてください。タイムスタンプで記録の日付を早めることはできません。',
   'app.pack.date.tsaQualified':
     'VeilCoreの登録サーバーは、その局が {scheme} の適格事業者だとしています。それに頼る前に、トラストリストをご自身で確認してください。',
   'app.pack.gap.chromatography': 'ロット {lot}：クロマトグラフィー報告がありません。',

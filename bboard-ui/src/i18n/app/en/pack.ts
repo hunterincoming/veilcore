@@ -148,6 +148,8 @@ export const pack = {
   'app.pack.date.tsa':
     'RFC 3161: the batch root carries a timestamp from {tsa}, at {at} as the token states. The token checked against the batch root in this browser; this VeilCore record’s inclusion proof links it to that root.',
   'app.pack.date.tsaUnnamed': 'a timestamp authority',
+  'app.pack.date.tsaDisagree':
+    'The dates disagree: this timestamp is more than 24 hours before the Midnight date this browser checked ({at}). Rely on the Midnight date: a timestamp can’t make the record’s date earlier.',
   'app.pack.date.tsaQualified':
     'VeilCore’s registry states that authority is qualified under {scheme}. Check the trusted list yourself before relying on that.',
   // The gaps, at the top of the pack.

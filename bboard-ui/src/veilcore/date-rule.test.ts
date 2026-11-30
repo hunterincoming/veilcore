@@ -20,11 +20,12 @@ import {
   TOKEN_EARLY_MS,
   TOKEN_ONLY_WORDS,
   checkPageLedger,
-  conflictWords,
+  disagreeWords,
   dateRule,
   showsInstantHeadline,
 } from './date-rule';
 import type { FileRootFacts } from './evidence/bundle';
+import mainnetDates from './fixtures/mainnet-dates-2026-11-29.json';
 import { testTsa, type TestTsa } from './fixtures/test-stamps';
 import { installStorage } from './fixtures/browsers';
 import { whoVouches } from '../components/verify/who-vouches';
@@ -92,9 +93,13 @@ describe('the ranking', () => {
   it('says why: a token rests on one company’s key, which could be forged', () => {
     expect(DATE_RULE_WORDS).toContain("signed with one company's key, and that key could be forged");
     expect(DATE_RULE_WORDS).toContain("a Bitcoin or Midnight date can't be");
-    expect(conflictWords('2025-07-01T00:00:00Z', midnight)).toBe(
-      "The timestamp token says 2025-07-01 00:00 UTC, more than 24 hours before the batch root's Bitcoin date (2026-11-28 17:09 UTC, the block time verify.html checks from the block's header). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.",
+    const words = disagreeWords('2025-07-01T00:00:00Z', midnight);
+    expect(words).toBe(
+      "The dates disagree: the timestamp token says 2025-07-01 00:00 UTC, more than 24 hours before the batch root's Bitcoin date (2026-11-28 17:09 UTC, the block time verify.html checks from the block's header). Rely on the Bitcoin date: a timestamp token can't make the record's date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn't show the token is wrong.",
     );
+    // A genuine token can be days before a late Bitcoin date: never called forged or a conflict.
+    expect(words).not.toMatch(/forg|conflict/i);
+    expect(DATE_RULE_WORDS).not.toMatch(/conflict/i);
   });
 
   it('verify.html carries the same words and runs the same function', () => {
@@ -102,7 +107,7 @@ describe('the ranking', () => {
     const ascii = page.replace(/’/g, "'");
     for (const w of [DATE_RULE_WORDS, TOKEN_ONLY_WORDS, LEFT_OUT_WORDS, NOT_COMPARED_WORDS]) expect(ascii).toContain(w);
     expect(ascii).toContain(
-      "', more than 24 hours before the batch root's Bitcoin date (' + (VeilcoreVerify.utc(ledgerAt) || plain(ledgerAt)) + ', the block time verify.html checks from the block's header). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.'",
+      "', more than 24 hours before the batch root's Bitcoin date (' + (VeilcoreVerify.utc(ledgerAt) || plain(ledgerAt)) + ', the block time verify.html checks from the block's header). Rely on the Bitcoin date: a timestamp token can't make the record's date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn't show the token is wrong.'",
     );
     expect(page).toContain('VeilcoreVerify.dateRule(');
     expect(ascii).not.toMatch(/rely on the earliest/i);
@@ -153,10 +158,40 @@ describe('times, and the check page’s inputs (review 1 of PR #258)', () => {
     const c = folder('2026-11-28T17:09:00.000Z', ['2026-11-28T17:05:20Z', '2026-06-01T00:00:00Z']);
     expect(fileRootConflict(c)).toEqual({ tokenAt: '2026-06-01T00:00:00Z', ledgerAt: '2026-11-28T17:09:00.000Z' });
     expect(fileRootConflictWords(c)).toContain(
-      'proof/backup-file-1: a timestamp token there says 2026-06-01 00:00 UTC',
+      'proof/backup-file-1: the dates disagree: a timestamp token there says 2026-06-01 00:00 UTC',
     );
     expect(fileRootConflict(folder('2026-11-28T17:09:00.000Z', ['2026-11-28T17:05:20Z']))).toBeNull();
     expect(fileRootConflict(folder('2026-11-28T17:09:00.000Z', []))).toBeNull();
+  });
+});
+
+describe('every mainnet batch (29 Nov 2026): no genuine token disagrees', () => {
+  const live = mainnetDates as {
+    batches: { batchId: string; sealedAt: string; midnight: string; bitcoin: string; tokens: string[] }[];
+  };
+
+  it('none of the 72 live tokens disagrees with its batch, as the bundle, the check page or the pack ranks it', () => {
+    expect(live.batches.length).toBe(36);
+    expect(live.batches.flatMap((b) => b.tokens).length).toBe(72);
+    for (const b of live.batches) {
+      // The bundle: the Bitcoin block time. The check page: the earliest of Midnight and Bitcoin.
+      // The pack: the Midnight time.
+      for (const ledger of [[b.bitcoin], [b.midnight, b.bitcoin], [b.midnight]])
+        expect(dateRule(ledger, b.tokens).conflict, `${b.batchId} ${ledger.join(' ')}`).toBe(false);
+    }
+  });
+
+  it('a genuine token made at sealing can be days before a late Bitcoin or Midnight date: said as a disagreement, never as forged', () => {
+    // B-20260811-F4A4 reached Bitcoin 62 days after sealing; B-20260914-7CF9 reached both 28 days after.
+    for (const id of ['B-20260811-F4A4', 'B-20260914-7CF9']) {
+      const b = live.batches.find((x) => x.batchId === id)!;
+      const r = dateRule([b.bitcoin], [b.sealedAt]);
+      expect(r.conflict, id).toBe(true);
+      const words = disagreeWords(b.sealedAt, r.ledger!);
+      expect(words).toContain('The dates disagree');
+      expect(words).toContain('A batch is sometimes stamped on Bitcoin days late');
+      expect(words).not.toMatch(/forg|conflict/i);
+    }
   });
 });
 
@@ -252,10 +287,12 @@ describe('the check page', () => {
       ],
     });
     const [forged, fine] = rows.filter((r) => r.fact.startsWith('A timestamp'));
-    expect(forged.who).toContain('More than 24 hours before this record’s Midnight or Bitcoin date');
-    expect(forged.who).toContain('which could be forged');
-    expect(forged.basis).toBe('none');
-    expect(fine.who).not.toContain('More than 24 hours');
+    expect(forged.who).toContain(
+      'The dates disagree: this timestamp is more than 24 hours before this record’s Midnight or Bitcoin date. Rely on the Midnight or Bitcoin date',
+    );
+    expect(forged.who).not.toMatch(/forg/i);
+    expect(forged.basis).toBe('signed');
+    expect(fine.who).not.toContain('The dates disagree');
     expect(fine.basis).toBe('signed');
   });
 });

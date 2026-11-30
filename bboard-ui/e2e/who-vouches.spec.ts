@@ -5,8 +5,8 @@
 //   - the same record's link without its proof code: the proof code is the registry's word;
 //   - a document's check page: the file row is the checker's own device, and says the file is
 //     the one sealed only once a picked file matched (and that it isn't, for another file);
-//   - a record's own timestamp more than 24 hours before its Midnight date: a conflict, not its
-//     date, in English, German and Japanese on a phone (RSA review, 29 Nov 2026).
+//   - a record's own timestamp more than 24 hours before its Midnight date: the dates disagree and
+//     the Midnight date is the one to rely on, in all five languages on a phone (RSA review).
 // SPDX-License-Identifier: Apache-2.0
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -193,8 +193,8 @@ test('a document: the file row waits for a file, then says whether the picked on
   expectNoErrors(errors);
 });
 
-for (const lang of ['en', 'de', 'ja'] as const) {
-  test(`a timestamp more than 24 hours before the Midnight date is a conflict, not the date (${lang})`, async ({
+for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const) {
+  test(`a timestamp more than 24 hours before the Midnight date: the dates disagree, rely on Midnight (${lang})`, async ({
     page,
   }) => {
     const errors = watch(page);
@@ -230,17 +230,43 @@ for (const lang of ['en', 'de', 'ja'] as const) {
       await seeChecks(page);
       const fact = page.locator('[data-instant-fact="E2E TSA"]');
       await expect(fact).toHaveAttribute('data-instant-conflict', '');
-      await expect(fact.locator('[data-fact]')).toHaveAttribute('data-fact', 'failed');
+      // Its signature was checked here: a tick, never a failed mark. It isn't called forged.
+      await expect(fact.locator('[data-fact]')).toHaveAttribute('data-fact', 'checked');
+      await expect(fact).not.toContainText(/forged|gefälscht|falsific|falsifi|偽造/);
       await expect(fact).toContainText(
-        { en: 'More than 24 hours before', de: 'Mehr als 24 Stunden vor', ja: '24時間を超えて前' }[lang],
+        {
+          en: 'The dates disagree',
+          de: 'Die Daten weichen ab',
+          es: 'Las fechas no coinciden',
+          fr: 'Les dates ne concordent pas',
+          ja: '日付が食い違っています',
+        }[lang],
       );
       await expect(page.locator('[data-instant-stamp]')).toHaveCount(0);
-      await expect(row(page, { en: 'A timestamp', de: 'Ein Zeitstempel', ja: 'タイムスタンプ' }[lang])).toContainText(
-        { en: 'which could be forged', de: 'gefälscht werden könnte', ja: '偽造されるおそれ' }[lang],
+      await expect(
+        row(
+          page,
+          {
+            en: 'A timestamp',
+            de: 'Ein Zeitstempel',
+            es: 'Un sello de tiempo',
+            fr: 'Un jeton d’horodatage',
+            ja: 'タイムスタンプ',
+          }[lang],
+        ),
+      ).toContainText(
+        {
+          en: 'Rely on the Midnight or Bitcoin date',
+          de: 'Verlassen Sie sich auf das Datum auf Midnight oder Bitcoin',
+          es: 'Confíe en la fecha en Midnight o Bitcoin',
+          fr: 'Fiez-vous à la date sur Midnight ou Bitcoin',
+          ja: 'MidnightまたはBitcoinでの日付を頼りにしてください',
+        }[lang],
       );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       await page
         .locator('#verify-checks')
-        .screenshot({ path: test.info().outputPath(`timestamp-conflict-${lang}.png`) });
+        .screenshot({ path: test.info().outputPath(`timestamp-disagree-${lang}.png`) });
       expectNoErrors(errors);
     } finally {
       tsa.done();

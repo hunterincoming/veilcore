@@ -14,7 +14,7 @@
 
 import { isNumber, isObject, isString } from '../json';
 import { batchIdWords } from '../batch-id-rule';
-import { DATE_RULE_WORDS, conflictWords } from '../date-rule';
+import { DATE_RULE_WORDS, disagreeWords } from '../date-rule';
 import {
   fileDating,
   fileDatingNote,
@@ -522,7 +522,7 @@ export const examinerSummaryHtml = (ev: Evidence, sigs: readonly SignatureLine[]
         ['Time the token states', tsa.genTime ? (utcWords(tsa.genTime) ?? tsa.genTime) : '(not read)'],
         [
           'Disagrees with the Bitcoin or Midnight date',
-          tokenConflict ? conflictWords(tokenConflict.tokenAt, tokenConflict.ledgerAt) : null,
+          tokenConflict ? disagreeWords(tokenConflict.tokenAt, tokenConflict.ledgerAt) : null,
         ],
         ['Which date to rely on', DATE_RULE_WORDS],
         [`Authority (${said})`, tsa.tsa ? oneLine(tsa.tsa) : null],
