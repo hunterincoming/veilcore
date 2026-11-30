@@ -1,7 +1,7 @@
 {
   "name": "@veilcore/sponsor",
   "version": "0.1.0",
-  "description": "Pays the network fee for a few VeilCore calls made from the website demo, and anchors batch roots on a schedule.",
+  "description": "Pays the network fee for a fixed list of VeilCore calls made from veilcore.org and the test site, and anchors batch roots on a schedule.",
   "author": "VeilCore",
   "license": "Apache-2.0",
   "private": true,

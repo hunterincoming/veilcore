@@ -2,7 +2,7 @@
   "name": "@veilcore/contract-v2",
   "private": true,
   "type": "module",
-  "description": "VeilCore contract version 2 (docs/contract-v2.md), built with Compact toolchain 0.36.1. Not deployed. v1 is in ../contract and stays as it is.",
+  "description": "VeilCore contract version 2 (docs/contract-v2.md), built with Compact toolchain 0.36.1. Deployed on Midnight mainnet on 25 November 2026 for testing by VeilCore; not yet independently reviewed; not for your records. v1 is in ../contract and stays as it is.",
   "scripts": {
     "compact": "node scripts/compile.mjs",
     "compact:test": "node scripts/compile.mjs --skip-zk",
