@@ -104,10 +104,13 @@ indexer of your own choosing instead of ours, see [docs/reproduce-build.md](docs
 
 - **Works on veilcore.org:** sealing records; batches anchored on Midnight's main network automatically (the
   first batches were anchored by hand; the fee service's scheduled job was switched on for
-  mainnet on 19 October 2026 and checked by hand on 20 October; the site has said "automatically"
-  since 8 November 2026, when the job dated batch `B-20261108-0AF6` at block 3370721 on its own
-  schedule, after Midnight's Ledger 9 fork: `SCHEDULED_ANCHORING_RUN_ON_MAINNET` in
-  `bboard-ui/src/config/copy.ts`, [docs/mainnet-sponsor.md](docs/mainnet-sponsor.md)); each
+  mainnet on 19 October 2026 and checked by hand on 20 October
+  ([sponsor/README.md](sponsor/README.md)). The site said "automatically" from its release of
+  18 October until 8 November 2026, when the wording was taken off because no unattended run had
+  been recorded; it went back on with the release of 9 November 2026 (`291765e`), after the job
+  dated batch `B-20261108-0AF6` at block 3370721 on its own schedule on 8 November, after
+  Midnight's Ledger 9 fork: `SCHEDULED_ANCHORING_RUN_ON_MAINNET` in
+  `bboard-ui/src/config/copy.ts`, [docs/mainnet-sponsor.md](docs/mainnet-sponsor.md), section 8); each
   batch also stamped on Bitcoin with OpenTimestamps (the first batch, `B-20261011-FE71`, in blocks
   971004 and 971005); each new record given its own RFC 3161 timestamp by DigiCert and FreeTSA
   within seconds of its proof code reaching the registry, since 21 November 2026
@@ -283,7 +286,7 @@ bboard-ui/    # The web app (React + Vite)
 ## Running it locally
 
 Requires **Node 24** (`.nvmrc` pins `24.11.1`). No wallet, faucet or Docker needed for the app.
-Making, opening or checking a record needs the compiled contract, which is not in git: do steps 1
+Making or opening a record needs the compiled contract, which is not in git: do steps 1
 and 2 of [Building from a fresh clone](#building-from-a-fresh-clone) first.
 
 ```bash
@@ -292,9 +295,10 @@ cd bboard-ui
 npm run dev                      # http://localhost:5173
 ```
 
-Without the compiled contract only the public pages open (home, How it works, the status page,
-`/check-this-site`); every page that makes, shows or checks a record, the sample check page
-included, says "This page couldn't be shown" (checked on a fresh clone on 30 November 2026).
+Without the compiled contract the public pages open (home, How it works, the status page,
+`/check-this-site`), but the pages that make or show a record, the sample check page included,
+say "This page couldn't be shown"; a few entry forms, such as Check a record, still open
+(checked on a fresh clone on 30 November 2026).
 With it, the record app opens too; with no registry set it keeps records for that browser
 session only. The registry is a separate repository
 ([hunterincoming/veilcore-api](https://github.com/hunterincoming/veilcore-api), Apache-2.0): to
@@ -335,7 +339,7 @@ that two records differ, that a correction changed only some values), optionally
 laboratory signed (from the website, a number was proved from a lab-signed result on mainnet on 18 November 2026); see [`docs/claims-design.md`](docs/claims-design.md) and SPEC 4.5 in veilcore-sdk.
 The claims contract has no maintenance authority (an empty committee), so it can never be changed.
 One known limit of it: its signature check also accepts a lab signature whose response has a
-multiple of the curve order added to it. No circuit publishes or consumes the signature, so this changes no
+multiple of the group order added to it. No circuit publishes or consumes the signature, so this changes no
 outcome today; contract version 2 closes it
 ([docs/contract-v2.md, section 1.3](docs/contract-v2.md#13-claims-contract-v2-the-schnorr-response-range-check)).
 
@@ -375,11 +379,12 @@ test.veilcore.org (preprod) the fee service was first run end to
 end on 12 and 13 October 2026 ([`docs/no-wallet-run-12oct.md`](docs/no-wallet-run-12oct.md));
 on veilcore.org (mainnet) the fee service, with its scheduled anchoring, was switched on on
 19 October 2026 and checked by hand on 20 October
-([`docs/mainnet-sponsor.md`](docs/mainnet-sponsor.md)). Anchoring stopped at Midnight's
-Ledger 9 fork (6 November) until the service was moved to the new proof server; on
-8 November 2026 the job dated batch `B-20261108-0AF6` on its own schedule, and only since
-then has the site said batches are anchored automatically
-(`SCHEDULED_ANCHORING_RUN_ON_MAINNET`). Licenses run with real transactions on
+([`sponsor/README.md`](sponsor/README.md)). Anchoring stopped at Midnight's
+Ledger 9 fork (6 November) until the service was moved to the new proof server
+([`docs/mainnet-sponsor.md`](docs/mainnet-sponsor.md), section 8); on
+8 November 2026 the job dated batch `B-20261108-0AF6` on its own schedule, and the site,
+which had taken its "automatically" wording off that day, has said it again since the next
+release (`SCHEDULED_ANCHORING_RUN_ON_MAINNET`). Licenses run with real transactions on
 the test network; on veilcore.org, a license and a royalty report went through end to end on 8 November 2026
 ([`docs/agreements-live.md`](docs/agreements-live.md)).
 
