@@ -610,7 +610,7 @@ export const es: Strings = {
   'm.home2.s1t': '1. Anótelo.',
   'm.home2.stepsTitle': 'Cómo funciona, en tres pasos',
   'm.home2.lede':
-    'Demuestre que tenía una planta, un animal o una cepa en una fecha, sin que su genética salga de su dispositivo.',
+    'Demuestre que tenía un registro de planta, animal o cepa en una fecha, sin que su genética salga de su dispositivo.',
   'm.home.tlDated': 'Registro fechado',
   'm.home.tlAsks': 'Alguien pregunta',
   'm.home.matters': 'Dónde importa.',

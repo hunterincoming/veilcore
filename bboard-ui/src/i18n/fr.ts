@@ -615,7 +615,7 @@ export const fr: Strings = {
   'm.home2.s1t': '1. Notez-le.',
   'm.home2.stepsTitle': 'Comment ça marche, en trois étapes',
   'm.home2.lede':
-    'Montrez que vous déteniez une plante, un animal ou une souche à une date donnée, sans que votre génétique quitte votre appareil.',
+    'Montrez que vous déteniez l’enregistrement d’une plante, d’un animal ou d’une souche à une date, sans que votre génétique quitte votre appareil.',
   'm.home.tlDated': 'Enregistrement daté',
   'm.home.tlAsks': 'Quelqu’un demande',
   'm.home.matters': 'Là où ça compte.',
