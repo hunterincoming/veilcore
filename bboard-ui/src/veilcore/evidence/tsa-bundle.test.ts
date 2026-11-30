@@ -13,12 +13,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { strFromU8 } from 'fflate';
-import { buildEvidence, bundleFiles, readmeText, reconcile, tokenConflictOf } from './bundle';
+import { buildEvidence, bundleFiles, readmeText, reconcile, tokenConflictOf, type Gathered } from './bundle';
 import { TSA_PINS } from '../instant-stamp';
 import { examinerSummaryHtml } from './examiner';
 import { practiceBatch, practiceRecord } from './test-records';
 import { testTsa } from '../fixtures/test-stamps';
-import { DATE_RULE_WORDS, LEFT_OUT_WORDS } from '../date-rule';
+import { DATE_RULE_WORDS, LEFT_OUT_WORDS, NOT_COMPARED_WORDS, conflictWords } from '../date-rule';
 import type { TsaPin } from '../../../../scripts/tsa-signer.mjs';
 import { renderVerifyPage } from '../fixtures/verify-dom';
 
@@ -86,7 +86,7 @@ const scenario = async (
   token: string | null,
   extra: Record<string, unknown> = {},
   viaProof = false,
-  opts: { pins?: readonly TsaPin[]; bitcoinBlockTime?: string } = {},
+  opts: { pins?: readonly TsaPin[] } = {},
 ) => {
   const record = await practiceRecord(0);
   const batch = await practiceBatch([record, await practiceRecord(1)]);
@@ -111,9 +111,7 @@ const scenario = async (
         root: batch.root,
         sealedAt: '2026-11-05T12:00:00.000Z',
         anchor: null,
-        opentimestamps: opts.bitcoinBlockTime
-          ? { available: true, status: 'bitcoin', bitcoinBlockHeight: 900000, bitcoinBlockTime: opts.bitcoinBlockTime }
-          : { available: false, status: 'none' },
+        opentimestamps: { available: false, status: 'none' },
         rfc3161: !viaProof && entry ? entry : { available: false },
       },
     },
@@ -238,34 +236,115 @@ describe('which date to rely on, and which tokens go in', () => {
     expect(page.text('no-date-yet')).toContain('the RFC 3161 token checks');
   });
 
-  it("a token more than 24 hours before the Bitcoin date is a conflict, not the record's date", async () => {
+  // The Bitcoin block time the site checked from the block's header (withBitcoinHeaders), as a
+  // bundle with proof/bitcoin-headers.json carries it; and, beside it, what a registry reported.
+  const withDates = (
+    g: Gathered,
+    d: { checked?: string; reportedBitcoin?: string; reportedMidnight?: string },
+  ): Gathered => ({
+    ...g,
+    batch: {
+      ...g.batch!,
+      ...(d.reportedMidnight
+        ? {
+            anchor: {
+              chain: 'midnight',
+              network: 'preprod',
+              txHash: 'ab'.repeat(32),
+              contractAddress: 'cd'.repeat(32),
+              blockHeight: 1,
+              anchoredAt: d.reportedMidnight,
+            },
+          }
+        : {}),
+      opentimestamps: {
+        ...g.batch!.opentimestamps,
+        status: 'bitcoin',
+        ...(d.reportedBitcoin ? { bitcoinBlockTime: d.reportedBitcoin } : {}),
+        ...(d.checked ? { headersFile: 'proof/bitcoin-headers.json', checkedBlockTime: d.checked } : {}),
+      },
+    },
+  });
+  const iso = (ms: number) => new Date(ms).toISOString();
+
+  it("a token more than 24 hours before the checked Bitcoin date is a conflict, not the record's date", async () => {
     const first = await scenario(null);
-    const token = tokenFor(first.batch.root);
-    // The token is made now; the Bitcoin block is put three days after it.
-    const later = new Date(Date.now() + 3 * 86_400_000).toISOString().replace(/\.\d+Z$/, 'Z');
-    const { record, g } = await scenario(token, {}, false, { bitcoinBlockTime: later });
-    expect(g.batch?.rfc3161.available).toBe(true);
-    expect(tokenConflictOf(g.batch)).toEqual({
-      tokenAt: g.batch!.rfc3161.genTime,
-      ledgerAt: new Date(later).toISOString(),
-    });
+    const { record, g: plain } = await scenario(tokenFor(first.batch.root));
+    // The token is made now; the checked Bitcoin block is put three days after it.
+    const later = iso(Date.now() + 3 * 86_400_000);
+    const g = withDates(plain, { checked: later });
+    expect(tokenConflictOf(g.batch)).toEqual({ tokenAt: g.batch!.rfc3161.genTime, ledgerAt: later });
     const ev = await buildEvidence(record, g, { includeKey: false, now: new Date() });
     const readme = readmeText(ev, []).replace(/\s+/g, ' ');
     expect(readme).toContain('CONFLICT: The timestamp token says');
     expect(readme).toContain("That is not the record's date. Rely on the Bitcoin or Midnight date");
     expect(readme).not.toContain('(or the time the token states)');
-    // verify.html says the same, and doesn't count the token as a date.
-    const page = await pageOf(await bundleFiles(ev, g, { includeKey: false }));
+    // Step 4 doesn't say the token shows the root existed by then (review 1 of PR #258, F4).
+    expect(readme).toContain(
+      "That time is not the record's date, and the token doesn't show the batch root existed by then.",
+    );
+    expect(readme).not.toContain('it shows the batch root existed by that time');
+    // The examiner summary in the same zip says the same (M2).
+    const summary = examinerSummaryHtml(ev, [], false)
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ');
+    expect(summary).toContain('Disagrees with the Bitcoin or Midnight date');
+    expect(summary).toContain(conflictWords(g.batch!.rfc3161.genTime!, later).replace(/'/g, '&#39;'));
+    // Within 24 hours: no conflict, and the token can refine the date.
+    const ok = withDates(plain, { checked: iso(Date.now() + 20 * 3_600_000) });
+    expect(tokenConflictOf(ok.batch)).toBeNull();
+    const okEv = await buildEvidence(record, ok, { includeKey: false, now: new Date() });
+    expect(readmeText(okEv, [])).not.toContain('CONFLICT:');
+    expect(examinerSummaryHtml(okEv, [], false)).not.toContain('Disagrees with the Bitcoin or Midnight date');
+  });
+
+  it('a lying registry can’t hide the conflict with an early reported time, or make one with a late one', async () => {
+    const first = await scenario(null);
+    const { record, g: plain } = await scenario(tokenFor(first.batch.root));
+    const later = iso(Date.now() + 3 * 86_400_000);
+    // Reported Midnight and Bitcoin times just before the token: only the checked one counts.
+    const lying = withDates(plain, {
+      checked: later,
+      reportedMidnight: iso(Date.now() - 3_600_000),
+      reportedBitcoin: iso(Date.now() - 3_600_000),
+    });
+    expect(tokenConflictOf(lying.batch)?.ledgerAt).toBe(later);
+    // No checked date: reported times far after the token don't make a conflict either, and
+    // README.txt says the token wasn't compared.
+    const unchecked = withDates(plain, { reportedMidnight: later, reportedBitcoin: later });
+    expect(tokenConflictOf(unchecked.batch)).toBeNull();
+    const readme = readmeText(await buildEvidence(record, unchecked, { includeKey: false, now: new Date() }), []);
+    expect(readme.replace(/\s+/g, ' ')).toContain(NOT_COMPARED_WORDS);
+  });
+
+  it('verify.html ranks against the Bitcoin time it checked itself, and says what it checked', async () => {
+    const first = await scenario(null);
+    const { record, g: plain } = await scenario(tokenFor(first.batch.root));
+    const later = Date.now() + 3 * 86_400_000;
+    // The registry reports an early Midnight time and a late Bitcoin one; the bundle has no
+    // headers file, so the page checked no Bitcoin time: no conflict, and it says it didn't compare.
+    const g = withDates(plain, { reportedMidnight: iso(Date.now() - 3_600_000), reportedBitcoin: iso(later) });
+    const ev = await buildEvidence(record, g, { includeKey: false, now: new Date() });
+    const files = await bundleFiles(ev, g, { includeKey: false });
+    const html = strFromU8(Object.entries(files).find(([k]) => k.endsWith('verify.html'))![1]);
+    const checkedExpr =
+      "report && report.headers && report.headers.ok && typeof report.headers.time === 'number' ? report.headers.time * 1000 : null";
+    expect(html).toContain(checkedExpr);
+    const unchecked = (await renderVerifyPage(html)).text('lookups').replace(/’/g, "'").replace(/\s+/g, ' ');
+    expect(unchecked).toContain('Timestamp token (RFC 3161)');
+    expect(unchecked).toContain(NOT_COMPARED_WORDS);
+    expect(unchecked).toContain("This page doesn't check the token itself");
+    expect(unchecked).not.toMatch(/VeilCore page that made this bundle checked/);
+    // The same page once its header check gives a block time three days after the token.
+    const page = await renderVerifyPage(html.replace(checkedExpr, String(later)));
     const lookups = page.text('lookups').replace(/’/g, "'").replace(/\s+/g, ' ');
-    expect(lookups).toContain('The timestamp token conflicts with the Bitcoin or Midnight date');
+    expect(lookups).toContain('The timestamp token conflicts with the Bitcoin date');
     expect(lookups).toContain("That is not the record's date.");
     expect(page.text('no-date-yet')).not.toContain('RFC 3161 token checks');
-    // Within 24 hours: no conflict, and the token can refine the date.
-    const soon = new Date(Date.now() + 20 * 3_600_000).toISOString().replace(/\.\d+Z$/, 'Z');
-    const ok = await scenario(token, {}, false, { bitcoinBlockTime: soon });
-    expect(tokenConflictOf(ok.g.batch)).toBeNull();
-    const okReadme = readmeText(await buildEvidence(record, ok.g, { includeKey: false, now: new Date() }), []);
-    expect(okReadme).not.toContain('CONFLICT:');
+    // And within 24 hours: compared, and said so.
+    const near = await renderVerifyPage(html.replace(checkedExpr, String(Date.now() + 3_600_000)));
+    expect(near.text('lookups')).toContain('This page compared that time with the Bitcoin block time it checked');
+    expect(near.text('no-date-yet')).toContain('the RFC 3161 token checks');
   });
 
   it('a forged "DigiCert" token, signed by a certificate of anyone\'s making, is left out, and README.txt says so', async () => {

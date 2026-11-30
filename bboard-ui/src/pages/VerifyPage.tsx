@@ -126,7 +126,7 @@ import { evidenceLayers } from '../components/verify/evidence-layers';
 import { deletedDateKey } from '../components/verify/deleted-words';
 import { utcSeconds, utcStamp } from '../veilcore/time';
 import { useInstantStamp } from '../veilcore/instant-stamp';
-import { dateRule } from '../veilcore/date-rule';
+import { checkPageLedger, dateRule, showsInstantHeadline } from '../veilcore/date-rule';
 import { instantLines } from '../components/offline/offline-words';
 import { VerifierChallengePanel } from '../components/chain/VerifierChallengePanel';
 import { LicenseProofPanel } from '../components/licensing/LicenseProof';
@@ -660,12 +660,16 @@ export const VerifyPage: React.FC = () => {
   // Which date to rely on (veilcore/date-rule.ts; RSA review, 29 Nov 2026): the Midnight or
   // Bitcoin date. A record's own timestamp more than 24 hours before the earliest of them is a
   // conflict, not its date: it leads nothing, and the checks list says why.
+  // Ranked against the dates this page checked itself; the registry's report only when it checked
+  // none (checkPageLedger: a registry that lied can't lower a checked date and hide a conflict).
   const instantRule = dateRule(
-    [
-      anchor !== undefined && anchor !== 'checking' && anchor.status === 'checked' ? anchor.blockTime : undefined,
-      proof !== 'checking' && proof.status === 'anchor-reported' ? proof.proof.anchor?.anchoredAt : undefined,
-      bitcoin.row?.state === 'linked' ? bitcoin.row.time * 1000 : undefined,
-    ],
+    checkPageLedger({
+      checkedMidnight:
+        anchor !== undefined && anchor !== 'checking' && anchor.status === 'checked' ? anchor.blockTime : undefined,
+      checkedBitcoinSeconds: bitcoin.row?.state === 'linked' ? bitcoin.row.time : undefined,
+      reportedMidnight:
+        proof !== 'checking' && proof.status === 'anchor-reported' ? proof.proof.anchor?.anchoredAt : undefined,
+    }),
     instantStamped.map((x) => x.at),
   );
   const instantTokens = instantStamped.map((x, i) => (instantRule.conflicts[i] ? { ...x, conflict: true } : x));
@@ -1005,16 +1009,18 @@ export const VerifyPage: React.FC = () => {
                 Midnight date follows. The checks below list each one. */}
               {/* Only against the link's own proof code (TSA-2): otherwise the proof code is the
                 registry's report, and so would the line be. The checks list says it unbound. */}
-              {result.recordFingerprint &&
-                bound &&
-                instantTokens.length > 0 &&
-                !(instant?.status === 'stamped' && instant.disagree) &&
-                !instantRule.conflict &&
-                !(proof !== 'checking' && proof.status === 'anchor-reported') && (
-                  <Typography variant="body2" sx={{ mb: 2 }} data-instant-stamp="">
-                    {instantLines(instant, false, tr)[0]}
-                  </Typography>
-                )}
+              {showsInstantHeadline({
+                fingerprint: !!result.recordFingerprint,
+                bound,
+                tokens: instantTokens.length,
+                disagree: instant?.status === 'stamped' && instant.disagree,
+                conflict: instantRule.conflict,
+                anchorReported: proof !== 'checking' && proof.status === 'anchor-reported',
+              }) && (
+                <Typography variant="body2" sx={{ mb: 2 }} data-instant-stamp="">
+                  {instantLines(instant, false, tr)[0]}
+                </Typography>
+              )}
 
               {/* The holder's own words, labelled as such: never a heading next to the mark,
                 cleaned of symbols and control characters, and capped (display-name.ts). */}

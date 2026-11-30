@@ -157,8 +157,10 @@ export const tsaSteps = (t: {
   qualified?: { scheme: string; trustedList?: string };
   requestedAfterSeal?: boolean;
   fromBackupFile?: boolean;
+  /** More than 24 hours before the checked Bitcoin date (date-rule.ts): not the record's date. */
+  conflict?: boolean;
 }): string[] => [
-  `The batch root was also stamped by a Time Stamping Authority${t.tsa ? ` (${oneLine(t.tsa)}, as ${t.fromBackupFile ? "the holder's backup file says" : "VeilCore's registry reported it"})` : ''}${t.signer ? `; the token names its signer as ${oneLine(t.signer)}` : ''}. The token is proof/root.tst; the file it stamps is proof/root.bin. It states the time ${t.genTime ?? '(not read)'}: it shows the batch root existed by that time, and nothing earlier.${t.requestedAfterSeal ? ' This token was asked for after the batch was sealed, so its time is later than the sealing.' : ''}`,
+  `The batch root was also stamped by a Time Stamping Authority${t.tsa ? ` (${oneLine(t.tsa)}, as ${t.fromBackupFile ? "the holder's backup file says" : "VeilCore's registry reported it"})` : ''}${t.signer ? `; the token names its signer as ${oneLine(t.signer)}` : ''}. The token is proof/root.tst; the file it stamps is proof/root.bin. It states the time ${t.genTime ?? '(not read)'}${t.conflict ? ", more than 24 hours before the Bitcoin date: see CONFLICT above. That time is not the record's date, and the token doesn't show the batch root existed by then." : ': it shows the batch root existed by that time, and nothing earlier.'}${t.requestedAfterSeal ? ' This token was asked for after the batch was sealed, so its time is later than the sealing.' : ''}`,
   "With OpenSSL, in the proof folder: openssl ts -verify -data root.bin -in root.tst -token_in -CAfile <the authority's certificate chain>. It must print Verification: OK. Get the chain from the authority's own website, not from VeilCore.",
   t.qualified
     ? `VeilCore's registry stated this authority is qualified under ${oneLine(t.qualified.scheme)}${t.qualified.trustedList ? ` (${oneLine(t.qualified.trustedList)})` : ''}. Check the trusted list for ${oneLine(t.qualified.scheme)} yourself, for the date of the token.`

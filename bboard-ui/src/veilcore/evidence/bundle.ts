@@ -22,7 +22,14 @@ import { zipSync, strToU8 } from 'fflate';
 import { timestampTokenBytes, verifyAttestation, verifyRetraction } from 'veilcore-records';
 import { TSA_PINS, pinnedToken } from '../instant-stamp';
 import type { TsaPin } from '../../../../scripts/tsa-signer.mjs';
-import { DATE_RULE_WORDS, LEFT_OUT_WORDS, TOKEN_ONLY_WORDS, conflictWords, dateRule } from '../date-rule';
+import {
+  DATE_RULE_WORDS,
+  LEFT_OUT_WORDS,
+  NOT_COMPARED_WORDS,
+  TOKEN_ONLY_WORDS,
+  conflictWords,
+  dateRule,
+} from '../date-rule';
 import type { InclusionProof, SignedAttestation, Retraction } from 'veilcore-records';
 import type { StrainRecord } from '../records';
 import type { RecordKeys } from '../record-keys';
@@ -106,6 +113,13 @@ export type BatchFacts = {
     readonly file?: string;
     /** proof/bitcoin-headers.json, when the bundle carries the stamped block's headers. */
     readonly headersFile?: string;
+    /**
+     * The stamped block's time, read from its header once the headers were checked here against
+     * the stamp file and linked to a pinned checkpoint (withBitcoinHeaders): the same time
+     * verify.html reads from proof/bitcoin-headers.json. Unlike bitcoinBlockTime, not the
+     * registry's word. The only date a token is ranked against (date-rule.ts).
+     */
+    readonly checkedBlockTime?: string;
   };
   /**
    * An RFC 3161 timestamp on the batch root from a Time Stamping Authority (registry
@@ -508,11 +522,19 @@ export const withBitcoinHeaders = async (
     const timeout = new Promise<null>((r) => stop.signal.addEventListener('abort', () => r(null)));
     const check = await Promise.race([checkStamp(gathered.proof.root, gathered.ots, { fetchImpl }), timeout]);
     const headers = check ? bundleHeaders(check) : null;
-    if (!headers) return gathered;
+    if (!headers || !check || check.status !== 'linked') return gathered;
+    const checkedBlockTime = new Date(check.time * 1000).toISOString();
     return {
       ...gathered,
       bitcoinHeaders: headers,
-      batch: { ...b, opentimestamps: { ...b.opentimestamps, headersFile: BITCOIN_HEADERS_FILE } },
+      batch: {
+        ...b,
+        opentimestamps: {
+          ...b.opentimestamps,
+          headersFile: BITCOIN_HEADERS_FILE,
+          ...(Number.isFinite(check.time) ? { checkedBlockTime } : {}),
+        },
+      },
     };
   } catch {
     return gathered;
@@ -864,7 +886,30 @@ export type FileRootFacts = {
   /** The stamp file, base64, so verify.html can read it. */
   readonly ots?: string;
   readonly tokens: number;
+  /** The time each token states, read from it when it was checked (stamps.ts evidenceFromFile). */
+  readonly tokenTimes?: readonly string[];
   readonly files: readonly string[];
+};
+
+/**
+ * A folder's earliest token, when it is more than 24 hours before the Midnight time the backup
+ * file gives that folder (date-rule.ts; review 1 of PR #258, F2). Everything in a folder is the
+ * holder's word, so this can only add a warning; the folder's dates are checked with its steps.
+ */
+export const fileRootConflict = (c: FileRootFacts): { readonly tokenAt: string; readonly ledgerAt: string } | null => {
+  const a = fileRootAnchor(c);
+  const times = c.tokenTimes ?? [];
+  const r = dateRule([a && isString(a.anchoredAt) ? a.anchoredAt : undefined], times);
+  const i = r.conflicts.indexOf(true);
+  return i >= 0 && r.ledger ? { tokenAt: times[i], ledgerAt: r.ledger } : null;
+};
+
+/** The same, in words, for README.txt and the examiner summary. */
+export const fileRootConflictWords = (c: FileRootFacts): string | null => {
+  const k = fileRootConflict(c);
+  return k
+    ? `${c.folder}: a timestamp token there says ${utcWords(k.tokenAt) ?? k.tokenAt}, more than 24 hours before the Midnight time the backup file gives that folder (${utcWords(k.ledgerAt) ?? k.ledgerAt}). That token time is not the record's date: rely on the folder's Bitcoin or Midnight date once you have checked it.`
+    : null;
 };
 
 const toB64 = (b: Uint8Array): string => btoa(String.fromCharCode(...b));
@@ -891,6 +936,7 @@ const fileRootFacts = (c: import('../stamps').FileEvidence, i: number): FileRoot
       : { available: false, status: 'none' },
     ...(c.ots ? { ots: toB64(c.ots.bytes) } : {}),
     tokens: c.tsts.length,
+    ...(c.tokenTimes?.length ? { tokenTimes: [...c.tokenTimes] } : {}),
     files: [
       'inclusion-proof.json',
       'batch-root.txt',
@@ -1684,16 +1730,14 @@ export const inFolder = (step: string, c: FileRootFacts): string =>
 
 /** README.txt: what each file is, what it proves, what it doesn't. Plain words; formulas at the end. */
 /**
- * The batch's Bitcoin and Midnight times as the bundle gives them (the Bitcoin block time once
- * the stamp names a block, each Midnight transaction's time), for the date rule (date-rule.ts).
+ * The dates a token is ranked against (date-rule.ts): only the ones verify.html checks itself,
+ * the Bitcoin block time from the checked headers (checkedBlockTime). The times VeilCore's
+ * registry reported (the Midnight anchor's, the Bitcoin block's) are left out: a registry that
+ * lied could report an early one and hide a conflict (review 1 of PR #258, F1).
  */
 export const ledgerTimesOf = (b: BatchFacts | null | undefined): string[] =>
-  b
-    ? [
-        b.opentimestamps.status === 'bitcoin' ? b.opentimestamps.bitcoinBlockTime : undefined,
-        b.anchor?.anchoredAt,
-        ...(b.earlierAnchors ?? []).map((a) => a.anchoredAt),
-      ].filter(isString)
+  b && b.opentimestamps.headersFile === BITCOIN_HEADERS_FILE && isString(b.opentimestamps.checkedBlockTime)
+    ? [b.opentimestamps.checkedBlockTime]
     : [];
 
 /** The batch's token, when it is more than 24 hours before the earliest Bitcoin or Midnight date. */
@@ -1746,6 +1790,10 @@ export const readmeText = (
       L.push(
         `- ${c.folder}: batch ${batchIdWords(c.batchId)}, batch root ${c.root}${fileRootGiven(c)}${c.opentimestamps.available ? `, a Bitcoin stamp file (${c.opentimestamps.status === 'bitcoin' ? `names block ${c.opentimestamps.bitcoinBlockHeight ?? '?'}` : 'pending'})` : ''}${c.tokens ? `, ${c.tokens} RFC 3161 token${c.tokens === 1 ? '' : 's'}` : ''}.`,
       );
+    for (const c of fileRoots) {
+      const k = fileRootConflictWords(c);
+      if (k) L.push(`CONFLICT: ${k}`);
+    }
     if (fileRootsDisagree(ev)) L.push(`MORE THAN ONE ROOT: ${DISAGREE_WORDS}`);
     const twoTx = fileTxConflictLines(ev);
     if (twoTx.length) L.push(`MORE THAN ONE TRANSACTION: ${twoTx[0]}`, ...twoTx.slice(1));
@@ -1768,7 +1816,8 @@ export const readmeText = (
     );
     // Which date to rely on (RSA review, 29 Nov 2026): a ledger date outranks a token's.
     L.push(DATE_RULE_WORDS);
-    if (tsa && ledgerTimesOf(ev.batch).length === 0) L.push(TOKEN_ONLY_WORDS);
+    if (tsa && !bitcoin && !anchor) L.push(TOKEN_ONLY_WORDS);
+    else if (tsa && ledgerTimesOf(ev.batch).length === 0) L.push(NOT_COMPARED_WORDS);
   }
   if (conflict) {
     L.push('');
@@ -1875,8 +1924,8 @@ export const readmeText = (
   }
   if (tsa) {
     L.push(`${bitcoin ? '4' : '3'}. A Time Stamping Authority (another separate date):`);
-    tsaSteps({ ...tsa, fromBackupFile: ev.registry.source === 'backup-file' }).forEach((step, i) =>
-      L.push(`   ${String.fromCharCode(97 + i)}. ${step}`),
+    tsaSteps({ ...tsa, fromBackupFile: ev.registry.source === 'backup-file', conflict: !!conflict }).forEach(
+      (step, i) => L.push(`   ${String.fromCharCode(97 + i)}. ${step}`),
     );
   }
   L.push('');
@@ -1893,7 +1942,9 @@ export const readmeText = (
   const fileWays = [
     fd.tx ? 'the Midnight transaction a folder names' : null,
     fd.ots ? 'a Bitcoin block' : null,
-    fd.tokens ? 'the time a token states' : null,
+    fd.tokens
+      ? "the time a token states, if it is no more than 24 hours before that folder's Bitcoin or Midnight date"
+      : null,
   ].filter(Boolean);
   L.push(
     fromFile

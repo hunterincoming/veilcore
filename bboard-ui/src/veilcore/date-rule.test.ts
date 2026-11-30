@@ -16,11 +16,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import {
   DATE_RULE_WORDS,
   LEFT_OUT_WORDS,
+  NOT_COMPARED_WORDS,
   TOKEN_EARLY_MS,
   TOKEN_ONLY_WORDS,
+  checkPageLedger,
   conflictWords,
   dateRule,
+  showsInstantHeadline,
 } from './date-rule';
+import type { FileRootFacts } from './evidence/bundle';
 import { testTsa, type TestTsa } from './fixtures/test-stamps';
 import { installStorage } from './fixtures/browsers';
 import { whoVouches } from '../components/verify/who-vouches';
@@ -37,6 +41,8 @@ let pinnedToken: typeof import('./instant-stamp').pinnedToken;
 let withinPin: typeof import('./instant-stamp').withinPin;
 let stampsForBackup: typeof import('./stamps').stampsForBackup;
 let tsaOf: typeof import('./authority-pack-gather').tsaOf;
+let fileRootConflict: typeof import('./evidence/bundle').fileRootConflict;
+let fileRootConflictWords: typeof import('./evidence/bundle').fileRootConflictWords;
 let tsa: TestTsa;
 /** A certificate of anyone's making, named after DigiCert's real responder. */
 let forger: TestTsa;
@@ -47,6 +53,7 @@ beforeAll(async () => {
   ({ pinnedToken, withinPin } = await import('./instant-stamp'));
   ({ stampsForBackup } = await import('./stamps'));
   ({ tsaOf } = await import('./authority-pack-gather'));
+  ({ fileRootConflict, fileRootConflictWords } = await import('./evidence/bundle'));
 });
 afterAll(() => {
   tsa.done();
@@ -86,19 +93,70 @@ describe('the ranking', () => {
     expect(DATE_RULE_WORDS).toContain("signed with one company's key, and that key could be forged");
     expect(DATE_RULE_WORDS).toContain("a Bitcoin or Midnight date can't be");
     expect(conflictWords('2025-07-01T00:00:00Z', midnight)).toBe(
-      "The timestamp token says 2025-07-01 00:00 UTC, more than 24 hours before the batch root's earliest Bitcoin or Midnight date (2026-11-28 17:09 UTC). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.",
+      "The timestamp token says 2025-07-01 00:00 UTC, more than 24 hours before the batch root's Bitcoin date (2026-11-28 17:09 UTC, the block time verify.html checks from the block's header). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.",
     );
   });
 
   it('verify.html carries the same words and runs the same function', () => {
     const page = fs.readFileSync(path.resolve(HERE, '../../evidence-page/verify.template.html'), 'utf8');
     const ascii = page.replace(/’/g, "'");
-    for (const w of [DATE_RULE_WORDS, TOKEN_ONLY_WORDS, LEFT_OUT_WORDS]) expect(ascii).toContain(w);
+    for (const w of [DATE_RULE_WORDS, TOKEN_ONLY_WORDS, LEFT_OUT_WORDS, NOT_COMPARED_WORDS]) expect(ascii).toContain(w);
     expect(ascii).toContain(
-      "', more than 24 hours before the batch root's earliest Bitcoin or Midnight date (' + (VeilcoreVerify.utc(ledgerAt) || plain(ledgerAt)) + '). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.'",
+      "', more than 24 hours before the batch root's Bitcoin date (' + (VeilcoreVerify.utc(ledgerAt) || plain(ledgerAt)) + ', the block time verify.html checks from the block's header). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.'",
     );
     expect(page).toContain('VeilcoreVerify.dateRule(');
     expect(ascii).not.toMatch(/rely on the earliest/i);
+  });
+});
+
+describe('times, and the check page’s inputs (review 1 of PR #258)', () => {
+  it('a time with no offset is refused, not read in this computer’s time zone', () => {
+    expect(dateRule(['2026-11-28T17:09:00'], []).ledger).toBeNull();
+    expect(dateRule(['2026-11-28T17:09:00+09:00'], []).ledger).toBe('2026-11-28T08:09:00.000Z');
+    expect(dateRule(['2026-11-28T17:09:00Z'], ['2026-11-01T00:00:00']).conflict).toBe(false);
+    expect(dateRule(['2026-11-28 17:09:00Z', 'Nov 28 2026'], []).ledger).toBeNull();
+  });
+
+  it('a lying registry’s early Midnight time can’t lower a date the check page checked itself (M1)', () => {
+    const checkedMidnight = Date.parse('2027-03-01T12:00:00Z');
+    const forged = '2026-11-19T00:00:01Z';
+    const ledger = checkPageLedger({ checkedMidnight, reportedMidnight: '2026-11-19T00:00:00Z' });
+    expect(ledger).toEqual([checkedMidnight]);
+    expect(dateRule(ledger, [forged]).conflict).toBe(true);
+    // A checked Bitcoin date counts the same way; the report is used only when nothing was checked.
+    expect(checkPageLedger({ checkedBitcoinSeconds: 1_803_902_400, reportedMidnight: '2026-11-19T00:00:00Z' })).toEqual(
+      [1_803_902_400_000],
+    );
+    expect(checkPageLedger({ reportedMidnight: '2026-11-19T00:00:00Z' })).toEqual(['2026-11-19T00:00:00Z']);
+    expect(checkPageLedger({})).toEqual([]);
+  });
+
+  it('the check page leads with a timestamp only when nothing argues against it', () => {
+    const ok = { fingerprint: true, bound: true, tokens: 1, disagree: false, conflict: false, anchorReported: false };
+    expect(showsInstantHeadline(ok)).toBe(true);
+    expect(showsInstantHeadline({ ...ok, conflict: true })).toBe(false);
+    expect(showsInstantHeadline({ ...ok, disagree: true })).toBe(false);
+    expect(showsInstantHeadline({ ...ok, anchorReported: true })).toBe(false);
+    expect(showsInstantHeadline({ ...ok, bound: false })).toBe(false);
+    expect(showsInstantHeadline({ ...ok, tokens: 0 })).toBe(false);
+    expect(showsInstantHeadline({ ...ok, fingerprint: false })).toBe(false);
+  });
+
+  it('a backup-file folder’s token is ranked against that folder’s Midnight time', () => {
+    const folder = (anchoredAt: string, tokenTimes: string[]) =>
+      ({
+        folder: 'proof/backup-file-1',
+        anchor: { chain: 'midnight', network: 'mainnet', txHash: 'ab'.repeat(32), anchoredAt },
+        tokens: tokenTimes.length,
+        tokenTimes,
+      }) as unknown as FileRootFacts;
+    const c = folder('2026-11-28T17:09:00.000Z', ['2026-11-28T17:05:20Z', '2026-06-01T00:00:00Z']);
+    expect(fileRootConflict(c)).toEqual({ tokenAt: '2026-06-01T00:00:00Z', ledgerAt: '2026-11-28T17:09:00.000Z' });
+    expect(fileRootConflictWords(c)).toContain(
+      'proof/backup-file-1: a timestamp token there says 2026-06-01 00:00 UTC',
+    );
+    expect(fileRootConflict(folder('2026-11-28T17:09:00.000Z', ['2026-11-28T17:05:20Z']))).toBeNull();
+    expect(fileRootConflict(folder('2026-11-28T17:09:00.000Z', []))).toBeNull();
   });
 });
 

@@ -930,9 +930,12 @@ var VeilcoreVerify = (function () {
    * (veilcore/date-rule.ts), so the bundle's page and the site can't rank dates differently.
    */
   var TOKEN_EARLY_MS = 24 * 60 * 60 * 1000;
+  // A time as text must say its offset (Z or +hh:mm): one without would be read in this
+  // computer's own time zone, so it is refused, not guessed.
+  var WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
   function msOf(t) {
     if (typeof t === 'number') return isFinite(t) ? t : null;
-    if (typeof t !== 'string') return null;
+    if (typeof t !== 'string' || !WITH_OFFSET.test(t)) return null;
     var v = Date.parse(t);
     return isNaN(v) ? null : v;
   }

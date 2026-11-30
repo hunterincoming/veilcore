@@ -156,7 +156,7 @@ earliest tokens the mainnet registry holds). No honest VeilCore token from that 
 older, so a forged one can't claim an earlier time. The same check is made on every token before
 it goes into a backup file, an evidence bundle or the pack for the authority, whether it came
 from the registry or a backup file. And a token more than 24 hours before the record's Midnight
-or Bitcoin date is not the record's date: the check page says it conflicts and leads with none. Without the pin, a registry that lied could sign a token with a certificate of its
+or Bitcoin date is not the record's date: the check page says it conflicts and leads with none. It ranks against the dates it checked itself (the Midnight block it looked up, the Bitcoin block it linked); the registry's reported Midnight time is used only when it checked neither. Without the pin, a registry that lied could sign a token with a certificate of its
 own making, name it after any authority and give it any time. With no pins, nothing is shown.
 
 Pinned on 20 November 2026 (copies in `docs/tsa-pins/`):

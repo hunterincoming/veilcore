@@ -41,12 +41,58 @@ export const DATE_RULE_WORDS =
 export const TOKEN_ONLY_WORDS =
   "Until the batch root is dated on Bitcoin or Midnight, the token's time is the only date here, and it is only as strong as the authority's key: a token is signed with one company's key, and that key could be forged.";
 
+/**
+ * A token, and no Bitcoin or Midnight date that verify.html checks itself (the Bitcoin block's
+ * header in proof/bitcoin-headers.json): the times VeilCore's registry reported are not used to
+ * rank the token, because a registry that lied could report an early one and hide a conflict.
+ */
+export const NOT_COMPARED_WORDS =
+  "This bundle has no Bitcoin date that verify.html checks itself, so the token's time is not compared with one here. Once you have checked the Bitcoin or Midnight date yourself (the steps below), a token more than 24 hours before it is a conflict, not the record's date.";
+
 /** A registry token this site couldn't check against the authorities it trusts. */
 export const LEFT_OUT_WORDS =
   "VeilCore's registry gave a timestamp token for this batch that doesn't check against the timestamp authorities this site trusts (or is dated outside the time this site trusts that authority's key for), so it is not in this bundle and dates nothing.";
 
 /** A token further back than the rule allows. Times are RFC 3339; written to the minute, in UTC. */
 export const conflictWords = (tokenAt: string, ledgerAt: string): string =>
-  `The timestamp token says ${utcMinute(tokenAt)}, more than 24 hours before the batch root's earliest Bitcoin or Midnight date (${utcMinute(ledgerAt)}). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.`;
+  `The timestamp token says ${utcMinute(tokenAt)}, more than 24 hours before the batch root's Bitcoin date (${utcMinute(ledgerAt)}, the block time verify.html checks from the block's header). That is not the record's date. Rely on the Bitcoin or Midnight date, and ask whoever gave you this bundle to explain the token.`;
 
 const utcMinute = (iso: string): string => VeilcoreVerify.utc(iso) ?? iso;
+
+/**
+ * The dates the check page ranks a record's own timestamps against: the ones it checked itself
+ * (the Midnight block time it looked up, the Bitcoin block it linked to a pinned checkpoint).
+ * The registry's reported Midnight time is used only when the page checked neither, so a
+ * registry that lied can never lower the date below one the page checked and hide a conflict
+ * (review 1 of PR #258, M1).
+ */
+export const checkPageLedger = (d: {
+  /** The Midnight block time this page looked up (milliseconds). */
+  readonly checkedMidnight?: number;
+  /** The Bitcoin block time this page linked to a pinned checkpoint (seconds, as Bitcoin keeps it). */
+  readonly checkedBitcoinSeconds?: number;
+  /** The registry's report of the Midnight time, not checked. */
+  readonly reportedMidnight?: string;
+}): (string | number)[] => {
+  const checked = [
+    d.checkedMidnight,
+    d.checkedBitcoinSeconds === undefined ? undefined : d.checkedBitcoinSeconds * 1000,
+  ].filter((x): x is number => typeof x === 'number' && Number.isFinite(x));
+  if (checked.length) return checked;
+  return d.reportedMidnight === undefined ? [] : [d.reportedMidnight];
+};
+
+/**
+ * Whether the check page leads with the record's own timestamp, the line under its heading: only
+ * for a check against the link's own proof code (TSA-2), with a timestamp, while the authorities
+ * agree (TSA-5), none is in conflict with the Bitcoin or Midnight date, and the registry reports
+ * no Midnight date yet.
+ */
+export const showsInstantHeadline = (s: {
+  readonly fingerprint: boolean;
+  readonly bound: boolean;
+  readonly tokens: number;
+  readonly disagree: boolean;
+  readonly conflict: boolean;
+  readonly anchorReported: boolean;
+}): boolean => s.fingerprint && s.bound && s.tokens > 0 && !s.disagree && !s.conflict && !s.anchorReported;
