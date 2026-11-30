@@ -204,7 +204,7 @@ npm run standalone
 - Menu: type `1` (Deploy a new VeilCore contract).
 - `Keep a maintenance authority? (Y/n)`: press Enter.
 - `Signing key`: paste (Cmd+V), press Enter. Nothing shows. It must be 64 characters: if it says another number, the clipboard holds something else (typing the password can replace it). In a second tab run the copy command above again and check `pbpaste | wc -c` prints 64. Never leave it blank: that makes a different key, and steps 6 to 10 sign with this one.
-- If it asks you to type `WRITTEN` and then the key back "from your paper": type `WRITTEN`, then paste the key again (the clipboard stands in for paper in a rehearsal).
+- If it shows a new key and asks you to type WRITTEN, the signing key was left blank: press Ctrl+C (nothing has been sent), run the copy command above again, and start this step over.
 - Wait while it deploys and adds the circuit keys. Copy the contract address it prints.
 - Type `0` to exit.
 
@@ -391,7 +391,7 @@ throwaways, but keep the habit).
 cd ..
 docker compose -f /tmp/vc-rehearsal/compose.yml down -v
 rm -rf /tmp/vc-rehearsal
-unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO
+unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO
 pbcopy < /dev/null
 ```
 

@@ -3,7 +3,8 @@
  * The tool's key loader against the real v1 build (contract/src/managed, compiled with keys,
  * as CI's contract job hands it over): every circuit's keys and ZKIR open, as they did not
  * after the Ledger 9 upgrade (midnight-js 5 refused a build with no integrity list). And the
- * loader still checks: once a list is there, a changed or unlisted file is refused.
+ * loader still checks: once a list is there, a changed or unlisted file is refused. And every
+ * place the tool proves takes its keys from this loader, not from midnight-js directly.
  */
 import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -113,5 +114,51 @@ describe('the key loader, on the real v1 build', () => {
     delete list.keys[`${c}.verifier`];
     writeFileSync(listFile, JSON.stringify(list));
     await expect(keyLoader<string>(d, notes()).getVerifierKey(c)).rejects.toThrow(/no entry/);
+  });
+});
+
+/** Every .ts file under bboard-cli/src, tests left out, as path relative to src -> text. */
+const sources = (): Map<string, string> => {
+  const src = path.dirname(fileURLToPath(import.meta.url));
+  const out = new Map<string, string>();
+  const walk = (d: string): void => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.ts') && !e.name.endsWith('.test.ts'))
+        out.set(path.relative(src, p).split(path.sep).join('/'), readFileSync(p, 'utf8'));
+    }
+  };
+  walk(src);
+  return out;
+};
+
+describe('every proving call site uses this loader', () => {
+  const files = sources();
+
+  it('only key-loader.ts uses midnight-js key loaders directly', () => {
+    const direct = [...files]
+      .filter(([, t]) => /zk-config-provider['"]|ZkConfigProvider\s*[<(]/.test(t))
+      .map(([f]) => f);
+    expect(direct).toEqual(['key-loader.ts']);
+  });
+
+  it('every file that proves through the proof server takes its keys from key-loader', () => {
+    const proving = [...files].filter(([, t]) => t.includes('httpClientProofProvider(')).map(([f]) => f);
+    // The deploy and the menu's on-chain actions (index.ts) and the committee tool: if this list
+    // changes, check the new file and update it.
+    expect(proving.sort()).toEqual(['index.ts', 'launcher/committee.ts']);
+    for (const f of proving) {
+      const t = files.get(f)!;
+      const from = f.includes('/') ? '../key-loader.js' : './key-loader.js';
+      expect(t, `${f} imports keyLoader from ${from}`).toContain(`import { keyLoader } from '${from}';`);
+      const sites = t.match(/httpClientProofProvider\([^)]*\)/g) ?? [];
+      expect(sites.length, f).toBeGreaterThan(0);
+      for (const s of sites) {
+        const zkName = /,\s*([A-Za-z_]+)\s*\)$/.exec(s)?.[1];
+        expect(zkName, `${f}: ${s}`).toBeDefined();
+        expect(t, `${f}: ${zkName} comes from keyLoader`).toMatch(new RegExp(`const ${zkName} = keyLoader<`));
+      }
+    }
   });
 });
