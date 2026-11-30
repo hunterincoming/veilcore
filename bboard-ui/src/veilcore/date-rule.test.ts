@@ -95,7 +95,7 @@ describe('the ranking', () => {
     expect(DATE_RULE_WORDS).toContain("a Bitcoin or Midnight date can't be");
     const words = disagreeWords('2025-07-01T00:00:00Z', midnight);
     expect(words).toBe(
-      "The dates disagree: the timestamp token says 2025-07-01 00:00 UTC, more than 24 hours before the batch root's Bitcoin date (2026-11-28 17:09 UTC, the block time verify.html checks from the block's header). Rely on the Bitcoin date: a timestamp token can't make the record's date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn't show the token is wrong.",
+      "The timestamp token says 2025-07-01 00:00 UTC, more than 24 hours before the batch root's Bitcoin date (2026-11-28 17:09 UTC, the block time verify.html checks from the block's header). Rely on the Bitcoin date: a timestamp token can't make the record's date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn't show the token is wrong.",
     );
     // A genuine token can be days before a late Bitcoin date: never called forged or a conflict.
     expect(words).not.toMatch(/forg|conflict/i);
@@ -158,7 +158,7 @@ describe('times, and the check page’s inputs (review 1 of PR #258)', () => {
     const c = folder('2026-11-28T17:09:00.000Z', ['2026-11-28T17:05:20Z', '2026-06-01T00:00:00Z']);
     expect(fileRootConflict(c)).toEqual({ tokenAt: '2026-06-01T00:00:00Z', ledgerAt: '2026-11-28T17:09:00.000Z' });
     expect(fileRootConflictWords(c)).toContain(
-      'proof/backup-file-1: the dates disagree: a timestamp token there says 2026-06-01 00:00 UTC',
+      'proof/backup-file-1: a timestamp token there says 2026-06-01 00:00 UTC',
     );
     expect(fileRootConflict(folder('2026-11-28T17:09:00.000Z', ['2026-11-28T17:05:20Z']))).toBeNull();
     expect(fileRootConflict(folder('2026-11-28T17:09:00.000Z', []))).toBeNull();
@@ -188,7 +188,7 @@ describe('every mainnet batch (29 Nov 2026): no genuine token disagrees', () => 
       const r = dateRule([b.bitcoin], [b.sealedAt]);
       expect(r.conflict, id).toBe(true);
       const words = disagreeWords(b.sealedAt, r.ledger!);
-      expect(words).toContain('The dates disagree');
+      expect(words).toContain("Rely on the Bitcoin date: a timestamp token can't make the record's date earlier.");
       expect(words).toContain('A batch is sometimes stamped on Bitcoin days late');
       expect(words).not.toMatch(/forg|conflict/i);
     }
@@ -288,7 +288,7 @@ describe('the check page', () => {
     });
     const [forged, fine] = rows.filter((r) => r.fact.startsWith('A timestamp'));
     expect(forged.who).toContain(
-      'The dates disagree: this timestamp is more than 24 hours before this record’s Midnight or Bitcoin date. Rely on the Midnight or Bitcoin date',
+      'The dates disagree: this timestamp is more than 24 hours before this record’s Midnight or Bitcoin date. Rely on the Midnight or Bitcoin date: a timestamp can’t make the record’s date earlier. A batch is sometimes dated on Midnight or Bitcoin days late, so this alone doesn’t show the timestamp is wrong.',
     );
     expect(forged.who).not.toMatch(/forg/i);
     expect(forged.basis).toBe('signed');

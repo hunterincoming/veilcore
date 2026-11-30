@@ -242,6 +242,29 @@ for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const) {
           ja: '日付が食い違っています',
         }[lang],
       );
+      // Only what was checked: the signature, and that its time isn't the record's date; never
+      // that it shows the proof code existed by then (review of PR #259, W1).
+      await expect(fact).toContainText(
+        {
+          en: 'Its time is not the record’s date.',
+          de: 'Sein Zeitpunkt ist nicht das Datum des Datensatzes.',
+          es: 'Su hora no es la fecha del registro.',
+          fr: 'Son heure n’est pas la date de l’enregistrement.',
+          ja: 'その時刻は記録の日付ではありません。',
+        }[lang],
+      );
+      // Sentences run on with no space in Japanese.
+      if (lang === 'ja') await expect(fact).toContainText('日付ではありません。日付が食い違っています');
+      await expect(fact).not.toContainText(/existed by then|vorlag|ya existía|existait à cette heure|存在していた/);
+      await expect(fact).toContainText(
+        {
+          en: 'days late',
+          de: 'Tage später',
+          es: 'días de retraso',
+          fr: 'jours de retard',
+          ja: '数日遅れて',
+        }[lang],
+      );
       await expect(page.locator('[data-instant-stamp]')).toHaveCount(0);
       await expect(
         row(

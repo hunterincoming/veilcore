@@ -48,6 +48,8 @@ export const offline = {
   'app.instant.disagree':
     '複数のタイムスタンプ局の時刻が5分を超えて食い違っています。記録の確認ページにそれぞれ表示されます。',
   'app.verify.who.tsa.disagree': 'これらのタイムスタンプは5分を超えて食い違っています。',
+  'app.instant.factDisagree':
+    '{tsa}のタイムスタンプ：{time}。このページで、証明コードに対する署名が、このサイトが{tsa}の鍵として掲げる鍵によるものであることを確認しました。その時刻は記録の日付ではありません。',
   'app.verify.who.tsa.ledgerDisagree':
-    '日付が食い違っています：このタイムスタンプは、この記録のMidnightまたはBitcoinでの日付より24時間を超えて前です。MidnightまたはBitcoinでの日付を頼りにしてください。タイムスタンプで記録の日付を早めることはできません。',
+    '日付が食い違っています：このタイムスタンプは、この記録のMidnightまたはBitcoinでの日付より24時間を超えて前です。MidnightまたはBitcoinでの日付を頼りにしてください。タイムスタンプで記録の日付を早めることはできません。バッチがMidnightやBitcoinで数日遅れて日付を付けられることもあるため、これだけではタイムスタンプが誤っているとは言えません。',
 } satisfies Partial<AppTranslation>;

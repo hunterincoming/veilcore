@@ -404,7 +404,7 @@ return canonicalise;
     return { token: tk, ledger: r.ledger, conflict: !!tk && r.conflict };
   }
   function disagreeWords(tokenAt, ledgerAt) {
-    return 'The dates disagree: the timestamp token says ' + (VeilcoreVerify.utc(tokenAt) || plain(tokenAt)) + ', more than 24 hours before the batch root’s Bitcoin date (' + (VeilcoreVerify.utc(ledgerAt) || plain(ledgerAt)) + ', the block time verify.html checks from the block’s header). Rely on the Bitcoin date: a timestamp token can’t make the record’s date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn’t show the token is wrong.';
+    return 'The timestamp token says ' + (VeilcoreVerify.utc(tokenAt) || plain(tokenAt)) + ', more than 24 hours before the batch root’s Bitcoin date (' + (VeilcoreVerify.utc(ledgerAt) || plain(ledgerAt)) + ', the block time verify.html checks from the block’s header). Rely on the Bitcoin date: a timestamp token can’t make the record’s date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn’t show the token is wrong.';
   }
   // A backup-file folder's tokens, against the Midnight time the file gives that folder (all of it
   // the holder's word): only ever a warning, never a date.

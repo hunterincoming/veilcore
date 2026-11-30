@@ -908,7 +908,7 @@ export const fileRootConflict = (c: FileRootFacts): { readonly tokenAt: string; 
 export const fileRootConflictWords = (c: FileRootFacts): string | null => {
   const k = fileRootConflict(c);
   return k
-    ? `${c.folder}: the dates disagree: a timestamp token there says ${utcWords(k.tokenAt) ?? k.tokenAt}, more than 24 hours before the Midnight time the backup file gives that folder (${utcWords(k.ledgerAt) ?? k.ledgerAt}). Rely on the folder's Bitcoin or Midnight date once you have checked it: a timestamp token can't make the record's date earlier.`
+    ? `${c.folder}: a timestamp token there says ${utcWords(k.tokenAt) ?? k.tokenAt}, more than 24 hours before the Midnight time the backup file gives that folder (${utcWords(k.ledgerAt) ?? k.ledgerAt}). Rely on the folder's Bitcoin or Midnight date once you have checked it: a timestamp token can't make the record's date earlier.`
     : null;
 };
 

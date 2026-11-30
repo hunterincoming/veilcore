@@ -312,7 +312,9 @@ const dateLineTexts = (d: DateFacts | undefined, tr: Translator): string[] => {
     // Which date to rely on (date-rule.ts): ranked only against the Midnight date this browser
     // checked; the Bitcoin time here is the registry's report, so it isn't used.
     const checkedAt = m?.check?.status === 'checked' ? m.check.blockTime : undefined;
-    if (checkedAt !== undefined && dateRule([checkedAt], [d.tsa.genTime]).conflict)
+    // With no Midnight date this browser checked, it says the timestamp wasn't compared.
+    if (checkedAt === undefined) out.push(tr.t('app.pack.date.tsaNotCompared'));
+    else if (dateRule([checkedAt], [d.tsa.genTime]).conflict)
       out.push(tr.t('app.pack.date.tsaDisagree', { at: utc(checkedAt) ?? '' }));
     if (d.tsa.qualified) out.push(tr.t('app.pack.date.tsaQualified', { scheme: d.tsa.qualified }));
   }

@@ -147,8 +147,10 @@ export const pack = {
   'app.pack.date.tsa':
     'RFC 3161 : la racine du lot porte un horodatage de {tsa}, à {at} selon le jeton. Le jeton a été vérifié contre la racine du lot dans ce navigateur ; la preuve d’inclusion de cet enregistrement VeilCore le relie à cette racine.',
   'app.pack.date.tsaUnnamed': 'une autorité d’horodatage',
+  'app.pack.date.tsaNotCompared':
+    'Ce jeton d’horodatage n’a pas été comparé à la date sur Midnight, car ce navigateur n’a pas pu vérifier cette date. Une fois la date sur Midnight ou Bitcoin vérifiée, fiez-vous à elle : un jeton d’horodatage ne peut pas rendre la date de l’enregistrement plus ancienne.',
   'app.pack.date.tsaDisagree':
-    'Les dates ne concordent pas : ce jeton d’horodatage est antérieur de plus de 24 heures à la date sur Midnight vérifiée par ce navigateur ({at}). Fiez-vous à la date sur Midnight : un jeton d’horodatage ne peut pas rendre la date de l’enregistrement plus ancienne.',
+    'Les dates ne concordent pas : ce jeton d’horodatage est antérieur de plus de 24 heures à la date sur Midnight vérifiée par ce navigateur ({at}). Fiez-vous à la date sur Midnight : un jeton d’horodatage ne peut pas rendre la date de l’enregistrement plus ancienne. Un lot est parfois daté sur Midnight ou Bitcoin avec des jours de retard : cela seul ne montre donc pas que le jeton d’horodatage est faux.',
   'app.pack.date.tsaQualified':
     'Le registre de VeilCore indique que cette autorité est qualifiée selon {scheme}. Vérifiez vous-même la liste de confiance avant de vous y fier.',
   'app.pack.gap.chromatography': 'Lot {lot} : aucun rapport chromatographique.',
