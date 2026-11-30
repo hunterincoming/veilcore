@@ -1,5 +1,17 @@
 # Bitcoin stamp check: batch B-20261011-FE71 (block 971004)
 
+## Where this stands (30 Nov 2026)
+
+- **15 Oct:** PASS with VeilCore's own script against two block explorers (below).
+- **30 Nov:** the official OpenTimestamps client (0.8.0) read the same two files and gave the
+  same values: the stamp is about this `root.bin`, and it leads to block 971004 (merkle root
+  `755f3fa7…d7cd`) and block 971005 (`7a618d2e…8870`). Run by an AI agent, read-only, in a
+  sandbox with no Bitcoin node. Details: "Official client, without a Bitcoin node (30 Nov
+  2026)", at the end.
+- **Still to do:** `ots verify` against a synced Bitcoin Core node. That is the only step
+  where Bitcoin's own chain, not an explorer, says those blocks have those merkle roots. The
+  command and the expected output are at the end.
+
 ## Result (15 Oct 2026)
 
 **PASS with VeilCore's own script, against two block explorers. Not yet checked with the
@@ -254,3 +266,120 @@ The same check with the official OpenTimestamps tool:
                                         # prints "check that Bitcoin block <height> has merkleroot <hex>"
   ots verify -f root.bin root.bin.ots   # with a local Bitcoin Core node: "Success! Bitcoin block …"
 ```
+
+## Official client, without a Bitcoin node (30 Nov 2026)
+
+**Result: the official client agrees with our script. The full-node check is still to do.**
+
+Who and where: an AI agent, read-only, in a sandbox, on 30 November 2026 (files fetched at
+16:58:45 UTC). It only downloaded the two public files (GET) and read them. No key, wallet,
+registry write or stamp upgrade. An earlier agent run the same day (13:09 UTC) gave the same
+output, line for line.
+
+### What was run
+
+```sh
+python3 -m venv ots-venv && ots-venv/bin/pip install opentimestamps-client
+ots-venv/bin/ots --version            # v0.8.0 (library opentimestamps 0.5.0, python-bitcoinlib 0.12.2, Python 3.13)
+
+B=https://veilcore-api-production.up.railway.app/batches/B-20261011-FE71
+curl -fsS -o root.bin     "$B/root.bin"
+curl -fsS -o root.bin.ots "$B/root.bin.ots"
+sha256sum root.bin root.bin.ots
+ots info root.bin.ots
+ots --no-bitcoin verify -f root.bin root.bin.ots
+ots verify -f root.bin root.bin.ots   # no node in the sandbox: expected to stop
+```
+
+### What it showed
+
+| What | Value | Same as 15 Oct? |
+|---|---|---|
+| `root.bin` | 32 bytes, contents `2e0be735fa4be9155d93282be2c19da4d9f46da45ade29183e2b01b768c3225b` | yes |
+| SHA-256 of `root.bin` | `b4bfd264bb803e4793d4e40a033ef11eaa2d74aeee170b9af5a3c394c92b2bc4` | yes |
+| `ots info`: `File sha256 hash` | `b4bfd264bb803e4793d4e40a033ef11eaa2d74aeee170b9af5a3c394c92b2bc4` (equals the line above) | yes |
+| `root.bin.ots` | 2,895 bytes, SHA-256 `540cc44691a644b7898a4341c49587718d61ed40bbf12f8b0065244811edd6cc` | yes |
+| Bitcoin attestation 1 | `BitcoinBlockHeaderAttestation(971004)`, `# Bitcoin block merkle root 755f3fa7edc9cb9aa62dfb30cca6c3d6329941a24199e29a0b8242e873e0d7cd`, via transaction `bbdb076aea4b0032d06c24bb85db93122cbcc44b2fadbc12c1721cf5d54998e8` | yes (transaction id not written down on 15 Oct; same .ots bytes, so the same) |
+| Bitcoin attestation 2 | `BitcoinBlockHeaderAttestation(971005)`, `# Bitcoin block merkle root 7a618d2e54eb21fcb063c7b8fc4bd2a2ab39d1b78f9b8636eb1778adfb208870`, via transaction `0716e209cde8bc618bd3427063e1de6b6846bacacba1f436e3af5c02d34d7b67` | yes (transaction id not written down on 15 Oct; same .ots bytes, so the same) |
+| Still pending | catallaxy, eternitywall (finney), bob, alice | yes |
+
+`ots --no-bitcoin verify -f root.bin root.bin.ots` printed, with no `File does not match
+original!`:
+
+```
+Not checking Bitcoin attestation; Bitcoin disabled
+To verify manually, check that Bitcoin block 971004 has merkleroot 755f3fa7edc9cb9aa62dfb30cca6c3d6329941a24199e29a0b8242e873e0d7cd
+Not checking Bitcoin attestation; Bitcoin disabled
+To verify manually, check that Bitcoin block 971005 has merkleroot 7a618d2e54eb21fcb063c7b8fc4bd2a2ab39d1b78f9b8636eb1778adfb208870
+```
+
+It exits 1. In the client's code (`otsclient/cmds.py`, `verify_command` and
+`verify_timestamp`) that is because no Bitcoin attestation was checked, not a mismatch: a
+file that doesn't match stops earlier with `File does not match original!`. `verify` also
+asked no calendar server: its upgrade step only asks calendars while the stamp has no
+Bitcoin attestation (`is_timestamp_complete`), and this one already has two. The
+`.ots` file's SHA-256 was the same afterwards. `ots verify` without `--no-bitcoin` stopped at
+`Could not connect to Bitcoin node: Cookie file unusable (…) and rpcpassword not specified`,
+exit 1: there is no node in the sandbox.
+
+### The block headers, checked against the stamp offline
+
+The sandbox could not reach mempool.space or blockstream.info (the network refused both,
+HTTP 403; not worked around). The repository already holds both block headers:
+`bboard-ui/src/veilcore/bitcoin/fixtures/veilcore-fe71.json`, as both explorers gave them on
+15 Oct (above). A short script read those 80-byte headers and found:
+
+| Check | 971004 | 971005 |
+|---|---|---|
+| header's double SHA-256 is the block hash | `000000000000000000012ae85ff3cdc65ea795ae3facbcad20da8f6b462956a1`: yes | `0000000000000000000042601b4858534f518c3fc526a6f1544a728d92f8ead4`: yes |
+| merkle root in the header equals the one the official client printed | yes | yes |
+| proof of work (hash at or under the target its `nBits` `17021ef0` sets) | yes | yes |
+| in `bboard-ui/evidence-page/btc-checkpoints.json` | not pinned | pinned, same hash (the file's seed) |
+
+And 971005's previous-block field is 971004's hash, so the two headers are one chain.
+
+What this proves: the merkle roots the official client says Bitcoin must have are exactly
+what those two headers carry, and the headers carry real proof of work (faking one costs
+about one block's mining, roughly one block reward at October 2026's difficulty).
+
+What it does not prove: that these headers are in Bitcoin's chain. They came from the two
+explorers on 15 Oct, and the checkpoint file's seed (971005) came from the same explorers on
+the same day, so comparing with the checkpoint file is not a second source. No Bitcoin peer
+or node was asked. A full node is: it has checked every block from the start and follows the
+chain with the most work, so its answer for heights 971004 and 971005 does not rest on any
+website.
+
+### What remains: the full-node check (the maintainer)
+
+On a computer with Bitcoin Core fully synced (a pruned node is fine: `ots verify` only reads
+block headers, which pruning keeps), `bitcoind` or Bitcoin Core running with its RPC server
+on (`server=1`; the client finds the cookie in Bitcoin Core's default folder, on a Mac
+`~/Library/Application Support/Bitcoin/`). No keys, no wallet. From an empty folder:
+
+```sh
+B=https://veilcore-api-production.up.railway.app/batches/B-20261011-FE71
+curl -fsS -o root.bin     "$B/root.bin"
+curl -fsS -o root.bin.ots "$B/root.bin.ots"
+shasum -a 256 root.bin root.bin.ots     # b4bfd264…2bc4 and 540cc446…d6cc
+python3 -m venv ots-venv && ots-venv/bin/pip install opentimestamps-client
+                                        # a venv: Homebrew Python refuses a plain pip3 install
+ots-venv/bin/ots verify -f root.bin root.bin.ots
+```
+
+Expected (the client checks the lowest block first and stops at the first that passes):
+
+```
+Success! Bitcoin block 971004 attests existence as of 2026-10-11 <time zone>
+```
+
+The date is in the computer's own time zone; block 971004's time is 23:55:44 UTC on
+11 October, which is still 11 October anywhere in the Americas. Exit code 0 (`echo $?`).
+
+If a `Bitcoin verification failed` line appears, it is not a pass, even if a `Success!` for
+block 971005 and exit code 0 follow: the client moves on to the next block after a failure.
+
+Anything else is not a pass: `Bitcoin verification failed` (the node's block 971004 has
+another merkle root), `File does not match original!`, `Bitcoin block height 971004 not
+found` (the node isn't synced that far), or `Could not connect` (the node isn't running or
+RPC is off). Paste the output here under a new dated heading and change R4 and item 7 in
+`docs/mainnet-completeness.md` to done.
