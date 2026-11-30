@@ -291,14 +291,16 @@ RFC 4998, Evidence Record Syntax, renews timestamps over archived data before th
 algorithms weaken ([RFC 4998](https://www.rfc-editor.org/rfc/rfc4998)).
 
 **What exists today.** Every hourly batch root is already stamped on Bitcoin, so record dates
-are already covered. The re-stamp below is built ([restamp.md](../restamp.md), status "built,
-not live": `veilcore-api` `lineage/restamp.mjs`, off by default) and is off on the mainnet
-registry (`GET /restamps` answered that re-stamps are off, 29 Nov 2026). Until the first one
-reaches a Bitcoin block, none of these is on Bitcoin: lab signatures and the attestations that
-carry them, withdrawals, key enrolments and name bindings, RFC 3161 tokens. The Midnight anchor
+are already covered. The re-stamp below is live on mainnet since 30 Nov 2026
+([restamp.md](../restamp.md); `veilcore-api` `lineage/restamp.mjs`, run with
+`VEILCORE_RESTAMP=manual`). The first one, `RS-20261130-EFF8`, reached Bitcoin block 978132 with
+162 entries: 36 batch roots, 18 attestations, 4 withdrawals, 8 enrolments and 96 RFC 3161 tokens.
+So a fingerprint of each lab signature (in its attestation), withdrawal, key enrolment and RFC
+3161 token the registry held on 30 Nov 2026 is on Bitcoin; anything after that waits for the
+next re-stamp, which is made only when the maintainer asks. The Midnight anchor
 transactions and the lab website listings the registry recorded are not in the re-stamp yet
 (restamp.md lists the domain checks as not in yet). A lab's signature is over a record that is
-dated; the signature itself is not.
+dated; the signature itself has a date of its own only once a re-stamp includes it.
 
 **The re-stamp.**
 
@@ -349,8 +351,8 @@ the site's reading rule (29 Nov 2026, `bboard-ui/src/veilcore/date-rule.ts`):
   first used that authority (`usedFrom` in `tsa-pins.json`). So a forged token can't claim a time
   from before VeilCore used the authority, and a certificate of anyone's making is refused.
 - A token earlier than that could count on its own only when a re-stamp already on Bitcoin
-  includes it. The site doesn't read re-stamps yet, and none has been made, so today no token
-  does.
+  includes it. The first re-stamp is on Bitcoin (30 Nov 2026), but the site doesn't read
+  re-stamps yet, so today no token does.
 
 SPEC 9.2 and the SDK's `datingSummary` do not carry the rule yet.
 
@@ -365,11 +367,13 @@ needs to be re-signed for that.
 
 ## 5. Triggers, size and the outside cryptographer
 
-**Built.** The re-stamp (section 4; [restamp.md](../restamp.md)): built, off on mainnet until it is turned on there; nothing is live until a re-stamp reaches a Bitcoin block. The reading rule for RFC 3161 tokens (section 4, "A token forged after the break") on the site. SLH-DSA dual signing (section 3): not built.
+**Built.** The re-stamp (section 4; [restamp.md](../restamp.md)): live on mainnet since 30 Nov 2026, when the first one (`RS-20261130-EFF8`) reached Bitcoin block 978132; made by hand (`VEILCORE_RESTAMP=manual`), with no yearly automatic run yet. The reading rule for RFC 3161 tokens (section 4, "A token forged after the break") on the site. SLH-DSA dual signing (section 3): not built.
 
-**Worth doing without a trigger, in judgement:** the re-stamp (section 4). It is small, it adds
-dates on Bitcoin for things that have none today (withdrawals, enrolments, tokens) whether or not
-anything breaks, and it can only work if it is done before. Hunter decides.
+**Worth doing without a trigger, in judgement:** further re-stamps (section 4). The first one
+put what the registry held on 30 Nov 2026 on Bitcoin; signatures, withdrawals, enrolments and
+tokens made since have no Bitcoin date of their own until the next one, and a re-stamp only
+helps if it is made before a break. How often (by hand, or the yearly or monthly automatic run):
+Hunter decides.
 
 **Build now when any of these happens:**
 

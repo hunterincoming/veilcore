@@ -1,12 +1,26 @@
 # The evidence re-stamp (25 Nov 2026)
 
-**Status: built, not live.** The code is in the registry (`veilcore-api`, `lineage/restamp.mjs`),
-off by default. Nothing here is live until a re-stamp has been made on the mainnet registry and
-reached a Bitcoin block.
+**Status: live on mainnet since 30 Nov 2026.** The code is in the registry (`veilcore-api`,
+`lineage/restamp.mjs`). The mainnet registry runs it with `VEILCORE_RESTAMP=manual`: a re-stamp is
+made only when the maintainer asks for one, and the yearly automatic run is not switched on.
 
-**In one sentence:** once a year, VeilCore would put one fingerprint of every lab signature, withdrawal,
-key enrolment, timestamp token and batch on Bitcoin, so they still count if today's signatures
-are ever broken.
+The first one, as `GET https://veilcore-api-production.up.railway.app/restamps` lists it (read
+30 Nov 2026, 04:02 UTC):
+
+| | |
+|---|---|
+| Id | `RS-20261130-EFF8` |
+| Root | `c796107febe976e0f7b9829e4ed9f3567abfecf667f29e1a01a25c1abd0686df` |
+| Made | 2026-11-30 00:01:22 UTC |
+| Entries | 162: 36 batch roots, 18 attestations, 4 withdrawals, 8 enrolments, 96 RFC 3161 tokens |
+| Status | On Bitcoin, block 978132 (block time 2026-11-30 00:42:09 UTC) |
+
+It covers what the registry held when it was made. Anything signed, withdrawn, enrolled or
+stamped after that waits for the next re-stamp.
+
+**In one sentence:** VeilCore puts one fingerprint of every lab signature, withdrawal, key
+enrolment, timestamp token and batch on Bitcoin, so they still count if today's signatures are
+ever broken.
 
 ## Why
 
@@ -194,6 +208,9 @@ A maintainer script was the other option. It would need a shell on the Railway v
 database, and the list would still need a public route. The module is smaller.
 
 ## Turning it on (Hunter, from his Mac)
+
+Done on mainnet: steps 1 to 5 led to the first re-stamp, `RS-20261130-EFF8` (above). They stay
+here for another registry, and step 4 is how each later one is made while it is on `manual`.
 
 The code ships first, then the variable (CLAUDE.md, "Deploying veilcore.org").
 
