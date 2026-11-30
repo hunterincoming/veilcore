@@ -299,8 +299,8 @@ ots verify -f root.bin root.bin.ots   # no node in the sandbox: expected to stop
 | SHA-256 of `root.bin` | `b4bfd264bb803e4793d4e40a033ef11eaa2d74aeee170b9af5a3c394c92b2bc4` | yes |
 | `ots info`: `File sha256 hash` | `b4bfd264bb803e4793d4e40a033ef11eaa2d74aeee170b9af5a3c394c92b2bc4` (equals the line above) | yes |
 | `root.bin.ots` | 2,895 bytes, SHA-256 `540cc44691a644b7898a4341c49587718d61ed40bbf12f8b0065244811edd6cc` | yes |
-| Bitcoin attestation 1 | `BitcoinBlockHeaderAttestation(971004)`, `# Bitcoin block merkle root 755f3fa7edc9cb9aa62dfb30cca6c3d6329941a24199e29a0b8242e873e0d7cd`, via transaction `bbdb076aea4b0032d06c24bb85db93122cbcc44b2fadbc12c1721cf5d54998e8` | yes |
-| Bitcoin attestation 2 | `BitcoinBlockHeaderAttestation(971005)`, `# Bitcoin block merkle root 7a618d2e54eb21fcb063c7b8fc4bd2a2ab39d1b78f9b8636eb1778adfb208870`, via transaction `0716e209cde8bc618bd3427063e1de6b6846bacacba1f436e3af5c02d34d7b67` | yes |
+| Bitcoin attestation 1 | `BitcoinBlockHeaderAttestation(971004)`, `# Bitcoin block merkle root 755f3fa7edc9cb9aa62dfb30cca6c3d6329941a24199e29a0b8242e873e0d7cd`, via transaction `bbdb076aea4b0032d06c24bb85db93122cbcc44b2fadbc12c1721cf5d54998e8` | yes (transaction id not written down on 15 Oct; same .ots bytes, so the same) |
+| Bitcoin attestation 2 | `BitcoinBlockHeaderAttestation(971005)`, `# Bitcoin block merkle root 7a618d2e54eb21fcb063c7b8fc4bd2a2ab39d1b78f9b8636eb1778adfb208870`, via transaction `0716e209cde8bc618bd3427063e1de6b6846bacacba1f436e3af5c02d34d7b67` | yes (transaction id not written down on 15 Oct; same .ots bytes, so the same) |
 | Still pending | catallaxy, eternitywall (finney), bob, alice | yes |
 
 `ots --no-bitcoin verify -f root.bin root.bin.ots` printed, with no `File does not match
@@ -316,7 +316,8 @@ To verify manually, check that Bitcoin block 971005 has merkleroot 7a618d2e54eb2
 It exits 1. In the client's code (`otsclient/cmds.py`, `verify_command` and
 `verify_timestamp`) that is because no Bitcoin attestation was checked, not a mismatch: a
 file that doesn't match stops earlier with `File does not match original!`. `verify` also
-asks no calendar server (it clears the calendar list before its upgrade step), and the
+asked no calendar server: its upgrade step only asks calendars while the stamp has no
+Bitcoin attestation (`is_timestamp_complete`), and this one already has two. The
 `.ots` file's SHA-256 was the same afterwards. `ots verify` without `--no-bitcoin` stopped at
 `Could not connect to Bitcoin node: Cookie file unusable (…) and rpcpassword not specified`,
 exit 1: there is no node in the sandbox.
@@ -360,8 +361,9 @@ B=https://veilcore-api-production.up.railway.app/batches/B-20261011-FE71
 curl -fsS -o root.bin     "$B/root.bin"
 curl -fsS -o root.bin.ots "$B/root.bin.ots"
 shasum -a 256 root.bin root.bin.ots     # b4bfd264…2bc4 and 540cc446…d6cc
-pip3 install opentimestamps-client      # or in a venv
-ots verify -f root.bin root.bin.ots
+python3 -m venv ots-venv && ots-venv/bin/pip install opentimestamps-client
+                                        # a venv: Homebrew Python refuses a plain pip3 install
+ots-venv/bin/ots verify -f root.bin root.bin.ots
 ```
 
 Expected (the client checks the lowest block first and stops at the first that passes):
@@ -372,6 +374,9 @@ Success! Bitcoin block 971004 attests existence as of 2026-10-11 <time zone>
 
 The date is in the computer's own time zone; block 971004's time is 23:55:44 UTC on
 11 October, which is still 11 October anywhere in the Americas. Exit code 0 (`echo $?`).
+
+If a `Bitcoin verification failed` line appears, it is not a pass, even if a `Success!` for
+block 971005 and exit code 0 follow: the client moves on to the next block after a failure.
 
 Anything else is not a pass: `Bitcoin verification failed` (the node's block 971004 has
 another merkle root), `File does not match original!`, `Bitcoin block height 971004 not
