@@ -17,9 +17,9 @@ Nothing that changes the site has merged since the 30 November release. Document
   credits the Midnight examples this repository started from. `SECURITY.md` covers contract
   version 2. This changelog has a section for each release from 21 to 30 November that carried a
   listed change.
-- Reviews are described by who did them: AI reviewer sessions we ran are called that, and the one
-  review by a person outside the team (August 2026, the licensing circuits of an earlier build)
-  is described as exactly that.
+- Reviews are described by who did them: AI reviewer sessions we ran are called that, and the
+  reviews by the one person outside the team (August and September 2026, both of earlier builds)
+  are described as exactly that.
 - The README says the operator CLI on `main` cannot load proving keys since the Ledger 9 client
   update, until pull request #117 merges.
 

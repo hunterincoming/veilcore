@@ -29,9 +29,11 @@ The off-chain layer built in October 2026, which has had internal review only:
 - The Compact contract on mainnet (`a04de0a2…2347`), because none of the above changes it and
   its source is frozen. (Its maintenance key is still live: `docs/maintenance-policy.md`.) It has
   had no audit. Its review history, so you can judge the scope for yourself: one Midnight
-  developer outside the team attacked the licensing circuits of an earlier build in August 2026
-  and, in September, checked a later build against its public transcripts; they have not
-  reviewed the build that is on mainnet. Before it was deployed the contract had twelve rounds of
+  developer outside the team attacked the licensing circuits of an earlier build on preprod in
+  August 2026 (four findings, fixed) and made a second attacker pass on a later build in
+  September 2026 (eleven findings, one a blocker; most fixed from 15 September, and the fix commits record
+  what was left open). Neither pass was of
+  the build that is on mainnet. Before it was deployed the contract had twelve rounds of
   adversarial review, on 30 September and 1 October 2026: round 1 was our own and rounds 2 to 12 were AI reviewers we
   directed (`docs/deployment-record-revision-4.md`, "What was found and fixed";
   `docs/security-pass-30sep.md`). If you think it belongs in scope, say so.
