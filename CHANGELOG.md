@@ -10,8 +10,23 @@ section. Release lists start on 18 October 2026; earlier work is in the last sec
 
 ## [Unreleased]
 
-Nothing that changes the site has merged since the 30 November release. Documentation only:
+Merged since the 30 November release, not deployed yet:
 
+- Every page's browser tab title and description are in the visitor's language, every page
+  gives its own address as its canonical address, check pages ask calmly for what they need
+  instead of opening on an error, and the site's status lines say the same thing everywhere
+  (#268).
+- Tidying after that: an ID that can't be a record ID is turned away without asking the
+  registry, an address typed in another case moves to the page's own (/Help to /help), the check
+  pages opened without a link no longer offer a date, `/intake` opened without a request says
+  what the page is for, and "No token" reads "never sold a token or coin, and has never held a
+  presale" (#274).
+- A lab's line about mark files still waiting to download is read out politely by screen readers,
+  with tests that a downloaded copy is dropped when it should be, and the "Records in evidence"
+  page shows the record format's current text without sideways scroll on a phone (#267).
+- Documentation: the official OpenTimestamps client, run on 30 November, gives the same result
+  for the first Bitcoin stamp as our own check did on 15 October
+  (`docs/bitcoin-stamp-check-11oct.md`; #272).
 - The README's status table is a short list, its build steps no longer change folder twice, it lists every
   top-level folder, and it says who writes, reviews, merges and deploys the code. A `NOTICE` file
   credits the Midnight examples this repository started from. `SECURITY.md` covers contract
