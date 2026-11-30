@@ -21,7 +21,6 @@ Nothing since the last release to veilcore.org.
 
 ## 30 Nov 2026: veilcore.org release `2061c9c`
 
-
 - Every page's browser tab title and description are in the visitor's language, every page
   gives its own address as its canonical address, check pages ask calmly for what they need
   instead of opening on an error, and the site's status lines say the same thing everywhere

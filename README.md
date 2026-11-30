@@ -400,8 +400,7 @@ anything: the key loader refused keys that come without the compiler's integrity
 the pinned compiler (0.31.1) writes none. Since
 [pull request #273](https://github.com/hunterincoming/veilcore/pull/273) (merged 30 November) it
 opens them again (`bboard-cli/src/key-loader.ts`), and a CI test checks every circuit of both
-contracts opens. Since that fix it has made a proof offline that Ledger 9's own checks accepted,
-but has not been run against a proof server or a real network. The numbers below are from
+contracts opens. Since that fix, a proof made offline with its key loader (a local script, not the CLI itself) passed Ledger 9's own checks; the CLI has not been run against a proof server or a real network. The numbers below are from
 October, on preprod, before the Ledger 9 change. Its smoke test
 (`bboard-cli/src/smoke.ts`) deploys a fresh contract and calls 16 of the 24 circuits with
 real proofs, checking 26 results, including 8 attempts that must be refused (7 by the contract,

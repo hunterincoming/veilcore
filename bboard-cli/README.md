@@ -12,8 +12,7 @@ artifact manifest ... was found". [Pull request #273](https://github.com/hunteri
 (merged 30 November) fixed that: every proving call opens its keys through `src/key-loader.ts`,
 which checks a manifest only when one is there, and on mainnet the keys are checked against
 `docs/fingerprints.md` before anything is sent. A CI test opens every circuit of both contracts.
-Since the fix it has made a proof offline that Ledger 9's own checks accepted, but has not been
-run against a proof server or a real network.
+Since that fix, a proof made offline with its key loader (a local script, not the CLI itself) passed Ledger 9's own checks; the CLI has not been run against a proof server or a real network.
 
 **It runs on Midnight's test kit.** The wallet and network set-up comes from Midnight's
 bulletin board example and imports `@midnight-ntwrk/testkit-js` at run time (`src/index.ts`,
