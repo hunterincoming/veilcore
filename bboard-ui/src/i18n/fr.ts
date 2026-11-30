@@ -56,7 +56,7 @@ export const fr: Strings = {
     'Sur une clé USB ou dans un gestionnaire de mots de passe, et aussi à un deuxième endroit. Toute personne qui a le fichier peut ouvrir vos enregistrements et agir en votre nom. Ajoutez un mot de passe en l’enregistrant : le fichier seul n’ouvre alors rien. Le fichier d’un laboratoire en a toujours un, car il contient la clé de signature du laboratoire. Si vous oubliez le mot de passe, personne ne peut ouvrir le fichier, nous non plus.',
   'm.help.backup.3q': 'J’ai perdu ma sauvegarde. Que faire ?',
   'm.help.backup.3a':
-    'Si ce navigateur a encore vos enregistrements, enregistrez tout de suite une nouvelle sauvegarde. Sinon, personne ne peut ouvrir les copies verrouillées sur notre serveur, VeilCore non plus. Le site proposera de les supprimer et de repartir avec une nouvelle clé. Les enregistrements déjà datés restent datés, mais vous ne pouvez plus montrer qu’ils sont les vôtres.',
+    'Si ce navigateur a encore vos enregistrements, enregistrez tout de suite une nouvelle sauvegarde. Sinon, personne ne peut ouvrir les copies verrouillées sur notre serveur, VeilCore non plus. Le site proposera de les supprimer et de repartir avec une nouvelle clé. Les enregistrements déjà datés restent datés, mais vous ne pouvez plus montrer que vous les contrôlez.',
   'm.help.backup.4q': 'Comment passer à un nouveau téléphone ou ordinateur ?',
   'm.help.backup.4a':
     'Ouvrez « Récupérez vos enregistrements » sur le nouvel appareil et choisissez votre fichier de sauvegarde.',
@@ -90,7 +90,7 @@ export const fr: Strings = {
   'm.help.labs.t': 'Laboratoires et accords',
   'm.help.labs.1q': 'Qu’est-ce qui fonctionne pour les laboratoires et les accords de licence ?',
   'm.help.labs.1a':
-    'La page d’accueil liste ce qui fonctionne sur ce site et ce qui est construit mais pas encore exécuté ici. Cette liste est tenue à jour à chaque version.',
+    'La page « Comment ça marche » liste ce qui fonctionne sur ce site et ce qui est construit mais pas encore exécuté ici. Cette liste est tenue à jour à chaque version.',
   'm.help.labs.1link': 'Ce qui fonctionne aujourd’hui →',
   'm.help.wrong.t': 'Quand quelque chose ne va pas',
   'm.help.wrong.1q': 'Mon enregistrement indique « dans le prochain lot » depuis longtemps.',
@@ -213,6 +213,18 @@ export const fr: Strings = {
   'title.labels': 'Imprimer des étiquettes QR',
   'title.labResults': 'Signer des résultats de laboratoire',
   'title.settings': 'Réglages',
+  'title.home': 'VeilCore — Des enregistrements datés et privés pour la génétique végétale, animale et microbienne',
+  'title.checkDocument': 'Vérifier un document',
+  'title.checkClaim': 'Vérifier une preuve',
+  'title.checkLabResult': 'Vérifier un résultat de laboratoire',
+  'title.claim': 'Une mention de prêteur sur votre enregistrement',
+  'title.lender': 'Inscrire une mention de prêteur',
+  'title.intake': 'Enregistrer un échantillon',
+  'm.verify.idEmpty': 'Saisissez un identifiant d’enregistrement.',
+  'm.stat5.b': 'Pas de jeton',
+  'm.stat5.s': 'VeilCore n’a jamais vendu de jeton ni de cryptomonnaie, ni fait de prévente.',
+  'm.stat6.b': 'Ouvert depuis le 20 octobre 2026',
+  'm.stat6.s': 'Tous les enregistrements à ce jour sont nos propres données de test.',
   'title.forLabs': 'Pour les laboratoires',
   // PageErrorBoundary.tsx: a page that failed to draw (round 3)
   'error.page.title': 'Cette page n’a pas pu être affichée',
@@ -478,7 +490,7 @@ export const fr: Strings = {
   'm.live.title1': 'Ce qui fonctionne,',
   'm.live.title2': 'et où.',
   'm.live.lede':
-    'veilcore.org fonctionne sur le réseau principal de Midnight, et les enregistrements qui y sont faits sont réels. Le site de test sert à s’entraîner, et ses enregistrements n’ont aucune valeur probante. Certaines fonctions y sont essayées d’abord.',
+    'veilcore.org fonctionne sur le réseau principal de Midnight, et les enregistrements qui y sont faits sont réels. Le site de test sert à s’entraîner, et ses enregistrements n’ont aucune valeur probante. Tout n’y a pas été exécuté.',
   'm.live.colMain': 'veilcore.org (réseau principal)',
   'm.live.colTest': 'test.veilcore.org',
   'm.live.colNot': 'Pas encore',
@@ -739,7 +751,7 @@ export const fr: Strings = {
   'm.stops.1b': 'Cela ne crée aucun droit nouveau. Cela appuie les droits et les contrats que vous avez déjà.',
   'm.stops.2a': 'Cela établit la date, pas la véracité.',
   'm.stops.2b':
-    'Un enregistrement prouve ce qui a été écrit, et quand. Un rapport de laboratoire associé ou la signature d’un laboratoire donne du poids au contenu.',
+    'Un enregistrement montre ce qui a été écrit, et quand. Un rapport de laboratoire associé ou la signature d’un laboratoire donne du poids au contenu.',
   'm.stops.3a': 'Cela accompagne les tests ADN, sans les remplacer.',
   'm.stops.3b':
     'Cela date un rapport ADN que vous avez déjà, pour qu’un test ultérieur puisse y être comparé. Un lien de parenté signifie que les deux détenteurs l’ont accepté ; c’est l’ADN qui prouve la filiation.',

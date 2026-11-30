@@ -29,7 +29,7 @@ import {
 } from '../../veilcore/claim-link';
 import { isMarkerSchema, joinedPlacement, markerSourceKey, offerOf } from '../../veilcore/marker-claims';
 import { DatedNotOrigin } from '../verify/DatedNotOrigin';
-import { CheckVerdict, CheckYourself, MakeYourOwn } from '../verify/CheckParts';
+import { CheckVerdict, CheckYourself, MakeYourOwn, NoLinkYet, isBareAddress } from '../verify/CheckParts';
 import { claimVerdict, namedRecordDate, VERDICT_DATE } from '../verify/verdict';
 import { useT } from '../../i18n/app';
 import { DocumentDateView, Fact } from './DocumentParts';
@@ -66,6 +66,7 @@ const OneClaimCheck: React.FC = () => {
   const { t } = tr;
   const { hash } = useLocation();
   const link = readClaimLink(hash);
+  const bare = isBareAddress(hash);
   // A claim on a lab result v2's call proves the call only (SPEC 11.12): what was tested for, or
   // compared, is in the lab's result file, which the checker can add beside it.
   const isCall = !!link && RESULT_CALL_SCHEMAS.includes(link.schema);
@@ -165,7 +166,8 @@ const OneClaimCheck: React.FC = () => {
   return (
     <Box sx={{ bgcolor: 'background.default' }} data-claim-check="">
       <Container component="main" maxWidth="sm" sx={{ py: { xs: 5, md: 8 }, overflowWrap: 'anywhere' }}>
-        {top && (
+        {/* Opened with no link at all: nothing was checked and nothing failed, so no verdict line. */}
+        {top && !bare && (
           <CheckVerdict tone={top.tone}>
             {t(top.key, { date: top.date !== undefined ? tr.date(top.date, VERDICT_DATE) : '' })}
           </CheckVerdict>
@@ -179,7 +181,9 @@ const OneClaimCheck: React.FC = () => {
         <CheckYourself sx={{ mt: -1.5, mb: 3 }} />
         {/* A number in a document: no plant or animal to be older than the date. */}
         <DatedNotOrigin kind="document" />
-        {!link ? (
+        {bare ? (
+          <NoLinkYet />
+        ) : !link ? (
           // Refused before anything is asked: a link that names its transaction by anything but its
           // hash (tx-hash-rule.ts) is invalid, never "couldn't read"; an older one says so.
           <Alert severity="error" variant="outlined" data-claim-link={isOldClaimLink(hash) ? 'old' : 'bad'}>

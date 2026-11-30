@@ -123,7 +123,8 @@ export const home = {
   'app.labpage.work.p2':
     'Les données de vos échantillons et les noms de vos clients restent chez vous. VeilCore garde les accusés que vous signez, et vos résultats verrouillés pour que seul l’obtenteur puisse les ouvrir.',
   'app.labpage.cost.title': 'Ce que ça coûte',
-  'app.labpage.cost.p': 'Gratuit pour essayer. Les offres pour laboratoires sont prêtes, mais pas activées.',
+  'app.labpage.cost.p':
+    'Gratuit aujourd’hui. Les offres payantes pour laboratoires sont prêtes, mais pas activées. Avant toute facturation, les conditions d’utilisation le diront.',
   'app.labpage.own.title': 'Utilisez-le à votre façon',
   'app.labpage.own.lede':
     'Vous n’êtes jamais obligé d’utiliser veilcore.org. Tout le code de VeilCore est ouvert, sous licence Apache-2.0.',

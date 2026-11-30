@@ -2266,6 +2266,21 @@
   -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent);
   mask-image: radial-gradient(closest-side, #000 60%, transparent);
 }
+/* About: the display stays clear of the words (site audit, 30 Nov 2026: it ran through the
+   headline's last word on a wide screen and behind the intro paragraph on a phone). On a wide
+   screen it is an arc in the top right corner, above and beside the headline; on a phone the
+   words fill the width, so there is no clear place for it and it is left out. */
+.vcm .home.k-about .k-page-hero > .k-ambient {
+  inset: -22vh -16vw auto auto;
+  width: 40vw;
+  height: 40vw;
+  opacity: 0.6;
+}
+@media (max-width: 760px) {
+  .vcm .home.k-about .k-page-hero > .k-ambient {
+    display: none;
+  }
+}
 .vcm .home #contact > .k-ambient {
   left: auto;
   right: -10vw;

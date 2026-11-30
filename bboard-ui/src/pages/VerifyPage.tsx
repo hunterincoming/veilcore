@@ -831,6 +831,10 @@ export const VerifyPage: React.FC = () => {
   const checksOpen = userOpen ?? mustOpen;
   const setChecksOpen = (f: (v: boolean) => boolean) => setUserOpen(f(checksOpen));
 
+  // No record found, or no answer: there is no date on the page, so no "a date like this for
+  // your own records" under it (site audit, 30 Nov 2026). A deleted record can still show one.
+  const noDateToShow = unreachable || (!result?.found && !result?.deleted);
+
   return (
     <Box sx={{ bgcolor: 'background.default' }}>
       {/* IDs, fingerprints and hashes are long unbroken strings: they wrap, the page never scrolls sideways. */}
@@ -1564,13 +1568,15 @@ export const VerifyPage: React.FC = () => {
         </Typography>
         {/* Not beside any date from a contract still in testing: the record's, or a deleted
           record's. That contract is not for anyone's records yet. */}
-        <CheckPageInvite
-          loading={loading}
-          dates={[
-            { check: anchor, network: reportedNetwork ?? NETWORK, reported: reportedAnchor },
-            { check: deletedDate.anchor, network: deletedDate.network, reported: deletedDate.reported },
-          ]}
-        />
+        {!noDateToShow && (
+          <CheckPageInvite
+            loading={loading}
+            dates={[
+              { check: anchor, network: reportedNetwork ?? NETWORK, reported: reportedAnchor },
+              { check: deletedDate.anchor, network: deletedDate.network, reported: deletedDate.reported },
+            ]}
+          />
+        )}
       </Container>
     </Box>
   );

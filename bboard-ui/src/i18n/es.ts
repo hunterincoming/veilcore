@@ -57,7 +57,7 @@ export const es: Strings = {
     'En una memoria USB o en un gestor de contraseñas, y además en un segundo lugar. Quien tenga el archivo puede abrir sus registros y actuar en su nombre. Agregue una contraseña al guardarlo: así el archivo por sí solo no abre nada. El archivo de un laboratorio siempre lleva una, porque contiene la clave de firma del laboratorio. Si olvida la contraseña, nadie puede abrir el archivo, tampoco nosotros.',
   'm.help.backup.3q': 'Perdí mi copia de seguridad. ¿Y ahora?',
   'm.help.backup.3a':
-    'Si este navegador todavía tiene sus registros, guarde ahora una copia de seguridad nueva. Si no, nadie puede abrir las copias cifradas en nuestro servidor, tampoco VeilCore. El sitio le ofrecerá borrarlas y empezar con una clave nueva. Los registros ya fechados siguen fechados, pero usted ya no puede demostrar que son suyos.',
+    'Si este navegador todavía tiene sus registros, guarde ahora una copia de seguridad nueva. Si no, nadie puede abrir las copias cifradas en nuestro servidor, tampoco VeilCore. El sitio le ofrecerá borrarlas y empezar con una clave nueva. Los registros ya fechados siguen fechados, pero usted ya no puede demostrar que los controla.',
   'm.help.backup.4q': '¿Cómo paso a un teléfono o una computadora nuevos?',
   'm.help.backup.4a': 'Abra «Recupere sus registros» en el dispositivo nuevo y elija su archivo de copia de seguridad.',
   'm.help.backup.4link': 'Recupere sus registros →',
@@ -90,7 +90,7 @@ export const es: Strings = {
   'm.help.labs.t': 'Laboratorios y acuerdos',
   'm.help.labs.1q': '¿Qué funciona para laboratorios y acuerdos de licencia?',
   'm.help.labs.1a':
-    'La página de inicio enumera lo que está en funcionamiento en este sitio y lo que está construido pero aún no se ha ejecutado aquí. Esa lista se mantiene al día con cada versión.',
+    'La página «Cómo funciona» enumera lo que está en funcionamiento en este sitio y lo que está construido pero aún no se ha ejecutado aquí. Esa lista se mantiene al día con cada versión.',
   'm.help.labs.1link': 'Lo que funciona hoy →',
   'm.help.wrong.t': 'Cuando algo sale mal',
   'm.help.wrong.1q': 'Mi registro lleva mucho tiempo diciendo «en el próximo lote».',
@@ -212,6 +212,18 @@ export const es: Strings = {
   'title.labels': 'Imprimir etiquetas QR',
   'title.labResults': 'Firmar resultados de laboratorio',
   'title.settings': 'Ajustes',
+  'title.home': 'VeilCore — Registros fechados y privados para genética vegetal, animal y microbiana',
+  'title.checkDocument': 'Comprobar un documento',
+  'title.checkClaim': 'Comprobar una afirmación',
+  'title.checkLabResult': 'Comprobar un resultado de laboratorio',
+  'title.claim': 'Una anotación de prestamista sobre su registro',
+  'title.lender': 'Registrar una anotación como prestamista',
+  'title.intake': 'Registrar una muestra',
+  'm.verify.idEmpty': 'Escriba un identificador de registro.',
+  'm.stat5.b': 'Sin token',
+  'm.stat5.s': 'VeilCore nunca ha vendido un token ni una moneda, ni ha hecho una preventa.',
+  'm.stat6.b': 'Abierto desde el 20 de octubre de 2026',
+  'm.stat6.s': 'Todos los registros hasta ahora son nuestros propios datos de prueba.',
   'title.forLabs': 'Para laboratorios',
   // PageErrorBoundary.tsx: a page that failed to draw (round 3)
   'error.page.title': 'No se pudo mostrar esta página',
@@ -473,7 +485,7 @@ export const es: Strings = {
   'm.live.title1': 'Qué funciona,',
   'm.live.title2': 'y dónde.',
   'm.live.lede':
-    'veilcore.org funciona en la red principal de Midnight, y los registros hechos allí son reales. El sitio de prueba es para practicar, y sus registros no tienen valor probatorio. Algunas funciones se prueban allí primero.',
+    'veilcore.org funciona en la red principal de Midnight, y los registros hechos allí son reales. El sitio de prueba es para practicar, y sus registros no tienen valor probatorio. No todo se ha ejecutado allí.',
   'm.live.colMain': 'veilcore.org (red principal)',
   'm.live.colTest': 'test.veilcore.org',
   'm.live.colNot': 'Todavía no',
@@ -731,7 +743,7 @@ export const es: Strings = {
   'm.stops.1b': 'No crea ningún derecho nuevo. Respalda los derechos y contratos que usted ya tiene.',
   'm.stops.2a': 'Fija cuándo, no si es cierto.',
   'm.stops.2b':
-    'Un registro prueba qué se escribió y cuándo. Un informe de laboratorio vinculado o la firma de un laboratorio dan peso al contenido.',
+    'Un registro muestra qué se escribió y cuándo. Un informe de laboratorio vinculado o la firma de un laboratorio dan peso al contenido.',
   'm.stops.3a': 'Funciona con los análisis de ADN, no en lugar de ellos.',
   'm.stops.3b':
     'Fecha un informe de ADN que usted ya tiene, para que un análisis posterior pueda compararse con él. Un vínculo de parentesco significa que ambos titulares estuvieron de acuerdo; lo que prueba la ascendencia es el ADN.',

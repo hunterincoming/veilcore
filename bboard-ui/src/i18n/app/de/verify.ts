@@ -121,8 +121,8 @@ export const verify = {
   'app.verify.checkingRecord': 'Datensatz wird geprüft',
   'app.verify.notFound': 'Kein Datensatz für {id} gefunden',
   'app.verify.notFoundText':
-    'Dieser Prüflink passt zu keinem Datensatz im Register. Prüfen Sie, ob der Link vollständig und unverändert ist.',
-  'app.verify.goHome': 'Zu veilcore.org',
+    'Zu dieser ID gibt es keinen Datensatz. Wenn Sie sie eingetippt haben, prüfen Sie sie auf Tippfehler. Wenn sie aus einem Link stammt, prüfen Sie, ob der Link vollständig ist.',
+  'app.verify.goHome': 'Startseite',
   'app.verify.verdict.checking': 'Dieser Datensatz wird in Ihrem Browser geprüft…',
   'app.verify.verdict.dated': 'Datiert am {date}. Alle Prüfungen in Ihrem Browser bestanden.',
   'app.verify.verdict.datedTest':
@@ -160,7 +160,10 @@ export const verify = {
   'app.verify.checks.hide': 'Prüfungen ausblenden',
   'app.verify.cta': 'Möchten Sie so ein Datum für Ihre eigenen Datensätze?',
   'app.verify.ctaButton': 'Datensatz anlegen, kostenlos',
-  'app.verify.notFoundAsk': 'Bitten Sie den Absender, Ihnen den Link noch einmal zu schicken.',
+  'app.verify.notFoundAsk': 'Oder bitten Sie die Person, von der Sie sie haben, sie noch einmal zu schicken.',
+  'app.verify.paste.label': 'Datensatz-ID oder Prüflink',
+  'app.verify.noLink':
+    'Hier ist kein Link zum Prüfen. Öffnen Sie den Link, den Sie bekommen haben, oder fügen Sie ihn unten ein.',
   'app.verify.another.label': 'Andere Datensatz-ID oder anderer Prüflink',
   'app.verify.another.go': 'Prüfen',
   'app.verify.another.bad': 'Das ist weder eine Datensatz-ID noch ein Prüflink.',
