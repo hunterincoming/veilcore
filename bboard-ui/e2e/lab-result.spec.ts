@@ -157,6 +157,10 @@ test('a lab signs results bound to a record; the breeder checks them, adds one, 
 
   // A spreadsheet of comparisons: each row its own signed result; a bad row is named, not signed.
   await lab.getByRole('button', { name: 'Sign another' }).click();
+  // "Sign another" drops the downloaded copy: no "Download again" left behind (review of #257, N1).
+  await expect(lab.locator('[data-result-form]')).toBeVisible();
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveCount(0);
+  await expect(lab.locator('[data-mark-keep]')).toHaveCount(0);
   await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
   await choose(lab, 'What the rows are', 'Comparison with another record');
   const csvBox = lab.locator('[data-lab-csv]');
