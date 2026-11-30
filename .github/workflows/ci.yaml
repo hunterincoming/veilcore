@@ -154,6 +154,14 @@ jobs:
         run: |
           node scripts/check-cli-loads.mjs
 
+      # The private-state guards: the maintenance key and one-call secrets never reach the store's
+      # files (read the way LevelDB writes them, compressed or not), and on mainnet a lookup counts
+      # every pinned contract. One worker, as the round D file asks.
+      - name: The CLI's private-state and pinned-contract guards
+        working-directory: bboard-cli
+        run: |
+          npx vitest run --maxWorkers=1 src/hardening-roundD.test.ts src/attack-round11-deploy.test.ts
+
   site-unit:
     needs: contract
     runs-on: ubuntu-24.04

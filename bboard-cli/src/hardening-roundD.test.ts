@@ -40,6 +40,7 @@ import {
   Transaction,
 } from '@midnightntwrk/ledger-v8';
 import { LEDGER8_PROTOCOL, byAddress, served, servedAuthority } from './test-midnight5';
+import { levelDbOnDisk } from './test-leveldb-files';
 
 // The provable retirement sends one transaction through midnight-js's submitTx; here it
 // is recorded, and the chain (a fake) flips to an empty committee when it is "sent".
@@ -90,25 +91,26 @@ const recording = () => {
 /**
  * What someone with a copy of the folder (a backup, a synced Desktop, a stolen disk) and
  * the password gets: every encrypted value still in the LevelDB files, live or deleted.
- * (The round D proof of concept's scanner.)
+ * (The round D proof of concept's scanner, now reading LevelDB's own formats: values out of
+ * the log and out of Snappy-compressed tables, plus a text search of the raw and decompressed
+ * bytes, so a value is found whether or not the store compresses it.)
  */
 const everyValueOnDisk = async (db: string): Promise<string[]> => {
-  const out: string[] = [];
-  for (const f of readdirSync(db)) {
-    const file = path.join(db, f);
-    if (!statSync(file).isFile()) continue;
-    const text = readFileSync(file).toString('latin1');
-    for (const m of text.matchAll(/[A-Za-z0-9+/]{80,}={0,2}/g)) {
-      try {
-        const raw = Buffer.from(m[0], 'base64');
-        const enc = await StorageEncryption.create(PASSWORD, { existingSalt: raw.subarray(1, 33) });
-        out.push(await enc.decrypt(m[0]));
-      } catch {
-        /* not one of ours */
-      }
+  const { values, text } = levelDbOnDisk(db);
+  const candidates = new Set(values.map((v) => v.toString('latin1')));
+  for (const t of text)
+    for (const m of t.toString('latin1').matchAll(/[A-Za-z0-9+/]{80,}={0,2}/g)) candidates.add(m[0]);
+  const out = new Set<string>();
+  for (const c of candidates) {
+    try {
+      const raw = Buffer.from(c, 'base64');
+      const enc = await StorageEncryption.create(PASSWORD, { existingSalt: raw.subarray(1, 33) });
+      out.add(await enc.decrypt(c));
+    } catch {
+      /* not one of ours */
     }
   }
-  return out;
+  return [...out];
 };
 
 /** A superjson-serialized private state's field, as hex, whatever shape it was stored in. */
