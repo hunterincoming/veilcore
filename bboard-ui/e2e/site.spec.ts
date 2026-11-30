@@ -68,6 +68,17 @@ for (const [path, text] of PAGES) {
   });
 }
 
+// A transaction id written out in a document's prose is one 64-letter word: on a phone it wraps
+// instead of widening the page (EVIDENCE.md, 30 Nov: 571 px at 390).
+for (const doc of ['spec', 'evidence', 'integrate']) {
+  test(`/docs/${doc} has no sideways scroll on a phone`, async ({ page }) => {
+    await isolate(page);
+    await page.goto(`/docs/${doc}`);
+    await expect(page.locator('main p').nth(5)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
 test('/records/import has its own title, not "Your records"', async ({ page }) => {
   await isolate(page);
   await page.goto('/records/import');

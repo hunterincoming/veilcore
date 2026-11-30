@@ -34,7 +34,7 @@ export const REPO_VIEW = `${REPO_BLOB}/${DOCS_COMMIT}`;
  * has draft sections this site does not show, so only this one file moved. Set both back to one
  * commit at the next full update.
  */
-export const EVIDENCE_COMMIT = 'b5c63e50dc37fda008031410f5cc1dd88b4e8fce';
+export const EVIDENCE_COMMIT = '0237dbd126ab2b981869a55d800c11c064fa61af';
 
 /** The commit one document was copied from, and where "Source" opens it. */
 export const commitOf = (d: { commit?: string }): string => d.commit ?? DOCS_COMMIT;
