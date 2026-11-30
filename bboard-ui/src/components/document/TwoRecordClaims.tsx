@@ -9,8 +9,8 @@
 // does not show (SPEC 4.5, "Limits that shall be stated wherever claims are offered"). A pair the
 // contract would refuse is refused here first, in plain words. Built, not yet run on Midnight's
 // main network: the status line says so until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is
-// turned on, and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org from
-// 30 November 2026, after the sponsor that pays for these two calls was deployed;
+// turned on, and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org and
+// test.veilcore.org from 30 November 2026, after the sponsors that pay for these two calls were deployed;
 // scripts/two-record-claims.mjs checks it at every deploy). Proving one takes a few minutes, so the
 // panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
 // SPDX-License-Identifier: Apache-2.0

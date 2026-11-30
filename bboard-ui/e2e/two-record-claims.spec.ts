@@ -5,7 +5,7 @@
 // correction refused while a changed number isn't ticked, and the check page for each link.
 // Midnight is stood in for (veilcore/chain/e2e-chain.ts `proveTwo` and `twoClaim`, e2e build
 // only); in a real build the button is on only where config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is
-// (veilcore.org). All records are test data.
+// (veilcore.org and test.veilcore.org). All records are test data.
 // SPDX-License-Identifier: Apache-2.0
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';

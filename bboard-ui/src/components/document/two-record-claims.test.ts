@@ -64,12 +64,12 @@ describe('the status line, held to its flag', () => {
     ja: /メインネットワークではまだ実行していません/,
   };
 
-  it('in the source: switched on for veilcore.org only, and nothing says these have run on mainnet', () => {
+  it('in the source: switched on for veilcore.org and the test site, and nothing says these have run on mainnet', () => {
     const copy = fs.readFileSync(path.join(HERE, '../../config/copy.ts'), 'utf8');
     expect(copy).toMatch(/export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET = false;/);
-    // Switched on for mainnet on 30 November 2026 (the mainnet sponsor listed both circuits that
-    // day); it stays "not yet run" until one of each has worked there.
-    expect(copy).toMatch(/const TWO_RECORD_CLAIMS_ON: readonly string\[\] = \['mainnet'\];/);
+    // Switched on for mainnet and preprod on 30 November 2026 (both sponsors listed both circuits
+    // that day); it stays "not yet run" until one of each has worked on mainnet.
+    expect(copy).toMatch(/const TWO_RECORD_CLAIMS_ON: readonly string\[\] = \['mainnet', 'preprod'\];/);
     expect(copy).toMatch(/export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor\(NETWORK\);/);
   });
 

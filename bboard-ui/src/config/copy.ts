@@ -232,18 +232,20 @@ export const DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET = true;
  * ("these two records are different") and proveUnchanged ("a correction only changed what it
  * says"), on the claims contract ("More ways to prove" on a record, components/document/TwoRecordClaims.tsx),
  * so this build offers them. The sponsor's code pays for them (sponsor/src/policy.ts CLAIMS_CIRCUITS,
- * from 28 November 2026), and the mainnet sponsor's /sponsor/status listed both on 30 November 2026.
+ * from 28 November 2026), and the mainnet and preprod sponsors' /sponsor/status listed both on
+ * 30 November 2026.
  *
- * Switched on for veilcore.org (mainnet) on 30 November 2026, the networks listed in
- * TWO_RECORD_CLAIMS_ON; off everywhere else, where the page shows what would be proved and sends
- * nothing. Proving one takes about 5 minutes on a 2-CPU test machine and 1.6 GB of memory (2 to 3
+ * Switched on for veilcore.org (mainnet) and test.veilcore.org (preprod) on 30 November 2026, the
+ * networks listed in TWO_RECORD_CLAIMS_ON: the test site is where one of each is run first, for
+ * free, before veilcore.org. Off everywhere else (preview, a local build), where the page shows
+ * what would be proved and sends nothing. Proving one takes about 5 minutes on a 2-CPU test machine and 1.6 GB of memory (2 to 3
  * minutes estimated on a recent laptop); phones are untested, so the panel says to use a computer
  * (app.tworec.computer). Both site deploys still refuse a build with this on unless the live
  * sponsor lists both circuits (scripts/two-record-claims.mjs reads this declaration and counts any
  * value but `false` as on). veilcore/chain/two-record-call.test.ts holds that it is never on while
  * the sponsor's list leaves either out.
  */
-const TWO_RECORD_CLAIMS_ON: readonly string[] = ['mainnet'];
+const TWO_RECORD_CLAIMS_ON: readonly string[] = ['mainnet', 'preprod'];
 export const twoRecordClaimsSponsoredFor = (n: string): boolean => TWO_RECORD_CLAIMS_ON.includes(n);
 export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(NETWORK);
 
