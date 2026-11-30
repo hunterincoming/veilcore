@@ -284,10 +284,17 @@ export const VerifyLookup: React.FC = () => {
   // checks the record against the code in hand, not only against the registry's answer.
   const [fp, setFp] = React.useState('');
   const [fpBad, setFpBad] = React.useState(false);
+  // "Check it" with nothing typed (site audit, 30 Nov 2026: it did nothing, and looked broken):
+  // one calm line under the box, and the cursor in it.
+  const [idEmpty, setIdEmpty] = React.useState(false);
   const go = (e: React.FormEvent) => {
     e.preventDefault();
     const v = id.trim();
-    if (!v) return;
+    if (!v) {
+      setIdEmpty(true);
+      idBox.current?.focus();
+      return;
+    }
     const code = fp.replace(/\s+/g, '').toLowerCase();
     if (code && !/^[0-9a-f]{64}$/.test(code)) return setFpBad(true);
     // The same path verify-link.ts verifyPath makes; not imported, so the first download
@@ -313,8 +320,18 @@ export const VerifyLookup: React.FC = () => {
               value={id}
               autoComplete="off"
               spellCheck={false}
-              onChange={(e) => setId(e.target.value)}
+              aria-invalid={idEmpty || undefined}
+              aria-describedby={idEmpty ? 'vid-help' : undefined}
+              onChange={(e) => {
+                setId(e.target.value);
+                setIdEmpty(false);
+              }}
             />
+            {idEmpty && (
+              <small id="vid-help" role="alert">
+                {t('m.verify.idEmpty')}
+              </small>
+            )}
           </div>
           <div className="field">
             <label htmlFor="vfp">{t('m.verify.fpField')}</label>

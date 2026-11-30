@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Wallet and network scaffolding adapted from midnightntwrk/example-bboard (Apache-2.0).
+// Portions Copyright (C) Midnight Foundation.
 //
 // The VeilCore command-line client: deploy or join the contract, then act on records,
 // licences and lineage. Secrets are shown with showSecret (screen only, never logged).

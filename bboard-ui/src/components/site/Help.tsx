@@ -2,8 +2,8 @@
 // the site had five FAQ questions and no help page; /help, /faq and /contact were 404s).
 //
 // Every answer says what this site does today and nothing about later. What works where for
-// labs and agreements is not repeated here: the home page's list (#live) is the one place it
-// is kept, so this page links to it. The contact address is the one on /privacy.
+// labs and agreements is not repeated here: How it works' table (#where) is the one place it
+// is kept (it left the home page on 22 Nov 2026), so this page says so and links to it. The contact address is the one on /privacy.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect } from 'react';
@@ -60,7 +60,7 @@ export const Help: React.FC = () => {
                       {i.answer === false ? null : <>{k(`m.help.${s.id}.${i.n}a`)} </>}
                       {i.to && <RouterLink to={i.to}>{k(`m.help.${s.id}.${i.n}link`)}</RouterLink>}
                       {i.href && (
-                        <a href={i.href} rel="noopener noreferrer">
+                        <a href={i.href} rel="noopener noreferrer" target="_blank">
                           {k(`m.help.${s.id}.${i.n}link`)}
                         </a>
                       )}

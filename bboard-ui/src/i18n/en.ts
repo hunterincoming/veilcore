@@ -62,7 +62,7 @@ export const en = {
     'On a USB stick or in a password manager, and in a second place too. Anyone with the file can open your records and act as you. Add a password when you save it: then the file alone opens nothing. A lab’s file always gets one, because it holds the lab’s signing key. If you forget the password, nobody can open the file, us included.',
   'm.help.backup.3q': 'I lost my backup. What now?',
   'm.help.backup.3a':
-    "If this browser still has your records, save a new backup now. If it doesn't, nobody can open the locked copies on our server, VeilCore included. The site will offer to delete them and start a new key. Records that were already dated stay dated, but you can no longer show they are yours.",
+    "If this browser still has your records, save a new backup now. If it doesn't, nobody can open the locked copies on our server, VeilCore included. The site will offer to delete them and start a new key. Records that were already dated stay dated, but you can no longer show you control them.",
   'm.help.backup.4q': 'How do I move to a new phone or computer?',
   'm.help.backup.4a': 'Open "Get your records back" on the new device and choose your backup file.',
   'm.help.backup.4link': 'Get your records back →',
@@ -95,7 +95,7 @@ export const en = {
   'm.help.labs.t': 'Labs and agreements',
   'm.help.labs.1q': 'What works for labs and license agreements?',
   'm.help.labs.1a':
-    'The home page lists what is live on this site and what is built but not yet run here. That list is kept current with each release.',
+    'The How it works page lists what is live on this site and what is built but not yet run here. That list is kept current with each release.',
   'm.help.labs.1link': 'What works today →',
   'm.help.wrong.t': 'When something goes wrong',
   'm.help.wrong.1q': 'My record has said "in the next batch" for a long time.',
@@ -219,6 +219,18 @@ export const en = {
   'title.labels': 'Print QR labels',
   'title.labResults': 'Sign lab results',
   'title.settings': 'Settings',
+  'title.home': 'VeilCore — Dated, private records for plant, animal and microbial genetics',
+  'title.checkDocument': 'Check a document',
+  'title.checkClaim': 'Check a claim',
+  'title.checkLabResult': 'Check a lab result',
+  'title.claim': 'A claim on your record',
+  'title.lender': 'Record a claim as a lender',
+  'title.intake': 'Record a sample',
+  'm.verify.idEmpty': 'Enter a record identifier to check.',
+  'm.stat5.b': 'No token',
+  'm.stat5.s': 'VeilCore has never sold a token or coin, and has never held a presale.',
+  'm.stat6.b': 'Open since 20 October 2026',
+  'm.stat6.s': 'Every record so far is our own test data.',
   'title.forLabs': 'For labs',
   // PageErrorBoundary.tsx: a page that failed to draw (round 3)
   'error.page.title': 'This page couldn’t be shown',
@@ -350,7 +362,7 @@ export const en = {
     'On the record pages, Ask fills in a record, or a batch of clones or offspring, for you to check. It never signs or sends anything. You do.',
   'm.home.trustLabel': 'What it gives you',
   'm.home.trust':
-    'Proof you held a record by a date|A date nobody can move earlier|Free to check|An open format|No wallet, no sign-up',
+    'Evidence you held a record by a date|A date nobody can move earlier|Free to check|An open format|No wallet, no sign-up',
   'm.home.pause': 'Pause the moving names',
   'm.home.play': 'Play the moving names',
   'm.home.fails': 'Tell us where it fails.',
@@ -455,7 +467,7 @@ export const en = {
   'm.stops.1b': 'It creates no new legal right. It backs up the rights and contracts you already have.',
   'm.stops.2a': 'It fixes when, not whether.',
   'm.stops.2b':
-    "A record proves what was written and when. A paired lab report or a lab's signature gives the content weight.",
+    "A record shows what was written and when. A paired lab report or a lab's signature gives the content weight.",
   'm.stops.3a': 'It works with DNA testing, not instead of it.',
   'm.stops.3b':
     'It dates a DNA report you already have, so a later test can be compared with it. A parent link means both holders agreed; DNA is what proves descent.',
@@ -645,7 +657,7 @@ export const en = {
   'm.live.title1': 'What works,',
   'm.live.title2': 'and where.',
   'm.live.lede':
-    "veilcore.org runs on Midnight's main network, and records made there are real. The test site is for practice, and its records carry no weight. Some features are tried there first.",
+    "veilcore.org runs on Midnight's main network, and records made there are real. The test site is for practice, and its records carry no weight. Not everything has been run there.",
   'm.live.colMain': 'veilcore.org (main network)',
   'm.live.colTest': 'test.veilcore.org',
   'm.live.colNot': 'Not yet',

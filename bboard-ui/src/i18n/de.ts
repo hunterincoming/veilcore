@@ -56,7 +56,7 @@ export const de: Strings = {
     'Auf einem USB-Stick oder in einem Passwortmanager, und zusätzlich an einem zweiten Ort. Wer die Datei hat, kann Ihre Datensätze öffnen und in Ihrem Namen handeln. Geben Sie beim Speichern ein Passwort an: Dann öffnet die Datei allein nichts. Die Datei eines Labors bekommt immer eines, weil sie den Signaturschlüssel des Labors enthält. Wenn Sie das Passwort vergessen, kann niemand die Datei öffnen, auch wir nicht.',
   'm.help.backup.3q': 'Ich habe meine Sicherungskopie verloren. Was nun?',
   'm.help.backup.3a':
-    'Wenn dieser Browser Ihre Datensätze noch hat, speichern Sie jetzt eine neue Sicherungskopie. Wenn nicht, kann niemand die verschlossenen Kopien auf unserem Server öffnen, auch VeilCore nicht. Die Website bietet dann an, sie zu löschen und einen neuen Schlüssel zu beginnen. Bereits datierte Datensätze bleiben datiert, aber Sie können nicht mehr zeigen, dass es Ihre sind.',
+    'Wenn dieser Browser Ihre Datensätze noch hat, speichern Sie jetzt eine neue Sicherungskopie. Wenn nicht, kann niemand die verschlossenen Kopien auf unserem Server öffnen, auch VeilCore nicht. Die Website bietet dann an, sie zu löschen und einen neuen Schlüssel zu beginnen. Bereits datierte Datensätze bleiben datiert, aber Sie können nicht mehr zeigen, dass Sie sie kontrollieren.',
   'm.help.backup.4q': 'Wie wechsle ich auf ein neues Handy oder einen neuen Computer?',
   'm.help.backup.4a':
     'Öffnen Sie auf dem neuen Gerät „Datensätze wiederherstellen“ und wählen Sie Ihre Sicherungskopie.',
@@ -90,7 +90,7 @@ export const de: Strings = {
   'm.help.labs.t': 'Labore und Vereinbarungen',
   'm.help.labs.1q': 'Was funktioniert für Labore und Lizenzvereinbarungen?',
   'm.help.labs.1a':
-    'Die Startseite listet auf, was auf dieser Website läuft und was gebaut, hier aber noch nicht ausgeführt ist. Diese Liste wird mit jeder Veröffentlichung aktuell gehalten.',
+    'Die Seite „So funktioniert es“ listet auf, was auf dieser Website läuft und was gebaut, hier aber noch nicht ausgeführt ist. Diese Liste wird mit jeder Veröffentlichung aktuell gehalten.',
   'm.help.labs.1link': 'Was heute funktioniert →',
   'm.help.wrong.t': 'Wenn etwas schiefgeht',
   'm.help.wrong.1q': 'Bei meinem Datensatz steht schon lange „im nächsten Stapel“.',
@@ -213,6 +213,18 @@ export const de: Strings = {
   'title.labels': 'QR-Etiketten drucken',
   'title.labResults': 'Laborergebnisse signieren',
   'title.settings': 'Einstellungen',
+  'title.home': 'VeilCore — Datierte, private Datensätze für pflanzliche, tierische und mikrobielle Genetik',
+  'title.checkDocument': 'Ein Dokument prüfen',
+  'title.checkClaim': 'Einen Beleg prüfen',
+  'title.checkLabResult': 'Ein Laborergebnis prüfen',
+  'title.claim': 'Ein Anspruch auf Ihren Datensatz',
+  'title.lender': 'Einen Anspruch als Kreditgeber erfassen',
+  'title.intake': 'Eine Probe erfassen',
+  'm.verify.idEmpty': 'Bitte geben Sie eine Datensatzkennung ein.',
+  'm.stat5.b': 'Kein Token',
+  'm.stat5.s': 'VeilCore hat nie einen Token oder Coin verkauft und nie einen Vorverkauf gemacht.',
+  'm.stat6.b': 'Offen seit 20. Oktober 2026',
+  'm.stat6.s': 'Alle bisherigen Datensätze sind unsere eigenen Testdaten.',
   'title.forLabs': 'Für Labore',
   // PageErrorBoundary.tsx: a page that failed to draw (round 3)
   'error.page.title': 'Diese Seite konnte nicht angezeigt werden',
@@ -477,7 +489,7 @@ export const de: Strings = {
   'm.live.title1': 'Was funktioniert,',
   'm.live.title2': 'und wo.',
   'm.live.lede':
-    'veilcore.org läuft im Hauptnetz von Midnight, und Datensätze dort sind echt. Die Test-Website ist zum Üben, und ihre Datensätze haben kein Gewicht. Manche Funktionen werden dort zuerst ausprobiert.',
+    'veilcore.org läuft im Hauptnetz von Midnight, und Datensätze dort sind echt. Die Test-Website ist zum Üben, und ihre Datensätze haben kein Gewicht. Nicht alles wurde dort schon ausgeführt.',
   'm.live.colMain': 'veilcore.org (Hauptnetz)',
   'm.live.colTest': 'test.veilcore.org',
   'm.live.colNot': 'Noch nicht',
@@ -736,7 +748,7 @@ export const de: Strings = {
   'm.stops.1b': 'Es schafft kein neues Recht. Es stützt die Rechte und Verträge, die Sie schon haben.',
   'm.stops.2a': 'Es belegt das Wann, nicht das Ob.',
   'm.stops.2b':
-    'Ein Datensatz beweist, was wann aufgeschrieben wurde. Ein gekoppelter Laborbericht oder die Signatur eines Labors gibt dem Inhalt Gewicht.',
+    'Ein Datensatz zeigt, was wann aufgeschrieben wurde. Ein gekoppelter Laborbericht oder die Signatur eines Labors gibt dem Inhalt Gewicht.',
   'm.stops.3a': 'Es ergänzt DNA-Tests, statt sie zu ersetzen.',
   'm.stops.3b':
     'Es datiert einen DNA-Bericht, den Sie schon haben, damit ein späterer Test damit verglichen werden kann. Eine Elternverknüpfung heißt, dass beide Datensatzinhaber zugestimmt haben; die Abstammung beweist die DNA.',

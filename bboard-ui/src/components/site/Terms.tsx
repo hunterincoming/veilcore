@@ -27,7 +27,7 @@ const SECTIONS: readonly Section[] = [
     id: 'what',
     title: 'What VeilCore is',
     body: [
-      'VeilCore is a tool for dating records of plant and animal genetics on Midnight, a public blockchain, and for keeping a signed, dated record of the licenses and royalties people agree between themselves. It is run by ' +
+      'VeilCore is a tool for dating records of plant, animal and microbial genetics on Midnight, a public blockchain, and for keeping a signed, dated record of the licenses and royalties people agree between themselves. It is run by ' +
         OPERATOR +
         ' (“we”).',
       'By using this website or VeilCore’s registry you agree to these terms. If you use VeilCore for a business, you agree for that business.',

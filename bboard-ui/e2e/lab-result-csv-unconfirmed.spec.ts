@@ -265,6 +265,17 @@ test('a run that may have been stored is never signed twice, and is never called
   await lab.getByRole('tab', { name: 'From a spreadsheet (CSV)' }).click();
   expect(asked).toHaveLength(3);
   expect(await count()).toBe(n0 + 362);
+  // Leaving the lab results page drops the downloaded copy; back again, nothing is offered and
+  // nothing asked (review of #257, N1).
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveCount(1);
+  await lab.getByRole('link', { name: 'Check a result file' }).click();
+  await expect(lab).toHaveURL(/\/check-lab-result/);
+  await lab.goBack();
+  await expect(lab).toHaveURL(/\/lab\/results/);
+  await expect(lab.locator('[data-result-form]')).toBeVisible();
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveCount(0);
+  await expect(lab.locator('[data-mark-keep]')).toHaveCount(0);
+  expect(asked).toHaveLength(3);
 
   // 6. The signed screen with its own mark file and one held for the page (review of #256): leaving
   // asks one question, true for both, and a "no" stays.
@@ -358,6 +369,9 @@ test('a run that may have been stored is never signed twice, and is never called
   await expect(lab).toHaveURL(/\/records/);
   const waitingLine = lab.locator('[data-mark-files-waiting]');
   await expect(waitingLine).toHaveText('3 mark sequence files waiting to download');
+  // Said politely, not as an alert: it shows on every page while a file waits (review of #257, N4).
+  await expect(waitingLine).toHaveAttribute('role', 'status');
+  await expect(lab.getByRole('alert').filter({ hasText: 'waiting to download' })).toHaveCount(0);
   sayNo = true;
   const before8 = asked.length;
   await lab.reload({ timeout: 5_000 }).catch(() => undefined);
@@ -368,4 +382,26 @@ test('a run that may have been stored is never signed twice, and is never called
   await expect(lab).toHaveURL(/\/lab\/results/);
   await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
   await expect(waitingLine).toHaveCount(0);
+
+  // 9. A spreadsheet sign drops a downloaded copy too, and keeps the files still waiting (review of
+  // #257, N1). The registry turns this save down (a 400), so nothing is stored.
+  const markDownload = lab.waitForEvent('download');
+  await lab.locator('[data-mark-download]').first().click();
+  await markDownload;
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveCount(1);
+  sayNo = false;
+  await csvTab();
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(3);
+  await lab.route(/\/api\/records(\?.*)?$/, (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 400, contentType: 'application/json', body: '{"error":"turned down for the test"}' })
+      : route.continue(),
+  );
+  await lab.locator('[data-csv-input]').setInputFiles(sheet(1, 'DL'));
+  await box.getByRole('button', { name: 'Sign 1 result' }).click();
+  await expect(lab.getByText(/turned down for the test/)).toBeVisible({ timeout: 60_000 });
+  await lab.unrouteAll({ behavior: 'ignoreErrors' });
+  await expect(lab.locator('[data-mark-downloaded]')).toHaveCount(0);
+  await expect(lab.locator('[data-mark-download]')).toHaveCount(2);
+  expect(await count()).toBe(n0 + 365);
 });

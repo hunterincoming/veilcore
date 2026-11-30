@@ -104,8 +104,9 @@ indexer of your own choosing instead of ours, see [docs/reproduce-build.md](docs
 
 - **Works on veilcore.org:** sealing records; batches anchored on Midnight's main network automatically (the
   first batches were anchored by hand; the fee service's scheduled job was switched on for
-  mainnet on 19 October 2026 and checked by hand on 20 October
-  ([sponsor/README.md](sponsor/README.md)). The site said "automatically" from its release of
+  mainnet on 19 October 2026 ([sponsor/README.md](sponsor/README.md)), and
+  the registry's public batch list shows the next mainnet batches on 20 October,
+  each anchored within ten seconds of being sealed. The site said "automatically" from its release of
   18 October until 8 November 2026, when the wording was taken off because no unattended run had
   been recorded; it went back on with the release of 9 November 2026 (`291765e`), after the job
   dated batch `B-20261108-0AF6` at block 3370721 on its own schedule on 8 November, after
@@ -178,8 +179,8 @@ indexer of your own choosing instead of ours, see [docs/reproduce-build.md](docs
   not an audit. The folder `docs/audit/` is the pack we prepared for a future outside
   reviewer; it is not an audit report.
 - **Open to first users** since 20 October 2026. Every record so far is our own test data.
-- **No token.** VeilCore has never sold a token, coin or presale. Anyone offering one in
-  VeilCore's name is not us.
+- **No token.** VeilCore has never sold a token or coin, and has never held a presale. Anyone
+  offering one in VeilCore's name is not us.
 
 A record is evidence you held a description by a date. It isn't ownership, it doesn't test
 DNA, and we don't vouch for any lab. [What VeilCore does not claim](#what-veilcore-does-not-claim).
@@ -281,7 +282,7 @@ tools/vercel/ # The pinned Vercel deploy CLI, used only on the maintainer's mach
 bboard-ui/    # The web app (React + Vite)
 ```
 
-> The `bboard-` directory names are inherited from the Midnight scaffold this was forked from. The example code itself has been removed; only the directory names remain, because renaming them touches every relative import for no benefit.
+> VeilCore started as a fork of Midnight's bulletin board example, [midnightntwrk/example-bboard](https://github.com/midnightntwrk/example-bboard) (Apache-2.0, Midnight Foundation). The `bboard-` directory names come from it; renaming them touches every relative import for no benefit. The example's bulletin board itself has been removed. A few build and test configuration files come from Midnight's counter example, [midnightntwrk/example-counter](https://github.com/midnightntwrk/example-counter). Files that still contain code from either example keep its copyright and licence header.
 
 ## Running it locally
 
@@ -346,10 +347,14 @@ outcome today; contract version 2 closes it
 The main contract covers records, licenses and lineage in 24 circuits. The design, the normative
 verifier rules and the trust model are in [`docs/design.md`](docs/design.md).
 
-One person outside the team has attacked this contract: in August 2026 a Midnight developer
-attacked an earlier build's licensing circuits and found four authorisation gaps, since fixed
-([issue #22](https://github.com/hunterincoming/veilcore/issues/22)). They have not reviewed
-the build that is on mainnet
+One person outside the team has reviewed VeilCore's code: a Midnight developer, on earlier builds.
+In August 2026 they reviewed the record format's spec and implementations clean-room
+([veilcore-sdk issue #1](https://github.com/hunterincoming/veilcore-sdk/issues/1)) and attacked
+the contract's licensing circuits on preprod, finding four authorisation gaps, since fixed
+([issue #22](https://github.com/hunterincoming/veilcore/issues/22)). In September 2026 they made
+a second attacker pass on a later build: eleven findings, one a blocker. Most were fixed from
+15 September (commits `1639e60`, `353214f` and `109327e`, which also record the two left open
+then); one of them is the defect in the deployment record's correction of 16 September. Neither pass was of the build that is on mainnet
 ([deployment record](docs/deployment-record-revision-4.md#what-was-found-and-fixed)). Since
 then it has had twelve rounds of attack, recorded in [`docs/security-pass-30sep.md`](docs/security-pass-30sep.md): round 1,
 our own pass over both contracts, and rounds 2 to 7 by AI reviewers in fresh
@@ -378,8 +383,9 @@ on a schedule, on both sites. On
 test.veilcore.org (preprod) the fee service was first run end to
 end on 12 and 13 October 2026 ([`docs/no-wallet-run-12oct.md`](docs/no-wallet-run-12oct.md));
 on veilcore.org (mainnet) the fee service, with its scheduled anchoring, was switched on on
-19 October 2026 and checked by hand on 20 October
-([`sponsor/README.md`](sponsor/README.md)). Anchoring stopped at Midnight's
+19 October 2026 ([`sponsor/README.md`](sponsor/README.md)); the registry's public batch list
+shows the next mainnet batches on 20 October, each anchored within ten seconds of being
+sealed. Anchoring stopped at Midnight's
 Ledger 9 fork (6 November) until the service was moved to the new proof server
 ([`docs/mainnet-sponsor.md`](docs/mainnet-sponsor.md), section 8); on
 8 November 2026 the job dated batch `B-20261108-0AF6` on its own schedule, and the site,

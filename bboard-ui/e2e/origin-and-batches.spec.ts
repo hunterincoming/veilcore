@@ -224,15 +224,32 @@ test('a landrace with no breeder and where it came from, then clones with a lot 
 test('every check page says a date is not who bred it; the terms say not to register others’ varieties', async ({
   page,
 }) => {
-  await isolate(page);
+  await isolate(page, { 'GET /verify/:record': (route) => json(route, 200, { found: false }) });
+  // No record found: no date on the page, so no line about what a date shows (site audit, 30 Nov 2026).
   await page.goto('/verify/VEIL-00000000000000000000000000000E2E');
-  await expect(page.locator('[data-dated-not-origin]')).toHaveText(DATED_NOT_ORIGIN_LIVING);
+  await expect(page.locator('[data-verify-not-found]')).toBeVisible();
+  await expect(page.locator('[data-dated-not-origin]')).toHaveCount(0);
   await page.goto('/verify/example');
   await expect(page.locator('[data-dated-not-origin]')).toHaveText(DATED_NOT_ORIGIN_LIVING);
   // One main heading, the made-up record's name, saying it is an example.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harbour Pippin (example)');
   await shot(page, 'origin-4-check-page-line');
+  // The claim check page says it once a link is opened, and not before (there is no date yet).
   await page.goto('/check-claim');
+  await expect(page.locator('[data-no-link]')).toBeVisible();
+  await expect(page.locator('[data-dated-not-origin]')).toHaveCount(0);
+  const claim = {
+    v: 1,
+    contract: 'c1'.repeat(32),
+    txId: 'ab'.repeat(32),
+    record: 'cd'.repeat(32),
+    schema: 'veilcore/schema/pathogen/v1',
+    slot: 0,
+    kind: 'range',
+    op: 'at-most',
+    bound: '0',
+  };
+  await page.goto(`/check-claim#c=${Buffer.from(JSON.stringify(claim)).toString('base64url')}`);
   await expect(page.locator('[data-dated-not-origin]')).toHaveText(DATED_NOT_ORIGIN);
   // In the visitor's language.
   await page.goto('/verify/example?lang=ja');

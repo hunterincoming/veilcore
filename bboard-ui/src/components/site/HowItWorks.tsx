@@ -314,7 +314,8 @@ export const HowItWorks: React.FC = () => {
             {grid([
               [t('m.get.3a'), t('m.get.3b')],
               [t('m.get.2a'), t('m.get.2b')],
-              [t('m.for.3t'), t('m.for.3p')],
+              // "Material in a lab's hands" was here too, word for word as in "Where it matters"
+              // below (site audit, 30 Nov 2026): said once now, there, with its link for labs.
               [t('m.open.3t'), t('m.open.3p')],
             ])}
           </div>

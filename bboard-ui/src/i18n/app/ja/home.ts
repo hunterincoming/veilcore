@@ -109,7 +109,8 @@ export const home = {
   'app.labpage.work.p2':
     'サンプルのデータと依頼者の名前はラボの手元に残ります。VeilCore が保管するのは署名した受領と、育成者だけが開けるように鍵をかけた結果です。',
   'app.labpage.cost.title': '費用',
-  'app.labpage.cost.p': '無料で試せます。ラボ向けの有料プランは作ってありますが、まだ有効にしていません。',
+  'app.labpage.cost.p':
+    '現在は無料です。ラボ向けの有料プランは作ってありますが、まだ有効にしていません。料金がかかるようになる前に、利用規約でお知らせします。',
   'app.labpage.own.title': '使い方は自由に',
   'app.labpage.own.lede':
     'veilcore.org を使う必要はありません。VeilCore のコードはすべて Apache-2.0 ライセンスで公開しています。',

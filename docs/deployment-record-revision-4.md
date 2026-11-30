@@ -946,6 +946,13 @@ August ([issue #22](https://github.com/hunterincoming/veilcore/issues/22);
 build against its public transcripts, which found the defect in *Correction — 16
 September 2026*. The repository records no review by them of this build.
 
+> **Note, 30 November 2026.** The September check was part of a second attacker pass by the same
+> developer on a later build: eleven findings, one a blocker (the lineage contract deployed with
+> an all-zero root, which is not the root of an empty tree, so no encumbrance could ever be
+> made). Most were fixed from 15 September (commits `1639e60`, `353214f` and `109327e`); the
+> second of those lists what was still open then. Neither that pass
+> nor the August one was of the build this revision records.
+
 **Twelve rounds of adversarial review** on 30 September and 1 October 2026, recorded in
 `docs/security-pass-30sep.md`. Round 1 was our own. Rounds 2 to 12 were by AI reviewers
 in separate sessions that had not seen the fixes, directed by the founders (the outside

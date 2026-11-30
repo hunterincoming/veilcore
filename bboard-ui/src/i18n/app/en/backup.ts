@@ -147,6 +147,10 @@ export const backup = {
   'app.intake.send.button': 'Send to {host}',
   'app.intake.send.opening': 'Opening {id}…',
   'app.intake.send.kept': 'The record stays in your VeilCore either way.',
+  // /intake opened with no request at all (site audit, 30 Nov 2026): what the page is for.
+  'app.intake.none.title': 'Record a sample for a lab or partner',
+  'app.intake.none.text':
+    'A lab or other partner can send you a link to this page, to record a sample for them. You make the record here, on VeilCore, and choose what to send back. There’s no request here yet: open the link they sent you.',
   'app.intake.err.title': 'This link can’t be used',
   'app.intake.err.help': 'Ask whoever sent it for a new one. Nothing was recorded or sent.',
   // Ways on from a link that can't be used: never a dead end (easy-mode review, 19 Nov).

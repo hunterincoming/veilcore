@@ -120,7 +120,8 @@ export const home = {
   'app.labpage.work.p2':
     'Your sample data and client names stay with you. VeilCore keeps the receipts you sign, and your results locked so only the breeder can open them.',
   'app.labpage.cost.title': 'What it costs',
-  'app.labpage.cost.p': 'Free to try. Plans for labs are built and not switched on.',
+  'app.labpage.cost.p':
+    'Free today. Paid plans for labs are built and not switched on. The terms of use will say so before anything is charged.',
   'app.labpage.own.title': 'Use it your way',
   'app.labpage.own.lede':
     "You never have to use veilcore.org. All of VeilCore's code is open, under the Apache-2.0 license.",

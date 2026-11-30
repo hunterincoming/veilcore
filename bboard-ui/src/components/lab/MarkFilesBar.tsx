@@ -16,7 +16,9 @@ export const MarkFilesBar: React.FC = () => {
   const { pathname } = useLocation();
   if (!waiting || pathname === '/lab/results') return null;
   return (
-    <Alert severity="warning" variant="outlined" sx={{ mb: 2 }} data-mark-files-waiting={waiting}>
+    // role="status", not MUI's default "alert": the bar mounts with every page, and a screen reader
+    // should say it politely, not interrupt on each page change (review of #257, N4).
+    <Alert severity="warning" variant="outlined" role="status" sx={{ mb: 2 }} data-mark-files-waiting={waiting}>
       <Link component={RouterLink} to="/lab/results" sx={{ fontWeight: 600 }}>
         {tr.tp('app.lr.tools.marksWaiting', waiting)}
       </Link>

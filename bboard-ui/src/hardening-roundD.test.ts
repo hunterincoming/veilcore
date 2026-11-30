@@ -1136,7 +1136,9 @@ describe.skipIf(!haveBrowser)('browser: built site under the production headers'
     const p3 = await page((u) =>
       u.startsWith('/verify/') ? { found: true, cultivar: 'Cut', recordFingerprint: FP, disclosed: [] } : undefined,
     );
-    await p3.pg.goto(`${origin}/verify/${odd}?fp=CALL-NOW`, { waitUntil: 'networkidle' });
+    // An id that can't be a record's is answered "no record" without asking the registry (site
+    // audit, 30 Nov 2026), so the fingerprint's own case is checked on a record id's page.
+    await p3.pg.goto(`${origin}/verify/VEIL-Z?fp=CALL-NOW`, { waitUntil: 'networkidle' });
     await p3.pg.waitForSelector('text=Do not rely on this page.', { timeout: 15_000 });
     const t3 = await p3.pg.evaluate(() => document.body.innerText);
     expect(t3).not.toContain('CALL-NOW');
