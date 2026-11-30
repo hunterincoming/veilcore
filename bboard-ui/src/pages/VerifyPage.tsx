@@ -1368,11 +1368,18 @@ export const VerifyPage: React.FC = () => {
                         >
                           <Fact ok={bound && !(instant?.status === 'stamped' && instant.disagree)}>
                             {bound ? '' : forWhom}
-                            {t('app.instant.fact', { tsa: tok.tsa, time: utcSeconds(tok.at) })}
+                            {/* When the dates disagree, only what was checked: the signature, and
+                              that its time is not the record's date (review of PR #259, W1). */}
+                            {t('conflict' in tok ? 'app.instant.factDisagree' : 'app.instant.fact', {
+                              tsa: tok.tsa,
+                              time: utcSeconds(tok.at),
+                            })}
                             {instant?.status === 'stamped' && instant.disagree
                               ? ` ${t('app.verify.who.tsa.disagree')}`
                               : ''}
-                            {'conflict' in tok ? ` ${t('app.verify.who.tsa.ledgerDisagree')}` : ''}
+                            {'conflict' in tok
+                              ? `${t('app.common.sentenceSep')}${t('app.verify.who.tsa.ledgerDisagree')}`
+                              : ''}
                           </Fact>
                         </Box>
                       ))}

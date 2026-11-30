@@ -61,7 +61,7 @@ export const LEFT_OUT_WORDS =
  * can be that much earlier (review 2 of PR #258). Times are RFC 3339; written to the minute, UTC.
  */
 export const disagreeWords = (tokenAt: string, ledgerAt: string): string =>
-  `The dates disagree: the timestamp token says ${utcMinute(tokenAt)}, more than 24 hours before the batch root's Bitcoin date (${utcMinute(ledgerAt)}, the block time verify.html checks from the block's header). Rely on the Bitcoin date: a timestamp token can't make the record's date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn't show the token is wrong.`;
+  `The timestamp token says ${utcMinute(tokenAt)}, more than 24 hours before the batch root's Bitcoin date (${utcMinute(ledgerAt)}, the block time verify.html checks from the block's header). Rely on the Bitcoin date: a timestamp token can't make the record's date earlier. A batch is sometimes stamped on Bitcoin days late, so this alone doesn't show the token is wrong.`;
 
 const utcMinute = (iso: string): string => VeilcoreVerify.utc(iso) ?? iso;
 

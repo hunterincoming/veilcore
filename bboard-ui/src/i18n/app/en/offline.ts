@@ -50,6 +50,8 @@ export const offline = {
   'app.instant.disagree':
     'Timestamps from more than one authority disagree by more than five minutes. The record’s check page lists each.',
   'app.verify.who.tsa.disagree': 'These timestamps disagree by more than five minutes.',
+  'app.instant.factDisagree':
+    'Timestamp from {tsa}: {time}. This page checked its signature on the proof code, made with the key this site lists for {tsa}. Its time is not the record’s date.',
   'app.verify.who.tsa.ledgerDisagree':
-    'The dates disagree: this timestamp is more than 24 hours before this record’s Midnight or Bitcoin date. Rely on the Midnight or Bitcoin date: a timestamp can’t make the record’s date earlier.',
+    'The dates disagree: this timestamp is more than 24 hours before this record’s Midnight or Bitcoin date. Rely on the Midnight or Bitcoin date: a timestamp can’t make the record’s date earlier. A batch is sometimes dated on Midnight or Bitcoin days late, so this alone doesn’t show the timestamp is wrong.',
 };

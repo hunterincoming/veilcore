@@ -50,6 +50,8 @@ export const offline = {
   'app.instant.disagree':
     'Zeitstempel mehrerer Zeitstempeldienste weichen um mehr als fünf Minuten voneinander ab. Die Prüfseite des Datensatzes führt jeden auf.',
   'app.verify.who.tsa.disagree': 'Diese Zeitstempel weichen um mehr als fünf Minuten voneinander ab.',
+  'app.instant.factDisagree':
+    'Zeitstempel von {tsa}: {time}. Diese Seite hat seine Signatur über dem Prüfcode geprüft, erstellt mit dem Schlüssel, den diese Website für {tsa} führt. Sein Zeitpunkt ist nicht das Datum des Datensatzes.',
   'app.verify.who.tsa.ledgerDisagree':
-    'Die Daten weichen ab: Dieser Zeitstempel liegt mehr als 24 Stunden vor dem Datum dieses Datensatzes auf Midnight oder Bitcoin. Verlassen Sie sich auf das Datum auf Midnight oder Bitcoin: Ein Zeitstempel kann das Datum des Datensatzes nicht vorverlegen.',
+    'Die Daten weichen ab: Dieser Zeitstempel liegt mehr als 24 Stunden vor dem Datum dieses Datensatzes auf Midnight oder Bitcoin. Verlassen Sie sich auf das Datum auf Midnight oder Bitcoin: Ein Zeitstempel kann das Datum des Datensatzes nicht vorverlegen. Ein Stapel wird manchmal erst Tage später auf Midnight oder Bitcoin datiert; das allein zeigt also nicht, dass der Zeitstempel falsch ist.',
 } satisfies Partial<AppTranslation>;

@@ -276,7 +276,15 @@ describe('which date to rely on, and which tokens go in', () => {
     expect(tokenConflictOf(g.batch)).toEqual({ tokenAt: g.batch!.rfc3161.genTime, ledgerAt: later });
     const ev = await buildEvidence(record, g, { includeKey: false, now: new Date() });
     const readme = readmeText(ev, []).replace(/\s+/g, ' ');
-    expect(readme).toContain('DATES DISAGREE: The dates disagree: the timestamp token says');
+    expect(readme).toContain('DATES DISAGREE: The timestamp token says');
+    // Said once: never "DATES DISAGREE: The dates disagree" (review of PR #259, W2).
+    expect(readme).not.toMatch(/DATES DISAGREE: [^.]*dates disagree/i);
+    // "What this proves" never offers the disagreeing token's step (review of PR #259, T1).
+    const tsaStep = /(\d)\. A Time Stamping Authority/.exec(readme)?.[1];
+    expect(tsaStep).toBeDefined();
+    const proves = /WHAT THIS PROVES, once ([^-]*?) checks out/.exec(readme)?.[1];
+    expect(proves).toBe('step 2');
+    expect(proves).not.toContain(`step ${tsaStep}`);
     expect(readme).toContain("Rely on the Bitcoin date: a timestamp token can't make the record's date earlier.");
     expect(readme).not.toMatch(/CONFLICT|token is forged|forged token/);
     expect(readme).not.toContain('(or the time the token states)');
@@ -423,7 +431,8 @@ describe('a backup-file folder’s token, against the Midnight time the file giv
 
   it('more than 24 hours before it: README.txt, the examiner summary and verify.html say the dates disagree, and the token dates nothing', async () => {
     const b = await folderBundle(new Date(Date.now() + 3 * 86_400_000).toISOString());
-    const said = 'proof/backup-file-1: the dates disagree: a timestamp token there says';
+    const said = 'proof/backup-file-1: a timestamp token there says';
+    expect(b.readme).not.toMatch(/DATES DISAGREE: [^.]*dates disagree/i);
     expect(b.readme).toContain(`DATES DISAGREE: ${said}`);
     expect(b.summary).toContain(`Disagrees with the Bitcoin or Midnight date ${said}`);
     expect(b.card).toContain('The dates disagree: a timestamp token there says');

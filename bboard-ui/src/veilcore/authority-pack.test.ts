@@ -462,6 +462,24 @@ describe('what each date rests on', () => {
     // Within 24 hours, or later: no line.
     expect(dateLines(withToken('2026-09-20T10:03:00Z'), enT).join(' ')).not.toContain('The dates disagree');
     expect(dateLines(withToken('2026-11-06T00:39:00Z'), enT).join(' ')).not.toContain('The dates disagree');
+    // A batch dated late is said plainly, never as a wrong or forged timestamp.
+    expect(en).toContain('A batch is sometimes dated on Midnight or Bitcoin days late');
+    // A Midnight check that failed: the timestamp wasn't compared, in every language.
+    const failed = withToken('2026-09-19T10:00:00Z', {
+      state: 'anchored',
+      midnight: { network: 'mainnet', check: { status: 'failed', reason: 'x' } },
+    });
+    const notCompared: [Translator, string][] = [
+      [enT, 'wasn’t compared with the Midnight date'],
+      [makeTranslator('de', appDe), 'nicht mit dem Datum auf Midnight verglichen'],
+      [es, 'no se comparó con la fecha en Midnight'],
+      [makeTranslator('fr', appFr), 'n’a pas été comparé à la date sur Midnight'],
+      [makeTranslator('ja', appJa), 'その日付と比較していません'],
+    ];
+    for (const [tr, w] of notCompared) {
+      expect(dateLines(failed, tr).join(' ')).toContain(w);
+      expect(dateLines(early, tr).join(' ')).not.toContain(w);
+    }
     // Only against a date this browser checked: the registry's report is never used.
     expect(dateLines(withToken('2026-09-01T00:00:00Z', reported), enT).join(' ')).not.toContain('The dates disagree');
   });
@@ -517,7 +535,11 @@ describe('what each date rests on', () => {
     expect(lines[1]).toContain('VeilCore’s registry reports the batch root in Bitcoin block 921000');
     expect(lines[2]).toContain('the batch root carries a timestamp from Example TSA');
     expect(lines[2]).toContain('this VeilCore record’s inclusion proof links it to that root');
-    expect(lines[3]).toContain('Check the trusted list yourself');
+    // The Midnight date wasn't checked here, so the timestamp wasn't compared, and the pack says so.
+    expect(lines[3]).toBe(
+      'This timestamp wasn’t compared with the Midnight date, because this browser couldn’t check that date. Once the Midnight or Bitcoin date is checked, rely on it: a timestamp can’t make the record’s date earlier.',
+    );
+    expect(lines[4]).toContain('Check the trusted list yourself');
     // Never that the record itself has a qualified timestamp.
     expect(lines.join(' ')).not.toMatch(/record (has|carries) a qualified/i);
   });

@@ -50,6 +50,8 @@ export const offline = {
   'app.instant.disagree':
     'Les jetons d’horodatage de plusieurs services diffèrent de plus de cinq minutes. La page de vérification de l’enregistrement les liste tous.',
   'app.verify.who.tsa.disagree': 'Ces jetons d’horodatage diffèrent de plus de cinq minutes.',
+  'app.instant.factDisagree':
+    'Jeton d’horodatage de {tsa} : {time}. Cette page a vérifié sa signature sur le code de preuve, faite avec la clé que ce site indique pour {tsa}. Son heure n’est pas la date de l’enregistrement.',
   'app.verify.who.tsa.ledgerDisagree':
-    'Les dates ne concordent pas : ce jeton d’horodatage est antérieur de plus de 24 heures à la date de cet enregistrement sur Midnight ou Bitcoin. Fiez-vous à la date sur Midnight ou Bitcoin : un jeton d’horodatage ne peut pas rendre la date de l’enregistrement plus ancienne.',
+    'Les dates ne concordent pas : ce jeton d’horodatage est antérieur de plus de 24 heures à la date de cet enregistrement sur Midnight ou Bitcoin. Fiez-vous à la date sur Midnight ou Bitcoin : un jeton d’horodatage ne peut pas rendre la date de l’enregistrement plus ancienne. Un lot est parfois daté sur Midnight ou Bitcoin avec des jours de retard : cela seul ne montre donc pas que le jeton d’horodatage est faux.',
 } satisfies Partial<AppTranslation>;
