@@ -179,8 +179,8 @@ indexer of your own choosing instead of ours, see [docs/reproduce-build.md](docs
   not an audit. The folder `docs/audit/` is the pack we prepared for a future outside
   reviewer; it is not an audit report.
 - **Open to first users** since 20 October 2026. Every record so far is our own test data.
-- **No token.** VeilCore has never sold a token, coin or presale. Anyone offering one in
-  VeilCore's name is not us.
+- **No token.** VeilCore has never sold a token or coin, and has never held a presale. Anyone
+  offering one in VeilCore's name is not us.
 
 A record is evidence you held a description by a date. It isn't ownership, it doesn't test
 DNA, and we don't vouch for any lab. [What VeilCore does not claim](#what-veilcore-does-not-claim).
@@ -282,7 +282,7 @@ tools/vercel/ # The pinned Vercel deploy CLI, used only on the maintainer's mach
 bboard-ui/    # The web app (React + Vite)
 ```
 
-> The `bboard-` directory names are inherited from the Midnight scaffold this was forked from. The example code itself has been removed; only the directory names remain, because renaming them touches every relative import for no benefit.
+> VeilCore started as a fork of Midnight's bulletin board example, [midnightntwrk/example-bboard](https://github.com/midnightntwrk/example-bboard) (Apache-2.0, Midnight Foundation). The `bboard-` directory names come from it; renaming them touches every relative import for no benefit. The example's bulletin board itself has been removed. A few build and test configuration files come from Midnight's counter example, [midnightntwrk/example-counter](https://github.com/midnightntwrk/example-counter). Files that still contain code from either example keep its copyright and licence header.
 
 ## Running it locally
 

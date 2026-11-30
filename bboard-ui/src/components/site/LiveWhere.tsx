@@ -248,6 +248,23 @@ export const StandList: React.FC = () => {
           {t('m.status.liveNow')}
         </li>
       )}
+      {/* The two lines the page's plain summary carries for readers without JavaScript
+          (vite.config.ts summaryOf), said here too so both say the same (site audit, 30 Nov 2026).
+          Who has made records so far is a fact about veilcore.org, so only its own build says it. */}
+      {IS_MAINNET && (
+        <li data-stand="records-so-far">
+          <i className="k-m k-m-off" />
+          <b>{t('m.stat6.b')}</b>
+          {sp}
+          {t('m.stat6.s')}
+        </li>
+      )}
+      <li data-stand="no-token">
+        <i className="k-m k-m-on" />
+        <b>{t('m.stat5.b')}</b>
+        {sp}
+        {t('m.stat5.s')}
+      </li>
     </ul>
   );
 };

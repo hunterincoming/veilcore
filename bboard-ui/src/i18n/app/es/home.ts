@@ -121,7 +121,8 @@ export const home = {
   'app.labpage.work.p2':
     'Los datos de sus muestras y los nombres de sus clientes se quedan con usted. VeilCore guarda los acuses que firma, y sus resultados cerrados para que solo el obtentor pueda abrirlos.',
   'app.labpage.cost.title': 'Cuánto cuesta',
-  'app.labpage.cost.p': 'Gratis para probar. Los planes para laboratorios están hechos, pero no activados.',
+  'app.labpage.cost.p':
+    'Hoy es gratis. Los planes de pago para laboratorios están hechos, pero no activados. Antes de cobrar algo, lo dirán los términos de uso.',
   'app.labpage.own.title': 'Úselo a su manera',
   'app.labpage.own.lede':
     'Nunca está obligado a usar veilcore.org. Todo el código de VeilCore es abierto, con licencia Apache-2.0.',

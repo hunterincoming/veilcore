@@ -29,6 +29,10 @@ export const SITE_PAGES = [
   '/',
   '/how-it-works',
   '/founders',
+  '/help',
+  '/for-labs',
+  '/verify',
+  '/status',
   '/docs/spec',
   '/docs/evidence',
   '/docs/integrate',
@@ -169,7 +173,7 @@ const status = (f: StatusFlags): string[] => [
   }),
   ...(f.agreementsLive ? [] : ['- Licenses and royalties are built and run on the test site (test.veilcore.org); on veilcore.org they are switched off until a final test run.']),
   '- No formal security audit yet. The adversarial reviews are public in the code repository.',
-  '- No token. VeilCore has never sold a token, coin or presale.',
+  '- No token. VeilCore has never sold a token or coin, and has never held a presale.',
 ];
 
 /** llms.txt: what VeilCore is, in plain words, and where to read more (Markdown links). */
@@ -177,7 +181,7 @@ export const llmsTxt = (flags: StatusFlags): string =>
   [
     '# VeilCore',
     '',
-    '> An open record format and a service on Midnight for dated, private records of plant, animal and microbial genetics. A breeder or lab proves what they held and when, without showing the genetics. Checking a record is free, offline-capable and needs no account.',
+    '> An open record format and a service on Midnight for dated, private records of plant, animal and microbial genetics. A breeder or lab can show they held a record by a date, without showing the genetics. Checking a record is free, offline-capable and needs no account.',
     '',
     'A record is sealed in the browser. Only a 32-byte proof code is dated on Midnight, in a batch with others; the details stay locked and DNA files never leave the device. Later a buyer, examiner or court can check what the record said and when it existed.',
     '',

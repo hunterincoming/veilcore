@@ -6,7 +6,8 @@
 
 ## No token
 
-VeilCore has no token, coin or presale and has never sold one (`README.md`, "No token"). The
+VeilCore has no token or coin, has never sold one, and has never held a presale (`README.md`,
+"No token"). The
 contracts create no token, and no circuit deposits, escrows, pools or transfers one
 ([deployment-record-revision-4.md](../deployment-record-revision-4.md), value at risk;
 [contract-v2.md](../contract-v2.md) section 2: "no payment logic, no token moves").

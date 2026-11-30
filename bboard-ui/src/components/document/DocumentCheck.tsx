@@ -6,7 +6,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { WhoVouches } from '../verify/WhoVouches';
-import { CheckVerdict, CheckYourself, MakeYourOwn } from '../verify/CheckParts';
+import { CheckVerdict, CheckYourself, MakeYourOwn, NoLinkYet, isBareAddress } from '../verify/CheckParts';
 import { VERDICT_DATE, type Verdict } from '../verify/verdict';
 import { documentDateTesting, documentVerdict } from './document-verdict';
 import { whoVouches } from '../verify/who-vouches';
@@ -35,6 +35,7 @@ export const DocumentCheck: React.FC = () => {
   const { t } = tr;
   const location = useLocation();
   const hash = location.hash;
+  const bare = isBareAddress(hash);
   const state: unknown = location.state;
   const [read, setRead] = useState<ReadLink>();
   // Whether the file picked below is the sealed one (null: none picked, or still reading).
@@ -78,9 +79,12 @@ export const DocumentCheck: React.FC = () => {
   return (
     <Box sx={{ bgcolor: 'background.default' }} data-document-check="">
       <Container component="main" maxWidth="sm" sx={{ py: { xs: 5, md: 8 }, overflowWrap: 'anywhere' }}>
-        <CheckVerdict tone={top.tone}>
-          {t(top.key, { date: top.date !== undefined ? tr.date(top.date, VERDICT_DATE) : '' })}
-        </CheckVerdict>
+        {/* Opened with no link at all: nothing was checked and nothing failed, so no verdict line. */}
+        {!bare && (
+          <CheckVerdict tone={top.tone}>
+            {t(top.key, { date: top.date !== undefined ? tr.date(top.date, VERDICT_DATE) : '' })}
+          </CheckVerdict>
+        )}
         <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
           {t('app.doc.check.title')}
         </Typography>
@@ -89,7 +93,8 @@ export const DocumentCheck: React.FC = () => {
         </Typography>
         <CheckYourself sx={{ mt: -1.5, mb: 3 }} />
         {!read && <CircularProgress size={24} />}
-        {read && !read.ok && (
+        {read && !read.ok && bare && <NoLinkYet />}
+        {read && !read.ok && !bare && (
           <Alert severity="error" variant="outlined" data-document-link={read.why}>
             {t(
               read.why === 'missing'
@@ -185,7 +190,8 @@ export const DocumentCheck: React.FC = () => {
             </Paper>
           </Stack>
         )}
-        {!testingDate && <MakeYourOwn />}
+        {/* "A date like this" only once a link has been opened: with no link there is no date. */}
+        {!bare && !testingDate && <MakeYourOwn />}
       </Container>
     </Box>
   );

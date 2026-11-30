@@ -123,7 +123,8 @@ export const home = {
   'app.labpage.work.p2':
     'Ihre Probendaten und Kundennamen bleiben bei Ihnen. VeilCore bewahrt die Empfangsbestätigungen auf, die Sie signieren, und Ihre Ergebnisse verschlüsselt, sodass nur der Züchter sie öffnen kann.',
   'app.labpage.cost.title': 'Was es kostet',
-  'app.labpage.cost.p': 'Kostenlos zum Ausprobieren. Pläne für Labore sind gebaut, aber nicht eingeschaltet.',
+  'app.labpage.cost.p':
+    'Heute kostenlos. Bezahlpläne für Labore sind gebaut, aber nicht eingeschaltet. Bevor etwas berechnet wird, steht es in den Nutzungsbedingungen.',
   'app.labpage.own.title': 'Nutzen Sie es auf Ihre Weise',
   'app.labpage.own.lede':
     'Sie müssen veilcore.org nie benutzen. Der gesamte Code von VeilCore ist offen, unter der Apache-2.0-Lizenz.',

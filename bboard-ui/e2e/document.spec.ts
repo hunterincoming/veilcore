@@ -306,8 +306,12 @@ test('seal a document from its files, compare a file, and check it from the link
   await expect(page.getByRole('heading', { name: 'Check a document' })).toBeVisible();
   await expect(page.locator('[data-document-check]')).not.toContainText(proofCode ?? 'missing');
 
-  // 8. A link with nothing in it says so.
+  // 8. The page opened with no link at all asks for one (site audit, 30 Nov 2026: it opened on
+  // an error); a link with no document in it says so.
   await page.goto('/check-document');
+  await expect(page.locator('[data-no-link]')).toBeVisible();
+  await expect(page.locator('[data-document-link]')).toHaveCount(0);
+  await page.goto('/check-document#x=1');
   await expect(page.locator('[data-document-link="missing"]')).toBeVisible();
 
   // 9. The records list: one plain status for the document, never the key stamp.

@@ -155,10 +155,10 @@ const words = (tr: Translator) => tr.t('app.verify.anchor.v2Caution');
 /** React's escaping of text, as the markup carries it. */
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
-const draw = (el: React.ReactElement, tr: Translator, date: typeof state.date) => {
+const draw = (el: React.ReactElement, tr: Translator, date: typeof state.date, at?: string) => {
   state.tr = tr;
   state.date = date;
-  return renderToStaticMarkup(React.createElement(MemoryRouter, null, el));
+  return renderToStaticMarkup(React.createElement(MemoryRouter, at ? { initialEntries: [at] } : null, el));
 };
 /** One status row's markup, by its English id. */
 const rowOf = (html: string, id: string) => {
@@ -281,9 +281,15 @@ describe('the document date, the document check and the claim check', () => {
   it('no "Make a record, free" beside a v2 date on the document check or the claim check', () => {
     const v2 = { proof: proofOn('mainnet'), anchor: V2 };
     const v1 = { proof: proofOn('mainnet'), anchor: V1 };
-    for (const page of [DocumentCheck, ClaimCheck]) {
-      expect(draw(React.createElement(page), LANGS.en, v2), page.name).not.toContain('data-make-your-own');
-      expect(draw(React.createElement(page), LANGS.en, v1), page.name).toContain('data-make-your-own');
+    // Opened with a link (the box is only offered once one is: site audit, 30 Nov 2026).
+    for (const [page, at] of [
+      [DocumentCheck, '/check-document#d=x'],
+      [ClaimCheck, '/check-claim#c=x'],
+    ] as const) {
+      expect(draw(React.createElement(page), LANGS.en, v2, at), page.name).not.toContain('data-make-your-own');
+      expect(draw(React.createElement(page), LANGS.en, v1, at), page.name).toContain('data-make-your-own');
+      // With no link at all there is no date on the page, so no "a date like this" either.
+      expect(draw(React.createElement(page), LANGS.en, v1), page.name).not.toContain('data-make-your-own');
     }
   });
 });

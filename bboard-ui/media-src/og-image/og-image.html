@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- The source of public/og-image.png, the picture a shared veilcore.org link shows (1200 x 630).
+     The site's own night ground (#0B0E14), ink (#ECEEF1, #A4AFBF), gold (#A67C00), mark
+     (src/components/site/TagMark.tsx) and face (Archivo, public/fonts), and the README's one line.
+     To redraw it: open this file in Chromium at 1200 x 630 and take a screenshot of the page
+     (Playwright: page.screenshot), then save it as public/og-image.png. Change index.html's
+     og:image:alt with the words.
+     SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'VeilCore Archivo'; src: url('../../public/fonts/archivo-var.woff2') format('woff2'); font-weight: 400 700; }
+  html, body { margin: 0; }
+  body { width: 1200px; height: 630px; background: #0B0E14; color: #ECEEF1; font-family: 'VeilCore Archivo', sans-serif; overflow: hidden; }
+  .card { box-sizing: border-box; width: 1200px; height: 630px; padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 20px; font-size: 44px; font-weight: 600; letter-spacing: -0.01em; line-height: 1; }
+  h1 { margin: 0; font-size: 76px; line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; max-width: 1000px; }
+  h1 .hl { display: block; color: #A67C00; }
+  .site { font-size: 34px; font-weight: 500; color: #A4AFBF; letter-spacing: -0.005em; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <svg width="60" height="52" viewBox="258 208 282 244" aria-hidden="true">
+      <clipPath id="v"><polygon points="262,212 333,212 398.5,337.7 464,212 535,212 412,448 385,448"/></clipPath>
+      <polygon points="262,212 333,212 412.0,363.6 412,448 385,448" fill="#A67C00"/>
+      <g fill="#A67C00" clip-path="url(#v)">
+        <rect x="419.0" y="212" width="14.0" height="236" opacity="1.0"/>
+        <rect x="438.5" y="212" width="11.2" height="236" opacity="0.93"/>
+        <rect x="456.4" y="212" width="9.0" height="236" opacity="0.85"/>
+        <rect x="473.1" y="212" width="7.2" height="236" opacity="0.78"/>
+        <rect x="489.2" y="212" width="5.7" height="236" opacity="0.7"/>
+        <rect x="505.1" y="212" width="4.6" height="236" opacity="0.62"/>
+        <rect x="520.9" y="212" width="3.7" height="236" opacity="0.55"/>
+      </g>
+    </svg>
+    VeilCore
+  </div>
+  <h1>Dated, private records <span class="hl">for plant, animal and microbial genetics</span></h1>
+  <div class="site">veilcore.org</div>
+</div>
+</body>
+</html>

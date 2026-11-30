@@ -727,7 +727,7 @@ describe('builds', () => {
     expect(sponsorHtml).toMatch(/<div id="root"><main class="static-summary">/);
     expect(sponsorHtml).toMatch(/batches dated on Midnight automatically;/);
     expect(sponsorHtml).not.toMatch(/hourly|every hour/i);
-    expect(sponsorHtml).toMatch(/never sold a token, coin or presale/);
+    expect(sponsorHtml).toMatch(/never sold a token or coin, and has never held a presale/);
     expect(sponsorHtml).not.toMatch(TEST_WORDING);
     // Another contract than the pinned one is refused.
     const bad = build('mainnet', path.join(tmp, 'dist-sponsor-bad'), {
@@ -757,7 +757,7 @@ describe('builds', () => {
     expect(mainHtml).not.toMatch(/%VEILCORE_DESCRIPTION%/);
     // Without the sponsor, the summary doesn't say batches are dated automatically.
     expect(mainHtml).toMatch(/Makoto \(Mako\) Steiner, co-founder and CEO/);
-    expect(mainHtml).toMatch(/never sold a token, coin or presale/);
+    expect(mainHtml).toMatch(/never sold a token or coin, and has never held a presale/);
     expect(mainHtml).not.toMatch(/dated on Midnight automatically|every hour|proving a record by link/);
     const preHtml = fs.readFileSync(path.join(preDist, 'index.html'), 'utf8');
     expect(preHtml).toMatch(/Test site: practice records on a Midnight test network\. No security audit yet\./);

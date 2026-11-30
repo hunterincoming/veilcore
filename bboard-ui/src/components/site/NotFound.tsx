@@ -16,6 +16,8 @@ export const NotFound: React.FC = () => {
     meta.name = 'robots';
     meta.content = 'noindex';
     document.head.appendChild(meta);
+    // No canonical address for a page that isn't one (App.tsx PageTitle puts it back on the next page).
+    document.head.querySelector('link[rel="canonical"]')?.remove();
     return () => meta.remove();
   }, [t]);
   return (

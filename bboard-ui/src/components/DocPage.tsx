@@ -215,7 +215,9 @@ export const DocPage: React.FC = () => {
               '& h1': { fontSize: 26, mt: 4, lineHeight: 1.2 },
               '& h2': { fontSize: 21, mt: 4, pt: 3, lineHeight: 1.25 },
               '& h3': { fontSize: 17, mt: 3 },
-              '& p, & li': { fontSize: 16, lineHeight: 1.7 },
+              // overflowWrap: a transaction id written out in prose (EVIDENCE.md) is one 64-letter
+              // word, and widened the page to 571 px at 390.
+              '& p, & li': { fontSize: 16, lineHeight: 1.7, overflowWrap: 'anywhere' },
               '& ul, & ol': { pl: 2.5 },
               '& code': { fontSize: 13, overflowWrap: 'anywhere' },
               '& pre': { p: 1.5, mx: 0, maxWidth: '100%', boxSizing: 'border-box' },
