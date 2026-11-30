@@ -258,10 +258,11 @@ a claim can disclose which variety was compared (`proveValue`).
 
 ## Reviews
 
-Built after four independent reviews on 4 November 2026 (animal genetics, plant varieties, the lab
-key trust model, a skeptic) and an independent attack on this design, all of whose nine changes
-are in. The first version (a separate /lab page with files) was withdrawn the same day. A third
-independent attack on the finished build found two real holes (a lab could add uncommitted fields
+All the reviews named here were by AI reviewer agents that did not build it; none was by a
+person outside the team. Built after four such reviews on 4 November 2026, one for each angle
+(animal genetics, plant varieties, the lab key trust model, a skeptic's), and an attack on this
+design, all of whose nine changes are in. The first version (a separate /lab page with files) was withdrawn the same day. A third
+attack, on the finished build, found two real holes (a lab could add uncommitted fields
 to the breeder's record; a withdrawal could miss the numbers if the lab's browser had lost its
 note), both fixed with tests, plus smaller ones: a self-named lab no longer gets a green box, the
 genetic forms require what was compared (and parentage now names the sire and dam), and only an

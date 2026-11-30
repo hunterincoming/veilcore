@@ -1,4 +1,18 @@
-# VeilCore audit pack
+# VeilCore: pack for an outside security review (none has taken place)
+
+> **What this is, as of 30 November 2026.** A pack we wrote for a future outside reviewer. It is
+> not an audit report: no outside audit has taken place, and the attack rounds in section 8 were
+> our own (round 1) and AI reviewers we directed. The folder is named `audit/` only because of
+> what it prepares for.
+>
+> **What it covers.** Contract version 1 only: the two contracts in `contract/`, on mainnet
+> since 8 October 2026, as checked at `a3d1884` on 6 October 2026. Section 12 lists code changes
+> up to 15 October, and the toolchain table in section 2 was updated in November (it names the Ledger 9 versions).
+>
+> **What it does not cover.** It predates contract version 2 (`contract-v2/`, on mainnet for our
+> own testing since 25 November 2026) and says nothing about it. For version 2 see
+> [../contract-v2.md](../contract-v2.md) and
+> [../deployment-record-revision-5.md](../deployment-record-revision-5.md).
 
 Prepared 6 October 2026 for an outside security review of the VeilCore contracts. No outside
 audit has taken place yet; this pack is what a reviewer would start from. Everything here
@@ -549,7 +563,7 @@ predecessors).
 | Round | Date | Record | Found and fixed in in-scope files |
 |---|---|---|---|
 | Outside Midnight developer | 24–25 Aug | Deployment record, *Revision — 24–25 August 2026*; issue #22 | Four licensing authorisation defects (public countersign, unauthenticated and overwriting transfer proposals, unauthenticated withdraw, revoke leaving the proposal), then the transfer model itself (a secret cannot be un-known). Earlier contract |
-| Outside Midnight developer | 16 Sep | Deployment record, *Correction — 16 September 2026* | A circuit's return value is not public: control proofs, DNA pairing and rotations published nothing a third party could check. Fixed with event cells |
+| Outside Midnight developer | 15–16 Sep | Deployment record, *Correction — 16 September 2026*; commits `1639e60`, `353214f` | A second attacker pass on an earlier build: eleven findings, one a blocker (lineage deployed with a wrong empty-tree root). Among them: a circuit's return value is not public: control proofs, DNA pairing and rotations published nothing a third party could check. Fixed with event cells |
 | 1. Security pass | 30 Sep | `docs/security-pass-30sep.md` (H1–H4, M1–M6, L1–L5) | Licences stuck after two rotations (`originOf`); recovery could not beat a thief; `proveLicense` bound to nothing; rotation dropped recovery; recovery used the record tag; `issueLicense` front-running; retired secrets proving control; caller records taken as arguments (`13e7704`) |
 | Lineage pass | 30 Sep | same, *Lineage contract pass* | Anyone could encumber any record; slot squatting; stale-proof window; caller identity as argument; empty inputs (`f03ebcf`) |
 | 2 | 30 Sep | same, *Round 2* | CRITICAL: a transfer could forge a licence from another issuer (leaf is now `licenseKey`); revocation starvation (ledger `HistoricMerkleTree`); thief blocking recovery (`headOf`); `recoveryCommit(0)` refused (`6a499a5`) |

@@ -546,7 +546,8 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 
 **Conditions, all of which must hold before the deploy:**
 
-1. **Own review closed.** Three independent adversarial passes on the frozen v2 **code and
+1. **Own review closed.** Three adversarial passes, each by an AI reviewer agent that did not
+   write it (our own review, not an outside audit), on the frozen v2 **code and
    keys** (contract, verifier, operations), separate from the design reviews already done,
    with every finding fixed or rejected in writing, and all of these pass:
    - every v1 suite on v2;
@@ -754,8 +755,8 @@ to confirm.
 
 ## 10. Review history
 
-All of these were **design reviews** of this document and its plan: independent, read-only
-passes, each by a reviewer who didn't write it. None reviewed code, because there was none then.
+All of these were **design reviews** of this document and its plan: read-only passes, each by
+an AI reviewer agent that didn't write it. No person outside the team has reviewed it. None reviewed code, because there was none then.
 Code reviews come at condition 1 (section 7), and the outside audit after that.
 
 | Date | Angle | Verdict | Where the findings went |
@@ -764,7 +765,7 @@ Code reviews come at condition 1 (section 7), and the outside audit after that.
 | 23 Nov 2026 | Contract attacker (this doc, carry design) | Blocker: origins missing from the snapshot leaf set; high: obligation double-discharge, non-membership order | Appendix A.2 (v3); the Jubjub range-check finding in 1.3 |
 | 23 Nov 2026 | Verifier and checker (this doc, carry design) | Blockers: origins missing; checkers refuse a v1 state with keys removed | Appendix A.2 (v3); for v2: 3.1 to 3.4, the retire-only seal (section 6) |
 | 23 Nov 2026 | Migration and operations, including the fresh start | The fresh start recommended; pre-audit mainnet launch safe under nine conditions | The fresh start throughout; section 7 conditions; section 5 |
-| 23 Nov 2026 | Independent review of this document (fresh start) | Fail: older text in upgrades.md contradicted the fresh start; the gate refused the default deploy route; smaller wording and traceability points | upgrades.md rewritten; section 5 gate exceptions; this table; the runbook in the repo |
+| 23 Nov 2026 | Review of this document by a further AI reviewer agent (fresh start) | Fail: older text in upgrades.md contradicted the fresh start; the gate refused the default deploy route; smaller wording and traceability points | upgrades.md rewritten; section 5 gate exceptions; this table; the runbook in the repo |
 
 ---
 

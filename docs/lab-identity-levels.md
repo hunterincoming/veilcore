@@ -55,7 +55,7 @@ next: list the key on its website (opens those steps), or email VeilCore for a l
 
 "Verified" is used for one level only: a current match to a public listing, as "Verified against
 <listing>", which is also the only green level. A key listed on a website is "Listed on
-<domain>" (21 November 2026, after the skeptical-buyer review: anyone can register a website and
+<domain>" (21 November 2026, after a review by an AI reviewer agent taking a skeptical buyer's view: anyone can register a website and
 list their own key on it, so "verified" would overclaim). Never "verified lab", "approved",
 "certified" or "trusted by VeilCore", and never a word about the quality of a result. The unit
 tests check the website level never says "verified" in any of the five languages.

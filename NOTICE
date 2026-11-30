@@ -1,0 +1,22 @@
+VeilCore
+Copyright (C) VeilCore
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software developed by the Midnight Foundation:
+
+- It began as a fork of midnightntwrk/example-bboard
+  (https://github.com/midnightntwrk/example-bboard), Copyright (C) Midnight Foundation,
+  Apache-2.0. The bulletin board itself has been removed. What remains of it is mostly in api/,
+  bboard-cli/ and bboard-ui/; files that came with a copyright and licence header keep it.
+
+- A few build and test configuration files come from midnightntwrk/example-counter
+  (https://github.com/midnightntwrk/example-counter), Copyright (C) Midnight Foundation,
+  Apache-2.0, by way of example-bboard. They keep its header.
+
+- contract/src/schnorr.compact and contract-v2/src/schnorr.compact are ported, with changes
+  described at the top of each file, from contract/src/schnorr.compact in
+  midnightntwrk/example-zkloan (https://github.com/midnightntwrk/example-zkloan), Apache-2.0.
+
+The web app ships the Archivo and JetBrains Mono fonts under the SIL Open Font License; their
+licences are in bboard-ui/public/fonts/.

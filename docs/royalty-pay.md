@@ -454,7 +454,7 @@ id, and neither exists yet.
 
 ### Before stablecoin pay is switched on, anywhere
 
-Found by the independent check of 12 November. Not built; each needs doing before any build
+Found by the check of 12 November 2026, by an AI reviewer agent that did not build it. Not built; each needs doing before any build
 (test network included) turns stablecoin pay on:
 
 1. **The relay can fake "settled".** The page settles a report, with no "received", on the
@@ -488,7 +488,8 @@ Found by the independent check of 12 November. Not built; each needs doing befor
 4. The relay's `CARDANO_BLOCKFROST_PROJECT_ID` and the site's `VITE_CARDANO_RELAY_URL`.
 5. A full run on the test network: a payment, a short one, a wrong reference, a reused
    transaction, a changed payout, a page closed mid-payment.
-6. An attacker pass on the pay screen and the check, like Max's.
+6. An attacker pass on the pay screen and the check by a developer outside the team, like the
+   August 2026 pass on the licensing circuits.
 7. Then change `STABLECOIN_PAY_ON_MAINNET` in a reviewed commit. Nothing is called live until a
    real payment has worked once on mainnet.
 

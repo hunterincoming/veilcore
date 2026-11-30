@@ -4,13 +4,112 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and each section below is one release to veilcore.org: the date and commit in its release list
-(`releases/mainnet/<commit>.json`), holding the changes that release first carried. The site
-has no version numbers. Release lists start on 18 October 2026; earlier work is in the last
-section.
+(`releases/mainnet/<commit>.json`), holding the notable changes that release first carried. The site
+has no version numbers. A release that first carried none of the changes listed here has no
+section. Release lists start on 18 October 2026; earlier work is in the last section.
 
 ## [Unreleased]
 
-### Handing a license on, and microbe and cell-line records: live on veilcore.org (28 Nov 2026, not deployed yet)
+Merged since the 30 November release, not deployed yet:
+
+- Every page's browser tab title and description are in the visitor's language, every page
+  gives its own address as its canonical address, check pages ask calmly for what they need
+  instead of opening on an error, and the site's status lines say the same thing everywhere
+  (#268).
+- Tidying after that: an ID that can't be a record ID is turned away without asking the
+  registry, an address typed in another case moves to the page's own (/Help to /help), the check
+  pages opened without a link no longer offer a date, `/intake` opened without a request says
+  what the page is for, and "No token" reads "never sold a token or coin, and has never held a
+  presale" (#274).
+- A lab's line about mark files still waiting to download is read out politely by screen readers,
+  with tests that a downloaded copy is dropped when it should be, and the "Records in evidence"
+  page shows the record format's current text without sideways scroll on a phone (#267).
+- Documentation: the official OpenTimestamps client, run on 30 November, gives the same result
+  for the first Bitcoin stamp as our own check did on 15 October
+  (`docs/bitcoin-stamp-check-11oct.md`; #272).
+- The README's status table is a short list, its build steps no longer change folder twice, it lists every
+  top-level folder, and it says who writes, reviews, merges and deploys the code. A `NOTICE` file
+  credits the Midnight examples this repository started from. `SECURITY.md` covers contract
+  version 2. This changelog has a section for each release from 21 to 30 November that carried a
+  listed change.
+- Reviews are described by who did them: AI reviewer sessions we ran are called that, and the
+  reviews by the one person outside the team (August and September 2026, both of earlier builds)
+  are described as exactly that.
+- The README says the operator CLI on `main` cannot load proving keys since the Ledger 9 client
+  update, until pull request #117 merges.
+
+## 30 Nov 2026: veilcore.org release `70f7bec`
+
+### Dates: which one to rely on (30 Nov 2026)
+
+- When a record has a Bitcoin or Midnight date, the check page, the evidence bundle and the pack
+  for the authority say to rely on that date, not on an RFC 3161 timestamp token: a token is
+  signed with one company's key. Tokens from the registry are checked against the pinned
+  signers before they go into a bundle, a backup file or the pack.
+- A token dated well before the record's Bitcoin or Midnight date is shown as a disagreement
+  between dates, with which date to rely on, not as a fake: a batch is sometimes recorded days
+  or weeks late. The check page says only what it checked, and the pack says when it could not
+  compare. All five languages.
+
+### Where it came from goes with the material when it is passed on (29 Nov 2026)
+
+- When a holder passes material on, the agreements and permits recorded for it (country of
+  origin, SMTA, IRCC, permit, DOI, Multilateral System and MCPD status, variety registration) are
+  ticked to go with it. Community, place and pedigree lines are not ticked, each time, and go
+  only when the sender ticks them on that send; a holder who received them does not pass them on
+  without ticking again. All five languages.
+
+### Lab results: honest wording, and mark files kept until downloaded (29 and 30 Nov 2026)
+
+- If the registry doesn't clearly answer when a lab signs one result, the page says the result
+  may or may not have been saved, and checks before signing again so no second copy is stored.
+- A DNA mark's sequence file stays offered on the lab results page until the lab downloads it,
+  also after Back or a change of view; the page says truthfully when leaving would lose it, and
+  each download button names its sample.
+
+### Documentation (30 Nov 2026)
+
+- `docs/restamp.md`: the evidence re-stamp (one fingerprint over lab signatures, withdrawals,
+  key enrolments and timestamps, put on Bitcoin) first reached Bitcoin on 30 November 2026
+  (`RS-20261130-EFF8`, block 978132).
+- "Control of a record", not "ownership", in two design documents.
+
+## 29 Nov 2026: veilcore.org release `54a7425`
+
+### A date that couldn't be checked is not a missing date (29 Nov 2026)
+
+- When the site can't check a record's date right now, every page says that and to try again,
+  instead of saying the record isn't dated. The check page no longer calls a record that is in a
+  batch "not dated yet": it says "In a batch, with no Midnight date here yet." All five languages.
+
+### Lab spreadsheets over 100 rows (29 Nov 2026)
+
+- A lab can sign a spreadsheet of up to 500 rows: it is signed in runs of 100, one after
+  another, each saved on its own. Each result still checks on its own.
+
+### The two claims about a pair of records: paid for, still switched off (29 Nov 2026)
+
+- The fee service pays for `proveDistinct` ("these two records are different") and
+  `proveUnchanged` ("a correction only changed what it says") on the claims contract, with the
+  same limits as the other claims, and their proving files are pinned. The mainnet service's
+  public status listed both on 30 November 2026. The site keeps both switched off
+  (`TWO_RECORD_CLAIMS_SPONSORED`), so neither has run on mainnet.
+
+### Overclaiming words banned on default screens (29 Nov 2026)
+
+- The complexity budget's banned-word list gains eleven overclaiming words (such as "first",
+  "guarantee", "insured") in all five languages, for default screens. No limit changed.
+
+### Documentation and tests (29 Nov 2026)
+
+- `docs/contract-v2.md` and the papers for lawyers and lenders match the code and the chain: the
+  evidence bundle's kit version, contract version 2 on mainnet, and more countries.
+- A backup test that could fail by chance (a three-letter marker turning up inside random
+  base64) now can't.
+
+## 28 Nov 2026: veilcore.org release `0671e61`
+
+### Handing a license on, and microbe and cell-line records: live on veilcore.org (28 Nov 2026)
 
 - 28 November 2026: a live license on veilcore.org was handed on to a new grower with the
   breeder's approval (`proposeTransfer`, transaction
@@ -28,7 +127,7 @@ section.
   about them, without that community's free, prior and informed consent, given in the way the
   community itself decides; recording them as your own breeding is still not allowed.
 
-### Proving a live license: live on veilcore.org (28 Nov 2026, not deployed yet)
+### Proving a live license: live on veilcore.org (28 Nov 2026)
 
 - 28 November 2026: a lab's link, made on a record's check page on veilcore.org, was answered from
   the licensee's browser and checked on Midnight's main network; the lab's page said "Checked on
@@ -38,7 +137,9 @@ section.
   proof note and the home page's license sentence no longer say it hasn't been tried on the main
   network, in all five languages.
 
-### Proving keys served from keys.veilcore.org, not stored with every deploy (27 Nov 2026, not deployed yet)
+## 28 Nov 2026: veilcore.org release `9c4b9c2`
+
+### Proving keys served from keys.veilcore.org, not stored with every deploy (27 Nov 2026)
 
 - The proving keys and public parameters (over 135 MB) are no longer in the site's build. They are
   published once on `https://keys.veilcore.org` (`npm run publish:proof-files`), and the page
@@ -46,7 +147,7 @@ section.
   (`docs/proof-files.md`). Each deploy is about 70 MB instead of about 206 MB plus the parameters.
 - `deploy:mainnet` and `deploy:test` refuse unless every pinned file is on that host, byte for byte.
 
-### Proving a record by link: live on veilcore.org (27 Nov 2026, not deployed yet)
+### Proving a record by link: live on veilcore.org (27 Nov 2026)
 
 - 27 November 2026: a checker's link on veilcore.org answered from the holder's browser and
   checked on Midnight's main network; the checker's page said "Confirmed". Transaction
@@ -64,7 +165,9 @@ section.
   from this record, for every kind of record, in all five languages. Before, it said "prove you
   hold this plant", even for an animal or a strain.
 
-### Contract version 2 pinned on mainnet, for team testing (25 Nov 2026, not deployed yet)
+## 27 Nov 2026: veilcore.org release `156059b`
+
+### Contract version 2 pinned on mainnet, for team testing (25 Nov 2026)
 
 - Contract version 2 (main `2f3392b6…`, claims `f5bc670d…`) is deployed on mainnet for testing by
   VeilCore; not yet independently reviewed; not for your records. Its entries are in
@@ -76,7 +179,58 @@ section.
 - The v2 tools say plainly when Blockfrost answers 403: the project must be a Midnight project,
   not a Cardano one.
 
-### The other checkers read the pinned list too (24 Nov 2026, not deployed yet)
+### Check pages: testing dates, unreadable Midnight, and the order of the evidence (26 and 27 Nov 2026)
+
+- A date that comes from contract version 2 says it is for VeilCore's own testing and not for
+  your records, and never shows a green tick, a gold stamp or a "make a record" invite. The same
+  when the site can't check the date itself and the registry says it came from version 2.
+- A real record no longer shows a cross just because the site couldn't read Midnight right now:
+  it shows a warning with the registry's date, and checks again on the next look.
+- The examiner summary and the check page show the Bitcoin stamp and the timestamp token first
+  and the Midnight date third, with what each one rests on.
+
+### Two records are different, or a correction only changed what it says: the screen (26 Nov 2026)
+
+- "More ways to prove" on a record: a screen to prove that two of a holder's records differ, or
+  that a correction changed only some values, without showing the values. Neither has run on
+  mainnet (the README's status table).
+
+### Backups, links and downloads (26 and 27 Nov 2026)
+
+- A lab can no longer save its backup file without a password: that file holds the key that
+  signs its results.
+- The backup restore drill: a test on every change that the backup file alone brings back every
+  record, key, lab signature, claim and license (`docs/runbooks/backup-restore-drill.md`).
+- Proving a record by link reaches the person who asked, and a reload while they check no longer
+  throws a good answer away. Copying a claim link works on the first tap on an iPhone, and a
+  link is never made from a wrong answer.
+- The offline copy of the site is downloaded only when asked for on check pages, with Save-Data
+  on, and on 2G.
+- The app's home screen says a new record's public date comes when its batch is dated on
+  Midnight, automatically, not "by hand for now".
+
+### Installing, and documentation (25 to 27 Nov 2026)
+
+- Installing the tools no longer runs other packages' install scripts, and the site says what
+  "we can't read your records" rests on: the website code we publish, with a link to check it.
+- New documents: the design notes on hash-based lab signatures and on hybrid encryption (neither
+  built), the evidence re-stamp, and what VeilCore could be made to hand over
+  (`docs/legal/lawful-requests.md`, `docs/who-could-make-you-show-a-record.md`,
+  `docs/legal/token-and-custody-facts.md`). The site and docs say which features have worked on
+  veilcore.org and which are built but not tried there.
+
+## 25 Nov 2026: veilcore.org release `ffc41a9`
+
+### Farmers' rights on seed licenses, and a selection says where it came from (25 Nov 2026)
+
+- A seed license charges only for seed the licensee sells, never for seed farmers save or share
+  unless the licensor ticks it.
+- A plant picked out of someone else's seed is recorded as a selection, with where it came from,
+  not as the holder's own breeding.
+
+## 25 Nov 2026: veilcore.org release `83a2010`
+
+### The other checkers read the pinned list too (24 Nov 2026)
 
 - The evidence bundle's `verify.html` carries VeilCore's contracts from `deployments/*.json`.
   Its steps to date a record, and the README's and examiner summary's, name the contract's
@@ -87,7 +241,7 @@ section.
   checks refuse a transaction that also calls another pinned contract. With version 1 alone,
   every transaction with one call reads as before.
 
-### Checks that read both contracts, version 1 and version 2 (23 Nov 2026, not deployed yet)
+### Checks that read both contracts, version 1 and version 2 (23 Nov 2026)
 
 - Every batch-date check now takes VeilCore's pinned contract list from
   `deployments/mainnet.json`, each contract with its version, found only by its address and
@@ -117,7 +271,9 @@ section.
   in every batch verdict. Breaking: off mainnet, every check needs `contractVersion` unless the
   address is in `deployments/preprod.json`. Evidence bundles now install 0.5.0.
 
-### Midnight's current client tools; evidence-bundle checks work again (23 Nov 2026, not deployed yet)
+## 23 Nov 2026: veilcore.org release `5b830a8`
+
+### Midnight's current client tools; evidence-bundle checks work again (23 Nov 2026)
 
 - The site, the fee sponsor and the partner kit use Midnight's 17 November patch set:
   midnight-js 5.0.1, Compact JS 3.0.2, wallet SDK 2.0.1, ledger-v9 1.0.2 and on-chain runtime
@@ -127,15 +283,17 @@ section.
 - An evidence bundle's `proof/check-on-midnight.mjs` now installs `@veilcore/contracts` 0.4.0.
   The 0.2.0 it named could not read any batch dated since Midnight's Ledger 9 fork (6 Nov), and
   every published kit looked a transaction up only by identifier while bundles give its hash, so
-  the check answered "No such transaction." for every batch. 0.4.0 must be published to npm
-  before a site carrying this is deployed. Holders of bundles already given out run the check
+  the check answered "No such transaction." for every batch. 0.4.0 was published to npm
+  on 23 November 2026, eleven minutes before this release was built. Holders of bundles already given out run the check
   again after `npm install --save-exact @veilcore/contracts@0.4.0` (docs/PARTNERS.md).
 - The operator tool and the partner kit start the Ledger 9 proof server for preprod and preview,
   which moved to Ledger 9 on 9 and 7 November; only the local Ledger 8 chain keeps 8.1.3.
 - A test that no midnight-js maintenance helper is used on the version 1 contracts outside the
   places that refuse on Ledger 9.
 
-### Mako's four steps and jar photo back on How it works, and a common close on the long pages (22 Nov 2026, not deployed yet)
+## 22 Nov 2026: veilcore.org release `09896b2`
+
+### The four steps and jar photo back on How it works, and a common close on the long pages (22 Nov 2026)
 
 - How it works opens with the four steps again (#how, as before #169: the lit step follows the
   middle of the window, nothing pins), then "Share proof, not data", then the jar photo, which
@@ -145,12 +303,12 @@ section.
   ignore, and the photo section's overflow made it its own scroller. Reduced motion shows them
   finished, as before.
 - Home, How it works and About end the same way: "Date your first record.", the footer's links,
-  then the big VeilCore wordmark at the very bottom, its letters rising in turn (Mako's size and
+  then the big VeilCore wordmark at the very bottom, its letters rising in turn (the design's size and
   timing), and a small "Back to top" button after scrolling, in all five languages.
 - "More than a date", "Where things stand" and "For technical readers" are the same size as
   "Where it matters".
 
-### A check for changes this browser didn't make, and room to stop keeping recovery secrets (22 Nov 2026, not deployed yet)
+### A check for changes this browser didn't make, and room to stop keeping recovery secrets (22 Nov 2026)
 
 - When the app opens, it reads the contract's state once (no transaction, through the same relay)
   and compares each record this browser date stamped with what it expects: the recovery
@@ -163,7 +321,7 @@ section.
 - `docs/passkey-backup.md` now says the account copy is live on veilcore.org, and that it holds
   recovery secrets like a backup file does. Recovery is not described as theft protection.
 
-### Keep it simple, round 2, and the full review's fixes (22 Nov 2026, not deployed yet)
+### Keep it simple, round 2, and the full review's fixes (22 Nov 2026)
 
 - Home and each record's page ask for less: one filled button on Home ("Go" in the paste box is
   outlined); the iPhone Home Screen steps open from "Show me how"; the spreadsheet import, "New
@@ -209,7 +367,9 @@ section.
   after sealing is calm ("Go on without waiting" first). "Verified" is kept for a listing match;
   a signature checked in this browser says "checked". The flow's band says "Make a record".
 
-### "Prove a fact", and "this device" on the seal screen (21 Nov 2026, not deployed yet)
+## 22 Nov 2026: veilcore.org release `67faf37`
+
+### "Prove a fact", and "this device" on the seal screen (21 Nov 2026)
 
 - "Prove one number" is now "Prove a fact", in all five languages: it proves a number's limit
   and also a yes/no result such as "not detected". The help, the live list, the home page's
@@ -221,7 +381,7 @@ section.
 - A record sealed with no signal says "Sealed on this device" instead of guessing phone or
   computer from the screen, which told a phone "this computer".
 
-### A way in for labs (21 Nov 2026, not deployed yet)
+### A way in for labs (21 Nov 2026)
 
 - "For labs" in the site's header (under "Menu" on a phone), on the home page's lab slide and on
   How it works. It opens /for-labs, which switches to the lab view and opens the signing key
@@ -237,7 +397,9 @@ section.
 - On the key screen, showing the key is your lab's is open, not folded: the email, the website
   file and the DNS TXT record, and the domain to check. Only did:web stays under "Other ways".
 
-### One way back after a seal, not three (21 Nov 2026, not deployed yet)
+## 21 Nov 2026: veilcore.org release `b436aaf`
+
+### One way back after a seal, not three (21 Nov 2026)
 
 - Records already saved with VeilCore (the account copy counts and holds them once saved again
   and read back) skip the backup file step after sealing: in a new record, a batch of clones or
@@ -292,7 +454,8 @@ section.
   "el servidor" or "le serveur"; Spanish "Selected for" no longer reads as "selected by";
   "existed by that date" is exact in German, Spanish and French; the privacy page names the Ask
   helper in each language.
-- Two more independent reviews (Japanese and Spanish; German and French), applied in full with
+- Two more review passes by AI reviewer agents that did not write the translations (Japanese and
+  Spanish; German and French; no fluent human reviewer), applied in full with
   the founder's decisions, each recorded with its source in `docs/i18n-glossary.md`:
   - "Prior possession" in plain words, never a legal term of art: Spanish "Constancia de que ya
     lo tenía a una fecha" (not posesión or tenencia), German "Früheres Vorliegen", French "vous
@@ -529,7 +692,7 @@ section.
   method, the portion and the limit of detection, and what a test can't show. They never call a
   batch dead or sterile. A new call form, `/schemas/viability-v1.json`; the claims contract is
   unchanged. In all five languages.
-- Fixes from an independent check: a withdrawn or replaced result no longer reads as paired (the
+- Fixes from a check by an AI reviewer agent that did not build it: a withdrawn or replaced result no longer reads as paired (the
   page says which one was withdrawn); a pair needs both tests to look for the same thing, and says
   so when the methods differ; the lab form refuses "1,000", "1.000", "0,5" and other separated
   numbers, with how to type them, instead of reading "1,000" as 1; none recovered has no count and
