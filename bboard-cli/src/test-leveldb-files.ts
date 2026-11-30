@@ -80,6 +80,7 @@ const blockEntries = (block: Buffer): Array<{ key: Buffer; value: Buffer }> => {
     const [shared, a] = varint(block, i);
     const [unshared, b] = varint(block, a);
     const [valueLength, c] = varint(block, b);
+    if (shared > key.length || c + unshared + valueLength > end) throw new Error('table entry runs past its block');
     key = Buffer.concat([key.subarray(0, shared), block.subarray(c, c + unshared)]);
     const value = block.subarray(c + unshared, c + unshared + valueLength);
     out.push({ key, value });
@@ -121,8 +122,11 @@ const readTable = (file: Buffer): { blocks: Buffer[]; values: Buffer[] } => {
   return { blocks, values };
 };
 
-/** The write-ahead log's records, put back together across block boundaries. */
-const logRecords = (file: Buffer): Buffer[] => {
+/**
+ * The write-ahead log's records, put back together across block boundaries, and the pieces
+ * of a record that was never finished (a FIRST or MIDDLE with no LAST: a torn write).
+ */
+const logRecords = (file: Buffer): { records: Buffer[]; unfinished: Buffer | undefined } => {
   const BLOCK = 32768;
   const records: Buffer[] = [];
   let pending: Buffer[] = [];
@@ -146,7 +150,7 @@ const logRecords = (file: Buffer): Buffer[] => {
       pending = [];
     }
   }
-  return records;
+  return { records, unfinished: pending.length > 0 ? Buffer.concat(pending) : undefined };
 };
 
 /** The values a write batch puts (deletions carry none). */
@@ -154,12 +158,15 @@ const batchValues = (batch: Buffer): Buffer[] => {
   const values: Buffer[] = [];
   const count = batch.readUInt32LE(8);
   let i = 12;
-  for (let n = 0; n < count && i < batch.length; n++) {
+  for (let n = 0; n < count; n++) {
+    if (i >= batch.length) throw new Error('write batch ends before its count');
     const tag = batch[i++];
+    if (tag !== 0 && tag !== 1) throw new Error(`write batch entry of kind ${tag}`);
     const [keyLength, a] = varint(batch, i);
     i = a + keyLength;
     if (tag === 1) {
       const [valueLength, b] = varint(batch, i);
+      if (b + valueLength > batch.length) throw new Error('write batch value runs past its record');
       values.push(batch.subarray(b, b + valueLength));
       i = b + valueLength;
     }
@@ -178,29 +185,46 @@ const filesUnder = (dir: string): string[] =>
  * Everything in a LevelDB folder (and any folder under it) that could hold a value:
  * `values`, each value read out of a log or table, live or deleted; and `text`, the raw
  * bytes of every file plus every decompressed table block and reassembled log record,
- * for a plain search. A file that is not a well-formed log or table still gives its raw bytes.
+ * for a plain search. A log or table that is not read whole (a table that does not parse, a
+ * log record that does not, or a torn record) is still searched as raw bytes, and is named in
+ * `fellBack`: in a closed store that list should be empty, and a test can say so, so a
+ * parsing fault cannot quietly turn the scanner back into a raw text search.
  */
-export const levelDbOnDisk = (dir: string): { values: Buffer[]; text: Buffer[] } => {
+export const levelDbOnDisk = (dir: string): { values: Buffer[]; text: Buffer[]; fellBack: string[] } => {
   const values: Buffer[] = [];
   const text: Buffer[] = [];
+  const fellBack = new Set<string>();
+  const unreadable = (e: unknown, file: string): void => {
+    // A compression this scanner cannot read is never searched past.
+    if (e instanceof Error && e.message.includes('not read by this scanner')) throw e;
+    fellBack.add(file);
+  };
   for (const file of filesUnder(dir)) {
     const bytes = readFileSync(file);
     text.push(bytes);
-    try {
-      if (/\.(ldb|sst)$/.test(file)) {
+    if (/\.(ldb|sst)$/.test(file)) {
+      try {
         const table = readTable(bytes);
         text.push(...table.blocks);
         values.push(...table.values);
-      } else if (/\.log$/.test(file)) {
-        for (const record of logRecords(bytes)) {
-          text.push(record);
-          values.push(...batchValues(record));
+      } catch (e) {
+        unreadable(e, file);
+      }
+    } else if (/\.log$/.test(file)) {
+      const { records, unfinished } = logRecords(bytes);
+      for (const record of records) {
+        text.push(record);
+        try {
+          values.push(...batchValues(record)); // one bad record does not drop the ones after it
+        } catch (e) {
+          unreadable(e, file);
         }
       }
-    } catch (e) {
-      // A damaged file is still searched as raw bytes; a compression we cannot read is not ignored.
-      if (e instanceof Error && e.message.includes('not read by this scanner')) throw e;
+      if (unfinished !== undefined) {
+        text.push(unfinished);
+        fellBack.add(file);
+      }
     }
   }
-  return { values, text };
+  return { values, text, fellBack: [...fellBack] };
 };

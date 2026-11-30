@@ -113,6 +113,40 @@ const everyValueOnDisk = async (db: string): Promise<string[]> => {
   return [...out];
 };
 
+/**
+ * The plain (unencrypted) forms a 32-byte key or secret could take in a file: its bytes, hex
+ * in either case, base64 (standard and URL-safe, unpadded, so the padded form matches too),
+ * and the JSON a Uint8Array becomes (an array, or superjson's {"0":..,"1":..}).
+ */
+const plainForms = (secretHex: string): Array<[form: string, bytes: Buffer]> => {
+  const b = Buffer.from(secretHex, 'hex');
+  return [
+    ['bytes', b],
+    ['hex', Buffer.from(secretHex.toLowerCase())],
+    ['HEX', Buffer.from(secretHex.toUpperCase())],
+    ['base64', Buffer.from(b.toString('base64').replace(/=+$/, ''))],
+    ['base64url', Buffer.from(b.toString('base64url'))],
+    ['JSON array', Buffer.from(`[${[...b].join(',')}]`)],
+    ['JSON object', Buffer.from([...b].map((x, i) => `"${i}":${x}`).join(','))],
+  ];
+};
+
+/**
+ * Which of `secrets` (hex) are in any file under `dir` in a plain form: the raw bytes of every
+ * file, every decompressed table block and every log record. This catches a key written
+ * without encryption, which everyValueOnDisk (values that decrypt) would not report. It also
+ * checks every log and table was read whole, so a parsing fault cannot quietly weaken the scan.
+ */
+const plainOnDisk = (dir: string, secrets: string[]): string[] => {
+  const { text, fellBack } = levelDbOnDisk(dir);
+  expect(fellBack).toEqual([]);
+  return secrets.flatMap((sec) =>
+    plainForms(sec)
+      .filter(([, f]) => text.some((t) => t.includes(f)))
+      .map(([form]) => `${sec.slice(0, 8)}... as ${form}`),
+  );
+};
+
 /** A superjson-serialized private state's field, as hex, whatever shape it was stored in. */
 const fieldHex = (serialized: string, field: string): string | undefined => {
   try {
@@ -211,7 +245,8 @@ describe('D-2 FIXED: the maintenance key and one-call secrets never reach the st
 
     const values = await everyValueOnDisk(dir);
     expect(values.length).toBeGreaterThan(0); // the scanner does read this store...
-    expect(values.filter((v) => v.includes(maintenanceKey))).toEqual([]); // ...and the key was never in it
+    expect(values.filter((v) => v.includes(maintenanceKey))).toEqual([]); // ...and the key was never in it,
+    expect(plainOnDisk(dir, [maintenanceKey])).toEqual([]); // encrypted or not
   });
 
   it('control: the same calls on the store as an older CLI built it leave the key on disk (the original finding)', async () => {
@@ -254,6 +289,7 @@ describe('D-2 FIXED: the maintenance key and one-call secrets never reach the st
     expect(values.some((v) => fieldHex(v, 'geneticSecret') === hex(own))).toBe(true); // the record secret is stored
     expect(values.filter((v) => fieldHex(v, 'recoverySecret') === hex(rcvSecret))).toEqual([]);
     expect(values.filter((v) => fieldHex(v, 'incomingGeneticSecret') === hex(next))).toEqual([]);
+    expect(plainOnDisk(dir, [hex(rcvSecret), hex(next)])).toEqual([]);
   });
 
   it('a licence secret and a presentation challenge stay in memory too', async () => {
@@ -268,6 +304,7 @@ describe('D-2 FIXED: the maintenance key and one-call secrets never reach the st
     const values = await everyValueOnDisk(dir);
     expect(values.filter((v) => fieldHex(v, 'licenseSecret') === hex(lic))).toEqual([]);
     expect(values.filter((v) => fieldHex(v, 'presentationChallenge') === hex(ch))).toEqual([]);
+    expect(plainOnDisk(dir, [hex(lic), hex(ch)])).toEqual([]);
   });
 
   it('memory is per contract address: a one-call secret set under one contract is not read under another', async () => {
@@ -398,6 +435,7 @@ describe('D-2 FIXED: the maintenance key and one-call secrets never reach the st
       const values = await everyValueOnDisk(dir);
       expect(values.filter((v) => v.includes('e7'.repeat(32)) || v.includes('e8'.repeat(32)))).toEqual([]);
       expect(values.filter((v) => fieldHex(v, 'recoverySecret') === hex(secret('rd-stale')))).toEqual([]);
+      expect(plainOnDisk(dir, ['e7'.repeat(32), 'e8'.repeat(32), hex(secret('rd-stale'))])).toEqual([]);
       expect(statSync(dir).mode & 0o777).toBe(0o700);
     });
 
@@ -561,6 +599,7 @@ describe('D-2 FIXED: the maintenance key and one-call secrets never reach the st
       expect(choice.dir).toBe(storeDirFor('mainnet', home));
       expect(besideStore(net)).toEqual(['private-state']);
       expect(await keyOnDisk(choice.dir)).toBe(false);
+      expect(plainOnDisk(choice.dir, ['e7'.repeat(32)])).toEqual([]);
     });
   });
 
