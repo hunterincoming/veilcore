@@ -601,7 +601,7 @@ key. The tool changes (Stage A item 7) are needed for the handover.
   not deployed or published:**
   - `api/src/deploy-guard.ts` and the CLI: the CLI reads version 1 only, so a join or finish of
     an address pinned as version 2 is refused by name (version 2 has its own tools), and the
-    CLI's licence, ownership, pairing and claim checks count a call on any pinned contract;
+    CLI's licence, control, pairing and claim checks count a call on any pinned contract;
   - `verify.html` (and the bundle's README and examiner summary): carries the pinned list from
     `deployments/*.json`, names the contract's version, and dates nothing on another contract;
   - `verify.py`: carries the list (veilcore-sdk, `_PINNED_CONTRACTS`) and fails an anchor on
