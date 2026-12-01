@@ -34,6 +34,8 @@ export const chain = {
   'app.chain.progress.params': 'Téléchargement des paramètres publics (la première fois seulement)…',
   'app.chain.progress.answer': 'Envoi de la réponse…',
   'app.chain.progress.readingAnswer': 'Lecture de la réponse sur le réseau…',
+  'app.chain.progress.unconfirmed':
+    'La connexion a été coupée pendant l’envoi : cette page vérifie donc s’il a atteint Midnight. Cela peut prendre jusqu’à {time}. Gardez cet onglet ouvert.',
   'app.chain.working': 'En cours…',
   'app.chain.txLine': '{label} : transaction {tx} · bloc {block}',
   // components/chain/FamilyOnChain.tsx: a record's parents and offspring on Midnight.

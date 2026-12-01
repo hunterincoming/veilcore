@@ -42,6 +42,14 @@ export const errors = {
   'app.err.chain.callFailed': 'The network included the call but it did not succeed ({status}).',
   'app.err.chain.hashUnreadable': 'The network included it, but its transaction hash could not be read',
   'app.err.chain.claimFailed': 'The network included the claim but it did not succeed ({status}).',
+  'app.err.chain.claimTooCostly':
+    'This claim costs more than VeilCore’s fee service pays for one call, so it wasn’t sent. Nothing was published, and your records are unchanged.',
+  'app.err.chain.claimNotPaid':
+    'VeilCore’s fee service didn’t send this claim: {reason} Nothing was published, and your records are unchanged.',
+  'app.err.chain.didNotLand':
+    'It hadn’t reached Midnight by {time}, and it can’t any more, so nothing was published. You can try again now.',
+  'app.err.chain.couldNotConfirm':
+    'We couldn’t confirm whether this went through: the connection dropped while sending, and Midnight couldn’t be checked. It may already have gone out (transaction {tx}). Don’t try again before {time}: until then it can still land, and trying again could publish it twice. After that it can’t land any more.',
   'app.err.chain.noSlot': 'Could not find a free license slot. Nothing was sent.',
   'app.err.chain.notSendersRecord':
     'This link names a record that isn’t the sender’s. Nothing was sent: ask them for a new link.',

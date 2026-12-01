@@ -88,6 +88,47 @@ describe('a claim about two records from the browser (stand-in network, real spo
     expect(r.checkedCircuits).toEqual([]);
   });
 
+  it('a sponsor refusal says plainly that nothing was sent or published', async () => {
+    const state = await claimsContractState();
+    // The sponsor answers with a refusal, as sponsor/src/sponsor.ts words it.
+    const refusing = (code: string, reason: string, status: number) => {
+      const r = standIns(state, { claims: true, era: 'v9' });
+      const inner = r.deps.fetch;
+      const fetch = ((input: string, init?: RequestInit) =>
+        String(input).endsWith('/sponsor')
+          ? Promise.resolve(new Response(JSON.stringify({ ok: false, code, reason }), { status }))
+          : inner(input, init)) as typeof globalThis.fetch;
+      return { ...r.deps, fetch };
+    };
+    const a = await sealedNumbers(POTENCY, potency(210n, 11400n));
+    const b = await sealedNumbers(POTENCY, potency(300n, 11400n));
+    const [ma, mb] = await Promise.all([claimMaterial(a as never), claimMaterial(b as never)]);
+    const over =
+      'This claim costs more than VeilCore’s fee service pays for one call, so it wasn’t sent. Nothing was published, and your records are unchanged.';
+    for (const [code, reason] of [
+      ['fee-too-high', 'This transaction costs more than the sponsor pays for one call.'],
+      ['too-large', 'The transaction is larger than 64000 bytes.'],
+    ])
+      await expect(
+        proveDistinctOnChain(ma, mb, { deps: refusing(code, reason, 400), contract: ADDRESS }),
+      ).rejects.toThrow(over);
+    await expect(
+      proveUnchangedOnChain(ma, mb, [0], {
+        deps: refusing('budget', 'Today’s free transactions are used up. Try again tomorrow.', 503),
+        contract: ADDRESS,
+      }),
+    ).rejects.toThrow(
+      'VeilCore’s fee service didn’t send this claim: Today’s free transactions are used up. Try again tomorrow. Nothing was published, and your records are unchanged.',
+    );
+    // An answer that may mean it went out (unknown, duplicate, a dropped connection) is never
+    // "nothing was published": unconfirmed.test.ts.
+    // Every language says it in its own words (error-words.ts).
+    const { appDe } = await import('../../i18n/app/de');
+    const { makeTranslator } = await import('../../i18n/translate');
+    const { errorWords } = await import('../../i18n/error-words');
+    expect(errorWords(new Error(over), makeTranslator('de', appDe))).toBe(appDe['app.err.chain.claimTooCostly']);
+  });
+
   it('the sponsor pays for both; the site offers them on veilcore.org and the test site only', async () => {
     const { TWO_RECORD_CLAIMS_SPONSORED, twoRecordClaimsSponsoredFor } = await import('../../config/copy');
     const { NETWORK } = await import('../../config/network');

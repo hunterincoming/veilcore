@@ -40,6 +40,14 @@ export const errors = {
   'app.err.chain.callFailed': 'Le réseau a inclus l’appel, mais il n’a pas abouti ({status}).',
   'app.err.chain.hashUnreadable': 'Le réseau l’a incluse, mais son hachage de transaction n’a pas pu être lu',
   'app.err.chain.claimFailed': 'Le réseau a inclus la preuve, mais elle n’a pas abouti ({status}).',
+  'app.err.chain.claimTooCostly':
+    'Cette preuve coûte plus que ce que le service de frais de VeilCore paie pour un appel, elle n’a donc pas été envoyée. Rien n’a été publié et vos enregistrements sont inchangés.',
+  'app.err.chain.claimNotPaid':
+    'Le service de frais de VeilCore n’a pas envoyé cette preuve : {reason} Rien n’a été publié et vos enregistrements sont inchangés.',
+  'app.err.chain.didNotLand':
+    'Il n’avait pas atteint Midnight à {time} et ne le peut plus, donc rien n’a été publié. Vous pouvez réessayer maintenant.',
+  'app.err.chain.couldNotConfirm':
+    'Nous n’avons pas pu confirmer s’il est passé : la connexion a été coupée pendant l’envoi, et Midnight n’a pas pu être vérifié. Il est peut-être déjà parti (transaction {tx}). Ne réessayez pas avant {time} : d’ici là, il peut encore arriver, et réessayer pourrait le publier deux fois. Ensuite, il ne peut plus arriver.',
   'app.err.chain.noSlot': 'Aucune place de licence libre n’a été trouvée. Rien n’a été envoyé.',
   'app.err.chain.notSendersRecord':
     'Ce lien désigne un enregistrement qui n’est pas celui de l’expéditeur. Rien n’a été envoyé : demandez-lui un nouveau lien.',

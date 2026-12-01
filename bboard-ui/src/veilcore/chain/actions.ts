@@ -32,6 +32,7 @@ import { browserCallDeps, type CallDeps } from './prover-choice';
 import { assertNotPaused } from './paused';
 import { e2eChain } from './e2e-chain';
 import { landedHash } from './tx-hash';
+import { didNotLand, unconfirmedError, unconfirmedProgress, watchForMs } from './unconfirmed';
 
 export type ChainReceipt = {
   readonly circuit: BrowserCircuit;
@@ -170,11 +171,15 @@ const call = async (
       circuitId: circuit,
     });
 
-    progress('Waiting for the network to include it (usually under a minute)…');
+    // Unconfirmed (the connection to the sponsor dropped): watched until it can no longer land.
+    const unsure = providers.unconfirmed();
+    progress(unsure ? unconfirmedProgress(unsure) : 'Waiting for the network to include it (usually under a minute)…');
     const fin = await withTimeout(
       providers.publicDataProvider.watchForTxData(txId),
-      opts.landingTimeoutMs ?? 5 * 60_000,
-      `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
+      unsure ? watchForMs(unsure, opts.landingTimeoutMs ?? 5 * 60_000) : (opts.landingTimeoutMs ?? 5 * 60_000),
+      unsure
+        ? didNotLand(unsure)
+        : `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
     );
     if (fin.status !== SucceedEntirely) {
       throw new Error(`The network included the call but it did not succeed (${String(fin.status)}).`);
@@ -191,7 +196,8 @@ const call = async (
       blockTime: fin.blockTimestamp,
     };
   } catch (e) {
-    throw plainError(providers.sponsorFailure() ?? e, sentAs);
+    const unsure = providers.unconfirmed();
+    throw unsure ? unconfirmedError(unsure, e) : plainError(providers.sponsorFailure() ?? e, sentAs);
   } finally {
     // The secret was only ever in memory for this call; drop it.
     await providers.privateStateProvider.clearAll().catch(() => undefined);

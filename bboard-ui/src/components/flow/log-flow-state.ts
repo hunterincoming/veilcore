@@ -10,7 +10,7 @@ import type { ParentRef, StrainRecord } from '../../veilcore/records';
 import type { SealInput } from '../../veilcore/seal-record';
 import { parseStageHeader, stageNotes } from '../stage/stage-notes';
 import { enT, type Translator } from '../../i18n/translate';
-import { errorDetail, errorReason, isKnownError } from '../../i18n/error-words';
+import { errorDetail, errorReason, errorWords, isKnownError } from '../../i18n/error-words';
 import { animalDraftHasContent, parseAnimalDraft, type AnimalDraft, type LogKind } from './animal-draft';
 import { parseStrainDraft, strainDraftHasContent, type StrainDraft } from './strain-draft';
 import {
@@ -401,8 +401,18 @@ const txWords = (tx: string | undefined, tr: Translator): string => (tx ? tr.t('
 const lowerLead = (s: string): string =>
   /^(?:[A-Z][a-z]|A\s)/.test(s) ? `${s.charAt(0).toLowerCase()}${s.slice(1)}` : s;
 
+/**
+ * A call handed to the fee service with no answer back (veilcore/chain/unconfirmed.ts): its own
+ * words, whole, since they say when it can no longer land. Retrying is only offered once it can't.
+ */
+const UNCONFIRMED = /^We couldn’t confirm whether this went through|^It hadn’t reached Midnight by /;
+const unconfirmedProblem = (e: string, tr: Translator): { text: string; retry: boolean } | undefined =>
+  UNCONFIRMED.test(e) ? { text: errorWords(e, tr), retry: !/^We couldn’t confirm/.test(e) } : undefined;
+
 export const chainProblem = (error: string, tr: Translator = enT): { text: string; retry: boolean } => {
   const e = error.trim().replace(/^(Error|SponsorRefusal):\s*/, '');
+  const unsure = unconfirmedProblem(e, tr);
+  if (unsure) return unsure;
   if (/WAS sent/.test(e)) {
     const tx = /WAS sent \(([^)]+)\)/.exec(e)?.[1];
     return { text: tr.t('app.chain.mayHaveGoneOut', { tx: txWords(tx, tr) }), retry: false };
@@ -453,6 +463,8 @@ export const stampProblem = (
     const tx = /WAS sent \(([^)]+)\)/.exec(e)?.[1];
     return { text: tr.t('app.chain.stampMayHaveGoneOut', { tx: txWords(tx, tr) }), retry: false };
   }
+  const unsure = unconfirmedProblem(e.replace(/^(Error|SponsorRefusal):\s*/, ''), tr);
+  if (unsure) return unsure;
   const when = waitFor(e, tr);
   if (UNREACHABLE.test(e)) return { text: tr.t('app.chain.stampUnreachable', { when }), retry: true };
   // The friendly sentence, and under "Details" what actually went wrong, for reporting it.
