@@ -54,7 +54,9 @@ describe('StallTracker', () => {
   });
 });
 
-describe('the sponsor wallet heals a stalled sync once', () => {
+// Each test first imports wallet.js fresh (the wallet SDK), which can pass vitest's 5 s default
+// on a busy machine; a timed-out test then leaves its fake-timer wallet running into the next.
+describe('the sponsor wallet heals a stalled sync once', { timeout: 30_000 }, () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.resetModules();
