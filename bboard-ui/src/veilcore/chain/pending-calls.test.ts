@@ -90,6 +90,7 @@ beforeEach(() => {
   resetPendingForTests();
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   storeUnconfirmedCalls({});
   resetPendingForTests();
@@ -192,6 +193,10 @@ describe('a reload goes on watching, and the same claim isn’t sent twice meanw
 
   it('kept in the browser’s storage; after a reload the claim is refused with nothing sent, until Midnight says it can’t land', async () => {
     const kept = storage();
+    // The browser's clock is ten minutes after the call was sent, whatever day the test runs:
+    // read from the real clock, this failed from the moment the real time passed the call's lifetime.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(T0 + 10 * 60_000);
     notePending({ ...u, contract: 'claims', about: ['rec-a', 'rec-b'] });
     expect([...kept.keys()]).toEqual(['veilcore.outbox-unconfirmed.v1']);
     // The reload: this page's memory is gone; the browser's storage isn't.
