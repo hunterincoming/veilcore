@@ -47,7 +47,7 @@ if [ -e ~/.veilcore/kept/undeployed ]; then
 fi
 if [ -e ~/.veilcore/kept/midnight-level-db ]; then
   if [ -e ~/Desktop/veilcore/bboard-cli/midnight-level-db ]; then
-    echo "STOP: the old store is in both places. Leave both folders as they are and ask."
+    echo "STOP: the old store is in both places. Leave both folders as they are and send this line to the maintainer."
   else
     mv ~/.veilcore/kept/midnight-level-db ~/Desktop/veilcore/bboard-cli/midnight-level-db &&
     echo "Put back: bboard-cli/midnight-level-db"
@@ -56,7 +56,8 @@ fi
 git -C ~/Desktop/veilcore diff --stat -- bboard-cli/proof-server.yml
 ```
 
-**Pass:** no line says `STOP`, and the last line prints nothing. If step 1 never ran, the
+**Pass:** no line says `STOP`, no line says it cannot connect to Docker, and the last line
+prints nothing. If step 1 never ran, the
 `docker compose` line says it cannot find the file: that is fine. If it says it cannot connect
 to Docker: open Docker Desktop, wait until it says it is running, and paste the block again
 (the local network's data is only deleted once Docker has removed it, so a retry never starts
@@ -370,8 +371,10 @@ export MN_TEST_NODE=http://127.0.0.1:9944
 export MN_TEST_NODE_WS=ws://127.0.0.1:9944
 ```
 
-**Pass:** `echo $MN_TEST_NETWORK_ID $MN_TEST_WALLET_NETWORK_ID` prints `undeployed undeployed`. (Without the second, the wallet's address comes out as `mn_addr_undefined` and it retries every two minutes, forever.) These are not secrets. They last
-until you close the window; step 11 removes them.
+**Pass:** `echo $MN_TEST_NETWORK_ID $MN_TEST_WALLET_NETWORK_ID` prints `undeployed undeployed`.
+(Without the second, the wallet's address comes out as `mn_addr_undefined` and it retries
+every two minutes, forever.) These are not secrets. They last until you close the window;
+step 11 removes them.
 
 ### 4. Before the fork: deploy two practice contracts with the old key
 
@@ -414,8 +417,12 @@ npm run standalone
   this step again from its first line (`cd ~/Desktop/veilcore/bboard-cli`).
 - Menu: type `1` (Deploy a new VeilCore contract).
 - `Keep a maintenance authority? (Y/n)`: press Enter.
-- `Signing key`: paste (Cmd+V), press Enter. Nothing shows. It must be 64 characters: if it says another number, the clipboard holds something else (typing the password can replace it). In a second tab run the copy command above again and check `pbpaste | wc -c` prints 64. Never leave it blank: that makes a different key, and steps 6 to 10 sign with this one.
-- If it shows a new key and asks you to type WRITTEN, the signing key was left blank: press Ctrl+C (nothing has been sent), run the copy command above again, and start this step over.
+- `Signing key`: paste (Cmd+V), press Enter. Nothing shows. It must be 64 characters: if it
+  says another number, the clipboard holds something else (typing the password can replace
+  it). In a second tab run the copy command above again and check `pbpaste | wc -c` prints
+  64. Never leave it blank: that makes a different key, and steps 6 to 10 sign with this one.
+- If it shows a new key and asks you to type WRITTEN, the signing key was left blank: press
+  Ctrl+C (nothing has been sent), run the copy command above again, and start this step over.
 - Wait while it deploys and adds the circuit keys. Copy the contract address it prints.
 - Type `0` to exit.
 
@@ -523,9 +530,9 @@ built-in wallet, and asks you to type `INSTALL`.
 
 **Two copies of Ledger 9 meet here.** The tool builds the transaction with its own copy of
 ledger-v9; the proof server client and the wallet read it with theirs. Both are 1.0.2 (they were
-1.0.1 and 1.0.0 before 23 November 2026). Only the transaction's bytes pass between them. The tool checks it again
-for the real transaction after you type `INSTALL` and before the proof server or the wallet
-sees it. If it prints `The wallet's copy of Midnight Ledger 9 does not read this transaction
+1.0.1 and 1.0.0 before 23 November 2026). Only the transaction's bytes pass between them. The
+tool checks it again for the real transaction after you type `INSTALL` and before the proof
+server or the wallet sees it. If it prints `The wallet's copy of Midnight Ledger 9 does not read this transaction
 as it was built`, **stop**: nothing was sent, `show` still says counter 16, and trying again
 will not help. Copy the line and send it.
 
@@ -626,11 +633,14 @@ earlier was moved to `~/.veilcore/kept` in "Before you start", step 5). Then run
 ```
 unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
 pbcopy < /dev/null
+docker ps
+ls -d /tmp/vc-rehearsal
 git -C ~/Desktop/veilcore diff --stat -- bboard-cli
 ```
 
-**Pass:** "If you stop partway" passed, `docker ps` shows no `vc-rehearsal` containers,
-`/tmp/vc-rehearsal` is gone, and the last line prints nothing.
+**Pass:** "If you stop partway" passed, `docker ps` shows no `vc-rehearsal` containers, `ls`
+says `/tmp/vc-rehearsal` does not exist (`No such file or directory`), and the last line
+prints nothing.
 
 ## What this rehearsal does not cover
 

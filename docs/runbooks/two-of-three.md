@@ -261,9 +261,8 @@ grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
 ```
 
 **Success:** it prints `image: midnightntwrk/proof-server:8.1.3@sha256:0f4ab071...`. Then,
-still in `bboard-cli`:
-
-Copy the throwaway old key to the clipboard (a practice key, so the clipboard is fine here):
+still in `bboard-cli`, copy the throwaway old key to the clipboard (a practice key, so the
+clipboard is fine here) and start the CLI:
 
 ```
 node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('/tmp/vc-rehearsal/old.key','utf8')).signingKey)" | pbcopy

@@ -4,8 +4,8 @@
 // Every form the registry holds starts with VEIL-:
 //   - today's: VEIL- and 32 hex characters (records.ts newRecordId; the registry's own received
 //     records, lineage/transfer.mjs);
-//   - older ones, which stay valid: 24-bit ids (VEIL- and 6 hex), a correction's id (the original
-//     plus four clock characters), and a received record's stub (VEIL-R and the transfer's code).
+//   - older ones, which stay valid: 24-bit ids (VEIL- and 6 hex), a correction's id (the original,
+//     -C and four clock characters), and a received record's stub (VEIL-R and the transfer's code).
 // So this checks the prefix and the characters only, never the length of today's form; the
 // registry's own limit on a record ID is 128 characters of letters, digits and . _ : -
 // (veilcore-api lineage/strain-profile.mjs RECORD_ID). Anything else can't be a record, and
