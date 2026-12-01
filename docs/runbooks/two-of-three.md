@@ -143,15 +143,17 @@ node --version
 Check Docker Desktop is open and running, with **8 GB of memory** (Docker Desktop → Settings
 → Resources).
 
-Check the contract is compiled (the rehearsal needs it):
+Check the contract files are exactly the mainnet ones (the rehearsal needs them; nothing is
+compiled, and the Compact compiler isn't needed):
 
 ```
-ls contract/src/managed/veilcore
+npm run verify:build -- --network mainnet
 ```
 
-**Success:** it lists files. **If `No such file or directory`:** run
-`cd contract && npm run compact && cd ..` (needs compactc 0.31.1). Never commit any change to
-`docs/fingerprints.md`.
+**Success:** it ends `PASS: all 118 artefacts match deployments/mainnet.json.` **Otherwise:**
+follow [committee-rehearsal.md](../committee-rehearsal.md), "Before you start", step 3 (it
+fetches what is missing, each file checked against its fingerprint). Do the rest of that list
+too (ports, old local state, the image downloads). Don't run `npm run compact`.
 
 Run the committee tests against Midnight's Ledger 9 code:
 
@@ -228,23 +230,28 @@ shows eight files plus `compose.yml`.
 ```
 export MN_TEST_ENVIRONMENT=env-var-remote
 export MN_TEST_NETWORK_ID=undeployed
+export MN_TEST_WALLET_NETWORK_ID=undeployed
 export MN_TEST_INDEXER=http://127.0.0.1:8088/api/v4/graphql
 export MN_TEST_INDEXER_WS=ws://127.0.0.1:8088/api/v4/graphql/ws
 export MN_TEST_NODE=http://127.0.0.1:9944
 export MN_TEST_NODE_WS=ws://127.0.0.1:9944
-echo $MN_TEST_NETWORK_ID
+echo $MN_TEST_NETWORK_ID $MN_TEST_WALLET_NETWORK_ID
 ```
 
-**Success:** it prints `undeployed`. (These aren't secrets. If you open a new Terminal window,
-`cd ~/Desktop/veilcore` and run B2's two `export` lines and these six again.)
+**Success:** it prints `undeployed undeployed`. (These aren't secrets. If you open a new
+Terminal window, `cd ~/Desktop/veilcore` and run B2's two `export` lines and these seven again.)
 
 ### B4. Before the fork: deploy two practice contracts with the old practice key (30 to 60 minutes)
+
+First switch `bboard-cli/proof-server.yml` to the Ledger 8 proof server, for these deploys
+only: run the `cd bboard-cli`, `sed` and `grep` lines at the top of
+[committee-rehearsal.md](../committee-rehearsal.md), step 4, and check what it says. Then, from
+`bboard-cli`:
 
 Copy the throwaway old key to the clipboard (a practice key, so the clipboard is fine here):
 
 ```
 node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('/tmp/vc-rehearsal/old.key','utf8')).signingKey)" | pbcopy
-cd bboard-cli
 npm run standalone
 ```
 
@@ -269,7 +276,14 @@ Run `npm run standalone` a second time the same way (it's retired in B10). Save 
 read A2
 ```
 
-Paste, Enter, then `export A2`. Now check both:
+Paste, Enter, then `export A2`. Put the proof server file back:
+
+```
+git checkout -- proof-server.yml
+git diff --stat
+```
+
+**Success:** `git diff --stat` prints nothing. Now check both:
 
 ```
 npm run committee -- undeployed show --address $A1
@@ -392,15 +406,15 @@ was sent.`
 node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/mako.key --out $R/sig-mako.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --dry-run --out $R/dry-two.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --out $R/rotated.json
-npm run committee -- undeployed show --address $A1
+npm run committee -- undeployed show --address $A1 --card $R/backup2.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json
 ```
 
 Type `SIGN` for the first, `SEND` when the third asks.
 
 **Success:** the dry run ends `DRY RUN, nothing sent`. The send prints `Sent: transaction ...`.
-`show` says 3 keys, 2 needed, counter 18, and its third key is the `publicKey` in
-`backup2.json`. The last command says `The chain already shows this change. Nothing to send.`
+`show` says 3 keys, 2 needed, counter 18, and only its third key is named `(practice-backup)`
+(the key on `backup2.json`). The last command says `The chain already shows this change. Nothing to send.`
 
 ### B10. Retire the second practice contract
 
@@ -427,8 +441,10 @@ request. Then:
 ```
 cd ..
 docker compose -f /tmp/vc-rehearsal/compose.yml down -v
-rm -rf /tmp/vc-rehearsal
-unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
+rm -rf /tmp/vc-rehearsal ~/.veilcore/undeployed
+[ -d ~/.veilcore/undeployed-before-rehearsal ] && mv ~/.veilcore/undeployed-before-rehearsal ~/.veilcore/undeployed
+[ -d bboard-cli/midnight-level-db.kept ] && mv bboard-cli/midnight-level-db.kept bboard-cli/midnight-level-db
+unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
 pbcopy < /dev/null
 docker ps
 ```
