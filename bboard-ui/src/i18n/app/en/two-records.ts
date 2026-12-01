@@ -55,7 +55,7 @@ export const twoRecords = {
   'app.tworec.err.listSaysNothing': 'That claim allows every number to change, so it says nothing.',
   'app.tworec.err.notTwo': 'That transaction is not a single claim about two records on VeilCore’s claims contract.',
   'app.tworec.computer':
-    'Proving takes a few minutes on a computer and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
+    'Proving takes a few minutes and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
   'app.tworec.tie':
     'Both records’ codes go on Midnight, where VeilCore, and anyone with either record’s check link, can tie this proof to them. VeilCore can also tie it to the holder keys that dated them.',
   'app.tworec.made': 'What you’ve proved about two records',

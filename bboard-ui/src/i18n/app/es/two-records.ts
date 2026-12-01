@@ -57,7 +57,7 @@ export const twoRecords = {
   'app.tworec.err.notTwo':
     'Esa transacción no es una sola afirmación sobre dos registros en el contrato de pruebas de VeilCore.',
   'app.tworec.computer':
-    'Probarlo lleva unos minutos en una computadora y mucha memoria: use una computadora y deje esta pestaña abierta hasta que termine. Los teléfonos aún no se han probado.',
+    'Probarlo lleva unos minutos y mucha memoria: use una computadora y deje esta pestaña abierta hasta que termine. Los teléfonos aún no se han probado.',
   'app.tworec.tie':
     'Los códigos de los dos registros van a Midnight, donde VeilCore, y cualquiera con el enlace de comprobación de uno de ellos, puede vincular esta prueba con ellos. VeilCore también puede vincularla con las claves de titular que los fecharon.',
   'app.tworec.made': 'Lo que ha probado sobre dos registros',

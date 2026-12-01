@@ -147,7 +147,7 @@ test('two certificates: shown different, a correction shown to change only what 
   await expect(page.locator('[data-two-status="notYet"]')).toHaveText('Built, not yet run on Midnight’s main network.');
   // Its own time line: a k=17 proof takes a few minutes, on a computer.
   await expect(page.locator('[data-two-computer]')).toHaveText(
-    'Proving takes a few minutes on a computer and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
+    'Proving takes a few minutes and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
   );
   await expect(page.locator('[data-two-preview]')).toHaveText(
     'This proves: these two records differ in at least 1 of the numbers their form compares.',
