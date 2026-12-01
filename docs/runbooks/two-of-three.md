@@ -252,9 +252,16 @@ Terminal window, `cd ~/Desktop/veilcore` and run B2's two `export` lines and the
 ### B4. Before the fork: deploy two practice contracts with the old practice key (30 to 60 minutes)
 
 First switch `bboard-cli/proof-server.yml` to the Ledger 8 proof server, for these deploys
-only: run the `cd bboard-cli`, `sed` and `grep` lines at the top of
-[committee-rehearsal.md](../committee-rehearsal.md), step 4, and check what it says. Then, from
-`bboard-cli`:
+only. This is the first block of [committee-rehearsal.md](../committee-rehearsal.md), step 4:
+
+```
+cd ~/Desktop/veilcore/bboard-cli
+sed -i '' 's#proof-server:9\.0\.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+```
+
+**Success:** it prints `image: midnightntwrk/proof-server:8.1.3@sha256:0f4ab071...`. Then,
+still in `bboard-cli`:
 
 Copy the throwaway old key to the clipboard (a practice key, so the clipboard is fine here):
 
@@ -269,7 +276,8 @@ npm run standalone
 - `Signing key`: paste (Cmd+V), press Enter. Nothing shows.
 - If it asks you to type `MOVE`: never type `MOVE` and never press Enter there (either one
   copies or uses an old store that may hold real mainnet secrets). Press Ctrl+C (nothing has
-  been sent), do "Before you start", step 5, of committee-rehearsal.md, and start B4 again.
+  been sent), do "Before you start", step 5, of committee-rehearsal.md (it starts with its
+  own `cd`), then start B4 again from its first line (`cd ~/Desktop/veilcore/bboard-cli`).
 - Wait while it deploys and adds the circuit keys. **Copy the contract address it prints.**
 - Type `0` to exit.
 
@@ -290,8 +298,8 @@ read A2
 Paste, Enter, then `export A2`. Put the proof server file back:
 
 ```
-git checkout -- proof-server.yml
-git diff --stat -- proof-server.yml
+git -C ~/Desktop/veilcore checkout -- bboard-cli/proof-server.yml
+git -C ~/Desktop/veilcore diff --stat -- bboard-cli/proof-server.yml
 ```
 
 **Success:** the last line prints nothing. Now check both:
@@ -449,11 +457,11 @@ contract. Counter 17.` The first is untouched: 3 keys, counter 18.
 
 Write down for Claude (no keys, even practice ones): which steps passed, the counters, your
 Mac's chip (M5), whether any image needed `platform: linux/amd64`, and anything that surprised
-you. Claude turns it into `docs/log/committee-rehearsal-2026-MM-DD.md` (real date) in a pull
-request. Then:
+you. Claude turns it into a log named for that day (for example
+`docs/log/committee-rehearsal-2026-12-06.md`) in a pull request. Then:
 
 ```
-cd ..
+cd ~/Desktop/veilcore
 rm -rf ~/.veilcore/undeployed
 ```
 
@@ -464,7 +472,7 @@ was moved to `~/.veilcore/kept`), and finally:
 ```
 unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
 pbcopy < /dev/null
-git diff --stat -- bboard-cli
+git -C ~/Desktop/veilcore diff --stat -- bboard-cli
 docker ps
 ```
 

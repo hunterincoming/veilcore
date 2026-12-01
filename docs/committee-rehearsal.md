@@ -21,8 +21,9 @@ improvise, and do not go on to mainnet. The mainnet install waits until every st
 **Checked again on 30 November 2026, still without Docker:** every command, flag, prompt and
 "Pass" message below was compared with the code on `main`, the committee tests pass with the
 mainnet key files, and three things were fixed: no compile is needed any more (the mainnet
-files are fetched and checked against their fingerprints, see "Before you start"), step 4 now switches to the Ledger 8 proof
-server for the deploys, and step 9's `show` names the new key.
+files are fetched and checked against their fingerprints, see "Before you start"), step 4
+now switches to the Ledger 8 proof server for the deploys, and step 9's `show` names the new
+key.
 
 **How long:** plan on 2 to 4 hours in one sitting. "Before you start" is about 15 minutes (it
 can be done the day before). The first image downloads take 5 to 15 minutes. Step 4 is the
@@ -31,22 +32,35 @@ hour, most of it the wallet syncing before each send.
 
 ## If you stop partway
 
-Whenever you stop (a step did not do what "Pass" says, or it is late), run these from the
-repository folder. They are safe at any point, even before step 1 or twice in a row: each line
-only acts if there is something to put back.
+Whenever you stop (a step did not do what "Pass" says, or it is late), paste this whole block.
+Every path in it is written out in full, so it does the same thing from any folder. It is
+safe at any point, even before step 1 or twice in a row: each part only acts if there is
+something to put back, and never moves a folder onto one that is already there.
 
 ```
 cd ~/Desktop/veilcore
-git checkout -- bboard-cli/proof-server.yml
-docker compose -f /tmp/vc-rehearsal/compose.yml down -v
-rm -rf /tmp/vc-rehearsal
-[ -e ~/.veilcore/kept/undeployed ] && rm -rf ~/.veilcore/undeployed && mv ~/.veilcore/kept/undeployed ~/.veilcore/undeployed
-[ -e ~/.veilcore/kept/midnight-level-db ] && { [ -e bboard-cli/midnight-level-db ] && echo "STOP: bboard-cli/midnight-level-db is there again. Leave both folders as they are and ask." || mv ~/.veilcore/kept/midnight-level-db bboard-cli/midnight-level-db; }
-git diff --stat -- bboard-cli/proof-server.yml
+docker compose -f /tmp/vc-rehearsal/compose.yml down -v && rm -rf /tmp/vc-rehearsal
+git -C ~/Desktop/veilcore checkout -- bboard-cli/proof-server.yml
+if [ -e ~/.veilcore/kept/undeployed ]; then
+  rm -rf ~/.veilcore/undeployed && mv ~/.veilcore/kept/undeployed ~/.veilcore/undeployed &&
+  echo "Put back: ~/.veilcore/undeployed"
+fi
+if [ -e ~/.veilcore/kept/midnight-level-db ]; then
+  if [ -e ~/Desktop/veilcore/bboard-cli/midnight-level-db ]; then
+    echo "STOP: the old store is in both places. Leave both folders as they are and ask."
+  else
+    mv ~/.veilcore/kept/midnight-level-db ~/Desktop/veilcore/bboard-cli/midnight-level-db &&
+    echo "Put back: bboard-cli/midnight-level-db"
+  fi
+fi
+git -C ~/Desktop/veilcore diff --stat -- bboard-cli/proof-server.yml
 ```
 
-**Pass:** the last line prints nothing, and no line says `STOP`. If step 1 never ran, the
-`docker compose` line says it cannot find the file: that is fine. What these do: put
+**Pass:** no line says `STOP`, and the last line prints nothing. If step 1 never ran, the
+`docker compose` line says it cannot find the file: that is fine. If it says it cannot connect
+to Docker: open Docker Desktop, wait until it says it is running, and paste the block again
+(the local network's data is only deleted once Docker has removed it, so a retry never starts
+on an old chain). What these do: put
 `bboard-cli/proof-server.yml` back on the Ledger 9 proof server (step 4 changes it), delete
 the local network and its throwaway keys, and put back the two folders "Before you start",
 step 5, moved aside. A new attempt starts again from "Before you start", step 5.
@@ -139,21 +153,33 @@ Do these on the Mac, in Terminal, in order. Each says what you should see.
      record secrets and keys, even a maintenance key. Never delete it.** It is moved only so
      step 4 does not offer to copy or use it, and "If you stop partway" puts it back.
 
+   Paste this whole block. Every path is written out in full, so it does the same thing from
+   any folder:
+
    ```
+   cd ~/Desktop/veilcore
    mkdir -p ~/.veilcore/kept && chmod 700 ~/.veilcore/kept
-   ls -d ~/.veilcore/kept/undeployed ~/.veilcore/kept/midnight-level-db 2>/dev/null
+   if [ -e ~/.veilcore/kept/undeployed ]; then
+     echo "STOP: ~/.veilcore/kept/undeployed is already there (an earlier attempt)."
+   elif [ -e ~/.veilcore/undeployed ]; then
+     mv ~/.veilcore/undeployed ~/.veilcore/kept/undeployed && echo "Moved: ~/.veilcore/undeployed"
+   else
+     echo "Nothing to move: ~/.veilcore/undeployed"
+   fi
+   if [ -e ~/.veilcore/kept/midnight-level-db ]; then
+     echo "STOP: ~/.veilcore/kept/midnight-level-db is already there (an earlier attempt)."
+   elif [ -e ~/Desktop/veilcore/bboard-cli/midnight-level-db ]; then
+     mv ~/Desktop/veilcore/bboard-cli/midnight-level-db ~/.veilcore/kept/midnight-level-db &&
+     echo "Moved: bboard-cli/midnight-level-db"
+   else
+     echo "Nothing to move: bboard-cli/midnight-level-db"
+   fi
+   ls -d ~/.veilcore/undeployed ~/Desktop/veilcore/bboard-cli/midnight-level-db 2>/dev/null
    ```
 
-   **Pass:** the `ls` prints nothing. If it prints a folder, an earlier attempt was not put
-   back: run "If you stop partway" first, then this step again. Then:
-
-   ```
-   [ -e ~/.veilcore/undeployed ] && mv ~/.veilcore/undeployed ~/.veilcore/kept/undeployed
-   [ -e bboard-cli/midnight-level-db ] && mv bboard-cli/midnight-level-db ~/.veilcore/kept/midnight-level-db
-   ls -d ~/.veilcore/undeployed bboard-cli/midnight-level-db 2>/dev/null
-   ```
-
-   **Pass:** the last line prints nothing.
+   **Pass:** two lines, each starting `Moved:` or `Nothing to move:`, no line saying `STOP`,
+   and the `ls` at the end prints nothing. If a line says `STOP`: an earlier attempt was not
+   put back. Run "If you stop partway", then this step again from its first line.
 
 6. **The Docker images, downloaded now** (5 to 15 minutes), so a problem shows up before the
    evening starts:
@@ -356,9 +382,9 @@ from `bboard-cli/proof-server.yml`. Point that file at the Ledger 8 image (8.1.3
 pinned image as `proof-server-local.yml`); the end of this step puts it back:
 
 ```
-cd bboard-cli
-sed -i '' 's#proof-server:9\.0\.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' proof-server.yml
-grep 'image:' proof-server.yml
+cd ~/Desktop/veilcore/bboard-cli
+sed -i '' 's#proof-server:9\.0\.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
 ```
 
 **Pass:** it prints `image: midnightntwrk/proof-server:8.1.3@sha256:0f4ab071...`. If it still
@@ -384,7 +410,8 @@ npm run standalone
   the chain's built-in funded wallet.
 - If it asks you to type `MOVE`: never type `MOVE` and never press Enter there (either one
   copies or uses the old store, which may hold real mainnet secrets). Press Ctrl+C (nothing
-  has been sent), do "Before you start", step 5, and start this step again.
+  has been sent), do "Before you start", step 5 (it starts with its own `cd`), then start
+  this step again from its first line (`cd ~/Desktop/veilcore/bboard-cli`).
 - Menu: type `1` (Deploy a new VeilCore contract).
 - `Keep a maintenance authority? (Y/n)`: press Enter.
 - `Signing key`: paste (Cmd+V), press Enter. Nothing shows. It must be 64 characters: if it says another number, the clipboard holds something else (typing the password can replace it). In a second tab run the copy command above again and check `pbpaste | wc -c` prints 64. Never leave it blank: that makes a different key, and steps 6 to 10 sign with this one.
@@ -396,9 +423,9 @@ Run `npm run standalone` a second time the same way for a second contract (it is
 step 10). Then put the proof server file back, before anything else:
 
 ```
-git checkout -- proof-server.yml
-grep 'image:' proof-server.yml
-git diff --stat -- proof-server.yml
+git -C ~/Desktop/veilcore checkout -- bboard-cli/proof-server.yml
+grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+git -C ~/Desktop/veilcore diff --stat -- bboard-cli/proof-server.yml
 ```
 
 **Pass:** it prints `image: midnightntwrk/proof-server:9.0.1@sha256:90e36a14...`, and the
@@ -582,12 +609,13 @@ this contract. Counter 17.` The first contract is untouched: 3 keys, counter 18.
 
 ### 11. Write it down, then throw it all away
 
-Write a short `docs/log/committee-rehearsal-<date>.md`: which steps passed, the counters, the
+Write a short log named for the day you ran it, for example
+`docs/log/committee-rehearsal-2026-12-06.md`: which steps passed, the counters, the
 image versions, your Mac's chip, and anything that surprised you. No keys go in it (they are
 throwaways, but keep the habit).
 
 ```
-cd ..
+cd ~/Desktop/veilcore
 rm -rf ~/.veilcore/undeployed
 ```
 
@@ -598,7 +626,7 @@ earlier was moved to `~/.veilcore/kept` in "Before you start", step 5). Then run
 ```
 unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
 pbcopy < /dev/null
-git diff --stat -- bboard-cli
+git -C ~/Desktop/veilcore diff --stat -- bboard-cli
 ```
 
 **Pass:** "If you stop partway" passed, `docker ps` shows no `vc-rehearsal` containers,
