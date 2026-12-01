@@ -57,6 +57,8 @@ export const twoRecords = {
   'app.tworec.err.listSaysNothing': 'Bei diesem Beleg darf sich jede Zahl ändern, daher sagt er nichts aus.',
   'app.tworec.err.notTwo':
     'Diese Transaktion ist nicht ein einzelner Beleg über zwei Datensätze auf dem Smart Contract für Belege von VeilCore.',
+  'app.tworec.computer':
+    'Der Beleg dauert einige Minuten und braucht viel Speicher: Nutzen Sie einen Computer und lassen Sie diesen Tab offen, bis er fertig ist. Handys wurden noch nicht getestet.',
   'app.tworec.tie':
     'Die Codes beider Datensätze kommen auf Midnight, wo VeilCore und jeder mit dem Prüflink eines der beiden Datensätze diesen Beleg ihnen zuordnen kann. VeilCore kann ihn außerdem den Inhaberschlüsseln zuordnen, die sie datiert haben.',
   'app.tworec.made': 'Was Sie über zwei Datensätze belegt haben',

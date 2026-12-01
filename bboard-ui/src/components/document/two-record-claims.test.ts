@@ -1,7 +1,7 @@
 // "Compare two of your records" on a record's page, in all five languages (TwoRecordClaims.tsx,
 // TwoClaimCheck.tsx): folded under "More ways to prove", only on the forms offered,
 // what would be proved and what it doesn't show, the refusals, the button off while the sponsor
-// doesn't pay, and the status line held to its flag: "built, not yet run on Midnight's main
+// doesn't pay, its own time line ("a few minutes", use a computer), and the status line held to its flag: "built, not yet run on Midnight's main
 // network" until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is turned on in a reviewed commit.
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -64,15 +64,18 @@ describe('the status line, held to its flag', () => {
     ja: /メインネットワークではまだ実行していません/,
   };
 
-  it('is off in the source: nothing says these have run on mainnet, and the sponsor doesn’t pay', () => {
+  it('in the source: switched on for veilcore.org and the test site, and nothing says these have run on mainnet', () => {
     const copy = fs.readFileSync(path.join(HERE, '../../config/copy.ts'), 'utf8');
     expect(copy).toMatch(/export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET = false;/);
-    expect(copy).toMatch(/export const TWO_RECORD_CLAIMS_SPONSORED = false;/);
+    // Switched on for mainnet and preprod on 30 November 2026 (both sponsors listed both circuits
+    // that day); it stays "not yet run" until one of each has worked on mainnet.
+    expect(copy).toMatch(/const TWO_RECORD_CLAIMS_ON: readonly string\[\] = \['mainnet', 'preprod'\];/);
+    expect(copy).toMatch(/export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor\(NETWORK\);/);
   });
 
-  it('can’t say it has run on mainnet while the sponsor doesn’t pay for them', async () => {
-    const { TWO_RECORD_CLAIMS_RUN_ON_MAINNET, TWO_RECORD_CLAIMS_SPONSORED } = await import('../../config/copy');
-    if (TWO_RECORD_CLAIMS_RUN_ON_MAINNET) expect(TWO_RECORD_CLAIMS_SPONSORED).toBe(true);
+  it('can’t say it has run on mainnet while the sponsor doesn’t pay for them there', async () => {
+    const { TWO_RECORD_CLAIMS_RUN_ON_MAINNET, twoRecordClaimsSponsoredFor } = await import('../../config/copy');
+    if (TWO_RECORD_CLAIMS_RUN_ON_MAINNET) expect(twoRecordClaimsSponsoredFor('mainnet')).toBe(true);
   });
 
   it('flipping the flag changes the words, in every language; off, they say it hasn’t run', async () => {
@@ -183,6 +186,11 @@ describe('the panel, in all five languages', () => {
       ])
         expect(html, `${lang} ${k}`).toContain(escape(d[k]));
       expect(html, lang).toContain(escape(d['app.tworec.tie']));
+      // Its own time line, not the one-number claim's "a minute or two": a k=17 proof took about
+      // 5 minutes on a 2-CPU test machine (30 Nov 2026), so "a few minutes", on a computer.
+      expect(html, lang).toContain('data-two-computer');
+      expect(html, lang).toContain(escape(d['app.tworec.computer']));
+      expect(html, lang).not.toContain(escape(d['app.claim.computer']));
       expect(html, lang).toContain('data-two-unpaid');
       expect(html, lang).toMatch(/data-two-go=""[^>]*disabled|disabled[^>]*data-two-go=""/);
       // The receipt names what goes public.

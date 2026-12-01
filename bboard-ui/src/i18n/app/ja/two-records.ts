@@ -51,6 +51,8 @@ export const twoRecords = {
   'app.tworec.err.listSaysNothing': 'そのクレームはすべての数値の変更を認めているため、何も示しません。',
   'app.tworec.err.notTwo':
     'その取引は、VeilCoreのクレーム用スマートコントラクト上の、二つの記録についての単一のクレームではありません。',
+  'app.tworec.computer':
+    '証明には数分かかり、多くのメモリが必要です。コンピューターを使い、終わるまでこのタブを開いたままにしてください。電話はまだ試験していません。',
   'app.tworec.tie':
     '二つの記録のコードはMidnightに置かれ、VeilCoreと、どちらかの記録の確認リンクを持つ人は、この証明をそれらと結び付けることができます。VeilCoreは、それらに日付を付けた保有者キーとも結び付けることができます。',
   'app.tworec.made': '二つの記録について証明したこと',

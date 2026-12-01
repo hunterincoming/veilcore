@@ -5,8 +5,9 @@
 // the contract would refuse never leaves the browser, the sponsor's policy pays for both on the
 // claims contract (sponsor/src/policy.ts CLAIMS_CIRCUITS) and its check before sending
 // (sponsor/src/preflight.ts) passes them on everything but the fee it adds itself. The page only
-// offers the button once config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is on. The last test only
-// holds that it is off in this source; the order (sponsor deployed first) is held by the site
+// offers the button where config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is on: on mainnet and preprod,
+// from 30 November 2026. The last test holds that it is on for those two only, and never while the sponsor's
+// list leaves either circuit out; the order (sponsor deployed first) is held by the site
 // deploys, which refuse a build with it on unless the live sponsor's /sponsor/status lists both
 // circuits (scripts/two-record-claims.mjs).
 // SPDX-License-Identifier: Apache-2.0
@@ -87,14 +88,20 @@ describe('a claim about two records from the browser (stand-in network, real spo
     expect(r.checkedCircuits).toEqual([]);
   });
 
-  it('the sponsor pays for both; the site offers them only once that sponsor is deployed', async () => {
-    const { TWO_RECORD_CLAIMS_SPONSORED } = await import('../../config/copy');
+  it('the sponsor pays for both; the site offers them on veilcore.org and the test site only', async () => {
+    const { TWO_RECORD_CLAIMS_SPONSORED, twoRecordClaimsSponsoredFor } = await import('../../config/copy');
+    const { NETWORK } = await import('../../config/network');
     const paid = (['proveDistinct', 'proveUnchanged'] as const).every((c) =>
       (CLAIMS_CIRCUITS as readonly string[]).includes(c),
     );
     expect(paid).toBe(true);
-    // Off in this source: it is turned on in its own reviewed change, after the sponsor with this
-    // list is deployed (the deploys check the live sponsor, scripts/two-record-claims.mjs).
-    expect(TWO_RECORD_CLAIMS_SPONSORED).toBe(false);
+    // Switched on for veilcore.org and the test site on 30 November 2026, after the mainnet and
+    // preprod sponsors with this list were deployed (each /sponsor/status listed both; every deploy
+    // checks its live sponsor again, scripts/two-record-claims.mjs). Off on every other network.
+    for (const n of ['mainnet', 'preprod']) expect(twoRecordClaimsSponsoredFor(n), n).toBe(true);
+    for (const n of ['preview', 'undeployed']) expect(twoRecordClaimsSponsoredFor(n), n).toBe(false);
+    expect(TWO_RECORD_CLAIMS_SPONSORED).toBe(twoRecordClaimsSponsoredFor(NETWORK));
+    // Never on anywhere while the sponsor's list leaves either out.
+    if (!paid) for (const n of ['mainnet', 'preprod']) expect(twoRecordClaimsSponsoredFor(n), n).toBe(false);
   });
 });

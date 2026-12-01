@@ -17,7 +17,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
-Nothing since the last release to veilcore.org.
+- Proving that two records are different, or that a correction only changed what it says, is
+  switched on for veilcore.org and test.veilcore.org (`TWO_RECORD_CLAIMS_SPONSORED`), not yet run
+  on mainnet, and the page still says so. The test site is where one of each is run first. One takes a few minutes
+  to prove (about 5 minutes measured on a 2-CPU test machine, 1.6 GB of memory), so the panel
+  has its own line saying so and to use a computer. All five languages.
 
 ## 30 Nov 2026: veilcore.org release `2061c9c`
 

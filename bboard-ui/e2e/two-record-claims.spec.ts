@@ -4,8 +4,8 @@
 // correction only changed what it says" with what each proves and what it doesn't show, a
 // correction refused while a changed number isn't ticked, and the check page for each link.
 // Midnight is stood in for (veilcore/chain/e2e-chain.ts `proveTwo` and `twoClaim`, e2e build
-// only); in a real build the button stays off until config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is
-// on. All records are test data.
+// only); in a real build the button is on only where config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is
+// (veilcore.org and test.veilcore.org). All records are test data.
 // SPDX-License-Identifier: Apache-2.0
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
@@ -145,6 +145,10 @@ test('two certificates: shown different, a correction shown to change only what 
 
   // "Different": what it proves, the status, what it doesn't show, then proved.
   await expect(page.locator('[data-two-status="notYet"]')).toHaveText('Built, not yet run on Midnight’s main network.');
+  // Its own time line: a k=17 proof takes a few minutes, on a computer.
+  await expect(page.locator('[data-two-computer]')).toHaveText(
+    'Proving takes a few minutes and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
+  );
   await expect(page.locator('[data-two-preview]')).toHaveText(
     'This proves: these two records differ in at least 1 of the numbers their form compares.',
   );
