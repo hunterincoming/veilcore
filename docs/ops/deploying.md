@@ -27,12 +27,18 @@ refuses anything that is not a plain https address, before building anything.
 
 The deploy points both veilcore.org and www.veilcore.org at the new deployment (a test checks it).
 
+Then commit the release list (`git add releases && git commit -m "Release list: mainnet"`)
+and push. More in [`docs/ops/mainnet-day-site.md`](mainnet-day-site.md) and `CLAUDE.md`,
+"Deploying veilcore.org". test.veilcore.org is published with `npm run deploy:test`
+([`docs/test-site.md`](../test-site.md)).
+
 ### www.veilcore.org stays as it is
 
 www.veilcore.org must keep serving the same deployment as veilcore.org. Don't set a redirect for
-it in Vercel, here or in the routes. The app keeps records, keys and drafts in the browser's
+it, in Vercel's Domains or in the routes the deploy writes. The app keeps records, keys and drafts in the browser's
 storage, which is kept separately per address, so anyone who used www would see an empty app
-after a redirect, and passkeys made on www between 24 Oct and 17 Nov 2026 only work there.
+after a redirect, and passkeys made on www from 25 Oct to 19 Nov 2026 (releases `8864000` to `340b7a5`) only work
+there.
 Search engines are handled by the canonical link on every page.
 
 (For reference: a domain set to "Redirect to" in the project's Domains
@@ -40,11 +46,6 @@ Search engines are handled by the canonical link on every page.
 host-conditioned route in `.vercel/output/config.json`
 ([Build Output Configuration](https://vercel.com/docs/build-output-api/configuration)) would both
 be such a redirect.)
-
-Then commit the release list (`git add releases && git commit -m "Release list: mainnet"`)
-and push. More in [`docs/ops/mainnet-day-site.md`](mainnet-day-site.md) and `CLAUDE.md`,
-"Deploying veilcore.org". test.veilcore.org is published with `npm run deploy:test`
-([`docs/test-site.md`](../test-site.md)).
 
 After a mainnet deploy, the next pull request adds that release's dated section to
 `CHANGELOG.md`, headed like the others (the release list's date in UTC, and the first 7
