@@ -73,6 +73,8 @@ Written up 30 November 2026.
   read 30 November 2026) has no code that reads an `x-holder-token` header and no setting for
   a holder token: a holder is known by their own key (`x-holder-key`). The operator token is a
   different setting (`VEILCORE_OPERATOR_TOKEN`, sent as `x-operator-token`).
+- No holder-token setting is left in Railway either: neither the registry service nor the
+  sponsor has a `HOLDER_TOKEN` variable (checked by the maintainer, 30 November 2026).
 
 ## After
 
