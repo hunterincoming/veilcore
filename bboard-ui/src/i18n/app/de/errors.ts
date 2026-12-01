@@ -51,6 +51,18 @@ export const errors = {
     'Es hatte Midnight bis {time} nicht erreicht und kann das auch nicht mehr, also wurde nichts veröffentlicht. Sie können es jetzt erneut versuchen.',
   'app.err.chain.couldNotConfirm':
     'Wir konnten nicht bestätigen, ob es durchgegangen ist: Die Verbindung brach beim Senden ab, und Midnight ließ sich nicht prüfen. Es ist vielleicht schon unterwegs (Transaktion {tx}). Versuchen Sie es nicht vor {time} erneut: Bis dahin kann es noch ankommen, und ein neuer Versuch könnte es doppelt veröffentlichen. Danach kann es nicht mehr ankommen.',
+  'app.err.chain.stillPending':
+    'Etwas, das aus diesem Browser gesendet wurde, kann Midnight noch erreichen (Transaktion {tx}). Senden Sie es nicht vor {time} erneut: Bis dahin kann es noch ankommen, und erneutes Senden könnte es doppelt veröffentlichen.',
+  'app.err.chain.stillUnchecked':
+    'Wir erreichen Midnight weiterhin nicht, um zu prüfen, ob es durchgegangen ist (Transaktion {tx}). Diese Seite prüft jede Minute erneut und schaltet die Schaltfläche wieder frei, sobald Midnight antwortet. Sie können also gehen und später wiederkommen. Lässt sich Midnight einen Tag nach dem Senden noch immer nicht prüfen, hört diese Seite auf zu warten und sagt es Ihnen.',
+  'app.err.chain.gaveUp':
+    'Midnight ließ sich einen Tag lang nicht prüfen, deshalb wartet diese Seite nicht mehr. Es ist vielleicht schon unterwegs, vielleicht auch nicht: Schlagen Sie die Transaktion {tx} in einem Midnight-Explorer nach, bevor Sie es erneut senden.',
+  'app.err.chain.answerNotSent':
+    'Ihre Antwort hat Midnight doch noch erreicht (Transaktion {tx}), wurde aber nicht an die anfragende Person weitergegeben, sie hat sie also nicht. Drücken Sie die Schaltfläche erneut, um eine neue Antwort zu senden.',
+  'app.err.chain.landedUnread':
+    'Es hat Midnight erreicht (Transaktion {tx}), aber ob es erfolgreich war, ließ sich nicht lesen. Schlagen Sie es in einem Midnight-Explorer nach, bevor Sie es erneut senden.',
+  'app.err.chain.landedAfterAll':
+    'Es hat Midnight doch noch erreicht (Transaktion {tx}) und ist damit durchgegangen. Sie müssen es nicht erneut senden.',
   'app.err.chain.noSlot': 'Es wurde kein freier Lizenzplatz gefunden. Es wurde nichts gesendet.',
   'app.err.chain.notSendersRecord':
     'Dieser Link nennt einen Datensatz, der nicht der des Absenders ist. Es wurde nichts gesendet: Bitten Sie um einen neuen Link.',

@@ -8,7 +8,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { anchorOnChain } from './actions';
 import { proveDistinctOnChain } from './claims-call';
 import { ADDRESS, claimsContractState, contractStateAfter, standIns } from './test-chain';
-import { clockTime, couldNotConfirm, didNotLand, watchForMs } from './unconfirmed';
+import { clockTime, couldNotConfirm, didNotLand, type LandingCheck, type WatchClock } from './unconfirmed';
+import { pendingCalls, resetPendingForTests } from './pending-calls';
+import { storeUnconfirmedCalls } from '../outbox';
 import { CALL_TTL_SECONDS } from './providers';
 import { claimMaterial } from '../claims-input';
 import { POTENCY, potency, sealedNumbers } from '../two-record-test-records';
@@ -28,11 +30,20 @@ const NOTHING_SENT =
   'Could not reach the Midnight network or the sponsor. Nothing was sent. Try again in a few minutes.';
 
 type Sponsor = 'drop' | 'offline' | 'challenge-down' | { status: number; body: string };
-type Watch = 'lands' | 'never' | 'indexer-lost';
+/**
+ * What Midnight says while the page watches: it lands; it never does, and its latest block is past
+ * the transaction's lifetime (`never`); it hasn't yet and its blocks are still before it (`not-yet`,
+ * what a fast browser clock sees); the indexer can't be asked; it lands but didn't succeed.
+ */
+type Watch = 'lands' | 'never' | 'not-yet' | 'indexer-lost' | 'lands-failed' | 'hangs';
 
-/** Stand-ins whose sponsor and indexer behave as asked; `jumpMs` moves the clock on as the POST goes out. */
+/** Midnight's clock: real time when the test began, whatever the browser's clock is moved to. */
+let chainNow = Date.now();
+
+/** Stand-ins whose sponsor and indexer behave as asked; `jumpMs` moves the browser's clock on as the POST goes out. */
 const network = (r: ReturnType<typeof standIns>, sponsor: Sponsor, watch: Watch, jumpMs = 0) => {
   const posts: string[] = [];
+  const checks: string[] = [];
   const inner = r.deps.fetch;
   const fetch = ((input: string, init?: RequestInit) => {
     const url = String(input);
@@ -47,13 +58,31 @@ const network = (r: ReturnType<typeof standIns>, sponsor: Sponsor, watch: Watch,
     return inner(input, init);
   }) as typeof globalThis.fetch;
   const publicData = (r.deps as never as { publicData: Record<string, unknown> }).publicData;
+  const landing: LandingCheck = (id) => {
+    checks.push(id);
+    if (watch === 'indexer-lost') return Promise.reject(new Error('Indexer connection lost'));
+    if (watch === 'hangs') return new Promise(() => undefined);
+    if (watch === 'lands' || watch === 'lands-failed') return Promise.resolve({ landed: true, tipTime: chainNow });
+    // `never`: Midnight's latest block is two hours on, past any lifetime set by this call.
+    return Promise.resolve({ landed: false, tipTime: watch === 'never' ? chainNow + 2 * 3_600_000 : chainNow });
+  };
   const watchForTxData =
-    watch === 'lands'
-      ? publicData.watchForTxData
-      : watch === 'never'
-        ? () => new Promise(() => undefined)
-        : () => Promise.reject(new Error('Indexer connection lost'));
-  return { deps: { ...r.deps, fetch, publicData: { ...publicData, watchForTxData } } as never, posts };
+    watch === 'lands-failed'
+      ? (txId: string) =>
+          Promise.resolve({ status: 'FailEntirely', txId, txHash: 'ab'.repeat(32), blockHeight: 42, blockTimestamp: 1 })
+      : publicData.watchForTxData;
+  // The watch's waits pass at once, moving the browser's clock on by as long.
+  const landingClock: WatchClock = {
+    sleep: (ms) => {
+      if (vi.isFakeTimers()) vi.setSystemTime(Date.now() + ms);
+      return Promise.resolve();
+    },
+  };
+  return {
+    deps: { ...r.deps, fetch, landing, landingClock, publicData: { ...publicData, watchForTxData } } as never,
+    posts,
+    checks,
+  };
 };
 
 const anchor = (sponsor: Sponsor, watch: Watch, jumpMs = 0) => {
@@ -65,7 +94,7 @@ const anchor = (sponsor: Sponsor, watch: Watch, jumpMs = 0) => {
     progress: (m) => progress.push(m),
     landingTimeoutMs: 50,
   });
-  return Promise.resolve({ run, posts: n.posts, progress });
+  return Promise.resolve({ run, posts: n.posts, progress, checks: n.checks });
 };
 
 const claim = async (sponsor: Sponsor, watch: Watch, jumpMs = 0) => {
@@ -81,7 +110,7 @@ const claim = async (sponsor: Sponsor, watch: Watch, jumpMs = 0) => {
     progress: (m) => progress.push(m),
     landingTimeoutMs: 50,
   });
-  return { run, posts: n.posts, progress };
+  return { run, posts: n.posts, progress, checks: n.checks };
 };
 
 const OTHERS = [
@@ -94,6 +123,9 @@ const OTHERS = [
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  storeUnconfirmedCalls({});
+  resetPendingForTests();
+  chainNow = Date.now();
 });
 
 describe.each([
@@ -122,10 +154,8 @@ describe.each([
     );
   });
 
-  it('dropped after sending, and it never lands: only once it can’t is it "nothing was published"', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    // The clock passes the transaction's lifetime while the POST is out, so the watch ends at once.
-    const c = await start('drop', 'never', CALL_TTL_SECONDS * 1000 + 3 * 60_000);
+  it('dropped after sending, and it never lands: "nothing was published" only once Midnight says it can’t', async () => {
+    const c = await start('drop', 'never');
     const e = await c.run.then(
       () => undefined,
       (x: Error) => x,
@@ -133,6 +163,48 @@ describe.each([
     expect(e?.message).toMatch(/^It hadn’t reached Midnight by .+, and it can’t any more, so nothing was published\./);
     expect(e?.message).not.toMatch(/Nothing was sent/);
     expect(chainProblem(e!.message).retry).toBe(true);
+    // Asked twice: once to see the latest block past its lifetime, once more to be sure it isn't there.
+    expect(c.checks).toHaveLength(2);
+    expect(pendingCalls()).toEqual({});
+  });
+
+  it('a fast browser clock alone never says it can’t land: Midnight’s blocks are still before its lifetime', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    chainNow = Date.now();
+    // The browser's clock jumps past the transaction's lifetime while the POST is out; Midnight's doesn't.
+    const c = await start('drop', 'not-yet', CALL_TTL_SECONDS * 1000 + 3 * 60_000);
+    const e = await c.run.then(
+      () => undefined,
+      (x: Error) => x,
+    );
+    expect(e?.message).toMatch(/^We couldn’t confirm whether this went through/);
+    expect(e?.message).not.toMatch(/can’t any more|nothing was published/);
+    expect(chainProblem(e!.message).retry).toBe(false);
+    // Still kept, so the screens wait and a reload goes on watching.
+    expect(Object.values(pendingCalls())).toMatchObject([{ state: 'checking' }]);
+  });
+
+  it('dropped after sending, then it lands but didn’t succeed: the landed-but-failed words, not "couldn’t confirm"', async () => {
+    const c = await start('drop', 'lands-failed');
+    const e = await c.run.then(
+      () => undefined,
+      (x: Error) => x,
+    );
+    expect(e?.message).toMatch(/included the (call|claim) but it did not succeed/);
+    expect(e?.message).toMatch(/WAS sent \([0-9a-f]+\)/);
+    expect(e?.message).not.toMatch(/couldn’t confirm|Midnight couldn’t be checked/);
+    expect(chainProblem(e!.message).retry).toBe(false);
+    expect(pendingCalls()).toEqual({});
+  });
+
+  it('while it watches, the call is kept in this browser (so a reload goes on watching)', async () => {
+    const c = await start('drop', 'hangs');
+    void c.run.catch(() => undefined);
+    await vi.waitFor(() => expect(Object.keys(pendingCalls())).toHaveLength(1));
+    const [p] = Object.values(pendingCalls());
+    expect(p).toMatchObject({ state: 'checking', identifier: c.checks[0] });
+    expect(p.ttl).toBeGreaterThan(p.sentAt);
+    expect(p.ttl).toBeLessThanOrEqual(p.sentAt + CALL_TTL_SECONDS * 1000);
   });
 
   it('dropped after sending, and Midnight can’t be checked: may have gone out, not before the time', async () => {
@@ -165,14 +237,13 @@ describe.each([
 });
 
 describe('the words, in every language', () => {
-  const u = { identifier: 'ab'.repeat(16), sentAt: Date.UTC(2026, 11, 1, 13, 4, 30) };
-  const time = clockTime(u.sentAt + CALL_TTL_SECONDS * 1000);
+  const sentAt = Date.UTC(2026, 11, 1, 13, 4, 30);
+  const u = { identifier: 'ab'.repeat(16), sentAt, ttl: sentAt + CALL_TTL_SECONDS * 1000 - 20_000 };
+  const time = clockTime(u.ttl);
 
-  it('the time is when it can no longer land, and the watch lasts until just after it', () => {
+  it('the time is the transaction’s own lifetime', () => {
     expect(couldNotConfirm(u)).toContain(`Don’t try again before ${time}:`);
     expect(didNotLand(u)).toContain(`by ${time},`);
-    expect(watchForMs(u, 5 * 60_000, u.sentAt)).toBe(CALL_TTL_SECONDS * 1000 + 2 * 60_000);
-    expect(watchForMs(u, 5 * 60_000, u.sentAt + 2 * 3_600_000)).toBe(5 * 60_000);
   });
 
   it('each message and the progress line are said in each language, with the time and transaction kept', () => {

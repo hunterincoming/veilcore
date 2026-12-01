@@ -96,6 +96,7 @@ import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { InEnglishNote, rich, useT } from '../../i18n/app';
 import type { AppKey } from '../../i18n/app/en';
 import { errorReason, errorWords } from '../../i18n/error-words';
+import { chainProblem } from '../flow/log-flow-state';
 
 type Screen = 'file' | 'header' | 'columns' | 'check' | 'seal' | 'sealed' | 'saving' | 'backup' | 'done';
 
@@ -1320,7 +1321,8 @@ const downloadText = (text: string, name: string) => {
  * records themselves don't wait for these: each is dated by its batch (round 2).
  */
 const KeyStamps: React.FC<{ ids: readonly string[]; heading: string }> = ({ ids, heading }) => {
-  const { t, tp } = useT();
+  const tr = useT();
+  const { t, tp } = tr;
   const [on, setOn] = useState(importStampsOn);
   const turn = (v: boolean) => {
     setImportStampsOn(v);
@@ -1394,12 +1396,15 @@ const KeyStamps: React.FC<{ ids: readonly string[]; heading: string }> = ({ ids,
           variant="outlined"
           sx={{ mt: 1 }}
           action={
-            <Button color="inherit" onClick={queue.resume} sx={{ minHeight: 44 }}>
+            <Button color="inherit" onClick={queue.resume} disabled={queue.held} sx={{ minHeight: 44 }}>
               {t('app.import.stamps.goOn')}
             </Button>
           }
+          data-stamp-hold={queue.holdTx}
         >
-          {queue.stopped}
+          {/* A stamp that may still land: its own words, in the language, and once Midnight has
+              answered, that answer (chainProblem). */}
+          {queue.holdTx ? chainProblem(queue.stopped, tr).text : queue.stopped}
         </Alert>
       )}
       {newSinceBackup > 0 && (

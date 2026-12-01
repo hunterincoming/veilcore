@@ -33,17 +33,14 @@ import { inMemoryPrivateStateProvider } from '../../in-memory-private-state-prov
 import type { VeilcorePrivateState } from '../../../../contract/src/witnesses';
 import { browserCallDeps } from './prover-choice';
 import { sendToSponsor, SponsorUnconfirmed } from './sponsor-client';
-import type { Unconfirmed } from './unconfirmed';
+import { CALL_TTL_SECONDS, ttlFallback, type Unconfirmed } from './unconfirmed';
 import { INDEXER_HTTP, INDEXER_WS } from './config';
 import { NETWORK } from '../../config/network';
 
 export const PRIVATE_STATE_ID = 'veilcorePrivateState';
 
-/**
- * The lifetime of the call's transaction (midnight-js 5 takes it from here; 4.x fixed it at
- * one hour). One hour, as before: the sponsor refuses anything further out (sponsor maxTtlMs).
- */
-export const CALL_TTL_SECONDS = 3600;
+/** The lifetime of the call's transaction: one hour (unconfirmed.ts CALL_TTL_SECONDS). */
+export { CALL_TTL_SECONDS };
 
 export const callConfig = (): MidnightConfig => ({ networkId: NETWORK, ttlSeconds: CALL_TTL_SECONDS });
 
@@ -56,7 +53,26 @@ export type Hooks = {
 };
 
 /** A transaction that can be sealed (bound): either ledger's, as the wallet handler decodes it. */
-type Bindable = { bind(): { serialize(): Uint8Array; identifiers(): string[] } };
+type Bindable = {
+  bind(): { serialize(): Uint8Array; identifiers(): string[]; intents?: Map<number, { ttl: Date }> };
+};
+
+/**
+ * The transaction's own lifetime (ms): the latest of its intents' TTLs, which Midnight checks
+ * each block's time against. `fallback` when it can't be read.
+ */
+export const sealedTtl = (sealed: { intents?: Map<number, { ttl: Date }> }, fallback: number): number => {
+  let latest: number | undefined;
+  try {
+    for (const intent of sealed.intents?.values() ?? []) {
+      const t = intent.ttl instanceof Date ? intent.ttl.getTime() : NaN;
+      if (Number.isFinite(t)) latest = Math.max(latest ?? t, t);
+    }
+  } catch {
+    return fallback;
+  }
+  return latest ?? fallback;
+};
 
 /**
  * midnight-js's FetchZkConfigProvider, except that a proving file that was wrong or could not
@@ -105,7 +121,7 @@ export const makeProviders = <PS = VeilcorePrivateState>(cacheName: string, hook
         // It left this browser and may be on its way: watch for it as if sent (unconfirmed.ts),
         // but never call it sent.
         submitted = sealed.identifiers()[0];
-        unconfirmed = { identifier: submitted, sentAt };
+        unconfirmed = { identifier: submitted, sentAt, ttl: sealedTtl(sealed, ttlFallback(sentAt)) };
         return sealed;
       }
       sponsorError = e;

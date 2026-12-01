@@ -79,7 +79,7 @@ export const HandOnIssuer: React.FC<{
   const [codeChecked, setCodeChecked] = useState(false);
   /** What the chain shows the current holder proposed: the code-checked commitment, another, or nothing. */
   const [proposed, setProposed] = useState<string>();
-  const call = useChainCall<ChainReceipt>();
+  const call = useChainCall<ChainReceipt>({ about: [license.id] });
   const checking = useRef(false);
   // The new holder's signed agreement to exactly these terms: no approval without it, or the
   // license would go live for someone who never agreed and whose page then has no terms.
@@ -252,6 +252,7 @@ export const HandOnIssuer: React.FC<{
       const { approveTransferOnChain } = await import('../../veilcore/chain/actions');
       const r = await approveTransferOnChain(hexBytes(recordSecret), oc.commitment, oc.issuerRecord, h.commitment, {
         progress,
+        about: call.about,
       });
       // Kept at once: the approval went through; the deal is now with the new holder.
       setOnChain(license.id, (c) => ({ ...c!, handOn: { ...c!.handOn!, approveTx: r.txId } }));
@@ -430,7 +431,13 @@ export const HandOnIssuer: React.FC<{
         disabled={call.busy}
         onConfirm={() => void cancel()}
       />
-      <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+      <ChainStatusLine
+        pending={call.pending}
+        busy={call.busy}
+        progress={call.progress}
+        error={call.error}
+        step="agreement"
+      />
     </Stack>
   );
 };

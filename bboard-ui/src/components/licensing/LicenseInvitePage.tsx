@@ -105,7 +105,7 @@ export const LicenseInvitePage: React.FC = () => {
   const [invite, setInvite] = useState<LicenseInvite | null | 'loading'>('loading');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const call = useChainCall<ChainReceipt>();
+  const call = useChainCall<ChainReceipt>({ about: [id] });
   const [myHash, setMyHash] = useState<string>();
   const [code, setCode] = useState<string>();
   /** The license on chain now, read by this page itself: posts to the registry can be lost. */
@@ -311,7 +311,10 @@ export const LicenseInvitePage: React.FC = () => {
         updateHeldLicense(id, (h) => ({ ...h, agreement: offered.copy, agreedAt: Date.now() }));
       }
       const { countersignLicenseOnChain } = await import('../../veilcore/chain/actions');
-      const r = await countersignLicenseOnChain(hexBytes(held.secret), held.issuerRecord, { progress });
+      const r = await countersignLicenseOnChain(hexBytes(held.secret), held.issuerRecord, {
+        progress,
+        about: call.about,
+      });
       // Kept before it is posted: a post that fails is sent again, never the transaction.
       updateHeldLicense(id, (h) => ({ ...h, activateTx: r.txId, activatedAt: r.blockTime ?? Date.now() }));
       await postActivated(id, r.txId, token).catch(() => undefined);
@@ -642,7 +645,13 @@ export const LicenseInvitePage: React.FC = () => {
         </Alert>
       )}
       <Box sx={{ mt: 1.5 }}>
-        <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+        <ChainStatusLine
+          pending={call.pending}
+          busy={call.busy}
+          progress={call.progress}
+          error={call.error}
+          step="agreement"
+        />
       </Box>
     </Frame>
   );

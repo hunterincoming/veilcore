@@ -272,3 +272,33 @@ export const keepOfferKey = (recordId: string, transferId: string, offerKey: str
 
 /** These offer keys are in the record's sealed copy now. */
 export const dropOfferKeys = (recordId: string): void => dropPairs(OFFER_KEYS, recordId);
+
+/**
+ * Calls sent from this browser whose sending couldn't be confirmed (chain/pending-calls.ts), by
+ * transaction identifier: kept beside the outbox so a reload keeps watching for them, and keeps
+ * the same call from being sent twice while it can still land. For this browser, not per holder:
+ * a transaction sent from here is pending whoever opens the app next. What is kept is what the
+ * page already showed (the transaction, its lifetime, which records); it never leaves the browser.
+ */
+const UNCONFIRMED = 'veilcore.outbox-unconfirmed.v1';
+
+export const unconfirmedCallsStored = (): Record<string, unknown> => {
+  try {
+    const raw = localStorage.getItem(UNCONFIRMED);
+    if (raw === null) return (memory.get(UNCONFIRMED) as Record<string, unknown> | undefined) ?? {};
+    const v: unknown = JSON.parse(raw);
+    return isObject(v) ? v : {};
+  } catch {
+    return (memory.get(UNCONFIRMED) as Record<string, unknown> | undefined) ?? {};
+  }
+};
+
+export const storeUnconfirmedCalls = (all: Readonly<Record<string, unknown>>): void => {
+  try {
+    if (Object.keys(all).length) localStorage.setItem(UNCONFIRMED, JSON.stringify(all));
+    else localStorage.removeItem(UNCONFIRMED);
+    memory.delete(UNCONFIRMED);
+  } catch {
+    memory.set(UNCONFIRMED, { ...all });
+  }
+};

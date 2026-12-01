@@ -38,7 +38,7 @@ export const PairDnaOnChainPanel: React.FC<{ recordId: string }> = ({ recordId }
   useRecords();
   const record = getRecord(recordId);
   const keys = useRecordKeys()[recordId];
-  const call = useChainCall<void>();
+  const call = useChainCall<void>({ about: [`pair:${recordId}`] });
   const { t } = useT();
   if (!record?.dnaFingerprint || chainNotReady()) return null;
 
@@ -142,7 +142,7 @@ export const PairDnaOnChainPanel: React.FC<{ recordId: string }> = ({ recordId }
       const { pairDnaOnChain } = await import('../../veilcore/chain/actions');
       let r: Awaited<ReturnType<typeof pairDnaOnChain>>;
       try {
-        r = await pairDnaOnChain(hexBytes(keys.recordSecret), pending.binding, { progress });
+        r = await pairDnaOnChain(hexBytes(keys.recordSecret), pending.binding, { progress, about: call.about });
       } catch (e) {
         // Refused before anything left this browser: forget the attempt, so the page does
         // not say it may have landed. Anything else keeps it, to resend the same code.
@@ -166,7 +166,7 @@ export const PairDnaOnChainPanel: React.FC<{ recordId: string }> = ({ recordId }
         <Typography variant="body2" color="text.secondary">
           {t('app.pair.chain.intro')}
         </Typography>
-        {mine?.status === 'sending' && !call.busy && (
+        {mine?.status === 'sending' && !call.running && (
           <Alert severity="warning" variant="outlined">
             {t('app.pair.chain.earlier')}
           </Alert>
@@ -181,7 +181,13 @@ export const PairDnaOnChainPanel: React.FC<{ recordId: string }> = ({ recordId }
         >
           {mine?.status === 'sending' ? t('app.pair.chain.sendAgain') : t('app.pair.chain.date')}
         </Button>
-        <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="DNA report date stamp" />
+        <ChainStatusLine
+          pending={call.pending}
+          busy={call.busy}
+          progress={call.progress}
+          error={call.error}
+          step="DNA report date stamp"
+        />
         <Typography variant="caption" color="text.secondary">
           {t('app.pair.chain.testOnly')}
         </Typography>

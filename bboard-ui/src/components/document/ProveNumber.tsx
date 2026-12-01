@@ -61,7 +61,8 @@ import { keyShort } from '../../veilcore/lab-key-text';
 import { DatingPausedNotice } from '../DatingPausedNotice';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
-import { errorWords } from '../../i18n/error-words';
+import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
+import { usePendingAbout } from '../chain/usePendingCalls';
 
 /** A slot's path in a published form ("match.matches"). */
 const slotPath = (schema: string, slot: number): string =>
@@ -235,6 +236,8 @@ export const ProveNumber: React.FC<{
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string>();
   const [error, setError] = useState<string>();
+  // A claim about this record that may still land (chain/pending-calls.ts): the button stays off.
+  const pending = usePendingAbout([record.id], 'claims');
   const [made, setMade] = useState<MadeClaim>();
   const [copied, setCopied] = useState(false);
   // A link made but not copied (the browser refused the clipboard after a look-up): one more tap.
@@ -300,7 +303,7 @@ export const ProveNumber: React.FC<{
       );
       setConfirmedExact(false);
     } catch (e) {
-      setError(errorWords(e, tr));
+      setError(keptError(e, tr));
     } finally {
       setBusy(false);
       setProgress(undefined);
@@ -600,7 +603,7 @@ export const ProveNumber: React.FC<{
           <Box>
             <Button
               variant="contained"
-              disabled={busy || !ready || DATING_PAUSED}
+              disabled={busy || !!pending.held || !ready || DATING_PAUSED}
               data-prove-go=""
               onClick={() => void prove()}
             >
@@ -615,9 +618,10 @@ export const ProveNumber: React.FC<{
           )}
           {error && (
             <Alert severity="error" variant="outlined">
-              {error}
+              {shownError(error, tr)}
             </Alert>
           )}
+          <PendingCallNotice held={error ? undefined : pending.held} settled={pending.settled} />
           {made && (
             <Alert severity="success" variant="outlined" data-claim-made="">
               {t('app.claim.done')} {claimWords(made, tr, labWordsFor(made, here))}.

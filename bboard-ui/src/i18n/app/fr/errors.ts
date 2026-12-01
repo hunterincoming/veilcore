@@ -48,6 +48,18 @@ export const errors = {
     'Il n’avait pas atteint Midnight à {time} et ne le peut plus, donc rien n’a été publié. Vous pouvez réessayer maintenant.',
   'app.err.chain.couldNotConfirm':
     'Nous n’avons pas pu confirmer s’il est passé : la connexion a été coupée pendant l’envoi, et Midnight n’a pas pu être vérifié. Il est peut-être déjà parti (transaction {tx}). Ne réessayez pas avant {time} : d’ici là, il peut encore arriver, et réessayer pourrait le publier deux fois. Ensuite, il ne peut plus arriver.',
+  'app.err.chain.stillPending':
+    'Un envoi fait depuis ce navigateur peut encore atteindre Midnight (transaction {tx}). Ne le renvoyez pas avant {time} : d’ici là, il peut encore arriver, et le renvoyer pourrait le publier deux fois.',
+  'app.err.chain.stillUnchecked':
+    'Nous ne parvenons toujours pas à joindre Midnight pour vérifier s’il est passé (transaction {tx}). Cette page revérifie chaque minute et réactive le bouton dès que Midnight répond : vous pouvez partir et revenir plus tard. Si Midnight ne peut toujours pas être vérifié un jour après l’envoi, cette page cesse d’attendre et vous le dit.',
+  'app.err.chain.gaveUp':
+    'Midnight n’a pas pu être vérifié pendant un jour, cette page a donc cessé d’attendre. Il est peut-être parti, peut-être pas : recherchez la transaction {tx} dans un explorateur Midnight avant de le renvoyer.',
+  'app.err.chain.answerNotSent':
+    'Votre réponse a finalement atteint Midnight (transaction {tx}), mais elle n’a pas été transmise à la personne qui l’a demandée : elle ne l’a donc pas. Appuyez de nouveau sur le bouton pour lui envoyer une nouvelle réponse.',
+  'app.err.chain.landedUnread':
+    'Il a atteint Midnight (transaction {tx}), mais on n’a pas pu lire s’il a réussi. Recherchez-le dans un explorateur Midnight avant de le renvoyer.',
+  'app.err.chain.landedAfterAll':
+    'Il a finalement atteint Midnight (transaction {tx}), donc il est passé. Inutile de le renvoyer.',
   'app.err.chain.noSlot': 'Aucune place de licence libre n’a été trouvée. Rien n’a été envoyé.',
   'app.err.chain.notSendersRecord':
     'Ce lien désigne un enregistrement qui n’est pas celui de l’expéditeur. Rien n’a été envoyé : demandez-lui un nouveau lien.',

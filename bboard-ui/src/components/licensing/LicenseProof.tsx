@@ -363,7 +363,7 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
   licenses,
 }) => {
   const tr = useT();
-  const call = useChainCall<{ txId: string; sent: boolean; why?: string }>();
+  const call = useChainCall<{ txId: string; sent: boolean; why?: string }>({ about: [req.id] });
 
   const prove = () =>
     call.run(async (progress) => {
@@ -378,7 +378,11 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
       }
       if (!pick) throw new Error(tr.t('app.lic.proof.revoked'));
       const { proveLicenseOnChain } = await import('../../veilcore/chain/actions');
-      const r = await proveLicenseOnChain(hexBytes(pick.secret), pick.issuerRecord, req.challenge, { progress });
+      const r = await proveLicenseOnChain(hexBytes(pick.secret), pick.issuerRecord, req.challenge, {
+        progress,
+        about: call.about,
+        receipt: { kind: 'answer' },
+      });
       progress(tr.t('app.lic.proof.sendingBack'));
       const posted = await answerProveRequest(req.id, r.txId, token);
       return 'error' in posted ? { txId: r.txId, sent: false, why: posted.error } : { txId: r.txId, sent: true };
@@ -417,9 +421,15 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
       </Alert>
       <DisclosureReceipt circuits={['proveLicense']} />
       <Button variant="contained" size="large" fullWidth disabled={call.busy} onClick={() => void prove()}>
-        {call.busy ? tr.t('app.lic.proof.proving') : tr.t('app.lic.proof.proveIt')}
+        {call.running ? tr.t('app.lic.proof.proving') : tr.t('app.lic.proof.proveIt')}
       </Button>
-      <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+      <ChainStatusLine
+        pending={call.pending}
+        busy={call.busy}
+        progress={call.progress}
+        error={call.error}
+        step="agreement"
+      />
       <Typography variant="caption" color="text.secondary">
         {tr.t('app.lic.proof.minutes')}
       </Typography>

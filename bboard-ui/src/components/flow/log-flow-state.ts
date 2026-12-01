@@ -11,6 +11,16 @@ import type { SealInput } from '../../veilcore/seal-record';
 import { parseStageHeader, stageNotes } from '../stage/stage-notes';
 import { enT, type Translator } from '../../i18n/translate';
 import { errorDetail, errorReason, errorWords, isKnownError } from '../../i18n/error-words';
+import { unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
+import {
+  answerNotSent,
+  outcomeOf,
+  pastItsTime,
+  pendingCalls,
+  settledWords,
+  stillUnchecked,
+  type Outcome,
+} from '../../veilcore/chain/pending-calls';
 import { animalDraftHasContent, parseAnimalDraft, type AnimalDraft, type LogKind } from './animal-draft';
 import { parseStrainDraft, strainDraftHasContent, type StrainDraft } from './strain-draft';
 import {
@@ -403,11 +413,37 @@ const lowerLead = (s: string): string =>
 
 /**
  * A call handed to the fee service with no answer back (veilcore/chain/unconfirmed.ts): its own
- * words, whole, since they say when it can no longer land. Retrying is only offered once it can't.
+ * words, whole, since they say when it can no longer land. Retrying is only offered once Midnight
+ * says it can't (pending-calls.ts): a "couldn't confirm" this page has since had Midnight's answer
+ * for is said as that answer (it can't land any more, or it landed after all).
  */
-const UNCONFIRMED = /^We couldn’t confirm whether this went through|^It hadn’t reached Midnight by /;
-const unconfirmedProblem = (e: string, tr: Translator): { text: string; retry: boolean } | undefined =>
-  UNCONFIRMED.test(e) ? { text: errorWords(e, tr), retry: !/^We couldn’t confirm/.test(e) } : undefined;
+const UNCONFIRMED =
+  /^We couldn’t confirm whether this went through|^It hadn’t reached Midnight by |^Something sent from this browser may still reach Midnight|^It reached Midnight after all|^We still can’t reach Midnight to check|^Midnight couldn’t be checked for a day|^Your answer reached Midnight after all|^It reached Midnight \(transaction /;
+/** Midnight's answer for it offers a retry: it can't land, it failed, a day passed, or an answer must be sent again. */
+const RETRY_AFTER: ReadonlySet<Outcome> = new Set(['cannot-land', 'failed', 'unknown']);
+const unconfirmedProblem = (e: string, tr: Translator): { text: string; retry: boolean } | undefined => {
+  if (!UNCONFIRMED.test(e)) return undefined;
+  const tx = unconfirmedTxOf(e);
+  if (tx) {
+    const settled = outcomeOf(tx);
+    const kept = pendingCalls()[tx];
+    const answer = settled ?? (kept && kept.state !== 'checking' ? { outcome: kept.state, call: kept } : undefined);
+    if (answer) {
+      const words = settledWords(answer.call, answer.outcome, settled?.status);
+      const retry = RETRY_AFTER.has(answer.outcome) || words === answerNotSent(tx);
+      return { text: errorWords(words, tr), retry };
+    }
+    if (kept?.state === 'checking' && pastItsTime(kept))
+      return { text: errorWords(stillUnchecked(tx), tr), retry: false };
+  }
+  return {
+    text: errorWords(e, tr),
+    retry:
+      /^It hadn’t reached Midnight by |^Midnight couldn’t be checked for a day|^Your answer reached Midnight after all/.test(
+        e,
+      ),
+  };
+};
 
 export const chainProblem = (error: string, tr: Translator = enT): { text: string; retry: boolean } => {
   const e = error.trim().replace(/^(Error|SponsorRefusal):\s*/, '');

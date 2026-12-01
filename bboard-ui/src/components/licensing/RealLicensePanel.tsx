@@ -94,7 +94,7 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
   const sending = useRef(false);
   const [codeChecked, setCodeChecked] = useState(false);
   const [code, setCode] = useState<string>();
-  const call = useChainCall<ChainReceipt>();
+  const call = useChainCall<ChainReceipt>({ about: [license.id] });
   const checking = useRef(false);
   const party = oc ? dealParty(oc) : undefined;
   // The deal's channel, once the terms have gone: their agreement and royalties come back here.
@@ -365,7 +365,7 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
         setOnChain(license.id, (c) => ({ ...c!, termsSentAt: Date.now() }));
       }
       const { issueLicenseOnChain } = await import('../../veilcore/chain/actions');
-      const r = await issueLicenseOnChain(hexBytes(keys.recordSecret), oc.commitment, { progress });
+      const r = await issueLicenseOnChain(hexBytes(keys.recordSecret), oc.commitment, { progress, about: call.about });
       // Kept before it is posted: a post that fails is sent again, never the transaction.
       setOnChain(license.id, (c) => ({ ...c!, issueTx: r.txId, issuedAt: r.blockTime ?? Date.now() }));
       await postIssued(oc.inviteId, r.txId, oc.issuerToken).catch(() => undefined);
@@ -382,7 +382,10 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
       const wasActive = (await licenseStatusNow(oc.commitment, oc.issuerRecord)) === 'ACTIVE';
       if (wasActive && !meantLive) throw new Error(tr.t('app.lic.real.justActivated'));
       const { revokeLicenseOnChain } = await import('../../veilcore/chain/actions');
-      const r = await revokeLicenseOnChain(hexBytes(keys.recordSecret), oc.commitment, oc.issuerRecord, { progress });
+      const r = await revokeLicenseOnChain(hexBytes(keys.recordSecret), oc.commitment, oc.issuerRecord, {
+        progress,
+        about: call.about,
+      });
       setOnChain(license.id, (c) => ({ ...c!, revokeTx: r.txId, revokedAt: r.blockTime ?? Date.now() }));
       revokeLicense(
         license.id,
@@ -417,6 +420,7 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
       const { revokeLicenseOnChain } = await import('../../veilcore/chain/actions');
       const done = await revokeLicenseOnChain(hexBytes(keys.recordSecret), oc.commitment, oc.issuerRecord, {
         progress,
+        about: call.about,
       });
       // Dated by the chain's block time, or else the registry's clock: never this device's date.
       const at = done.blockTime ?? registryNow(view);
@@ -718,7 +722,13 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
           {error}
         </Alert>
       )}
-      <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+      <ChainStatusLine
+        pending={call.pending}
+        busy={call.busy}
+        progress={call.progress}
+        error={call.error}
+        step="agreement"
+      />
     </Stack>
   );
 };

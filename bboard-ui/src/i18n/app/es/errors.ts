@@ -48,6 +48,18 @@ export const errors = {
     'No había llegado a Midnight a las {time} y ya no puede llegar, así que no se publicó nada. Ya puede intentarlo de nuevo.',
   'app.err.chain.couldNotConfirm':
     'No pudimos confirmar si se completó: la conexión se cortó durante el envío y no se pudo comprobar Midnight. Puede que ya haya salido (transacción {tx}). No lo intente de nuevo antes de las {time}: hasta entonces aún puede llegar, y volver a intentarlo podría publicarlo dos veces. Después ya no puede llegar.',
+  'app.err.chain.stillPending':
+    'Algo enviado desde este navegador aún puede llegar a Midnight (transacción {tx}). No lo vuelva a enviar antes de las {time}: hasta entonces aún puede llegar, y enviarlo de nuevo podría publicarlo dos veces.',
+  'app.err.chain.stillUnchecked':
+    'Seguimos sin poder conectar con Midnight para comprobar si se completó (transacción {tx}). Esta página vuelve a comprobarlo cada minuto y reactiva el botón en cuanto Midnight responda, así que puede irse y volver más tarde. Si un día después del envío Midnight sigue sin poder comprobarse, esta página deja de esperar y se lo indica.',
+  'app.err.chain.gaveUp':
+    'No se pudo comprobar Midnight durante un día, así que esta página ha dejado de esperar. Puede que se haya enviado o puede que no: busque la transacción {tx} en un explorador de Midnight antes de volver a enviarlo.',
+  'app.err.chain.answerNotSent':
+    'Al final su respuesta llegó a Midnight (transacción {tx}), pero no se entregó a quien la pidió, así que no la tiene. Pulse el botón de nuevo para enviarle una respuesta nueva.',
+  'app.err.chain.landedUnread':
+    'Llegó a Midnight (transacción {tx}), pero no se pudo leer si se completó correctamente. Búsquela en un explorador de Midnight antes de volver a enviarlo.',
+  'app.err.chain.landedAfterAll':
+    'Al final llegó a Midnight (transacción {tx}), así que se completó. No hace falta enviarlo de nuevo.',
   'app.err.chain.noSlot': 'No se encontró un lugar libre para la licencia. No se envió nada.',
   'app.err.chain.notSendersRecord':
     'Este enlace nombra un registro que no es del remitente. No se envió nada: pídale un enlace nuevo.',

@@ -20,7 +20,8 @@ import { useT } from '../../i18n/app';
 import { Fact } from './DocumentParts';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { withdrawnWords } from '../lab/signer-words';
-import { errorWords } from '../../i18n/error-words';
+import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
+import { usePendingAbout } from '../chain/usePendingCalls';
 
 type Held = DocumentRecordLike & { readonly fieldSet: HeldFieldSet };
 
@@ -78,19 +79,25 @@ export const LabSignaturePanel: React.FC<{
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string>();
   const [error, setError] = useState<string>();
+  // A claim about this record that may still land (chain/pending-calls.ts): the button stays off.
+  const pending = usePendingAbout([record.id], 'claims');
   const sig = record.labSignature;
   const on = record.labOnChain;
   if (!record.fieldSet || !sig) return null;
   const held = record as unknown as Held;
 
   const publish = async () => {
-    if (busy) return;
+    if (busy || pending.held) return;
     setBusy(true);
     setError(undefined);
     try {
       const { proveAttestedOnChain } = await import('../../veilcore/chain/claims-call');
       const { claimMaterial } = await import('../../veilcore/claims-input');
-      const receipt = await proveAttestedOnChain(await claimMaterial(held), sig, { progress: setProgress });
+      const receipt = await proveAttestedOnChain(await claimMaterial(held), sig, {
+        progress: setProgress,
+        about: [record.id],
+        receipt: { kind: 'lab-signature', recordId: record.id },
+      });
       setLabOnChain(record.id, {
         contract: receipt.contract,
         txId: receipt.txId,
@@ -98,7 +105,7 @@ export const LabSignaturePanel: React.FC<{
         ...(receipt.blockTime !== undefined ? { blockTime: receipt.blockTime } : {}),
       });
     } catch (e) {
-      setError(errorWords(e, tr));
+      setError(keptError(e, tr));
     } finally {
       setBusy(false);
       setProgress(undefined);
@@ -158,7 +165,7 @@ export const LabSignaturePanel: React.FC<{
                 <DisclosureReceipt circuits={['proveAttested']} />
                 <Button
                   variant="contained"
-                  disabled={busy}
+                  disabled={busy || !!pending.held}
                   onClick={() => void publish()}
                   sx={{ minHeight: 44, mt: 1.5 }}
                 >
@@ -179,9 +186,10 @@ export const LabSignaturePanel: React.FC<{
         )}
         {error && (
           <Alert severity="error" variant="outlined" data-lab-error="">
-            {error}
+            {shownError(error, tr)}
           </Alert>
         )}
+        <PendingCallNotice held={error ? undefined : pending.held} settled={pending.settled} />
       </Stack>
     </Paper>
   );

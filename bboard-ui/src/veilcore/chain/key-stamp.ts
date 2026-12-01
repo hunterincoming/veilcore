@@ -45,6 +45,12 @@ export const stampErrorText = (e: unknown): string =>
       ? e.message
       : String(e);
 
+/** Refused, nothing sent, because an earlier one may still land (chain/pending-calls.ts holdWords). */
+const heldForEarlier = (error: string): boolean =>
+  /^(Error:\s*)?(Something sent from this browser may still reach Midnight|We still can’t reach Midnight to check)/.test(
+    error,
+  );
+
 const CANNOT =
   /not the one this site was built for|proving files are not the ones|not configured|does not send transactions|only sends transactions on a test network|not VeilCore.s main-network contract|key isn.t in this browser. Get it back from your backup/i;
 
@@ -56,6 +62,9 @@ export const stampVerdict = (error: string, tries: number, retryAfterSeconds?: n
   // "WAS sent" in capitals only (actions.ts plainError): "Nothing was sent" is the opposite.
   if (/WAS sent/.test(error) || /may or may not have been sent|may already have gone out/i.test(error))
     return { kind: 'sent' };
+  // Refused because an earlier stamp of it may still land (chain/pending-calls.ts): held like one
+  // that may have gone out, until Midnight answers (releaseStamp), never a retry by itself.
+  if (heldForEarlier(error)) return { kind: 'sent' };
   if (CANNOT.test(error)) return { kind: 'cannot' };
   const step = (list: readonly number[]) => list[Math.min(Math.max(tries - 1, 0), list.length - 1)];
   let afterMs = step(QUICK_RETRY_MS);
@@ -134,7 +143,8 @@ export const noteStampFailure = (
 ): StampRetryEntry => {
   const now = opts.now ?? Date.now();
   const all = readAll();
-  const tries = (all[recordId]?.tries ?? 0) + 1;
+  // A refusal that sent nothing because an earlier one may still land uses up no try.
+  const tries = (all[recordId]?.tries ?? 0) + (heldForEarlier(error) ? 0 : 1);
   const byJob = opts.byJob ?? all[recordId]?.byJob;
   const v = stampVerdict(error, tries, opts.retryAfterSeconds);
   let entry: StampRetryEntry;
@@ -184,6 +194,29 @@ export const retryStampNow = (recordId: string, now = Date.now()): void => {
   });
 };
 
+/**
+ * A stamp stopped because it may have gone out, once Midnight has answered (pending-calls.ts):
+ * its words become Midnight's answer. Unless `keepStopped` (its result couldn't be read), the stop
+ * is lifted and it is due now, so the screen offers "Try again now" and the background goes on.
+ * Its tries are as they were.
+ */
+export const releaseStamp = (
+  recordId: string,
+  words: string,
+  opts: { readonly keepStopped?: boolean; readonly now?: number } = {},
+): void => {
+  const now = opts.now ?? Date.now();
+  const all = readAll();
+  const e = all[recordId];
+  if (!e || e.stopped !== 'sent') return;
+  writeAll({
+    ...all,
+    [recordId]: opts.keepStopped
+      ? { ...e, lastError: words, lastAt: now }
+      : { tries: e.tries, lastError: words, lastAt: now, nextAt: now, ...(e.byJob ? { byJob: e.byJob } : {}) },
+  });
+};
+
 // ---- making the stamp, one at a time ------------------------------------------------------
 
 let running: Promise<unknown> = Promise.resolve();
@@ -204,9 +237,14 @@ export const stampKey = (recordId: string, progress: (msg: string) => void = () 
       const k = ensureKeysFor(getRecord(recordId) ?? { id: recordId });
       const { anchorOnChain, identityOf } = await import('./actions');
       const secret = hexBytes(k.recordSecret);
-      const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), { progress });
+      const identity = identityOf(secret);
+      const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), {
+        progress,
+        about: [recordId],
+        receipt: { kind: 'anchor', recordId, identity, network: NETWORK },
+      });
       setAnchor(recordId, {
-        identity: identityOf(secret),
+        identity,
         network: NETWORK,
         contractAddress: CHAIN_CONTRACT ?? '',
         txId: receipt.txId,

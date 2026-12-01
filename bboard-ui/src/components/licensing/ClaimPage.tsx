@@ -39,7 +39,7 @@ export const ClaimPage: React.FC = () => {
   const records = useRecords();
   const [status, setStatus] = useState<ClaimStatus | 'loading'>('loading');
   const [readError, setReadError] = useState<string>();
-  const call = useChainCall<ChainReceipt>();
+  const call = useChainCall<ChainReceipt>({ about: claim ? [claim.claim] : [] });
 
   const mine = claim ? Object.values(keys).find((k) => k.anchor?.identity === claim.record) : undefined;
   const record = mine ? records.find((r) => r.id === mine.recordId) : undefined;
@@ -89,7 +89,7 @@ export const ClaimPage: React.FC = () => {
         hexBytes(mine.recordSecret),
         claim.claim,
         claim.claimant,
-        { progress },
+        { progress, about: call.about },
       );
       setStatus(accept ? 'in-force' : 'none');
       return r;
@@ -186,7 +186,13 @@ export const ClaimPage: React.FC = () => {
         </Alert>
       )}
       <Box sx={{ mt: 1.5 }}>
-        <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+        <ChainStatusLine
+          pending={call.pending}
+          busy={call.busy}
+          progress={call.progress}
+          error={call.error}
+          step="agreement"
+        />
       </Box>
     </Frame>
   );

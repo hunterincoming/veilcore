@@ -19,6 +19,7 @@ import {
 import { holdStamp } from '../../veilcore/chain/stamp-background';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import { useOfflineState } from '../../offline/register';
+import { heldBy, usePendingCalls } from './usePendingCalls';
 
 export type KeyStampState = {
   readonly busy: boolean;
@@ -37,6 +38,11 @@ export type KeyStampState = {
   readonly tryNow: () => Promise<void>;
   /** Dating on Midnight is paused (DATING_PAUSED): nothing is tried; the screen says why. */
   readonly paused: boolean;
+  /**
+   * The last stamp's sending couldn't be confirmed and it may still land (pending-calls.ts):
+   * nothing is tried until Midnight says it can't, or that it landed.
+   */
+  readonly held: boolean;
 };
 
 export const useStampRetries = (): Record<string, StampRetryEntry> =>
@@ -50,6 +56,7 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
   const entry = useStampRetries()[recordId];
   const alive = useRef(true);
   const running = useRef(false);
+  const pending = usePendingCalls();
 
   useEffect(() => {
     alive.current = true;
@@ -60,8 +67,15 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
     };
   }, [recordId]);
 
+  const shown = error ?? (entry && !busy ? entry.lastError : undefined);
+  const held = heldBy(shown, pending) !== undefined;
+  const heldRef = useRef(held);
+  heldRef.current = held;
+
   const run = useCallback(async () => {
     if (running.current || DATING_PAUSED) return;
+    // The last one may still land (pending-calls.ts): nothing is tried until Midnight answers.
+    if (heldRef.current) return;
     // No signal (docs/offline.md): proving needs the network, so it waits, without spending a
     // try, and starts by itself when signal is back (below).
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -123,12 +137,13 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
     offline: !online,
     busy,
     progress,
-    error: error ?? (entry && !busy ? entry.lastError : undefined),
+    error: shown,
     entry,
     nextInSeconds: autoNext !== undefined ? Math.max(Math.ceil((autoNext - now) / 1000), 0) : undefined,
     quickTries,
     run,
     tryNow,
     paused: DATING_PAUSED,
+    held,
   };
 };

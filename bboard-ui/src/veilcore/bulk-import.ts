@@ -23,6 +23,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { sha256 } from '@noble/hashes/sha2.js';
+import { unconfirmedTxOf } from './chain/unconfirmed';
 import { inflateSync, strFromU8, unzipSync } from 'fflate';
 import { allRecords, createRecords, type ParentRef, type StrainRecord } from './records';
 import { loadLedger, saveLedger, type Ledger } from './bulk-import-ledger';
@@ -2037,7 +2038,17 @@ export const keyStampDays = (waiting: number): number => Math.max(1, Math.ceil(w
  */
 export type StampPause = 'unreachable' | 'offline' | 'quota' | 'other';
 
-export type StampQueueState = { readonly pauseUntil?: number; readonly why?: StampPause; readonly stopped?: string };
+export type StampQueueState = {
+  readonly pauseUntil?: number;
+  readonly why?: StampPause;
+  readonly stopped?: string;
+  /**
+   * Stopped on a stamp whose sending couldn't be confirmed: its transaction. The queue stays
+   * stopped, and can't be told to go on, until Midnight says it can't land any more or that it
+   * landed (chain/pending-calls.ts).
+   */
+  readonly holdTx?: string;
+};
 
 export const loadStampState = (): StampQueueState => {
   try {
@@ -2085,12 +2096,17 @@ export const saveStampState = (s: StampQueueState): void => {
 };
 
 /**
- * What the queue does after a key date stamp fails. A transaction that WAS sent stops the
- * queue: sending again could send it twice. Anything else waits: as long as the fee
+ * What the queue does after a key date stamp fails. A transaction that WAS sent, or may have
+ * been (couldn't confirm), stops the queue: sending again could send it twice. Anything else waits: as long as the fee
  * service said, or by what its words say (this hour, today), and at least a minute.
  */
 export const stampWait = (e: unknown, now = Date.now()): StampQueueState => {
   const msg = e instanceof Error ? e.message : String(e);
+  // Sent, and whether it went through couldn't be confirmed (chain/unconfirmed.ts), or an earlier
+  // one about this record may still land: stopped like a stamp that WAS sent, never retried by
+  // itself (it was, after 5 minutes, until 30 Nov 2026).
+  const pendingTx = unconfirmedTxOf(msg);
+  if (pendingTx) return { stopped: msg, holdTx: pendingTx };
   if (/WAS sent/.test(msg)) {
     const tx = /WAS sent \(([^)]+)\)/.exec(msg)?.[1];
     return {

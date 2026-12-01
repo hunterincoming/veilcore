@@ -2925,6 +2925,8 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.bulk-import.v1':
     'which spreadsheet rows became which records (the records are in the file; a new device does not know a re-imported sheet was sealed before)',
   'veilcore.import-layouts.v1': 'remembered spreadsheet columns, a convenience',
+  'veilcore.outbox-unconfirmed.v1':
+    'calls sent from this browser whose arrival is not known yet, checked on Midnight from this browser (for a day at most) and kept a week at most; another device never sent them',
   'veilcore.key-stamp-retry.v1': 'date stamps to try again on this device (the stamps themselves are in the keys)',
   'veilcore.deal-outbox.v1.': 'a signed money message on its way, kept minutes until the registry has it',
   'veilcore.outbox-names.v1': 'a delivery’s recipient name, waiting for its record’s next save',

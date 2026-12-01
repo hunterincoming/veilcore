@@ -50,6 +50,18 @@ export const errors = {
     'It hadn’t reached Midnight by {time}, and it can’t any more, so nothing was published. You can try again now.',
   'app.err.chain.couldNotConfirm':
     'We couldn’t confirm whether this went through: the connection dropped while sending, and Midnight couldn’t be checked. It may already have gone out (transaction {tx}). Don’t try again before {time}: until then it can still land, and trying again could publish it twice. After that it can’t land any more.',
+  'app.err.chain.stillPending':
+    'Something sent from this browser may still reach Midnight (transaction {tx}). Don’t send it again before {time}: until then it can still land, and sending it again could publish it twice.',
+  'app.err.chain.stillUnchecked':
+    'We still can’t reach Midnight to check whether this went through (transaction {tx}). This page checks again every minute and turns the button back on as soon as Midnight answers, so you can leave and come back later. If Midnight still can’t be checked a day after it was sent, this page stops waiting and says so.',
+  'app.err.chain.gaveUp':
+    'Midnight couldn’t be checked for a day, so this page has stopped waiting. This may or may not have gone out: look up transaction {tx} on a Midnight explorer before you send it again.',
+  'app.err.chain.answerNotSent':
+    'Your answer reached Midnight after all (transaction {tx}), but it wasn’t passed on to whoever asked, so they don’t have it. Press the button again to send them a new answer.',
+  'app.err.chain.landedUnread':
+    'It reached Midnight (transaction {tx}), but whether it succeeded couldn’t be read. Look it up on a Midnight explorer before you send it again.',
+  'app.err.chain.landedAfterAll':
+    'It reached Midnight after all (transaction {tx}), so it went through. There’s no need to send it again.',
   'app.err.chain.noSlot': 'Could not find a free license slot. Nothing was sent.',
   'app.err.chain.notSendersRecord':
     'This link names a record that isn’t the sender’s. Nothing was sent: ask them for a new link.',

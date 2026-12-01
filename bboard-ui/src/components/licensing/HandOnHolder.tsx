@@ -39,7 +39,7 @@ export const HandOnHolder: React.FC<{
   const [error, setError] = useState<string>();
   /** What the chain shows this license is proposed to move to, if anything. */
   const [pending, setPending] = useState<string | null>();
-  const call = useChainCall<ChainReceipt>();
+  const call = useChainCall<ChainReceipt>({ about: [held.inviteId] });
 
   useEffect(() => {
     let on = true;
@@ -74,7 +74,10 @@ export const HandOnHolder: React.FC<{
     call.run(async (progress) => {
       if (!offer) throw new Error(tr.t('app.lic.hh.noOffer'));
       const { proposeTransferOnChain } = await import('../../veilcore/chain/actions');
-      const r = await proposeTransferOnChain(hexBytes(held.secret), held.issuerRecord, offer.newLicense, { progress });
+      const r = await proposeTransferOnChain(hexBytes(held.secret), held.issuerRecord, offer.newLicense, {
+        progress,
+        about: call.about,
+      });
       updateHeldLicense(held.inviteId, (h) => ({
         ...h,
         handOnTx: r.txId,
@@ -88,7 +91,10 @@ export const HandOnHolder: React.FC<{
   const withdraw = () =>
     call.run(async (progress) => {
       const { withdrawTransferOnChain } = await import('../../veilcore/chain/actions');
-      const r = await withdrawTransferOnChain(hexBytes(held.secret), held.issuerRecord, { progress });
+      const r = await withdrawTransferOnChain(hexBytes(held.secret), held.issuerRecord, {
+        progress,
+        about: call.about,
+      });
       updateHeldLicense(held.inviteId, (h) => {
         const { handOnTx: _t, handOnTo: _to, handOnCommitment: _c, ...rest } = h;
         return rest;
@@ -113,7 +119,13 @@ export const HandOnHolder: React.FC<{
           disabled={call.busy}
           onConfirm={() => void withdraw()}
         />
-        <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+        <ChainStatusLine
+          pending={call.pending}
+          busy={call.busy}
+          progress={call.progress}
+          error={call.error}
+          step="agreement"
+        />
       </Stack>
     );
   }
@@ -137,7 +149,13 @@ export const HandOnHolder: React.FC<{
         <Typography variant="body2" color="text.secondary">
           {tr.t('app.lic.hh.didnt')}
         </Typography>
-        <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+        <ChainStatusLine
+          pending={call.pending}
+          busy={call.busy}
+          progress={call.progress}
+          error={call.error}
+          step="agreement"
+        />
       </Stack>
     );
   }

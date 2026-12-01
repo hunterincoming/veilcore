@@ -32,7 +32,8 @@ import { browserCallDeps, type CallDeps } from './prover-choice';
 import { assertNotPaused } from './paused';
 import { e2eChain } from './e2e-chain';
 import { landedHash } from './tx-hash';
-import { didNotLand, unconfirmedError, unconfirmedProgress, watchForMs } from './unconfirmed';
+import { clockTime, unconfirmedProgress } from './unconfirmed';
+import { holdWords, pendingAbout, watchUnconfirmed, type PendingReceipt } from './pending-calls';
 
 export type ChainReceipt = {
   readonly circuit: BrowserCircuit;
@@ -93,6 +94,13 @@ export type CallOptions = {
   readonly onSealed?: (bytes: Uint8Array) => void;
   /** How long to wait for the network to include the call. */
   readonly landingTimeoutMs?: number;
+  /**
+   * The records this call is about (their ids). While an earlier call about any of them may still
+   * land (pending-calls.ts), this one is refused before anything is proved or sent.
+   */
+  readonly about?: readonly string[];
+  /** What to keep if it turns out to have landed after the call itself has ended (pending-calls.ts). */
+  readonly receipt?: PendingReceipt;
 };
 
 /** A call's arguments, or how to make them from the contract's state just read (a free license slot). */
@@ -109,6 +117,9 @@ const call = async (
   if (!opts.deps) assertNotPaused();
   const contractAddress = CHAIN_CONTRACT ?? '';
   const progress = opts.progress ?? (() => undefined);
+  const waiting = opts.about?.length ? pendingAbout(opts.about, 'main') : undefined;
+  if (waiting) throw new Error(holdWords(waiting, clockTime(waiting.ttl)));
+  let landed = false;
   let sentAs: string | undefined;
   const hooks: Hooks = { progress, onSealed: opts.onSealed, onSent: (id) => (sentAs = id) };
   const deps = opts.deps ?? browserCallDeps();
@@ -171,15 +182,23 @@ const call = async (
       circuitId: circuit,
     });
 
-    // Unconfirmed (the connection to the sponsor dropped): watched until it can no longer land.
+    // Unconfirmed (the connection to the sponsor dropped): watched until it lands, or Midnight says
+    // it can't any more (pending-calls.ts). Kept in this browser meanwhile, so a reload goes on.
     const unsure = providers.unconfirmed();
-    progress(unsure ? unconfirmedProgress(unsure) : 'Waiting for the network to include it (usually under a minute)…');
+    if (unsure) {
+      progress(unconfirmedProgress(unsure));
+      await watchUnconfirmed(
+        unsure,
+        { contract: 'main', about: opts.about, address: contractAddress, receipt: opts.receipt },
+        deps.landing,
+        deps.landingClock,
+      );
+      landed = true;
+    } else progress('Waiting for the network to include it (usually under a minute)…');
     const fin = await withTimeout(
       providers.publicDataProvider.watchForTxData(txId),
-      unsure ? watchForMs(unsure, opts.landingTimeoutMs ?? 5 * 60_000) : (opts.landingTimeoutMs ?? 5 * 60_000),
-      unsure
-        ? didNotLand(unsure)
-        : `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
+      opts.landingTimeoutMs ?? 5 * 60_000,
+      `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
     );
     if (fin.status !== SucceedEntirely) {
       throw new Error(`The network included the call but it did not succeed (${String(fin.status)}).`);
@@ -196,8 +215,12 @@ const call = async (
       blockTime: fin.blockTimestamp,
     };
   } catch (e) {
+    // Unconfirmed and not seen to land: the watch's own words (watchUnconfirmed: it can't land, or
+    // Midnight couldn't be checked). Once it landed it was sent: what went wrong after is said as
+    // for any sent call (included but didn't succeed, and so on).
     const unsure = providers.unconfirmed();
-    throw unsure ? unconfirmedError(unsure, e) : plainError(providers.sponsorFailure() ?? e, sentAs);
+    if (unsure && !landed) throw e;
+    throw plainError(providers.sponsorFailure() ?? e, sentAs ?? unsure?.identifier);
   } finally {
     // The secret was only ever in memory for this call; drop it.
     await providers.privateStateProvider.clearAll().catch(() => undefined);

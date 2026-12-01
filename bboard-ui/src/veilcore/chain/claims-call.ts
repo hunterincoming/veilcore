@@ -37,7 +37,8 @@ import { verifyRecordSignature } from '../../../../contract/src/attest';
 import { fromSerialized } from '../../../../contract/src/contract-state';
 import { assertNotPaused } from './paused';
 import { landedHash } from './tx-hash';
-import { didNotLand, unconfirmedError, unconfirmedProgress, watchForMs } from './unconfirmed';
+import { clockTime, unconfirmedProgress } from './unconfirmed';
+import { holdWords, pendingAbout, watchUnconfirmed, type PendingReceipt } from './pending-calls';
 import { SPONSOR_SENT_NOTHING, SponsorRefusal } from './sponsor-client';
 
 const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -61,6 +62,13 @@ export type ClaimCallOptions = {
   /** Tests: the claims contract to call when this build names none. */
   readonly contract?: string;
   readonly landingTimeoutMs?: number;
+  /**
+   * The records this call is about (their ids). While an earlier call about any of them may still
+   * land (pending-calls.ts), this one is refused before anything is proved or sent.
+   */
+  readonly about?: readonly string[];
+  /** What to keep if it turns out to have landed after the call itself has ended (pending-calls.ts). */
+  readonly receipt?: PendingReceipt;
 };
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -114,6 +122,9 @@ const claimCall = async (
   if (!opts.deps) assertNotPaused();
   const contractAddress = opts.contract ?? CLAIMS_CONTRACT ?? '';
   const progress = opts.progress ?? (() => undefined);
+  const waiting = opts.about?.length ? pendingAbout(opts.about, 'claims') : undefined;
+  if (waiting) throw new Error(holdWords(waiting, clockTime(waiting.ttl)));
+  let landed = false;
   let sentAs: string | undefined;
   const hooks: Hooks = { progress, onSent: (id) => (sentAs = id) };
   const deps = opts.deps ?? browserCallDeps();
@@ -164,15 +175,23 @@ const claimCall = async (
       unprovenTx: unproven.private.unprovenTx,
       circuitId: circuit,
     });
-    // Unconfirmed (the connection to the sponsor dropped): watched until it can no longer land.
+    // Unconfirmed (the connection to the sponsor dropped): watched until it lands, or Midnight says
+    // it can't any more (pending-calls.ts). Kept in this browser meanwhile, so a reload goes on.
     const unsure = providers.unconfirmed();
-    progress(unsure ? unconfirmedProgress(unsure) : 'Waiting for the network to include it (usually under a minute)…');
+    if (unsure) {
+      progress(unconfirmedProgress(unsure));
+      await watchUnconfirmed(
+        unsure,
+        { contract: 'claims', about: opts.about, address: contractAddress, receipt: opts.receipt },
+        deps.landing,
+        deps.landingClock,
+      );
+      landed = true;
+    } else progress('Waiting for the network to include it (usually under a minute)…');
     const fin = await withTimeout(
       providers.publicDataProvider.watchForTxData(txId),
-      unsure ? watchForMs(unsure, opts.landingTimeoutMs ?? 5 * 60_000) : (opts.landingTimeoutMs ?? 5 * 60_000),
-      unsure
-        ? didNotLand(unsure)
-        : `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
+      opts.landingTimeoutMs ?? 5 * 60_000,
+      `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
     );
     if (fin.status !== SucceedEntirely)
       throw new Error(`The network included the claim but it did not succeed (${String(fin.status)}).`);
@@ -187,8 +206,12 @@ const claimCall = async (
       blockTime: fin.blockTimestamp,
     };
   } catch (e) {
+    // Unconfirmed and not seen to land: the watch's own words (watchUnconfirmed: it can't land, or
+    // Midnight couldn't be checked). Once it landed it was sent: what went wrong after is said as
+    // for any sent call (included but didn't succeed, and so on).
     const unsure = providers.unconfirmed();
-    throw unsure ? unconfirmedError(unsure, e) : plainError(providers.sponsorFailure() ?? e, sentAs);
+    if (unsure && !landed) throw e;
+    throw plainError(providers.sponsorFailure() ?? e, sentAs ?? unsure?.identifier);
   } finally {
     // The numbers and salts were only ever in memory for this call; drop them.
     await providers.privateStateProvider.clearAll().catch(() => undefined);
