@@ -72,7 +72,7 @@ import { WebSocket } from 'ws';
 import { type Logger } from 'pino';
 import { indexerPublicDataProvider } from '@midnight-ntwrk/midnight-js-indexer-public-data-provider';
 import { httpClientProofProvider } from '@midnight-ntwrk/midnight-js-http-client-proof-provider';
-import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
+import { keyLoader } from '../key-loader.js';
 import { midnightConfig, setNetworkId } from '../../../api/src/network-id.js';
 import { type TestEnvironment } from '@midnight-ntwrk/testkit-js';
 import {
@@ -588,7 +588,8 @@ export const openWallet = async (
       return undefined;
     }
     logger.info(`DUST available for fees: ${dust}`);
-    const zk = new NodeZkConfigProvider<string>(config.zkConfigPath);
+    // The pinned compiler writes no integrity list, which midnight-js 5 refuses by default (key-loader.ts).
+    const zk = keyLoader<string>(config.zkConfigPath, logger);
     return {
       providers: {
         publicDataProvider: indexerReader(env.indexer, env.indexerWS),

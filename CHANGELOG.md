@@ -17,7 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
-Merged since the 30 November release, not deployed yet:
+- Proving that two records are different, or that a correction only changed what it says, is
+  switched on for veilcore.org and test.veilcore.org (`TWO_RECORD_CLAIMS_SPONSORED`), not yet run
+  on mainnet, and the page still says so. The test site is where one of each is run first. One takes a few minutes
+  to prove (about 5 minutes measured on a 2-CPU test machine, 1.6 GB of memory), so the panel
+  has its own line saying so and to use a computer. All five languages.
+
+## 30 Nov 2026: veilcore.org release `2061c9c`
 
 - Every page's browser tab title and description are in the visitor's language, every page
   gives its own address as its canonical address, check pages ask calmly for what they need
@@ -42,13 +48,20 @@ Merged since the 30 November release, not deployed yet:
 - Reviews are described by who did them: AI reviewer sessions we ran are called that, and the
   reviews by the one person outside the team (August and September 2026, both of earlier builds)
   are described as exactly that.
-- The README says the operator CLI on `main` cannot load proving keys since the Ledger 9 client
-  update, until pull request #117 merges.
-- Proving that two records are different, or that a correction only changed what it says, is
-  switched on for veilcore.org and test.veilcore.org (`TWO_RECORD_CLAIMS_SPONSORED`), not yet run
-  on mainnet, and the page still says so. The test site is where one of each is run first. One takes a few minutes
-  to prove (about 5 minutes measured on a 2-CPU test machine, 1.6 GB of memory), so the panel
-  has its own line saying so and to use a computer. All five languages.
+- The operator's command-line tool opens its compiled keys again: since Midnight's Ledger 9
+  client update it had refused them, so deploying and every on-chain menu action stopped. A
+  test in CI checks every circuit of both contracts opens. Not yet run against a proof server
+  or a real network since the fix (#273). The README says so.
+- A safety test that checks the command-line tool never saves the maintenance key or one-use
+  secrets to disk works again (it had stopped seeing compressed files) and now also looks for
+  them unencrypted. It runs in CI on every change (#275).
+- The home page's first line says "Show you held a record of a plant, animal or strain by a
+  date". All five languages (#270).
+- A test fails every pull request after a release until this changelog names that release (#271).
+- Small fixes: contract version 2's package description says it is on mainnet for testing by
+  VeilCore, and the fee service's says it serves veilcore.org and the test site (#265); the site
+  build, when the contract's `contract-info.json` is missing, says how to make it without
+  removing the fetched keys (#269).
 
 ## 30 Nov 2026: veilcore.org release `70f7bec`
 

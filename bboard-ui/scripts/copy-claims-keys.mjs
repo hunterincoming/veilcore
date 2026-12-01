@@ -51,7 +51,18 @@ const infoOf = (contract) => join(here, '..', '..', 'contract', 'src', 'managed'
 const runtimeOf = (f) => JSON.parse(readFileSync(f, 'utf8'))['runtime-version'];
 const mainInfo = infoOf('veilcore');
 if (!existsSync(mainInfo)) {
-  console.error(`copy-claims-keys: ${mainInfo} is missing; compile the contracts first.`);
+  // veilcore-keys fetch brings the keys and circuits, never this file: only a compile makes it.
+  // Into a scratch folder: compiling straight into src/managed/veilcore replaces that folder,
+  // fetched keys and all.
+  console.error(
+    [
+      `copy-claims-keys: ${mainInfo} is missing.`,
+      'veilcore-keys fetch does not bring this file. Make it with the Compact compiler 0.31.1, into a scratch folder, from contract/:',
+      '  compact compile --skip-zk src/veilcore.compact /tmp/veilcore-info',
+      '  mkdir -p src/managed/veilcore/compiler && cp /tmp/veilcore-info/compiler/contract-info.json src/managed/veilcore/compiler/',
+      'Do not compile straight into src/managed/veilcore: that replaces the folder and removes the keys and circuits fetched into it.',
+    ].join('\n'),
+  );
   process.exit(1);
 }
 if (existsSync(infoOf('veilcore-claims')) && runtimeOf(infoOf('veilcore-claims')) !== runtimeOf(mainInfo)) {
