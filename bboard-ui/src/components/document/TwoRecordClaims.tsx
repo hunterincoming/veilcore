@@ -7,10 +7,12 @@
 //
 // Before anything is proved the panel says what would be proved, what goes public, and what it
 // does not show (SPEC 4.5, "Limits that shall be stated wherever claims are offered"). A pair the
-// contract would refuse is refused here first, in plain words. Built, not yet run on Midnight's
-// main network: the status line says so until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is
-// turned on, and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org and
-// test.veilcore.org from 30 November 2026, after the sponsors that pay for these two calls were deployed;
+// contract would refuse is refused here first, in plain words. Each claim's status line, under
+// the claim picked, says whether it has run on Midnight's main network (config/copy.ts
+// TWO_RECORD_CLAIMS_RUN_ON_MAINNET, one flag per circuit: proveDistinct has, proveUnchanged
+// not yet), and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org from its
+// release of 1 December 2026, test.veilcore.org from its next deploy; switched on in the code on
+// 30 November 2026, after the sponsors that pay for these two calls were deployed;
 // scripts/two-record-claims.mjs checks it at every deploy). Proving one takes a few minutes, so the
 // panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
 // SPDX-License-Identifier: Apache-2.0
@@ -98,9 +100,6 @@ export const TwoRecordWayIn: React.FC<{
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
           {t('app.tworec.more.text')}
         </Typography>
-        <Box sx={{ mb: 1.5 }}>
-          <TwoRecordStatus />
-        </Box>
         {kind === undefined ? (
           <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
             {(['distinct', 'unchanged'] as const).map((k) => (
@@ -233,6 +232,8 @@ export const TwoRecordPanel: React.FC<{
         <MenuItem value="distinct">{t('app.tworec.more.distinct')}</MenuItem>
         <MenuItem value="unchanged">{t('app.tworec.more.unchanged')}</MenuItem>
       </TextField>
+      {/* Its own status line: one claim can have run on mainnet while the other hasn't. */}
+      <TwoRecordStatus kind={kind} />
       <Typography variant="body2">
         {t('app.tworec.this')}: <b>{nameOf(record)}</b>
       </Typography>
