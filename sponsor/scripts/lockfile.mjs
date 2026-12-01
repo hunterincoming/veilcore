@@ -2,7 +2,8 @@
 // pins, the ones the tests ran against and the audit reviewed. Nothing newer.
 //
 // stageLockfile() starts the staged lockfile FROM the committed root package-lock.json,
-// lets npm drop what the sponsor does not need, then fails if any package in the result
+// leaves out the test-only packages in NOT_IN_PRODUCTION, lets npm drop what the sponsor does
+// not need, then fails if any test-only package is still there or if any package in the result
 // is not in the reviewed lock (same name, version and integrity hash, from the public npm
 // registry), and finally checks npm agrees the lockfile matches package.json. Any failure
 // throws; the caller stops.
@@ -52,14 +53,42 @@ export const lockDrift = (staged, repo) => {
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 
 /**
+ * Packages the running sponsor never loads, kept out of its production install.
+ *
+ * testcontainers (Docker test harness) is an OPTIONAL peer of
+ * @midnightntwrk/wallet-sdk-node-client, used only by that SDK's `./testing` export. The repo
+ * installs it for tests, so it is in the root lock, and npm keeps an optional peer it finds in
+ * the seed, so `npm ci --omit=dev` on Railway installed it with archiver, glob 10 and minimatch 9
+ * (two moderate advisories). No sponsor file in dist/ imports it (test-tx.ts and *.test.ts are
+ * excluded from the build). Leaving it out of the seed lets npm drop everything only it pulls in.
+ *
+ * Not `--omit=optional` / `--omit=peer`: about half the staged packages are optional peers and
+ * some are loaded at run time (e.g. @effect/platform by the prover client).
+ */
+export const NOT_IN_PRODUCTION = ['testcontainers'];
+
+/** True for a lock key that is one of `names` (at any depth) or installed inside one of them. */
+const isUnder = (key, names) =>
+  key
+    .split('node_modules/')
+    .slice(1)
+    .some((seg) => names.includes(seg.replace(/\/$/, '')));
+
+/** Lock keys in a parsed lockfile that are a NOT_IN_PRODUCTION package or nested inside one. */
+export const testOnlyPackages = (lock) => Object.keys(lock.packages ?? {}).filter((k) => isUnder(k, NOT_IN_PRODUCTION));
+
+/**
  * The repo lock without the workspace folders (api, bboard-ui, …, their nested installs and
  * the links to them): the staged folder is one standalone package, and npm would otherwise
- * carry those entries over unchanged. Every registry package entry is kept as reviewed.
+ * carry those entries over unchanged. Also without NOT_IN_PRODUCTION. Every other registry
+ * package entry is kept as reviewed.
  */
 export const seedFromRepoLock = (repo) => ({
   ...repo,
   packages: Object.fromEntries(
-    Object.entries(repo.packages ?? {}).filter(([k, v]) => k === '' || (k.startsWith('node_modules/') && !v.link)),
+    Object.entries(repo.packages ?? {}).filter(
+      ([k, v]) => k === '' || (k.startsWith('node_modules/') && !v.link && !isUnder(k, NOT_IN_PRODUCTION)),
+    ),
   ),
 });
 
@@ -69,7 +98,12 @@ export const stageLockfile = (target, repoLockFile) => {
   // Starts from the reviewed lock, so npm only removes what the sponsor does not use.
   // --ignore-scripts: nothing runs while the lockfile is worked out.
   run('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], target);
-  const drift = lockDrift(readLock(join(target, 'package-lock.json')), readLock(repoLockFile));
+  const staged = readLock(join(target, 'package-lock.json'));
+  const testOnly = testOnlyPackages(staged);
+  if (testOnly.length > 0) {
+    throw new Error(`The staged lockfile still has test-only package(s) the sponsor never loads:\n  ${testOnly.join('\n  ')}`);
+  }
+  const drift = lockDrift(staged, readLock(repoLockFile));
   if (drift.length > 0) {
     throw new Error(
       `The staged lockfile has ${drift.length} package(s) the reviewed repo lockfile does not:\n  ${drift.join('\n  ')}\n` +
