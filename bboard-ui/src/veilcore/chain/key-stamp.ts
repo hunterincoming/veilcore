@@ -195,23 +195,25 @@ export const retryStampNow = (recordId: string, now = Date.now()): void => {
 };
 
 /**
- * A stamp stopped because it may have gone out, and Midnight has since said it can't land
- * (pending-calls.ts): the stop is lifted and it is due now, with Midnight's answer as its words,
- * so the screen offers "Try again now" and the background goes on with it. Its tries are as they were.
+ * A stamp stopped because it may have gone out, once Midnight has answered (pending-calls.ts):
+ * its words become Midnight's answer. Unless `keepStopped` (its result couldn't be read), the stop
+ * is lifted and it is due now, so the screen offers "Try again now" and the background goes on.
+ * Its tries are as they were.
  */
-export const releaseStamp = (recordId: string, words: string, now = Date.now()): void => {
+export const releaseStamp = (
+  recordId: string,
+  words: string,
+  opts: { readonly keepStopped?: boolean; readonly now?: number } = {},
+): void => {
+  const now = opts.now ?? Date.now();
   const all = readAll();
   const e = all[recordId];
   if (!e || e.stopped !== 'sent') return;
   writeAll({
     ...all,
-    [recordId]: {
-      tries: e.tries,
-      lastError: words,
-      lastAt: now,
-      nextAt: now,
-      ...(e.byJob ? { byJob: e.byJob } : {}),
-    },
+    [recordId]: opts.keepStopped
+      ? { ...e, lastError: words, lastAt: now }
+      : { tries: e.tries, lastError: words, lastAt: now, nextAt: now, ...(e.byJob ? { byJob: e.byJob } : {}) },
   });
 };
 

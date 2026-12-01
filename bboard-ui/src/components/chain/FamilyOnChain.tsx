@@ -71,7 +71,7 @@ export const FamilyOnChain: React.FC<{ record: StrainRecord }> = ({ record }) =>
   const [family, setFamily] = useState<Family>();
   const [error, setError] = useState<string>();
   const [paste, setPaste] = useState('');
-  const call = useChainCall<unknown>({ about: [record.id] });
+  const call = useChainCall<unknown>({ about: [`family:${record.id}`] });
   const tr = useRecordT(record);
 
   const nameOf = useCallback(

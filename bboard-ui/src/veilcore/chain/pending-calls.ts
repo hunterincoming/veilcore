@@ -23,10 +23,12 @@
 import { isNumber, isObject, isString } from '../json';
 import { storeUnconfirmedCalls, unconfirmedCallsStored } from '../outbox';
 import { INDEXER_HTTP } from './config';
+import { asTxHash } from './tx-hash';
 import {
   couldNotConfirm,
   didNotLand,
   LANDING_GRACE_MS,
+  POLL_SLOW_MS,
   landingCheck,
   watchLanding,
   type Landing,
@@ -44,7 +46,12 @@ export type PendingReceipt =
   | { readonly kind: 'claim'; readonly recordId: string; readonly claim: Readonly<Record<string, unknown>> }
   | { readonly kind: 'two-claim'; readonly claim: Readonly<Record<string, unknown>> }
   | { readonly kind: 'lab-signature'; readonly recordId: string }
-  | { readonly kind: 'anchor'; readonly recordId: string; readonly identity: string; readonly network: string };
+  | { readonly kind: 'anchor'; readonly recordId: string; readonly identity: string; readonly network: string }
+  /**
+   * An answer to someone who asked (prove you hold it, prove a license): nothing to keep here,
+   * and landing late doesn't pass it on, so the screen says to answer again.
+   */
+  | { readonly kind: 'answer' };
 
 export type PendingCall = Unconfirmed & {
   /** Which contract it called: VeilCore's main one, or the claims contract. */
@@ -54,7 +61,11 @@ export type PendingCall = Unconfirmed & {
   /** What it was about (record or license ids), so a screen about them knows to wait. */
   readonly about: readonly string[];
   readonly receipt?: PendingReceipt;
-  readonly state: 'checking' | 'landed' | 'unknown';
+  /**
+   * checking: may still land. landed: it landed and succeeded (checked). unknown: Midnight couldn't
+   * be checked for a day. unread: it landed, but whether it succeeded couldn't be read.
+   */
+  readonly state: 'checking' | 'landed' | 'unknown' | 'unread';
 };
 
 /** Kept at most this long, whatever happens: a lifetime is an hour, so a week is plenty. */
@@ -63,6 +74,8 @@ const KEEP_MS = 7 * 24 * 3600_000;
 export const RECHECK_MS = 60_000;
 /** Midnight couldn't be checked for this long after it was sent: stop waiting, and say so. */
 export const GIVE_UP_MS = 24 * 3600_000;
+/** At most this many looks at Midnight from one tab in a day, for every call it watches. */
+export const MAX_LOOKS_PER_DAY = 3000;
 
 const valid = (v: unknown): v is PendingCall =>
   isObject(v) &&
@@ -75,7 +88,7 @@ const valid = (v: unknown): v is PendingCall =>
   v.about.every(isString) &&
   (v.address === undefined || isString(v.address)) &&
   (v.receipt === undefined || (isObject(v.receipt) && isString(v.receipt.kind))) &&
-  (v.state === 'checking' || v.state === 'landed' || v.state === 'unknown');
+  (v.state === 'checking' || v.state === 'landed' || v.state === 'unknown' || v.state === 'unread');
 
 const listeners = new Set<() => void>();
 let snapshot: Readonly<Record<string, PendingCall>> = {};
@@ -114,37 +127,70 @@ export const pendingCallsSnapshot = (): Readonly<Record<string, PendingCall>> =>
 };
 
 /** What Midnight said about a call this page watched: kept for this visit, to word the screens. */
-type Outcome = 'landed' | 'cannot-land' | 'unknown';
-const outcomes = new Map<string, { readonly outcome: Outcome; readonly call: PendingCall }>();
+export type Outcome = 'landed' | 'cannot-land' | 'unknown' | 'failed' | 'unread';
+const outcomes = new Map<string, { readonly outcome: Outcome; readonly call: PendingCall; readonly status?: string }>();
 export const outcomeOf = (identifier: string) => outcomes.get(identifier);
 
 export const notePending = (call: Omit<PendingCall, 'state'>): void =>
   write({ ...pendingCalls(), [call.identifier]: { ...call, state: 'checking' } });
 
+const sameAddress = (a: string, b: string): boolean =>
+  a.toLowerCase().replace(/^0x/, '') === b.toLowerCase().replace(/^0x/, '');
+
 /**
- * Midnight answered (or couldn't be asked for a day). Can't land: dropped, and a key stamp held
- * for it may go again. Landed, seen here only after the call itself had ended (`resumed`): its
- * receipt is kept as on any success, and it stays to say so. Unknown: kept, not holding anything.
+ * What a look that found it says, for a call no longer watched by the call itself: succeeded on
+ * the expected contract, with a hash and block to keep (`landed`); included but didn't succeed
+ * (`failed`: it can't land again); or not readable well enough to say either (`unread`).
+ */
+export const landedAs = (call: PendingCall, seen: Landing | undefined): 'landed' | 'failed' | 'unread' => {
+  const tx = seen?.tx;
+  if (!tx?.status || !asTxHash(tx.hash) || tx.height === undefined) return 'unread';
+  if (call.address && !(tx.contracts ?? []).some((c) => sameAddress(c, call.address!))) return 'unread';
+  if (tx.status === 'SUCCESS') return 'landed';
+  return tx.status === 'FAILURE' || tx.status === 'PARTIAL_SUCCESS' ? 'failed' : 'unread';
+};
+
+/** The indexer's result as the call words it (midnight-js's names, as actions.ts says them). */
+const STATUS_WORDS: Readonly<Record<string, string>> = { FAILURE: 'FailEntirely', PARTIAL_SUCCESS: 'FailFallible' };
+
+/** Included, but didn't succeed: the call's own words for that (actions.ts, claims-call.ts). */
+export const includedButFailed = (call: PendingCall, status: string | undefined): string => {
+  const said = STATUS_WORDS[status ?? ''] ?? status ?? 'FailEntirely';
+  return call.contract === 'claims'
+    ? `The network included the claim but it did not succeed (${said}).`
+    : `The network included the call but it did not succeed (${said}).`;
+};
+
+/**
+ * Midnight answered (or couldn't be asked for a day), for a call the call itself no longer watches
+ * (`resumed`), or for the call's own watch (only can't-land then; it goes on to read the rest).
+ *   landed     the receipt is kept as on any success, and it stays to say so;
+ *   failed     it can't land again: dropped like can't-land, a held stamp may go again;
+ *   cannot-land dropped, and a key stamp held for it may go again;
+ *   unknown    (a day unchecked) kept to say so, holding nothing; a held stamp may go again;
+ *   unread     it landed but its result couldn't be read: kept to say so, holding nothing, and
+ *              no receipt (it may have failed); a held stamp stays held, with those words.
  */
 const settle = async (call: PendingCall, outcome: Outcome, resumed: boolean, seen?: Landing): Promise<void> => {
-  outcomes.set(call.identifier, { outcome, call });
+  const status = seen?.tx?.status;
+  outcomes.set(call.identifier, { outcome, call, ...(status ? { status } : {}) });
   if (resumed || outcome === 'cannot-land') {
     try {
       const r = await import('./pending-receipts');
       if (outcome === 'landed') await r.keepLandedReceipt(call, seen);
-      if (outcome === 'cannot-land') await r.releaseAfterCannotLand(call);
+      else await r.afterNoReceipt(call, settledWords(call, outcome, status), outcome !== 'unread');
     } catch {
       // The receipt or the stamp's retry couldn't be written: the notice still says what happened.
     }
   }
   const all = pendingCalls();
-  if (resumed && outcome !== 'cannot-land')
-    all[call.identifier] = { ...call, state: outcome === 'landed' ? 'landed' : 'unknown' };
+  if (resumed && (outcome === 'landed' || outcome === 'unknown' || outcome === 'unread'))
+    all[call.identifier] = { ...call, state: outcome };
   else delete all[call.identifier];
   write(all);
 };
 
-/** The person has seen that it landed, or that it couldn't be checked. */
+/** The person has seen what became of it (landed, unread, or couldn't be checked). */
 export const dismissPending = (identifier: string): void => {
   const all = pendingCalls();
   if (!(identifier in all)) return;
@@ -174,9 +220,33 @@ export const stillUnchecked = (identifier: string): string =>
 export const gaveUp = (identifier: string): string =>
   `Midnight couldn’t be checked for a day, so this page has stopped waiting. This may or may not have gone out: look up transaction ${identifier} on a Midnight explorer before you send it again.`;
 
-/** It reached Midnight after all. */
+/** It reached Midnight after all, and succeeded. */
 export const landedAfterAll = (identifier: string): string =>
   `It reached Midnight after all (transaction ${identifier}), so it went through. There’s no need to send it again.`;
+
+/** An answer that reached Midnight after the page stopped waiting: not passed on to whoever asked. */
+export const answerNotSent = (identifier: string): string =>
+  `Your answer reached Midnight after all (transaction ${identifier}), but it wasn’t passed on to whoever asked, so they don’t have it. Press the button again to send them a new answer.`;
+
+/** It landed, but whether it succeeded couldn't be read. */
+export const landedUnread = (identifier: string): string =>
+  `It reached Midnight (transaction ${identifier}), but whether it succeeded couldn’t be read. Look it up on a Midnight explorer before you send it again.`;
+
+/** The words for what became of a call (landed, failed, unread, couldn't be checked, can't land). */
+export const settledWords = (call: PendingCall, outcome: Outcome, status?: string): string => {
+  switch (outcome) {
+    case 'landed':
+      return call.receipt?.kind === 'answer' ? answerNotSent(call.identifier) : landedAfterAll(call.identifier);
+    case 'failed':
+      return includedButFailed(call, status);
+    case 'unread':
+      return landedUnread(call.identifier);
+    case 'unknown':
+      return gaveUp(call.identifier);
+    case 'cannot-land':
+      return didNotLand(call);
+  }
+};
 
 /** Past the time it could land by (and a little grace), by this browser's clock: only the wording changes. */
 export const pastItsTime = (p: Unconfirmed, now = Date.now()): boolean => now > p.ttl + LANDING_GRACE_MS;
@@ -187,6 +257,24 @@ export const holdWords = (p: PendingCall, time: string, now = Date.now()): strin
 
 const indexerCheck = (): LandingCheck =>
   landingCheck(INDEXER_HTTP ?? '', (...a: Parameters<typeof fetch>) => fetch(...a));
+
+/** Looks at Midnight from this tab today: past MAX_LOOKS_PER_DAY, a look fails without asking. */
+let looks = { day: '', n: 0 };
+const counted =
+  (check: LandingCheck, now: () => number): LandingCheck =>
+  (identifier) => {
+    const day = new Date(now()).toISOString().slice(0, 10);
+    if (looks.day !== day) looks = { day, n: 0 };
+    if (looks.n >= MAX_LOOKS_PER_DAY)
+      return Promise.reject(new Error('This tab has looked at Midnight often enough today.'));
+    looks.n += 1;
+    return check(identifier);
+  };
+/** Tests: how many looks this tab has made today (or set it, as if a day's worth were made). */
+export const looksToday = (): number => looks.n;
+export const setLooksForTests = (n: number, now = Date.now()): void => {
+  looks = { day: new Date(now).toISOString().slice(0, 10), n };
+};
 
 /** Watched by this page now (the call's own watch, or the resumed one): never twice at once. */
 const watching = new Set<string>();
@@ -220,7 +308,7 @@ export const watchUnconfirmed = async (
   watching.add(u.identifier);
   let outcome: 'landed' | 'cannot-land';
   try {
-    outcome = await watchLanding(u, check, clock);
+    outcome = await watchLanding(u, counted(check, clock.now ?? Date.now), clock);
   } catch (e) {
     // Kept, and no longer watched here: the screens showing it start the once-a-minute check now.
     watching.delete(u.identifier);
@@ -250,6 +338,9 @@ export const resumePendingCalls = (
     runs.push(
       (async () => {
         try {
+          // One look at a time (two when its latest block is past the lifetime), every 12 seconds
+          // while it can still land, then once a minute: never a second-by-second burst again.
+          const look = counted(check, now);
           while (pendingCalls(now())[call.identifier]?.state === 'checking') {
             if (now() - call.sentAt >= GIVE_UP_MS) {
               await settle(call, 'unknown', true);
@@ -257,18 +348,14 @@ export const resumePendingCalls = (
             }
             let seen: Landing | undefined;
             try {
-              const outcome = await watchLanding(call, check, {
-                ...clock,
-                untilMs: Math.max(call.ttl + LANDING_GRACE_MS, now() + 2 * 60_000),
-                onLanded: (s) => (seen = s),
-              });
-              await settle(call, outcome, true, seen);
+              const outcome = await watchLanding(call, look, { ...clock, untilMs: now(), onLanded: (x) => (seen = x) });
+              await settle(call, outcome === 'landed' ? landedAs(call, seen) : outcome, true, seen);
               return;
             } catch {
-              // Still can't tell: the screens word it again (past its time, it says so), then once a minute.
+              // Still can't tell: the screens word it again (past its time, they say so).
               wake();
-              await sleep(clock.recheckMs ?? RECHECK_MS);
             }
+            await sleep(now() < call.ttl + LANDING_GRACE_MS ? POLL_SLOW_MS : (clock.recheckMs ?? RECHECK_MS));
           }
         } finally {
           watching.delete(call.identifier);
@@ -285,4 +372,5 @@ export const resetPendingForTests = (): void => {
   watching.clear();
   snapshot = {};
   generation = 0;
+  looks = { day: '', n: 0 };
 };

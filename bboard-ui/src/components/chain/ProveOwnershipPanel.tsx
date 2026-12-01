@@ -29,7 +29,7 @@ export const ProveOwnershipPanel: React.FC<{ recordId: string; initialChallenge?
   const record = getRecord(recordId);
   const keys = useRecordKeys()[recordId];
   const [challenge, setChallenge] = useState(initialChallenge);
-  const call = useChainCall<ChainReceipt>({ about: [recordId] });
+  const call = useChainCall<ChainReceipt>({ about: [`prove:${recordId}`] });
   // The checker's link: for a record that names its key, with what ties the key to it
   // (prove-link.ts), so the check page can match them.
   const [params, setParams] = useState<Record<string, string> | null>(null);
@@ -56,6 +56,7 @@ export const ProveOwnershipPanel: React.FC<{ recordId: string; initialChallenge?
       return proveOwnershipOnChain(hexBytes(keys.recordSecret), challenge.trim().replace(/^0x/, ''), {
         progress,
         about: call.about,
+        receipt: { kind: 'answer' },
       });
     });
 

@@ -37,19 +37,18 @@ export const heldBy = (
 
 /**
  * For a screen about these records (or licenses): a call about any of them that may still land
- * (its button stays off), and one that landed after all or couldn't be checked for a day (said
- * until the person closes it).
+ * (its button stays off), and one Midnight has since answered for after the page stopped waiting
+ * (landed, its result unreadable, or a day unchecked), said until the person closes it.
  */
 export const usePendingAbout = (
   about: readonly string[] | undefined,
   contract?: PendingCall['contract'],
-): { held?: PendingCall; landed?: PendingCall; unknown?: PendingCall } => {
+): { held?: PendingCall; settled?: PendingCall } => {
   const all = usePendingCalls();
   if (!about?.length) return {};
   const mine = (p: PendingCall) => (!contract || p.contract === contract) && p.about.some((id) => about.includes(id));
   return {
     held: pendingAbout(about, contract, all),
-    landed: Object.values(all).find((p) => p.state === 'landed' && mine(p)),
-    unknown: Object.values(all).find((p) => p.state === 'unknown' && mine(p)),
+    settled: Object.values(all).find((p) => p.state !== 'checking' && mine(p)),
   };
 };

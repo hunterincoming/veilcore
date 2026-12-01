@@ -189,7 +189,7 @@ export const LabSignaturePanel: React.FC<{
             {shownError(error, tr)}
           </Alert>
         )}
-        <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} unknown={pending.unknown} />
+        <PendingCallNotice held={error ? undefined : pending.held} settled={pending.settled} />
       </Stack>
     </Paper>
   );

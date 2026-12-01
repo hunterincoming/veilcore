@@ -381,6 +381,7 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
       const r = await proveLicenseOnChain(hexBytes(pick.secret), pick.issuerRecord, req.challenge, {
         progress,
         about: call.about,
+        receipt: { kind: 'answer' },
       });
       progress(tr.t('app.lic.proof.sendingBack'));
       const posted = await answerProveRequest(req.id, r.txId, token);

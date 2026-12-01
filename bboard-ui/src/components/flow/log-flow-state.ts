@@ -11,14 +11,15 @@ import type { SealInput } from '../../veilcore/seal-record';
 import { parseStageHeader, stageNotes } from '../stage/stage-notes';
 import { enT, type Translator } from '../../i18n/translate';
 import { errorDetail, errorReason, errorWords, isKnownError } from '../../i18n/error-words';
-import { didNotLand, unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
+import { unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
 import {
-  gaveUp,
-  landedAfterAll,
+  answerNotSent,
   outcomeOf,
   pastItsTime,
   pendingCalls,
+  settledWords,
   stillUnchecked,
+  type Outcome,
 } from '../../veilcore/chain/pending-calls';
 import { animalDraftHasContent, parseAnimalDraft, type AnimalDraft, type LogKind } from './animal-draft';
 import { parseStrainDraft, strainDraftHasContent, type StrainDraft } from './strain-draft';
@@ -417,24 +418,30 @@ const lowerLead = (s: string): string =>
  * for is said as that answer (it can't land any more, or it landed after all).
  */
 const UNCONFIRMED =
-  /^We couldn’t confirm whether this went through|^It hadn’t reached Midnight by |^Something sent from this browser may still reach Midnight|^It reached Midnight after all|^We still can’t reach Midnight to check|^Midnight couldn’t be checked for a day/;
+  /^We couldn’t confirm whether this went through|^It hadn’t reached Midnight by |^Something sent from this browser may still reach Midnight|^It reached Midnight after all|^We still can’t reach Midnight to check|^Midnight couldn’t be checked for a day|^Your answer reached Midnight after all|^It reached Midnight \(transaction /;
+/** Midnight's answer for it offers a retry: it can't land, it failed, a day passed, or an answer must be sent again. */
+const RETRY_AFTER: ReadonlySet<Outcome> = new Set(['cannot-land', 'failed', 'unknown']);
 const unconfirmedProblem = (e: string, tr: Translator): { text: string; retry: boolean } | undefined => {
   if (!UNCONFIRMED.test(e)) return undefined;
   const tx = unconfirmedTxOf(e);
   if (tx) {
     const settled = outcomeOf(tx);
     const kept = pendingCalls()[tx];
-    if (settled?.outcome === 'cannot-land') return { text: errorWords(didNotLand(settled.call), tr), retry: true };
-    if (settled?.outcome === 'landed' || kept?.state === 'landed')
-      return { text: errorWords(landedAfterAll(tx), tr), retry: false };
-    if (settled?.outcome === 'unknown' || kept?.state === 'unknown')
-      return { text: errorWords(gaveUp(tx), tr), retry: true };
+    const answer = settled ?? (kept && kept.state !== 'checking' ? { outcome: kept.state, call: kept } : undefined);
+    if (answer) {
+      const words = settledWords(answer.call, answer.outcome, settled?.status);
+      const retry = RETRY_AFTER.has(answer.outcome) || words === answerNotSent(tx);
+      return { text: errorWords(words, tr), retry };
+    }
     if (kept?.state === 'checking' && pastItsTime(kept))
       return { text: errorWords(stillUnchecked(tx), tr), retry: false };
   }
   return {
     text: errorWords(e, tr),
-    retry: /^It hadn’t reached Midnight by |^Midnight couldn’t be checked for a day/.test(e),
+    retry:
+      /^It hadn’t reached Midnight by |^Midnight couldn’t be checked for a day|^Your answer reached Midnight after all/.test(
+        e,
+      ),
   };
 };
 

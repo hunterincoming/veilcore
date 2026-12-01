@@ -174,6 +174,9 @@ describe('polling backs off, and the watch is bounded', () => {
     expect(body.variables).toEqual({ offset: { identifier: TX } });
     expect(body.query).toMatch(/transactions\(offset: \$offset\)/);
     expect(body.query).toMatch(/block \{ timestamp \}/);
+    // What a late-found call is judged by: its result and the contract it acted on.
+    expect(body.query).toMatch(/\.\.\. on RegularTransaction \{ transactionResult \{ status \} \}/);
+    expect(body.query).toMatch(/contractActions \{ address \}/);
     const refused = () =>
       Promise.resolve(new Response(JSON.stringify({ errors: [{ message: 'no' }] }), { status: 200 }));
     await expect(landingCheck('https://relay.test/indexer', refused as never)(TX)).rejects.toThrow();
@@ -224,9 +227,14 @@ describe('a reload goes on watching, and the same claim isn’t sent twice meanw
 
   it('resumed and it landed after all: kept as landed to say so, not held, until dismissed', async () => {
     storage();
-    notePending({ ...u, contract: 'claims', about: ['rec-a'] });
+    notePending({ ...u, contract: 'claims', address: 'c1'.repeat(32), about: ['rec-a'] });
     resetPendingForTests();
-    await resumePendingCalls(() => Promise.resolve({ landed: true, tipTime: T0 }), fakeClock(T0)).done;
+    const ok: Landing = {
+      landed: true,
+      tipTime: T0,
+      tx: { hash: 'ab'.repeat(32), height: 9, status: 'SUCCESS', contracts: ['c1'.repeat(32)] },
+    };
+    await resumePendingCalls(() => Promise.resolve(ok), fakeClock(T0)).done;
     expect(pendingCalls()[TX]?.state).toBe('landed');
     expect(pendingAbout(['rec-a'])).toBeUndefined();
     expect(chainProblem(couldNotConfirm(u))).toEqual({
@@ -442,5 +450,91 @@ describe('review round 1 of #283', () => {
         expect(said, `${tr.lang} ${key}`).not.toBe(en(TX));
       }
     }
+  });
+});
+
+describe('review round 2 of #283', () => {
+  const DAY = 24 * 3600_000;
+
+  it('after the day’s give-up, a stopped date stamp gets a working Try now, and no past "don’t try before"', async () => {
+    storage();
+    const ks = await import('./key-stamp');
+    ks.noteStampFailure('rec-g', couldNotConfirm(u), { now: T0 });
+    notePending({ ...u, contract: 'main', about: ['rec-g'] });
+    await resumePendingCalls(() => Promise.reject(new Error('Failed to fetch')), fakeClock(u.sentAt + DAY + 1)).done;
+    const e = ks.stampRetries()['rec-g'];
+    expect(e.stopped).toBeUndefined();
+    expect(e.nextAt).toBeDefined();
+    expect(e.lastError).toMatch(/^Midnight couldn’t be checked for a day/);
+    // After a reload (this page's memory gone) and the note closed, the words are still that.
+    resetPendingForTests();
+    dismissPending(TX);
+    const { stampProblem } = await import('../../components/flow/log-flow-state');
+    const said = stampProblem(e.lastError);
+    expect(said.retry).toBe(true);
+    expect(said.text).not.toMatch(/Don’t try again before/);
+  });
+
+  it('holds only the same kind of action on the same record or claim', () => {
+    storage();
+    notePending({ ...u, contract: 'main', about: ['pair:rec-a'] });
+    expect(pendingAbout(['prove:rec-a'], 'main')).toBeUndefined();
+    expect(pendingAbout(['family:rec-a'], 'main')).toBeUndefined();
+    expect(pendingAbout(['pair:rec-a'], 'main')).toBeDefined();
+    storeUnconfirmedCalls({});
+    notePending({ ...u, contract: 'main', about: ['lender-claim:c1'] });
+    expect(pendingAbout(['lender-claim:c2'], 'main')).toBeUndefined();
+    expect(pendingAbout(['lender-anchor'], 'main')).toBeUndefined();
+    expect(pendingAbout(['lender-claim:c1'], 'main')).toBeDefined();
+  });
+
+  it('in the source: each screen names its kind of action, and lender rows hold per claim', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = (f: string) => fs.readFileSync(path.join(import.meta.dirname, '../../components', f), 'utf8');
+    expect(src('flow/ProvePage.tsx')).toContain('about: [`prove:${recordId}`]');
+    expect(src('chain/ProveOwnershipPanel.tsx')).toContain('about: [`prove:${recordId}`]');
+    expect(src('chain/FamilyOnChain.tsx')).toContain('about: [`family:${record.id}`]');
+    expect(src('chain/PairDnaOnChainPanel.tsx')).toContain('about: [`pair:${recordId}`]');
+    const lender = src('licensing/LenderPage.tsx');
+    expect(lender).not.toMatch(/'lender'\]/);
+    expect(lender.match(/about: rowAbout\(c\.claim\)/g)).toHaveLength(3);
+    for (const f of ['flow/ProvePage.tsx', 'chain/ProveOwnershipPanel.tsx', 'licensing/LicenseProof.tsx'])
+      expect(src(f), f).toContain("receipt: { kind: 'answer' }");
+  });
+
+  it('re-checks keep the slow interval (never a second-by-second burst), and a tab’s looks are capped per day', async () => {
+    storage();
+    const { looksToday, MAX_LOOKS_PER_DAY } = await import('./pending-calls');
+    notePending({ ...u, contract: 'main', about: ['rec-a'] });
+    const clock = fakeClock(T0 + 5 * 60_000);
+    await resumePendingCalls(() => Promise.resolve({ landed: false, tipTime: T0 }), clock).done;
+    expect(clock.waits.length).toBeGreaterThan(10);
+    expect(clock.waits.every((w) => w >= POLL_SLOW_MS)).toBe(true);
+    expect(clock.waits.some((w) => w === POLL_FAST_MS)).toBe(false);
+    expect(looksToday()).toBeLessThanOrEqual(MAX_LOOKS_PER_DAY);
+    // A day's worth with the tip stalled: about 300 in the hour it can land, then one a minute.
+    expect(looksToday()).toBeLessThan(2000);
+    expect(pendingCalls()[TX]?.state).toBe('unknown');
+  });
+
+  it('past the cap, a look fails without asking Midnight', async () => {
+    storage();
+    const { MAX_LOOKS_PER_DAY, setLooksForTests, watchUnconfirmed } = await import('./pending-calls');
+    let asked = 0;
+    const check = (): Promise<Landing> => {
+      asked += 1;
+      return Promise.resolve({ landed: true, tipTime: T0 });
+    };
+    setLooksForTests(MAX_LOOKS_PER_DAY, T0);
+    await expect(watchUnconfirmed(u, { contract: 'main', about: ['rec-b'] }, check, fakeClock(T0))).rejects.toThrow(
+      /^We couldn’t confirm/,
+    );
+    expect(asked).toBe(0);
+    // The next day, it asks again.
+    await expect(
+      watchUnconfirmed(u, { contract: 'main', about: ['rec-b'] }, check, fakeClock(T0 + DAY)),
+    ).resolves.toBeUndefined();
+    expect(asked).toBe(1);
   });
 });

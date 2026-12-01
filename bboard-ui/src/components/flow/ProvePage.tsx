@@ -159,7 +159,7 @@ const Answer: React.FC<{
   secret: string;
 }> = ({ req, token, recordId, record, secret }) => {
   const call = useChainCall<{ txId: string; sent: true } | { txId: string; sent: false; why: string }>({
-    about: [recordId],
+    about: [`prove:${recordId}`],
   });
   const notReady = chainNotReady();
   // An animal's or a strain's record is called that, never "this plant" (translate.ts forKind).
@@ -173,7 +173,11 @@ const Answer: React.FC<{
   const prove = () =>
     call.run(async (progress) => {
       const { proveOwnershipOnChain } = await import('../../veilcore/chain/actions');
-      const receipt = await proveOwnershipOnChain(hexBytes(secret), req.challenge, { progress, about: call.about });
+      const receipt = await proveOwnershipOnChain(hexBytes(secret), req.challenge, {
+        progress,
+        about: call.about,
+        receipt: { kind: 'answer' },
+      });
       progress('Sending the answer back…'); // shown in the visitor's language (progress-words.ts)
       const posted = await answerProveRequest(req.id, receipt.txId, token);
       return 'error' in posted

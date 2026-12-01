@@ -4,11 +4,12 @@
 //   landed      the same receipt a normal success keeps: the claim (and so its link) on the
 //               record, the lab signature's publication, the key's date stamp (and the stamp's
 //               retry cleared), from the transaction's own hash and block as the indexer gave them;
-//   can't land  a key stamp stopped as "may have gone out" is due again, with Midnight's answer
-//               as its words, so the screen offers to try now (key-stamp.ts releaseStamp).
+//   otherwise   a key stamp stopped as "may have gone out" gets Midnight's answer as its words,
+//               and is due again unless its result couldn't be read (key-stamp.ts releaseStamp).
+// The status and contract were checked before a receipt is kept (pending-calls.ts landedAs).
 // SPDX-License-Identifier: Apache-2.0
 
-import { didNotLand, type Landing } from './unconfirmed';
+import type { Landing } from './unconfirmed';
 import type { PendingCall } from './pending-calls';
 import { asTxHash } from './tx-hash';
 import { addClaim, addTwoClaim, setLabOnChain } from '../records';
@@ -22,7 +23,7 @@ export const keepLandedReceipt = (call: PendingCall, seen: Landing | undefined):
   const r = call.receipt;
   const hash = asTxHash(seen?.tx?.hash);
   const height = seen?.tx?.height;
-  if (!r || !hash || height === undefined) return Promise.resolve();
+  if (!r || r.kind === 'answer' || !hash || height === undefined) return Promise.resolve();
   const time = seen?.tx?.time;
   const at = { txId: hash, blockHeight: height, ...(time === undefined ? {} : { blockTime: time }) };
   const contract = call.address ?? '';
@@ -52,11 +53,12 @@ export const keepLandedReceipt = (call: PendingCall, seen: Landing | undefined):
   return Promise.resolve();
 };
 
-/** Midnight said it can't land: a key stamp held for it may go again. */
-export const releaseAfterCannotLand = (call: PendingCall): Promise<void> => {
-  if (call.contract === 'main') {
-    const words = didNotLand(call);
-    for (const id of call.about) releaseStamp(id, words);
-  }
+/**
+ * No receipt (it can't land, landed but failed, couldn't be checked for a day, or its result
+ * couldn't be read): a key stamp held for it gets these words. `release`: it is due again, so the
+ * screen's "Try now" works (it can't land, or it failed, or a day passed); otherwise it stays held.
+ */
+export const afterNoReceipt = (call: PendingCall, words: string, release: boolean): Promise<void> => {
+  if (call.contract === 'main') for (const id of call.about) releaseStamp(id, words, { keepStopped: !release });
   return Promise.resolve();
 };

@@ -26,7 +26,7 @@ export const ChainStatusLine: React.FC<{
    * An earlier call about this screen's records that may still land, landed after all, or
    * couldn't be checked (useChainCall `pending`): said here when no error already says it.
    */
-  pending?: { held?: PendingCall; landed?: PendingCall; unknown?: PendingCall };
+  pending?: { held?: PendingCall; settled?: PendingCall };
 }> = ({ busy, progress, error, step = 'key date stamp', pending }) => {
   const tr = useT();
   // Re-drawn when Midnight answers for a call this error names (chainProblem words it then).
@@ -48,9 +48,7 @@ export const ChainStatusLine: React.FC<{
           <SupportDetails step={step} error={error} />
         </Alert>
       )}
-      {pending && (
-        <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} unknown={pending.unknown} />
-      )}
+      {pending && <PendingCallNotice held={error ? undefined : pending.held} settled={pending.settled} />}
     </>
   );
 };

@@ -8,7 +8,7 @@ import { useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
 import { errorWords, messageOf } from '../../i18n/error-words';
 import { clockTime, unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
-import { dismissPending, pastItsTime, type PendingCall } from '../../veilcore/chain/pending-calls';
+import { dismissPending, pastItsTime, settledWords, type PendingCall } from '../../veilcore/chain/pending-calls';
 import { chainProblem } from '../flow/log-flow-state';
 
 /**
@@ -22,11 +22,7 @@ export const keptError = (e: unknown, tr: Translator): string =>
 export const shownError = (error: string, tr: Translator): string =>
   unconfirmedTxOf(error) ? chainProblem(error, tr).text : error;
 
-export const PendingCallNotice: React.FC<{ held?: PendingCall; landed?: PendingCall; unknown?: PendingCall }> = ({
-  held,
-  landed,
-  unknown,
-}) => {
+export const PendingCallNotice: React.FC<{ held?: PendingCall; settled?: PendingCall }> = ({ held, settled }) => {
   const tr = useT();
   if (held)
     return (
@@ -36,23 +32,20 @@ export const PendingCallNotice: React.FC<{ held?: PendingCall; landed?: PendingC
           : tr.t('app.err.chain.stillPending', { tx: held.identifier, time: clockTime(held.ttl, tr.lang) })}
       </Alert>
     );
-  const said = landed ?? unknown;
-  if (said)
+  if (settled && settled.state !== 'checking')
     return (
       <Alert
-        severity={landed ? 'info' : 'warning'}
+        severity={settled.state === 'landed' && settled.receipt?.kind !== 'answer' ? 'info' : 'warning'}
         variant="outlined"
-        data-pending-landed={landed?.identifier}
-        data-pending-unknown={unknown && !landed ? unknown.identifier : undefined}
+        data-pending-settled={settled.state}
+        data-pending-tx={settled.identifier}
         action={
-          <Button color="inherit" onClick={() => dismissPending(said.identifier)} sx={{ minHeight: 44 }}>
+          <Button color="inherit" onClick={() => dismissPending(settled.identifier)} sx={{ minHeight: 44 }}>
             {tr.t('app.common.close')}
           </Button>
         }
       >
-        {landed
-          ? tr.t('app.err.chain.landedAfterAll', { tx: said.identifier })
-          : tr.t('app.err.chain.gaveUp', { tx: said.identifier })}
+        {errorWords(settledWords(settled, settled.state), tr)}
       </Alert>
     );
   return null;

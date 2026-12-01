@@ -100,6 +100,8 @@ const FOR_DEVELOPERS = new Set([
   'The indexer answered ¤.',
   'The indexer refused the look-up.',
   'The indexer’s answer had no transactions list.',
+  // A look refused here, past a tab's daily number of looks (chain/pending-calls.ts): only a cause.
+  'This tab has looked at Midnight often enough today.',
   // Reading the contract's state from the indexer (chain/v1-decoder.ts).
   'A contract state is hex.',
   'Not a contract state from ledger 8 or ledger 9.',

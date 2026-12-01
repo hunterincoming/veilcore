@@ -16,10 +16,21 @@ import { heldBy, usePendingAbout, usePendingCalls } from './usePendingCalls';
  * too (actions.ts), so a call about them that may still land holds this screen after a reload.
  */
 export const useChainCall = <T>(
-  opts: boolean | { readonly paused?: boolean; readonly about?: readonly string[] } = {},
+  opts:
+    | boolean
+    | {
+        readonly paused?: boolean;
+        readonly about?: readonly string[];
+        /**
+         * false: a "couldn't confirm" error doesn't hold the whole screen, only `about` does (a
+         * screen whose rows each hold by their own ids: LenderPage).
+         */
+        readonly holdOnError?: boolean;
+      } = {},
 ) => {
   const paused = typeof opts === 'boolean' ? opts : (opts.paused ?? DATING_PAUSED);
   const about = typeof opts === 'boolean' ? undefined : opts.about;
+  const holdOnError = typeof opts === 'boolean' || opts.holdOnError !== false;
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string>();
@@ -27,7 +38,7 @@ export const useChainCall = <T>(
   const [result, setResult] = useState<T>();
   const all = usePendingCalls();
   const pending = usePendingAbout(about, 'main');
-  const held = heldBy(error, all) !== undefined || pending.held !== undefined;
+  const held = (holdOnError && heldBy(error, all) !== undefined) || pending.held !== undefined;
 
   const run = useCallback(
     async (job: (progress: (m: string) => void) => Promise<T>): Promise<T | undefined> => {

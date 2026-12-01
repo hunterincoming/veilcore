@@ -112,13 +112,21 @@ export const unconfirmedTxOf = (message: string): string | undefined => {
 export type Landing = {
   readonly landed: boolean;
   readonly tipTime?: number;
-  readonly tx?: { readonly hash: string; readonly height?: number; readonly time?: number };
+  readonly tx?: {
+    readonly hash: string;
+    readonly height?: number;
+    readonly time?: number;
+    /** The indexer's result for it: SUCCESS, PARTIAL_SUCCESS or FAILURE (absent when not given). */
+    readonly status?: string;
+    /** The contracts it acted on. */
+    readonly contracts?: readonly string[];
+  };
 };
 /** Throws when the indexer can't be asked or doesn't answer properly. */
 export type LandingCheck = (identifier: string) => Promise<Landing>;
 
 export const LANDING_QUERY =
-  'query VEILCORE_LANDING($offset: TransactionOffset!) { transactions(offset: $offset) { hash block { height timestamp } } block { timestamp } }';
+  'query VEILCORE_LANDING($offset: TransactionOffset!) { transactions(offset: $offset) { hash block { height timestamp } contractActions { address } ... on RegularTransaction { transactionResult { status } } } block { timestamp } }';
 
 /**
  * Ask the indexer (the same one, through the same relay, as the call's own reads) whether the
@@ -144,15 +152,28 @@ export const landingCheck =
     const txs = body.data?.transactions;
     if (!Array.isArray(txs)) throw new Error('The indexer’s answer had no transactions list.');
     const tipTime = blockTimeMs(body.data?.block?.timestamp);
-    const first = txs[0] as { hash?: unknown; block?: { height?: unknown; timestamp?: unknown } } | undefined;
+    const first = txs[0] as
+      | {
+          hash?: unknown;
+          block?: { height?: unknown; timestamp?: unknown };
+          contractActions?: unknown;
+          transactionResult?: { status?: unknown } | null;
+        }
+      | undefined;
     const height = first?.block?.height;
     const time = blockTimeMs(first?.block?.timestamp);
+    const status = first?.transactionResult?.status;
+    const contracts = Array.isArray(first?.contractActions)
+      ? (first.contractActions as { address?: unknown }[]).map((a) => a?.address).filter((a) => typeof a === 'string')
+      : undefined;
     const tx =
       first && typeof first.hash === 'string'
         ? {
             hash: first.hash,
             ...(typeof height === 'number' && Number.isSafeInteger(height) ? { height } : {}),
             ...(time === undefined ? {} : { time }),
+            ...(typeof status === 'string' ? { status } : {}),
+            ...(contracts ? { contracts } : {}),
           }
         : undefined;
     return { landed: txs.length > 0, ...(tipTime === undefined ? {} : { tipTime }), ...(tx ? { tx } : {}) };

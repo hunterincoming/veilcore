@@ -23,6 +23,8 @@ import {
   type LenderClaim,
 } from '../../veilcore/lender';
 import { useChainCall } from '../chain/useChainCall';
+import { usePendingAbout } from '../chain/usePendingCalls';
+import { PendingCallNotice } from '../chain/PendingCallNotice';
 import { ChainStatusLine } from '../chain/ChainStatusLine';
 import type { ChainReceipt } from '../../veilcore/chain/actions';
 import { ConfirmInline, HowItWorks } from './DealSteps';
@@ -32,8 +34,9 @@ import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { errorWords } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
 
-/** What this page's calls are about: this browser's one lender identity (pending-calls.ts). */
-const LENDER_ABOUT: readonly string[] = ['lender'];
+/** What the page's own call (the lender's date stamp) is about (pending-calls.ts); each claim's row holds by its claim. */
+const LENDER_ABOUT: readonly string[] = ['lender-anchor'];
+const rowAbout = (claim: string): readonly string[] => [`lender-claim:${claim}`];
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const short = (h: string) => (h.slice(0, 16).match(/..../g) ?? []).join(' ');
@@ -85,6 +88,9 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
   const tr = useT();
   const [status, setStatus] = useState<ClaimStatus | 'loading'>('loading');
   const backedUp = !!l.backedUpAt && l.backedUpAt >= c.createdAt;
+  // A call about this claim that may still land holds this row only (pending-calls.ts).
+  const pending = usePendingAbout(rowAbout(c.claim), 'main');
+  const off = busy || !!pending.held;
 
   useEffect(() => {
     if (!c.proposeTx) {
@@ -113,7 +119,10 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
   const propose = () =>
     run(async (progress) => {
       const { proposeObligationOnChain } = await import('../../veilcore/chain/actions');
-      const r = await proposeObligationOnChain(bytes(l.secret), c.record, c.claim, { progress, about: LENDER_ABOUT });
+      const r = await proposeObligationOnChain(bytes(l.secret), c.record, c.claim, {
+        progress,
+        about: rowAbout(c.claim),
+      });
       updateClaim(c.claim, (x) => ({ ...x, proposeTx: r.txId }));
       setStatus('proposed');
       return r;
@@ -123,7 +132,10 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
       if ((await claimStatusNow({ record: c.record, claim: c.claim, claimant: l.identity })) !== 'proposed')
         throw new Error(tr.t('app.lic.lend.notWaiting'));
       const { withdrawObligationOnChain } = await import('../../veilcore/chain/actions');
-      const r = await withdrawObligationOnChain(bytes(l.secret), c.record, c.claim, { progress, about: LENDER_ABOUT });
+      const r = await withdrawObligationOnChain(bytes(l.secret), c.record, c.claim, {
+        progress,
+        about: rowAbout(c.claim),
+      });
       updateClaim(c.claim, (x) => ({ ...x, withdrawTx: r.txId }));
       setStatus('none');
       return r;
@@ -133,7 +145,7 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
       if ((await claimStatusNow({ record: c.record, claim: c.claim, claimant: l.identity })) !== 'in-force')
         throw new Error(tr.t('app.lic.lend.notInForce'));
       const { dischargeOnChain } = await import('../../veilcore/chain/actions');
-      const r = await dischargeOnChain(bytes(l.secret), c.record, c.claim, { progress, about: LENDER_ABOUT });
+      const r = await dischargeOnChain(bytes(l.secret), c.record, c.claim, { progress, about: rowAbout(c.claim) });
       updateClaim(c.claim, (x) => ({ ...x, releaseTx: r.txId }));
       setStatus('none');
       return r;
@@ -155,7 +167,7 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
         <Stack spacing={1}>
           <Typography variant="body2">{tr.t('app.lic.lend.readyToSend')}</Typography>
           <DisclosureReceipt circuits={['proposeObligation']} />
-          <Button variant="contained" disabled={busy} onClick={() => void propose()} sx={{ alignSelf: 'flex-start' }}>
+          <Button variant="contained" disabled={off} onClick={() => void propose()} sx={{ alignSelf: 'flex-start' }}>
             {tr.t('app.lic.lend.send')}
           </Button>
         </Stack>
@@ -181,7 +193,7 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
               question={tr.t('app.lic.lend.withdrawQ')}
               confirmLabel={tr.t('app.lic.lend.withdrawYes')}
               receipt={<DisclosureReceipt circuits={['withdrawObligation']} dense />}
-              disabled={busy}
+              disabled={off}
               onConfirm={() => void withdraw()}
             />
           </Stack>
@@ -197,11 +209,12 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
             question={tr.t('app.lic.lend.releaseQ')}
             confirmLabel={tr.t('app.lic.lend.releaseYes')}
             receipt={<DisclosureReceipt circuits={['discharge']} dense />}
-            disabled={busy}
+            disabled={off}
             onConfirm={() => void release()}
           />
         </Stack>
       )}
+      <PendingCallNotice held={pending.held} settled={pending.settled} />
       {c.proposeTx && status === 'none' && (
         <Typography variant="body2" color="text.secondary">
           {ended === 'released'
@@ -221,7 +234,7 @@ export const LenderPage: React.FC = () => {
   const tr = useT();
   const { hash } = useLocation();
   const l = useLender();
-  const call = useChainCall<ChainReceipt>({ about: LENDER_ABOUT });
+  const call = useChainCall<ChainReceipt>({ about: LENDER_ABOUT, holdOnError: false });
   const [name, setName] = useState('');
   const fromLink = new URLSearchParams(hash.replace(/^#/, ''));
   const [recordText, setRecordText] = useState(fromLink.get('r') ?? '');

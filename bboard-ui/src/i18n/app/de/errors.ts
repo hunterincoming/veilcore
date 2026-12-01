@@ -57,6 +57,10 @@ export const errors = {
     'Wir erreichen Midnight weiterhin nicht, um zu prüfen, ob es durchgegangen ist (Transaktion {tx}). Diese Seite prüft jede Minute erneut und schaltet die Schaltfläche wieder frei, sobald Midnight antwortet. Sie können also gehen und später wiederkommen. Lässt sich Midnight einen Tag nach dem Senden noch immer nicht prüfen, hört diese Seite auf zu warten und sagt es Ihnen.',
   'app.err.chain.gaveUp':
     'Midnight ließ sich einen Tag lang nicht prüfen, deshalb wartet diese Seite nicht mehr. Es ist vielleicht schon unterwegs, vielleicht auch nicht: Schlagen Sie die Transaktion {tx} in einem Midnight-Explorer nach, bevor Sie es erneut senden.',
+  'app.err.chain.answerNotSent':
+    'Ihre Antwort hat Midnight doch noch erreicht (Transaktion {tx}), wurde aber nicht an die anfragende Person weitergegeben, sie hat sie also nicht. Drücken Sie die Schaltfläche erneut, um eine neue Antwort zu senden.',
+  'app.err.chain.landedUnread':
+    'Es hat Midnight erreicht (Transaktion {tx}), aber ob es erfolgreich war, ließ sich nicht lesen. Schlagen Sie es in einem Midnight-Explorer nach, bevor Sie es erneut senden.',
   'app.err.chain.landedAfterAll':
     'Es hat Midnight doch noch erreicht (Transaktion {tx}) und ist damit durchgegangen. Sie müssen es nicht erneut senden.',
   'app.err.chain.noSlot': 'Es wurde kein freier Lizenzplatz gefunden. Es wurde nichts gesendet.',

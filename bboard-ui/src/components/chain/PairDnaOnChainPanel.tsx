@@ -38,7 +38,7 @@ export const PairDnaOnChainPanel: React.FC<{ recordId: string }> = ({ recordId }
   useRecords();
   const record = getRecord(recordId);
   const keys = useRecordKeys()[recordId];
-  const call = useChainCall<void>({ about: [recordId] });
+  const call = useChainCall<void>({ about: [`pair:${recordId}`] });
   const { t } = useT();
   if (!record?.dnaFingerprint || chainNotReady()) return null;
 
