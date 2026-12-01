@@ -2,6 +2,13 @@
 
 **Design, not built. Nothing is broken publicly as of 25 Nov 2026.**
 
+**Checked again 30 Nov 2026.** Anthropic's July 2026 report of AI-found attacks
+([Discovering cryptographic weaknesses](https://www.anthropic.com/news/discovering-cryptographic-weaknesses))
+halves the key strength of HAWK, a post-quantum signature candidate, and improves attacks on
+AES-128 cut to 7 of its 10 rounds. It reports no attack on ML-KEM or ML-DSA, and says the HAWK
+attack does not affect lattice-based cryptography in general. Nothing here changes: VeilCore
+uses neither HAWK nor reduced-round AES, and the plan below still stands.
+
 Nothing here changes the contracts, the record format or any page. It lists everything VeilCore
 locks with a public key today, says which of it someone could copy now and open later, and says
 what we would change, in what order. It is the note that
