@@ -143,15 +143,23 @@ node --version
 Check Docker Desktop is open and running, with **8 GB of memory** (Docker Desktop → Settings
 → Resources).
 
-Check the contract is compiled (the rehearsal needs it):
+Check the contract files are exactly the mainnet ones (the rehearsal needs them; nothing is
+compiled, and the Compact compiler isn't needed):
 
 ```
-ls contract/src/managed/veilcore
+npm run verify:build -- --network mainnet
 ```
 
-**Success:** it lists files. **If `No such file or directory`:** run
-`cd contract && npm run compact && cd ..` (needs compactc 0.31.1). Never commit any change to
-`docs/fingerprints.md`.
+**Success:** it ends `PASS: all 118 artefacts match deployments/mainnet.json.` **Otherwise:**
+follow [committee-rehearsal.md](../committee-rehearsal.md), "Before you start", step 3 (it
+fetches what is missing, each file checked against its fingerprint). Don't run
+`npm run compact`, even where a tool's message suggests it.
+
+**Always, whatever that check said,** do steps 4, 5 and 6 of the same "Before you start" list:
+the port check, moving old local state out of the code folder (to `~/.veilcore/kept`), and the
+image downloads. Step 5 matters most: an old `bboard-cli/midnight-level-db` may hold real
+mainnet record secrets and keys, so it is moved out of the way, never deleted. If you stop at
+any point in Part B, run "If you stop partway" at the top of that page.
 
 Run the committee tests against Midnight's Ledger 9 code:
 
@@ -173,6 +181,8 @@ wallet phrase or the Blockfrost id anywhere in Part B.
 
 **If any step does not do what "Success" says: stop there.** Copy the last lines it printed
 (they hold no secret) and send them to Claude. Don't improvise, and don't go on to Part C.
+Then run "If you stop partway" at the top of [committee-rehearsal.md](../committee-rehearsal.md):
+it puts `bboard-cli/proof-server.yml` and the moved folders back, and is safe at any point.
 
 Every key here is a practice key (`--practice`, name starting `practice-`). Mainnet refuses
 practice cards. If any step prints `WARNING: ... is NOT a practice card`, stop, delete that
@@ -228,23 +238,35 @@ shows eight files plus `compose.yml`.
 ```
 export MN_TEST_ENVIRONMENT=env-var-remote
 export MN_TEST_NETWORK_ID=undeployed
+export MN_TEST_WALLET_NETWORK_ID=undeployed
 export MN_TEST_INDEXER=http://127.0.0.1:8088/api/v4/graphql
 export MN_TEST_INDEXER_WS=ws://127.0.0.1:8088/api/v4/graphql/ws
 export MN_TEST_NODE=http://127.0.0.1:9944
 export MN_TEST_NODE_WS=ws://127.0.0.1:9944
-echo $MN_TEST_NETWORK_ID
+echo $MN_TEST_NETWORK_ID $MN_TEST_WALLET_NETWORK_ID
 ```
 
-**Success:** it prints `undeployed`. (These aren't secrets. If you open a new Terminal window,
-`cd ~/Desktop/veilcore` and run B2's two `export` lines and these six again.)
+**Success:** it prints `undeployed undeployed`. (These aren't secrets. If you open a new
+Terminal window, `cd ~/Desktop/veilcore` and run B2's two `export` lines and these seven again.)
 
 ### B4. Before the fork: deploy two practice contracts with the old practice key (30 to 60 minutes)
+
+First switch `bboard-cli/proof-server.yml` to the Ledger 8 proof server, for these deploys
+only. This is the first block of [committee-rehearsal.md](../committee-rehearsal.md), step 4:
+
+```
+cd ~/Desktop/veilcore/bboard-cli
+sed -i '' 's#proof-server:9\.0\.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+```
+
+**Success:** it prints `image: midnightntwrk/proof-server:8.1.3@sha256:0f4ab071...`. Then,
+still in `bboard-cli`:
 
 Copy the throwaway old key to the clipboard (a practice key, so the clipboard is fine here):
 
 ```
 node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('/tmp/vc-rehearsal/old.key','utf8')).signingKey)" | pbcopy
-cd bboard-cli
 npm run standalone
 ```
 
@@ -252,6 +274,10 @@ npm run standalone
 - Menu: type `1` (Deploy a new VeilCore contract).
 - `Keep a maintenance authority? (Y/n)`: press Enter.
 - `Signing key`: paste (Cmd+V), press Enter. Nothing shows.
+- If it asks you to type `MOVE`: never type `MOVE` and never press Enter there (either one
+  copies or uses an old store that may hold real mainnet secrets). Press Ctrl+C (nothing has
+  been sent), do "Before you start", step 5, of committee-rehearsal.md (it starts with its
+  own `cd`), then start B4 again from its first line (`cd ~/Desktop/veilcore/bboard-cli`).
 - Wait while it deploys and adds the circuit keys. **Copy the contract address it prints.**
 - Type `0` to exit.
 
@@ -269,7 +295,14 @@ Run `npm run standalone` a second time the same way (it's retired in B10). Save 
 read A2
 ```
 
-Paste, Enter, then `export A2`. Now check both:
+Paste, Enter, then `export A2`. Put the proof server file back:
+
+```
+git -C ~/Desktop/veilcore checkout -- bboard-cli/proof-server.yml
+git -C ~/Desktop/veilcore diff --stat -- bboard-cli/proof-server.yml
+```
+
+**Success:** the last line prints nothing. Now check both:
 
 ```
 npm run committee -- undeployed show --address $A1
@@ -277,7 +310,10 @@ npm run committee -- undeployed show --address $A2
 ```
 
 **Success:** both say `1 key(s); 1 signature(s) needed for any change; counter 16.` (the
-main contract's shape on mainnet). Any other counter: stop.
+main contract's shape on mainnet). If a deploy printed `over the block limit` and tried again
+with fewer keys in it, the counter is higher by the number of keys it left out (4 keys in the
+deploy: counter 20): note it, and read every counter below as that much higher. Any other
+counter: stop.
 
 ### B5. The fork: move the local network to Ledger 9 (5 minutes)
 
@@ -392,15 +428,15 @@ was sent.`
 node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/mako.key --out $R/sig-mako.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --dry-run --out $R/dry-two.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --out $R/rotated.json
-npm run committee -- undeployed show --address $A1
+npm run committee -- undeployed show --address $A1 --card $R/backup2.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json
 ```
 
 Type `SIGN` for the first, `SEND` when the third asks.
 
 **Success:** the dry run ends `DRY RUN, nothing sent`. The send prints `Sent: transaction ...`.
-`show` says 3 keys, 2 needed, counter 18, and its third key is the `publicKey` in
-`backup2.json`. The last command says `The chain already shows this change. Nothing to send.`
+`show` says 3 keys, 2 needed, counter 18, and only its third key is named `(practice-backup)`
+(the key on `backup2.json`). The last command says `The chain already shows this change. Nothing to send.`
 
 ### B10. Retire the second practice contract
 
@@ -421,19 +457,27 @@ contract. Counter 17.` The first is untouched: 3 keys, counter 18.
 
 Write down for Claude (no keys, even practice ones): which steps passed, the counters, your
 Mac's chip (M5), whether any image needed `platform: linux/amd64`, and anything that surprised
-you. Claude turns it into `docs/log/committee-rehearsal-2026-MM-DD.md` (real date) in a pull
-request. Then:
+you. Claude turns it into a log named for that day (for example
+`docs/log/committee-rehearsal-2026-12-06.md`) in a pull request. Then:
 
 ```
-cd ..
-docker compose -f /tmp/vc-rehearsal/compose.yml down -v
-rm -rf /tmp/vc-rehearsal
-unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
+cd ~/Desktop/veilcore
+rm -rf ~/.veilcore/undeployed
+```
+
+Then run every line of "If you stop partway" at the top of
+[committee-rehearsal.md](../committee-rehearsal.md) (it stops the network and puts back what
+was moved to `~/.veilcore/kept`), and finally:
+
+```
+unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
 pbcopy < /dev/null
+git -C ~/Desktop/veilcore diff --stat -- bboard-cli
 docker ps
 ```
 
-**Success:** `docker ps` shows no `vc-rehearsal` containers. Close the Terminal window.
+**Success:** "If you stop partway" passed, `git diff --stat -- bboard-cli` prints nothing, and
+`docker ps` shows no `vc-rehearsal` containers. Close the Terminal window.
 
 **Part C waits until every B step passed.**
 
