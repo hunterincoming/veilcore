@@ -27,8 +27,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 ## 1 Dec 2026: veilcore.org release `b814ee1`
 
 - Proving that two records are different, or that a correction only changed what it says, is
-  switched on for veilcore.org and test.veilcore.org (`TWO_RECORD_CLAIMS_SPONSORED`), not yet run
-  on mainnet, and the page still says so. The test site is where one of each is run first. One takes a few minutes
+  switched on for veilcore.org, and on test.veilcore.org from its next deploy
+  (`TWO_RECORD_CLAIMS_SPONSORED`). As released, neither had run on mainnet, and the page said so. One takes a few minutes
   to prove (about 5 minutes measured on a 2-CPU test machine, 1.6 GB of memory), so the panel
   has its own line saying so and to use a computer. All five languages (#276).
 - When the fee service turns a claim down, the page now says plainly that it wasn't sent,

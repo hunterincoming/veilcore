@@ -167,7 +167,7 @@ export const statusItems = (f: StatusFlags): StatusItem[] => {
     { where: 'live', text: 'microbe and cell-line records', key: /Microbe and cell-line records/i },
     // Ran on veilcore.org on 21 Nov 2026 (docs/lab-mainnet-test.md, third run).
     { where: 'live', text: 'adding a lab’s result file to another breeder’s records', key: /lab's result file/i },
-    // Switched on for veilcore.org and test.veilcore.org (TWO_RECORD_CLAIMS_SPONSORED); each is live
+    // Switched on for veilcore.org, and for test.veilcore.org from its next deploy (TWO_RECORD_CLAIMS_SPONSORED); each is live
     // only once its circuit has run there (TWO_RECORD_CLAIMS_RUN_ON_MAINNET). proveDistinct ran on
     // veilcore.org on 1 Dec 2026 (block 3693294); proveUnchanged hasn't yet.
     {

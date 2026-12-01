@@ -235,9 +235,10 @@ export const DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET = true;
  * from 28 November 2026), and the mainnet and preprod sponsors' /sponsor/status listed both on
  * 30 November 2026.
  *
- * Switched on for veilcore.org (mainnet) and test.veilcore.org (preprod) on 30 November 2026, the
- * networks listed in TWO_RECORD_CLAIMS_ON: the test site is where one of each is run first, for
- * free, before veilcore.org. Off everywhere else (preview, a local build), where the page shows
+ * Switched on in the code for veilcore.org (mainnet) and test.veilcore.org (preprod) on 30 November
+ * 2026, the networks listed in TWO_RECORD_CLAIMS_ON. A site has them from its first deploy after
+ * that: veilcore.org from its release of 1 December 2026 (b814ee1), test.veilcore.org from its
+ * next deploy (on 1 December 2026 it was still on release 4728bed, from before). Off everywhere else (preview, a local build), where the page shows
  * what would be proved and sends nothing. Proving one takes about 5 minutes on a 2-CPU test machine and 1.6 GB of memory (2 to 3
  * minutes estimated on a recent laptop); phones are untested, so the panel says to use a computer
  * (app.tworec.computer). Both site deploys still refuse a build with this on unless the live
@@ -262,7 +263,8 @@ export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(
  * Hunter's own test records (transaction
  * 575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f, block 3693294, 11:20:48 UTC,
  * proveDistinct on claims contract version 1, result SUCCESS), and the page said "Proved on
- * Midnight". proveUnchanged, off: it has not run on mainnet yet.
+ * Midnight". Whether its check link was opened in another browser was not recorded. No run on the
+ * test site came before it: the test site did not have these claims yet. proveUnchanged, off: it has not run on mainnet yet.
  */
 export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: Readonly<Record<'proveDistinct' | 'proveUnchanged', boolean>> = {
   proveDistinct: true,
