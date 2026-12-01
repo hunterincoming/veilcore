@@ -4,7 +4,7 @@
 // pay for it, a false bound never leaves the browser, and neither the number nor its salt is in
 // anything that does.
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +31,8 @@ const record = {
   },
 } as never;
 const contains = (hay: Uint8Array, needle: Uint8Array): boolean => Buffer.from(hay).indexOf(Buffer.from(needle)) !== -1;
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('a claim from the browser (stand-in network)', () => {
   it('proveRange: proved, sealed, paid for by the sponsor on the claims contract, without the number or its salt', async () => {
@@ -99,6 +101,20 @@ describe('a claim from the browser (stand-in network)', () => {
   // Phones (1 Dec 2026): the screen kept on while proving, the prover ended after the claim, and a
   // note of where the claim is, so a page killed mid-proof can say what became of it.
   const watched = (deps: CallDeps) => {
+    // A browser with storage and Web Locks, which the note needs (proof-underway.ts).
+    const stored = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return stored.size;
+      },
+      key: (i: number) => [...stored.keys()][i] ?? null,
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => void stored.set(k, v),
+      removeItem: (k: string) => void stored.delete(k),
+    });
+    vi.stubGlobal('navigator', {
+      locks: { request: (_: string, fn: () => Promise<void>) => fn(), query: () => Promise.resolve({}) },
+    });
     const seen: string[] = [];
     let awake = 0;
     let ended = 0;

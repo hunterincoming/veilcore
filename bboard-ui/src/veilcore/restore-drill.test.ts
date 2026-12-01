@@ -2928,7 +2928,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.import-layouts.v1': 'remembered spreadsheet columns, a convenience',
   'veilcore.outbox-unconfirmed.v1':
     'calls sent from this browser whose arrival is not known yet, checked on Midnight from this browser (for a day at most) and kept a week at most; another device never sent them',
-  'veilcore.proof-underway.v1':
+  'veilcore.proof-underway.v1.':
     'a claim this browser is proving, kept only to say on return that it stopped (a day at most); another device never proved it',
   'veilcore.key-stamp-retry.v1': 'date stamps to try again on this device (the stamps themselves are in the keys)',
   'veilcore.deal-outbox.v1.': 'a signed money message on its way, kept minutes until the registry has it',

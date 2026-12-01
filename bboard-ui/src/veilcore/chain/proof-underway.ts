@@ -10,24 +10,37 @@
 //                and lifetime. If the page dies now, it may or may not have gone out: it is
 //                handed to the unconfirmed-call watch (pending-calls.ts), which holds the button
 //                and asks Midnight until it lands or can't any more. Never called "not sent".
-//   interrupted  died while proving: kept to say so until the person closes the notice.
+// A "proving" note whose page is gone is an interrupted proof: said until the person closes the
+// notice, which removes the note. Nothing is written to mark it, so the only page that ever
+// writes a claim's note is the page running that claim.
 //
-// Whether a note's page is really gone: the page holds a Web Lock named for the note while the
-// call runs, and the browser lets go of it when the page is closed, reloaded or killed. A note
-// whose lock nobody holds is from a page that is gone; one still held is a claim running in
-// another tab, and is left alone. Where Web Locks are missing (Safari before 15.4), nothing can
-// be told for sure, so nothing is said: the note is left to expire. A note this page itself is
-// running is never touched.
+// "Nothing was sent" must never be said of a claim that went out, so the switch to "sending" is
+// the one write that has to be right. It is written whatever the storage holds for this claim,
+// then read back: if what is there is not this claim's "sending" note (the write failed because
+// storage is full, or anything else), the note is removed, so that nothing at all is said later.
+// Silence is honest; "nothing was sent" would not be. Each claim has its own storage key, and no
+// other page writes to it (see above), so nothing can put an older "proving" note back over it.
 //
-// What is kept is what the claim screens already show (which records, which claim, when). It
-// never leaves the browser.
+// Whether a note's page is really gone: the page asks for a Web Lock named for the note before
+// the note is written, and holds it while the call runs; the browser lets go of it when the page
+// is closed, reloaded or killed. A note whose lock nobody holds or waits for is from a page that
+// is gone; otherwise it is a claim running in another tab, and is left alone. Where Web Locks
+// are missing (Safari before 15.4) nothing can be told for sure, so no note is kept and nothing
+// is said. A note this page itself is running is never touched.
+//
+// What is kept while proving: which claim (the circuit's name), which records, the contract's
+// address and when it started. What to keep if the claim lands (which can include the number of
+// an "exactly" claim) is added only at the switch to "sending", when it is going out anyway. A
+// note is removed when the call ends, and dropped after a day whatever it says. It never leaves
+// the browser.
 // SPDX-License-Identifier: Apache-2.0
 
 import { isNumber, isObject, isString } from '../json';
 import { notePending, pendingCalls, type PendingCall, type PendingReceipt } from './pending-calls';
 import type { Unconfirmed } from './unconfirmed';
 
-const KEY = 'veilcore.proof-underway.v1';
+/** One storage key per claim: this, then the note's id. */
+const PREFIX = 'veilcore.proof-underway.v1.';
 const LOCK_PREFIX = 'veilcore-proof-';
 /** A note older than this is dropped whatever it says: no claim takes a day. */
 const KEEP_MS = 24 * 3600_000;
@@ -39,8 +52,9 @@ export type Underway = {
   readonly circuit: string;
   readonly about: readonly string[];
   readonly address?: string;
+  /** Only once phase is 'sending' (it can hold the number an "exactly" claim publishes). */
   readonly receipt?: PendingReceipt;
-  readonly phase: 'proving' | 'sending' | 'interrupted';
+  readonly phase: 'proving' | 'sending';
   /** Set when phase is 'sending'. */
   readonly sending?: Unconfirmed;
 };
@@ -53,46 +67,71 @@ const valid = (v: unknown): v is Underway =>
   isString(v.circuit) &&
   Array.isArray(v.about) &&
   v.about.every(isString) &&
-  (v.phase === 'proving' || v.phase === 'interrupted' || v.phase === 'sending') &&
+  (v.phase === 'proving' || v.phase === 'sending') &&
   (v.phase !== 'sending' ||
     (isObject(v.sending) && isString(v.sending.identifier) && isNumber(v.sending.sentAt) && isNumber(v.sending.ttl)));
 
-let memory: Record<string, Underway> | undefined;
-
-const readAll = (now = Date.now()): Record<string, Underway> => {
-  let raw: unknown;
-  try {
-    const s = localStorage.getItem(KEY);
-    raw = s === null ? (memory ?? {}) : JSON.parse(s);
-  } catch {
-    raw = memory ?? {};
-  }
-  const out: Record<string, Underway> = {};
-  if (isObject(raw))
-    for (const [id, v] of Object.entries(raw)) if (valid(v) && v.id === id && now - v.startedAt < KEEP_MS) out[id] = v;
-  return out;
-};
-
 const listeners = new Set<() => void>();
-let snapshot: readonly Underway[] = [];
+/** Claims found interrupted since this page opened (checkInterruptedProofs), until dismissed. */
+let stopped: readonly Underway[] = [];
+const changed = (): void => listeners.forEach((l) => l());
 
-const writeAll = (all: Record<string, Underway>): void => {
+/** The note kept for this id, if there is one and it reads as a note. */
+const read = (id: string): Underway | undefined => {
   try {
-    if (Object.keys(all).length) localStorage.setItem(KEY, JSON.stringify(all));
-    else localStorage.removeItem(KEY);
-    memory = undefined;
+    const s = localStorage.getItem(PREFIX + id);
+    const v: unknown = s === null ? undefined : JSON.parse(s);
+    return valid(v) && v.id === id ? v : undefined;
   } catch {
-    memory = { ...all };
+    return undefined;
   }
-  listeners.forEach((l) => l());
 };
+
+/** Whether it was written. A full or refused storage is not an error here: nothing is said then. */
+const put = (n: Underway): boolean => {
+  try {
+    localStorage.setItem(PREFIX + n.id, JSON.stringify(n));
+    changed();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const drop = (id: string): void => {
+  try {
+    localStorage.removeItem(PREFIX + id);
+  } catch {
+    // Storage refused even a removal: nothing more can be done from here.
+  }
+  changed();
+};
+
+/** Every id with a key here, readable as a note or not. */
+const storedIds = (): string[] => {
+  const ids: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(PREFIX)) ids.push(k.slice(PREFIX.length));
+    }
+  } catch {
+    return [];
+  }
+  return ids;
+};
+
+const notes = (now = Date.now()): Underway[] =>
+  storedIds()
+    .map(read)
+    .filter((n): n is Underway => n !== undefined && now - n.startedAt < KEEP_MS);
 
 const randomId = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, '0')).join('');
 
 type Locks = {
   request: (name: string, fn: () => Promise<void>) => Promise<unknown>;
-  query: () => Promise<{ held?: readonly { name?: string }[] }>;
+  query: () => Promise<{ held?: readonly { name?: string }[]; pending?: readonly { name?: string }[] }>;
 };
 const browserLocks = (): Locks | undefined => {
   const l = typeof navigator === 'undefined' ? undefined : (navigator as { locks?: Locks }).locks;
@@ -123,49 +162,60 @@ export const noteProofStarted = (
 ): ProofNote => {
   const id = randomId();
   runningHere.add(id);
-  const note: Underway = {
+  let letGo: (() => void) | undefined;
+  let ended = false;
+  // The lock first, the note after: no other page ever sees this note without its lock asked for.
+  let locked = false;
+  try {
+    if (locks) {
+      void locks
+        .request(
+          LOCK_PREFIX + id,
+          () =>
+            new Promise<void>((r) => {
+              letGo = r;
+              if (ended) r();
+            }),
+        )
+        .catch(() => {
+          // The lock was refused: no later page could tell this one is gone. No note, nothing said.
+          if (locked) drop(id);
+          locked = false;
+        });
+      locked = true;
+    }
+  } catch {
+    locked = false;
+  }
+  // Without a lock no later page could tell this one is gone, so nothing would ever be said: no note.
+  const base = {
     id,
     startedAt: now,
     contract: meta.contract,
     circuit: meta.circuit,
     about: [...(meta.about ?? [])],
     ...(meta.address ? { address: meta.address } : {}),
-    ...(meta.receipt ? { receipt: meta.receipt } : {}),
-    phase: 'proving',
   };
-  writeAll({ ...readAll(now), [id]: note });
-  let letGo: (() => void) | undefined;
-  let ended = false;
-  try {
-    void locks
-      ?.request(
-        LOCK_PREFIX + id,
-        () =>
-          new Promise<void>((r) => {
-            letGo = r;
-            if (ended) r();
-          }),
-      )
-      .catch(() => undefined);
-  } catch {
-    // No lock: no other page can tell this one is gone, so nothing will be said about it.
-  }
+  if (locked) put({ ...base, phase: 'proving' });
   return {
     sending: (u) => {
-      const all = readAll();
-      const mine = all[id];
-      if (!mine) return;
-      all[id] = { ...mine, phase: 'sending', sending: { identifier: u.identifier, sentAt: u.sentAt, ttl: u.ttl } };
-      writeAll(all);
+      if (!locked || ended) return;
+      // Whatever is there now (this claim's note, nothing, another page's mark): written anyway.
+      put({
+        ...base,
+        ...(meta.receipt ? { receipt: meta.receipt } : {}),
+        phase: 'sending',
+        sending: { identifier: u.identifier, sentAt: u.sentAt, ttl: u.ttl },
+      });
+      // Read back: anything but this claim's "sending" note could later read as "nothing was
+      // sent", so it is removed and nothing is said.
+      const back = read(id);
+      if (back?.phase !== 'sending' || back.sending?.identifier !== u.identifier) drop(id);
     },
     end: () => {
       if (ended) return;
       ended = true;
-      const all = readAll();
-      if (id in all) {
-        delete all[id];
-        writeAll(all);
-      }
+      if (locked) drop(id);
       runningHere.delete(id);
       letGo?.();
     },
@@ -174,30 +224,42 @@ export const noteProofStarted = (
 
 /**
  * Look for notes from pages that are gone (on opening the app): one that died while proving is
- * kept as "interrupted" (said by InterruptedProofNotice); one that died while sending is handed
- * to the unconfirmed-call watch (pending-calls.ts) and dropped here.
+ * an interrupted proof (said by InterruptedProofNotice); one that died while sending is handed
+ * to the unconfirmed-call watch (pending-calls.ts) and dropped here. Never writes a note.
  */
 export const checkInterruptedProofs = async (
   locks: Locks | undefined = browserLocks(),
   now = Date.now(),
 ): Promise<void> => {
   if (!locks) return;
-  const candidates = Object.values(readAll(now)).filter((n) => n.phase !== 'interrupted' && !runningHere.has(n.id));
-  if (candidates.length === 0) return;
-  let held: ReadonlySet<string>;
+  // Notes past a day, and keys that don't read as notes, go.
+  for (const id of storedIds()) {
+    const n = read(id);
+    if (!n || now - n.startedAt >= KEEP_MS) drop(id);
+  }
+  const candidates = notes(now).filter((n) => !runningHere.has(n.id));
+  if (candidates.length === 0) {
+    if (stopped.length) {
+      stopped = [];
+      changed();
+    }
+    return;
+  }
+  let alive: ReadonlySet<string>;
   try {
-    held = new Set(((await locks.query()).held ?? []).map((l) => l.name ?? ''));
+    const q = await locks.query();
+    // A lock asked for and not yet granted is a page that is there too.
+    alive = new Set([...(q.held ?? []), ...(q.pending ?? [])].map((l) => l.name ?? ''));
   } catch {
     return;
   }
   const already = pendingCalls();
-  const fresh = readAll(now);
-  let changed = false;
+  const found: Underway[] = [];
   for (const n of candidates) {
-    const cur = fresh[n.id];
-    if (!cur || cur.phase === 'interrupted' || runningHere.has(n.id)) continue;
-    if (held.has(LOCK_PREFIX + n.id)) continue;
-    changed = true;
+    if (alive.has(LOCK_PREFIX + n.id) || runningHere.has(n.id)) continue;
+    // As it is now, not as it was before the locks were asked about.
+    const cur = read(n.id);
+    if (!cur) continue;
     if (cur.phase === 'sending' && cur.sending) {
       if (!(cur.sending.identifier in already))
         notePending({
@@ -207,29 +269,22 @@ export const checkInterruptedProofs = async (
           ...(cur.address ? { address: cur.address } : {}),
           ...(cur.receipt ? { receipt: cur.receipt } : {}),
         });
-      delete fresh[n.id];
-    } else fresh[n.id] = { ...cur, phase: 'interrupted' };
+      drop(n.id);
+    } else found.push(cur);
   }
-  if (changed) writeAll(fresh);
+  stopped = found;
+  changed();
 };
 
 /** Claims whose page died while proving: nothing was sent for any of them. */
-export const interruptedProofs = (): readonly Underway[] => {
-  const now = Object.values(readAll()).filter((n) => n.phase === 'interrupted');
-  if (JSON.stringify(now) !== JSON.stringify(snapshot)) snapshot = now;
-  return snapshot;
-};
+export const interruptedProofs = (): readonly Underway[] => stopped;
 
 /** The person has read the notice. */
 export const dismissInterruptedProofs = (): void => {
-  const all = readAll();
-  let changed = false;
-  for (const n of Object.values(all))
-    if (n.phase === 'interrupted') {
-      delete all[n.id];
-      changed = true;
-    }
-  if (changed) writeAll(all);
+  const gone = stopped;
+  stopped = [];
+  for (const n of gone) drop(n.id);
+  changed();
 };
 
 export const onProofNotesChange = (l: () => void): (() => void) => {
@@ -239,15 +294,10 @@ export const onProofNotesChange = (l: () => void): (() => void) => {
 
 /** Tests: forget everything. */
 export const resetProofNotesForTests = (): void => {
-  memory = undefined;
   runningHere.clear();
-  snapshot = [];
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // none in Node
-  }
+  stopped = [];
+  for (const id of storedIds()) drop(id);
 };
 
 /** Tests: every note kept now. */
-export const proofNotesForTests = (): readonly Underway[] => Object.values(readAll());
+export const proofNotesForTests = (): readonly Underway[] => notes();

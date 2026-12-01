@@ -22,7 +22,7 @@ vi.mock('../../i18n/app', async (actual) => ({
 
 import { InterruptedProofNotice } from './InterruptedProofNotice';
 import { ProvingStatus } from '../document/ProvingStatus';
-import { resetProofNotesForTests } from '../../veilcore/chain/proof-underway';
+import { checkInterruptedProofs, resetProofNotesForTests } from '../../veilcore/chain/proof-underway';
 
 const escape = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
@@ -31,6 +31,10 @@ const stored = new Map<string, string>();
 beforeEach(() => {
   stored.clear();
   vi.stubGlobal('localStorage', {
+    get length() {
+      return stored.size;
+    },
+    key: (i: number) => [...stored.keys()][i] ?? null,
     getItem: (k: string) => stored.get(k) ?? null,
     setItem: (k: string, v: string) => void stored.set(k, v),
     removeItem: (k: string) => void stored.delete(k),
@@ -43,27 +47,34 @@ afterEach(() => {
   current = makeTranslator('en', appEn);
 });
 
-const note = (phase: 'proving' | 'interrupted') => ({
+const note = () => ({
   id: 'n1',
   startedAt: Date.now(),
   contract: 'claims',
   circuit: 'proveValue',
   about: ['VEIL-1'],
-  phase,
+  phase: 'proving',
+});
+/** Web Locks with the named locks held (a page still proving), or none (its page is gone). */
+const locks = (held: string[] = []) => ({
+  request: () => Promise.resolve(),
+  query: () => Promise.resolve({ held: held.map((name) => ({ name })) }),
 });
 
 describe('the interrupted-proof notice', () => {
-  it('shows nothing when no proof was interrupted (screens at rest are unchanged)', () => {
+  it('shows nothing when no proof was interrupted (screens at rest are unchanged)', async () => {
     expect(renderToStaticMarkup(React.createElement(InterruptedProofNotice))).toBe('');
-    // A proof still underway (here or in another tab) is not "interrupted".
-    stored.set('veilcore.proof-underway.v1', JSON.stringify({ n1: note('proving') }));
+    // A proof still underway in another tab (its lock held) is not "interrupted".
+    stored.set('veilcore.proof-underway.v1.n1', JSON.stringify(note()));
+    await checkInterruptedProofs(locks(['veilcore-proof-n1']));
     expect(renderToStaticMarkup(React.createElement(InterruptedProofNotice))).toBe('');
   });
 
   for (const [lang, cat] of Object.entries(LANGS))
-    it(`says it stopped, that nothing was sent, and what to try (${lang})`, () => {
+    it(`says it stopped, that nothing was sent, and what to try (${lang})`, async () => {
       current = makeTranslator(lang as never, cat);
-      stored.set('veilcore.proof-underway.v1', JSON.stringify({ n1: note('interrupted') }));
+      stored.set('veilcore.proof-underway.v1.n1', JSON.stringify(note()));
+      await checkInterruptedProofs(locks());
       const html = renderToStaticMarkup(React.createElement(InterruptedProofNotice));
       expect(html).toContain('data-proof-interrupted="1"');
       expect(html).toContain(escape(current.t('app.chain.proofInterrupted')));

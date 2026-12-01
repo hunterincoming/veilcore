@@ -68,7 +68,7 @@ export const chain = {
   'app.family.named': '„{name}“ (Schlüssel {key})',
   'app.family.namedKey': 'der Datensatz mit Schlüssel {key}',
   'app.chain.keepOnScreen':
-    'Lassen Sie diese Seite geöffnet und auf dem Bildschirm, bis es fertig ist. Auf einem Handy bricht der Beweis ab, wenn sich der Bildschirm sperrt oder Sie die App wechseln.',
+    'Lassen Sie diese Seite geöffnet und auf dem Bildschirm, bis es fertig ist. Auf einem Handy bricht das Belegen ab, wenn sich der Bildschirm sperrt oder Sie die App wechseln.',
   'app.chain.proofInterrupted':
-    'Ein Beweis auf diesem Gerät wurde nicht fertig: Die Seite wurde geschlossen oder neu geladen, bevor er fertig war. Es wurde nichts gesendet und nichts veröffentlicht. Auf einem Handy kann das passieren, wenn sich der Bildschirm sperrt, Sie die App wechseln oder der Speicher knapp wird. Versuchen Sie es erneut und lassen Sie die Seite geöffnet und auf dem Bildschirm, bis es fertig ist, oder nehmen Sie einen Computer.',
+    'Ein Beleg auf diesem Gerät wurde nicht fertig: Die Seite wurde geschlossen oder neu geladen, bevor er fertig war. Es wurde nichts gesendet und nichts veröffentlicht. Auf einem Handy kann das passieren, wenn sich der Bildschirm sperrt, Sie die App wechseln oder der Speicher knapp wird. Versuchen Sie es erneut und lassen Sie die Seite geöffnet und auf dem Bildschirm, bis es fertig ist, oder nehmen Sie einen Computer.',
 } satisfies Partial<AppTranslation>;

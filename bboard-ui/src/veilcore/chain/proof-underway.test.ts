@@ -2,7 +2,8 @@
 // "Nothing was sent" is said only for a page that died before the transaction went to the
 // sponsor; one that died once sending began is handed to the unconfirmed-call watch; a claim
 // still running (in this page or another tab) is never touched; and without Web Locks nothing
-// is said at all, since nothing can be told for sure.
+// is said at all, since nothing can be told for sure. Above all: a claim that went out is never
+// reported as not sent, whatever the storage did at the switch to "sending".
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,37 +17,77 @@ import {
 import { pendingCalls, resetPendingForTests } from './pending-calls';
 import { storeUnconfirmedCalls } from '../outbox';
 
-/** This browser's storage, shared by every page of the origin. */
+const PREFIX = 'veilcore.proof-underway.v1.';
+
+/** This browser's storage, shared by every page of the origin. `onSet` can refuse or change a write. */
 const storage = () => {
   const m = new Map<string, string>();
+  const hooks: { onSet?: (k: string, v: string) => string | undefined } = {};
   vi.stubGlobal('localStorage', {
+    get length() {
+      return m.size;
+    },
+    key: (i: number) => [...m.keys()][i] ?? null,
     getItem: (k: string) => m.get(k) ?? null,
-    setItem: (k: string, v: string) => void m.set(k, v),
+    setItem: (k: string, v: string) => {
+      const w = hooks.onSet ? hooks.onSet(k, v) : v;
+      if (w !== undefined) m.set(k, w);
+    },
     removeItem: (k: string) => void m.delete(k),
   });
-  return m;
+  return { m, hooks };
 };
 
 /** Web Locks as the browser keeps them: held until let go, and gone with the page that held them. */
-const locks = () => {
-  const held = new Map<string, () => void>();
+const locks = (opts: { grant?: boolean } = {}) => {
+  const held = new Set<string>();
+  const pending = new Set<string>();
+  const asked: string[] = [];
   return {
     held,
+    pending,
+    asked,
     api: {
       request: (name: string, fn: () => Promise<void>) => {
-        const run = fn();
-        held.set(name, () => undefined);
-        return run.then(() => void held.delete(name));
+        asked.push(name);
+        if (opts.grant === false) {
+          pending.add(name);
+          return new Promise<void>(() => undefined);
+        }
+        held.add(name);
+        return fn().then(() => void held.delete(name));
       },
-      query: () => Promise.resolve({ held: [...held.keys()].map((name) => ({ name })) }),
+      query: () =>
+        Promise.resolve({
+          held: [...held].map((name) => ({ name })),
+          pending: [...pending].map((name) => ({ name })),
+        }),
     },
     /** The page holding them was closed, reloaded or killed. */
-    pageGone: () => held.clear(),
+    pageGone: () => {
+      held.clear();
+      pending.clear();
+    },
   };
 };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const meta = { contract: 'claims' as const, circuit: 'proveRange', about: ['VEIL-1'], address: 'ab'.repeat(32) };
+const TX = '00'.repeat(33);
+const sent = () => {
+  const sentAt = Date.now();
+  return { identifier: TX, sentAt, ttl: sentAt + 3600_000 };
+};
+
+/** The page is gone and a new one opens: same storage, fresh module memory, the old lock released. */
+const nextPage = async (l: ReturnType<typeof locks>) => {
+  l.pageGone();
+  vi.resetModules();
+  const fresh = await import('./proof-underway');
+  const pending = await import('./pending-calls');
+  await fresh.checkInterruptedProofs(l.api);
+  return { fresh, pending };
+};
 
 beforeEach(() => {
   storage();
@@ -64,20 +105,12 @@ afterEach(() => {
 describe('a claim interrupted while proving', () => {
   it('a page reloaded mid-proof: interrupted, nothing handed on as sent', async () => {
     const l = locks();
-    const m = storage();
     noteProofStarted(meta, l.api);
     await flush();
-    const left = new Map(m);
-    // A new page: same storage, fresh module memory, the old page's lock released.
-    vi.resetModules();
-    const fresh = await import('./proof-underway');
-    const pending = await import('./pending-calls');
-    l.pageGone();
-    for (const [k, v] of left) m.set(k, v);
-    await fresh.checkInterruptedProofs(l.api);
+    const { fresh, pending } = await nextPage(l);
     expect(fresh.interruptedProofs()).toHaveLength(1);
     expect(fresh.interruptedProofs()[0]).toMatchObject({
-      phase: 'interrupted',
+      phase: 'proving',
       circuit: 'proveRange',
       about: ['VEIL-1'],
     });
@@ -89,26 +122,18 @@ describe('a claim interrupted while proving', () => {
 
   it('died once sending had begun: never "nothing was sent"; watched as an unconfirmed call', async () => {
     const l = locks();
-    const m = storage();
     const note = noteProofStarted({ ...meta, receipt: { kind: 'claim', recordId: 'VEIL-1', claim: {} } }, l.api);
-    const sentAt = Date.now();
-    note.sending({ identifier: '00'.repeat(33), sentAt, ttl: sentAt + 3600_000 });
+    const u = sent();
+    note.sending(u);
     await flush();
-    const left = new Map(m);
-    vi.resetModules();
-    const fresh = await import('./proof-underway');
-    const pending = await import('./pending-calls');
-    l.pageGone();
-    for (const [k, v] of left) m.set(k, v);
-    await fresh.checkInterruptedProofs(l.api);
+    const { fresh, pending } = await nextPage(l);
     expect(fresh.interruptedProofs()).toHaveLength(0);
-    const kept = pending.pendingCalls();
-    expect(kept['00'.repeat(33)]).toMatchObject({
+    expect(pending.pendingCalls()[TX]).toMatchObject({
       state: 'checking',
       contract: 'claims',
       about: ['VEIL-1'],
       address: 'ab'.repeat(32),
-      ttl: sentAt + 3600_000,
+      ttl: u.ttl,
       receipt: { kind: 'claim', recordId: 'VEIL-1' },
     });
     // The button for that record stays off until Midnight answers.
@@ -118,16 +143,40 @@ describe('a claim interrupted while proving', () => {
 
   it('a claim still running in another tab (its lock held) is left alone', async () => {
     const l = locks();
-    const m = storage();
     noteProofStarted(meta, l.api);
     await flush();
-    const left = new Map(m);
     vi.resetModules();
     const other = await import('./proof-underway');
-    for (const [k, v] of left) m.set(k, v);
     await other.checkInterruptedProofs(l.api);
     expect(other.interruptedProofs()).toHaveLength(0);
     expect(other.proofNotesForTests()[0]).toMatchObject({ phase: 'proving' });
+  });
+
+  it('a lock asked for but not granted yet counts as a page that is there', async () => {
+    const l = locks({ grant: false });
+    noteProofStarted(meta, l.api);
+    vi.resetModules();
+    const other = await import('./proof-underway');
+    await other.checkInterruptedProofs(l.api);
+    expect(other.interruptedProofs()).toHaveLength(0);
+    expect(other.proofNotesForTests()[0]).toMatchObject({ phase: 'proving' });
+  });
+
+  it('the lock is asked for before the note is written', () => {
+    const s = storage();
+    const l = locks();
+    const order: string[] = [];
+    const request = l.api.request;
+    l.api.request = (name, fn) => {
+      order.push('lock');
+      return request(name, fn);
+    };
+    s.hooks.onSet = (k, v) => {
+      if (k.startsWith(PREFIX)) order.push('note');
+      return v;
+    };
+    noteProofStarted(meta, l.api);
+    expect(order).toEqual(['lock', 'note']);
   });
 
   it('a claim this page is running is never called interrupted', async () => {
@@ -138,13 +187,13 @@ describe('a claim interrupted while proving', () => {
     expect(interruptedProofs()).toHaveLength(0);
   });
 
-  it('without Web Locks nothing is said: it can’t be told for sure', async () => {
-    const m = storage();
-    noteProofStarted(meta, undefined);
-    const left = new Map(m);
+  it('without Web Locks no note is kept and nothing is said: it can’t be told for sure', async () => {
+    const s = storage();
+    const note = noteProofStarted(meta, undefined);
+    note.sending(sent());
+    expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
     vi.resetModules();
     const fresh = await import('./proof-underway');
-    for (const [k, v] of left) m.set(k, v);
     await fresh.checkInterruptedProofs(undefined);
     expect(fresh.interruptedProofs()).toHaveLength(0);
   });
@@ -164,21 +213,120 @@ describe('a claim interrupted while proving', () => {
   });
 
   it('no storage (private window): no note, no notice, nothing thrown', async () => {
-    vi.stubGlobal('localStorage', {
-      getItem: () => {
-        throw new Error('denied');
-      },
-      setItem: () => {
-        throw new Error('denied');
-      },
-      removeItem: () => {
-        throw new Error('denied');
-      },
-    });
+    const denied = () => {
+      throw new Error('denied');
+    };
+    vi.stubGlobal('localStorage', { length: 0, key: denied, getItem: denied, setItem: denied, removeItem: denied });
     const l = locks();
     const note = noteProofStarted(meta, l.api);
+    note.sending(sent());
     await checkInterruptedProofs(l.api);
     expect(interruptedProofs()).toHaveLength(0);
     note.end();
+  });
+
+  it('a note a day old is dropped, whatever it says', async () => {
+    const s = storage();
+    const l = locks();
+    noteProofStarted(meta, l.api, Date.now() - 25 * 3600_000);
+    const { fresh } = await nextPage(l);
+    expect(fresh.interruptedProofs()).toHaveLength(0);
+    expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
+  });
+});
+
+describe('what is kept, and when', () => {
+  it('while proving: which claim and records, never what to keep (it can hold the number)', () => {
+    const s = storage();
+    const l = locks();
+    const receipt = { kind: 'claim' as const, recordId: 'VEIL-1', claim: { value: '90' } };
+    const note = noteProofStarted({ ...meta, receipt }, l.api);
+    const key = [...s.m.keys()].find((k) => k.startsWith(PREFIX))!;
+    const proving = JSON.parse(s.m.get(key)!) as Record<string, unknown>;
+    expect(Object.keys(proving).sort()).toEqual([
+      'about',
+      'address',
+      'circuit',
+      'contract',
+      'id',
+      'phase',
+      'startedAt',
+    ]);
+    expect(s.m.get(key)).not.toContain('90');
+    // Only once it is going out.
+    note.sending(sent());
+    expect(JSON.parse(s.m.get(key)!)).toMatchObject({ phase: 'sending', receipt });
+  });
+
+  it('each claim has its own key, so one tab’s write never replaces another’s note', () => {
+    const s = storage();
+    const l = locks();
+    noteProofStarted(meta, l.api);
+    noteProofStarted({ ...meta, about: ['VEIL-2'] }, l.api);
+    expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(2);
+  });
+});
+
+// The one thing that must never happen: a claim that went to the sponsor reported as "nothing was
+// sent" (review of #289, B1). In each case the page dies after sending began.
+describe('a sent claim is never reported as not sent', () => {
+  it('storage full at the switch to "sending": the note is removed, and nothing is said', async () => {
+    const s = storage();
+    const l = locks();
+    const note = noteProofStarted(meta, l.api);
+    await flush();
+    s.hooks.onSet = (k) => {
+      if (k.startsWith(PREFIX)) throw new DOMException('full', 'QuotaExceededError');
+      return undefined;
+    };
+    note.sending(sent());
+    // No "proving" note survives the send.
+    expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
+    s.hooks.onSet = undefined;
+    const { fresh } = await nextPage(l);
+    expect(fresh.interruptedProofs()).toHaveLength(0);
+  });
+
+  it('the page’s own note is missing at the switch: written anyway, and watched as unconfirmed', async () => {
+    const s = storage();
+    const l = locks();
+    const note = noteProofStarted(meta, l.api);
+    await flush();
+    for (const k of [...s.m.keys()]) if (k.startsWith(PREFIX)) s.m.delete(k);
+    note.sending(sent());
+    const { fresh, pending } = await nextPage(l);
+    expect(fresh.interruptedProofs()).toHaveLength(0);
+    expect(pending.pendingCalls()[TX]).toMatchObject({ state: 'checking', about: ['VEIL-1'] });
+  });
+
+  it('no other page ever writes a claim’s note, so none can put "proving" back over "sending"', async () => {
+    const s = storage();
+    const l = locks();
+    noteProofStarted(meta, l.api);
+    await flush();
+    const writes: string[] = [];
+    s.hooks.onSet = (k, v) => {
+      if (k.startsWith(PREFIX)) writes.push(k);
+      return v;
+    };
+    // The page dies while proving; the next page finds it, says so, and is closed and reopened.
+    const first = await nextPage(l);
+    expect(first.fresh.interruptedProofs()).toHaveLength(1);
+    const second = await nextPage(l);
+    expect(second.fresh.interruptedProofs()).toHaveLength(1);
+    second.fresh.dismissInterruptedProofs();
+    expect(writes).toEqual([]);
+    expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
+  });
+
+  it('a refused lock: the note is taken back, so nothing is ever said about a page that may be alive', async () => {
+    const s = storage();
+    const l = locks();
+    l.api.request = () => Promise.reject(new Error('refused'));
+    const note = noteProofStarted(meta, l.api);
+    await flush();
+    expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
+    note.sending(sent());
+    expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
   });
 });
