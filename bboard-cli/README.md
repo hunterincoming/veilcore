@@ -5,7 +5,7 @@ VeilCore's operator CLI. How to run it, step by step, is in
 
 ## Two things to know, as of 30 November 2026
 
-**It proves again on `main`, not yet tried on a network.** After the move to midnight-js 5 the
+**It opens its keys again on `main`; not yet tried with a proof server or a network.** After the move to midnight-js 5 the
 key loader refused keys that come without the compiler's integrity manifest, and the pinned
 compiler (0.31.1) writes none, so deploying and every on-chain menu action stopped with "no ZK
 artifact manifest ... was found". [Pull request #273](https://github.com/hunterincoming/veilcore/pull/273)
