@@ -40,6 +40,10 @@ export const errors = {
   'app.err.chain.callFailed': 'La red incluyó la llamada, pero no se completó ({status}).',
   'app.err.chain.hashUnreadable': 'La red la incluyó, pero no se pudo leer su hash de transacción',
   'app.err.chain.claimFailed': 'La red incluyó la afirmación, pero no se completó ({status}).',
+  'app.err.chain.claimTooCostly':
+    'Esta afirmación cuesta más de lo que el servicio de comisiones de VeilCore paga por una llamada, así que no se envió. No se publicó nada y sus registros no han cambiado.',
+  'app.err.chain.claimNotPaid':
+    'El servicio de comisiones de VeilCore no envió esta afirmación: {reason} No se publicó nada y sus registros no han cambiado.',
   'app.err.chain.noSlot': 'No se encontró un lugar libre para la licencia. No se envió nada.',
   'app.err.chain.notSendersRecord':
     'Este enlace nombra un registro que no es del remitente. No se envió nada: pídale un enlace nuevo.',

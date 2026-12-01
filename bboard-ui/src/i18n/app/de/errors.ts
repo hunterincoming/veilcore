@@ -43,6 +43,10 @@ export const errors = {
   'app.err.chain.hashUnreadable':
     'Das Netzwerk hat sie aufgenommen, aber ihr Transaktions-Hash konnte nicht gelesen werden',
   'app.err.chain.claimFailed': 'Das Netzwerk hat den Beleg aufgenommen, aber er war nicht erfolgreich ({status}).',
+  'app.err.chain.claimTooCostly':
+    'Dieser Beleg kostet mehr, als der Gebührendienst von VeilCore für einen Aufruf bezahlt, deshalb wurde er nicht gesendet. Nichts wurde veröffentlicht, und Ihre Datensätze sind unverändert.',
+  'app.err.chain.claimNotPaid':
+    'Der Gebührendienst von VeilCore hat diesen Beleg nicht gesendet: {reason} Nichts wurde veröffentlicht, und Ihre Datensätze sind unverändert.',
   'app.err.chain.noSlot': 'Es wurde kein freier Lizenzplatz gefunden. Es wurde nichts gesendet.',
   'app.err.chain.notSendersRecord':
     'Dieser Link nennt einen Datensatz, der nicht der des Absenders ist. Es wurde nichts gesendet: Bitten Sie um einen neuen Link.',

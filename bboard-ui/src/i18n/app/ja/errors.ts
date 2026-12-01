@@ -41,6 +41,10 @@ export const errors = {
   'app.err.chain.callFailed': 'ネットワークは呼び出しを取り込みましたが、成功しませんでした（{status}）。',
   'app.err.chain.hashUnreadable': 'ネットワークは取り込みましたが、そのトランザクションハッシュを読み取れませんでした',
   'app.err.chain.claimFailed': 'ネットワークはクレームを取り込みましたが、成功しませんでした（{status}）。',
+  'app.err.chain.claimTooCostly':
+    'このクレームは、VeilCoreの手数料サービスが1回の呼び出しに支払う上限を超えるため、送信しませんでした。何も公開されておらず、記録は変わっていません。',
+  'app.err.chain.claimNotPaid':
+    'VeilCoreの手数料サービスはこのクレームを送信しませんでした：{reason} 何も公開されておらず、記録は変わっていません。',
   'app.err.chain.noSlot': 'ライセンスの空き枠が見つかりませんでした。何も送信していません。',
   'app.err.chain.notSendersRecord':
     'このリンクは送信者のものではない記録を指しています。何も送信していません。新しいリンクを依頼してください。',

@@ -37,6 +37,7 @@ import { verifyRecordSignature } from '../../../../contract/src/attest';
 import { fromSerialized } from '../../../../contract/src/contract-state';
 import { assertNotPaused } from './paused';
 import { landedHash } from './tx-hash';
+import { SponsorRefusal } from './sponsor-client';
 
 const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -67,8 +68,26 @@ const withTimeout = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
 const NETWORK_TROUBLE = /Failed to fetch|NetworkError|Load failed|ERR_[A-Z_]+|ECONNREFUSED|ENOTFOUND|fetch failed/i;
 
+// The sponsor's refusals that mean it sent nothing (sponsor/src/sponsor.ts). Not 'unknown' (it may
+// have gone out) or 'duplicate' (an earlier copy may have).
+const SPONSOR_SENT_NOTHING = (code: string): boolean => code !== 'unknown' && code !== 'duplicate';
+const OVER_SPONSOR_LIMIT = new Set(['fee-too-high', 'too-large']);
+
 const plainError = (e: unknown, sentAs: string | undefined): Error => {
   const msg = e instanceof Error ? e.message : String(e);
+  // The sponsor refused before sending: say so, and that nothing was published.
+  if (sentAs === undefined && e instanceof SponsorRefusal && e.status > 0 && SPONSOR_SENT_NOTHING(e.code)) {
+    if (OVER_SPONSOR_LIMIT.has(e.code))
+      return new Error(
+        'This claim costs more than VeilCore’s fee service pays for one call, so it wasn’t sent. Nothing was published, and your records are unchanged.',
+        { cause: e },
+      );
+    const reason = /[.!?]$/.test(msg) ? msg : `${msg}.`;
+    return new Error(
+      `VeilCore’s fee service didn’t send this claim: ${reason} Nothing was published, and your records are unchanged.`,
+      { cause: e },
+    );
+  }
   if (sentAs !== undefined && !msg.includes(sentAs))
     return new Error(
       `${NETWORK_TROUBLE.test(msg) ? 'Lost contact with the network' : msg}. The claim WAS sent (${sentAs}); ` +
