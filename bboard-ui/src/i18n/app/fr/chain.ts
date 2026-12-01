@@ -67,4 +67,8 @@ export const chain = {
   'app.family.readError': 'Impossible de lire la chaîne : {error}',
   'app.family.named': '« {name} » (clé {key})',
   'app.family.namedKey': 'l’enregistrement de clé {key}',
+  'app.chain.keepOnScreen':
+    'Gardez cette page ouverte et à l’écran jusqu’à la fin. Sur un téléphone, la preuve s’arrête si l’écran se verrouille ou si vous changez d’application.',
+  'app.chain.proofInterrupted':
+    'Une preuve sur cet appareil n’a pas abouti : la page a été fermée ou rechargée avant la fin. Rien n’a été envoyé, et rien n’a été publié. Sur un téléphone, cela peut arriver quand l’écran se verrouille, quand vous changez d’application ou quand le téléphone manque de mémoire. Pour réessayer, gardez la page ouverte et à l’écran jusqu’à la fin, ou utilisez un ordinateur.',
 } satisfies Partial<AppTranslation>;

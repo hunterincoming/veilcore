@@ -66,4 +66,8 @@ export const chain = {
   'app.family.readError': 'Couldn’t read the chain: {error}',
   'app.family.named': '“{name}” (key {key})',
   'app.family.namedKey': 'the record with key {key}',
+  'app.chain.keepOnScreen':
+    'Keep this page open and on screen until it’s done. On a phone, the proof stops if the screen locks or you switch apps.',
+  'app.chain.proofInterrupted':
+    'A proof on this device didn’t finish: the page was closed or reloaded before it was done. Nothing was sent, and nothing was published. On a phone this can happen when the screen locks, you switch apps, or the phone runs short of memory. To try again, keep the page open and on screen until it’s done, or use a computer.',
 };

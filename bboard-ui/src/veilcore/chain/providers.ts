@@ -50,6 +50,11 @@ export type Hooks = {
   readonly onSealed?: (bytes: Uint8Array) => void;
   /** The sponsor accepted the transaction and sent it to the network. */
   readonly onSent?: (txId: string) => void;
+  /**
+   * The proof is finished and sealed, and is about to go to the sponsor: from here on it may
+   * have gone out (proof-underway.ts). Called before anything of the transaction leaves.
+   */
+  readonly onSending?: (u: Unconfirmed) => void;
 };
 
 /** A transaction that can be sealed (bound): either ledger's, as the wallet handler decodes it. */
@@ -114,6 +119,10 @@ export const makeProviders = <PS = VeilcorePrivateState>(cacheName: string, hook
     hooks.onSealed?.(bytes);
     hooks.progress('Sending it to VeilCore, which pays the network fee…');
     const sentAt = Date.now();
+    if (hooks.onSending) {
+      const identifier = sealed.identifiers()[0];
+      hooks.onSending({ identifier, sentAt, ttl: sealedTtl(sealed, ttlFallback(sentAt)) });
+    }
     try {
       await sendToSponsor(bytes, deps.pow, deps.fetch);
     } catch (e) {

@@ -4,7 +4,8 @@
 
 import type { ProvingProvider } from '@midnight-ntwrk/midnight-js-protocol/v9';
 import type { PublicDataProvider } from '@midnight-ntwrk/midnight-js-types';
-import { proverReady, workerPow, workerProvingProvider } from './prover';
+import { endProver, proverReady, workerPow, workerProvingProvider } from './prover';
+import { keepScreenOn } from './wake-lock';
 import { PROOF_FILES_URL } from './proof-files';
 import type { LandingCheck, WatchClock } from './unconfirmed';
 
@@ -28,6 +29,10 @@ export type CallDeps = {
   readonly landingClock?: WatchClock;
   /** Start the prover and wait until it listens (prover.ts proverReady); stand-ins have none. */
   readonly warmUp?: () => Promise<void>;
+  /** Keep the screen on while proving (wake-lock.ts); returns the release. Stand-ins have none. */
+  readonly keepAwake?: () => () => void;
+  /** End the prover so the browser gets its memory back (prover.ts endProver): after a claim. */
+  readonly endProver?: () => void;
 };
 
 export const browserCallDeps = (): CallDeps => ({
@@ -37,4 +42,6 @@ export const browserCallDeps = (): CallDeps => ({
   fetch: (...a: Parameters<typeof fetch>) => fetch(...a),
   proofFilesHost: PROOF_FILES_URL,
   warmUp: () => proverReady(),
+  keepAwake: () => keepScreenOn(),
+  endProver,
 });

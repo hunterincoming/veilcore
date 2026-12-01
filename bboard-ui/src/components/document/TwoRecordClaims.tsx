@@ -25,7 +25,6 @@ import {
   Button,
   Checkbox,
   FormControlLabel,
-  LinearProgress,
   MenuItem,
   Stack,
   TextField,
@@ -61,6 +60,7 @@ import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
 import { usePendingAbout } from '../chain/usePendingCalls';
 import { claimRawWords } from './ProveNumber';
+import { ProvingStatus } from './ProvingStatus';
 
 /**
  * The way in, on a record's page: "More ways to prove", folded. Inside, the two claims as plain
@@ -345,12 +345,7 @@ export const TwoRecordPanel: React.FC<{
           {busy ? t('app.claim.going') : t('app.claim.go')}
         </Button>
       </Box>
-      {busy && (
-        <Box role="status">
-          <LinearProgress sx={{ mb: 0.5 }} />
-          <Typography variant="body2">{progress}</Typography>
-        </Box>
-      )}
+      {busy && <ProvingStatus progress={progress} />}
       {error && (
         <Alert severity="error" variant="outlined" data-two-error="">
           {shownError(error, tr)}

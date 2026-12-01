@@ -23,7 +23,6 @@ import {
   Button,
   Checkbox,
   FormControlLabel,
-  LinearProgress,
   MenuItem,
   Paper,
   Stack,
@@ -63,6 +62,7 @@ import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
 import { usePendingAbout } from '../chain/usePendingCalls';
+import { ProvingStatus } from './ProvingStatus';
 
 /** A slot's path in a published form ("match.matches"). */
 const slotPath = (schema: string, slot: number): string =>
@@ -610,12 +610,7 @@ export const ProveNumber: React.FC<{
               {busy ? t('app.claim.going') : t('app.claim.go')}
             </Button>
           </Box>
-          {busy && (
-            <Box role="status">
-              <LinearProgress sx={{ mb: 0.5 }} />
-              <Typography variant="body2">{progress}</Typography>
-            </Box>
-          )}
+          {busy && <ProvingStatus progress={progress} />}
           {error && (
             <Alert severity="error" variant="outlined">
               {shownError(error, tr)}
