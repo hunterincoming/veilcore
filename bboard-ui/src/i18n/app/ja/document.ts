@@ -156,7 +156,7 @@ export const document = {
   'app.claim.already': '{label}についてすでに公開されていること：{list}。',
   'app.claim.leak': '証明した境界値はすべて永久に公開され、合わせると数値の範囲が狭まります。',
   'app.claim.computer':
-    'ノートパソコンで1〜2分かかり、多くのメモリが必要です。コンピューターを使ってください。電話はまだ試験していません。',
+    '証明にはノートパソコンで1〜2分かかり、多くのメモリが必要です。コンピューターを使ってください。スマートフォンでの動作はまだ確認していません。',
   'app.claim.go': 'Midnight上で証明する',
   'app.claim.going': '証明中…',
   'app.claim.done': 'Midnight上で証明しました：',

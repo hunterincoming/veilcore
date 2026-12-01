@@ -846,7 +846,9 @@ export const VerifyPage: React.FC = () => {
 
   // No record found, or no answer: there is no date on the page, so no "a date like this for
   // your own records" under it (site audit, 30 Nov 2026). A deleted record can still show one.
-  const noDateToShow = unreachable || (!result?.found && !result?.deleted);
+  // A link whose proof code is not the record's shows no date either (review of PR #274).
+  const noDateToShow =
+    unreachable || (!result?.found && !result?.deleted) || (!!result?.found && binding.kind === 'mismatch');
 
   return (
     <Box sx={{ bgcolor: 'background.default' }}>

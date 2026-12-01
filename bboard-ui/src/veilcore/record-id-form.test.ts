@@ -10,7 +10,7 @@ describe('a record ID’s form', () => {
       newRecordId(),
       newRecordId().toLowerCase(),
       'VEIL-3F9A2C', // an older 24-bit id
-      'VEIL-3F9A2C0K1Z', // an older correction: the original and four clock characters
+      'VEIL-3F9A2C-C0K1Z', // an older correction: the original, -C and four clock characters
       'VEIL-R0A1B2C3D', // a received record's stub
       `VEIL-${'A'.repeat(123)}`, // the registry's longest
     ])
