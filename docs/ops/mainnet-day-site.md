@@ -72,7 +72,8 @@ Registry https://veilcore-api-production.up.railway.app anchors on mainnet to th
 
 Check the first address against your paper. The policy line says `APPROVED` instead only if
 the policy file says so ("Before you start", step 5). Then it builds and deploys (a few minutes) and
-ends with `Deployed https://…` and two `alias` lines for veilcore.org and www.veilcore.org.
+ends with `Deployed https://…` and one `alias` line for veilcore.org. (www.veilcore.org redirects to
+veilcore.org in Vercel's settings and needs nothing here: [`deploying.md`](deploying.md).)
 
 ### If it says NOT DEPLOYED
 

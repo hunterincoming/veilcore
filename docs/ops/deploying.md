@@ -25,6 +25,43 @@ The site talks to the production registry (`https://veilcore-api-production.up.r
 To build against another one, add `VEILCORE_MAINNET_REGISTRY=https://<registry>`; the script
 refuses anything that is not a plain https address, before building anything.
 
+The deploy points veilcore.org at the new deployment. It does not touch www.veilcore.org: that
+name redirects to veilcore.org (below).
+
+### www.veilcore.org redirects to veilcore.org
+
+www.veilcore.org answers every address with a permanent redirect (308) to the same address on
+veilcore.org, so there is one copy of the site, not two. The redirect is a setting in Vercel's
+project Domains, not part of the deploy. Vercel puts a project's domains on each new production
+deployment by itself ([Deploying & Redirecting
+Domains](https://vercel.com/docs/domains/working-with-domains/deploying-and-redirecting),
+[`vercel alias`](https://vercel.com/docs/cli/alias)), and a redirect serves no deployment at all,
+so it needs nothing per deploy,
+and `deploy:mainnet` no longer runs `vercel alias set … www.veilcore.org` (a test checks it).
+
+Setting it up, once (maintainer):
+
+1. Merge the pull request that took www out of `scripts/deploy-mainnet.mjs`.
+2. Open https://vercel.com/veil-core/veilcore/settings/domains, find `www.veilcore.org`, press
+   **Edit**, choose **Redirect to** `veilcore.org`, status **308 Permanent Redirect**, and save.
+   This ends the "made your passkey on www" route on the restore screen
+   ([`passkey-backup.md`](../passkey-backup.md), "Which site a passkey is for").
+3. Check it, in Terminal:
+
+   ```bash
+   curl -sI https://www.veilcore.org/help | head -3
+   ```
+
+   The first line says `308`, and one of the next says `location: https://veilcore.org/help`.
+
+If you deploy after step 1 but before step 2, nothing breaks. If www.veilcore.org is in the
+project's Domains list, Vercel still puts it on the new deployment by itself, as before. If it is
+not, it keeps serving the last deployment it was pointed at: out of date, until step 2. Either way
+step 2 fixes it.
+
+To undo: in the same Domains page, set www.veilcore.org back to no redirect (Vercel then serves the
+live deployment there again).
+
 Then commit the release list (`git add releases && git commit -m "Release list: mainnet"`)
 and push. More in [`docs/ops/mainnet-day-site.md`](mainnet-day-site.md) and `CLAUDE.md`,
 "Deploying veilcore.org". test.veilcore.org is published with `npm run deploy:test`
