@@ -53,6 +53,10 @@ export const errors = {
     'Wir konnten nicht bestätigen, ob es durchgegangen ist: Die Verbindung brach beim Senden ab, und Midnight ließ sich nicht prüfen. Es ist vielleicht schon unterwegs (Transaktion {tx}). Versuchen Sie es nicht vor {time} erneut: Bis dahin kann es noch ankommen, und ein neuer Versuch könnte es doppelt veröffentlichen. Danach kann es nicht mehr ankommen.',
   'app.err.chain.stillPending':
     'Etwas, das aus diesem Browser gesendet wurde, kann Midnight noch erreichen (Transaktion {tx}). Senden Sie es nicht vor {time} erneut: Bis dahin kann es noch ankommen, und erneutes Senden könnte es doppelt veröffentlichen.',
+  'app.err.chain.stillUnchecked':
+    'Wir erreichen Midnight weiterhin nicht, um zu prüfen, ob es durchgegangen ist (Transaktion {tx}). Diese Seite prüft jede Minute erneut und schaltet die Schaltfläche wieder frei, sobald Midnight antwortet. Sie können also gehen und später wiederkommen. Lässt sich Midnight einen Tag nach dem Senden noch immer nicht prüfen, hört diese Seite auf zu warten und sagt es Ihnen.',
+  'app.err.chain.gaveUp':
+    'Midnight ließ sich einen Tag lang nicht prüfen, deshalb wartet diese Seite nicht mehr. Es ist vielleicht schon unterwegs, vielleicht auch nicht: Schlagen Sie die Transaktion {tx} in einem Midnight-Explorer nach, bevor Sie es erneut senden.',
   'app.err.chain.landedAfterAll':
     'Es hat Midnight doch noch erreicht (Transaktion {tx}) und ist damit durchgegangen. Sie müssen es nicht erneut senden.',
   'app.err.chain.noSlot': 'Es wurde kein freier Lizenzplatz gefunden. Es wurde nichts gesendet.',

@@ -29,6 +29,8 @@ import {
   resetPendingForTests,
   resumePendingCalls,
   stillPending,
+  stillUnchecked as stillUncheckedEn,
+  gaveUp as gaveUpEn,
 } from './pending-calls';
 import { storeUnconfirmedCalls } from '../outbox';
 import { heldBy } from '../../components/chain/usePendingCalls';
@@ -48,6 +50,13 @@ import { appJa } from '../../i18n/app/ja';
 const T0 = Date.UTC(2026, 11, 1, 13, 0, 0);
 const TX = 'cd'.repeat(32);
 const u: Unconfirmed = { identifier: TX, sentAt: T0, ttl: T0 + CALL_TTL_SECONDS * 1000 };
+
+const OTHERS_ALL = [
+  makeTranslator('de', appDe),
+  makeTranslator('es', appEs),
+  makeTranslator('fr', appFr),
+  makeTranslator('ja', appJa),
+];
 
 /** A clock whose waits pass at once, moving it on; and the waits it was asked for. */
 const fakeClock = (start: number) => {
@@ -317,6 +326,121 @@ describe('words', () => {
       expect(tr.t('app.err.chain.landedAfterAll', { tx: TX }), tr.lang).not.toBe(
         makeTranslator('en', {}).t('app.err.chain.landedAfterAll', { tx: TX }),
       );
+    }
+  });
+});
+
+describe('review round 1 of #283', () => {
+  const DAY = 24 * 3600_000;
+
+  it('the call’s own watch fails: the screens are woken, the once-a-minute check runs, and the hold ends on Midnight’s answer', async () => {
+    storage();
+    const { watchUnconfirmed, onPendingCallsChange, pendingGeneration } = await import('./pending-calls');
+    const before = pendingGeneration();
+    // What usePendingCalls does on each change: start the check for what isn't watched.
+    let resumed: Promise<void> | undefined;
+    let midnightUp = false;
+    const check = (): Promise<Landing> =>
+      midnightUp
+        ? Promise.resolve({ landed: false, tipTime: u.ttl + 60_000 })
+        : Promise.reject(new Error('Failed to fetch'));
+    const off = onPendingCallsChange(() => {
+      if (pendingCalls()[TX]?.state === 'checking') resumed ??= resumePendingCalls(check, fakeClock(T0)).done;
+    });
+    try {
+      await expect(watchUnconfirmed(u, { contract: 'main', about: ['rec-a'] }, check, fakeClock(T0))).rejects.toThrow(
+        /^We couldn’t confirm whether this went through/,
+      );
+      expect(pendingGeneration()).toBeGreaterThan(before);
+      expect(heldBy(couldNotConfirm(u), pendingCalls())).toBeDefined();
+      midnightUp = true;
+      expect(resumed).toBeDefined();
+      await resumed;
+      expect(heldBy(couldNotConfirm(u), pendingCalls())).toBeUndefined();
+      expect(chainProblem(couldNotConfirm(u)).retry).toBe(true);
+    } finally {
+      off();
+    }
+  });
+
+  it('past its time and Midnight still can’t be asked: plain words; after a day the block is dropped with a note', async () => {
+    storage();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(u.ttl + 10 * 60_000);
+      notePending({ ...u, contract: 'main', about: ['rec-a'] });
+      const said = chainProblem(couldNotConfirm(u));
+      expect(said).toEqual({
+        text: `We still can’t reach Midnight to check whether this went through (transaction ${TX}). This page checks again every minute and turns the button back on as soon as Midnight answers, so you can leave and come back later. If Midnight still can’t be checked a day after it was sent, this page stops waiting and says so.`,
+        retry: false,
+      });
+      // A day after it was sent, still unchecked: no longer held, and said plainly with its transaction.
+      vi.setSystemTime(u.sentAt + DAY + 1);
+      const clock = fakeClock(u.sentAt + DAY + 1);
+      await resumePendingCalls(() => Promise.reject(new Error('Failed to fetch')), clock).done;
+      expect(pendingCalls()[TX]?.state).toBe('unknown');
+      expect(pendingAbout(['rec-a'])).toBeUndefined();
+      expect(heldBy(couldNotConfirm(u), pendingCalls())).toBeUndefined();
+      expect(chainProblem(couldNotConfirm(u))).toEqual({
+        text: `Midnight couldn’t be checked for a day, so this page has stopped waiting. This may or may not have gone out: look up transaction ${TX} on a Midnight explorer before you send it again.`,
+        retry: true,
+      });
+      dismissPending(TX);
+      expect(pendingCalls()).toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('re-checking stops at a day: a check that never answers is not asked forever', async () => {
+    storage();
+    notePending({ ...u, contract: 'claims', about: ['rec-a'] });
+    const clock = fakeClock(T0);
+    const check = vi.fn((): Promise<Landing> => Promise.reject(new Error('Failed to fetch')));
+    await resumePendingCalls(check, clock).done;
+    expect(clock.now() - T0).toBeGreaterThanOrEqual(DAY);
+    expect(clock.now() - T0).toBeLessThan(DAY + 10 * 60_000);
+    expect(pendingCalls()[TX]?.state).toBe('unknown');
+  });
+
+  it('"still pending" holds a key stamp without using up its tries, and Midnight’s "can’t land" lets it go again', async () => {
+    storage();
+    const ks = await import('./key-stamp');
+    const refusal = stillPending(u, clockTime(u.ttl));
+    expect(ks.stampVerdict(refusal, 1)).toEqual({ kind: 'sent' });
+    expect(ks.stampVerdict(`Error: ${refusal}`, 1)).toEqual({ kind: 'sent' });
+    ks.noteStampFailure('rec-s', 'Something else went wrong.', { now: T0 });
+    expect(ks.stampRetries()['rec-s'].tries).toBe(1);
+    ks.noteStampFailure('rec-s', refusal, { now: T0 });
+    expect(ks.stampRetries()['rec-s']).toMatchObject({ tries: 1, stopped: 'sent' });
+    // Its own stamp: "couldn't confirm" stops it as may-have-gone-out; Midnight then says it can't land.
+    ks.noteStampFailure('rec-t', couldNotConfirm(u), { now: T0 });
+    expect(ks.stampRetries()['rec-t'].stopped).toBe('sent');
+    notePending({ ...u, contract: 'main', about: ['rec-t', 'rec-s'] });
+    await resumePendingCalls(() => Promise.resolve({ landed: false, tipTime: u.ttl + 1 }), fakeClock(T0)).done;
+    for (const id of ['rec-t', 'rec-s']) {
+      const e = ks.stampRetries()[id];
+      expect(e.stopped, id).toBeUndefined();
+      expect(e.nextAt, id).toBeDefined();
+      expect(e.lastError, id).toMatch(/^It hadn’t reached Midnight by .+, and it can’t any more/);
+    }
+    // The log screen's words for it now offer the retry its button gives.
+    const { stampProblem } = await import('../../components/flow/log-flow-state');
+    expect(stampProblem(ks.stampRetries()['rec-t'].lastError).retry).toBe(true);
+    expect(ks.stampRetries()['rec-s'].tries).toBe(1);
+  });
+
+  it('the new words in every language', () => {
+    for (const tr of OTHERS_ALL) {
+      for (const [key, en] of [
+        ['app.err.chain.stillUnchecked', stillUncheckedEn],
+        ['app.err.chain.gaveUp', gaveUpEn],
+      ] as const) {
+        const said = errorWords(new Error(en(TX)), tr);
+        expect(said, `${tr.lang} ${key}`).toBe(tr.t(key, { tx: TX }));
+        expect(said, `${tr.lang} ${key}`).toContain(TX);
+        expect(said, `${tr.lang} ${key}`).not.toBe(en(TX));
+      }
     }
   });
 });

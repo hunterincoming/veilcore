@@ -621,7 +621,11 @@ export const ProveNumber: React.FC<{
               {shownError(error, tr)}
             </Alert>
           )}
-          <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} />
+          <PendingCallNotice
+            held={error ? undefined : pending.held}
+            landed={pending.landed}
+            unknown={pending.unknown}
+          />
           {made && (
             <Alert severity="success" variant="outlined" data-claim-made="">
               {t('app.claim.done')} {claimWords(made, tr, labWordsFor(made, here))}.

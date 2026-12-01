@@ -50,6 +50,10 @@ export const errors = {
     'No pudimos confirmar si se completó: la conexión se cortó durante el envío y no se pudo comprobar Midnight. Puede que ya haya salido (transacción {tx}). No lo intente de nuevo antes de las {time}: hasta entonces aún puede llegar, y volver a intentarlo podría publicarlo dos veces. Después ya no puede llegar.',
   'app.err.chain.stillPending':
     'Algo enviado desde este navegador aún puede llegar a Midnight (transacción {tx}). No lo vuelva a enviar antes de las {time}: hasta entonces aún puede llegar, y enviarlo de nuevo podría publicarlo dos veces.',
+  'app.err.chain.stillUnchecked':
+    'Seguimos sin poder conectar con Midnight para comprobar si se completó (transacción {tx}). Esta página vuelve a comprobarlo cada minuto y reactiva el botón en cuanto Midnight responda, así que puede irse y volver más tarde. Si un día después del envío Midnight sigue sin poder comprobarse, esta página deja de esperar y se lo indica.',
+  'app.err.chain.gaveUp':
+    'No se pudo comprobar Midnight durante un día, así que esta página ha dejado de esperar. Puede que se haya enviado o puede que no: busque la transacción {tx} en un explorador de Midnight antes de volver a enviarlo.',
   'app.err.chain.landedAfterAll':
     'Al final llegó a Midnight (transacción {tx}), así que se completó. No hace falta enviarlo de nuevo.',
   'app.err.chain.noSlot': 'No se encontró un lugar libre para la licencia. No se envió nada.',

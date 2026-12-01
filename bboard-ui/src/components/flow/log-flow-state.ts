@@ -12,7 +12,14 @@ import { parseStageHeader, stageNotes } from '../stage/stage-notes';
 import { enT, type Translator } from '../../i18n/translate';
 import { errorDetail, errorReason, errorWords, isKnownError } from '../../i18n/error-words';
 import { didNotLand, unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
-import { landedAfterAll, outcomeOf } from '../../veilcore/chain/pending-calls';
+import {
+  gaveUp,
+  landedAfterAll,
+  outcomeOf,
+  pastItsTime,
+  pendingCalls,
+  stillUnchecked,
+} from '../../veilcore/chain/pending-calls';
 import { animalDraftHasContent, parseAnimalDraft, type AnimalDraft, type LogKind } from './animal-draft';
 import { parseStrainDraft, strainDraftHasContent, type StrainDraft } from './strain-draft';
 import {
@@ -410,16 +417,25 @@ const lowerLead = (s: string): string =>
  * for is said as that answer (it can't land any more, or it landed after all).
  */
 const UNCONFIRMED =
-  /^We couldn’t confirm whether this went through|^It hadn’t reached Midnight by |^Something sent from this browser may still reach Midnight|^It reached Midnight after all/;
+  /^We couldn’t confirm whether this went through|^It hadn’t reached Midnight by |^Something sent from this browser may still reach Midnight|^It reached Midnight after all|^We still can’t reach Midnight to check|^Midnight couldn’t be checked for a day/;
 const unconfirmedProblem = (e: string, tr: Translator): { text: string; retry: boolean } | undefined => {
   if (!UNCONFIRMED.test(e)) return undefined;
   const tx = unconfirmedTxOf(e);
-  const settled = tx ? outcomeOf(tx) : undefined;
-  if (settled)
-    return settled.outcome === 'cannot-land'
-      ? { text: errorWords(didNotLand(settled.call), tr), retry: true }
-      : { text: errorWords(landedAfterAll(settled.call.identifier), tr), retry: false };
-  return { text: errorWords(e, tr), retry: /^It hadn’t reached Midnight by /.test(e) };
+  if (tx) {
+    const settled = outcomeOf(tx);
+    const kept = pendingCalls()[tx];
+    if (settled?.outcome === 'cannot-land') return { text: errorWords(didNotLand(settled.call), tr), retry: true };
+    if (settled?.outcome === 'landed' || kept?.state === 'landed')
+      return { text: errorWords(landedAfterAll(tx), tr), retry: false };
+    if (settled?.outcome === 'unknown' || kept?.state === 'unknown')
+      return { text: errorWords(gaveUp(tx), tr), retry: true };
+    if (kept?.state === 'checking' && pastItsTime(kept))
+      return { text: errorWords(stillUnchecked(tx), tr), retry: false };
+  }
+  return {
+    text: errorWords(e, tr),
+    retry: /^It hadn’t reached Midnight by |^Midnight couldn’t be checked for a day/.test(e),
+  };
 };
 
 export const chainProblem = (error: string, tr: Translator = enT): { text: string; retry: boolean } => {

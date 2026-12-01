@@ -356,7 +356,7 @@ export const TwoRecordPanel: React.FC<{
           {shownError(error, tr)}
         </Alert>
       )}
-      <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} />
+      <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} unknown={pending.unknown} />
       {made && (
         <Alert severity="success" variant="outlined" data-two-made="">
           {t('app.claim.done')} {twoClaimWords(made, namesFor(made), tr)}.

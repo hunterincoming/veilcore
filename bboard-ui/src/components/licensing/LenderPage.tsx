@@ -32,6 +32,9 @@ import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { errorWords } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
 
+/** What this page's calls are about: this browser's one lender identity (pending-calls.ts). */
+const LENDER_ABOUT: readonly string[] = ['lender'];
+
 const HEX64 = /^[0-9a-f]{64}$/;
 const short = (h: string) => (h.slice(0, 16).match(/..../g) ?? []).join(' ');
 const bytes = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
@@ -110,7 +113,7 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
   const propose = () =>
     run(async (progress) => {
       const { proposeObligationOnChain } = await import('../../veilcore/chain/actions');
-      const r = await proposeObligationOnChain(bytes(l.secret), c.record, c.claim, { progress });
+      const r = await proposeObligationOnChain(bytes(l.secret), c.record, c.claim, { progress, about: LENDER_ABOUT });
       updateClaim(c.claim, (x) => ({ ...x, proposeTx: r.txId }));
       setStatus('proposed');
       return r;
@@ -120,7 +123,7 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
       if ((await claimStatusNow({ record: c.record, claim: c.claim, claimant: l.identity })) !== 'proposed')
         throw new Error(tr.t('app.lic.lend.notWaiting'));
       const { withdrawObligationOnChain } = await import('../../veilcore/chain/actions');
-      const r = await withdrawObligationOnChain(bytes(l.secret), c.record, c.claim, { progress });
+      const r = await withdrawObligationOnChain(bytes(l.secret), c.record, c.claim, { progress, about: LENDER_ABOUT });
       updateClaim(c.claim, (x) => ({ ...x, withdrawTx: r.txId }));
       setStatus('none');
       return r;
@@ -130,7 +133,7 @@ const ClaimRow: React.FC<{ l: Lender; c: LenderClaim; busy: boolean; run: Run; o
       if ((await claimStatusNow({ record: c.record, claim: c.claim, claimant: l.identity })) !== 'in-force')
         throw new Error(tr.t('app.lic.lend.notInForce'));
       const { dischargeOnChain } = await import('../../veilcore/chain/actions');
-      const r = await dischargeOnChain(bytes(l.secret), c.record, c.claim, { progress });
+      const r = await dischargeOnChain(bytes(l.secret), c.record, c.claim, { progress, about: LENDER_ABOUT });
       updateClaim(c.claim, (x) => ({ ...x, releaseTx: r.txId }));
       setStatus('none');
       return r;
@@ -218,7 +221,7 @@ export const LenderPage: React.FC = () => {
   const tr = useT();
   const { hash } = useLocation();
   const l = useLender();
-  const call = useChainCall<ChainReceipt>();
+  const call = useChainCall<ChainReceipt>({ about: LENDER_ABOUT });
   const [name, setName] = useState('');
   const fromLink = new URLSearchParams(hash.replace(/^#/, ''));
   const [recordText, setRecordText] = useState(fromLink.get('r') ?? '');
@@ -249,7 +252,7 @@ export const LenderPage: React.FC = () => {
     call.run(async (progress) => {
       if (!l) throw new Error('No lender identity in this browser.');
       const { anchorOnChain } = await import('../../veilcore/chain/actions');
-      const r = await anchorOnChain(bytes(l.secret), bytes(l.recoverySecret), { progress });
+      const r = await anchorOnChain(bytes(l.secret), bytes(l.recoverySecret), { progress, about: call.about });
       updateLender((x) => ({ ...x, anchorTx: r.txId, anchoredAt: r.blockTime ?? Date.now() }));
       return r;
     });
@@ -381,7 +384,13 @@ export const LenderPage: React.FC = () => {
         </Alert>
       )}
       <Box sx={{ mt: 1.5 }}>
-        <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+        <ChainStatusLine
+          pending={call.pending}
+          busy={call.busy}
+          progress={call.progress}
+          error={call.error}
+          step="agreement"
+        />
       </Box>
     </Frame>
   );

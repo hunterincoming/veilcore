@@ -8,7 +8,7 @@ import { useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
 import { errorWords, messageOf } from '../../i18n/error-words';
 import { clockTime, unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
-import { dismissPending, type PendingCall } from '../../veilcore/chain/pending-calls';
+import { dismissPending, pastItsTime, type PendingCall } from '../../veilcore/chain/pending-calls';
 import { chainProblem } from '../flow/log-flow-state';
 
 /**
@@ -22,27 +22,37 @@ export const keptError = (e: unknown, tr: Translator): string =>
 export const shownError = (error: string, tr: Translator): string =>
   unconfirmedTxOf(error) ? chainProblem(error, tr).text : error;
 
-export const PendingCallNotice: React.FC<{ held?: PendingCall; landed?: PendingCall }> = ({ held, landed }) => {
+export const PendingCallNotice: React.FC<{ held?: PendingCall; landed?: PendingCall; unknown?: PendingCall }> = ({
+  held,
+  landed,
+  unknown,
+}) => {
   const tr = useT();
   if (held)
     return (
       <Alert severity="warning" variant="outlined" data-pending-call={held.identifier}>
-        {tr.t('app.err.chain.stillPending', { tx: held.identifier, time: clockTime(held.ttl, tr.lang) })}
+        {pastItsTime(held)
+          ? tr.t('app.err.chain.stillUnchecked', { tx: held.identifier })
+          : tr.t('app.err.chain.stillPending', { tx: held.identifier, time: clockTime(held.ttl, tr.lang) })}
       </Alert>
     );
-  if (landed)
+  const said = landed ?? unknown;
+  if (said)
     return (
       <Alert
-        severity="info"
+        severity={landed ? 'info' : 'warning'}
         variant="outlined"
-        data-pending-landed={landed.identifier}
+        data-pending-landed={landed?.identifier}
+        data-pending-unknown={unknown && !landed ? unknown.identifier : undefined}
         action={
-          <Button color="inherit" onClick={() => dismissPending(landed.identifier)} sx={{ minHeight: 44 }}>
+          <Button color="inherit" onClick={() => dismissPending(said.identifier)} sx={{ minHeight: 44 }}>
             {tr.t('app.common.close')}
           </Button>
         }
       >
-        {tr.t('app.err.chain.landedAfterAll', { tx: landed.identifier })}
+        {landed
+          ? tr.t('app.err.chain.landedAfterAll', { tx: said.identifier })
+          : tr.t('app.err.chain.gaveUp', { tx: said.identifier })}
       </Alert>
     );
   return null;

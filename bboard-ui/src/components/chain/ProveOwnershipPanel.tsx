@@ -29,7 +29,7 @@ export const ProveOwnershipPanel: React.FC<{ recordId: string; initialChallenge?
   const record = getRecord(recordId);
   const keys = useRecordKeys()[recordId];
   const [challenge, setChallenge] = useState(initialChallenge);
-  const call = useChainCall<ChainReceipt>();
+  const call = useChainCall<ChainReceipt>({ about: [recordId] });
   // The checker's link: for a record that names its key, with what ties the key to it
   // (prove-link.ts), so the check page can match them.
   const [params, setParams] = useState<Record<string, string> | null>(null);
@@ -53,7 +53,10 @@ export const ProveOwnershipPanel: React.FC<{ recordId: string; initialChallenge?
     call.run(async (progress) => {
       if (!keys) throw new Error('This browser does not hold the record’s keys.'); // chainProblem words it on screen
       const { proveOwnershipOnChain } = await import('../../veilcore/chain/actions');
-      return proveOwnershipOnChain(hexBytes(keys.recordSecret), challenge.trim().replace(/^0x/, ''), { progress });
+      return proveOwnershipOnChain(hexBytes(keys.recordSecret), challenge.trim().replace(/^0x/, ''), {
+        progress,
+        about: call.about,
+      });
     });
 
   return (
@@ -100,6 +103,7 @@ export const ProveOwnershipPanel: React.FC<{ recordId: string; initialChallenge?
               {t('app.prove.own.answer')}
             </Button>
             <ChainStatusLine
+              pending={call.pending}
               busy={call.busy}
               progress={call.progress}
               error={call.error}

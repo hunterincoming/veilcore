@@ -71,7 +71,7 @@ export const FamilyOnChain: React.FC<{ record: StrainRecord }> = ({ record }) =>
   const [family, setFamily] = useState<Family>();
   const [error, setError] = useState<string>();
   const [paste, setPaste] = useState('');
-  const call = useChainCall<unknown>();
+  const call = useChainCall<unknown>({ about: [record.id] });
   const tr = useRecordT(record);
 
   const nameOf = useCallback(
@@ -119,22 +119,22 @@ export const FamilyOnChain: React.FC<{ record: StrainRecord }> = ({ record }) =>
       if (!parentSecret) throw new Error(tr.t('app.family.noParentHere'));
       if (family?.pendingParent !== parent) {
         progress(tr.t('app.family.step1'));
-        await a.proposeParentOnChain(hexBytes(keys.recordSecret), parent, { progress });
+        await a.proposeParentOnChain(hexBytes(keys.recordSecret), parent, { progress, about: call.about });
       }
       progress(tr.t('app.family.step2'));
-      return a.confirmParentOnChain(hexBytes(parentSecret), me, { progress });
+      return a.confirmParentOnChain(hexBytes(parentSecret), me, { progress, about: call.about });
     });
 
   const proposeOther = (parent: string) =>
     run(async (progress) => {
       const { proposeParentOnChain } = await import('../../veilcore/chain/actions');
-      return proposeParentOnChain(hexBytes(keys.recordSecret), parent, { progress });
+      return proposeParentOnChain(hexBytes(keys.recordSecret), parent, { progress, about: call.about });
     });
 
   const withdraw = () =>
     run(async (progress) => {
       const { withdrawParentOnChain } = await import('../../veilcore/chain/actions');
-      return withdrawParentOnChain(hexBytes(keys.recordSecret), { progress });
+      return withdrawParentOnChain(hexBytes(keys.recordSecret), { progress, about: call.about });
     });
 
   const confirm = (child: string) =>
@@ -146,7 +146,7 @@ export const FamilyOnChain: React.FC<{ record: StrainRecord }> = ({ record }) =>
       if (!window.confirm(tr.t('app.family.confirmQ', { who, fixes })))
         throw new Error(tr.t('app.family.notConfirmed'));
       const { confirmParentOnChain } = await import('../../veilcore/chain/actions');
-      return confirmParentOnChain(hexBytes(keys.recordSecret), child, { progress });
+      return confirmParentOnChain(hexBytes(keys.recordSecret), child, { progress, about: call.about });
     });
 
   const pasted = keyFromPaste(paste);
@@ -267,7 +267,13 @@ export const FamilyOnChain: React.FC<{ record: StrainRecord }> = ({ record }) =>
           {tr.t('app.family.readError', { error })}
         </Alert>
       )}
-      <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+      <ChainStatusLine
+        pending={call.pending}
+        busy={call.busy}
+        progress={call.progress}
+        error={call.error}
+        step="agreement"
+      />
     </Stack>
   );
 };

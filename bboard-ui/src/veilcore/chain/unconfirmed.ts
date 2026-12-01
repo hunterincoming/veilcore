@@ -88,21 +88,37 @@ export const didNotLand = (u: Unconfirmed): string =>
 export const couldNotConfirm = (u: Unconfirmed): string =>
   `We couldn’t confirm whether this went through: the connection dropped while sending, and Midnight couldn’t be checked. It may already have gone out (transaction ${u.identifier}). Don’t try again before ${clockTime(cannotLandAfter(u))}: until then it can still land, and trying again could publish it twice. After that it can’t land any more.`;
 
-/** The transaction a "couldn't confirm" message names, if it is one. */
-export const unconfirmedTxOf = (message: string): string | undefined =>
-  /^We couldn’t confirm whether this went through: .* \(transaction ([0-9a-f]+)\)\. Don’t try again before /s.exec(
-    message.replace(/^(Error|SponsorRefusal):\s*/, ''),
-  )?.[1];
+/**
+ * The transaction a "couldn't confirm" message names, or a refusal while an earlier call may still
+ * land (pending-calls.ts stillPending, stillUnchecked), if it is one.
+ */
+export const unconfirmedTxOf = (message: string): string | undefined => {
+  const m = message.replace(/^(Error|SponsorRefusal):\s*/, '');
+  return (
+    /^We couldn’t confirm whether this went through: .* \(transaction ([0-9a-f]+)\)\. Don’t try again before /s.exec(
+      m,
+    )?.[1] ??
+    /^Something sent from this browser may still reach Midnight \(transaction ([0-9a-f]+)\)\./.exec(m)?.[1] ??
+    /^We still can’t reach Midnight to check whether this went through \(transaction ([0-9a-f]+)\)\./.exec(m)?.[1]
+  );
+};
 
 // ---- asking Midnight --------------------------------------------------------------------
 
-/** One look at Midnight: whether the transaction is there, and the latest block's time (ms). */
-export type Landing = { readonly landed: boolean; readonly tipTime?: number };
+/**
+ * One look at Midnight: whether the transaction is there (and if so its hash and block, for the
+ * receipt), and the latest block's time (ms).
+ */
+export type Landing = {
+  readonly landed: boolean;
+  readonly tipTime?: number;
+  readonly tx?: { readonly hash: string; readonly height?: number; readonly time?: number };
+};
 /** Throws when the indexer can't be asked or doesn't answer properly. */
 export type LandingCheck = (identifier: string) => Promise<Landing>;
 
 export const LANDING_QUERY =
-  'query VEILCORE_LANDING($offset: TransactionOffset!) { transactions(offset: $offset) { hash } block { timestamp } }';
+  'query VEILCORE_LANDING($offset: TransactionOffset!) { transactions(offset: $offset) { hash block { height timestamp } } block { timestamp } }';
 
 /**
  * Ask the indexer (the same one, through the same relay, as the call's own reads) whether the
@@ -128,7 +144,18 @@ export const landingCheck =
     const txs = body.data?.transactions;
     if (!Array.isArray(txs)) throw new Error('The indexer’s answer had no transactions list.');
     const tipTime = blockTimeMs(body.data?.block?.timestamp);
-    return { landed: txs.length > 0, ...(tipTime === undefined ? {} : { tipTime }) };
+    const first = txs[0] as { hash?: unknown; block?: { height?: unknown; timestamp?: unknown } } | undefined;
+    const height = first?.block?.height;
+    const time = blockTimeMs(first?.block?.timestamp);
+    const tx =
+      first && typeof first.hash === 'string'
+        ? {
+            hash: first.hash,
+            ...(typeof height === 'number' && Number.isSafeInteger(height) ? { height } : {}),
+            ...(time === undefined ? {} : { time }),
+          }
+        : undefined;
+    return { landed: txs.length > 0, ...(tipTime === undefined ? {} : { tipTime }), ...(tx ? { tx } : {}) };
   };
 
 /** Why a watch ended without an answer from Midnight. */
@@ -156,7 +183,7 @@ const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const watchLanding = async (
   u: Unconfirmed,
   check: LandingCheck,
-  opts: WatchClock & { readonly untilMs?: number } = {},
+  opts: WatchClock & { readonly untilMs?: number; readonly onLanded?: (seen: Landing) => void } = {},
 ): Promise<'landed' | 'cannot-land'> => {
   const now = opts.now ?? Date.now;
   const sleep = opts.sleep ?? realSleep;
@@ -168,10 +195,15 @@ export const watchLanding = async (
     try {
       const seen = await check(u.identifier);
       failures = 0;
-      if (seen.landed) return 'landed';
+      if (seen.landed) {
+        opts.onLanded?.(seen);
+        return 'landed';
+      }
       if (seen.tipTime !== undefined && seen.tipTime > cannotLandAfter(u)) {
         const again = await check(u.identifier);
-        return again.landed ? 'landed' : 'cannot-land';
+        if (!again.landed) return 'cannot-land';
+        opts.onLanded?.(again);
+        return 'landed';
       }
     } catch (e) {
       last = e;

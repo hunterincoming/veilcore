@@ -13,6 +13,8 @@ import { SupportDetails } from '../SupportDetails';
 import type { SupportStep } from '../../veilcore/support-details';
 import { CODE_FONT } from '../../config/theme';
 import { usePendingCalls } from './usePendingCalls';
+import { PendingCallNotice } from './PendingCallNotice';
+import type { PendingCall } from '../../veilcore/chain/pending-calls';
 
 export const ChainStatusLine: React.FC<{
   busy: boolean;
@@ -20,7 +22,12 @@ export const ChainStatusLine: React.FC<{
   error?: string;
   /** What "Copy details for support" names as the failing step. */
   step?: SupportStep;
-}> = ({ busy, progress, error, step = 'key date stamp' }) => {
+  /**
+   * An earlier call about this screen's records that may still land, landed after all, or
+   * couldn't be checked (useChainCall `pending`): said here when no error already says it.
+   */
+  pending?: { held?: PendingCall; landed?: PendingCall; unknown?: PendingCall };
+}> = ({ busy, progress, error, step = 'key date stamp', pending }) => {
   const tr = useT();
   // Re-drawn when Midnight answers for a call this error names (chainProblem words it then).
   usePendingCalls();
@@ -40,6 +47,9 @@ export const ChainStatusLine: React.FC<{
           {chainProblem(error, tr).text}
           <SupportDetails step={step} error={error} />
         </Alert>
+      )}
+      {pending && (
+        <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} unknown={pending.unknown} />
       )}
     </>
   );

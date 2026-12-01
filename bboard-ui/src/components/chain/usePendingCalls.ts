@@ -8,6 +8,7 @@ import {
   onPendingCallsChange,
   pendingAbout,
   pendingCallsSnapshot,
+  pendingGeneration,
   resumePendingCalls,
   type PendingCall,
 } from '../../veilcore/chain/pending-calls';
@@ -15,9 +16,12 @@ import { unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
 
 export const usePendingCalls = (): Readonly<Record<string, PendingCall>> => {
   const all = useSyncExternalStore(onPendingCallsChange, pendingCallsSnapshot, pendingCallsSnapshot);
+  // Moves on when a watch ends without an answer, or a re-check fails: the screen looks again (its
+  // words change once the time has passed) and the once-a-minute check starts for what isn't watched.
+  const generation = useSyncExternalStore(onPendingCallsChange, pendingGeneration, pendingGeneration);
   useEffect(() => {
     if (Object.values(all).some((p) => p.state === 'checking')) resumePendingCalls();
-  }, [all]);
+  }, [all, generation]);
   return all;
 };
 
@@ -32,18 +36,20 @@ export const heldBy = (
 };
 
 /**
- * For a screen about these records: a call about any of them that may still land (its button
- * stays off), and one that landed after all (said once, until dismissed).
+ * For a screen about these records (or licenses): a call about any of them that may still land
+ * (its button stays off), and one that landed after all or couldn't be checked for a day (said
+ * until the person closes it).
  */
 export const usePendingAbout = (
-  about: readonly string[],
+  about: readonly string[] | undefined,
   contract?: PendingCall['contract'],
-): { held?: PendingCall; landed?: PendingCall } => {
+): { held?: PendingCall; landed?: PendingCall; unknown?: PendingCall } => {
   const all = usePendingCalls();
+  if (!about?.length) return {};
+  const mine = (p: PendingCall) => (!contract || p.contract === contract) && p.about.some((id) => about.includes(id));
   return {
     held: pendingAbout(about, contract, all),
-    landed: Object.values(all).find(
-      (p) => p.state === 'landed' && (!contract || p.contract === contract) && p.about.some((id) => about.includes(id)),
-    ),
+    landed: Object.values(all).find((p) => p.state === 'landed' && mine(p)),
+    unknown: Object.values(all).find((p) => p.state === 'unknown' && mine(p)),
   };
 };

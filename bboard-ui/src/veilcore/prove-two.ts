@@ -14,6 +14,7 @@
 // `proveTwo`) gets past that.
 // SPDX-License-Identifier: Apache-2.0
 
+import type { PendingReceipt } from './chain/pending-calls';
 import { addTwoClaim, isKeptOnDeviceOnly, type StrainRecord } from './records';
 import { claimMaterial, commitmentHex, type ClaimMaterial } from './claims-input';
 import type { DocumentRecordLike } from './document-profile';
@@ -34,6 +35,8 @@ type Progress = {
   readonly progress?: (msg: string) => void;
   /** The records the claim is about (chain/claims-call.ts: refused while one about them may still land). */
   readonly about?: readonly string[];
+  /** What to keep if it lands after the call has ended (chain/pending-calls.ts). */
+  readonly receipt?: PendingReceipt;
 };
 
 /** The two calls (chain/claims-call.ts). A test hands in its own, to read what a claim is given. */
@@ -91,29 +94,39 @@ const checkedPair = (a: StrainRecord, b: StrainRecord): void => {
 
 const materialOf = (r: StrainRecord) => claimMaterial(r as DocumentRecordLike & { fieldSet: HeldFieldSet });
 
-const kept = (
+/** What is kept on both records, less the transaction (also kept with the call: chain/pending-receipts.ts). */
+const draftOf = (
   kind: HeldTwoClaim['kind'],
-  receipt: Receipt,
   first: StrainRecord,
   second: StrainRecord,
   a: ClaimMaterial,
   b: ClaimMaterial,
   mayChange?: readonly number[],
-): HeldTwoClaim => {
-  const claim: HeldTwoClaim = {
-    ids: [first.id, second.id],
-    kind,
+) => ({
+  ids: [first.id, second.id] as const,
+  kind,
+  record: commitmentHex(a),
+  other: commitmentHex(b),
+  ...(first.keyBinding ? { keyBinding: first.keyBinding } : {}),
+  ...(second.keyBinding ? { otherKeyBinding: second.keyBinding } : {}),
+  schema: first.fieldSet!.schema,
+  ...(mayChange ? { mayChange: [...mayChange] } : {}),
+});
+
+const callOpts = (opts: Opts, draft: ReturnType<typeof draftOf>): Progress => ({
+  progress: opts.progress,
+  about: [...draft.ids],
+  receipt: { kind: 'two-claim', claim: draft },
+});
+
+const kept = (draft: ReturnType<typeof draftOf>, receipt: Receipt): HeldTwoClaim => {
+  const claim = {
+    ...draft,
     contract: receipt.contract,
     txId: receipt.txId,
     blockHeight: receipt.blockHeight,
     ...(receipt.blockTime !== undefined ? { blockTime: receipt.blockTime } : {}),
-    record: commitmentHex(a),
-    other: commitmentHex(b),
-    ...(first.keyBinding ? { keyBinding: first.keyBinding } : {}),
-    ...(second.keyBinding ? { otherKeyBinding: second.keyBinding } : {}),
-    schema: first.fieldSet!.schema,
-    ...(mayChange ? { mayChange: [...mayChange] } : {}),
-  };
+  } as HeldTwoClaim;
   addTwoClaim(claim);
   return claim;
 };
@@ -130,11 +143,8 @@ export const proveDistinct = async (
   const calls = await callsFor(opts);
   const [a, b] = await Promise.all([materialOf(first), materialOf(second)]);
   if (commitmentHex(a) === commitmentHex(b)) refuseWith({ key: 'app.tworec.refuse.sameRecord' });
-  const receipt = await calls.proveDistinctOnChain(a, b, {
-    progress: opts.progress,
-    about: [first.id, second.id],
-  });
-  return kept('distinct', receipt, first, second, a, b);
+  const draft = draftOf('distinct', first, second, a, b);
+  return kept(draft, await calls.proveDistinctOnChain(a, b, callOpts(opts, draft)));
 };
 
 /**
@@ -154,9 +164,6 @@ export const proveUnchanged = async (
   const calls = await callsFor(opts);
   const [a, b] = await Promise.all([materialOf(original), materialOf(corrected)]);
   if (commitmentHex(a) === commitmentHex(b)) refuseWith({ key: 'app.tworec.refuse.sameRecord' });
-  const receipt = await calls.proveUnchangedOnChain(a, b, slots, {
-    progress: opts.progress,
-    about: [original.id, corrected.id],
-  });
-  return kept('unchanged', receipt, original, corrected, a, b, slots);
+  const draft = draftOf('unchanged', original, corrected, a, b, slots);
+  return kept(draft, await calls.proveUnchangedOnChain(a, b, slots, callOpts(opts, draft)));
 };

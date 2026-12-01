@@ -8,16 +8,26 @@ import { useCallback, useState } from 'react';
 import { SponsorRefusal } from '../../veilcore/chain/sponsor-client';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import { useI18n } from '../../i18n';
-import { heldBy, usePendingCalls } from './usePendingCalls';
+import { heldBy, usePendingAbout, usePendingCalls } from './usePendingCalls';
 
-/** `paused`: dating on Midnight is paused (DATING_PAUSED); `run` then sends nothing and says why. */
-export const useChainCall = <T>(paused: boolean = DATING_PAUSED) => {
+/**
+ * `paused`: dating on Midnight is paused (DATING_PAUSED); `run` then sends nothing and says why.
+ * `about`: the records or licenses the screen's calls are about, passed to each call as `about`
+ * too (actions.ts), so a call about them that may still land holds this screen after a reload.
+ */
+export const useChainCall = <T>(
+  opts: boolean | { readonly paused?: boolean; readonly about?: readonly string[] } = {},
+) => {
+  const paused = typeof opts === 'boolean' ? opts : (opts.paused ?? DATING_PAUSED);
+  const about = typeof opts === 'boolean' ? undefined : opts.about;
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string>();
   const [error, setError] = useState<string>();
   const [result, setResult] = useState<T>();
-  const held = heldBy(error, usePendingCalls()) !== undefined;
+  const all = usePendingCalls();
+  const pending = usePendingAbout(about, 'main');
+  const held = heldBy(error, all) !== undefined || pending.held !== undefined;
 
   const run = useCallback(
     async (job: (progress: (m: string) => void) => Promise<T>): Promise<T | undefined> => {
@@ -52,5 +62,5 @@ export const useChainCall = <T>(paused: boolean = DATING_PAUSED) => {
   );
 
   /** `busy`: running, or held; `running`: a call is going now (its progress line shows). */
-  return { busy: busy || held, running: busy, held, progress, error, result, run, paused };
+  return { busy: busy || held, running: busy, held, pending, about, progress, error, result, run, paused };
 };

@@ -119,7 +119,7 @@ export const OffspringRoyalty: React.FC<{
   const plant = current ?? before;
   const [status, setStatus] = useState<Status>();
   const [pick, setPick] = useState('');
-  const call = useChainCall<unknown>();
+  const call = useChainCall<unknown>({ about: [obligation] });
 
   const check = useCallback(() => {
     if (!plant) return;
@@ -238,7 +238,10 @@ export const OffspringRoyalty: React.FC<{
             void call.run(async (progress) => {
               const { proposeObligationOnChain } = await import('../../veilcore/chain/actions');
               return after(
-                proposeObligationOnChain(hexBytes(issuerSecret), plant.recordIdentity, obligation, { progress }),
+                proposeObligationOnChain(hexBytes(issuerSecret), plant.recordIdentity, obligation, {
+                  progress,
+                  about: call.about,
+                }),
               );
             })
           }
@@ -255,7 +258,10 @@ export const OffspringRoyalty: React.FC<{
             void call.run(async (progress) => {
               const { withdrawObligationOnChain } = await import('../../veilcore/chain/actions');
               return after(
-                withdrawObligationOnChain(hexBytes(issuerSecret), plant.recordIdentity, obligation, { progress }),
+                withdrawObligationOnChain(hexBytes(issuerSecret), plant.recordIdentity, obligation, {
+                  progress,
+                  about: call.about,
+                }),
               );
             })
           }
@@ -272,7 +278,12 @@ export const OffspringRoyalty: React.FC<{
           onConfirm={() =>
             void call.run(async (progress) => {
               const { dischargeOnChain } = await import('../../veilcore/chain/actions');
-              return after(dischargeOnChain(hexBytes(issuerSecret), plant.recordIdentity, obligation, { progress }));
+              return after(
+                dischargeOnChain(hexBytes(issuerSecret), plant.recordIdentity, obligation, {
+                  progress,
+                  about: call.about,
+                }),
+              );
             })
           }
         />
@@ -286,7 +297,12 @@ export const OffspringRoyalty: React.FC<{
             onClick={() =>
               void call.run(async (progress) => {
                 const { acceptObligationOnChain } = await import('../../veilcore/chain/actions');
-                return after(acceptObligationOnChain(hexBytes(myPlant.secret), obligation, beneficiary, { progress }));
+                return after(
+                  acceptObligationOnChain(hexBytes(myPlant.secret), obligation, beneficiary, {
+                    progress,
+                    about: call.about,
+                  }),
+                );
               })
             }
           >
@@ -300,13 +316,24 @@ export const OffspringRoyalty: React.FC<{
             onConfirm={() =>
               void call.run(async (progress) => {
                 const { rejectObligationOnChain } = await import('../../veilcore/chain/actions');
-                return after(rejectObligationOnChain(hexBytes(myPlant.secret), obligation, beneficiary, { progress }));
+                return after(
+                  rejectObligationOnChain(hexBytes(myPlant.secret), obligation, beneficiary, {
+                    progress,
+                    about: call.about,
+                  }),
+                );
               })
             }
           />
         </Stack>
       )}
-      <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
+      <ChainStatusLine
+        pending={call.pending}
+        busy={call.busy}
+        progress={call.progress}
+        error={call.error}
+        step="agreement"
+      />
     </Stack>
   );
 };

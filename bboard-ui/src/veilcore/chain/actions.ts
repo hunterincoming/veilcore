@@ -33,7 +33,7 @@ import { assertNotPaused } from './paused';
 import { e2eChain } from './e2e-chain';
 import { landedHash } from './tx-hash';
 import { clockTime, unconfirmedProgress } from './unconfirmed';
-import { pendingAbout, stillPending, watchUnconfirmed } from './pending-calls';
+import { holdWords, pendingAbout, watchUnconfirmed, type PendingReceipt } from './pending-calls';
 
 export type ChainReceipt = {
   readonly circuit: BrowserCircuit;
@@ -99,6 +99,8 @@ export type CallOptions = {
    * land (pending-calls.ts), this one is refused before anything is proved or sent.
    */
   readonly about?: readonly string[];
+  /** What to keep if it turns out to have landed after the call itself has ended (pending-calls.ts). */
+  readonly receipt?: PendingReceipt;
 };
 
 /** A call's arguments, or how to make them from the contract's state just read (a free license slot). */
@@ -116,7 +118,7 @@ const call = async (
   const contractAddress = CHAIN_CONTRACT ?? '';
   const progress = opts.progress ?? (() => undefined);
   const waiting = opts.about?.length ? pendingAbout(opts.about, 'main') : undefined;
-  if (waiting) throw new Error(stillPending(waiting, clockTime(waiting.ttl)));
+  if (waiting) throw new Error(holdWords(waiting, clockTime(waiting.ttl)));
   let landed = false;
   let sentAs: string | undefined;
   const hooks: Hooks = { progress, onSealed: opts.onSealed, onSent: (id) => (sentAs = id) };
@@ -185,7 +187,12 @@ const call = async (
     const unsure = providers.unconfirmed();
     if (unsure) {
       progress(unconfirmedProgress(unsure));
-      await watchUnconfirmed(unsure, { contract: 'main', about: opts.about }, deps.landing, deps.landingClock);
+      await watchUnconfirmed(
+        unsure,
+        { contract: 'main', about: opts.about, address: contractAddress, receipt: opts.receipt },
+        deps.landing,
+        deps.landingClock,
+      );
       landed = true;
     } else progress('Waiting for the network to include it (usually under a minute)…');
     const fin = await withTimeout(

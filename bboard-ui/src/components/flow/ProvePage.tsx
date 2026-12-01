@@ -158,7 +158,9 @@ const Answer: React.FC<{
   record?: ReturnType<typeof getRecord>;
   secret: string;
 }> = ({ req, token, recordId, record, secret }) => {
-  const call = useChainCall<{ txId: string; sent: true } | { txId: string; sent: false; why: string }>();
+  const call = useChainCall<{ txId: string; sent: true } | { txId: string; sent: false; why: string }>({
+    about: [recordId],
+  });
   const notReady = chainNotReady();
   // An animal's or a strain's record is called that, never "this plant" (translate.ts forKind).
   // Opened fresh, this page doesn't load the holder's records (round 6: no request here carries
@@ -171,7 +173,7 @@ const Answer: React.FC<{
   const prove = () =>
     call.run(async (progress) => {
       const { proveOwnershipOnChain } = await import('../../veilcore/chain/actions');
-      const receipt = await proveOwnershipOnChain(hexBytes(secret), req.challenge, { progress });
+      const receipt = await proveOwnershipOnChain(hexBytes(secret), req.challenge, { progress, about: call.about });
       progress('Sending the answer back…'); // shown in the visitor's language (progress-words.ts)
       const posted = await answerProveRequest(req.id, receipt.txId, token);
       return 'error' in posted
@@ -255,7 +257,13 @@ const Answer: React.FC<{
           </Button>
         </>
       )}
-      <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="proving you hold a record" />
+      <ChainStatusLine
+        pending={call.pending}
+        busy={call.busy}
+        progress={call.progress}
+        error={call.error}
+        step="proving you hold a record"
+      />
       <Typography variant="caption" color="text.secondary">
         {t('app.prove.fewMinutes')}
       </Typography>

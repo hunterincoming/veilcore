@@ -23,6 +23,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { sha256 } from '@noble/hashes/sha2.js';
+import { unconfirmedTxOf } from './chain/unconfirmed';
 import { inflateSync, strFromU8, unzipSync } from 'fflate';
 import { allRecords, createRecords, type ParentRef, type StrainRecord } from './records';
 import { loadLedger, saveLedger, type Ledger } from './bulk-import-ledger';
@@ -2104,11 +2105,7 @@ export const stampWait = (e: unknown, now = Date.now()): StampQueueState => {
   // Sent, and whether it went through couldn't be confirmed (chain/unconfirmed.ts), or an earlier
   // one about this record may still land: stopped like a stamp that WAS sent, never retried by
   // itself (it was, after 5 minutes, until 30 Nov 2026).
-  const pendingTx =
-    /^(?:Error:\s*)?We couldn’t confirm whether this went through: .*\(transaction ([0-9a-f]+)\)/s.exec(msg)?.[1] ??
-    /^(?:Error:\s*)?Something sent from this browser may still reach Midnight \(transaction ([0-9a-f]+)\)/.exec(
-      msg,
-    )?.[1];
+  const pendingTx = unconfirmedTxOf(msg);
   if (pendingTx) return { stopped: msg, holdTx: pendingTx };
   if (/WAS sent/.test(msg)) {
     const tx = /WAS sent \(([^)]+)\)/.exec(msg)?.[1];

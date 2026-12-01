@@ -88,12 +88,14 @@ export const useKeyStampQueue = (recordIds: readonly string[], enabled: boolean)
         const k = ensureKeysFor(record);
         const { anchorOnChain, identityOf } = await import('../../veilcore/chain/actions');
         const secret = hexBytes(k.recordSecret);
+        const identity = identityOf(secret);
         const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), {
           progress: (p) => alive.current && setCurrent({ name, progress: p }),
           about: [next],
+          receipt: { kind: 'anchor', recordId: next, identity, network: NETWORK },
         });
         setAnchor(next, {
-          identity: identityOf(secret),
+          identity,
           network: NETWORK,
           contractAddress: CHAIN_CONTRACT ?? '',
           txId: receipt.txId,

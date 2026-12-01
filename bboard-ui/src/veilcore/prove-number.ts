@@ -12,6 +12,7 @@
 // of the record, which is never uploaded (records.ts addClaim, outbox.ts neverSend).
 // SPDX-License-Identifier: Apache-2.0
 
+import type { PendingReceipt } from './chain/pending-calls';
 import { addClaim, isKeptOnDeviceOnly, type StrainRecord } from './records';
 import { claimMaterial, commitmentHex, type ClaimMaterial } from './claims-input';
 import type { MadeClaim } from './claim-link';
@@ -33,6 +34,8 @@ type Progress = {
   readonly progress?: (msg: string) => void;
   /** The records the claim is about (chain/claims-call.ts: refused while one about them may still land). */
   readonly about?: readonly string[];
+  /** What to keep if it lands after the call has ended (chain/pending-calls.ts). */
+  readonly receipt?: PendingReceipt;
 };
 
 /** The two claim calls (chain/claims-call.ts). A test hands in its own, to read what a claim is given. */
@@ -105,22 +108,32 @@ export const proveNumber = async (
   const calls = opts.calls ?? e2eCalls() ?? (await import('./chain/claims-call'));
   const m = await claimMaterial(record as DocumentRecordLike & { fieldSet: HeldFieldSet });
   const sealed = BigInt(held.values[slot] ?? '0');
-  const receipt =
-    how === 'exactly'
-      ? await calls.proveValueOnChain(m, slot, { progress: opts.progress, about: [record.id] })
-      : await calls.proveRangeOnChain(m, slot, how, bound, { progress: opts.progress, about: [record.id] });
-  const claim: MadeClaim = {
+  // What is kept on the record, less the transaction: also kept with the call, so a claim that
+  // lands after the call has ended still leaves it (chain/pending-receipts.ts).
+  const draft = {
     kind: how === 'exactly' ? 'value' : 'range',
-    contract: receipt.contract,
-    txId: receipt.txId,
-    blockHeight: receipt.blockHeight,
-    ...(receipt.blockTime !== undefined ? { blockTime: receipt.blockTime } : {}),
     record: commitmentHex(m),
     ...(record.keyBinding ? { keyBinding: record.keyBinding } : {}),
     schema: held.schema,
     slot,
     ...(how === 'exactly' ? { value: sealed.toString() } : { op: how, bound: bound.toString() }),
+  } as const;
+  const callOpts = {
+    progress: opts.progress,
+    about: [record.id],
+    receipt: { kind: 'claim', recordId: record.id, claim: draft } as const,
   };
+  const receipt =
+    how === 'exactly'
+      ? await calls.proveValueOnChain(m, slot, callOpts)
+      : await calls.proveRangeOnChain(m, slot, how, bound, callOpts);
+  const claim = {
+    ...draft,
+    contract: receipt.contract,
+    txId: receipt.txId,
+    blockHeight: receipt.blockHeight,
+    ...(receipt.blockTime !== undefined ? { blockTime: receipt.blockTime } : {}),
+  } as MadeClaim;
   addClaim(record.id, claim);
   return claim;
 };

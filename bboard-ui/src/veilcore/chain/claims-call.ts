@@ -38,7 +38,7 @@ import { fromSerialized } from '../../../../contract/src/contract-state';
 import { assertNotPaused } from './paused';
 import { landedHash } from './tx-hash';
 import { clockTime, unconfirmedProgress } from './unconfirmed';
-import { pendingAbout, stillPending, watchUnconfirmed } from './pending-calls';
+import { holdWords, pendingAbout, watchUnconfirmed, type PendingReceipt } from './pending-calls';
 import { SPONSOR_SENT_NOTHING, SponsorRefusal } from './sponsor-client';
 
 const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -67,6 +67,8 @@ export type ClaimCallOptions = {
    * land (pending-calls.ts), this one is refused before anything is proved or sent.
    */
   readonly about?: readonly string[];
+  /** What to keep if it turns out to have landed after the call itself has ended (pending-calls.ts). */
+  readonly receipt?: PendingReceipt;
 };
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -121,7 +123,7 @@ const claimCall = async (
   const contractAddress = opts.contract ?? CLAIMS_CONTRACT ?? '';
   const progress = opts.progress ?? (() => undefined);
   const waiting = opts.about?.length ? pendingAbout(opts.about, 'claims') : undefined;
-  if (waiting) throw new Error(stillPending(waiting, clockTime(waiting.ttl)));
+  if (waiting) throw new Error(holdWords(waiting, clockTime(waiting.ttl)));
   let landed = false;
   let sentAs: string | undefined;
   const hooks: Hooks = { progress, onSent: (id) => (sentAs = id) };
@@ -178,7 +180,12 @@ const claimCall = async (
     const unsure = providers.unconfirmed();
     if (unsure) {
       progress(unconfirmedProgress(unsure));
-      await watchUnconfirmed(unsure, { contract: 'claims', about: opts.about }, deps.landing, deps.landingClock);
+      await watchUnconfirmed(
+        unsure,
+        { contract: 'claims', about: opts.about, address: contractAddress, receipt: opts.receipt },
+        deps.landing,
+        deps.landingClock,
+      );
       landed = true;
     } else progress('Waiting for the network to include it (usually under a minute)…');
     const fin = await withTimeout(

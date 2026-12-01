@@ -96,6 +96,7 @@ export const LabSignaturePanel: React.FC<{
       const receipt = await proveAttestedOnChain(await claimMaterial(held), sig, {
         progress: setProgress,
         about: [record.id],
+        receipt: { kind: 'lab-signature', recordId: record.id },
       });
       setLabOnChain(record.id, {
         contract: receipt.contract,
@@ -188,7 +189,7 @@ export const LabSignaturePanel: React.FC<{
             {shownError(error, tr)}
           </Alert>
         )}
-        <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} />
+        <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} unknown={pending.unknown} />
       </Stack>
     </Paper>
   );
