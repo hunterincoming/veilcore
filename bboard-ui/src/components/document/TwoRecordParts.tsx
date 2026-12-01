@@ -9,6 +9,7 @@ import {
   TWO_RECORD_FORMS,
   comparedOf,
   formSlots,
+  twoCircuit,
   twoRecordStatusKey,
   type TwoClaim,
   type TwoKind,
@@ -75,9 +76,14 @@ export const TwoRecordLimits: React.FC<{ kind: TwoKind }> = ({ kind }) => {
   );
 };
 
-/** The status line: built, not yet run on mainnet, until the reviewed flag says it has. */
-export const TwoRecordStatus: React.FC<{ ranOnMainnet?: boolean }> = ({
-  ranOnMainnet = TWO_RECORD_CLAIMS_RUN_ON_MAINNET,
+/**
+ * The status line for one claim: built, not yet run on mainnet, until its circuit's reviewed flag
+ * (config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET) says it has. Each claim has its own, since one
+ * can have run on mainnet while the other hasn't.
+ */
+export const TwoRecordStatus: React.FC<{ kind: TwoKind; ranOnMainnet?: boolean }> = ({
+  kind,
+  ranOnMainnet = TWO_RECORD_CLAIMS_RUN_ON_MAINNET[twoCircuit(kind)],
 }) => {
   const { t } = useT();
   const key = twoRecordStatusKey(ranOnMainnet);

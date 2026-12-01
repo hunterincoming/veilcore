@@ -250,14 +250,24 @@ export const twoRecordClaimsSponsoredFor = (n: string): boolean => TWO_RECORD_CL
 export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(NETWORK);
 
 /**
- * Whether those two claims have worked on veilcore.org: one of each proved there, its link
- * checked in another browser. Until then the page says they are built and not yet run on
- * Midnight's main network (two-record-claims.ts twoRecordStatusKey), never that they are live.
- * Hunter turns it on in a reviewed commit after that first run, never before; it can't be on
- * while TWO_RECORD_CLAIMS_SPONSORED is off (components/document/two-record-claims.test.ts). Switching
- * the claims on (above) does not turn this on: nothing is called live until it has worked once on mainnet.
+ * Whether each of those two claims has worked on veilcore.org, one flag per circuit. Until one
+ * has, its status line says it is built and not yet run on Midnight's main network
+ * (two-record-claims.ts twoRecordStatusKey), never that it is live. Hunter turns each on in a
+ * reviewed commit after its first run there, never before; neither can be on while
+ * TWO_RECORD_CLAIMS_SPONSORED is off (components/document/two-record-claims.test.ts). Switching
+ * the claims on (above) does not turn these on: nothing is called live until it has worked once
+ * on mainnet.
+ *
+ * proveDistinct, on: on 1 December 2026 it ran on veilcore.org for the first time, on two of
+ * Hunter's own test records (transaction
+ * 575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f, block 3693294, 11:20:48 UTC,
+ * proveDistinct on claims contract version 1, result SUCCESS), and the page said "Proved on
+ * Midnight". proveUnchanged, off: it has not run on mainnet yet.
  */
-export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET = false;
+export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: Readonly<Record<'proveDistinct' | 'proveUnchanged', boolean>> = {
+  proveDistinct: true,
+  proveUnchanged: false,
+};
 
 /** The label agreements carry while AGREEMENTS_LIVE is false. */
 export const PRACTICE_LABEL = AGREEMENTS_LIVE ? '' : 'Practice only';

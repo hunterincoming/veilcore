@@ -94,7 +94,7 @@ a fact" says so before the button, for every record, in five languages (`app.cla
 6. **Built (4 November 2026).** A laboratory signing a certificate's record (`proveAttested`), so
    a claim is about numbers a lab signed, not the holder's typing, with three genetic similarity
    forms (soybean, maize, any crop or strain): docs/lab-signing.md.
-7. **Built (26 November 2026), not yet run on Midnight's main network.** Two claims about a pair
+7. **Built (26 November 2026). "Different" ran on Midnight's main network on 1 December 2026; "correction" not yet.** Two claims about a pair
    of the holder's own records (`bboard-ui/src/veilcore/two-record-claims.ts`, folded under
    "More ways to prove" on the page of a record with sealed numbers; not a page of its own):
    "Show these two records are different" (`proveDistinct`: they differ in at least k of the
@@ -118,11 +118,18 @@ a fact" says so before the button, for every record, in five languages (`app.cla
    leaves either out, and every deploy checks its live sponsor again,
    `scripts/two-record-claims.mjs`). The order: one of each on the test site first, for free; then
    one of each on veilcore.org from a computer, each link checked in another browser; only then
-   `TWO_RECORD_CLAIMS_RUN_ON_MAINNET`, in its own change. Proving at k=17 in a browser
+   that claim's switch in `TWO_RECORD_CLAIMS_RUN_ON_MAINNET`, in its own change. The switch is one
+   per circuit, so each claim's status line says its own state. Proving at k=17 in a browser
    was measured on 30 November 2026: about 5 minutes per proof in Chromium on a 2-CPU, 2.1 GHz
    test machine (median of 3 for each circuit), 1.6 GB of WebAssembly memory, about twice a
    one-number range claim; every proof checked against the published verifier key. A recent
    laptop is estimated at 2 to 3 minutes; phones were not tested and are likely to fail. So the
    panel has its own line (`app.tworec.computer`): a few minutes, use a computer, keep the tab
-   open. Until a real run on veilcore.org, the page says
-   "Built, not yet run on Midnight's main network" (`TWO_RECORD_CLAIMS_RUN_ON_MAINNET`).
+   open. Until a claim's first real run on veilcore.org, its status line says
+   "Built, not yet run on Midnight's main network" (`TWO_RECORD_CLAIMS_RUN_ON_MAINNET`, one switch
+   per circuit). **"Different" ran there on 1 December 2026:** `proveDistinct` on the claims
+   contract (version 1), two of our own test records, transaction
+   `575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f`, block 3693294, 11:20:48
+   UTC, and the page said "Proved on Midnight"; its status line now says "This has run on
+   Midnight's main network." `proveUnchanged` has not run on mainnet yet, and its status line still
+   says "Built, not yet run on Midnight's main network".

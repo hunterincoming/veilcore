@@ -29,8 +29,8 @@ records' fingerprints but does not check those two profiles' own rules)
 
 | Status | |
 |---|---|
-| **Live on veilcore.org** | Sealing records, dated in batches on Midnight mainnet · check pages · proving a record by link · dating a DNA report pairing · lab codes and signed receipts · licenses and royalty reports · handing a license on to another grower, with the breeder's approval · proving you hold a live license from a record · documents kept on the device only · proving a fact from a sealed document · production chains of linked document records · numbers and results a lab signs, one at a time or as a spreadsheet · adding a lab's result file to another breeder's records · five of ICAR 2023's parentage checks proved from a lab's result · microbe and cell-line records. No wallet needed: VeilCore's fee service pays the network fee. Every record so far is our own test data, and the lab runs of 21 November 2026 used a DEMO lab key and invented data. Dates and transactions: [Where it stands](#where-it-stands) and [What leaves your browser](#what-leaves-your-browser). |
-| **Built, not yet run on mainnet** | Proving that two records differ, or that a correction changed only some values: switched on for veilcore.org and test.veilcore.org in the code on `main` (`TWO_RECORD_CLAIMS_SPONSORED` in `bboard-ui/src/config/copy.ts`), on each site from its next deploy; not yet run on mainnet. |
+| **Live on veilcore.org** | Sealing records, dated in batches on Midnight mainnet · check pages · proving a record by link · dating a DNA report pairing · lab codes and signed receipts · licenses and royalty reports · handing a license on to another grower, with the breeder's approval · proving you hold a live license from a record · proving that two of your records differ, without showing their numbers · documents kept on the device only · proving a fact from a sealed document · production chains of linked document records · numbers and results a lab signs, one at a time or as a spreadsheet · adding a lab's result file to another breeder's records · five of ICAR 2023's parentage checks proved from a lab's result · microbe and cell-line records. No wallet needed: VeilCore's fee service pays the network fee. Every record so far is our own test data, and the lab runs of 21 November 2026 used a DEMO lab key and invented data. Dates and transactions: [Where it stands](#where-it-stands) and [What leaves your browser](#what-leaves-your-browser). |
+| **Built, not yet run on mainnet** | Proving that a correction changed only some values: switched on for veilcore.org and test.veilcore.org (`TWO_RECORD_CLAIMS_SPONSORED` in `bboard-ui/src/config/copy.ts`); not yet run on mainnet. |
 | **Test network only** | A lab's viability result for a sample before or after a kill step. |
 | **Built, switched off** | Paid plans for labs: built in the registry, switched off; not on veilcore.org (`veilcore-api` README, "Paid plans"). A plan that hides which records are a lab's is a design only ([docs/lab-plan.md](docs/lab-plan.md)). |
 
@@ -136,6 +136,13 @@ indexer of your own choosing instead of ours, see [docs/reproduce-build.md](docs
   record" (transaction `7f5ce785f2d61572799b232adb0c91b3b4cb72cd91d0ee4f0c5f474c39d9e2cf`, block
   3652875, `proveLicense` on contract version 1; `LICENSE_PROOF_RUN_ON_MAINNET` in
   `bboard-ui/src/config/copy.ts`).
+- **Proving that two of your records differ: live on veilcore.org.** On 1 December 2026 two of
+  our own test records were proved different there without showing their numbers, and the page
+  said "Proved on Midnight" (transaction
+  `575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f`, block 3693294,
+  `proveDistinct` on the claims contract, version 1; `TWO_RECORD_CLAIMS_RUN_ON_MAINNET` in
+  `bboard-ui/src/config/copy.ts`). Proving that a correction changed only some values
+  (`proveUnchanged`) is switched on there too but has not run on mainnet yet.
 - **Licenses and royalties: live on veilcore.org.** On 8 November 2026 a license was accepted
   and a royalty report sent, answered, marked paid and confirmed received, end to end on
   mainnet. On 28 November 2026 the rest of a license's life ran there too, with invented test

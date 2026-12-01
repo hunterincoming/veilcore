@@ -51,6 +51,16 @@ const APP_RAW = 'https://raw.githubusercontent.com/hunterincoming/veilcore/main'
 const copyFlag = (root: string, name: string): boolean =>
   new RegExp(`export const ${name}\\s*=\\s*true\\b`).test(readFileSync(resolve(root, 'src/config/copy.ts'), 'utf8'));
 
+/**
+ * One circuit's switch in a per-circuit flag in config/copy.ts
+ * (`export const NAME: … = {\n  circuit: true,\n … };`), read as source.
+ */
+const copyCircuitFlag = (root: string, name: string, circuit: string): boolean => {
+  const src = readFileSync(resolve(root, 'src/config/copy.ts'), 'utf8');
+  const body = new RegExp(`export const ${name}\\b[^=]*=\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? '';
+  return new RegExp(`\\b${circuit}\\s*:\\s*true\\b`).test(body);
+};
+
 /** Whether licenses are on at veilcore.org, as the app's own switch says. */
 export const agreementsLive = (root: string): boolean => copyFlag(root, 'AGREEMENTS_LIVE');
 
@@ -70,6 +80,10 @@ export interface StatusFlags {
   documentChainRunOnMainnet: boolean;
   /** HAND_ON_RUN_ON_MAINNET: handing a license on, with the breeder's approval, has worked there. */
   handOnRunOnMainnet: boolean;
+  /** TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveDistinct: proving two records differ has worked there. */
+  twoDistinctRunOnMainnet: boolean;
+  /** TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged: proving a correction changed only some values has. */
+  twoUnchangedRunOnMainnet: boolean;
 }
 
 export const statusFlags = (root: string): StatusFlags => ({
@@ -80,6 +94,8 @@ export const statusFlags = (root: string): StatusFlags => ({
   deviceOnlyClaimsRunOnMainnet: copyFlag(root, 'DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET'),
   documentChainRunOnMainnet: copyFlag(root, 'DOCUMENT_CHAIN_RUN_ON_MAINNET'),
   handOnRunOnMainnet: copyFlag(root, 'HAND_ON_RUN_ON_MAINNET'),
+  twoDistinctRunOnMainnet: copyCircuitFlag(root, 'TWO_RECORD_CLAIMS_RUN_ON_MAINNET', 'proveDistinct'),
+  twoUnchangedRunOnMainnet: copyCircuitFlag(root, 'TWO_RECORD_CLAIMS_RUN_ON_MAINNET', 'proveUnchanged'),
 });
 
 /** The rows of the README's status table, in its order. */
@@ -151,12 +167,18 @@ export const statusItems = (f: StatusFlags): StatusItem[] => {
     { where: 'live', text: 'microbe and cell-line records', key: /Microbe and cell-line records/i },
     // Ran on veilcore.org on 21 Nov 2026 (docs/lab-mainnet-test.md, third run).
     { where: 'live', text: 'adding a lab’s result file to another breeder’s records', key: /lab's result file/i },
-    // Switched on for veilcore.org and test.veilcore.org (TWO_RECORD_CLAIMS_SPONSORED), but neither has run on mainnet yet
-    // (TWO_RECORD_CLAIMS_RUN_ON_MAINNET): built, not live.
+    // Switched on for veilcore.org and test.veilcore.org (TWO_RECORD_CLAIMS_SPONSORED); each is live
+    // only once its circuit has run there (TWO_RECORD_CLAIMS_RUN_ON_MAINNET). proveDistinct ran on
+    // veilcore.org on 1 Dec 2026 (block 3693294); proveUnchanged hasn't yet.
     {
-      where: 'built',
-      text: 'proving that two records differ, or that a correction changed only some values',
-      key: /Proving that two records differ/i,
+      where: ran(f.twoDistinctRunOnMainnet),
+      text: 'proving that two of your records differ',
+      key: /proving that two of your records differ/i,
+    },
+    {
+      where: ran(f.twoUnchangedRunOnMainnet),
+      text: 'proving that a correction changed only some values',
+      key: /proving that a correction changed only some values/i,
     },
     { where: 'test', text: 'a lab’s viability result for a sample before or after a kill step', key: /viability/i },
     // Paying royalties in NIGHT stays on test networks and out of the public status lists until
