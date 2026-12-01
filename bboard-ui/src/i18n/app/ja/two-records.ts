@@ -53,6 +53,12 @@ export const twoRecords = {
     'その取引は、VeilCoreのクレーム用スマートコントラクト上の、二つの記録についての単一のクレームではありません。',
   'app.tworec.computer':
     '証明には数分かかり、多くのメモリが必要です。コンピューターを使い、終わるまでこのタブを開いたままにしてください。スマートフォンでの動作はまだ確認していません。',
+  // One line on what goes public, above the button; the full receipt is under Details.
+  'app.tworec.public.distinct':
+    'Midnightで永久に公開されるのは、それぞれの記録のコード、使っているフォームの種類、日付です。数値は公開されません。',
+  'app.tworec.public.unchanged':
+    'Midnightで永久に公開されるのは、それぞれの記録のコード、使っているフォームの種類、チェックしたリスト、日付です。数値は公開されません。',
+  'app.tworec.details': '詳細と注意点',
   'app.tworec.tie':
     '二つの記録のコードはMidnightに置かれ、VeilCoreと、どちらかの記録の確認リンクを持つ人は、この証明をそれらと結び付けることができます。VeilCoreは、それらに日付を付けた保有者キーとも結び付けることができます。',
   'app.tworec.made': '二つの記録について証明したこと',

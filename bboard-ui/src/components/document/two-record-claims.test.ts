@@ -195,6 +195,18 @@ describe('the panel, in all five languages', () => {
       expect(html, lang).toMatch(/data-two-go=""[^>]*disabled|disabled[^>]*data-two-go=""/);
       // The receipt names what goes public.
       expect(html, lang).toContain(escape(d['app.receipt.fact.otherCertificate']));
+      // Above the button: what goes public in one line. The rest is under one visible fold,
+      // closed at first but still in the page, its wording unchanged.
+      expect(html, lang).toContain(escape(d['app.tworec.public.distinct']));
+      expect(html, lang).toContain(escape(d['app.tworec.details']));
+      expect(html, lang).toMatch(/aria-expanded="false"[^>]*data-two-details-toggle/);
+      const fold = html.indexOf('data-two-details=');
+      const go = html.indexOf('data-two-go');
+      expect(fold, lang).toBeGreaterThan(html.indexOf('data-two-public'));
+      expect(go, lang).toBeGreaterThan(fold);
+      for (const inside of ['data-two-limits="distinct"', 'data-two-tie', 'data-receipt=', 'data-two-status'])
+        expect(html.indexOf(inside), `${lang} ${inside}`).toBeGreaterThan(fold);
+      expect(html.indexOf(escape(d['app.tworec.distinct.text'].split('{k}')[0])), lang).toBeGreaterThan(fold);
     }
   });
 
@@ -228,6 +240,8 @@ describe('the panel, in all five languages', () => {
       expect(html, lang).toContain(escape(d['app.tworec.preview.unchanged'].replace('{list}', thc)));
       expect(html, lang).toContain('data-two-limits="unchanged"');
       expect(html, lang).toContain(escape(d['app.tworec.not.correction']));
+      expect(html, lang).toContain(escape(d['app.tworec.public.unchanged']));
+      expect(html, lang).toContain(escape(d['app.tworec.unchanged.text']));
       expect(html, lang).not.toContain('data-two-unpaid');
       expect(html, lang).not.toMatch(/data-two-go=""[^>]*disabled|disabled[^>]*data-two-go=""/);
     }

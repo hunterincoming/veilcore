@@ -60,6 +60,12 @@ export const twoRecords = {
     'Cette transaction n’est pas une seule preuve sur deux enregistrements sur le contrat des preuves de VeilCore.',
   'app.tworec.computer':
     'La preuve prend quelques minutes et beaucoup de mémoire : utilisez un ordinateur et gardez cet onglet ouvert jusqu’à la fin. Les téléphones n’ont pas encore été testés.',
+  // One line on what goes public, above the button; the full receipt is under Details.
+  'app.tworec.public.distinct':
+    'Devient public sur Midnight, pour toujours : un code par enregistrement, le formulaire utilisé et la date. Jamais les chiffres.',
+  'app.tworec.public.unchanged':
+    'Devient public sur Midnight, pour toujours : un code par enregistrement, le formulaire utilisé, la liste cochée et la date. Jamais les chiffres.',
+  'app.tworec.details': 'Détails et limites',
   'app.tworec.tie':
     'Les codes des deux enregistrements vont sur Midnight, où VeilCore, et toute personne ayant le lien de vérification de l’un d’eux, peut rattacher cette preuve à eux. VeilCore peut aussi la rattacher aux clés de détenteur qui les ont datés.',
   'app.tworec.made': 'Ce que vous avez prouvé sur deux enregistrements',

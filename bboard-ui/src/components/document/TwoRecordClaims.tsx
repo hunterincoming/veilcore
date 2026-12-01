@@ -6,7 +6,12 @@
 // listed in scripts/release-check.mjs APP_ROUTES, which this change doesn't touch.
 //
 // Before anything is proved the panel says what would be proved, what goes public, and what it
-// does not show (SPEC 4.5, "Limits that shall be stated wherever claims are offered"). A pair the
+// does not show (SPEC 4.5, "Limits that shall be stated wherever claims are offered"). Above the
+// button, only what the holder needs to decide (1 Dec 2026, "why do we keep over communicating"):
+// the pickers, what it proves, what goes public in one line, and the time line. The rest (what it
+// doesn't show, the tie, the full receipt, the intro and status) is one tap away under
+// "Details and limits", a visible fold right above the button, its wording unchanged. It stays in
+// the page while folded, and the check page still shows what it doesn't show in full. A pair the
 // contract would refuse is refused here first, in plain words. Built, not yet run on Midnight's
 // main network: the status line says so until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is
 // turned on, and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org and
@@ -24,6 +29,7 @@ import {
   Box,
   Button,
   Checkbox,
+  Collapse,
   FormControlLabel,
   LinearProgress,
   MenuItem,
@@ -32,6 +38,7 @@ import {
   Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { isKeptOnDeviceOnly, renameTransactions, type StrainRecord } from '../../veilcore/records';
 import { readyTwoClaimLink, twoClaimLinkNow } from '../../veilcore/link-hashes';
 import { copyLink } from '../../veilcore/copy-link';
@@ -95,14 +102,16 @@ export const TwoRecordWayIn: React.FC<{
         </Typography>
       </AccordionSummary>
       <AccordionDetails>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {t('app.tworec.more.text')}
-        </Typography>
-        <Box sx={{ mb: 1.5 }}>
-          <TwoRecordStatus />
-        </Box>
         {kind === undefined ? (
           <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
+            {/* Before a claim is picked: what this is and where it runs. Once picked, both move
+                into the panel's "Details and limits". */}
+            <Typography variant="body2" color="text.secondary">
+              {t('app.tworec.more.text')}
+            </Typography>
+            <Box sx={{ pb: 0.5 }}>
+              <TwoRecordStatus />
+            </Box>
             {(['distinct', 'unchanged'] as const).map((k) => (
               <Button key={k} variant="outlined" onClick={() => setKind(k)} data-two-link={k} sx={{ minHeight: 44 }}>
                 {t(k === 'distinct' ? 'app.tworec.more.distinct' : 'app.tworec.more.unchanged')}
@@ -147,6 +156,7 @@ export const TwoRecordPanel: React.FC<{
   const [copied, setCopied] = useState(false);
   // A link made but not copied (the browser refused the clipboard after a look-up): one more tap.
   const [readyLink, setReadyLink] = useState<string>();
+  const [details, setDetails] = useState(false);
 
   if (!twoRecordFormOffered(schema) || isKeptOnDeviceOnly(record) || record.copy === true)
     return (
@@ -259,13 +269,8 @@ export const TwoRecordPanel: React.FC<{
               </MenuItem>
             ))}
           </TextField>
-          {kind === 'distinct' ? (
-            <Typography variant="body2">{t('app.tworec.distinct.text', { k: String(k) })}</Typography>
-          ) : (
+          {kind === 'unchanged' && (
             <Box>
-              <Typography variant="body2" sx={{ mb: 1 }}>
-                {t('app.tworec.unchanged.text')}
-              </Typography>
               <Typography variant="subtitle2" component="h3">
                 {t('app.tworec.unchanged.list')}
               </Typography>
@@ -325,15 +330,47 @@ export const TwoRecordPanel: React.FC<{
           )}
         </>
       )}
-      <TwoRecordLimits kind={kind} />
+      {/* What goes public, in one line: the receipt below (in Details) is the full list. */}
+      <Typography variant="body2" data-two-public={kind}>
+        {t(kind === 'distinct' ? 'app.tworec.public.distinct' : 'app.tworec.public.unchanged')}
+      </Typography>
       {/* Its own line: about twice a one-number claim's proving (k=17), so a few minutes, not one or two. */}
       <Typography variant="body2" color="text.secondary" data-two-computer="">
         {t('app.tworec.computer')}
       </Typography>
-      <Typography variant="body2" color="text.secondary" data-two-tie="">
-        {t('app.tworec.tie')}
-      </Typography>
-      <DisclosureReceipt circuits={[kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged']} />
+      {/* Everything else said before the button, unchanged, one tap away: a visible fold, never a
+          footer link. Folded, it stays in the page (Collapse keeps it mounted). */}
+      <Box>
+        <Button
+          color="inherit"
+          onClick={() => setDetails(!details)}
+          aria-expanded={details}
+          aria-controls="two-details"
+          endIcon={details ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+          sx={{ minHeight: 44, px: 0, fontWeight: 700 }}
+          data-two-details-toggle=""
+        >
+          {t('app.tworec.details')}
+        </Button>
+        <Collapse in={details} id="two-details" data-two-details={details ? 'open' : 'closed'}>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              {t('app.tworec.more.text')}
+            </Typography>
+            <TwoRecordStatus />
+            {other && (
+              <Typography variant="body2">
+                {kind === 'distinct' ? t('app.tworec.distinct.text', { k: String(k) }) : t('app.tworec.unchanged.text')}
+              </Typography>
+            )}
+            <TwoRecordLimits kind={kind} />
+            <Typography variant="body2" color="text.secondary" data-two-tie="">
+              {t('app.tworec.tie')}
+            </Typography>
+            <DisclosureReceipt circuits={[kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged']} />
+          </Stack>
+        </Collapse>
+      </Box>
       <DatingPausedNotice on={DATING_PAUSED} />
       {!ready && (
         <Alert severity="info" variant="outlined" data-two-unpaid="">
