@@ -10,8 +10,9 @@
 // contract would refuse is refused here first, in plain words. Each claim's status line, under
 // the claim picked, says whether it has run on Midnight's main network (config/copy.ts
 // TWO_RECORD_CLAIMS_RUN_ON_MAINNET, one flag per circuit: proveDistinct has, proveUnchanged
-// not yet), and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org and
-// test.veilcore.org from 30 November 2026, after the sponsors that pay for these two calls were deployed;
+// not yet), and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org from its
+// release of 1 December 2026, test.veilcore.org from its next deploy; switched on in the code on
+// 30 November 2026, after the sponsors that pay for these two calls were deployed;
 // scripts/two-record-claims.mjs checks it at every deploy). Proving one takes a few minutes, so the
 // panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
 // SPDX-License-Identifier: Apache-2.0
