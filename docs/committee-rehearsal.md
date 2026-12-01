@@ -29,6 +29,28 @@ can be done the day before). The first image downloads take 5 to 15 minutes. Ste
 long one: two deploys of 24 circuit keys each, 30 to 60 minutes. Steps 5 to 10 are about an
 hour, most of it the wallet syncing before each send.
 
+## If you stop partway
+
+Whenever you stop (a step did not do what "Pass" says, or it is late), run these from the
+repository folder. They are safe at any point, even before step 1 or twice in a row: each line
+only acts if there is something to put back.
+
+```
+cd ~/Desktop/veilcore
+git checkout -- bboard-cli/proof-server.yml
+docker compose -f /tmp/vc-rehearsal/compose.yml down -v
+rm -rf /tmp/vc-rehearsal
+[ -e ~/.veilcore/kept/undeployed ] && rm -rf ~/.veilcore/undeployed && mv ~/.veilcore/kept/undeployed ~/.veilcore/undeployed
+[ -e ~/.veilcore/kept/midnight-level-db ] && { [ -e bboard-cli/midnight-level-db ] && echo "STOP: bboard-cli/midnight-level-db is there again. Leave both folders as they are and ask." || mv ~/.veilcore/kept/midnight-level-db bboard-cli/midnight-level-db; }
+git diff --stat -- bboard-cli/proof-server.yml
+```
+
+**Pass:** the last line prints nothing, and no line says `STOP`. If step 1 never ran, the
+`docker compose` line says it cannot find the file: that is fine. What these do: put
+`bboard-cli/proof-server.yml` back on the Ledger 9 proof server (step 4 changes it), delete
+the local network and its throwaway keys, and put back the two folders "Before you start",
+step 5, moved aside. A new attempt starts again from "Before you start", step 5.
+
 ## Before you start
 
 Do these on the Mac, in Terminal, in order. Each says what you should see.
@@ -73,8 +95,11 @@ Do these on the Mac, in Terminal, in order. Each says what you should see.
    - It says `No build at contract/src/managed/veilcore`: the folder is not there at all. Run
      the block below (it takes the contract code from the published `@veilcore/contracts`
      package and the circuits from veilcore.org, then fetches the keys; about a minute), then
-     the check again. The check compares every file with the fingerprints, so where they came
-     from doesn't matter.
+     the check again. The check compares every file the deployment record names (the contract
+     code, circuits and keys) with its fingerprint, so a wrong copy of any of those is found.
+     Three small files are not fingerprinted: `contract-info.json` (it only names the compiler
+     and runtime versions), and the code's `index.d.ts` and `index.js.map` (type and debugging
+     notes; the code itself is checked).
 
      ```
      mkdir -p /tmp/vc-contract && (cd /tmp/vc-contract && npm pack @veilcore/contracts@0.3.0 && tar -xzf veilcore-contracts-0.3.0.tgz)
@@ -86,10 +111,13 @@ Do these on the Mac, in Terminal, in order. Each says what you should see.
      npm run verify:build -- --network mainnet
      ```
 
-   - Any line with `DIFFERS`: stop. Those are not the mainnet files.
+   - Stop, and send the last lines, if instead it says any of: a line with `DIFFERS` (those are
+     not the mainnet files); `No build at contract/src/managed/veilcore-claims`;
+     `CANNOT CHECK: nothing to compare`; or still `FAIL` after the fetch.
 
-   A line `NOTE: No Compact compiler found` is expected and fine: nothing here compiles. If npm
-   asks `Ok to proceed?`, type `y`.
+   A line `NOTE: No Compact compiler found` is expected and fine: nothing here compiles. These
+   tools sometimes suggest running `npm run compact`: ignore that, the way CLAUDE.md says to
+   ignore Vercel's own deploy suggestions. If npm asks `Ok to proceed?`, type `y`.
 
 4. **Nothing else on the local chain's ports.**
 
@@ -100,19 +128,32 @@ Do these on the Mac, in Terminal, in order. Each says what you should see.
    **Pass:** it prints nothing. If it prints something and the partner kit's local chain is up,
    stop it with `npm run local:down -w partner-kit` and run the line again.
 
-5. **Old local state out of the way.** A local chain is new each time, so anything saved from
-   an earlier one only gets in the way.
+5. **Old local state out of the way, and out of the code folder.** A local chain is new each
+   time, so anything saved from an earlier one only gets in the way. Two folders are moved to
+   `~/.veilcore/kept`, a folder only your account can open, outside the code folder (so git can
+   never publish them) and outside Desktop (so iCloud does not copy them):
+
+   - `~/.veilcore/undeployed`: an earlier local chain's state. It holds nothing real.
+   - `bboard-cli/midnight-level-db`, if you have it: the private-state store of an older
+     version of the CLI, for **every** network, mainnet included. **It may hold real mainnet
+     record secrets and keys, even a maintenance key. Never delete it.** It is moved only so
+     step 4 does not offer to copy or use it, and "If you stop partway" puts it back.
 
    ```
+   mkdir -p ~/.veilcore/kept && chmod 700 ~/.veilcore/kept
+   ls -d ~/.veilcore/kept/undeployed ~/.veilcore/kept/midnight-level-db 2>/dev/null
+   ```
+
+   **Pass:** the `ls` prints nothing. If it prints a folder, an earlier attempt was not put
+   back: run "If you stop partway" first, then this step again. Then:
+
+   ```
+   [ -e ~/.veilcore/undeployed ] && mv ~/.veilcore/undeployed ~/.veilcore/kept/undeployed
+   [ -e bboard-cli/midnight-level-db ] && mv bboard-cli/midnight-level-db ~/.veilcore/kept/midnight-level-db
    ls -d ~/.veilcore/undeployed bboard-cli/midnight-level-db 2>/dev/null
    ```
 
-   If it prints nothing: go on. If it prints `.../.veilcore/undeployed`, run
-   `mv ~/.veilcore/undeployed ~/.veilcore/undeployed-before-rehearsal`. If it prints
-   `bboard-cli/midnight-level-db` (a private-state folder from an older version of the CLI),
-   run `mv bboard-cli/midnight-level-db bboard-cli/midnight-level-db.kept`: otherwise step 4
-   asks you to type `MOVE` to copy it, and it must not be copied or used here. Step 11 puts
-   both back.
+   **Pass:** the last line prints nothing.
 
 6. **The Docker images, downloaded now** (5 to 15 minutes), so a problem shows up before the
    evening starts:
@@ -341,8 +382,9 @@ npm run standalone
   when it asks: 16 or more characters, at least three of capitals, small letters, numbers and
   symbols, e.g. `Practice-Rehearsal-2026`. No wallet menu comes up: on a local chain it uses
   the chain's built-in funded wallet.
-- If it asks you to type `MOVE`: press Ctrl+C (nothing has been sent) and do "Before you
-  start", step 5, first.
+- If it asks you to type `MOVE`: never type `MOVE` and never press Enter there (either one
+  copies or uses the old store, which may hold real mainnet secrets). Press Ctrl+C (nothing
+  has been sent), do "Before you start", step 5, and start this step again.
 - Menu: type `1` (Deploy a new VeilCore contract).
 - `Keep a maintenance authority? (Y/n)`: press Enter.
 - `Signing key`: paste (Cmd+V), press Enter. Nothing shows. It must be 64 characters: if it says another number, the clipboard holds something else (typing the password can replace it). In a second tab run the copy command above again and check `pbpaste | wc -c` prints 64. Never leave it blank: that makes a different key, and steps 6 to 10 sign with this one.
@@ -356,15 +398,15 @@ step 10). Then put the proof server file back, before anything else:
 ```
 git checkout -- proof-server.yml
 grep 'image:' proof-server.yml
-git diff --stat
+git diff --stat -- proof-server.yml
 ```
 
-**Pass:** it prints `image: midnightntwrk/proof-server:9.0.1@sha256:90e36a14...`, and
-`git diff --stat` prints nothing. Then:
+**Pass:** it prints `image: midnightntwrk/proof-server:9.0.1@sha256:90e36a14...`, and the
+last line prints nothing. Then save the two addresses. Run `read A1`, paste the first
+address, press Enter, then run `export A1`. Do the same with `read A2` and `export A2` for
+the second. Then:
 
 ```
-export A1=<first address>
-export A2=<second address>
 npm run committee -- undeployed show --address $A1
 npm run committee -- undeployed show --address $A2
 ```
@@ -546,21 +588,21 @@ throwaways, but keep the habit).
 
 ```
 cd ..
-docker compose -f /tmp/vc-rehearsal/compose.yml down -v
-rm -rf /tmp/vc-rehearsal ~/.veilcore/undeployed
-[ -d ~/.veilcore/undeployed-before-rehearsal ] && mv ~/.veilcore/undeployed-before-rehearsal ~/.veilcore/undeployed
-[ -d bboard-cli/midnight-level-db.kept ] && mv bboard-cli/midnight-level-db.kept bboard-cli/midnight-level-db
+rm -rf ~/.veilcore/undeployed
+```
+
+That removes this rehearsal's local-chain state (useless once the chain is gone; anything
+earlier was moved to `~/.veilcore/kept` in "Before you start", step 5). Then run every line of
+"If you stop partway" (top of this page), and finally:
+
+```
 unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
 pbcopy < /dev/null
 git diff --stat -- bboard-cli
 ```
 
-(`~/.veilcore/undeployed` held only this rehearsal's local-chain state, which is useless once
-the chain is gone. The two `mv` lines put back what "Before you start", step 5, moved, if it
-moved anything; they print nothing either way.)
-
-**Pass:** `docker ps` shows no `vc-rehearsal` containers, `/tmp/vc-rehearsal` is gone, and the
-last line prints nothing (`bboard-cli/proof-server.yml` is back as it was).
+**Pass:** "If you stop partway" passed, `docker ps` shows no `vc-rehearsal` containers,
+`/tmp/vc-rehearsal` is gone, and the last line prints nothing.
 
 ## What this rehearsal does not cover
 

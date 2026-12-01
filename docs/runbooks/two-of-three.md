@@ -152,8 +152,14 @@ npm run verify:build -- --network mainnet
 
 **Success:** it ends `PASS: all 118 artefacts match deployments/mainnet.json.` **Otherwise:**
 follow [committee-rehearsal.md](../committee-rehearsal.md), "Before you start", step 3 (it
-fetches what is missing, each file checked against its fingerprint). Do the rest of that list
-too (ports, old local state, the image downloads). Don't run `npm run compact`.
+fetches what is missing, each file checked against its fingerprint). Don't run
+`npm run compact`, even where a tool's message suggests it.
+
+**Always, whatever that check said,** do steps 4, 5 and 6 of the same "Before you start" list:
+the port check, moving old local state out of the code folder (to `~/.veilcore/kept`), and the
+image downloads. Step 5 matters most: an old `bboard-cli/midnight-level-db` may hold real
+mainnet record secrets and keys, so it is moved out of the way, never deleted. If you stop at
+any point in Part B, run "If you stop partway" at the top of that page.
 
 Run the committee tests against Midnight's Ledger 9 code:
 
@@ -175,6 +181,8 @@ wallet phrase or the Blockfrost id anywhere in Part B.
 
 **If any step does not do what "Success" says: stop there.** Copy the last lines it printed
 (they hold no secret) and send them to Claude. Don't improvise, and don't go on to Part C.
+Then run "If you stop partway" at the top of [committee-rehearsal.md](../committee-rehearsal.md):
+it puts `bboard-cli/proof-server.yml` and the moved folders back, and is safe at any point.
 
 Every key here is a practice key (`--practice`, name starting `practice-`). Mainnet refuses
 practice cards. If any step prints `WARNING: ... is NOT a practice card`, stop, delete that
@@ -259,6 +267,9 @@ npm run standalone
 - Menu: type `1` (Deploy a new VeilCore contract).
 - `Keep a maintenance authority? (Y/n)`: press Enter.
 - `Signing key`: paste (Cmd+V), press Enter. Nothing shows.
+- If it asks you to type `MOVE`: never type `MOVE` and never press Enter there (either one
+  copies or uses an old store that may hold real mainnet secrets). Press Ctrl+C (nothing has
+  been sent), do "Before you start", step 5, of committee-rehearsal.md, and start B4 again.
 - Wait while it deploys and adds the circuit keys. **Copy the contract address it prints.**
 - Type `0` to exit.
 
@@ -280,10 +291,10 @@ Paste, Enter, then `export A2`. Put the proof server file back:
 
 ```
 git checkout -- proof-server.yml
-git diff --stat
+git diff --stat -- proof-server.yml
 ```
 
-**Success:** `git diff --stat` prints nothing. Now check both:
+**Success:** the last line prints nothing. Now check both:
 
 ```
 npm run committee -- undeployed show --address $A1
@@ -291,7 +302,10 @@ npm run committee -- undeployed show --address $A2
 ```
 
 **Success:** both say `1 key(s); 1 signature(s) needed for any change; counter 16.` (the
-main contract's shape on mainnet). Any other counter: stop.
+main contract's shape on mainnet). If a deploy printed `over the block limit` and tried again
+with fewer keys in it, the counter is higher by the number of keys it left out (4 keys in the
+deploy: counter 20): note it, and read every counter below as that much higher. Any other
+counter: stop.
 
 ### B5. The fork: move the local network to Ledger 9 (5 minutes)
 
@@ -440,16 +454,22 @@ request. Then:
 
 ```
 cd ..
-docker compose -f /tmp/vc-rehearsal/compose.yml down -v
-rm -rf /tmp/vc-rehearsal ~/.veilcore/undeployed
-[ -d ~/.veilcore/undeployed-before-rehearsal ] && mv ~/.veilcore/undeployed-before-rehearsal ~/.veilcore/undeployed
-[ -d bboard-cli/midnight-level-db.kept ] && mv bboard-cli/midnight-level-db.kept bboard-cli/midnight-level-db
+rm -rf ~/.veilcore/undeployed
+```
+
+Then run every line of "If you stop partway" at the top of
+[committee-rehearsal.md](../committee-rehearsal.md) (it stops the network and puts back what
+was moved to `~/.veilcore/kept`), and finally:
+
+```
 unset MN_TEST_ENVIRONMENT MN_TEST_NETWORK_ID MN_TEST_WALLET_NETWORK_ID MN_TEST_INDEXER MN_TEST_INDEXER_WS MN_TEST_NODE MN_TEST_NODE_WS A1 A2 R REPO HEAD
 pbcopy < /dev/null
+git diff --stat -- bboard-cli
 docker ps
 ```
 
-**Success:** `docker ps` shows no `vc-rehearsal` containers. Close the Terminal window.
+**Success:** "If you stop partway" passed, `git diff --stat -- bboard-cli` prints nothing, and
+`docker ps` shows no `vc-rehearsal` containers. Close the Terminal window.
 
 **Part C waits until every B step passed.**
 
