@@ -130,9 +130,9 @@ project.
 ## Site
 
 **Down.** Check vercel-status.com first. A bad deploy: on the Mac,
-`./tools/vercel/node_modules/.bin/vercel alias set <previous deployment URL> veilcore.org`.
-Not for `www.veilcore.org`: it redirects to veilcore.org and follows it. The previous
-deployment's URL is in the Vercel dashboard → Deployments (`releases/mainnet/` here records each release's commit, to find which one). Never `vercel --prod`, never `vercel git connect`.
+`./tools/vercel/node_modules/.bin/vercel alias set <previous deployment URL> veilcore.org`
+and again for `www.veilcore.org`. The previous deployment's URL is in the Vercel dashboard
+→ Deployments (`releases/mainnet/` here records each release's commit, to find which one). Never `vercel --prod`, never `vercel git connect`.
 
 ## After any outage
 

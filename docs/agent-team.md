@@ -36,10 +36,9 @@ Each quality is a question with a yes or no answer. A change that gets a "no" go
 
 **Standing watch**
 
-4. **Ops watch.** Daily: Vercel's deployment storage limit, which deployment veilcore.org points
-   to, that www.veilcore.org answers 308 with the same address on veilcore.org, the sponsors'
-   `/sponsor/status`, registry backups, CI on `main`, Dependabot, the proof-file host. Reports;
-   never fixes or deploys.
+4. **Ops watch.** Daily: Vercel's deployment storage limit, which deployment veilcore.org and
+   www.veilcore.org point to, the sponsors' `/sponsor/status`, registry backups,
+   CI on `main`, Dependabot, the proof-file host. Reports; never fixes or deploys.
 5. **Midnight specialist.** Follows Midnight's ledger, SDK, indexer and proof-server changes
    before they reach us. Owns the times the network refuses a transaction, such as a fee it
    says is too low (error 138).

@@ -398,9 +398,8 @@ const TITLE_KEYS: Record<string, StringKey> = {
 
 /**
  * The page's own address on the site it belongs to (config/network.ts CANONICAL_ORIGIN), as
- * <link rel="canonical">: a copy of veilcore.org at another address (www.veilcore.org before it
- * redirected, a preview) should count as the same page to a search engine. The path only: a
- * ?lang= or a link's own # part is not another page.
+ * <link rel="canonical">: veilcore.org is also served at www.veilcore.org, and a search engine
+ * should count the two as one. The path only: a ?lang= or a link's own # part is not another page.
  */
 const setCanonical = (pathname: string): void => {
   let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');

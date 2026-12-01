@@ -268,9 +268,7 @@ const main = async () => {
   }).trim();
   console.log(`Deployed ${url}`);
   run('./tools/vercel/node_modules/.bin/vercel', ['alias', 'set', url, 'veilcore.org'], { env: vEnv });
-  // No alias for www.veilcore.org: in Vercel's project Domains it redirects to veilcore.org
-  // (308), and a redirect needs no deployment. Pointing www at a deployment
-  // here would make it serve a second copy of the site again (docs/ops/deploying.md).
+  run('./tools/vercel/node_modules/.bin/vercel', ['alias', 'set', url, 'www.veilcore.org'], { env: vEnv });
   rmSync('bboard-ui/dist', { recursive: true, force: true });
   console.log('\nveilcore.org is live.\n');
 };

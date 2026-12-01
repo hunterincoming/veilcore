@@ -143,11 +143,10 @@ test('the two-record switch fails closed: off only when its value is exactly fal
     assert.throws(() => twoRecordClaimsOn(unreadable), /Could not read TWO_RECORD_CLAIMS_SPONSORED/, unreadable);
 });
 
-test('the deploy points veilcore.org at the new deployment, and never www (it redirects to veilcore.org in Vercel)', () => {
+test('the deploy points both veilcore.org and www.veilcore.org at the new deployment (docs/ops/deploying.md)', () => {
+  // www keeps serving the app: people's records, keys and passkeys from www are only there.
   const src = readFileSync(new URL('./deploy-mainnet.mjs', import.meta.url), 'utf8');
-  const aliases = [...src.matchAll(/\[\s*'alias'\s*,\s*'set'\s*,\s*url\s*,\s*'([^']+)'\s*\]/g)].map((m) => m[1]);
-  assert.deepEqual(aliases, ['veilcore.org']);
-  // No other way of pointing www at a deployment either.
   const code = src.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
-  assert.doesNotMatch(code, /www\.veilcore\.org/);
+  const aliases = [...code.matchAll(/\[\s*'alias'\s*,\s*'set'\s*,\s*url\s*,\s*'([^']+)'\s*\]/g)].map((m) => m[1]);
+  assert.deepEqual(aliases, ['veilcore.org', 'www.veilcore.org']);
 });

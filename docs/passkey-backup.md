@@ -220,13 +220,6 @@ www.veilcore.org (www is its own alias of the site) was made for that host: the 
 it by the page's own host, and the restore screen on www also offers "Made your passkey on
 www.veilcore.org before? Try it here".
 
-That route only works while www.veilcore.org serves the site. Once it redirects to veilcore.org
-([`ops/deploying.md`](ops/deploying.md)), a passkey made for www.veilcore.org can't be asked for
-from anywhere (a page on veilcore.org can't ask for a www.veilcore.org passkey). The releases that
-made passkeys without the pin and also served www were the ones from 24 October to 17 November
-2026 (`releases/mainnet/`). Someone who made their passkey on www in that window can still open their
-records with a recovery sheet or a backup file, if they made one.
-
 ## The recovery sheet (easy mode step 3)
 
 A printed code that opens the same records on a new device, for when the person loses their Apple
