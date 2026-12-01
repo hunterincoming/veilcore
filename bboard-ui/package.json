@@ -54,7 +54,7 @@
     "qrcode.react": "^4.2.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.5",
     "veilcore-records": "0.18.1",
     "zxing-wasm": "3.1.6"
   },
