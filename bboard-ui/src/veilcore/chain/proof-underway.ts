@@ -148,7 +148,7 @@ export type ProofNote = {
   readonly end: () => void;
 };
 
-/** Note a claim about to be proved here. `locks` is the browser's unless a test passes one. */
+/** Note a claim about to be proved here. `locks` is the browser's unless a test passes one (null: none). */
 export const noteProofStarted = (
   meta: {
     readonly contract: PendingCall['contract'];
@@ -157,7 +157,7 @@ export const noteProofStarted = (
     readonly address?: string;
     readonly receipt?: PendingReceipt;
   },
-  locks: Locks | undefined = browserLocks(),
+  locks: Locks | null = browserLocks() ?? null,
   now = Date.now(),
 ): ProofNote => {
   const id = randomId();
@@ -228,7 +228,7 @@ export const noteProofStarted = (
  * to the unconfirmed-call watch (pending-calls.ts) and dropped here. Never writes a note.
  */
 export const checkInterruptedProofs = async (
-  locks: Locks | undefined = browserLocks(),
+  locks: Locks | null = browserLocks() ?? null,
   now = Date.now(),
 ): Promise<void> => {
   if (!locks) return;

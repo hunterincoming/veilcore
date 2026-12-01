@@ -189,12 +189,12 @@ describe('a claim interrupted while proving', () => {
 
   it('without Web Locks no note is kept and nothing is said: it can’t be told for sure', async () => {
     const s = storage();
-    const note = noteProofStarted(meta, undefined);
+    const note = noteProofStarted(meta, null);
     note.sending(sent());
     expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
     vi.resetModules();
     const fresh = await import('./proof-underway');
-    await fresh.checkInterruptedProofs(undefined);
+    await fresh.checkInterruptedProofs(null);
     expect(fresh.interruptedProofs()).toHaveLength(0);
   });
 
