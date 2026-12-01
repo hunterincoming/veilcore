@@ -251,7 +251,7 @@ const Answer: React.FC<{
             onClick={() => void prove()}
             sx={{ py: 1.6 }}
           >
-            {call.busy ? t('app.prove.proving') : t('app.prove.proveIt')}
+            {call.running ? t('app.prove.proving') : t('app.prove.proveIt')}
           </Button>
         </>
       )}

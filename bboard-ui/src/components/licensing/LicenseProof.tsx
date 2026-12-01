@@ -417,7 +417,7 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
       </Alert>
       <DisclosureReceipt circuits={['proveLicense']} />
       <Button variant="contained" size="large" fullWidth disabled={call.busy} onClick={() => void prove()}>
-        {call.busy ? tr.t('app.lic.proof.proving') : tr.t('app.lic.proof.proveIt')}
+        {call.running ? tr.t('app.lic.proof.proving') : tr.t('app.lic.proof.proveIt')}
       </Button>
       <ChainStatusLine busy={call.busy} progress={call.progress} error={call.error} step="agreement" />
       <Typography variant="caption" color="text.secondary">

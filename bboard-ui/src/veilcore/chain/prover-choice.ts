@@ -6,6 +6,7 @@ import type { ProvingProvider } from '@midnight-ntwrk/midnight-js-protocol/v9';
 import type { PublicDataProvider } from '@midnight-ntwrk/midnight-js-types';
 import { proverReady, workerPow, workerProvingProvider } from './prover';
 import { PROOF_FILES_URL } from './proof-files';
+import type { LandingCheck, WatchClock } from './unconfirmed';
 
 export type CallDeps = {
   readonly proving: (cacheName: string) => ProvingProvider;
@@ -18,6 +19,13 @@ export type CallDeps = {
    */
   readonly proofFilesHost?: string;
   readonly publicData?: PublicDataProvider;
+  /**
+   * Whether a transaction has landed, and the latest block's time (unconfirmed.ts landingCheck);
+   * unset: asked of the indexer the calls read from.
+   */
+  readonly landing?: LandingCheck;
+  /** Tests: the watch's clock and waits (unconfirmed.ts watchLanding). */
+  readonly landingClock?: WatchClock;
   /** Start the prover and wait until it listens (prover.ts proverReady); stand-ins have none. */
   readonly warmUp?: () => Promise<void>;
 };

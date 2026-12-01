@@ -30,7 +30,11 @@ type Receipt = {
   readonly blockHeight: number;
   readonly blockTime?: number;
 };
-type Progress = { readonly progress?: (msg: string) => void };
+type Progress = {
+  readonly progress?: (msg: string) => void;
+  /** The records the claim is about (chain/claims-call.ts: refused while one about them may still land). */
+  readonly about?: readonly string[];
+};
 
 /** The two calls (chain/claims-call.ts). A test hands in its own, to read what a claim is given. */
 export type TwoClaimCalls = {
@@ -126,7 +130,10 @@ export const proveDistinct = async (
   const calls = await callsFor(opts);
   const [a, b] = await Promise.all([materialOf(first), materialOf(second)]);
   if (commitmentHex(a) === commitmentHex(b)) refuseWith({ key: 'app.tworec.refuse.sameRecord' });
-  const receipt = await calls.proveDistinctOnChain(a, b, { progress: opts.progress });
+  const receipt = await calls.proveDistinctOnChain(a, b, {
+    progress: opts.progress,
+    about: [first.id, second.id],
+  });
   return kept('distinct', receipt, first, second, a, b);
 };
 
@@ -147,6 +154,9 @@ export const proveUnchanged = async (
   const calls = await callsFor(opts);
   const [a, b] = await Promise.all([materialOf(original), materialOf(corrected)]);
   if (commitmentHex(a) === commitmentHex(b)) refuseWith({ key: 'app.tworec.refuse.sameRecord' });
-  const receipt = await calls.proveUnchangedOnChain(a, b, slots, { progress: opts.progress });
+  const receipt = await calls.proveUnchangedOnChain(a, b, slots, {
+    progress: opts.progress,
+    about: [original.id, corrected.id],
+  });
   return kept('unchanged', receipt, original, corrected, a, b, slots);
 };

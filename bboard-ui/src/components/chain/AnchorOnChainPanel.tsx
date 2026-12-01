@@ -134,7 +134,7 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
                 <DatingPausedNotice on={stamp.paused} />
                 <Button
                   variant={forDocument ? 'outlined' : 'contained'}
-                  disabled={stamp.busy || !keysSafe || stamp.paused}
+                  disabled={stamp.busy || stamp.held || !keysSafe || stamp.paused}
                   onClick={() => void anchor()}
                   sx={{ alignSelf: 'flex-start' }}
                   data-key-stamp-button=""

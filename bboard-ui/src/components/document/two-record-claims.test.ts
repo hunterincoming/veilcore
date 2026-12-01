@@ -362,3 +362,45 @@ describe('the words, in every language', () => {
     }
   });
 });
+
+describe('a claim about these records that may still land (chain/pending-calls.ts)', () => {
+  it('the button stays off and says not to send it again before its time; on again once Midnight says it can’t land', async () => {
+    const { TwoRecordPanel } = await import('./TwoRecordClaims');
+    const { notePending, resetPendingForTests, resumePendingCalls } =
+      await import('../../veilcore/chain/pending-calls');
+    const { clockTime } = await import('../../veilcore/chain/unconfirmed');
+    const { storeUnconfirmedCalls } = await import('../../veilcore/outbox');
+    const { a, b } = await pair();
+    const tx = 'ef'.repeat(32);
+    const ttl = Date.now() + 40 * 60_000;
+    const OFF = /data-two-go=""[^>]*disabled|disabled[^>]*data-two-go=""/;
+    try {
+      notePending({ identifier: tx, sentAt: Date.now(), ttl, contract: 'claims', about: [a.id] });
+      for (const lang of Object.keys(LANGS) as Lang[]) {
+        const d = LANGS[lang] as Record<string, string>;
+        const html = await render(
+          lang,
+          React.createElement(TwoRecordPanel, { record: a, all: [a, b], initialKind: 'unchanged', ready: true }),
+        );
+        expect(html, lang).toMatch(OFF);
+        expect(html, lang).toContain(`data-pending-call="${tx}"`);
+        expect(html, lang).toContain(
+          escape(d['app.err.chain.stillPending'].replace('{tx}', tx).replace('{time}', clockTime(ttl, lang))),
+        );
+      }
+      // Midnight's latest block is past its lifetime and it isn't there: the button is on again.
+      await resumePendingCalls(() => Promise.resolve({ landed: false, tipTime: ttl + 1 }), {
+        sleep: () => Promise.resolve(),
+      }).done;
+      const html = await render(
+        'en',
+        React.createElement(TwoRecordPanel, { record: a, all: [a, b], initialKind: 'unchanged', ready: true }),
+      );
+      expect(html).not.toMatch(OFF);
+      expect(html).not.toContain('data-pending-call');
+    } finally {
+      storeUnconfirmedCalls({});
+      resetPendingForTests();
+    }
+  });
+});

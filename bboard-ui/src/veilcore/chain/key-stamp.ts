@@ -204,7 +204,7 @@ export const stampKey = (recordId: string, progress: (msg: string) => void = () 
       const k = ensureKeysFor(getRecord(recordId) ?? { id: recordId });
       const { anchorOnChain, identityOf } = await import('./actions');
       const secret = hexBytes(k.recordSecret);
-      const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), { progress });
+      const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), { progress, about: [recordId] });
       setAnchor(recordId, {
         identity: identityOf(secret),
         network: NETWORK,

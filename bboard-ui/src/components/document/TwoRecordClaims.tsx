@@ -58,7 +58,8 @@ import { seen } from './DocumentParts';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { DatingPausedNotice } from '../DatingPausedNotice';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
-import { errorWords } from '../../i18n/error-words';
+import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
+import { usePendingAbout } from '../chain/usePendingCalls';
 import { claimRawWords } from './ProveNumber';
 
 /**
@@ -140,6 +141,8 @@ export const TwoRecordPanel: React.FC<{
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string>();
   const [error, setError] = useState<string>();
+  // A claim about either record that may still land (chain/pending-calls.ts): the button stays off.
+  const pending = usePendingAbout(other ? [record.id, other.id] : [record.id], 'claims');
   const [made, setMade] = useState<HeldTwoClaim>();
   const [copied, setCopied] = useState(false);
   // A link made but not copied (the browser refused the clipboard after a look-up): one more tap.
@@ -158,7 +161,7 @@ export const TwoRecordPanel: React.FC<{
     : kind === 'distinct'
       ? distinctRefusal(record, other)
       : unchangedRefusal(other, record, mayChange, (i) => slotName(schema, i, tr));
-  const canGo = ready && !!other && !refusal && !busy && !DATING_PAUSED;
+  const canGo = ready && !!other && !refusal && !busy && !pending.held && !DATING_PAUSED;
 
   const prove = async () => {
     if (!other || !canGo) return;
@@ -176,7 +179,7 @@ export const TwoRecordPanel: React.FC<{
             }),
       );
     } catch (e) {
-      setError(errorWords(e, tr));
+      setError(keptError(e, tr));
     } finally {
       setBusy(false);
       setProgress(undefined);
@@ -350,9 +353,10 @@ export const TwoRecordPanel: React.FC<{
       )}
       {error && (
         <Alert severity="error" variant="outlined" data-two-error="">
-          {error}
+          {shownError(error, tr)}
         </Alert>
       )}
+      <PendingCallNotice held={error ? undefined : pending.held} landed={pending.landed} />
       {made && (
         <Alert severity="success" variant="outlined" data-two-made="">
           {t('app.claim.done')} {twoClaimWords(made, namesFor(made), tr)}.

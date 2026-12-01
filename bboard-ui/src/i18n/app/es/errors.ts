@@ -48,6 +48,10 @@ export const errors = {
     'No había llegado a Midnight a las {time} y ya no puede llegar, así que no se publicó nada. Ya puede intentarlo de nuevo.',
   'app.err.chain.couldNotConfirm':
     'No pudimos confirmar si se completó: la conexión se cortó durante el envío y no se pudo comprobar Midnight. Puede que ya haya salido (transacción {tx}). No lo intente de nuevo antes de las {time}: hasta entonces aún puede llegar, y volver a intentarlo podría publicarlo dos veces. Después ya no puede llegar.',
+  'app.err.chain.stillPending':
+    'Algo enviado desde este navegador aún puede llegar a Midnight (transacción {tx}). No lo vuelva a enviar antes de las {time}: hasta entonces aún puede llegar, y enviarlo de nuevo podría publicarlo dos veces.',
+  'app.err.chain.landedAfterAll':
+    'Al final llegó a Midnight (transacción {tx}), así que se completó. No hace falta enviarlo de nuevo.',
   'app.err.chain.noSlot': 'No se encontró un lugar libre para la licencia. No se envió nada.',
   'app.err.chain.notSendersRecord':
     'Este enlace nombra un registro que no es del remitente. No se envió nada: pídale un enlace nuevo.',

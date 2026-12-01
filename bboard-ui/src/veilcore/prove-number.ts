@@ -29,7 +29,11 @@ type Receipt = {
   readonly blockHeight: number;
   readonly blockTime?: number;
 };
-type Progress = { readonly progress?: (msg: string) => void };
+type Progress = {
+  readonly progress?: (msg: string) => void;
+  /** The records the claim is about (chain/claims-call.ts: refused while one about them may still land). */
+  readonly about?: readonly string[];
+};
 
 /** The two claim calls (chain/claims-call.ts). A test hands in its own, to read what a claim is given. */
 export type ClaimCalls = {
@@ -103,8 +107,8 @@ export const proveNumber = async (
   const sealed = BigInt(held.values[slot] ?? '0');
   const receipt =
     how === 'exactly'
-      ? await calls.proveValueOnChain(m, slot, { progress: opts.progress })
-      : await calls.proveRangeOnChain(m, slot, how, bound, { progress: opts.progress });
+      ? await calls.proveValueOnChain(m, slot, { progress: opts.progress, about: [record.id] })
+      : await calls.proveRangeOnChain(m, slot, how, bound, { progress: opts.progress, about: [record.id] });
   const claim: MadeClaim = {
     kind: how === 'exactly' ? 'value' : 'range',
     contract: receipt.contract,

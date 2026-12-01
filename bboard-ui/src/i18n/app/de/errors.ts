@@ -51,6 +51,10 @@ export const errors = {
     'Es hatte Midnight bis {time} nicht erreicht und kann das auch nicht mehr, also wurde nichts veröffentlicht. Sie können es jetzt erneut versuchen.',
   'app.err.chain.couldNotConfirm':
     'Wir konnten nicht bestätigen, ob es durchgegangen ist: Die Verbindung brach beim Senden ab, und Midnight ließ sich nicht prüfen. Es ist vielleicht schon unterwegs (Transaktion {tx}). Versuchen Sie es nicht vor {time} erneut: Bis dahin kann es noch ankommen, und ein neuer Versuch könnte es doppelt veröffentlichen. Danach kann es nicht mehr ankommen.',
+  'app.err.chain.stillPending':
+    'Etwas, das aus diesem Browser gesendet wurde, kann Midnight noch erreichen (Transaktion {tx}). Senden Sie es nicht vor {time} erneut: Bis dahin kann es noch ankommen, und erneutes Senden könnte es doppelt veröffentlichen.',
+  'app.err.chain.landedAfterAll':
+    'Es hat Midnight doch noch erreicht (Transaktion {tx}) und ist damit durchgegangen. Sie müssen es nicht erneut senden.',
   'app.err.chain.noSlot': 'Es wurde kein freier Lizenzplatz gefunden. Es wurde nichts gesendet.',
   'app.err.chain.notSendersRecord':
     'Dieser Link nennt einen Datensatz, der nicht der des Absenders ist. Es wurde nichts gesendet: Bitten Sie um einen neuen Link.',

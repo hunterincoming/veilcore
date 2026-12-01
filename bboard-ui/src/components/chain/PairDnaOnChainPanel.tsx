@@ -166,7 +166,7 @@ export const PairDnaOnChainPanel: React.FC<{ recordId: string }> = ({ recordId }
         <Typography variant="body2" color="text.secondary">
           {t('app.pair.chain.intro')}
         </Typography>
-        {mine?.status === 'sending' && !call.busy && (
+        {mine?.status === 'sending' && !call.running && (
           <Alert severity="warning" variant="outlined">
             {t('app.pair.chain.earlier')}
           </Alert>

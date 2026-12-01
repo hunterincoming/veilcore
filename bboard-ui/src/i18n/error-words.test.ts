@@ -94,6 +94,12 @@ const FOR_DEVELOPERS = new Set([
   "Private state conflict for '¤'",
   "Signing key conflict for '¤'",
   "The deal's ¤ is not 64 hex characters.",
+  // Why a look at Midnight failed while watching a call (chain/unconfirmed.ts landingCheck): only
+  // ever the cause of "We couldn’t confirm whether this went through", never shown itself.
+  'No indexer is configured for this network.',
+  'The indexer answered ¤.',
+  'The indexer refused the look-up.',
+  'The indexer’s answer had no transactions list.',
   // Reading the contract's state from the indexer (chain/v1-decoder.ts).
   'A contract state is hex.',
   'Not a contract state from ledger 8 or ledger 9.',

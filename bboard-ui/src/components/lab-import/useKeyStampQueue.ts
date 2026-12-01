@@ -6,7 +6,8 @@
 // wait for them: each is dated by its batch. This queue sends one,
 // waits for it, then the next; when the fee service says "not now" it waits as long as it
 // was told (kept in this browser, so a reopened page waits too). A stamp that may have
-// gone out stops the queue: sending again could send it twice. Each plant's own page can
+// gone out stops the queue: sending again could send it twice. One whose sending couldn't be
+// confirmed stays stopped until Midnight says it can't land any more (pending-calls.ts). Each plant's own page can
 // still do its stamp at any time; the queue skips any that already have one.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -22,6 +23,7 @@ import {
   type StampPause,
   type StampQueueState,
 } from '../../veilcore/bulk-import';
+import { usePendingCalls } from '../chain/usePendingCalls';
 
 export type KeyStampQueue = {
   readonly total: number;
@@ -32,6 +34,10 @@ export type KeyStampQueue = {
   /** Why it is waiting: the fee service couldn't be reached, its quota is used, or something else. */
   readonly why?: StampPause;
   readonly stopped?: string;
+  /** Stopped on a stamp that may still land: its transaction (bulk-import.ts stampWait). */
+  readonly holdTx?: string;
+  /** That stamp may still land: "Go on" stays off until Midnight says it can't, or it landed. */
+  readonly held: boolean;
   /** Go on after a stop the holder has checked. */
   readonly resume: () => void;
 };
@@ -43,6 +49,8 @@ export const useKeyStampQueue = (recordIds: readonly string[], enabled: boolean)
   const [tick, setTick] = useState(0);
   const busy = useRef(false);
   const alive = useRef(true);
+  const pending = usePendingCalls();
+  const held = state.holdTx !== undefined && pending[state.holdTx]?.state === 'checking';
   // Set again on (re)mount: React's development mode mounts twice.
   useEffect(() => {
     alive.current = true;
@@ -82,6 +90,7 @@ export const useKeyStampQueue = (recordIds: readonly string[], enabled: boolean)
         const secret = hexBytes(k.recordSecret);
         const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), {
           progress: (p) => alive.current && setCurrent({ name, progress: p }),
+          about: [next],
         });
         setAnchor(next, {
           identity: identityOf(secret),
@@ -113,6 +122,10 @@ export const useKeyStampQueue = (recordIds: readonly string[], enabled: boolean)
     pauseUntil: paused ? state.pauseUntil : undefined,
     why: paused ? state.why : undefined,
     stopped: state.stopped,
-    resume: () => setState({}),
+    ...(state.holdTx ? { holdTx: state.holdTx } : {}),
+    held,
+    resume: () => {
+      if (!held) setState({});
+    },
   };
 };
