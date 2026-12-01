@@ -1,0 +1,697 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index b5ca644..9e24fd0 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -15,3 +15,16 @@ pub mod transcript;
+ 
+ pub mod dev;
+ pub mod utils;
++
++/// Measurement hook (lean-prover research): the host binary may register a callback that logs
++/// time and heap at named points. No effect unless set.
++pub static MARK_HOOK: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++/// Report a named point to the registered hook, if any.
++#[allow(unsafe_code)]
++pub fn mark(label: &str) {
++    let f = MARK_HOOK.load(std::sync::atomic::Ordering::Relaxed);
++    if f != 0 {
++        let f: fn(&str) = unsafe { std::mem::transmute(f) };
++        f(label);
++    }
++}
+diff --git a/src/plonk/keygen.rs b/src/plonk/keygen.rs
+index 4c2d073..2b0dad0 100644
+--- a/src/plonk/keygen.rs
++++ b/src/plonk/keygen.rs
+@@ -353,6 +353,7 @@ where
+         fixed_cosets,
+         permutation: permutation_pk,
+         ev,
++        lean: None,
+     })
+ }
+ 
+diff --git a/src/plonk/mod.rs b/src/plonk/mod.rs
+index e37f728..ffdc5b6 100644
+--- a/src/plonk/mod.rs
++++ b/src/plonk/mod.rs
+@@ -341,6 +341,24 @@ pub struct ProvingKey<F: PrimeField, CS: PolynomialCommitmentScheme<F>> {
+     pub(crate) fixed_cosets: Vec<Polynomial<F, ExtendedLagrangeCoeff>>,
+     pub(crate) permutation: permutation::ProvingKey<F>,
+     pub(crate) ev: Evaluator<F>,
++    /// LEAN level 2: the fixed and permutation columns, held in exactly one form (Lagrange or
++    /// coefficients) and switched in place between proving phases.
++    pub(crate) lean: Option<std::sync::Arc<std::sync::Mutex<LeanForms<F>>>>,
++}
++
++/// LEAN: fixed and permutation columns in one form at a time.
++#[derive(Debug, Default)]
++pub(crate) struct LeanForms<F: PrimeField> {
++    pub(crate) fixed: Vec<Vec<F>>,
++    pub(crate) perm: Vec<Vec<F>>,
++    pub(crate) is_coeff: bool,
++}
++
++/// LEAN: 0 = upstream behaviour; 1 = no extended-domain copies in the key, quotient computed
++/// one coset part at a time, no polynomial copies in the opening; 2 = level 1 plus the key keeps
++/// a single form of each column. Set with the LEAN environment variable (native) or defaults to 2.
++pub fn lean_level() -> u8 {
++    std::env::var("LEAN").ok().and_then(|v| v.parse().ok()).unwrap_or(2)
+ }
+ 
+ impl<F: WithSmallOrderMulGroup<3>, CS: PolynomialCommitmentScheme<F>> ProvingKey<F, CS>
+@@ -409,29 +427,79 @@ where
+             #[cfg(feature = "circuit-params")]
+             params,
+         )?;
+-        let [l0, l_last, l_active_row] = compute_lagrange_polys(&vk, &vk.cs);
+-        let fixed_values = read_polynomial_vec(reader, format)?;
+-        let fixed_polys: Vec<_> = fixed_values
+-            .iter()
+-            .map(|poly| vk.domain.lagrange_to_coeff(poly.clone()))
+-            .collect();
+-        let fixed_cosets = fixed_polys
+-            .iter()
+-            .map(|poly| vk.domain.coeff_to_extended(poly.clone()))
+-            .collect();
+-        let permutation =
+-            permutation::ProvingKey::read(reader, format, &vk.domain, &vk.cs.permutation)?;
++        crate::mark(&format!("pk.read: vk read; k={} extended_k={} degree={} advice={} fixed={} instance={} perm_cols={} lookups={} trashcans={}", vk.domain.k(), vk.domain.extended_k(), vk.cs.degree(), vk.cs.num_advice_columns, vk.cs.num_fixed_columns, vk.cs.num_instance_columns, vk.cs.permutation.columns.len(), vk.cs.lookups.len(), vk.cs.trashcans.len()));
++        let level = lean_level();
++        if level == 0 {
++            crate::mark("pk.read: LEAN=0 (upstream)");
++            let [l0, l_last, l_active_row] = compute_lagrange_polys(&vk, &vk.cs);
++            crate::mark("pk.read: l0/l_last/l_active_row (extended) built");
++            let fixed_values = read_polynomial_vec(reader, format)?;
++            let fixed_polys: Vec<_> = fixed_values
++                .iter()
++                .map(|poly| vk.domain.lagrange_to_coeff(poly.clone()))
++                .collect();
++            let fixed_cosets = fixed_polys
++                .iter()
++                .map(|poly| vk.domain.coeff_to_extended(poly.clone()))
++                .collect();
++            crate::mark("pk.read: fixed values/polys/cosets built");
++            let permutation =
++                permutation::ProvingKey::read(reader, format, &vk.domain, &vk.cs.permutation)?;
++            crate::mark("pk.read: permutation values/polys/cosets built");
++            let ev = Evaluator::new(vk.cs());
++            return Ok(Self {
++                vk,
++                l0,
++                l_last,
++                l_active_row,
++                fixed_values,
++                fixed_polys,
++                fixed_cosets,
++                permutation,
++                ev,
++                lean: None,
++            });
++        }
++        // LEAN: read only what is stored; build no extended-domain polynomials.
++        let fixed_values: Vec<Polynomial<F, LagrangeCoeff>> = read_polynomial_vec(reader, format)?;
++        let permutations: Vec<Polynomial<F, LagrangeCoeff>> = read_polynomial_vec(reader, format)?;
+         let ev = Evaluator::new(vk.cs());
++        let empty_ext = || Polynomial { values: vec![], _marker: std::marker::PhantomData };
++        if level == 1 {
++            let fixed_polys: Vec<_> =
++                fixed_values.iter().map(|p| vk.domain.lagrange_to_coeff(p.clone())).collect();
++            let perm_polys: Vec<_> =
++                permutations.iter().map(|p| vk.domain.lagrange_to_coeff(p.clone())).collect();
++            crate::mark("pk.read: LEAN=1 (Lagrange + coefficient forms, no cosets)");
++            return Ok(Self {
++                vk,
++                l0: empty_ext(),
++                l_last: empty_ext(),
++                l_active_row: empty_ext(),
++                fixed_values,
++                fixed_polys,
++                fixed_cosets: vec![],
++                permutation: permutation::ProvingKey { permutations, polys: perm_polys, cosets: vec![] },
++                ev,
++                lean: None,
++            });
++        }
++        crate::mark("pk.read: LEAN=2 (one form per column, no cosets)");
+         Ok(Self {
+             vk,
+-            l0,
+-            l_last,
+-            l_active_row,
+-            fixed_values,
+-            fixed_polys,
+-            fixed_cosets,
+-            permutation,
++            l0: empty_ext(),
++            l_last: empty_ext(),
++            l_active_row: empty_ext(),
++            fixed_values: vec![],
++            fixed_polys: vec![],
++            fixed_cosets: vec![],
++            permutation: permutation::ProvingKey { permutations: vec![], polys: vec![], cosets: vec![] },
+             ev,
++            lean: Some(std::sync::Arc::new(std::sync::Mutex::new(LeanForms {
++                fixed: fixed_values.into_iter().map(|p| p.values).collect(),
++                perm: permutations.into_iter().map(|p| p.values).collect(),
++                is_coeff: false,
++            }))),
+         })
+     }
+ 
+diff --git a/src/plonk/prover.rs b/src/plonk/prover.rs
+index c0c1487..1197f87 100644
+--- a/src/plonk/prover.rs
++++ b/src/plonk/prover.rs
+@@ -101,8 +101,10 @@ where
+     let domain = &pk.vk.domain;
+ 
+     let instance = compute_instances(params, pk, instances, nb_committed_instances, transcript)?;
++    crate::mark("prove: instances");
+ 
+     let (advice, challenges) = parse_advices(params, pk, circuits, instances, transcript, rng)?;
++    crate::mark("prove: advice synthesized+committed");
+ 
+     // Sample theta challenge for keeping lookup columns linearly independent
+     let theta: F = transcript.squeeze_challenge();
+@@ -135,6 +137,7 @@ where
+         .collect::<Result<Vec<_>, _>>()?;
+ 
+     // Sample beta challenge
++    crate::mark("prove: lookups permuted+committed");
+     let beta: F = transcript.squeeze_challenge();
+ 
+     // Sample gamma challenge
+@@ -173,6 +176,7 @@ where
+ 
+     // Trash argument
+     let trash_challenge: F = transcript.squeeze_challenge();
++    crate::mark("prove: perm+lookup products committed");
+ 
+     let trashcans: Vec<Vec<trash::prover::Committed<F>>> = instance
+         .iter()
+@@ -200,6 +204,7 @@ where
+ 
+     // Commit to the vanishing argument's random polynomial for blinding h(x_3)
+     let vanishing = vanishing::Argument::<F, CS>::commit(params, domain, rng, transcript)?;
++    crate::mark("prove: trash+vanishing random committed");
+ 
+     // Obtain challenge for keeping all separate gates linearly independent
+     let y: F = transcript.squeeze_challenge();
+@@ -265,6 +270,7 @@ where
+     let domain = pk.get_vk().get_domain();
+ 
+     let h_poly = compute_h_poly(pk, &trace);
++    crate::mark("prove: h(X) evaluated on extended domain");
+ 
+     let ProverTrace {
+         advice_polys,
+@@ -277,7 +283,9 @@ where
+     } = trace;
+ 
+     // Construct the vanishing argument's h(X) commitments
+-    let vanishing = vanishing.construct::<CS, T>(params, domain, h_poly, rng, transcript)?;
++    let divided = pk.fixed_cosets.is_empty() && !pk.fixed_polys.is_empty();
++    let vanishing = vanishing.construct::<CS, T>(params, domain, h_poly, divided, rng, transcript)?;
++    crate::mark("prove: h pieces committed");
+ 
+     let x: F = transcript.squeeze_challenge();
+ 
+@@ -335,7 +343,10 @@ where
+         x,
+     );
+ 
+-    CS::multi_open(params, &queries, transcript).map_err(|_| Error::ConstraintSystemFailure)
++    crate::mark("prove: evaluations written, queries built");
++    let r = CS::multi_open(params, &queries, transcript).map_err(|_| Error::ConstraintSystemFailure);
++    crate::mark("prove: multi_open done");
++    r
+ }
+ 
+ /// This creates a proof for the provided `circuit` when given the public
+@@ -369,6 +380,19 @@ where
+         + FromUniformBytes<64>,
+ {
+     let mut rng = rng;
++    if let Some(lean) = &pk.lean {
++        return create_proof_lean(
++            params,
++            pk,
++            lean,
++            circuits,
++            #[cfg(feature = "committed-instances")]
++            nb_committed_instances,
++            instances,
++            &mut rng,
++            transcript,
++        );
++    }
+     let trace = compute_trace(
+         params,
+         pk,
+@@ -611,6 +635,9 @@ pub(super) fn compute_h_poly<F: WithSmallOrderMulGroup<3>, CS: PolynomialCommitm
+         y,
+         ..
+     } = &trace;
++    if pk.fixed_cosets.is_empty() && !pk.fixed_polys.is_empty() {
++        return compute_h_parts(pk, trace);
++    }
+     // Calculate the advice and instance cosets
+     let advice_cosets: Vec<Vec<Polynomial<F, ExtendedLagrangeCoeff>>> = advice_polys
+         .iter()
+@@ -631,6 +658,7 @@ pub(super) fn compute_h_poly<F: WithSmallOrderMulGroup<3>, CS: PolynomialCommitm
+         })
+         .collect();
+ 
++    crate::mark("prove: advice+instance cosets built");
+     // Evaluate the h(X) polynomial
+     pk.ev.evaluate_h::<ExtendedLagrangeCoeff>(
+         &pk.vk.domain,
+@@ -654,6 +682,90 @@ pub(super) fn compute_h_poly<F: WithSmallOrderMulGroup<3>, CS: PolynomialCommitm
+     )
+ }
+ 
++/// LEAN: the quotient h(X) evaluated one size-n coset part of the extended domain at a time,
++/// divided by the vanishing polynomial per part, and written into the extended-domain layout.
++/// Only one part's worth of column evaluations is alive at any time.
++fn compute_h_parts<F: WithSmallOrderMulGroup<3>, CS: PolynomialCommitmentScheme<F>>(
++    pk: &ProvingKey<F, CS>,
++    trace: &ProverTrace<F>,
++) -> Polynomial<F, ExtendedLagrangeCoeff> {
++    use crate::poly::{ExtendedPart, CURRENT_PART};
++    let ProverTrace {
++        advice_polys,
++        instance_polys,
++        lookups,
++        trashcans,
++        permutations,
++        challenges,
++        beta,
++        gamma,
++        theta,
++        trash_challenge,
++        y,
++        ..
++    } = &trace;
++    let domain = &pk.vk.domain;
++    let cs = &pk.vk.cs;
++    let n = domain.n as usize;
++    let parts = domain.num_parts();
++
++    // l_0, l_last and l_active_row in coefficient form (three size-n polynomials).
++    let blinding_factors = cs.blinding_factors();
++    let mut l0 = domain.empty_lagrange();
++    l0[0] = F::ONE;
++    let mut l_last = domain.empty_lagrange();
++    l_last[n - blinding_factors - 1] = F::ONE;
++    let mut l_active = domain.empty_lagrange();
++    for v in l_active.values[..n - blinding_factors - 1].iter_mut() {
++        *v = F::ONE;
++    }
++    let l0 = domain.lagrange_to_coeff(l0);
++    let l_last = domain.lagrange_to_coeff(l_last);
++    let l_active = domain.lagrange_to_coeff(l_active);
++
++    let mut h = domain.empty_extended();
++    for r in 0..parts {
++        CURRENT_PART.with(|c| c.set(r));
++        let to_part = |p: &Polynomial<F, Coeff>| domain.coeff_to_part(p.clone(), r);
++        let advice: Vec<Vec<_>> =
++            advice_polys.iter().map(|a| a.iter().map(to_part).collect()).collect();
++        let instance: Vec<Vec<_>> =
++            instance_polys.iter().map(|a| a.iter().map(to_part).collect()).collect();
++        let fixed: Vec<_> = pk.fixed_polys.iter().map(to_part).collect();
++        let perm: Vec<_> = pk.permutation.polys.iter().map(to_part).collect();
++        let (l0p, llp, lap) = (to_part(&l0), to_part(&l_last), to_part(&l_active));
++        if r == 0 {
++            crate::mark("prove: coset part 0 columns built");
++        }
++        let values = pk.ev.evaluate_h::<ExtendedPart>(
++            domain,
++            cs,
++            &advice.iter().map(|a| a.as_slice()).collect::<Vec<_>>(),
++            &instance.iter().map(|i| i.as_slice()).collect::<Vec<_>>(),
++            &fixed,
++            challenges,
++            *y,
++            *beta,
++            *gamma,
++            *theta,
++            *trash_challenge,
++            lookups,
++            trashcans,
++            permutations,
++            &l0p,
++            &llp,
++            &lap,
++            &perm,
++        );
++        let t_inv = domain.part_t_inv(r);
++        for (m, v) in values.values.iter().enumerate() {
++            h.values[m * parts + r] = *v * t_inv;
++        }
++    }
++    CURRENT_PART.with(|c| c.set(0));
++    h
++}
++
+ pub(super) fn write_evals_to_transcript<F, CS, T>(
+     pk: &ProvingKey<F, CS>,
+     nb_committed_instances: usize,
+@@ -996,3 +1108,103 @@ fn test_create_proof() {
+     )
+     .expect("proof generation should not fail");
+ }
++
++/// LEAN level 2: the key's fixed and permutation columns are kept in one form. They are in
++/// Lagrange form while the witness is committed, then switched in place to coefficient form for
++/// the quotient and the openings, so the two forms never coexist.
++#[allow(clippy::too_many_arguments)]
++fn create_proof_lean<
++    F,
++    CS: PolynomialCommitmentScheme<F>,
++    T: Transcript,
++    ConcreteCircuit: Circuit<F>,
++>(
++    params: &CS::Parameters,
++    pk: &ProvingKey<F, CS>,
++    lean: &std::sync::Mutex<super::LeanForms<F>>,
++    circuits: &[ConcreteCircuit],
++    #[cfg(feature = "committed-instances")] nb_committed_instances: usize,
++    instances: &[&[&[F]]],
++    rng: &mut (impl RngCore + CryptoRng),
++    transcript: &mut T,
++) -> Result<(), Error>
++where
++    CS::Commitment: Hashable<T::Hash>,
++    F: WithSmallOrderMulGroup<3>
++        + Sampleable<T::Hash>
++        + Hashable<T::Hash>
++        + Hash
++        + Ord
++        + FromUniformBytes<64>,
++{
++    use crate::poly::Polynomial as P;
++    let domain = &pk.vk.domain;
++    let mut guard = lean.lock().expect("lean key lock");
++    let forms = &mut *guard;
++    if forms.is_coeff {
++        for v in forms.fixed.iter_mut().chain(forms.perm.iter_mut()) {
++            let c: P<F, Coeff> = domain.coeff_from_vec(std::mem::take(v));
++            *v = domain.coeff_to_lagrange(c).values;
++        }
++        forms.is_coeff = false;
++    }
++    let empty_ext = || P { values: vec![], _marker: std::marker::PhantomData };
++    let mut local = ProvingKey {
++        vk: pk.vk.clone(),
++        l0: empty_ext(),
++        l_last: empty_ext(),
++        l_active_row: empty_ext(),
++        fixed_values: std::mem::take(&mut forms.fixed)
++            .into_iter()
++            .map(|v| domain.lagrange_from_vec(v))
++            .collect(),
++        fixed_polys: vec![],
++        fixed_cosets: vec![],
++        permutation: permutation::ProvingKey {
++            permutations: std::mem::take(&mut forms.perm)
++                .into_iter()
++                .map(|v| domain.lagrange_from_vec(v))
++                .collect(),
++            polys: vec![],
++            cosets: vec![],
++        },
++        ev: pk.ev.clone(),
++        lean: None,
++    };
++    let trace = compute_trace(
++        params,
++        &local,
++        circuits,
++        #[cfg(feature = "committed-instances")]
++        nb_committed_instances,
++        instances,
++        rng,
++        transcript,
++    );
++    // Switch the key's columns to coefficient form in place.
++    local.fixed_polys = std::mem::take(&mut local.fixed_values)
++        .into_iter()
++        .map(|p| domain.lagrange_to_coeff(p))
++        .collect();
++    local.permutation.polys = std::mem::take(&mut local.permutation.permutations)
++        .into_iter()
++        .map(|p| domain.lagrange_to_coeff(p))
++        .collect();
++    crate::mark("prove: key columns switched to coefficient form");
++    let res = match trace {
++        Ok(trace) => finalise_proof(
++            params,
++            &local,
++            #[cfg(feature = "committed-instances")]
++            nb_committed_instances,
++            trace,
++            rng,
++            transcript,
++        ),
++        Err(e) => Err(e),
++    };
++    forms.fixed = local.fixed_polys.into_iter().map(|p| p.values).collect();
++    forms.perm = local.permutation.polys.into_iter().map(|p| p.values).collect();
++    forms.is_coeff = true;
++    res
++}
+diff --git a/src/plonk/vanishing/prover.rs b/src/plonk/vanishing/prover.rs
+index b0aaa9c..adb0af0 100644
+--- a/src/plonk/vanishing/prover.rs
++++ b/src/plonk/vanishing/prover.rs
+@@ -88,6 +88,7 @@ impl<F: WithSmallOrderMulGroup<3>> Committed<F> {
+         params: &CS::Parameters,
+         domain: &EvaluationDomain<F>,
+         h_poly: Polynomial<F, ExtendedLagrangeCoeff>,
++        already_divided: bool,
+         rng: &mut (impl RngCore + CryptoRng),
+         transcript: &mut T,
+     ) -> Result<Constructed<F>, Error>
+@@ -96,7 +97,7 @@ impl<F: WithSmallOrderMulGroup<3>> Committed<F> {
+         F: Hashable<T::Hash>,
+     {
+         // Divide by t(X) = X^{params.n} - 1.
+-        let h_poly = domain.divide_by_vanishing_poly(h_poly);
++        let h_poly = if already_divided { h_poly } else { domain.divide_by_vanishing_poly(h_poly) };
+ 
+         // Obtain final h(X) polynomial
+         let mut h_poly = domain.extended_to_coeff(h_poly);
+diff --git a/src/poly/domain.rs b/src/poly/domain.rs
+index dccaea8..03946f3 100644
+--- a/src/poly/domain.rs
++++ b/src/poly/domain.rs
+@@ -264,6 +264,45 @@ impl<F: WithSmallOrderMulGroup<3>> EvaluationDomain<F> {
+         }
+     }
+ 
++    /// LEAN: number of size-n cosets the extended domain splits into (2^(extended_k - k)).
++    pub fn num_parts(&self) -> usize {
++        1 << (self.extended_k - self.k)
++    }
++
++    /// LEAN: the shift of coset part `r`: extended-domain points with index i = m * parts + r
++    /// are zeta_r * omega^m with zeta_r = g_coset * extended_omega^r.
++    pub fn part_zeta(&self, r: usize) -> F {
++        self.g_coset * self.extended_omega.pow_vartime([r as u64])
++    }
++
++    /// LEAN: 1 / t(zeta_r * omega^m), constant over coset part r.
++    pub fn part_t_inv(&self, r: usize) -> F {
++        self.t_evaluations[r]
++    }
++
++    /// LEAN: evaluate an n-coefficient polynomial on coset part `r` (n points), without
++    /// materialising the whole extended domain.
++    pub fn coeff_to_part(
++        &self,
++        mut a: Polynomial<F, Coeff>,
++        r: usize,
++    ) -> Polynomial<F, super::ExtendedPart> {
++        assert_eq!(a.values.len(), 1 << self.k);
++        let zeta = self.part_zeta(r);
++        parallelize(&mut a.values, |chunk, start| {
++            let mut c = zeta.pow_vartime([start as u64]);
++            for v in chunk {
++                *v *= &c;
++                c *= &zeta;
++            }
++        });
++        best_fft(&mut a.values, self.omega, self.k);
++        Polynomial {
++            values: a.values,
++            _marker: PhantomData,
++        }
++    }
++
+     /// This takes us from the extended evaluation domain and gets us the
+     /// quotient polynomial coefficients.
+     ///
+diff --git a/src/poly/kzg/mod.rs b/src/poly/kzg/mod.rs
+index face168..fc8427a 100644
+--- a/src/poly/kzg/mod.rs
++++ b/src/poly/kzg/mod.rs
+@@ -113,26 +113,48 @@ where
+ 
+         let (poly_map, point_sets) = construct_intermediate_sets(prover_query)?;
+ 
+-        let mut q_polys = vec![vec![]; point_sets.len()];
+-
+-        for com_data in poly_map.iter() {
+-            q_polys[com_data.set_index].push(com_data.commitment.poly.clone());
+-        }
+-
+-        let q_polys = q_polys
+-            .iter()
+-            .map(|polys| {
+-                #[cfg(feature = "truncated-challenges")]
+-                let x1 = truncated_powers(x1);
+-
+-                #[cfg(not(feature = "truncated-challenges"))]
+-                let x1 = powers(x1);
+-
+-                inner_product(polys, x1)
+-            })
+-            .collect::<Vec<_>>();
++        // LEAN: build each q_i as a running sum over references instead of cloning every
++        // queried polynomial first (same field arithmetic, same result).
++        let lean = crate::plonk::lean_level() >= 1;
++        #[cfg(feature = "truncated-challenges")]
++        let x1_powers = || truncated_powers(x1);
++        #[cfg(not(feature = "truncated-challenges"))]
++        let x1_powers = || powers(x1);
++        let q_polys: Vec<Polynomial<E::Fr, Coeff>> = if lean {
++            let mut members: Vec<Vec<&Polynomial<E::Fr, Coeff>>> = vec![vec![]; point_sets.len()];
++            for com_data in poly_map.iter() {
++                members[com_data.set_index].push(com_data.commitment.poly);
++            }
++            members.iter().map(|polys| lean_inner_product(polys, x1_powers())).collect()
++        } else {
++            let mut q_polys = vec![vec![]; point_sets.len()];
++            for com_data in poly_map.iter() {
++                q_polys[com_data.set_index].push(com_data.commitment.poly.clone());
++            }
++            q_polys.iter().map(|polys| inner_product(polys, x1_powers())).collect::<Vec<_>>()
++        };
+ 
+-        let f_poly = {
++        let f_poly = if lean {
++            let mut acc: Option<Polynomial<E::Fr, Coeff>> = None;
++            for ((points, q_poly), s) in point_sets.iter().zip(q_polys.iter()).zip(powers(x2)) {
++                let mut poly = points.iter().fold(q_poly.values.clone(), |poly, point| {
++                    kate_division(&poly, *point)
++                });
++                poly.resize(1 << params.max_k() as usize, E::Fr::ZERO);
++                match acc.as_mut() {
++                    None => {
++                        poly.iter_mut().for_each(|c| *c *= s);
++                        acc = Some(Polynomial { values: poly, _marker: PhantomData });
++                    }
++                    Some(a) => {
++                        for (x, y) in a.values.iter_mut().zip(poly.iter()) {
++                            *x += *y * s;
++                        }
++                    }
++                }
++            }
++            acc.expect("at least one point set")
++        } else {
+             let f_polys = point_sets
+                 .iter()
+                 .zip(q_polys.clone())
+@@ -166,15 +188,21 @@ where
+         let x4: E::Fr = transcript.squeeze_challenge();
+ 
+         let final_poly = {
+-            let mut polys = q_polys;
+-            polys.push(f_poly);
+             #[cfg(feature = "truncated-challenges")]
+             let powers = truncated_powers(x4);
+ 
+             #[cfg(not(feature = "truncated-challenges"))]
+             let powers = powers(x4);
+ 
+-            inner_product(&polys, powers)
++            if lean {
++                let mut refs: Vec<&Polynomial<E::Fr, Coeff>> = q_polys.iter().collect();
++                refs.push(&f_poly);
++                lean_inner_product(&refs, powers)
++            } else {
++                let mut polys = q_polys;
++                polys.push(f_poly);
++                inner_product(&polys, powers)
++            }
+         };
+         let v = eval_polynomial(&final_poly, x3);
+ 
+@@ -481,3 +509,18 @@ mod tests {
+         transcript.finalize()
+     }
+ }
++
++/// LEAN: sum_i s_i * p_i over references, one output buffer, polynomials of any length.
++fn lean_inner_product<F: ff::PrimeField>(
++    polys: &[&Polynomial<F, Coeff>],
++    scalars: impl Iterator<Item = F>,
++) -> Polynomial<F, Coeff> {
++    let len = polys.iter().map(|p| p.values.len()).max().unwrap_or(0);
++    let mut out = vec![F::ZERO; len];
++    for (p, s) in polys.iter().zip(scalars) {
++        for (o, v) in out.iter_mut().zip(p.values.iter()) {
++            *o += *v * s;
++        }
++    }
++    Polynomial { values: out, _marker: PhantomData }
++}
+diff --git a/src/poly/mod.rs b/src/poly/mod.rs
+index b52202d..89d2890 100644
+--- a/src/poly/mod.rs
++++ b/src/poly/mod.rs
+@@ -164,6 +164,41 @@ impl PolynomialRepresentation for ExtendedLagrangeCoeff {
+     }
+ }
+ 
++thread_local! {
++    /// LEAN: which coset part of the extended domain `ExtendedPart` currently means.
++    pub(crate) static CURRENT_PART: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
++}
++
++/// LEAN: evaluations on one size-n coset part of the extended domain (see
++/// `EvaluationDomain::coeff_to_part`). Rotations by omega stay inside a part, so the
++/// quotient evaluator can run on one part at a time.
++#[derive(Clone, Copy, Debug)]
++pub struct ExtendedPart;
++impl PolynomialRepresentation for ExtendedPart {
++    fn len<F: WithSmallOrderMulGroup<3>>(evaluation_domain: &EvaluationDomain<F>) -> usize {
++        evaluation_domain.n as usize
++    }
++
++    fn omega<F: WithSmallOrderMulGroup<3>>(evaluation_domain: &EvaluationDomain<F>) -> F {
++        evaluation_domain.get_omega()
++    }
++
++    fn k<F: WithSmallOrderMulGroup<3>>(evaluation_domain: &EvaluationDomain<F>) -> u32 {
++        evaluation_domain.k()
++    }
++
++    fn coeff_to_self<F: WithSmallOrderMulGroup<3>>(
++        evaluation_domain: &EvaluationDomain<F>,
++        poly: Polynomial<F, Coeff>,
++    ) -> Polynomial<F, Self> {
++        evaluation_domain.coeff_to_part(poly, CURRENT_PART.with(|c| c.get()))
++    }
++
++    fn g_coset<F: WithSmallOrderMulGroup<3>>(evaluation_domain: &EvaluationDomain<F>) -> F {
++        evaluation_domain.part_zeta(CURRENT_PART.with(|c| c.get()))
++    }
++}
++
+ /// Represents a univariate polynomial defined over a field and a particular
+ /// representation.
+ #[derive(Clone, Debug, Eq, PartialEq)]
