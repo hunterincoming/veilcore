@@ -325,6 +325,8 @@ describe('the mainnet strings', () => {
       deviceOnlyClaimsRunOnMainnet: v,
       documentChainRunOnMainnet: v,
       handOnRunOnMainnet: v,
+      twoDistinctRunOnMainnet: v,
+      twoUnchangedRunOnMainnet: v,
     });
     const off = flagsAll(false);
     const on = flagsAll(true);
