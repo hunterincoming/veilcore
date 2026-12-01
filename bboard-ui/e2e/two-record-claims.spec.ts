@@ -143,8 +143,9 @@ test('two certificates: shown different, a correction shown to change only what 
   await shot(page, 'two-way-in-open', '[data-two-way-in]');
   await way.locator('[data-two-link="distinct"]').click();
 
-  // "Different": what it proves, the status, what it doesn't show, then proved.
-  await expect(page.locator('[data-two-status="notYet"]')).toHaveText('Built, not yet run on Midnight’s main network.');
+  // "Different": what it proves, its status (it has run on mainnet), what it doesn't show, then proved.
+  await expect(page.locator('[data-two-status]')).toHaveCount(1);
+  await expect(page.locator('[data-two-status="ran"]')).toHaveText('This has run on Midnight’s main network.');
   // Its own time line: a k=17 proof takes a few minutes, on a computer.
   await expect(page.locator('[data-two-computer]')).toHaveText(
     'Proving takes a few minutes and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
@@ -169,6 +170,9 @@ test('two certificates: shown different, a correction shown to change only what 
   // "Correction": the changed number is ticked; unticking it is refused before anything is sent.
   await page.getByLabel('What to prove').click();
   await page.getByRole('option', { name: 'Show a correction only changed what it says' }).click();
+  // Its own status: not yet run on mainnet.
+  await expect(page.locator('[data-two-status="notYet"]')).toHaveText('Built, not yet run on Midnight’s main network.');
+  await expect(page.locator('[data-two-status]')).toHaveCount(1);
   await expect(page.locator('[data-two-mask="0"]')).toBeVisible();
   await expect(page.locator('[data-two-preview]')).toHaveText(
     'This proves: apart from Total THC, every number in this record is the same as in the earlier one.',
@@ -215,22 +219,43 @@ test('two certificates: shown different, a correction shown to change only what 
   expectNoErrors(errors);
 });
 
-test('in each language it says it hasn’t run on mainnet yet', async ({ page }) => {
+test('in each language each claim says its own status: "different" has run on mainnet, "correction" not yet', async ({
+  page,
+}) => {
   const errors = watch(page);
   await standIn(page);
   const id = await sealCoa(page, 'coa-3.pdf', '0.21', '11.4');
-  const NOT_YET: Record<string, string> = {
-    en: 'Built, not yet run on Midnight’s main network.',
-    de: 'Gebaut, im Hauptnetz von Midnight noch nicht ausgeführt.',
-    es: 'Construido, aún no usado en la red principal de Midnight.',
-    fr: 'Construit, pas encore utilisé sur le réseau principal de Midnight.',
-    ja: '作成済みですが、Midnightのメインネットワークではまだ実行していません。',
+  const STATUS: Record<string, { ran: string; notYet: string }> = {
+    en: { ran: 'This has run on Midnight’s main network.', notYet: 'Built, not yet run on Midnight’s main network.' },
+    de: {
+      ran: 'Das ist im Hauptnetz von Midnight gelaufen.',
+      notYet: 'Gebaut, im Hauptnetz von Midnight noch nicht ausgeführt.',
+    },
+    es: {
+      ran: 'Esto ya se usó en la red principal de Midnight.',
+      notYet: 'Construido, aún no usado en la red principal de Midnight.',
+    },
+    fr: {
+      ran: 'Cela a été utilisé sur le réseau principal de Midnight.',
+      notYet: 'Construit, pas encore utilisé sur le réseau principal de Midnight.',
+    },
+    ja: {
+      ran: 'これはMidnightのメインネットワークで実行済みです。',
+      notYet: '作成済みですが、Midnightのメインネットワークではまだ実行していません。',
+    },
   };
-  for (const [lang, words] of Object.entries(NOT_YET)) {
+  for (const [lang, words] of Object.entries(STATUS)) {
     await page.goto(`/record/${id}?lang=${lang}`);
     await page.locator('[data-two-way-in] .MuiAccordionSummary-root').click();
-    await expect(page.locator('[data-two-status="notYet"]')).toHaveText(words);
+    // Nothing picked yet: no status line, since the two claims' differ.
+    await expect(page.locator('[data-two-link="distinct"]')).toBeVisible();
+    await expect(page.locator('[data-two-status]')).toHaveCount(0);
+    await page.locator('[data-two-link="unchanged"]').click();
+    await expect(page.locator('[data-two-status="notYet"]')).toHaveText(words.notYet);
+    await page.goto(`/record/${id}?lang=${lang}`);
+    await page.locator('[data-two-way-in] .MuiAccordionSummary-root').click();
     await page.locator('[data-two-link="distinct"]').click();
+    await expect(page.locator('[data-two-status="ran"]')).toHaveText(words.ran);
     // Only one certificate: nothing to compare it with, said in the language.
     await expect(page.locator('[data-two-none]')).toBeVisible();
   }
