@@ -235,9 +235,10 @@ export const DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET = true;
  * from 28 November 2026), and the mainnet and preprod sponsors' /sponsor/status listed both on
  * 30 November 2026.
  *
- * Switched on for veilcore.org (mainnet) and test.veilcore.org (preprod) on 30 November 2026, the
- * networks listed in TWO_RECORD_CLAIMS_ON: the test site is where one of each is run first, for
- * free, before veilcore.org. Off everywhere else (preview, a local build), where the page shows
+ * Switched on in the code for veilcore.org (mainnet) and test.veilcore.org (preprod) on 30 November
+ * 2026, the networks listed in TWO_RECORD_CLAIMS_ON. A site has them from its first deploy after
+ * that: veilcore.org from its release of 1 December 2026 (b814ee1), test.veilcore.org from its
+ * next deploy (on 1 December 2026 it was still on release 4728bed, from before). Off everywhere else (preview, a local build), where the page shows
  * what would be proved and sends nothing. Proving one takes about 5 minutes on a 2-CPU test machine and 1.6 GB of memory (2 to 3
  * minutes estimated on a recent laptop); phones are untested, so the panel says to use a computer
  * (app.tworec.computer). Both site deploys still refuse a build with this on unless the live
@@ -250,14 +251,25 @@ export const twoRecordClaimsSponsoredFor = (n: string): boolean => TWO_RECORD_CL
 export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(NETWORK);
 
 /**
- * Whether those two claims have worked on veilcore.org: one of each proved there, its link
- * checked in another browser. Until then the page says they are built and not yet run on
- * Midnight's main network (two-record-claims.ts twoRecordStatusKey), never that they are live.
- * Hunter turns it on in a reviewed commit after that first run, never before; it can't be on
- * while TWO_RECORD_CLAIMS_SPONSORED is off (components/document/two-record-claims.test.ts). Switching
- * the claims on (above) does not turn this on: nothing is called live until it has worked once on mainnet.
+ * Whether each of those two claims has worked on veilcore.org, one flag per circuit. Until one
+ * has, its status line says it is built and not yet run on Midnight's main network
+ * (two-record-claims.ts twoRecordStatusKey), never that it is live. Hunter turns each on in a
+ * reviewed commit after its first run there, never before; neither can be on while
+ * TWO_RECORD_CLAIMS_SPONSORED is off (components/document/two-record-claims.test.ts). Switching
+ * the claims on (above) does not turn these on: nothing is called live until it has worked once
+ * on mainnet.
+ *
+ * proveDistinct, on: on 1 December 2026 it ran on veilcore.org for the first time, on two of
+ * Hunter's own test records (transaction
+ * 575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f, block 3693294, 11:20:48 UTC,
+ * proveDistinct on claims contract version 1, result SUCCESS), and the page said "Proved on
+ * Midnight". Whether its check link was opened in another browser was not recorded. No run on the
+ * test site came before it: the test site did not have these claims yet. proveUnchanged, off: it has not run on mainnet yet.
  */
-export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET = false;
+export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: Readonly<Record<'proveDistinct' | 'proveUnchanged', boolean>> = {
+  proveDistinct: true,
+  proveUnchanged: false,
+};
 
 /** The label agreements carry while AGREEMENTS_LIVE is false. */
 export const PRACTICE_LABEL = AGREEMENTS_LIVE ? '' : 'Practice only';

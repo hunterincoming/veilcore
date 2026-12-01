@@ -17,11 +17,36 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Proving that two records are different ran on Midnight's main network for the first time on
+  1 December 2026, on veilcore.org with two of our own test records (`proveDistinct`, transaction
+  `575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f`, block 3693294). Whether a
+  claim has run on mainnet is now said per claim: "different" says it has; "a correction only
+  changed what it says" (`proveUnchanged`) still says it is built and not yet run there. The
+  README status table and llms.txt say the same. All five languages.
+
+## 1 Dec 2026: veilcore.org release `b814ee1`
+
 - Proving that two records are different, or that a correction only changed what it says, is
-  switched on for veilcore.org and test.veilcore.org (`TWO_RECORD_CLAIMS_SPONSORED`), not yet run
-  on mainnet, and the page still says so. The test site is where one of each is run first. One takes a few minutes
+  switched on for veilcore.org, and on test.veilcore.org from its next deploy
+  (`TWO_RECORD_CLAIMS_SPONSORED`). As released, neither had run on mainnet, and the page said so. One takes a few minutes
   to prove (about 5 minutes measured on a 2-CPU test machine, 1.6 GB of memory), so the panel
-  has its own line saying so and to use a computer. All five languages.
+  has its own line saying so and to use a computer. All five languages (#276).
+- When the fee service turns a claim down, the page now says plainly that it wasn't sent,
+  nothing was published and the records are unchanged, in all five languages. "Nothing was
+  sent" is said only when the call never left the browser: if it may have gone out, the page
+  keeps watching Midnight for it until it can no longer land, names the transaction, and says
+  when it is safe to try again (#282).
+- Follow-ups to that: only Midnight's own latest block decides that a call can no longer land,
+  never the browser's clock; every screen that says "don't try again before" keeps its button
+  off until then; a reload goes on watching, so the same claim can't be sent twice; and the
+  time is written in the app's language. The privacy policy names the new browser storage key
+  (#283).
+- Small fixes: a check link whose proof code isn't the record's no longer suggests dating your
+  own records under it, the record ID example shows the older correction form correctly, and the
+  Japanese "use a computer" lines read naturally (#281).
+- www.veilcore.org keeps serving the app, not a redirect, since records and passkeys made there
+  live in that address's browser storage; a test holds the deploy to both addresses (#279).
+- Security fixes in dependencies: react-router to 7.18.5 and cross-spawn to 7.1.0 (#284).
 
 ## 30 Nov 2026: veilcore.org release `2061c9c`
 
