@@ -120,12 +120,8 @@ describe('a claim about two records from the browser (stand-in network, real spo
     ).rejects.toThrow(
       'VeilCore’s fee service didn’t send this claim: Today’s free transactions are used up. Try again tomorrow. Nothing was published, and your records are unchanged.',
     );
-    // It may have gone out: never "nothing was published".
-    const maybe =
-      'The transaction may or may not have been sent. Check the network before trying again; sending it again is refused.';
-    await expect(
-      proveDistinctOnChain(ma, mb, { deps: refusing('unknown', maybe, 502), contract: ADDRESS }),
-    ).rejects.toThrow(maybe);
+    // An answer that may mean it went out (unknown, duplicate, a dropped connection) is never
+    // "nothing was published": unconfirmed.test.ts.
     // Every language says it in its own words (error-words.ts).
     const { appDe } = await import('../../i18n/app/de');
     const { makeTranslator } = await import('../../i18n/translate');

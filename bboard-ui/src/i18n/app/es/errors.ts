@@ -44,6 +44,10 @@ export const errors = {
     'Esta afirmación cuesta más de lo que el servicio de comisiones de VeilCore paga por una llamada, así que no se envió. No se publicó nada y sus registros no han cambiado.',
   'app.err.chain.claimNotPaid':
     'El servicio de comisiones de VeilCore no envió esta afirmación: {reason} No se publicó nada y sus registros no han cambiado.',
+  'app.err.chain.didNotLand':
+    'No había llegado a Midnight a las {time} y ya no puede llegar, así que no se publicó nada. Ya puede intentarlo de nuevo.',
+  'app.err.chain.couldNotConfirm':
+    'No pudimos confirmar si se completó: la conexión se cortó durante el envío y no se pudo comprobar Midnight. Puede que ya haya salido (transacción {tx}). No lo intente de nuevo antes de las {time}: hasta entonces aún puede llegar, y volver a intentarlo podría publicarlo dos veces. Después ya no puede llegar.',
   'app.err.chain.noSlot': 'No se encontró un lugar libre para la licencia. No se envió nada.',
   'app.err.chain.notSendersRecord':
     'Este enlace nombra un registro que no es del remitente. No se envió nada: pídale un enlace nuevo.',

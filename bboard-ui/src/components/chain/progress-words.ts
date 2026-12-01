@@ -22,8 +22,14 @@ const KNOWN: [string, AppKey][] = [
   ['Reading the answer from the network…', 'app.chain.progress.readingAnswer'],
 ];
 
+/** Lines with a clock time in them (veilcore/chain/unconfirmed.ts). */
+const UNCONFIRMED =
+  /^The connection dropped while sending, so this page is checking whether it reached Midnight\. That can take until (.+)\. Keep this tab open\.$/;
+
 export const progressWords = (message: string | undefined, tr: Translator = enT): string | undefined => {
   if (message === undefined) return undefined;
   const known = KNOWN.find(([m]) => m === message);
-  return known ? tr.t(known[1]) : message;
+  if (known) return tr.t(known[1]);
+  const time = UNCONFIRMED.exec(message)?.[1];
+  return time ? tr.t('app.chain.progress.unconfirmed', { time }) : message;
 };

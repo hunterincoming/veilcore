@@ -32,7 +32,8 @@ import { proofFileErrorIn, proofFileFetch } from './proof-files';
 import { inMemoryPrivateStateProvider } from '../../in-memory-private-state-provider';
 import type { VeilcorePrivateState } from '../../../../contract/src/witnesses';
 import { browserCallDeps } from './prover-choice';
-import { sendToSponsor } from './sponsor-client';
+import { sendToSponsor, SponsorUnconfirmed } from './sponsor-client';
+import type { Unconfirmed } from './unconfirmed';
 import { INDEXER_HTTP, INDEXER_WS } from './config';
 import { NETWORK } from '../../config/network';
 
@@ -86,6 +87,8 @@ export const makeProviders = <PS = VeilcorePrivateState>(cacheName: string, hook
   // The sponsor's own refusal, kept as it is: midnight-js 5 wraps a provider's failure in
   // ProviderFailedError and redacts its message, and the visitor should see the sponsor's words.
   let sponsorError: unknown;
+  // Handed to the sponsor with no answer that says what became of it (unconfirmed.ts).
+  let unconfirmed: Unconfirmed | undefined;
 
   const sealAndSend = async (tx: Bindable) => {
     // Sealing (binding) is irreversible: nobody, the sponsor included, can change the
@@ -94,9 +97,17 @@ export const makeProviders = <PS = VeilcorePrivateState>(cacheName: string, hook
     const bytes = sealed.serialize();
     hooks.onSealed?.(bytes);
     hooks.progress('Sending it to VeilCore, which pays the network fee…');
+    const sentAt = Date.now();
     try {
       await sendToSponsor(bytes, deps.pow, deps.fetch);
     } catch (e) {
+      if (e instanceof SponsorUnconfirmed) {
+        // It left this browser and may be on its way: watch for it as if sent (unconfirmed.ts),
+        // but never call it sent.
+        submitted = sealed.identifiers()[0];
+        unconfirmed = { identifier: submitted, sentAt };
+        return sealed;
+      }
       sponsorError = e;
       throw e;
     }
@@ -144,5 +155,7 @@ export const makeProviders = <PS = VeilcorePrivateState>(cacheName: string, hook
     config: callConfig(),
     /** Why the sponsor refused this call, if it did (see sponsorError above). */
     sponsorFailure: (): unknown => sponsorError,
+    /** Handed to the sponsor, but whether it went on to Midnight is not known (unconfirmed.ts). */
+    unconfirmed: (): Unconfirmed | undefined => unconfirmed,
   };
 };

@@ -37,7 +37,8 @@ import { verifyRecordSignature } from '../../../../contract/src/attest';
 import { fromSerialized } from '../../../../contract/src/contract-state';
 import { assertNotPaused } from './paused';
 import { landedHash } from './tx-hash';
-import { SponsorRefusal } from './sponsor-client';
+import { didNotLand, unconfirmedError, unconfirmedProgress, watchForMs } from './unconfirmed';
+import { SPONSOR_SENT_NOTHING, SponsorRefusal } from './sponsor-client';
 
 const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -68,15 +69,13 @@ const withTimeout = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
 const NETWORK_TROUBLE = /Failed to fetch|NetworkError|Load failed|ERR_[A-Z_]+|ECONNREFUSED|ENOTFOUND|fetch failed/i;
 
-// The sponsor's refusals that mean it sent nothing (sponsor/src/sponsor.ts). Not 'unknown' (it may
-// have gone out) or 'duplicate' (an earlier copy may have).
-const SPONSOR_SENT_NOTHING = (code: string): boolean => code !== 'unknown' && code !== 'duplicate';
 const OVER_SPONSOR_LIMIT = new Set(['fee-too-high', 'too-large']);
 
 const plainError = (e: unknown, sentAs: string | undefined): Error => {
   const msg = e instanceof Error ? e.message : String(e);
-  // The sponsor refused before sending: say so, and that nothing was published.
-  if (sentAs === undefined && e instanceof SponsorRefusal && e.status > 0 && SPONSOR_SENT_NOTHING(e.code)) {
+  // The sponsor said it sent nothing on (sponsor-client.ts SPONSOR_SENT_NOTHING): say so, and that
+  // nothing was published. An answer that doesn't say so is unconfirmed (unconfirmed.ts).
+  if (sentAs === undefined && e instanceof SponsorRefusal && SPONSOR_SENT_NOTHING.has(e.code)) {
     if (OVER_SPONSOR_LIMIT.has(e.code))
       return new Error(
         'This claim costs more than VeilCore’s fee service pays for one call, so it wasn’t sent. Nothing was published, and your records are unchanged.',
@@ -165,11 +164,15 @@ const claimCall = async (
       unprovenTx: unproven.private.unprovenTx,
       circuitId: circuit,
     });
-    progress('Waiting for the network to include it (usually under a minute)…');
+    // Unconfirmed (the connection to the sponsor dropped): watched until it can no longer land.
+    const unsure = providers.unconfirmed();
+    progress(unsure ? unconfirmedProgress(unsure) : 'Waiting for the network to include it (usually under a minute)…');
     const fin = await withTimeout(
       providers.publicDataProvider.watchForTxData(txId),
-      opts.landingTimeoutMs ?? 5 * 60_000,
-      `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
+      unsure ? watchForMs(unsure, opts.landingTimeoutMs ?? 5 * 60_000) : (opts.landingTimeoutMs ?? 5 * 60_000),
+      unsure
+        ? didNotLand(unsure)
+        : `Sent, but not seen on the network yet. Transaction ${txId}: check it again in a few minutes before trying again.`,
     );
     if (fin.status !== SucceedEntirely)
       throw new Error(`The network included the claim but it did not succeed (${String(fin.status)}).`);
@@ -184,7 +187,8 @@ const claimCall = async (
       blockTime: fin.blockTimestamp,
     };
   } catch (e) {
-    throw plainError(providers.sponsorFailure() ?? e, sentAs);
+    const unsure = providers.unconfirmed();
+    throw unsure ? unconfirmedError(unsure, e) : plainError(providers.sponsorFailure() ?? e, sentAs);
   } finally {
     // The numbers and salts were only ever in memory for this call; drop them.
     await providers.privateStateProvider.clearAll().catch(() => undefined);

@@ -33,6 +33,8 @@ export const chain = {
   'app.chain.progress.params': 'Downloading the public parameters (first time only)…',
   'app.chain.progress.answer': 'Sending the answer back…',
   'app.chain.progress.readingAnswer': 'Reading the answer from the network…',
+  'app.chain.progress.unconfirmed':
+    'The connection dropped while sending, so this page is checking whether it reached Midnight. That can take until {time}. Keep this tab open.',
   // components/chain/ChainStatusLine.tsx
   'app.chain.working': 'Working…',
   'app.chain.txLine': '{label}: transaction {tx} · block {block}',
