@@ -29,7 +29,6 @@ import {
   Box,
   Button,
   Checkbox,
-  Collapse,
   FormControlLabel,
   LinearProgress,
   MenuItem,
@@ -38,7 +37,6 @@ import {
   Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { isKeptOnDeviceOnly, renameTransactions, type StrainRecord } from '../../veilcore/records';
 import { readyTwoClaimLink, twoClaimLinkNow } from '../../veilcore/link-hashes';
 import { copyLink } from '../../veilcore/copy-link';
@@ -62,6 +60,7 @@ import { useT } from '../../i18n/app';
 import { schemaWords, slotWords } from './NumbersFields';
 import { TwoRecordLimits, TwoRecordStatus, refusalWords, slotList, slotName, twoClaimWords } from './TwoRecordParts';
 import { seen } from './DocumentParts';
+import { DetailsFold } from '../DetailsFold';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { DatingPausedNotice } from '../DatingPausedNotice';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
@@ -156,7 +155,6 @@ export const TwoRecordPanel: React.FC<{
   const [copied, setCopied] = useState(false);
   // A link made but not copied (the browser refused the clipboard after a look-up): one more tap.
   const [readyLink, setReadyLink] = useState<string>();
-  const [details, setDetails] = useState(false);
 
   if (!twoRecordFormOffered(schema) || isKeptOnDeviceOnly(record) || record.copy === true)
     return (
@@ -338,39 +336,24 @@ export const TwoRecordPanel: React.FC<{
       <Typography variant="body2" color="text.secondary" data-two-computer="">
         {t('app.tworec.computer')}
       </Typography>
-      {/* Everything else said before the button, unchanged, one tap away: a visible fold, never a
-          footer link. Folded, it stays in the page (Collapse keeps it mounted). */}
-      <Box>
-        <Button
-          color="inherit"
-          onClick={() => setDetails(!details)}
-          aria-expanded={details}
-          aria-controls="two-details"
-          endIcon={details ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          sx={{ minHeight: 44, px: 0, fontWeight: 700 }}
-          data-two-details-toggle=""
-        >
-          {t('app.tworec.details')}
-        </Button>
-        <Collapse in={details} id="two-details" data-two-details={details ? 'open' : 'closed'}>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <Typography variant="body2" color="text.secondary">
-              {t('app.tworec.more.text')}
-            </Typography>
-            <TwoRecordStatus />
-            {other && (
-              <Typography variant="body2">
-                {kind === 'distinct' ? t('app.tworec.distinct.text', { k: String(k) }) : t('app.tworec.unchanged.text')}
-              </Typography>
-            )}
-            <TwoRecordLimits kind={kind} />
-            <Typography variant="body2" color="text.secondary" data-two-tie="">
-              {t('app.tworec.tie')}
-            </Typography>
-            <DisclosureReceipt circuits={[kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged']} />
-          </Stack>
-        </Collapse>
-      </Box>
+      {/* Everything else said before the button, unchanged, one tap away under the shared fold
+          (components/DetailsFold.tsx): visible, never a footer link, and still in the page folded. */}
+      <DetailsFold name="two">
+        <Typography variant="body2" color="text.secondary">
+          {t('app.tworec.more.text')}
+        </Typography>
+        <TwoRecordStatus />
+        {other && (
+          <Typography variant="body2">
+            {kind === 'distinct' ? t('app.tworec.distinct.text', { k: String(k) }) : t('app.tworec.unchanged.text')}
+          </Typography>
+        )}
+        <TwoRecordLimits kind={kind} />
+        <Typography variant="body2" color="text.secondary" data-two-tie="">
+          {t('app.tworec.tie')}
+        </Typography>
+        <DisclosureReceipt circuits={[kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged']} />
+      </DetailsFold>
       <DatingPausedNotice on={DATING_PAUSED} />
       {!ready && (
         <Alert severity="info" variant="outlined" data-two-unpaid="">

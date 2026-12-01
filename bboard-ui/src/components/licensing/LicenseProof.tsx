@@ -43,6 +43,7 @@ import { SendLink } from '../chain/ProveWatch';
 import { rich, useT } from '../../i18n/app';
 import { forKind, type RecordKind } from '../../i18n/translate';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
+import { DetailsFold } from '../DetailsFold';
 import { errorReason } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
 import { localStamp } from '../../veilcore/time';
@@ -419,7 +420,13 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
       <Alert severity="info" variant="outlined" icon={false}>
         <Typography variant="body2">{tr.t('app.lic.proof.learn')}</Typography>
       </Alert>
-      <DisclosureReceipt circuits={['proveLicense']} />
+      {/* What goes public in one line; the full receipt one tap away (components/DetailsFold.tsx). */}
+      <Typography variant="body2" data-license-public="prove">
+        {tr.t('app.lic.proof.public')}
+      </Typography>
+      <DetailsFold name="license-prove">
+        <DisclosureReceipt circuits={['proveLicense']} />
+      </DetailsFold>
       <Button variant="contained" size="large" fullWidth disabled={call.busy} onClick={() => void prove()}>
         {call.running ? tr.t('app.lic.proof.proving') : tr.t('app.lic.proof.proveIt')}
       </Button>

@@ -135,7 +135,8 @@ test('a document kept on this device only: the registry gets its dating row and 
   const reg = await standIn(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
-  // 1. The choice is on the sealing screen, off, with its trade-offs said before it is made.
+  // 1. The choice is on the sealing screen, off, with its trade-offs said before it is made: one tap
+  // away under "Details and limits" right under the box, and opened by ticking it.
   await page.goto('/documents/new');
   await expect(page.getByRole('heading', { name: 'Seal a document' })).toBeVisible();
   const choice = page.locator('[data-device-only-choice]');
@@ -147,6 +148,13 @@ test('a document kept on this device only: the registry gets its dating row and 
   await expect(choice).toContainText('The only copies are this browser’s and a backup file saved after sealing.');
   await expect(choice).toContainText('A backup saved earlier doesn’t hold this record, and a passkey copy never does.');
   await expect(choice).toContainText('Anyone with its check link and the file can still check it.');
+  const tradeOffs = choice.locator('[data-details-toggle="device-only"]');
+  await expect(tradeOffs).toHaveAttribute('aria-expanded', 'false');
+  await expect(choice.getByText('VeilCore’s server can’t give this record back', { exact: false })).toBeHidden();
+  await tradeOffs.click();
+  await expect(choice.getByText('VeilCore’s server can’t give this record back', { exact: false })).toBeVisible();
+  await tradeOffs.click();
+  await expect(tradeOffs).toHaveAttribute('aria-expanded', 'false');
 
   // 2. Seal a document that way.
   await page
@@ -159,6 +167,9 @@ test('a document kept on this device only: the registry gets its dating row and 
   await page.getByLabel('Held by').fill(TYPED[3]);
   await page.getByLabel('Notes (optional)').fill(TYPED[4]);
   await box.check();
+  // Ticked, the trade-offs open by themselves: in view above the Seal button.
+  await expect(tradeOffs).toHaveAttribute('aria-expanded', 'true');
+  await expect(choice.getByText('VeilCore’s server can’t give this record back', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Seal it' }).click();
 
   // 3. The backup step comes next, before the record's page: until a backup that holds it is

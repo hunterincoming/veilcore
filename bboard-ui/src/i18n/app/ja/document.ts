@@ -157,6 +157,10 @@ export const document = {
   'app.claim.leak': '証明した境界値はすべて永久に公開され、合わせると数値の範囲が狭まります。',
   'app.claim.computer':
     '証明にはノートパソコンで1〜2分かかり、多くのメモリが必要です。コンピューターを使ってください。スマートフォンでの動作はまだ確認していません。',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.claim.public.range':
+    'Midnightで永久に公開されるのは、証明書の証明コード、どの行か、以上か以下か、選んだ基準値、日付です。実際の数値は公開されません。',
+  'app.claim.public.value': 'Midnightで永久に公開されるのは、証明書の証明コード、どの行か、その行の値、日付です。',
   'app.claim.go': 'Midnight上で証明する',
   'app.claim.going': '証明中…',
   'app.claim.done': 'Midnight上で証明しました：',

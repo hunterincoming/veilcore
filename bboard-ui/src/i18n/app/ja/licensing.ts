@@ -108,6 +108,9 @@ export const licensing = {
   'app.lic.detail.status': '状態と操作',
   'app.lic.detail.draft': '下書きで、まだ発行していません。発行すると、相手に署名してもらうためのリンクができます。',
   'app.lic.detail.issuedToast': '発行しました。相手にリンクを送ってください。',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.real.public':
+    'Midnightで永久に公開されるのは、あなたの記録の鍵とライセンスから作ったコード、それらが結び付いていること、有効かどうか、その記録のライセンス数、日付です。条件は公開されません。',
   'app.lic.detail.issue': '発行する',
   'app.lic.detail.sent':
     '発行済みで、相手の署名を待っています。<b>まだ有効ではありません</b>。現在、署名用リンクはあなた自身のブラウザでしか開けず、相手は自分のブラウザから署名できません。',
@@ -471,6 +474,9 @@ export const licensing = {
   'app.lic.proof.learn':
     '相手にわかること：答えた時点で、その記録からの有効なライセンスを保有していたこと。どのライセンスか、その条件、あなたについては何もわかりません。ネットワーク手数料はVeilCoreが支払います。',
   'app.lic.proof.proving': '証明しています…',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.proof.public':
+    'Midnightで永久に公開されるのは、確認する人だけが照合できる1回限りのコード、確認に通ったこと、一致したライセンス一覧の版、日付です。',
   'app.lic.proof.proveIt': '証明する',
   'app.lic.proof.minutes': '数分かかります。このページを開いたままにしてください。',
   'app.lic.real.toastLive': '相手が有効化しました。ライセンスはチェーン上で有効です。',
@@ -612,6 +618,9 @@ export const licensing = {
   'app.lic.inv.waitTheirs':
     '相手のページの応答を待っています。応答があると、ここにあなたのコードが表示されます。相手のページが開いている必要があります。',
   'app.lic.inv.issuedRead': '相手がMidnight上で発行しました（チェーン上で確認済み）。条件を読んでください:',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.inv.public':
+    'Midnightで永久に公開されるのは、ライセンス元の記録の鍵とライセンスから作ったコード、公開ライセンス一覧での登録コードと位置、有効であること、その記録のライセンス数、日付です。条件は公開されません。',
   'app.lic.inv.agreeActivate': '同意して有効化する',
   'app.lic.inv.handedOn':
     'ライセンサーが承認しました。ライセンスは{name}に移り、あなたはもう保有していません。ロイヤリティの履歴はバックアップに残っています。',

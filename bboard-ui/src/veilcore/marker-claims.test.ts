@@ -631,6 +631,25 @@ describe('the prove panel on a lab’s comparison', () => {
     expect(html).not.toContain('It is at most…');
   });
 
+  it('above the button only what the holder needs; the rest under one visible fold, still in the page', async () => {
+    const html = await render(record);
+    const at = (s: string) => html.indexOf(s);
+    const fold = at('data-details="claim"');
+    const go = at('data-prove-go');
+    // What goes public, in one line, and the warning about bounds: above the fold.
+    expect(at('data-claim-public="range"')).toBeGreaterThan(-1);
+    expect(at('data-claim-public="range"')).toBeLessThan(fold);
+    expect(html).toContain('Goes public on Midnight, for good: the certificate’s proof code, which line');
+    expect(at('Each bound you prove is public for good')).toBeLessThan(fold);
+    // The fold: a visible button with the shared label, closed, right above the button.
+    expect(html).toMatch(/aria-expanded="false"[^>]*data-details-toggle="claim"[^>]*>Details and limits/);
+    expect(go).toBeGreaterThan(fold);
+    // Inside it, word for word: the example, the limits, who can tie it, the full receipt.
+    for (const inside of ['data-claim-example', 'data-marker-limits', 'data-claim-tie', 'data-receipt='])
+      expect(at(inside), inside).toBeGreaterThan(fold);
+    expect(html).toContain('This doesn’t replace that examination.');
+  });
+
   it('warns when the lab’s call and a count on this result would both be public', async () => {
     const call = claim({ txId: '03'.repeat(32), slot: 0, kind: 'value', value: '0', op: undefined, bound: undefined });
     expect(await render(record)).not.toContain('data-marker-pair');

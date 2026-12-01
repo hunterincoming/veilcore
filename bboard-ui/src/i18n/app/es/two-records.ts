@@ -63,7 +63,6 @@ export const twoRecords = {
     'Se hace público en Midnight, para siempre: un código de cada registro, qué formulario usan y la fecha. Nunca los números.',
   'app.tworec.public.unchanged':
     'Se hace público en Midnight, para siempre: un código de cada registro, qué formulario usan, la lista que marca y la fecha. Nunca los números.',
-  'app.tworec.details': 'Detalles y límites',
   'app.tworec.tie':
     'Los códigos de los dos registros van a Midnight, donde VeilCore, y cualquiera con el enlace de comprobación de uno de ellos, puede vincular esta prueba con ellos. VeilCore también puede vincularla con las claves de titular que los fecharon.',
   'app.tworec.made': 'Lo que ha probado sobre dos registros',

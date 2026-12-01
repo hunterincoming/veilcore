@@ -362,3 +362,51 @@ describe('every step a screen can send has a receipt', () => {
     for (const c of [...BROWSER_CIRCUITS, ...CLAIMS_BROWSER_CIRCUITS]) expect(shown.has(c), c).toBe(true);
   });
 });
+
+// Where the receipt is folded under "Details and limits" (components/DetailsFold.tsx), one line above
+// the button says what goes public. Each line was written from the facts below: if a contract change
+// moves a circuit's facts, this fails, and the line is reread against the new receipt.
+describe('the one line above a folded receipt', () => {
+  const LINES: Record<string, { circuit: ReceiptCircuit; facts: string[]; file: string }> = {
+    'app.claim.public.range': {
+      circuit: 'proveRange',
+      facts: ['certificate', 'certKind', 'line', 'comparison', 'limit', 'step'],
+      file: 'components/document/ProveNumber.tsx',
+    },
+    'app.claim.public.value': {
+      circuit: 'proveValue',
+      facts: ['certificate', 'certKind', 'line', 'value', 'step'],
+      file: 'components/document/ProveNumber.tsx',
+    },
+    'app.attest.public': {
+      circuit: 'proveAttested',
+      facts: ['certificate', 'labKey', 'signatureCheck', 'step'],
+      file: 'components/document/LabSignaturePanel.tsx',
+    },
+    'app.lic.proof.public': {
+      circuit: 'proveLicense',
+      facts: ['checkPassed', 'listVersion', 'presentation', 'step'],
+      file: 'components/licensing/LicenseProof.tsx',
+    },
+    'app.lic.real.public': {
+      circuit: 'issueLicense',
+      facts: ['yourRecord', 'license', 'licenseLink', 'licenseCount', 'step'],
+      file: 'components/licensing/RealLicensePanel.tsx',
+    },
+    'app.lic.inv.public': {
+      circuit: 'countersignLicense',
+      facts: ['issuerRecord', 'licenseEntry', 'slot', 'license', 'licenseList', 'licenseCount', 'licenseLink', 'step'],
+      file: 'components/licensing/LicenseInvitePage.tsx',
+    },
+  };
+  const LANGS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa };
+  for (const [key, { circuit, facts, file }] of Object.entries(LINES))
+    it(`${key}: written from ${circuit}'s receipt, in every language, shown with the receipt folded beside it`, () => {
+      expect(receiptFacts([circuit])).toEqual(facts);
+      for (const [lang, dict] of Object.entries(LANGS))
+        expect((dict as Record<string, string>)[key], `${lang} ${key}`).toBeTruthy();
+      const src = fs.readFileSync(path.join(SRC, file), 'utf8');
+      expect(src).toContain(`'${key}'`);
+      expect(src).toMatch(/<DetailsFold\b[\s\S]*<DisclosureReceipt\b[\s\S]*<\/DetailsFold>/);
+    });
+});

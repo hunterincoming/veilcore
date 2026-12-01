@@ -198,9 +198,9 @@ describe('the panel, in all five languages', () => {
       // Above the button: what goes public in one line. The rest is under one visible fold,
       // closed at first but still in the page, its wording unchanged.
       expect(html, lang).toContain(escape(d['app.tworec.public.distinct']));
-      expect(html, lang).toContain(escape(d['app.tworec.details']));
-      expect(html, lang).toMatch(/aria-expanded="false"[^>]*data-two-details-toggle/);
-      const fold = html.indexOf('data-two-details=');
+      expect(html, lang).toContain(escape(d['app.common.details']));
+      expect(html, lang).toMatch(/aria-expanded="false"[^>]*data-details-toggle="two"/);
+      const fold = html.indexOf('data-details="two"');
       const go = html.indexOf('data-two-go');
       expect(fold, lang).toBeGreaterThan(html.indexOf('data-two-public'));
       expect(go, lang).toBeGreaterThan(fold);

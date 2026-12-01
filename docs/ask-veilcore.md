@@ -141,7 +141,10 @@ writes against the sources too, and that every ledger field of both contracts ha
 
 The receipt is shown just before the confirm button of every screen that sends a step: sealing
 (the key's date stamp: on the "Is this right?" screen it is folded under "What gets published?",
-the link right above the button, so a first-time reader isn't met by it all at once), the bulk
+the link right above the button, so a first-time reader isn't met by it all at once; the same on
+the number, lab-signature and two-record claims and on license issue, activate and prove, where
+one line above the button says what goes public and the receipt is under "Details and limits",
+`components/DetailsFold.tsx`), the bulk
 import's key stamps, prove you hold it, DNA pairing, family on
 Midnight, number and lab-signature claims, license issue, activate, prove, revoke and hand-on,
 offspring obligations and lender claims. Every receipt also lists the date: a transaction lands

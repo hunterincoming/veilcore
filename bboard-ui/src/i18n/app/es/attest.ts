@@ -50,6 +50,9 @@ export const attest = {
   'app.attest.title': 'Firma del laboratorio',
   'app.attest.signedBy': 'Clave de firma {key}.',
   'app.attest.publishText': 'Publique la firma en Midnight para que los enlaces que copie puedan mostrarla.',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.attest.public':
+    'Se hace público en Midnight, para siempre: el código de prueba del certificado, la clave pública del laboratorio (que lo nombra), una prueba de que el laboratorio de verdad lo firmó y la fecha. Nunca sus resultados.',
   'app.attest.publish': 'Publicarla en Midnight',
   'app.attest.publishing': 'Publicando…',
   'app.attest.published':

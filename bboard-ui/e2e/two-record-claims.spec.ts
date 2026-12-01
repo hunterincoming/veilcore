@@ -151,8 +151,11 @@ test('two certificates: shown different, a correction shown to change only what 
     'Goes public on Midnight, for good: a code for each record, which form they use, and the date. Never the numbers.',
   );
   await expect(page.locator('[data-two-limits="distinct"]')).toBeHidden();
-  await page.getByRole('button', { name: 'Details and limits' }).click();
-  await expect(page.locator('[data-two-details-toggle]')).toHaveAttribute('aria-expanded', 'true');
+  // The shared fold (components/DetailsFold.tsx); the number panel on this page has its own.
+  const details = page.locator('[data-details-toggle="two"]');
+  await expect(details).toHaveText('Details and limits');
+  await details.click();
+  await expect(details).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('[data-two-limits="distinct"]')).toBeVisible();
   await expect(page.locator('[data-receipt="proveDistinct"]')).toBeVisible();
   await expect(page.locator('[data-two-status="notYet"]')).toHaveText('Built, not yet run on Midnight’s main network.');

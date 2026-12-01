@@ -19,6 +19,7 @@ import type { LabSigner } from '../../veilcore/claim-link';
 import { useT } from '../../i18n/app';
 import { Fact } from './DocumentParts';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
+import { DetailsFold } from '../DetailsFold';
 import { withdrawnWords } from '../lab/signer-words';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
 import { usePendingAbout } from '../chain/usePendingCalls';
@@ -162,7 +163,13 @@ export const LabSignaturePanel: React.FC<{
               </Alert>
             ) : (
               <Box>
-                <DisclosureReceipt circuits={['proveAttested']} />
+                {/* What goes public in one line; the full receipt one tap away (components/DetailsFold.tsx). */}
+                <Typography variant="body2" data-lab-public="">
+                  {t('app.attest.public')}
+                </Typography>
+                <DetailsFold name="lab">
+                  <DisclosureReceipt circuits={['proveAttested']} />
+                </DetailsFold>
                 <Button
                   variant="contained"
                   disabled={busy || !!pending.held}
