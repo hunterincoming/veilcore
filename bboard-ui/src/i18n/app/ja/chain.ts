@@ -65,4 +65,8 @@ export const chain = {
   'app.family.readError': 'チェーンを読めませんでした：{error}',
   'app.family.named': '「{name}」（鍵{key}）',
   'app.family.namedKey': '鍵{key}の記録',
+  'app.chain.keepOnScreen':
+    '終わるまで、このページを開いたまま画面に表示しておいてください。スマートフォンでは、画面が消えたり別のアプリに切り替えたりすると、証明が止まります。',
+  'app.chain.proofInterrupted':
+    'この端末での証明が完了しませんでした。終わる前にページが閉じられたか、再読み込みされました。何も送信されておらず、何も公開されていません。スマートフォンでは、画面が消えたとき、別のアプリに切り替えたとき、メモリが足りなくなったときに起こることがあります。もう一度試すときは、終わるまでページを開いたまま画面に表示しておくか、パソコンを使ってください。',
 } satisfies Partial<AppTranslation>;

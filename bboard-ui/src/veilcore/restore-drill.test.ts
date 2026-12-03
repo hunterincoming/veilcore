@@ -2892,6 +2892,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.vault': 'a Web Lock name',
   'veilcore.ask.job-runner': 'a Web Lock name',
   'veilcore.bulk-ledger': 'a Web Lock name',
+  'veilcore-proof-': 'a Web Lock name (one per claim being proved, proof-underway.ts)',
   'veilcore.deal-send.': 'a Web Lock name',
   'veilcore.lock.': 'a tab’s lease on a task, for a few seconds',
   'veilcore.e2e.tsa-pins': 'only in the end-to-end build',
@@ -2927,6 +2928,8 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.import-layouts.v1': 'remembered spreadsheet columns, a convenience',
   'veilcore.outbox-unconfirmed.v1':
     'calls sent from this browser whose arrival is not known yet, checked on Midnight from this browser (for a day at most) and kept a week at most; another device never sent them',
+  'veilcore.proof-underway.v1.':
+    'a claim this browser is proving, kept only to say on return that it stopped (a day at most); another device never proved it',
   'veilcore.key-stamp-retry.v1': 'date stamps to try again on this device (the stamps themselves are in the keys)',
   'veilcore.deal-outbox.v1.': 'a signed money message on its way, kept minutes until the registry has it',
   'veilcore.outbox-names.v1': 'a delivery’s recipient name, waiting for its record’s next save',

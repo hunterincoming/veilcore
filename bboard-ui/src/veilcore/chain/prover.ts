@@ -1,5 +1,9 @@
 // The page's side of the proving worker: a ProvingProvider midnight-js can use, plus the
-// sponsor's proof of work. One worker, started on first use.
+// sponsor's proof of work. One worker, started on first use, and ended after each claim
+// (endProver): a claim's prover holds 0.4 to 1.6 GB of WebAssembly memory, which never
+// shrinks while the worker lives, and on a phone that makes the tab likelier to be killed
+// later. Nothing is lost by ending it: the proving files are kept in the browser's Cache
+// Storage (zk-material.ts, proof-files.ts), and the next call starts a fresh worker.
 //
 // The site's Content-Security-Policy requires Trusted Types for scripts
 // (scripts/vercel-config.mjs: require-trusted-types-for 'script'), and a Worker's script
@@ -21,6 +25,8 @@ let ready: Promise<void> | undefined;
 const readyGate: { open?: () => void } = {};
 let nextId = 1;
 const pending = new Map<number, Pending>();
+/** Asked to end while something was still using the worker: ended as soon as nothing is. */
+let endWhenIdle = false;
 let onProgress: ((msg: string) => void) | undefined;
 
 /** The Trusted Types policy name the CSP allows for the worker (scripts/vercel-config.mjs). */
@@ -55,6 +61,7 @@ export const proverScriptUrl = (
 
 const start = (): Worker => {
   if (worker) return worker;
+  endWhenIdle = false;
   ready = new Promise<void>((r) => {
     readyGate.open = r;
   });
@@ -86,6 +93,7 @@ const start = (): Worker => {
     pending.delete(m.id);
     if (m.ok) p.resolve(m.value);
     else p.reject(new Error(m.error ?? 'The prover failed.'));
+    if (endWhenIdle) endProver();
   };
   worker.onerror = (e) => {
     // A crash in the prover (out of memory on a small phone, say) ends the worker; every
@@ -97,6 +105,7 @@ const start = (): Worker => {
     for (const f of [...startFailures]) f(why);
     worker = undefined;
     ready = undefined;
+    endWhenIdle = false;
   };
   return worker;
 };
@@ -126,6 +135,7 @@ export const proverReady = (timeoutMs = 90_000): Promise<void> =>
       clearTimeout(timer);
       startFailures.delete(onFail);
       f();
+      if (endWhenIdle) endProver();
     };
     const onFail = (e: Error) =>
       done(() => reject(new Error(`The prover could not start in this browser: ${e.message}`)));
@@ -154,6 +164,27 @@ const call = <T>(msg: Record<string, unknown>, transfer: Transferable[] = []): P
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
     void (ready ?? Promise.resolve()).then(() => w.postMessage({ ...msg, id }, transfer));
   });
+
+/**
+ * End the proving worker, so the browser gets its memory back (a claim's prover holds 0.4 to
+ * 1.6 GB, measured 1 Dec 2026). Never cuts a call short: while anything is waiting on the
+ * worker (a proof, the proof of work, a call starting it), it ends as soon as that is done.
+ * The next call starts a fresh one; the proving files come back from Cache Storage.
+ */
+export const endProver = (): void => {
+  if (pending.size > 0 || startFailures.size > 0) {
+    endWhenIdle = true;
+    return;
+  }
+  endWhenIdle = false;
+  const w = worker;
+  worker = undefined;
+  ready = undefined;
+  w?.terminate();
+};
+
+/** Tests: whether a worker is running now. */
+export const proverRunning = (): boolean => worker !== undefined;
 
 /** Where progress messages from the worker go (the step's status line). */
 export const setProverProgress = (fn: ((msg: string) => void) | undefined): void => {

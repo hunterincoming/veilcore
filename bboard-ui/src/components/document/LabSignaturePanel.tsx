@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
-import { Alert, Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import type { StrainRecord } from '../../veilcore/records';
 import { setLabOnChain } from '../../veilcore/records';
 import type { DocumentRecordLike } from '../../veilcore/document-profile';
@@ -23,6 +23,7 @@ import { DetailsFold } from '../DetailsFold';
 import { withdrawnWords } from '../lab/signer-words';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
 import { usePendingAbout } from '../chain/usePendingCalls';
+import { ProvingStatus } from './ProvingStatus';
 
 type Held = DocumentRecordLike & { readonly fieldSet: HeldFieldSet };
 
@@ -185,12 +186,7 @@ export const LabSignaturePanel: React.FC<{
             )}
           </>
         )}
-        {busy && (
-          <Box role="status">
-            <LinearProgress sx={{ mb: 0.5 }} />
-            <Typography variant="body2">{progress}</Typography>
-          </Box>
-        )}
+        {busy && <ProvingStatus progress={progress} />}
         {error && (
           <Alert severity="error" variant="outlined" data-lab-error="">
             {shownError(error, tr)}
