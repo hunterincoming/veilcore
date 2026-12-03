@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 3 Dec 2026: veilcore.org release `79951a6`
+
+- veilcore.org and the test site are now put on Vercel through Vercel's own web API, from the
+  files already built and checked, instead of through the Vercel command-line tool. It is on
+  only when `VEILCORE_DEPLOY_VIA=api` is set; the command-line tool stays the default for now.
+  This release was the first deployed this way. The site's own files did not change (#307).
+
 ## 3 Dec 2026: veilcore.org release `c28c63f`
 
 - A harvest lot can carry its harvest date and product form (dried flower, trim, fresh frozen,
