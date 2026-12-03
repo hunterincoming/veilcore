@@ -22,7 +22,7 @@
 // panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   Accordion,
   AccordionDetails,
@@ -156,6 +156,8 @@ export const TwoRecordPanel: React.FC<{
   // A link made but not copied (the browser refused the clipboard after a look-up): one more tap.
   const [readyLink, setReadyLink] = useState<string>();
   const [details, setDetails] = useState(false);
+  // The fold's id, its own on every panel, so two panels on one page never share one.
+  const detailsId = useId();
 
   if (!twoRecordFormOffered(schema) || isKeptOnDeviceOnly(record) || record.copy === true)
     return (
@@ -346,14 +348,14 @@ export const TwoRecordPanel: React.FC<{
           color="inherit"
           onClick={() => setDetails(!details)}
           aria-expanded={details}
-          aria-controls="two-details"
+          aria-controls={detailsId}
           endIcon={details ? <ExpandLessIcon /> : <ExpandMoreIcon />}
           sx={{ minHeight: 44, px: 0, fontWeight: 700 }}
           data-two-details-toggle=""
         >
           {t('app.tworec.details')}
         </Button>
-        <Collapse in={details} id="two-details" data-two-details={details ? 'open' : 'closed'}>
+        <Collapse in={details} id={detailsId} data-two-details={details ? 'open' : 'closed'}>
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography variant="body2" color="text.secondary">
               {t('app.tworec.more.text')}

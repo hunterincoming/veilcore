@@ -677,9 +677,23 @@ test('a mid-job failure says what is safe; a crash mid-send resumes with the sam
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
 const h64 = () => randomBytes(32).toString('hex');
 
+/**
+ * A two-year license with a report every quarter, started on the first of the month ten months
+ * ago: three quarters have ended and the fourth is running, whatever day the test runs. With
+ * fixed dates (it started 1 January 2026) a fourth report fell due on 1 January 2027 and the
+ * test, which expects three, failed from that day.
+ */
+const licenseDates = (now = new Date()) => {
+  const month = (n: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + n, 1));
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const start = month(-10);
+  return { start: start.getTime(), startDate: day(start), endDate: day(new Date(month(14).getTime() - 86_400_000)) };
+};
+
 const heldLicense = () => {
   const mine = ed25519.utils.randomSecretKey();
   const theirs = ed25519.utils.randomSecretKey();
+  const dates = licenseDates();
   return {
     inviteId: `LI-${randomBytes(16).toString('hex').toUpperCase()}`,
     secret: h64(),
@@ -690,16 +704,16 @@ const heldLicense = () => {
     partySecret: hex(mine),
     issuerNonce: hex(ed25519.getPublicKey(theirs)),
     label: 'Harbour Pippin license',
-    acceptedAt: Date.UTC(2026, 0, 1),
-    activatedAt: Date.UTC(2026, 0, 2),
-    agreedAt: Date.UTC(2026, 0, 1),
+    acceptedAt: dates.start,
+    activatedAt: dates.start + 86_400_000,
+    agreedAt: dates.start,
     agreement: {
       type: 'license',
       terms: {
         licensee: 'E2E Grower',
         licensor: 'E2E Breeder',
-        startDate: '2026-01-01',
-        endDate: '2027-12-31',
+        startDate: dates.startDate,
+        endDate: dates.endDate,
         extraTerms: '',
         rights: 'propagate',
         territory: 'Oregon',

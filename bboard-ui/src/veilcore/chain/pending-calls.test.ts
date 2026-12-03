@@ -85,7 +85,14 @@ const storage = () => {
   return m;
 };
 
+// The clock for the whole file: five minutes after the call was sent, whatever day the tests run.
+// Read from the real clock, every test that keeps a call failed a week after T0, when kept calls
+// are dropped. A test that needs another time sets it; none goes back to the real clock mid-test.
+const NOW = T0 + 5 * 60_000;
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
   storeUnconfirmedCalls({});
   resetPendingForTests();
 });
@@ -279,7 +286,6 @@ describe('the button stays off while it may still land (useChainCall, useKeyStam
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(u.ttl + 10 * 60_000);
     expect(heldBy(error, pendingCalls())).toBeDefined();
-    vi.useRealTimers();
     await resumePendingCalls(
       () => Promise.resolve({ landed: false, tipTime: u.ttl + 1 }),
       fakeClock(u.ttl + 10 * 60_000),
