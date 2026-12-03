@@ -19,6 +19,7 @@ import {
   json,
   newVaultKey,
   openRecordRows,
+  openTechnicalDetails,
   plainRowRefusal,
   watch,
 } from './helpers';
@@ -383,8 +384,9 @@ test('log an animal with its ID, sire and dam; tie a DNA report; date it; show s
   // 10. The evidence bundle: download it, open verify.html from disk with the network off.
   await page.goto(`/record/${rec.id}`);
   // Under Technical details since 22 Nov.
-  await page.getByRole('button', { name: 'Technical details' }).click();
-  await page.getByRole('button', { name: 'Download evidence bundle' }).first().click();
+  const bundleButton = page.getByRole('button', { name: 'Download evidence bundle' }).first();
+  await openTechnicalDetails(page, bundleButton);
+  await bundleButton.click();
   const dialog = page.getByRole('dialog', { name: 'Download evidence bundle' });
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: /^Download$/ }).click();

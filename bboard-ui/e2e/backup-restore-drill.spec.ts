@@ -35,7 +35,16 @@ import { promisify } from 'node:util';
 import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import { buildBatch } from 'veilcore-records';
-import { API, REAL_REGISTRY, expectNoErrors, json, plainRowRefusal, startPlant, watch } from './helpers';
+import {
+  API,
+  REAL_REGISTRY,
+  expectNoErrors,
+  json,
+  openTechnicalDetails,
+  plainRowRefusal,
+  startPlant,
+  watch,
+} from './helpers';
 import { otsFile, testTsa } from '../src/veilcore/fixtures/test-stamps';
 
 test.skip(REAL_REGISTRY, 'this uses the stand-in registry');
@@ -471,8 +480,9 @@ test('the backup restore drill: everything comes back from the file alone, and s
   // The evidence bundle, from the real record page, with the registry gone: VeilCore can't be
   // reached, so the dialog offers the backup file, and the bundle is made straight from it.
   await A3.page.goto(`/record/${plant}?lang=en`);
-  await A3.page.getByRole('button', { name: 'Technical details' }).click();
-  await A3.page.getByRole('button', { name: 'Download evidence bundle' }).first().click();
+  const bundleButton = A3.page.getByRole('button', { name: 'Download evidence bundle' }).first();
+  await openTechnicalDetails(A3.page, bundleButton);
+  await bundleButton.click();
   const dialog = A3.page.getByRole('dialog', { name: 'Download evidence bundle' });
   await dialog.getByRole('button', { name: /^Download$/ }).click();
   await expect(dialog.locator('[data-bundle-offline]')).toContainText(
