@@ -642,7 +642,9 @@ describe('the prove panel on a lab’s comparison', () => {
     expect(html).toContain('Goes public on Midnight, for good: the certificate’s proof code, which line');
     expect(at('Each bound you prove is public for good')).toBeLessThan(fold);
     // The fold: a visible button with the shared label, closed, right above the button.
-    expect(html).toMatch(/aria-expanded="false"[^>]*data-details-toggle="claim"[^>]*>Details and limits/);
+    const toggle = html.match(/<button[^>]*data-details-toggle="claim"[^>]*>Details and limits/)?.[0] ?? '';
+    expect(toggle).toContain('aria-expanded="false"');
+    expect(toggle).toContain('data-details-kind="fold"');
     expect(go).toBeGreaterThan(fold);
     // Inside it, word for word: the example, the limits, who can tie it, the full receipt.
     for (const inside of ['data-claim-example', 'data-marker-limits', 'data-claim-tie', 'data-receipt='])

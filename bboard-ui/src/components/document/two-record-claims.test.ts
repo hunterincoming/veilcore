@@ -231,8 +231,9 @@ describe('the panel, in all five languages', () => {
       expect(html, lang).toContain(escape(d['app.tworec.public.distinct']));
       // (components/DetailsFold.tsx; a sheet here, since the panel is itself under a "More".)
       expect(html, lang).toContain(escape(d['app.common.details']));
-      expect(html, lang).toMatch(/aria-haspopup="dialog"[^>]*data-details-toggle="two"/);
-      expect(html, lang).not.toMatch(/aria-expanded[^>]*data-details-toggle="two"/);
+      const toggle = html.match(/<button[^>]*data-details-toggle="two"[^>]*>/)?.[0] ?? '';
+      expect(toggle, lang).toContain('aria-haspopup="dialog"');
+      expect(toggle, lang).not.toContain('aria-expanded');
       const fold = html.indexOf('data-details="two"');
       const go = html.indexOf('data-two-go');
       expect(fold, lang).toBeGreaterThan(html.indexOf('data-two-public'));

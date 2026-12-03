@@ -28,6 +28,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   show, who can tie the proof to the records and the full "What this puts on Midnight" list are
   unchanged, one tap away under "Details and limits" right above the button. The check page is
   unchanged. All five languages.
+- The same on the panel that proves one number, the lab-signed claim, license issue, activate and
+  prove, and the keep-on-this-device choice when sealing a document: one line on what goes public
+  above the button, the rest word for word under "Details and limits". Ticking keep on this device
+  opens its trade-offs. On the two-record panel, which is already under "More ways to prove", the
+  details now open as a sheet over the page, so no screen has a fold inside a fold. Check pages
+  are unchanged. All five languages.
 
 ## 1 Dec 2026: veilcore.org release `b814ee1`
 
