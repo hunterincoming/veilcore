@@ -131,7 +131,9 @@ update raises it.
 **Before any update that changes a verifier key on mainnet**: if the mainnet sponsor reads the
 chain from endpoints of its own (not Blockfrost), it must be told about the new key first, or
 it will refuse to restart once the key changes. The order is in `sponsor/README.md`, "When a
-verifier key changes": changeover entry and sponsor deploy, then the update, then the new pins.
+verifier key changes": a changeover entry (a window of at most 14 days, ending at most 14 days
+ahead, enforced in code) and a sponsor deploy, then the update inside that window, then the
+new pins before the window ends.
 
 ## If a key is lost or exposed
 

@@ -40,7 +40,7 @@ import { forkLogFields, readFork, type Era, type ForkReading } from "./fork.js";
 import { protocolVersionToLedger } from "@midnight-ntwrk/midnight-js-protocol";
 import { log, scrubOutput } from "./log.js";
 import { installWsDiagnostics, midnightJsWebSocket, setWsCompression } from "./ws-diagnostics.js";
-import { checkMainnetEndpoints, contractReader, endpointsStatus, startupEndpointCheck } from "./endpoint-check.js";
+import { changeoverProblems, checkMainnetEndpoints, contractReader, endpointsStatus, startupEndpointCheck } from "./endpoint-check.js";
 import { MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
 import { messageOf } from "./error-chain.js";
 import { buildInfo } from "./build-info.js";
@@ -91,6 +91,12 @@ const main = async (): Promise<void> => {
     cfg.indexerWS,
     midnightJsWebSocket(cfg.indexerWS, WebSocket, log) as never,
   );
+  // MAINNET_KEY_CHANGEOVERS is used only with endpoints from settings, where a bad entry stops
+  // start-up (the check below). On Blockfrost it is unused, so it is reported, not fatal.
+  if (cfg.network === "mainnet" && !cfg.mainnetEndpointsFromSettings) {
+    const issues = changeoverProblems(MAINNET_KEY_CHANGEOVERS, [MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS], Date.now());
+    if (issues.length > 0) log("error", "MAINNET_KEY_CHANGEOVERS is not allowed (unused on Blockfrost; it would stop a sponsor on endpoints of its own)", { problems: issues });
+  }
   // Mainnet endpoints that came from settings, not Blockfrost: are all three really mainnet,
   // with VeilCore's contracts on it? Asked before the wallet is built; any wrong answer stops
   // here. On Blockfrost nothing is asked (endpoint-check.ts startupEndpointCheck).
@@ -101,6 +107,7 @@ const main = async (): Promise<void> => {
         ...endpoints,
         pins: [MAINNET_VEILCORE_PINS, ...(cfg.claimsAddress ? [MAINNET_CLAIMS_PINS] : [])],
         changeovers: MAINNET_KEY_CHANGEOVERS,
+        knownPins: [MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS],
         minHeight: MAINNET_MIN_HEIGHT,
         readContract: contractReader(publicData),
       }),

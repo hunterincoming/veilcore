@@ -61,8 +61,10 @@ export type EndpointCheckInput = {
   readonly indexerWS: string;
   readonly nodeWS: string;
   readonly pins: readonly ContractPins[];
-  /** Keys about to change on chain, accepted until their date (mainnet-pins.ts). */
+  /** Keys about to change on chain, accepted in their window (mainnet-pins.ts). */
   readonly changeovers?: readonly KeyChangeover[];
+  /** Every pinned mainnet contract, for checking the changeovers (default: `pins`). */
+  readonly knownPins?: readonly ContractPins[];
   readonly minHeight: number;
   /** The contract at an address as the indexer serves it now; null when there is none. */
   readonly readContract: (address: string) => Promise<ContractLike | null>;
@@ -250,18 +252,71 @@ const FIRST_ACTION = `subscription VEILCORE_FIRST_ACTION($address: HexEncoded!, 
   }
 }`;
 
-/** The hashes accepted for each circuit of `pin` at `now`: the pinned one, and any changeover still open. */
+/** The longest a changeover may run, and the furthest ahead it may end (mainnet-pins.ts). */
+export const CHANGEOVER_MAX_DAYS = 14;
+const DAY_MS = 86_400_000;
+const dayStart = (d: string): number => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(`${d}T00:00:00.000Z`) : NaN);
+
+/**
+ * Everything wrong with the changeover entries, one line each, or nothing. An entry is
+ * refused when its dates are not real days, its window runs backwards or longer than 14 days,
+ * it ends more than 14 days from now, it names a contract that is not pinned, its hash is not
+ * 64 hex or is already the pin, or it is `null` for a circuit that is not pinned now. An entry
+ * whose window is over is not a problem: it is simply no longer accepted.
+ */
+export const changeoverProblems = (
+  changeovers: readonly KeyChangeover[],
+  pins: readonly ContractPins[],
+  now: number,
+): string[] => {
+  const problems: string[] = [];
+  changeovers.forEach((c, n) => {
+    const label = `MAINNET_KEY_CHANGEOVERS entry ${n + 1} (contract ${short(String(c.contract))}, circuit ${String(c.circuit)})`;
+    const pin = pins.find((p) => p.address === c.contract);
+    const from = dayStart(c.from);
+    const until = dayStart(c.until);
+    if (pin === undefined) problems.push(`${label}: the contract is not one of VeilCore's pinned mainnet contracts.`);
+    if (!/^[A-Za-z0-9_]+$/.test(String(c.circuit))) problems.push(`${label}: the circuit name is not a circuit name.`);
+    if (c.sha256 === null) {
+      if (pin !== undefined && !(c.circuit in pin.verifierKeys))
+        problems.push(`${label}: null (a key being removed) is only for a circuit that is pinned now, and this one is not.`);
+    } else if (!/^[0-9a-f]{64}$/.test(String(c.sha256))) problems.push(`${label}: the hash is not 64 lowercase hex characters.`);
+    else if (pin !== undefined && pin.verifierKeys[c.circuit] === c.sha256) problems.push(`${label}: the hash is already the pinned one.`);
+    if (!Number.isFinite(from) || !Number.isFinite(until)) {
+      problems.push(`${label}: from and until must be real days, YYYY-MM-DD.`);
+      return;
+    }
+    const days = (until - from) / DAY_MS;
+    if (days < 0) problems.push(`${label}: until (${c.until}) is before from (${c.from}).`);
+    else if (days > CHANGEOVER_MAX_DAYS)
+      problems.push(`${label}: its window is ${days} days (${c.from} to ${c.until}); the most is ${CHANGEOVER_MAX_DAYS}.`);
+    if (until - now > CHANGEOVER_MAX_DAYS * DAY_MS)
+      problems.push(`${label}: it ends ${c.until}, more than ${CHANGEOVER_MAX_DAYS} days from now; add it at most ${CHANGEOVER_MAX_DAYS} days before it ends.`);
+  });
+  return problems;
+};
+
+/** A changeover entry the code refuses to honour (changeoverProblems). */
+export class ChangeoverError extends ConfigError {}
+
+/**
+ * The hashes accepted for each circuit of `pin` at `now`: the pinned one, and any changeover
+ * whose window is open. Throws ChangeoverError, naming every problem, when any entry is not
+ * allowed (changeoverProblems): a bad entry is never quietly skipped.
+ */
 export const acceptedKeys = (
   pin: ContractPins,
   changeovers: readonly KeyChangeover[],
   now: number,
+  pins: readonly ContractPins[] = [pin],
 ): Map<string, Set<string | null>> => {
+  const problems = changeoverProblems(changeovers, pins, now);
+  if (problems.length > 0) throw new ChangeoverError(problems);
   const out = new Map<string, Set<string | null>>();
   for (const [name, sha] of Object.entries(pin.verifierKeys)) out.set(name, new Set([sha]));
   for (const c of changeovers) {
     if (c.contract !== pin.address) continue;
-    const end = Date.parse(`${c.until}T23:59:59.999Z`);
-    if (!Number.isFinite(end) || now > end) continue;
+    if (now < dayStart(c.from) || now > dayStart(c.until) + DAY_MS - 1) continue;
     const set = out.get(c.circuit) ?? new Set<string | null>();
     set.add(c.sha256);
     out.set(c.circuit, set);
@@ -281,6 +336,11 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
   const behind = input.compareBehind ?? 20;
   const doFetch = input.fetch ?? fetch;
   const now = input.now ?? Date.now;
+  const knownPins = input.knownPins ?? input.pins;
+  // A changeover entry the code does not allow stops start-up, named; it is never skipped.
+  const changeoverIssues = changeoverProblems(input.changeovers ?? [], knownPins, now());
+  problems.push(...changeoverIssues);
+  const changeovers = changeoverIssues.length === 0 ? (input.changeovers ?? []) : [];
 
   const ask = async (query: string, variables?: Record<string, unknown>): Promise<Record<string, unknown>> => {
     const res = await doFetch(input.indexer, {
@@ -350,7 +410,7 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
         problems.push(`The indexer at INDEXER_URL has no contract at ${short(pin.address)}: this is not VeilCore's mainnet.`);
         continue;
       }
-      const accepted = acceptedKeys(pin, input.changeovers ?? [], now());
+      const accepted = acceptedKeys(pin, changeovers, now(), knownPins);
       const onChain = new Set(state.operations().map(nameOf));
       const wrong = [...accepted.keys()].sort().filter((name) => {
         const ok = accepted.get(name) ?? new Set();

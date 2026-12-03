@@ -27,22 +27,28 @@ const keys = (pairs: readonly (readonly [sha256: string, circuit: string])[]): R
 
 /**
  * A verifier key about to change on chain (a maintenance update), accepted beside the pinned
- * one until the end of `until` (UTC). Without it, a sponsor on endpoints of its own refuses
- * to restart from the moment the key changes on chain until a build with the new pins is
- * deployed. The order (sponsor/README.md, "When a verifier key changes"):
- *  1. add the new hash here, with `until` at most 14 days ahead, and deploy the sponsor;
+ * one from the start of `from` to the end of `until` (UTC). Without it, a sponsor on endpoints
+ * of its own refuses to restart from the moment the key changes on chain until a build with
+ * the new pins is deployed. The order (sponsor/README.md, "When a verifier key changes"):
+ *  1. add the new hash here, `from` today and `until` at most 14 days later, and deploy the
+ *     sponsor;
  *  2. make the maintenance update on chain;
  *  3. put the new hash in deployments/mainnet.json and in the pins above, remove the entry
  *     here, and deploy the sponsor again.
- * `sha256: null` means the circuit may be missing (a key being removed). The entry is a hash
- * published by VeilCore for its own contract: the other checks (the deployment transaction in
- * its block, node and indexer on one chain) still decide which chain it is.
+ * The 14 days are enforced in code (endpoint-check.ts changeoverProblems): a window longer
+ * than 14 days, or one ending more than 14 days from now, is refused, and a sponsor on
+ * endpoints of its own does not start with it. `sha256: null` means the circuit may be
+ * missing (a key being removed), and only for a circuit that is pinned now. The entry is a
+ * hash published by VeilCore for its own contract: the other checks (the deployment
+ * transaction in its block, node and indexer on one chain) still decide which chain it is.
  */
 export type KeyChangeover = {
   readonly contract: string;
   readonly circuit: string;
   readonly sha256: string | null;
-  /** YYYY-MM-DD, the last day (UTC) the entry is accepted. */
+  /** YYYY-MM-DD, the first day (UTC) the entry is accepted. */
+  readonly from: string;
+  /** YYYY-MM-DD, the last day (UTC) the entry is accepted: at most 14 days after `from`. */
   readonly until: string;
 };
 export const MAINNET_KEY_CHANGEOVERS: readonly KeyChangeover[] = [];

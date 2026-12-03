@@ -4,9 +4,18 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { readFileSync } from 'node:fs';
-import { checkMainnetEndpoints, endpointsStatus, startupEndpointCheck, type ContractLike, type EndpointCheckInput } from './endpoint-check.js';
+import {
+  acceptedKeys,
+  ChangeoverError,
+  changeoverProblems,
+  checkMainnetEndpoints,
+  endpointsStatus,
+  startupEndpointCheck,
+  type ContractLike,
+  type EndpointCheckInput,
+} from './endpoint-check.js';
 import { ConfigError } from './config.js';
-import type { ContractPins } from './mainnet-pins.js';
+import type { ContractPins, KeyChangeover } from './mainnet-pins.js';
 
 const KEY = 'S3cretS3cretS3cretS3cret';
 const INDEXER = `https://indexer.example.org/api/v4/graphql?key=${KEY}`;
@@ -230,22 +239,65 @@ describe('mainnet endpoints from settings: the check before the wallet is built'
 
   it('a key changing on chain: the new hash is accepted only inside its changeover window', async () => {
     const changed = () => Promise.resolve(contract({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch v2') }));
-    const entry = { contract: pin.address, circuit: 'anchorBatch', sha256: sha(vk('anchorBatch v2')), until: '2027-01-15' };
+    const entry = { contract: pin.address, circuit: 'anchorBatch', sha256: sha(vk('anchorBatch v2')), from: '2027-01-05', until: '2027-01-15' };
     // NOW is 15 Jan 2027, 08:00 UTC: inside the last day.
     const open = await run({ readContract: changed, changeovers: [entry] });
     expect(open.problems).toEqual([]);
     expect(open.facts.changeoverKeyInUse_aaaaaaaa_anchorBatch).toBe(true);
     // The old key still passes in the window.
     expect((await run({ changeovers: [entry] })).ok).toBe(true);
-    // After it, and without it, the new key is refused.
-    expect((await run({ readContract: changed, changeovers: [{ ...entry, until: '2027-01-14' }] })).problems).toEqual([
-      expect.stringMatching(/for: anchorBatch\./),
-    ]);
+    // After it, before it, and without it, the new key is refused.
+    for (const window of [
+      { from: '2027-01-01', until: '2027-01-14' },
+      { from: '2027-01-16', until: '2027-01-20' },
+    ])
+      expect((await run({ readContract: changed, changeovers: [{ ...entry, ...window }] })).problems).toEqual([
+        expect.stringMatching(/for: anchorBatch\./),
+      ]);
     expect((await run({ readContract: changed })).ok).toBe(false);
-    // Another contract's entry does not count, and null allows a key being removed.
-    expect((await run({ readContract: changed, changeovers: [{ ...entry, contract: 'bb'.repeat(32) }] })).ok).toBe(false);
+    // null allows a key being removed.
     const removed = () => Promise.resolve(contract({ anchor: vk('anchor') }));
     expect((await run({ readContract: removed, changeovers: [{ ...entry, sha256: null }] })).ok).toBe(true);
+  });
+
+  describe('changeover entries the code does not allow: the sponsor stops and says which', () => {
+    const entry = { contract: pin.address, circuit: 'anchorBatch', sha256: sha(vk('anchorBatch v2')), from: '2027-01-05', until: '2027-01-15' };
+    const label = 'MAINNET_KEY_CHANGEOVERS entry 1 (contract aaaaaaaa…, circuit anchorBatch)';
+    const cases: [string, Partial<typeof entry> | { sha256: null; circuit: string }, string][] = [
+      ['a window longer than 14 days', { from: '2026-12-31', until: '2027-01-15' }, `${label}: its window is 15 days (2026-12-31 to 2027-01-15); the most is 14.`],
+      ['an end more than 14 days from now', { from: '2027-01-25', until: '2027-02-01' }, `${label}: it ends 2027-02-01, more than 14 days from now; add it at most 14 days before it ends.`],
+      ['a window running backwards', { from: '2027-01-15', until: '2027-01-10' }, `${label}: until (2027-01-10) is before from (2027-01-15).`],
+      ['a date that is not a day', { from: '2027-1-5' }, `${label}: from and until must be real days, YYYY-MM-DD.`],
+      ['a contract that is not pinned', { contract: 'bb'.repeat(32) }, 'MAINNET_KEY_CHANGEOVERS entry 1 (contract bbbbbbbb…, circuit anchorBatch): the contract is not one of VeilCore\'s pinned mainnet contracts.'],
+      ['the hash already pinned', { sha256: sha(vk('anchorBatch')) }, `${label}: the hash is already the pinned one.`],
+      ['a hash that is not 64 hex', { sha256: 'ABC' }, `${label}: the hash is not 64 lowercase hex characters.`],
+      ['null for a circuit that is not pinned', { sha256: null, circuit: 'newCircuit' }, 'MAINNET_KEY_CHANGEOVERS entry 1 (contract aaaaaaaa…, circuit newCircuit): null (a key being removed) is only for a circuit that is pinned now, and this one is not.'],
+    ];
+    it.each(cases)('%s', async (_name, change, said) => {
+      const bad = { ...entry, ...change } as KeyChangeover;
+      // In the code itself: acceptedKeys throws, naming the problem; it never skips the entry.
+      expect(changeoverProblems([bad], [pin], NOW)).toEqual([said]);
+      expect(() => acceptedKeys(pin, [bad], NOW)).toThrow(ChangeoverError);
+      expect(() => acceptedKeys(pin, [bad], NOW)).toThrow(said);
+      // At start-up: the check fails with the same line, even though the chain is right.
+      const r = await run({ changeovers: [bad] });
+      expect(r.ok).toBe(false);
+      expect(r.problems).toEqual([said]);
+    });
+
+    it('a window of exactly 14 days ending 14 days from now is allowed; a finished one is no longer accepted, and not an error', () => {
+      expect(changeoverProblems([{ ...entry, from: '2027-01-15', until: '2027-01-29' }], [pin], NOW)).toEqual([]);
+      expect(changeoverProblems([{ ...entry, from: '2026-12-01', until: '2026-12-10' }], [pin], NOW)).toEqual([]);
+      expect(acceptedKeys(pin, [{ ...entry, from: '2026-12-01', until: '2026-12-10' }], NOW).get('anchorBatch')).toEqual(new Set([sha(vk('anchorBatch'))]));
+    });
+
+    it('an entry for the other pinned contract is checked against that contract', () => {
+      const claims: ContractPins = { ...pin, address: 'cc'.repeat(32), verifierKeys: { proveRange: sha(vk('proveRange')) } };
+      const forClaims = { ...entry, contract: claims.address, circuit: 'proveRange', sha256: null };
+      expect(changeoverProblems([forClaims], [pin, claims], NOW)).toEqual([]);
+      expect(() => acceptedKeys(pin, [forClaims], NOW, [pin, claims])).not.toThrow();
+      expect(() => acceptedKeys(pin, [forClaims], NOW)).toThrow(/not one of VeilCore's pinned mainnet contracts/);
+    });
   });
 
   it('refuses a contract with a different or missing verifier key, and names the circuits', async () => {
@@ -347,5 +399,9 @@ describe('main.ts: the check runs only for endpoints from settings', () => {
     expect(check).toBeLessThan(main.indexOf('FacadeWallet.build('));
     expect(main).toContain('...endpointsStatus(cfg)');
     expect(main).not.toMatch(/if \(cfg\.mainnetEndpointsFromSettings\)/);
+    // On Blockfrost the changeover list is unused, so a bad entry is logged as an error, not fatal;
+    // with endpoints from settings it fails the check above and stops start-up.
+    expect(main).toMatch(/if \(cfg\.network === "mainnet" && !cfg\.mainnetEndpointsFromSettings\) \{\s+const issues = changeoverProblems\(MAINNET_KEY_CHANGEOVERS/);
+    expect(main.indexOf('changeoverProblems(MAINNET_KEY_CHANGEOVERS')).toBeLessThan(main.indexOf('FacadeWallet.build('));
   });
 });

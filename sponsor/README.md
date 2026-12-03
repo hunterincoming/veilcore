@@ -206,12 +206,26 @@ A sponsor on endpoints of its own checks VeilCore's verifier keys at every start
 maintenance update that replaces a key would otherwise keep it from restarting until a build
 with the new pins is out. So, in this order:
 
-1. Add the new key's SHA-256 to `MAINNET_KEY_CHANGEOVERS` in `src/mainnet-pins.ts`, with
-   `until` no more than 14 days ahead, and deploy the sponsor. It now accepts the old key or
-   the new one.
+1. Add an entry to `MAINNET_KEY_CHANGEOVERS` in `src/mainnet-pins.ts`: the contract, the
+   circuit, the new key's SHA-256 (or `null` to let a pinned circuit's key be removed), `from`
+   (today) and `until` (at most 14 days after `from`). Deploy the sponsor. Inside that window
+   it accepts the old key or the new one.
 2. Make the maintenance update on chain (`docs/maintenance-policy.md`).
 3. In one pull request: the new hash in `deployments/mainnet.json` and in the pins, the
    changeover entry removed. Deploy the sponsor again before `until`.
+
+The limits are enforced in code (`src/endpoint-check.ts`, `changeoverProblems`), not only
+here. An entry is refused when its window is longer than 14 days, when it ends more than 14
+days from now, when it runs backwards or its dates are not real days, when its contract is not
+pinned, when its hash is not 64 hex or is already the pin, or when it is `null` for a circuit
+that is not pinned now. A refused entry is never skipped quietly:
+- with endpoints of its own, the sponsor does not start, and the log names each entry and why;
+- on Blockfrost the list is unused, so the sponsor starts and logs the problems as an error;
+- the tests (`src/mainnet-pins.test.ts`) fail on any entry that is not allowed, so it cannot
+  be merged.
+
+An entry whose window is over is simply no longer accepted. If the key changed on chain and the
+pins were not updated by then, the sponsor on its own endpoints refuses to restart.
 
 On Blockfrost (none of the three addresses set) none of this applies: the check does not run.
 

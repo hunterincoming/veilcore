@@ -40,6 +40,7 @@ const main = async (): Promise<number> => {
     nodeWS: endpoints.nodeWS,
     pins: [MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS],
     changeovers: MAINNET_KEY_CHANGEOVERS,
+        knownPins: [MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS],
     minHeight: MAINNET_MIN_HEIGHT,
     readContract: contractReader(publicData),
   });
