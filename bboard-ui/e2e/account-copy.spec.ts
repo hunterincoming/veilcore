@@ -354,9 +354,9 @@ test('Face ID keeps records safe, a second browser gets them back, saving runs b
 test('a passkey copy from before moves over with one Face ID, and the older copy is deleted', async ({ browser }) => {
   test.setTimeout(240_000);
   // The sheet doesn't open by itself here: this browser kept a passkey copy before.
-  const C = await device(browser, IPHONE, (page) =>
-    page.addInitScript(() => localStorage.setItem('veilcore.account.keep-safe-shown.v1', 'before')),
-  );
+  const C = await device(browser, IPHONE, async (page) => {
+    await page.addInitScript(() => localStorage.setItem('veilcore.account.keep-safe-shown.v1', 'before'));
+  });
   const name = `Older passkey copy plant (practice) ${Date.now()}`;
   await logPlant(C.page, name);
   // Saved: the vault key that seals it is made with the first save.
