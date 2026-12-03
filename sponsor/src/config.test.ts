@@ -261,7 +261,7 @@ describe("configuration", () => {
           ...main,
           ...own,
           INDEXER_URL: `http://indexer.example.org/graphql?key=${KEY}`,
-          INDEXER_WS_URL: `ws://indexer.example.org/ws?key=${KEY}`,
+          INDEXER_WS_URL: `https://indexer.example.org/ws?key=${KEY}`,
           NODE_WS_URL: "not an address",
         });
         expect(p).toEqual([
