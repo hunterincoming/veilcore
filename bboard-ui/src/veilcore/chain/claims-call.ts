@@ -40,6 +40,7 @@ import { landedHash } from './tx-hash';
 import { clockTime, unconfirmedProgress } from './unconfirmed';
 import { holdWords, pendingAbout, watchUnconfirmed, type PendingReceipt } from './pending-calls';
 import { SPONSOR_SENT_NOTHING, SponsorRefusal } from './sponsor-client';
+import { noteProofStarted, type ProofNote } from './proof-underway';
 
 const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
@@ -126,7 +127,8 @@ const claimCall = async (
   if (waiting) throw new Error(holdWords(waiting, clockTime(waiting.ttl)));
   let landed = false;
   let sentAs: string | undefined;
-  const hooks: Hooks = { progress, onSent: (id) => (sentAs = id) };
+  const noted: { note?: ProofNote } = {};
+  const hooks: Hooks = { progress, onSent: (id) => (sentAs = id), onSending: (u) => noted.note?.sending(u) };
   const deps = opts.deps ?? browserCallDeps();
   const providers = makeProviders<ClaimsPrivateState>(
     `veilcore-zk-claims-${contractAddress.slice(0, 16)}`,
@@ -135,6 +137,18 @@ const claimCall = async (
   );
   const privateStates = providers.privateStateProvider.forContract(contractAddress);
   setProverProgress(progress);
+  // Noted in this browser while it runs: a page reloaded or killed while proving says so when it
+  // comes back, and one that dies once sending has begun is watched for (proof-underway.ts).
+  const note = noteProofStarted({
+    contract: 'claims',
+    circuit,
+    about: opts.about,
+    address: contractAddress,
+    receipt: opts.receipt,
+  });
+  noted.note = note;
+  // The screen kept on from here until the proof is made and sent (wake-lock.ts).
+  const awake = deps.keepAwake?.();
   try {
     if (deps.warmUp) {
       progress('Starting the prover on your device…');
@@ -175,6 +189,7 @@ const claimCall = async (
       unprovenTx: unproven.private.unprovenTx,
       circuitId: circuit,
     });
+    awake?.();
     // Unconfirmed (the connection to the sponsor dropped): watched until it lands, or Midnight says
     // it can't any more (pending-calls.ts). Kept in this browser meanwhile, so a reload goes on.
     const unsure = providers.unconfirmed();
@@ -216,6 +231,10 @@ const claimCall = async (
     // The numbers and salts were only ever in memory for this call; drop them.
     await providers.privateStateProvider.clearAll().catch(() => undefined);
     setProverProgress(undefined);
+    awake?.();
+    note.end();
+    // A claim's prover holds 0.4 to 1.6 GB that WebAssembly never gives back: end it (prover.ts).
+    deps.endProver?.();
   }
 };
 

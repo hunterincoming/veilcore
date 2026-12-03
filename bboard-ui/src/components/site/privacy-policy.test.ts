@@ -257,6 +257,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore-records': 'the records package’s import name',
   'veilcore.ask.job-runner': 'a Web Lock name (its fallback lease is veilcore.lock.<task>)',
   'veilcore.bulk-ledger': 'a Web Lock name',
+  'veilcore-proof-': 'a Web Lock name (one per claim being proved, proof-underway.ts)',
   'veilcore.vault': 'a Web Lock name',
   'veilcore.deal-send.': 'a Web Lock name',
   'veilcore-account-copy': 'a Web Lock name',

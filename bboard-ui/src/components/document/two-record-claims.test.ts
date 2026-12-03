@@ -230,9 +230,12 @@ describe('the panel, in all five languages', () => {
       // Above the button: what goes public in one line. The rest is under one visible fold,
       // closed at first but still in the page, its wording unchanged.
       expect(html, lang).toContain(escape(d['app.tworec.public.distinct']));
-      expect(html, lang).toContain(escape(d['app.tworec.details']));
-      expect(html, lang).toMatch(/aria-expanded="false"[^>]*data-two-details-toggle/);
-      const fold = html.indexOf('data-two-details=');
+      // (components/DetailsFold.tsx; a sheet here, since the panel is itself under a "More".)
+      expect(html, lang).toContain(escape(d['app.common.details']));
+      const toggle = html.match(/<button[^>]*data-details-toggle="two"[^>]*>/)?.[0] ?? '';
+      expect(toggle, lang).toContain('aria-haspopup="dialog"');
+      expect(toggle, lang).not.toContain('aria-expanded');
+      const fold = html.indexOf('data-details="two"');
       const go = html.indexOf('data-two-go');
       expect(fold, lang).toBeGreaterThan(html.indexOf('data-two-public'));
       expect(go, lang).toBeGreaterThan(fold);
@@ -537,8 +540,12 @@ describe('the one line on what goes public, held to the receipt', () => {
     const panel = (key: string) =>
       React.createElement(TwoRecordPanel, { key, record: a, all: [a, b], initialKind: 'distinct', ready: true });
     const html = await render('en', React.createElement(React.Fragment, null, panel('one'), panel('two')));
-    const controls = [...html.matchAll(/aria-controls="([^"]+)"[^>]*data-two-details-toggle/g)].map((m) => m[1]);
-    const folds = [...html.matchAll(/id="([^"]+)"[^>]*data-two-details=/g)].map((m) => m[1]);
+    // The shared DetailsFold (a sheet here): read each tag whatever its attribute order.
+    const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]+)"`))?.[1];
+    const controls = [...html.matchAll(/<button[^>]*data-details-toggle="two"[^>]*>/g)].map((m) =>
+      attr(m[0], 'aria-controls'),
+    );
+    const folds = [...html.matchAll(/<[a-z]+[^>]*data-details="two"[^>]*>/g)].map((m) => attr(m[0], 'id'));
     expect(controls).toHaveLength(2);
     expect(folds).toEqual(controls);
     expect(new Set(folds).size).toBe(2);

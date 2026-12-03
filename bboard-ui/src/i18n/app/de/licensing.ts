@@ -113,6 +113,9 @@ export const licensing = {
   'app.lic.detail.draft':
     'Entwurf, noch nicht ausgestellt. Beim Ausstellen entsteht ein Link, den Sie der anderen Seite zur Gegenzeichnung senden.',
   'app.lic.detail.issuedToast': 'Ausgestellt. Senden Sie den Link an die andere Seite.',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.real.public':
+    'Wird dauerhaft auf Midnight öffentlich: Codes aus dem Schlüssel Ihres Datensatzes und aus der Lizenz, dass sie verbunden sind, ob sie gilt, wie viele Lizenzen der Datensatz hat, welcher Schritt es war und das Datum. Nie die Bedingungen.',
   'app.lic.detail.issue': 'Ausstellen',
   'app.lic.detail.sent':
     'Ausgestellt, wartet auf die Gegenzeichnung der anderen Seite: Sie ist <b>noch nicht aktiv</b>. Derzeit öffnet sich der Link zur Gegenzeichnung nur in Ihrem eigenen Browser; die andere Seite kann noch nicht in ihrem unterzeichnen.',
@@ -490,6 +493,9 @@ export const licensing = {
   'app.lic.proof.learn':
     'Was die Person erfährt: dass Sie beim Antworten eine gültige Lizenz von diesem Datensatz hielten. Nicht welche Lizenz, nicht ihre Bedingungen und nichts über Sie. VeilCore zahlt die Netzwerkgebühr.',
   'app.lic.proof.proving': 'Nachweis läuft…',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.proof.public':
+    'Wird dauerhaft auf Midnight öffentlich: ein Einmalcode, den nur die prüfende Person zuordnen kann, dass die Prüfung bestanden wurde, welche Version der Lizenzliste passte, welcher Schritt es war und das Datum.',
   'app.lic.proof.proveIt': 'Nachweisen',
   'app.lic.proof.minutes': 'Das dauert ein paar Minuten. Lassen Sie diese Seite geöffnet.',
   'app.lic.real.toastLive': 'Die andere Seite hat sie aktiviert. Die Lizenz ist auf der Chain gültig.',
@@ -640,6 +646,9 @@ export const licensing = {
   'app.lic.inv.waitTheirs':
     'Warten auf eine Antwort von der Seite der anderen Person. Ihr Code erscheint hier, sobald sie da ist: Ihre Seite muss geöffnet sein.',
   'app.lic.inv.issuedRead': 'Auf Midnight ausgestellt (auf der Chain geprüft). Lesen Sie die Bedingungen:',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.inv.public':
+    'Wird dauerhaft auf Midnight öffentlich: Codes aus dem Schlüssel des lizenzierten Datensatzes und aus der Lizenz, ihr Eintrag und Platz auf der öffentlichen Lizenzliste, dass sich die Liste geändert hat, dass die Lizenz mit diesem Datensatz verbunden ist und ob sie gilt, wie viele Lizenzen der Datensatz hat, welcher Schritt es war und das Datum. Nie die Bedingungen.',
   'app.lic.inv.agreeActivate': 'Zustimmen und aktivieren',
   'app.lic.inv.handedOn':
     'Der Lizenzgeber hat zugestimmt: Diese Lizenz liegt jetzt bei {name}, nicht mehr bei Ihnen. Ihre Lizenzgebührenhistorie bleibt in Ihrer Sicherungskopie.',

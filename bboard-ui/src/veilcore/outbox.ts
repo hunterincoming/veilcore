@@ -282,23 +282,81 @@ export const dropOfferKeys = (recordId: string): void => dropPairs(OFFER_KEYS, r
  */
 const UNCONFIRMED = 'veilcore.outbox-unconfirmed.v1';
 
-export const unconfirmedCallsStored = (): Record<string, unknown> => {
+/** The list as last saved in storage, without this page's unsaved changes. */
+const unconfirmedCallsOnDisk = (): Record<string, unknown> => {
   try {
     const raw = localStorage.getItem(UNCONFIRMED);
-    if (raw === null) return (memory.get(UNCONFIRMED) as Record<string, unknown> | undefined) ?? {};
+    if (raw === null) return {};
     const v: unknown = JSON.parse(raw);
     return isObject(v) ? v : {};
   } catch {
-    return (memory.get(UNCONFIRMED) as Record<string, unknown> | undefined) ?? {};
+    return {};
   }
 };
 
+/**
+ * This page's changes to the list that storage refused (full): the calls it added or changed, and
+ * the ones it let go. Never a copy of the whole list: what other tabs save meanwhile stays
+ * visible here and is kept by this page's next write.
+ */
+type UnsavedCalls = { readonly set: Record<string, unknown>; readonly removed: ReadonlySet<string> };
+let unsavedCalls: UnsavedCalls | undefined;
+
+const withChanges = (
+  saved: Readonly<Record<string, unknown>>,
+  u: UnsavedCalls | undefined,
+): Record<string, unknown> => {
+  const out: Record<string, unknown> = { ...saved };
+  if (!u) return out;
+  for (const id of u.removed) delete out[id];
+  return Object.assign(out, u.set);
+};
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The list this page goes by: what storage holds now (whichever tab saved it), with this page's
+ * unsaved changes over it. A failed write never makes this page forget a call that may still land,
+ * and never hides one another tab saved.
+ */
+export const unconfirmedCallsStored = (): Record<string, unknown> =>
+  withChanges(unconfirmedCallsOnDisk(), unsavedCalls);
+
+/** Whether this call is in the list as saved in storage, so a reload still has it (proof-underway.ts). */
+export const unconfirmedCallSaved = (identifier: string): boolean =>
+  Object.hasOwn(unconfirmedCallsOnDisk(), identifier);
+
+/**
+ * Save the list as this page wants it (`all`, made from unconfirmedCallsStored). Only what this page
+ * changed is applied, over the list as storage holds it at this moment: read, merge, write, never a
+ * copy from memory written over another tab's calls. If storage refuses, the changes are kept to
+ * be applied with the next write.
+ */
 export const storeUnconfirmedCalls = (all: Readonly<Record<string, unknown>>): void => {
+  const before = unconfirmedCallsStored();
+  const set: Record<string, unknown> = { ...(unsavedCalls?.set ?? {}) };
+  const removed = new Set(unsavedCalls?.removed ?? []);
+  for (const [id, v] of Object.entries(all))
+    if (!Object.hasOwn(before, id) || !same(before[id], v)) {
+      set[id] = v;
+      removed.delete(id);
+    }
+  for (const id of Object.keys(before))
+    if (!Object.hasOwn(all, id)) {
+      delete set[id];
+      removed.add(id);
+    }
+  const saved = unconfirmedCallsOnDisk();
+  const next = withChanges(saved, { set, removed });
   try {
-    if (Object.keys(all).length) localStorage.setItem(UNCONFIRMED, JSON.stringify(all));
+    if (Object.keys(next).length) localStorage.setItem(UNCONFIRMED, JSON.stringify(next));
     else localStorage.removeItem(UNCONFIRMED);
-    memory.delete(UNCONFIRMED);
+    unsavedCalls = undefined;
   } catch {
-    memory.set(UNCONFIRMED, { ...all });
+    // Keep only what still differs from storage: a removal of something storage doesn't hold, or
+    // an entry it already holds as is, is nothing to apply later.
+    for (const id of [...removed]) if (!Object.hasOwn(saved, id)) removed.delete(id);
+    for (const id of Object.keys(set)) if (Object.hasOwn(saved, id) && same(saved[id], set[id])) delete set[id];
+    unsavedCalls = Object.keys(set).length || removed.size ? { set, removed } : undefined;
   }
 };

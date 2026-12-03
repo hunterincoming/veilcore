@@ -127,6 +127,8 @@ const call = async (
 
   const privateStates = providers.privateStateProvider.forContract(contractAddress);
   setProverProgress(progress);
+  // The screen kept on from here until the proof is made and sent (wake-lock.ts).
+  const awake = deps.keepAwake?.();
   try {
     // The prover first: a browser that won't run it (a policy, a blocked file) says so before
     // anything is read or sent, and it is warm by the time the transaction is ready to prove.
@@ -181,6 +183,7 @@ const call = async (
       unprovenTx: unproven.private.unprovenTx,
       circuitId: circuit,
     });
+    awake?.();
 
     // Unconfirmed (the connection to the sponsor dropped): watched until it lands, or Midnight says
     // it can't any more (pending-calls.ts). Kept in this browser meanwhile, so a reload goes on.
@@ -225,6 +228,7 @@ const call = async (
     // The secret was only ever in memory for this call; drop it.
     await providers.privateStateProvider.clearAll().catch(() => undefined);
     setProverProgress(undefined);
+    awake?.();
   }
 };
 

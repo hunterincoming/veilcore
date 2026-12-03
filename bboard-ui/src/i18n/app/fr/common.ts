@@ -17,6 +17,8 @@ export const common = {
   'app.common.back': 'Retour',
   'app.common.close': 'Fermer',
   'app.common.sentenceSep': ' ',
+  // The one label of every "Details and limits" fold (components/DetailsFold.tsx).
+  'app.common.details': 'Détails et limites',
   'app.common.period': '.',
   'app.common.pageInEnglish': 'Cette page est en anglais.',
   'app.common.sectionInEnglish': 'Cette section est en anglais, comme les accords dont elle provient.',

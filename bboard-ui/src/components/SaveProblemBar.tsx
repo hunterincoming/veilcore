@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { clearSaveProblem, describeRefusals, useSaveProblem } from '../veilcore/save-status';
 import { useT } from '../i18n/app';
 import { SupportDetails } from './SupportDetails';
+import { InterruptedProofNotice } from './chain/InterruptedProofNotice';
 import { useOfflineState } from '../offline/register';
 import {
   clearCopiesMade,
@@ -85,6 +86,8 @@ const CopiesMade: React.FC = () => {
 
 export const SaveProblemBar: React.FC = () => (
   <>
+    {/* A claim this device was proving when the page was reloaded or killed. */}
+    <InterruptedProofNotice />
     <CopiesMade />
     <RemovedAsDeleted />
     <LinksDeleted />

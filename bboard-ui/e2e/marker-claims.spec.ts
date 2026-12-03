@@ -176,7 +176,9 @@ test.describe('the prove panel on a lab’s comparison', () => {
     await shotEs(
       breeder,
       'marker-panel-es',
-      () => expect(breeder.locator('[data-prove-number] [data-marker-limits]')).toBeVisible({ timeout: 20_000 }),
+      // The limits are under the panel's "Details and limits" (components/DetailsFold.tsx).
+      () =>
+        expect(breeder.locator('[data-prove-number] [data-details-toggle="claim"]')).toBeVisible({ timeout: 20_000 }),
       '[data-prove-number]',
     );
 

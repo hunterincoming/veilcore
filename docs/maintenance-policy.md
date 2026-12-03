@@ -128,6 +128,13 @@ value. Anyone can read it with `readAuthority({ network: 'mainnet', ... })`; any
 update raises it.
 *Earlier note, 15 Oct 2026, kept for the record: still not read: it can't be read without a key (mainnet's indexer is reachable only through Blockfrost or GetBlock, both keyed, since Midnight's own was retired 30 Sep; the community Midnight Explorer documents no maintenance-authority view, and a third party's page would not be the chain's own word anyway). Hunter reads it, sending nothing and needing no wallet, from `bboard-cli` with his Blockfrost id in his terminal: `npm run committee -- mainnet show` (`docs/maintenance-committee.md` expects 16, from the 16 maintenance transactions after the deploy; not yet confirmed on chain).*
 
+**Before any update that changes a verifier key on mainnet**: if the mainnet sponsor reads the
+chain from endpoints of its own (not Blockfrost), it must be told about the new key first, or
+it will refuse to restart once the key changes. The order is in `sponsor/README.md`, "When a
+verifier key changes": a changeover entry (a window of at most 14 days, ending at most 14 days
+ahead, enforced in code) and a sponsor deploy, then the update inside that window, then the
+new pins before the window ends.
+
 ## If a key is lost or exposed
 
 - **One paper copy lost or destroyed:** make a new key, replace the authority with it

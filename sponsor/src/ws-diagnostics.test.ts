@@ -10,6 +10,7 @@ import {
   diagnosingWebSocket,
   midnightJsWebSocket,
   offeredProtocols,
+  setWsCompression,
   safeUrl,
   subscribedOperations,
   walletOf,
@@ -175,6 +176,27 @@ describe('Blockfrost: the plain protocol only', () => {
     expect(told[0].f).toEqual({ url: 'wss://midnight-mainnet.blockfrost.io/api/v0/ws' });
     expect(lines.filter((l) => l.msg === 'indexer websocket closed')).toEqual([]);
     expect(JSON.stringify(lines)).not.toContain('SECRETPROJECTID');
+  });
+
+  it('VEILCORE_MIDNIGHT_WS_COMPRESSION: off is plain to every indexer, on is the library offer even to Blockfrost, unset is as before', () => {
+    const both = [DEFLATE_PROTOCOL, 'graphql-transport-ws'];
+    const other = 'wss://indexer.example.org/api/v4/graphql/ws';
+    const bf = 'wss://midnight-mainnet.blockfrost.io/api/v0/ws';
+    try {
+      setWsCompression('off');
+      expect(offeredProtocols(other, both)).toEqual(['graphql-transport-ws']);
+      expect(offeredProtocols(bf, both)).toEqual(['graphql-transport-ws']);
+      expect(midnightJsWebSocket(other, Ws as never)).toBeDefined();
+      setWsCompression('on');
+      expect(offeredProtocols(other, both)).toBe(both);
+      expect(offeredProtocols(bf, both)).toBe(both);
+      expect(midnightJsWebSocket(bf, Ws as never)).toBeUndefined();
+      setWsCompression(undefined);
+      expect(offeredProtocols(other, both)).toBe(both);
+      expect(offeredProtocols(bf, both)).toEqual(['graphql-transport-ws']);
+    } finally {
+      setWsCompression(undefined);
+    }
   });
 
   it('only Blockfrost, and only the compressed offer is removed', () => {

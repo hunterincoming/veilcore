@@ -44,6 +44,7 @@ import { vaultNeedsBackup } from '../../veilcore/vault';
 import { forgetKeys } from '../../veilcore/record-keys';
 import { isLabReportRecord } from '../stage/lab-report-notes';
 import { DEVICE_ONLY_RECORDS_ENABLED, DOCUMENT_CHAIN_ENABLED, DOCUMENT_RECORDS_ENABLED } from '../../config/network';
+import { DetailsFold } from '../DetailsFold';
 import { AppHeader } from '../AppHeader';
 import { useT } from '../../i18n/app';
 import type { AppKey } from '../../i18n/app/en';
@@ -674,18 +675,25 @@ export const DocumentNew: React.FC = () => {
                 }
                 label={t('app.doc.local.choice')}
               />
-              {/* The trade-offs, said before the choice is made, whether or not it is ticked. */}
-              <Box id={`${inputId}-device-only`} sx={{ pl: 4 }}>
-                <Typography variant="body2" color="text.secondary">
-                  {t('app.doc.local.before')}
-                </Typography>
-                <Box component="ul" sx={{ m: 0, pl: 2.5, color: 'text.secondary' }}>
-                  {(['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] as const).map((k) => (
-                    <Typography key={k} component="li" variant="body2">
-                      {t(`app.doc.local.${k}`)}
+              {/* The trade-offs, before the choice is made: one tap away under "Details and limits"
+                  right under the box (components/DetailsFold.tsx), word for word, and opened by
+                  ticking it, so they are in view above the Seal button whenever they apply. Folded,
+                  they stay in the page, so the box's description still reads them. */}
+              <Box sx={{ pl: 4 }}>
+                <DetailsFold name="device-only" openWhen={deviceOnly}>
+                  <Box id={`${inputId}-device-only`}>
+                    <Typography variant="body2" color="text.secondary">
+                      {t('app.doc.local.before')}
                     </Typography>
-                  ))}
-                </Box>
+                    <Box component="ul" sx={{ m: 0, pl: 2.5, color: 'text.secondary' }}>
+                      {(['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] as const).map((k) => (
+                        <Typography key={k} component="li" variant="body2">
+                          {t(`app.doc.local.${k}`)}
+                        </Typography>
+                      ))}
+                    </Box>
+                  </Box>
+                </DetailsFold>
               </Box>
             </Box>
           )}

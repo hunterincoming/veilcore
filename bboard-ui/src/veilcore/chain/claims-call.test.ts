@@ -4,13 +4,15 @@
 // pay for it, a false bound never leaves the browser, and neither the number nor its salt is in
 // anything that does.
 // SPDX-License-Identifier: Apache-2.0
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { proveRangeOnChain, proveValueOnChain } from './claims-call';
 import { ADDRESS, claimsContractState, standIns } from './test-chain';
 import { claimMaterial, slotInput } from '../claims-input';
+import { proofNotesForTests } from './proof-underway';
+import type { CallDeps } from './prover-choice';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const v = JSON.parse(fs.readFileSync(path.join(dir, '../../../../contract/vectors/document-v1.json'), 'utf8')) as {
@@ -29,6 +31,8 @@ const record = {
   },
 } as never;
 const contains = (hay: Uint8Array, needle: Uint8Array): boolean => Buffer.from(hay).indexOf(Buffer.from(needle)) !== -1;
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('a claim from the browser (stand-in network)', () => {
   it('proveRange: proved, sealed, paid for by the sponsor on the claims contract, without the number or its salt', async () => {
@@ -92,5 +96,83 @@ describe('a claim from the browser (stand-in network)', () => {
       /proving files are not the ones the claims contract uses/,
     );
     expect(r.sealed).toHaveLength(0);
+  });
+
+  // Phones (1 Dec 2026): the screen kept on while proving, the prover ended after the claim, and a
+  // note of where the claim is, so a page killed mid-proof can say what became of it.
+  const watched = (deps: CallDeps) => {
+    // A browser with storage and Web Locks, which the note needs (proof-underway.ts).
+    const stored = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return stored.size;
+      },
+      key: (i: number) => [...stored.keys()][i] ?? null,
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => void stored.set(k, v),
+      removeItem: (k: string) => void stored.delete(k),
+    });
+    vi.stubGlobal('navigator', {
+      locks: { request: (_: string, fn: () => Promise<void>) => fn(), query: () => Promise.resolve({}) },
+    });
+    const seen: string[] = [];
+    let awake = 0;
+    let ended = 0;
+    const phase = () => proofNotesForTests()[0]?.phase ?? 'none';
+    const d: CallDeps = {
+      ...deps,
+      keepAwake: () => {
+        awake += 1;
+        seen.push('awake');
+        return () => {
+          if (awake > 0) seen.push('released');
+          awake = 0;
+        };
+      },
+      endProver: () => {
+        ended += 1;
+        seen.push('ended');
+      },
+      proving: (c) => {
+        const p = deps.proving(c);
+        return {
+          ...p,
+          prove: (...a: Parameters<typeof p.prove>) => {
+            seen.push(`prove while ${phase()}${awake ? ', screen on' : ''}`);
+            return p.prove(...a);
+          },
+        };
+      },
+      pow: (...a: Parameters<CallDeps['pow']>) => {
+        seen.push(`send while ${phase()}${awake ? ', screen on' : ''}`);
+        return deps.pow(...a);
+      },
+    };
+    return { d, seen, ended: () => ended };
+  };
+
+  it('keeps the screen on while proving, notes it as not sent until sending starts, then ends the prover', async () => {
+    const r = standIns(await claimsContractState(), { claims: true });
+    const m = await claimMaterial(record);
+    const w = watched(r.deps);
+    await proveRangeOnChain(m, 0, 'at-most', 300n, { deps: w.d, contract: ADDRESS, about: ['VEIL-1'] });
+    expect(w.seen).toEqual([
+      'awake',
+      'prove while proving, screen on',
+      'send while sending, screen on',
+      'released',
+      'ended',
+    ]);
+    expect(proofNotesForTests()).toHaveLength(0);
+  });
+
+  it('a claim that fails still lets go of the screen, ends the prover and leaves no note', async () => {
+    const r = standIns(await claimsContractState(), { claims: true, servedKeys: 'wrong' });
+    const m = await claimMaterial(record);
+    const w = watched(r.deps);
+    await expect(proveRangeOnChain(m, 0, 'at-most', 300n, { deps: w.d, contract: ADDRESS })).rejects.toThrow();
+    expect(w.seen).toEqual(['awake', 'released', 'ended']);
+    expect(w.ended()).toBe(1);
+    expect(proofNotesForTests()).toHaveLength(0);
   });
 });
