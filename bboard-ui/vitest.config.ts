@@ -8,6 +8,8 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     testTimeout: 60_000,
+    // Does nothing unless VEILCORE_TEST_CLOCK_DAYS is set: then every test sees the clock moved on.
+    setupFiles: ['src/test-clock.ts'],
     // MUI's ES modules import react-transition-group by directory, which Node's resolver
     // refuses; bundled through Vite they resolve, so a test can render a component.
     server: { deps: { inline: [/@mui\//] } },
