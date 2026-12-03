@@ -113,6 +113,7 @@ None is an audit, and no outside audit has taken place.
 | [ops/incident-response.md](ops/incident-response.md) | What happens after a security report, and past exposures |
 | [ops/outages.md](ops/outages.md) | When something is down (outages, not attacks) |
 | [ops/reliability.md](ops/reliability.md) | Staying up: the setup checklist and rules |
+| [ops/own-midnight-endpoints.md](ops/own-midnight-endpoints.md) | Plan, not built: not depending on one Midnight provider now that Blockfrost is shutting down |
 | [runbooks/backup-restore-drill.md](runbooks/backup-restore-drill.md) | The backup restore drill |
 | [ops/mainnet-day-site.md](ops/mainnet-day-site.md) | Publishing the website in mainnet mode |
 | [mainnet-sponsor.md](mainnet-sponsor.md) | The fee service that pays network fees for the browser |
