@@ -56,7 +56,7 @@ else needs mapping.
 | Create | `POST /v13/deployments?prebuilt=1&skipAutoDetectionConfirmation=1&teamId=…` | `target: "production"` for mainnet, left out for the test site (a preview, as today). `meta` records the commit. |
 | Upload what is missing | `POST /v2/files` | Only the SHA-1s Vercel names in `missing_files`, 8 at a time. Each file is hashed again just before it is sent. Asking for a SHA-1 that is not in the build stops everything. |
 | Create again | same as above | |
-| Wait | `GET /v13/deployments/{id}` every 2 s | Stops on `ERROR`, `CANCELED` or `BLOCKED`, or after 10 minutes. No address is touched. |
+| Wait | `GET /v13/deployments/{id}` every 2 s | Until `READY`, then until Vercel has finished pointing its own addresses (`aliasAssigned`, as the CLI waits; at most 2 more minutes). `READY` alone does not mean production serves it: a production deployment moves the project's domains by itself a moment later, and that must not land after a put-back. Stops on `ERROR`, `CANCELED` or `BLOCKED`. Not ready after 10 minutes: it is cancelled (`PATCH /v12/deployments/{id}/cancel`), so it can't go live later. No address is touched. |
 | Point the addresses | `POST /v2/deployments/{id}/aliases` `{alias}` | veilcore.org, then www.veilcore.org (mainnet), or test.veilcore.org (test). |
 | Check each address | `GET /v4/aliases/{address}` | It must name the new deployment and must not be a redirect. www has to serve the app itself: [`docs/ops/deploying.md`](../ops/deploying.md), "www.veilcore.org stays as it is". |
 
@@ -92,8 +92,9 @@ ci` in `tools/vercel`, so the CLI and its dependencies are not even installed.
 Same source as today, `scripts/vercel-token.mjs`: `VERCEL_TOKEN` if set, otherwise the
 keychain item `veilcore-vercel-token`. It is read once, after the build, and kept in one
 variable. It goes only into the `Authorization` header to api.vercel.com. It is never printed,
-never in an error message (the tests check this), never in the build's environment, and never
-in a file.
+never in an error message (the tests check this), and never in a file. On mainnet it is never in
+the build's environment. On the test site, a `VERCEL_TOKEN` exported in the shell is in the
+build's environment, as it is with the CLI today; the keychain avoids that.
 
 One difference: today, if neither is there, the CLI falls back to its own login
 (`~/Library/Application Support/com.vercel.cli/auth.json`). The API path does not read that
@@ -110,7 +111,7 @@ for a single run on both. The keychain is still the recommended way.
 ### Why not Vercel's SDK (`@vercel/sdk`) or `@vercel/client`
 
 Either one would be a new dependency tree to scan and pin, which is the problem this removes.
-The upload uses five endpoints; the script is about 320 lines, comments included.
+The upload uses six endpoints; the script is about 320 lines, comments included.
 
 ## What changes for the maintainer
 
@@ -141,7 +142,7 @@ Once it is the default, the switch line goes away and the command is exactly wha
 | `prebuilt=1` is not in the public docs | Vercel builds the files instead of serving them | The CLI sends exactly this, and it is how `--prebuilt` works today. The test plan compares every served file with the release list; a build from source would fail that at once. |
 | An upload stops halfway | Some files are uploaded and nothing is deployed | Uploaded files are stored by SHA-1 and reused. Run it again and only the rest is sent. |
 | A file changes during the upload | Wrong bytes | Each file is hashed again just before it is sent. Vercel also checks the digest header. |
-| The deployment fails or hangs | No address moves | `ERROR`, `CANCELED`, `BLOCKED` or 10 minutes stops the run. veilcore.org keeps serving the previous deployment. |
+| The deployment fails or hangs | No address moves | `ERROR`, `CANCELED`, `BLOCKED` or 10 minutes stops the run; after 10 minutes it is also cancelled, so a production deployment can't go live by itself later (if cancelling fails, the message says so and names it). veilcore.org keeps serving the previous deployment. |
 | veilcore.org moves but www does not | The two addresses would serve different releases | Both addresses' deployments are noted before anything is created. If any address step or check fails, every address now on the new deployment is put back on its old one. The message says what is where, and if putting one back fails it names the deployment to point it at in Vercel. A production deployment can also move the project's own domains by itself (`vercel deploy --prod` did that too); the put-back covers those as well. |
 | www turns into a redirect | People's records on www vanish from view | The read-back refuses a redirect and puts both back. |
 | The token leaks | Someone can deploy | It only goes into one header, never into text. Use an expiring token scoped to the one team. |
@@ -154,43 +155,51 @@ deployment → Instant Rollback, or assign the two domains to it. For the test s
 ## Test plan
 
 Nothing here runs from anywhere but the Mac, and every step is a normal deploy the maintainer
-runs.
+runs. All commands are run in Terminal, in the veilcore folder, on an up-to-date `main`.
 
 1. **Unit tests** (CI, no network): `node --test scripts/vercel-api-deploy.test.mjs`, against a
    stand-in for Vercel. They cover file naming and hashing, uploading only what is missing,
-   production vs preview, `teamId`, wait-until-ready, both addresses moved and read back, the
-   put-back when www fails or turns out to be a redirect, a failed deployment never pointed
-   at, 5xx tried again, 4xx not, and the token in no message or URL.
-2. **test.veilcore.org, CLI first.** From `main`:
-   `VEILCORE_TEST_REGISTRY=… VEILCORE_TEST_SPONSOR=… npm run deploy:test`. Then
-   `npm run check:site -- https://test.veilcore.org`. It should pass. Note the deployment
-   URL it printed.
-3. **test.veilcore.org, API, same commit.** The same command with `VEILCORE_DEPLOY_VIA=api` in
-   front. It rewrites the same `releases/preprod/<commit>.json`; the file hashes in it must
-   be identical (`git diff releases/` shows only the date). Then:
+   production vs preview, `teamId`, wait-until-ready and wait-until-Vercel-has-pointed, both
+   addresses moved and read back, the put-back when www fails or turns out to be a redirect, a
+   failed deployment never pointed at, a stuck one cancelled, 5xx tried again, 4xx not, and the
+   token in no message or URL.
+2. **The token, once.** Check whether it is already saved:
+   `security find-generic-password -s veilcore-vercel-token >/dev/null && echo saved || echo missing`.
+   If it says `missing`, make one (Vercel → Account Settings → Tokens → Create, scope: the
+   VeilCore team) and save it with
+   `security add-generic-password -a veilcore -s veilcore-vercel-token -w` (it asks for the
+   token; paste it and press Enter).
+3. **test.veilcore.org, API.**
+   `git checkout main && git pull`, then
+   `VEILCORE_DEPLOY_VIA=api VEILCORE_TEST_REGISTRY=https://veilcore-api-preprod-production.up.railway.app VEILCORE_TEST_SPONSOR=https://veilcore-sponsor-production.up.railway.app npm run deploy:test`.
+   Then:
    - `npm run check:site -- https://test.veilcore.org` passes: every file served matches the
-     release list byte for byte, every page address works, and the headers match.
-   - That is the byte-for-byte comparison with the CLI's deployment: steps 2 and 3 checked
-     every served file's SHA-256 against the same list for the same commit, so both
-     deployments served identical files. To check one deployment without the address, add
-     `--manifest releases/preprod/<commit>.json` and give it that deployment's own URL.
+     release list for this commit byte for byte, every page address works, and the headers
+     match. This is the same check the CLI's deployments pass, so it is the comparison.
    - In Vercel → Deployments, the new one took seconds with no build step, like the CLI's
      prebuilt deployments. A long one with a build log means Vercel built from source; stop
      and use the CLI.
    - Open test.veilcore.org in a browser, seal a test record, check it.
-4. **veilcore.org, API.** Only after step 3 passed, the mainnet command above with the
-   switch. Then:
+   - Then remove the test site's release list from this folder, so the next deploy's
+     "nothing untracked" check passes (the test site keeps its own copy):
+     `rm releases/preprod/$(git rev-parse HEAD).json`
+4. **veilcore.org, API.** Only after step 3 passed, the mainnet command with the switch
+   (above). Then:
    - `npm run check:site -- https://veilcore.org` and
      `npm run check:site -- https://www.veilcore.org`: both pass against the same release list.
    - Vercel → Domains: both addresses on the new deployment, neither a redirect.
-   - Commit `releases/` ("Release list: mainnet") and push, as always.
-5. **Then the clean-up PR**: make `api` the default, remove the CLI path, delete
+   - Commit the release list and push, as always:
+     `git add releases && git commit -m "Release list: mainnet" && git push`
+5. **If step 3 or 4 fails** (the deploy prints `NOT DEPLOYED`): read the lines under it. If any
+   says `COULD NOT`, do what that line says in Vercel first. Then remove the release list that
+   run wrote, or the next run is refused for an untracked file:
+   `rm releases/preprod/$(git rev-parse HEAD).json` (test site) or
+   `rm releases/mainnet/$(git rev-parse HEAD).json` (veilcore.org), and run the same command
+   without `VEILCORE_DEPLOY_VIA=api` at the front. The CLI deploys as before.
+6. **Then the clean-up PR**: make `api` the default, remove the CLI path, delete
    `tools/vercel/` (lockfile, pin and `osv-scanner.toml`), update `docs/ops/deploying.md` and
    the Scan exceptions in `docs/mainnet-completeness.md`. The Dependabot alerts close when
    the lockfile is gone.
-
-If step 3 or 4 fails, nothing is lost: run the same command without `VEILCORE_DEPLOY_VIA`
-and the CLI deploys as before.
 
 ## Sources
 
@@ -199,8 +208,11 @@ and the CLI deploys as before.
 - Create a new deployment, `POST /v13/deployments` (files by `sha`/`size`, `project`,
   `target`, `skipAutoDetectionConfirmation`):
   https://vercel.com/docs/rest-api/reference/endpoints/deployments/create-a-new-deployment
-- Get a deployment, `GET /v13/deployments/{idOrUrl}` (`readyState` values):
+- Get a deployment, `GET /v13/deployments/{idOrUrl}` (`readyState` values; `READY` is not
+  yet serving production; `aliasAssigned`, `aliasError`, `readySubstate`):
   https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url
+- Cancel a deployment, `PATCH /v12/deployments/{id}/cancel`:
+  https://vercel.com/docs/rest-api/deployments/cancel-a-deployment
 - Assign an alias, `POST /v2/deployments/{id}/aliases`:
   https://vercel.com/docs/rest-api/aliases/assign-an-alias
 - Get an alias, `GET /v4/aliases/{idOrAlias}` (`deploymentId`, `redirect`):

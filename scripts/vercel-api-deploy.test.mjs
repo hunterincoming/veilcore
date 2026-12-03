@@ -14,6 +14,8 @@ import {
   deployVia,
   outputFiles,
   readProjectLink,
+  vercelClient,
+  waitUntilReady,
 } from './vercel-api-deploy.mjs';
 
 const TOKEN = 'test-token-never-printed-4f1c';
@@ -77,8 +79,20 @@ const fakeVercel = (rules = {}) => {
     if (init.method === 'GET' && m) {
       const d = state.deployments.get(m[1]);
       state.polls++;
-      d.readyState = rules.finalState && state.polls >= 2 ? rules.finalState : state.polls >= 2 ? 'READY' : 'BUILDING';
-      return json(200, { id: d.id, url: d.url, readyState: d.readyState });
+      const after = rules.readyAfter ?? 2;
+      d.readyState = rules.finalState && state.polls >= after ? rules.finalState : state.polls >= after ? 'READY' : 'BUILDING';
+      // Vercel's own pointing lands one poll after READY (aliasAssigned), as it does for real.
+      const assigned = !rules.neverAssigned && d.readyState === 'READY' && state.polls >= after + 1;
+      if (assigned && !d.aliasAssigned) {
+        d.aliasAssigned = true;
+        rules.onAliasAssigned?.(d, state);
+      }
+      return json(200, { id: d.id, url: d.url, readyState: d.readyState, aliasAssigned: Boolean(d.aliasAssigned) });
+    }
+    m = u.pathname.match(/^\/v12\/deployments\/([^/]+)\/cancel$/);
+    if (init.method === 'PATCH' && m) {
+      state.cancelled = m[1];
+      return json(200, { id: m[1], readyState: 'CANCELED' });
     }
     m = u.pathname.match(/^\/v2\/deployments\/([^/]+)\/aliases$/);
     if (init.method === 'POST' && m) {
@@ -254,6 +268,54 @@ test('a deployment that fails is never pointed at', async (t) => {
   );
   assert.ok(!state.requests.some((r) => r.method === 'POST' && r.url.pathname.endsWith('/aliases')));
   assert.equal(state.aliases.get('veilcore.org').deploymentId, 'dpl_old');
+});
+
+test('production: no address is touched until Vercel has finished pointing its own (READY is not enough)', async (t) => {
+  const dir = site(t);
+  let assignedAt;
+  const { state, fetchFn } = fakeVercel({
+    aliases: { 'veilcore.org': { deploymentId: 'dpl_old', redirect: null }, 'www.veilcore.org': { deploymentId: 'dpl_old', redirect: null } },
+    // What a production deployment does by itself: both project domains move to it.
+    onAliasAssigned: (d, st) => {
+      assignedAt = st.requests.length - 1;
+      for (const a of ['veilcore.org', 'www.veilcore.org']) st.aliases.set(a, { deploymentId: d.id, redirect: null });
+    },
+    intercept: (key, u, body) =>
+      key === 'POST /v2/deployments/dpl_new1/aliases' && body.alias === 'www.veilcore.org'
+        ? new Response(JSON.stringify({ error: { code: 'cert_missing' } }), { status: 400 })
+        : undefined,
+  });
+  await assert.rejects(
+    deployPrebuilt({ token: TOKEN, production: true, domains: ['veilcore.org', 'www.veilcore.org'], cwd: dir, fetchFn, sleep: noSleep, log: quiet }),
+    /put back on dpl_old/,
+  );
+  const firstAlias = state.requests.findIndex((r) => r.method === 'POST' && r.url.pathname.endsWith('/aliases'));
+  assert.ok(assignedAt !== undefined && assignedAt < firstAlias, 'an address was moved before Vercel finished its own pointing');
+  // Put back after Vercel's own move, so nothing undoes it: both on the old deployment.
+  assert.equal(state.aliases.get('veilcore.org').deploymentId, 'dpl_old');
+  assert.equal(state.aliases.get('www.veilcore.org').deploymentId, 'dpl_old');
+});
+
+test('waiting: Vercel never saying its pointing is done only delays it; a deployment never ready is cancelled', async () => {
+  let clock = 0;
+  const now = () => clock;
+  const sleep = async (ms) => {
+    clock += ms;
+  };
+  const ready = fakeVercel({ readyAfter: 1, neverAssigned: true });
+  const client = vercelClient({ token: TOKEN, fetchFn: ready.fetchFn, sleep });
+  ready.state.deployments.set('dpl_a', { id: 'dpl_a', url: 'a.vercel.app' });
+  const notes = [];
+  const d = await waitUntilReady(client, 'dpl_a', { now, sleep, log: (l) => notes.push(l) });
+  assert.equal(d.readyState, 'READY');
+  assert.match(notes.join('\n'), /going on/);
+
+  clock = 0;
+  const stuck = fakeVercel({ readyAfter: Infinity });
+  const client2 = vercelClient({ token: TOKEN, fetchFn: stuck.fetchFn, sleep });
+  stuck.state.deployments.set('dpl_b', { id: 'dpl_b', url: 'b.vercel.app' });
+  await assert.rejects(waitUntilReady(client2, 'dpl_b', { now, sleep }), /not ready after 10 minutes\. It was cancelled, and no address was moved/);
+  assert.equal(stuck.state.cancelled, 'dpl_b');
 });
 
 test('Vercel errors: 5xx is tried again, 4xx is not, and a refused token stops before any upload', async (t) => {

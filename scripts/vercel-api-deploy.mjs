@@ -11,7 +11,8 @@
 //   2. POST /v13/deployments?prebuilt=1 with that list. Vercel answers "missing_files" with
 //      the SHA-1s it does not have yet; those are uploaded with POST /v2/files, then the same
 //      request is sent again.
-//   3. Polls GET /v13/deployments/{id} until it is READY (or fails, or 10 minutes pass).
+//   3. Polls GET /v13/deployments/{id} until it is READY and Vercel has finished pointing its
+//      own addresses at it (or it fails; after 10 minutes it is cancelled).
 //   4. Points each address at it with POST /v2/deployments/{id}/aliases, then reads each
 //      back with GET /v4/aliases/{address} and checks it is this deployment and not a
 //      redirect. If any address fails, the ones already moved are put back where they were.
@@ -211,21 +212,53 @@ export const createDeployment = async (client, { files, projectId, name, product
     await uploadFiles(client, [...missing].map((s) => bySha.get(s)));
     ({ status, data } = await send());
   }
-  if (status !== 200 || !data?.id || !data?.url) throw new VercelApiError('Creating the deployment', status, data);
+  if (status < 200 || status > 299 || !data?.id || !data?.url) throw new VercelApiError('Creating the deployment', status, data);
   return data;
 };
 
-/** Waits until the deployment is READY. Throws if it fails or takes too long. */
-export const waitUntilReady = async (client, id, { timeoutMs = 600_000, everyMs = 2_000, now = Date.now, sleep } = {}) => {
+/**
+ * Waits until the deployment is READY, and then until Vercel has finished pointing its own
+ * addresses at it. READY alone "does not show that production serves the deployment" (Vercel's
+ * docs): a production deployment then moves the project's domains by itself, a moment later.
+ * Moving or putting back an address before that could be undone by it. The CLI waits for the
+ * same thing (`aliasAssigned`). That second wait is capped at `aliasWaitMs`; after it, this goes
+ * on as before rather than fail a deployment that is ready.
+ *
+ * Throws if it fails or takes too long. A deployment that is not ready in time is cancelled, so
+ * it can't go live by itself later.
+ */
+export const waitUntilReady = async (
+  client,
+  id,
+  { timeoutMs = 600_000, aliasWaitMs = 120_000, everyMs = 2_000, now = Date.now, sleep, log = () => {} } = {},
+) => {
   const pause = sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const start = now();
+  let readyAt;
   for (;;) {
     const { data } = await client.call('Checking the deployment', 'GET', `/v13/deployments/${encodeURIComponent(id)}`);
     const state = data?.readyState;
-    if (state === 'READY') return data;
-    if (state === 'ERROR' || state === 'CANCELED' || state === 'BLOCKED')
+    if (state === 'READY') {
+      readyAt ??= now();
+      // Vercel's own pointing is done (or failed, or it was told not to: STAGED).
+      if (data.aliasAssigned || data.aliasError || data.readySubstate === 'STAGED') return data;
+      if (now() - readyAt > aliasWaitMs) {
+        log(`Vercel had not finished pointing its own addresses after ${Math.round(aliasWaitMs / 1000)} seconds; going on.`);
+        return data;
+      }
+    } else if (state === 'ERROR' || state === 'CANCELED' || state === 'BLOCKED')
       throw new Error(`The deployment ${id} ended ${state}${data?.errorMessage ? ` (${data.errorMessage})` : ''}. No address was moved.`);
-    if (now() - start > timeoutMs) throw new Error(`The deployment ${id} was not ready after ${Math.round(timeoutMs / 60000)} minutes. No address was moved.`);
+    else if (now() - start > timeoutMs) {
+      const minutes = Math.round(timeoutMs / 60000);
+      try {
+        await client.call('Cancelling the deployment', 'PATCH', `/v12/deployments/${encodeURIComponent(id)}/cancel`);
+      } catch {
+        throw new Error(
+          `The deployment ${id} was not ready after ${minutes} minutes, and it COULD NOT be cancelled. It may still go live by itself when it finishes: cancel it in Vercel → Deployments → ${id}.`,
+        );
+      }
+      throw new Error(`The deployment ${id} was not ready after ${minutes} minutes. It was cancelled, and no address was moved.`);
+    }
     await pause(everyMs);
   }
 };
@@ -311,7 +344,7 @@ export const deployPrebuilt = async ({
   log(`Uploading ${files.length} files to Vercel (API, project ${link.name})…`);
   const created = await createDeployment(client, { files, projectId: link.projectId, name: link.name, production, meta, log });
   log(`Created https://${created.url}; waiting until it is ready…`);
-  const ready = await waitUntilReady(client, created.id, { sleep });
+  const ready = await waitUntilReady(client, created.id, { sleep, log });
   await pointAddresses(client, ready.id ?? created.id, domains, before, log);
   return { url: `https://${created.url}`, id: created.id };
 };
