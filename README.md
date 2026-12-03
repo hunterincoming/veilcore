@@ -286,7 +286,6 @@ scripts/      # Deploy, release-manifest and check scripts (check:site, check:re
 deployments/  # The pinned contract addresses and verifier-key hashes per network (mainnet.json, preprod.json)
 releases/     # One manifest per site deploy: files, headers and build settings (releases/<network>/<commit>.json)
 docs/         # Design, deployment records, review rounds, runbooks (docs/README.md is the index)
-tools/vercel/ # The pinned Vercel deploy CLI, used only on the maintainer's machine
 bboard-ui/    # The web app (React + Vite)
 ```
 

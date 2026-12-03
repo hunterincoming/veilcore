@@ -1,7 +1,7 @@
 // node --test scripts/proof-files.test.mjs
 // The proof file host (scripts/proof-files.mjs, publish-proof-files.mjs): a site deploy refuses
 // unless every pinned file is on the host byte for byte; a publish checks every local file, never
-// drops a file the host already holds, and never deploys through the site's own Vercel link.
+// drops a file the host already holds, and never deploys to the site's own Vercel project.
 // Nothing here deploys or reaches the network.
 // SPDX-License-Identifier: Apache-2.0
 import { test } from 'node:test';
@@ -25,7 +25,8 @@ import {
   readProofFiles,
   stageHost,
 } from './proof-files.mjs';
-import { cliEnv, collect, hostHolds, linkProblem, projectState, scopeOf, vercelSteps } from './publish-proof-files.mjs';
+import { collect, hostHolds, projectProblem, proofFilesProject } from './publish-proof-files.mjs';
+import { vercelClient } from './vercel-api-deploy.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const A = Buffer.from('anchor prover');
@@ -169,132 +170,108 @@ test('what the host holds: nothing yet when it does not answer, refused when it 
 });
 
 test('the publish refuses to deploy through anything but the proof files project', () => {
-  assert.match(linkProblem(undefined, undefined), /not linked/);
-  assert.match(linkProblem({ projectId: 'p1', projectName: 'veilcore' }, undefined), /not veilcore-proof-files/);
-  assert.match(linkProblem({ projectId: 'site' }, { projectId: 'site' }), /site's own Vercel project/);
-  assert.equal(linkProblem({ projectId: 'p2', projectName: 'veilcore-proof-files' }, { projectId: 'site' }), undefined);
-  assert.match(
-    linkProblem({ projectId: 'p2', projectName: 'veilcore-proof-files', orgId: 'team_b' }, { projectId: 'site', orgId: 'team_a' }),
-    /another Vercel team/,
-  );
+  const site = { projectId: 'prj_site', teamId: 'team_a' };
+  assert.match(projectProblem(undefined, site), /did not give the id/);
+  assert.match(projectProblem({ id: 'prj_p1', name: 'veilcore' }, site), /not veilcore-proof-files/);
+  assert.match(projectProblem({ id: 'prj_site', name: 'veilcore-proof-files' }, site), /site's own Vercel project/);
+  assert.match(projectProblem({ id: 'prj_p2', name: 'veilcore-proof-files', accountId: 'team_b' }, site), /another Vercel team/);
+  assert.equal(projectProblem({ id: 'prj_p2', name: 'veilcore-proof-files', accountId: 'team_a' }, site), undefined);
 });
 
-// The Vercel part of a publish, against a stand-in CLI: `answers` maps "verb sub" (or "verb") to
-// what it does: a string it prints, or an Error (or a function making one) it throws.
-const SITE_LINK = { projectId: 'prj_site', orgId: 'team_veil' };
-const STAGE_LINK = { projectId: 'prj_keys', projectName: 'veilcore-proof-files', orgId: 'team_veil' };
-const notFound = () => Object.assign(new Error('Command failed'), { stderr: 'Error: There is no project for "veilcore-proof-files"\n' });
-const fakeCli = (answers = {}) => {
+// The Vercel part of a publish (finding or making the project), against a stand-in for Vercel's
+// API: `answers` maps "METHOD /path" to [status, body]. Every request is recorded.
+const TOKEN = 'proof-token-never-printed-9d2e';
+const SITE_LINK = { projectId: 'prj_site', teamId: 'team_veil', name: 'veilcore' };
+const KEYS_PROJECT = { id: 'prj_keys', name: 'veilcore-proof-files', accountId: 'team_veil' };
+const fakeApi = (answers = {}) => {
   const calls = [];
-  const exec = (args, opts) => {
-    calls.push({ args, env: opts.env, capture: opts.capture });
-    const given = answers[`${args[0]} ${args[1]}`] ?? answers[args[0]];
-    const a = typeof given === 'function' ? given() : given;
+  const fetchFn = async (href, init) => {
+    const u = new URL(href);
+    const key = `${init.method} ${u.pathname}`;
+    calls.push({ key, url: u, body: init.body ? JSON.parse(init.body) : undefined, auth: init.headers.authorization });
+    const a = answers[key];
     if (a instanceof Error) throw a;
-    return a ?? (args[0] === 'deploy' ? 'https://veilcore-proof-files-abc.vercel.app\n' : '');
+    const [status, body] = a ?? [404, { error: { code: 'unknown_route' } }];
+    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   };
-  return { exec, calls };
+  return { calls, client: vercelClient({ token: TOKEN, teamId: SITE_LINK.teamId, fetchFn, sleep: async () => {} }) };
 };
-const steps = (cli, over = {}) =>
-  vercelSteps({
-    exec: cli.exec,
-    env: { PATH: '/bin', VERCEL_ORG_ID: 'team_other', VERCEL_PROJECT_ID: 'prj_site' },
-    siteLink: SITE_LINK,
-    stageDir: '/stage',
-    readStageLink: () => STAGE_LINK,
-    log: () => {},
-    ...over,
+const find = (r) => ({ 'GET /v9/projects/veilcore-proof-files': r });
+const project = (api, siteLink = SITE_LINK) => proofFilesProject(api.client, { siteLink, log: () => {} });
+
+test('publish: an existing project is found by name in the site’s team and not created again', async () => {
+  const api = fakeApi(find([200, KEYS_PROJECT]));
+  assert.deepEqual(await project(api), {
+    ok: true,
+    link: { projectId: 'prj_keys', teamId: 'team_veil', name: 'veilcore-proof-files' },
+    created: false,
   });
-
-test('publish: every Vercel call names the site’s team, and none sees VERCEL_ORG_ID or VERCEL_PROJECT_ID', () => {
-  const cli = fakeCli({ 'project inspect': notFound });
-  const r = steps(cli);
-  assert.deepEqual(r, { ok: true, url: 'https://veilcore-proof-files-abc.vercel.app', created: true });
-  assert.deepEqual(
-    cli.calls.map((c) => c.args.slice(0, 2).join(' ')),
-    ['project inspect', 'project create', 'domains add', 'link --yes', 'deploy --prebuilt', 'alias set'],
-  );
-  for (const c of cli.calls) {
-    assert.deepEqual(c.args.slice(-2), ['--scope', 'team_veil'], c.args.join(' '));
-    assert.equal(c.env.VERCEL_ORG_ID, undefined, c.args.join(' '));
-    assert.equal(c.env.VERCEL_PROJECT_ID, undefined, c.args.join(' '));
-    assert.equal(c.env.PATH, '/bin');
-  }
-  assert.deepEqual(cliEnv({ A: '1', VERCEL_ORG_ID: 'x', VERCEL_PROJECT_ID: 'y' }), { A: '1' });
+  assert.deepEqual(api.calls.map((c) => c.key), ['GET /v9/projects/veilcore-proof-files']);
+  assert.equal(api.calls[0].url.searchParams.get('teamId'), 'team_veil');
+  assert.equal(api.calls[0].url.origin, 'https://api.vercel.com');
 });
 
-test('publish: no team in the site’s link, and nothing is called', () => {
-  for (const siteLink of [undefined, {}, { projectId: 'prj_site' }, { projectId: 'p', orgId: '' }, { orgId: 'team x; rm' }]) {
-    const cli = fakeCli();
-    const r = steps(cli, { siteLink });
-    assert.equal(r.ok, false);
-    assert.match(r.problem, /orgId/);
-    assert.equal(cli.calls.length, 0);
-  }
-  assert.equal(scopeOf(SITE_LINK), 'team_veil');
+test('publish: no project yet (Vercel says 404): it is made, in the site’s team, with keys.veilcore.org on it', async () => {
+  const api = fakeApi({
+    ...find([404, { error: { code: 'not_found' } }]),
+    'POST /v11/projects': [200, KEYS_PROJECT],
+    'POST /v10/projects/prj_keys/domains': [200, { name: 'keys.veilcore.org', verified: true }],
+  });
+  const r = await project(api);
+  assert.equal(r.ok, true);
+  assert.equal(r.created, true);
+  assert.deepEqual(api.calls.map((c) => c.key), ['GET /v9/projects/veilcore-proof-files', 'POST /v11/projects', 'POST /v10/projects/prj_keys/domains']);
+  assert.deepEqual(api.calls[1].body, { name: 'veilcore-proof-files' });
+  assert.deepEqual(api.calls[2].body, { name: 'keys.veilcore.org' });
+  for (const c of api.calls) assert.equal(c.url.searchParams.get('teamId'), 'team_veil', c.key);
 });
 
-test('publish: an inspect that fails for any reason but "no such project" stops, and creates nothing', () => {
-  for (const err of [
-    Object.assign(new Error('Command failed'), { stderr: 'Error: Not authorized\n' }),
-    Object.assign(new Error('Command failed'), { stderr: '' }),
-    new Error('spawn ENOENT'),
-  ]) {
-    const cli = fakeCli({ 'project inspect': err });
-    const r = steps(cli);
+test('publish: a lookup that fails for any reason but 404 stops, and creates nothing', async () => {
+  for (const answer of [[403, { error: { code: 'forbidden', message: 'Not authorized' } }], [401, {}], [500, {}], new TypeError('fetch failed')]) {
+    const api = fakeApi(find(answer));
+    const r = await project(api);
     assert.equal(r.ok, false);
     assert.match(r.problem, /could not say whether the project veilcore-proof-files exists/);
-    assert.match(r.problem, /vercel login/);
-    assert.deepEqual(
-      cli.calls.map((c) => c.args[0]),
-      ['project'],
-    );
+    assert.match(r.problem, /keychain/);
+    assert.ok(!r.problem.includes(TOKEN));
+    assert.ok(api.calls.every((c) => c.key.startsWith('GET ')));
   }
-  assert.deepEqual(projectState(() => 'ok'), { state: 'exists' });
-  assert.deepEqual(projectState(() => {
-    throw notFound();
-  }), { state: 'missing' });
 });
 
-test('publish: an existing project is not created again', () => {
-  const cli = fakeCli({ 'project inspect': 'veilcore-proof-files' });
-  assert.equal(steps(cli).created, false);
-  assert.deepEqual(
-    cli.calls.map((c) => c.args[0]),
-    ['project', 'link', 'deploy', 'alias'],
-  );
-});
-
-test('publish: a failed Vercel step is a plain problem, never a thrown error, and stops there', () => {
-  for (const [at, want, calls] of [
-    ['project create', /Creating the Vercel project veilcore-proof-files failed/, 2],
-    ['domains add', /Adding keys\.veilcore\.org to veilcore-proof-files failed.*Settings → Domains/, 3],
-    ['link', /Linking the stage folder/, 4],
-    ['deploy', /deployment of the proof files failed/, 5],
-    ['alias set', /Pointing keys\.veilcore\.org at .*alias set .*--scope team_veil/, 6],
-  ]) {
-    const cli = fakeCli({ 'project inspect': notFound, [at]: Object.assign(new Error('Command failed'), { stderr: 'Error: nope' }) });
-    const r = steps(cli);
-    assert.equal(r.ok, false, at);
-    assert.match(r.problem, want, at);
-    assert.equal(cli.calls.length, calls, at);
+test('publish: a failed Vercel step is a plain problem, never a thrown error, and stops there', async () => {
+  const missing = find([404, { error: { code: 'not_found' } }]);
+  // Creating fails: no domain is added. Sent once, never tried again.
+  const c1 = fakeApi({ ...missing, 'POST /v11/projects': [500, { error: { code: 'internal' } }] });
+  const r1 = await project(c1);
+  assert.equal(r1.ok, false);
+  assert.match(r1.problem, /Creating the Vercel project veilcore-proof-files: Vercel answered 500/);
+  assert.equal(c1.calls.filter((c) => c.key === 'POST /v11/projects').length, 1);
+  assert.ok(!c1.calls.some((c) => c.key.includes('/domains')));
+  // The domain can't be added: says how to add it by hand.
+  const c2 = fakeApi({ ...missing, 'POST /v11/projects': [200, KEYS_PROJECT], 'POST /v10/projects/prj_keys/domains': [409, { error: { code: 'domain_taken' } }] });
+  const r2 = await project(c2);
+  assert.equal(r2.ok, false);
+  assert.match(r2.problem, /Adding keys\.veilcore\.org to veilcore-proof-files: Vercel answered 409.*Settings → Domains/);
+  // The site's own project, or one in another team, is refused before anything else.
+  for (const wrong of [{ ...KEYS_PROJECT, id: 'prj_site' }, { ...KEYS_PROJECT, accountId: 'team_other' }, { ...KEYS_PROJECT, name: 'veilcore' }]) {
+    const c3 = fakeApi(find([200, wrong]));
+    const r3 = await project(c3);
+    assert.equal(r3.ok, false, JSON.stringify(wrong));
+    assert.equal(c3.calls.length, 1);
   }
-  // A stage folder linked to the site's project is refused before any deploy.
-  const cli = fakeCli({ 'project inspect': 'ok' });
-  const r = steps(cli, { readStageLink: () => ({ projectId: 'prj_site', orgId: 'team_veil' }) });
-  assert.equal(r.ok, false);
-  assert.ok(!cli.calls.some((c) => c.args[0] === 'deploy'));
-  // A deploy that prints no address is not aliased.
-  const quiet = fakeCli({ 'project inspect': 'ok', deploy: '' });
-  assert.match(steps(quiet).problem, /did not print its address/);
-  assert.ok(!quiet.calls.some((c) => c.args[0] === 'alias'));
 });
 
-test('publish script: every Vercel call goes through vercelSteps, so none can miss the scope or the cleaned env', () => {
+test('publish script: one upload, through the API, to the looked-up project, after the files are staged', () => {
   const src = readFileSync(new URL('./publish-proof-files.mjs', import.meta.url), 'utf8');
   const main = src.slice(src.indexOf('const main = async'));
-  assert.equal((main.match(/execFileSync\(VERCEL/g) ?? []).length, 1);
-  assert.match(main, /env: cliEnv\(vercelEnv\(e\)\)/);
+  assert.equal((main.match(/deployPrebuilt\(/g) ?? []).length, 1);
+  assert.ok(main.indexOf('stageHost(') < main.indexOf('proofFilesProject('));
+  assert.ok(main.indexOf('if (!project.ok) fail(') < main.indexOf('deployPrebuilt('));
+  assert.match(main, /link: project\.link,\n\s+cwd: STAGE_DIR,\n\s+requireIndex: false,/);
+  // The team comes from the site's own link, read with the same reader as the deploys.
+  assert.match(main, /readProjectLink\('\.vercel\/project\.json'\)/);
+  assert.match(main, /vercelClient\(\{ token, teamId: siteLink\.teamId \}\)/);
+  assert.doesNotMatch(src, /execFileSync\(VERCEL|tools\/vercel/);
 });
 
 test('the host is VeilCore’s own domain', () => {
@@ -313,7 +290,7 @@ test('both site deploys check the host before building, and refuse a build that 
     assert.ok(check < src.indexOf(build), `${file}: checked before the build`);
     assert.match(src, /VITE_PROOF_FILES_URL: PROOF_FILES_HOST,/, file);
     const big = src.indexOf("bigFilesInBuild('.vercel/output/static')");
-    assert.ok(big > src.indexOf(build) && big < src.indexOf("'deploy', '--prebuilt'"), `${file}: refused before upload`);
+    assert.ok(big > src.indexOf(build) && big < src.indexOf('await deployPrebuilt('), `${file}: refused before upload`);
   }
   // And the site build itself leaves them out.
   const ui = JSON.parse(readFileSync(new URL('../bboard-ui/package.json', import.meta.url), 'utf8')).scripts;

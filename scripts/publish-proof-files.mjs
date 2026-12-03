@@ -12,11 +12,12 @@
 //      host and checked against its own fingerprint, so a publish never removes anything an older
 //      release of the site still uses;
 //   4. stages them outside the repository (~/.veilcore/proof-files-stage), so this can never
-//      be confused with the site's own Vercel link;
-//   5. creates the Vercel project `veilcore-proof-files` the first time (with keys.veilcore.org
-//      on it), links the stage folder to it and refuses if that link is the site's project;
+//      be confused with the site's own build;
+//   5. finds the Vercel project `veilcore-proof-files` in the site's team, or creates it the
+//      first time (with keys.veilcore.org on it), and refuses if it is the site's project;
 //   6. makes one production deployment of the files (prebuilt: nothing is built on Vercel) and
-//      points keys.veilcore.org at it;
+//      points keys.veilcore.org at it, through Vercel's REST API (scripts/vercel-api-deploy.mjs,
+//      the same upload as the site deploys; no Vercel CLI);
 //   7. downloads every pinned file back from keys.veilcore.org and checks it.
 //
 // The host keeps one production deployment, replaced only when a new contract version adds
@@ -24,13 +25,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { deployGate } from './deploy-gate.mjs';
-import { vercelEnv } from './vercel-token.mjs';
+import { vercelToken } from './vercel-token.mjs';
+import { deployPrebuilt, mayHaveChanged, readProjectLink, vercelClient } from './vercel-api-deploy.mjs';
 import {
   PROOF_FILES_HOST,
   PROOF_FILES_PROJECT,
@@ -45,7 +47,6 @@ import {
 export const STAGE_DIR = join(homedir(), '.veilcore', 'proof-files-stage');
 const FETCH_KEYS = 'npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed';
 const FETCH_PARAMS = 'cd bboard-ui && node scripts/fetch-params.mjs && cd ..';
-const VERCEL = './tools/vercel/node_modules/.bin/vercel';
 
 const fail = (msg) => {
   console.error(`\nNOT PUBLISHED. keys.veilcore.org is unchanged. ${msg}\n`);
@@ -101,159 +102,74 @@ export const collect = async ({ host, files, held, local, fetchImpl = fetch }) =
 };
 
 /**
- * The stage folder's Vercel link must be the proof files project, in the site's own team, and
- * never the site's project.
+ * The proof files project, as Vercel describes it, must be the one named PROOF_FILES_PROJECT, in
+ * the site's own team, and never the site's project.
  * @returns {string | undefined} the problem
  */
-export const linkProblem = (stageLink, siteLink) => {
-  if (!stageLink?.projectId) return 'The stage folder is not linked to a Vercel project.';
-  if (stageLink.projectName && stageLink.projectName !== PROOF_FILES_PROJECT)
-    return `The stage folder is linked to "${stageLink.projectName}", not ${PROOF_FILES_PROJECT}.`;
-  if (siteLink?.projectId && siteLink.projectId === stageLink.projectId)
-    return "The stage folder is linked to the site's own Vercel project. Nothing was deployed.";
-  if (siteLink?.orgId && stageLink.orgId && stageLink.orgId !== siteLink.orgId)
-    return "The stage folder is linked to a project in another Vercel team than the site's. Nothing was deployed.";
+export const projectProblem = (project, siteLink) => {
+  if (!/^prj_[A-Za-z0-9]+$/.test(String(project?.id ?? ''))) return `Vercel did not give the id of ${PROOF_FILES_PROJECT}.`;
+  if (project.name !== PROOF_FILES_PROJECT) return `Vercel answered with the project "${project.name}", not ${PROOF_FILES_PROJECT}.`;
+  if (project.id === siteLink.projectId) return "That is the site's own Vercel project. Nothing was deployed.";
+  if (siteLink.teamId && project.accountId && project.accountId !== siteLink.teamId)
+    return `${PROOF_FILES_PROJECT} is in another Vercel team than the site's. Nothing was deployed.`;
   return undefined;
 };
 
-/**
- * The Vercel team every call here names (`--scope`): the one the site's own project is in, from
- * its link (.vercel/project.json, `orgId`). Without it the CLI would use whichever team it was
- * last switched to, and could make the project in the wrong one.
- * @returns {string | undefined}
- */
-export const scopeOf = (siteLink) => {
-  const id = siteLink?.orgId;
-  return typeof id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : undefined;
-};
+/** Vercel's own words from a failed call (status and code, never a header or the token). */
+const said = (e) => String(e?.message ?? e).slice(0, 300);
 
 /**
- * The environment for every Vercel call. VERCEL_ORG_ID and VERCEL_PROJECT_ID are removed: the
- * CLI prefers them to the folder's link, so if they named the site's project, a `--prod` deploy
- * of the stage folder would replace veilcore.org.
+ * The proof files project, found by name in the site's team (`siteLink.teamId`, from the site's
+ * .vercel/project.json), and made the first time, with keys.veilcore.org on it. Only Vercel saying
+ * 404 means "there is none": any other failure (a refused token, no network) is a problem, never a
+ * reason to create it. Stops at the first failure with what to do, never with a stack trace.
+ * @param {{ call: Function }} client from vercelClient, already scoped to the site's team
+ * @returns {Promise<{ ok: true, link: { projectId: string, teamId: string | undefined, name: string }, created: boolean } | { ok: false, problem: string }>}
  */
-export const cliEnv = (env) => {
-  const e = { ...env };
-  delete e.VERCEL_ORG_ID;
-  delete e.VERCEL_PROJECT_ID;
-  return e;
-};
-
-/** Vercel's own words from a failed call, on one short line (never anything from the environment). */
-const said = (e) =>
-  String(e?.stderr || e?.stdout || '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 200);
-
-/**
- * Does the proof files project exist? Only Vercel saying there is no such project means "no":
- * any other failure (an expired login, no network) is a problem, never a reason to create it.
- * @param {() => unknown} inspect runs `vercel project inspect`, throwing when it fails
- * @returns {{ state: 'exists' | 'missing' } | { state: 'unknown', problem: string }}
- */
-export const projectState = (inspect) => {
+export const proofFilesProject = async (client, { siteLink, log = console.log }) => {
+  const domain = new URL(PROOF_FILES_HOST).host;
+  const path = `/v9/projects/${encodeURIComponent(PROOF_FILES_PROJECT)}`;
+  let found;
   try {
-    inspect();
-    return { state: 'exists' };
+    found = await client.call(`Looking up ${PROOF_FILES_PROJECT}`, 'GET', path, { okStatuses: [404] });
   } catch (e) {
-    const words = `${e?.stderr ?? ''} ${e?.stdout ?? ''}`;
-    if (/There is no project for|PROJECT_NOT_FOUND/.test(words)) return { state: 'missing' };
-    const v = said(e);
-    return {
-      state: 'unknown',
-      problem:
-        `Vercel could not say whether the project ${PROOF_FILES_PROJECT} exists${v ? ` ("${v}")` : ''}. ` +
-        'An expired login is the usual reason: run `./tools/vercel/node_modules/.bin/vercel login`, then this again.',
-    };
-  }
-};
-
-/**
- * The Vercel part of a publish, in order: the project and its domain the first time, the stage
- * folder's link (checked), one production deployment, and keys.veilcore.org pointed at it. Every
- * call names the site's team (`--scope`) and gets `env` without VERCEL_ORG_ID or
- * VERCEL_PROJECT_ID. Stops at the first failure with what to do, never with a stack trace.
- * `exec` runs the pinned CLI and returns what it printed; `capture` means its output is read here
- * (the inspect, for Vercel's words, and the deploy, for its address), else it goes to the terminal.
- * @param {{ exec: (args: string[], opts: { env: Record<string, string | undefined>, capture: boolean }) => string | undefined,
- *   env: Record<string, string | undefined>, siteLink: unknown, stageDir: string, readStageLink: () => unknown,
- *   log?: (line: string) => void }} o
- * @returns {{ ok: true, url: string, created: boolean } | { ok: false, problem: string }}
- */
-export const vercelSteps = ({ exec, env, siteLink, stageDir, readStageLink, log = console.log }) => {
-  const scope = scopeOf(siteLink);
-  if (!scope)
     return {
       ok: false,
       problem:
-        "This folder's .vercel/project.json doesn't name the site's Vercel team (orgId), so the proof files project " +
-        "can't be put beside it. Run this from the Mac's veilcore folder, which deploys the site.",
+        `Vercel could not say whether the project ${PROOF_FILES_PROJECT} exists (${said(e)}). ` +
+        'An expired token is the usual reason: make a new one and save it in the keychain (docs/ops/deploying.md says how).',
     };
-  const e = cliEnv(env);
-  const domain = new URL(PROOF_FILES_HOST).host;
-  const call = (args, capture = false) => exec([...args, '--scope', scope], { env: e, capture });
-  const step = (what, args, after = '') => {
-    try {
-      call(args);
-      return undefined;
-    } catch (err) {
-      const v = said(err);
-      return `${what} failed${v ? ` ("${v}")` : ' (Vercel says why just above)'}.${after}`;
-    }
-  };
-
-  const st = projectState(() => call(['project', 'inspect', PROOF_FILES_PROJECT], true));
-  if (st.state === 'unknown') return { ok: false, problem: st.problem };
-  const created = st.state === 'missing';
+  }
+  let project = found.data;
+  const created = found.status === 404;
   if (created) {
     log(`Creating the Vercel project ${PROOF_FILES_PROJECT}…`);
-    const p1 = step(`Creating the Vercel project ${PROOF_FILES_PROJECT}`, ['project', 'create', PROOF_FILES_PROJECT]);
-    if (p1) return { ok: false, problem: p1 };
-    const p2 = step(
-      `Adding ${domain} to ${PROOF_FILES_PROJECT}`,
-      ['domains', 'add', domain, PROOF_FILES_PROJECT],
-      ` The project exists now. In Vercel, open ${PROOF_FILES_PROJECT} → Settings → Domains, add ${domain}, then run this again.`,
-    );
-    if (p2) return { ok: false, problem: p2 };
+    try {
+      // Sent once: a second try after a lost answer would fail on the name, not make two.
+      const made = await client.call(`Creating the Vercel project ${PROOF_FILES_PROJECT}`, 'POST', '/v11/projects', {
+        json: { name: PROOF_FILES_PROJECT },
+        retry: false,
+      });
+      project = made.data;
+    } catch (e) {
+      return { ok: false, problem: `${said(e)} Check Vercel → Projects before running this again.` };
+    }
   }
-  const p3 = step(`Linking the stage folder to ${PROOF_FILES_PROJECT}`, [
-    'link',
-    '--yes',
-    '--project',
-    PROOF_FILES_PROJECT,
-    '--cwd',
-    stageDir,
-  ]);
-  if (p3) return { ok: false, problem: p3 };
-  const problem = linkProblem(readStageLink(), siteLink);
+  const problem = projectProblem(project, siteLink);
   if (problem) return { ok: false, problem };
-
-  log('Uploading the proof files to Vercel (a few minutes the first time)…');
-  let url;
-  try {
-    url = String(call(['deploy', '--prebuilt', '--prod', '--cwd', stageDir], true) ?? '').trim();
-  } catch (err) {
-    const v = said(err);
-    return { ok: false, problem: `The deployment of the proof files failed${v ? ` ("${v}")` : ''}.` };
+  if (created) {
+    try {
+      await client.call(`Adding ${domain} to ${PROOF_FILES_PROJECT}`, 'POST', `/v10/projects/${encodeURIComponent(project.id)}/domains`, {
+        json: { name: domain },
+      });
+    } catch (e) {
+      return {
+        ok: false,
+        problem: `${said(e)} The project exists now. In Vercel, open ${PROOF_FILES_PROJECT} → Settings → Domains, add ${domain}, then run this again.`,
+      };
+    }
   }
-  if (!/^https:\/\/\S+$/.test(url)) return { ok: false, problem: 'The deployment did not print its address.' };
-  log(`Deployed ${url}`);
-  const p4 = step(
-    `Pointing ${domain} at ${url}`,
-    ['alias', 'set', url, domain],
-    ` Run \`./tools/vercel/node_modules/.bin/vercel alias set ${url} ${domain} --scope ${scope}\`, then \`npm run check:proof-files\`.`,
-  );
-  if (p4) return { ok: false, problem: p4 };
-  return { ok: true, url, created };
-};
-
-const readJson = (f) => {
-  try {
-    return JSON.parse(readFileSync(f, 'utf8'));
-  } catch {
-    return undefined;
-  }
+  return { ok: true, link: { projectId: project.id, teamId: siteLink.teamId, name: PROOF_FILES_PROJECT }, created };
 };
 
 const main = async () => {
@@ -292,31 +208,41 @@ const main = async () => {
       '.',
   );
 
-  const env = cliEnv(process.env);
-  delete env.VERCEL_TOKEN;
-  execFileSync('npm', ['ci', '--prefix', 'tools/vercel', '--include=dev', '--ignore-scripts', '--no-audit', '--no-fund'], {
-    stdio: 'inherit',
-    env,
-  });
+  // The site's own link names the team; the proof files project is found in it by name.
+  let siteLink;
+  try {
+    siteLink = readProjectLink('.vercel/project.json');
+  } catch (e) {
+    fail(`${e.message} Run this from the Mac's veilcore folder, which deploys the site.`);
+  }
+  const token = vercelToken(process.env);
+  if (!token)
+    fail('No Vercel token. Save one in the keychain once (scripts/vercel-token.mjs says how), or for one run: read -s VERCEL_TOKEN; export VERCEL_TOKEN');
+  const project = await proofFilesProject(vercelClient({ token, teamId: siteLink.teamId }), { siteLink });
+  if (!project.ok) fail(project.problem);
 
-  // The project, the first time: created, with keys.veilcore.org on it (veilcore.org's DNS is on
-  // Vercel, so nothing else is needed). A project domain follows this project's production
-  // deploys only, never the site's.
-  const done = vercelSteps({
-    exec: (args, { env: e, capture }) =>
-      execFileSync(VERCEL, args, {
-        env: cliEnv(vercelEnv(e)),
-        encoding: 'utf8',
-        // The inspect is read here whole (is the project missing, or did something else fail?);
-        // the deploy's address is read from its output, and its progress shown; the rest is shown.
-        stdio: capture ? ['ignore', 'pipe', args[0] === 'project' ? 'pipe' : 'inherit'] : ['ignore', 'inherit', 'inherit'],
-      }),
-    env,
-    siteLink: readJson('.vercel/project.json'),
-    stageDir: STAGE_DIR,
-    readStageLink: () => readJson(join(STAGE_DIR, '.vercel', 'project.json')),
-  });
-  if (!done.ok) fail(done.problem);
+  // One production deployment of the stage folder, keys.veilcore.org pointed at it and read back.
+  // The host has no page of its own, so no index.html.
+  console.log('Uploading the proof files to Vercel (a few minutes the first time)…');
+  try {
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    const { url } = await deployPrebuilt({
+      token,
+      production: true,
+      domains: [new URL(PROOF_FILES_HOST).host],
+      link: project.link,
+      cwd: STAGE_DIR,
+      requireIndex: false,
+      meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
+    });
+    console.log(`Deployed ${url}`);
+  } catch (e) {
+    if (mayHaveChanged(e.message)) {
+      console.error(`\nNOT PUBLISHED, and keys.veilcore.org MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
+      process.exit(1);
+    }
+    fail(e.message);
+  }
 
   console.log(`Checking every pinned file on ${PROOF_FILES_HOST}…`);
   const after = await checkPublished({ files: table.files });

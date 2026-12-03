@@ -26,9 +26,8 @@
 //
 //   VEILCORE_TEST_REGISTRY=https://<preprod registry> VEILCORE_TEST_SPONSOR=https://<sponsor> npm run deploy:test
 //
-// With VEILCORE_DEPLOY_VIA=api the upload goes straight to Vercel's REST API instead of through
-// the Vercel CLI in tools/vercel (scripts/vercel-api-deploy.mjs,
-// docs/design/deploy-without-vercel-cli.md): still a preview, still only test.veilcore.org.
+// The upload goes straight to Vercel's REST API (scripts/vercel-api-deploy.mjs, no Vercel CLI,
+// docs/design/deploy-without-vercel-cli.md): a preview, pointed at test.veilcore.org only.
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync } from 'node:child_process';
@@ -36,8 +35,8 @@ import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { checkTestSiteAllowed } from './site-prod-preflight.mjs';
 import { checkRegistryFeatures, featuresLine } from './registry-features.mjs';
-import { vercelEnv, vercelToken } from './vercel-token.mjs';
-import { deployPrebuilt, deployVia, mayHaveChanged } from './vercel-api-deploy.mjs';
+import { vercelToken } from './vercel-token.mjs';
+import { deployPrebuilt, mayHaveChanged } from './vercel-api-deploy.mjs';
 import { deployGate } from './deploy-gate.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
 import { PROOF_FILES_HOST, PROOF_FILES_TABLE, bigFilesInBuild, proofFilesReady } from './proof-files.mjs';
@@ -131,13 +130,6 @@ const main = async () => {
   const pkgProblem = contractsPackageProblem();
   if (pkgProblem) fail(pkgProblem);
   for (const n of gate.notes) console.log(n);
-  let via;
-  try {
-    via = deployVia(process.env.VEILCORE_DEPLOY_VIA);
-  } catch (e) {
-    fail(e.message);
-  }
-  if (via === 'api') console.log('Upload: Vercel\'s API directly (VEILCORE_DEPLOY_VIA=api), not the Vercel CLI.');
   if (!existsSync('contract/src/managed/veilcore/zkir'))
     fail('The contract is not compiled on this computer: run `cd contract && npm run compact && cd ..` first.');
 
@@ -215,6 +207,8 @@ const main = async () => {
     // The checked proof files (above): the page reads them from there, and allows that address.
     VITE_PROOF_FILES_URL: PROOF_FILES_HOST,
   };
+  // The token never reaches the build: it is read for the upload only, after it.
+  delete env.VERCEL_TOKEN;
   const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', env, ...opts });
 
   console.log(`\nBuilding the test site against ${registry} and ${sponsor}…`);
@@ -229,36 +223,23 @@ const main = async () => {
   // The release manifest (CONTRACT.md #31): every file served, the commit, the date, written
   // to releases/preprod/<commit>.json (commit and push it with this release) and printed.
   run('node', ['scripts/release-manifest.mjs', 'preprod', '.vercel/output/static']);
-  if (via === 'api') {
-    // A preview (production: false), pointed at test.veilcore.org only.
-    try {
-      const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-      const { url } = await deployPrebuilt({
-        token: vercelToken(process.env),
-        production: false,
-        domains: [DOMAIN],
-        meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
-      });
-      console.log(`Deployed ${url}`);
-    } catch (e) {
-      if (mayHaveChanged(e.message)) {
-        console.error(`\nNOT DEPLOYED, and the test site MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
-        process.exit(1);
-      }
-      fail(e.message);
+  // A preview (production: false), never production: nothing here can touch veilcore.org.
+  try {
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    const { url } = await deployPrebuilt({
+      token: vercelToken(process.env),
+      production: false,
+      domains: [DOMAIN],
+      meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
+    });
+    console.log(`Deployed ${url}`);
+  } catch (e) {
+    if (mayHaveChanged(e.message)) {
+      console.error(`\nNOT DEPLOYED, and the test site MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
+      process.exit(1);
     }
-    rmSync('bboard-ui/dist', { recursive: true, force: true });
-    console.log(`\nThe test site is live at https://${DOMAIN}\n`);
-    return;
+    fail(e.message);
   }
-  run('npm', ['ci', '--prefix', 'tools/vercel', '--include=dev', '--ignore-scripts', '--no-audit', '--no-fund']);
-  // A preview deployment, never --prod: nothing here can touch veilcore.org.
-  const vEnv = vercelEnv(env);
-  const url = execFileSync('./tools/vercel/node_modules/.bin/vercel', ['deploy', '--prebuilt'], {
-    env: vEnv,
-    encoding: 'utf8',
-  }).trim();
-  run('./tools/vercel/node_modules/.bin/vercel', ['alias', 'set', url, DOMAIN], { env: vEnv });
   rmSync('bboard-ui/dist', { recursive: true, force: true });
   console.log(`\nThe test site is live at https://${DOMAIN}\n`);
 };

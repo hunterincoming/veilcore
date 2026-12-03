@@ -87,15 +87,19 @@ What the commands do:
   the Mac, each checked against its fingerprint (they are the same commands the deploys used to
   need).
 - `npm run publish:proof-files` runs only on the Mac, from `origin/main`, with CI green (the same
-  gate as the site deploys). Every Vercel command it runs names the site's own Vercel team (the
-  `orgId` in `~/Desktop/veilcore/.vercel/project.json`; it refuses if that is missing), and none
-  sees `VERCEL_ORG_ID` or `VERCEL_PROJECT_ID`. The first time, it creates the Vercel project
-  `veilcore-proof-files` and puts `keys.veilcore.org` on it (veilcore.org's DNS is on Vercel, so
-  nothing else is needed). If Vercel can't say whether that project exists (an expired login,
-  say), it stops instead of creating it. It stages the files in `~/.veilcore/proof-files-stage`
-  (outside the repository), refuses if that folder is linked to the site's project, makes one
-  production deployment, points keys.veilcore.org at it, then downloads every file back and checks
-  it. Any failure ends with one `NOT PUBLISHED` line that says what to do.
+  gate as the site deploys). It talks to Vercel's REST API with the same token and the same upload
+  as the site deploys (`scripts/vercel-api-deploy.mjs`; no Vercel CLI since 3 December 2026). It
+  looks up the Vercel project `veilcore-proof-files` by name in the site's own Vercel team (the
+  `orgId` in `~/Desktop/veilcore/.vercel/project.json`; it refuses if that is missing), and refuses
+  if what Vercel names is the site's project or in another team. The first time, it creates that
+  project and puts `keys.veilcore.org` on it (veilcore.org's DNS is on Vercel, so nothing else is
+  needed). Only Vercel answering "not found" counts as "first time": if it can't say (a refused
+  token, no network), it stops instead of creating anything. It stages the files in
+  `~/.veilcore/proof-files-stage` (outside the repository), makes one production deployment of
+  them, points keys.veilcore.org at it and reads that back, then downloads every file back and
+  checks it. Any failure ends with one `NOT PUBLISHED` line that says what to do (or
+  `MAY HAVE CHANGED`, with what to check in Vercel, when it can't be sure nothing moved).
+  Since the move to the API this has not been run for real: nothing new needed publishing.
 
 ## Later
 

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MAINNET_REGISTRY, chainEnv, httpsOrigin, mainnetClaims, registryAddress, sponsorProblem } from './deploy-mainnet.mjs';
+import { MAINNET_DOMAINS, MAINNET_REGISTRY, chainEnv, httpsOrigin, mainnetClaims, registryAddress, sponsorProblem } from './deploy-mainnet.mjs';
 import { readProofFiles } from './proof-files.mjs';
 
 const PIN = 'a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347';
@@ -55,12 +55,11 @@ test('with licenses switched on, the sponsor must pay for license transactions',
 });
 
 test('the Vercel token comes from the environment or the keychain, and only into Vercel calls', async () => {
-  const { vercelToken, vercelEnv } = await import('./vercel-token.mjs');
+  const { vercelToken } = await import('./vercel-token.mjs');
   assert.equal(vercelToken({ VERCEL_TOKEN: ' abc ' }), 'abc');
   const read = () => 'fromkeychain\n';
   if (process.platform === 'darwin') assert.equal(vercelToken({}, read), 'fromkeychain');
   else assert.equal(vercelToken({}, read), undefined);
-  assert.deepEqual(vercelEnv({ A: '1', VERCEL_TOKEN: 't' }), { A: '1', VERCEL_TOKEN: 't' });
   const src = (await import('node:fs')).readFileSync(new URL('./deploy-mainnet.mjs', import.meta.url), 'utf8');
   assert.match(src, /delete env\.VERCEL_TOKEN;/);
 });
@@ -148,6 +147,7 @@ test('the deploy points both veilcore.org and www.veilcore.org at the new deploy
   // www keeps serving the app: people's records, keys and passkeys from www are only there.
   const src = readFileSync(new URL('./deploy-mainnet.mjs', import.meta.url), 'utf8');
   const code = src.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
-  const aliases = [...code.matchAll(/\[\s*'alias'\s*,\s*'set'\s*,\s*url\s*,\s*'([^']+)'\s*\]/g)].map((m) => m[1]);
-  assert.deepEqual(aliases, ['veilcore.org', 'www.veilcore.org']);
+  assert.deepEqual(MAINNET_DOMAINS, ['veilcore.org', 'www.veilcore.org']);
+  // The one upload names exactly that list (vercel-api-deploy.test.mjs checks it moves and reads back both).
+  assert.match(code, /await deployPrebuilt\(\{[^}]*production: true,\s*domains: MAINNET_DOMAINS,/);
 });

@@ -153,7 +153,7 @@ test('both deploy scripts write and print the manifest, and none pushes anything
   const main = readFileSync(join(ROOT, 'scripts/deploy-mainnet.mjs'), 'utf8');
   const m = main.indexOf("run('node', ['scripts/release-manifest.mjs', 'mainnet', '.vercel/output/static']);");
   assert.ok(main.indexOf("run('node', ['scripts/vercel-config.mjs']);") < m && m > 0);
-  assert.ok(m < main.indexOf("['deploy', '--prebuilt', '--prod']"));
+  assert.ok(m < main.indexOf('await deployPrebuilt('));
   // deploy:prod, how veilcore.org shipped before mainnet, is retired: it deploys nothing.
   assert.equal(pkg['deploy:prod'], 'node scripts/deploy-prod-retired.mjs');
   assert.equal(pkg['check:rebuild'], 'node scripts/check-rebuild.mjs');
@@ -163,7 +163,7 @@ test('both deploy scripts write and print the manifest, and none pushes anything
   // The manifest is written after the site is in .vercel/output/static and before the upload.
   const at = test.indexOf("run('node', ['scripts/release-manifest.mjs'");
   assert.ok(test.indexOf("cpSync('bboard-ui/dist', '.vercel/output/static'") < at);
-  assert.ok(at < test.indexOf("['deploy', '--prebuilt']"));
+  assert.ok(at < test.indexOf('await deployPrebuilt('));
   for (const s of [pkg['deploy:mainnet'], main, pkg['deploy:prod'], pkg['deploy:test'], test, readFileSync(join(ROOT, 'scripts/release-manifest.mjs'), 'utf8'), readFileSync(join(ROOT, 'scripts/check-rebuild.mjs'), 'utf8')]) {
     assert.doesNotMatch(s, /git\s+push|['"]push['"]/);
   }

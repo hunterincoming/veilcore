@@ -1,7 +1,7 @@
-// Uploads the prebuilt site in .vercel/output to Vercel with Vercel's REST API, instead of the
-// Vercel CLI in tools/vercel (docs/design/deploy-without-vercel-cli.md). Used by
-// npm run deploy:mainnet and npm run deploy:test when VEILCORE_DEPLOY_VIA=api; the CLI stays
-// the default until this has deployed veilcore.org once.
+// Uploads a prebuilt site in .vercel/output to Vercel with Vercel's REST API
+// (docs/design/deploy-without-vercel-cli.md). The only way npm run deploy:mainnet,
+// npm run deploy:test and npm run publish:proof-files upload: the Vercel CLI is no longer used
+// (it first deployed veilcore.org on 3 December 2026, release 79951a6).
 //
 // It does what `vercel deploy --prebuilt [--prod]` and `vercel alias set` did, and no more:
 //
@@ -29,14 +29,6 @@ import { join, relative, sep } from 'node:path';
 /** The only place the token is sent. Fixed: no setting can send it anywhere else. */
 export const VERCEL_API = 'https://api.vercel.com';
 
-/** How the deploy scripts upload: 'cli' (the default, tools/vercel) or 'api' (this file). */
-export const deployVia = (value) => {
-  const v = (value ?? '').trim().toLowerCase();
-  if (v === '' || v === 'cli') return 'cli';
-  if (v === 'api') return 'api';
-  throw new Error(`VEILCORE_DEPLOY_VIA must be "api" or "cli" (or unset, which is "cli"), not "${value}".`);
-};
-
 /**
  * True when a failed API deploy may have left an address moved or a deployment that can still
  * go live: then the first line must not say the site is unchanged.
@@ -44,7 +36,7 @@ export const deployVia = (value) => {
 export const mayHaveChanged = (message) => /COULD NOT|left on the new one/.test(String(message ?? ''));
 
 /**
- * The project this folder is linked to, from .vercel/project.json (written once by `vercel link`
+ * The project this folder is linked to, from .vercel/project.json (written once, by the Vercel CLI,
  * on the maintainer's Mac). Throws a plain problem.
  * @returns {{ projectId: string, teamId: string | undefined, name: string }}
  */
@@ -54,7 +46,7 @@ export const readProjectLink = (path = '.vercel/project.json', read = readFileSy
     link = JSON.parse(read(path, 'utf8'));
   } catch {
     throw new Error(
-      `Could not read ${path}. This folder is not linked to the Vercel project: it is written by the Vercel CLI the first time it deploys from this computer.`,
+      `Could not read ${path}. This folder is not linked to the Vercel project. The maintainer's Mac has it; elsewhere, write it by hand as {"projectId": "prj_…", "orgId": "team_…"} (Vercel → the project → Settings shows the Project ID; the team's Settings show its ID). Don't install the Vercel CLI for this.`,
     );
   }
   const projectId = typeof link?.projectId === 'string' ? link.projectId.trim() : '';
@@ -72,10 +64,11 @@ const REGULAR = 0o100644;
 /**
  * Every file under the Build Output folder, named as the CLI names them, sorted. Refuses
  * anything that is not a plain static site: no config.json with version 3, a functions/
- * folder, or a link or anything else that is not a regular file.
+ * folder, or a link or anything else that is not a regular file. A site needs its
+ * static/index.html; the proof files host has no page of its own (`requireIndex: false`).
  * @returns {{ file: string, path: string, sha: string, size: number, mode: number }[]}
  */
-export const outputFiles = (root = '.vercel/output', cwd = '.') => {
+export const outputFiles = (root = '.vercel/output', cwd = '.', { requireIndex = true } = {}) => {
   const config = join(root, 'config.json');
   if (!existsSync(config)) throw new Error(`${config} is missing: scripts/vercel-config.mjs writes it.`);
   let version;
@@ -106,7 +99,7 @@ export const outputFiles = (root = '.vercel/output', cwd = '.') => {
     }
   };
   walk(root);
-  if (!out.some((f) => f.file.endsWith('/static/index.html'))) throw new Error(`${root}/static/index.html is missing.`);
+  if (requireIndex && !out.some((f) => f.file.endsWith('/static/index.html'))) throw new Error(`${root}/static/index.html is missing.`);
   return out;
 };
 
@@ -136,7 +129,7 @@ export const vercelClient = ({ token, teamId, fetchFn = fetch, sleep = (ms) => n
    * One request, retried on a network error, 429 or 5xx (three tries); JSON back. `retry: false`
    * sends it once: for a call that is not safe to repeat (creating a production deployment).
    */
-  const call = async (what, method, path, { query, json, body, headers = {}, okStatuses = [], retry = true } = {}) => {
+  const call = async (what, method, path, { query, json, body, headers = {}, okStatuses = [], retry = true, timeoutMs = 120_000 } = {}) => {
     let last;
     for (let attempt = 1; attempt <= (retry ? 3 : 1); attempt++) {
       let res;
@@ -149,7 +142,7 @@ export const vercelClient = ({ token, teamId, fetchFn = fetch, sleep = (ms) => n
             ...headers,
           },
           body: json !== undefined ? JSON.stringify(json) : body,
-          signal: AbortSignal.timeout(120_000),
+          signal: AbortSignal.timeout(timeoutMs),
         });
       } catch (e) {
         // The error's own text only (a timeout, a reset): fetch never puts headers in it.
@@ -174,6 +167,9 @@ export const vercelClient = ({ token, teamId, fetchFn = fetch, sleep = (ms) => n
   return { call, url };
 };
 
+/** How long one file's upload may take before it is tried again. */
+export const uploadTimeoutMs = (size) => 120_000 + Math.ceil(size / 100_000) * 1000;
+
 /** Uploads the given files (one request each, a few at a time). */
 export const uploadFiles = async (client, files, concurrency = 8) => {
   const queue = [...files];
@@ -184,6 +180,8 @@ export const uploadFiles = async (client, files, concurrency = 8) => {
         throw new Error(`${f.file} changed while it was being uploaded. Nothing was deployed; run the deploy again.`);
       await client.call(`Uploading ${f.file}`, 'POST', '/v2/files', {
         body: data,
+        // Two minutes, plus a second per 100 kB: a proof file can be tens of MB on a slow line.
+        timeoutMs: uploadTimeoutMs(f.size),
         headers: {
           'content-type': 'application/octet-stream',
           'x-vercel-digest': f.sha,
@@ -331,7 +329,8 @@ export const pointAddresses = async (client, deploymentId, domains, before, log 
 
 /**
  * The whole upload: the files under .vercel/output, a deployment of them, READY, then the
- * addresses. `production` is false for deploy:test (a preview).
+ * addresses. `production` is false for deploy:test (a preview). `link` is the project when it
+ * does not come from <cwd>/.vercel/project.json (publish:proof-files looks its project up).
  * @returns {Promise<{ url: string, id: string }>}
  */
 export const deployPrebuilt = async ({
@@ -340,6 +339,8 @@ export const deployPrebuilt = async ({
   domains,
   meta = {},
   cwd = '.',
+  link: givenLink,
+  requireIndex = true,
   fetchFn,
   sleep,
   now,
@@ -350,8 +351,8 @@ export const deployPrebuilt = async ({
     throw new Error(
       'No Vercel token. Save one in the keychain once (scripts/vercel-token.mjs says how), or for one run: read -s VERCEL_TOKEN; export VERCEL_TOKEN',
     );
-  const link = readProjectLink(join(cwd, '.vercel', 'project.json'));
-  const files = outputFiles(join(cwd, '.vercel', 'output'), cwd);
+  const link = givenLink ?? readProjectLink(join(cwd, '.vercel', 'project.json'));
+  const files = outputFiles(join(cwd, '.vercel', 'output'), cwd, { requireIndex });
   const client = vercelClient({ token, teamId: link.teamId, fetchFn, sleep });
   // Where each address points now, before anything changes: what a failure puts back.
   const before = {};

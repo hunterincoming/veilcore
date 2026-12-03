@@ -26,7 +26,11 @@ compactc 0.31.1 can no longer be deployed there (`docs/maintenance-committee.md`
    added (comma-separated, keep `http://localhost:4173`).
 2. Redeploy the sponsor with the relay: `npm run stage -w sponsor`, then the `railway up …`
    command it prints (linked to `veilcore-sponsor`).
-3. `VEILCORE_TEST_REGISTRY=https://<preprod registry> VEILCORE_TEST_SPONSOR=https://<sponsor> npm run deploy:test`
+3. On an up-to-date checkout (`git pull`), with the Vercel token in the keychain
+   (`docs/ops/deploying.md` says how to check):
+   `VEILCORE_TEST_REGISTRY=https://veilcore-api-preprod-production.up.railway.app VEILCORE_TEST_SPONSOR=https://veilcore-sponsor-production.up.railway.app npm run deploy:test`
+   Then commit and push the release list it wrote:
+   `git add releases && git commit -m "Release list: test" && git push`
 
 Claims (`docs/claims-screen.md`) follow the sponsor: if its `/sponsor/status` names a
 `claimsAddress` (Railway variable `VEILCORE_CLAIMS_ADDRESS`), the site is built to prove on that

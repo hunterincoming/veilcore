@@ -1,5 +1,16 @@
 # Deploying without the Vercel CLI
 
+## Status (3 December 2026): done
+
+The API upload deployed test.veilcore.org (release `0825e32`) and then veilcore.org (release
+`79951a6`) on 3 December 2026. The clean-up that followed made it the only way to upload:
+the `VEILCORE_DEPLOY_VIA` switch and the CLI path are gone, `tools/vercel` (the pinned CLI, its
+lockfile and its scan exceptions) is deleted, and `npm run publish:proof-files`, the one other
+script that ran the CLI, uses the same upload. The commands are the ones in
+[`docs/ops/deploying.md`](../ops/deploying.md) and [`docs/test-site.md`](../test-site.md), with
+no switch in front. The rest of this page is the design as it was written before the switch
+was tried; where it says "today" or "the CLI", it means before 3 December 2026.
+
 ## In short
 
 `npm run deploy:mainnet` and `npm run deploy:test` upload the built site with Vercel's own
@@ -138,7 +149,7 @@ Once it is the default, the switch line goes away and the command is exactly wha
 
 | Risk | What happens | What covers it |
 |---|---|---|
-| Vercel changes the API | A request fails with a `4xx` | The run stops with Vercel's error code before any address moves. The endpoints are versioned (`v13`, `v2`, `v4`), and the CLI depends on the same ones. Until `tools/vercel` is deleted, the CLI is still one unset variable away. |
+| Vercel changes the API | A request fails with a `4xx` | The run stops with Vercel's error code before any address moves. The endpoints are versioned (`v13`, `v2`, `v4`), and the CLI depends on the same ones. Since the clean-up there is no CLI to fall back to: the fix is in `scripts/vercel-api-deploy.mjs`, and veilcore.org keeps serving the previous deployment meanwhile. |
 | `prebuilt=1` is not in the public docs | Vercel builds the files instead of serving them | The CLI sends exactly this, and it is how `--prebuilt` works today. The test plan compares every served file with the release list; a build from source would fail that at once. |
 | An upload stops halfway | Some files are uploaded and nothing is deployed | Uploaded files are stored by SHA-1 and reused. Run it again and only the rest is sent. |
 | A file changes during the upload | Wrong bytes | Each file is hashed again just before it is sent. Vercel also checks the digest header. |
@@ -149,8 +160,8 @@ Once it is the default, the switch line goes away and the command is exactly wha
 | Missing `.vercel/project.json` | Doesn't know the project | It refuses with a plain message. The Mac clone has it (the CLI wrote it). Don't run `vercel link` again just for this. |
 
 **Rollback** is unchanged from today: Vercel → Deployments → the previous production
-deployment → Instant Rollback, or assign the two domains to it. For the test site, run
-`npm run deploy:test` without the switch.
+deployment → Instant Rollback, or assign the two domains to it. For the test site, assign
+test.veilcore.org to the previous preview deployment the same way.
 
 ## Test plan
 
@@ -199,7 +210,9 @@ runs. All commands are run in Terminal, in the veilcore folder, on an up-to-date
 6. **Then the clean-up PR**: make `api` the default, remove the CLI path, delete
    `tools/vercel/` (lockfile, pin and `osv-scanner.toml`), update `docs/ops/deploying.md` and
    the Scan exceptions in `docs/mainnet-completeness.md`. The Dependabot alerts close when
-   the lockfile is gone.
+   the lockfile is gone. (Done, with two additions: `publish:proof-files` moved to the same
+   upload, finding its project by name instead of linking a folder with the CLI; and the test
+   site's build, like mainnet's, no longer sees a `VERCEL_TOKEN` exported in the shell.)
 
 ## Sources
 

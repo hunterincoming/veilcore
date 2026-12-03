@@ -34,18 +34,17 @@
 // them from there (VITE_PROOF_FILES_URL), and a build folder that still has keys/ or params/ is
 // refused before upload.
 //
-// The upload: the Vercel CLI pinned in tools/vercel (the default), or, with
-// VEILCORE_DEPLOY_VIA=api, scripts/vercel-api-deploy.mjs, which sends the same files straight
-// to Vercel's REST API without the CLI (docs/design/deploy-without-vercel-cli.md). Either way
-// both veilcore.org and www.veilcore.org are pointed at the new deployment.
+// The upload: scripts/vercel-api-deploy.mjs sends the files straight to Vercel's REST API (no
+// Vercel CLI, docs/design/deploy-without-vercel-cli.md), as a production deployment, and points
+// both veilcore.org and www.veilcore.org at it.
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { normaliseAddress, readMainnetPins } from './mainnet-pins.mjs';
-import { vercelEnv, vercelToken } from './vercel-token.mjs';
-import { deployPrebuilt, deployVia, mayHaveChanged } from './vercel-api-deploy.mjs';
+import { vercelToken } from './vercel-token.mjs';
+import { deployPrebuilt, mayHaveChanged } from './vercel-api-deploy.mjs';
 import { agreementsLive } from './registry-features.mjs';
 import { deployGate } from './deploy-gate.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
@@ -173,14 +172,6 @@ const main = async () => {
   const gate = await deployGate({ requireMain: true, argv: process.argv.slice(2), command: 'npm run deploy:mainnet' });
   if (gate.problems.length) fail(gate.problems.join('\n'));
   for (const n of gate.notes) console.log(n);
-  // Read before anything is built, so a typo stops it in seconds, not after the build.
-  let via;
-  try {
-    via = deployVia(process.env.VEILCORE_DEPLOY_VIA);
-  } catch (e) {
-    fail(e.message);
-  }
-  if (via === 'api') console.log('Upload: Vercel\'s API directly (VEILCORE_DEPLOY_VIA=api), not the Vercel CLI.');
   const pins = readMainnetPins();
   if (!pins.ok) fail(pins.problem);
   const pkgProblem = contractsPackageProblem();
@@ -276,38 +267,23 @@ const main = async () => {
     fail(`The build still has ${big.map((d) => `${d}/`).join(' and ')} in it; those files are served from ${PROOF_FILES_HOST}, not stored with every deploy.`);
   run('node', ['scripts/vercel-config.mjs']);
   run('node', ['scripts/release-manifest.mjs', 'mainnet', '.vercel/output/static']);
-  if (via === 'api') {
-    // The token goes to the API calls only, never to the build (read here, after it).
-    try {
-      const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-      const { url } = await deployPrebuilt({
-        token: vercelToken(process.env),
-        production: true,
-        domains: MAINNET_DOMAINS,
-        meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
-      });
-      console.log(`Deployed ${url}`);
-    } catch (e) {
-      if (mayHaveChanged(e.message)) {
-        console.error(`\nNOT DEPLOYED, and veilcore.org MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
-        process.exit(1);
-      }
-      fail(e.message);
+  // The token goes to the API calls only, never to the build (read here, after it).
+  try {
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    const { url } = await deployPrebuilt({
+      token: vercelToken(process.env),
+      production: true,
+      domains: MAINNET_DOMAINS,
+      meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
+    });
+    console.log(`Deployed ${url}`);
+  } catch (e) {
+    if (mayHaveChanged(e.message)) {
+      console.error(`\nNOT DEPLOYED, and veilcore.org MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
+      process.exit(1);
     }
-    rmSync('bboard-ui/dist', { recursive: true, force: true });
-    console.log('\nveilcore.org is live.\n');
-    return;
+    fail(e.message);
   }
-  run('npm', ['ci', '--prefix', 'tools/vercel', '--include=dev', '--ignore-scripts', '--no-audit', '--no-fund']);
-  // Only the Vercel calls get the token (scripts/vercel-token.mjs), never the build.
-  const vEnv = vercelEnv(env);
-  const url = execFileSync('./tools/vercel/node_modules/.bin/vercel', ['deploy', '--prebuilt', '--prod'], {
-    env: vEnv,
-    encoding: 'utf8',
-  }).trim();
-  console.log(`Deployed ${url}`);
-  run('./tools/vercel/node_modules/.bin/vercel', ['alias', 'set', url, 'veilcore.org'], { env: vEnv });
-  run('./tools/vercel/node_modules/.bin/vercel', ['alias', 'set', url, 'www.veilcore.org'], { env: vEnv });
   rmSync('bboard-ui/dist', { recursive: true, force: true });
   console.log('\nveilcore.org is live.\n');
 };

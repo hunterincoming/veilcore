@@ -68,28 +68,18 @@ the evening of 5 October (kept outside the repo).
 - **No CI** on `veilcore-sdk`, `veilcore-api` or `veilcore-rs`. The registry deploys `main`
   to Railway with no CI. (This repository's CI and scan pass on `main`, `149484e`.)
 - **No branch protection** on any of the four repositories.
-- **Dependabot:** `tools/vercel/package-lock.json` (added in round D) audits at 24 high and
-  8 moderate (11 Oct; the critical one is gone with the `tar` override), all inside `vercel`'s
-  own dependency tree: denial-of-service and slow-regex issues in its build helpers. Checked
-  11 Oct: the newest CLI (63.1.2) audits the same, so upgrading changes nothing; the app's own
-  lockfile audits clean. Deploy-time tooling run only on Hunter's Mac against our own files,
-  not shipped to visitors. No `.github/dependabot.yml`.
+- **Dependabot:** the Vercel deploy CLI and its lockfile (`tools/vercel/`, which audited at
+  22 high and 13 moderate on 3 Dec, all inside the CLI's own dependency tree) were removed on
+  3 December 2026: the deploys now upload through Vercel's REST API with no dependencies
+  (`docs/design/deploy-without-vercel-cli.md`). What is left is the app's own lockfile.
 - **Scan exceptions** (15 Nov): the Scan workflow now fails on any finding rated high or
   above. Two files hold the written exceptions, and nothing else is excepted:
   - `.gitleaks.toml`: for the one rule `generic-api-key`, the named files that hold public
     hashes, contract addresses and test vectors. No expiry; a new file needs a new entry.
-  - `tools/vercel/osv-scanner.toml`: known vulnerabilities in eight packages bundled inside the
-    Vercel deploy CLI (`@fastify/busboy`, `js-yaml`, `minimatch`, `path-to-regexp`, `smol-toml`,
-    `tar`, `undici`, `zod`), for that lockfile only. Reason as in the Dependabot item above:
-    deploy-time tooling run on one machine against our own built files, not shipped to
-    visitors, and a newer CLI did not clear them. **Expires 15 February 2027**, when the
-    findings fail the scan again. Removed sooner when Vercel ships a CLI without them, or when
-    the CLI is replaced by a direct upload script. The lockfile and the pin are unchanged.
-    Added 3 December 2026, same reason and same expiry: `tar`, after the scan of 2 December
-    reported 19 node-tar advisories against the CLI's pinned tar 7.5.22; the newest CLI
-    (68.3.0) pins the same version.
-  - `osv-scanner.toml` (17 Nov): one advisory, GHSA-fc5q-39xc-vjpf (picomatch ReDoS), in both
-    lockfiles. Published with no fixed release; picomatch runs only in build and test tools on
+  - `tools/vercel/osv-scanner.toml` (the Vercel deploy CLI's eight packages, until 15 February
+    2027): gone on 3 December 2026 with the CLI itself, which the deploys no longer use.
+  - `osv-scanner.toml` (17 Nov): one advisory, GHSA-fc5q-39xc-vjpf (picomatch ReDoS), in the
+    app's lockfile. Published with no fixed release; picomatch runs only in build and test tools on
     our own globs. **Expires 31 December 2026**; removed when a fixed picomatch ships.
 - **Docker images pinned by digest** (9 October): proof-server 8.0.3, midnight-node 0.22.3
   and indexer-standalone 4.0.1 are named by tag and SHA-256 digest everywhere they are used
