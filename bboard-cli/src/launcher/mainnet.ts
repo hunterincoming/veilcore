@@ -15,12 +15,14 @@
 
 import { createLogger, scrubTerminal } from '../logger-utils.js';
 import { run } from '../index.js';
-import { MainnetConfig, blockfrostProjectId } from '../config.js';
+import { MainnetConfig, endpointSecretsFor } from '../config.js';
 
 const config = new MainnetConfig();
-// The Blockfrost project id travels in the endpoint URLs; keep it out of the terminal and log file.
-const logger = await createLogger(config.logDir, [blockfrostProjectId()]);
+// The provider's key (Blockfrost's project id, by default) travels in the endpoint URLs; keep it
+// out of the terminal and log file.
+const secrets = endpointSecretsFor('mainnet');
+const logger = await createLogger(config.logDir, secrets);
 // Libraries print to the terminal past the logger (websocket reconnects name the URL).
-scrubTerminal([blockfrostProjectId()]);
+scrubTerminal(secrets);
 const testEnvironment = config.getEnvironment(logger);
 await run(config, testEnvironment, logger);

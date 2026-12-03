@@ -25,6 +25,10 @@ import { type Deps, type KeyStore, main, parseOptions } from './deploy-v2';
 import { encryptWithPassphrase, passphraseProblem } from '../age-key';
 import { createDecipheriv, createHmac, hkdfSync, scryptSync } from 'node:crypto';
 import { readSession } from '../../../scripts/v2/session.mjs';
+import { BlockfrostEnvironment, chainEndpointsFor, endpointSecretsFor } from '../config';
+import { scrub } from '../logger-utils';
+import { WS_COMPRESSION_VAR as WS_VAR_IN_SCRIPTS } from '../../../scripts/v2/midnight-endpoints.mjs';
+import { WS_COMPRESSION_VAR } from '../../../api/src/indexer-websocket';
 
 const NET = 'undeployed';
 const V4 = new Uint8Array(
@@ -385,5 +389,124 @@ describe('the age key file (age-encryption.org/v1, scrypt)', () => {
     expect(() => decrypt(f, 'another passphrase')).toThrow();
     expect(passphraseProblem('')).toMatch(/empty/);
     expect(passphraseProblem(PASS)).toBeNull();
+  });
+});
+
+describe('how the tools reach mainnet and preprod (scripts/v2/midnight-endpoints.mjs)', () => {
+  const KEY = 'k3yK3yk3yK3yk3yK3yk3yK3y';
+  const NAMES = [
+    'VEILCORE_BLOCKFROST_PROJECT_ID',
+    'VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID',
+    'VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL',
+    'VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL',
+    'VEILCORE_MIDNIGHT_MAINNET_NODE_URL',
+    'VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL',
+    'VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY',
+    'VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER',
+  ];
+  /** Run with exactly these settings, then put the environment back. */
+  const withEnv = <T>(env: Record<string, string>, fn: () => T): T => {
+    const saved = NAMES.map((n) => [n, process.env[n]] as const);
+    for (const n of NAMES) delete process.env[n];
+    Object.assign(process.env, env);
+    try {
+      return fn();
+    } finally {
+      for (const [n, v] of saved) {
+        if (v === undefined) delete process.env[n];
+        else process.env[n] = v;
+      }
+    }
+  };
+  const own = {
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: 'https://indexer.example.org/api/v4/graphql',
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL: 'wss://indexer.example.org/api/v4/graphql/ws',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_URL: 'https://rpc.example.org/',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL: 'wss://rpc.example.org/',
+    VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: `api_key=${KEY}`,
+  };
+  /** What the wallet and midnight-js are handed, without starting a proof server. */
+  const handed = (network: 'mainnet' | 'preprod') => {
+    const env = new BlockfrostEnvironment(pino({ level: 'silent' }), network);
+    (env as unknown as { proofServerContainer: unknown }).proofServerContainer = {
+      getUrl: () => 'http://127.0.0.1:6300',
+    };
+    return env.getEnvironmentConfiguration();
+  };
+
+  it("with today's settings: Blockfrost, the same addresses as before, the project id the only secret", () => {
+    withEnv({ VEILCORE_BLOCKFROST_PROJECT_ID: 'mainnetAbCdEf123456' }, () => {
+      expect(handed('mainnet')).toEqual({
+        walletNetworkId: 'mainnet',
+        networkId: 'mainnet',
+        indexer: 'https://midnight-mainnet.blockfrost.io/api/v0?project_id=mainnetAbCdEf123456',
+        indexerWS: 'wss://midnight-mainnet.blockfrost.io/api/v0/ws?project_id=mainnetAbCdEf123456',
+        node: 'https://rpc.midnight-mainnet.blockfrost.io/?project_id=mainnetAbCdEf123456',
+        nodeWS: 'wss://rpc.midnight-mainnet.blockfrost.io/?project_id=mainnetAbCdEf123456',
+        faucet: '',
+        proofServer: 'http://127.0.0.1:6300',
+      });
+      expect(endpointSecretsFor('mainnet')).toEqual(['mainnetAbCdEf123456']);
+    });
+    withEnv({ VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID: 'preprodAbCdEf123456' }, () => {
+      expect(handed('preprod')).toMatchObject({
+        networkId: 'preprod',
+        indexerWS: 'wss://midnight-preprod.blockfrost.io/api/v0/ws?project_id=preprodAbCdEf123456',
+        faucet: 'https://midnight-tmnight-preprod.nethermind.dev/',
+      });
+    });
+  });
+
+  it("with a provider's four addresses set: those, with its key, and the key is what gets scrubbed", () => {
+    withEnv({ ...own, VEILCORE_BLOCKFROST_PROJECT_ID: 'mainnetAbCdEf123456' }, () => {
+      expect(handed('mainnet')).toMatchObject({
+        networkId: 'mainnet',
+        indexer: `https://indexer.example.org/api/v4/graphql?api_key=${KEY}`,
+        indexerWS: `wss://indexer.example.org/api/v4/graphql/ws?api_key=${KEY}`,
+        node: `https://rpc.example.org/?api_key=${KEY}`,
+        nodeWS: `wss://rpc.example.org/?api_key=${KEY}`,
+      });
+      expect(chainEndpointsFor('mainnet').provider).toBe('settings');
+      expect(endpointSecretsFor('mainnet')).toEqual([KEY]);
+    });
+  });
+
+  it('with nothing set it stops and names both ways in; with a header key it says why that cannot work here', () => {
+    withEnv({}, () => {
+      expect(() => chainEndpointsFor('mainnet')).toThrow(/No way to reach Midnight mainnet is set/);
+      expect(() => chainEndpointsFor('mainnet')).toThrow(/VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL/);
+      expect(() => chainEndpointsFor('mainnet')).not.toThrow(/create a/i);
+    });
+    const { VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: _drop, ...noQuery } = own;
+    void _drop;
+    withEnv({ ...noQuery, VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER: `x-api-key: ${KEY}` }, () => {
+      let said = '';
+      try {
+        chainEndpointsFor('mainnet');
+      } catch (e) {
+        said = (e as Error).message;
+      }
+      expect(said).toMatch(/which cannot send a header/);
+      expect(said).not.toContain(KEY);
+    });
+  });
+
+  it('a key with + / and = in it (apikey=Ab+cD/eF==gh12) never reaches the log, however the address is printed', () => {
+    const { VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: _q, ...noQuery } = own;
+    void _q;
+    withEnv({ ...noQuery, VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: 'apikey=Ab+cD/eF==gh12' }, () => {
+      const e = handed('mainnet');
+      expect(e.nodeWS).toBe('wss://rpc.example.org/?apikey=Ab%2BcD%2FeF%3D%3Dgh12');
+      const secrets = endpointSecretsFor('mainnet');
+      // A websocket reconnect printing the address, and a JSON log line holding it.
+      const line = `reconnecting to ${e.nodeWS} ${JSON.stringify({ indexer: e.indexer, ws: e.indexerWS })}`;
+      expect(scrub(line, secrets)).not.toMatch(/Ab|cD|eF|gh12/);
+      // The scrubber alone, given only the key as typed, also catches its encoded forms.
+      expect(scrub(line, ['Ab+cD/eF==gh12'])).not.toMatch(/Ab%2B|gh12/);
+    });
+  });
+
+  it('the websocket setting has one name in the scripts and in the socket code', () => {
+    expect(WS_COMPRESSION_VAR).toBe(WS_VAR_IN_SCRIPTS);
   });
 });

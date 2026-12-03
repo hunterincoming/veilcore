@@ -18,8 +18,33 @@
  *  - midnight-js takes the class as indexerPublicDataProvider's third argument, and in Node
  *    otherwise uses the `ws` package directly, never the global: pass indexerWebSocket(…).
  *
- * Every other host gets exactly what the library offers.
+ * Every other host gets exactly what the library offers, unless the setting below says
+ * otherwise: the rule is keyed on a setting, with Blockfrost's hosts as its default, so a
+ * provider whose proxy behaves the same way needs no code change.
  */
+
+/**
+ * Which indexers get the plain protocol only:
+ *  - 'blockfrost' (the default): Blockfrost's hosts, as before;
+ *  - 'off': every indexer (compression off);
+ *  - 'on': none (the library's own offer everywhere, Blockfrost included).
+ * From VEILCORE_MIDNIGHT_WS_COMPRESSION=off|on in the environment, read each time a socket
+ * is dialled, or from setWsCompression (which wins).
+ */
+export type WsCompression = 'blockfrost' | 'on' | 'off';
+export const WS_COMPRESSION_VAR = 'VEILCORE_MIDNIGHT_WS_COMPRESSION';
+let chosen: WsCompression | undefined;
+/** Set the rule in code; undefined goes back to the environment setting. */
+export const setWsCompression = (mode: WsCompression | undefined): void => {
+  chosen = mode;
+};
+const fromEnvironment = (): WsCompression => {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  const v = (env?.[WS_COMPRESSION_VAR] ?? '').trim().toLowerCase();
+  return v === 'on' || v === 'off' ? v : 'blockfrost';
+};
+/** The rule in force now. */
+export const wsCompression = (): WsCompression => chosen ?? fromEnvironment();
 
 /** The indexer's compressed subprotocol, which wallet SDK 2 and midnight-js 5 offer first. */
 export const DEFLATE_PROTOCOL = 'graphql-transport-ws+deflate';
@@ -35,9 +60,15 @@ export const isBlockfrost = (url: string | URL): boolean => {
   }
 };
 
-/** The subprotocols to offer `url`: to Blockfrost, without the compressed one. */
+/** True when `url` is offered the plain protocol only, by the rule in force (wsCompression). */
+export const plainOnly = (url: string | URL): boolean => {
+  const mode = wsCompression();
+  return mode === 'off' || (mode === 'blockfrost' && isBlockfrost(url));
+};
+
+/** The subprotocols to offer `url`: where the rule says plain only, without the compressed one. */
 export const offeredProtocols = (url: string | URL, protocols?: string | string[]): string | string[] | undefined => {
-  if (protocols === undefined || !isBlockfrost(url)) return protocols;
+  if (protocols === undefined || !plainOnly(url)) return protocols;
   const list = Array.isArray(protocols) ? protocols : [protocols];
   if (!list.includes(DEFLATE_PROTOCOL)) return protocols;
   const plain = list.filter((p) => p !== DEFLATE_PROTOCOL);
@@ -81,10 +112,11 @@ export const plainForBlockfrost = <B extends WsClass>(Base: B): B => {
 
 /**
  * The WebSocket class to give midnight-js's indexerPublicDataProvider for `url`: `Base`
- * wrapped when `url` is Blockfrost's, else undefined (the library's own default, unchanged).
+ * wrapped when `url` gets the plain protocol only (Blockfrost's hosts by default), else
+ * undefined (the library's own default, unchanged).
  */
 export const indexerWebSocket = (url: string, Base: unknown): WsClass | undefined =>
-  isBlockfrost(url) && typeof Base === 'function' ? plainForBlockfrost(Base as WsClass) : undefined;
+  plainOnly(url) && typeof Base === 'function' ? plainForBlockfrost(Base as WsClass) : undefined;
 
 /**
  * Put the wrapped class in place of the global WebSocket, for the wallet SDK, which reads

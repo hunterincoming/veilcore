@@ -15,13 +15,13 @@
 
 import { createLogger, scrubTerminal } from '../logger-utils.js';
 import { run } from '../index.js';
-import { PreprodRemoteConfig, blockfrostProjectIdFor } from '../config.js';
+import { PreprodRemoteConfig, endpointSecretsFor } from '../config.js';
 
 const config = new PreprodRemoteConfig();
-// Since 9 Oct 2026 preprod is reached through Blockfrost, and the project id travels in
-// the endpoint URLs: keep it out of the terminal and the log file, as on mainnet.
-const projectId = blockfrostProjectIdFor('preprod');
-const logger = await createLogger(config.logDir, [projectId]);
-scrubTerminal([projectId]);
+// Since 9 Oct 2026 preprod is reached through a provider (Blockfrost by default), and its key
+// travels in the endpoint URLs: keep it out of the terminal and the log file, as on mainnet.
+const secrets = endpointSecretsFor('preprod');
+const logger = await createLogger(config.logDir, secrets);
+scrubTerminal(secrets);
 const testEnvironment = config.getEnvironment(logger);
 await run(config, testEnvironment, logger);

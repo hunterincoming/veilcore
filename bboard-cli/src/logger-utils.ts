@@ -50,7 +50,13 @@ export const redactThisSession = (value: string): void => {
 /** One log line with every configured and typed secret replaced by [redacted]. */
 export const scrub = (line: string, secrets: readonly string[] = []): string => {
   // Lines arrive as JSON, where " and \ are escaped: match that form too.
-  const forms = (t: string): string[] => [t, JSON.stringify(t).slice(1, -1)];
+  // A secret inside an address is printed percent-encoded (a key with + / or = in it): match
+  // those forms as well, each also as JSON escapes it.
+  const forms = (t: string): string[] =>
+    [...new Set([t, encodeURIComponent(t), new URLSearchParams([['k', t]]).toString().slice(2)])].flatMap((f) => [
+      f,
+      JSON.stringify(f).slice(1, -1),
+    ]);
   let out = secrets.flatMap(forms).reduce((acc, sec) => acc.split(sec).join('[redacted]'), line);
   for (const h of typedHex) out = out.replace(new RegExp(h, 'gi'), '[redacted]');
   for (const t of [...typedText].flatMap(forms)) out = out.split(t).join('[redacted]');

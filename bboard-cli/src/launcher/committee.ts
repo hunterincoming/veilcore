@@ -124,7 +124,8 @@ import {
   MainnetConfig,
   PreprodRemoteConfig,
   StandaloneConfig,
-  blockfrostProjectIdFor,
+  chainEndpointsFor,
+  endpointSecretsFor,
   currentDir,
   useMainnetProofServer,
   useProofServerFile,
@@ -404,10 +405,7 @@ const configFor = (network: Network): Config =>
 
 /** The indexer, read only: no wallet, no proof server, nothing sent. */
 const readOnlyIndexer = (network: Network) => {
-  const e =
-    network === 'undeployed'
-      ? endpointsFor('undeployed')
-      : endpointsFor(network, {}, { blockfrostProjectId: blockfrostProjectIdFor(network) });
+  const e = network === 'undeployed' ? endpointsFor('undeployed') : chainEndpointsFor(network);
   return indexerReader(e.indexer, e.indexerWS);
 };
 
@@ -1198,8 +1196,8 @@ export const main = async (
   let logger: Logger;
   let reader: StateReader;
   try {
-    // Mainnet and preprod are read through Blockfrost; its project id travels in the URLs.
-    const secrets = o.network === 'undeployed' || deps.reader !== undefined ? [] : [blockfrostProjectIdFor(o.network)];
+    // Mainnet and preprod are read through a provider (Blockfrost by default); its key travels in the URLs.
+    const secrets = o.network === 'undeployed' || deps.reader !== undefined ? [] : endpointSecretsFor(o.network);
     logger =
       deps.logger ??
       (await createLogger(

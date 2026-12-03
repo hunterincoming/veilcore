@@ -285,6 +285,14 @@ table, which must stay as it is.
 4. Set the Blockfrost project id without it showing or landing in your shell history:
    run `read -s VEILCORE_BLOCKFROST_PROJECT_ID`, paste the id, press Enter (nothing shows).
    Then run `export VEILCORE_BLOCKFROST_PROJECT_ID`.
+   If Midnight is served by another provider by then: instead, for each of
+   `VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL`, `VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL`,
+   `VEILCORE_MIDNIGHT_MAINNET_NODE_URL` and `VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL`, run
+   `read -s NAME`, paste the address, press Enter, then `export NAME` (all four, `https://` and
+   `wss://`). With those set the tools do not use Blockfrost. A key the provider wants in the
+   address: `read -s VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY`, typed as `name=value`. Preprod is
+   the same with `PREPROD` in the names. Every setting is listed at the top of
+   `scripts/v2/midnight-endpoints.mjs`.
 5. Optional, saves a paste later: `export VEILCORE_EXPECTED_DUST_ADDRESS=mn_dust1…` with your
    DUST address. It is not a secret.
 6. `export VEILCORE_DEPLOYMENT_RECORD_REVISION=4` (only once revision 4 is filed).

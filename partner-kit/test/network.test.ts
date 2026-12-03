@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setNetworkId } from '../../api/src/network-id.js';
+import { blockfrostEndpoints as cliBlockfrostEndpoints } from '../../scripts/v2/midnight-endpoints.mjs';
 
 const PIN = vi.hoisted(() => ({ veilcore: 'a1'.repeat(32), claims: 'c1'.repeat(32) }));
 vi.mock('../../api/src/deploy-guard.js', async (orig) => ({
@@ -22,8 +23,15 @@ vi.mock('../../api/src/pinned-contracts.js', async (orig) => {
 });
 
 const real = await vi.importActual<typeof import('../../api/src/deploy-guard.js')>('../../api/src/deploy-guard.js');
-const { NETWORKS, PREPROD_ADDRESSES, assertAddressFor, defaultAddress, endpointsFor, resolveAddress } =
-  await import('../src/network');
+const {
+  NETWORKS,
+  PREPROD_ADDRESSES,
+  assertAddressFor,
+  blockfrostEndpoints,
+  defaultAddress,
+  endpointsFor,
+  resolveAddress,
+} = await import('../src/network');
 
 afterEach(() => setNetworkId('undeployed'));
 
@@ -94,8 +102,11 @@ describe('endpoints', () => {
     const e = endpointsFor('preview');
     for (const url of [e.indexer, e.indexerWS, e.node, e.nodeWS]) expect(cli).toContain(`'${url}'`);
     expect(e.proofServer).toBe('http://127.0.0.1:6300');
-    // The CLI builds Blockfrost URLs from the same host pattern for both networks.
-    expect(cli).toContain('midnight-${this.network}.blockfrost.io');
+    // The CLI's Blockfrost addresses (scripts/v2/midnight-endpoints.mjs, its default) are these, for both networks.
+    for (const n of ['mainnet', 'preprod'] as const) {
+      const { indexer, indexerWS, node, nodeWS } = cliBlockfrostEndpoints(n, `${n}AbCd123456`);
+      expect(blockfrostEndpoints(n, `${n}AbCd123456`)).toEqual({ indexer, indexerWS, node, nodeWS });
+    }
     const p = endpointsFor(
       'preprod',
       { proofServer: 'http://10.0.0.5:6300' },
