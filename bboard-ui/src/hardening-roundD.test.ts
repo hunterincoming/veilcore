@@ -740,7 +740,7 @@ const PW = [
   '/opt/node-tools/node_modules/playwright',
   path.join(os.homedir(), '.npm-global/lib/node_modules/playwright'),
 ].find((p) => fs.existsSync(path.join(p, 'package.json')));
-const PINNED_CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const PINNED_CHROME = '/opt/pw-browsers/chromium-1255/chrome-linux64/chrome';
 const CHROME = fs.existsSync(PINNED_CHROME) ? PINNED_CHROME : undefined;
 const haveBrowser = Boolean(PW) && fs.existsSync(path.join(DIST, 'index.html'));
 

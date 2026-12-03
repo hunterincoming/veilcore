@@ -798,7 +798,7 @@ describe('builds', () => {
   ].find((p) => fs.existsSync(path.join(p, 'package.json')));
   type Chromium = { launch(o: object): Promise<Browser>; executablePath(): string };
   const chromium = (): Chromium => (require(PW as string) as { chromium: Chromium }).chromium;
-  const PINNED_CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+  const PINNED_CHROME = '/opt/pw-browsers/chromium-1255/chrome-linux64/chrome';
   const CHROME = process.env.VEILCORE_TEST_CHROME || (fs.existsSync(PINNED_CHROME) ? PINNED_CHROME : undefined);
   const haveBrowser = (() => {
     if (!PW) return false;
