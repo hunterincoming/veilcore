@@ -56,7 +56,7 @@ else needs mapping.
 | Create | `POST /v13/deployments?prebuilt=1&skipAutoDetectionConfirmation=1&teamId=…` | `target: "production"` for mainnet, left out for the test site (a preview, as today). `meta` records the commit. |
 | Upload what is missing | `POST /v2/files` | Only the SHA-1s Vercel names in `missing_files`, 8 at a time. Each file is hashed again just before it is sent. Asking for a SHA-1 that is not in the build stops everything. |
 | Create again | same as above | |
-| Wait | `GET /v13/deployments/{id}` every 2 s | Until `READY`, then until Vercel has finished pointing its own addresses (`aliasAssigned`, as the CLI waits; at most 2 more minutes). `READY` alone does not mean production serves it: a production deployment moves the project's domains by itself a moment later, and that must not land after a put-back. Stops on `ERROR`, `CANCELED` or `BLOCKED`. Not ready after 10 minutes: it is cancelled (`PATCH /v12/deployments/{id}/cancel`), so it can't go live later. No address is touched. |
+| Wait | `GET /v13/deployments/{id}` every 2 s | Until `READY`, then until Vercel has finished pointing its own addresses (`aliasAssigned` or `aliasError`, as the CLI waits; for the test site's preview also `readySubstate: STAGED`; at most 2 more minutes). `READY` alone does not mean production serves it: a production deployment moves the project's domains by itself a moment later, and that must not land after a put-back. Stops on `ERROR`, `CANCELED` or `BLOCKED`. Not ready after 10 minutes: it is cancelled (`PATCH /v12/deployments/{id}/cancel`), so it can't go live later. No address is touched. |
 | Point the addresses | `POST /v2/deployments/{id}/aliases` `{alias}` | veilcore.org, then www.veilcore.org (mainnet), or test.veilcore.org (test). |
 | Check each address | `GET /v4/aliases/{address}` | It must name the new deployment and must not be a redirect. www has to serve the app itself: [`docs/ops/deploying.md`](../ops/deploying.md), "www.veilcore.org stays as it is". |
 
@@ -142,7 +142,7 @@ Once it is the default, the switch line goes away and the command is exactly wha
 | `prebuilt=1` is not in the public docs | Vercel builds the files instead of serving them | The CLI sends exactly this, and it is how `--prebuilt` works today. The test plan compares every served file with the release list; a build from source would fail that at once. |
 | An upload stops halfway | Some files are uploaded and nothing is deployed | Uploaded files are stored by SHA-1 and reused. Run it again and only the rest is sent. |
 | A file changes during the upload | Wrong bytes | Each file is hashed again just before it is sent. Vercel also checks the digest header. |
-| The deployment fails or hangs | No address moves | `ERROR`, `CANCELED`, `BLOCKED` or 10 minutes stops the run; after 10 minutes it is also cancelled, so a production deployment can't go live by itself later (if cancelling fails, the message says so and names it). veilcore.org keeps serving the previous deployment. |
+| The deployment fails or hangs | No address moves | `ERROR`, `CANCELED`, `BLOCKED` or 10 minutes stops the run; after 10 minutes it is also cancelled, so a production deployment can't go live by itself later (if cancelling fails, the message says so and names it). veilcore.org keeps serving the previous deployment. If the status check itself fails on a production deploy, the run can't know, so the first line says veilcore.org MAY HAVE CHANGED and names the deployment to cancel or roll back. |
 | veilcore.org moves but www does not | The two addresses would serve different releases | Both addresses' deployments are noted before anything is created. If any address step or check fails, every address now on the new deployment is put back on its old one. The message says what is where, and if putting one back fails it names the deployment to point it at in Vercel. A production deployment can also move the project's own domains by itself (`vercel deploy --prod` did that too); the put-back covers those as well. |
 | www turns into a redirect | People's records on www vanish from view | The read-back refuses a redirect and puts both back. |
 | The token leaks | Someone can deploy | It only goes into one header, never into text. Use an expiring token scoped to the one team. |
@@ -180,9 +180,9 @@ runs. All commands are run in Terminal, in the veilcore folder, on an up-to-date
      prebuilt deployments. A long one with a build log means Vercel built from source; stop
      and use the CLI.
    - Open test.veilcore.org in a browser, seal a test record, check it.
-   - Then remove the test site's release list from this folder, so the next deploy's
-     "nothing untracked" check passes (the test site keeps its own copy):
-     `rm releases/preprod/$(git rev-parse HEAD).json`
+   - Then commit the test site's release list and push, as after every test deploy (the next
+     deploy refuses while it is untracked):
+     `git add releases && git commit -m "Release list: test" && git push`
 4. **veilcore.org, API.** Only after step 3 passed, the mainnet command with the switch
    (above). Then:
    - `npm run check:site -- https://veilcore.org` and

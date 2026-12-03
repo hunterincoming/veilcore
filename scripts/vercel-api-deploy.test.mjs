@@ -87,7 +87,14 @@ const fakeVercel = (rules = {}) => {
         d.aliasAssigned = true;
         rules.onAliasAssigned?.(d, state);
       }
-      return json(200, { id: d.id, url: d.url, readyState: d.readyState, aliasAssigned: Boolean(d.aliasAssigned) });
+      if (rules.failPollAfterReady && d.readyState === 'READY') return json(403, { error: { code: 'forbidden' } });
+      return json(200, {
+        id: d.id,
+        url: d.url,
+        readyState: d.readyState,
+        aliasAssigned: Boolean(d.aliasAssigned),
+        ...(rules.substate && d.readyState === 'READY' ? { readySubstate: d.aliasAssigned ? 'PROMOTED' : rules.substate } : {}),
+      });
     }
     m = u.pathname.match(/^\/v12\/deployments\/([^/]+)\/cancel$/);
     if (init.method === 'PATCH' && m) {
@@ -388,4 +395,35 @@ test('mayHaveChanged: only when an address or deployment may have been left move
   assert.equal(mayHaveChanged('The deployment dpl_2 was not ready after 10 minutes. It was cancelled, and no address was moved.'), false);
   assert.equal(mayHaveChanged('www.veilcore.org: put back on dpl_1'), false);
   assert.equal(mayHaveChanged(undefined), false);
+});
+
+test('production: STAGED for a moment does not end the wait; a preview that is STAGED does', async () => {
+  const sleep = async () => {};
+  const prod = fakeVercel({ readyAfter: 1, substate: 'STAGED' });
+  const c1 = vercelClient({ token: TOKEN, fetchFn: prod.fetchFn, sleep });
+  prod.state.deployments.set('dpl_p', { id: 'dpl_p', url: 'p.vercel.app' });
+  const d1 = await waitUntilReady(c1, 'dpl_p', { production: true, sleep });
+  assert.equal(d1.aliasAssigned, true);
+  const prev = fakeVercel({ readyAfter: 1, substate: 'STAGED', neverAssigned: true });
+  const c2 = vercelClient({ token: TOKEN, fetchFn: prev.fetchFn, sleep });
+  prev.state.deployments.set('dpl_v', { id: 'dpl_v', url: 'v.vercel.app' });
+  const d2 = await waitUntilReady(c2, 'dpl_v', { production: false, sleep });
+  assert.equal(d2.readySubstate, 'STAGED');
+  assert.equal(prev.state.polls, 1);
+});
+
+test('production: a status check that fails after the deployment was created never reads as unchanged', async (t) => {
+  const { mayHaveChanged } = await import('./vercel-api-deploy.mjs');
+  const dir = site(t);
+  const { fetchFn } = fakeVercel({
+    failPollAfterReady: true,
+    aliases: { 'veilcore.org': { deploymentId: 'dpl_old', redirect: null }, 'www.veilcore.org': { deploymentId: 'dpl_old', redirect: null } },
+  });
+  const err = await deployPrebuilt({ token: TOKEN, production: true, domains: ['veilcore.org', 'www.veilcore.org'], cwd: dir, fetchFn, sleep: noSleep, log: quiet }).then(
+    () => assert.fail('it deployed'),
+    (e) => e,
+  );
+  assert.ok(mayHaveChanged(err.message), err.message);
+  assert.match(err.message, /Instant Rollback/);
+  assert.ok(!err.message.includes(TOKEN));
 });

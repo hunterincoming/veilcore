@@ -236,7 +236,7 @@ export const createDeployment = async (client, { files, projectId, name, product
 export const waitUntilReady = async (
   client,
   id,
-  { timeoutMs = 600_000, aliasWaitMs = 120_000, everyMs = 2_000, now = Date.now, sleep, log = () => {} } = {},
+  { production = false, timeoutMs = 600_000, aliasWaitMs = 120_000, everyMs = 2_000, now = Date.now, sleep, log = () => {} } = {},
 ) => {
   const pause = sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const start = now();
@@ -246,8 +246,10 @@ export const waitUntilReady = async (
     const state = data?.readyState;
     if (state === 'READY') {
       readyAt ??= now();
-      // Vercel's own pointing is done (or failed, or it was told not to: STAGED).
-      if (data.aliasAssigned || data.aliasError || data.readySubstate === 'STAGED') return data;
+      // Vercel's own pointing is done (or failed). STAGED ("production does not serve the
+      // deployment") ends the wait for a preview only: a production deployment can be STAGED
+      // for a moment before Vercel promotes it and moves the domains.
+      if (data.aliasAssigned || data.aliasError || (!production && data.readySubstate === 'STAGED')) return data;
       if (now() - readyAt > aliasWaitMs) {
         log(`Vercel had not finished pointing its own addresses after ${Math.round(aliasWaitMs / 1000)} seconds; going on.`);
         return data;
@@ -350,7 +352,17 @@ export const deployPrebuilt = async ({
   log(`Uploading ${files.length} files to Vercel (API, project ${link.name})…`);
   const created = await createDeployment(client, { files, projectId: link.projectId, name: link.name, production, meta, log });
   log(`Created https://${created.url}; waiting until it is ready…`);
-  const ready = await waitUntilReady(client, created.id, { sleep, log });
+  let ready;
+  try {
+    ready = await waitUntilReady(client, created.id, { production, sleep, log });
+  } catch (e) {
+    // A production deployment that was not seen to fail or be cancelled (for example, the
+    // status check itself failed) can still go live by itself, or already has: never "unchanged".
+    if (!production || /ended (ERROR|CANCELED|BLOCKED)|It was cancelled|COULD NOT/.test(e.message)) throw e;
+    throw new Error(
+      `${e.message}\nThe new deployment ${created.id} COULD NOT be confirmed stopped: it may go live by itself, or already has. In Vercel → Deployments, cancel ${created.id} if it is still building; if ${domains.join(' or ')} now points at it, use Instant Rollback.`,
+    );
+  }
   await pointAddresses(client, ready.id ?? created.id, domains, before, log);
   return { url: `https://${created.url}`, id: created.id };
 };
