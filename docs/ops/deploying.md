@@ -6,6 +6,12 @@ Always use `--prebuilt`. A bare `vercel --prod` builds from source and has broke
 
 The script runs the Vercel CLI pinned in `tools/vercel/` (exact version, own lockfile), never `npx vercel`, which would download whatever version is newest at deploy time. To upgrade it, change the version in `tools/vercel/package.json` and run `npm install --package-lock-only` in that folder.
 
+Being tried: `VEILCORE_DEPLOY_VIA=api` in front of `deploy:mainnet` or `deploy:test` uploads the same
+files straight to Vercel's REST API instead, without the CLI (`scripts/vercel-api-deploy.mjs`). It
+needs the Vercel token in the keychain (`scripts/vercel-token.mjs`). Why, the one-time setup and
+the test plan: [`docs/design/deploy-without-vercel-cli.md`](../design/deploy-without-vercel-cli.md).
+The CLI stays the default until that has deployed veilcore.org once.
+
 veilcore.org is published from the maintainer's Mac with `deploy:mainnet`, with the relay and
 sponsor addresses written out in full (no `<…>` placeholders: the shell refuses them):
 
