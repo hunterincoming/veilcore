@@ -78,9 +78,9 @@ the evening of 5 October (kept outside the repo).
   above. Two files hold the written exceptions, and nothing else is excepted:
   - `.gitleaks.toml`: for the one rule `generic-api-key`, the named files that hold public
     hashes, contract addresses and test vectors. No expiry; a new file needs a new entry.
-  - `tools/vercel/osv-scanner.toml`: known vulnerabilities in seven packages bundled inside the
+  - `tools/vercel/osv-scanner.toml`: known vulnerabilities in eight packages bundled inside the
     Vercel deploy CLI (`@fastify/busboy`, `js-yaml`, `minimatch`, `path-to-regexp`, `smol-toml`,
-    `undici`, `zod`), for that lockfile only. Reason as in the Dependabot item above:
+    `tar`, `undici`, `zod`), for that lockfile only. Reason as in the Dependabot item above:
     deploy-time tooling run on one machine against our own built files, not shipped to
     visitors, and a newer CLI did not clear them. **Expires 15 February 2027**, when the
     findings fail the scan again. Removed sooner when Vercel ships a CLI without them, or when
