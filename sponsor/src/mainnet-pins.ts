@@ -25,6 +25,28 @@ export type ContractPins = {
 const keys = (pairs: readonly (readonly [sha256: string, circuit: string])[]): Readonly<Record<string, string>> =>
   Object.fromEntries(pairs.map(([sha256, circuit]) => [circuit, sha256]));
 
+/**
+ * A verifier key about to change on chain (a maintenance update), accepted beside the pinned
+ * one until the end of `until` (UTC). Without it, a sponsor on endpoints of its own refuses
+ * to restart from the moment the key changes on chain until a build with the new pins is
+ * deployed. The order (sponsor/README.md, "When a verifier key changes"):
+ *  1. add the new hash here, with `until` at most 14 days ahead, and deploy the sponsor;
+ *  2. make the maintenance update on chain;
+ *  3. put the new hash in deployments/mainnet.json and in the pins above, remove the entry
+ *     here, and deploy the sponsor again.
+ * `sha256: null` means the circuit may be missing (a key being removed). The entry is a hash
+ * published by VeilCore for its own contract: the other checks (the deployment transaction in
+ * its block, node and indexer on one chain) still decide which chain it is.
+ */
+export type KeyChangeover = {
+  readonly contract: string;
+  readonly circuit: string;
+  readonly sha256: string | null;
+  /** YYYY-MM-DD, the last day (UTC) the entry is accepted. */
+  readonly until: string;
+};
+export const MAINNET_KEY_CHANGEOVERS: readonly KeyChangeover[] = [];
+
 /** No real mainnet is shorter than this: the newest VeilCore deployment in deployments/mainnet.json. */
 export const MAINNET_MIN_HEIGHT = 3614933;
 

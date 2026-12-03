@@ -70,13 +70,49 @@ const OWN_ENDPOINT_SETTINGS = [
   "NODE_WS_URL",
 ] as const;
 
-/** A host name with any of these in it is a test network's, never mainnet's. */
-const TEST_NETWORK_HOST = /preprod|preview|testnet|devnet|qanet|localhost/i;
+/**
+ * A host or path with any of these in it is a test network's or this machine's, never
+ * mainnet's. The path too: many providers name the network there (…/preprod/graphql).
+ */
+const TEST_NETWORK = /preprod|preview|testnet|devnet|qanet|localhost/i;
+
+/** A path part that looks like a key: 8 or more characters with a digit or mixed case, or 20 or more. */
+const looksLikeKey = (p: string): boolean =>
+  p.length >= 8 &&
+  /^[A-Za-z0-9_.~%+=-]+$/.test(p) &&
+  (p.length >= 20 || /\d/.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p)));
+
+/** Every form a value can take when an address carrying it is printed: as written, decoded both ways, encoded both ways, and without base64 padding. */
+const valueForms = (raw: string): string[] => {
+  const forms = new Set<string>([raw]);
+  const add = (v: string | undefined) => {
+    if (v !== undefined) forms.add(v);
+  };
+  const decode = (v: string, plusIsSpace: boolean): string | undefined => {
+    try {
+      return decodeURIComponent(plusIsSpace ? v.replace(/\+/g, " ") : v);
+    } catch {
+      return undefined;
+    }
+  };
+  for (const d of [raw, decode(raw, false), decode(raw, true)]) {
+    if (d === undefined) continue;
+    add(d);
+    add(encodeURIComponent(d));
+    add(new URLSearchParams([["k", d]]).toString().slice(2));
+  }
+  for (const f of [...forms]) {
+    const unpadded = f.replace(/(=|%3D)+$/i, "");
+    if (unpadded !== f) add(unpadded);
+  }
+  return [...forms];
+};
 
 /**
  * What must stay out of the logs when an endpoint address carries its own key: query values,
- * a user name or password, and any long path part (a key written into the path). The wallet
- * SDK prints its node address on every reconnect (log.ts scrubOutput).
+ * a user name or password, and any path part that looks like a key, each in every form it
+ * can be printed in (valueForms). The wallet SDK prints its node address on every reconnect
+ * (log.ts scrubOutput, which drops anything under 8 characters).
  */
 export const endpointSecrets = (urls: readonly string[]): string[] => {
   const out = new Set<string>();
@@ -87,13 +123,19 @@ export const endpointSecrets = (urls: readonly string[]): string[] => {
     } catch {
       continue;
     }
+    // The query as written, not as URLSearchParams decodes it ("+" would become a space).
+    const rawQuery = url.search
+      .replace(/^\?/, "")
+      .split("&")
+      .map((kv) => kv.slice(kv.indexOf("=") + 1))
+      .filter((v) => v !== "");
     const parts = [
-      ...url.searchParams.values(),
-      decodeURIComponent(url.username),
-      decodeURIComponent(url.password),
-      ...url.pathname.split("/").filter((p) => /^[A-Za-z0-9_.~%-]{20,}$/.test(p)),
+      ...rawQuery,
+      url.username,
+      url.password,
+      ...url.pathname.split("/").filter(looksLikeKey),
     ];
-    for (const v of parts) if (v.length >= 8) out.add(v);
+    for (const p of parts) for (const v of valueForms(p)) if (v.length >= 8) out.add(v);
   }
   return [...out];
 };
@@ -111,9 +153,9 @@ export const endpointSecrets = (urls: readonly string[]): string[] => {
  *  - https:// and wss:// only;
  *  - every host is also listed in MAINNET_ENDPOINT_HOSTS, typed on its own, so one pasted
  *    address is not enough to move a mainnet sponsor;
- *  - no host that names a test network;
- *  - and before the wallet is built, main.ts asks the endpoints themselves whether they are
- *    mainnet with VeilCore's contracts on it (endpoint-check.ts).
+ *  - no host or path that names a test network, and the indexer's two addresses on one host;
+ *  - and before the wallet is built, main.ts asks all three endpoints themselves whether they
+ *    are mainnet with VeilCore's contracts on it (endpoint-check.ts).
  * `given` is false when none of the three is set: Blockfrost, exactly as before.
  */
 const mainnetOwnEndpoints = (
@@ -153,17 +195,37 @@ const mainnetOwnEndpoints = (
       continue;
     }
     const host = url.hostname.toLowerCase();
-    if (TEST_NETWORK_HOST.test(host)) {
+    let path = url.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // the path as written
+    }
+    if (TEST_NETWORK.test(host) || TEST_NETWORK.test(path)) {
       problems.push(
-        `On mainnet ${k} cannot point at a test network or this machine (its host is ${host}).`,
+        `On mainnet ${k} cannot point at a test network or this machine: its host or path names one.`,
       );
       ok = false;
     } else if (hosts.length > 0 && !hosts.includes(host)) {
       problems.push(
-        `${k} points at ${host}, which is not in MAINNET_ENDPOINT_HOSTS. Add it there only if that is the host you mean.`,
+        `The host of ${k} is not in MAINNET_ENDPOINT_HOSTS. Add it there only if that is the host you mean.`,
       );
       ok = false;
     }
+  }
+  // The websocket the wallet syncs from is the same indexer as the one the start-up check asks.
+  const hostOf = (k: string): string | undefined => {
+    try {
+      return new URL((env[k] ?? "").trim()).host.toLowerCase();
+    } catch {
+      return undefined;
+    }
+  };
+  if (ok && hostOf("INDEXER_URL") !== hostOf("INDEXER_WS_URL")) {
+    problems.push(
+      "On mainnet INDEXER_WS_URL must be on the same host as INDEXER_URL: they are one indexer.",
+    );
+    ok = false;
   }
   return ok
     ? {
@@ -271,7 +333,7 @@ export type Config = {
    */
   readonly mainnetEndpointsFromSettings: boolean;
   /**
-   * INDEXER_WS_COMPRESSION: "off" offers the indexer the plain websocket protocol only, "on"
+   * VEILCORE_MIDNIGHT_WS_COMPRESSION: "off" offers the indexer the plain websocket protocol only, "on"
    * the library's own offer; unset, plain to Blockfrost's hosts only (ws-diagnostics.ts).
    */
   readonly indexerWsCompression?: "on" | "off";
@@ -531,9 +593,9 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
           "Create a Midnight Preprod project at blockfrost.io (or set INDEXER_URL, INDEXER_WS_URL and NODE_WS_URL).",
       );
   } else ep = ENDPOINTS[network];
-  const wsCompression = (env.INDEXER_WS_COMPRESSION ?? "").trim().toLowerCase();
+  const wsCompression = (env.VEILCORE_MIDNIGHT_WS_COMPRESSION ?? "").trim().toLowerCase();
   if (wsCompression && wsCompression !== "on" && wsCompression !== "off")
-    problems.push("INDEXER_WS_COMPRESSION must be on or off (or not set).");
+    problems.push("VEILCORE_MIDNIGHT_WS_COMPRESSION must be on or off (or not set).");
   const cfg: Config = {
     network,
     port: int(env.PORT, 8080, 1, 65535, "PORT", problems),

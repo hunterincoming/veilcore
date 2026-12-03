@@ -74,7 +74,7 @@ const isBlockfrost = (url: string | URL): boolean => {
  * Which indexers get the plain protocol only. 'blockfrost' (the default): Blockfrost's hosts,
  * as before. 'off': every indexer, for another provider whose proxy closes the compressed
  * socket the same way. 'on': none, the library's own offer everywhere.
- * Set once at start-up from INDEXER_WS_COMPRESSION (config.ts), before any socket opens.
+ * Set once at start-up from VEILCORE_MIDNIGHT_WS_COMPRESSION (config.ts), before any socket opens.
  */
 export type WsCompression = 'blockfrost' | 'on' | 'off';
 let compression: WsCompression = 'blockfrost';

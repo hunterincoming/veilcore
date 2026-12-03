@@ -1,17 +1,20 @@
 // Is this really mainnet? The questions a mainnet sponsor asks endpoints it was given by
 // settings (INDEXER_URL, INDEXER_WS_URL, NODE_WS_URL) before it builds its wallet.
 //
-// Why. The sponsor believes its indexer and node: the wallet syncs its DUST from them, the
-// fee payments go out through them, and the anchoring job reads the contract from them. With
-// Blockfrost the addresses were written in the code, so they could only be mainnet's. An
-// address from a setting can be a test network's, a stale copy, or somebody else's machine.
-// So the endpoints are asked for things only VeilCore's mainnet has (mainnet-pins.ts, a copy
-// of deployments/mainnet.json), and the sponsor stops if any answer is wrong:
-//   1. the indexer's latest block is past VeilCore's newest mainnet deployment, and recent;
-//   2. the indexer has the transaction that deployed each contract, in the block on record;
-//   3. each contract there carries every verifier key on record (by SHA-256);
-//   4. the node has the same block as the indexer at a recent height (and the same first
-//      block, where both give one), so the two are one chain.
+// Why. The sponsor believes its indexer and node: the wallet syncs its DUST over the indexer's
+// websocket, the fee payments go out through the node, and the anchoring job reads the
+// contract over the indexer's HTTP address. With Blockfrost the addresses were written in the
+// code, so they could only be mainnet's. An address from a setting can be a test network's, a
+// stale copy, or somebody else's machine. So each of the three is asked for things only
+// VeilCore's mainnet has (mainnet-pins.ts, a copy of deployments/mainnet.json), and the
+// sponsor stops if any answer is wrong:
+//   1. INDEXER_URL: its latest block is past VeilCore's newest mainnet deployment, and recent;
+//      it has the transaction that deployed each contract, in the block on record; each
+//      contract carries every verifier key on record (by SHA-256).
+//   2. INDEXER_WS_URL (the socket the wallet syncs from), over graphql-transport-ws: the same
+//      block as INDEXER_URL at a recent height and at each deployment block, and the first
+//      action of each contract is its deployment, in that block.
+//   3. NODE_WS_URL: the same block as INDEXER_URL at a recent height, and the same first block.
 //
 // What it cannot do. An endpoint that copies mainnet faithfully and lies later passes: this
 // is a check at start-up against the wrong network and the wrong address, not a second
@@ -25,7 +28,8 @@ import { createHash } from 'node:crypto';
 import { WebSocket } from 'ws';
 import { blockTimeMs } from './upstream-check.js';
 import { fromSerialized } from './contract-state.js';
-import type { ContractPins } from './mainnet-pins.js';
+import { ConfigError, type Config } from './config.js';
+import type { ContractPins, KeyChangeover } from './mainnet-pins.js';
 
 /** As much of a contract's state as the check reads (compact-runtime's ContractState fits). */
 export type ContractLike = {
@@ -46,20 +50,30 @@ export const contractReader =
 /** One JSON-RPC call to the node; `close` when done. */
 export type NodeRpc = { call(method: string, params: unknown[]): Promise<unknown>; close(): void };
 
+/** One GraphQL operation over the indexer's websocket: its first result; `close` when done. */
+export type IndexerSocket = {
+  first(query: string, variables: Record<string, unknown>): Promise<Record<string, unknown> | null>;
+  close(): void;
+};
+
 export type EndpointCheckInput = {
   readonly indexer: string;
+  readonly indexerWS: string;
   readonly nodeWS: string;
   readonly pins: readonly ContractPins[];
+  /** Keys about to change on chain, accepted until their date (mainnet-pins.ts). */
+  readonly changeovers?: readonly KeyChangeover[];
   readonly minHeight: number;
   /** The contract at an address as the indexer serves it now; null when there is none. */
   readonly readContract: (address: string) => Promise<ContractLike | null>;
   /** The latest block may be this old (default 30 minutes; Midnight makes one about every 6 seconds). */
   readonly maxAgeMs?: number;
-  /** How far behind the indexer's latest block the node is compared (default 20 blocks, about 2 minutes). */
+  /** How far behind the indexer's latest block the others are compared (default 20 blocks, about 2 minutes). */
   readonly compareBehind?: number;
   readonly timeoutMs?: number;
   readonly fetch?: typeof fetch;
   readonly openNode?: (url: string, timeoutMs: number) => Promise<NodeRpc>;
+  readonly openIndexerSocket?: (url: string, timeoutMs: number) => Promise<IndexerSocket>;
   readonly now?: () => number;
 };
 
@@ -74,14 +88,28 @@ const norm = (h: unknown): string | undefined =>
   typeof h === 'string' && /^(0x)?[0-9a-fA-F]+$/.test(h) ? h.toLowerCase().replace(/^0x/, '') : undefined;
 const sha256Hex = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
 const nameOf = (n: string | Uint8Array): string => (typeof n === 'string' ? n : Buffer.from(n).toString('utf8'));
+const short = (address: string): string => `${address.slice(0, 8)}…`;
+
 /** A failure whose text is ours, so it can be shown. */
 class Refusal extends Error {}
+
 /** Why a request failed, without its address: an error name or code only. */
 const why = (e: unknown): string => {
-  const x = e as { cause?: { code?: unknown }; code?: unknown; name?: unknown; message?: unknown } | undefined;
+  const x = e as { cause?: { code?: unknown }; code?: unknown; name?: unknown } | undefined;
   if (e instanceof Refusal) return e.message;
   const code = x?.cause?.code ?? x?.code ?? x?.name;
   return typeof code === 'string' && /^[A-Za-z0-9_ -]{1,60}$/.test(code) ? code : 'no answer';
+};
+
+/** `p`, or a Refusal after `ms`: nothing may hang start-up. */
+const within = <T>(p: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Refusal('no answer in time')), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
 };
 
 /** A JSON-RPC connection to a Substrate node over a websocket (the `ws` package, as the wallet SDK dials). */
@@ -132,14 +160,117 @@ export const openNodeRpc = (url: string, timeoutMs: number): Promise<NodeRpc> =>
     );
   });
 
+/**
+ * The indexer's websocket, as the wallet SDK opens it: graphql-transport-ws, offering the plain
+ * protocol only (what Blockfrost needs, and what every Midnight indexer serves; the compressed
+ * one is an extra). One operation at a time; `first` returns its first result and ends it.
+ */
+export const openIndexerSocket = (url: string, timeoutMs: number): Promise<IndexerSocket> =>
+  new Promise((resolve, reject) => {
+    const sock = new WebSocket(url, ['graphql-transport-ws'], { handshakeTimeout: timeoutMs });
+    let ready = false;
+    let id = 0;
+    const waiting = new Map<string, { done: (v: Record<string, unknown> | null) => void; fail: (e: Error) => void }>();
+    const failAll = (e: Error) => {
+      for (const w of waiting.values()) w.fail(e);
+      waiting.clear();
+    };
+    const ackTimer = setTimeout(() => {
+      if (!ready) {
+        reject(new Refusal('no answer in time'));
+        sock.terminate();
+      }
+    }, timeoutMs);
+    sock.on('error', () => {
+      clearTimeout(ackTimer);
+      if (!ready) reject(new Refusal('could not connect'));
+      failAll(new Refusal('the connection failed'));
+    });
+    sock.on('close', () => {
+      clearTimeout(ackTimer);
+      if (!ready) reject(new Refusal('the connection closed'));
+      failAll(new Refusal('the connection closed'));
+    });
+    sock.on('open', () => sock.send(JSON.stringify({ type: 'connection_init', payload: {} })));
+    sock.on('message', (raw) => {
+      let m: { type?: unknown; id?: unknown; payload?: { data?: Record<string, unknown> | null; errors?: unknown } };
+      try {
+        m = JSON.parse(String(raw)) as typeof m;
+      } catch {
+        return;
+      }
+      if (m.type === 'ping') {
+        sock.send(JSON.stringify({ type: 'pong' }));
+        return;
+      }
+      if (m.type === 'connection_ack' && !ready) {
+        ready = true;
+        clearTimeout(ackTimer);
+        resolve({
+          first: (query, variables) =>
+            new Promise((done, fail) => {
+              const n = String(++id);
+              const timer = setTimeout(() => {
+                waiting.delete(n);
+                sock.send(JSON.stringify({ type: 'complete', id: n }));
+                fail(new Refusal('no answer in time'));
+              }, timeoutMs);
+              waiting.set(n, {
+                done: (v) => (clearTimeout(timer), done(v)),
+                fail: (e) => (clearTimeout(timer), fail(e)),
+              });
+              sock.send(JSON.stringify({ type: 'subscribe', id: n, payload: { query, variables } }));
+            }),
+          close: () => sock.close(),
+        });
+        return;
+      }
+      const w = typeof m.id === 'string' ? waiting.get(m.id) : undefined;
+      if (!w) return;
+      waiting.delete(m.id as string);
+      // An indexer's error text is free text and could repeat its own address: not shown.
+      if (m.type === 'error' || (m.type === 'next' && Array.isArray(m.payload?.errors) && m.payload.errors.length > 0))
+        w.fail(new Refusal('it refused the question'));
+      else if (m.type === 'next') {
+        sock.send(JSON.stringify({ type: 'complete', id: m.id }));
+        w.done(m.payload?.data ?? {});
+      } else if (m.type === 'complete') w.done(null);
+    });
+  });
+
 const LATEST = 'query { block { height hash timestamp } }';
 const AT_HEIGHT = 'query VEILCORE_BLOCK($offset: BlockOffset) { block(offset: $offset) { height hash } }';
 const DEPLOY_TX = `query VEILCORE_DEPLOY($offset: TransactionOffset!) {
   transactions(offset: $offset) { hash block { height hash } }
 }`;
+/** The contract's actions from a block on, the subscription midnight-js and the site use. */
+const FIRST_ACTION = `subscription VEILCORE_FIRST_ACTION($address: HexEncoded!, $offset: BlockOffset) {
+  contractActions(address: $address, offset: $offset) {
+    transaction { block { height hash } ... on RegularTransaction { identifiers } }
+  }
+}`;
+
+/** The hashes accepted for each circuit of `pin` at `now`: the pinned one, and any changeover still open. */
+export const acceptedKeys = (
+  pin: ContractPins,
+  changeovers: readonly KeyChangeover[],
+  now: number,
+): Map<string, Set<string | null>> => {
+  const out = new Map<string, Set<string | null>>();
+  for (const [name, sha] of Object.entries(pin.verifierKeys)) out.set(name, new Set([sha]));
+  for (const c of changeovers) {
+    if (c.contract !== pin.address) continue;
+    const end = Date.parse(`${c.until}T23:59:59.999Z`);
+    if (!Number.isFinite(end) || now > end) continue;
+    const set = out.get(c.circuit) ?? new Set<string | null>();
+    set.add(c.sha256);
+    out.set(c.circuit, set);
+  }
+  return out;
+};
 
 /**
- * Ask the endpoints the four questions above. Never throws: every failure is a problem in
+ * Ask the endpoints the questions above. Never throws: every failure is a problem in
  * the answer, in words that name the setting to look at.
  */
 export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<EndpointCheck> => {
@@ -168,12 +299,13 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
     if (Array.isArray(body?.errors) && body.errors.length > 0) throw new Refusal('it refused the question');
     return body?.data ?? {};
   };
-  const blockAt = async (height: number): Promise<string | undefined> => {
-    const b = (await ask(AT_HEIGHT, { offset: { height } })).block as { height?: unknown; hash?: unknown } | null;
+  const hashIn = (data: Record<string, unknown> | null, height: number): string | undefined => {
+    const b = data?.block as { height?: unknown; hash?: unknown } | null | undefined;
     return b && b.height === height ? norm(b.hash) : undefined;
   };
+  const blockAt = async (height: number): Promise<string | undefined> => hashIn(await ask(AT_HEIGHT, { offset: { height } }), height);
 
-  // 1. The indexer's latest block: far enough along to be mainnet, and recent.
+  // 1. INDEXER_URL's latest block: far enough along to be mainnet, and recent.
   let latest: number | undefined;
   try {
     const b = (await ask(LATEST)).block as { height?: unknown; timestamp?: unknown } | null;
@@ -194,50 +326,97 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
   } catch (e) {
     problems.push(`The indexer at INDEXER_URL could not be asked for its latest block (${why(e)}).`);
   }
+  const at = latest === undefined ? undefined : Math.max(1, latest - behind);
 
+  // Each contract: its deployment in the block on record, and every verifier key on record.
+  const deployHash = new Map<string, string>();
   for (const pin of input.pins) {
-    const short = `${pin.address.slice(0, 8)}…`;
-    // 2. The transaction that deployed the contract, in the block on record.
     try {
       const list = (await ask(DEPLOY_TX, { offset: { identifier: pin.deployTx } })).transactions;
-      const txs = (Array.isArray(list) ? list : []) as { block?: { height?: unknown } }[];
-      if (!txs.some((t) => t?.block?.height === pin.deployBlock))
+      const txs = (Array.isArray(list) ? list : []) as { block?: { height?: unknown; hash?: unknown } }[];
+      const found = txs.find((t) => t?.block?.height === pin.deployBlock);
+      const h = norm(found?.block?.hash);
+      if (found === undefined)
         problems.push(
-          `The indexer at INDEXER_URL does not have the transaction that deployed VeilCore's contract ${short} in block ${pin.deployBlock}: this is not VeilCore's mainnet.`,
+          `The indexer at INDEXER_URL does not have the transaction that deployed VeilCore's contract ${short(pin.address)} in block ${pin.deployBlock}: this is not VeilCore's mainnet.`,
         );
+      else if (h !== undefined) deployHash.set(pin.address, h);
     } catch (e) {
-      problems.push(`The indexer at INDEXER_URL could not be asked for the deployment of ${short} (${why(e)}).`);
+      problems.push(`The indexer at INDEXER_URL could not be asked for the deployment of ${short(pin.address)} (${why(e)}).`);
     }
-    // 3. Every verifier key on record, by SHA-256.
     try {
-      const state = await input.readContract(pin.address);
+      const state = await within(input.readContract(pin.address), timeoutMs);
       if (!state) {
-        problems.push(`The indexer at INDEXER_URL has no contract at ${pin.address}: this is not VeilCore's mainnet.`);
+        problems.push(`The indexer at INDEXER_URL has no contract at ${short(pin.address)}: this is not VeilCore's mainnet.`);
         continue;
       }
+      const accepted = acceptedKeys(pin, input.changeovers ?? [], now());
       const onChain = new Set(state.operations().map(nameOf));
-      const wrong = Object.keys(pin.verifierKeys)
-        .sort()
-        .filter((name) => {
-          try {
-            const vk = onChain.has(name) ? state.operation(name)?.verifierKey : undefined;
-            return !(vk instanceof Uint8Array) || vk.length === 0 || sha256Hex(vk) !== pin.verifierKeys[name];
-          } catch {
-            return true;
-          }
-        });
+      const wrong = [...accepted.keys()].sort().filter((name) => {
+        const ok = accepted.get(name) ?? new Set();
+        let have: string | null = null;
+        try {
+          const vk = onChain.has(name) ? state.operation(name)?.verifierKey : undefined;
+          have = vk instanceof Uint8Array && vk.length > 0 ? sha256Hex(vk) : null;
+        } catch {
+          have = null;
+        }
+        if (have !== null && have !== pin.verifierKeys[name] && ok.has(have))
+          facts[`changeoverKeyInUse_${pin.address.slice(0, 8)}_${name}`] = true;
+        return !ok.has(have);
+      });
       if (wrong.length > 0)
         problems.push(
-          `The contract ${short} at INDEXER_URL does not carry the verifier keys on record (deployments/mainnet.json) for: ${wrong.join(', ')}.`,
+          `The contract ${short(pin.address)} at INDEXER_URL does not carry the verifier keys on record (deployments/mainnet.json) for: ${wrong.join(', ')}.`,
         );
-      const extra = [...onChain].filter((n) => !(n in pin.verifierKeys)).sort();
+      const extra = [...onChain].filter((n) => !accepted.has(n)).sort();
       if (extra.length > 0) facts[`circuitsNotOnRecord_${pin.address.slice(0, 8)}`] = extra;
-    } catch {
-      problems.push(`The contract ${short} could not be read from the indexer at INDEXER_URL.`);
+    } catch (e) {
+      problems.push(`The contract ${short(pin.address)} could not be read from the indexer at INDEXER_URL (${why(e)}).`);
     }
   }
 
-  // 4. The node and the indexer are one chain: the same block at a recent height.
+  // The recent block from INDEXER_URL, for the other two to match.
+  let recent: string | undefined;
+  if (at !== undefined) {
+    recent = await blockAt(at).catch(() => undefined);
+    if (recent === undefined) problems.push(`The indexer at INDEXER_URL gave no block ${at} to compare with the others.`);
+  }
+
+  // 2. INDEXER_WS_URL: the socket the wallet syncs from is the same chain.
+  let socket: IndexerSocket | undefined;
+  try {
+    socket = await (input.openIndexerSocket ?? openIndexerSocket)(input.indexerWS, timeoutMs);
+    if (at !== undefined && recent !== undefined) {
+      const fromWs = hashIn(await within(socket.first(AT_HEIGHT, { offset: { height: at } }), timeoutMs), at);
+      if (fromWs === undefined)
+        problems.push(`The indexer at INDEXER_WS_URL has no block ${at}, which INDEXER_URL has: it is behind, or another chain.`);
+      else if (fromWs !== recent)
+        problems.push(`INDEXER_WS_URL and INDEXER_URL have different blocks at height ${at}: they are not the same chain.`);
+    }
+    for (const pin of input.pins) {
+      const want = deployHash.get(pin.address);
+      const data = await within(socket.first(FIRST_ACTION, { address: pin.address, offset: { height: pin.deployBlock } }), timeoutMs);
+      const tx = (data?.contractActions as { transaction?: { block?: { height?: unknown; hash?: unknown }; identifiers?: unknown } } | undefined)
+        ?.transaction;
+      const ids = Array.isArray(tx?.identifiers) ? tx.identifiers.map(norm) : [];
+      const sameBlock = tx?.block?.height === pin.deployBlock && (want === undefined || norm(tx?.block?.hash) === want);
+      if (!sameBlock || !ids.includes(norm(pin.deployTx)))
+        problems.push(
+          `The indexer at INDEXER_WS_URL does not show VeilCore's contract ${short(pin.address)} deployed in block ${pin.deployBlock} as INDEXER_URL does: this is not VeilCore's mainnet.`,
+        );
+    }
+  } catch (e) {
+    problems.push(`The indexer at INDEXER_WS_URL could not be asked (${why(e)}).`);
+  } finally {
+    try {
+      socket?.close();
+    } catch {
+      // closing is best effort
+    }
+  }
+
+  // 3. NODE_WS_URL: the same block as the indexer at a recent height, and the same first block.
   let node: NodeRpc | undefined;
   try {
     node = await (input.openNode ?? openNodeRpc)(input.nodeWS, timeoutMs);
@@ -247,20 +426,16 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
     } catch {
       // a name for the log only
     }
-    if (latest !== undefined) {
-      const at = Math.max(1, latest - behind);
-      const fromIndexer = await blockAt(at).catch(() => undefined);
+    if (at !== undefined && recent !== undefined) {
       const fromNode = norm(await node.call('chain_getBlockHash', [at]));
-      if (fromIndexer === undefined)
-        problems.push(`The indexer at INDEXER_URL gave no block ${at} to compare with the node.`);
-      else if (fromNode === undefined)
-        problems.push(
-          `The node at NODE_WS_URL has no block ${at}, which the indexer has: it is behind, or on another chain.`,
-        );
-      else if (fromNode !== fromIndexer)
+      if (fromNode === undefined)
+        problems.push(`The node at NODE_WS_URL has no block ${at}, which the indexer has: it is behind, or on another chain.`);
+      else if (fromNode !== recent)
         problems.push(
           `The node at NODE_WS_URL and the indexer at INDEXER_URL have different blocks at height ${at}: they are not the same chain.`,
         );
+    }
+    if (latest !== undefined) {
       // The first block too, where both give one. Logged, so it can be pinned later.
       const genesis = norm(await node.call('chain_getBlockHash', [0]));
       if (genesis !== undefined) {
@@ -282,3 +457,25 @@ export const checkMainnetEndpoints = async (input: EndpointCheckInput): Promise<
 
   return { ok: problems.length === 0, problems, facts };
 };
+
+/**
+ * The start-up step main.ts runs before it builds the wallet: nothing at all unless the mainnet
+ * endpoints came from settings (`cfg.mainnetEndpointsFromSettings`), so with Blockfrost no
+ * request is made. Otherwise the check runs, its facts are logged, and any problem stops the
+ * sponsor (ConfigError). Returns whether it ran.
+ */
+export const startupEndpointCheck = async (
+  cfg: Pick<Config, 'mainnetEndpointsFromSettings' | 'indexer' | 'indexerWS' | 'nodeWS'>,
+  run: (endpoints: { indexer: string; indexerWS: string; nodeWS: string }) => Promise<EndpointCheck>,
+  log: (level: 'info' | 'error', msg: string, extra: Record<string, unknown>) => void,
+): Promise<boolean> => {
+  if (!cfg.mainnetEndpointsFromSettings) return false;
+  const checked = await run({ indexer: cfg.indexer, indexerWS: cfg.indexerWS, nodeWS: cfg.nodeWS });
+  log(checked.ok ? 'info' : 'error', 'endpoint check', { ok: checked.ok, ...checked.facts });
+  if (!checked.ok) throw new ConfigError(checked.problems);
+  return true;
+};
+
+/** What /sponsor/status adds about endpoints: `"endpoints": "settings"` after the check passed; nothing on Blockfrost. */
+export const endpointsStatus = (cfg: Pick<Config, 'mainnetEndpointsFromSettings'>): { endpoints?: 'settings' } =>
+  cfg.mainnetEndpointsFromSettings ? { endpoints: 'settings' } : {};

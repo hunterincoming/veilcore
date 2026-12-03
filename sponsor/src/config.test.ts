@@ -8,6 +8,7 @@ import {
   MAINNET_CONTRACT,
   SPECKS_PER_DUST,
 } from "./config.js";
+import { scrubOutput } from "./log.js";
 import {
   AGREEMENT_CIRCUITS,
   MAINNET_AGREEMENTS,
@@ -250,9 +251,7 @@ describe("configuration", () => {
             NODE_WS_URL: "wss://rpc.example.com/",
           }),
         ).toEqual([
-          expect.stringMatching(
-            /NODE_WS_URL points at rpc\.example\.com, which is not in MAINNET_ENDPOINT_HOSTS/,
-          ),
+          "The host of NODE_WS_URL is not in MAINNET_ENDPOINT_HOSTS. Add it there only if that is the host you mean.",
         ]);
       });
 
@@ -270,6 +269,41 @@ describe("configuration", () => {
           "On mainnet NODE_WS_URL must start with wss://.",
         ]);
         expect(p.join(" ")).not.toContain(KEY);
+      });
+
+      it("refuses a path that names a test network, on any of the three", () => {
+        for (const k of ["INDEXER_URL", "INDEXER_WS_URL", "NODE_WS_URL"] as const) {
+          const u = new URL(own[k]);
+          u.pathname = `/preprod${u.pathname}`;
+          expect(problems({ ...main, ...own, [k]: u.href })).toEqual([
+            `On mainnet ${k} cannot point at a test network or this machine: its host or path names one.`,
+          ]);
+        }
+        expect(
+          problems({ ...main, ...own, NODE_WS_URL: "wss://rpc.example.org/%70review/" }),
+        ).toEqual([expect.stringMatching(/NODE_WS_URL cannot point at a test network/)]);
+      });
+
+      it("refuses an indexer websocket on another host than the indexer: they are one indexer", () => {
+        expect(
+          problems({
+            ...main,
+            ...own,
+            INDEXER_WS_URL: `wss://rpc.example.org/api/v4/graphql/ws?key=${KEY}`,
+          }),
+        ).toEqual([
+          "On mainnet INDEXER_WS_URL must be on the same host as INDEXER_URL: they are one indexer.",
+        ]);
+      });
+
+      it("no message names a host or an address", () => {
+        const said = [
+          ...problems({ ...main, ...own, NODE_WS_URL: "wss://rpc.preprod.example.org/" }),
+          ...problems({ ...main, ...own, NODE_WS_URL: "wss://elsewhere.example.net/" }),
+          ...problems({ ...main, ...own, INDEXER_WS_URL: "wss://rpc.example.org/ws" }),
+        ].join(" ");
+        expect(said).not.toMatch(/example\.(org|net)|wss:\/\/|https:\/\//);
+        expect(said).not.toContain(KEY);
       });
 
       it("refuses a host that names a test network or this machine, even when listed", () => {
@@ -293,18 +327,53 @@ describe("configuration", () => {
     });
   });
 
-  it("INDEXER_WS_COMPRESSION is on, off or not set", () => {
+  it("VEILCORE_MIDNIGHT_WS_COMPRESSION is on, off or not set", () => {
     expect(loadConfig(base).indexerWsCompression).toBeUndefined();
     expect(
-      loadConfig({ ...base, INDEXER_WS_COMPRESSION: "OFF" })
+      loadConfig({ ...base, VEILCORE_MIDNIGHT_WS_COMPRESSION: "OFF" })
         .indexerWsCompression,
     ).toBe("off");
     expect(
-      loadConfig({ ...base, INDEXER_WS_COMPRESSION: "on" }).indexerWsCompression,
+      loadConfig({ ...base, VEILCORE_MIDNIGHT_WS_COMPRESSION: "on" }).indexerWsCompression,
     ).toBe("on");
-    expect(problems({ ...base, INDEXER_WS_COMPRESSION: "maybe" })).toEqual([
-      expect.stringMatching(/INDEXER_WS_COMPRESSION must be on or off/),
+    expect(problems({ ...base, VEILCORE_MIDNIGHT_WS_COMPRESSION: "maybe" })).toEqual([
+      expect.stringMatching(/VEILCORE_MIDNIGHT_WS_COMPRESSION must be on or off/),
     ]);
+  });
+
+  it("a key is kept out of the logs in every form an address can print it", () => {
+    const { BLOCKFROST_PROJECT_ID: _drop, ...without } = base;
+    void _drop;
+    const c = loadConfig({
+      ...without,
+      INDEXER_URL: "https://i.example/graphql?apikey=Ab+cD/eF==gh12",
+      INDEXER_WS_URL: "wss://i.example/ws?apikey=Ab%2BcD%2FeF%3D%3Dgh12",
+      NODE_WS_URL: "wss://n.example/abcdEFGH",
+    });
+    // As written, "+" decoded as a space and as a plus, each encoded both ways, and without padding.
+    for (const form of [
+      "Ab+cD/eF==gh12",
+      "Ab%2BcD%2FeF%3D%3Dgh12",
+      "Ab cD/eF==gh12",
+      "Ab%20cD%2FeF%3D%3Dgh12",
+      "Ab+cD%2FeF%3D%3Dgh12",
+      "abcdEFGH",
+    ])
+      expect(c.logSecrets).toContain(form);
+    // Scrubbed as the wallet SDK would print each address.
+    const out: string[] = [];
+    const stream = { write: (chunk: string) => (out.push(chunk), true) };
+    scrubOutput(c.logSecrets, [stream as never]);
+    stream.write(`${c.indexer} ${c.indexerWS} ${c.nodeWS} ${new URL(c.indexer).href}`);
+    expect(out.join("")).not.toMatch(/Ab.cD|cD%2F|eF==|abcdEFGH/);
+    // A short path key (8 or more, a digit or mixed case) counts; plain words do not.
+    const plain = loadConfig({
+      ...without,
+      INDEXER_URL: "https://i.example/api/v4/graphql",
+      INDEXER_WS_URL: "wss://i.example/api/v4/graphql/ws",
+      NODE_WS_URL: "wss://n.example/rpc/ab12cd34",
+    });
+    expect(plain.logSecrets).toEqual(["ab12cd34"]);
   });
 
   it("preprod endpoints of your own: a key in an address is kept out of the logs", () => {

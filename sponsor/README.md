@@ -160,30 +160,60 @@ with the same protection kept another way (`src/config.ts`, `src/endpoint-check.
 | Variable | What to put |
 |---|---|
 | `INDEXER_URL` | The indexer's GraphQL address. `https://` only. |
-| `INDEXER_WS_URL` | The indexer's websocket address. `wss://` only. |
+| `INDEXER_WS_URL` | The indexer's websocket address. `wss://` only, on the same host as `INDEXER_URL`. |
 | `NODE_WS_URL` | The node's RPC websocket address. `wss://` only. |
 | `MAINNET_ENDPOINT_HOSTS` | The host names of those three, comma-separated, typed separately (`indexer.example.org,rpc.example.org`). An address whose host is not listed is refused. Set alone it changes nothing. |
-| `INDEXER_WS_COMPRESSION` | Optional, any network. `off`: offer the indexer the plain websocket protocol only, as is always done for Blockfrost (`src/ws-diagnostics.ts`); for a provider whose socket closes with 1011 right after opening. `on`: the library's own offer, even to Blockfrost. Not set: plain to Blockfrost only. |
+| `VEILCORE_MIDNIGHT_WS_COMPRESSION` | Optional, any network. `off`: offer the indexer the plain websocket protocol only, as is always done for Blockfrost (`src/ws-diagnostics.ts`); for a provider whose socket closes with 1011 right after opening. `on`: the library's own offer, even to Blockfrost. Not set: plain to Blockfrost only. The command-line tools read the same name. |
 
 - All three addresses, or none: one or two is refused.
-- A host that names a test network (`preprod`, `preview`, `testnet`) or `localhost` is refused.
-- A key in an address (a query value, a password, a long path part) is kept out of the logs.
-- **Before the wallet is built the endpoints are asked whether they are mainnet**: the
-  indexer's latest block is past VeilCore's newest mainnet deployment and under 30 minutes
-  old; it has the transaction that deployed each VeilCore contract, in the block on record;
-  each contract carries every verifier key on record (`src/mainnet-pins.ts`, a copy of
-  `deployments/mainnet.json`); and the node has the same block as the indexer at a recent
-  height. Any wrong answer and the sponsor stops, saying which.
+- A host **or path** that names a test network (`preprod`, `preview`, `testnet`) or
+  `localhost` is refused.
+- A key in an address (a query value, a password, a path part that looks like a key) is kept
+  out of the logs in every form it can be printed in (as written, decoded, percent-encoded,
+  without base64 padding).
+- Messages name the setting, never the host or the address.
+- **Before the wallet is built all three endpoints are asked whether they are mainnet**:
+  - `INDEXER_URL`: its latest block is past VeilCore's newest mainnet deployment and under 30
+    minutes old; it has the transaction that deployed each VeilCore contract, in the block on
+    record; each contract carries every verifier key on record (`src/mainnet-pins.ts`, a copy
+    of `deployments/mainnet.json`);
+  - `INDEXER_WS_URL` (the socket the wallet syncs from): the same block as `INDEXER_URL` at a
+    recent height, and each contract's first action is its deployment, in the same block;
+  - `NODE_WS_URL`: the same block as the indexer at a recent height, and the same first block.
+  
+  Any wrong answer, or no answer within 20 seconds, and the sponsor stops, saying which.
 - `/sponsor/status` then says `"endpoints": "settings"`. On Blockfrost that line is absent.
 - To go back to Blockfrost, remove the three addresses.
 
-To ask the same questions from your own machine first, with no wallet and no deploy:
+**The sponsor will not start while the endpoints fail the check.** That includes an indexer
+more than 30 minutes behind: a crash or restart during a provider's outage keeps it down,
+restarting, until the provider catches up or the three addresses are removed. That is on
+purpose: it does not sync its wallet from a chain it cannot vouch for. Records are still
+saved, and dated by Bitcoin and the timestamp services, meanwhile (`docs/ops/reliability.md`).
+
+To ask the same questions from your own machine first, with no wallet and no deploy: from
+the repo root on the Mac (where `npm run stage -w sponsor` works),
 `npm run check-endpoints -w sponsor`. It reads the same variables from the environment (put
 them there with `read -s`, never on the command line). With `BLOCKFROST_PROJECT_ID` alone it
 checks today's endpoints.
 
 The check is against the wrong network and the wrong address. An endpoint that copies mainnet
 faithfully and lies later would pass it: it is not a second source.
+
+### When a verifier key changes
+
+A sponsor on endpoints of its own checks VeilCore's verifier keys at every start. A
+maintenance update that replaces a key would otherwise keep it from restarting until a build
+with the new pins is out. So, in this order:
+
+1. Add the new key's SHA-256 to `MAINNET_KEY_CHANGEOVERS` in `src/mainnet-pins.ts`, with
+   `until` no more than 14 days ahead, and deploy the sponsor. It now accepts the old key or
+   the new one.
+2. Make the maintenance update on chain (`docs/maintenance-policy.md`).
+3. In one pull request: the new hash in `deployments/mainnet.json` and in the pins, the
+   changeover entry removed. Deploy the sponsor again before `until`.
+
+On Blockfrost (none of the three addresses set) none of this applies: the check does not run.
 
 ## Setting it up on preprod (for the operator)
 

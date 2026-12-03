@@ -178,7 +178,7 @@ describe('Blockfrost: the plain protocol only', () => {
     expect(JSON.stringify(lines)).not.toContain('SECRETPROJECTID');
   });
 
-  it('INDEXER_WS_COMPRESSION: off is plain to every indexer, on is the library offer even to Blockfrost, unset is as before', () => {
+  it('VEILCORE_MIDNIGHT_WS_COMPRESSION: off is plain to every indexer, on is the library offer even to Blockfrost, unset is as before', () => {
     const both = [DEFLATE_PROTOCOL, 'graphql-transport-ws'];
     const other = 'wss://indexer.example.org/api/v4/graphql/ws';
     const bf = 'wss://midnight-mainnet.blockfrost.io/api/v0/ws';

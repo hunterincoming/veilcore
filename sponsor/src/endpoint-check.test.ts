@@ -3,7 +3,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { checkMainnetEndpoints, type ContractLike, type EndpointCheckInput } from './endpoint-check.js';
+import { readFileSync } from 'node:fs';
+import { checkMainnetEndpoints, endpointsStatus, startupEndpointCheck, type ContractLike, type EndpointCheckInput } from './endpoint-check.js';
+import { ConfigError } from './config.js';
 import type { ContractPins } from './mainnet-pins.js';
 
 const KEY = 'S3cretS3cretS3cretS3cret';
@@ -76,9 +78,62 @@ const node = async (blockHash: (h: number) => string | null = (h) => `0x${hashAt
   return `ws://127.0.0.1:${(wss.address() as { port: number }).port}/${KEY}`;
 };
 
+type WsChain = {
+  blockHash?: (h: number) => string | null;
+  /** The first action of the contract from the deployment block: its block and identifiers. */
+  deploy?: { height: number; hash: string; identifiers: string[] } | null;
+  /** Refuse the handshake's subprotocol, or never acknowledge. */
+  silent?: boolean;
+  errors?: boolean;
+};
+
+/** An indexer websocket speaking graphql-transport-ws: the block query and the contract-actions subscription. */
+const indexerWs = async (chain: WsChain = {}): Promise<{ url: string; protocols: string[] }> => {
+  const seen = { protocols: [] as string[] };
+  const wss = new WebSocketServer({
+    port: 0,
+    handleProtocols: (p) => {
+      seen.protocols.push(...p);
+      return p.has('graphql-transport-ws') ? 'graphql-transport-ws' : false;
+    },
+  });
+  servers.push(wss);
+  wss.on('connection', (sock) =>
+    sock.on('message', (raw) => {
+      const m = JSON.parse(String(raw)) as { type: string; id?: string; payload?: { query: string; variables: Record<string, unknown> } };
+      if (m.type === 'connection_init') {
+        if (!chain.silent) sock.send(JSON.stringify({ type: 'connection_ack' }));
+        return;
+      }
+      if (m.type !== 'subscribe' || !m.payload) return;
+      if (chain.errors) {
+        sock.send(JSON.stringify({ id: m.id, type: 'error', payload: [{ message: `cannot reach ${INDEXER}` }] }));
+        return;
+      }
+      let data: unknown;
+      if (m.payload.query.includes('contractActions')) {
+        const d = chain.deploy === undefined ? { height: pin.deployBlock, hash: hashAt(pin.deployBlock), identifiers: [pin.deployTx] } : chain.deploy;
+        if (d === null) {
+          sock.send(JSON.stringify({ id: m.id, type: 'complete' }));
+          return;
+        }
+        data = { contractActions: { transaction: { block: { height: d.height, hash: d.hash }, identifiers: d.identifiers } } };
+      } else {
+        const height = (m.payload.variables.offset as { height: number }).height;
+        const hash = (chain.blockHash ?? hashAt)(height);
+        data = { block: hash === null ? null : { height, hash } };
+      }
+      sock.send(JSON.stringify({ id: m.id, type: 'next', payload: { data } }));
+    }),
+  );
+  await new Promise((r) => wss.once('listening', r));
+  return { url: `ws://127.0.0.1:${(wss.address() as { port: number }).port}/ws?key=${KEY}`, protocols: seen.protocols };
+};
+
 const run = async (over: Partial<EndpointCheckInput> = {}, chain: Chain = {}) =>
   checkMainnetEndpoints({
     indexer: INDEXER,
+    indexerWS: over.indexerWS ?? (await indexerWs()).url,
     nodeWS: over.nodeWS ?? (await node()),
     pins: [pin],
     minHeight: 3_614_933,
@@ -115,9 +170,82 @@ describe('mainnet endpoints from settings: the check before the wallet is built'
     expect((await run({}, { deployBlock: 17 })).ok).toBe(false);
   });
 
-  it('refuses when there is no contract at the address', async () => {
+  it('refuses when there is no contract at the address, naming it short', async () => {
     const r = await run({ readContract: () => Promise.resolve(null) });
-    expect(r.problems).toEqual([expect.stringMatching(/has no contract at a{64}/)]);
+    expect(r.problems).toEqual(['The indexer at INDEXER_URL has no contract at aaaaaaaa…: this is not VeilCore\'s mainnet.']);
+  });
+
+  it('a contract read that never answers is a refusal in time, not a hang', async () => {
+    const t0 = Date.now();
+    const r = await run({ readContract: () => new Promise(() => undefined), timeoutMs: 300 });
+    expect(r.problems).toEqual(['The contract aaaaaaaa… could not be read from the indexer at INDEXER_URL (no answer in time).']);
+    expect(Date.now() - t0).toBeLessThan(5_000);
+  });
+
+  describe('INDEXER_WS_URL, the socket the wallet syncs from', () => {
+    it('is asked over graphql-transport-ws with the plain protocol, and passes on the same chain', async () => {
+      const ws = await indexerWs();
+      const r = await run({ indexerWS: ws.url });
+      expect(r.problems).toEqual([]);
+      expect(ws.protocols).toEqual(['graphql-transport-ws']);
+    });
+
+    it('refuses a websocket on another chain, even when INDEXER_URL and the node are mainnet', async () => {
+      const other = await indexerWs({
+        blockHash: (h) => createHash('sha256').update(`preprod ${h}`).digest('hex'),
+        deploy: { height: pin.deployBlock, hash: createHash('sha256').update('preprod').digest('hex'), identifiers: [pin.deployTx] },
+      });
+      const r = await run({ indexerWS: other.url });
+      expect(r.problems).toEqual([
+        'INDEXER_WS_URL and INDEXER_URL have different blocks at height 3999980: they are not the same chain.',
+        expect.stringMatching(/INDEXER_WS_URL does not show VeilCore's contract aaaaaaaa… deployed in block 2922687/),
+      ]);
+    });
+
+    it('refuses a websocket without the deployment, or behind', async () => {
+      expect((await run({ indexerWS: (await indexerWs({ deploy: null })).url })).problems).toEqual([
+        expect.stringMatching(/INDEXER_WS_URL does not show VeilCore's contract/),
+      ]);
+      expect(
+        (await run({ indexerWS: (await indexerWs({ deploy: { height: pin.deployBlock, hash: hashAt(pin.deployBlock), identifiers: ['00ff'] } })).url })).problems,
+      ).toEqual([expect.stringMatching(/INDEXER_WS_URL does not show/)]);
+      const behind = await indexerWs({ blockHash: (h) => (h > 3_000_000 ? null : hashAt(h)) });
+      expect((await run({ indexerWS: behind.url })).problems).toEqual([expect.stringMatching(/INDEXER_WS_URL has no block 3999980/)]);
+    });
+
+    it('refuses a websocket that cannot be reached, never acknowledges, or answers an error, without its address', async () => {
+      const closed = await indexerWs();
+      await new Promise((r) => servers.pop()?.close(r));
+      expect((await run({ indexerWS: closed.url })).problems).toEqual(['The indexer at INDEXER_WS_URL could not be asked (could not connect).']);
+      const silent = await indexerWs({ silent: true });
+      expect((await run({ indexerWS: silent.url, timeoutMs: 300 })).problems).toEqual([
+        'The indexer at INDEXER_WS_URL could not be asked (no answer in time).',
+      ]);
+      const erring = await run({ indexerWS: (await indexerWs({ errors: true })).url });
+      expect(erring.problems).toEqual(['The indexer at INDEXER_WS_URL could not be asked (it refused the question).']);
+      expect(JSON.stringify(erring)).not.toContain(KEY);
+      expect(JSON.stringify(erring)).not.toContain('127.0.0.1');
+    });
+  });
+
+  it('a key changing on chain: the new hash is accepted only inside its changeover window', async () => {
+    const changed = () => Promise.resolve(contract({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch v2') }));
+    const entry = { contract: pin.address, circuit: 'anchorBatch', sha256: sha(vk('anchorBatch v2')), until: '2027-01-15' };
+    // NOW is 15 Jan 2027, 08:00 UTC: inside the last day.
+    const open = await run({ readContract: changed, changeovers: [entry] });
+    expect(open.problems).toEqual([]);
+    expect(open.facts.changeoverKeyInUse_aaaaaaaa_anchorBatch).toBe(true);
+    // The old key still passes in the window.
+    expect((await run({ changeovers: [entry] })).ok).toBe(true);
+    // After it, and without it, the new key is refused.
+    expect((await run({ readContract: changed, changeovers: [{ ...entry, until: '2027-01-14' }] })).problems).toEqual([
+      expect.stringMatching(/for: anchorBatch\./),
+    ]);
+    expect((await run({ readContract: changed })).ok).toBe(false);
+    // Another contract's entry does not count, and null allows a key being removed.
+    expect((await run({ readContract: changed, changeovers: [{ ...entry, contract: 'bb'.repeat(32) }] })).ok).toBe(false);
+    const removed = () => Promise.resolve(contract({ anchor: vk('anchor') }));
+    expect((await run({ readContract: removed, changeovers: [{ ...entry, sha256: null }] })).ok).toBe(true);
   });
 
   it('refuses a contract with a different or missing verifier key, and names the circuits', async () => {
@@ -175,6 +303,49 @@ describe('mainnet endpoints from settings: the check before the wallet is built'
 
   it('a contract that cannot be read is a refusal, not a crash', async () => {
     const r = await run({ readContract: () => Promise.reject(new Error(`bad bytes from ${INDEXER}`)) });
-    expect(r.problems).toEqual(['The contract aaaaaaaa… could not be read from the indexer at INDEXER_URL.']);
+    expect(r.problems).toEqual(['The contract aaaaaaaa… could not be read from the indexer at INDEXER_URL (Error).']);
+  });
+});
+
+describe('main.ts: the check runs only for endpoints from settings', () => {
+  const cfg = { indexer: INDEXER, indexerWS: 'wss://i.example.org/ws', nodeWS: 'wss://n.example.org/' };
+  const lines: unknown[][] = [];
+  const log = (...a: unknown[]) => void lines.push(a);
+
+  it('on Blockfrost nothing is asked, nothing is logged, and /sponsor/status is unchanged', async () => {
+    let asked = 0;
+    const ran = await startupEndpointCheck({ ...cfg, mainnetEndpointsFromSettings: false }, () => {
+      asked++;
+      return Promise.resolve({ ok: false, problems: ['x'], facts: {} });
+    }, log);
+    expect(ran).toBe(false);
+    expect(asked).toBe(0);
+    expect(lines).toEqual([]);
+    expect(endpointsStatus({ mainnetEndpointsFromSettings: false })).toEqual({});
+  });
+
+  it('from settings: all three addresses are asked, the facts logged, and any problem stops start-up', async () => {
+    let given: unknown;
+    await expect(
+      startupEndpointCheck({ ...cfg, mainnetEndpointsFromSettings: true }, (e) => {
+        given = e;
+        return Promise.resolve({ ok: false, problems: ['The node at NODE_WS_URL could not be asked (no answer in time).'], facts: { height: 5 } });
+      }, log),
+    ).rejects.toBeInstanceOf(ConfigError);
+    expect(given).toEqual(cfg);
+    expect(lines.at(-1)).toEqual(['error', 'endpoint check', { ok: false, height: 5 }]);
+    expect(
+      await startupEndpointCheck({ ...cfg, mainnetEndpointsFromSettings: true }, () => Promise.resolve({ ok: true, problems: [], facts: {} }), log),
+    ).toBe(true);
+    expect(endpointsStatus({ mainnetEndpointsFromSettings: true })).toEqual({ endpoints: 'settings' });
+  });
+
+  it('main.ts calls it before the wallet is built, and takes the status line from endpointsStatus', () => {
+    const main = readFileSync(new URL('./main.ts', import.meta.url), 'utf8');
+    const check = main.indexOf('await startupEndpointCheck(');
+    expect(check).toBeGreaterThan(0);
+    expect(check).toBeLessThan(main.indexOf('FacadeWallet.build('));
+    expect(main).toContain('...endpointsStatus(cfg)');
+    expect(main).not.toMatch(/if \(cfg\.mainnetEndpointsFromSettings\)/);
   });
 });

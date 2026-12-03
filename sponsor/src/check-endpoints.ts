@@ -12,7 +12,7 @@ import { WebSocket } from "ws";
 import { indexerPublicDataProvider } from "@midnight-ntwrk/midnight-js-indexer-public-data-provider";
 import { endpointLogSecrets, resolveMainnetEndpoints } from "./config.js";
 import { checkMainnetEndpoints, contractReader } from "./endpoint-check.js";
-import { MAINNET_CLAIMS_PINS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
+import { MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
 import { scrubOutput } from "./log.js";
 import { midnightJsWebSocket, setWsCompression } from "./ws-diagnostics.js";
 
@@ -24,7 +24,7 @@ const main = async (): Promise<number> => {
     for (const p of problems) console.error(`Not checked: ${p}`);
     return 2;
   }
-  const compression = (process.env.INDEXER_WS_COMPRESSION ?? "").trim().toLowerCase();
+  const compression = (process.env.VEILCORE_MIDNIGHT_WS_COMPRESSION ?? "").trim().toLowerCase();
   if (compression === "on" || compression === "off") setWsCompression(compression);
   const publicData = indexerPublicDataProvider(
     endpoints.indexer,
@@ -36,8 +36,10 @@ const main = async (): Promise<number> => {
   );
   const checked = await checkMainnetEndpoints({
     indexer: endpoints.indexer,
+    indexerWS: endpoints.indexerWS,
     nodeWS: endpoints.nodeWS,
     pins: [MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS],
+    changeovers: MAINNET_KEY_CHANGEOVERS,
     minHeight: MAINNET_MIN_HEIGHT,
     readContract: contractReader(publicData),
   });
