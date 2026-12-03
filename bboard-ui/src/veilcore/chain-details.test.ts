@@ -1,0 +1,218 @@
+// A batch's and a lot's details that are not counts (chain-details.ts): sealed as labelled lines
+// at the start of the notes, read back on the record page, the check page and the pack.
+// SPDX-License-Identifier: Apache-2.0
+
+import { describe, expect, it } from 'vitest';
+import React from 'react';
+import { readFileSync } from 'node:fs';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  CHAIN_DETAIL_LABELS,
+  PRODUCT_FORMS,
+  PRODUCT_FORM_KEY,
+  chainDetailNotes,
+  guardChainNotes,
+  harvestDateOk,
+  isCalendarDay,
+  localDay,
+  parseChainDetails,
+  productFormValue,
+  readProductForm,
+} from './chain-details';
+import { chainNotes } from './document-chain';
+import { KIND_SCHEMA_ID } from './document-kind';
+import { DOCUMENT_PROFILE } from './document-profile';
+import { buildPack, selectPack } from './authority-pack';
+import type { StrainRecord } from './records';
+import { enT, makeTranslator } from '../i18n/translate';
+import { appDe } from '../i18n/app/de';
+import { appEs } from '../i18n/app/es';
+import { appFr } from '../i18n/app/fr';
+import { appJa } from '../i18n/app/ja';
+import { PackDocument, detailLinesOf } from '../components/authority-pack/PackDocument';
+import { productFormWords } from '../components/document/DocumentParts';
+
+const LANGS = {
+  en: enT,
+  de: makeTranslator('de', appDe),
+  es: makeTranslator('es', appEs),
+  fr: makeTranslator('fr', appFr),
+  ja: makeTranslator('ja', appJa),
+};
+
+describe('a harvest date', () => {
+  it('is a real calendar day, written YYYY-MM-DD', () => {
+    expect(isCalendarDay('2026-11-20')).toBe(true);
+    expect(isCalendarDay('2024-02-29')).toBe(true);
+    for (const bad of ['2026-02-30', '2025-02-29', '2026-13-01', '20-11-2026', '2026-11-2', 'yesterday', ''])
+      expect(isCalendarDay(bad), bad).toBe(false);
+  });
+
+  it('can’t be later than the day the record is sealed', () => {
+    expect(harvestDateOk('2026-12-03', '2026-12-03')).toBe(true);
+    expect(harvestDateOk('2026-11-20', '2026-12-03')).toBe(true);
+    expect(harvestDateOk('2026-12-04', '2026-12-03')).toBe(false);
+    expect(harvestDateOk('2027-01-01', '2026-12-03')).toBe(false);
+    expect(harvestDateOk('2026-02-30', '2026-12-03')).toBe(false);
+  });
+
+  it('today is this device’s own calendar day', () => {
+    expect(localDay(new Date(2026, 11, 3, 23, 59))).toBe('2026-12-03');
+    expect(localDay(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
+  });
+});
+
+describe('a product form', () => {
+  it('is sealed in fixed English: a listed form, "Other", or "Other: " and what was typed', () => {
+    expect(productFormValue('Dried flower', 'ignored')).toBe('Dried flower');
+    expect(productFormValue('Other', '  rosin\n press ')).toBe('Other: rosin press');
+    expect(productFormValue('Other', '   ')).toBe('Other');
+    expect(productFormValue('', 'anything')).toBe('');
+    expect(productFormValue('Not a form', '')).toBe('');
+  });
+
+  it('is read back as listed, other, or text as written', () => {
+    expect(readProductForm('Fresh frozen')).toEqual({ listed: 'Fresh frozen' });
+    expect(readProductForm('Other: rosin')).toEqual({ other: 'rosin' });
+    expect(readProductForm('Other')).toEqual({ other: '' });
+    expect(readProductForm('Kief')).toEqual({ text: 'Kief' });
+  });
+
+  it('every listed form has words in all five languages, distinct from each other', () => {
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      const words = PRODUCT_FORMS.map((f) => productFormWords(f, tr));
+      expect(new Set(words).size, lang).toBe(PRODUCT_FORMS.length);
+      for (const w of words) expect(w, lang).not.toMatch(/app\.doc/);
+      expect(productFormWords('Other: rosin', tr), lang).toBe(`${tr.t('app.doc.chain.form.other')}: rosin`);
+      expect(productFormWords('Kief', tr), lang).toBe('Kief');
+    }
+    expect(Object.keys(PRODUCT_FORM_KEY)).toEqual([...PRODUCT_FORMS]);
+  });
+});
+
+describe('sealed into the notes, and read back', () => {
+  const rest = chainNotes({ site: 'Site', variety: 'Variety' }, 'Room 2', 'Lemon Haze', 'Cut by hand.');
+
+  it('a harvest lot: the block, a blank line, then the site, variety and notes as before', () => {
+    const notes = chainDetailNotes('harvest-lot', { harvested: '2026-11-20', productForm: 'Dried flower' }, rest);
+    expect(notes).toBe(
+      'Harvest date: 2026-11-20\nProduct form: Dried flower\n\nSite: Room 2\nVariety: Lemon Haze\nCut by hand.',
+    );
+    expect(parseChainDetails('harvest-lot', notes)).toEqual({
+      details: { harvested: '2026-11-20', productForm: 'Dried flower' },
+      rest,
+    });
+  });
+
+  it('a grow batch: its plan version; a lot’s details are never sealed on a batch', () => {
+    const notes = chainDetailNotes('grow-batch', { planVersion: ' v3\n(2026) ', harvested: '2026-11-20' }, '');
+    expect(notes).toBe('Cultivation plan version: v3 (2026)');
+    expect(parseChainDetails('grow-batch', notes)).toEqual({ details: { planVersion: 'v3 (2026)' }, rest: '' });
+    // Read as a harvest lot, a batch's line is not a detail: the notes are the holder's own.
+    expect(parseChainDetails('harvest-lot', notes)).toEqual({ details: {}, rest: notes });
+  });
+
+  it('nothing given: the notes exactly as before', () => {
+    expect(chainDetailNotes('harvest-lot', { harvested: '', productForm: '' }, rest)).toBe(rest);
+    expect(chainDetailNotes('grow-batch', { planVersion: '  ' }, '')).toBe('');
+    expect(parseChainDetails('harvest-lot', rest)).toEqual({ details: {}, rest });
+  });
+
+  it('a harvest date that is not a real day is not sealed, and not read', () => {
+    expect(chainDetailNotes('harvest-lot', { harvested: '2026-02-30' }, '')).toBe('');
+    const forged = 'Harvest date: last Tuesday\n\nNotes.';
+    expect(parseChainDetails('harvest-lot', forged)).toEqual({ details: {}, rest: forged });
+  });
+
+  it('the holder’s own notes can’t pose as a block', () => {
+    const own = 'Harvest date: 1999-01-01\nmy own words';
+    expect(guardChainNotes(own)).toBe(`Notes:\n${own}`);
+    const sealed = chainDetailNotes('harvest-lot', {}, own);
+    expect(parseChainDetails('harvest-lot', sealed).details).toEqual({});
+    expect(guardChainNotes('Just notes')).toBe('Just notes');
+  });
+
+  it('a block not ended by a blank line, a label twice, or a record of no kind: the notes whole', () => {
+    const run = 'Harvest date: 2026-11-20\nThen my words';
+    expect(parseChainDetails('harvest-lot', run)).toEqual({ details: {}, rest: run });
+    const twice = 'Harvest date: 2026-11-20\nHarvest date: 2026-11-21';
+    expect(parseChainDetails('harvest-lot', twice).details).toEqual({});
+    expect(parseChainDetails(undefined, 'Harvest date: 2026-11-20')).toEqual({
+      details: {},
+      rest: 'Harvest date: 2026-11-20',
+    });
+  });
+
+  it('the labels are fixed English and each belongs to one kind', () => {
+    expect(CHAIN_DETAIL_LABELS.map(([, l, k]) => `${k}:${l}`)).toEqual([
+      'harvest-lot:Harvest date: ',
+      'harvest-lot:Product form: ',
+      'grow-batch:Cultivation plan version: ',
+    ]);
+  });
+});
+
+describe('the published forms are unchanged', () => {
+  it('no slot was added to the grow batch or harvest lot form', () => {
+    for (const f of ['grow-batch-v1.json', 'harvest-lot-v1.json']) {
+      const s = JSON.parse(readFileSync(new URL(`../../public/schemas/${f}`, import.meta.url), 'utf8')) as {
+        slots: unknown[];
+      };
+      expect(s.slots, f).toHaveLength(3);
+    }
+  });
+});
+
+describe('in the pack for the authority', () => {
+  const rec = (id: string, kind: 'grow-batch' | 'harvest-lot', notes: string, about: string[]): StrainRecord =>
+    ({
+      id,
+      strainName: `Doc ${id}`,
+      bredBy: 'E2E association (test data)',
+      dateCreated: '2026-09-10',
+      notes,
+      loggedAt: Date.parse('2026-09-10T12:00:00Z'),
+      recordFingerprint: 'ab'.repeat(32),
+      profile: DOCUMENT_PROFILE,
+      refId: id,
+      document: { type: 'other', issuer: '', files: [], about: about.map((a) => ({ name: a, recordId: a })) },
+      fieldSchema: KIND_SCHEMA_ID[kind],
+      fieldSetRoot: 'cd'.repeat(32),
+      fieldSet: { schema: `veilcore/schema/${kind}/v1`, values: ['10', null, null], fieldSecret: '' },
+    }) as unknown as StrainRecord;
+  const batch = rec('B-1', 'grow-batch', chainDetailNotes('grow-batch', { planVersion: 'v3' }, 'Site: Room 2'), []);
+  const lot = rec(
+    'L-1',
+    'harvest-lot',
+    chainDetailNotes('harvest-lot', { harvested: '2026-09-08', productForm: 'Other: rosin' }, ''),
+    ['B-1'],
+  );
+
+  it('each batch’s plan version and each lot’s harvest date and form, in the pack’s language', () => {
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      expect(detailLinesOf(batch, tr), lang).toEqual([tr.t('app.pack.doc.plan', { plan: 'v3' })]);
+      expect(detailLinesOf(lot, tr), lang).toEqual([
+        tr.t('app.pack.doc.harvested', { date: '2026-09-08' }),
+        tr.t('app.pack.doc.form', { form: `${tr.t('app.doc.chain.form.other')}: rosin` }),
+      ]);
+      const p = buildPack(
+        selectPack([batch, lot], { from: '2026-05-19', to: '2026-11-18' }),
+        {
+          dates: new Map(),
+          labs: new Map(),
+          links: new Map(),
+        },
+        {},
+        { madeAt: new Date('2026-11-18T15:00:00Z'), locked: 0 },
+      );
+      const html = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr }));
+      expect(html.match(/data-pack-detail=""/g), lang).toHaveLength(3);
+      expect(html, lang).toContain('2026-09-08');
+    }
+  });
+
+  it('a record with none, or another document: no lines', () => {
+    expect(detailLinesOf(rec('L-2', 'harvest-lot', 'Site: Room 2', []), enT)).toEqual([]);
+    expect(detailLinesOf({ ...lot, fieldSchema: undefined } as StrainRecord, enT)).toEqual([]);
+  });
+});

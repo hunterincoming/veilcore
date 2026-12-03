@@ -20,6 +20,8 @@ import {
 } from '../../veilcore/authority-pack';
 import { isKeptOnDeviceOnly, type StrainRecord } from '../../veilcore/records';
 import { documentKindOf } from '../../veilcore/document-kind';
+import { parseChainDetails } from '../../veilcore/chain-details';
+import { productFormWords, seen } from '../document/DocumentParts';
 import { CODE_FONT } from '../../config/theme';
 
 /** A string as a CSS string literal: quotes, backslashes, line breaks and "<" escaped. */
@@ -247,6 +249,22 @@ const figuresOf = (r: StrainRecord, tr: Translator): string => {
   return '';
 };
 
+/**
+ * A batch's or lot's details that are not counts, sealed at the start of its notes
+ * (chain-details.ts): the cultivation plan version, the harvest date and the product form. Each
+ * the holder's statement; a harvest date is not the record's date.
+ */
+export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
+  const kind = documentKindOf(r);
+  if (!kind) return [];
+  const { details: d } = parseChainDetails(kind, r.notes);
+  return [
+    ...(d.planVersion ? [tr.t('app.pack.doc.plan', { plan: seen(d.planVersion) })] : []),
+    ...(d.harvested ? [tr.t('app.pack.doc.harvested', { date: d.harvested })] : []),
+    ...(d.productForm ? [tr.t('app.pack.doc.form', { form: productFormWords(d.productForm, tr) })] : []),
+  ];
+};
+
 const ProofBlock: React.FC<{ item: PackItem; tr: Translator }> = ({ item, tr }) => {
   const r = item.record;
   return (
@@ -455,6 +473,14 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
                       <span className="small muted">{tr.t('app.pack.doc.outside')}</span>
                     </>
                   )}
+                  {detailLinesOf(r, tr).map((l) => (
+                    <React.Fragment key={l}>
+                      <br />
+                      <span className="small" data-pack-detail="">
+                        {l}
+                      </span>
+                    </React.Fragment>
+                  ))}
                 </td>
                 <td data-label={col.date}>{dayOf(r)}</td>
                 <td data-label={col.figures}>{figuresOf(r, tr)}</td>

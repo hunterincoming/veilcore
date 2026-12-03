@@ -25,6 +25,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import {
   DOCUMENT_ABOUT_MAX,
   DOCUMENT_FILES_MAX,
@@ -44,9 +46,20 @@ import { isLabReportRecord } from '../stage/lab-report-notes';
 import { DEVICE_ONLY_RECORDS_ENABLED, DOCUMENT_CHAIN_ENABLED, DOCUMENT_RECORDS_ENABLED } from '../../config/network';
 import { AppHeader } from '../AppHeader';
 import { useT } from '../../i18n/app';
+import type { AppKey } from '../../i18n/app/en';
 import { kindOrTypeWords, typeWords } from './DocumentParts';
 import { DOCUMENT_KINDS, KIND_SCHEMA, kindFromQuery, type DocumentKind } from '../../veilcore/document-kind';
 import { batchSheetFile, batchSheetText, chainNotes } from '../../veilcore/document-chain';
+import {
+  CHAIN_DETAIL_MAX,
+  PRODUCT_FORMS,
+  PRODUCT_FORM_KEY,
+  PRODUCT_FORM_OTHER,
+  chainDetailNotes,
+  harvestDateOk,
+  localDay,
+  productFormValue,
+} from '../../veilcore/chain-details';
 import { NumbersFields } from './NumbersFields';
 import { BackupStep } from '../flow/BackupStep';
 import { FlowFrame } from '../flow/FlowFrame';
@@ -72,6 +85,12 @@ export const DocumentNew: React.FC = () => {
   const [kind, setKind] = useState<DocumentKind | ''>('');
   const [site, setSite] = useState('');
   const [variety, setVariety] = useState('');
+  // Details that are not counts (chain-details.ts): optional, under their own fold.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [harvested, setHarvested] = useState('');
+  const [formChoice, setFormChoice] = useState('');
+  const [formOther, setFormOther] = useState('');
+  const [planVersion, setPlanVersion] = useState('');
   const [sheet, setSheet] = useState<string>();
   // The numbers on it (field-set.ts): a published schema and what was typed into its slots.
   const [schema, setSchema] = useState('');
@@ -151,6 +170,10 @@ export const DocumentNew: React.FC = () => {
     setSchema(k ? KIND_SCHEMA[k] : '');
     if (k) setType('other');
     setSheet(undefined);
+    setHarvested('');
+    setFormChoice('');
+    setFormOther('');
+    setPlanVersion('');
   };
   /** The title a batch or lot gets when the holder writes none: its kind and its ID. Never a count. */
   const sealedTitle = () =>
@@ -209,6 +232,10 @@ export const DocumentNew: React.FC = () => {
   };
 
   const numbers = schema ? numbersOf(schema, typed) : undefined;
+  // A harvest date can't be later than today, the day the record is sealed (chain-details.ts).
+  const today = localDay();
+  const harvestBad = kind === 'harvest-lot' && harvested !== '' && !harvestDateOk(harvested, today);
+  const moreShown = moreOpen || (tried && harvestBad);
   // Everything still needed before sealing, in the order the form asks for it. It shows above the Seal button from
   // the start, so nobody has to press Seal to find out what is missing.
   const needs: string[] = [];
@@ -217,6 +244,7 @@ export const DocumentNew: React.FC = () => {
   if (kind && !line(reference)) needs.push(t('app.doc.chain.need.reference'));
   else if (!sealedTitle()) needs.push(t('app.doc.need.title'));
   if (!line(holder)) needs.push(t('app.doc.need.holder'));
+  if (harvestBad) needs.push(t('app.doc.chain.need.harvested'));
   if (numbers?.bad.length) needs.push(t('app.doc.need.numbers'));
   else if (schema && !numbers?.any) needs.push(t(kind ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
   const missing = needs[0];
@@ -243,11 +271,17 @@ export const DocumentNew: React.FC = () => {
           .map((r) => ({ recordId: r.id, name: line(r.strainName) || r.id })),
         holder: line(holder),
         notes: kind
-          ? chainNotes(
-              { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
-              site,
-              variety,
-              notes,
+          ? chainDetailNotes(
+              kind,
+              kind === 'harvest-lot'
+                ? { harvested, productForm: productFormValue(formChoice, formOther) }
+                : { planVersion },
+              chainNotes(
+                { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
+                site,
+                variety,
+                notes,
+              ),
             )
           : notes.trim(),
         ...(numbers?.any ? { fieldSet: await makeFieldSet(schema, numbers.values) } : {}),
@@ -473,6 +507,80 @@ export const DocumentNew: React.FC = () => {
                 fullWidth
               />
             </Stack>
+          )}
+          {/* Optional details that are not counts, folded until asked for: the button names what is inside. */}
+          {kind && (
+            <Box data-chain-more="">
+              <Button
+                variant="text"
+                onClick={() => setMoreOpen(!moreShown)}
+                aria-expanded={moreShown}
+                endIcon={moreShown ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                aria-controls={`${inputId}-chain-more`}
+                sx={{ minHeight: 44, px: 1, ml: -1 }}
+                data-chain-more-toggle=""
+              >
+                {t(`app.doc.chain.more.${kind}`)}
+              </Button>
+              {moreShown && (
+                <Stack id={`${inputId}-chain-more`} spacing={2} sx={{ mt: 1 }}>
+                  {kind === 'harvest-lot' && (
+                    <>
+                      <TextField
+                        label={t('app.doc.chain.f.harvested')}
+                        type="date"
+                        value={harvested}
+                        onChange={(e) => setHarvested(e.target.value)}
+                        error={harvestBad}
+                        helperText={t(harvestBad ? 'app.doc.chain.need.harvested' : 'app.doc.chain.f.harvestedHelp')}
+                        slotProps={{
+                          inputLabel: { shrink: true },
+                          htmlInput: { max: today, 'data-chain-harvested': '' },
+                        }}
+                        fullWidth
+                      />
+                      <TextField
+                        select
+                        label={t('app.doc.chain.f.form')}
+                        helperText={t('app.doc.chain.f.formHelp')}
+                        value={formChoice}
+                        onChange={(e) => setFormChoice(e.target.value)}
+                        fullWidth
+                      >
+                        <MenuItem value="">{t('app.doc.chain.form.none')}</MenuItem>
+                        {PRODUCT_FORMS.map((f) => (
+                          <MenuItem key={f} value={f} data-chain-form-option={f}>
+                            {t(`app.doc.chain.form.${PRODUCT_FORM_KEY[f]}` as AppKey)}
+                          </MenuItem>
+                        ))}
+                        <MenuItem value={PRODUCT_FORM_OTHER} data-chain-form-option={PRODUCT_FORM_OTHER}>
+                          {t('app.doc.chain.form.other')}
+                        </MenuItem>
+                      </TextField>
+                      {formChoice === PRODUCT_FORM_OTHER && (
+                        <TextField
+                          label={t('app.doc.chain.f.formOther')}
+                          value={formOther}
+                          onChange={(e) => setFormOther(e.target.value)}
+                          slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX - 10, 'data-chain-form-other': '' } }}
+                          fullWidth
+                        />
+                      )}
+                    </>
+                  )}
+                  {kind === 'grow-batch' && (
+                    <TextField
+                      label={t('app.doc.chain.f.plan')}
+                      helperText={t('app.doc.chain.f.planHelp')}
+                      value={planVersion}
+                      onChange={(e) => setPlanVersion(e.target.value)}
+                      slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-plan': '' } }}
+                      fullWidth
+                    />
+                  )}
+                </Stack>
+              )}
+            </Box>
           )}
           {aboutOptions.length > 0 && (
             <TextField

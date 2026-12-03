@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- A harvest lot can carry its harvest date and product form (dried flower, trim, fresh frozen,
+  extract, seed or other), and a grow batch its cultivation plan version. Optional, under a fold
+  on "Seal a document" that names them. They are sealed at the start of the notes in fixed
+  English labels (no form, schema, contract or registry change), shown as their own lines on the
+  record page, on the check page when the holder's link carries the fields, and in the pack for
+  the authority. A harvest date can't be later than the day the record is sealed, and both pages
+  say it is the holder's statement, not the record's date. All five languages.
 - Proving that two records are different ran on Midnight's main network for the first time on
   1 December 2026, on veilcore.org with two of our own test records (`proveDistinct`, transaction
   `575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f`, block 3693294). Whether a
