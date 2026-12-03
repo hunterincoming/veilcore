@@ -347,7 +347,7 @@ test('endpoints: all four or none, https and wss only, never another network, an
   assert.match(message(() => ownEndpointsFromEnv('mainnet', three)), /but not VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL\. Set all four addresses of the provider, or none/);
   for (const [name, bad] of [
     [v.indexer, `http://indexer.example.org/graphql?k=${KEY}`],
-    [v.indexerWS, `ws://indexer.example.org/ws?k=${KEY}`],
+    [v.indexerWS, `https://indexer.example.org/ws?k=${KEY}`],
     [v.node, `wss://rpc.example.org/${KEY}`],
     [v.nodeWS, 'not an address'],
   ]) {

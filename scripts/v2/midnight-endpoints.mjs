@@ -55,8 +55,13 @@ const SCHEME = { indexer: 'https:', indexerWS: 'wss:', node: 'https:', nodeWS: '
 const NETWORK_NAME = { mainnet: 'Mainnet', preprod: 'Preprod' };
 const set = (env, name) => (env[name] ?? '').trim();
 
-/** True when a host name says it serves `network` (as scripts/verify-deployment.mjs reads one). */
-const namesNetwork = (host, network) => new RegExp(`(^|[^a-z])${network}([^a-z]|$)`, 'i').test(host);
+/** A host name that says which network it serves (as scripts/verify-deployment.mjs reads one). */
+const NAMES_NETWORK = {
+  mainnet: /(^|[^a-z])mainnet([^a-z]|$)/i,
+  preprod: /(^|[^a-z])preprod([^a-z]|$)/i,
+  preview: /(^|[^a-z])preview([^a-z]|$)/i,
+  testnet: /(^|[^a-z])testnet([^a-z]|$)/i,
+};
 
 /** What in an address must stay out of a log: query values, a user name or password, a long path part. */
 const addressSecrets = (url) => [
@@ -102,7 +107,7 @@ const addressFrom = (network, env, part, auth) => {
     throw new Error(`${name} must start with ${SCHEME[part]}//. Nothing was read.`);
   const other = network === 'mainnet' ? ['preprod', 'preview', 'testnet'] : ['mainnet'];
   for (const n of other)
-    if (namesNetwork(url.hostname, n))
+    if (NAMES_NETWORK[n].test(url.hostname))
       throw new Error(`${name} (${url.host}) is a ${n} address, but the network is ${network}. Nothing was read.`);
   if (auth.query !== undefined) url.searchParams.set(auth.query[0], auth.query[1]);
   return url;
