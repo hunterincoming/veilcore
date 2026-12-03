@@ -4,6 +4,7 @@
 // watching and keeps the same claim from being sent twice, the import's stamp queue stops on
 // one, and the time is written in the app's language.
 // SPDX-License-Identifier: Apache-2.0
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CALL_TTL_SECONDS,
@@ -580,5 +581,91 @@ describe('storage full when a call is added', () => {
     expect(Object.keys(JSON.parse(kept.get('veilcore.outbox-unconfirmed.v1')!) as object).sort()).toEqual(
       ['aa'.repeat(33), older.identifier, TX].sort(),
     );
+  });
+});
+
+// Review of #289, B3: this page's unsaved changes never hide or erase a call another tab saved.
+// Every write applies only this page's changes over the list as stored at that moment.
+describe('two tabs, storage full for one write', () => {
+  const KEY = 'veilcore.outbox-unconfirmed.v1';
+  const shared = () => {
+    const kept = new Map<string, string>();
+    const state = { full: false };
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (state.full) throw new DOMException('full', 'QuotaExceededError');
+        kept.set(k, v);
+      },
+      removeItem: (k: string) => void kept.delete(k),
+    });
+    return { kept, state, ids: () => Object.keys(JSON.parse(kept.get(KEY) ?? '{}') as object).sort() };
+  };
+  const AA = 'aa'.repeat(33);
+  const BB = 'bb'.repeat(33);
+  const CC = 'cc'.repeat(33);
+  const call = (identifier: string, about: string) => ({
+    ...u,
+    identifier,
+    contract: 'claims' as const,
+    about: [about],
+  });
+  /** Another tab: the same storage, its own memory. */
+  const otherTab = async () => {
+    vi.resetModules();
+    return import('./pending-calls');
+  };
+
+  it('A’s write fails, B saves bb, A saves cc: storage has aa, bb and cc, and bb is held everywhere', async () => {
+    const s = shared();
+    s.state.full = true;
+    notePending(call(AA, 'REC-A')); // tab A: refused, kept as an unsaved change
+    s.state.full = false;
+    const b = await otherTab();
+    b.notePending(call(BB, 'REC-B')); // tab B: saved
+    expect(s.ids()).toEqual([BB]);
+    // Tab A sees B's call, and still holds its own.
+    expect(pendingAbout(['REC-B'], 'claims')?.identifier).toBe(BB);
+    expect(pendingAbout(['REC-A'], 'claims')?.identifier).toBe(AA);
+    notePending(call(CC, 'REC-C')); // tab A, with room
+    expect(s.ids()).toEqual([AA, BB, CC]);
+    expect(b.pendingAbout(['REC-B'], 'claims')?.identifier).toBe(BB);
+    expect(pendingAbout(['REC-B'], 'claims')?.identifier).toBe(BB);
+    // A reload has all three from storage alone.
+    const reloaded = await otherTab();
+    for (const [id, about] of [
+      [AA, 'REC-A'],
+      [BB, 'REC-B'],
+      [CC, 'REC-C'],
+    ])
+      expect(reloaded.pendingAbout([about], 'claims')?.identifier).toBe(id);
+  });
+
+  it('A lets a call go while full, B saves another: A’s next write removes only A’s, keeps B’s', async () => {
+    const s = shared();
+    const A2 = 'a2'.repeat(33);
+    notePending(call(AA, 'REC-A'));
+    notePending(call(A2, 'REC-A2'));
+    s.state.full = true;
+    dismissPending(AA); // tab A: refused; A no longer holds it, storage still does
+    expect(pendingAbout(['REC-A'], 'claims')).toBeUndefined();
+    expect(s.ids()).toEqual([A2, AA].sort());
+    s.state.full = false;
+    const b = await otherTab();
+    b.notePending(call(BB, 'REC-B'));
+    notePending(call(CC, 'REC-C')); // tab A, with room
+    expect(s.ids()).toEqual([A2, BB, CC].sort());
+    expect(b.pendingAbout(['REC-B'], 'claims')?.identifier).toBe(BB);
+  });
+
+  it('every write path goes through the merge: no tab writes the list from its own copy', () => {
+    // notePending, settle and dismissPending all write via write() -> storeUnconfirmedCalls, which
+    // reads storage at the moment of writing (outbox.ts). Checked in the source, so a new path can't
+    // bypass it unnoticed.
+    const src = readFileSync(new URL('./pending-calls.ts', import.meta.url), 'utf8');
+    expect(src.match(/storeUnconfirmedCalls\(/g)).toHaveLength(1);
+    expect(src).not.toMatch(/localStorage/);
+    const outbox = readFileSync(new URL('../outbox.ts', import.meta.url), 'utf8');
+    expect(outbox.match(/localStorage\.setItem\(UNCONFIRMED/g)).toHaveLength(1);
   });
 });

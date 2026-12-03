@@ -11,15 +11,17 @@
 //                handed to the unconfirmed-call watch (pending-calls.ts), which holds the button
 //                and asks Midnight until it lands or can't any more. Never called "not sent".
 // A "proving" note whose page is gone is an interrupted proof: said until the person closes the
-// notice, which removes the note. Nothing is written to mark it, so the only page that ever
-// writes a claim's note is the page running that claim.
+// notice, which removes the note. Nothing is written to mark it: only the page running a claim
+// ever writes its "proving" note. Another page writes a claim's note in one case only: it puts
+// back a dead page's "sending" note exactly as it found it (the hand-off below).
 //
 // "Nothing was sent" must never be said of a claim that went out, so the switch to "sending" is
 // the one write that has to be right. It is written whatever the storage holds for this claim,
 // then read back: if what is there is not this claim's "sending" note (the write failed because
 // storage is full, or anything else), the note is removed, so that nothing at all is said later.
 // Silence is honest; "nothing was sent" would not be. Each claim has its own storage key, and no
-// other page writes to it (see above), so nothing can put an older "proving" note back over it.
+// other page ever writes "proving" to it (see above), so nothing can put an older "proving" note
+// back over it.
 // (If storage refused even the removal, the "proving" note would stay; removing needs no space,
 // and no browser is known to refuse it, so this is left as the one case not covered.)
 //
@@ -27,7 +29,10 @@
 // watch (checkInterruptedProofs): the note is the only lasting record that the claim went out,
 // so it is let go only once the watch's own entry is really in storage. Removing the note first
 // frees the room the entry needs; if the entry still isn't saved, the note is put back as it was
-// ("sending", never "nothing was sent"), and the next page tries again.
+// ("sending", never "nothing was sent"), and the next page tries again. (If storage refused
+// even that, writing back into the room the removal just freed, the claim would be held on this
+// page only and the next page would say nothing: never "nothing was sent", and no browser is
+// known to refuse such a write.)
 //
 // Whether a note's page is really gone: the page asks for a Web Lock named for the note before
 // the note is written, and holds it while the call runs; the browser lets go of it when the page
@@ -234,7 +239,8 @@ export const noteProofStarted = (
 /**
  * Look for notes from pages that are gone (on opening the app): one that died while proving is
  * an interrupted proof (said by InterruptedProofNotice); one that died while sending is handed
- * to the unconfirmed-call watch (pending-calls.ts) and dropped here. Never writes a note.
+ * to the unconfirmed-call watch (pending-calls.ts) and dropped here once the watch has it saved,
+ * or written back as it was if not (handOn). Never writes a "proving" note.
  */
 export const checkInterruptedProofs = async (
   locks: Locks | null = browserLocks() ?? null,

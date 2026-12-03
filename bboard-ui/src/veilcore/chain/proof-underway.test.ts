@@ -239,7 +239,7 @@ describe('what is kept, and when', () => {
   it('while proving: which claim and records, never what to keep (it can hold the number)', () => {
     const s = storage();
     const l = locks();
-    const receipt = { kind: 'claim' as const, recordId: 'VEIL-1', claim: { value: '90' } };
+    const receipt = { kind: 'claim' as const, recordId: 'VEIL-1', claim: { value: '90.271828' } };
     const note = noteProofStarted({ ...meta, receipt }, l.api);
     const key = [...s.m.keys()].find((k) => k.startsWith(PREFIX))!;
     const proving = JSON.parse(s.m.get(key)!) as Record<string, unknown>;
@@ -252,7 +252,7 @@ describe('what is kept, and when', () => {
       'phase',
       'startedAt',
     ]);
-    expect(s.m.get(key)).not.toContain('90');
+    expect(s.m.get(key)).not.toContain('90.271828');
     // Only once it is going out.
     note.sending(sent());
     expect(JSON.parse(s.m.get(key)!)).toMatchObject({ phase: 'sending', receipt });
