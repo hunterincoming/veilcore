@@ -52,7 +52,7 @@ export const attest = {
   'app.attest.publishText': 'Publiez la signature sur Midnight pour que les liens que vous copiez puissent la montrer.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.attest.public':
-    'Devient public sur Midnight, pour toujours : le code de preuve du certificat, la clé publique du laboratoire (qui le nomme), une vérification que le laboratoire l’a bien signé, et la date. Jamais ses résultats.',
+    'Devient public sur Midnight, pour toujours : le code de preuve du certificat, la clé publique du laboratoire (qui le nomme), une vérification que le laboratoire l’a bien signé, de quelle étape il s’agit et la date. Jamais ses résultats.',
   'app.attest.publish': 'La publier sur Midnight',
   'app.attest.publishing': 'Publication…',
   'app.attest.published':

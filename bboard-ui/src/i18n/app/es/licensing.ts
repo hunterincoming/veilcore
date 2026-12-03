@@ -115,7 +115,7 @@ export const licensing = {
   'app.lic.detail.issuedToast': 'Emitido. Envíe el enlace a la otra parte.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.lic.real.public':
-    'Se hace público en Midnight, para siempre: códigos hechos de la clave de su registro y de la licencia, que están vinculados, si está vigente, cuántas licencias tiene el registro y la fecha. Nunca las condiciones.',
+    'Se hace público en Midnight, para siempre: códigos hechos de la clave de su registro y de la licencia, que están vinculados, si está vigente, cuántas licencias tiene el registro, qué paso fue y la fecha. Nunca las condiciones.',
   'app.lic.detail.issue': 'Emitirlo',
   'app.lic.detail.sent':
     'Emitido, a la espera de que la otra parte lo contrafirme: <b>aún no está activo</b>. Por ahora el enlace de contrafirma solo se abre en su propio navegador; la otra parte todavía no puede firmar desde el suyo.',
@@ -487,7 +487,7 @@ export const licensing = {
   'app.lic.proof.proving': 'Demostrando…',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.lic.proof.public':
-    'Se hace público en Midnight, para siempre: un código de un solo uso que solo quien comprueba puede cotejar, que la comprobación pasó, con qué versión de la lista de licencias coincidió y la fecha.',
+    'Se hace público en Midnight, para siempre: un código de un solo uso que solo quien comprueba puede cotejar, que la comprobación pasó, con qué versión de la lista de licencias coincidió, qué paso fue y la fecha.',
   'app.lic.proof.proveIt': 'Demostrarlo',
   'app.lic.proof.minutes': 'Tarda unos minutos. Mantenga esta página abierta.',
   'app.lic.real.toastLive': 'La activaron. La licencia está vigente en la cadena.',
@@ -631,7 +631,7 @@ export const licensing = {
   'app.lic.inv.issuedRead': 'La emitieron en Midnight (comprobado en la cadena). Lea las condiciones:',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.lic.inv.public':
-    'Se hace público en Midnight, para siempre: códigos hechos de la clave del registro licenciado y de la licencia, su entrada y su lugar en la lista pública de licencias, que está vigente, cuántas licencias tiene el registro y la fecha. Nunca las condiciones.',
+    'Se hace público en Midnight, para siempre: códigos hechos de la clave del registro licenciado y de la licencia, su entrada y su lugar en la lista pública de licencias, que la lista cambió, que la licencia está vinculada a ese registro y si está vigente, cuántas licencias tiene el registro, qué paso fue y la fecha. Nunca las condiciones.',
   'app.lic.inv.agreeActivate': 'Aceptar y activar',
   'app.lic.inv.handedOn':
     'El licenciante lo aprobó: la licencia pasa ahora a {name} y usted ya no la tiene. Su historial de regalías se conserva en su copia de seguridad.',

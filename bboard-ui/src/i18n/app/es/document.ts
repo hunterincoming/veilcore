@@ -161,9 +161,9 @@ export const document = {
     'Probarlo lleva uno o dos minutos en una computadora portátil y mucha memoria: use una computadora. Los teléfonos aún no se han probado.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.claim.public.range':
-    'Se hace público en Midnight, para siempre: el código de prueba del certificado, qué línea, si es al menos o como máximo, el límite que eligió y la fecha. Nunca su número.',
+    'Se hace público en Midnight, para siempre: el código de prueba del certificado, qué formulario usa, qué línea, si es al menos o como máximo, el límite que eligió, qué paso fue y la fecha. Nunca su número.',
   'app.claim.public.value':
-    'Se hace público en Midnight, para siempre: el código de prueba del certificado, qué línea, el valor de esa línea y la fecha.',
+    'Se hace público en Midnight, para siempre: el código de prueba del certificado, qué formulario usa, qué línea, el valor de esa línea, qué paso fue y la fecha.',
   'app.claim.go': 'Probarlo en Midnight',
   'app.claim.going': 'Probando…',
   'app.claim.done': 'Probado en Midnight:',

@@ -52,7 +52,7 @@ export const attest = {
   'app.attest.publishText': 'Veröffentlichen Sie die Signatur auf Midnight, damit Ihre Links sie zeigen können.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.attest.public':
-    'Wird dauerhaft auf Midnight öffentlich: der Prüfcode des Zertifikats, der öffentliche Schlüssel des Labors (der das Labor nennt), ein Nachweis, dass das Labor wirklich signiert hat, und das Datum. Nie die Ergebnisse darauf.',
+    'Wird dauerhaft auf Midnight öffentlich: der Prüfcode des Zertifikats, der öffentliche Schlüssel des Labors (der das Labor nennt), ein Nachweis, dass das Labor wirklich signiert hat, welcher Schritt es war und das Datum. Nie die Ergebnisse darauf.',
   'app.attest.publish': 'Auf Midnight veröffentlichen',
   'app.attest.publishing': 'Wird veröffentlicht…',
   'app.attest.published':

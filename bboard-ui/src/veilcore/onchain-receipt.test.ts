@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LEDGER_FACTS, RECEIPTS, STAYS, receiptFacts, type ReceiptCircuit } from './onchain-receipt';
+import { LEDGER_FACTS, RECEIPTS, STAYS, receiptFacts, type ReceiptCircuit, type ReceiptFact } from './onchain-receipt';
 import { BROWSER_CIRCUITS, CLAIMS_BROWSER_CIRCUITS } from './chain/config';
 import { appEn } from '../i18n/app/en';
 import { appDe } from '../i18n/app/de';
@@ -364,49 +364,186 @@ describe('every step a screen can send has a receipt', () => {
 });
 
 // Where the receipt is folded under "Details and limits" (components/DetailsFold.tsx), one line above
-// the button says what goes public. Each line was written from the facts below: if a contract change
-// moves a circuit's facts, this fails, and the line is reread against the new receipt.
+// the button says what goes public. Each line has words for every fact on its step's receipt, in
+// every language (the same rule as the two-record line, two-record-claims.test.ts): a fact the
+// receipt gains, and this table or the line lacks, fails here until the line says it.
 describe('the one line above a folded receipt', () => {
-  const LINES: Record<string, { circuit: ReceiptCircuit; facts: string[]; file: string }> = {
-    'app.claim.public.range': {
-      circuit: 'proveRange',
-      facts: ['certificate', 'certKind', 'line', 'comparison', 'limit', 'step'],
-      file: 'components/document/ProveNumber.tsx',
+  type Lang = 'en' | 'de' | 'es' | 'fr' | 'ja';
+  const LANGS: Record<Lang, Record<string, string>> = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa };
+  /** The words for a fact: every one of them is on the line. */
+  const SAYS: Partial<Record<ReceiptFact, Record<Lang, string[]>>> = {
+    certificate: {
+      en: ['the certificate’s proof code'],
+      de: ['der Prüfcode des Zertifikats'],
+      es: ['el código de prueba del certificado'],
+      fr: ['le code de preuve du certificat'],
+      ja: ['証明書の証明コード'],
     },
-    'app.claim.public.value': {
-      circuit: 'proveValue',
-      facts: ['certificate', 'certKind', 'line', 'value', 'step'],
-      file: 'components/document/ProveNumber.tsx',
+    certKind: {
+      en: ['which form it uses'],
+      de: ['welches Formular es nutzt'],
+      es: ['qué formulario usa'],
+      fr: ['le formulaire utilisé'],
+      ja: ['使っているフォームの種類'],
     },
-    'app.attest.public': {
-      circuit: 'proveAttested',
-      facts: ['certificate', 'labKey', 'signatureCheck', 'step'],
-      file: 'components/document/LabSignaturePanel.tsx',
+    line: { en: ['which line'], de: ['welche Zeile'], es: ['qué línea'], fr: ['quelle ligne'], ja: ['どの行か'] },
+    comparison: {
+      en: ['at most or at least'],
+      de: ['mindestens oder höchstens'],
+      es: ['si es al menos o como máximo'],
+      fr: ['au moins ou au plus'],
+      ja: ['以上か以下か'],
     },
-    'app.lic.proof.public': {
-      circuit: 'proveLicense',
-      facts: ['checkPassed', 'listVersion', 'presentation', 'step'],
-      file: 'components/licensing/LicenseProof.tsx',
+    limit: {
+      en: ['the limit you chose'],
+      de: ['die gewählte Grenze'],
+      es: ['el límite que eligió'],
+      fr: ['la limite choisie'],
+      ja: ['選んだ基準値'],
     },
-    'app.lic.real.public': {
-      circuit: 'issueLicense',
-      facts: ['yourRecord', 'license', 'licenseLink', 'licenseCount', 'step'],
-      file: 'components/licensing/RealLicensePanel.tsx',
+    value: {
+      en: ['the value on that line'],
+      de: ['der Wert auf dieser Zeile'],
+      es: ['el valor de esa línea'],
+      fr: ['la valeur de cette ligne'],
+      ja: ['その行の値'],
     },
-    'app.lic.inv.public': {
-      circuit: 'countersignLicense',
-      facts: ['issuerRecord', 'licenseEntry', 'slot', 'license', 'licenseList', 'licenseCount', 'licenseLink', 'step'],
-      file: 'components/licensing/LicenseInvitePage.tsx',
+    labKey: {
+      en: ['the lab’s public key', 'names the lab'],
+      de: ['der öffentliche Schlüssel des Labors', 'das Labor nennt'],
+      es: ['la clave pública del laboratorio', 'que lo nombra'],
+      fr: ['la clé publique du laboratoire', 'qui le nomme'],
+      ja: ['ラボの公開鍵', 'ラボ名がわかります'],
+    },
+    signatureCheck: {
+      en: ['a check that the lab really signed it'],
+      de: ['ein Nachweis, dass das Labor wirklich signiert hat'],
+      es: ['una prueba de que el laboratorio de verdad lo firmó'],
+      fr: ['une vérification que le laboratoire l’a bien signé'],
+      ja: ['ラボが本当に署名したことを示す値'],
+    },
+    presentation: {
+      en: ['a one-time code only they can match'],
+      de: ['ein Einmalcode, den nur die prüfende Person zuordnen kann'],
+      es: ['un código de un solo uso que solo quien comprueba puede cotejar'],
+      fr: ['un code à usage unique que seule la personne qui vérifie peut rapprocher'],
+      ja: ['確認する人だけが照合できる1回限りのコード'],
+    },
+    checkPassed: {
+      en: ['that the check passed'],
+      de: ['dass die Prüfung bestanden wurde'],
+      es: ['que la comprobación pasó'],
+      fr: ['la vérification a réussi'],
+      ja: ['確認に通ったこと'],
+    },
+    listVersion: {
+      en: ['which version of the license list it matched'],
+      de: ['welche Version der Lizenzliste passte'],
+      es: ['con qué versión de la lista de licencias coincidió'],
+      fr: ['la version de la liste des licences concernée'],
+      ja: ['一致したライセンス一覧の版'],
+    },
+    yourRecord: {
+      en: ['your record’s key'],
+      de: ['Schlüssel Ihres Datensatzes'],
+      es: ['la clave de su registro'],
+      fr: ['la clé de votre enregistrement'],
+      ja: ['あなたの記録の鍵'],
+    },
+    issuerRecord: {
+      en: ['the licensed record’s key'],
+      de: ['Schlüssel des lizenzierten Datensatzes'],
+      es: ['la clave del registro licenciado'],
+      fr: ['la clé de l’enregistrement concédé'],
+      ja: ['ライセンス元の記録の鍵'],
+    },
+    license: {
+      en: ['from the license'],
+      de: ['aus der Lizenz'],
+      es: ['de la licencia'],
+      fr: ['de la licence'],
+      ja: ['ライセンスから作ったコード'],
+    },
+    // "That this license is tied to the licensed record, and whether it is live."
+    licenseLink: {
+      en: ['tied', 'whether it is live'],
+      de: ['verbunden', 'ob sie gilt'],
+      es: ['vinculad', 'si está vigente'],
+      fr: ['lié', 'si elle est en vigueur'],
+      ja: ['結び付いて', '有効かどうか'],
+    },
+    licenseEntry: {
+      en: ['its entry'],
+      de: ['ihr Eintrag'],
+      es: ['su entrada'],
+      fr: ['son entrée'],
+      ja: ['登録コード'],
+    },
+    slot: {
+      en: ['place on the public license list'],
+      de: ['Platz auf der öffentlichen Lizenzliste'],
+      es: ['su lugar en la lista pública de licencias'],
+      fr: ['sa place sur la liste publique des licences'],
+      ja: ['公開ライセンス一覧', '位置'],
+    },
+    licenseList: {
+      en: ['that the list changed'],
+      de: ['dass sich die Liste geändert hat'],
+      es: ['que la lista cambió'],
+      fr: ['le fait que la liste a changé'],
+      ja: ['一覧が変わったこと'],
+    },
+    licenseCount: {
+      en: ['how many licenses the record has'],
+      de: ['wie viele Lizenzen der Datensatz hat'],
+      es: ['cuántas licencias tiene el registro'],
+      fr: ['le nombre de licences de l’enregistrement'],
+      ja: ['その記録のライセンス数'],
+    },
+    // "Which step this was, and that it ties the codes above together."
+    step: {
+      en: ['which step this was'],
+      de: ['welcher Schritt es war'],
+      es: ['qué paso fue'],
+      fr: ['de quelle étape il s’agit'],
+      ja: ['どの手順か'],
     },
   };
-  const LANGS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa };
-  for (const [key, { circuit, facts, file }] of Object.entries(LINES))
-    it(`${key}: written from ${circuit}'s receipt, in every language, shown with the receipt folded beside it`, () => {
-      expect(receiptFacts([circuit])).toEqual(facts);
-      for (const [lang, dict] of Object.entries(LANGS))
-        expect((dict as Record<string, string>)[key], `${lang} ${key}`).toBeTruthy();
+  // Not a receipt row, and on every line: the block's date.
+  const DATE: Record<Lang, string> = { en: 'the date', de: 'das Datum', es: 'la fecha', fr: 'la date', ja: '日付' };
+  const LINES: Record<string, { circuit: ReceiptCircuit; file: string }> = {
+    'app.claim.public.range': { circuit: 'proveRange', file: 'components/document/ProveNumber.tsx' },
+    'app.claim.public.value': { circuit: 'proveValue', file: 'components/document/ProveNumber.tsx' },
+    'app.attest.public': { circuit: 'proveAttested', file: 'components/document/LabSignaturePanel.tsx' },
+    'app.lic.proof.public': { circuit: 'proveLicense', file: 'components/licensing/LicenseProof.tsx' },
+    'app.lic.real.public': { circuit: 'issueLicense', file: 'components/licensing/RealLicensePanel.tsx' },
+    'app.lic.inv.public': { circuit: 'countersignLicense', file: 'components/licensing/LicenseInvitePage.tsx' },
+  };
+  for (const [key, { circuit, file }] of Object.entries(LINES))
+    it(`${key}: every fact on ${circuit}'s receipt is on the line, in every language`, () => {
+      const facts = receiptFacts([circuit]);
+      for (const lang of Object.keys(LANGS) as Lang[]) {
+        const line = LANGS[lang][key];
+        expect(line, `${lang} ${key}`).toBeTruthy();
+        for (const fact of facts) {
+          const words = SAYS[fact];
+          expect(words, `no words for the receipt's "${fact}"`).toBeDefined();
+          for (const w of words![lang]) expect(line, `${lang} ${key}: "${fact}"`).toContain(w);
+        }
+        expect(line, `${lang} ${key}`).toContain(DATE[lang]);
+        // Nothing the receipt doesn't have: a range claim never says the value, a value claim never a limit.
+        if (circuit === 'proveRange') for (const w of SAYS.value![lang]) expect(line, lang).not.toContain(w);
+        if (circuit === 'proveValue') for (const w of SAYS.limit![lang]) expect(line, lang).not.toContain(w);
+      }
+      // Shown, with the full receipt under the fold beside it.
       const src = fs.readFileSync(path.join(SRC, file), 'utf8');
       expect(src).toContain(`'${key}'`);
       expect(src).toMatch(/<DetailsFold\b[\s\S]*<DisclosureReceipt\b[\s\S]*<\/DetailsFold>/);
     });
+
+  it('a fact a receipt gains fails until its line says it (the check is not vacuous)', () => {
+    const facts = receiptFacts(['proveRange']);
+    const without = LANGS.en['app.claim.public.range'].replace(SAYS.certKind!.en[0], '');
+    expect(facts.some((f) => SAYS[f]!.en.some((w) => !without.includes(w)))).toBe(true);
+  });
 });

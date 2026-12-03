@@ -115,7 +115,7 @@ export const licensing = {
   'app.lic.detail.issuedToast': 'Émis. Envoyez le lien à l’autre partie.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.lic.real.public':
-    'Devient public sur Midnight, pour toujours : des codes tirés de la clé de votre enregistrement et de la licence, le fait qu’ils sont liés, si elle est en vigueur, le nombre de licences de l’enregistrement, et la date. Jamais les conditions.',
+    'Devient public sur Midnight, pour toujours : des codes tirés de la clé de votre enregistrement et de la licence, le fait qu’ils sont liés, si elle est en vigueur, le nombre de licences de l’enregistrement, de quelle étape il s’agit et la date. Jamais les conditions.',
   'app.lic.detail.issue': 'L’émettre',
   'app.lic.detail.sent':
     'Émis, en attente de la contresignature de l’autre partie : il n’est <b>pas encore actif</b>. Pour l’instant, le lien de contresignature ne s’ouvre que dans votre propre navigateur ; l’autre partie ne peut pas encore signer depuis le sien.',
@@ -490,7 +490,7 @@ export const licensing = {
   'app.lic.proof.proving': 'Preuve en cours…',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.lic.proof.public':
-    'Devient public sur Midnight, pour toujours : un code à usage unique que seule la personne qui vérifie peut rapprocher, que la vérification a réussi, la version de la liste des licences concernée, et la date.',
+    'Devient public sur Midnight, pour toujours : un code à usage unique que seule la personne qui vérifie peut rapprocher, le fait que la vérification a réussi, la version de la liste des licences concernée, de quelle étape il s’agit et la date.',
   'app.lic.proof.proveIt': 'Le prouver',
   'app.lic.proof.minutes': 'Cela prend quelques minutes. Gardez cette page ouverte.',
   'app.lic.real.toastLive': 'L’autre partie l’a activée. La licence est valide sur la chaîne.',
@@ -638,7 +638,7 @@ export const licensing = {
   'app.lic.inv.issuedRead': 'La licence a été émise sur Midnight (vérifié sur la chaîne). Lisez les conditions :',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.lic.inv.public':
-    'Devient public sur Midnight, pour toujours : des codes tirés de la clé de l’enregistrement concédé et de la licence, son entrée et sa place sur la liste publique des licences, le fait qu’elle est en vigueur, le nombre de licences de l’enregistrement, et la date. Jamais les conditions.',
+    'Devient public sur Midnight, pour toujours : des codes tirés de la clé de l’enregistrement concédé et de la licence, son entrée et sa place sur la liste publique des licences, le fait que la liste a changé, le fait qu’elle est liée à cet enregistrement et si elle est en vigueur, le nombre de licences de l’enregistrement, de quelle étape il s’agit et la date. Jamais les conditions.',
   'app.lic.inv.agreeActivate': 'Accepter et activer',
   'app.lic.inv.handedOn':
     'Le concédant a approuvé : cette licence est désormais détenue par {name}, plus par vous. Votre historique de redevances est conservé dans votre sauvegarde.',
