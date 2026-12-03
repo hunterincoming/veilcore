@@ -379,3 +379,13 @@ test('both deploy scripts: the API path points the same addresses the CLI path d
     assert.ok(!api.includes('tools/vercel'));
   }
 });
+
+test('mayHaveChanged: only when an address or deployment may have been left moved', async () => {
+  const { mayHaveChanged } = await import('./vercel-api-deploy.mjs');
+  assert.equal(mayHaveChanged('www.veilcore.org: COULD NOT be put back on dpl_1; do it in Vercel'), true);
+  assert.equal(mayHaveChanged('test.veilcore.org: had no deployment before, left on the new one'), true);
+  assert.equal(mayHaveChanged('The deployment dpl_2 was not ready after 10 minutes, and it COULD NOT be cancelled.'), true);
+  assert.equal(mayHaveChanged('The deployment dpl_2 was not ready after 10 minutes. It was cancelled, and no address was moved.'), false);
+  assert.equal(mayHaveChanged('www.veilcore.org: put back on dpl_1'), false);
+  assert.equal(mayHaveChanged(undefined), false);
+});

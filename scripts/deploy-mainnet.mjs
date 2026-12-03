@@ -45,7 +45,7 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { normaliseAddress, readMainnetPins } from './mainnet-pins.mjs';
 import { vercelEnv, vercelToken } from './vercel-token.mjs';
-import { deployPrebuilt, deployVia } from './vercel-api-deploy.mjs';
+import { deployPrebuilt, deployVia, mayHaveChanged } from './vercel-api-deploy.mjs';
 import { agreementsLive } from './registry-features.mjs';
 import { deployGate } from './deploy-gate.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
@@ -288,6 +288,10 @@ const main = async () => {
       });
       console.log(`Deployed ${url}`);
     } catch (e) {
+      if (mayHaveChanged(e.message)) {
+        console.error(`\nNOT DEPLOYED, and veilcore.org MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
+        process.exit(1);
+      }
       fail(e.message);
     }
     rmSync('bboard-ui/dist', { recursive: true, force: true });

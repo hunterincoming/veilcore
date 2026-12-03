@@ -37,7 +37,7 @@ import { pathToFileURL } from 'node:url';
 import { checkTestSiteAllowed } from './site-prod-preflight.mjs';
 import { checkRegistryFeatures, featuresLine } from './registry-features.mjs';
 import { vercelEnv, vercelToken } from './vercel-token.mjs';
-import { deployPrebuilt, deployVia } from './vercel-api-deploy.mjs';
+import { deployPrebuilt, deployVia, mayHaveChanged } from './vercel-api-deploy.mjs';
 import { deployGate } from './deploy-gate.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
 import { PROOF_FILES_HOST, PROOF_FILES_TABLE, bigFilesInBuild, proofFilesReady } from './proof-files.mjs';
@@ -241,6 +241,10 @@ const main = async () => {
       });
       console.log(`Deployed ${url}`);
     } catch (e) {
+      if (mayHaveChanged(e.message)) {
+        console.error(`\nNOT DEPLOYED, and the test site MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
+        process.exit(1);
+      }
       fail(e.message);
     }
     rmSync('bboard-ui/dist', { recursive: true, force: true });

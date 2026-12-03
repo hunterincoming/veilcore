@@ -38,6 +38,12 @@ export const deployVia = (value) => {
 };
 
 /**
+ * True when a failed API deploy may have left an address moved or a deployment that can still
+ * go live: then the first line must not say the site is unchanged.
+ */
+export const mayHaveChanged = (message) => /COULD NOT|left on the new one/.test(String(message ?? ''));
+
+/**
  * The project this folder is linked to, from .vercel/project.json (written once by `vercel link`
  * on the maintainer's Mac). Throws a plain problem.
  * @returns {{ projectId: string, teamId: string | undefined, name: string }}
