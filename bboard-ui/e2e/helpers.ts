@@ -2,7 +2,7 @@
 // and (when no real registry is given) a small stand-in registry in the test itself.
 // SPDX-License-Identifier: Apache-2.0
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { expect, type Page, type Route } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
 /** The registry the build was made for (e2e:build): a real one, or the stand-in address. */
 export const API = (process.env.E2E_API_BASE ?? 'http://registry.e2e.invalid').replace(/\/$/, '');
@@ -23,6 +23,36 @@ export const watch = (page: Page): string[] => {
   return errors;
 };
 export const expectNoErrors = (errors: string[]) => expect(errors, errors.join('\n')).toEqual([]);
+
+/**
+ * A record page's Technical details open and laid out: the section has finished opening, and
+ * `button` (something inside it) has stayed in one place for a moment. While the section opens,
+ * and while panels in it (the record's keys, its date on Midnight) fill in as their data arrives,
+ * what is below them moves. A click then can press on the button and let go somewhere else, so
+ * no click happens and nothing opens, yet the test's click still reports success.
+ */
+export const untilSettled = async (page: Page, button: Locator) => {
+  await expect(page.locator('#record-technical-details.MuiCollapse-entered')).toHaveCount(1);
+  await button.scrollIntoViewIfNeeded();
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify(await button.boundingBox());
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
+};
+
+/** Open a record page's Technical details, and wait until `button` inside it can be clicked (`untilSettled`). */
+export const openTechnicalDetails = async (page: Page, button: Locator) => {
+  await page.getByRole('button', { name: 'Technical details' }).click();
+  await untilSettled(page, button);
+};
 
 /**
  * A record's check page folds its checks under "See the checks" (easy-mode review, 19 Nov): open
