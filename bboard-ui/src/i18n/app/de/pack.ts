@@ -91,6 +91,9 @@ export const pack = {
   'app.pack.doc.batchFigures': '{plants} Pflanzen, {inFlower} in Blüte',
   'app.pack.doc.batchNoFigures': 'Keine Zahlen versiegelt',
   'app.pack.doc.lotFigures': '{plants} Pflanzen geerntet',
+  'app.pack.doc.plan': 'Anbauplan: {plan}',
+  'app.pack.doc.harvested': 'Erntedatum laut Angabe: {date}',
+  'app.pack.doc.form': 'Produktform: {form}',
   'app.pack.doc.chromatography': '5. Chromatographiebericht je Erntelos',
   'app.pack.doc.chromatographyHelp':
     'Ein Laborbericht oder Analysezertifikat, als VeilCore-Eintrag zum Los versiegelt. Seine Zahlen werden nur gezeigt, wenn die Signatur eines Labors darauf geprüft ist und das Labor benannt ist.',

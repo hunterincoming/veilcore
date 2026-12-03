@@ -15,6 +15,7 @@ import {
   type DocumentType,
 } from '../../veilcore/document-profile';
 import { documentKindOf, type DocumentKind } from '../../veilcore/document-kind';
+import { PRODUCT_FORM_KEY, parseChainDetails, readProductForm } from '../../veilcore/chain-details';
 import type { AboutTarget } from '../../veilcore/document-link';
 import { DOCUMENT_CHAIN_ENABLED } from '../../config/network';
 import { recordDateRow } from '../flow/plant-status-words';
@@ -70,6 +71,15 @@ export const seen = oneLine;
 /** Notes keep their line breaks; only the invisible characters go. */
 const seenNotes = (v: string) => v.replace(/[\p{Cf}\u2028\u2029]+/gu, ' ');
 
+/** A sealed product form in the reader's language: a listed form translated, anything else as typed. */
+export const productFormWords = (v: string, tr: Translator): string => {
+  const r = readProductForm(v);
+  if ('listed' in r) return tr.t(`app.doc.chain.form.${PRODUCT_FORM_KEY[r.listed]}` as AppKey);
+  if ('other' in r)
+    return r.other ? `${tr.t('app.doc.chain.form.other')}: ${seen(r.other)}` : tr.t('app.doc.chain.form.other');
+  return seen(r.text);
+};
+
 /** The document's facts as sealed. Empty ones are left out. */
 export const DocumentFacts: React.FC<{
   /** Shown to a checker: "Issued by" is then the holder's statement, not "your" statement. */
@@ -96,6 +106,8 @@ export const DocumentFacts: React.FC<{
   const tr = useT();
   const { t } = tr;
   const kind = DOCUMENT_CHAIN_ENABLED ? documentKindOf(f) : undefined;
+  // A batch's or lot's details that are not counts, read from the start of its notes (chain-details.ts).
+  const { details, rest: notes } = parseChainDetails(kind, f.notes);
   const targets = f.about.map((a) => (a.recordId && aboutTarget ? aboutTarget(a.recordId) : undefined));
   const linked = targets.some(Boolean);
   return (
@@ -106,6 +118,24 @@ export const DocumentFacts: React.FC<{
       {f.issuer && <Fact label={t(checker ? 'app.doc.k.issuerHolder' : 'app.doc.k.issuer')}>{seen(f.issuer)}</Fact>}
       {f.reference && <Fact label={t('app.doc.k.reference')}>{seen(f.reference)}</Fact>}
       {f.issued && <Fact label={t('app.doc.k.issued')}>{f.issued}</Fact>}
+      {details.harvested && (
+        <Box data-chain-fact="harvested">
+          <Fact label={t('app.doc.k.harvested')}>{details.harvested}</Fact>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+            {t(checker ? 'app.doc.k.harvestedNoteHolder' : 'app.doc.k.harvestedNote')}
+          </Typography>
+        </Box>
+      )}
+      {details.productForm && (
+        <Box data-chain-fact="productForm">
+          <Fact label={t('app.doc.k.productForm')}>{productFormWords(details.productForm, tr)}</Fact>
+        </Box>
+      )}
+      {details.planVersion && (
+        <Box data-chain-fact="planVersion">
+          <Fact label={t('app.doc.k.planVersion')}>{seen(details.planVersion)}</Fact>
+        </Box>
+      )}
       <Fact label={t('app.doc.k.files')}>
         {f.files.map((file) => (
           <Box component="span" key={file.sha256} sx={{ display: 'block', mb: 0.75 }} data-document-file="">
@@ -158,10 +188,10 @@ export const DocumentFacts: React.FC<{
         </Box>
       )}
       <Fact label={t('app.doc.k.holder')}>{seen(f.holder)}</Fact>
-      {f.notes && (
+      {notes && (
         <Fact label={t('app.doc.k.notes')}>
           <Box component="span" sx={{ whiteSpace: 'pre-wrap' }}>
-            {seenNotes(f.notes)}
+            {seenNotes(notes)}
           </Box>
         </Fact>
       )}

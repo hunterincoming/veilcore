@@ -63,6 +63,13 @@ export const document = {
   'app.doc.k.sealed': 'Scellé (horloge de cet appareil)',
   'app.doc.k.dated': 'Date sur Midnight',
   'app.doc.k.proofCode': 'Code de preuve',
+  'app.doc.k.harvested': 'Date de récolte',
+  'app.doc.k.harvestedNote':
+    'Votre propre déclaration. La date de l’enregistrement est le jour où il a été scellé, pas celle-ci.',
+  'app.doc.k.harvestedNoteHolder':
+    'Déclaration du détenteur. La date de l’enregistrement est le jour où il a été scellé, pas celle-ci.',
+  'app.doc.k.productForm': 'Forme du produit',
+  'app.doc.k.planVersion': 'Version du plan de culture',
   'app.doc.fileSize': '{size} octets',
   'app.doc.share.title': 'Prouver que vous aviez ce fichier',
   'app.doc.share.text':
@@ -307,6 +314,26 @@ export const document = {
     'Les comptes et les poids vont ici et nulle part ailleurs : ne les répétez ni dans le titre ni dans les notes. Ils sont scellés tels que vous les saisissez, non tels que quelqu’un les a mesurés, pour que vous puissiez plus tard en prouver un, comme « au plus 100 plantes », sans montrer les autres.',
   'app.doc.chain.note.site': 'Site',
   'app.doc.chain.note.variety': 'Variété',
+  'app.doc.chain.more.harvest-lot': 'Date de récolte et forme du produit (facultatif)',
+  'app.doc.chain.more.grow-batch': 'Version du plan de culture (facultatif)',
+  'app.doc.chain.f.harvested': 'Date de récolte',
+  'app.doc.chain.f.harvestedHelp':
+    'Le jour de la récolte, selon votre déclaration. Elle va dans les notes. Elle ne peut pas être postérieure à aujourd’hui : la date de l’enregistrement est le jour où vous le scellez.',
+  'app.doc.chain.f.form': 'Forme du produit',
+  'app.doc.chain.f.formHelp': 'Ce qu’est le lot maintenant. Elle va dans les notes.',
+  'app.doc.chain.f.formOther': 'Quelle forme',
+  'app.doc.chain.f.plan': 'Version du plan de culture',
+  'app.doc.chain.f.planHelp':
+    'Comme votre plan de culture la nomme, par exemple « v3 » ou « 2026-A ». Elle va dans les notes.',
+  'app.doc.chain.form.none': 'Non indiquée',
+  'app.doc.chain.form.driedFlower': 'Fleurs séchées',
+  'app.doc.chain.form.trim': 'Résidus de manucure (trim)',
+  'app.doc.chain.form.freshFrozen': 'Congelé frais',
+  'app.doc.chain.form.extract': 'Extrait',
+  'app.doc.chain.form.seed': 'Graines',
+  'app.doc.chain.form.other': 'Autre',
+  'app.doc.chain.need.harvested':
+    'La date de récolte ne peut pas être postérieure à aujourd’hui, le jour où cet enregistrement est scellé.',
   'app.doc.chain.titleFor.grow-batch': 'Lot de culture {id}',
   'app.doc.chain.titleFor.harvest-lot': 'Lot de récolte {id}',
   'app.doc.chain.need.reference': 'Indiquez l’identifiant du lot.',

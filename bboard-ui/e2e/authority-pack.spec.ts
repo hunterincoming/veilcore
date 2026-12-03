@@ -80,7 +80,16 @@ const seal = async (page: Page): Promise<string> => {
 const chainRecord = async (
   page: Page,
   kind: 'grow-batch' | 'harvest-lot',
-  o: { ref: string; date: string; numbers: string[]; about: RegExp },
+  o: {
+    ref: string;
+    date: string;
+    numbers: string[];
+    about: RegExp;
+    /** Under the form's optional fold: a batch's plan version, a lot's harvest date and product form. */
+    plan?: string;
+    harvested?: string;
+    form?: string;
+  },
 ): Promise<string> => {
   await page.goto('/documents/new?lang=en');
   await page.locator(`[data-chain-start-kind="${kind}"]`).click();
@@ -92,6 +101,15 @@ const chainRecord = async (
   for (const [i, v] of o.numbers.entries()) await numbers.locator(`input[data-slot="${i}"]`).fill(v);
   await page.getByLabel(kind === 'grow-batch' ? 'Batch ID' : 'Lot ID').fill(o.ref);
   await page.locator('input[type=date]').fill(o.date);
+  if (o.plan || o.harvested || o.form) {
+    await page.locator('[data-chain-more-toggle]').click();
+    if (o.plan) await page.locator('input[data-chain-plan]').fill(o.plan);
+    if (o.harvested) await page.locator('input[data-chain-harvested]').fill(o.harvested);
+    if (o.form) {
+      await page.getByRole('combobox', { name: 'Product form' }).click();
+      await page.getByRole('option', { name: o.form, exact: true }).click();
+    }
+  }
   await pickAbout(page, o.about);
   await page.getByLabel('Held by').fill(HELD_BY);
   return seal(page);
@@ -167,12 +185,15 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     date: '2026-06-02',
     numbers: ['120', '80', '12.50'],
     about: /Clone line 7/,
+    plan: 'PC-2026 v3',
   });
   const lotWithReport = await chainRecord(page, 'harvest-lot', {
     ref: 'L-0007',
     date: '2026-09-10',
     numbers: ['118', '51200', '10400'],
     about: /Grow batch B-0042/,
+    harvested: '2026-09-08',
+    form: 'Dried flower',
   });
   const lotWithout = await chainRecord(page, 'harvest-lot', {
     ref: 'L-0008',
@@ -268,6 +289,15 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   );
   await expect(pack.locator('[data-pack-patients]')).toHaveText(PATIENTS);
   await expect(pack.locator(`[data-production="${batchId}"]`)).toContainText('120 plantas, 80 en floración');
+  // The details that are not counts, from the start of each record's notes, in the pack's language.
+  await expect(pack.locator(`[data-production="${batchId}"] [data-pack-detail]`)).toHaveText([
+    'Plan de cultivo: PC-2026 v3',
+  ]);
+  await expect(pack.locator(`[data-production="${lotWithReport}"] [data-pack-detail]`)).toHaveText([
+    'Fecha de cosecha declarada: 2026-09-08',
+    'Forma del producto: Flor seca',
+  ]);
+  await expect(pack.locator(`[data-production="${lotWithout}"] [data-pack-detail]`)).toHaveCount(0);
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toHaveAttribute('data-chromatography', 'document');
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toContainText('Documento sellado: «COA for lot L-0007»');
   await expect(pack.locator(`[data-lot="${lotWithout}"]`)).toHaveAttribute('data-chromatography', 'missing');

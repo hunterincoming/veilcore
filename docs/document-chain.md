@@ -63,8 +63,60 @@ so; it cannot check free text.
 - the reference field named "Batch ID" or "Lot ID" (required);
 - the date;
 - a site label and a variety, which go into the notes as two lines ("Site: …", "Variety: …");
+- under a fold whose button names what is in it: a harvest lot's **harvest date** and **product
+  form**, and a grow batch's **cultivation plan version** (below, "Details that are not counts");
 - "What it's about": the source record for a batch, the batch for a lot;
 - a title that defaults to the kind and the ID ("Grow batch B-0042").
+
+### Details that are not counts (3 Dec 2026)
+
+Status: built, with unit tests and browser tests against the stand-in registry. Not yet on
+veilcore.org and not run on the main network.
+
+Asked for by a cultivator working toward EU GACP, which wants each lot's harvest date and form
+and the plan a batch was grown under. All optional, all the holder's own statement.
+
+| Detail | On | How it is typed | Sealed in the notes as |
+|---|---|---|---|
+| Harvest date | harvest lot | a date picker; refused when later than today, the day the record is sealed | `Harvest date: 2026-11-20` |
+| Product form | harvest lot | dried flower, trim, fresh frozen, extract, seed, or other (then typed) | `Product form: Dried flower`, or `Product form: Other: rosin` |
+| Cultivation plan version | grow batch | free text, one line, as the plan names it | `Cultivation plan version: v3` |
+
+**Why the notes and not new numbers.** The two forms above are frozen: a form's id is the hash
+of its file, and a new slot would be a new form, a new id and a new kind. A date is not a count,
+and a product form or a plan version is a label nobody would prove a limit on. The notes are
+already sealed, locked and committed, so nothing changes in how any record hashes, in this app,
+the registry, the contracts or the SDKs, and SPEC 4.5 is untouched (no value is in both the field
+set and the notes). Nothing else in the record format, registry, contracts or sponsor changed.
+
+**How they are written** (`bboard-ui/src/veilcore/chain-details.ts`). As labelled lines at the
+start of the notes, then a blank line, then what was there before (the site and variety lines
+and the holder's notes), like a plant record's origin block (`origin-notes.ts`). The labels and
+the listed product forms are always this English, whatever the screen's language, so every
+record reads the same and a page can read them back; the screens show them in the reader's
+language. A value is flattened to one line. A harvest date is sealed only as a real calendar
+day. When nothing is given the notes are exactly as before, and holder's notes that would start
+with one of these labels get a `Notes:` line first, so they can't pose as a sealed detail.
+
+**The record's date and the harvest date are different things.** The record's own date is the day
+it was sealed, shown on its page and checked on Midnight. The harvest date is what the holder
+says; the form refuses one later than today (this device's calendar), and both pages say, beside
+it, that it is the holder's statement and not the record's date.
+
+**Where they show.**
+
+- The record's own page and a document check page (`DocumentFacts`): each as its own line,
+  taken out of the notes. A check page shows them only when they are in the fields the holder put
+  in the link, the same rule as every other typed detail; the public `/verify/<id>` page never
+  shows a document's fields, so it never shows these.
+- The pack for the authority (REPROCANN / SEDRONAR): under each batch's and lot's name in the
+  production table, in the pack's language ("Plan de cultivo: …", "Fecha de cosecha declarada:
+  …", "Forma del producto: …"). The pack still picks lots by the record's date, not the harvest
+  date.
+- The evidence bundle: in the record's sealed notes, as sealed (its README does not list them
+  apart).
+- The sheet made in the browser (below) is unchanged: it stays "version 1", the same bytes for the
+  same details, and doesn't carry these. The sealed notes do.
 
 ### The file
 
@@ -203,9 +255,15 @@ doesn't hold is listed by the name sealed with the link, marked "not on this dev
   one is refused when sealed, when made, by the last gate before a save, by the send queue and
   on a restore, with nothing of it sent.
 - `bboard-ui/src/veilcore/device-only-claims.test.ts`: see `device-only-records.md`.
+- `bboard-ui/src/veilcore/chain-details.test.ts`: the details sealed into the notes and read
+  back, a harvest date that is not a real day or is after the sealing day refused, holder notes
+  that can't pose as a block, the forms' slots unchanged, the product forms in five languages, and
+  the lines in the pack.
 - `bboard-ui/e2e/document-chain.spec.ts` (a real browser against the stand-in registry): a
-  source record, a grow batch about it kept on the device only with a made sheet, a harvest lot
-  about the batch, a lab report about the lot; the chain view; then the lab report's link with
+  source record, a grow batch about it kept on the device only with a made sheet and a plan
+  version, a harvest lot about the batch with a harvest date (a later one refused first) and a
+  product form, both read back on the record page and the stranger's check page, a lab report
+  about the lot; the chain view; then the lab report's link with
   its chain opened in a browser with nothing in it, followed to the top, with each page's date
   line; and what the registry was sent for the batch.
 - `bboard-ui/src/i18n/copy-truth.test.ts`: the "what's live where" rows and the sentences that
