@@ -312,7 +312,7 @@ describe("configuration", () => {
     void _drop;
     const c = loadConfig({
       ...without,
-      INDEXER_URL: "https://i.example/graphql?api_key=abcdefgh12345678",
+      INDEXER_URL: "https://i.example/graphql?id=abcdefgh12345678",
       INDEXER_WS_URL: "wss://user:passw0rdpassw0rd@i.example/ws",
       NODE_WS_URL: "wss://n.example/0123456789abcdef0123456789abcdef",
     });
