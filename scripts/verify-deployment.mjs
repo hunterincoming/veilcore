@@ -59,7 +59,7 @@ import { fromHex, stateFacts, txFacts } from './v2/ledger.mjs';
 import { checkV2Contract } from './v2/history.mjs';
 import { constructorDataHex } from './v2/constructor.mjs';
 import { isBlockfrostUrl, refused403 } from './v2/blockfrost.mjs';
-import { ownIndexerFromEnv } from './v2/midnight-endpoints.mjs';
+import { ownIndexerFromEnv, unusedAuthWarning } from './v2/midnight-endpoints.mjs';
 
 const USAGE =
   'Usage: npm run verify:deployment -- [--network mainnet|preprod] [--contract veilcore|veilcore-claims] [--indexer <url>] [--second-indexer <url>]\n' +
@@ -135,7 +135,7 @@ const indexerFor = (url, d, label) => {
 };
 
 /** Which indexer(s) to ask, from the options, the environment and the deployments file. */
-export const chooseIndexers = (opts, d, env = process.env) => {
+export const chooseIndexers = (opts, d, env = process.env, warn = (line) => process.stderr.write(`${line}\n`)) => {
   let first;
   // A provider's indexer from the environment (scripts/v2/midnight-endpoints.mjs): its address
   // and key are never on the command line and never shown, only its host.
@@ -144,6 +144,10 @@ export const chooseIndexers = (opts, d, env = process.env) => {
     own = opts.indexer === undefined && (d.network === 'mainnet' || d.network === 'preprod') ? ownIndexerFromEnv(d.network, env) : undefined;
   } catch (e) {
     throw new CannotCheck(e instanceof Error ? e.message : String(e));
+  }
+  if (opts.indexer === undefined && own === undefined && (d.network === 'mainnet' || d.network === 'preprod')) {
+    const unused = unusedAuthWarning(d.network, env, `${d.network === 'mainnet' ? 'VEILCORE_MIDNIGHT_MAINNET' : 'VEILCORE_MIDNIGHT_PREPROD'}_INDEXER_URL`);
+    if (unused !== undefined) warn(unused);
   }
   if (opts.indexer !== undefined) first = indexerFor(opts.indexer, d, '--indexer');
   else if (own !== undefined)

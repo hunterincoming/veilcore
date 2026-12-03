@@ -55,7 +55,7 @@ const SCHEME = { indexer: 'https:', indexerWS: 'wss:', node: 'https:', nodeWS: '
 const NETWORK_NAME = { mainnet: 'Mainnet', preprod: 'Preprod' };
 const set = (env, name) => (env[name] ?? '').trim();
 
-/** A host name that says which network it serves (as scripts/verify-deployment.mjs reads one). */
+/** A host name or path that says which network it serves (as scripts/verify-deployment.mjs reads a host). */
 const NAMES_NETWORK = {
   mainnet: /(^|[^a-z])mainnet([^a-z]|$)/i,
   preprod: /(^|[^a-z])preprod([^a-z]|$)/i,
@@ -63,13 +63,53 @@ const NAMES_NETWORK = {
   testnet: /(^|[^a-z])testnet([^a-z]|$)/i,
 };
 
-/** What in an address must stay out of a log: query values, a user name or password, a long path part. */
-const addressSecrets = (url) => [
-  ...url.searchParams.values(),
-  decodeURIComponent(url.username),
-  decodeURIComponent(url.password),
-  ...url.pathname.split('/').filter((p) => /^[A-Za-z0-9_.~%-]{20,}$/.test(p)),
-];
+/** A path part that looks like a key: 8 or more characters with a digit or mixed case, or 20 or more. */
+const looksLikeKey = (p) =>
+  p.length >= 8 && /^[A-Za-z0-9_.~%+=-]+$/.test(p) && (p.length >= 20 || /\d/.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p)));
+
+/**
+ * Every form a value can take when an address carrying it is printed: as written, decoded
+ * ("+" as a plus and as a space), percent-encoded and form-encoded, and without base64 padding.
+ * A key such as Ab+cD/eF==gh12 is put in an address as Ab%2BcD%2FeF%3D%3Dgh12.
+ */
+export const valueForms = (raw) => {
+  const forms = new Set([raw]);
+  const decode = (v, plusIsSpace) => {
+    try {
+      return decodeURIComponent(plusIsSpace ? v.replace(/\+/g, ' ') : v);
+    } catch {
+      return undefined;
+    }
+  };
+  for (const d of [raw, decode(raw, false), decode(raw, true)]) {
+    if (d === undefined) continue;
+    forms.add(d);
+    forms.add(encodeURIComponent(d));
+    forms.add(new URLSearchParams([['k', d]]).toString().slice(2));
+  }
+  for (const f of [...forms]) {
+    const unpadded = f.replace(/(=|%3D)+$/i, '');
+    if (unpadded !== f) forms.add(unpadded);
+  }
+  return [...forms];
+};
+
+/**
+ * What in an address must stay out of a log, in every form (valueForms): query values as
+ * written in the address, a user name or password, and any path part that looks like a key.
+ */
+const addressSecrets = (url) =>
+  [
+    ...url.search
+      .replace(/^\?/, '')
+      .split('&')
+      .map((kv) => kv.slice(kv.indexOf('=') + 1)),
+    url.username,
+    url.password,
+    ...url.pathname.split('/').filter(looksLikeKey),
+  ]
+    .filter((v) => v !== '')
+    .flatMap(valueForms);
 
 /** The optional key settings: `{ query?: [name, value], headers, secrets }`. */
 const authFrom = (network, env) => {
@@ -80,7 +120,7 @@ const authFrom = (network, env) => {
     const m = /^([A-Za-z0-9_.-]{1,64})=(\S+)$/.exec(q);
     if (!m) throw new Error(`${v.authQuery} must be name=value with no spaces (for example api_key=…). Nothing was read.`);
     out.query = [m[1], m[2]];
-    out.secrets.push(m[2]);
+    out.secrets.push(...valueForms(m[2]));
   }
   const h = set(env, v.authHeader);
   if (h !== '') {
@@ -105,10 +145,17 @@ const addressFrom = (network, env, part, auth) => {
   }
   if (url === undefined || url.protocol !== SCHEME[part])
     throw new Error(`${name} must start with ${SCHEME[part]}//. Nothing was read.`);
+  let path = url.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // the path as written
+  }
+  // The host or the path: many providers name the network in the path (…/preprod/graphql).
   const other = network === 'mainnet' ? ['preprod', 'preview', 'testnet'] : ['mainnet'];
   for (const n of other)
-    if (NAMES_NETWORK[n].test(url.hostname))
-      throw new Error(`${name} (${url.host}) is a ${n} address, but the network is ${network}. Nothing was read.`);
+    if (NAMES_NETWORK[n].test(url.hostname) || NAMES_NETWORK[n].test(path))
+      throw new Error(`${name} names ${n} in its host or path, but the network is ${network}. Nothing was read.`);
   if (auth.query !== undefined) url.searchParams.set(auth.query[0], auth.query[1]);
   return url;
 };
@@ -178,6 +225,20 @@ export const blockfrostEndpoints = (network, projectId) => {
   };
 };
 
+/**
+ * A key setting with nothing to use it: what to say, or undefined. `needs` names what is
+ * missing ("all four addresses", or the indexer address for verify:deployment). Names only.
+ */
+export const unusedAuthWarning = (network, env = process.env, needs = 'all four addresses') => {
+  const v = endpointVars(network);
+  const set_ = [v.authQuery, v.authHeader].filter((n) => set(env, n) !== '');
+  if (set_.length === 0) return undefined;
+  return (
+    `Warning: ${set_.join(' and ')} ${set_.length === 1 ? 'is' : 'are'} set, but not ${needs} of the provider, ` +
+    'so the key is not used: this run uses Blockfrost (or the relay). Set the addresses, or unset the key.'
+  );
+};
+
 /** What to say when a network has neither its four addresses nor a Blockfrost project id. */
 export const noEndpointsMessage = (network) => {
   const v = endpointVars(network);
@@ -196,10 +257,12 @@ export const noEndpointsMessage = (network) => {
  * otherwise Blockfrost with the network's project id. Throws, naming settings only, when
  * neither is there. Never logs.
  */
-export const midnightEndpoints = (network, env = process.env) => {
+export const midnightEndpoints = (network, env = process.env, warn = (line) => process.stderr.write(`${line}\n`)) => {
   if (!PROVIDER_NETWORKS.includes(network)) throw new Error(`midnightEndpoints is for mainnet and preprod, not ${String(network)}.`);
   const own = ownEndpointsFromEnv(network, env);
   if (own !== undefined) return own;
+  const unused = unusedAuthWarning(network, env, 'all four addresses');
+  if (unused !== undefined) warn(unused);
   const id = set(env, BLOCKFROST_VARS[network]);
   if (!/^[A-Za-z0-9_-]{8,}$/.test(id)) throw new Error(noEndpointsMessage(network));
   return blockfrostEndpoints(network, id);

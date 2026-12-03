@@ -31,6 +31,8 @@ export declare const ownEndpointsFromEnv: (network: ProviderNetwork, env?: Env) 
 export declare const ownIndexerFromEnv: (network: ProviderNetwork, env?: Env) => MidnightIndexer | undefined;
 export declare const blockfrostEndpoints: (network: ProviderNetwork, projectId: string) => MidnightEndpoints;
 export declare const noEndpointsMessage: (network: ProviderNetwork) => string;
-export declare const midnightEndpoints: (network: ProviderNetwork, env?: Env) => MidnightEndpoints;
+export declare const midnightEndpoints: (network: ProviderNetwork, env?: Env, warn?: (line: string) => void) => MidnightEndpoints;
+export declare const unusedAuthWarning: (network: ProviderNetwork, env?: Env, needs?: string) => string | undefined;
+export declare const valueForms: (raw: string) => string[];
 export declare const requireNoHeader: <E extends { headers?: Readonly<Record<string, string>>; network: ProviderNetwork }>(endpoints: E) => E;
 export declare const WS_COMPRESSION_VAR: string;

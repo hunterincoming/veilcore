@@ -26,6 +26,7 @@ import { encryptWithPassphrase, passphraseProblem } from '../age-key';
 import { createDecipheriv, createHmac, hkdfSync, scryptSync } from 'node:crypto';
 import { readSession } from '../../../scripts/v2/session.mjs';
 import { BlockfrostEnvironment, chainEndpointsFor, endpointSecretsFor } from '../config';
+import { scrub } from '../logger-utils';
 import { WS_COMPRESSION_VAR as WS_VAR_IN_SCRIPTS } from '../../../scripts/v2/midnight-endpoints.mjs';
 import { WS_COMPRESSION_VAR } from '../../../api/src/indexer-websocket';
 
@@ -487,6 +488,21 @@ describe('how the tools reach mainnet and preprod (scripts/v2/midnight-endpoints
       }
       expect(said).toMatch(/which cannot send a header/);
       expect(said).not.toContain(KEY);
+    });
+  });
+
+  it('a key with + / and = in it (apikey=Ab+cD/eF==gh12) never reaches the log, however the address is printed', () => {
+    const { VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: _q, ...noQuery } = own;
+    void _q;
+    withEnv({ ...noQuery, VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: 'apikey=Ab+cD/eF==gh12' }, () => {
+      const e = handed('mainnet');
+      expect(e.nodeWS).toBe('wss://rpc.example.org/?apikey=Ab%2BcD%2FeF%3D%3Dgh12');
+      const secrets = endpointSecretsFor('mainnet');
+      // A websocket reconnect printing the address, and a JSON log line holding it.
+      const line = `reconnecting to ${e.nodeWS} ${JSON.stringify({ indexer: e.indexer, ws: e.indexerWS })}`;
+      expect(scrub(line, secrets)).not.toMatch(/Ab|cD|eF|gh12/);
+      // The scrubber alone, given only the key as typed, also catches its encoded forms.
+      expect(scrub(line, ['Ab+cD/eF==gh12'])).not.toMatch(/Ab%2B|gh12/);
     });
   });
 

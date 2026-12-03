@@ -27,6 +27,7 @@ import {
   ownEndpointsFromEnv,
   ownIndexerFromEnv,
   requireNoHeader,
+  unusedAuthWarning,
 } from './v2/midnight-endpoints.mjs';
 
 const d = loadDeployments('mainnet');
@@ -357,12 +358,12 @@ test('endpoints: all four or none, https and wss only, never another network, an
   }
   assert.match(
     message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.node]: 'https://rpc.midnight-preprod.example.org' })),
-    /is a preprod address, but the network is mainnet/,
+    /^VEILCORE_MIDNIGHT_MAINNET_NODE_URL names preprod in its host or path, but the network is mainnet\. Nothing was read\.$/,
   );
   const pre = endpointVars('preprod');
   assert.match(
     message(() => ownIndexerFromEnv('preprod', { [pre.indexer]: 'https://midnight-mainnet.example.org/graphql' })),
-    /is a mainnet address, but the network is preprod/,
+    /^VEILCORE_MIDNIGHT_PREPROD_INDEXER_URL names mainnet in its host or path, but the network is preprod\. Nothing was read\.$/,
   );
   for (const bad of ['justakey', 'name=', 'na me=value', `k=${KEY} extra`]) {
     const m = message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.authQuery]: bad }));
@@ -371,6 +372,60 @@ test('endpoints: all four or none, https and wss only, never another network, an
   }
   assert.match(message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.authHeader]: `x-api-key ${KEY}` })), /_AUTH_HEADER must be "Name: value"/);
   assert.match(message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.authHeader]: `x-api-key: ${KEY}\nx-other: 1` })), /_AUTH_HEADER must be/);
+});
+
+test('endpoints: a key with + / and = in it never reaches a printed address, in any form (apikey=Ab+cD/eF==gh12)', () => {
+  const key = 'Ab+cD/eF==gh12';
+  const e = ownEndpointsFromEnv('mainnet', { ...OWN, VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: `apikey=${key}` });
+  // The address carries it percent-encoded.
+  assert.equal(e.nodeWS, 'wss://rpc.example.org/?apikey=Ab%2BcD%2FeF%3D%3Dgh12');
+  for (const form of [key, 'Ab%2BcD%2FeF%3D%3Dgh12', 'Ab cD/eF==gh12']) assert.ok(e.secrets.includes(form), form);
+  // A base64 key printed without its padding.
+  const padded = ownEndpointsFromEnv('mainnet', { ...OWN, VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: 'apikey=AbcD+eF/gh12==' });
+  for (const form of ['AbcD+eF/gh12', 'AbcD%2BeF%2Fgh12']) assert.ok(padded.secrets.includes(form), form);
+  // Replacing every secret in every address, and in the address as URL and as JSON print it, leaves nothing of the key.
+  const scrubbed = (text) => [...e.secrets].sort((a, b) => b.length - a.length).reduce((t, x) => t.split(x).join('[redacted]'), text);
+  const printed = [e.indexer, e.indexerWS, e.node, e.nodeWS, new URL(e.nodeWS).toString(), JSON.stringify({ url: e.indexer })].join(' ');
+  assert.doesNotMatch(scrubbed(printed), /Ab|cD|eF|gh12/);
+  // A key written into the address by the provider, in the query or as a short path part, too.
+  const inAddress = ownEndpointsFromEnv('mainnet', {
+    ...OWN,
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: 'https://indexer.example.org/graphql?token=Ab+cD/eF==gh12',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL: 'wss://rpc.example.org/abcdEFGH',
+  });
+  assert.ok(inAddress.secrets.includes('Ab+cD/eF==gh12'));
+  assert.ok(inAddress.secrets.includes('abcdEFGH'));
+  // Plain words in a path are not secrets.
+  assert.deepEqual(ownEndpointsFromEnv('mainnet', OWN).secrets, []);
+});
+
+test('endpoints: a path that names the other network is refused, as a host is', () => {
+  for (const [name, url] of [
+    ['VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL', 'wss://rpc.example.org/preprod/rpc'],
+    ['VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL', 'https://indexer.example.org/testnet/graphql'],
+    ['VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL', 'wss://indexer.example.org/%70review/ws'],
+  ]) {
+    const m = message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [name]: url }));
+    assert.match(m, new RegExp(`^${name} names (preprod|testnet|preview) in its host or path`));
+    assert.doesNotMatch(m, /example\.org/);
+  }
+});
+
+test('endpoints: a key set without the addresses is not used silently: a warning, naming settings only', () => {
+  const lines = [];
+  const e = midnightEndpoints('mainnet', { VEILCORE_BLOCKFROST_PROJECT_ID: 'mainnetAbCdEf123456', VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: `k=${KEY}` }, (l) => lines.push(l));
+  assert.equal(e.provider, 'blockfrost');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^Warning: VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY is set, but not all four addresses of the provider, so the key is not used/);
+  assert.doesNotMatch(lines[0], new RegExp(KEY));
+  midnightEndpoints('mainnet', { VEILCORE_BLOCKFROST_PROJECT_ID: 'mainnetAbCdEf123456' }, (l) => lines.push(l));
+  assert.equal(lines.length, 1, 'no key setting, no warning');
+  assert.equal(unusedAuthWarning('preprod', { VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER: 'x: y' }), undefined, 'only the network asked about');
+  // verify:deployment says it too, when the indexer address is missing.
+  const said = [];
+  const ix = chooseIndexers(parseArgs([]), d, { VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER: `x-api-key: ${KEY}` }, (l) => said.push(l));
+  assert.equal(ix.first.operator, 'VeilCore');
+  assert.match(said[0], /AUTH_HEADER is set, but not VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL of the provider/);
 });
 
 test('endpoints: a header key is kept for requests a tool makes itself, and refused where the wallet and midnight-js would drop it', () => {
