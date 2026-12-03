@@ -543,3 +543,36 @@ describe('review round 2 of #283', () => {
     expect(asked).toBe(1);
   });
 });
+
+// Review of #289, N1: a failed write of the list (storage full) must not make this page forget a
+// call that may still land, even while an older list is still stored.
+describe('storage full when a call is added', () => {
+  it('the page still holds the new call, and the older ones', () => {
+    const kept = storage();
+    const older = { ...u, identifier: 'ef'.repeat(33) };
+    notePending({ ...older, contract: 'claims', about: ['rec-old'] });
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+      removeItem: (k: string) => void kept.delete(k),
+    });
+    notePending({ ...u, contract: 'claims', about: ['rec-new'] });
+    expect(pendingAbout(['rec-new'], 'claims')?.identifier).toBe(TX);
+    expect(pendingAbout(['rec-old'], 'claims')?.identifier).toBe(older.identifier);
+    // Only the older list is saved; the new call lives in this page until a write succeeds.
+    expect(Object.keys(JSON.parse(kept.get('veilcore.outbox-unconfirmed.v1')!) as object)).toEqual([older.identifier]);
+    // Room again: the next write saves both.
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+      removeItem: (k: string) => void kept.delete(k),
+    });
+    dismissPending('nothing-like-this');
+    notePending({ ...u, identifier: 'aa'.repeat(33), contract: 'claims', about: ['rec-3'] });
+    expect(Object.keys(JSON.parse(kept.get('veilcore.outbox-unconfirmed.v1')!) as object).sort()).toEqual(
+      ['aa'.repeat(33), older.identifier, TX].sort(),
+    );
+  });
+});

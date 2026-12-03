@@ -67,7 +67,7 @@ export const chain = {
   'app.family.named': '«{name}» (clave {key})',
   'app.family.namedKey': 'el registro con clave {key}',
   'app.chain.keepOnScreen':
-    'Mantenga esta página abierta y en pantalla hasta que termine. En un teléfono, la prueba se detiene si la pantalla se bloquea o cambia de aplicación.',
+    'Mantenga esta página abierta y en pantalla hasta que termine. En un teléfono, la prueba se detiene si la pantalla se bloquea o si usted cambia de aplicación.',
   'app.chain.proofInterrupted':
-    'Una prueba en este dispositivo no terminó: la página se cerró o se recargó antes de que acabara. No se envió nada y no se publicó nada. En un teléfono esto puede pasar cuando la pantalla se bloquea, cambia de aplicación o al teléfono le falta memoria. Para intentarlo de nuevo, mantenga la página abierta y en pantalla hasta que termine, o use una computadora.',
+    'Una prueba en este dispositivo no terminó: la página se cerró o se recargó antes de que acabara. No se envió nada y no se publicó nada. En un teléfono esto puede pasar cuando la pantalla se bloquea, cuando usted cambia de aplicación o cuando al teléfono le falta memoria. Para intentarlo de nuevo, mantenga la página abierta y en pantalla hasta que termine, o use una computadora.',
 } satisfies Partial<AppTranslation>;

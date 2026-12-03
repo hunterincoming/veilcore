@@ -329,4 +329,80 @@ describe('a sent claim is never reported as not sent', () => {
     note.sending(sent());
     expect([...s.m.keys()].filter((k) => k.startsWith(PREFIX))).toHaveLength(0);
   });
+
+  it('storage refuses the watch’s list on the next page: the note stays "sending", and the page after hands it on', async () => {
+    const s = storage();
+    const l = locks();
+    const note = noteProofStarted({ ...meta, receipt: { kind: 'claim', recordId: 'VEIL-1', claim: {} } }, l.api);
+    note.sending(sent());
+    await flush();
+    // The next page: an older call already on the watch's list, and storage too full for more.
+    const older = { identifier: 'ef'.repeat(33), sentAt: Date.now(), ttl: Date.now() + 3600_000 };
+    s.m.set(
+      'veilcore.outbox-unconfirmed.v1',
+      JSON.stringify({ [older.identifier]: { ...older, contract: 'claims', about: ['VEIL-9'], state: 'checking' } }),
+    );
+    s.hooks.onSet = (k, v) => {
+      if (k === 'veilcore.outbox-unconfirmed.v1') throw new DOMException('full', 'QuotaExceededError');
+      return v;
+    };
+    const first = await nextPage(l);
+    // Never "nothing was sent"; held on this page; the note kept for the next one.
+    expect(first.fresh.interruptedProofs()).toHaveLength(0);
+    expect(first.pending.pendingAbout(['VEIL-1'], 'claims')?.identifier).toBe(TX);
+    expect(first.fresh.proofNotesForTests()).toEqual([expect.objectContaining({ phase: 'sending' })]);
+    expect(Object.keys(JSON.parse(s.m.get('veilcore.outbox-unconfirmed.v1')!) as object)).toEqual([older.identifier]);
+
+    // Reloaded while storage is still full: the same again, nothing lost.
+    const again = await nextPage(l);
+    expect(again.fresh.interruptedProofs()).toHaveLength(0);
+    expect(again.pending.pendingAbout(['VEIL-1'], 'claims')?.identifier).toBe(TX);
+    expect(again.fresh.proofNotesForTests()).toHaveLength(1);
+
+    // Room again: handed on for good, and the note goes.
+    s.hooks.onSet = undefined;
+    const last = await nextPage(l);
+    expect(last.fresh.interruptedProofs()).toHaveLength(0);
+    expect(last.fresh.proofNotesForTests()).toHaveLength(0);
+    expect(Object.keys(JSON.parse(s.m.get('veilcore.outbox-unconfirmed.v1')!) as object).sort()).toEqual(
+      [older.identifier, TX].sort(),
+    );
+    expect(last.pending.pendingCalls()[TX]).toMatchObject({ state: 'checking', receipt: { recordId: 'VEIL-1' } });
+    // And the reload after that still holds it, from storage alone.
+    const after = await nextPage(l);
+    expect(after.pending.pendingAbout(['VEIL-1'], 'claims')?.identifier).toBe(TX);
+    expect(after.fresh.interruptedProofs()).toHaveLength(0);
+  });
+
+  it('storage refuses the watch’s list with nothing stored before: still kept for the next page', async () => {
+    const s = storage();
+    const l = locks();
+    noteProofStarted(meta, l.api).sending(sent());
+    await flush();
+    s.hooks.onSet = (k, v) => {
+      if (k === 'veilcore.outbox-unconfirmed.v1') throw new DOMException('full', 'QuotaExceededError');
+      return v;
+    };
+    const first = await nextPage(l);
+    expect(first.pending.pendingAbout(['VEIL-1'], 'claims')?.identifier).toBe(TX);
+    // This page's memory is gone on reload; the note is not.
+    const again = await nextPage(l);
+    expect(again.pending.pendingAbout(['VEIL-1'], 'claims')?.identifier).toBe(TX);
+    expect(again.fresh.interruptedProofs()).toHaveLength(0);
+  });
+
+  it('already on the watch’s saved list: the note just goes', async () => {
+    const s = storage();
+    const l = locks();
+    noteProofStarted(meta, l.api).sending(sent());
+    await flush();
+    const u = sent();
+    s.m.set(
+      'veilcore.outbox-unconfirmed.v1',
+      JSON.stringify({ [TX]: { ...u, contract: 'claims', about: ['VEIL-1'], state: 'checking' } }),
+    );
+    const { fresh, pending } = await nextPage(l);
+    expect(fresh.proofNotesForTests()).toHaveLength(0);
+    expect(pending.pendingCalls()[TX]?.state).toBe('checking');
+  });
 });

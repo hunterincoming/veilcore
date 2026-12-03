@@ -282,16 +282,31 @@ export const dropOfferKeys = (recordId: string): void => dropPairs(OFFER_KEYS, r
  */
 const UNCONFIRMED = 'veilcore.outbox-unconfirmed.v1';
 
-export const unconfirmedCallsStored = (): Record<string, unknown> => {
+/** The list as last saved in storage, without this page's unsaved copy. */
+const unconfirmedCallsOnDisk = (): Record<string, unknown> => {
   try {
     const raw = localStorage.getItem(UNCONFIRMED);
-    if (raw === null) return (memory.get(UNCONFIRMED) as Record<string, unknown> | undefined) ?? {};
+    if (raw === null) return {};
     const v: unknown = JSON.parse(raw);
     return isObject(v) ? v : {};
   } catch {
-    return (memory.get(UNCONFIRMED) as Record<string, unknown> | undefined) ?? {};
+    return {};
   }
 };
+
+/**
+ * The list this page goes by. When the last write failed (storage full), this page's copy is the
+ * newer one, and is read first even though an older list is still stored: a failed write must
+ * never make this page forget a call that may still land.
+ */
+export const unconfirmedCallsStored = (): Record<string, unknown> => {
+  const unsaved = memory.get(UNCONFIRMED) as Record<string, unknown> | undefined;
+  return unsaved ? { ...unsaved } : unconfirmedCallsOnDisk();
+};
+
+/** Whether this call is in the list as saved in storage, so a reload still has it (proof-underway.ts). */
+export const unconfirmedCallSaved = (identifier: string): boolean =>
+  Object.hasOwn(unconfirmedCallsOnDisk(), identifier);
 
 export const storeUnconfirmedCalls = (all: Readonly<Record<string, unknown>>): void => {
   try {

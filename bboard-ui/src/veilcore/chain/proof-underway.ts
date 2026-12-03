@@ -20,6 +20,14 @@
 // storage is full, or anything else), the note is removed, so that nothing at all is said later.
 // Silence is honest; "nothing was sent" would not be. Each claim has its own storage key, and no
 // other page writes to it (see above), so nothing can put an older "proving" note back over it.
+// (If storage refused even the removal, the "proving" note would stay; removing needs no space,
+// and no browser is known to refuse it, so this is left as the one case not covered.)
+//
+// The same goes for the next page's hand-off of a dead "sending" note to the unconfirmed-call
+// watch (checkInterruptedProofs): the note is the only lasting record that the claim went out,
+// so it is let go only once the watch's own entry is really in storage. Removing the note first
+// frees the room the entry needs; if the entry still isn't saved, the note is put back as it was
+// ("sending", never "nothing was sent"), and the next page tries again.
 //
 // Whether a note's page is really gone: the page asks for a Web Lock named for the note before
 // the note is written, and holds it while the call runs; the browser lets go of it when the page
@@ -36,7 +44,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { isNumber, isObject, isString } from '../json';
-import { notePending, pendingCalls, type PendingCall, type PendingReceipt } from './pending-calls';
+import { notePending, type PendingCall, type PendingReceipt } from './pending-calls';
+import { unconfirmedCallSaved } from '../outbox';
 import type { Unconfirmed } from './unconfirmed';
 
 /** One storage key per claim: this, then the note's id. */
@@ -253,27 +262,39 @@ export const checkInterruptedProofs = async (
   } catch {
     return;
   }
-  const already = pendingCalls();
   const found: Underway[] = [];
   for (const n of candidates) {
     if (alive.has(LOCK_PREFIX + n.id) || runningHere.has(n.id)) continue;
     // As it is now, not as it was before the locks were asked about.
     const cur = read(n.id);
     if (!cur) continue;
-    if (cur.phase === 'sending' && cur.sending) {
-      if (!(cur.sending.identifier in already))
-        notePending({
-          ...cur.sending,
-          contract: cur.contract,
-          about: cur.about,
-          ...(cur.address ? { address: cur.address } : {}),
-          ...(cur.receipt ? { receipt: cur.receipt } : {}),
-        });
-      drop(n.id);
-    } else found.push(cur);
+    if (cur.phase === 'sending' && cur.sending) handOn(cur, cur.sending);
+    else found.push(cur);
   }
   stopped = found;
   changed();
+};
+
+/**
+ * A dead page's "sending" note to the unconfirmed-call watch (pending-calls.ts). The note goes
+ * only once the watch's entry is saved in this browser's storage, not just held in this page's
+ * memory: otherwise it is put back, so the next page tries again.
+ */
+const handOn = (note: Underway, sending: Unconfirmed): void => {
+  if (unconfirmedCallSaved(sending.identifier)) {
+    drop(note.id);
+    return;
+  }
+  // The note first: it frees about the room the watch's entry needs.
+  drop(note.id);
+  notePending({
+    ...sending,
+    contract: note.contract,
+    about: note.about,
+    ...(note.address ? { address: note.address } : {}),
+    ...(note.receipt ? { receipt: note.receipt } : {}),
+  });
+  if (!unconfirmedCallSaved(sending.identifier)) put(note);
 };
 
 /** Claims whose page died while proving: nothing was sent for any of them. */
