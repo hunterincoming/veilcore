@@ -9,7 +9,10 @@ import {
   isBlockfrost,
   offeredProtocols,
   plainForBlockfrost,
+  setWsCompression,
   usePlainForBlockfrost,
+  WS_COMPRESSION_VAR,
+  wsCompression,
 } from './src/indexer-websocket.ts';
 
 const both = [DEFLATE_PROTOCOL, 'graphql-transport-ws'];
@@ -71,5 +74,38 @@ try {
   assert.equal(globalThis.WebSocket, undefined);
 } finally {
   globalThis.WebSocket = before;
+}
+// The rule is a setting, with Blockfrost's hosts as its default.
+const OTHER = 'wss://indexer.example.org/api/v4/graphql/ws';
+const VAR = 'VEILCORE_MIDNIGHT_WS_COMPRESSION';
+const savedVar = process.env[VAR];
+try {
+  assert.equal(WS_COMPRESSION_VAR, VAR);
+  delete process.env[VAR];
+  assert.equal(wsCompression(), 'blockfrost');
+  assert.equal(offeredProtocols(OTHER, both), both);
+  // off: every indexer gets the plain protocol only.
+  process.env[VAR] = 'OFF';
+  assert.equal(wsCompression(), 'off');
+  assert.deepEqual(offeredProtocols(OTHER, both), ['graphql-transport-ws']);
+  assert.deepEqual(offeredProtocols(BF, both), ['graphql-transport-ws']);
+  assert.equal(indexerWebSocket(OTHER, Base), Plain);
+  // on: the library's own offer everywhere, Blockfrost included.
+  process.env[VAR] = 'on';
+  assert.equal(offeredProtocols(BF, both), both);
+  assert.equal(indexerWebSocket(BF, Base), undefined);
+  // Anything else is the default.
+  process.env[VAR] = 'sometimes';
+  assert.equal(wsCompression(), 'blockfrost');
+  // Set in code, it wins over the environment; undefined hands back to it.
+  process.env[VAR] = 'on';
+  setWsCompression('off');
+  assert.deepEqual(offeredProtocols(OTHER, both), ['graphql-transport-ws']);
+  setWsCompression(undefined);
+  assert.equal(offeredProtocols(OTHER, both), both);
+} finally {
+  setWsCompression(undefined);
+  if (savedVar === undefined) delete process.env[VAR];
+  else process.env[VAR] = savedVar;
 }
 console.log('indexer-websocket: all checks passed');

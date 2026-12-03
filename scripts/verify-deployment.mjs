@@ -24,8 +24,10 @@
 //                               state (the ledger data, which changes with every anchored batch)
 //                               is not compared: the verdict does not rest on it.
 //
-// With no --indexer: a Blockfrost project id of your own in the variable the file names
-// (VEILCORE_BLOCKFROST_PROJECT_ID on mainnet) is used if set; otherwise VeilCore's public
+// With no --indexer: a provider's indexer of your own from the environment is used if set
+// (VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL, with an optional key in ..._AUTH_QUERY or
+// ..._AUTH_HEADER; scripts/v2/midnight-endpoints.mjs), then a Blockfrost project id in the
+// variable the file names (VEILCORE_BLOCKFROST_PROJECT_ID on mainnet); otherwise VeilCore's public
 // read-only relay. The relay is run by VeilCore: for an independent check, use an indexer you
 // choose. The project id is never printed; only host names are.
 //
@@ -56,7 +58,8 @@ import { readSession } from './v2/session.mjs';
 import { fromHex, stateFacts, txFacts } from './v2/ledger.mjs';
 import { checkV2Contract } from './v2/history.mjs';
 import { constructorDataHex } from './v2/constructor.mjs';
-import { BLOCKFROST_403, isBlockfrostUrl } from './v2/blockfrost.mjs';
+import { isBlockfrostUrl, refused403 } from './v2/blockfrost.mjs';
+import { ownIndexerFromEnv } from './v2/midnight-endpoints.mjs';
 
 const USAGE =
   'Usage: npm run verify:deployment -- [--network mainnet|preprod] [--contract veilcore|veilcore-claims] [--indexer <url>] [--second-indexer <url>]\n' +
@@ -134,7 +137,17 @@ const indexerFor = (url, d, label) => {
 /** Which indexer(s) to ask, from the options, the environment and the deployments file. */
 export const chooseIndexers = (opts, d, env = process.env) => {
   let first;
+  // A provider's indexer from the environment (scripts/v2/midnight-endpoints.mjs): its address
+  // and key are never on the command line and never shown, only its host.
+  let own;
+  try {
+    own = opts.indexer === undefined && (d.network === 'mainnet' || d.network === 'preprod') ? ownIndexerFromEnv(d.network, env) : undefined;
+  } catch (e) {
+    throw new CannotCheck(e instanceof Error ? e.message : String(e));
+  }
   if (opts.indexer !== undefined) first = indexerFor(opts.indexer, d, '--indexer');
+  else if (own !== undefined)
+    first = { url: own.indexer, shown: own.host, operator: 'the provider in your settings', headers: { ...own.headers }, keyed: true };
   else {
     const bf = d.indexers.find((i) => i.projectIdEnv !== undefined && (env[i.projectIdEnv] ?? '').trim() !== '');
     if (bf !== undefined) {
@@ -166,7 +179,7 @@ export const fetchStateHex = async (ix, address, timeoutMs = 30_000) => {
   } catch (e) {
     throw new CannotCheck(`Could not reach the indexer at ${ix.shown} (${e?.cause?.code ?? e?.name ?? 'network error'}).`);
   }
-  if (!res.ok) throw new CannotCheck(res.status === 403 && isBlockfrostUrl(ix.url) ? BLOCKFROST_403 : `The indexer at ${ix.shown} answered HTTP ${res.status}.`);
+  if (!res.ok) throw new CannotCheck(res.status === 403 && (isBlockfrostUrl(ix.url) || ix.keyed === true) ? refused403(ix.url) : `The indexer at ${ix.shown} answered HTTP ${res.status}.`);
   let body;
   try {
     body = await res.json();
@@ -473,7 +486,7 @@ export const fetchTx = async (ix, ref, timeoutMs = 30_000) => {
   } catch (e) {
     throw new CannotCheck(`Could not reach the indexer at ${ix.shown} (${e?.cause?.code ?? e?.name ?? 'network error'}).`);
   }
-  if (!res.ok) throw new CannotCheck(res.status === 403 && isBlockfrostUrl(ix.url) ? BLOCKFROST_403 : `The indexer at ${ix.shown} answered HTTP ${res.status}.`);
+  if (!res.ok) throw new CannotCheck(res.status === 403 && (isBlockfrostUrl(ix.url) || ix.keyed === true) ? refused403(ix.url) : `The indexer at ${ix.shown} answered HTTP ${res.status}.`);
   let body;
   try {
     body = await res.json();

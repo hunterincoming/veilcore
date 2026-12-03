@@ -28,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { type Logger } from 'pino';
 import { setNetworkId } from '../../../api/src/network-id.js';
 import {
-  blockfrostProjectIdFor,
+  endpointSecretsFor,
   currentDir,
   MainnetConfig,
   PreprodRemoteConfig,
@@ -185,8 +185,7 @@ export const main = async (argv: readonly string[], deps: Deps = {}): Promise<nu
   setNetworkId(o.network);
   let logger: Logger;
   try {
-    const secrets =
-      o.network === 'undeployed' || deps.openSender !== undefined ? [] : [blockfrostProjectIdFor(o.network)];
+    const secrets = o.network === 'undeployed' || deps.openSender !== undefined ? [] : endpointSecretsFor(o.network);
     logger =
       deps.logger ??
       (await createLogger(

@@ -15,3 +15,12 @@ export const isBlockfrostUrl = (url) => {
     return false;
   }
 };
+
+/**
+ * What to say when the endpoint at `url` answers 403. Blockfrost: BLOCKFROST_403. Any other
+ * provider: its key was refused (the address is never repeated; it can carry the key).
+ */
+export const refused403 = (url) =>
+  isBlockfrostUrl(url)
+    ? BLOCKFROST_403
+    : 'The provider refused the request (403): the key in the address or header settings is wrong, or is not for this network.';

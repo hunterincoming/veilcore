@@ -41,7 +41,8 @@ import { sampleSigningKey } from 'ledger-v9-committee';
 import { setNetworkId } from '../../../api/src/network-id.js';
 import { endpointsFor } from '../../../partner-kit/src/network';
 import {
-  blockfrostProjectIdFor,
+  chainEndpointsFor,
+  endpointSecretsFor,
   currentDir,
   MainnetConfig,
   PreprodRemoteConfig,
@@ -61,7 +62,7 @@ import { ROOT, V2_CONTRACTS, loadFingerprintsV2, type V2Pins } from '../../../sc
 import { type Session, IDENTIFY_NOTE, emptySession, readSession, writeSession } from '../../../scripts/v2/session.mjs';
 import { publicKeyOf, runDeploy, type SentTx } from '../../../scripts/v2/deploy-core.mjs';
 import { sendLedger9Tx } from '../../../scripts/v2/send.mjs';
-import { BLOCKFROST_403 } from '../../../scripts/v2/blockfrost.mjs';
+import { refused403 } from '../../../scripts/v2/blockfrost.mjs';
 import { constructorStateBytes, haveCompiled, MANAGED } from '../../../scripts/v2/constructor.mjs';
 
 type Network = 'mainnet' | 'preprod' | 'undeployed';
@@ -154,17 +155,14 @@ const LATEST_QUERY =
 const latestTxFrom =
   (network: Network) =>
   async (address: string): Promise<{ txHash: string }> => {
-    const e =
-      network === 'undeployed'
-        ? endpointsFor('undeployed')
-        : endpointsFor(network, {}, { blockfrostProjectId: blockfrostProjectIdFor(network) });
+    const e = network === 'undeployed' ? endpointsFor('undeployed') : chainEndpointsFor(network);
     const res = await fetch(e.indexer, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ query: LATEST_QUERY, variables: { address } }),
       redirect: 'error',
     });
-    if (res.status === 403) throw new Error(BLOCKFROST_403);
+    if (res.status === 403) throw new Error(refused403(e.indexer));
     const body = (await res.json()) as { data?: { contractAction?: { transaction?: { hash?: string } } } };
     const h = body.data?.contractAction?.transaction?.hash;
     if (typeof h !== 'string') throw new Error(`The indexer does not show the latest transaction of ${address}.`);
@@ -181,17 +179,14 @@ const TX_QUERY =
 const txActionsFrom =
   (network: Network) =>
   async (txHash: string, address: string): Promise<ReturnType<typeof txFacts>> => {
-    const e =
-      network === 'undeployed'
-        ? endpointsFor('undeployed')
-        : endpointsFor(network, {}, { blockfrostProjectId: blockfrostProjectIdFor(network) });
+    const e = network === 'undeployed' ? endpointsFor('undeployed') : chainEndpointsFor(network);
     const res = await fetch(e.indexer, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ query: TX_QUERY, variables: { offset: { hash: txHash } } }),
       redirect: 'error',
     });
-    if (res.status === 403) throw new Error(BLOCKFROST_403);
+    if (res.status === 403) throw new Error(refused403(e.indexer));
     type Tx = { raw?: string; transactionResult?: { status?: string } };
     const body = (await res.json()) as { data?: { transactions?: Tx[] | Tx } };
     const list = body.data?.transactions;
@@ -237,8 +232,7 @@ export const main = async (argv: readonly string[], deps: Deps = {}): Promise<nu
   setNetworkId(o.network);
   let logger: Logger;
   try {
-    const secrets =
-      o.network === 'undeployed' || deps.openSender !== undefined ? [] : [blockfrostProjectIdFor(o.network)];
+    const secrets = o.network === 'undeployed' || deps.openSender !== undefined ? [] : endpointSecretsFor(o.network);
     logger =
       deps.logger ??
       (await createLogger(

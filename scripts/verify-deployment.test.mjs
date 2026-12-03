@@ -17,7 +17,17 @@ import * as v8 from '@midnight-ntwrk/compact-runtime';
 import * as v9 from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { ROOT, loadDeployments } from './deployments.mjs';
 import { chooseIndexers, fetchStateHex, fetchTx, parseArgs } from './verify-deployment.mjs';
-import { BLOCKFROST_403, isBlockfrostUrl } from './v2/blockfrost.mjs';
+import { BLOCKFROST_403, isBlockfrostUrl, refused403 } from './v2/blockfrost.mjs';
+import {
+  BLOCKFROST_VARS,
+  blockfrostEndpoints,
+  endpointVars,
+  midnightEndpoints,
+  noEndpointsMessage,
+  ownEndpointsFromEnv,
+  ownIndexerFromEnv,
+  requireNoHeader,
+} from './v2/midnight-endpoints.mjs';
 
 const d = loadDeployments('mainnet');
 const v1 = (c) => (c.contractVersion ?? 1) === 1;
@@ -270,6 +280,163 @@ test('indexer choice: the relay by default with the site origin; a Blockfrost id
   assert.throws(() => chooseIndexers(parseArgs(['--second-indexer', 'https://veilcore-indexer-relay-production.up.railway.app/indexer']), d, {}), /same indexer/);
   const pre = loadDeployments('preprod');
   assert.deepEqual(chooseIndexers(parseArgs(['--network', 'preprod']), pre, {}).first.headers, { origin: 'https://test.veilcore.org' });
+});
+
+// ── Any provider's endpoints, from settings (scripts/v2/midnight-endpoints.mjs) ──────────
+
+const KEY = 'k3yK3yk3yK3yk3yK3yk3yK3y';
+const OWN = {
+  VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: 'https://indexer.example.org/api/v4/graphql',
+  VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL: 'wss://indexer.example.org/api/v4/graphql/ws',
+  VEILCORE_MIDNIGHT_MAINNET_NODE_URL: 'https://rpc.example.org',
+  VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL: 'wss://rpc.example.org',
+};
+const message = (fn) => {
+  try {
+    fn();
+  } catch (e) {
+    return e.message;
+  }
+  return undefined;
+};
+
+test('endpoints: with no address setting, Blockfrost exactly as before', () => {
+  assert.deepEqual(BLOCKFROST_VARS, { mainnet: 'VEILCORE_BLOCKFROST_PROJECT_ID', preprod: 'VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID' });
+  assert.equal(ownEndpointsFromEnv('mainnet', {}), undefined);
+  assert.deepEqual(midnightEndpoints('mainnet', { VEILCORE_BLOCKFROST_PROJECT_ID: ' mainnetAbCdEf123456 ' }), {
+    provider: 'blockfrost',
+    network: 'mainnet',
+    indexer: 'https://midnight-mainnet.blockfrost.io/api/v0?project_id=mainnetAbCdEf123456',
+    indexerWS: 'wss://midnight-mainnet.blockfrost.io/api/v0/ws?project_id=mainnetAbCdEf123456',
+    node: 'https://rpc.midnight-mainnet.blockfrost.io/?project_id=mainnetAbCdEf123456',
+    nodeWS: 'wss://rpc.midnight-mainnet.blockfrost.io/?project_id=mainnetAbCdEf123456',
+    headers: {},
+    secrets: ['mainnetAbCdEf123456'],
+  });
+  assert.equal(
+    midnightEndpoints('preprod', { VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID: 'preprodAbCdEf123456' }).nodeWS,
+    blockfrostEndpoints('preprod', 'preprodAbCdEf123456').nodeWS,
+  );
+  // One network's settings are never another's.
+  assert.equal(ownEndpointsFromEnv('preprod', OWN), undefined);
+});
+
+test('endpoints: the four addresses of any provider win over Blockfrost; a key rides in the address and is a secret', () => {
+  const e = midnightEndpoints('mainnet', { ...OWN, VEILCORE_BLOCKFROST_PROJECT_ID: 'mainnetAbCdEf123456', VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: `api_key=${KEY}` });
+  assert.equal(e.provider, 'settings');
+  assert.equal(e.indexer, `https://indexer.example.org/api/v4/graphql?api_key=${KEY}`);
+  assert.equal(e.indexerWS, `wss://indexer.example.org/api/v4/graphql/ws?api_key=${KEY}`);
+  assert.equal(e.node, `https://rpc.example.org/?api_key=${KEY}`);
+  assert.equal(e.nodeWS, `wss://rpc.example.org/?api_key=${KEY}`);
+  assert.deepEqual(e.headers, {});
+  assert.deepEqual(e.secrets, [KEY]);
+  assert.equal(requireNoHeader(e), e);
+  // A key the provider writes into the address itself (query, password or path) is a secret too.
+  const inAddress = ownEndpointsFromEnv('mainnet', {
+    ...OWN,
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: 'https://indexer.example.org/graphql?token=tokentoken1234',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_URL: 'https://user:passw0rdpassw0rd@rpc.example.org',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL: 'wss://rpc.example.org/0123456789abcdef0123456789abcdef',
+  });
+  assert.deepEqual(inAddress.secrets, ['tokentoken1234', 'passw0rdpassw0rd', '0123456789abcdef0123456789abcdef']);
+});
+
+test('endpoints: all four or none, https and wss only, never another network, and no message repeats an address or key', () => {
+  const v = endpointVars('mainnet');
+  const { [v.nodeWS]: _drop, ...three } = OWN;
+  assert.match(message(() => ownEndpointsFromEnv('mainnet', three)), /but not VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL\. Set all four addresses of the provider, or none/);
+  for (const [name, bad] of [
+    [v.indexer, `http://indexer.example.org/graphql?k=${KEY}`],
+    [v.indexerWS, `ws://indexer.example.org/ws?k=${KEY}`],
+    [v.node, `wss://rpc.example.org/${KEY}`],
+    [v.nodeWS, 'not an address'],
+  ]) {
+    const m = message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [name]: bad }));
+    assert.match(m, new RegExp(`^${name} must start with (https|wss)://\\.`));
+    assert.doesNotMatch(m, new RegExp(KEY));
+  }
+  assert.match(
+    message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.node]: 'https://rpc.midnight-preprod.example.org' })),
+    /is a preprod address, but the network is mainnet/,
+  );
+  const pre = endpointVars('preprod');
+  assert.match(
+    message(() => ownIndexerFromEnv('preprod', { [pre.indexer]: 'https://midnight-mainnet.example.org/graphql' })),
+    /is a mainnet address, but the network is preprod/,
+  );
+  for (const bad of ['justakey', 'name=', 'na me=value', `k=${KEY} extra`]) {
+    const m = message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.authQuery]: bad }));
+    assert.match(m, /_AUTH_QUERY must be name=value/);
+    assert.doesNotMatch(m, new RegExp(KEY));
+  }
+  assert.match(message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.authHeader]: `x-api-key ${KEY}` })), /_AUTH_HEADER must be "Name: value"/);
+  assert.match(message(() => ownEndpointsFromEnv('mainnet', { ...OWN, [v.authHeader]: `x-api-key: ${KEY}\nx-other: 1` })), /_AUTH_HEADER must be/);
+});
+
+test('endpoints: a header key is kept for requests a tool makes itself, and refused where the wallet and midnight-js would drop it', () => {
+  const v = endpointVars('mainnet');
+  const e = ownEndpointsFromEnv('mainnet', { ...OWN, [v.authHeader]: `Authorization: Bearer ${KEY}` });
+  assert.deepEqual(e.headers, { authorization: `Bearer ${KEY}` });
+  assert.deepEqual(e.secrets, [`Bearer ${KEY}`, KEY]);
+  const m = message(() => requireNoHeader(e));
+  assert.match(m, /VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER is set, but this tool reaches the chain through the wallet and midnight-js, which cannot send a header/);
+  assert.doesNotMatch(m, new RegExp(KEY));
+});
+
+test('endpoints: with nothing set the message offers a provider first and does not send anyone to open a Blockfrost account', () => {
+  const m = message(() => midnightEndpoints('mainnet', {}));
+  assert.equal(m, noEndpointsMessage('mainnet'));
+  assert.match(m, /VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL, VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL, VEILCORE_MIDNIGHT_MAINNET_NODE_URL and VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL/);
+  assert.match(m, /read -s VEILCORE_BLOCKFROST_PROJECT_ID/);
+  assert.match(m, /project id you already have/);
+  assert.match(m, /takes no new accounts since 1 December 2026/);
+  assert.doesNotMatch(m, /create a/i);
+  assert.match(message(() => midnightEndpoints('preprod', { VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID: 'short' })), /VEILCORE_MIDNIGHT_PREPROD_INDEXER_URL/);
+  assert.match(message(() => midnightEndpoints('preview', {})), /for mainnet and preprod/);
+});
+
+test('indexer choice: a provider indexer from the environment comes before the Blockfrost id, with its key, and only its host is shown', () => {
+  const env = {
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: 'https://indexer.example.org/api/v4/graphql',
+    VEILCORE_MIDNIGHT_MAINNET_AUTH_HEADER: `x-api-key: ${KEY}`,
+    VEILCORE_BLOCKFROST_PROJECT_ID: 'mainnetAbCdEf123456',
+  };
+  let ix = chooseIndexers(parseArgs([]), d, env);
+  assert.equal(ix.first.url, 'https://indexer.example.org/api/v4/graphql');
+  assert.equal(ix.first.shown, 'indexer.example.org');
+  assert.deepEqual(ix.first.headers, { 'x-api-key': KEY });
+  assert.equal(ix.first.operator, 'the provider in your settings');
+  // --indexer still wins, and gets no key.
+  ix = chooseIndexers(parseArgs(['--indexer', 'https://my.indexer.example/graphql']), d, env);
+  assert.equal(ix.first.url, 'https://my.indexer.example/graphql');
+  assert.deepEqual(ix.first.headers, {});
+  // A preprod setting is not used for mainnet, and a wrong one stops the check without its text.
+  assert.equal(chooseIndexers(parseArgs([]), d, { VEILCORE_MIDNIGHT_PREPROD_INDEXER_URL: 'https://p.example.org/graphql' }).first.operator, 'VeilCore');
+  assert.throws(
+    () => chooseIndexers(parseArgs([]), d, { VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: `http://indexer.example.org/?k=${KEY}` }),
+    (e) => /INDEXER_URL must start with https/.test(e.message) && !e.message.includes(KEY),
+  );
+});
+
+test('a provider answering 403: the message is about the key, never Blockfrost, and never the address', async () => {
+  assert.match(refused403('https://indexer.example.org/graphql?k=abc'), /^The provider refused the request \(403\)/);
+  assert.equal(refused403('https://midnight-mainnet.blockfrost.io/api/v0?project_id=x'), BLOCKFROST_403);
+  const { first } = chooseIndexers(parseArgs([]), d, { VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL: 'https://indexer.example.org/graphql', VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: `k=${KEY}` });
+  const real = globalThis.fetch;
+  let sent;
+  try {
+    globalThis.fetch = async (url, init) => {
+      sent = { url: String(url), headers: init.headers };
+      return new Response('Forbidden', { status: 403 });
+    };
+    const e = await fetchStateHex(first, MAIN).then(() => undefined, (x) => x);
+    assert.match(e?.message, /^The provider refused the request \(403\)/);
+    assert.doesNotMatch(e.message, /Blockfrost|example\.org/);
+    assert.doesNotMatch(e.message, new RegExp(KEY));
+    assert.equal(sent.url, `https://indexer.example.org/graphql?k=${KEY}`);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 
 test('the project id never appears in the output', async () => {

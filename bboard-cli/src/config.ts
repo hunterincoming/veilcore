@@ -24,7 +24,13 @@ import {
   TestEnvironment,
 } from '@midnight-ntwrk/testkit-js';
 import { setNetworkId } from '../../api/src/network-id.js';
-import { BLOCKFROST_403 } from '../../scripts/v2/blockfrost.mjs';
+import { refused403 } from '../../scripts/v2/blockfrost.mjs';
+import {
+  BLOCKFROST_VARS as PROJECT_ID_VARS,
+  midnightEndpoints,
+  requireNoHeader,
+  type MidnightEndpoints,
+} from '../../scripts/v2/midnight-endpoints.mjs';
 import { Logger } from 'pino';
 
 export interface Config {
@@ -126,55 +132,51 @@ export const useProofServerFile = (fileName: string): void =>
     proofServer: { ...defaultContainersConfiguration.proofServer, fileName },
   });
 
-/** The networks served only through Blockfrost: mainnet since 30 Sep 2026, preprod since 9 Oct 2026. */
+/**
+ * The networks with no keyless public indexer or RPC: mainnet since 30 Sep 2026, preprod since
+ * 9 Oct 2026. Reached through Blockfrost by default, or through any provider whose four
+ * addresses are in the environment (scripts/v2/midnight-endpoints.mjs has the settings).
+ */
 export type BlockfrostNetwork = 'mainnet' | 'preprod';
 
 /** Where each network's Blockfrost project id comes from. One project per network. */
-export const BLOCKFROST_VARS: Record<BlockfrostNetwork, string> = {
-  mainnet: 'VEILCORE_BLOCKFROST_PROJECT_ID',
-  preprod: 'VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID',
-};
+export const BLOCKFROST_VARS: Record<BlockfrostNetwork, string> = PROJECT_ID_VARS;
 /** Mainnet's, kept under its old name. */
 export const BLOCKFROST_VAR = BLOCKFROST_VARS.mainnet;
 
-const SHUT: Record<BlockfrostNetwork, string> = {
-  mainnet:
-    "Since 30 Sep 2026 Midnight mainnet's indexer and RPC are served by Blockfrost: create a Midnight Mainnet project",
-  preprod:
-    "Since 9 Oct 2026 Midnight preprod's indexer and RPC are served by Blockfrost: create a Midnight Preprod project",
-};
-
-/** A network's Blockfrost project id, from the environment. Never logged. */
-export const blockfrostProjectIdFor = (network: BlockfrostNetwork): string => {
-  const name = BLOCKFROST_VARS[network];
-  const id = (process.env[name] ?? '').trim();
-  if (!/^[A-Za-z0-9_-]{8,}$/.test(id)) {
-    throw new Error(
-      `${name} is not set. ${SHUT[network]} at blockfrost.io, then in this terminal run ` +
-        `\`read -s ${name}\`, paste the id (nothing shows), press Enter, and run \`export ${name}\`.`,
-    );
-  }
-  return id;
-};
-/** Mainnet's project id (blockfrostProjectIdFor('mainnet')). */
-export const blockfrostProjectId = (): string => blockfrostProjectIdFor('mainnet');
+/**
+ * How this tool reaches `network`: the provider's four addresses when they are set, otherwise
+ * Blockfrost with the network's project id. Stops, naming the settings, when neither is there,
+ * and when a header key is set (the wallet SDK and midnight-js cannot send one). Never logged.
+ */
+export const chainEndpointsFor = (network: BlockfrostNetwork): MidnightEndpoints =>
+  requireNoHeader(midnightEndpoints(network, process.env));
 
 /**
- * A network served through Blockfrost. The project id rides as a query parameter, since
- * midnight-js cannot set headers; the launcher scrubs it from the log and the terminal.
+ * What must never reach the log or the terminal for `network`: the Blockfrost project id, or
+ * whatever key the provider's addresses carry. They travel in the endpoint URLs.
+ */
+export const endpointSecretsFor = (network: BlockfrostNetwork): string[] => [...chainEndpointsFor(network).secrets];
+
+/**
+ * A network reached through a provider. A key rides in the addresses (Blockfrost's project id
+ * as a query parameter), since midnight-js cannot set headers; the launcher scrubs it from the
+ * log and the terminal.
  *
  * The test kit's own health check rebuilds each URL without its query string, so it
- * would call Blockfrost without the project id and fail. This one keeps it.
+ * would call the provider without the key and fail. This one keeps it.
  */
 export class BlockfrostEnvironment extends RemoteTestEnvironment {
-  private readonly projectId: string;
+  private readonly endpoints: MidnightEndpoints;
 
   constructor(
     logger: Logger,
     private readonly network: BlockfrostNetwork,
   ) {
     super(logger);
-    this.projectId = blockfrostProjectIdFor(network);
+    this.endpoints = chainEndpointsFor(network);
+    // What the log says it connected to; never the address.
+    const via = this.endpoints.provider === 'blockfrost' ? 'Blockfrost' : 'the provider in your settings';
     this.healthCheck = async (): Promise<void> => {
       const cfg = this.getEnvironmentConfiguration();
       const post = async (url: string, body: unknown): Promise<unknown> => {
@@ -184,7 +186,7 @@ export class BlockfrostEnvironment extends RemoteTestEnvironment {
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(15_000),
         });
-        if (!res.ok) throw new Error(res.status === 403 ? BLOCKFROST_403 : `HTTP ${res.status}`);
+        if (!res.ok) throw new Error(res.status === 403 ? refused403(url) : `HTTP ${res.status}`);
         return res.json();
       };
       try {
@@ -192,13 +194,13 @@ export class BlockfrostEnvironment extends RemoteTestEnvironment {
           data?: { block?: { height?: number } };
         };
         if (typeof block.data?.block?.height !== 'number') throw new Error('no block height in the answer');
-        logger.info(`Connected to the ${network} indexer (Blockfrost): block ${block.data.block.height}`);
+        logger.info(`Connected to the ${network} indexer (${via}): block ${block.data.block.height}`);
       } catch (e) {
         throw new Error(`${network} indexer check failed: ${e instanceof Error ? e.message : String(e)}`);
       }
       try {
         await post(cfg.node, { jsonrpc: '2.0', id: 1, method: 'system_health', params: [] });
-        logger.info(`Connected to the ${network} node RPC (Blockfrost)`);
+        logger.info(`Connected to the ${network} node RPC (${via})`);
       } catch (e) {
         throw new Error(`${network} node RPC check failed: ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -215,15 +217,14 @@ export class BlockfrostEnvironment extends RemoteTestEnvironment {
   }
 
   getEnvironmentConfiguration(): EnvironmentConfiguration {
-    const q = `?project_id=${encodeURIComponent(this.projectId)}`;
-    const host = `midnight-${this.network}.blockfrost.io`;
+    const { indexer, indexerWS, node, nodeWS } = this.endpoints;
     return {
       walletNetworkId: this.network,
       networkId: this.network,
-      indexer: `https://${host}/api/v0${q}`,
-      indexerWS: `wss://${host}/api/v0/ws${q}`,
-      node: `https://rpc.${host}/${q}`,
-      nodeWS: `wss://rpc.${host}/${q}`,
+      indexer,
+      indexerWS,
+      node,
+      nodeWS,
       // No mainnet faucet; preprod's is Nethermind's (it was never one of the hosts that shut).
       faucet: this.network === 'preprod' ? 'https://midnight-tmnight-preprod.nethermind.dev/' : '',
       proofServer: this.getProofServerUrl(),
@@ -231,7 +232,7 @@ export class BlockfrostEnvironment extends RemoteTestEnvironment {
   }
 }
 
-/** Mainnet through Blockfrost. */
+/** Mainnet through its provider: Blockfrost unless the four address settings are given. */
 export class MainnetEnvironment extends BlockfrostEnvironment {
   constructor(logger: Logger) {
     super(logger, 'mainnet');
@@ -265,7 +266,7 @@ export class PreviewTestEnvironment extends RemoteTestEnvironment {
   }
 }
 
-/** Preprod through Blockfrost: Midnight's own preprod indexer and RPC shut on 9 Oct 2026, 22:00 UTC. */
+/** Preprod through its provider (Blockfrost by default): Midnight's own preprod indexer and RPC shut on 9 Oct 2026, 22:00 UTC. */
 export class PreprodTestEnvironment extends BlockfrostEnvironment {
   constructor(logger: Logger) {
     super(logger, 'preprod');
