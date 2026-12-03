@@ -26,8 +26,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   record page, on the check page when the holder's link carries the fields, and in the pack for
   the authority. A harvest date can't be later than the day the record is sealed, and both pages
   say it is the holder's statement, not the record's date. All five languages (#304).
-- The site's hashing library is one copy of `@noble/hashes` 2.4.0 instead of two versions (2.2.0
-  and 2.4.0). Record hashes don't change; this is not a security fix (#303).
+- The site uses one version of `@noble/hashes` (2.4.0) instead of two (2.2.0 and 2.4.0). Record
+  hashes don't change; this is not a security fix (#303).
 
 ## 3 Dec 2026: veilcore.org release `7e6a993`
 
