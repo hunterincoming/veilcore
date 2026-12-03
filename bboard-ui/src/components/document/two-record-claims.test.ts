@@ -19,6 +19,7 @@ import { appFr } from '../../i18n/app/fr';
 import { appJa } from '../../i18n/app/ja';
 import { MATCH, POTENCY, potency, sealedNumbers } from '../../veilcore/two-record-test-records';
 import { twoCircuit, twoClaimLink, twoRecordStatusKey } from '../../veilcore/two-record-claims';
+import { receiptFacts, type ReceiptFact } from '../../veilcore/onchain-receipt';
 
 const LANGS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as const;
 type Lang = keyof typeof LANGS;
@@ -450,5 +451,97 @@ describe('a claim about these records that may still land (chain/pending-calls.t
       storeUnconfirmedCalls({});
       resetPendingForTests();
     }
+  });
+});
+
+describe('the one line on what goes public, held to the receipt', () => {
+  // The words the line uses for each fact on the claim's receipt (onchain-receipt.ts). A fact the
+  // receipt gains and this table lacks fails below, so the line can't fall behind the receipt.
+  // The two proof codes share one phrase ("a code for each record").
+  const SAYS: Partial<Record<ReceiptFact, Record<Lang, string>>> = {
+    certificate: {
+      en: 'a code for each record',
+      de: 'ein Code je Datensatz',
+      es: 'un código de cada registro',
+      fr: 'un code par enregistrement',
+      ja: 'それぞれの記録のコード',
+    },
+    otherCertificate: {
+      en: 'a code for each record',
+      de: 'ein Code je Datensatz',
+      es: 'un código de cada registro',
+      fr: 'un code par enregistrement',
+      ja: 'それぞれの記録のコード',
+    },
+    certKind: {
+      en: 'which form they use',
+      de: 'welches Formular sie nutzen',
+      es: 'qué formulario usan',
+      fr: 'le formulaire utilisé',
+      ja: '使っているフォームの種類',
+    },
+    mask: {
+      en: 'the list you ticked',
+      de: 'die angehakte Liste',
+      es: 'la lista que marca',
+      fr: 'la liste cochée',
+      ja: 'チェックしたリスト',
+    },
+    // "Which step this was, and that it ties the codes above together": the public link between the two records.
+    step: {
+      en: 'that this proof links the two',
+      de: 'dass dieser Beleg die beiden verbindet',
+      es: 'que esta prueba une los dos',
+      fr: 'le fait que cette preuve relie les deux',
+      ja: 'この証明が二つの記録を結び付けること',
+    },
+  };
+  // Not receipt rows, and always on the line: the block's date, and that no number goes public.
+  const DATE: Record<Lang, string> = { en: 'the date', de: 'das Datum', es: 'la fecha', fr: 'la date', ja: '日付' };
+  const NEVER: Record<Lang, string> = {
+    en: 'Never the numbers.',
+    de: 'Nie die Zahlen.',
+    es: 'Nunca los números.',
+    fr: 'Jamais les chiffres.',
+    ja: '数値は公開されません。',
+  };
+
+  it.each([
+    ['distinct', 'proveDistinct'],
+    ['unchanged', 'proveUnchanged'],
+  ] as const)('"%s": every fact on its receipt is on the line, in every language', (kind, circuit) => {
+    const facts = receiptFacts([circuit]);
+    // The receipt itself: both codes, the form, the link between them (and the ticked list for a correction).
+    expect(facts).toEqual(
+      kind === 'distinct'
+        ? ['certificate', 'otherCertificate', 'certKind', 'step']
+        : ['certificate', 'otherCertificate', 'certKind', 'mask', 'step'],
+    );
+    for (const lang of Object.keys(LANGS) as Lang[]) {
+      const line = (LANGS[lang] as Record<string, string>)[`app.tworec.public.${kind}`];
+      for (const fact of facts) {
+        const words = SAYS[fact];
+        expect(words, `no words for the receipt's "${fact}"`).toBeDefined();
+        expect(line, `${lang} ${fact}`).toContain(words![lang]);
+      }
+      expect(line, lang).toContain(DATE[lang]);
+      expect(line, lang).toContain(NEVER[lang]);
+      // And nothing the receipt doesn't have: "different" has no ticked list.
+      if (kind === 'distinct') expect(line, lang).not.toContain(SAYS.mask![lang]);
+    }
+  });
+
+  it('two panels on one page: each fold has its own id, named by its own button', async () => {
+    const { TwoRecordPanel } = await import('./TwoRecordClaims');
+    const { a, b } = await pair();
+    const panel = (key: string) =>
+      React.createElement(TwoRecordPanel, { key, record: a, all: [a, b], initialKind: 'distinct', ready: true });
+    const html = await render('en', React.createElement(React.Fragment, null, panel('one'), panel('two')));
+    const controls = [...html.matchAll(/aria-controls="([^"]+)"[^>]*data-two-details-toggle/g)].map((m) => m[1]);
+    const folds = [...html.matchAll(/id="([^"]+)"[^>]*data-two-details=/g)].map((m) => m[1]);
+    expect(controls).toHaveLength(2);
+    expect(folds).toEqual(controls);
+    expect(new Set(folds).size).toBe(2);
+    for (const id of folds) expect(html.split(`id="${id}"`)).toHaveLength(2);
   });
 });
