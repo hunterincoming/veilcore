@@ -71,6 +71,20 @@ const isBlockfrost = (url: string | URL): boolean => {
 };
 
 /**
+ * Which indexers get the plain protocol only. 'blockfrost' (the default): Blockfrost's hosts,
+ * as before. 'off': every indexer, for another provider whose proxy closes the compressed
+ * socket the same way. 'on': none, the library's own offer everywhere.
+ * Set once at start-up from INDEXER_WS_COMPRESSION (config.ts), before any socket opens.
+ */
+export type WsCompression = 'blockfrost' | 'on' | 'off';
+let compression: WsCompression = 'blockfrost';
+export const setWsCompression = (mode: WsCompression | undefined): void => {
+  compression = mode ?? 'blockfrost';
+};
+const plainOnly = (url: string | URL): boolean =>
+  compression === 'off' || (compression === 'blockfrost' && isBlockfrost(url));
+
+/**
  * The subprotocols to offer `url`. To Blockfrost, without the compressed one: since the fork
  * (6 Nov 2026) its mainnet socket opened by wallet SDK 2 is closed 1011 "unexpected response"
  * about 750 ms after opening, before any subscribe, while wallet SDK 1 (plain protocol only)
@@ -79,7 +93,7 @@ const isBlockfrost = (url: string | URL): boolean => {
  * frames, which the SDK's DeflateWebSocket passes through untouched.
  */
 export const offeredProtocols = (url: string | URL, protocols?: string | string[]): string | string[] | undefined => {
-  if (protocols === undefined || !isBlockfrost(url)) return protocols;
+  if (protocols === undefined || !plainOnly(url)) return protocols;
   const list = Array.isArray(protocols) ? protocols : [protocols];
   if (!list.includes(DEFLATE_PROTOCOL)) return protocols;
   const plain = list.filter((p) => p !== DEFLATE_PROTOCOL);
@@ -99,7 +113,7 @@ export const diagnosingWebSocket = <B extends WsClass>(Base: B, log: Log = defau
       super(url, offered);
       if (offered !== protocols && !toldPlain) {
         toldPlain = true;
-        log('info', 'indexer websocket: compression off for Blockfrost (plain graphql-transport-ws only)', {
+        log('info', `indexer websocket: compression off${isBlockfrost(url) ? ' for Blockfrost' : ''} (plain graphql-transport-ws only)`, {
           url: safeUrl(url),
         });
       }
@@ -161,7 +175,7 @@ const copyHandlerAccessors = (Base: WsClass, Sub: WsClass): void => {
  * only and the close log. Anywhere else: undefined, the library's own default.
  */
 export const midnightJsWebSocket = <B extends WsClass>(url: string, Base: B, log: Log = defaultLog): B | undefined =>
-  isBlockfrost(url) ? diagnosingWebSocket(Base, log) : undefined;
+  plainOnly(url) ? diagnosingWebSocket(Base, log) : undefined;
 
 /** Put the diagnosing WebSocket in place of the global one (before the wallet opens any socket). */
 export const installWsDiagnostics = (log: Log = defaultLog): void => {

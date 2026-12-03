@@ -39,7 +39,9 @@ import { fromSerialized, stateEraOf } from "./contract-state.js";
 import { forkLogFields, readFork, type Era, type ForkReading } from "./fork.js";
 import { protocolVersionToLedger } from "@midnight-ntwrk/midnight-js-protocol";
 import { log, scrubOutput } from "./log.js";
-import { installWsDiagnostics, midnightJsWebSocket } from "./ws-diagnostics.js";
+import { installWsDiagnostics, midnightJsWebSocket, setWsCompression } from "./ws-diagnostics.js";
+import { checkMainnetEndpoints, contractReader } from "./endpoint-check.js";
+import { MAINNET_CLAIMS_PINS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
 import { messageOf } from "./error-chain.js";
 import { buildInfo } from "./build-info.js";
 
@@ -71,6 +73,8 @@ const main = async (): Promise<void> => {
   const startedAt = Date.now();
   // Before anything can print an endpoint URL: they carry the Blockfrost project id.
   scrubOutput(cfg.logSecrets);
+  // INDEXER_WS_COMPRESSION, when set; otherwise plain to Blockfrost only, as before.
+  setWsCompression(cfg.indexerWsCompression);
   // Log why an indexer socket closed (code, reason, which wallet), which the wallet SDK drops:
   // it only prints "[object CloseEvent]". Observes only (ws-diagnostics.ts).
   installWsDiagnostics(log);
@@ -87,6 +91,20 @@ const main = async (): Promise<void> => {
     cfg.indexerWS,
     midnightJsWebSocket(cfg.indexerWS, WebSocket, log) as never,
   );
+  // Mainnet endpoints that came from settings, not Blockfrost: are they really mainnet, with
+  // VeilCore's contracts on it? Asked before the wallet is built; any wrong answer stops here
+  // (endpoint-check.ts).
+  if (cfg.mainnetEndpointsFromSettings) {
+    const checked = await checkMainnetEndpoints({
+      indexer: cfg.indexer,
+      nodeWS: cfg.nodeWS,
+      pins: [MAINNET_VEILCORE_PINS, ...(cfg.claimsAddress ? [MAINNET_CLAIMS_PINS] : [])],
+      minHeight: MAINNET_MIN_HEIGHT,
+      readContract: contractReader(publicData),
+    });
+    log(checked.ok ? "info" : "error", "endpoint check", { ok: checked.ok, ...checked.facts });
+    if (!checked.ok) throw new ConfigError(checked.problems);
+  }
   const readChain = async (): Promise<{ protocolVersion: number; stateEra: Era | undefined; read: Awaited<ReturnType<typeof publicData.queryContractState>> }> => {
     const protocolVersion = await publicData.queryLatestProtocolVersion();
     const read = await publicData.queryContractState(cfg.contractAddress);
@@ -303,6 +321,9 @@ const main = async (): Promise<void> => {
       extraStatus: (detail) => ({
         network: cfg.network,
         contractAddress: cfg.contractAddress,
+        // Only when the mainnet endpoints came from settings and passed the start-up check
+        // (endpoint-check.ts); absent on Blockfrost, so that answer is unchanged.
+        ...(cfg.mainnetEndpointsFromSettings ? { endpoints: "settings" } : {}),
         // Whether this sponsor pays for license and other agreement calls (policy.ts): what
         // deploy:mainnet checks before it puts a site with licenses switched on live.
         agreements: paysForAgreements(cfg.allowedCircuits),

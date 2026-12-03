@@ -179,17 +179,149 @@ describe("configuration", () => {
       }
     });
 
-    it("refuses a preprod Blockfrost id, hand-set endpoints and a changed circuit list", () => {
+    it("refuses a preprod Blockfrost id and a changed circuit list", () => {
       expect(
         problems({ ...main, BLOCKFROST_PROJECT_ID: "preprodTestProjectId123" }),
       ).toEqual([expect.stringMatching(/Mainnet" project id/)]);
-      expect(
-        problems({ ...main, INDEXER_URL: "https://i/graphql" })[0],
-      ).toMatch(/BLOCKFROST_PROJECT_ID only/);
       expect(problems({ ...main, SPONSOR_CIRCUITS: "anchor" })[0]).toMatch(
         /cannot be changed/,
       );
     });
+
+    describe("endpoints from settings, in place of Blockfrost", () => {
+      const KEY = "k3yK3yk3yK3yk3yK3yk3yK3y";
+      const own = {
+        INDEXER_URL: `https://indexer.example.org/api/v4/graphql?key=${KEY}`,
+        INDEXER_WS_URL: `wss://indexer.example.org/api/v4/graphql/ws?key=${KEY}`,
+        NODE_WS_URL: `wss://rpc.example.org/${KEY}`,
+        MAINNET_ENDPOINT_HOSTS: "indexer.example.org, RPC.example.org",
+      };
+
+      it("with none of them set nothing changes: Blockfrost, no check asked for", () => {
+        const c = loadConfig(main);
+        expect(c.mainnetEndpointsFromSettings).toBe(false);
+        expect(c.indexerWsCompression).toBeUndefined();
+        // The host list alone moves nothing, so it can be set first.
+        const hostsOnly = loadConfig({
+          ...main,
+          MAINNET_ENDPOINT_HOSTS: own.MAINNET_ENDPOINT_HOSTS,
+        });
+        expect(hostsOnly).toEqual(c);
+      });
+
+      it("takes all three with their hosts listed, asks for the start-up check, and keeps the key out of the logs", () => {
+        const c = loadConfig({ ...main, ...own });
+        expect(c.indexer).toBe(own.INDEXER_URL);
+        expect(c.indexerWS).toBe(own.INDEXER_WS_URL);
+        expect(c.nodeWS).toBe(own.NODE_WS_URL);
+        expect(c.mainnetEndpointsFromSettings).toBe(true);
+        expect(c.logSecrets).toEqual(["mainnetTestProjectId123", KEY]);
+        // Blockfrost's id is no longer needed once the three are set.
+        const { BLOCKFROST_PROJECT_ID: _drop, ...without } = main;
+        void _drop;
+        expect(loadConfig({ ...without, ...own }).logSecrets).toEqual([KEY]);
+      });
+
+      it("refuses one or two of the three: never half Blockfrost, half not", () => {
+        expect(
+          problems({ ...main, INDEXER_URL: own.INDEXER_URL }),
+        ).toEqual([
+          expect.stringMatching(
+            /together or not at all: INDEXER_WS_URL and NODE_WS_URL are missing/,
+          ),
+        ]);
+        const { NODE_WS_URL: _drop, ...two } = own;
+        void _drop;
+        expect(problems({ ...main, ...two })).toEqual([
+          expect.stringMatching(/NODE_WS_URL is missing/),
+        ]);
+      });
+
+      it("refuses them without the host list, or with a host that is not on it", () => {
+        const { MAINNET_ENDPOINT_HOSTS: _drop, ...noHosts } = own;
+        void _drop;
+        expect(problems({ ...main, ...noHosts })).toEqual([
+          expect.stringMatching(/also need MAINNET_ENDPOINT_HOSTS/),
+        ]);
+        expect(
+          problems({
+            ...main,
+            ...own,
+            NODE_WS_URL: "wss://rpc.example.com/",
+          }),
+        ).toEqual([
+          expect.stringMatching(
+            /NODE_WS_URL points at rpc\.example\.com, which is not in MAINNET_ENDPOINT_HOSTS/,
+          ),
+        ]);
+      });
+
+      it("refuses anything but https and wss, and never repeats an address", () => {
+        const p = problems({
+          ...main,
+          ...own,
+          INDEXER_URL: `http://indexer.example.org/graphql?key=${KEY}`,
+          INDEXER_WS_URL: `ws://indexer.example.org/ws?key=${KEY}`,
+          NODE_WS_URL: "not an address",
+        });
+        expect(p).toEqual([
+          "On mainnet INDEXER_URL must start with https://.",
+          "On mainnet INDEXER_WS_URL must start with wss://.",
+          "On mainnet NODE_WS_URL must start with wss://.",
+        ]);
+        expect(p.join(" ")).not.toContain(KEY);
+      });
+
+      it("refuses a host that names a test network or this machine, even when listed", () => {
+        for (const host of [
+          "midnight-preprod.blockfrost.io",
+          "indexer.preview.midnight.network",
+          "rpc.testnet-02.midnight.network",
+          "localhost",
+        ])
+          expect(
+            problems({
+              ...main,
+              ...own,
+              NODE_WS_URL: `wss://${host}/`,
+              MAINNET_ENDPOINT_HOSTS: `${own.MAINNET_ENDPOINT_HOSTS},${host}`,
+            }),
+          ).toEqual([
+            expect.stringMatching(/cannot point at a test network/),
+          ]);
+      });
+    });
+  });
+
+  it("INDEXER_WS_COMPRESSION is on, off or not set", () => {
+    expect(loadConfig(base).indexerWsCompression).toBeUndefined();
+    expect(
+      loadConfig({ ...base, INDEXER_WS_COMPRESSION: "OFF" })
+        .indexerWsCompression,
+    ).toBe("off");
+    expect(
+      loadConfig({ ...base, INDEXER_WS_COMPRESSION: "on" }).indexerWsCompression,
+    ).toBe("on");
+    expect(problems({ ...base, INDEXER_WS_COMPRESSION: "maybe" })).toEqual([
+      expect.stringMatching(/INDEXER_WS_COMPRESSION must be on or off/),
+    ]);
+  });
+
+  it("preprod endpoints of your own: a key in an address is kept out of the logs", () => {
+    const { BLOCKFROST_PROJECT_ID: _drop, ...without } = base;
+    void _drop;
+    const c = loadConfig({
+      ...without,
+      INDEXER_URL: "https://i.example/graphql?api_key=abcdefgh12345678",
+      INDEXER_WS_URL: "wss://user:passw0rdpassw0rd@i.example/ws",
+      NODE_WS_URL: "wss://n.example/0123456789abcdef0123456789abcdef",
+    });
+    expect(c.mainnetEndpointsFromSettings).toBe(false);
+    expect(c.logSecrets).toEqual([
+      "abcdefgh12345678",
+      "passw0rdpassw0rd",
+      "0123456789abcdef0123456789abcdef",
+    ]);
   });
 
   it("never allows the job-only circuits to be public", () => {

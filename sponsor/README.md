@@ -133,7 +133,7 @@ Optional, with defaults: `SPONSOR_NETWORK` (preprod), `MAX_FEE_DUST` (5),
 `LIMIT_PER_NETWORK_HOUR` (3), `LIMIT_PER_NETWORK_DAY` (10), `LIMIT_REQUESTS_PER_MINUTE` (30),
 `ANCHOR_EVERY_MINUTES` (60), `ANCHOR_AT_PENDING` (25), `ANCHORER_ENABLED` (set `0` to
 turn the job off), `TRUST_PROXY_HOPS` (1 on Railway), `INDEXER_URL`, `INDEXER_WS_URL`,
-`NODE_WS_URL`, `POW_SECRET`, `VEILCORE_ARTIFACTS_DIR`, `SPONSOR_STATUS_TOKEN` (at least 32
+`NODE_WS_URL` (on mainnet: "Mainnet endpoints of your own", below), `POW_SECRET`, `VEILCORE_ARTIFACTS_DIR`, `SPONSOR_STATUS_TOKEN` (at least 32
 characters, e.g. 64 random hex; without it `/sponsor/status` only has the public view).
 `ALERT_DUST_LOW_DUST` (50): below this much DUST, `/sponsor/alerts` reports `fuel-low`.
 `ALERT_FUEL_RUNWAY_DAYS` (7; 0 turns it off): fewer days of DUST than this left, at the rate the
@@ -148,6 +148,42 @@ refused (and logged once), rather than counted against the proxy's own address.
 (`VEILCORE_PRIVATE_STATE_PASSWORD` or any variable named like `*MAINTENANCE*`,
 `*SIGNING_KEY*`, `*AUTHORITY*`). The service refuses to start if one is present, and it
 also refuses if the seed you gave it is the contract's maintenance key.
+
+### Mainnet endpoints of your own
+
+On mainnet the sponsor reads the chain through Blockfrost (`BLOCKFROST_PROJECT_ID`) unless
+all three of `INDEXER_URL`, `INDEXER_WS_URL` and `NODE_WS_URL` are set. Until December 2026
+it refused those three on mainnet, so that a test network's address or a mistyped one could
+never be what the mainnet wallet syncs from. Blockfrost is closing, so they are accepted now,
+with the same protection kept another way (`src/config.ts`, `src/endpoint-check.ts`):
+
+| Variable | What to put |
+|---|---|
+| `INDEXER_URL` | The indexer's GraphQL address. `https://` only. |
+| `INDEXER_WS_URL` | The indexer's websocket address. `wss://` only. |
+| `NODE_WS_URL` | The node's RPC websocket address. `wss://` only. |
+| `MAINNET_ENDPOINT_HOSTS` | The host names of those three, comma-separated, typed separately (`indexer.example.org,rpc.example.org`). An address whose host is not listed is refused. Set alone it changes nothing. |
+| `INDEXER_WS_COMPRESSION` | Optional, any network. `off`: offer the indexer the plain websocket protocol only, as is always done for Blockfrost (`src/ws-diagnostics.ts`); for a provider whose socket closes with 1011 right after opening. `on`: the library's own offer, even to Blockfrost. Not set: plain to Blockfrost only. |
+
+- All three addresses, or none: one or two is refused.
+- A host that names a test network (`preprod`, `preview`, `testnet`) or `localhost` is refused.
+- A key in an address (a query value, a password, a long path part) is kept out of the logs.
+- **Before the wallet is built the endpoints are asked whether they are mainnet**: the
+  indexer's latest block is past VeilCore's newest mainnet deployment and under 30 minutes
+  old; it has the transaction that deployed each VeilCore contract, in the block on record;
+  each contract carries every verifier key on record (`src/mainnet-pins.ts`, a copy of
+  `deployments/mainnet.json`); and the node has the same block as the indexer at a recent
+  height. Any wrong answer and the sponsor stops, saying which.
+- `/sponsor/status` then says `"endpoints": "settings"`. On Blockfrost that line is absent.
+- To go back to Blockfrost, remove the three addresses.
+
+To ask the same questions from your own machine first, with no wallet and no deploy:
+`npm run check-endpoints -w sponsor`. It reads the same variables from the environment (put
+them there with `read -s`, never on the command line). With `BLOCKFROST_PROJECT_ID` alone it
+checks today's endpoints.
+
+The check is against the wrong network and the wrong address. An endpoint that copies mainnet
+faithfully and lies later would pass it: it is not a second source.
 
 ## Setting it up on preprod (for the operator)
 
