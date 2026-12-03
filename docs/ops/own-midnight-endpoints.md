@@ -156,12 +156,30 @@ until tried: test it on preprod by giving it a placeholder from the start.
 | Midnight node disk | **Unknown for an archive node.** Mainnet ledger storage alone had reached 180 GB by November 2026 and is never cleaned up in this release [16]. | 339 GB measured for a preprod archive node [17] |
 | Indexer | **Unknown** (no figures published) | **Unknown** |
 
+**Measured on a running mainnet box (3 Dec 2026).** A community operator who runs his own
+Midnight mainnet node and indexer gave us his numbers (24 cores, mostly idle; 94 GB memory):
+
+| Part | Memory | Disk |
+|---|---|---|
+| cardano-node | 18 GB | 225 GB |
+| cardano-db-sync | 14 GB | |
+| its PostgreSQL | 8–10 GB | 590 GB |
+| Midnight archive node | 6–7 GB | 435 GB |
+| Indexer | 9–14 GB | 45 GB |
+| **Total** | **about 60 GB** | **about 1.3 TB** |
+
+Two thirds of the memory is the Cardano side the Midnight node needs. Sync from scratch: the
+Midnight archive node took **60 hours** for 3.7 million blocks; the indexer took **just under
+a week**. He does not think a laptop can do it, and the box has to stay up, or the sync starts
+again.
+
 Read together: **mainnet needs a machine with about 128 GB of memory and 1.5 to 2 TB of fast
 NVMe disk**, and it will need more disk over time, with no published growth rate. **Preprod
 needs about 64 GB and 500 GB or more.** These are our sums from the sources, not a figure
 Midnight publishes.
 
-**Time to first sync: unknown in total.** Cardano's chain can be loaded from a Mithril
+**Time to first sync: about a week for mainnet**, going by the measured figures above (the
+indexer is the slow part). Before that figure:  Cardano's chain can be loaded from a Mithril
 snapshot in about 20 minutes for the test networks, longer for mainnet [9]. db-sync then has
 to fill its database and reach 99% before the Midnight node may start; no time is given, and
 without the tuning it "will take an extremely long time" [8]. An older guide says "several
@@ -278,7 +296,13 @@ Plan as if Midnight preprod on Blockfrost ends this day.
 
 10. If by this day neither Midnight nor a provider has **published** mainnet indexer and RPC
     addresses with a start date before 31 January: order the mainnet server and start its
-    sync. Three and a half weeks is the margin for a sync whose length we do not know.
+    sync. A from-scratch sync measured about a week (indexer) on a running mainnet box, plus
+    the Cardano side first, so allow two weeks: 5 January is the latest safe day, not a
+    comfortable one.
+    Also worth asking first: a shared box with other Midnight teams who face the same
+    problem, splitting the cost. One operator already offered to talk about it. A shared
+    source is still one source, so the sponsor's start-up check (change 1) and a second
+    source in `deployments/mainnet.json` matter more, not less.
 11. If one has: switch preprod to it first (step 7 again), then mainnet, and keep our own
     preprod server as the second source or let it go.
 
@@ -314,8 +338,8 @@ Plan as if Midnight preprod on Blockfrost ends this day.
 
 1. **When Blockfrost's Midnight endpoints close.** Not in any notice.
 2. **Whether Midnight or anyone else will serve mainnet indexer and RPC, and from when.**
-3. **How long a mainnet sync takes and how much disk it needs** (db-sync, the archive node,
-   the indexer). No published figures; the preprod rehearsal is how we find out.
+3. **Sync time and disk:** now measured on one mainnet box (about 1.3 TB, about 60 GB memory,
+   about a week from scratch). Still unknown: how fast the disk grows.
 4. **Whether the indexer runs cleanly with no Blockfrost behind its stake-pool part.**
 5. Whether a rented db-sync database can stand in for our own Cardano side.
 
