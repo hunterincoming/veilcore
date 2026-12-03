@@ -491,7 +491,7 @@ describe('the one line on what goes public, held to the receipt', () => {
     step: {
       en: 'that this proof links the two',
       de: 'dass dieser Beleg die beiden verbindet',
-      es: 'que esta prueba une los dos',
+      es: 'el hecho de que esta prueba vincula los dos',
       fr: 'le fait que cette preuve relie les deux',
       ja: 'この証明が二つの記録を結び付けること',
     },
