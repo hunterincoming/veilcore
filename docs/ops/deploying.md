@@ -2,15 +2,21 @@
 
 (Moved from the README on 23 October 2026: it is for whoever runs the site, not for a first-time reader.)
 
-Always use `--prebuilt`. A bare `vercel --prod` builds from source and has broken production before.
+The deploy builds the site on the Mac, then uploads the finished files straight to Vercel's REST
+API (`scripts/vercel-api-deploy.mjs`): nothing is built on Vercel, and the Vercel CLI is not used
+or installed (it was removed on 3 December 2026, after the API upload had deployed
+test.veilcore.org and veilcore.org; why and how:
+[`docs/design/deploy-without-vercel-cli.md`](../design/deploy-without-vercel-cli.md)). Never run
+`vercel --prod`, `npx vercel` or `vercel git connect` by hand: a bare `vercel --prod` builds from
+source and has broken production before.
 
-The script runs the Vercel CLI pinned in `tools/vercel/` (exact version, own lockfile), never `npx vercel`, which would download whatever version is newest at deploy time. To upgrade it, change the version in `tools/vercel/package.json` and run `npm install --package-lock-only` in that folder.
-
-Being tried: `VEILCORE_DEPLOY_VIA=api` in front of `deploy:mainnet` or `deploy:test` uploads the same
-files straight to Vercel's REST API instead, without the CLI (`scripts/vercel-api-deploy.mjs`). It
-needs the Vercel token in the keychain (`scripts/vercel-token.mjs`). Why, the one-time setup and
-the test plan: [`docs/design/deploy-without-vercel-cli.md`](../design/deploy-without-vercel-cli.md).
-The CLI stays the default until that has deployed veilcore.org once.
+The upload needs a Vercel token, saved once in the Mac's keychain as `veilcore-vercel-token`
+(`scripts/vercel-token.mjs`). To check it is there:
+`security find-generic-password -s veilcore-vercel-token >/dev/null && echo saved || echo missing`.
+If it says `missing`, or the deploy says Vercel refused the token (it expired): Vercel → Account
+Settings → Tokens → Create (scope: the VeilCore team), copy it, then run
+`security add-generic-password -U -a veilcore -s veilcore-vercel-token -w`, paste it and press
+Enter. Nothing goes into a file or the shell history.
 
 veilcore.org is published from the maintainer's Mac with `deploy:mainnet`, with the relay and
 sponsor addresses written out in full (no `<…>` placeholders: the shell refuses them):

@@ -5,15 +5,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   VERCEL_API,
   deployPrebuilt,
-  deployVia,
   outputFiles,
   readProjectLink,
+  uploadFiles,
+  uploadTimeoutMs,
   vercelClient,
   waitUntilReady,
 } from './vercel-api-deploy.mjs';
@@ -119,14 +120,6 @@ const fakeVercel = (rules = {}) => {
 const quiet = () => {};
 const noSleep = async () => {};
 
-test('VEILCORE_DEPLOY_VIA: the CLI unless it says api; anything else is refused', () => {
-  assert.equal(deployVia(undefined), 'cli');
-  assert.equal(deployVia(''), 'cli');
-  assert.equal(deployVia('cli'), 'cli');
-  assert.equal(deployVia(' API '), 'api');
-  assert.throws(() => deployVia('apl'), /must be "api" or "cli"/);
-});
-
 test('the project link: project id, and the team id only for a team', () => {
   const read = (s) => () => s;
   assert.deepEqual(readProjectLink('p', read('{"projectId":"prj_a1","orgId":"team_b2","projectName":"veilcore"}')), {
@@ -165,6 +158,89 @@ test('the files: refused unless it is a plain static Build Output folder', (t) =
   assert.throws(() => outputFiles(join(none, '.vercel/output'), none), /config\.json is missing/);
   const noIndex = site(t, { extra: (d) => rmSync(join(d, '.vercel/output/static/index.html')) });
   assert.throws(() => outputFiles(join(noIndex, '.vercel/output'), noIndex), /index\.html is missing/);
+  // The proof files host has no page of its own: only it may leave index.html out.
+  assert.equal(outputFiles(join(noIndex, '.vercel/output'), noIndex, { requireIndex: false }).length, 3);
+  assert.throws(() => outputFiles(join(fn, '.vercel/output'), fn, { requireIndex: false }), /functions exists/);
+});
+
+test('the proof files host: a given project, no index.html, production, keys.veilcore.org only', async (t) => {
+  // As publish:proof-files stages it: no .vercel/project.json, no page, files by fingerprint.
+  const dir = mkdtempSync(join(tmpdir(), 'veilcore-vercel-api-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, '.vercel/output/static/sha256'), { recursive: true });
+  writeFileSync(join(dir, '.vercel/output/config.json'), JSON.stringify({ version: 3, routes: [] }));
+  writeFileSync(join(dir, '.vercel/output/static/proof-files.json'), '{}');
+  writeFileSync(join(dir, '.vercel/output/static/sha256/abc'), 'key bytes');
+  const { state, fetchFn } = fakeVercel({ aliases: { 'keys.veilcore.org': { deploymentId: 'dpl_keys_old', redirect: null } } });
+  const link = { projectId: 'prj_keys1', teamId: 'team_abc123', name: 'veilcore-proof-files' };
+  await deployPrebuilt({
+    token: TOKEN,
+    production: true,
+    domains: ['keys.veilcore.org'],
+    link,
+    cwd: dir,
+    requireIndex: false,
+    fetchFn,
+    sleep: noSleep,
+    log: quiet,
+  });
+  const create = state.requests.findLast((r) => r.method === 'POST' && r.url.pathname === '/v13/deployments');
+  assert.equal(create.body.project, 'prj_keys1');
+  assert.equal(create.body.name, 'veilcore-proof-files');
+  assert.equal(create.body.target, 'production');
+  assert.equal(create.url.searchParams.get('teamId'), 'team_abc123');
+  assert.deepEqual(create.body.files.map((f) => f.file).sort(), [
+    '.vercel/output/config.json',
+    '.vercel/output/static/proof-files.json',
+    '.vercel/output/static/sha256/abc',
+  ]);
+  assert.deepEqual([...state.aliases.keys()], ['keys.veilcore.org']);
+  assert.equal(state.aliases.get('keys.veilcore.org').deploymentId, 'dpl_new1');
+  // Without requireIndex: false the same folder is refused before anything is sent.
+  const again = fakeVercel();
+  await assert.rejects(
+    deployPrebuilt({ token: TOKEN, production: true, domains: ['keys.veilcore.org'], link, cwd: dir, fetchFn: again.fetchFn, sleep: noSleep, log: quiet }),
+    /index\.html is missing/,
+  );
+  assert.equal(again.state.requests.length, 0);
+});
+
+test('a big file gets longer to upload: two minutes plus a second per 100 kB', () => {
+  assert.equal(uploadTimeoutMs(0), 120_000);
+  assert.equal(uploadTimeoutMs(50_000_000), 620_000);
+});
+
+test('the upload timeout reaches the request: each file’s own, every other call two minutes', async (t) => {
+  // Record what each request's signal was made with (AbortSignal.timeout), without waiting on it.
+  const made = [];
+  const real = AbortSignal.timeout;
+  AbortSignal.timeout = (ms) => {
+    const sig = real.call(AbortSignal, ms);
+    made.push({ ms, sig });
+    return sig;
+  };
+  t.after(() => {
+    AbortSignal.timeout = real;
+  });
+  const dir = site(t);
+  const seen = [];
+  const fetchFn = async (href, init) => {
+    seen.push({ path: new URL(href).pathname, signal: init.signal, size: init.headers['x-now-size'] });
+    return new Response('{}', { status: 200 });
+  };
+  const client = vercelClient({ token: TOKEN, fetchFn, sleep: noSleep });
+  const files = outputFiles(join(dir, '.vercel/output'), dir);
+  await uploadFiles(client, files, 1);
+  await client.call('Reading x', 'GET', '/v4/aliases/x');
+  assert.equal(seen.length, files.length + 1);
+  for (const [i, f] of files.entries()) {
+    assert.equal(seen[i].path, '/v2/files');
+    // The signal handed to fetch is the one made with this file's own timeout.
+    const m = made.find((x) => x.sig === seen[i].signal);
+    assert.ok(m, f.file);
+    assert.equal(m.ms, uploadTimeoutMs(f.size), f.file);
+  }
+  assert.equal(made.find((x) => x.sig === seen.at(-1).signal).ms, 120_000);
 });
 
 test('mainnet: only the missing files are uploaded, the deployment is production and prebuilt, both addresses move', async (t) => {
@@ -363,7 +439,7 @@ test('Vercel asking for a file that is not in the build stops it', async (t) => 
   assert.equal(state.uploads.length, 0);
 });
 
-test('both deploy scripts: the API path points the same addresses the CLI path does', () => {
+test('every deploy uploads through the API, pointing the right addresses, and no script runs the Vercel CLI', () => {
   const strip = (p) =>
     readFileSync(new URL(p, import.meta.url), 'utf8')
       .split('\n')
@@ -372,19 +448,28 @@ test('both deploy scripts: the API path points the same addresses the CLI path d
   const mainnet = strip('./deploy-mainnet.mjs');
   assert.match(mainnet, /export const MAINNET_DOMAINS = \['veilcore\.org', 'www\.veilcore\.org'\];/);
   assert.match(mainnet, /production: true,\n\s+domains: MAINNET_DOMAINS,/);
-  // The CLI path still aliases the same two (deploy-mainnet.test.mjs checks the list).
-  assert.match(mainnet, /'alias', 'set', url, 'veilcore\.org'/);
   // deploy:test is a preview, to test.veilcore.org only.
   const testSite = strip('./deploy-test-site.mjs');
   assert.match(testSite, /production: false,\n\s+domains: \[DOMAIN\],/);
   assert.doesNotMatch(testSite, /production: true/);
-  // In both, the switch is read before anything is built, and the API path never installs the CLI.
-  for (const src of [mainnet, testSite]) {
-    assert.ok(src.indexOf('deployVia(process.env.VEILCORE_DEPLOY_VIA)') < src.indexOf("'run', 'build"));
-    const api = src.slice(src.indexOf("if (via === 'api') {\n"), src.indexOf("run('npm', ['ci', '--prefix', 'tools/vercel'"));
-    assert.ok(api.includes('deployPrebuilt('));
-    assert.ok(!api.includes('tools/vercel'));
+  // The proof files: production, keys.veilcore.org only, the looked-up project, no page.
+  const publish = strip('./publish-proof-files.mjs');
+  assert.match(publish, /production: true,\n\s+domains: \[new URL\(PROOF_FILES_HOST\)\.host\],\n\s+link: project\.link,/);
+  for (const [name, src] of [['deploy-mainnet', mainnet], ['deploy-test-site', testSite], ['publish-proof-files', publish]]) {
+    assert.equal((src.match(/await deployPrebuilt\(/g) ?? []).length, 1, name);
+    // The token is read in the script and passed in; the build never gets it.
+    assert.match(src, /vercelToken\(process\.env\)/, name);
   }
+  for (const src of [mainnet, testSite]) assert.match(src, /delete env\.VERCEL_TOKEN;/);
+  // The CLI is gone: no script installs or runs it, and the switch that chose it is gone too.
+  const dir = new URL('./', import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => /\.(mjs|js|ts)$/.test(n) && !n.endsWith('.test.mjs'))) {
+    const src = strip(`./${f}`);
+    assert.doesNotMatch(src, /tools\/vercel|node_modules\/\.bin\/vercel|npx vercel|VEILCORE_DEPLOY_VIA/, f);
+    assert.doesNotMatch(src, /execFileSync\(\s*['"]vercel['"]/, f);
+  }
+  // (A Mac that used the CLI may still have tools/vercel/node_modules, untracked; the pin itself is gone.)
+  for (const f of ['package.json', 'package-lock.json']) assert.equal(existsSync(new URL(`../tools/vercel/${f}`, import.meta.url)), false, f);
 });
 
 test('mayHaveChanged: only when an address or deployment may have been left moved', async () => {

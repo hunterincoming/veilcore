@@ -17,9 +17,6 @@ updates:
   # partner-kit, sponsor): they share the root package-lock.json, and Dependabot updates the
   # workspace package.json files from here. Listing the workspaces again would open
   # duplicate pull requests against the same lockfile.
-  #
-  # Not covered on purpose: tools/vercel (the deploy CLI, pinned with its own lockfile and
-  # changed only in a reviewed commit; see its package.json).
   - package-ecosystem: npm
     directory: /
     schedule:
