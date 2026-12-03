@@ -17,13 +17,17 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 3 Dec 2026: veilcore.org release `c28c63f`
+
 - A harvest lot can carry its harvest date and product form (dried flower, trim, fresh frozen,
   extract, seed or other), and a grow batch its cultivation plan version. Optional, under a fold
   on "Seal a document" that names them. They are sealed at the start of the notes in fixed
   English labels (no form, schema, contract or registry change), shown as their own lines on the
   record page, on the check page when the holder's link carries the fields, and in the pack for
   the authority. A harvest date can't be later than the day the record is sealed, and both pages
-  say it is the holder's statement, not the record's date. All five languages.
+  say it is the holder's statement, not the record's date. All five languages (#304).
+- The site uses one version of `@noble/hashes` (2.4.0) instead of two (2.2.0 and 2.4.0). Record
+  hashes don't change; this is not a security fix (#303).
 
 ## 3 Dec 2026: veilcore.org release `7e6a993`
 
