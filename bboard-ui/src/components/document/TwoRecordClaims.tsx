@@ -22,7 +22,7 @@
 // panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   Accordion,
   AccordionDetails,
@@ -154,6 +154,8 @@ export const TwoRecordPanel: React.FC<{
   const [copied, setCopied] = useState(false);
   // A link made but not copied (the browser refused the clipboard after a look-up): one more tap.
   const [readyLink, setReadyLink] = useState<string>();
+  // The details' id, its own on every panel, so two panels on one page never share one.
+  const detailsId = useId();
 
   if (!twoRecordFormOffered(schema) || isKeptOnDeviceOnly(record) || record.copy === true)
     return (
@@ -341,7 +343,7 @@ export const TwoRecordPanel: React.FC<{
           "Details and limits" (components/DetailsFold.tsx): a visible button, never a footer link.
           This panel is already under "More ways to prove", so it opens as a sheet over the page,
           not a fold inside a fold; closed, the words stay in the panel. */}
-      <DetailsFold name="two" id="two-details" sheet>
+      <DetailsFold name="two" id={detailsId} sheet>
         <Typography variant="body2" color="text.secondary">
           {t('app.tworec.more.text')}
         </Typography>

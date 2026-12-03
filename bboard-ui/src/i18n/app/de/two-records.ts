@@ -61,9 +61,9 @@ export const twoRecords = {
     'Der Beleg dauert einige Minuten und braucht viel Speicher: Nutzen Sie einen Computer und lassen Sie diesen Tab offen, bis er fertig ist. Handys wurden noch nicht getestet.',
   // One line on what goes public, above the button; the full receipt is under Details.
   'app.tworec.public.distinct':
-    'Wird dauerhaft auf Midnight öffentlich: ein Code je Datensatz, welches Formular sie nutzen, und das Datum. Nie die Zahlen.',
+    'Wird dauerhaft auf Midnight öffentlich: ein Code je Datensatz, dass dieser Beleg die beiden verbindet, welches Formular sie nutzen, und das Datum. Nie die Zahlen.',
   'app.tworec.public.unchanged':
-    'Wird dauerhaft auf Midnight öffentlich: ein Code je Datensatz, welches Formular sie nutzen, die angehakte Liste und das Datum. Nie die Zahlen.',
+    'Wird dauerhaft auf Midnight öffentlich: ein Code je Datensatz, dass dieser Beleg die beiden verbindet, welches Formular sie nutzen, die angehakte Liste und das Datum. Nie die Zahlen.',
   'app.tworec.tie':
     'Die Codes beider Datensätze kommen auf Midnight, wo VeilCore und jeder mit dem Prüflink eines der beiden Datensätze diesen Beleg ihnen zuordnen kann. VeilCore kann ihn außerdem den Inhaberschlüsseln zuordnen, die sie datiert haben.',
   'app.tworec.made': 'Was Sie über zwei Datensätze belegt haben',

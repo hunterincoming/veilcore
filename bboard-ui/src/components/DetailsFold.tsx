@@ -55,6 +55,7 @@ export const DetailsFold: React.FC<{
           {...button}
           onClick={() => setShown(true)}
           aria-haspopup="dialog"
+          aria-controls={textId}
           endIcon={<OpenInFullIcon sx={{ fontSize: '1rem !important' }} />}
           data-details-kind="sheet"
         >

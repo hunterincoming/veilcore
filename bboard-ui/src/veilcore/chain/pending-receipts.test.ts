@@ -83,6 +83,10 @@ const resume = async (receipt: PendingReceipt, contract: 'main' | 'claims', seen
 const WENT_THROUGH = /went through|no need to send it again/i;
 
 beforeEach(() => {
+  // The clock for the whole file: five minutes after the call was sent, whatever day the tests
+  // run. Read from the real clock, these failed a week after T0, when kept calls are dropped.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(T0 + 5 * 60_000);
   storeUnconfirmedCalls({});
   resetPendingForTests();
   for (const v of Object.values(kept)) v.length = 0;
@@ -94,6 +98,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.useRealTimers();
   storeUnconfirmedCalls({});
   resetPendingForTests();
   vi.unstubAllGlobals();
