@@ -381,7 +381,7 @@ test('endpoints: a key with + / and = in it never reaches a printed address, in 
   assert.equal(e.nodeWS, 'wss://rpc.example.org/?apikey=Ab%2BcD%2FeF%3D%3Dgh12');
   for (const form of [key, 'Ab%2BcD%2FeF%3D%3Dgh12', 'Ab cD/eF==gh12']) assert.ok(e.secrets.includes(form), form);
   // A base64 key printed without its padding.
-  const padded = ownEndpointsFromEnv('mainnet', { ...OWN, VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: 'apikey=AbcD+eF/gh12==' });
+  const padded = ownEndpointsFromEnv('mainnet', { ...OWN, VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY: 'k=AbcD+eF/gh12==' });
   for (const form of ['AbcD+eF/gh12', 'AbcD%2BeF%2Fgh12']) assert.ok(padded.secrets.includes(form), form);
   // Replacing every secret in every address, and in the address as URL and as JSON print it, leaves nothing of the key.
   const scrubbed = (text) => [...e.secrets].sort((a, b) => b.length - a.length).reduce((t, x) => t.split(x).join('[redacted]'), text);
