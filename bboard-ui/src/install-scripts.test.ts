@@ -57,7 +57,6 @@ const CHECKED_WITHOUT_SCRIPTS: Record<string, string> = {
   'node_modules/esbuild': 'its binary comes as a prebuilt optional package (@esbuild/<platform>)',
   'node_modules/fsevents': 'macOS only, ships its compiled part; only file watching uses it',
   'node_modules/msgpackr-extract': 'optional, prebuilt per platform; msgpackr falls back to JavaScript',
-  'node_modules/playwright/node_modules/fsevents': 'macOS only, ships its compiled part',
   'node_modules/protobufjs': 'the script only checks versions',
   'node_modules/ssh2': 'its optional native crypto falls back to JavaScript',
 };
