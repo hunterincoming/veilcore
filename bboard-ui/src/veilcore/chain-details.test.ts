@@ -213,6 +213,6 @@ describe('in the pack for the authority', () => {
 
   it('a record with none, or another document: no lines', () => {
     expect(detailLinesOf(rec('L-2', 'harvest-lot', 'Site: Room 2', []), enT)).toEqual([]);
-    expect(detailLinesOf({ ...lot, fieldSchema: undefined } as StrainRecord, enT)).toEqual([]);
+    expect(detailLinesOf({ ...lot, fieldSchema: undefined }, enT)).toEqual([]);
   });
 });
