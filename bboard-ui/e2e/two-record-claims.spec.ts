@@ -1,7 +1,8 @@
 // "Compare two of your records" (components/document/TwoRecordClaims.tsx), in the browser against
 // the stand-in registry: two certificates with their numbers sealed, folded under "More ways to
 // prove" on a record's page, "Show these two records are different" and "Show a
-// correction only changed what it says" with what each proves and what it doesn't show, a
+// correction only changed what it says" with what each proves and what goes public, what it
+// doesn't show one tap away under "Details and limits", a
 // correction refused while a changed number isn't ticked, and the check page for each link.
 // Midnight is stood in for (veilcore/chain/e2e-chain.ts `proveTwo` and `twoClaim`, e2e build
 // only); in a real build the button is on only where config/copy.ts TWO_RECORD_CLAIMS_SPONSORED is
@@ -143,9 +144,20 @@ test('two certificates: shown different, a correction shown to change only what 
   await shot(page, 'two-way-in-open', '[data-two-way-in]');
   await way.locator('[data-two-link="distinct"]').click();
 
-  // "Different": what it proves, its status (it has run on mainnet), what it doesn't show, then proved.
+  // "Different": above the button only its status (it has run on mainnet), what it proves, what
+  // goes public, and the time line; what it doesn't show and the full receipt are one tap away
+  // under "Details and limits".
   await expect(page.locator('[data-two-status]')).toHaveCount(1);
+  await expect(page.locator('[data-two-status="ran"]')).toBeVisible();
   await expect(page.locator('[data-two-status="ran"]')).toHaveText('This has run on Midnight’s main network.');
+  await expect(page.locator('[data-two-public="distinct"]')).toHaveText(
+    'Goes public on Midnight, for good: a code for each record, which form they use, and the date. Never the numbers.',
+  );
+  await expect(page.locator('[data-two-limits="distinct"]')).toBeHidden();
+  await page.getByRole('button', { name: 'Details and limits' }).click();
+  await expect(page.locator('[data-two-details-toggle]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('[data-two-limits="distinct"]')).toBeVisible();
+  await expect(page.locator('[data-receipt="proveDistinct"]')).toBeVisible();
   // Its own time line: a k=17 proof takes a few minutes, on a computer.
   await expect(page.locator('[data-two-computer]')).toHaveText(
     'Proving takes a few minutes and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
@@ -184,6 +196,9 @@ test('two certificates: shown different, a correction shown to change only what 
   await expect(page.locator('[data-two-go]')).toBeDisabled();
   await shot(page, 'two-unchanged-refused', '[data-two-way-in]');
   await page.locator('[data-two-slot="0"]').check();
+  await expect(page.locator('[data-two-public="unchanged"]')).toContainText('the list you ticked');
+  // The fold stays as the holder left it (open) when the claim changes.
+  await expect(page.locator('[data-two-limits="unchanged"]')).toBeVisible();
   await expect(page.locator('[data-two-limits="unchanged"]')).toContainText(
     'It doesn’t show which record is the correction, or that one replaced the other.',
   );

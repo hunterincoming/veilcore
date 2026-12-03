@@ -23,6 +23,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   claim has run on mainnet is now said per claim: "different" says it has; "a correction only
   changed what it says" (`proveUnchanged`) still says it is built and not yet run there. The
   README status table and llms.txt say the same. All five languages.
+- The two-record proof panel says less before the button: the records, the claim's status line,
+  what it proves, one line on what goes public, and how long it takes. The intro, what it doesn't
+  show, who can tie the proof to the records and the full "What this puts on Midnight" list are
+  unchanged, one tap away under "Details and limits" right above the button. The check page is
+  unchanged. All five languages.
 
 ## 1 Dec 2026: veilcore.org release `b814ee1`
 

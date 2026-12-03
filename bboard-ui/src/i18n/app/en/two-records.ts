@@ -56,6 +56,12 @@ export const twoRecords = {
   'app.tworec.err.notTwo': 'That transaction is not a single claim about two records on VeilCore’s claims contract.',
   'app.tworec.computer':
     'Proving takes a few minutes and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
+  // One line on what goes public, above the button; the full receipt is under Details.
+  'app.tworec.public.distinct':
+    'Goes public on Midnight, for good: a code for each record, which form they use, and the date. Never the numbers.',
+  'app.tworec.public.unchanged':
+    'Goes public on Midnight, for good: a code for each record, which form they use, the list you ticked, and the date. Never the numbers.',
+  'app.tworec.details': 'Details and limits',
   'app.tworec.tie':
     'Both records’ codes go on Midnight, where VeilCore, and anyone with either record’s check link, can tie this proof to them. VeilCore can also tie it to the holder keys that dated them.',
   'app.tworec.made': 'What you’ve proved about two records',
