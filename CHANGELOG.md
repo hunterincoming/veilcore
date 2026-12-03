@@ -24,25 +24,49 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   record page, on the check page when the holder's link carries the fields, and in the pack for
   the authority. A harvest date can't be later than the day the record is sealed, and both pages
   say it is the holder's statement, not the record's date. All five languages.
+
+## 3 Dec 2026: veilcore.org release `7e6a993`
+
 - Proving that two records are different ran on Midnight's main network for the first time on
   1 December 2026, on veilcore.org with two of our own test records (`proveDistinct`, transaction
   `575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f`, block 3693294). Whether a
   claim has run on mainnet is now said per claim: "different" says it has; "a correction only
   changed what it says" (`proveUnchanged`) still says it is built and not yet run there. The
-  README status table and llms.txt say the same. All five languages.
+  README status table and llms.txt say the same. All five languages (#287).
 - The two-record proof panel says less before the button: the records, the claim's status line,
   what it proves, one line on what goes public, and how long it takes. The intro, what it doesn't
   show, who can tie the proof to the records and the full "What this puts on Midnight" list are
   unchanged, one tap away under "Details and limits" right above the button. The check page is
-  unchanged. All five languages.
+  unchanged. All five languages (#286).
 - That one line now also says the proof publicly links the two records, which until now was only
-  said under "Details and limits". All five languages.
+  said under "Details and limits". Each panel's fold has its own id, so two panels on one page
+  can't share one. All five languages (#300).
 - The same on the panel that proves one number, the lab-signed claim, license issue, activate and
   prove, and the keep-on-this-device choice when sealing a document: one line on what goes public
   above the button, the rest word for word under "Details and limits". Ticking keep on this device
   opens its trade-offs. On the two-record panel, which is already under "More ways to prove", the
   details now open as a sheet over the page, so no screen has a fold inside a fold. Check pages
-  are unchanged. All five languages.
+  are unchanged. All five languages (#293).
+- On a phone, the screen stays on while a proof is being made, the claim panels say to keep the
+  page open and on screen while proving, and the prover is closed after each claim so the tab gets
+  its memory back. If the phone cuts a proof off, the app says plainly that nothing was sent and
+  nothing was published; if sending had already begun, it keeps watching Midnight for the call
+  instead. The privacy policy names the new browser storage key. All five languages (#289).
+- Security fix for the indexer relay and the mainnet fee sponsor: `ws` to 8.23.0, which closes a
+  ping flood that could crash either one (CVE-2026-140009). It reaches them only by redeploying
+  them, not the site; both were redeployed on 3 December 2026 (#296).
+- The mainnet fee sponsor can be moved off Blockfrost by settings, and checks that the new
+  addresses really are mainnet before it builds its wallet. Nothing changes until those settings
+  are set (#298).
+- The maintainer's command-line tools can reach Midnight through any provider's addresses, from
+  settings. Nothing changes until those settings are set (#299).
+- The fee sponsor's production install leaves out a test-only package it never used, which drops
+  two moderate advisories from what it installs. Nothing it does changes (#288).
+- The Markdown renderer for the SPEC, EVIDENCE and INTEGRATING pages, marked, to 18.2.1 (#285).
+- Tests: the unconfirmed-call tests that read the real clock no longer fail as the date moves
+  on, and a guard runs the kept-call tests with the clock moved forward so it can't happen again (#295, #300).
+- Documentation: the hybrid encryption design notes NSA's 2 December advice and the recent
+  lattice papers, and why the plan stands (#301).
 
 ## 1 Dec 2026: veilcore.org release `b814ee1`
 

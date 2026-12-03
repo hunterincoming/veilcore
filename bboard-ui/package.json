@@ -43,7 +43,7 @@
     "@mui/icons-material": "^9.1.1",
     "@mui/material": "^9.1.1",
     "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.2.0",
+    "@noble/hashes": "2.4.0",
     "@scure/base": "2.2.0",
     "age-encryption": "0.3.1",
     "dompurify": "^3.4.17",
@@ -59,7 +59,7 @@
     "zxing-wasm": "3.1.6"
   },
   "devDependencies": {
-    "@playwright/test": "1.56.0",
+    "@playwright/test": "1.65.1",
     "@swc/core": "^1.15.41",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
