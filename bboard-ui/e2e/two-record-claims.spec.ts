@@ -151,7 +151,7 @@ test('two certificates: shown different, a correction shown to change only what 
   await expect(page.locator('[data-two-status="ran"]')).toBeVisible();
   await expect(page.locator('[data-two-status="ran"]')).toHaveText('This has run on Midnight’s main network.');
   await expect(page.locator('[data-two-public="distinct"]')).toHaveText(
-    'Goes public on Midnight, for good: a code for each record, which form they use, and the date. Never the numbers.',
+    'Goes public on Midnight, for good: a code for each record, that this proof links the two, which form they use, and the date. Never the numbers.',
   );
   await expect(page.locator('[data-two-limits="distinct"]')).toBeHidden();
   await page.getByRole('button', { name: 'Details and limits' }).click();
