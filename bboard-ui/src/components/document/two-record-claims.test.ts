@@ -1,8 +1,8 @@
 // "Compare two of your records" on a record's page, in all five languages (TwoRecordClaims.tsx,
 // TwoClaimCheck.tsx): folded under "More ways to prove", only on the forms offered,
 // what would be proved and what it doesn't show, the refusals, the button off while the sponsor
-// doesn't pay, its own time line ("a few minutes", use a computer), and the status line held to its flag: "built, not yet run on Midnight's main
-// network" until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is turned on in a reviewed commit.
+// doesn't pay, its own time line ("a few minutes", use a computer), and each claim's status line held to its circuit's flag: "built, not yet run on
+// Midnight's main network" until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET turns that circuit on in a reviewed commit.
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
@@ -18,7 +18,7 @@ import { appEs } from '../../i18n/app/es';
 import { appFr } from '../../i18n/app/fr';
 import { appJa } from '../../i18n/app/ja';
 import { MATCH, POTENCY, potency, sealedNumbers } from '../../veilcore/two-record-test-records';
-import { twoClaimLink, twoRecordStatusKey } from '../../veilcore/two-record-claims';
+import { twoCircuit, twoClaimLink, twoRecordStatusKey } from '../../veilcore/two-record-claims';
 
 const LANGS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as const;
 type Lang = keyof typeof LANGS;
@@ -55,7 +55,7 @@ const pair = async () => ({
   b: await sealedNumbers(POTENCY, potency(210n, 11400n)),
 });
 
-describe('the status line, held to its flag', () => {
+describe('each claim’s status line, held to its circuit’s flag', () => {
   const NOT_YET: Record<Lang, RegExp> = {
     en: /not yet run on Midnight’s main network/,
     de: /im Hauptnetz von Midnight noch nicht ausgeführt/,
@@ -64,33 +64,58 @@ describe('the status line, held to its flag', () => {
     ja: /メインネットワークではまだ実行していません/,
   };
 
-  it('in the source: switched on for veilcore.org and the test site, and nothing says these have run on mainnet', () => {
+  it('in the source: switched on for veilcore.org and the test site; only "different" has run on mainnet', () => {
     const copy = fs.readFileSync(path.join(HERE, '../../config/copy.ts'), 'utf8');
-    expect(copy).toMatch(/export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET = false;/);
+    // proveDistinct ran on veilcore.org on 1 December 2026 (transaction 575a2b49…, block
+    // 3693294); proveUnchanged hasn't run there yet.
+    expect(copy).toMatch(
+      /export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: [^=]+= \{\n {2}proveDistinct: true,\n {2}proveUnchanged: false,\n\};/,
+    );
     // Switched on for mainnet and preprod on 30 November 2026 (both sponsors listed both circuits
-    // that day); it stays "not yet run" until one of each has worked on mainnet.
+    // that day).
     expect(copy).toMatch(/const TWO_RECORD_CLAIMS_ON: readonly string\[\] = \['mainnet', 'preprod'\];/);
     expect(copy).toMatch(/export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor\(NETWORK\);/);
   });
 
-  it('can’t say it has run on mainnet while the sponsor doesn’t pay for them there', async () => {
+  it('neither can say it has run on mainnet while the sponsor doesn’t pay for them there', async () => {
     const { TWO_RECORD_CLAIMS_RUN_ON_MAINNET, twoRecordClaimsSponsoredFor } = await import('../../config/copy');
-    if (TWO_RECORD_CLAIMS_RUN_ON_MAINNET) expect(twoRecordClaimsSponsoredFor('mainnet')).toBe(true);
+    if (Object.values(TWO_RECORD_CLAIMS_RUN_ON_MAINNET).some(Boolean))
+      expect(twoRecordClaimsSponsoredFor('mainnet')).toBe(true);
   });
 
-  it('flipping the flag changes the words, in every language; off, they say it hasn’t run', async () => {
+  it('each claim maps to its own circuit', () => {
+    expect(twoCircuit('distinct')).toBe('proveDistinct');
+    expect(twoCircuit('unchanged')).toBe('proveUnchanged');
+  });
+
+  it('flipping a flag changes the words, in every language; off, they say it hasn’t run', async () => {
     const { TwoRecordStatus } = await import('./TwoRecordParts');
     const { TWO_RECORD_CLAIMS_RUN_ON_MAINNET } = await import('../../config/copy');
     expect(twoRecordStatusKey(false)).not.toBe(twoRecordStatusKey(true));
     for (const lang of Object.keys(LANGS) as Lang[]) {
-      const off = await render(lang, React.createElement(TwoRecordStatus, { ranOnMainnet: false }));
-      const on = await render(lang, React.createElement(TwoRecordStatus, { ranOnMainnet: true }));
-      const asBuilt = await render(lang, React.createElement(TwoRecordStatus));
-      expect(off, lang).not.toBe(on);
-      expect(off, lang).toMatch(NOT_YET[lang]);
-      expect(on, lang).not.toMatch(NOT_YET[lang]);
-      // The page uses the flag itself: as built, it says what the flag says.
-      expect(asBuilt, lang).toBe(TWO_RECORD_CLAIMS_RUN_ON_MAINNET ? on : off);
+      for (const kind of ['distinct', 'unchanged'] as const) {
+        const off = await render(lang, React.createElement(TwoRecordStatus, { kind, ranOnMainnet: false }));
+        const on = await render(lang, React.createElement(TwoRecordStatus, { kind, ranOnMainnet: true }));
+        const asBuilt = await render(lang, React.createElement(TwoRecordStatus, { kind }));
+        expect(off, lang).not.toBe(on);
+        expect(off, lang).toMatch(NOT_YET[lang]);
+        expect(on, lang).not.toMatch(NOT_YET[lang]);
+        // The page uses its circuit's flag: as built, it says what that flag says.
+        expect(asBuilt, `${lang} ${kind}`).toBe(TWO_RECORD_CLAIMS_RUN_ON_MAINNET[twoCircuit(kind)] ? on : off);
+      }
+    }
+  });
+
+  it('as built: "different" says it has run on mainnet, "correction" that it hasn’t yet', async () => {
+    const { TwoRecordStatus } = await import('./TwoRecordParts');
+    for (const lang of Object.keys(LANGS) as Lang[]) {
+      const d = LANGS[lang] as Record<string, string>;
+      const distinct = await render(lang, React.createElement(TwoRecordStatus, { kind: 'distinct' }));
+      const unchanged = await render(lang, React.createElement(TwoRecordStatus, { kind: 'unchanged' }));
+      expect(distinct, lang).toContain('data-two-status="ran"');
+      expect(distinct, lang).toContain(escape(d['app.tworec.status.ran']));
+      expect(unchanged, lang).toContain('data-two-status="notYet"');
+      expect(unchanged, lang).toContain(escape(d['app.tworec.status.notYet']));
     }
   });
 });
@@ -111,7 +136,7 @@ describe('the way in, on a record’s page', () => {
     }
   });
 
-  it('opened: both claims as plain sentences, and the status line', async () => {
+  it('opened: both claims as plain sentences; a claim picked shows its own status line', async () => {
     const { TwoRecordWayIn } = await import('./TwoRecordClaims');
     const { a, b } = await pair();
     const { TWO_RECORD_CLAIMS_RUN_ON_MAINNET } = await import('../../config/copy');
@@ -125,15 +150,21 @@ describe('the way in, on a record’s page', () => {
       expect(open, lang).toContain('data-two-link="distinct"');
       expect(open, lang).toContain(escape(d['app.tworec.more.distinct']));
       expect(open, lang).toContain(escape(d['app.tworec.more.unchanged']));
-      expect(open, lang).toContain(
-        escape(d[TWO_RECORD_CLAIMS_RUN_ON_MAINNET ? 'app.tworec.status.ran' : 'app.tworec.status.notYet']),
-      );
-      // A sentence picked: its panel.
-      const picked = await render(
-        lang,
-        React.createElement(TwoRecordWayIn, { record: a, all: [a, b], initialKind: 'unchanged', ready: false }),
-      );
-      expect(picked, lang).toContain('data-two-panel="unchanged"');
+      // Nothing picked yet: no status line, since the two claims' can differ.
+      expect(open, lang).not.toContain('data-two-status');
+      // A sentence picked: its panel, with that claim's status line.
+      for (const kind of ['distinct', 'unchanged'] as const) {
+        const picked = await render(
+          lang,
+          React.createElement(TwoRecordWayIn, { record: a, all: [a, b], initialKind: kind, ready: false }),
+        );
+        expect(picked, lang).toContain(`data-two-panel="${kind}"`);
+        const key = TWO_RECORD_CLAIMS_RUN_ON_MAINNET[twoCircuit(kind)]
+          ? 'app.tworec.status.ran'
+          : 'app.tworec.status.notYet';
+        expect(picked, `${lang} ${kind}`).toContain(escape(d[key]));
+        expect(picked.match(/data-two-status=/g), `${lang} ${kind}`).toHaveLength(1);
+      }
     }
   });
 
@@ -198,14 +229,19 @@ describe('the panel, in all five languages', () => {
       // Above the button: what goes public in one line. The rest is under one visible fold,
       // closed at first but still in the page, its wording unchanged.
       expect(html, lang).toContain(escape(d['app.tworec.public.distinct']));
+      // (components/DetailsFold.tsx; a sheet here, since the panel is itself under a "More".)
       expect(html, lang).toContain(escape(d['app.common.details']));
-      expect(html, lang).toMatch(/aria-expanded="false"[^>]*data-details-toggle="two"/);
+      expect(html, lang).toMatch(/aria-haspopup="dialog"[^>]*data-details-toggle="two"/);
+      expect(html, lang).not.toMatch(/aria-expanded[^>]*data-details-toggle="two"/);
       const fold = html.indexOf('data-details="two"');
       const go = html.indexOf('data-two-go');
       expect(fold, lang).toBeGreaterThan(html.indexOf('data-two-public'));
       expect(go, lang).toBeGreaterThan(fold);
-      for (const inside of ['data-two-limits="distinct"', 'data-two-tie', 'data-receipt=', 'data-two-status'])
+      for (const inside of ['data-two-limits="distinct"', 'data-two-tie', 'data-receipt='])
         expect(html.indexOf(inside), `${lang} ${inside}`).toBeGreaterThan(fold);
+      // The claim's status line is not folded: it says what is live, above the fold.
+      expect(html.indexOf('data-two-status'), lang).toBeGreaterThan(-1);
+      expect(html.indexOf('data-two-status'), lang).toBeLessThan(fold);
       expect(html.indexOf(escape(d['app.tworec.distinct.text'].split('{k}')[0])), lang).toBeGreaterThan(fold);
     }
   });

@@ -8,14 +8,16 @@
 // Before anything is proved the panel says what would be proved, what goes public, and what it
 // does not show (SPEC 4.5, "Limits that shall be stated wherever claims are offered"). Above the
 // button, only what the holder needs to decide (1 Dec 2026, "why do we keep over communicating"):
-// the pickers, what it proves, what goes public in one line, and the time line. The rest (what it
-// doesn't show, the tie, the full receipt, the intro and status) is one tap away under
+// the pickers, the claim's status line, what it proves, what goes public in one line, and the time
+// line. The rest (the intro, what it doesn't show, the tie, the full receipt) is one tap away under
 // "Details and limits", a visible fold right above the button, its wording unchanged. It stays in
 // the page while folded, and the check page still shows what it doesn't show in full. A pair the
-// contract would refuse is refused here first, in plain words. Built, not yet run on Midnight's
-// main network: the status line says so until config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET is
-// turned on, and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org and
-// test.veilcore.org from 30 November 2026, after the sponsors that pay for these two calls were deployed;
+// contract would refuse is refused here first, in plain words. Each claim's status line, under
+// the claim picked, says whether it has run on Midnight's main network (config/copy.ts
+// TWO_RECORD_CLAIMS_RUN_ON_MAINNET, one flag per circuit: proveDistinct has, proveUnchanged
+// not yet), and the button is on only where TWO_RECORD_CLAIMS_SPONSORED is (veilcore.org from its
+// release of 1 December 2026, test.veilcore.org from its next deploy; switched on in the code on
+// 30 November 2026, after the sponsors that pay for these two calls were deployed;
 // scripts/two-record-claims.mjs checks it at every deploy). Proving one takes a few minutes, so the
 // panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
 // SPDX-License-Identifier: Apache-2.0
@@ -103,14 +105,11 @@ export const TwoRecordWayIn: React.FC<{
       <AccordionDetails>
         {kind === undefined ? (
           <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
-            {/* Before a claim is picked: what this is and where it runs. Once picked, both move
-                into the panel's "Details and limits". */}
-            <Typography variant="body2" color="text.secondary">
+            {/* Before a claim is picked: what this is. Once picked, it moves into the panel's
+                "Details and limits"; each claim's status line is in its panel, under the picker. */}
+            <Typography variant="body2" color="text.secondary" sx={{ pb: 0.5 }}>
               {t('app.tworec.more.text')}
             </Typography>
-            <Box sx={{ pb: 0.5 }}>
-              <TwoRecordStatus />
-            </Box>
             {(['distinct', 'unchanged'] as const).map((k) => (
               <Button key={k} variant="outlined" onClick={() => setKind(k)} data-two-link={k} sx={{ minHeight: 44 }}>
                 {t(k === 'distinct' ? 'app.tworec.more.distinct' : 'app.tworec.more.unchanged')}
@@ -241,6 +240,8 @@ export const TwoRecordPanel: React.FC<{
         <MenuItem value="distinct">{t('app.tworec.more.distinct')}</MenuItem>
         <MenuItem value="unchanged">{t('app.tworec.more.unchanged')}</MenuItem>
       </TextField>
+      {/* Its own status line: one claim can have run on mainnet while the other hasn't. */}
+      <TwoRecordStatus kind={kind} />
       <Typography variant="body2">
         {t('app.tworec.this')}: <b>{nameOf(record)}</b>
       </Typography>
@@ -336,13 +337,14 @@ export const TwoRecordPanel: React.FC<{
       <Typography variant="body2" color="text.secondary" data-two-computer="">
         {t('app.tworec.computer')}
       </Typography>
-      {/* Everything else said before the button, unchanged, one tap away under the shared fold
-          (components/DetailsFold.tsx): visible, never a footer link, and still in the page folded. */}
-      <DetailsFold name="two">
+      {/* Everything else said before the button, unchanged, one tap away under the shared
+          "Details and limits" (components/DetailsFold.tsx): a visible button, never a footer link.
+          This panel is already under "More ways to prove", so it opens as a sheet over the page,
+          not a fold inside a fold; closed, the words stay in the panel. */}
+      <DetailsFold name="two" id="two-details" sheet>
         <Typography variant="body2" color="text.secondary">
           {t('app.tworec.more.text')}
         </Typography>
-        <TwoRecordStatus />
         {other && (
           <Typography variant="body2">
             {kind === 'distinct' ? t('app.tworec.distinct.text', { k: String(k) }) : t('app.tworec.unchanged.text')}

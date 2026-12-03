@@ -307,6 +307,10 @@ export const compareTwoClaim = (
   return { ok: true };
 };
 
-/** The status line under both claims: built and not yet run on mainnet, until a reviewed flag says it has. */
+/** The contract circuit each claim calls. */
+export const twoCircuit = (kind: TwoKind): 'proveDistinct' | 'proveUnchanged' =>
+  kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged';
+
+/** A claim's status line: built and not yet run on mainnet, until its circuit's reviewed flag says it has. */
 export const twoRecordStatusKey = (ranOnMainnet: boolean): AppKey =>
   ranOnMainnet ? 'app.tworec.status.ran' : 'app.tworec.status.notYet';

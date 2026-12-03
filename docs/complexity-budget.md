@@ -31,6 +31,12 @@ a number that CI checks. The rules themselves are in `CLAUDE.md`, "Keep it simpl
   the four screens to a first sealed record, Home with a record, the keep-your-records-safe
   sheet, the record page and a stranger's check page. It counts what is shown before anything
   is opened, then opens every "More" to count the levels, and fails if any number is over.
+  A second test picks something the walk never does: on a certificate's page it opens "More ways
+  to prove" and picks a claim, then counts again. A record's page may go no deeper than the record
+  screen's `moreDepth` whatever is picked. "Details and limits" (`components/DetailsFold.tsx`)
+  opens in place on a panel that is on the page as it loads; on a panel that is itself under a
+  "More" it opens as a sheet over the page, with nothing further to open inside it, so it is never
+  a fold inside a fold. The test checks that too, and the screen that seals a document.
 - **`bboard-ui/src/complexity-budget.test.ts`**: every page in `App.tsx` has a tier (core, role
   or advanced) in `route-tiers.ts`, the core count is within `coreRoutes`, and the budget file
   is whole.

@@ -15,7 +15,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync, writeFileSync } from 'node:fs';
 import { devices, expect, test, type Page, type Route } from '@playwright/test';
-import { REAL_REGISTRY, expectNoErrors, isolate, json, watch, type Handler } from './helpers';
+import {
+  REAL_REGISTRY,
+  expectNoErrors,
+  holdVaultKey,
+  isolate,
+  json,
+  newVaultKey,
+  watch,
+  type Handler,
+} from './helpers';
 import { log as logEn } from '../src/i18n/app/en/log';
 import { log as logDe } from '../src/i18n/app/de/log';
 import { log as logEs } from '../src/i18n/app/es/log';
@@ -399,6 +408,101 @@ for (const { lang, locale, words } of LANGS) {
     });
   });
 }
+
+// ---- a panel reached by picking something -------------------------------------------------
+//
+// The walk above only opens folds, so it never saw a panel that shows up after a choice: on a
+// certificate's page, "More ways to prove" → pick a claim → that panel's "Details and limits" was a
+// fold inside a fold, two levels on a screen whose budget is one (review of #286). This picks the
+// claim. A record's page may go no deeper than the record screen's budget whatever is picked, and
+// "Details and limits" on a panel that is already under a "More" opens as a sheet over the page
+// (components/DetailsFold.tsx), with nothing further to open inside it. The same is checked on
+// the screen that seals a document, whose keep-on-this-device choice has the fold too. English
+// only: how deep a screen goes doesn't depend on the language.
+test.describe('on an iPhone 14, after a choice is made', () => {
+  test.use({ ...iPhone14, locale: 'en-US' });
+
+  test('no screen goes deeper than its budget once a claim is picked', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = watch(page);
+    await standIn(page);
+    // A browser whose backup is already saved and checked, so sealing goes straight to the record.
+    await holdVaultKey(page, newVaultKey());
+    // Midnight stood in for (veilcore/chain/e2e-chain.ts), so both claim panels show their forms.
+    await page.addInitScript(() => {
+      (window as unknown as { __veilcoreE2EChain: unknown }).__veilcoreE2EChain = {
+        prove: () => ({ contract: 'c1'.repeat(32), txId: '01'.repeat(32), blockHeight: 3600001 }),
+        proveTwo: () => ({ contract: 'c1'.repeat(32), txId: '02'.repeat(32), blockHeight: 3700001 }),
+      };
+    });
+    const limit = budget.screens.record.moreDepth;
+    const closedFolds = (root: string) =>
+      page.locator(
+        `${root} [aria-expanded="false"]:not([aria-haspopup]):not([role="combobox"]), ${root} details:not([open])`,
+      );
+
+    // Sealing a document, with a certificate picked: the form and its keep-on-this-device choice.
+    const pick = async (file: string) => {
+      await page.goto('/documents/new');
+      await page
+        .locator('input[type=file]')
+        .first()
+        .setInputFiles({ name: file, mimeType: 'application/pdf', buffer: Buffer.from(`${file} (test data)\n`) });
+      await page.getByLabel('Type').click();
+      await page.getByRole('option', { name: 'Certificate of analysis (COA)' }).click();
+    };
+    await pick('budget-coa-0.pdf');
+    const sealing = await moreDepth(page, 'main');
+    console.log(`documents/new with a certificate picked: ${sealing} levels of More`);
+    expect(sealing, 'sealing a document: levels of More').toBeLessThanOrEqual(limit);
+
+    // Two certificates with numbers, so the second one's page offers both claim panels.
+    const seal = async (file: string, thc: string) => {
+      await pick(file);
+      await page.getByLabel('Which numbers').click();
+      await page.getByRole('option', { name: 'Cannabinoid potency' }).click();
+      await page.getByLabel('Total THC').fill(thc);
+      await page.getByLabel('Total CBD').fill('11.4');
+      await page.getByLabel('Held by').fill('E2E grower (test data)');
+      await page.getByRole('button', { name: 'Seal it' }).click();
+      await expect(page.locator('[data-document-page]')).toBeVisible();
+    };
+    await seal('budget-coa-1.pdf', '0.21');
+    await seal('budget-coa-2.pdf', '0.30');
+    await expect(page.locator('[data-prove-number] [data-prove-go]')).toBeVisible();
+
+    // Everything that opens by itself: the number panel's details, More ways to prove, Technical details.
+    const opened = await moreDepth(page, 'main');
+    // Then the choice the walk never made: pick a claim under "More ways to prove".
+    await page.locator('[data-two-way-in] [data-two-link="distinct"]').click();
+    await expect(page.locator('[data-two-go]')).toBeVisible();
+    const afterPick = await moreDepth(page, 'main');
+    console.log(`a certificate's page: ${opened} levels of More, ${afterPick} more once a claim is picked`);
+    expect(opened + afterPick, 'a certificate’s page with a claim picked: levels of More').toBeLessThanOrEqual(limit);
+
+    // Its "Details and limits": a sheet, since the panel is already under a More. Everything in
+    // it is in view at once, and one button closes it.
+    const details = page.locator('[data-two-way-in] [data-details-toggle="two"]');
+    await expect(details).toHaveAttribute('aria-haspopup', 'dialog');
+    await details.click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('[data-receipt]')).toBeVisible();
+    await expect(closedFolds('[role="dialog"]')).toHaveCount(0);
+    await sheet.locator('[data-details-close="two"]').click();
+    await expect(sheet).toBeHidden();
+    // A fold that opens in place is never inside another fold or a sheet, on any screen walked here.
+    expect(
+      await page.evaluate(
+        () =>
+          document.querySelectorAll(
+            '.MuiCollapse-root [data-details-kind="fold"], [role="dialog"] [data-details-kind="fold"]',
+          ).length,
+      ),
+    ).toBe(0);
+    expectNoErrors(errors);
+  });
+});
 
 /**
  * What this language measured: printed, and (with BUDGET_REPORT=<file>) added to that file with

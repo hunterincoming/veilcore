@@ -27,6 +27,7 @@ import {
   HAND_ON_RUN_ON_MAINNET,
   LAB_SIGNING_RUN_ON_MAINNET,
   ROYALTIES_RUN_ON_MAINNET,
+  TWO_RECORD_CLAIMS_RUN_ON_MAINNET,
 } from './config/copy';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,6 +40,8 @@ const FLAG_NAMES = [
   'deviceOnlyClaimsRunOnMainnet',
   'documentChainRunOnMainnet',
   'handOnRunOnMainnet',
+  'twoDistinctRunOnMainnet',
+  'twoUnchangedRunOnMainnet',
 ] as const;
 /** Every combination of the switches llms.txt reads. */
 const ALL_FLAGS: StatusFlags[] = Array.from(
@@ -70,6 +73,8 @@ describe('being found', () => {
       deviceOnlyClaimsRunOnMainnet: DEVICE_ONLY_CLAIMS_RUN_ON_MAINNET,
       documentChainRunOnMainnet: DOCUMENT_CHAIN_RUN_ON_MAINNET,
       handOnRunOnMainnet: HAND_ON_RUN_ON_MAINNET,
+      twoDistinctRunOnMainnet: TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveDistinct,
+      twoUnchangedRunOnMainnet: TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged,
     });
   });
 
