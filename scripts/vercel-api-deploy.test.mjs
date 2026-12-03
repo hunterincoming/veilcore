@@ -427,3 +427,68 @@ test('production: a status check that fails after the deployment was created nev
   assert.match(err.message, /Instant Rollback/);
   assert.ok(!err.message.includes(TOKEN));
 });
+
+test('production: a create call with no clear answer is sent once and never reads as unchanged; a clear 4xx does', async (t) => {
+  const { mayHaveChanged } = await import('./vercel-api-deploy.mjs');
+  const aliases = { 'veilcore.org': { deploymentId: 'dpl_old', redirect: null }, 'www.veilcore.org': { deploymentId: 'dpl_old', redirect: null } };
+  const run = (dir, fetchFn) =>
+    deployPrebuilt({ token: TOKEN, production: true, domains: ['veilcore.org', 'www.veilcore.org'], meta: { veilcoreCommit: 'abc1234' }, cwd: dir, fetchFn, sleep: noSleep, log: quiet }).then(
+      () => assert.fail('it deployed'),
+      (e) => e,
+    );
+  // The files are already stored, so the first create is the real one; Vercel answers 500.
+  const dir = site(t);
+  let creates = 0;
+  const lost = fakeVercel({
+    aliases,
+    intercept: (key) => (key === 'POST /v13/deployments' ? (creates++, new Response('{}', { status: 500 })) : undefined),
+  });
+  const err = await run(dir, lost.fetchFn);
+  assert.equal(creates, 1, 'a production create is not sent again');
+  assert.ok(mayHaveChanged(err.message), err.message);
+  assert.match(err.message, /abc1234/);
+  assert.ok(!err.message.includes(TOKEN));
+  // A clear no (403) means nothing was made: the plain message.
+  const refused = fakeVercel({
+    aliases,
+    intercept: (key) => (key === 'POST /v13/deployments' ? new Response(JSON.stringify({ error: { code: 'forbidden' } }), { status: 403 }) : undefined),
+  });
+  assert.ok(!mayHaveChanged((await run(site(t), refused.fetchFn)).message));
+  // The test site still retries its create.
+  let tries = 0;
+  const flaky = fakeVercel({
+    intercept: (key) => (key === 'POST /v13/deployments' && tries++ === 0 ? new Response('{}', { status: 502 }) : undefined),
+  });
+  await deployPrebuilt({ token: TOKEN, production: false, domains: ['test.veilcore.org'], cwd: site(t), fetchFn: flaky.fetchFn, sleep: noSleep, log: quiet });
+  assert.equal(flaky.state.aliases.get('test.veilcore.org').deploymentId, 'dpl_new1');
+});
+
+test('production: when Vercel never said its pointing was done, a failed move never reads as unchanged', async (t) => {
+  const { mayHaveChanged } = await import('./vercel-api-deploy.mjs');
+  const { state, fetchFn } = fakeVercel({
+    readyAfter: 1,
+    neverAssigned: true,
+    aliases: { 'veilcore.org': { deploymentId: 'dpl_old', redirect: null } },
+    intercept: (key, u) =>
+      key === 'POST /v2/deployments/dpl_new1/aliases' ? new Response(JSON.stringify({ error: { code: 'forbidden' } }), { status: 403 }) : undefined,
+  });
+  // A clock that moves 10 seconds per pause, so the 2-minute wait passes without waiting.
+  let clock = 0;
+  const err = await deployPrebuilt({
+    token: TOKEN,
+    production: true,
+    domains: ['veilcore.org'],
+    cwd: site(t),
+    fetchFn,
+    sleep: async () => {
+      clock += 10_000;
+    },
+    now: () => clock,
+    log: quiet,
+  }).then(
+    () => assert.fail('it deployed'),
+    (e) => e,
+  );
+  assert.ok(mayHaveChanged(err.message), err.message);
+  assert.equal(state.aliases.get('veilcore.org').deploymentId, 'dpl_old');
+});

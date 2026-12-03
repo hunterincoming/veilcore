@@ -132,10 +132,13 @@ export const vercelClient = ({ token, teamId, fetchFn = fetch, sleep = (ms) => n
     for (const [k, v] of Object.entries({ ...query, teamId })) if (v !== undefined) u.searchParams.set(k, String(v));
     return u.href;
   };
-  /** One request, retried on a network error, 429 or 5xx (three tries); JSON back. */
-  const call = async (what, method, path, { query, json, body, headers = {}, okStatuses = [] } = {}) => {
+  /**
+   * One request, retried on a network error, 429 or 5xx (three tries); JSON back. `retry: false`
+   * sends it once: for a call that is not safe to repeat (creating a production deployment).
+   */
+  const call = async (what, method, path, { query, json, body, headers = {}, okStatuses = [], retry = true } = {}) => {
     let last;
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= (retry ? 3 : 1); attempt++) {
       let res;
       try {
         res = await fetchFn(url(path, query), {
@@ -207,7 +210,10 @@ export const createDeployment = async (client, { files, projectId, name, product
     meta,
   };
   const query = { prebuilt: 1, skipAutoDetectionConfirmation: 1 };
-  const send = () => client.call('Creating the deployment', 'POST', '/v13/deployments', { query, json: body, okStatuses: [400] });
+  // Production is sent once: if Vercel made it but the answer was lost, a second try would make
+  // a second one. The caller reports such a failure as "may have changed".
+  const send = () =>
+    client.call('Creating the deployment', 'POST', '/v13/deployments', { query, json: body, okStatuses: [400], retry: !production });
   let { status, data } = await send();
   if (status === 400 && data?.error?.code === 'missing_files') {
     const missing = new Set(data.error.missing ?? []);
@@ -336,6 +342,7 @@ export const deployPrebuilt = async ({
   cwd = '.',
   fetchFn,
   sleep,
+  now,
   log = console.log,
 }) => {
   if (!Array.isArray(domains) || domains.length === 0) throw new Error('No address to point at the deployment.');
@@ -350,11 +357,23 @@ export const deployPrebuilt = async ({
   const before = {};
   for (const d of domains) before[d] = await currentDeployment(client, d);
   log(`Uploading ${files.length} files to Vercel (API, project ${link.name})…`);
-  const created = await createDeployment(client, { files, projectId: link.projectId, name: link.name, production, meta, log });
+  let created;
+  try {
+    created = await createDeployment(client, { files, projectId: link.projectId, name: link.name, production, meta, log });
+  } catch (e) {
+    // Only a clear "no" from Vercel to the create call (a 4xx other than 429), or a failure
+    // before it (a file, an upload), means nothing was made. No answer, 429, 5xx or a 2xx
+    // without an id may mean a production deployment exists and can go live by itself.
+    const clearNo = e instanceof VercelApiError && e.status >= 400 && e.status < 500 && e.status !== 429;
+    if (!production || clearNo || !String(e.message).startsWith('Creating the deployment')) throw e;
+    throw new Error(
+      `${e.message}\nA production deployment may have been made and COULD NOT be confirmed: in Vercel → Deployments, look for one from commit ${meta?.veilcoreCommit ?? 'this commit'}; cancel it if it is still building, or use Instant Rollback if ${domains.join(' or ')} now points at it.`,
+    );
+  }
   log(`Created https://${created.url}; waiting until it is ready…`);
   let ready;
   try {
-    ready = await waitUntilReady(client, created.id, { production, sleep, log });
+    ready = await waitUntilReady(client, created.id, { production, sleep, log, ...(now ? { now } : {}) });
   } catch (e) {
     // A production deployment that was not seen to fail or be cancelled (for example, the
     // status check itself failed) can still go live by itself, or already has: never "unchanged".
@@ -363,6 +382,15 @@ export const deployPrebuilt = async ({
       `${e.message}\nThe new deployment ${created.id} COULD NOT be confirmed stopped: it may go live by itself, or already has. In Vercel → Deployments, cancel ${created.id} if it is still building; if ${domains.join(' or ')} now points at it, use Instant Rollback.`,
     );
   }
-  await pointAddresses(client, ready.id ?? created.id, domains, before, log);
+  try {
+    await pointAddresses(client, ready.id ?? created.id, domains, before, log);
+  } catch (e) {
+    // Production, and Vercel never said its own pointing was done: it may still move the
+    // addresses later, whatever was put back.
+    if (!production || ready.aliasAssigned || ready.aliasError || mayHaveChanged(e.message)) throw e;
+    throw new Error(
+      `${e.message}\nVercel had not finished pointing its own addresses at ${created.id}, so it COULD NOT be confirmed that ${domains.join(' and ')} stay where they are: check them in Vercel → Domains, and use Instant Rollback if they moved.`,
+    );
+  }
   return { url: `https://${created.url}`, id: created.id };
 };
