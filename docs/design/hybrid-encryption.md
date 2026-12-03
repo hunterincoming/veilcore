@@ -9,6 +9,29 @@ AES-128 cut to 7 of its 10 rounds. It reports no attack on ML-KEM or ML-DSA, and
 attack does not affect lattice-based cryptography in general. Nothing here changes: VeilCore
 uses neither HAWK nor reduced-round AES, and the plan below still stands.
 
+**Checked again 3 Dec 2026.** On 2 Dec 2026 the NSA advised owners, operators and vendors of
+national security systems to "immediately accelerate the transition" to post-quantum
+cryptography, because "adversaries are already collecting encrypted information to decrypt once
+the capabilities become available": harvest now, decrypt later, the risk this note is about
+([NSA press release, 2 Dec 2026](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)).
+It names CNSA 2.0, not ML-KEM or hybrids, and gives no dates. VeilCore is not a national security
+system; the advice is the reason to do step 1 now rather than later.
+
+The hybrid plan still stands after Anthropic's lattice papers of 30 Nov 2026
+([papers and Lean proofs](https://github.com/anthropics/formal-math/tree/main/lattices)). They
+give a quantum attack on module lattices, the structure under ML-KEM and ML-DSA, that is faster
+only asymptotically: the papers say "the algorithms are not practical for the parameter sets of
+ML-KEM and ML-DSA", and an independent review found it needs "vastly more computation than the
+best previously known attacks" at those sizes and recommends hybrids that mix mathematical
+foundations ([CIRG initial assessment, 30 Nov 2026](https://cirg.org/statements/1/)). That is
+exactly why this design keeps X25519 beside ML-KEM-768 instead of replacing it: if structured
+lattices weaken further, the lock still holds as long as X25519 does, and the reverse.
+
+Step 1 (registry backups to a hybrid `age` key, section 5) is written and waiting for review in
+the registry repo. It is not live: it needs Hunter's merge, a new key made on his Mac, and the
+`BACKUP_AGE_RECIPIENT` setting changed, in that order. Its runbook is the registry's
+`docs/rotate-backup-key.md` (sections 8 and 9 cover going back and deleting old backups).
+
 Nothing here changes the contracts, the record format or any page. It lists everything VeilCore
 locks with a public key today, says which of it someone could copy now and open later, and says
 what we would change, in what order. It is the note that
