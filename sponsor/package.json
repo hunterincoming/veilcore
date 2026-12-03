@@ -17,6 +17,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "stage": "npm run build && node scripts/stage.mjs",
     "new-wallet": "npm run build && node dist/new-wallet.js",
+    "check-endpoints": "npm run build && node dist/check-endpoints.js",
     "seed-from-phrase": "npm run build && node scripts/seed-from-phrase.mjs"
   },
   "dependencies": {

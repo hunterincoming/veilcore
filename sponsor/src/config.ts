@@ -63,6 +63,228 @@ export const blockfrostEndpoints = (
 export const blockfrostPreprod = (projectId: string): Endpoints =>
   blockfrostEndpoints("preprod", projectId);
 
+/** The three settings that name endpoints of the operator's own choosing. */
+const OWN_ENDPOINT_SETTINGS = [
+  "INDEXER_URL",
+  "INDEXER_WS_URL",
+  "NODE_WS_URL",
+] as const;
+
+/**
+ * A host or path with any of these in it is a test network's or this machine's, never
+ * mainnet's. The path too: many providers name the network there (…/preprod/graphql).
+ */
+const TEST_NETWORK = /preprod|preview|testnet|devnet|qanet|localhost/i;
+
+/** A path part that looks like a key: 8 or more characters with a digit or mixed case, or 20 or more. */
+const looksLikeKey = (p: string): boolean =>
+  p.length >= 8 &&
+  /^[A-Za-z0-9_.~%+=-]+$/.test(p) &&
+  (p.length >= 20 || /\d/.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p)));
+
+/** Every form a value can take when an address carrying it is printed: as written, decoded both ways, encoded both ways, and without base64 padding. */
+const valueForms = (raw: string): string[] => {
+  const forms = new Set<string>([raw]);
+  const add = (v: string | undefined) => {
+    if (v !== undefined) forms.add(v);
+  };
+  const decode = (v: string, plusIsSpace: boolean): string | undefined => {
+    try {
+      return decodeURIComponent(plusIsSpace ? v.replace(/\+/g, " ") : v);
+    } catch {
+      return undefined;
+    }
+  };
+  for (const d of [raw, decode(raw, false), decode(raw, true)]) {
+    if (d === undefined) continue;
+    add(d);
+    add(encodeURIComponent(d));
+    add(new URLSearchParams([["k", d]]).toString().slice(2));
+  }
+  for (const f of [...forms]) {
+    const unpadded = f.replace(/(=|%3D)+$/i, "");
+    if (unpadded !== f) add(unpadded);
+  }
+  return [...forms];
+};
+
+/**
+ * What must stay out of the logs when an endpoint address carries its own key: query values,
+ * a user name or password, and any path part that looks like a key, each in every form it
+ * can be printed in (valueForms). The wallet SDK prints its node address on every reconnect
+ * (log.ts scrubOutput, which drops anything under 8 characters).
+ */
+export const endpointSecrets = (urls: readonly string[]): string[] => {
+  const out = new Set<string>();
+  for (const u of urls) {
+    let url: URL;
+    try {
+      url = new URL(u);
+    } catch {
+      continue;
+    }
+    // The query as written, not as URLSearchParams decodes it ("+" would become a space).
+    const rawQuery = url.search
+      .replace(/^\?/, "")
+      .split("&")
+      .map((kv) => kv.slice(kv.indexOf("=") + 1))
+      .filter((v) => v !== "");
+    const parts = [
+      ...rawQuery,
+      url.username,
+      url.password,
+      ...url.pathname.split("/").filter(looksLikeKey),
+    ];
+    for (const p of parts) for (const v of valueForms(p)) if (v.length >= 8) out.add(v);
+  }
+  return [...out];
+};
+
+/**
+ * Mainnet endpoints from settings, in place of Blockfrost's (docs: sponsor/README.md,
+ * "Mainnet endpoints of your own").
+ *
+ * Until December 2026 mainnet took its endpoints from BLOCKFROST_PROJECT_ID only and refused
+ * these settings, so that a test network's address, a mistyped one, or one copied from a
+ * local set-up could never be what the mainnet wallet syncs from and sends through.
+ * Blockfrost is closing, so mainnet has to be able to move; the same protection is kept
+ * another way:
+ *  - all three addresses are given together, or none (never half Blockfrost, half not);
+ *  - https:// and wss:// only;
+ *  - every host is also listed in MAINNET_ENDPOINT_HOSTS, typed on its own, so one pasted
+ *    address is not enough to move a mainnet sponsor;
+ *  - no host or path that names a test network, and the indexer's two addresses on one host;
+ *  - and before the wallet is built, main.ts asks all three endpoints themselves whether they
+ *    are mainnet with VeilCore's contracts on it (endpoint-check.ts).
+ * `given` is false when none of the three is set: Blockfrost, exactly as before.
+ */
+const mainnetOwnEndpoints = (
+  env: Record<string, string | undefined>,
+  problems: string[],
+): { given: boolean; endpoints?: Endpoints } => {
+  const set = OWN_ENDPOINT_SETTINGS.filter((k) => env[k]?.trim());
+  if (set.length === 0) return { given: false };
+  if (set.length < OWN_ENDPOINT_SETTINGS.length) {
+    const missing = OWN_ENDPOINT_SETTINGS.filter((k) => !set.includes(k));
+    problems.push(
+      `On mainnet INDEXER_URL, INDEXER_WS_URL and NODE_WS_URL are set together or not at all: ${missing.join(" and ")} ${missing.length === 1 ? "is" : "are"} missing. With none of the three set, the endpoints come from BLOCKFROST_PROJECT_ID.`,
+    );
+    return { given: true };
+  }
+  const hosts = (env.MAINNET_ENDPOINT_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  if (hosts.length === 0)
+    problems.push(
+      "On mainnet, endpoints of your own also need MAINNET_ENDPOINT_HOSTS: the host names you mean them to have (comma-separated, for example indexer.example.org,rpc.example.org), typed separately from the addresses.",
+    );
+  let ok = hosts.length > 0;
+  for (const k of OWN_ENDPOINT_SETTINGS) {
+    const scheme = k === "INDEXER_URL" ? "https:" : "wss:";
+    let url: URL | undefined;
+    try {
+      url = new URL((env[k] ?? "").trim());
+    } catch {
+      url = undefined;
+    }
+    // Never the address itself in a message: it can carry a key.
+    if (!url || url.protocol !== scheme) {
+      problems.push(`On mainnet ${k} must start with ${scheme}//.`);
+      ok = false;
+      continue;
+    }
+    const host = url.hostname.toLowerCase();
+    let path = url.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // the path as written
+    }
+    if (TEST_NETWORK.test(host) || TEST_NETWORK.test(path)) {
+      problems.push(
+        `On mainnet ${k} cannot point at a test network or this machine: its host or path names one.`,
+      );
+      ok = false;
+    } else if (hosts.length > 0 && !hosts.includes(host)) {
+      problems.push(
+        `The host of ${k} is not in MAINNET_ENDPOINT_HOSTS. Add it there only if that is the host you mean.`,
+      );
+      ok = false;
+    }
+  }
+  // The websocket the wallet syncs from is the same indexer as the one the start-up check asks.
+  const hostOf = (k: string): string | undefined => {
+    try {
+      return new URL((env[k] ?? "").trim()).host.toLowerCase();
+    } catch {
+      return undefined;
+    }
+  };
+  if (ok && hostOf("INDEXER_URL") !== hostOf("INDEXER_WS_URL")) {
+    problems.push(
+      "On mainnet INDEXER_WS_URL must be on the same host as INDEXER_URL: they are one indexer.",
+    );
+    ok = false;
+  }
+  return ok
+    ? {
+        given: true,
+        endpoints: {
+          indexer: (env.INDEXER_URL ?? "").trim(),
+          indexerWS: (env.INDEXER_WS_URL ?? "").trim(),
+          nodeWS: (env.NODE_WS_URL ?? "").trim(),
+        },
+      }
+    : { given: true };
+};
+
+/**
+ * Where a mainnet sponsor reads the chain: the three settings when they are given
+ * (mainnetOwnEndpoints), otherwise Blockfrost's mainnet hosts with BLOCKFROST_PROJECT_ID.
+ * Problems are added to `problems`; `endpoints` is absent when there are any.
+ */
+export const resolveMainnetEndpoints = (
+  env: Record<string, string | undefined>,
+  problems: string[],
+): { fromSettings: boolean; endpoints?: Endpoints } => {
+  const own = mainnetOwnEndpoints(env, problems);
+  // Endpoints from settings: Blockfrost's id is not needed, and not used.
+  if (own.given)
+    return {
+      fromSettings: true,
+      ...(own.endpoints ? { endpoints: own.endpoints } : {}),
+    };
+  const blockfrostId = env.BLOCKFROST_PROJECT_ID?.trim() || "";
+  // Blockfrost ids carry their network ("mainnet…", "preprod…"): a preprod id here is a mistake.
+  if (
+    !/^[A-Za-z0-9_-]{8,}$/.test(blockfrostId) ||
+    /^preprod|^preview/i.test(blockfrostId)
+  ) {
+    problems.push(
+      'BLOCKFROST_PROJECT_ID must be a Blockfrost "Midnight Mainnet" project id (not a preprod one).',
+    );
+    return { fromSettings: false };
+  }
+  return {
+    fromSettings: false,
+    endpoints: blockfrostEndpoints("mainnet", blockfrostId),
+  };
+};
+
+/** Every value in the endpoint settings that must stay out of the logs. */
+export const endpointLogSecrets = (
+  env: Record<string, string | undefined>,
+): string[] => {
+  const blockfrostId = env.BLOCKFROST_PROJECT_ID?.trim() || "";
+  return [
+    ...(blockfrostId ? [blockfrostId] : []),
+    ...endpointSecrets(
+      OWN_ENDPOINT_SETTINGS.map((k) => env[k]?.trim() ?? ""),
+    ).filter((v) => v !== blockfrostId),
+  ];
+};
+
 export type Config = {
   readonly network: Network;
   readonly port: number;
@@ -102,8 +324,19 @@ export type Config = {
   readonly trustProxyHops: number;
   /** Shows the detailed /sponsor/status (exact budget, counters, error text). Empty: public view only. */
   readonly statusToken: string;
-  /** Values that must never reach the logs: the Blockfrost project id carried in the endpoint URLs. */
+  /** Values that must never reach the logs: the Blockfrost project id or another key carried in the endpoint URLs. */
   readonly logSecrets: readonly string[];
+  /**
+   * True on mainnet when the endpoints come from INDEXER_URL, INDEXER_WS_URL and NODE_WS_URL
+   * and not from Blockfrost: main.ts then checks them before the wallet is built
+   * (endpoint-check.ts).
+   */
+  readonly mainnetEndpointsFromSettings: boolean;
+  /**
+   * VEILCORE_MIDNIGHT_WS_COMPRESSION: "off" offers the indexer the plain websocket protocol only, "on"
+   * the library's own offer; unset, plain to Blockfrost's hosts only (ws-diagnostics.ts).
+   */
+  readonly indexerWsCompression?: "on" | "off";
   readonly anchorer:
     | { readonly enabled: false; readonly why: string }
     | {
@@ -234,14 +467,6 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
       problems.push(
         `On mainnet these must be set explicitly: ${unset.join(", ")}.`,
       );
-    if (
-      env.INDEXER_URL?.trim() ||
-      env.INDEXER_WS_URL?.trim() ||
-      env.NODE_WS_URL?.trim()
-    )
-      problems.push(
-        "On mainnet the endpoints come from BLOCKFROST_PROJECT_ID only: remove INDEXER_URL, INDEXER_WS_URL and NODE_WS_URL.",
-      );
     if (env.SPONSOR_CIRCUITS?.trim())
       problems.push(
         "On mainnet SPONSOR_CIRCUITS cannot be changed: remove it.",
@@ -350,16 +575,11 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
     env.NODE_WS_URL?.trim(),
   );
   let ep: Endpoints = { indexer: "", indexerWS: "", nodeWS: "" };
+  let fromSettings = false;
   if (mainnet) {
-    // Blockfrost ids carry their network ("mainnet…", "preprod…"): a preprod id here is a mistake.
-    if (
-      !/^[A-Za-z0-9_-]{8,}$/.test(blockfrostId) ||
-      /^preprod|^preview/i.test(blockfrostId)
-    )
-      problems.push(
-        'BLOCKFROST_PROJECT_ID must be a Blockfrost "Midnight Mainnet" project id (not a preprod one).',
-      );
-    else ep = blockfrostEndpoints("mainnet", blockfrostId);
+    const m = resolveMainnetEndpoints(env, problems);
+    fromSettings = m.fromSettings;
+    if (m.endpoints) ep = m.endpoints;
   } else if (network === "preprod") {
     if (blockfrostId) {
       if (!/^[A-Za-z0-9_-]{8,}$/.test(blockfrostId))
@@ -373,6 +593,9 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
           "Create a Midnight Preprod project at blockfrost.io (or set INDEXER_URL, INDEXER_WS_URL and NODE_WS_URL).",
       );
   } else ep = ENDPOINTS[network];
+  const wsCompression = (env.VEILCORE_MIDNIGHT_WS_COMPRESSION ?? "").trim().toLowerCase();
+  if (wsCompression && wsCompression !== "on" && wsCompression !== "off")
+    problems.push("VEILCORE_MIDNIGHT_WS_COMPRESSION must be on or off (or not set).");
   const cfg: Config = {
     network,
     port: int(env.PORT, 8080, 1, 65535, "PORT", problems),
@@ -487,7 +710,11 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
       problems,
     ),
     statusToken,
-    logSecrets: blockfrostId ? [blockfrostId] : [],
+    logSecrets: endpointLogSecrets(env),
+    mainnetEndpointsFromSettings: fromSettings,
+    ...(wsCompression === "on" || wsCompression === "off"
+      ? { indexerWsCompression: wsCompression }
+      : {}),
     anchorer: anchorerOff
       ? { enabled: false, why: "ANCHORER_ENABLED=0" }
       : !registryUrl || !operatorToken

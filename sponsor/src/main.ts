@@ -39,7 +39,9 @@ import { fromSerialized, stateEraOf } from "./contract-state.js";
 import { forkLogFields, readFork, type Era, type ForkReading } from "./fork.js";
 import { protocolVersionToLedger } from "@midnight-ntwrk/midnight-js-protocol";
 import { log, scrubOutput } from "./log.js";
-import { installWsDiagnostics, midnightJsWebSocket } from "./ws-diagnostics.js";
+import { installWsDiagnostics, midnightJsWebSocket, setWsCompression } from "./ws-diagnostics.js";
+import { changeoverProblems, checkMainnetEndpoints, contractReader, endpointsStatus, startupEndpointCheck } from "./endpoint-check.js";
+import { MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
 import { messageOf } from "./error-chain.js";
 import { buildInfo } from "./build-info.js";
 
@@ -71,6 +73,8 @@ const main = async (): Promise<void> => {
   const startedAt = Date.now();
   // Before anything can print an endpoint URL: they carry the Blockfrost project id.
   scrubOutput(cfg.logSecrets);
+  // VEILCORE_MIDNIGHT_WS_COMPRESSION, when set; otherwise plain to Blockfrost only, as before.
+  setWsCompression(cfg.indexerWsCompression);
   // Log why an indexer socket closed (code, reason, which wallet), which the wallet SDK drops:
   // it only prints "[object CloseEvent]". Observes only (ws-diagnostics.ts).
   installWsDiagnostics(log);
@@ -86,6 +90,28 @@ const main = async (): Promise<void> => {
     cfg.indexer,
     cfg.indexerWS,
     midnightJsWebSocket(cfg.indexerWS, WebSocket, log) as never,
+  );
+  // MAINNET_KEY_CHANGEOVERS is used only with endpoints from settings, where a bad entry stops
+  // start-up (the check below). On Blockfrost it is unused, so it is reported, not fatal.
+  if (cfg.network === "mainnet" && !cfg.mainnetEndpointsFromSettings) {
+    const issues = changeoverProblems(MAINNET_KEY_CHANGEOVERS, [MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS], Date.now());
+    if (issues.length > 0) log("error", "MAINNET_KEY_CHANGEOVERS is not allowed (unused on Blockfrost; it would stop a sponsor on endpoints of its own)", { problems: issues });
+  }
+  // Mainnet endpoints that came from settings, not Blockfrost: are all three really mainnet,
+  // with VeilCore's contracts on it? Asked before the wallet is built; any wrong answer stops
+  // here. On Blockfrost nothing is asked (endpoint-check.ts startupEndpointCheck).
+  await startupEndpointCheck(
+    cfg,
+    (endpoints) =>
+      checkMainnetEndpoints({
+        ...endpoints,
+        pins: [MAINNET_VEILCORE_PINS, ...(cfg.claimsAddress ? [MAINNET_CLAIMS_PINS] : [])],
+        changeovers: MAINNET_KEY_CHANGEOVERS,
+        knownPins: [MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS],
+        minHeight: MAINNET_MIN_HEIGHT,
+        readContract: contractReader(publicData),
+      }),
+    log,
   );
   const readChain = async (): Promise<{ protocolVersion: number; stateEra: Era | undefined; read: Awaited<ReturnType<typeof publicData.queryContractState>> }> => {
     const protocolVersion = await publicData.queryLatestProtocolVersion();
@@ -303,6 +329,9 @@ const main = async (): Promise<void> => {
       extraStatus: (detail) => ({
         network: cfg.network,
         contractAddress: cfg.contractAddress,
+        // Only when the mainnet endpoints came from settings and passed the start-up check
+        // (endpoint-check.ts); absent on Blockfrost, so that answer is unchanged.
+        ...endpointsStatus(cfg),
         // Whether this sponsor pays for license and other agreement calls (policy.ts): what
         // deploy:mainnet checks before it puts a site with licenses switched on live.
         agreements: paysForAgreements(cfg.allowedCircuits),
