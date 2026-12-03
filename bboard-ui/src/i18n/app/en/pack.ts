@@ -96,6 +96,9 @@ export const pack = {
   'app.pack.doc.batchFigures': '{plants} plants, {inFlower} in flower',
   'app.pack.doc.batchNoFigures': 'No counts sealed',
   'app.pack.doc.lotFigures': '{plants} plants harvested',
+  'app.pack.doc.plan': 'Cultivation plan: {plan}',
+  'app.pack.doc.harvested': 'Harvest date, as stated: {date}',
+  'app.pack.doc.form': 'Product form: {form}',
   'app.pack.doc.chromatography': '5. Chromatography report per harvest lot',
   'app.pack.doc.chromatographyHelp':
     'A lab report or certificate of analysis sealed as a VeilCore record about the lot. Its numbers are shown only when a laboratory’s signature on them checks and the lab is identified.',

@@ -97,6 +97,9 @@ export const pack = {
   'app.pack.doc.batchFigures': '{plants} plantas, {inFlower} en floración',
   'app.pack.doc.batchNoFigures': 'Sin recuentos sellados',
   'app.pack.doc.lotFigures': '{plants} plantas cosechadas',
+  'app.pack.doc.plan': 'Plan de cultivo: {plan}',
+  'app.pack.doc.harvested': 'Fecha de cosecha declarada: {date}',
+  'app.pack.doc.form': 'Forma del producto: {form}',
   'app.pack.doc.chromatography': '5. Informe cromatográfico por lote de cosecha',
   'app.pack.doc.chromatographyHelp':
     'Un informe de laboratorio o certificado de análisis sellado como registro VeilCore sobre el lote. Sus cifras se muestran solo cuando la firma de un laboratorio sobre ellas se comprueba y el laboratorio está identificado.',

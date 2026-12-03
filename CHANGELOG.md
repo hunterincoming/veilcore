@@ -17,7 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
-Nothing since the last release to veilcore.org.
+- A harvest lot can carry its harvest date and product form (dried flower, trim, fresh frozen,
+  extract, seed or other), and a grow batch its cultivation plan version. Optional, under a fold
+  on "Seal a document" that names them. They are sealed at the start of the notes in fixed
+  English labels (no form, schema, contract or registry change), shown as their own lines on the
+  record page, on the check page when the holder's link carries the fields, and in the pack for
+  the authority. A harvest date can't be later than the day the record is sealed, and both pages
+  say it is the holder's statement, not the record's date. All five languages.
 
 ## 3 Dec 2026: veilcore.org release `7e6a993`
 
@@ -57,8 +63,8 @@ Nothing since the last release to veilcore.org.
 - The fee sponsor's production install leaves out a test-only package it never used, which drops
   two moderate advisories from what it installs. Nothing it does changes (#288).
 - The Markdown renderer for the SPEC, EVIDENCE and INTEGRATING pages, marked, to 18.2.1 (#285).
-- Tests: the unconfirmed-call tests that read the real clock no longer fail as the date moves on, and a guard runs
-  the kept-call tests with the clock moved forward so it can't happen again (#295, #300).
+- Tests: the unconfirmed-call tests that read the real clock no longer fail as the date moves
+  on, and a guard runs the kept-call tests with the clock moved forward so it can't happen again (#295, #300).
 - Documentation: the hybrid encryption design notes NSA's 2 December advice and the recent
   lattice papers, and why the plan stands (#301).
 

@@ -87,6 +87,9 @@ export const pack = {
   'app.pack.doc.batchFigures': '{plants} 株、うち開花中 {inFlower} 株',
   'app.pack.doc.batchNoFigures': '株数の封印なし',
   'app.pack.doc.lotFigures': '収穫 {plants} 株',
+  'app.pack.doc.plan': '栽培計画：{plan}',
+  'app.pack.doc.harvested': '申告された収穫日：{date}',
+  'app.pack.doc.form': '製品の形態：{form}',
   'app.pack.doc.chromatography': '5. 収穫ロットごとのクロマトグラフィー報告',
   'app.pack.doc.chromatographyHelp':
     'ロットを対象とするVeilCoreの記録として封印された検査報告書または分析証明書です。数値は、ラボの署名が確認でき、そのラボが特定できる場合にだけ表示します。',

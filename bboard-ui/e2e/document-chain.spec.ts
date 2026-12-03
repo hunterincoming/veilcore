@@ -37,6 +37,9 @@ const SOURCE_NAME = 'Clone line 7 (chain test)';
 const HELD_BY = 'E2E grower (chain test)';
 const SITE_LABEL = 'Room 2 (chain test)';
 const VARIETY = 'Line 7 selection (chain test)';
+const PLAN = 'Plan 2026-A v3 (chain test)';
+const HARVESTED = '2026-11-14';
+const FORM_OTHER = 'Rosin (chain test)';
 const LOT_FILE = Buffer.from(`Harvest lot sheet (test data) ${Date.now()}\n`);
 const COA_FILE = Buffer.from(`Certificate of analysis (test data) ${Date.now()}\n`);
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
@@ -214,6 +217,12 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await page.locator('input[type=date]').fill('2026-11-10');
   await page.locator('input[data-chain-site]').fill(SITE_LABEL);
   await page.locator('input[data-chain-variety]').fill(VARIETY);
+  // The cultivation plan version: optional, folded under a button that names it, and only a batch's.
+  await expect(page.locator('input[data-chain-plan]')).toHaveCount(0);
+  await page.locator('[data-chain-more-toggle]').click();
+  await expect(page.locator('[data-chain-more-toggle]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('input[data-chain-harvested]')).toHaveCount(0);
+  await page.locator('input[data-chain-plan]').fill(PLAN);
   await pickAbout(page, /Clone line 7/);
   await page.getByLabel('Held by').fill(HELD_BY);
   // A file is still needed: nothing is sealed without one.
@@ -253,6 +262,9 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await expect(page.locator('[data-document-chip]')).toHaveText('Document · Grow batch');
   await expect(page.locator('[data-document-kind="grow-batch"]')).toHaveText('Grow batch');
   await expect(page.locator('[data-document-facts]')).toContainText(`Site: ${SITE_LABEL}`);
+  // The plan version is read back from the start of the notes, as its own line, and not repeated in the notes.
+  await expect(page.locator('[data-chain-fact="planVersion"]')).toHaveText(`Cultivation plan version${PLAN}`);
+  await expect(page.locator('[data-document-facts]')).not.toContainText('Cultivation plan version:');
   await expect(page.locator('[data-document-about] [data-about-link="record"]')).toHaveText(SOURCE_NAME);
   await expect(page.locator('[data-about-note]')).toContainText(
     'Neither VeilCore nor Midnight checks it against the record it names.',
@@ -280,6 +292,23 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await lotNumbers.locator('input[data-slot="1"]').fill('51200');
   await lotNumbers.locator('input[data-slot="2"]').fill('10400');
   await page.getByLabel('Lot ID').fill('L-0007');
+  // The harvest date and product form, under the fold. A harvest date after today is refused,
+  // since the record's own date is the day it is sealed.
+  await page.locator('[data-chain-more-toggle]').click();
+  await expect(page.locator('input[data-chain-plan]')).toHaveCount(0);
+  const harvested = page.locator('input[data-chain-harvested]');
+  const later = new Date(Date.now() + 3 * 86_400_000);
+  const LATER = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, '0')}-${String(later.getDate()).padStart(2, '0')}`;
+  await harvested.fill(LATER);
+  await expect(page.locator('[data-document-needs]')).toContainText(
+    'The harvest date can’t be after today, the day this record is sealed.',
+  );
+  await expect(harvested).toHaveAttribute('aria-invalid', 'true');
+  await harvested.fill(HARVESTED);
+  await expect(page.locator('[data-document-needs]')).not.toContainText('The harvest date');
+  await page.getByRole('combobox', { name: 'Product form' }).click();
+  await page.getByRole('option', { name: 'Other', exact: true }).click();
+  await page.locator('input[data-chain-form-other]').fill(FORM_OTHER);
   await expect(page.locator('[data-about-local-only]')).toContainText(
     'an ordinary record would send that record’s name and ID to VeilCore',
   );
@@ -295,6 +324,11 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await page.goto(`/record/${lotId}`);
   await expect(page.getByRole('heading', { name: 'Harvest lot L-0007' })).toBeVisible();
   await expect(page.locator('[data-document-kind="harvest-lot"]')).toHaveText('Harvest lot');
+  await expect(page.locator('[data-chain-fact="harvested"]')).toContainText(`Harvest date${HARVESTED}`);
+  await expect(page.locator('[data-chain-fact="harvested"]')).toContainText(
+    'Your own statement. The record’s own date is the day it was sealed, not this one.',
+  );
+  await expect(page.locator('[data-chain-fact="productForm"]')).toHaveText(`Product formOther: ${FORM_OTHER}`);
 
   // 3. The lab report about the lot: an ordinary kind of document, kept here too since the lot is.
   await page.goto('/documents/new');
@@ -372,6 +406,11 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await expect(stranger.locator('[data-document-named-as]')).toHaveAttribute('data-document-named-as', lotId);
   await expect(stranger.getByRole('heading', { name: 'Harvest lot L-0007' })).toBeVisible();
   await expect(stranger.locator('[data-document-kind="harvest-lot"]')).toHaveText('Harvest lot');
+  // Its harvest date and form are in the fields the holder put in the link, so they show here, as the holder's statement.
+  await expect(stranger.locator('[data-chain-fact="harvested"]')).toContainText(
+    `${HARVESTED}The holder’s own statement. The record’s own date is the day it was sealed, not this one.`,
+  );
+  await expect(stranger.locator('[data-chain-fact="productForm"]')).toHaveText(`Product formOther: ${FORM_OTHER}`);
   await expect(check).toContainText(`SHA-256 ${sha(LOT_FILE)}`);
   await expect(dated).toBeVisible({ timeout: 30_000 });
 
@@ -380,6 +419,7 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await expect(stranger.locator('[data-document-named-as]')).toHaveAttribute('data-document-named-as', batchId);
   await expect(stranger.getByRole('heading', { name: 'Grow batch B-0042' })).toBeVisible();
   await expect(stranger.locator('[data-document-kind="grow-batch"]')).toHaveText('Grow batch');
+  await expect(stranger.locator('[data-chain-fact="planVersion"]')).toHaveText(`Cultivation plan version${PLAN}`);
   await expect(check).toContainText(`SHA-256 ${sha(SHEET)}`);
   await expect(dated).toBeVisible({ timeout: 30_000 });
   await check.locator('input[type=file]').setInputFiles({ name: 'sheet.txt', mimeType: 'text/plain', buffer: SHEET });
@@ -399,7 +439,7 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await expect(stranger.getByText(new RegExp(`is in batch ${BATCH}`)).first()).toBeVisible({ timeout: 30_000 });
   // Nothing the holder typed was in any request the stranger's browser made.
   for (const r of theirs.seen)
-    for (const t of [SOURCE_NAME, HELD_BY, SITE_LABEL, VARIETY, 'B-0042', 'L-0007', 'COA for lot'])
+    for (const t of [SOURCE_NAME, HELD_BY, SITE_LABEL, VARIETY, PLAN, FORM_OTHER, 'B-0042', 'L-0007', 'COA for lot'])
       expect(decodeURIComponent(r.text), `${r.method} ${r.path}`).not.toContain(t);
   await other.close();
 
@@ -407,7 +447,17 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   //    device: each one's dating row, and nothing typed, no file fingerprint and no mark in any
   //    address or body. No locked copy of any record was saved by this browser at all.
   for (const r of reg.seen) {
-    for (const t of [SITE_LABEL, VARIETY, sha(SHEET), sha(LOT_FILE), sha(COA_FILE), 'grow-batch-B-0042', 'COA for lot'])
+    for (const t of [
+      SITE_LABEL,
+      VARIETY,
+      PLAN,
+      FORM_OTHER,
+      sha(SHEET),
+      sha(LOT_FILE),
+      sha(COA_FILE),
+      'grow-batch-B-0042',
+      'COA for lot',
+    ])
       expect(r.text, `${r.method} ${r.path}`).not.toContain(t);
     expect(r.text, `${r.method} ${r.path}`).not.toContain('deviceOnly');
   }

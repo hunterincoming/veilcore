@@ -93,6 +93,9 @@ export const pack = {
   'app.pack.doc.batchFigures': '{plants} plantes, {inFlower} en floraison',
   'app.pack.doc.batchNoFigures': 'Aucun comptage scellé',
   'app.pack.doc.lotFigures': '{plants} plantes récoltées',
+  'app.pack.doc.plan': 'Plan de culture : {plan}',
+  'app.pack.doc.harvested': 'Date de récolte déclarée : {date}',
+  'app.pack.doc.form': 'Forme du produit : {form}',
   'app.pack.doc.chromatography': '5. Rapport chromatographique par lot de récolte',
   'app.pack.doc.chromatographyHelp':
     'Un rapport de laboratoire ou un certificat d’analyse scellé comme enregistrement VeilCore concernant le lot. Ses chiffres ne sont montrés que si la signature d’un laboratoire sur eux est vérifiée et que le laboratoire est identifié.',
