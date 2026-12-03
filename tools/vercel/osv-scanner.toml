@@ -2,7 +2,7 @@
 # osv-scanner reads the osv-scanner.toml beside each lockfile, so nothing here applies to the
 # app's own lockfile. The Scan workflow's Scorecard "Vulnerabilities" check reads it too.
 #
-# Why: these seven packages are bundled inside Vercel's deploy CLI (vercel 62.2.0, pinned in
+# Why: these packages are bundled inside Vercel's deploy CLI (vercel 62.2.0, pinned in
 # package.json here). The CLI runs only on the maintainer's machine, to upload a site that is
 # already built. It is not part of the site, the app or the sponsor, and nothing in it reaches
 # a visitor. Checked 11 October 2026: the newest CLI then (63.1.2) carried the same findings,
@@ -61,6 +61,13 @@ ecosystem = "npm"
 vulnerability.ignore = true
 effectiveUntil = 2027-02-15
 reason = "bundled inside the Vercel deploy CLI, which runs only on the maintainer's machine to upload an already-built site; not part of the site, app or sponsor; newer CLI releases carry the same findings (see docs/mainnet-completeness.md, Scan exceptions)"
+
+[[PackageOverrides]]
+name = "tar"
+ecosystem = "npm"
+vulnerability.ignore = true
+effectiveUntil = 2027-02-15
+reason = "bundled inside the Vercel deploy CLI, which runs only on the maintainer's machine to upload an already-built site; not part of the site, app or sponsor; 19 node-tar advisories first reported by the scan on 2 Dec 2026 are fixed only in tar 7.5.24 or tar 8, and the CLI pins tar 7.5.22 exactly, in its newest release (68.3.0) too (see docs/mainnet-completeness.md, Scan exceptions)"
 
 [[IgnoredVulns]]
 id = "GHSA-fc5q-39xc-vjpf"
