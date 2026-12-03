@@ -141,6 +141,13 @@ export const proofFilesProject = async (client, { siteLink, log = console.log })
     };
   }
   let project = found.data;
+  // Only Vercel's own "no such project" means missing; any other 404 (a wrong path, a team the
+  // token can't see) stops here rather than create a project.
+  if (found.status === 404 && found.data?.error?.code !== 'not_found')
+    return {
+      ok: false,
+      problem: `Vercel answered 404${found.data?.error?.code ? ` ${found.data.error.code}` : ''} when asked for ${PROOF_FILES_PROJECT}, not "not found". Nothing was created. Check the token's team and Vercel → Projects, then run this again.`,
+    };
   const created = found.status === 404;
   if (created) {
     log(`Creating the Vercel project ${PROOF_FILES_PROJECT}…`);
@@ -159,13 +166,17 @@ export const proofFilesProject = async (client, { siteLink, log = console.log })
   if (problem) return { ok: false, problem };
   if (created) {
     try {
+      // Sent once: a lost answer may mean it was added, and a second try would then fail.
       await client.call(`Adding ${domain} to ${PROOF_FILES_PROJECT}`, 'POST', `/v10/projects/${encodeURIComponent(project.id)}/domains`, {
         json: { name: domain },
+        retry: false,
       });
     } catch (e) {
       return {
         ok: false,
-        problem: `${said(e)} The project exists now. In Vercel, open ${PROOF_FILES_PROJECT} → Settings → Domains, add ${domain}, then run this again.`,
+        problem:
+          `${said(e)} The project exists now, and ${domain} may already have been added to it. ` +
+          `In Vercel, open ${PROOF_FILES_PROJECT} → Settings → Domains: if ${domain} is not listed, add it. Then run this again.`,
       };
     }
   }

@@ -261,6 +261,32 @@ test('publish: a failed Vercel step is a plain problem, never a thrown error, an
   }
 });
 
+test('publish: only a 404 that says not_found means "missing"; any other 404 creates nothing', async () => {
+  for (const body of [{ error: { code: 'unknown_route' } }, {}, { error: { message: 'Not Found' } }]) {
+    const api = fakeApi(find([404, body]));
+    const r = await project(api);
+    assert.equal(r.ok, false, JSON.stringify(body));
+    assert.match(r.problem, /not "not found"\. Nothing was created/);
+    assert.deepEqual(api.calls.map((c) => c.key), ['GET /v9/projects/veilcore-proof-files']);
+  }
+});
+
+test('publish: the domain is added once; a failure says it may already be there and where to look', async () => {
+  for (const answer of [[500, { error: { code: 'internal' } }], [429, {}], new TypeError('fetch failed')]) {
+    const api = fakeApi({
+      ...find([404, { error: { code: 'not_found' } }]),
+      'POST /v11/projects': [200, KEYS_PROJECT],
+      'POST /v10/projects/prj_keys/domains': answer,
+    });
+    const r = await project(api);
+    assert.equal(r.ok, false);
+    assert.equal(api.calls.filter((c) => c.key === 'POST /v10/projects/prj_keys/domains').length, 1, String(answer));
+    assert.match(r.problem, /keys\.veilcore\.org may already have been added/);
+    assert.match(r.problem, /veilcore-proof-files → Settings → Domains/);
+    assert.ok(!r.problem.includes(TOKEN));
+  }
+});
+
 test('publish script: one upload, through the API, to the looked-up project, after the files are staged', () => {
   const src = readFileSync(new URL('./publish-proof-files.mjs', import.meta.url), 'utf8');
   const main = src.slice(src.indexOf('const main = async'));

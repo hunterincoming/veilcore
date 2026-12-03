@@ -13,6 +13,7 @@ import {
   deployPrebuilt,
   outputFiles,
   readProjectLink,
+  uploadFiles,
   uploadTimeoutMs,
   vercelClient,
   waitUntilReady,
@@ -207,6 +208,39 @@ test('the proof files host: a given project, no index.html, production, keys.vei
 test('a big file gets longer to upload: two minutes plus a second per 100 kB', () => {
   assert.equal(uploadTimeoutMs(0), 120_000);
   assert.equal(uploadTimeoutMs(50_000_000), 620_000);
+});
+
+test('the upload timeout reaches the request: each file’s own, every other call two minutes', async (t) => {
+  // Record what each request's signal was made with (AbortSignal.timeout), without waiting on it.
+  const made = [];
+  const real = AbortSignal.timeout;
+  AbortSignal.timeout = (ms) => {
+    const sig = real.call(AbortSignal, ms);
+    made.push({ ms, sig });
+    return sig;
+  };
+  t.after(() => {
+    AbortSignal.timeout = real;
+  });
+  const dir = site(t);
+  const seen = [];
+  const fetchFn = async (href, init) => {
+    seen.push({ path: new URL(href).pathname, signal: init.signal, size: init.headers['x-now-size'] });
+    return new Response('{}', { status: 200 });
+  };
+  const client = vercelClient({ token: TOKEN, fetchFn, sleep: noSleep });
+  const files = outputFiles(join(dir, '.vercel/output'), dir);
+  await uploadFiles(client, files, 1);
+  await client.call('Reading x', 'GET', '/v4/aliases/x');
+  assert.equal(seen.length, files.length + 1);
+  for (const [i, f] of files.entries()) {
+    assert.equal(seen[i].path, '/v2/files');
+    // The signal handed to fetch is the one made with this file's own timeout.
+    const m = made.find((x) => x.sig === seen[i].signal);
+    assert.ok(m, f.file);
+    assert.equal(m.ms, uploadTimeoutMs(f.size), f.file);
+  }
+  assert.equal(made.find((x) => x.sig === seen.at(-1).signal).ms, 120_000);
 });
 
 test('mainnet: only the missing files are uploaded, the deployment is production and prebuilt, both addresses move', async (t) => {

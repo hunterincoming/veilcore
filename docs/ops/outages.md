@@ -133,6 +133,8 @@ project.
 project → Deployments, open the previous production deployment → **Instant Rollback** (or
 **Assign domain**: veilcore.org, then www.veilcore.org, so both serve it). `releases/mainnet/` here
 records each release's commit, to find which one. Never `vercel --prod`, never `vercel git connect`.
+After an Instant Rollback, Vercel stops pointing the domains at new deployments by itself, so the
+next `npm run deploy:mainnet` waits about 2 minutes before it points them itself. That is expected.
 
 ## After any outage
 

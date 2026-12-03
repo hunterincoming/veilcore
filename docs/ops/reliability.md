@@ -85,8 +85,8 @@ A lapsed domain is the one outage that can be permanent.
    file won't expire before the renewal date. Make sure the account's contact email is not
    only an @veilcore.org address.
 2. Keep a copy of the DNS records. In the Vercel dashboard → Domains → veilcore.org, every record
-   is listed: copy them (or take a screenshot) into `~/Desktop/veilcore-dns-records.txt`, and keep
-   that file somewhere off the Mac too.
+   is listed: copy them into a text file, `~/Desktop/veilcore-dns-records.txt` (or save a
+   screenshot of the list next to it), and keep that somewhere off the Mac too.
 3. In UptimeRobot, if your plan offers them, add a domain-expiry monitor and a certificate
    (SSL) expiry alert for veilcore.org.
 4. **Worked when** the registrar shows auto-renew on and the lock on.
