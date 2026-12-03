@@ -161,6 +161,11 @@ export const document = {
   'app.claim.leak': 'Jede belegte Grenze ist dauerhaft öffentlich, und zusammen grenzen sie die Zahl ein.',
   'app.claim.computer':
     'Der Beleg dauert auf einem Laptop ein bis zwei Minuten und braucht viel Speicher: Nutzen Sie einen Computer. Handys wurden noch nicht getestet.',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.claim.public.range':
+    'Wird dauerhaft auf Midnight öffentlich: der Prüfcode des Zertifikats, welches Formular es nutzt, welche Zeile, mindestens oder höchstens, die gewählte Grenze, welcher Schritt es war und das Datum. Nie Ihre Zahl.',
+  'app.claim.public.value':
+    'Wird dauerhaft auf Midnight öffentlich: der Prüfcode des Zertifikats, welches Formular es nutzt, welche Zeile, der Wert auf dieser Zeile, welcher Schritt es war und das Datum.',
   'app.claim.go': 'Auf Midnight belegen',
   'app.claim.going': 'Wird belegt…',
   'app.claim.done': 'Auf Midnight belegt:',

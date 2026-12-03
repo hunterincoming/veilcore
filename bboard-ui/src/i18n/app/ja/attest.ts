@@ -50,6 +50,9 @@ export const attest = {
   'app.attest.title': 'ラボの署名',
   'app.attest.signedBy': '署名鍵 {key}。',
   'app.attest.publishText': 'コピーするリンクで署名を示せるよう、署名をMidnight上に公開してください。',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.attest.public':
+    'Midnightで永久に公開されるのは、証明書の証明コード、ラボの公開鍵（ラボ名がわかります）、ラボが本当に署名したことを示す値、どの手順か、日付です。結果は公開されません。',
   'app.attest.publish': 'Midnight上に公開する',
   'app.attest.publishing': '公開中…',
   'app.attest.published':

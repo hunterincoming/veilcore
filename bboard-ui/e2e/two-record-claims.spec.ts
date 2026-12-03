@@ -154,10 +154,22 @@ test('two certificates: shown different, a correction shown to change only what 
     'Goes public on Midnight, for good: a code for each record, that this proof links the two, which form they use, and the date. Never the numbers.',
   );
   await expect(page.locator('[data-two-limits="distinct"]')).toBeHidden();
-  await page.getByRole('button', { name: 'Details and limits' }).click();
-  await expect(page.locator('[data-two-details-toggle]')).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('[data-two-limits="distinct"]')).toBeVisible();
-  await expect(page.locator('[data-receipt="proveDistinct"]')).toBeVisible();
+  // The shared way in (components/DetailsFold.tsx). This panel is already under "More ways to
+  // prove", so it opens as a sheet over the page, never a fold inside a fold; the number panel on
+  // this page has its own, which opens in place.
+  const details = page.locator('[data-details-toggle="two"]');
+  await expect(details).toHaveText('Details and limits');
+  await expect(details).toHaveAttribute('aria-haspopup', 'dialog');
+  await details.click();
+  const sheet = page.getByRole('dialog', { name: 'Details and limits' });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('[data-two-limits="distinct"]')).toBeVisible();
+  await expect(sheet.locator('[data-receipt="proveDistinct"]')).toBeVisible();
+  // Nothing further to open inside it, and one way out.
+  await expect(sheet.locator('[aria-expanded], details')).toHaveCount(0);
+  await shot(page, 'two-distinct-details');
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
   // Its own time line: a k=17 proof takes a few minutes, on a computer.
   await expect(page.locator('[data-two-computer]')).toHaveText(
     'Proving takes a few minutes and needs a lot of memory, so use a computer and keep this tab open until it finishes. Phones haven’t been tested yet.',
@@ -197,8 +209,12 @@ test('two certificates: shown different, a correction shown to change only what 
   await shot(page, 'two-unchanged-refused', '[data-two-way-in]');
   await page.locator('[data-two-slot="0"]').check();
   await expect(page.locator('[data-two-public="unchanged"]')).toContainText('the list you ticked');
-  // The fold stays as the holder left it (open) when the claim changes.
-  await expect(page.locator('[data-two-limits="unchanged"]')).toBeVisible();
+  // The details follow the claim: closed, still in the panel, and on the sheet when it is opened.
+  await expect(page.locator('[data-two-limits="unchanged"]')).toBeHidden();
+  await details.click();
+  await expect(sheet.locator('[data-two-limits="unchanged"]')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
   await expect(page.locator('[data-two-limits="unchanged"]')).toContainText(
     'It doesn’t show which record is the correction, or that one replaced the other.',
   );

@@ -64,7 +64,6 @@ export const twoRecords = {
     'Wird dauerhaft auf Midnight öffentlich: ein Code je Datensatz, dass dieser Beleg die beiden verbindet, welches Formular sie nutzen, und das Datum. Nie die Zahlen.',
   'app.tworec.public.unchanged':
     'Wird dauerhaft auf Midnight öffentlich: ein Code je Datensatz, dass dieser Beleg die beiden verbindet, welches Formular sie nutzen, die angehakte Liste und das Datum. Nie die Zahlen.',
-  'app.tworec.details': 'Details und Grenzen',
   'app.tworec.tie':
     'Die Codes beider Datensätze kommen auf Midnight, wo VeilCore und jeder mit dem Prüflink eines der beiden Datensätze diesen Beleg ihnen zuordnen kann. VeilCore kann ihn außerdem den Inhaberschlüsseln zuordnen, die sie datiert haben.',
   'app.tworec.made': 'Was Sie über zwei Datensätze belegt haben',

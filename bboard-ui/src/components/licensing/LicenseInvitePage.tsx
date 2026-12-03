@@ -62,6 +62,7 @@ import { ChainStatusLine } from '../chain/ChainStatusLine';
 import type { ChainReceipt } from '../../veilcore/chain/actions';
 import { rich, useT } from '../../i18n/app';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
+import { DetailsFold } from '../DetailsFold';
 import { errorWords } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
 
@@ -540,7 +541,13 @@ export const LicenseInvitePage: React.FC = () => {
                 }
                 label={tr.t('app.lic.inv.iAgree')}
               />
-              <DisclosureReceipt circuits={['countersignLicense']} />
+              {/* What goes public in one line; the full receipt one tap away (components/DetailsFold.tsx). */}
+              <Typography variant="body2" data-license-public="activate">
+                {tr.t('app.lic.inv.public')}
+              </Typography>
+              <DetailsFold name="license-activate">
+                <DisclosureReceipt circuits={['countersignLicense']} />
+              </DetailsFold>
               <Typography variant="caption" color="text.secondary" data-evidence-note="">
                 {tr.t('app.lic.evidenceNote')}
               </Typography>

@@ -65,7 +65,6 @@ export const twoRecords = {
     'Devient public sur Midnight, pour toujours : un code par enregistrement, le fait que cette preuve relie les deux, le formulaire utilisé et la date. Jamais les chiffres.',
   'app.tworec.public.unchanged':
     'Devient public sur Midnight, pour toujours : un code par enregistrement, le fait que cette preuve relie les deux, le formulaire utilisé, la liste cochée et la date. Jamais les chiffres.',
-  'app.tworec.details': 'Détails et limites',
   'app.tworec.tie':
     'Les codes des deux enregistrements vont sur Midnight, où VeilCore, et toute personne ayant le lien de vérification de l’un d’eux, peut rattacher cette preuve à eux. VeilCore peut aussi la rattacher aux clés de détenteur qui les ont datés.',
   'app.tworec.made': 'Ce que vous avez prouvé sur deux enregistrements',

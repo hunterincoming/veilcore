@@ -160,6 +160,11 @@ export const document = {
   'app.claim.leak': 'Chaque seuil prouvé est public pour toujours, et ensemble ils resserrent le chiffre.',
   'app.claim.computer':
     'La preuve prend une ou deux minutes sur un ordinateur portable et beaucoup de mémoire : utilisez un ordinateur. Les téléphones n’ont pas encore été testés.',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.claim.public.range':
+    'Devient public sur Midnight, pour toujours : le code de preuve du certificat, le formulaire utilisé, quelle ligne, au moins ou au plus, la limite choisie, de quelle étape il s’agit et la date. Jamais votre nombre.',
+  'app.claim.public.value':
+    'Devient public sur Midnight, pour toujours : le code de preuve du certificat, le formulaire utilisé, quelle ligne, la valeur de cette ligne, de quelle étape il s’agit et la date.',
   'app.claim.go': 'Le prouver sur Midnight',
   'app.claim.going': 'Preuve en cours…',
   'app.claim.done': 'Prouvé sur Midnight :',

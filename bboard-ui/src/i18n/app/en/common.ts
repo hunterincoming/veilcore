@@ -17,6 +17,8 @@ export const common = {
   'app.common.close': 'Close',
   // The space between two sentences set side by side: none in Japanese.
   'app.common.sentenceSep': ' ',
+  // The one label of every "Details and limits" fold (components/DetailsFold.tsx).
+  'app.common.details': 'Details and limits',
   'app.common.period': '.',
   'app.common.pageInEnglish': 'This page is in English.',
   'app.common.sectionInEnglish': 'This section is in English, like the agreements it comes from.',

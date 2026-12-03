@@ -161,6 +161,11 @@ export const document = {
   'app.claim.leak': 'Each bound you prove is public for good, and together they narrow the number.',
   'app.claim.computer':
     'Proving takes a minute or two on a laptop and needs a lot of memory, so use a computer. Phones haven’t been tested yet.',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.claim.public.range':
+    'Goes public on Midnight, for good: the certificate’s proof code, which form it uses, which line, at most or at least, the limit you chose, which step this was, and the date. Never your number.',
+  'app.claim.public.value':
+    'Goes public on Midnight, for good: the certificate’s proof code, which form it uses, which line, the value on that line, which step this was, and the date.',
   'app.claim.go': 'Prove it on Midnight',
   'app.claim.going': 'Proving…',
   'app.claim.done': 'Proved on Midnight:',

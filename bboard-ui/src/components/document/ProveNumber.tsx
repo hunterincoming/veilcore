@@ -11,6 +11,12 @@
 // 2023's class bounds only, fixed and never typed or rounded, says the bands in plain words and
 // which tests the lab's counts leave out of the accepted band, and the limits of such a result.
 //
+// Above the button, only what the holder needs to decide (1 Dec 2026, as on the two-record panel):
+// what it does, the pickers, any warning their choice brings up, what goes public in one line, the
+// bounds warning and the time line, and what it proves. The example, a lab comparison's limits,
+// who can tie a claim to the record and the full receipt are one tap away under "Details and
+// limits" (components/DetailsFold.tsx), word for word; the check page still states the limits.
+//
 // On a record kept on this device only (docs/device-only-records.md) the panel is shown only
 // after the holder turns it on (DeviceOnlyProve, below), says exactly what would be published
 // before anything is proved, and asks again before "exactly", which publishes the number itself.
@@ -61,6 +67,7 @@ import { keyShort } from '../../veilcore/lab-key-text';
 import { DatingPausedNotice } from '../DatingPausedNotice';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
+import { DetailsFold } from '../DetailsFold';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
 import { usePendingAbout } from '../chain/usePendingCalls';
 
@@ -373,13 +380,16 @@ export const ProveNumber: React.FC<{
       <Typography variant="body2" sx={{ mb: 1.5 }}>
         {t('app.claim.text')}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }} data-claim-example="">
-        {t('app.claim.example')}
-      </Typography>
       {!claimsReadyHere(CLAIMS_READY) ? (
-        <Alert severity="info" variant="outlined" data-claims-not-ready="">
-          {t('app.claim.notReady')}
-        </Alert>
+        <>
+          {/* No button here, so nothing to fold: the example stays as it was. */}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }} data-claim-example="">
+            {t('app.claim.example')}
+          </Typography>
+          <Alert severity="info" variant="outlined" data-claims-not-ready="">
+            {t('app.claim.notReady')}
+          </Alert>
+        </>
       ) : (
         <Stack spacing={2}>
           {offers && (
@@ -522,7 +532,6 @@ export const ProveNumber: React.FC<{
               {t('app.parentage.all')}
             </Typography>
           )}
-          {offers && <MarkerLimits parentage={parentage} />}
           {earlier.length > 0 && (
             <Alert severity="info" variant="outlined" data-claim-earlier="">
               {t('app.claim.already', {
@@ -531,12 +540,13 @@ export const ProveNumber: React.FC<{
               })}
             </Alert>
           )}
+          {/* What goes public, in one line (the receipt under Details is the full list), then the
+              bounds warning and the time line. */}
+          <Typography variant="body2" data-claim-public={how === 'exactly' ? 'value' : 'range'}>
+            {t(how === 'exactly' ? 'app.claim.public.value' : 'app.claim.public.range')}
+          </Typography>
           <Typography variant="body2" color="text.secondary">
             {t('app.claim.leak')} {t('app.claim.computer')}
-          </Typography>
-          {/* Who can tell which record a claim is about: said for every record, before the button. */}
-          <Typography variant="body2" color="text.secondary" data-claim-tie="">
-            {t('app.claim.tie')}
           </Typography>
           {deviceOnly && (
             <Alert severity="warning" variant="outlined" data-device-only-publish={how}>
@@ -598,7 +608,19 @@ export const ProveNumber: React.FC<{
               })}
             </Typography>
           )}
-          <DisclosureReceipt circuits={[how === 'exactly' ? 'proveValue' : 'proveRange']} />
+          {/* Everything else said before the button, word for word, one tap away under the shared
+              fold (components/DetailsFold.tsx): the example, the limits of a lab's comparison, who
+              can tie a claim to this record, and the full receipt. Folded, it stays in the page. */}
+          <DetailsFold name="claim">
+            <Typography variant="body2" color="text.secondary" data-claim-example="">
+              {t('app.claim.example')}
+            </Typography>
+            {offers && <MarkerLimits parentage={parentage} />}
+            <Typography variant="body2" color="text.secondary" data-claim-tie="">
+              {t('app.claim.tie')}
+            </Typography>
+            <DisclosureReceipt circuits={[how === 'exactly' ? 'proveValue' : 'proveRange']} />
+          </DetailsFold>
           <DatingPausedNotice on={DATING_PAUSED} />
           <Box>
             <Button

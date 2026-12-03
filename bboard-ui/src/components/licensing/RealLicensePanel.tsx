@@ -66,6 +66,7 @@ import { ChainStatusLine } from '../chain/ChainStatusLine';
 import type { ChainReceipt } from '../../veilcore/chain/actions';
 import { useT } from '../../i18n/app';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
+import { DetailsFold } from '../DetailsFold';
 import { errorReason, errorWords } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
 
@@ -542,7 +543,13 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
                 control={<Checkbox checked={codeChecked} onChange={(e) => setCodeChecked(e.target.checked)} />}
                 label={tr.t('app.lic.real.sameCode')}
               />
-              <DisclosureReceipt circuits={['issueLicense']} />
+              {/* What goes public in one line; the full receipt one tap away (components/DetailsFold.tsx). */}
+              <Typography variant="body2" data-license-public="issue">
+                {tr.t('app.lic.real.public')}
+              </Typography>
+              <DetailsFold name="license-issue">
+                <DisclosureReceipt circuits={['issueLicense']} />
+              </DetailsFold>
               <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
                 <Button
                   variant="contained"

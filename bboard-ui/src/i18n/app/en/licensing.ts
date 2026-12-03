@@ -116,6 +116,9 @@ export const licensing = {
   'app.lic.detail.status': 'Status and actions',
   'app.lic.detail.draft': 'Draft, not issued yet. Issuing it makes a link you send to the other party to counter-sign.',
   'app.lic.detail.issuedToast': 'Issued. Send the link to the other party.',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.real.public':
+    'Goes public on Midnight, for good: codes made from your record’s key and from the license, that they are tied, whether it is live, how many licenses the record has, which step this was, and the date. Never the terms.',
   'app.lic.detail.issue': 'Issue it',
   'app.lic.detail.sent':
     'Issued, waiting for the other party to counter-sign: it is <b>not active yet</b>. For now the counter-sign link opens only in your own browser; they can’t sign from theirs yet.',
@@ -485,6 +488,9 @@ export const licensing = {
   'app.lic.proof.learn':
     'What they learn: that you held a live license from that record when you answered. Not which license, not its terms, and nothing about you. VeilCore pays the network fee.',
   'app.lic.proof.proving': 'Proving…',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.proof.public':
+    'Goes public on Midnight, for good: a one-time code only they can match, that the check passed, which version of the license list it matched, which step this was, and the date.',
   'app.lic.proof.proveIt': 'Prove it',
   'app.lic.proof.minutes': 'It takes a few minutes. Keep this page open.',
   // ---- a real license, the licensor's side (RealLicensePanel.tsx) ----
@@ -625,6 +631,9 @@ export const licensing = {
   'app.lic.inv.waitTheirs':
     'Waiting for their page to answer. Your code shows here once it does: their page needs to be open.',
   'app.lic.inv.issuedRead': 'They issued it on Midnight (checked on chain). Read the terms:',
+  // One line on what goes public, above the button; the full receipt is under Details and limits.
+  'app.lic.inv.public':
+    'Goes public on Midnight, for good: codes made from the licensed record’s key and from the license, its entry and place on the public license list, that the list changed, that the license is tied to that record and whether it is live, how many licenses the record has, which step this was, and the date. Never the terms.',
   'app.lic.inv.agreeActivate': 'Agree and activate',
   'app.lic.inv.handedOn':
     'The licensor approved it: the license now passes to {name}, and you no longer hold it. Your royalty history is kept in your backup.',
