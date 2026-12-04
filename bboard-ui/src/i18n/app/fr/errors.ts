@@ -177,7 +177,7 @@ export const errors = {
   'app.err.rec.unreadableEntries':
     'Ce fichier contient {count} entrées que cette version ne sait pas lire. Rien n’a été importé.',
   'app.err.rec.deviceOnlyImport':
-    '{id} : seul un document peut être gardé uniquement sur cet appareil. Rien n’a été importé.',
+    '{id} : seul un document ou l’enregistrement d’une plante peut être gardé uniquement sur cet appareil. Rien n’a été importé.',
   'app.err.rec.codeMismatch': '{id} : son code de preuve ne correspond pas à ses champs. Rien n’a été importé.',
   'app.err.rec.noNonce':
     '{id} : il a un code de preuve mais pas de nonce, donc il ne peut pas être vérifié. Rien n’a été importé.',

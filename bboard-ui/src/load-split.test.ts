@@ -39,6 +39,10 @@ describe('the first download, in the source', () => {
         './components/site/Home',
         // An empty iPhone Home Screen launch: a few lines, on any page (site/home-screen.ts).
         './components/site/HomeScreenStart',
+        // The bar across the top while a page's files come: a few lines, no dependencies (site/NavProgress.tsx).
+        './components/site/NavProgress',
+        // Whether this browser has records: Home loads it anyway (site/returning.ts).
+        './components/site/returning',
         './components/site/NotFound',
         './components/site/Privacy',
         './config/network',

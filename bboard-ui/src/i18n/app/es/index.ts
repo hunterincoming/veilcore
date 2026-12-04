@@ -23,6 +23,7 @@ import { lab } from './lab';
 import { log } from './log';
 import { pair } from './pair';
 import { twoRecords } from './two-records';
+import { devicePlant } from './device-plant';
 import { partners } from './partners';
 import { plant } from './plant';
 import { prove } from './prove';
@@ -32,6 +33,7 @@ import { licensing } from './licensing';
 import { royalties } from './royalties';
 import { royaltyPay } from './royalty-pay';
 import { document } from './document';
+import { firma } from './firma';
 import { attest } from './attest';
 import { labresult } from './labresult';
 import { parentage } from './parentage';
@@ -55,6 +57,7 @@ export const appEs: AppTranslation = {
   ...log,
   ...pair,
   ...twoRecords,
+  ...devicePlant,
   ...backup,
   ...home,
   ...plant,
@@ -73,6 +76,7 @@ export const appEs: AppTranslation = {
   ...royalties,
   ...royaltyPay,
   ...document,
+  ...firma,
   ...attest,
   ...labresult,
   ...parentage,

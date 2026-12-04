@@ -171,7 +171,7 @@ export const errors = {
   'app.err.rec.unreadableEntries':
     'Ese archivo tiene {count} entradas que esta versión no puede leer. No se importó nada.',
   'app.err.rec.deviceOnlyImport':
-    '{id}: solo un documento puede guardarse únicamente en este dispositivo. No se importó nada.',
+    '{id}: solo un documento o un registro de planta puede guardarse únicamente en este dispositivo. No se importó nada.',
   'app.err.rec.codeMismatch': '{id}: su código de prueba no coincide con sus campos. No se importó nada.',
   'app.err.rec.noNonce':
     '{id}: tiene un código de prueba pero no un nonce, así que no se puede comprobar. No se importó nada.',

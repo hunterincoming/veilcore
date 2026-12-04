@@ -33,6 +33,13 @@ export const chain = {
   'app.chain.progress.params': 'Downloading the public parameters (first time only)…',
   'app.chain.progress.answer': 'Sending the answer back…',
   'app.chain.progress.readingAnswer': 'Reading the answer from the network…',
+  'app.chain.progress.begin': 'Starting…',
+  'app.chain.progress.readingClaims': 'Reading the claims contract from the network…',
+  'app.chain.progress.preparingClaim': 'Preparing the claim on your device…',
+  'app.chain.progress.provingClaim':
+    'Proving on your device. A claim is heavier than other calls: this can take a few minutes…',
+  'app.chain.progress.downloaded': 'Downloading the proving files (first time only): {have} of {total} MB…',
+  'app.chain.progress.downloadedSoFar': 'Downloading the proving files (first time only): {have} MB so far…',
   'app.chain.progress.unconfirmed':
     'The connection dropped while sending, so this page is checking whether it reached Midnight. That can take until {time}. Keep this tab open.',
   // components/chain/ChainStatusLine.tsx

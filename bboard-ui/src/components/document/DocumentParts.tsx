@@ -25,6 +25,9 @@ import { rich, useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
 import { CODE_FONT } from '../../config/theme';
+import { parseFirmaNotes, sameAsSealed, type SealedFirma } from '../../veilcore/firma-digital/firma-notes';
+import type { PdfCheck } from '../../veilcore/firma-digital/verify';
+import { FirmaFound, checkPickedFile } from './FirmaParts';
 
 export const typeWords = (t: DocumentType | undefined, tr: Translator): string =>
   tr.t(`app.doc.type.${t ?? 'other'}` as AppKey);
@@ -107,7 +110,9 @@ export const DocumentFacts: React.FC<{
   const { t } = tr;
   const kind = DOCUMENT_CHAIN_ENABLED ? documentKindOf(f) : undefined;
   // A batch's or lot's details that are not counts, read from the start of its notes (chain-details.ts).
-  const { details, rest: notes } = parseChainDetails(kind, f.notes);
+  const { details, rest: chainRest } = parseChainDetails(kind, f.notes);
+  // What a signature check found in a sealed PDF, sealed at the end of the notes (firma-notes.ts).
+  const { blocks: firma, rest: notes } = parseFirmaNotes(chainRest);
   const targets = f.about.map((a) => (a.recordId && aboutTarget ? aboutTarget(a.recordId) : undefined));
   const linked = targets.some(Boolean);
   return (
@@ -146,6 +151,15 @@ export const DocumentFacts: React.FC<{
           </Box>
         ))}
       </Fact>
+      {/* Outside the files' line of text: an alert can't sit inside a paragraph. */}
+      {f.files.map((file) => (
+        <SealedFirmaLines
+          key={file.sha256}
+          blocks={firma.filter((x) => x.file === file.sha256)}
+          checker={checker}
+          name={f.files.length > 1 ? file.name : undefined}
+        />
+      ))}
       {f.about.length > 0 && !linked && (
         <Fact label={t('app.doc.k.about')}>{f.about.map((a) => seen(a.name)).join(' · ')}</Fact>
       )}
@@ -265,9 +279,67 @@ export const DocumentDateView: React.FC<{
   );
 };
 
+/**
+ * What the sealer says their browser found about a file's signatures. Notes can be written by
+ * anyone, so this is never drawn as a signature (no firma digital line, no green): only "the sealer
+ * says …", and the line itself once the file is checked again here (FirmaAgain; review of #325, B2).
+ */
+const SealedFirmaLines: React.FC<{ blocks: readonly SealedFirma[]; checker?: boolean; name?: string }> = ({
+  blocks,
+  checker,
+  name,
+}) => {
+  const { t } = useT();
+  if (!blocks.length) return null;
+  return (
+    <Alert severity="info" variant="outlined" icon={false} data-firma-sealed="">
+      <Stack spacing={0.75}>
+        {blocks.map((b, i) => (
+          <Typography key={i} variant="body2" data-firma-says={b.digital ? 'digital' : 'electronic'}>
+            {name ? <b>{seen(name)} · </b> : null}
+            {t('app.doc.firma.sealedSays', {
+              who: seen(b.name ?? '') || '?',
+              kind: b.digital ? 'firma digital' : 'firma electrónica',
+              issuer: seen(b.issuer),
+            })}
+          </Typography>
+        ))}
+        <Typography variant="caption" color="text.secondary">
+          {t(checker ? 'app.doc.firma.recordedPick' : 'app.doc.firma.recordedPickOwn')}
+        </Typography>
+      </Stack>
+    </Alert>
+  );
+};
+
+/** A matched PDF, checked again from its bytes, and whether that agrees with what was sealed for it. */
+const FirmaAgain: React.FC<{ check: PdfCheck; name: string; sealed: readonly SealedFirma[] }> = ({
+  check,
+  name,
+  sealed,
+}) => {
+  const { t } = useT();
+  const found = check.signatures.filter((r) => r.status === 'digital' || r.status === 'electronic');
+  if (!check.signatures.length && !sealed.length) return null;
+  const agrees = sealed.length === found.length && sealed.every((s) => found.some((r) => sameAsSealed(s, r)));
+  return (
+    <Stack spacing={1} sx={{ mt: 1.5 }} data-firma-again={!sealed.length ? 'unsealed' : agrees ? 'same' : 'differs'}>
+      <Typography variant="body2" color="text.secondary">
+        {t(check.signatures.length ? 'app.doc.firma.again' : 'app.doc.firma.againNone')}
+      </Typography>
+      <FirmaFound check={check} name={name} />
+      {sealed.length > 0 && check.signatures.length > 0 && (
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {t(agrees ? 'app.doc.firma.againSame' : 'app.doc.firma.againDiffers')}
+        </Typography>
+      )}
+    </Stack>
+  );
+};
+
 type Compared =
   | { kind: 'reading' }
-  | { kind: 'match'; name: string; sealed: string }
+  | { kind: 'match'; name: string; sealed: string; sha: string; firma?: PdfCheck }
   | { kind: 'no-match'; name: string }
   | { kind: 'too-large' };
 
@@ -278,7 +350,9 @@ export const FileCompare: React.FC<{
   text?: string;
   /** Told whether the picked file is the sealed one (null while reading or unreadable). */
   onResult?: (matched: boolean | null) => void;
-}> = ({ files, title, text, onResult }) => {
+  /** The record's notes: a matched PDF's signatures are checked again and compared with what was sealed. */
+  notes?: string;
+}> = ({ files, title, text, onResult, notes }) => {
   const { t } = useT();
   const inputId = useId();
   const [result, setResult] = useState<Compared>();
@@ -300,8 +374,16 @@ export const FileCompare: React.FC<{
       const f = await fingerprintFile(file);
       if (latest.current !== mine) return;
       const m = matchFile(files, f.sha256);
-      setResult(m ? { kind: 'match', name: f.name, sealed: m.name } : { kind: 'no-match', name: f.name });
+      setResult(
+        m ? { kind: 'match', name: f.name, sealed: m.name, sha: f.sha256 } : { kind: 'no-match', name: f.name },
+      );
       onResult?.(!!m);
+      // A matched PDF's signatures, checked again here from its bytes (FirmaParts.tsx).
+      if (m) {
+        const firma = await checkPickedFile(file).catch(() => undefined);
+        if (latest.current === mine && firma)
+          setResult({ kind: 'match', name: f.name, sealed: m.name, sha: f.sha256, firma });
+      }
     } catch {
       if (latest.current !== mine) return;
       setResult({ kind: 'too-large' });
@@ -341,6 +423,13 @@ export const FileCompare: React.FC<{
             { name: seen(result.name), sealed: seen(result.sealed) },
           )}
         </Alert>
+      )}
+      {result?.kind === 'match' && result.firma && (
+        <FirmaAgain
+          check={result.firma}
+          name={result.name}
+          sealed={parseFirmaNotes(notes).blocks.filter((b) => b.file === result.sha)}
+        />
       )}
       {result?.kind === 'no-match' && (
         <Alert severity="error" variant="outlined" sx={{ mt: 1.5 }} data-compare="no-match">

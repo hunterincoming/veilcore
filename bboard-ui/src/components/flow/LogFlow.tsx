@@ -29,6 +29,7 @@ import {
   Autocomplete,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   Collapse,
@@ -52,6 +53,7 @@ import {
   createRecord,
   draftSizeShare,
   getRecord,
+  isKeptOnDeviceOnly,
   proofCodeSent,
   sizeWords,
   tooLargeToSave,
@@ -76,6 +78,9 @@ import { accountState, useAccountState } from '../../veilcore/account-copy';
 import { copyCountsHere, savedWithVeilCore } from './way-back';
 import { IntakeBanner } from './IntakePage';
 import { allowRecord, loadIntake } from '../../veilcore/intake';
+import { ArgentinaCannabisCaution } from './ArgentinaCannabisCaution';
+import { PersonalDataWarning } from '../PersonalDataWarning';
+import { isCannabisRecord } from '../../veilcore/royalty-terms';
 import { FlowFrame, ScreenHeading, focusScreenHeading, softDisabled, visuallyHidden } from './FlowFrame';
 import { useT, useRecordT, rich, type Translator } from '../../i18n/app';
 import { forKind } from '../../i18n/translate';
@@ -119,9 +124,15 @@ import {
   ORIGIN_MAX,
   ORIGIN_SOURCES,
   emptyOrigin,
+  grantedNumber,
+  looksPending,
+  registrationState,
+  sealedRegistration,
   type OriginSource,
 } from '../../veilcore/origin-notes';
 import { OriginReviewLine, OriginStep } from './OriginStep';
+import { DeviceOnlyPlantChoice } from './DeviceOnlyPlantChoice';
+import { plantKeptHere, withParents } from './device-only-plant';
 import { errorWords } from '../../i18n/error-words';
 // SEAL_EACH_STAGE, STAGE_PROMPT and SELECTED_PROMPT (stage-notes.ts) are shown here in the
 // visitor's language: app.log.sealEachStage, app.log.stagePrompt, app.log.selectedPrompt.
@@ -234,6 +245,9 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
     if (start.kind !== 'waiting') setDraftState(start.draft);
   }, [start]);
   const [recordId, setRecordId] = useState<string>();
+  // A plant just sealed to be kept on this device only (docs/device-only-records.md): no key date
+  // stamp and no lab report step; the backup comes next, before its page, as for a document.
+  const [keptHere, setKeptHere] = useState(false);
   const navigate = useNavigate();
   const firstScreen = useRef(true);
   const tr = useT();
@@ -299,7 +313,10 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
 
   // Saved with VeilCore already: the file step is skipped once this record is in the copy too.
   const copyOn = copyCountsHere(useAccountState());
-  const step = stepWords(screen, tr, copyOn && screen !== 'backup' ? 3 : 4);
+  // Kept on this device only: three steps, the backup the third (the passkey copy never holds it).
+  const step = keptHere
+    ? tr.t('app.log.stepOf', { n: screen === 'backup' ? 3 : STEP[screen], total: 3 })
+    : stepWords(screen, tr, copyOn && screen !== 'backup' ? 3 : 4);
   const { t } = tr;
 
   // Where the flow ends: a partner's intake waiting (/intake), else the record's page.
@@ -431,7 +448,10 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
             onSealed={(id) => {
               clearDraft(nextOf);
               setRecordId(id);
-              setScreen('stamp');
+              if (isKeptOnDeviceOnly(getRecord(id))) {
+                setKeptHere(true);
+                setScreen('backup');
+              } else setScreen('stamp');
             }}
           />
         );
@@ -458,6 +478,21 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
       case 'saving':
         return <SavingWithVeilCore step={step} />;
       case 'backup':
+        if (keptHere)
+          return (
+            <Box data-device-only-backup-step="">
+              <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>
+                {tr.t('app.doc.local.backupNow')}
+              </Alert>
+              <BackupStep
+                title={tr.t('app.backup.title')}
+                stepLabel={step}
+                finishLabel={tr.t('app.doc.local.toRecord')}
+                // The account copy never holds a record kept on this device only: the file is the way back.
+                onDone={() => void navigate(recordId ? `/record/${recordId}` : '/records')}
+              />
+            </Box>
+          );
         return (
           <BackupStep
             title={tr.t('app.backup.title')}
@@ -745,9 +780,11 @@ const PlantForm: React.FC<{
               getOptionLabel={(o) => (typeof o === 'string' ? o : o.name)}
               value={draft.parents}
               onChange={(_, val) =>
-                set(
-                  'parents',
-                  val.map((v) => (typeof v === 'string' ? { name: v } : v)),
+                setDraft(
+                  withParents(
+                    draft,
+                    val.map((v) => (typeof v === 'string' ? { name: v } : v)),
+                  ),
                 )
               }
               renderInput={(params) => (
@@ -766,6 +803,10 @@ const PlantForm: React.FC<{
               onChange={(e) => set('taxon', e.target.value)}
               fullWidth
             />
+            {/* Argentine law, in Spanish only, under "More" beside the box that triggers it (review of #316). */}
+            {tr.lang === 'es' && isCannabisRecord({ profile: 'plant', taxon: draft.taxon }) && (
+              <ArgentinaCannabisCaution />
+            )}
             <TextField
               select
               label={t('app.log.howMade')}
@@ -813,14 +854,41 @@ const PlantForm: React.FC<{
               onChange={(e) => set('refId', e.target.value)}
               fullWidth
             />
-            <TextField
-              label={t('app.log.registration')}
-              value={draft.registration ?? ''}
-              onChange={(e) => set('registration', e.target.value.slice(0, ORIGIN_MAX))}
-              helperText={t('app.log.registrationHelp')}
-              slotProps={{ htmlInput: { 'data-registration': '' } }}
-              fullWidth
-            />
+            <Box>
+              <TextField
+                label={t(draft.registrationPending ? 'app.log.registrationPendingLabel' : 'app.log.registration')}
+                value={draft.registration ?? ''}
+                onChange={(e) => set('registration', e.target.value.slice(0, ORIGIN_MAX))}
+                helperText={
+                  !draft.registrationPending && looksPending(draft.registration)
+                    ? t('app.log.registrationLooksPending')
+                    : !draft.registrationPending &&
+                        (draft.registration ?? '').trim() !== '' &&
+                        !grantedNumber(draft.registration)
+                      ? t('app.log.registrationNotNumber')
+                      : t(draft.registrationPending ? 'app.log.registrationPendingHelp' : 'app.log.registrationHelp')
+                }
+                slotProps={{
+                  htmlInput: draft.registrationPending
+                    ? { 'data-registration-pending': '' }
+                    : { 'data-registration': '' },
+                }}
+                fullWidth
+              />
+              <FormControlLabel
+                sx={{ mt: 0.5, minHeight: 44 }}
+                control={
+                  <Checkbox
+                    checked={!!draft.registrationPending}
+                    onChange={(e) => set('registrationPending', e.target.checked)}
+                    slotProps={{
+                      input: { 'data-registration-pending-tick': '' } as React.InputHTMLAttributes<HTMLInputElement>,
+                    }}
+                  />
+                }
+                label={t('app.log.registrationPendingTick')}
+              />
+            </Box>
             <TextField
               label={t('app.log.notes')}
               value={draft.notes}
@@ -831,6 +899,8 @@ const PlantForm: React.FC<{
               helperText={sizeWords(share, tr)}
               error={share > 1}
             />
+            {/* Keep it on this device only (docs/device-only-records.md, plants): last, under "More". */}
+            <DeviceOnlyPlantChoice draft={draft} setDraft={setDraft} />
           </Stack>
         </Collapse>
       </Box>
@@ -906,6 +976,10 @@ const Review: React.FC<{
   const strain = draft.kind === 'strain' && draft.strain ? draft.strain : undefined;
   const tr = forKind(useT(), animal ? 'animal' : strain ? 'strain' : 'plant');
   const { t, tp } = tr;
+  // A plant kept on this device only: sealing sends its dating row and nothing typed, and doesn't
+  // date-stamp its key (docs/device-only-records.md). Said above the button instead of the receipt.
+  const keptHere = !animal && !strain && plantKeptHere(draft);
+  const stampsKey = REAL_CHAIN && !keptHere;
 
   const seal = async () => {
     if (busy) return;
@@ -929,7 +1003,8 @@ const Review: React.FC<{
         setBusy(false);
         return;
       }
-      const record = createRecord(sealed);
+      // Kept on this device only (a plant: DeviceOnlyPlantChoice.tsx): made with the mark, once.
+      const record = createRecord(keptHere ? { ...sealed, deviceOnly: true } : sealed);
       created = true;
       onSealed(record.id);
     } catch (e) {
@@ -949,7 +1024,16 @@ const Review: React.FC<{
     draft.breedingMethod ? t('app.log.x.madeBy', { v: breedingMethodWords(draft.breedingMethod, tr) }) : '',
     draft.photos.length ? tp('app.log.photos', draft.photos.length) : '',
     draft.refId ? t('app.log.x.ref', { v: draft.refId }) : '',
-    draft.registration?.trim() ? t('app.log.x.registration', { v: draft.registration.trim() }) : '',
+    ...(() => {
+      // Shown as every reader will show it (origin-notes.ts registrationState): a number only in the
+      // strict granted shape, pending as pending, anything else as the holder's own words.
+      const r = registrationState(sealedRegistration(draft.registration?.trim(), draft.registrationPending));
+      return [
+        r.kind === 'registered' ? t('app.log.x.registration', { v: r.number }) : '',
+        r.kind === 'pending' ? t('app.log.x.registrationPending', { v: r.file }) : '',
+        r.kind === 'stated' ? t('app.log.x.registrationStated', { v: r.text }) : '',
+      ];
+    })(),
     draft.notes ? t('app.log.x.notes') : '',
   ].filter(Boolean);
   const change = t('app.common.change');
@@ -993,6 +1077,11 @@ const Review: React.FC<{
           {originApplies(draft) && <OriginReviewLine origin={draft.origin} onChange={onChangeOrigin} />}
         </Box>
       )}
+      {!animal && !strain && (
+        <PersonalDataWarning
+          texts={[draft.strainName, draft.bredBy, draft.refId, draft.registration, draft.notes, draft.selectedFor]}
+        />
+      )}
       {/* Easy-mode review, 19 Nov: a first-time user met eight bullets of protocol here before the
           button. Now two plain sentences (above and here), and one "What gets published?" link that
           opens what used to be shown: the lock warning, where the details are stored, and the
@@ -1025,11 +1114,16 @@ const Review: React.FC<{
           </Typography>
           {/* What the seal's key date stamp puts on Midnight. Round 5: one button, one name; dating
               the key is part of sealing, said here as the receipt's lead. */}
-          {REAL_CHAIN && (
+          {stampsKey && (
             <DisclosureReceipt circuits={['anchor']} dense lead={t('app.log.sealStampsKey')} leadId="seal-stamps-key" />
           )}
         </Stack>
       </Collapse>
+      {keptHere && (
+        <Alert severity="info" variant="outlined" data-device-only-review="">
+          <span id="seal-device-only">{t('app.dplant.review')}</span>
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" variant="outlined">
           {error}
@@ -1045,8 +1139,10 @@ const Review: React.FC<{
         onClick={() => void seal()}
         startIcon={busy ? <CircularProgress size={18} color="inherit" /> : undefined}
         sx={{ py: 1.6 }}
-        {...(REAL_CHAIN ? { 'data-stamps-key': '' } : {})}
-        aria-describedby={REAL_CHAIN ? 'seal-plain seal-stamps-key' : 'seal-plain'}
+        {...(stampsKey ? { 'data-stamps-key': '' } : {})}
+        aria-describedby={
+          stampsKey ? 'seal-plain seal-stamps-key' : keptHere ? 'seal-plain seal-device-only' : 'seal-plain'
+        }
       >
         {busy ? t('app.log.sealing') : t('app.log.seal')}
       </Button>

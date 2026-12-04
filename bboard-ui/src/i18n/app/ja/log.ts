@@ -63,7 +63,26 @@ export const log = {
   'app.log.refId': 'あなた自身のロット番号または管理番号',
   'app.log.registration': '品種の登録番号（登録されている場合）',
   'app.log.registrationHelp':
-    '登録簿の表記どおりに入力してください（例：品種登録第12345号）。記録のメモに封印されます。これはあなたの申告であり、誰も確認しません。',
+    '登録証の表記どおりに入力してください（例：「INASE RNC 第…号」）。記録のメモに封印されます。これはあなたの申告であり、誰も確認しません。数字だけを入力する場合は、出願番号ではなくINASEの登録番号にしてください。',
+  'app.log.registrationPendingTick': '申請中で、まだ登録されていない',
+  'app.log.registrationPendingLabel': '申請中の出願の整理番号',
+  'app.log.registrationPendingHelp':
+    '受付の控えの表記どおりに入力してください（例：「EX-2026-…-APN-…」）。登録番号ではなく、申請中として封印されます。これはあなたの申告であり、誰も確認しません。',
+  'app.log.registrationLooksPending':
+    '申請中であること、または申請の整理番号が含まれています。登録番号ではなく、申請中として封印されます。',
+  'app.log.registrationNotNumber':
+    '登録番号の書き方ではありません（例：「INASE RNC 第…号」）。入力どおりに表示され、登録番号としては扱われません。まだ申請中の場合は下のチェックを入れてください。',
+  'app.pii.warn':
+    '個人の情報のようです（{what}）。封印した内容は消せず、確認リンクで他の人に渡ることがあります。氏名、身分証の番号、電話番号、患者に関することは書かないでください。',
+  'app.pii.kind.id': 'DNIやCUITなどの番号',
+  'app.pii.kind.phone': '電話番号',
+  'app.pii.kind.email': 'メールアドレス',
+  'app.pii.kind.patient': '「患者」という言葉',
+  'app.pii.kind.title': '名前と敬称',
+  'app.pii.sep': '、',
+  'app.argentina.cannabisTitle': 'アルゼンチンでの大麻：封印する前にお読みください',
+  'app.argentina.cannabisText':
+    'アルゼンチンでは、許可なく大麻を栽培したり種子を保管したりすることは犯罪です（Ley 23.737）。ただし、REPROCANNの範囲内またはライセンスがある場合は除きます。日付の入った記録は、その日にあなたがそれを持っていたことを示します。許可されているものだけを封印してください。',
   'app.log.notes': 'メモ',
   'app.log.nextCheck': '次へ：確認する',
   'app.log.readingYourPhotos': '写真を読み込んでいます…',
@@ -80,6 +99,8 @@ export const log = {
   'app.log.x.madeBy': '作出方法：{v}',
   'app.log.x.ref': '管理番号：{v}',
   'app.log.x.registration': '品種登録：{v}',
+  'app.log.x.registrationPending': '品種登録（申請中）：{v}',
+  'app.log.x.registrationStated': '品種登録（保有者の記載）：{v}',
   'app.log.x.notes': 'メモあり',
   'app.log.sealedWarn':
     '<b>封印すると、この部分は変更できません。</b>報告書や訂正は後から追加できます。訂正は、この記録を指し示す新しい記録になります。だからこそ日付スタンプに価値があります。',
