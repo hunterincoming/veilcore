@@ -64,13 +64,13 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 70 refusals, 96 histories', () => {
+  it('6 name commitments, 5 objects, 73 refusals, 108 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 70, 96]);
+    ]).toEqual([6, 5, 73, 108]);
   });
 });
 
@@ -138,6 +138,8 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     suspensions = 0,
     confirmLater = false,
     pauses = 0,
+    acts = 0,
+    restarts = 0,
   ) => {
     const admins = [
       { personId: hex(10, 32), key: A },
@@ -293,6 +295,63 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
       }
       for (let i = 0; i < suspensions; i++) so(JANE, 20, 'made', hex(2_000_000 + i), t + i);
     }
+    // N suspensions of Jane's key by the recovery key alone, every other one cancelled by both
+    // admins, among N of her sign-offs: every wait is checked for the admins' activity.
+    for (let i = 0; i < acts; i++) {
+      const t = T + 10 * i;
+      const act = add(
+        doc(
+          'VeilCoreKeyChange',
+          'veilcore/key-change/v1',
+          org,
+          {
+            charter,
+            personId: hex(20, 32),
+            staffKey: JANE,
+            change: 'suspend',
+            reason: `act ${i}`,
+            signedAt: iso(t - 5),
+            timeZone: 'UTC',
+          },
+          [did(9)],
+        ),
+        t,
+      );
+      if (i % 2)
+        add(
+          doc(
+            'VeilCoreKeyChange',
+            'veilcore/key-change/v1',
+            org,
+            { charter, change: 'cancel', cancels: act, reason: `cancel ${i}`, signedAt: iso(t), timeZone: 'UTC' },
+            [A, B],
+          ),
+          t + 5,
+        );
+      so(JANE, 20, 'made', hex(4_000_000 + i), t + 3);
+    }
+    // N restarts of the charter by the recovery key, none in force when the history ends.
+    for (let i = 0; i < restarts; i++)
+      add(
+        doc(
+          'VeilCoreCharter',
+          'veilcore/charter/v1',
+          org,
+          {
+            ...subject,
+            org,
+            version: 2,
+            restartOf: charter,
+            admins: [{ personId: hex(12, 32), key: did(10) }],
+            threshold: 1,
+            recovery: did(11),
+            idleMinutes: 1 + (i % 480),
+            gapLimitSeconds: 60 + i,
+          },
+          [did(9), did(10)],
+        ),
+        T + (i % 50),
+      );
     // N pauses of Jane's key by one admin, each from a day back, among N of her sign-offs.
     for (let i = 0; i < pauses; i++) {
       add(
@@ -342,6 +401,22 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     return { input: { org, objects, dates, keptHeads: first ? [first] : [] } as HistoryInput };
   };
   buildOne = (made, approvals, forks) => ({ ...build(0, 0, { made, approvals, forks }), verify });
+
+  it('3,000 recovery acts, half cancelled, among 3,000 sign-offs: every wait checked, in seconds', () => {
+    const { input } = build(0, 0, undefined, 0, false, 0, 3000);
+    const start = performance.now();
+    const r = readHistory(input, { verify });
+    expect(r.keyChanges.filter((k) => k.findings.includes('cancelled'))).toHaveLength(1500);
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 300_000);
+
+  it('2,000 restarts by the recovery key, none in force yet: each still waiting, in seconds', () => {
+    const { input } = build(0, 0, undefined, 0, false, 0, 0, 2000);
+    const start = performance.now();
+    const r = readHistory(input, { verify });
+    expect(r.charters.filter((c) => c.findings.includes('recovery-pending'))).toHaveLength(2000);
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 300_000);
 
   it('30,000 pauses of one key among 30,000 of its sign-offs: windows looked up, not compared pairwise', () => {
     const { input } = build(0, 0, undefined, 0, false, 30_000);
