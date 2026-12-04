@@ -125,7 +125,7 @@ describe('the terms of use in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(TERMS_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(termsDate('en')).toBe('3 December 2026');
-    expect(termsDate('es')).toBe('3 de diciembre de 2026');
+    expect(termsDate('en')).toBe('4 December 2026');
+    expect(termsDate('es')).toBe('4 de diciembre de 2026');
   });
 });

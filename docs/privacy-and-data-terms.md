@@ -235,7 +235,7 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
 
 ### If you are in Argentina
 
-Added 3 December 2026 (Ley 25.326 and Res. AAIP 14/2018), in all five languages, `m.pp.ar.*`;
+Added 4 December 2026 (Ley 25.326 and Res. AAIP 14/2018), in all five languages, `m.pp.ar.*`;
 the terms of use got a matching section (`m.terms.ar.*`) and now say the Spanish text governs
 for users in Argentina (`m.terms.governs`, Ley 24.240 and CCyC art. 985: terms a consumer can
 read on their own).

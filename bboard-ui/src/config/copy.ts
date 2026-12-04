@@ -282,4 +282,4 @@ export const PRACTICE_LABEL = AGREEMENTS_LIVE ? '' : 'Practice only';
 export const OPERATOR = 'VeilCore’s founders, until VeilCore is incorporated';
 
 /** The day the terms of use last changed, as YYYY-MM-DD: change it with them (i18n/terms/). */
-export const TERMS_UPDATED = '2026-12-03';
+export const TERMS_UPDATED = '2026-12-04';
