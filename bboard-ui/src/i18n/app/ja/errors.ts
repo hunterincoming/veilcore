@@ -159,7 +159,8 @@ export const errors = {
   'app.err.rec.notExportShort': 'そのファイルはVeilCoreの記録のエクスポートではありません。',
   'app.err.rec.unreadableEntries':
     'そのファイルには、このバージョンで読めない項目が{count}件あります。何も取り込んでいません。',
-  'app.err.rec.deviceOnlyImport': '{id}：この端末だけに保管できるのは文書だけです。何も取り込んでいません。',
+  'app.err.rec.deviceOnlyImport':
+    '{id}：この端末だけに保管できるのは文書と植物の記録だけです。何も取り込んでいません。',
   'app.err.rec.codeMismatch': '{id}：証明コードが項目と一致しません。何も取り込んでいません。',
   'app.err.rec.noNonce': '{id}：証明コードはありますがノンスがないため、確認できません。何も取り込んでいません。',
   'app.err.rec.exportMismatch':

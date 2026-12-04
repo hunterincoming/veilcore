@@ -32,6 +32,8 @@ export const job = {
   'app.job.no.stampAll':
     'Ich stemple nur einen Datensatz, den Sie gleich lizenzieren. Sagen Sie seinen Namen und „lizenzbereit“.',
   'app.job.no.received': 'Dieser Datensatz kam von jemand anderem, darum verwende ich ihn hier nicht.',
+  'app.job.no.deviceOnly':
+    'Dieser Datensatz wird nur auf diesem Gerät aufbewahrt, darum verwende ich ihn in keinem Auftrag. Tun Sie es auf seiner eigenen Seite.',
   'app.job.no.noRecord':
     'Nennen Sie einen Ihrer Datensätze: die Pflanze, von der geschnitten wird, oder Mutter oder Vater.',
   'app.job.no.notFound':
