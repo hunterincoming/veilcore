@@ -8,6 +8,8 @@ export const devicePlant = {
     'No se ofrece para él: enviarlo a un laboratorio, licencias, correcciones y mostrar datos elegidos en su página de comprobación. Todo eso funciona a través de la copia del registro en VeilCore.',
   'app.dplant.forced':
     'Una de las plantas madre que eligió se guarda solo en este dispositivo, así que esta planta también. Si no, el nombre y el identificador de esa planta irían a VeilCore dentro de la copia cifrada de este registro.',
+  'app.dplant.untickConfirm':
+    'Esta planta viene de un registro guardado solo en este dispositivo. Si desmarca esto, se guarda con VeilCore como cualquier registro: lo que escribió (su nombre, obtentor, especie, notas y de dónde viene) va a VeilCore en una copia cifrada que solo usted puede abrir. ¿Desmarcarlo?',
   'app.dplant.review':
     'Guardado solo en este dispositivo. Al sellarlo se envían a VeilCore su identificador, su código de prueba y su vínculo de clave, para fecharlo, y nada de lo que usted escribió. No pone un sello de fecha a la clave: puede hacerlo más tarde desde su página.',
   'app.dplant.facts.title': 'Lo que se selló',

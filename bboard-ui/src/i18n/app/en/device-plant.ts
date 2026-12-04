@@ -12,6 +12,8 @@ export const devicePlant = {
     'Not offered for it: sending it to a lab, licences, corrections, and showing chosen details on its check page. Each of these works through VeilCore’s copy of the record.',
   'app.dplant.forced':
     'A parent you picked is kept on this device only, so this plant is too. Otherwise that parent’s name and ID would go to VeilCore inside this record’s locked copy.',
+  'app.dplant.untickConfirm':
+    'This plant comes from a record kept on this device only. Untick this and it is saved with VeilCore like any record: what you typed (its name, Bred by, species, notes and where it came from) goes to VeilCore in a locked copy that only you can open. Untick it?',
   // The review screen, above the Seal button.
   'app.dplant.review':
     'Kept on this device only. Sealing sends VeilCore its ID, proof code and key binding, to date it, and nothing you typed. It doesn’t date-stamp the key: you can do that later from its page.',

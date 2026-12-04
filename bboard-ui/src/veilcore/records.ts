@@ -12,7 +12,7 @@ import { exportEnvelopeFor, toEnvelope, sealEnvelope } from './envelope';
 import { holderPartyId, forgetHolderKey } from './holder';
 import { proofFor } from './proofs';
 import { reportSave, describeRefusals } from './save-status';
-import { newNonce, fingerprintRecord } from './commitment';
+import { newNonce, fingerprintRecord, committedRecordFields } from './commitment';
 import {
   adoptSealedSecrets,
   ensureKeys,
@@ -1544,6 +1544,21 @@ export const restoreUnreadable = (inFile: unknown): void => {
 // ---- a device-only record and the backup file ------------------------------------------------
 
 /**
+ * Whether a backup row holds exactly the sealed fields of a record kept here (a plant: its proof
+ * code is worked out from these, so a row that doesn't hold them can't put the record back).
+ */
+const sameSealedFields = (row: Record<string, unknown>, kept: StrainRecord): boolean => {
+  try {
+    return (
+      isStrainRecord(row) &&
+      JSON.stringify(committedRecordFields(row as never)) === JSON.stringify(committedRecordFields(kept as never))
+    );
+  } catch {
+    return false;
+  }
+};
+
+/**
  * The rows of a backup's `recordData` that are these very records: same id, proof code, nonce and
  * mark, and for a document its own details (part of what its proof code is worked out from). A
  * plant has none: its sealed fields are the plant fields every row carries.
@@ -1560,7 +1575,7 @@ const heldInFile = (recordData: unknown): Record<string, string> => {
       row.recordFingerprint === kept.recordFingerprint &&
       row.nonce === kept.nonce &&
       row.deviceOnly === true &&
-      (isObject(row.document) || !isDocument(kept))
+      (isDocument(kept) ? isObject(row.document) : sameSealedFields(row, kept))
     )
       out[id] = kept.recordFingerprint;
   }

@@ -8,6 +8,8 @@ export const devicePlant = {
     'Non proposé pour lui : l’envoyer à un laboratoire, les licences, les corrections, et montrer des détails choisis sur sa page de vérification. Tout cela passe par la copie de l’enregistrement chez VeilCore.',
   'app.dplant.forced':
     'Un parent que vous avez choisi est gardé uniquement sur cet appareil, donc cette plante aussi. Sinon, le nom et l’identifiant de ce parent partiraient chez VeilCore dans la copie verrouillée de cet enregistrement.',
+  'app.dplant.untickConfirm':
+    'Cette plante vient d’un enregistrement gardé uniquement sur cet appareil. Si vous décochez ceci, elle est sauvegardée chez VeilCore comme tout enregistrement : ce que vous avez saisi (son nom, l’obtenteur, l’espèce, les notes et sa provenance) part chez VeilCore dans une copie verrouillée que vous seul pouvez ouvrir. Décocher ?',
   'app.dplant.review':
     'Gardé uniquement sur cet appareil. Le scellement envoie à VeilCore son identifiant, son code de preuve et sa liaison de clé, pour le dater, et rien de ce que vous avez saisi. Il n’horodate pas la clé : vous pourrez le faire plus tard depuis sa page.',
   'app.dplant.facts.title': 'Ce qui a été scellé',

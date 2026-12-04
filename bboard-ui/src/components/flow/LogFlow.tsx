@@ -123,7 +123,8 @@ import {
   type OriginSource,
 } from '../../veilcore/origin-notes';
 import { OriginReviewLine, OriginStep } from './OriginStep';
-import { DeviceOnlyPlantChoice, plantKeptHere } from './DeviceOnlyPlantChoice';
+import { DeviceOnlyPlantChoice } from './DeviceOnlyPlantChoice';
+import { plantKeptHere } from './device-only-plant';
 import { errorWords } from '../../i18n/error-words';
 // SEAL_EACH_STAGE, STAGE_PROMPT and SELECTED_PROMPT (stage-notes.ts) are shown here in the
 // visitor's language: app.log.sealEachStage, app.log.stagePrompt, app.log.selectedPrompt.

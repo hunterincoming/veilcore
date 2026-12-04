@@ -8,6 +8,8 @@ export const devicePlant = {
     'Für ihn nicht angeboten: an ein Labor senden, Lizenzen, Korrekturen und ausgewählte Angaben auf seiner Prüfseite zeigen. Das alles läuft über die Kopie des Datensatzes bei VeilCore.',
   'app.dplant.forced':
     'Ein gewähltes Elternteil wird nur auf diesem Gerät aufbewahrt, also auch diese Pflanze. Sonst gingen Name und Kennung dieses Elternteils in der verschlossenen Kopie dieses Datensatzes an VeilCore.',
+  'app.dplant.untickConfirm':
+    'Diese Pflanze stammt von einem Datensatz, der nur auf diesem Gerät aufbewahrt wird. Entfernen Sie das Häkchen, wird sie wie jeder Datensatz bei VeilCore gespeichert: Was Sie eingegeben haben (Name, Gezüchtet von, Art, Notizen und Herkunft), geht in einer verschlossenen Kopie, die nur Sie öffnen können, an VeilCore. Häkchen entfernen?',
   'app.dplant.review':
     'Nur auf diesem Gerät aufbewahrt. Beim Versiegeln gehen seine Kennung, sein Prüfcode und seine Schlüsselbindung an VeilCore, damit er datiert wird, und nichts von dem, was Sie eingegeben haben. Der Schlüssel wird dabei nicht mit einem Datum gestempelt: Das können Sie später auf seiner Seite tun.',
   'app.dplant.facts.title': 'Was versiegelt wurde',

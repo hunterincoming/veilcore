@@ -61,8 +61,12 @@ line.
 
 - **A parent kept on this device only ticks it, and it can't be unticked.** The parents are sealed
   into the record; an ordinary record would send that parent's name and ID to VeilCore in its
-  locked copy ("Named by another record" below). The box says why. So "Add the next generation"
-  from such a plant makes a plant kept here too.
+  locked copy ("Named by another record" below). The box says why.
+- **"Add the next generation" from such a plant starts ticked by itself**, by the draft's own mark
+  (`log-flow-state.ts` `nextStageDraft`), not only through the linked parent: taking the parent off
+  the form leaves it ticked. Only the holder unticking it turns it off, and then the screen first
+  says what would be sent (its name, "Bred by", species, notes and where it came from, in a locked
+  copy) and asks.
 - **The review screen says so**, in a line above the button, and that sealing does not date-stamp
   the key. The usual "sealing date-stamps the key" receipt is not shown for it.
 - **After sealing**: no key date stamp screen and no lab report screen. Straight to "save a backup
@@ -112,9 +116,14 @@ Each of these is also refused below the page, by the record's ID (`outbox.ts` `n
 sharing, sending to a lab, corrections, licences, the batch and bulk paths. The page is not the
 only guard.
 
-Not changed here: the authority pack lists such a variety like any record a batch names, marked
-"kept on the association's device only", with its check link (which carries its name: the pack is
-the holder's deliberate hand-over). The pack's files are being changed in other work.
+The authority pack lists such a variety like any record a batch names, marked "kept on the
+association's device only". Its check link there carries no name after the `#`, as on the plant's
+own page: the name can't be checked for such a record. Ask's "Do it for me" refuses such a record
+and says it is kept on this device only (`ask/plan.ts`, `deviceOnly`).
+
+**The backup check** counts a plant kept here as in a backup only when the file's row holds exactly
+its sealed fields (`records.ts` `heldInFile`, compared field by field as its proof code is worked
+out), as a document's row must hold its document details.
 
 ## What is sent, and what is not
 

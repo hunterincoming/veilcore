@@ -12,6 +12,7 @@ import { parseStageHeader, stageNotes } from '../stage/stage-notes';
 import { enT, type Translator } from '../../i18n/translate';
 import { errorDetail, errorReason, errorWords, isKnownError } from '../../i18n/error-words';
 import { unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
+import { keptOnDeviceOnly } from '../../veilcore/outbox';
 import {
   answerNotSent,
   outcomeOf,
@@ -276,8 +277,14 @@ export const nextStageDraft = (
   parent: Pick<StrainRecord, 'id' | 'strainName' | 'bredBy' | 'taxon'> & {
     readonly breedingMethod?: string;
     readonly notes?: string;
+    readonly deviceOnly?: true;
   },
 ): Draft => {
+  // The next stage of a plant kept on this device only is kept here too, by the draft's own mark,
+  // not only by the linked parent: taking the parent off must not make it an ordinary record.
+  // Only the holder unticking the box turns it off, after saying what would then be sent
+  // (DeviceOnlyPlantChoice.tsx; docs/device-only-records.md).
+  const keptHere = parent.deviceOnly === true || keptOnDeviceOnly(parent.id);
   const origin = inheritedOrigin(parent.notes);
   const landrace = parent.breedingMethod === LANDRACE_METHOD;
   // A parent logged with no breeder (a landrace, or received material): the next stage asks for
@@ -293,6 +300,7 @@ export const nextStageDraft = (
     stageOf: parent.id,
     stage: '',
     selectedFor: '',
+    ...(keptHere ? { deviceOnly: true as const } : {}),
   };
 };
 

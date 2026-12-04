@@ -228,6 +228,53 @@ describe('a plant kept on this device only', () => {
     expectNothingLeft(child, ['Local child (test data)', 'Ordinary child (test data)']);
   });
 
+  it('its next generation stays here even when the parent chip is taken off, and never enters the send queue', async () => {
+    const A = await browser('plant-next');
+    const parent = await keepPlant(A);
+    expect((await backUp(A)).out.ok).toBe(true);
+    await settle(150);
+    const child = await A.run(async () => {
+      const { nextStageDraft, sealInputOf } = await import('../components/flow/log-flow-state');
+      const { plantKeptHere, stageOfKeptHere } = await import('../components/flow/device-only-plant');
+      const { sealRecord } = await import('./seal-record');
+      const draft = nextStageDraft(A.m.records.getRecord(parent.id)!);
+      expect(draft.deviceOnly).toBe(true);
+      // The holder takes the parent off (the chip's x): the draft keeps its own mark.
+      const noParent = { ...draft, parents: [], strainName: 'Child without its chip (test data)' };
+      expect(plantKeptHere(noParent)).toBe(true);
+      // Unticking it would ask first (DeviceOnlyPlantChoice.tsx app.dplant.untickConfirm).
+      expect(stageOfKeptHere(noParent)).toBe(true);
+      // Sealed as the review screen seals it (LogFlow.tsx Review).
+      const sealed = await sealRecord(sealInputOf(noParent));
+      const r = A.m.records.createRecord(plantKeptHere(noParent) ? { ...sealed, deviceOnly: true } : sealed);
+      await until(() => datingPuts().some((p) => p.body.includes(r.id)));
+      await settle(150);
+      expect(A.m.records.isKeptOnDeviceOnly(A.m.records.getRecord(r.id))).toBe(true);
+      expect(A.m.outbox.inOutbox(r.id)).toBe(false);
+      return r;
+    });
+    expect(A.storage.get(OUTBOX_STORE) ?? '').not.toContain(child.id);
+    expect(recordPuts()).toEqual([]);
+    expectNothingLeft(child, ['Child without its chip (test data)']);
+  });
+
+  it('a backup whose row for it doesn’t hold its sealed fields doesn’t count as holding it', async () => {
+    const A = await browser('plant-held-fields');
+    const record = await keepPlant(A);
+    const text = await backupText(A);
+    const file = JSON.parse(text) as { recordData: Record<string, unknown>[] };
+    const row = file.recordData.find((r) => r.id === record.id)!;
+    const changed = JSON.stringify({ ...file, recordData: [{ ...row, strainName: 'Another name' }] });
+    const emptied = JSON.stringify({
+      ...file,
+      recordData: [{ id: row.id, recordFingerprint: row.recordFingerprint, nonce: row.nonce, deviceOnly: true }],
+    });
+    await A.run(async () => {
+      for (const t of [changed, emptied]) expect((await A.m.backup.checkBackup(fileOf(t))).ok).toBe(false);
+      expect((await A.m.backup.checkBackup(fileOf(text))).ok).toBe(true);
+    });
+  });
+
   it('the backup carries it whole with the mark, and a restore in an empty browser keeps it here', async () => {
     const A = await browser('plant-backup');
     const record = await keepPlant(A);

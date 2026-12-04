@@ -8,22 +8,10 @@
 
 import React, { useId } from 'react';
 import { Box, Checkbox, Collapse, FormControlLabel, Typography } from '@mui/material';
-import { keptOnDeviceOnly } from '../../veilcore/outbox';
 import { DEVICE_ONLY_PLANTS_ENABLED } from '../../config/network';
 import { useT } from '../../i18n/app';
 import type { Draft } from './log-flow-state';
-
-/** Whether a parent picked for this plant is a record kept on this device only. */
-export const parentKeptHere = (draft: Pick<Draft, 'parents'>): boolean =>
-  draft.parents.some((p) => !!p.recordId && keptOnDeviceOnly(p.recordId));
-
-/**
- * Whether this plant will be kept on this device only: the holder ticked the box (where it is
- * offered), or a parent is kept here. Only a plant: an animal or strain draft never is.
- */
-export const plantKeptHere = (draft: Pick<Draft, 'parents' | 'deviceOnly' | 'kind'>): boolean =>
-  (draft.kind === undefined || draft.kind === 'plant') &&
-  (parentKeptHere(draft) || (DEVICE_ONLY_PLANTS_ENABLED && draft.deviceOnly === true));
+import { parentKeptHere, plantKeptHere, stageOfKeptHere } from './device-only-plant';
 
 export const DeviceOnlyPlantChoice: React.FC<{
   draft: Draft;
@@ -42,6 +30,9 @@ export const DeviceOnlyPlantChoice: React.FC<{
             checked={on}
             disabled={forced}
             onChange={(e) => {
+              // The next stage of a plant kept here starts ticked: unticking it says plainly what
+              // would then be sent, and goes ahead only on a yes.
+              if (!e.target.checked && stageOfKeptHere(draft) && !window.confirm(t('app.dplant.untickConfirm'))) return;
               const { deviceOnly: _off, ...rest } = draft;
               void _off;
               setDraft(e.target.checked ? { ...rest, deviceOnly: true } : rest);
