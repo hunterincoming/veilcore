@@ -30,6 +30,7 @@ import { withPairSalt } from './dna-link';
 import { newNameSalt } from './verify-link';
 import { isAnimal, type AnimalDetails, type ParentRole } from './animal-profile';
 import { isStrain, STRAIN_GROUPS, type StrainDetails } from './strain-profile';
+import { PLANT_VARIETY_PROFILE } from './envelope';
 import { isDocument, type DocumentDetails } from './document-profile';
 import type { HeldFieldSet } from './field-set';
 import type { MadeClaim } from './claim-link';
@@ -186,8 +187,8 @@ export type StrainRecord = {
    */
   readonly document?: DocumentDetails;
   /**
-   * Kept on this device and in the backup file only (docs/device-only-records.md): a document
-   * record whose holder chose, when sealing it, that nothing typed leaves the device. Only its
+   * Kept on this device and in the backup file only (docs/device-only-records.md): a document or
+   * plant record whose holder chose, when sealing it, that nothing typed leaves the device. Only its
    * proof code is sent, to be dated. Outside the proof code; never sealed for the registry,
    * never sent. Set once, when the record is made, and never taken off here.
    */
@@ -435,7 +436,7 @@ export type NewRecordInput = {
   animal?: AnimalDetails;
   strain?: StrainDetails;
   document?: DocumentDetails;
-  /** Keep it on this device and in the backup only (document records; StrainRecord.deviceOnly). */
+  /** Keep it on this device and in the backup only (documents and plants; StrainRecord.deviceOnly). */
   deviceOnly?: true;
   /** A copy of a record another holder dated (StrainRecord.copy). */
   copy?: true;
@@ -1542,7 +1543,11 @@ export const restoreUnreadable = (inFile: unknown): void => {
 
 // ---- a device-only record and the backup file ------------------------------------------------
 
-/** The rows of a backup's `recordData` that are these very records: same id, proof code, nonce and mark. */
+/**
+ * The rows of a backup's `recordData` that are these very records: same id, proof code, nonce and
+ * mark, and for a document its own details (part of what its proof code is worked out from). A
+ * plant has none: its sealed fields are the plant fields every row carries.
+ */
 const heldInFile = (recordData: unknown): Record<string, string> => {
   const rows: unknown[] = Array.isArray(recordData) ? (recordData as unknown[]) : [];
   const out: Record<string, string> = {};
@@ -1555,7 +1560,7 @@ const heldInFile = (recordData: unknown): Record<string, string> => {
       row.recordFingerprint === kept.recordFingerprint &&
       row.nonce === kept.nonce &&
       row.deviceOnly === true &&
-      isObject(row.document)
+      (isObject(row.document) || !isDocument(kept))
     )
       out[id] = kept.recordFingerprint;
   }
@@ -2012,14 +2017,31 @@ const keepDataIfFirst = (before: number): void => {
   }
 };
 
+/**
+ * Which records may be kept on this device only (docs/device-only-records.md): a document, whose
+ * check link carries its fields, and since 3 Dec 2026 a plant of the holder's own (a variety, a
+ * selection), whose page offers only what works without VeilCore's copy and says why for the
+ * rest. Never an animal, a strain or line, received material, a correction or a lab's copy: those
+ * lean on the locked copy VeilCore keeps (lab hand-overs, the receiver's attestations, the chain
+ * of corrections).
+ */
+export const canKeepOnDeviceOnly = (
+  r: Pick<StrainRecord, 'profile' | 'receivedFrom' | 'supersedes' | 'copy'> & { document?: unknown },
+): boolean => {
+  if (isDocument(r)) return true;
+  if (isAnimal(r) || isStrain(r)) return false;
+  if (r.profile !== undefined && r.profile !== PLANT_VARIETY_PROFILE) return false;
+  return r.receivedFrom === undefined && r.supersedes === undefined && r.copy === undefined;
+};
+
 export const createRecord = (input: NewRecordInput): StrainRecord => {
   const record: StrainRecord = withNameSalt({ licenseIds: [], ...input, id: input.id ?? newRecordId() });
   // Refused before it is shown or sent: the caller still has what was typed.
   if (tooLargeToSave(record)) throw new Error(enT.t('app.sealed.tooLarge'));
-  // Only a document can be kept on this device only: its check link carries its fields, so a
-  // check needs nothing from VeilCore but the dated proof code. Other kinds rely on the locked
-  // copy VeilCore keeps (check pages, lab hand-overs, licenses).
-  if (record.deviceOnly && !isDocument(record)) throw new Error('only a document can be kept on this device only');
+  // Only a document or a plant of the holder's own can be kept on this device only
+  // (canKeepOnDeviceOnly). Other kinds rely on the locked copy VeilCore keeps.
+  if (record.deviceOnly && !canKeepOnDeviceOnly(record))
+    throw new Error('only a document or a plant record can be kept on this device only');
   // A record that leaves can't name one kept on this device only: what it names is sealed into
   // its locked copy (outbox.ts namesDeviceOnly). One that is itself kept here may.
   if (namesDeviceOnly(record)) throw new Error(enT.t('app.doc.local.aboutStaysHere'));
@@ -2376,12 +2398,14 @@ export const importRecordRows = async (parsed: readonly unknown[]): Promise<Impo
     );
   }
   const cleaned = valid.map(importable);
-  // "Kept on this device only" is for documents (createRecord). A file that marks anything else
-  // is refused whole, as any file with an entry this version can't take: never imported
-  // without the mark, which would upload it.
+  // "Kept on this device only" is for documents and plants (createRecord, canKeepOnDeviceOnly). A
+  // file that marks anything else is refused whole, as any file with an entry this version can't
+  // take: never imported without the mark, which would upload it.
   for (const r of cleaned) {
-    if (r.deviceOnly && !isDocument(r)) {
-      throw new Error(`${r.id}: only a document can be kept on this device only. Nothing was imported.`);
+    if (r.deviceOnly && !canKeepOnDeviceOnly(r)) {
+      throw new Error(
+        `${r.id}: only a document or a plant record can be kept on this device only. Nothing was imported.`,
+      );
     }
   }
   for (const r of cleaned) {

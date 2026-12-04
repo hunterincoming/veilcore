@@ -58,6 +58,12 @@ export type Draft = {
   stage?: string;
   /** "What did you select for?": sealed as the notes' "Selected for:" line. */
   selectedFor?: string;
+  /**
+   * The holder ticked "Keep this record on this device and in my backup only" (a plant:
+   * docs/device-only-records.md). Only the box sets it: a link or Ask never does. Not sealed: the
+   * record is made with the mark (records.ts createRecord), and a parent kept here forces it.
+   */
+  deviceOnly?: true;
   /** "A plant" or "An animal" on the first screen (animal-draft.ts). Absent: a plant. */
   kind?: LogKind;
   /** What was typed on the animal form, kept apart from the plant's fields above. */
@@ -200,6 +206,7 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
       ...(typeof v.stageOf === 'string' && v.stageOf ? { stageOf: str(v.stageOf, 100) } : {}),
       ...(typeof v.stage === 'string' ? { stage: str(v.stage, 200) } : {}),
       ...(typeof v.selectedFor === 'string' ? { selectedFor: str(v.selectedFor, 500) } : {}),
+      ...(v.deviceOnly === true ? { deviceOnly: true as const } : {}),
       ...(v.kind === 'animal' || v.kind === 'plant' || v.kind === 'strain' ? { kind: v.kind } : {}),
       ...(v.animal !== undefined && parseAnimalDraft(v.animal) ? { animal: parseAnimalDraft(v.animal) } : {}),
       ...(v.strain !== undefined && parseStrainDraft(v.strain) ? { strain: parseStrainDraft(v.strain) } : {}),
