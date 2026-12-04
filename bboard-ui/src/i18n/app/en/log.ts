@@ -76,9 +76,9 @@ export const log = {
   'app.log.registrationPendingHelp':
     'As the filing receipt writes it, for example “EX-2026-…-APN-…”. Sealed as a pending application, never as a registration number. It is your statement: nobody checks it.',
   'app.log.registrationLooksPending':
-    'This looks like an application’s file number: it will be sealed as a pending application, not as a registration number.',
-  'app.log.registrationMentionsFile':
-    'This mentions an application’s file number. If the registration isn’t granted yet, tick the box below; otherwise it is sealed as a registration number.',
+    'This says the registration is pending or names an application’s file number: it will be sealed as pending, never as a registration number.',
+  'app.log.registrationNotNumber':
+    'This isn’t written like a registration number (for example “INASE RNC no. …”): it will be shown as you wrote it, never as a registration number. If the registration is still pending, tick the box below.',
   'app.pii.warn':
     'This looks like a person’s details ({what}). What you seal can’t be deleted, and it can travel in a check link. Leave out names, ID numbers, phone numbers and anything about patients.',
   'app.pii.kind.id': 'an ID number such as a DNI or CUIT',
@@ -107,6 +107,7 @@ export const log = {
   'app.log.x.ref': 'Your reference: {v}',
   'app.log.x.registration': 'Variety registration: {v}',
   'app.log.x.registrationPending': 'Variety registration pending: {v}',
+  'app.log.x.registrationStated': 'Variety registration, as the holder wrote it: {v}',
   'app.log.x.notes': 'Notes added',
   'app.log.sealedWarn':
     "<b>Once sealed, this part can't change.</b> You can add reports and corrections later; a correction is a new record that points back to this one. That's what makes the date stamp worth something.",

@@ -44,6 +44,9 @@ describe('personal details in what is about to be sealed', () => {
     expect(one('(351) 456-7890')).toEqual(['phone']);
     expect(one('221 456 7890')).toEqual(['phone']);
     expect(one('15-2345-6789')).toEqual(['phone']);
+    // Right after other numbers, still a phone.
+    expect(one('OG 18 3514567890')).toEqual(['phone']);
+    expect(one('CP 1414 3514567890')).toEqual(['phone']);
     expect(one('escribir a maria.perez@example.com')).toEqual(['email']);
     expect(one('Para la Sra. Gómez')).toEqual(['title']);
     expect(one('Pacientes vinculados: 40')).toEqual(['patient']);
@@ -85,6 +88,9 @@ describe('personal details in what is about to be sealed', () => {
       '7.654.321 plantas',
       'EC 1 234 567',
       'código 1123456789',
+      'Peso 1.234.567',
+      'Clon 12.345.678',
+      'peso: 30 123 456',
       'temperatura 1154321234',
       '20261130',
       '1.234.567 g',

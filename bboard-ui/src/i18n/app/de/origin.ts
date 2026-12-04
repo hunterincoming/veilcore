@@ -103,6 +103,7 @@ export const origin = {
   'app.origin.x.ancest': 'Abstammung: {v}',
   'app.origin.x.registration': 'Sortenregister: {v}',
   'app.origin.x.registrationPending': 'Sortenregister, beantragt: {v}',
+  'app.origin.x.registrationStated': 'Sortenregister, laut Inhaber: {v}',
   'app.origin.mcpdExample': 'Zum Beispiel: {v} ({meaning})',
   'app.origin.mcpd.sampStat.wild': 'wild',
   'app.origin.mcpd.sampStat.weedy': 'unkrautartig',

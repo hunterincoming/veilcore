@@ -120,15 +120,15 @@ export const REGISTRATION_SEALED_FROM = Date.parse('2026-11-19T00:00:00Z');
 
 /**
  * What a source record's notes say about its variety's registration (origin-notes.ts
- * registrationState): a granted number, a pending application (its own line, or a file number
- * typed in the number box), or nothing.
+ * registrationState): a number in the strict granted shape, a pending application, the holder's
+ * own words, or nothing. Only the first is ever printed as a registration number.
  */
 export const registrationStateOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): RegistrationState =>
   typeof r.loggedAt === 'number' && r.loggedAt >= REGISTRATION_SEALED_FROM
     ? registrationState(parseOriginBlock(parseStageHeader(r.notes).rest).origin)
     : { kind: 'none' };
 
-/** The granted variety registration number sealed in a source record's notes, or '' (never a pending file). */
+/** The granted variety registration number sealed in a source record's notes, or '' (strict shape only). */
 export const registrationOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): string => {
   const s = registrationStateOf(r);
   return s.kind === 'registered' ? s.number : '';
@@ -409,7 +409,7 @@ export type PackForm = {
 
 export type Gap =
   | { readonly kind: 'chromatography'; readonly lot: string }
-  | { readonly kind: 'registration'; readonly source: string; readonly pending?: string }
+  | { readonly kind: 'registration'; readonly source: string }
   | { readonly kind: 'source'; readonly name: string }
   | { readonly kind: 'noBatches' }
   | { readonly kind: 'noLots' }
@@ -546,15 +546,9 @@ export const buildPack = (
     if (!(reports.get(lot.id) ?? []).length) gaps.push({ kind: 'chromatography', lot: lot.refId || lot.strainName });
   if (!selection.lots.length) gaps.push({ kind: 'noLots' });
   if (!selection.batches.some((b) => !b.outside)) gaps.push({ kind: 'noBatches' });
-  for (const s of selection.sources) {
-    const reg = registrationStateOf(s);
-    if (reg.kind !== 'registered')
-      gaps.push({
-        kind: 'registration',
-        source: s.strainName,
-        ...(reg.kind === 'pending' ? { pending: reg.file } : {}),
-      });
-  }
+  // Only a variety with nothing written is a gap: pending or the holder's own words show, labelled, in the table.
+  for (const s of selection.sources)
+    if (registrationStateOf(s).kind === 'none') gaps.push({ kind: 'registration', source: s.strainName });
   for (const m of selection.missingSources) gaps.push({ kind: 'source', name: m.name });
   if (!whole(counts.plants)) gaps.push({ kind: 'plants' });
   if (!whole(counts.inFlower)) gaps.push({ kind: 'inFlower' });
@@ -583,9 +577,7 @@ export const gapWords = (g: Gap, tr: Translator): string => {
     case 'chromatography':
       return tr.t('app.pack.gap.chromatography', { lot: g.lot });
     case 'registration':
-      return g.pending
-        ? tr.t('app.pack.gap.registrationPending', { name: g.source, file: g.pending })
-        : tr.t('app.pack.gap.registration', { name: g.source });
+      return tr.t('app.pack.gap.registration', { name: g.source });
     case 'source':
       return tr.t('app.pack.gap.source', { name: g.name });
     case 'noBatches':

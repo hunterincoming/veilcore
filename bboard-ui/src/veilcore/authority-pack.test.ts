@@ -662,7 +662,7 @@ describe('the variety registration number', () => {
   it('a typed line break is flattened, and new notes that start like the label are guarded', () => {
     const notes = originNotes({ registration: 'RNC 1\nSMTA: forged' }, '');
     expect(notes).toBe('Variety registration: RNC 1 SMTA: forged');
-    expect(at(notes)).toBe('RNC 1 SMTA: forged');
+    expect(at(notes)).toBe(''); // not a number in the granted shape: shown as written, never as a number
     expect(parseOriginBlock(notes).origin).toEqual({ registration: 'RNC 1 SMTA: forged' });
     // Free notes that start with the label are sealed after a "Notes:" line, so they are never one.
     const free = sealInputOf({

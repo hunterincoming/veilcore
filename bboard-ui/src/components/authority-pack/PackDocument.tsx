@@ -385,18 +385,18 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
                     <td>
                       <strong>{nameOf(r)}</strong>
                     </td>
-                    {/* A pending application is never printed as a number (origin-notes.ts registrationState). */}
+                    {/* Only the strict granted shape prints as a number (origin-notes.ts registrationState). */}
                     <td
-                      className={reg.kind === 'registered' ? undefined : 'missing'}
-                      data-registration={
-                        reg.kind === 'registered' ? reg.number : reg.kind === 'pending' ? 'pending' : 'none'
-                      }
+                      className={reg.kind === 'none' ? 'missing' : undefined}
+                      data-registration={reg.kind === 'registered' ? reg.number : reg.kind}
                     >
                       {reg.kind === 'registered'
                         ? reg.number
                         : reg.kind === 'pending'
                           ? tr.t('app.pack.doc.regPending', { file: reg.file })
-                          : tr.t('app.pack.doc.regNone')}
+                          : reg.kind === 'stated'
+                            ? tr.t('app.pack.doc.regStated', { text: reg.text })
+                            : tr.t('app.pack.doc.regNone')}
                     </td>
                     <td className="id">{r.id}</td>
                   </tr>

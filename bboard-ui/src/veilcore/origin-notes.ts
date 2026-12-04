@@ -223,41 +223,56 @@ export const parseOriginBlock = (notes: unknown): { origin: Partial<Origin>; res
   };
 };
 
-/** An Argentine electronic file number (EX-YYYY-NNNNNNNN-…, as TAD issues them; kept flexible). */
-/** An Argentine electronic file number (EX-YYYY-NNNNNNNN-…, as TAD issues them; kept flexible). */
-const EXPEDIENTE = /(?<![\p{L}\p{N}])EX-\d{4}-\d{4,}[\p{L}\p{N}#-]*/giu;
+/**
+ * An Argentine electronic file number, as TAD issues them ("EX-2022-53140190--APN-DA#INASE"),
+ * however it was typed: lower case, spaces or no dash ("EX 2026 01234567", "EX2026-01234567"),
+ * en or em dashes ("EX–2026–01234567").
+ */
+const FILE_NUMBER = /(?<![\p{L}\p{N}])ex[\s\-–—]*\d{4}[\s\-–—]*\d{4,}/iu;
+
+/** Words that say a registration is applied for and not granted, anywhere in the value. */
+const PENDING_WORDS =
+  /(?<![\p{L}])(?:en\s+tr[aá]mite|tr[aá]mite|pendiente|solicitud|solicitad[ao]|presentad[ao]|expte|expediente|pending|applied|application|in\s+bearbeitung|beantragt|antrag|en\s+cours|demande|demandée)(?![\p{L}])|申請|出願/iu;
+
+/** Whether a value mentions an Argentine file number anywhere (the form says so). */
+export const mentionsFile = (v: string | undefined): boolean => FILE_NUMBER.test(flattenAnswer(v));
 
 /**
- * Whether a value typed as a registration number is a pending application: it starts with a word
- * that says so ("En trámite", "pendiente", "expte", "pending", "in Bearbeitung", "en cours",
- * "申請中"), or it mentions an Argentine file number and no digit is left once the file number is
- * taken out ("Solicitud en trámite EX-…", "N.º de expediente EX-…", "INASE EX-…", "EX-… (en
- * trámite)", "EX-…#INASE."). Then it is sealed as pending without the tick (sealedRegistration),
- * and a sealed "Variety registration" line like it reads as pending (registrationState). A granted
- * number that mentions a file number ("RNC 1234 (expte EX-…)") keeps its own digits, so it is not:
- * the form points it out (mentionsFile) and the tick decides.
+ * Whether a value says the registration is pending: a pending word anywhere ("en trámite",
+ * "Solicitada", "Presentada ante INASE", "expte. 1234/2019") or a file number. Used to seal it
+ * under its own line; a reader never needs it to keep a value out of the number column, since
+ * only the strict granted shape goes there (grantedNumber).
  */
 export const looksPending = (v: string | undefined): boolean => {
   const s = flattenAnswer(v);
-  if (
-    /^(en\s+tr[aá]mite|tr[aá]mite|pendiente|expte\.?|expediente|exp\.|pending|applied\s+for|in\s+bearbeitung|beantragt|en\s+cours|demande\s+en\s+cours)(?![\p{L}\p{N}])/iu.test(
-      s,
-    ) ||
-    /^(申請中|出願中)/u.test(s)
-  )
-    return true;
-  const rest = s.replace(EXPEDIENTE, ' ');
-  return rest !== s && !/\p{N}/u.test(rest);
+  return PENDING_WORDS.test(s) || FILE_NUMBER.test(s);
 };
 
-/** Whether a value mentions an Argentine file number anywhere (the form says so; it decides nothing). */
-export const mentionsFile = (v: string | undefined): boolean =>
-  /(^|[^A-Za-z0-9])EX-\d{4}-\d{4,}/i.test(flattenAnswer(v));
+/**
+ * The only values read as a granted registration number (review of #316, round 3: list what is
+ * granted, never guess what is pending). The whole value is an optional prefix and one number:
+ *   - "RNC" or "RNPC" (optionally after "INASE", optionally with "N°", "Nº", "n.º", "Nro.", "No."),
+ *     then digits, which may carry a thousands dot or a year ("1234", "1.234", "1234/2019");
+ *   - or "Registro" and/or "N°", "Nº", "n.º", "Nro.", "No.", or nothing, then plain digits only.
+ * Spaces around it and one trailing full stop are allowed; nothing else. INASE's own notices
+ * name a registration by its resolution and file number and print no separate RNC number
+ * (Boletín Oficial, e.g. Res. INASE 315/2024 and 260/2022), so the shape is kept to what a
+ * holder would copy from a constancia, and anything else is shown as typed, never as a number.
+ */
+const NUMERO = String.raw`(?:N\s?[°º]|n\.?\s?[º°]\.?|Nro\.?|No\.?|N\.)`;
+const GRANTED = new RegExp(
+  String.raw`^(?:(?:INASE\s+)?RN(?:P)?C\s*(?:${NUMERO}\s*)?\d{1,6}(?:\.\d{3})?(?:/\d{2,4})?|(?:Registro\s*)?(?:${NUMERO}\s*)?\d{1,6})\s*\.?$`,
+  'iu',
+);
+export const grantedNumber = (v: string | undefined): string | undefined => {
+  const s = flattenAnswer(v);
+  return s && GRANTED.test(s) && !looksPending(s) ? s : undefined;
+};
 
 /**
- * The registration lines to seal from what the holder typed: a number goes under "Variety
- * registration", a pending application (ticked as pending, or looking like one: looksPending)
- * under "Variety registration pending". Never both from one value.
+ * The registration lines to seal from what the holder typed: ticked as pending, or saying so
+ * (looksPending), it goes under "Variety registration pending"; otherwise under "Variety
+ * registration" exactly as typed. What a reader shows is decided by registrationState.
  */
 export const sealedRegistration = (
   typed: string | undefined,
@@ -270,35 +285,51 @@ export const sealedRegistration = (
 };
 
 /**
- * What a sealed block says about the variety's registration: a number, a pending application, or
- * nothing. A "Variety registration" line whose value is really a pending application (typed
- * before the pending line existed) reads as pending, so a reader never prints it as a number.
+ * What a sealed block says about the variety's registration, for every reader (the pack, the
+ * review screen, the origin lines):
+ *   - registered: the "Variety registration" value has the strict granted shape (grantedNumber),
+ *     and no pending line says otherwise. The only kind printed as a registration number.
+ *   - pending: a pending line, or a "Variety registration" value that says pending or names a
+ *     file number. Shown as "en trámite (…)".
+ *   - stated: anything else the holder wrote. Shown as written, labelled as their statement.
  */
 export type RegistrationState =
   | { readonly kind: 'registered'; readonly number: string }
   | { readonly kind: 'pending'; readonly file: string }
+  | { readonly kind: 'stated'; readonly text: string }
   | { readonly kind: 'none' };
 export const registrationState = (o: Partial<Origin> | undefined): RegistrationState => {
-  const number = flattenAnswer(o?.registration);
+  const value = flattenAnswer(o?.registration);
   const file = flattenAnswer(o?.registrationPending);
-  if (number && !looksPending(number)) return { kind: 'registered', number };
-  if (file) return { kind: 'pending', file };
-  if (number) return { kind: 'pending', file: number };
-  return { kind: 'none' };
+  if (file) return { kind: 'pending', file: value ? `${file}; ${value}` : file };
+  if (!value) return { kind: 'none' };
+  const number = grantedNumber(value);
+  if (number) return { kind: 'registered', number };
+  if (looksPending(value)) return { kind: 'pending', file: value };
+  return { kind: 'stated', text: value };
 };
+
+/** How a line is labelled on screen: an origin field, or a registration as the holder wrote it. */
+export type ShownOriginField = OriginField | 'registrationStated';
 
 /**
  * The origin lines as a reader shows them, in ORIGIN_LABELS order, with the registration read
- * through registrationState: a "Variety registration" value that is really a pending application
- * (typed before the pending line existed) shows as pending, never as a number.
+ * through registrationState: a number only in the strict granted shape; pending as pending;
+ * anything else as the holder's statement.
  */
-export const shownOriginLines = (o: Partial<Origin> | undefined): (readonly [OriginField, string])[] =>
-  ORIGIN_LABELS.flatMap(([k]): (readonly [OriginField, string])[] => {
+export const shownOriginLines = (o: Partial<Origin> | undefined): (readonly [ShownOriginField, string])[] => {
+  const out: (readonly [ShownOriginField, string])[] = [];
+  for (const [k] of ORIGIN_LABELS) {
+    if (k === 'registration' || k === 'registrationPending') continue;
     const v = flattenAnswer(o?.[k]);
-    if (!v) return [];
-    if (k === 'registration') return [[looksPending(v) ? 'registrationPending' : 'registration', v]];
-    return [[k, v]];
-  });
+    if (v) out.push([k, v]);
+  }
+  const r = registrationState(o);
+  if (r.kind === 'registered') out.push(['registration', r.number]);
+  else if (r.kind === 'pending') out.push(['registrationPending', r.file]);
+  else if (r.kind === 'stated') out.push(['registrationStated', r.text]);
+  return out;
+};
 
 /**
  * An MCPD ACQDATE (YYYYMMDD, unknown parts as dashes: "1968----") as it is sealed: a full date as

@@ -71,9 +71,9 @@ export const log = {
   'app.log.registrationPendingHelp':
     'So, wie es auf der Eingangsbestätigung steht, zum Beispiel „EX-2026-…-APN-…“. Wird als laufender Antrag versiegelt, nie als Eintragungsnummer. Es ist Ihre Angabe: Niemand prüft sie.',
   'app.log.registrationLooksPending':
-    'Das sieht nach einem Aktenzeichen aus: Es wird als laufender Antrag versiegelt, nicht als Eintragungsnummer.',
-  'app.log.registrationMentionsFile':
-    'Hier steht ein Aktenzeichen. Ist die Eintragung noch nicht erteilt, setzen Sie unten das Häkchen; sonst wird es als Eintragungsnummer versiegelt.',
+    'Das nennt einen laufenden Antrag oder ein Aktenzeichen: Es wird als laufender Antrag versiegelt, nie als Eintragungsnummer.',
+  'app.log.registrationNotNumber':
+    'Das ist nicht wie eine Eintragungsnummer geschrieben (zum Beispiel „INASE RNC Nr. …“): Es wird so gezeigt, wie Sie es geschrieben haben, nie als Eintragungsnummer. Ist die Eintragung erst beantragt, setzen Sie unten das Häkchen.',
   'app.pii.warn':
     'Das sieht nach Angaben zu einer Person aus ({what}). Was Sie versiegeln, lässt sich nicht löschen und kann in einem Prüflink mitgehen. Lassen Sie Namen, Ausweisnummern, Telefonnummern und alles über Patienten weg.',
   'app.pii.kind.id': 'eine Ausweisnummer wie DNI oder CUIT',
@@ -103,6 +103,7 @@ export const log = {
   'app.log.x.ref': 'Ihre Referenz: {v}',
   'app.log.x.registration': 'Sortenregister: {v}',
   'app.log.x.registrationPending': 'Sortenregister, beantragt: {v}',
+  'app.log.x.registrationStated': 'Sortenregister, laut Inhaber: {v}',
   'app.log.x.notes': 'Notizen hinzugefügt',
   'app.log.sealedWarn':
     '<b>Einmal versiegelt, lässt sich dieser Teil nicht mehr ändern.</b> Berichte und Korrekturen können Sie später hinzufügen; eine Korrektur ist ein neuer Datensatz, der auf diesen verweist. Genau das macht den Datumsstempel wertvoll.',

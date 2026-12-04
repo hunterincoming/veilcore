@@ -73,7 +73,9 @@ test('a pending registration is sealed as pending, and a patient’s DNI brings 
   // The file number typed as a registration number: the form says it will be sealed as pending.
   const number = page.locator('input[data-registration]');
   await number.fill(FILE);
-  await expect(page.getByText('This looks like an application’s file number')).toBeVisible();
+  await expect(
+    page.getByText('This says the registration is pending or names an application’s file number'),
+  ).toBeVisible();
   // Ticked: the box is the file number's, and says it is never a registration number.
   await page.locator('[data-registration-pending-tick]').check();
   await expect(page.locator('input[data-registration]')).toHaveCount(0);
@@ -165,9 +167,14 @@ test('in Spanish, a cannabis species brings the Argentina caution under "More", 
   await expect(caution.locator('[data-ar-cannabis-text]')).toHaveText(
     'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado muestra que usted lo tenía a esa fecha. Selle solo lo que tenga autorizado.',
   );
-  // A granted number that mentions its old file number: pointed out, sealed as granted unless ticked.
-  await page.locator('input[data-registration]').fill(`INASE RNC 1234 (expte ${FILE})`);
-  await expect(page.getByText('Esto menciona un n.º de expediente.')).toBeVisible();
-  await expect(page.locator('input[data-registration]')).toHaveCount(1);
+  // A file number anywhere means pending, said under the box; words that aren't a number in the
+  // granted shape are said to be shown as written.
+  const box = page.locator('input[data-registration]');
+  await box.fill(`INASE RNC 1234 (expte ${FILE})`);
+  await expect(page.getByText('Esto indica una inscripción en trámite o menciona un n.º de expediente')).toBeVisible();
+  await box.fill('Gorilla #4');
+  await expect(page.getByText('No está escrito como un n.º de inscripción')).toBeVisible();
+  await box.fill('INASE RNC n.º 1234');
+  await expect(page.getByText('Tal como figura en la constancia')).toBeVisible();
   expectNoErrors(errors);
 });

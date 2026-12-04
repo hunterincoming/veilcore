@@ -102,6 +102,7 @@ export const origin = {
   'app.origin.x.ancest': 'Pedigrí: {v}',
   'app.origin.x.registration': 'Inscripción de la variedad: {v}',
   'app.origin.x.registrationPending': 'Inscripción en trámite: {v}',
+  'app.origin.x.registrationStated': 'Inscripción de la variedad, según el titular: {v}',
   'app.origin.mcpdExample': 'Por ejemplo: {v} ({meaning})',
   'app.origin.mcpd.sampStat.wild': 'silvestre',
   'app.origin.mcpd.sampStat.weedy': 'maleza',

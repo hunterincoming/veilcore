@@ -45,7 +45,7 @@ const ID_WORD = /(?<![\p{L}])(?:D\.?\s?N\.?\s?I|C\.?U\.?I\.?[TL])\.?\s*(?:n[.º�
 // A number right after a register's, a lot's or a code's name is that number, never a person's:
 // whole words only, so a name ending the same way ("Moreno", "Bruno", "Pilot") never counts.
 const CODE_BEFORE =
-  /(?<![\p{L}\p{N}])(?:RNC|RNPC|INASE|SENASA|ARICCAME|REPROCANN|SNICS|EC|lote|lot|batch|charge|c[oó]digo|code|temperatura|temperature|serie|serial|expte\.?|expediente|n[.º°o]+)\s*:?\s*$/iu;
+  /(?<![\p{L}\p{N}])(?:RNC|RNPC|INASE|SENASA|ARICCAME|REPROCANN|SNICS|EC|lote|lot|batch|charge|c[oó]digo|code|temperatura|temperature|serie|serial|peso|pesos|weight|gewicht|poids|clon|clones|clone|klon|bouture|esqueje|esquejes|cantidad|total|expte\.?|expediente|n[.º°o]+)\s*:?\s*$/iu;
 /** Eight digits that are a date (YYYYMMDD, 1900–2099): a lot or file stamp, not a DNI. */
 const isDate8 = (d: string): boolean => {
   const m = /^(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.exec(d);
@@ -62,6 +62,7 @@ const PHONE_LOCAL = new RegExp(
   `${ALONE_BEFORE}(?:\\(0?\\d{2,4}\\)|0?\\d{2,4})(?:[\\s-]*\\d{2,8}){1,3}${ALONE_AFTER}`,
   'gu',
 );
+const PHONE_RUN = new RegExp(`${ALONE_BEFORE}\\d{10}${ALONE_AFTER}`, 'gu');
 /**
  * How many digits an Argentine phone has: 10 (area code and number: 351 456-7890, 1154321234),
  * or 11 to 13 with the trunk 0, the mobile 15 or the country code 54 in front. A 12-digit run that
@@ -89,6 +90,9 @@ const dniLike = (text: string): boolean => {
 /** A phone-like run, kept only when it has 10 to 13 digits (so a date or a weight never counts). */
 const phoneLike = (text: string): boolean => {
   if (PHONE_INTL.test(text) || PHONE_WORD.test(text)) return true;
+  // Ten digits run together on their own are a phone even right after other numbers ("OG 18
+  // 3514567890", "CP 1414 3514567890"), which a grouped match would have swallowed.
+  for (const m of text.matchAll(PHONE_RUN)) if (!CODE_BEFORE.test(text.slice(0, m.index))) return true;
   for (const m of text.matchAll(PHONE_LOCAL)) {
     const digits = m[0].replace(/\D/g, '');
     if (phoneDigits(digits) && !CODE_BEFORE.test(text.slice(0, m.index))) return true;

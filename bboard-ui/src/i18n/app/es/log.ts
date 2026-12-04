@@ -70,9 +70,9 @@ export const log = {
   'app.log.registrationPendingHelp':
     'Tal como figura en la presentación, por ejemplo «EX-2026-…-APN-…». Se sella como inscripción en trámite, nunca como n.º de inscripción. Es su declaración: nadie la comprueba.',
   'app.log.registrationLooksPending':
-    'Esto parece un n.º de expediente: se sellará como inscripción en trámite, no como n.º de inscripción.',
-  'app.log.registrationMentionsFile':
-    'Esto menciona un n.º de expediente. Si la inscripción aún no está otorgada, marque la casilla de abajo; si no, se sella como n.º de inscripción.',
+    'Esto indica una inscripción en trámite o menciona un n.º de expediente: se sellará como inscripción en trámite, nunca como n.º de inscripción.',
+  'app.log.registrationNotNumber':
+    'No está escrito como un n.º de inscripción (por ejemplo «INASE RNC n.º …»): se mostrará tal como lo escribió, nunca como n.º de inscripción. Si la inscripción está en trámite, marque la casilla de abajo.',
   'app.pii.warn':
     'Esto parece tener datos de una persona ({what}). Lo que se sella no se puede borrar y puede viajar en un enlace de comprobación. No escriba nombres, DNI, teléfonos ni datos de pacientes.',
   'app.pii.kind.id': 'un DNI, CUIT o CUIL',
@@ -101,6 +101,7 @@ export const log = {
   'app.log.x.ref': 'Su referencia: {v}',
   'app.log.x.registration': 'Inscripción de la variedad: {v}',
   'app.log.x.registrationPending': 'Inscripción en trámite: {v}',
+  'app.log.x.registrationStated': 'Inscripción de la variedad, según el titular: {v}',
   'app.log.x.notes': 'Notas agregadas',
   'app.log.sealedWarn':
     '<b>Una vez sellada, esta parte no puede cambiar.</b> Puede agregar informes y correcciones más tarde; una corrección es un registro nuevo que remite a este. Eso es lo que da valor al sello de fecha.',

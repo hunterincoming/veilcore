@@ -71,9 +71,9 @@ export const log = {
   'app.log.registrationPendingHelp':
     'Tel qu’il figure sur l’accusé de dépôt, par exemple « EX-2026-…-APN-… ». Scellé comme demande en cours, jamais comme n° d’inscription. C’est votre déclaration : personne ne la vérifie.',
   'app.log.registrationLooksPending':
-    'Cela ressemble à un n° de dossier : il sera scellé comme demande en cours, pas comme n° d’inscription.',
-  'app.log.registrationMentionsFile':
-    'Ceci mentionne un n° de dossier. Si l’inscription n’est pas encore accordée, cochez la case ci-dessous ; sinon, elle est scellée comme n° d’inscription.',
+    'Cela indique une demande en cours ou mentionne un n° de dossier : ce sera scellé comme demande en cours, jamais comme n° d’inscription.',
+  'app.log.registrationNotNumber':
+    'Ce n’est pas écrit comme un n° d’inscription (par exemple « INASE RNC n° … ») : ce sera affiché tel que vous l’avez écrit, jamais comme n° d’inscription. Si l’inscription est en cours, cochez la case ci-dessous.',
   'app.pii.warn':
     'Cela ressemble à des données sur une personne ({what}). Ce que vous scellez ne peut pas être effacé et peut voyager dans un lien de vérification. N’écrivez ni noms, ni numéros d’identité, ni téléphones, ni rien sur des patients.',
   'app.pii.kind.id': 'un numéro d’identité comme un DNI ou un CUIT',
@@ -103,6 +103,7 @@ export const log = {
   'app.log.x.ref': 'Votre référence : {v}',
   'app.log.x.registration': 'Inscription de la variété : {v}',
   'app.log.x.registrationPending': 'Inscription de la variété en cours : {v}',
+  'app.log.x.registrationStated': 'Inscription de la variété, selon le détenteur : {v}',
   'app.log.x.notes': 'Notes ajoutées',
   'app.log.sealedWarn':
     '<b>Une fois scellée, cette partie ne peut plus changer.</b> Vous pourrez ajouter des rapports et des corrections plus tard ; une correction est un nouvel enregistrement qui renvoie à celui-ci. C’est ce qui donne sa valeur à l’horodatage.',

@@ -68,9 +68,10 @@ export const log = {
   'app.log.registrationPendingLabel': '申請中の出願の整理番号',
   'app.log.registrationPendingHelp':
     '受付の控えの表記どおりに入力してください（例：「EX-2026-…-APN-…」）。登録番号ではなく、申請中として封印されます。これはあなたの申告であり、誰も確認しません。',
-  'app.log.registrationLooksPending': '申請の整理番号のようです。登録番号ではなく、申請中として封印されます。',
-  'app.log.registrationMentionsFile':
-    '申請の整理番号が含まれています。まだ登録されていない場合は下のチェックを入れてください。入れない場合は登録番号として封印されます。',
+  'app.log.registrationLooksPending':
+    '申請中であること、または申請の整理番号が含まれています。登録番号ではなく、申請中として封印されます。',
+  'app.log.registrationNotNumber':
+    '登録番号の書き方ではありません（例：「INASE RNC 第…号」）。入力どおりに表示され、登録番号としては扱われません。まだ申請中の場合は下のチェックを入れてください。',
   'app.pii.warn':
     '個人の情報のようです（{what}）。封印した内容は消せず、確認リンクで他の人に渡ることがあります。氏名、身分証の番号、電話番号、患者に関することは書かないでください。',
   'app.pii.kind.id': 'DNIやCUITなどの番号',
@@ -99,6 +100,7 @@ export const log = {
   'app.log.x.ref': '管理番号：{v}',
   'app.log.x.registration': '品種登録：{v}',
   'app.log.x.registrationPending': '品種登録（申請中）：{v}',
+  'app.log.x.registrationStated': '品種登録（保有者の記載）：{v}',
   'app.log.x.notes': 'メモあり',
   'app.log.sealedWarn':
     '<b>封印すると、この部分は変更できません。</b>報告書や訂正は後から追加できます。訂正は、この記録を指し示す新しい記録になります。だからこそ日付スタンプに価値があります。',

@@ -45,123 +45,121 @@ import { esMainnet } from '../i18n/es-mainnet';
 
 const FILE = 'EX-2026-01234567-APN-DRV#INASE';
 
-describe('a variety registration that is still pending', () => {
-  it('knows an INASE file number or a "pending" word, and leaves real numbers alone', () => {
-    for (const v of [
-      FILE,
-      'EX-2025-123456- -APN-INASE',
-      'ex-2026-00000001',
-      'En trámite, expediente EX-2026-01234567-APN-DRV#INASE',
-      'en tramite',
-      'Pendiente',
-      'pending',
-      'In Bearbeitung',
-      'en cours',
-      '申請中',
-      'Expediente EX-2026-1234',
-      'expte. EX-2026-01234567-APN-DRV#INASE',
-      'Expte 1234/2026',
-    ])
-      expect(looksPending(v), v).toBe(true);
-    for (const v of [
-      'INASE RNC 12345',
-      'RNC n.º 1234',
-      'SNICS 999',
-      'TEX-2026-0001',
-      'Trámites varios 1',
-      // A granted number that mentions its old file number: the tick decides, the form points it out.
-      `RNC 1234 (expte ${FILE})`,
-      `INASE RNC 1234, antes ${FILE}`,
-      '',
-      undefined,
-    ])
-      expect(looksPending(v), String(v)).toBe(false);
-    expect(mentionsFile(`RNC 1234 (expte ${FILE})`)).toBe(true);
-    expect(mentionsFile('INASE RNC 1234')).toBe(false);
+// Every value the three reviews of #316 named. Only GRANTED may ever print as a registration number.
+const GRANTED: readonly (readonly [string, string])[] = [
+  ['INASE RNC 4321', 'INASE RNC 4321'],
+  ['RNC 1234', 'RNC 1234'],
+  ['RNC n.º 1234', 'RNC n.º 1234'],
+  ['RNC Nº 1.234', 'RNC Nº 1.234'],
+  ['RNPC 1234/2019', 'RNPC 1234/2019'],
+  ['RNC N° 77.', 'RNC N° 77.'],
+  ['Registro 5678', 'Registro 5678'],
+  ['Nro. 5678', 'Nro. 5678'],
+  ['No. 12', 'No. 12'],
+  ['  9876  ', '9876'],
+];
+// Pending, sealed with the tick or read from words or a file number: never a number.
+const PENDING: readonly string[] = [
+  FILE,
+  'EX-2025-123456- -APN-INASE',
+  'EX-2022-53140190--APN-DA#INASE',
+  'ex-2026-00000001',
+  'EX 2026 01234567',
+  'EX2026-01234567',
+  'EX–2026–01234567',
+  'EX—2026—01234567-APN',
+  `En trámite, expediente ${FILE}`,
+  'en tramite',
+  'Pendiente',
+  'pending',
+  'In Bearbeitung',
+  'en cours',
+  '申請中',
+  'Expediente EX-2026-1234',
+  `expte. ${FILE}`,
+  'Expte 1234/2019',
+  `Solicitud en trámite ${FILE}`,
+  `Inscripción en trámite ${FILE}`,
+  `N.º de expediente ${FILE}`,
+  `Nro. expte ${FILE}`,
+  `Presentado ${FILE}`,
+  `INASE ${FILE}`,
+  `${FILE} (en trámite)`,
+  `${FILE}.`,
+  `${FILE}, presentado en marzo`,
+  `Solicitud presentada el 15/03/2026 ${FILE}`,
+  `OG 18 ${FILE}`,
+  `Gorilla #4 en trámite ${FILE}`,
+  'Inscripción en trámite, expte. 1234/2019',
+  '1234/2019 (en trámite)',
+  'Presentada ante INASE',
+  'Solicitada',
+  `RNC 1234 (expte ${FILE})`,
+  `INASE RNC 1234, antes ${FILE}`,
+  `Expediente ${FILE} — inscripta RNC 1234`,
+];
+// The holder's own words, not a number in the granted shape: shown as written, labelled.
+const STATED: readonly string[] = [
+  'SNICS 999',
+  'Gorilla #4',
+  'OG 18',
+  'TEX-2026-0001',
+  'Trámites varios 1',
+  '1.234',
+  '1234/2019',
+  'RNC 1234 y 5678',
+  'Inscripta',
+  'Res. INASE 315/2024',
+  'RESOL-2024-315-APN-INASE#MEC',
+];
+
+describe('a variety registration: only a granted number in the strict shape is a number', () => {
+  it('reads each value from the reviews as granted, pending or stated', () => {
+    for (const [v, number] of GRANTED)
+      expect(registrationState({ registration: v }), v).toEqual({ kind: 'registered', number });
+    for (const v of PENDING)
+      expect(registrationState({ registration: v }), v).toEqual({ kind: 'pending', file: v.trim() });
+    for (const v of STATED) expect(registrationState({ registration: v }), v).toEqual({ kind: 'stated', text: v });
+    expect(registrationState({})).toEqual({ kind: 'none' });
+    // A pending line wins, whatever the other line says; the tick always means pending.
+    expect(registrationState({ registrationPending: 'RNC 1234' })).toEqual({ kind: 'pending', file: 'RNC 1234' });
+    expect(registrationState({ registration: 'RNC 5', registrationPending: FILE }).kind).toBe('pending');
   });
 
-  // Review of #316, round 2: a file number with words around it and no number of its own.
-  const WORDED = [
-    `Solicitud en trámite ${FILE}`,
-    `Inscripción en trámite ${FILE}`,
-    `N.º de expediente ${FILE}`,
-    `Nro. expte ${FILE}`,
-    `Presentado ${FILE}`,
-    `INASE ${FILE}`,
-    `${FILE} (en trámite)`,
-    `${FILE}.`,
-    `${FILE}, presentado en marzo`,
-    'Presentado EX-2026-01234567- -APN-DRV#INASE',
-  ];
+  it('finds a file number however it was typed', () => {
+    for (const v of ['EX 2026 01234567', 'EX2026-01234567', 'EX–2026–01234567', 'ex-2026-01234567', FILE])
+      expect(mentionsFile(v), v).toBe(true);
+    for (const v of ['TEX-2026-0001', 'INASE RNC 1234', 'EXTRA 2026 1234']) expect(mentionsFile(v), v).toBe(false);
+  });
 
-  it('a file number with words around it and no digits of its own is pending, sealed or typed', () => {
-    for (const v of WORDED) {
-      expect(looksPending(v), v).toBe(true);
-      // Typed in the number box without the tick: sealed as pending.
+  it('seals pending values under their own line, as typed values or with the tick', () => {
+    for (const v of PENDING)
       expect(sealedRegistration(v, false), v).toEqual({ registration: '', registrationPending: v });
-      // Sealed as "Variety registration:" before the pending line existed: read as pending.
-      const old = parseOriginBlock(`Variety registration: ${v}`).origin;
-      expect(registrationState(old), v).toEqual({ kind: 'pending', file: v });
-      expect(shownOriginLines(old), v).toEqual([['registrationPending', v]]);
-    }
-    // Digits of its own beside the file number: a granted number, as typed (the tick decides).
-    for (const v of [`RNC 1234 (expte ${FILE})`, `INASE RNC 1234, antes ${FILE}`, `${FILE} → RNC 5678`]) {
-      expect(looksPending(v), v).toBe(false);
-      expect(registrationState({ registration: v }), v).toEqual({ kind: 'registered', number: v });
-    }
+    for (const [v] of [...GRANTED, ...STATED.map((x) => [x, x] as const)])
+      expect(sealedRegistration(v, false), v).toEqual({ registration: v, registrationPending: '' });
+    expect(sealedRegistration('RNC 1234', true)).toEqual({ registration: '', registrationPending: 'RNC 1234' });
+    expect(originNotes(sealedRegistration(FILE, true), 'Madre.')).toBe(
+      `Variety registration pending: ${FILE}\n\nMadre.`,
+    );
   });
 
-  it('seals a pending application under its own line, never as a registration number', () => {
-    const ticked = originNotes(sealedRegistration(FILE, true), 'Madre.');
-    expect(ticked).toBe(`Variety registration pending: ${FILE}\n\nMadre.`);
-    // Typed into the number box without ticking: still sealed as pending, and the form says so.
-    expect(sealedRegistration(`En trámite, expediente ${FILE}`, false)).toEqual({
-      registration: '',
-      registrationPending: `En trámite, expediente ${FILE}`,
-    });
-    expect(sealedRegistration('INASE RNC 4321', false)).toEqual({
-      registration: 'INASE RNC 4321',
-      registrationPending: '',
-    });
-    // A granted number that mentions a file number is sealed as granted unless ticked.
-    expect(sealedRegistration(`RNC 1234 (expte ${FILE})`, false)).toEqual({
-      registration: `RNC 1234 (expte ${FILE})`,
-      registrationPending: '',
-    });
-    expect(sealedRegistration(`RNC 1234 (expte ${FILE})`, true).registrationPending).toBe(`RNC 1234 (expte ${FILE})`);
-    // A ticked number is pending whatever it looks like: the holder said so.
-    expect(sealedRegistration('RNC 4321', true)).toEqual({ registration: '', registrationPending: 'RNC 4321' });
-  });
-
-  it('reads the two back apart; an old record reads exactly as before', () => {
-    const pending = parseOriginBlock(`Variety registration pending: ${FILE}\n\nMadre.`);
-    expect(pending.origin).toEqual({ registrationPending: FILE });
-    expect(pending.origin.registration).toBeUndefined();
-    expect(registrationState(pending.origin)).toEqual({ kind: 'pending', file: FILE });
-
+  it('an old record sealed with any of them on the number line reads the same way', () => {
+    for (const v of PENDING) {
+      const o = parseOriginBlock(`Variety registration: ${v}`).origin;
+      expect(registrationState(o), v).toEqual({ kind: 'pending', file: v.trim() });
+      expect(shownOriginLines(o), v).toEqual([['registrationPending', v.trim()]]);
+    }
+    for (const v of STATED) {
+      const o = parseOriginBlock(`Variety registration: ${v}`).origin;
+      expect(shownOriginLines(o), v).toEqual([['registrationStated', v]]);
+    }
     const old = parseOriginBlock('Permit: P-1\nVariety registration: INASE RNC 12345\n\nNotes.');
     expect(old).toEqual({ origin: { permit: 'P-1', registration: 'INASE RNC 12345' }, rest: 'Notes.' });
-    expect(registrationState(old.origin)).toEqual({ kind: 'registered', number: 'INASE RNC 12345' });
-
-    // Sealed before the pending line existed, with the file number typed as a "registration":
-    // read as pending, so no reader prints it as a number.
-    const typedBefore = parseOriginBlock(`Variety registration: En trámite, expediente ${FILE}`).origin;
-    expect(registrationState(typedBefore)).toEqual({ kind: 'pending', file: `En trámite, expediente ${FILE}` });
-    expect(registrationState({})).toEqual({ kind: 'none' });
-    expect(registrationState({ registration: `RNC 1234 (expte ${FILE})` })).toEqual({
-      kind: 'registered',
-      number: `RNC 1234 (expte ${FILE})`,
-    });
-  });
-
-  it('shows a pending value as pending on every screen that lists the lines', () => {
-    expect(shownOriginLines({ permit: 'P-1', registrationPending: FILE })).toEqual([
+    expect(shownOriginLines(old.origin)).toEqual([
       ['permit', 'P-1'],
-      ['registrationPending', FILE],
+      ['registration', 'INASE RNC 12345'],
     ]);
-    // Typed in the number box before the pending line existed: shown as pending, never as a number.
-    expect(shownOriginLines({ registration: FILE })).toEqual([['registrationPending', FILE]]);
-    expect(shownOriginLines({ registration: 'INASE RNC 7' })).toEqual([['registration', 'INASE RNC 7']]);
+    expect(looksPending('INASE RNC 1234')).toBe(false);
   });
 
   it('is the last label, so every older line keeps its place and a pre-3-Dec app never reads it as a number', () => {
@@ -206,11 +204,13 @@ describe('the pack for the authority', () => {
     loggedAt: at,
     recordFingerprint: 'ab'.repeat(32),
   });
-  const granted = plant('P-1', 'Variety registration: INASE RNC 4321');
-  const pending = plant('P-2', `Variety registration pending: ${FILE}`);
-  // Sealed with the file number in the number box (before the pending line existed).
-  const typedBefore = plant('P-3', `Variety registration: ${FILE}`);
-  const wordedBefore = plant('P-4', `Variety registration: Solicitud en trámite ${FILE}.`);
+  const sources = [
+    plant('G-1', 'Variety registration: INASE RNC 4321'),
+    ...PENDING.map((v, i) => plant(`P-${String(i)}`, `Variety registration: ${v}`)),
+    plant('Q-1', `Variety registration pending: ${FILE}`),
+    ...STATED.map((v, i) => plant(`S-${String(i)}`, `Variety registration: ${v}`)),
+    plant('N-1', 'Mother room.'),
+  ];
   const batch = {
     id: 'B-1',
     strainName: 'Doc B-1',
@@ -221,41 +221,25 @@ describe('the pack for the authority', () => {
     recordFingerprint: 'cd'.repeat(32),
     profile: DOCUMENT_PROFILE,
     refId: 'B-1',
-    document: {
-      type: 'other',
-      issuer: '',
-      files: [],
-      about: ['P-1', 'P-2', 'P-3', 'P-4'].map((a) => ({ name: a, recordId: a })),
-    },
+    document: { type: 'other', issuer: '', files: [], about: sources.map((r) => ({ name: r.id, recordId: r.id })) },
     fieldSchema: KIND_SCHEMA_ID['grow-batch'],
     fieldSetRoot: 'ef'.repeat(32),
     fieldSet: { schema: 'veilcore/schema/grow-batch/v1', values: ['10', null, null], fieldSecret: '' },
   } as unknown as StrainRecord;
 
-  it('never prints a pending application in the registration-number column', () => {
-    expect(registrationOf(granted)).toBe('INASE RNC 4321');
-    expect(registrationOf(pending)).toBe('');
-    expect(registrationOf(typedBefore)).toBe('');
-    expect(registrationStateOf(typedBefore)).toEqual({ kind: 'pending', file: FILE });
-    expect(registrationOf(wordedBefore)).toBe('');
-    const sel = selectPack([granted, pending, typedBefore, wordedBefore, batch], {
-      from: '2026-11-01',
-      to: '2026-11-30',
-    });
-    expect(sel.sources.map((r) => r.id).sort()).toEqual(['P-1', 'P-2', 'P-3', 'P-4']);
+  it('prints only the strict granted shape in the number column, and lists only a variety with nothing as a gap', () => {
+    expect(registrationOf(sources[0])).toBe('INASE RNC 4321');
+    for (const r of sources.slice(1)) expect(registrationOf(r), r.notes).toBe('');
+    const sel = selectPack([...sources, batch], { from: '2026-11-01', to: '2026-11-30' });
+    expect(sel.sources).toHaveLength(sources.length);
     const pack = buildPack(
       sel,
       { dates: new Map(), labs: new Map(), links: new Map() },
       {},
       { madeAt: new Date('2026-11-30T12:00:00Z'), locked: 0 },
     );
-    expect(pack.gaps).toContainEqual({ kind: 'registration', source: 'Line P-2', pending: FILE });
-    expect(pack.gaps).toContainEqual({ kind: 'registration', source: 'Line P-3', pending: FILE });
-    expect(pack.gaps.some((g) => g.kind === 'registration' && g.source === 'Line P-1')).toBe(false);
+    expect(pack.gaps.filter((g) => g.kind === 'registration')).toEqual([{ kind: 'registration', source: 'Line N-1' }]);
     const es = makeTranslator('es', appEs);
-    expect(gapWords({ kind: 'registration', source: 'Line P-2', pending: FILE }, es)).toBe(
-      `Line P-2: inscripción en trámite (${FILE}).`,
-    );
     for (const tr of [
       makeTranslator('en', appEn),
       es,
@@ -264,15 +248,25 @@ describe('the pack for the authority', () => {
       makeTranslator('ja', appJa),
     ]) {
       const html = renderToStaticMarkup(React.createElement(PackDocument, { pack, tr }));
-      expect(html, tr.lang).toContain('data-registration="INASE RNC 4321"');
-      expect(html.match(/data-registration="pending"/g), tr.lang).toHaveLength(3);
-      expect(html, tr.lang).not.toContain(`data-registration="Solicitud`);
-      expect(html, tr.lang).not.toContain(`data-registration="${FILE}"`);
-      expect(html, tr.lang).toContain(tr.t('app.pack.doc.regPending', { file: FILE }).replace('#', '#'));
+      const numbers = [...html.matchAll(/data-registration="([^"]*)"/g)].map((m) => m[1]);
+      expect(
+        numbers.filter((n) => !['pending', 'stated', 'none'].includes(n)),
+        tr.lang,
+      ).toEqual(['INASE RNC 4321']);
+      expect(
+        numbers.filter((n) => n === 'pending'),
+        tr.lang,
+      ).toHaveLength(PENDING.length + 1);
+      expect(
+        numbers.filter((n) => n === 'stated'),
+        tr.lang,
+      ).toHaveLength(STATED.length);
     }
-    expect(renderToStaticMarkup(React.createElement(PackDocument, { pack, tr: es }))).toContain(
-      `Inscripción en trámite (${FILE})`,
-    );
+    const html = renderToStaticMarkup(React.createElement(PackDocument, { pack, tr: es }));
+    expect(html).toContain(`Inscripción en trámite (${FILE})`);
+    expect(html).toContain('Indicado por la asociación: Gorilla #4');
+    expect(registrationStateOf(sources[sources.length - 1])).toEqual({ kind: 'none' });
+    expect(gapWords({ kind: 'registration', source: 'Line N-1' }, es)).toContain('Line N-1');
   });
 });
 

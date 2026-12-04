@@ -124,8 +124,9 @@ import {
   ORIGIN_MAX,
   ORIGIN_SOURCES,
   emptyOrigin,
+  grantedNumber,
   looksPending,
-  mentionsFile,
+  registrationState,
   sealedRegistration,
   type OriginSource,
 } from '../../veilcore/origin-notes';
@@ -859,8 +860,10 @@ const PlantForm: React.FC<{
                 helperText={
                   !draft.registrationPending && looksPending(draft.registration)
                     ? t('app.log.registrationLooksPending')
-                    : !draft.registrationPending && mentionsFile(draft.registration)
-                      ? t('app.log.registrationMentionsFile')
+                    : !draft.registrationPending &&
+                        (draft.registration ?? '').trim() !== '' &&
+                        !grantedNumber(draft.registration)
+                      ? t('app.log.registrationNotNumber')
                       : t(draft.registrationPending ? 'app.log.registrationPendingHelp' : 'app.log.registrationHelp')
                 }
                 slotProps={{
@@ -1020,10 +1023,13 @@ const Review: React.FC<{
     draft.photos.length ? tp('app.log.photos', draft.photos.length) : '',
     draft.refId ? t('app.log.x.ref', { v: draft.refId }) : '',
     ...(() => {
-      const r = sealedRegistration(draft.registration?.trim(), draft.registrationPending);
+      // Shown as every reader will show it (origin-notes.ts registrationState): a number only in the
+      // strict granted shape, pending as pending, anything else as the holder's own words.
+      const r = registrationState(sealedRegistration(draft.registration?.trim(), draft.registrationPending));
       return [
-        r.registration ? t('app.log.x.registration', { v: r.registration }) : '',
-        r.registrationPending ? t('app.log.x.registrationPending', { v: r.registrationPending }) : '',
+        r.kind === 'registered' ? t('app.log.x.registration', { v: r.number }) : '',
+        r.kind === 'pending' ? t('app.log.x.registrationPending', { v: r.file }) : '',
+        r.kind === 'stated' ? t('app.log.x.registrationStated', { v: r.text }) : '',
       ];
     })(),
     draft.notes ? t('app.log.x.notes') : '',

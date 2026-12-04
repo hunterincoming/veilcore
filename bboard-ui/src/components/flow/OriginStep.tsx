@@ -15,6 +15,7 @@ import {
   originHasContent,
   type Origin,
   type OriginField,
+  type ShownOriginField,
   type OriginSource,
 } from '../../veilcore/origin-notes';
 
@@ -51,7 +52,7 @@ const FIELDS: readonly {
 ];
 
 /** How each sealed line reads on screen, in the visitor's language. */
-export const LINE_WORDS: Record<OriginField, AppKey> = {
+export const LINE_WORDS: Record<ShownOriginField, AppKey> = {
   from: 'app.origin.x.from',
   collection: 'app.origin.x.collection',
   country: 'app.origin.x.country',
@@ -69,6 +70,7 @@ export const LINE_WORDS: Record<OriginField, AppKey> = {
   ancest: 'app.origin.x.ancest',
   registration: 'app.origin.x.registration',
   registrationPending: 'app.origin.x.registrationPending',
+  registrationStated: 'app.origin.x.registrationStated',
 };
 
 export const OriginStep: React.FC<{
