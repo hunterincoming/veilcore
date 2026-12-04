@@ -109,21 +109,35 @@ const inPeriod = (day: string, p: PackPeriod): boolean => day >= p.from && day <
 // ---- how the pack writes dates --------------------------------------------------------------
 
 /**
- * The pack's clock, in minutes from UTC. A Spanish pack is for Argentina's authorities, so it is
- * in Argentina's time, UTC−3 all year (no daylight saving since 2009); every other language keeps
- * UTC, as the check pages do.
+ * The pack's clock: the association's own. A Spanish pack is for Argentina's authorities, so it is
+ * in Argentina's time, UTC−3 all year (no daylight saving since 2009). In any other language it
+ * is this device's own zone, the calendar the officer chose the period on. Both dates a record
+ * shows (the document date when it has to be read from a moment, and the date on Midnight) are
+ * on this one clock, so they compare day for day.
  */
-export const packOffset = (lang: string): number => (lang === 'es' ? -180 : 0);
+export const ARGENTINA_OFFSET = -180;
+
+/** Minutes from UTC on the pack's clock at moment `ms`. */
+export const packOffset = (lang: string, ms: number = Date.now()): number =>
+  lang === 'es' ? ARGENTINA_OFFSET : -new Date(ms).getTimezoneOffset();
+
+/** An offset as people read it: UTC, UTC−3, UTC+5:30. */
+export const offsetWords = (min: number): string => {
+  if (min === 0) return 'UTC';
+  const a = Math.abs(min);
+  return `UTC${min < 0 ? '−' : '+'}${Math.floor(a / 60)}${a % 60 ? `:${String(a % 60).padStart(2, '0')}` : ''}`;
+};
 
 /** A calendar day, YYYY-MM-DD, as the pack writes it: dd/mm/aaaa in Spanish, as is otherwise. */
 export const packDay = (day: string, lang: string): string =>
   lang === 'es' && DAY.test(day) ? `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}` : day;
 
+const shifted = (ms: number, lang: string): string => new Date(ms + packOffset(lang, ms) * 60_000).toISOString();
+
 /** A moment's day, YYYY-MM-DD, on the pack's clock. */
 export const packDayOf = (t: number | string, lang: string): string | undefined => {
   const ms = new Date(t).getTime();
-  if (Number.isNaN(ms)) return undefined;
-  return new Date(ms + packOffset(lang) * 60_000).toISOString().slice(0, 10);
+  return Number.isNaN(ms) ? undefined : shifted(ms, lang).slice(0, 10);
 };
 
 /** A moment as the pack writes it: its day and time on the pack's clock, saying which clock. */
@@ -131,9 +145,29 @@ export const packMoment = (t: number | string | Date | undefined, tr: Translator
   if (t === undefined) return undefined;
   const ms = new Date(t).getTime();
   if (Number.isNaN(ms)) return undefined;
-  const iso = new Date(ms + packOffset(tr.lang) * 60_000).toISOString();
-  return tr.t('app.pack.doc.at', { date: packDay(iso.slice(0, 10), tr.lang), time: iso.slice(11, 16) });
+  const iso = shifted(ms, tr.lang);
+  return tr.t('app.pack.doc.at', {
+    date: packDay(iso.slice(0, 10), tr.lang),
+    time: iso.slice(11, 16),
+    zone: offsetWords(packOffset(tr.lang, ms)),
+  });
 };
+
+/** A record's document date on the pack's clock: the date written on it, else the day it was sealed. */
+export const packDocDay = (r: Pick<StrainRecord, 'dateCreated' | 'loggedAt'>, lang: string): string =>
+  isDay(r.dateCreated ?? '') ? r.dateCreated : (packDayOf(r.loggedAt, lang) ?? dayOf(r));
+
+/** Days between two YYYY-MM-DD days, b − a. */
+const daysBetween = (a: string, b: string): number =>
+  Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * A record dated on Midnight within this many days of its document date is not flagged: sealing
+ * a few days after the fact, and the hourly dating batches, are ordinary.
+ */
+export const LATER_TOLERANCE_DAYS = 7;
+/** Past this many days the flag is drawn as a warning box, not a plain line. */
+export const MUCH_LATER_DAYS = 30;
 
 /** The published form of a certificate of analysis' cannabinoid numbers (public/schemas/potency-v1.json). */
 export const POTENCY_SCHEMA = 'veilcore/schema/potency/v1';
@@ -512,14 +546,17 @@ export type PackItem = {
   readonly day: string;
   readonly link?: string;
   readonly date?: DateFacts;
-  /** The date on the network (netDate), when there is one. */
+  /** The date on Midnight (netDate), when there is one. */
   readonly net?: { readonly at: string; readonly checked: boolean };
+  /** This browser looked the date up on Midnight and it did not match: no date, and said so. */
+  readonly netFailed?: true;
   /**
-   * later: the date on the network falls on a later day than the document date. afterPeriod: and
-   * after the period's last day. Either way the record shows only that it existed by its date on
-   * the network (security review S4).
+   * later: the date on Midnight is more than LATER_TOLERANCE_DAYS after the document date;
+   * muchLater: more than MUCH_LATER_DAYS; afterPeriod: after the period's last day. Each way the
+   * record shows only that it existed by its date on Midnight (security review S4). Only
+   * muchLater and afterPeriod are drawn as a warning box.
    */
-  readonly flag?: 'later' | 'afterPeriod';
+  readonly flag?: 'later' | 'muchLater' | 'afterPeriod';
 };
 
 export type AuthorityPack = {
@@ -637,16 +674,20 @@ export const buildPack = (
     .map((r): PackItem => {
       const date = facts.dates.get(r.id);
       const net = netDate(date);
-      const day = dayOf(r);
+      const day = packDocDay(r, lang);
       const netDay = net ? packDayOf(net.at, lang) : undefined;
+      const gap = netDay === undefined ? 0 : daysBetween(day, netDay);
       const flag =
         netDay === undefined
           ? undefined
           : netDay > selection.period.to
             ? ('afterPeriod' as const)
-            : netDay > day
-              ? ('later' as const)
-              : undefined;
+            : gap > MUCH_LATER_DAYS
+              ? ('muchLater' as const)
+              : gap > LATER_TOLERANCE_DAYS
+                ? ('later' as const)
+                : undefined;
+      const netFailed = date?.state === 'anchored' && date.midnight?.check?.status === 'failed';
       return {
         record: r,
         role: roleOf(r),
@@ -655,6 +696,7 @@ export const buildPack = (
         ...(date ? { date } : {}),
         ...(net ? { net } : {}),
         ...(flag ? { flag } : {}),
+        ...(netFailed ? { netFailed: true as const } : {}),
       };
     })
     .sort(byNetDate);

@@ -1,9 +1,10 @@
 // The pack for the authority as a page (veilcore/authority-pack.ts): what prints, laid out for
 // A4. Plain document markup, no app widgets, so the browser's PDF reads like a document: the
 // parts in the order the rules list them, then the files to attach, the footer and the signature
-// lines. The list of what is missing shows on screen only: it never prints (legal review, 3 Dec
-// 2026, F-B1: the association signs and sends this, and its own gaps on page 1 would read as an
-// admission). Everything is in the pack's language (`tr`), which may not be the screen's.
+// lines. Nothing about what is missing prints (legal review, 3 Dec 2026, F-B1, and its re-review):
+// the list of gaps, a lot with no report, a variety with no number, a figure not given are all
+// marked data-no-print (`Screen`), shown in the preview and left off the paper: the association
+// signs and sends this, and its own gaps on paper would read as an admission. Everything is in the pack's language (`tr`), which may not be the screen's.
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
@@ -167,7 +168,7 @@ const sx = {
     my: 0.25,
   },
   '& .lot': { borderLeft: `3px solid ${LINE}`, pl: 1.5, my: 1, breakInside: 'avoid' },
-  '& .lot[data-chromatography="missing"]': { borderLeftColor: WARN },
+  '& .flag-plain': { color: MUTED, fontStyle: 'italic' },
   '& a': { color: '#0b4fa8' },
   '& .sign': {
     display: 'grid',
@@ -193,6 +194,10 @@ const sx = {
 
 const nameOf = (r: StrainRecord): string => r.strainName || r.id;
 
+/** A figure as the pack prints it: 1.379 in a Spanish pack (Argentina groups thousands from 1.000). */
+export const packNum = (n: number, tr: Translator): string =>
+  tr.lang === 'es' ? new Intl.NumberFormat('es-AR').format(n) : tr.num(n);
+
 /** The site a check link is on, as a person types it: its host (veilcore.org). */
 const siteOf = (href: string): string => {
   try {
@@ -211,14 +216,27 @@ const originOf = (href: string): string | undefined => {
   }
 };
 
-/** The document date, and the date on the network beside it, in the pack's language. */
+/** Only on screen: in the preview, never on paper (PACK_PRINT_STYLES hides data-no-print). */
+const Screen: React.FC<{ children: React.ReactNode; as?: 'span' | 'p'; className?: string }> = ({
+  children,
+  as = 'span',
+  className,
+}) => React.createElement(as, { 'data-no-print': '', ...(className ? { className } : {}) }, children);
+
+/** Drawn as a warning box: far after the document date, or after the period. */
+export const boxedFlag = (f: PackItem['flag']): boolean => f === 'muchLater' || f === 'afterPeriod';
+
+/** The document date, and the date on Midnight beside it, in the pack's language. */
 export const dateWords = (item: PackItem, tr: Translator): { written: string; net: string; flag?: string } => {
   const at = item.net ? packMoment(item.net.at, tr) : undefined;
   return {
-    written: tr.t('app.pack.doc.dateWritten', { date: packDay(item.day, tr.lang) }),
+    // A plant or strain record's date is the one the association gave; a batch's or lot's is its document's.
+    written: tr.t(item.role === 'source' ? 'app.pack.doc.dateGiven' : 'app.pack.doc.dateWritten', {
+      date: packDay(item.day, tr.lang),
+    }),
     net: at
       ? tr.t(item.net?.checked ? 'app.pack.doc.dateNet' : 'app.pack.doc.dateNetReported', { date: at })
-      : tr.t('app.pack.doc.dateNetNone'),
+      : tr.t(item.netFailed ? 'app.pack.doc.dateNetFailed' : 'app.pack.doc.dateNetNone'),
     ...(item.flag && at
       ? {
           flag: tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriod' : 'app.pack.doc.netLater', {
@@ -241,16 +259,17 @@ const Dates: React.FC<{ item: PackItem | undefined; day: string; tr: Translator;
 }) => {
   const w = item ? dateWords(item, tr) : undefined;
   const netDay = item?.net ? packDayOf(item.net.at, tr.lang) : undefined;
-  const written = tr.t('app.pack.doc.dateWritten', { date: packDay(item?.day ?? day, tr.lang) });
+  const written = w?.written ?? tr.t('app.pack.doc.dateWritten', { date: packDay(day, tr.lang) });
   const net = short
     ? netDay
       ? tr.t('app.pack.doc.dateNet', { date: packDay(netDay, tr.lang) })
-      : tr.t('app.pack.doc.dateNetNone')
+      : tr.t(item?.netFailed ? 'app.pack.doc.dateNetFailed' : 'app.pack.doc.dateNetNone')
     : (w?.net ?? tr.t('app.pack.doc.dateNetNone'));
   const flag = short
     ? item?.flag &&
       tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriodShort' : 'app.pack.doc.netLaterShort')
     : w?.flag;
+  const boxed = boxedFlag(item?.flag);
   return (
     <span data-pack-dates="">
       <span data-date-written="">{written}</span>
@@ -259,8 +278,10 @@ const Dates: React.FC<{ item: PackItem | undefined; day: string; tr: Translator;
       {flag && (
         <>
           <br />
-          <span className="flag" data-date-flag={item?.flag}>
-            ⚠ {flag}
+          {/* Boxed only when it matters (far later, or after the period); a plain line otherwise. */}
+          <span className={boxed ? 'flag' : 'flag-plain'} data-date-flag={item?.flag}>
+            {boxed ? '⚠ ' : ''}
+            {flag}
           </span>
         </>
       )}
@@ -380,7 +401,7 @@ const ProofBlock: React.FC<{ item: PackItem; tr: Translator }> = ({ item, tr }) 
               </a>
             </>
           ) : (
-            <span className="missing">{tr.t('app.pack.doc.noLink')}</span>
+            <Screen className="missing">{tr.t('app.pack.doc.noLink')}</Screen>
           )}
         </p>
         {item.link && (
@@ -439,6 +460,7 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
   const inNetOrder = <T extends { r: StrainRecord }>(xs: T[]): T[] =>
     [...xs].sort((a, b) => (netOrder.get(a.r.id) ?? 0) - (netOrder.get(b.r.id) ?? 0));
   const files = filesToAttach(pack);
+  const nameCell = form.linkDetails ? {} : { 'data-no-print': '' };
   const aboutWords = (r: StrainRecord): string =>
     (r.document?.about ?? [])
       .map((a) => (a.recordId && byId.get(a.recordId) ? nameOf(byId.get(a.recordId) as StrainRecord) : a.name))
@@ -508,8 +530,8 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
                     <td>
                       <strong>{nameOf(r)}</strong>
                     </td>
-                    <td className={reg ? undefined : 'missing'} data-registration={reg || 'none'}>
-                      {reg || tr.t('app.pack.doc.regNone')}
+                    <td data-registration={reg || 'none'}>
+                      {reg || <Screen className="missing">{tr.t('app.pack.doc.regNone')}</Screen>}
                     </td>
                     <td className="id">{r.id}</td>
                   </tr>
@@ -518,12 +540,14 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
             </tbody>
           </table>
         ) : (
-          <p className="missing">{tr.t('app.pack.doc.varietyNone')}</p>
+          <Screen as="p" className="missing">
+            {tr.t('app.pack.doc.varietyNone')}
+          </Screen>
         )}
         {s.missingSources.map((m) => (
-          <p key={m.id} className="small missing">
+          <Screen key={m.id} as="p" className="small missing">
             {tr.t('app.pack.doc.sourceMissing', { name: m.name, id: m.id })}
-          </p>
+          </Screen>
         ))}
       </section>
 
@@ -533,13 +557,21 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
           <div>
             <div className="small muted">{tr.t('app.pack.doc.plantsTotal')}</div>
             <div className="figure" data-pack-plants-total="">
-              {counts.plants !== undefined ? tr.num(counts.plants) : tr.t('app.pack.doc.notGiven')}
+              {counts.plants !== undefined ? (
+                packNum(counts.plants, tr)
+              ) : (
+                <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>
+              )}
             </div>
           </div>
           <div>
             <div className="small muted">{tr.t('app.pack.doc.plantsFlower')}</div>
             <div className="figure" data-pack-plants-flower="">
-              {counts.inFlower !== undefined ? tr.num(counts.inFlower) : tr.t('app.pack.doc.notGiven')}
+              {counts.inFlower !== undefined ? (
+                packNum(counts.inFlower, tr)
+              ) : (
+                <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>
+              )}
             </div>
           </div>
         </div>
@@ -547,8 +579,8 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
         {(counts.sums.plants !== undefined || counts.sums.inFlower !== undefined) && (
           <p className="small muted" data-pack-sums="">
             {tr.t('app.pack.doc.sums', {
-              plants: counts.sums.plants !== undefined ? tr.num(counts.sums.plants) : '—',
-              inFlower: counts.sums.inFlower !== undefined ? tr.num(counts.sums.inFlower) : '—',
+              plants: counts.sums.plants !== undefined ? packNum(counts.sums.plants, tr) : '—',
+              inFlower: counts.sums.inFlower !== undefined ? packNum(counts.sums.inFlower, tr) : '—',
             })}
           </p>
         )}
@@ -557,7 +589,7 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
       <section data-pack-section="patients">
         <h2>{tr.t('app.pack.doc.patients')}</h2>
         <div className="figure" data-pack-patients="">
-          {form.patients !== undefined ? tr.num(form.patients) : tr.t('app.pack.doc.notGiven')}
+          {form.patients !== undefined ? packNum(form.patients, tr) : <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>}
         </div>
         <p className="small muted">{tr.t('app.pack.doc.patientsNote')}</p>
       </section>
@@ -622,7 +654,11 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
         <p className="small muted" data-pack-lab-law="">
           {tr.t('app.pack.doc.labSignatureLaw')}
         </p>
-        {s.lots.length === 0 && <p className="missing">{tr.t('app.pack.gap.noLots')}</p>}
+        {s.lots.length === 0 && (
+          <Screen as="p" className="missing">
+            {tr.t('app.pack.gap.noLots')}
+          </Screen>
+        )}
         {s.lots.map((lot) => {
           const lines = pack.reports.get(lot.id) ?? [];
           const status = lines.some((l) => l.kind === 'lab-signed')
@@ -631,7 +667,14 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
               ? 'document'
               : 'missing';
           return (
-            <div key={lot.id} className="lot" data-lot={lot.id} data-chromatography={status}>
+            // A lot with no report sealed is shown in the preview only: never on paper.
+            <div
+              key={lot.id}
+              className="lot"
+              data-lot={lot.id}
+              data-chromatography={status}
+              {...(status === 'missing' ? { 'data-no-print': '' } : {})}
+            >
               <h3>{tr.t('app.pack.doc.lot', { lot: lot.refId || nameOf(lot) })}</h3>
               {lines.length ? (
                 lines.map((l) => <Report key={l.record.id} line={l} tr={tr} />)
@@ -666,7 +709,10 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
           <table>
             <thead>
               <tr>
-                <th scope="col">{tr.t('app.pack.doc.col.file')}</th>
+                {/* A file's name can carry a person's name: on paper only when the officer chose the sealed details. */}
+                <th scope="col" {...nameCell}>
+                  {tr.t('app.pack.doc.col.file')}
+                </th>
                 <th scope="col">{tr.t('app.pack.doc.col.fileOf')}</th>
                 <th scope="col">{tr.t('app.pack.doc.col.sha')}</th>
               </tr>
@@ -674,7 +720,7 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
             <tbody>
               {files.map((f) => (
                 <tr key={`${f.record.id}:${f.sha256}:${f.name}`} data-pack-file={f.name}>
-                  <td>
+                  <td {...nameCell} data-pack-file-name="">
                     <strong>{f.name}</strong>
                   </td>
                   <td>

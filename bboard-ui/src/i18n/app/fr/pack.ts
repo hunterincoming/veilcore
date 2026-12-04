@@ -194,14 +194,14 @@ export const pack = {
   'app.pack.doc.notCovered':
     'Non couverts : la liste des usagers, le rapport du directeur médical, les mouvements et le stockage du plan de culture, les lieux de culture et les documents de transport. Ils sont présentés séparément.',
   'app.pack.doc.dateWritten': 'Date du document : {date}',
-  'app.pack.doc.dateNet': 'Date sur le réseau : {date}',
-  'app.pack.doc.dateNetReported': 'Date sur le réseau : {date}, selon le serveur de registres de VeilCore',
-  'app.pack.doc.dateNetNone': 'Date sur le réseau : aucune pour l’instant',
+  'app.pack.doc.dateNet': 'Date sur Midnight : {date}',
+  'app.pack.doc.dateNetReported': 'Date sur Midnight : {date}, selon le serveur de registres de VeilCore',
+  'app.pack.doc.dateNetNone': 'Date sur Midnight : aucune pour l’instant',
   'app.pack.doc.netLater':
-    'La date sur le réseau est postérieure à la date du document : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
+    'La date sur Midnight est postérieure à la date du document : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
   'app.pack.doc.netAfterPeriod':
-    'La date sur le réseau est postérieure à la fin de la période : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
-  'app.pack.doc.at': '{date} {time} UTC',
+    'La date sur Midnight est postérieure à la fin de la période : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
+  'app.pack.doc.at': '{date} {time} {zone}',
   'app.pack.doc.labUnvetted':
     '{signer}. VeilCore n’a pas vérifié qui détient cette clé, donc ses chiffres ne sont pas affichés ici.',
   'app.pack.doc.labSignatureLaw':
@@ -224,9 +224,11 @@ export const pack = {
   'app.pack.doc.signScope':
     'Par cette signature, l’association déclare que les chiffres des sections 2 et 3 et les données qu’elle a écrites dans ses enregistrements sont ceux qu’elle déclare. Les lignes sur les dates, les codes de preuve et les liens de vérification sont produites par VeilCore et chacun peut les vérifier ; elles ne sont pas une déclaration de l’association.',
   'app.pack.gap.netLater.one':
-    'Un enregistrement VeilCore a une date sur le réseau postérieure à sa date du document. Le dossier le signale.',
+    'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après sa date du document. Le dossier le signale.',
   'app.pack.gap.netLater.other':
-    '{count} enregistrements VeilCore ont une date sur le réseau postérieure à leur date du document. Le dossier les signale.',
+    '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après leur date du document. Le dossier les signale.',
   'app.pack.doc.netLaterShort': 'Postérieure à la date du document (voir section 6)',
   'app.pack.doc.netAfterPeriodShort': 'Postérieure à la période (voir section 6)',
+  'app.pack.doc.dateGiven': 'Date indiquée par l’association : {date}',
+  'app.pack.doc.dateNetFailed': 'Date sur Midnight : non confirmée (voir le lien de vérification)',
 } satisfies Partial<AppTranslation>;

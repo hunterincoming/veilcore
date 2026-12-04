@@ -191,14 +191,14 @@ export const pack = {
   'app.pack.doc.notCovered':
     'Nicht enthalten: die Nutzerliste, der Bericht der ärztlichen Leitung, Bewegungen und Lagerung laut Anbauplan, die Anbauorte und die Transportunterlagen. Diese werden getrennt eingereicht.',
   'app.pack.doc.dateWritten': 'Datum des Dokuments: {date}',
-  'app.pack.doc.dateNet': 'Datum im Netzwerk: {date}',
-  'app.pack.doc.dateNetReported': 'Datum im Netzwerk: {date}, laut VeilCores Registerserver',
-  'app.pack.doc.dateNetNone': 'Datum im Netzwerk: noch keines',
+  'app.pack.doc.dateNet': 'Datum auf Midnight: {date}',
+  'app.pack.doc.dateNetReported': 'Datum auf Midnight: {date}, laut VeilCores Registerserver',
+  'app.pack.doc.dateNetNone': 'Datum auf Midnight: noch keines',
   'app.pack.doc.netLater':
-    'Das Datum im Netzwerk liegt nach dem Datum des Dokuments: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
+    'Das Datum auf Midnight liegt nach dem Datum des Dokuments: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
   'app.pack.doc.netAfterPeriod':
-    'Das Datum im Netzwerk liegt nach dem Ende des Zeitraums: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
-  'app.pack.doc.at': '{date} {time} UTC',
+    'Das Datum auf Midnight liegt nach dem Ende des Zeitraums: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
+  'app.pack.doc.at': '{date} {time} {zone}',
   'app.pack.doc.labUnvetted':
     '{signer}. VeilCore hat nicht geprüft, wer diesen Schlüssel hat, daher werden seine Zahlen hier nicht gezeigt.',
   'app.pack.doc.labSignatureLaw':
@@ -221,9 +221,11 @@ export const pack = {
   'app.pack.doc.signScope':
     'Mit dieser Unterschrift erklärt der Verein, dass die Zahlen in den Abschnitten 2 und 3 und die Angaben, die er in seine Datensätze geschrieben hat, die sind, die er meldet. Die Zeilen zu Daten, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
   'app.pack.gap.netLater.one':
-    'Ein VeilCore-Datensatz hat ein Datum im Netzwerk, das nach seinem Datum des Dokuments liegt. Die Unterlagen markieren ihn.',
+    'Ein VeilCore-Datensatz wurde mehr als eine Woche nach seinem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren ihn.',
   'app.pack.gap.netLater.other':
-    '{count} VeilCore-Datensätze haben ein Datum im Netzwerk, das nach ihrem Datum des Dokuments liegt. Die Unterlagen markieren sie.',
+    '{count} VeilCore-Datensätze wurden mehr als eine Woche nach ihrem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren sie.',
   'app.pack.doc.netLaterShort': 'Nach dem Datum des Dokuments (siehe Abschnitt 6)',
   'app.pack.doc.netAfterPeriodShort': 'Nach dem Zeitraum (siehe Abschnitt 6)',
+  'app.pack.doc.dateGiven': 'Vom Verein angegebenes Datum: {date}',
+  'app.pack.doc.dateNetFailed': 'Datum auf Midnight: nicht bestätigt (siehe Prüflink)',
 } satisfies Partial<AppTranslation>;

@@ -51,6 +51,10 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PACK_PRINT_STYLES, PackDocument, filesToAttach } from '../components/authority-pack/PackDocument';
 
+// A pack in any language but Spanish is on this device's clock (authority-pack.ts packOffset): the
+// tests run on UTC, so their expected times don't depend on the machine.
+process.env.TZ = 'UTC';
+
 const es = makeTranslator('es', appEs);
 /** Sealed after, and before, the plant form started writing "Variety registration:" lines. */
 const AFTER = Date.parse('2026-11-20T12:00:00Z');
@@ -917,7 +921,9 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     const p = made(ALL);
     const h = html(p);
     expect(h).toContain('Fecha del documento: 02/06/2026');
-    expect(h).toContain('Fecha en la red: 02/06/2026 12:00 (hora de Argentina, UTC−3)');
+    expect(h).toContain('Fecha en Midnight: 02/06/2026 12:00 (hora de Argentina, UTC−3)');
+    // A plant's date is the one the association gave.
+    expect(h).toContain('Fecha indicada por la asociación: 10/01/2025');
     expect(h).toContain('Período: del 19/05/2026 al 18/11/2026');
     expect(h).not.toMatch(/fechad/i);
     expect(packDay('2026-06-02', 'es')).toBe('02/06/2026');
@@ -933,16 +939,16 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     expect(p.items.map((i) => i.record.id)).toEqual(['VEIL-SRC1', 'L-0007', 'COA-7', 'B-0042']);
     const batch = p.items.find((i) => i.record.id === 'B-0042');
     expect(batch?.flag).toBe('afterPeriod');
-    // Dated on Midnight a year after its document date: later.
-    expect(p.items.find((i) => i.record.id === 'VEIL-SRC1')?.flag).toBe('later');
+    // Dated on Midnight a year after its document date: far later, boxed.
+    expect(p.items.find((i) => i.record.id === 'VEIL-SRC1')?.flag).toBe('muchLater');
     // Dated on the day typed (in Argentina): no flag.
     expect(p.items.find((i) => i.record.id === 'COA-7')?.flag).toBeUndefined();
     expect(p.gaps).toContainEqual({ kind: 'netLater', n: 2 });
     const h = html(p);
     expect(h).toContain(
-      '⚠ La fecha en la red es posterior al fin del período: este registro VeilCore solo muestra que ya existía el 30/11/2026 12:00 (hora de Argentina, UTC−3).',
+      '⚠ La fecha en Midnight es posterior al fin del período: este registro VeilCore solo muestra que ya existía el 30/11/2026 12:00 (hora de Argentina, UTC−3).',
     );
-    expect(h).toContain('data-date-flag="later"');
+    expect(h).toContain('data-date-flag="muchLater"');
     expect(byNetDate).toBeTypeOf('function');
   });
 
@@ -976,5 +982,129 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
 
   it('lab signatures are electronic signatures, never digital ones', () => {
     expect(html(made(ALL))).toContain('es una firma electrónica (Ley 25.506, art. 5), no una firma digital');
+  });
+});
+
+// Re-review of PR #320 (3 Dec 2026): nothing about what is missing on paper, a tolerance before a
+// date is flagged, one clock, a failed check said as such, file names only when chosen.
+describe('the printed pack, re-reviewed', () => {
+  const tx = 'ab'.repeat(32);
+  const on = (at: string, failed = false): DateFacts => ({
+    state: 'anchored',
+    midnight: failed
+      ? { network: 'mainnet', check: { status: 'failed', reason: 'x' } }
+      : {
+          network: 'mainnet',
+          txHash: tx,
+          reportedAt: at,
+          check: {
+            status: 'checked',
+            txHash: tx,
+            blockHeight: 1,
+            blockTime: Date.parse(at),
+            indexers: 2,
+            contract: { version: 'v1', address: 'cd'.repeat(32) },
+          } as never,
+        },
+  });
+  const withFile = (r: StrainRecord): StrainRecord => ({
+    ...r,
+    document: {
+      ...(r.document as NonNullable<StrainRecord['document']>),
+      files: [{ name: 'Juana Pérez lote.txt', sha256: 'ef'.repeat(32), size: 1 }],
+    },
+  });
+  /** Every element marked data-no-print removed: what reaches paper. */
+  const paper = (html: string): string => {
+    let out = html;
+    for (;;) {
+      const m = /<(\w+)[^>]*data-no-print=""[^>]*>/.exec(out);
+      if (!m) return out;
+      // Remove the element and its contents (no nesting of the same tag inside these).
+      const end = out.indexOf(`</${m[1]}>`, m.index);
+      out = out.slice(0, m.index) + out.slice(end + m[1].length + 3);
+    }
+  };
+
+  it('a lot with no report, a variety with no number, a figure not given: none of it on paper', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.bare, c.b1, c.b2, c.lot1, c.lot3, c.coa], PERIOD);
+    const p = buildPack(s, noFacts, {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    // On screen, it is all there.
+    expect(h).toContain('No hay ningún informe cromatográfico');
+    expect(h).toContain(es.t('app.pack.doc.regNone'));
+    const onPaper = paper(h);
+    for (const w of [
+      'No hay ningún informe cromatográfico',
+      'falta el informe',
+      es.t('app.pack.doc.regNone'),
+      es.t('app.pack.doc.notGiven'),
+      'Lista interna',
+    ])
+      expect(onPaper, w).not.toContain(w);
+    expect(onPaper).not.toContain('data-lot="L-0009"');
+    expect(onPaper).toContain('data-lot="L-0007"');
+    // No red on paper: nothing printed carries the missing style.
+    expect(onPaper).not.toContain('class="missing"');
+  });
+
+  it('within a week of the document date, no flag; a plain line up to a month; boxed past that', () => {
+    const c = chain();
+    const s = selectPack([c.b1], PERIOD);
+    const at = (iso: string) =>
+      buildPack(s, { ...noFacts, dates: new Map([['B-0042', on(iso)]]) }, {}, { ...ctx, lang: 'es' });
+    expect(at('2026-06-08T15:00:00Z').items[0].flag).toBeUndefined();
+    expect(at('2026-06-20T15:00:00Z').items[0].flag).toBe('later');
+    expect(at('2026-08-20T15:00:00Z').items[0].flag).toBe('muchLater');
+    const plain = renderToStaticMarkup(React.createElement(PackDocument, { pack: at('2026-06-20T15:00:00Z'), tr: es }));
+    expect(plain).toContain('class="flag-plain"');
+    expect(plain).not.toContain('class="flag"');
+  });
+
+  it('one clock: Argentina in Spanish, this device’s zone otherwise', () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      expect(packMoment('2026-06-03T01:30:00Z', enT)).toBe('2026-06-02 21:30 UTC−4');
+      expect(packMoment('2026-06-03T01:30:00Z', es)).toBe('02/06/2026 22:30 (hora de Argentina, UTC−3)');
+    } finally {
+      process.env.TZ = tz;
+    }
+  });
+
+  it('a date this browser found wrong: "not confirmed", never "none yet"', () => {
+    const c = chain();
+    const s = selectPack([c.b1], PERIOD);
+    const p = buildPack(s, { ...noFacts, dates: new Map([['B-0042', on('', true)]]) }, {}, { ...ctx, lang: 'es' });
+    expect(p.items[0].netFailed).toBe(true);
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('Fecha en Midnight: no confirmada');
+    expect(h).not.toContain('Fecha en Midnight: todavía ninguna');
+  });
+
+  it('sealed file names reach paper only when the officer chose the sealed details; codes always', () => {
+    const c = chain();
+    const s = selectPack([c.source, withFile(c.b1)], PERIOD);
+    const draw = (linkDetails: boolean) =>
+      renderToStaticMarkup(
+        React.createElement(PackDocument, {
+          pack: buildPack(s, noFacts, linkDetails ? { linkDetails } : {}, { ...ctx, lang: 'es' }),
+          tr: es,
+        }),
+      );
+    expect(draw(false)).toContain('Juana Pérez lote.txt');
+    // (The row's data attribute names the file, but an attribute never prints.)
+    expect(paper(draw(false))).not.toContain('<strong>Juana Pérez lote.txt</strong>');
+    expect(paper(draw(false))).toContain('ef'.repeat(32));
+    expect(paper(draw(true))).toContain('<strong>Juana Pérez lote.txt</strong>');
+  });
+
+  it('figures grouped as in Argentina in a Spanish pack', () => {
+    const c = chain();
+    const p = buildPack(selectPack([c.b1], PERIOD), noFacts, { patients: 1379, plants: 12000 }, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('data-pack-patients="">1.379<');
+    expect(h).toContain('data-pack-plants-total="">12.000<');
   });
 });

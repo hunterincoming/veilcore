@@ -51,7 +51,7 @@ import { color } from '../../config/tokens';
 import { useT, useRecordT, rich } from '../../i18n/app';
 import { recordTitle } from '../../veilcore/animal-profile';
 import { isDocument } from '../../veilcore/document-profile';
-import { packPlacement } from '../../veilcore/pack-placement';
+import { packMadeHere, packPlacement, thisDeviceInArgentina } from '../../veilcore/pack-placement';
 import { useI18n } from '../../i18n';
 import { kindOrTypeWords } from '../document/DocumentParts';
 import { SECTIONS, focusScreenHeading } from './FlowFrame';
@@ -248,7 +248,7 @@ export const AppHome: React.FC = () => {
   const labOnly = isLab(role) && !isBreeder(role);
   // The pack for the authority: once there is a grow batch or a harvest lot to make it from; on
   // Home by name in Spanish, under More otherwise (pack-placement.ts).
-  const packWhere = packPlacement(records, lang, labOnly);
+  const packWhere = packPlacement(records, lang, labOnly, thisDeviceInArgentina() || packMadeHere());
   const packChain = packWhere !== 'none';
   const packOnHome = packWhere === 'home';
   const lab = isLab(role);
@@ -791,7 +791,7 @@ export const AppHome: React.FC = () => {
         <Stack spacing={0.5} sx={{ alignItems: 'center', pt: 2 }}>
           {/* The pack for the authority (authority-pack.ts): offered once there is a production
               chain to make it from, a grow batch or a harvest lot. REPROCANN / SEDRONAR are
-              Argentina's, so Home names them only in Spanish (pack-placement.ts);
+              Argentina's, so Home names them only in Spanish on a device in Argentina (pack-placement.ts);
               anyone else finds it under More as "Pack for an authority" (global summit, 5b item 1). */}
           {packOnHome && (
             <Button component={RouterLink} to="/records/authority-pack" sx={{ minHeight: 44 }} data-pack-link="">

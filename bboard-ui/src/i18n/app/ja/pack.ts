@@ -177,14 +177,14 @@ export const pack = {
   'app.pack.doc.notCovered':
     '対象外：利用者名簿、医療責任者の報告、栽培計画の移動と保管、栽培場所、輸送書類。これらは別に提出します。',
   'app.pack.doc.dateWritten': '書類の日付：{date}',
-  'app.pack.doc.dateNet': 'ネットワーク上の日付：{date}',
-  'app.pack.doc.dateNetReported': 'ネットワーク上の日付：{date}（VeilCoreの記録サーバーの報告）',
-  'app.pack.doc.dateNetNone': 'ネットワーク上の日付：まだありません',
+  'app.pack.doc.dateNet': 'Midnight上の日付：{date}',
+  'app.pack.doc.dateNetReported': 'Midnight上の日付：{date}（VeilCoreの記録サーバーの報告）',
+  'app.pack.doc.dateNetNone': 'Midnight上の日付：まだありません',
   'app.pack.doc.netLater':
-    'ネットワーク上の日付が書類の日付より後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
+    'Midnight上の日付が書類の日付より後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
   'app.pack.doc.netAfterPeriod':
-    'ネットワーク上の日付が期間の終わりより後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
-  'app.pack.doc.at': '{date} {time} UTC',
+    'Midnight上の日付が期間の終わりより後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
+  'app.pack.doc.at': '{date} {time} {zone}',
   'app.pack.doc.labUnvetted':
     '{signer}。その鍵を誰が持っているかVeilCoreは確認していないため、数値はここに表示しません。',
   'app.pack.doc.labSignatureLaw':
@@ -206,7 +206,9 @@ export const pack = {
   'app.pack.doc.signScope':
     'この署名により、団体は第2節と第3節の数値、および自分の記録に書いた内容が、団体として報告するものであることを申告します。日付、証明コード、確認リンクについての行はVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
   'app.pack.gap.netLater.other':
-    '{count}件のVeilCoreの記録で、ネットワーク上の日付が書類の日付より後です。資料に印を付けています。',
+    '{count}件のVeilCoreの記録が、書類の日付から1週間以上後にMidnight上で日付が付けられています。資料に印を付けています。',
   'app.pack.doc.netLaterShort': '書類の日付より後（第6節を参照）',
   'app.pack.doc.netAfterPeriodShort': '期間より後（第6節を参照）',
+  'app.pack.doc.dateGiven': '団体が示した日付：{date}',
+  'app.pack.doc.dateNetFailed': 'Midnight上の日付：確認できていません（確認リンクを参照）',
 } satisfies Partial<AppTranslation>;

@@ -196,14 +196,14 @@ export const pack = {
   'app.pack.doc.notCovered':
     'Not covered: the list of users, the Medical Director’s report, the cultivation plan’s movements and storage, the cultivation sites, and transport documents. Those are submitted separately.',
   'app.pack.doc.dateWritten': 'Document date: {date}',
-  'app.pack.doc.dateNet': 'Date on the network: {date}',
-  'app.pack.doc.dateNetReported': 'Date on the network: {date}, as VeilCore’s registry server reports it',
-  'app.pack.doc.dateNetNone': 'Date on the network: none yet',
+  'app.pack.doc.dateNet': 'Date on Midnight: {date}',
+  'app.pack.doc.dateNetReported': 'Date on Midnight: {date}, as VeilCore’s registry server reports it',
+  'app.pack.doc.dateNetNone': 'Date on Midnight: none yet',
   'app.pack.doc.netLater':
-    'The date on the network is later than the document date: this VeilCore record only shows that it existed by {date}.',
+    'The date on Midnight is later than the document date: this VeilCore record only shows that it existed by {date}.',
   'app.pack.doc.netAfterPeriod':
-    'The date on the network is after the period ends: this VeilCore record only shows that it existed by {date}.',
-  'app.pack.doc.at': '{date} {time} UTC',
+    'The date on Midnight is after the period ends: this VeilCore record only shows that it existed by {date}.',
+  'app.pack.doc.at': '{date} {time} {zone}',
   'app.pack.doc.labUnvetted':
     '{signer}. VeilCore has not verified who holds that key, so its numbers are not shown here.',
   'app.pack.doc.labSignatureLaw':
@@ -225,9 +225,11 @@ export const pack = {
   'app.pack.doc.signScope':
     'With this signature, the association declares that the figures in sections 2 and 3 and the details it wrote in its records are the ones it reports. The lines about dates, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
   'app.pack.gap.netLater.one':
-    'One VeilCore record has a date on the network later than its document date. The pack marks it.',
+    'One VeilCore record was dated on Midnight more than a week after its document date. The pack marks it.',
   'app.pack.gap.netLater.other':
-    '{count} VeilCore records have a date on the network later than their document date. The pack marks them.',
+    '{count} VeilCore records were dated on Midnight more than a week after their document date. The pack marks them.',
   'app.pack.doc.netLaterShort': 'Later than the document date (see section 6)',
   'app.pack.doc.netAfterPeriodShort': 'After the period (see section 6)',
+  'app.pack.doc.dateGiven': 'Date given by the association: {date}',
+  'app.pack.doc.dateNetFailed': 'Date on Midnight: not confirmed (see the check link)',
 };

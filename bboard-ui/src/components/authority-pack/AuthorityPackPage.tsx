@@ -50,6 +50,7 @@ import {
 } from '../../veilcore/authority-pack';
 import { PackDocument, PACK_PRINT_STYLES, filesToAttach } from './PackDocument';
 import { errorReason } from '../../i18n/error-words';
+import { rememberPackMade } from '../../veilcore/pack-placement';
 
 type PeriodKind = 'six' | 'permit' | 'other';
 
@@ -233,6 +234,8 @@ export const AuthorityPackPage: React.FC = () => {
       setPack(
         buildPack(selection, facts, form, { madeAt: new Date(), locked: lockedRecords().length, lang: packLang }),
       );
+      // Home then offers it by name (pack-placement.ts). Kept on this device only.
+      rememberPackMade();
     } catch (e) {
       setError(t('app.pack.form.failed', { reason: errorReason(e, tr) }));
     } finally {

@@ -232,9 +232,11 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await page.getByRole('button', { name: 'More' }).click();
   await expect(page.locator('[data-pack-link]')).toBeVisible();
   await expect(page.locator('[data-pack-link]')).toHaveText('Pack for an authority');
-  // In Spanish, it is on Home by name as soon as there is a grow batch or a harvest lot.
+  // In Spanish on a device not set to Argentina (this browser), still under Más, with its plain label.
   await page.goto('/records?lang=es');
-  await expect(page.locator('[data-pack-link]')).toHaveText('Documentación de respaldo para REPROCANN / SEDRONAR');
+  await expect(page.locator('[data-pack-link]')).toBeHidden();
+  await page.getByRole('button', { name: 'Más' }).click();
+  await expect(page.locator('[data-pack-link]')).toHaveText('Documentación para una autoridad');
   await page.locator('[data-pack-link]').click();
   await expect(
     page.getByRole('heading', { name: 'Documentación de respaldo para REPROCANN / SEDRONAR' }),
@@ -303,10 +305,15 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   expect(await gaps.locator('li').first().getAttribute('data-gap')).toBe('chromatography');
   // Every date on the network here is later than the document date: counted for the officer.
   await expect(gaps.locator('[data-gap="netLater"]')).toContainText('4 registros VeilCore');
-  // Never printed: in print, the list is gone and the rest of the pack is there.
+  // Never printed: in print, the list is gone, and so is every other shortfall: the lot with no
+  // report is not on paper at all. The rest of the pack is there.
   await page.emulateMedia({ media: 'print' });
   await expect(gaps).toBeHidden();
-  await expect(pack.locator('[data-pack-section="chromatography"]')).toBeVisible();
+  await expect(pack.locator(`[data-lot="${lotWithout}"]`)).toBeHidden();
+  await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toBeVisible();
+  const onPaper = await pack.innerText();
+  for (const w of ['No hay ningún informe cromatográfico', 'falta el informe', 'Lista interna', 'No indicado'])
+    expect(onPaper, w).not.toContain(w);
   await page.emulateMedia({ media: 'screen' });
 
   // The parts.
@@ -316,7 +323,8 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await expect(pack.locator('[data-pack-sums]')).toContainText(
     'suman 120 plantas y 80 en floración. La suma de lotes sellados no es un inventario.',
   );
-  await expect(pack.locator('[data-pack-patients]')).toHaveText(PATIENTS);
+  // Grouped as in Argentina.
+  await expect(pack.locator('[data-pack-patients]')).toHaveText('1.379');
   await expect(pack.locator(`[data-production="${batchId}"]`)).toContainText('120 plantas, 80 en floración');
   // The details that are not counts, from the start of each record's notes, in the pack's language.
   await expect(pack.locator(`[data-production="${batchId}"] [data-pack-detail]`)).toHaveText([
@@ -365,16 +373,24 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   const batchItem = pack.locator(`[data-pack-item="${batchId}"]`);
   await expect(batchItem.locator('[data-date-written]')).toHaveText('Fecha del documento: 02/06/2026');
   await expect(batchItem.locator('[data-date-net]')).toHaveText(
-    'Fecha en la red: 18/11/2026 12:00 (hora de Argentina, UTC−3), según informa el servidor de registros de VeilCore',
+    'Fecha en Midnight: 18/11/2026 12:00 (hora de Argentina, UTC−3), según informa el servidor de registros de VeilCore',
   );
-  await expect(batchItem.locator('[data-date-flag="later"]')).toContainText(
-    'La fecha en la red es posterior a la fecha del documento',
+  // Months after its document date: a boxed warning.
+  await expect(batchItem.locator('[data-date-flag="muchLater"]')).toContainText(
+    'La fecha en Midnight es posterior a la fecha del documento',
+  );
+  await expect(pack.locator(`[data-pack-item="${SOURCE_ID}"] [data-date-written]`)).toContainText(
+    'Fecha indicada por la asociación',
   );
   await expect(pack).not.toContainText('fechado');
   // A link shows a date, not whose record it is.
   await expect(pack.locator('[data-pack-no-owner]')).toContainText('No muestra quién lo tiene');
-  // The sealed files to attach: in the pack, and said to the officer on screen.
+  // The sealed files to attach: in the pack, and said to the officer on screen. Their names (which
+  // can carry a person's name) are on screen only, unless the officer chose the sealed details.
   await expect(pack.locator('[data-pack-section="files"]')).toContainText('B-0042.txt');
+  await page.emulateMedia({ media: 'print' });
+  await expect(pack.locator('[data-pack-file-name]').first()).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
   await expect(page.locator('[data-pack-attach]')).toContainText('coa L-0007.pdf');
   await expect(reportItem.locator('[data-date-lines]')).toContainText(
     'según informa el servidor de registros de VeilCore. No comprobado por este navegador',
@@ -415,7 +431,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await isolate(stranger, handlers);
   await stranger.route('**/proof/*', proofRoute);
   await stranger.goto(`${site}${reportLink.replace(/^https?:\/\/[^/]+/, '')}`);
-  await expect(stranger.locator('[data-verify-document]')).toContainText('Este registro es un documento', {
+  await expect(stranger.locator('[data-verify-document]')).toContainText('Este registro VeilCore es un documento', {
     timeout: 30_000,
   });
   await expect(stranger.getByText('No compartido por el titular')).toHaveCount(0);
@@ -442,5 +458,9 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   );
   await expect(stranger.locator('[data-document-not-dated]')).toHaveCount(0);
   await strangers.close();
+
+  // Once a pack has been made here, Home offers it by name.
+  await page.goto('/records?lang=es');
+  await expect(page.locator('[data-pack-link]')).toHaveText('Documentación de respaldo para REPROCANN / SEDRONAR');
   expectNoErrors(errors);
 });

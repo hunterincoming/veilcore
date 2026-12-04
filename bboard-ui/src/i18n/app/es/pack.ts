@@ -94,7 +94,7 @@ export const pack = {
   'app.pack.doc.col.name': 'Nombre e ID VeilCore',
   'app.pack.doc.col.date': 'Fechas',
   'app.pack.doc.col.figures': 'Cifras (tal como se sellaron)',
-  'app.pack.doc.col.about': 'Sobre',
+  'app.pack.doc.col.about': 'Se refiere a',
   'app.pack.doc.outside': 'Fecha del documento anterior a este período: un lote de cosecha del período trata sobre él.',
   'app.pack.doc.batchFigures': '{plants} plantas, {inFlower} en floración',
   'app.pack.doc.batchNoFigures': 'Sin recuentos sellados',
@@ -181,9 +181,9 @@ export const pack = {
   'app.pack.gap.unchecked.other':
     '{count} fechas son lo que informa el servidor de registros de VeilCore, no comprobadas en la red principal de Midnight por este navegador.',
   'app.pack.gap.testing.one':
-    'Un registro VeilCore recibió su fecha en la red con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esa fecha.',
+    'Un registro VeilCore recibió su fecha en Midnight con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esa fecha.',
   'app.pack.gap.testing.other':
-    '{count} registros VeilCore recibieron su fecha en la red con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esas fechas.',
+    '{count} registros VeilCore recibieron su fecha en Midnight con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esas fechas.',
   'app.pack.gap.locked.one':
     'Un registro VeilCore de este navegador está bloqueado (sellado con una clave que este navegador no tiene) y queda fuera.',
   'app.pack.gap.locked.other':
@@ -199,14 +199,14 @@ export const pack = {
   'app.pack.doc.notCovered':
     'No cubre: la nómina de usuarios, el informe del Director Médico, los movimientos y el almacenamiento del plan de cultivo, los domicilios de cultivo ni la documentación de traslado. Esos se presentan por separado.',
   'app.pack.doc.dateWritten': 'Fecha del documento: {date}',
-  'app.pack.doc.dateNet': 'Fecha en la red: {date}',
-  'app.pack.doc.dateNetReported': 'Fecha en la red: {date}, según informa el servidor de registros de VeilCore',
-  'app.pack.doc.dateNetNone': 'Fecha en la red: todavía ninguna',
+  'app.pack.doc.dateNet': 'Fecha en Midnight: {date}',
+  'app.pack.doc.dateNetReported': 'Fecha en Midnight: {date}, según informa el servidor de registros de VeilCore',
+  'app.pack.doc.dateNetNone': 'Fecha en Midnight: todavía ninguna',
   'app.pack.doc.netLater':
-    'La fecha en la red es posterior a la fecha del documento: este registro VeilCore solo muestra que ya existía el {date}.',
+    'La fecha en Midnight es posterior a la fecha del documento: este registro VeilCore solo muestra que ya existía el {date}.',
   'app.pack.doc.netAfterPeriod':
-    'La fecha en la red es posterior al fin del período: este registro VeilCore solo muestra que ya existía el {date}.',
-  'app.pack.doc.at': '{date} {time} (hora de Argentina, UTC−3)',
+    'La fecha en Midnight es posterior al fin del período: este registro VeilCore solo muestra que ya existía el {date}.',
+  'app.pack.doc.at': '{date} {time} (hora de Argentina, {zone})',
   'app.pack.doc.labUnvetted':
     '{signer}. VeilCore no verificó quién tiene esa clave, así que sus cifras no se muestran aquí.',
   'app.pack.doc.labSignatureLaw':
@@ -229,9 +229,11 @@ export const pack = {
   'app.pack.doc.signScope':
     'Con esta firma, la asociación declara que las cifras de las secciones 2 y 3 y los datos que escribió en sus registros son los que ella informa. Las líneas sobre fechas, códigos de prueba y enlaces de comprobación las genera VeilCore y cualquiera puede comprobarlas; no son una declaración de la asociación.',
   'app.pack.gap.netLater.one':
-    'Un registro VeilCore tiene una fecha en la red posterior a la fecha del documento. La documentación lo marca.',
+    'Un registro VeilCore se fechó en Midnight más de una semana después de la fecha del documento. La documentación lo marca.',
   'app.pack.gap.netLater.other':
-    '{count} registros VeilCore tienen una fecha en la red posterior a la fecha del documento. La documentación los marca.',
+    '{count} registros VeilCore se fecharon en Midnight más de una semana después de la fecha del documento. La documentación los marca.',
   'app.pack.doc.netLaterShort': 'Posterior a la fecha del documento (ver sección 6)',
   'app.pack.doc.netAfterPeriodShort': 'Posterior al período (ver sección 6)',
+  'app.pack.doc.dateGiven': 'Fecha indicada por la asociación: {date}',
+  'app.pack.doc.dateNetFailed': 'Fecha en Midnight: no confirmada (vea el enlace de comprobación)',
 } satisfies Partial<AppTranslation>;
