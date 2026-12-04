@@ -1443,7 +1443,7 @@ describe('the price', () => {
       expect(v, l).toBeTruthy();
       expect(v, l).not.toMatch(/today|for now|heute|vorerst|hoy|por ahora|aujourd|pour l.instant|現在|当面/i);
     }
-    const terms = fs.readFileSync(path.join(SRC, 'components/site/Terms.tsx'), 'utf8');
+    const terms = fs.readFileSync(path.join(SRC, 'i18n/terms/en.ts'), 'utf8');
     expect(terms).toMatch(/Using VeilCore is free\. /);
     expect(terms).not.toMatch(/free today/);
   });

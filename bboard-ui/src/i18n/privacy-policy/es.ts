@@ -256,6 +256,21 @@ export const policyEs: PolicyStrings = {
   'm.pp.rights.ask.p':
     'Escriba a hunter@veilcore.org para saber qué guardamos sobre usted, o para que lo eliminemos o corrijamos. Incluya los ID de los registros en cuestión: nuestro servidor encuentra los registros por su ID o por su clave de titular, no por su nombre.',
 
+  'm.pp.ar.t': 'Si usted está en la Argentina',
+  'm.pp.ar.who':
+    'A los datos personales que tenemos sobre usted se aplica la Ley 25.326 de Protección de los Datos Personales. Los responsables de la base de datos son los fundadores de VeilCore, que gestionan este sitio web, el servidor de registros y el servicio de tarifas. Escríbanos a hunter@veilcore.org.',
+  'm.pp.ar.what':
+    'Esos datos se describen más arriba: lo que nuestro servidor puede leer sobre sus registros, un resumen de un solo sentido de su clave de titular, su dirección IP en los historiales de solicitudes de nuestros proveedores de alojamiento y su correo electrónico, si nos escribe. Lo que usted escribe en un registro nos llega cifrado, y no tenemos la clave. Usamos estos datos solo para hacer funcionar VeilCore: fechar sus registros, guardarlos, mostrar lo que usted decida mostrar y limitar los abusos. Dárnoslos es voluntario, pero sin ellos no podemos fechar un registro.',
+  'm.pp.ar.health':
+    'No cargue en VeilCore datos de salud, como nombres, DNI, diagnósticos o tratamientos de pacientes. VeilCore no está hecho para eso.',
+  'm.pp.ar.abroad':
+    'Sus datos se tratan fuera de la Argentina. Railway (nuestro servidor de registros, el servicio de tarifas y el relé), Vercel (este sitio web) y Backblaze B2 (nuestras copias de seguridad) son empresas de los Estados Unidos, al igual que DigiCert, una de las autoridades de sellado de tiempo. Los demás servicios de la tabla de arriba también pueden estar fuera de la Argentina.',
+  'm.pp.ar.basis':
+    'La AAIP, la autoridad argentina de protección de datos personales, no incluye a los Estados Unidos entre los países con un nivel de protección adecuado. La base para enviar allí sus datos es su consentimiento: use VeilCore solo si está de acuerdo. Una organización en la Argentina que sea responsable de los datos que guarda en VeilCore puede pedirnos un acuerdo por escrito con las cláusulas modelo aprobadas por la Res. AAIP 188/2026.',
+  'm.pp.ar.rights':
+    'Puede pedirnos acceso a sus datos personales, y su rectificación o supresión (Ley 25.326, arts. 14 y 16). Escriba a hunter@veilcore.org con los ID de sus registros. Respondemos un pedido de acceso en un plazo de 10 días corridos, y uno de rectificación o supresión en 5 días hábiles. El acceso es gratuito. Un registro sellado se corrige sellando uno nuevo, y lo que está en Midnight o en Bitcoin no se puede borrar (ver arriba).',
+  'm.pp.ar.legend': 'La Resolución AAIP 14/2018 exige incluir este aviso sobre el órgano de control de la Ley 25.326:',
+
   'm.pp.changes.t': 'Cambios en esta política',
   'm.pp.changes.p': 'Publicaremos aquí cualquier cambio, con su fecha, antes de que se aplique.',
 

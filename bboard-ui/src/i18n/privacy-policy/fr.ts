@@ -260,6 +260,22 @@ export const policyFr: PolicyStrings = {
   'm.pp.rights.ask.p':
     'Écrivez à hunter@veilcore.org pour savoir ce que nous conservons sur vous, ou pour le faire supprimer ou corriger. Indiquez les identifiants des enregistrements concernés : notre serveur retrouve les enregistrements par leur identifiant ou votre clé de détenteur, pas par votre nom.',
 
+  'm.pp.ar.t': 'Si vous êtes en Argentine',
+  'm.pp.ar.who':
+    'La loi argentine de protection des données personnelles (loi 25.326) s’applique aux données personnelles que nous détenons sur vous. Les responsables de ces données sont les fondateurs de VeilCore, qui exploitent ce site, le registre et le service de frais. Écrivez-nous à hunter@veilcore.org.',
+  'm.pp.ar.what':
+    'Ces données sont décrites plus haut : ce que notre serveur peut lire sur vos enregistrements, un condensé à sens unique de votre clé de détenteur, votre adresse IP dans les journaux de requêtes de nos hébergeurs, et votre adresse e-mail si vous nous écrivez. Ce que vous saisissez dans un enregistrement nous parvient chiffré, et nous n’avons pas la clé. Nous n’utilisons ces données que pour faire fonctionner VeilCore : dater vos enregistrements, les conserver, montrer ce que vous choisissez de montrer et limiter les abus. Les fournir dépend de vous, mais sans elles nous ne pouvons pas dater un enregistrement.',
+  'm.pp.ar.health':
+    'Ne mettez pas de données de santé dans VeilCore, comme les noms, numéros d’identité, diagnostics ou traitements de patients. VeilCore n’est pas fait pour cela.',
+  'm.pp.ar.abroad':
+    'Vos données sont traitées hors d’Argentine. Railway (notre registre, le service de frais et le relais), Vercel (ce site) et Backblaze B2 (nos sauvegardes) sont des entreprises des États-Unis, tout comme DigiCert, l’une des autorités d’horodatage. Les autres services du tableau ci-dessus peuvent aussi se trouver hors d’Argentine.',
+  'm.pp.ar.basis':
+    'L’AAIP, l’autorité argentine de protection des données, ne compte pas les États-Unis parmi les pays offrant une protection adéquate. La base pour y envoyer vos données est votre consentement : n’utilisez VeilCore que si vous l’acceptez. Une organisation en Argentine responsable de données qu’elle conserve dans VeilCore peut nous demander un accord écrit reprenant les clauses types approuvées par la Rés. AAIP 188/2026.',
+  'm.pp.ar.rights':
+    'Vous pouvez nous demander l’accès à vos données personnelles, ainsi que leur rectification ou leur suppression (loi 25.326, art. 14 et 16). Écrivez à hunter@veilcore.org avec les identifiants de vos enregistrements. Nous répondons à une demande d’accès sous 10 jours calendaires, et à une demande de rectification ou de suppression sous 5 jours ouvrables. L’accès est gratuit. Un enregistrement scellé se corrige en en scellant un nouveau, et ce qui est sur Midnight ou Bitcoin ne peut pas être supprimé (voir plus haut).',
+  'm.pp.ar.legend':
+    'Le droit argentin (Rés. AAIP 14/2018) exige l’avis ci-dessous, en espagnol. Il indique que l’Agence d’accès à l’information publique (AAIP), qui contrôle l’application de la loi 25.326, traite les plaintes de toute personne dont les droits sur ses données personnelles ont été violés.',
+
   'm.pp.changes.t': 'Modifications de cette politique',
   'm.pp.changes.p': 'Nous publierons ici toute modification, avec sa date, avant qu’elle ne s’applique.',
 

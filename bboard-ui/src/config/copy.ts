@@ -275,10 +275,11 @@ export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: Readonly<Record<'proveDistinct' |
 export const PRACTICE_LABEL = AGREEMENTS_LIVE ? '' : 'Practice only';
 
 /**
- * Who runs VeilCore, as the terms of use say it (components/site/Terms.tsx). VeilCore is not
- * incorporated yet; once it is, this names the company.
+ * Who runs VeilCore, as the terms of use say it (m.terms.operator in i18n/terms/<lang>.ts, which
+ * terms.test.ts holds to this in English). VeilCore is not incorporated yet; once it is, this
+ * and the five m.terms.operator lines name the company.
  */
 export const OPERATOR = 'VeilCore’s founders, until VeilCore is incorporated';
 
-/** The date the terms of use last changed: change it with them. */
-export const TERMS_UPDATED = '28 November 2026';
+/** The day the terms of use last changed, as YYYY-MM-DD: change it with them (i18n/terms/). */
+export const TERMS_UPDATED = '2026-12-03';

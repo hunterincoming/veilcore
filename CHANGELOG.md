@@ -17,6 +17,14 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- The terms of use are now in all five languages. For users in Argentina the Spanish text
+  governs; for everyone else, the English. A new section for Argentina keeps the rights of
+  Argentina's consumer protection law. The privacy policy has a new section, "If you are in
+  Argentina", in every language: who is responsible for the data, what it is used for, that
+  it goes to companies in the United States and on what basis, the rights to see, correct and
+  delete it with the times we answer in, and the data protection authority's notice in its
+  official Spanish.
+
 ## 3 Dec 2026: veilcore.org release `79951a6`
 
 - veilcore.org and the test site are now put on Vercel through Vercel's own web API, from the

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { policyEn } from './privacy-policy/en';
+import { termsEn } from './terms/en';
 
 export const en = {
   // Header and footer
@@ -768,7 +769,6 @@ export const en = {
   'm.foot.verify': 'Check a record',
   'm.foot.fine': 'Evidence you held a record by a date. Not a title to what it describes.',
   'm.foot.terms': 'Terms of use',
-  'm.terms.inEnglish': 'These terms are in English, and the English text governs.',
 
   'm.verify.label': 'Check',
   'm.verify.title': 'Check a record',
@@ -927,6 +927,7 @@ export const en = {
     'This release was built from code with changes not yet committed, so its files are not exactly the published code at that commit.',
   // The privacy policy veilcore.org shows at /privacy (components/site/PrivacyPolicy.tsx).
   ...policyEn,
+  ...termsEn,
 } as const;
 
 export type StringKey = keyof typeof en;
