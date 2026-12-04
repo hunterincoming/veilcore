@@ -65,7 +65,7 @@ export const log = {
   'app.log.refId': 'Votre propre numéro de lot ou de référence',
   'app.log.registration': 'N° d’inscription de la variété, si elle est inscrite',
   'app.log.registrationHelp':
-    'Tel qu’il figure sur l’attestation, par exemple « INASE RNC n° … ». Scellé dans les notes de l’enregistrement. C’est votre déclaration : personne ne la vérifie.',
+    'Tel qu’il figure sur l’attestation, par exemple « INASE RNC n° … ». Scellé dans les notes de l’enregistrement. C’est votre déclaration : personne ne la vérifie. Un numéro seul doit être le n° d’inscription de l’INASE, pas celui de la demande.',
   'app.log.registrationPendingTick': 'Demandée, pas encore inscrite',
   'app.log.registrationPendingLabel': 'N° de dossier de la demande en cours',
   'app.log.registrationPendingHelp':

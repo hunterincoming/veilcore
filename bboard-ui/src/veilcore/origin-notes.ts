@@ -231,8 +231,12 @@ export const parseOriginBlock = (notes: unknown): { origin: Partial<Origin>; res
 const FILE_NUMBER = /(?<![\p{L}\p{N}])ex[\s\-–—]*\d{4}[\s\-–—]*\d{4,}/iu;
 
 /** Words that say a registration is applied for and not granted, anywhere in the value. */
+//   Short forms a holder copies from a receipt count too (review of #316, round 4): "Exp." or
+//   "Exp" before a number, "Expdte.", "Sol.", "Trám.", "provisorio", "en proceso". "Sol" and
+//   "Trám" only with their full stop, and "Exp" only with a full stop or a number after it, so a
+//   variety called "Sol" or a word like "Experimental" is not taken for one.
 const PENDING_WORDS =
-  /(?<![\p{L}])(?:en\s+tr[aá]mite|tr[aá]mite|pendiente|solicitud|solicitad[ao]|presentad[ao]|expte|expediente|pending|applied|application|in\s+bearbeitung|beantragt|antrag|en\s+cours|demande|demandée)(?![\p{L}])|申請|出願/iu;
+  /(?<![\p{L}])(?:en\s+tr[aá]mite|tr[aá]mite|tr[aá]m\.|pendiente|solicitud|solicitad[ao]|sol\.|presentad[ao]|provisori[ao]|en\s+proceso|expte|expdte|exp(?:\.|(?=\s*\d))|expediente|pending|applied|application|in\s+bearbeitung|beantragt|antrag|en\s+cours|demande|demandée)(?![\p{L}])|申請|出願/iu;
 
 /** Whether a value mentions an Argentine file number anywhere (the form says so). */
 export const mentionsFile = (v: string | undefined): boolean => FILE_NUMBER.test(flattenAnswer(v));
@@ -251,17 +255,22 @@ export const looksPending = (v: string | undefined): boolean => {
 /**
  * The only values read as a granted registration number (review of #316, round 3: list what is
  * granted, never guess what is pending). The whole value is an optional prefix and one number:
- *   - "RNC" or "RNPC" (optionally after "INASE", optionally with "N°", "Nº", "n.º", "Nro.", "No."),
- *     then digits, which may carry a thousands dot or a year ("1234", "1.234", "1234/2019");
- *   - or "Registro" and/or "N°", "Nº", "n.º", "Nro.", "No.", or nothing, then plain digits only.
+ *   - "RNC" or "RNPC" (optionally after "INASE", optionally with "N°", "Nº", "n.º", "Nro.", "No.",
+ *     "Nr."), then digits, which may carry a thousands dot or a year ("1234", "1.234", "1234/2019"),
+ *     or the same digits written the Japanese way, "第1234号";
+ *   - or "Registro" and/or "N°", "Nº", "n.º", "Nro.", "No.", "Nr.", or nothing, then plain digits
+ *     only (or "第1234号").
+ * "Nr." and 第…号 are what the German and Japanese hints show (review of #316, round 4); they
+ * change only how the number is introduced, so a pending word or file number still wins.
  * Spaces around it and one trailing full stop are allowed; nothing else. INASE's own notices
  * name a registration by its resolution and file number and print no separate RNC number
  * (Boletín Oficial, e.g. Res. INASE 315/2024 and 260/2022), so the shape is kept to what a
  * holder would copy from a constancia, and anything else is shown as typed, never as a number.
  */
-const NUMERO = String.raw`(?:N\s?[°º]|n\.?\s?[º°]\.?|Nro\.?|No\.?|N\.)`;
+const NUMERO = String.raw`(?:N\s?[°º]|n\.?\s?[º°]\.?|Nro\.?|Nr\.?|No\.?|N\.)`;
+const RNC_DIGITS = String.raw`\d{1,6}(?:\.\d{3})?(?:/\d{2,4})?`;
 const GRANTED = new RegExp(
-  String.raw`^(?:(?:INASE\s+)?RN(?:P)?C\s*(?:${NUMERO}\s*)?\d{1,6}(?:\.\d{3})?(?:/\d{2,4})?|(?:Registro\s*)?(?:${NUMERO}\s*)?\d{1,6})\s*\.?$`,
+  String.raw`^(?:(?:INASE\s+)?RN(?:P)?C\s*(?:(?:${NUMERO}\s*)?${RNC_DIGITS}|第\s*${RNC_DIGITS}\s*号)|(?:Registro\s*)?(?:(?:${NUMERO}\s*)?\d{1,6}|第\s*\d{1,6}\s*号))\s*\.?$`,
   'iu',
 );
 export const grantedNumber = (v: string | undefined): string | undefined => {
