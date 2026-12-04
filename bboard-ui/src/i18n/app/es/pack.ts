@@ -212,7 +212,7 @@ export const pack = {
   'app.pack.doc.labUnvetted':
     '{signer}. VeilCore no verificó quién tiene esa clave, así que sus cifras no se muestran aquí.',
   'app.pack.doc.labSignatureLaw':
-    'La firma de un laboratorio dentro de VeilCore es una firma electrónica (Ley 25.506, art. 5), no una firma digital. El informe que vale es el del laboratorio.',
+    'La firma de un laboratorio dentro de VeilCore es una firma electrónica (Ley 25.506, art. 5); no es una firma digital. El informe que vale es el del laboratorio.',
   'app.pack.doc.qrLabel': 'Código QR: enlace de comprobación del ID VeilCore {id}',
   'app.pack.doc.linkNoOwner':
     'Un enlace de comprobación muestra que un registro VeilCore ya existía a una fecha. No muestra quién lo tiene: cualquiera que conozca su ID y su código de prueba puede citarlo. Si se lo piden, la asociación muestra que lo tiene con lo que solo ella guarda: el archivo sellado y los datos sellados de cada registro VeilCore, que vuelven a dar el mismo código de prueba. Para un registro de planta también puede responder, desde su navegador, a un pedido de prueba en Midnight.',

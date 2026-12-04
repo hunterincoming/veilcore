@@ -992,7 +992,7 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
   });
 
   it('lab signatures are electronic signatures, never digital ones', () => {
-    expect(html(made(ALL))).toContain('es una firma electrónica (Ley 25.506, art. 5), no una firma digital');
+    expect(html(made(ALL))).toContain('es una firma electrónica (Ley 25.506, art. 5); no es una firma digital');
   });
 });
 
