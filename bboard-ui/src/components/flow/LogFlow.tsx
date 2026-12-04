@@ -29,6 +29,7 @@ import {
   Autocomplete,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   Collapse,
@@ -77,6 +78,9 @@ import { accountState, useAccountState } from '../../veilcore/account-copy';
 import { copyCountsHere, savedWithVeilCore } from './way-back';
 import { IntakeBanner } from './IntakePage';
 import { allowRecord, loadIntake } from '../../veilcore/intake';
+import { ArgentinaCannabisCaution } from './ArgentinaCannabisCaution';
+import { PersonalDataWarning } from '../PersonalDataWarning';
+import { isCannabisRecord } from '../../veilcore/royalty-terms';
 import { FlowFrame, ScreenHeading, focusScreenHeading, softDisabled, visuallyHidden } from './FlowFrame';
 import { useT, useRecordT, rich, type Translator } from '../../i18n/app';
 import { forKind } from '../../i18n/translate';
@@ -120,6 +124,10 @@ import {
   ORIGIN_MAX,
   ORIGIN_SOURCES,
   emptyOrigin,
+  grantedNumber,
+  looksPending,
+  registrationState,
+  sealedRegistration,
   type OriginSource,
 } from '../../veilcore/origin-notes';
 import { OriginReviewLine, OriginStep } from './OriginStep';
@@ -795,6 +803,10 @@ const PlantForm: React.FC<{
               onChange={(e) => set('taxon', e.target.value)}
               fullWidth
             />
+            {/* Argentine law, in Spanish only, under "More" beside the box that triggers it (review of #316). */}
+            {tr.lang === 'es' && isCannabisRecord({ profile: 'plant', taxon: draft.taxon }) && (
+              <ArgentinaCannabisCaution />
+            )}
             <TextField
               select
               label={t('app.log.howMade')}
@@ -842,14 +854,41 @@ const PlantForm: React.FC<{
               onChange={(e) => set('refId', e.target.value)}
               fullWidth
             />
-            <TextField
-              label={t('app.log.registration')}
-              value={draft.registration ?? ''}
-              onChange={(e) => set('registration', e.target.value.slice(0, ORIGIN_MAX))}
-              helperText={t('app.log.registrationHelp')}
-              slotProps={{ htmlInput: { 'data-registration': '' } }}
-              fullWidth
-            />
+            <Box>
+              <TextField
+                label={t(draft.registrationPending ? 'app.log.registrationPendingLabel' : 'app.log.registration')}
+                value={draft.registration ?? ''}
+                onChange={(e) => set('registration', e.target.value.slice(0, ORIGIN_MAX))}
+                helperText={
+                  !draft.registrationPending && looksPending(draft.registration)
+                    ? t('app.log.registrationLooksPending')
+                    : !draft.registrationPending &&
+                        (draft.registration ?? '').trim() !== '' &&
+                        !grantedNumber(draft.registration)
+                      ? t('app.log.registrationNotNumber')
+                      : t(draft.registrationPending ? 'app.log.registrationPendingHelp' : 'app.log.registrationHelp')
+                }
+                slotProps={{
+                  htmlInput: draft.registrationPending
+                    ? { 'data-registration-pending': '' }
+                    : { 'data-registration': '' },
+                }}
+                fullWidth
+              />
+              <FormControlLabel
+                sx={{ mt: 0.5, minHeight: 44 }}
+                control={
+                  <Checkbox
+                    checked={!!draft.registrationPending}
+                    onChange={(e) => set('registrationPending', e.target.checked)}
+                    slotProps={{
+                      input: { 'data-registration-pending-tick': '' } as React.InputHTMLAttributes<HTMLInputElement>,
+                    }}
+                  />
+                }
+                label={t('app.log.registrationPendingTick')}
+              />
+            </Box>
             <TextField
               label={t('app.log.notes')}
               value={draft.notes}
@@ -985,7 +1024,16 @@ const Review: React.FC<{
     draft.breedingMethod ? t('app.log.x.madeBy', { v: breedingMethodWords(draft.breedingMethod, tr) }) : '',
     draft.photos.length ? tp('app.log.photos', draft.photos.length) : '',
     draft.refId ? t('app.log.x.ref', { v: draft.refId }) : '',
-    draft.registration?.trim() ? t('app.log.x.registration', { v: draft.registration.trim() }) : '',
+    ...(() => {
+      // Shown as every reader will show it (origin-notes.ts registrationState): a number only in the
+      // strict granted shape, pending as pending, anything else as the holder's own words.
+      const r = registrationState(sealedRegistration(draft.registration?.trim(), draft.registrationPending));
+      return [
+        r.kind === 'registered' ? t('app.log.x.registration', { v: r.number }) : '',
+        r.kind === 'pending' ? t('app.log.x.registrationPending', { v: r.file }) : '',
+        r.kind === 'stated' ? t('app.log.x.registrationStated', { v: r.text }) : '',
+      ];
+    })(),
     draft.notes ? t('app.log.x.notes') : '',
   ].filter(Boolean);
   const change = t('app.common.change');
@@ -1028,6 +1076,11 @@ const Review: React.FC<{
           />
           {originApplies(draft) && <OriginReviewLine origin={draft.origin} onChange={onChangeOrigin} />}
         </Box>
+      )}
+      {!animal && !strain && (
+        <PersonalDataWarning
+          texts={[draft.strainName, draft.bredBy, draft.refId, draft.registration, draft.notes, draft.selectedFor]}
+        />
       )}
       {/* Easy-mode review, 19 Nov: a first-time user met eight bullets of protocol here before the
           button. Now two plain sentences (above and here), and one "What gets published?" link that

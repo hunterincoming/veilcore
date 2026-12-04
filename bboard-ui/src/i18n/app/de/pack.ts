@@ -67,6 +67,8 @@ export const pack = {
   'app.pack.doc.col.registration': 'Registernummer der Sorte',
   'app.pack.doc.col.record': 'VeilCore-ID',
   'app.pack.doc.regNone': 'Keine Nummer in VeilCore angegeben',
+  'app.pack.doc.regPending': 'Beantragt, noch nicht eingetragen ({file})',
+  'app.pack.doc.regStated': 'Angabe des Vereins: {text}',
   'app.pack.doc.varietyNone': 'Die Anbauchargen in diesen VeilCore-Einträgen nennen keinen Ausgangseintrag.',
   'app.pack.doc.sourceMissing': '{name} (VeilCore-ID {id}): von einer Anbaucharge genannt, nicht in diesem Browser.',
   'app.pack.doc.plants': '2. Pflanzen',

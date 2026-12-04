@@ -100,6 +100,8 @@ export const origin = {
   'app.origin.x.mlsStat': 'Système multilatéral (MCPD) : {v}',
   'app.origin.x.ancest': 'Pedigree : {v}',
   'app.origin.x.registration': 'Inscription de la variété : {v}',
+  'app.origin.x.registrationPending': 'Inscription de la variété en cours : {v}',
+  'app.origin.x.registrationStated': 'Inscription de la variété, selon le détenteur : {v}',
   'app.origin.mcpdExample': 'Par exemple : {v} ({meaning})',
   'app.origin.mcpd.sampStat.wild': 'sauvage',
   'app.origin.mcpd.sampStat.weedy': 'adventice',

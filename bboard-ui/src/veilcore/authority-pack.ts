@@ -42,7 +42,7 @@ import { aboutIdsOf } from './document-chain';
 import { documentKindOf } from './document-kind';
 import { isDocument } from './document-profile';
 import { labStands } from './claim-call';
-import { parseOriginBlock } from './origin-notes';
+import { parseOriginBlock, registrationState, type RegistrationState } from './origin-notes';
 import { parseStageHeader } from '../components/stage/stage-notes';
 import type { Translator } from '../i18n/translate';
 import { networkWords } from '../i18n/network-words';
@@ -118,11 +118,21 @@ export const isChromatographyReport = (r: StrainRecord): boolean =>
  */
 export const REGISTRATION_SEALED_FROM = Date.parse('2026-11-19T00:00:00Z');
 
-/** The variety registration number sealed in a source record's notes, or ''. */
-export const registrationOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): string =>
+/**
+ * What a source record's notes say about its variety's registration (origin-notes.ts
+ * registrationState): a number in the strict granted shape, a pending application, the holder's
+ * own words, or nothing. Only the first is ever printed as a registration number.
+ */
+export const registrationStateOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): RegistrationState =>
   typeof r.loggedAt === 'number' && r.loggedAt >= REGISTRATION_SEALED_FROM
-    ? (parseOriginBlock(parseStageHeader(r.notes).rest).origin.registration ?? '').trim()
-    : '';
+    ? registrationState(parseOriginBlock(parseStageHeader(r.notes).rest).origin)
+    : { kind: 'none' };
+
+/** The granted variety registration number sealed in a source record's notes, or '' (strict shape only). */
+export const registrationOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): string => {
+  const s = registrationStateOf(r);
+  return s.kind === 'registered' ? s.number : '';
+};
 
 /** The records a pack covers. Worked out from the records this browser holds; nothing is sent. */
 export type PackSelection = {
@@ -536,7 +546,9 @@ export const buildPack = (
     if (!(reports.get(lot.id) ?? []).length) gaps.push({ kind: 'chromatography', lot: lot.refId || lot.strainName });
   if (!selection.lots.length) gaps.push({ kind: 'noLots' });
   if (!selection.batches.some((b) => !b.outside)) gaps.push({ kind: 'noBatches' });
-  for (const s of selection.sources) if (!registrationOf(s)) gaps.push({ kind: 'registration', source: s.strainName });
+  // Only a variety with nothing written is a gap: pending or the holder's own words show, labelled, in the table.
+  for (const s of selection.sources)
+    if (registrationStateOf(s).kind === 'none') gaps.push({ kind: 'registration', source: s.strainName });
   for (const m of selection.missingSources) gaps.push({ kind: 'source', name: m.name });
   if (!whole(counts.plants)) gaps.push({ kind: 'plants' });
   if (!whole(counts.inFlower)) gaps.push({ kind: 'inFlower' });

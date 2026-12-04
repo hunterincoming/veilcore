@@ -128,7 +128,11 @@ export const document = {
   'app.doc.nums.which': 'Welche Zahlen',
   'app.doc.nums.none': 'Keine',
   'app.doc.nums.bad': 'Eine Zahl mit höchstens {places} Nachkommastellen, etwa 0,21.',
-  'app.doc.need.numbers': 'Eine der Zahlen kann dieses Formular nicht aufnehmen. Korrigieren oder löschen Sie sie.',
+  'app.doc.need.numbers':
+    'Eine der Zahlen kann dieses Formular nicht aufnehmen ({fields}). Korrigieren oder löschen Sie sie.',
+  'app.doc.nums.ambiguous':
+    '„{v}“ kann {a} oder {b} bedeuten. Schreiben Sie {a} ohne Tausenderpunkt oder {b} mit Dezimalkomma.',
+  'app.doc.nums.badFormat': 'Nur die Zahl, etwa 51200 oder 12,5.',
   'app.doc.need.aNumber': 'Geben Sie mindestens eine Zahl ein oder wählen Sie „Keine“.',
   'app.doc.schema.potency': 'Cannabinoidgehalt',
   'app.doc.schema.seed-quality': 'Saatgutqualität',
