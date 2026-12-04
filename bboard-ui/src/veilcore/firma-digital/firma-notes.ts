@@ -22,10 +22,12 @@
 //   Revocation: not checked
 //   Checked in the sealer's browser: 2026-12-03T18:00:00Z
 //
-// A block is what the sealer's browser found, sealed and dated with the record: nobody else
-// vouches for it. The check page never shows it as checked: it checks the file again itself
-// (DocumentCheck.tsx) and says whether that agrees. Holder notes can't pose as a block: the
-// marker in anything typed is changed before the blocks are added (guardFirmaNotes).
+// A block is only what the sealer says their browser found. Anyone can write notes (the SDK, the
+// registry's API, a hand-made record), so a block is never shown as a signature: no page draws
+// the firma digital line from it (review of #325, B2). Pages say "the sealer says …, pick the file
+// to check it" (DocumentParts.tsx SealedFirmaLines), and the line itself appears only once the
+// file has been checked again in the reader's browser (FirmaAgain). The site's own form can't
+// make typed notes pose as a block: the marker in anything typed is changed (guardFirmaNotes).
 // SPDX-License-Identifier: Apache-2.0
 
 import type { FirmaResult, NotDigitalReason, Revocation } from './verify';
@@ -55,7 +57,14 @@ export type SealedFirma = {
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
-const REASONS: readonly NotDigitalReason[] = ['no-chain', 'not-valid-then', 'revoked', 'key-usage'];
+const REASONS: readonly NotDigitalReason[] = [
+  'no-chain',
+  'key-usage',
+  'restricted',
+  'not-valid-then',
+  'expired-untimed',
+  'revoked',
+];
 
 /** One line, no control or invisible characters, at most 200 characters, no leading or trailing space. */
 const flat = (s: string | undefined): string =>
@@ -90,13 +99,17 @@ const revocationLine = (r: Revocation | undefined): string =>
       : 'not checked'
     : r.kind === 'good'
       ? `not revoked, CRL of ${r.crlDate}`
-      : `revoked ${r.at}, CRL of ${r.crlDate}`;
+      : r.kind === 'stale'
+        ? `not checked, only a CRL of ${r.crlDate}, older than the signing time`
+        : `revoked ${r.at}, CRL of ${r.crlDate}`;
 
 const readRevocation = (v: string): Revocation | undefined => {
   if (v === 'not checked') return { kind: 'not-checked', ocsp: false };
   if (v === 'not checked (an OCSP answer is in the file, not read)') return { kind: 'not-checked', ocsp: true };
   let m = /^not revoked, CRL of (\S+)$/.exec(v);
   if (m && ISO.test(m[1])) return { kind: 'good', crlDate: m[1] };
+  m = /^not checked, only a CRL of (\S+), older than the signing time$/.exec(v);
+  if (m && ISO.test(m[1])) return { kind: 'stale', crlDate: m[1] };
   m = /^revoked (\S+), CRL of (\S+)$/.exec(v);
   if (m && ISO.test(m[1]) && ISO.test(m[2])) return { kind: 'revoked', at: m[1], crlDate: m[2] };
   return undefined;

@@ -8,17 +8,17 @@ export const firma = {
   'app.doc.firma.checking': 'Suche nach einer Signatur in {name} …',
   'app.doc.firma.digital':
     'Digital signiert (firma digital, Argentinien) von: {who}, Zertifikat ausgestellt von {issuer}',
-  'app.doc.firma.electronic': 'Firma electrónica, keine firma digital: signiert von {who}, laut Zertifikat.',
+  'app.doc.firma.electronic':
+    'Firma electrónica, keine firma digital: Ein Zertifikat, das niemand geprüft hat, nennt als signierende Person {who}.',
   'app.doc.firma.why.no-chain': 'Das Zertifikat führt nicht zur AC Raíz, Argentiniens Wurzel für die firma digital.',
   'app.doc.firma.why.not-valid-then': 'Das Zertifikat war am Tag der Signatur nicht gültig.',
-  'app.doc.firma.why.revoked': 'Das Zertifikat war vor dem Tag der Signatur widerrufen.',
+  'app.doc.firma.why.revoked': 'Laut der Liste des Zertifizierers in der Datei ist das Zertifikat widerrufen.',
   'app.doc.firma.why.key-usage': 'Das Zertifikat ist nicht zum Signieren von Dokumenten bestimmt.',
   'app.doc.firma.broken':
     '{name} hat eine Signatur, die nicht dazu passt: Die Datei wurde nach dem Signieren geändert, oder die Signatur ist beschädigt.',
   'app.doc.firma.unsupported': '{name} hat eine Signatur einer Art, die diese Seite nicht prüfen kann.',
   'app.doc.firma.unreadable': '{name} hat eine Signatur in einem Format, das diese Seite nicht kennt.',
   'app.doc.firma.sealedWith': 'Was gefunden wurde, wird mit dem Eintrag versiegelt.',
-  'app.doc.firma.recorded': 'Beim Versiegeln gefunden, im Browser der Person, die versiegelt hat:',
   'app.doc.firma.recordedPick': 'Wählen Sie oben die Datei, um es hier selbst zu prüfen.',
   'app.doc.firma.again': 'Hier erneut geprüft, aus der Datei:',
   'app.doc.firma.againSame': 'Dasselbe, was beim Versiegeln gefunden wurde.',
@@ -51,4 +51,19 @@ export const firma = {
   'app.doc.firma.d.content': 'Ob stimmt, was im Dokument steht.',
   'app.doc.firma.d.electronic':
     'Eine firma electrónica ist eine Signatur, aber ohne die Vermutungen der firma digital (Ley 25.506, Art. 5): Wird sie bestritten, muss sie beweisen, wer sich auf sie beruft.',
+  'app.doc.firma.electronicChained':
+    'Firma electrónica, keine firma digital: signiert von {who}, Zertifikat ausgestellt von {issuer}.',
+  'app.doc.firma.digitalNotWhole':
+    'Signiert (firma digital) von {who}, Zertifikat ausgestellt von {issuer}, aber der Datei wurde nach dem Signieren etwas hinzugefügt: Was Sie sehen, ist vielleicht nicht, was signiert wurde.',
+  'app.doc.firma.digitalFormer':
+    'Signiert (firma digital) von {who} mit einem Zertifikat von {issuer}, der heute nicht auf der Liste der zugelassenen Zertifizierer steht.',
+  'app.doc.firma.why.restricted': 'Das Zertifikat enthält eine Einschränkung, die diese Seite nicht lesen kann.',
+  'app.doc.firma.why.expired-untimed':
+    'Das Zertifikat ist abgelaufen, und nur die eigene Uhr der signierenden Person sagt, dass vorher signiert wurde.',
+  'app.doc.firma.d.org': 'Das Zertifikat nennt auch {org}. Das zeigt nicht, dass diese Person dafür spricht.',
+  'app.doc.firma.d.revStale':
+    'Ob das Zertifikat zum Zeitpunkt der Signatur widerrufen war: Die Liste widerrufener Zertifikate in der Datei ist vom {date}, also älter.',
+  'app.doc.firma.sealedSays':
+    'Die Person, die versiegelt hat, sagt, ihr Browser habe eine Signatur von {who} gefunden ({kind}, Zertifikat von {issuer}). Hier hat das niemand geprüft.',
+  'app.doc.firma.recordedPickOwn': 'Zum Prüfen wählen Sie die Datei unten unter „Ist das dieselbe Datei?“.',
 } satisfies Partial<AppTranslation>;

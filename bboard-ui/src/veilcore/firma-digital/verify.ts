@@ -28,6 +28,8 @@ import { FORMER_CERTIFIERS, LICENSED_CERTIFIERS } from './certifiers';
 export type Revocation =
   | { readonly kind: 'not-checked'; readonly ocsp: boolean }
   | { readonly kind: 'good'; readonly crlDate: string }
+  /** The only usable list in the file is older than the signing time: it says nothing about then. */
+  | { readonly kind: 'stale'; readonly crlDate: string }
   | { readonly kind: 'revoked'; readonly at: string; readonly crlDate: string };
 
 export type FirmaStatus =
@@ -44,7 +46,25 @@ export type FirmaStatus =
   /** A document timestamp (ETSI.RFC3161), not a person's signature: not checked here. */
   | 'doc-timestamp';
 
-export type NotDigitalReason = 'no-chain' | 'not-valid-then' | 'revoked' | 'key-usage';
+/**
+ * Why a signature that matches is not firma digital:
+ *   no-chain         its certificate doesn't lead to AC Raíz;
+ *   key-usage        its certificate isn't one for signing documents (a certifier's, a time
+ *                    stamp's, or one whose key usage leaves signing out);
+ *   restricted       its certificate (or one above it) has a critical extension this code can't read;
+ *   not-valid-then   its certificate wasn't valid at the signing time;
+ *   expired-untimed  only the signer's own clock dates the signature, and the certificate has
+ *                    expired since: nothing shows it was signed while the certificate was valid;
+ *   revoked          the certifier's list in the file has it revoked, before a trusted signing
+ *                    time, or at any date when only the signer's clock dates the signature.
+ */
+export type NotDigitalReason =
+  | 'no-chain'
+  | 'key-usage'
+  | 'restricted'
+  | 'not-valid-then'
+  | 'expired-untimed'
+  | 'revoked';
 
 export type FirmaResult = {
   readonly status: FirmaStatus;
@@ -84,6 +104,8 @@ export type Trust = {
   readonly roots: readonly { readonly name: string; readonly der: Uint8Array }[];
   /** Certificates that may complete a chain. Never trusted on their own. */
   readonly helpers: readonly Uint8Array[];
+  /** Certifiers counted as licensed besides LICENSED_CERTIFIERS, by CUIT (test builds only). */
+  readonly listed?: Readonly<Record<string, string>>;
 };
 
 const fromB64 = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -98,13 +120,39 @@ const pinned = async (list: readonly PinnedCert[]) => {
   return out;
 };
 
+/**
+ * Only in the end-to-end build (package.json e2e:build sets VITE_E2E_FIXTURES=1): a made-up root
+ * and certifier the browser test puts in this browser, so the firma digital path can be walked
+ * (e2e/firma-digital.spec.ts). The condition is a constant in every other build, so this is not in
+ * the site's code at all, the way instant-stamp.ts handles the test's own time stamp authority.
+ */
+const e2eTrust = (): { roots: { name: string; der: Uint8Array }[]; listed: Record<string, string> } => {
+  if (import.meta.env.VITE_E2E_FIXTURES !== '1') return { roots: [], listed: {} };
+  try {
+    const v = JSON.parse(localStorage.getItem('veilcore.e2e.firma-root') ?? 'null') as {
+      root?: unknown;
+      cuit?: unknown;
+      name?: unknown;
+    } | null;
+    if (!v || typeof v.root !== 'string' || typeof v.cuit !== 'string' || typeof v.name !== 'string')
+      return { roots: [], listed: {} };
+    return { roots: [{ name: 'E2E TEST ROOT', der: fromB64(v.root) }], listed: { [v.cuit]: v.name } };
+  } catch {
+    return { roots: [], listed: {} };
+  }
+};
+
 let productionTrust: Promise<Trust> | undefined;
 /** AC Raíz 2007 and 2016, and the licensed certifiers' certificates as helpers. Nothing else. */
 export const acRaizTrust = (): Promise<Trust> =>
-  (productionTrust ??= (async () => ({
-    roots: await pinned(AC_RAIZ_ROOTS),
-    helpers: (await pinned(LICENSED_INTERMEDIATES)).map((p) => p.der),
-  }))());
+  (productionTrust ??= (async () => {
+    const e2e = e2eTrust();
+    return {
+      roots: [...(await pinned(AC_RAIZ_ROOTS)), ...e2e.roots],
+      helpers: (await pinned(LICENSED_INTERMEDIATES)).map((p) => p.der),
+      ...(Object.keys(e2e.listed).length ? { listed: e2e.listed } : {}),
+    };
+  })());
 
 // ---- the chain ------------------------------------------------------------------------------
 
@@ -140,6 +188,10 @@ const chain = async (
       // A certifier: marked as one, and allowed to sign certificates.
       if (cand.cert.ca !== true) continue;
       if (cand.cert.keyUsage !== undefined && !(cand.cert.keyUsage & KU.keyCertSign)) continue;
+      // Its path length: how many certifiers may stand between it and the signer (all of AC Raíz's
+      // licensed certifiers say 0). And nothing critical it can't be checked against.
+      if (cand.cert.pathLen !== undefined && path.length > cand.cert.pathLen) continue;
+      if (cand.cert.unknownCritical) continue;
       let ok = false;
       try {
         ok = await verifyWith(cand.cert, cur.sigAlg, cur.signature, cur.tbs, { allowSha1: SHA1_OK.has(curSha) });
@@ -179,9 +231,13 @@ const poolOf = async (trust: Trust, fromFile: readonly Certificate[]): Promise<P
 const CUIT = /\b(?:CUIT|CUIL)\s*(\d{11})\b/;
 
 /** The licensed certifier a certificate names, by the CUIT in its serialNumber. */
-export const certifierOf = (c: Certificate): { name: string; listed: boolean } => {
+export const certifierOf = (
+  c: Certificate,
+  extra: Readonly<Record<string, string>> = {},
+): { name: string; listed: boolean } => {
   const cuit = CUIT.exec(attr(c.subject, OIDS.serialNumber) ?? '')?.[1];
   if (cuit && LICENSED_CERTIFIERS[cuit]) return { name: LICENSED_CERTIFIERS[cuit], listed: true };
+  if (cuit && extra[cuit]) return { name: extra[cuit], listed: true };
   if (cuit && FORMER_CERTIFIERS[cuit]) return { name: FORMER_CERTIFIERS[cuit], listed: false };
   return { name: attr(c.subject, OIDS.cn) ?? attr(c.subject, OIDS.o) ?? '?', listed: false };
 };
@@ -255,10 +311,22 @@ const checkTimestamp = async (
   }
 };
 
-const revocationOf = async (sd: SignedData, leaf: Certificate, issuer: Certificate): Promise<Revocation> => {
+/**
+ * The signer's status on the newest usable list the file carries from its certifier: signed by
+ * that certifier, which may sign lists (cRLSign), and whole (not a delta or partial list). A list
+ * older than `at` (the signing time) says nothing about then: 'stale'.
+ */
+const revocationOf = async (
+  sd: SignedData,
+  leaf: Certificate,
+  issuer: Certificate,
+  at: string,
+): Promise<Revocation> => {
   let best: { date: string; revokedAt?: string } | undefined;
+  if (issuer.keyUsage !== undefined && !(issuer.keyUsage & KU.cRLSign))
+    return { kind: 'not-checked', ocsp: sd.ocspCount > 0 };
   for (const crl of sd.crls) {
-    if (!eq(crl.issuerDer, leaf.issuerDer)) continue;
+    if (!eq(crl.issuerDer, leaf.issuerDer) || crl.unusable) continue;
     let ok = false;
     try {
       ok = await verifyWith(issuer, crl.sigAlg, crl.signature, crl.tbs);
@@ -270,6 +338,7 @@ const revocationOf = async (sd: SignedData, leaf: Certificate, issuer: Certifica
     best = { date: crl.thisUpdate, revokedAt: crl.revoked.get(hex(leaf.serial)) };
   }
   if (!best) return { kind: 'not-checked', ocsp: sd.ocspCount > 0 };
+  if (!best.revokedAt && Date.parse(best.date) < Date.parse(at)) return { kind: 'stale', crlDate: best.date };
   return best.revokedAt
     ? { kind: 'revoked', at: best.revokedAt, crlDate: best.date }
     : { kind: 'good', crlDate: best.date };
@@ -331,8 +400,8 @@ const checkOne = async (pdf: Uint8Array, sig: PdfSignature, trust: Trust, now: s
       revocation: { kind: 'not-checked', ocsp: sd.ocspCount > 0 },
     };
   }
-  const certifier = certifierOf(found.path[0].cert);
-  const revocation = await revocationOf(sd, cert, found.path[0].cert);
+  const certifier = certifierOf(found.path[0].cert, trust.listed);
+  const revocation = await revocationOf(sd, cert, found.path[0].cert, checkedAt.time);
   const chained = {
     ...common,
     issuer: certifier.name,
@@ -340,14 +409,36 @@ const checkOne = async (pdf: Uint8Array, sig: PdfSignature, trust: Trust, now: s
     root: found.root,
     revocation,
   };
-  if (![cert, ...found.path.map((p) => p.cert)].every((c) => within(c, checkedAt.time)))
+  const path = [cert, ...found.path.map((p) => p.cert)];
+  // Only a timestamp that leads to AC Raíz dates the signature; the signer's own clock can be set
+  // to any day. Without one, the certificate must still be valid today, and any revocation counts.
+  const trusted = checkedAt.from === 'timestamp';
+  if (cert.unknownCritical) return { ...chained, status: 'electronic', reason: 'restricted' };
+  if (!signsDocuments(cert)) return { ...chained, status: 'electronic', reason: 'key-usage' };
+  if (!path.every((c) => within(c, checkedAt.time)))
     return { ...chained, status: 'electronic', reason: 'not-valid-then' };
-  if (cert.keyUsage !== undefined && !(cert.keyUsage & (KU.digitalSignature | KU.nonRepudiation)))
-    return { ...chained, status: 'electronic', reason: 'key-usage' };
-  if (revocation.kind === 'revoked' && Date.parse(revocation.at) <= Date.parse(checkedAt.time))
+  if (!trusted && !path.every((c) => within(c, now)))
+    return { ...chained, status: 'electronic', reason: 'expired-untimed' };
+  if (revocation.kind === 'revoked' && (!trusted || Date.parse(revocation.at) <= Date.parse(checkedAt.time)))
     return { ...chained, status: 'electronic', reason: 'revoked' };
   return { ...chained, status: 'digital' };
 };
+
+/** Purposes a signer's certificate may name for signing a document (when it names any). */
+const SIGNING_PURPOSES = new Set([
+  '2.5.29.37.0', // any purpose
+  '1.3.6.1.5.5.7.3.4', // email protection (S/MIME): what most firma digital certificates name
+  '1.3.6.1.5.5.7.3.2', // client authentication, which Argentine tokens commonly carry
+  '1.3.6.1.5.5.7.3.36', // document signing (RFC 9336)
+  '1.3.6.1.4.1.311.10.3.12', // Microsoft document signing
+  '1.2.840.113583.1.1.5', // Adobe authentic documents
+]);
+
+/** A person's signing certificate: not a certifier's, allowed to sign, not limited to other purposes. */
+const signsDocuments = (c: Certificate): boolean =>
+  c.ca !== true &&
+  (c.keyUsage === undefined || !!(c.keyUsage & (KU.digitalSignature | KU.nonRepudiation))) &&
+  (c.eku === undefined || c.eku.some((p) => SIGNING_PURPOSES.has(p)));
 
 /** Which trust anchor a certificate chains to (each link's signature checked), or undefined. */
 export const chainRootOf = async (der: Uint8Array, trust: Trust): Promise<string | undefined> =>

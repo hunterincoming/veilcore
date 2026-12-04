@@ -13,13 +13,14 @@ import { useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
 import type { FirmaResult, NotDigitalReason, PdfCheck, Revocation } from '../../veilcore/firma-digital/verify';
-import type { SealedFirma } from '../../veilcore/firma-digital/firma-notes';
 import { LICENSED_LIST_DATE, isLicensedName } from '../../veilcore/firma-digital/certifiers';
 import { oneLine } from '../../veilcore/evidence/words';
 
-/** What a line shows: from a fresh check or from what was sealed. */
+/** What a line shows: always from a check of the file in this browser, never from sealed notes. */
 export type FirmaView = {
   readonly digital: boolean;
+  /** Whether the certifier is on today's licensed list. */
+  readonly certifierListed?: boolean;
   readonly reason?: NotDigitalReason;
   readonly name?: string;
   readonly id?: string;
@@ -34,6 +35,7 @@ export type FirmaView = {
 
 export const viewOfResult = (r: FirmaResult): FirmaView => ({
   digital: r.status === 'digital',
+  ...(r.certifierListed !== undefined ? { certifierListed: r.certifierListed } : {}),
   ...(r.reason ? { reason: r.reason } : {}),
   ...(r.signer?.name ? { name: r.signer.name } : {}),
   ...(r.signer?.id ? { id: r.signer.id } : {}),
@@ -46,26 +48,52 @@ export const viewOfResult = (r: FirmaResult): FirmaView => ({
   revocation: r.revocation ?? { kind: 'not-checked', ocsp: false },
 });
 
-export const viewOfSealed = (s: SealedFirma): FirmaView => s;
-
 // tr.date is toLocaleDateString, which refuses dateStyle/timeStyle with a time: fields, spelled out.
 const DAY = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' } as const;
 const when = (iso: string, tr: Translator) =>
   `${tr.date(Date.parse(iso), { ...DAY, hour: '2-digit', minute: '2-digit' })} UTC`;
 const day = (iso: string, tr: Translator) => tr.date(Date.parse(iso), DAY);
 
-/** "Name, Organisation", as the certificate gives them. */
-const who = (v: FirmaView) =>
-  [v.name, v.org]
-    .filter(Boolean)
-    .map((x) => oneLine(x ?? ''))
-    .join(', ') || '?';
+/**
+ * The person, as the certificate names them. Only the person: a certificate's organisation
+ * doesn't make them its representative, so it is in the details, never in the line.
+ */
+const who = (v: { readonly name?: string }) => oneLine(v.name ?? '') || '?';
 
-/** The one line: firma digital, or firma electrónica and why. */
-export const firmaHeadline = (v: FirmaView, tr: Translator): string =>
-  v.digital
-    ? tr.t('app.doc.firma.digital', { who: who(v), issuer: oneLine(v.issuer) })
-    : `${tr.t('app.doc.firma.electronic', { who: who(v) })} ${tr.t(`app.doc.firma.why.${v.reason ?? 'no-chain'}` as AppKey)}`;
+/**
+ * How a line reads: green only for a firma digital over the whole file from a certifier on
+ * today's list. Something added after signing, or a certifier no longer licensed, is said in
+ * the line and is never green (review of #325, B1).
+ */
+export const firmaTone = (v: FirmaView): 'digital' | 'digital-not-whole' | 'digital-former' | 'electronic' =>
+  !v.digital
+    ? 'electronic'
+    : !v.whole
+      ? 'digital-not-whole'
+      : v.certifierListed === false
+        ? 'digital-former'
+        : 'digital';
+
+/** The one line: firma digital, or what keeps it from being one. */
+export const firmaHeadline = (v: FirmaView, tr: Translator): string => {
+  const vars = { who: who(v), issuer: oneLine(v.issuer) };
+  switch (firmaTone(v)) {
+    case 'digital':
+      return tr.t('app.doc.firma.digital', vars);
+    case 'digital-not-whole':
+      return tr.t('app.doc.firma.digitalNotWhole', vars);
+    case 'digital-former':
+      return tr.t('app.doc.firma.digitalFormer', vars);
+    default: {
+      const reason = v.reason ?? 'no-chain';
+      const head =
+        reason === 'no-chain' || reason === 'restricted'
+          ? 'app.doc.firma.electronic'
+          : 'app.doc.firma.electronicChained';
+      return `${tr.t(head, vars)} ${tr.t(`app.doc.firma.why.${reason}` as AppKey)}`;
+    }
+  }
+};
 
 const Li: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Typography component="li" variant="body2">
@@ -95,6 +123,7 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
           </Li>
         )}
         {v.id && <Li>{t('app.doc.firma.d.id', { id: oneLine(v.id) })}</Li>}
+        {v.org && <Li>{t('app.doc.firma.d.org', { org: oneLine(v.org) })}</Li>}
         {v.timestamp?.traced ? (
           <Li>{t('app.doc.firma.d.ts', { time: when(v.timestamp.time, tr), tsa: oneLine(v.timestamp.tsa) })}</Li>
         ) : v.signingTime ? (
@@ -118,6 +147,7 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {rev.kind === 'not-checked' && <Li>{t('app.doc.firma.d.revNot')}</Li>}
         {rev.kind === 'not-checked' && rev.ocsp && <Li>{t('app.doc.firma.d.ocsp')}</Li>}
+        {rev.kind === 'stale' && <Li>{t('app.doc.firma.d.revStale', { date: when(rev.crlDate, tr) })}</Li>}
         <Li>{t('app.doc.firma.d.person')}</Li>
         <Li>{t('app.doc.firma.d.content')}</Li>
       </Box>
@@ -130,16 +160,12 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
   );
 };
 
-/** One signature: the line, and its details folded. */
-export const FirmaLine: React.FC<{ v: FirmaView; tone?: 'checked' | 'recorded' }> = ({ v, tone = 'checked' }) => {
+/** One signature, checked in this browser: the line, and its details folded. */
+export const FirmaLine: React.FC<{ v: FirmaView }> = ({ v }) => {
   const tr = useT();
+  const tone = firmaTone(v);
   return (
-    <Alert
-      severity={tone === 'recorded' ? 'info' : v.digital ? 'success' : 'warning'}
-      variant="outlined"
-      data-firma={v.digital ? 'digital' : 'electronic'}
-      data-firma-tone={tone}
-    >
+    <Alert severity={tone === 'digital' ? 'success' : 'warning'} variant="outlined" data-firma={tone}>
       <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }} data-firma-line="">
         {firmaHeadline(v, tr)}
       </Typography>

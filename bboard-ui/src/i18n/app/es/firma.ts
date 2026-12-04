@@ -7,17 +7,17 @@ import type { AppTranslation } from '../../translate';
 export const firma = {
   'app.doc.firma.checking': 'Buscando una firma en {name}…',
   'app.doc.firma.digital': 'Firmado digitalmente por: {who}, certificado emitido por {issuer}',
-  'app.doc.firma.electronic': 'Firma electrónica, no firma digital: firmado por {who}, según el certificado.',
+  'app.doc.firma.electronic':
+    'Firma electrónica, no firma digital: un certificado que nadie comprobó dice que firmó {who}.',
   'app.doc.firma.why.no-chain': 'El certificado no lleva a la AC Raíz, la raíz argentina de la firma digital.',
   'app.doc.firma.why.not-valid-then': 'El certificado no estaba vigente en la fecha de firma.',
-  'app.doc.firma.why.revoked': 'El certificado estaba revocado antes de la fecha de firma.',
+  'app.doc.firma.why.revoked': 'La lista del certificador que trae el archivo da el certificado por revocado.',
   'app.doc.firma.why.key-usage': 'El certificado no es para firmar documentos.',
   'app.doc.firma.broken':
     '{name} tiene una firma que no coincide con el archivo: se modificó después de firmarse, o la firma está dañada.',
   'app.doc.firma.unsupported': '{name} tiene una firma de un tipo que este sitio no puede comprobar.',
   'app.doc.firma.unreadable': '{name} tiene una firma en un formato que este sitio no reconoce.',
   'app.doc.firma.sealedWith': 'Lo encontrado se sella con el registro.',
-  'app.doc.firma.recorded': 'Encontrado al sellarlo, en el navegador de quien selló:',
   'app.doc.firma.recordedPick': 'Elija el archivo arriba para comprobarlo usted aquí.',
   'app.doc.firma.again': 'Comprobado de nuevo aquí, desde el archivo:',
   'app.doc.firma.againSame': 'Es lo mismo que se encontró al sellarlo.',
@@ -48,4 +48,19 @@ export const firma = {
   'app.doc.firma.d.content': 'Si lo que dice el documento es cierto.',
   'app.doc.firma.d.electronic':
     'La firma electrónica es una firma, pero sin las presunciones de la firma digital (Ley 25.506, art. 5): si se la desconoce, quien la invoca debe probarla.',
+  'app.doc.firma.electronicChained':
+    'Firma electrónica, no firma digital: firmado por {who}, certificado emitido por {issuer}.',
+  'app.doc.firma.digitalNotWhole':
+    'Firmado digitalmente por {who}, certificado emitido por {issuer}, pero al archivo se le agregó algo después de la firma: lo que ve puede no ser lo que se firmó.',
+  'app.doc.firma.digitalFormer':
+    'Firmado digitalmente por {who} con un certificado de {issuer}, que hoy no figura en la lista de certificadores licenciados.',
+  'app.doc.firma.why.restricted': 'El certificado trae una restricción que este sitio no sabe leer.',
+  'app.doc.firma.why.expired-untimed':
+    'El certificado venció, y solo el reloj del propio firmante dice que se firmó antes.',
+  'app.doc.firma.d.org': 'El certificado también nombra a {org}. Eso no muestra que esta persona la represente.',
+  'app.doc.firma.d.revStale':
+    'Si el certificado estaba revocado en la fecha de firma: la lista de certificados revocados del archivo es del {date}, anterior a esa fecha.',
+  'app.doc.firma.sealedSays':
+    'Quien selló dice que su navegador encontró una firma de {who} ({kind}, certificado de {issuer}). Aquí nadie la comprobó.',
+  'app.doc.firma.recordedPickOwn': 'Para comprobarla, elija el archivo abajo, en «¿Es el mismo archivo?».',
 } satisfies Partial<AppTranslation>;

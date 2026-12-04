@@ -7,17 +7,17 @@
 export const firma = {
   'app.doc.firma.checking': 'Looking for a signature in {name}…',
   'app.doc.firma.digital': 'Digitally signed (firma digital, Argentina) by: {who}, certificate issued by {issuer}',
-  'app.doc.firma.electronic': 'Firma electrónica, not firma digital: signed by {who}, as the certificate says.',
+  'app.doc.firma.electronic':
+    'Firma electrónica, not firma digital: a certificate nobody has checked says it was signed by {who}.',
   'app.doc.firma.why.no-chain': 'The certificate doesn’t lead to AC Raíz, Argentina’s root for firma digital.',
   'app.doc.firma.why.not-valid-then': 'The certificate wasn’t valid on the signing date.',
-  'app.doc.firma.why.revoked': 'The certificate was revoked before the signing date.',
+  'app.doc.firma.why.revoked': 'The certifier’s list in the file has the certificate revoked.',
   'app.doc.firma.why.key-usage': 'The certificate isn’t one for signing documents.',
   'app.doc.firma.broken':
     '{name} has a signature that doesn’t match it: the file was changed after it was signed, or the signature is damaged.',
   'app.doc.firma.unsupported': '{name} has a signature of a kind this site can’t check.',
   'app.doc.firma.unreadable': '{name} has a signature in a form this site doesn’t recognise.',
   'app.doc.firma.sealedWith': 'What was found is sealed with the record.',
-  'app.doc.firma.recorded': 'Found when it was sealed, in the sealer’s browser:',
   'app.doc.firma.recordedPick': 'Pick the file above to check it here yourself.',
   'app.doc.firma.again': 'Checked again here, from the file:',
   'app.doc.firma.againSame': 'The same as what was found when it was sealed.',
@@ -47,4 +47,19 @@ export const firma = {
   'app.doc.firma.d.content': 'Whether what the document says is true.',
   'app.doc.firma.d.electronic':
     'Firma electrónica still counts as a signature, but without the presumptions of firma digital (Ley 25.506, art. 5): whoever relies on it has to prove it if it is denied.',
+  'app.doc.firma.electronicChained':
+    'Firma electrónica, not firma digital: signed by {who}, certificate issued by {issuer}.',
+  'app.doc.firma.digitalNotWhole':
+    'Signed (firma digital) by {who}, certificate issued by {issuer}, but something was added to this file after it was signed: what you see may not be what was signed.',
+  'app.doc.firma.digitalFormer':
+    'Signed (firma digital) by {who} with a certificate from {issuer}, which is not on today’s list of licensed certifiers.',
+  'app.doc.firma.why.restricted': 'The certificate carries a restriction this site can’t read.',
+  'app.doc.firma.why.expired-untimed':
+    'The certificate has expired, and only the signer’s own clock says it was signed before then.',
+  'app.doc.firma.d.org': 'The certificate also names {org}. That doesn’t show this person speaks for it.',
+  'app.doc.firma.d.revStale':
+    'Whether the certificate was revoked at the signing time: the file’s list of revoked certificates is from {date}, before then.',
+  'app.doc.firma.sealedSays':
+    'The sealer says their browser found a signature by {who} ({kind}, certificate from {issuer}). Nothing here has checked it.',
+  'app.doc.firma.recordedPickOwn': 'To check it, pick the file under “Is this the same file?” below.',
 };

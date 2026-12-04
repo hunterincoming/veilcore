@@ -10,6 +10,7 @@ import {
   inner,
   intBytes,
   kids,
+  smallInt,
   oid,
   text,
   time,
@@ -50,6 +51,10 @@ export type Certificate = {
   readonly eku?: readonly string[];
   readonly ski?: Uint8Array;
   readonly aki?: Uint8Array;
+  /** basicConstraints pathLenConstraint: how many certifier certificates may follow it. */
+  readonly pathLen?: number;
+  /** A critical extension this code doesn't understand: the certificate is never used (RFC 5280 4.2). */
+  readonly unknownCritical?: string;
 };
 
 export type AlgId = { readonly id: string; readonly params?: Node };
@@ -72,7 +77,31 @@ export const OIDS = {
   ou: '2.5.4.11',
   title: '2.5.4.12',
   timeStamping: '1.3.6.1.5.5.7.3.8',
+  certificatePolicies: '2.5.29.32',
+  subjectAltName: '2.5.29.17',
+  qcStatements: '1.3.6.1.5.5.7.1.3',
+  deltaCrl: '2.5.29.27',
+  issuingDistributionPoint: '2.5.29.28',
+  crlNumber: '2.5.29.20',
 } as const;
+
+/**
+ * The extensions a certificate may mark critical and still be used: the ones read here
+ * (basic constraints, key usage, extended key usage) and the ones that only add to what the
+ * certificate says and limit nothing this check relies on (policies, other names, QC statements).
+ * Anything else critical (name or policy constraints, say) makes the certificate unusable.
+ */
+const CRITICAL_OK = new Set<string>([
+  OIDS.basicConstraints,
+  OIDS.keyUsage,
+  OIDS.eku,
+  OIDS.certificatePolicies,
+  OIDS.subjectAltName,
+  OIDS.qcStatements,
+]);
+
+/** Whether an extension (its SEQUENCE's children) is marked critical. */
+const isCritical = (e: readonly Node[]): boolean => e.length === 3 && e[1].tag === T.BOOL && val(e[1])[0] !== 0;
 
 export const HASHES: Readonly<Record<string, string>> = {
   '1.3.14.3.2.26': 'SHA-1',
@@ -167,9 +196,12 @@ export const parseCertNode = (n: Node): Certificate => {
       if (seen.has(id)) throw new DerError(`extension ${id} appears twice`);
       seen.add(id);
       const value = e[e.length - 1];
+      if (isCritical(e) && !CRITICAL_OK.has(id) && !out.unknownCritical) out.unknownCritical = id;
       if (id === OIDS.basicConstraints) {
         const bc = kids(expect(wrapped(value, 'basic constraints'), T.SEQ, 'basic constraints'), 'basic constraints');
         out.ca = bc[0]?.tag === T.BOOL ? val(bc[0])[0] !== 0 : false;
+        const len = bc.find((x) => x.tag === T.INT);
+        if (len) out.pathLen = smallInt(len, 'path length');
       } else if (id === OIDS.keyUsage) {
         const b = val(expect(wrapped(value, 'key usage'), T.BITS, 'key usage'));
         // Bits are numbered from the top of the first byte: reverse each byte.
@@ -210,6 +242,12 @@ export type Crl = {
   readonly nextUpdate?: string;
   /** Revoked serial numbers (hex of the INTEGER's bytes) and when each was revoked. */
   readonly revoked: ReadonlyMap<string, string>;
+  /**
+   * Why this list can't be relied on for a certificate's status, if it can't: a delta list, a
+   * partial one (an issuing distribution point limited to some reasons or some certificates, or
+   * an indirect one), or a critical extension this code doesn't know.
+   */
+  readonly unusable?: string;
 };
 
 export const parseCrlNode = (n: Node): Crl => {
@@ -230,6 +268,23 @@ export const parseCrlNode = (n: Node): Crl => {
     }
     i++;
   }
+  let unusable: string | undefined;
+  if (f[i]?.tag === 0xa0) {
+    for (const ext of kids(expect(inner(f[i], 'list extensions'), T.SEQ, 'list extensions'), 'list extensions')) {
+      const e = kids(expect(ext, T.SEQ, 'list extension'), 'list extension');
+      const id = oid(e[0], 'list extension id');
+      if (id === OIDS.deltaCrl) unusable ??= 'a delta list';
+      else if (id === OIDS.issuingDistributionPoint) {
+        // [0] distributionPoint and [1] onlyContainsUserCerts keep the list whole for a person's
+        // certificate; [2] onlyCACerts, [3] onlySomeReasons, [4] indirectCRL, [5] onlyAttributeCerts don't.
+        const idp = kids(
+          expect(wrapped(e[e.length - 1], 'distribution point'), T.SEQ, 'distribution point'),
+          'distribution point',
+        );
+        if (idp.some((x) => x.tag !== 0xa0 && x.tag !== 0x81)) unusable ??= 'a partial list';
+      } else if (isCritical(e) && id !== OIDS.crlNumber) unusable ??= `an unknown critical extension ${id}`;
+    }
+  }
   const bits = val(expect(sigNode, T.BITS, 'revocation list signature'));
   if (bits[0] !== 0) throw new DerError('revocation list signature has unused bits');
   return {
@@ -240,6 +295,7 @@ export const parseCrlNode = (n: Node): Crl => {
     thisUpdate,
     nextUpdate,
     revoked,
+    ...(unusable ? { unusable } : {}),
   };
 };
 

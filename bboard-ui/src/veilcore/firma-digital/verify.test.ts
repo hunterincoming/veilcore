@@ -157,12 +157,12 @@ describe('what the check refuses or marks down', () => {
 
 describe('revocation: only from a list the file carries', () => {
   it('a CRL from the certifier that doesn’t list the certificate', async () => {
-    const crl = await makeCrl(pki.ca, at('2026-11-30T00:00:00Z'));
+    const crl = await makeCrl(pki.ca, at('2026-12-01T00:00:00Z'));
     const r = await one(
       await signedPdf(pki.person, { signingTime: SIGNED, certs: [pki.person.cert, pki.ca.cert], crls: [crl] }),
     );
     expect(r.status).toBe('digital');
-    expect(r.revocation).toEqual({ kind: 'good', crlDate: '2026-11-30T00:00:00Z' });
+    expect(r.revocation).toEqual({ kind: 'good', crlDate: '2026-12-01T00:00:00Z' });
   });
 
   it('revoked before the signing time: not firma digital (Adobe’s revocation archive)', async () => {
@@ -175,13 +175,27 @@ describe('revocation: only from a list the file carries', () => {
     expect(r.revocation).toEqual({ kind: 'revoked', at: '2026-11-01T00:00:00Z', crlDate: '2026-11-30T00:00:00Z' });
   });
 
-  it('revoked after the signing time: still firma digital, and the revocation is reported', async () => {
+  it('revoked after a trusted signing time: still firma digital, and the revocation is reported', async () => {
+    const crl = await makeCrl(pki.ca, at('2026-12-02T00:00:00Z'), [[pki.person.serial, at('2026-12-01T00:00:00Z')]]);
+    const r = await one(
+      await signedPdf(pki.person, {
+        signingTime: SIGNED,
+        certs: [pki.person.cert, pki.ca.cert],
+        crls: [crl],
+        tsa: { party: pki.tsa, time: SIGNED },
+      }),
+    );
+    expect(r.checkedAt?.from).toBe('timestamp');
+    expect(r.status).toBe('digital');
+    expect(r.revocation?.kind).toBe('revoked');
+  });
+
+  it('revoked, with only the signer’s clock to date it: not firma digital, whatever date it gives', async () => {
     const crl = await makeCrl(pki.ca, at('2026-12-02T00:00:00Z'), [[pki.person.serial, at('2026-12-01T00:00:00Z')]]);
     const r = await one(
       await signedPdf(pki.person, { signingTime: SIGNED, certs: [pki.person.cert, pki.ca.cert], crls: [crl] }),
     );
-    expect(r.status).toBe('digital');
-    expect(r.revocation?.kind).toBe('revoked');
+    expect([r.status, r.reason]).toEqual(['electronic', 'revoked']);
   });
 
   it('a CRL signed by someone else is ignored', async () => {

@@ -50,15 +50,48 @@ const digital: FirmaView = {
 };
 
 describe('the firma digital line', () => {
-  it('in Spanish: Firmado digitalmente por: name, organisation, certificado emitido por the certifier', async () => {
-    const html = await render(React.createElement(FirmaLine, { v: digital }), 'es');
-    expect(html).toContain('Firmado digitalmente por: María Pérez, Laboratorio S.A., certificado emitido por AC ONTI');
+  it('in Spanish: Firmado digitalmente por: the person, certificado emitido por the certifier; green', async () => {
+    const html = await render(React.createElement(FirmaLine, { v: { ...digital, certifierListed: true } }), 'es');
+    expect(html).toContain('Firmado digitalmente por: María Pérez, certificado emitido por AC ONTI');
+    // The organisation is in the details, never in the line: a certificate names a person.
+    expect(html).not.toContain('María Pérez, Laboratorio');
+    expect(html).toContain('data-firma="digital"');
+  });
+
+  it('never green when something was added after signing, or the certifier is off today’s list', async () => {
+    for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const) {
+      const notWhole = await render(
+        React.createElement(FirmaLine, { v: { ...digital, certifierListed: true, whole: false } }),
+        lang,
+      );
+      expect(notWhole).toContain('data-firma="digital-not-whole"');
+      expect(notWhole).not.toContain('MuiAlert-colorSuccess');
+      const former = await render(React.createElement(FirmaLine, { v: { ...digital, certifierListed: false } }), lang);
+      expect(former).toContain('data-firma="digital-former"');
+      expect(former).not.toContain('MuiAlert-colorSuccess');
+    }
+    const es = await render(
+      React.createElement(FirmaLine, { v: { ...digital, certifierListed: true, whole: false } }),
+      'es',
+    );
+    expect(es).toContain('se le agregó algo después de la firma');
+  });
+
+  it('firma electrónica that leads nowhere: a certificate nobody checked', async () => {
+    const html = await render(
+      React.createElement(FirmaLine, { v: { ...digital, digital: false, reason: 'no-chain', root: undefined } }),
+      'es',
+    );
+    expect(html).toContain(
+      'Firma electrónica, no firma digital: un certificado que nadie comprobó dice que firmó María Pérez.',
+    );
   });
 
   for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const)
     it(`its details draw in ${lang}, every date included`, async () => {
       for (const v of [
         digital,
+        { ...digital, revocation: { kind: 'stale' as const, crlDate: '2025-02-01T00:00:00Z' } },
         {
           ...digital,
           digital: false,

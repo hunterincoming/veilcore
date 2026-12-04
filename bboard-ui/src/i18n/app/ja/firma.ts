@@ -7,16 +7,16 @@ import type { AppTranslation } from '../../translate';
 export const firma = {
   'app.doc.firma.checking': '{name}の署名を探しています…',
   'app.doc.firma.digital': '電子署名（firma digital、アルゼンチン）の署名者：{who}、証明書の発行者：{issuer}',
-  'app.doc.firma.electronic': 'firma electrónicaであり、firma digitalではありません。証明書によると署名者は{who}です。',
+  'app.doc.firma.electronic':
+    'firma electrónicaであり、firma digitalではありません。誰も確認していない証明書によると、署名者は{who}です。',
   'app.doc.firma.why.no-chain': '証明書が、アルゼンチンのfirma digitalのルートであるAC Raízにつながっていません。',
   'app.doc.firma.why.not-valid-then': '署名日に証明書が有効ではありませんでした。',
-  'app.doc.firma.why.revoked': '署名日より前に証明書が失効していました。',
+  'app.doc.firma.why.revoked': 'ファイルに含まれる認証事業者のリストで、証明書が失効しています。',
   'app.doc.firma.why.key-usage': 'この証明書は文書への署名用ではありません。',
   'app.doc.firma.broken': '{name}の署名がファイルと一致しません。署名後にファイルが変更されたか、署名が壊れています。',
   'app.doc.firma.unsupported': '{name}には、このサイトでは確認できない種類の署名があります。',
   'app.doc.firma.unreadable': '{name}には、このサイトでは読めない署名があります。',
   'app.doc.firma.sealedWith': '見つかった内容は記録と一緒に封印されます。',
-  'app.doc.firma.recorded': '封印したときに、封印した人のブラウザーで見つかった内容：',
   'app.doc.firma.recordedPick': '上でファイルを選ぶと、ここでご自身で確認できます。',
   'app.doc.firma.again': 'ここでファイルから確認し直した結果：',
   'app.doc.firma.againSame': '封印したときに見つかった内容と同じです。',
@@ -44,4 +44,19 @@ export const firma = {
   'app.doc.firma.d.content': '文書の内容が正しいかどうか。',
   'app.doc.firma.d.electronic':
     'firma electrónicaも署名ですが、firma digitalのような推定は働きません（Ley 25.506第5条）。否認された場合は、それを根拠にする側が証明しなければなりません。',
+  'app.doc.firma.electronicChained':
+    'firma electrónicaであり、firma digitalではありません。署名者：{who}、証明書の発行者：{issuer}。',
+  'app.doc.firma.digitalNotWhole':
+    '{who}による署名（firma digital、証明書の発行者：{issuer}）ですが、署名後にファイルに何かが追加されています。表示されている内容は署名された内容と違う可能性があります。',
+  'app.doc.firma.digitalFormer':
+    '{who}による署名（firma digital）ですが、証明書の発行者{issuer}は現在の認定認証事業者のリストに載っていません。',
+  'app.doc.firma.why.restricted': '証明書に、このサイトでは読めない制限があります。',
+  'app.doc.firma.why.expired-untimed': '証明書は期限切れで、それより前に署名したと示すのは署名者自身の時計だけです。',
+  'app.doc.firma.d.org':
+    '証明書には{org}の名前もあります。それだけでは、この人がその組織を代表することにはなりません。',
+  'app.doc.firma.d.revStale':
+    '署名時に証明書が失効していたかどうか：ファイルの失効リストは{date}付けで、署名より前のものです。',
+  'app.doc.firma.sealedSays':
+    '封印した人によると、そのブラウザーで{who}の署名（{kind}、証明書の発行者：{issuer}）が見つかりました。ここでは誰も確認していません。',
+  'app.doc.firma.recordedPickOwn': '確認するには、下の「同じファイルですか？」でファイルを選んでください。',
 } satisfies Partial<AppTranslation>;

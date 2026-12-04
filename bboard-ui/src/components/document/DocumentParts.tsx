@@ -27,7 +27,7 @@ import type { AppKey } from '../../i18n/app/en';
 import { CODE_FONT } from '../../config/theme';
 import { parseFirmaNotes, sameAsSealed, type SealedFirma } from '../../veilcore/firma-digital/firma-notes';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
-import { FirmaFound, FirmaLine, checkPickedFile, viewOfSealed } from './FirmaParts';
+import { FirmaFound, checkPickedFile } from './FirmaParts';
 
 export const typeWords = (t: DocumentType | undefined, tr: Translator): string =>
   tr.t(`app.doc.type.${t ?? 'other'}` as AppKey);
@@ -279,7 +279,11 @@ export const DocumentDateView: React.FC<{
   );
 };
 
-/** What was sealed about a file's signatures: what the sealer's browser found, never shown as checked here. */
+/**
+ * What the sealer says their browser found about a file's signatures. Notes can be written by
+ * anyone, so this is never drawn as a signature (no firma digital line, no green): only "the sealer
+ * says …", and the line itself once the file is checked again here (FirmaAgain; review of #325, B2).
+ */
 const SealedFirmaLines: React.FC<{ blocks: readonly SealedFirma[]; checker?: boolean; name?: string }> = ({
   blocks,
   checker,
@@ -288,21 +292,23 @@ const SealedFirmaLines: React.FC<{ blocks: readonly SealedFirma[]; checker?: boo
   const { t } = useT();
   if (!blocks.length) return null;
   return (
-    <Stack spacing={1} data-firma-sealed="">
-      <Typography variant="body2" color="text.secondary">
-        {name ? <b>{seen(name)}</b> : null}
-        {name ? ' · ' : null}
-        {t('app.doc.firma.recorded')}
-      </Typography>
-      {blocks.map((b, i) => (
-        <FirmaLine key={i} v={viewOfSealed(b)} tone="recorded" />
-      ))}
-      {checker && (
+    <Alert severity="info" variant="outlined" icon={false} data-firma-sealed="">
+      <Stack spacing={0.75}>
+        {blocks.map((b, i) => (
+          <Typography key={i} variant="body2" data-firma-says={b.digital ? 'digital' : 'electronic'}>
+            {name ? <b>{seen(name)} · </b> : null}
+            {t('app.doc.firma.sealedSays', {
+              who: seen(b.name ?? '') || '?',
+              kind: b.digital ? 'firma digital' : 'firma electrónica',
+              issuer: seen(b.issuer),
+            })}
+          </Typography>
+        ))}
         <Typography variant="caption" color="text.secondary">
-          {t('app.doc.firma.recordedPick')}
+          {t(checker ? 'app.doc.firma.recordedPick' : 'app.doc.firma.recordedPickOwn')}
         </Typography>
-      )}
-    </Stack>
+      </Stack>
+    </Alert>
   );
 };
 
