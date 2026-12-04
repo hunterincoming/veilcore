@@ -55,7 +55,7 @@ test('a tap shows a bar at once while the next page’s files are still coming, 
     await route.continue();
   });
   await page.goto('/');
-  await page.locator('a.k-btn[href="/new"]').first().click();
+  await page.locator('a.k-btn[href="/new"]:visible').first().click();
   // Well before the page's code arrives.
   await expect(page.locator('[data-nav-progress]')).toBeVisible({ timeout: 1000 });
   await expect(page.getByRole('heading', { name: 'What do you want to prove?' })).toBeVisible({ timeout: 20_000 });

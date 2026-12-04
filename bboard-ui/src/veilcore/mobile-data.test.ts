@@ -91,7 +91,10 @@ describe('reading the set again', () => {
     await A.run(() => A.m.records.hydrate());
     const last = gets().at(-1)!;
     expect(gets().length).toBe(n + 1);
-    expect((JSON.parse(last.headers) as Record<string, string>)['If-None-Match']).toMatch(/^W\/"[0-9a-f]+-/);
+    const sentHeaders = JSON.parse(last.headers) as Record<string, string>;
+    expect(sentHeaders['If-None-Match']).toMatch(/^W\/"[0-9a-f]+-/);
+    // Without it a browser may add `Cache-Control: no-cache`, and Express never answers 304 then.
+    expect(sentHeaders['Cache-Control']).toBe('max-age=0');
     await A.run(() => {
       expect(A.m.api.lastLoadUnchanged('veilcore.records.v1')).toBe(true);
       expect(A.m.records.getRecord(rec.id)?.strainName).toBe('Pampa Gold');

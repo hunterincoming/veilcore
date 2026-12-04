@@ -753,11 +753,16 @@ export const apiStore: Store = {
     // caller keeps what it shows instead of blanking the holder's records.
     // The last full answer's tag, sent back: the registry answers 304 and no body when its set
     // is the same (see weakEtagOf). Never for a set that came cut (truncated): its tag covers
-    // only the first part.
+    // only the first part. `Cache-Control: max-age=0` is sent with it because a browser that
+    // sees a page set If-None-Match may otherwise add `Cache-Control: no-cache` itself (the Fetch
+    // standard says to; Chrome does with its cache off), and the registry (Express's `fresh`)
+    // never answers 304 to a request that says no-cache.
     const cacheKey = `${kind}:${k}`;
     const prev = lastFull.get(cacheKey);
     const res = await fetch(`${BASE}${pathFor(key)}`, {
-      headers: prev ? { 'x-holder-key': k, 'If-None-Match': prev.tag } : { 'x-holder-key': k },
+      headers: prev
+        ? { 'x-holder-key': k, 'If-None-Match': prev.tag, 'Cache-Control': 'max-age=0' }
+        : { 'x-holder-key': k },
     });
     let parsed: unknown;
     if (res.status === 304 && prev) {
