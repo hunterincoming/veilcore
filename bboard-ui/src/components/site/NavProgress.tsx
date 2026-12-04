@@ -2,7 +2,7 @@
 //
 // On a link from one page to another the router keeps the old page on screen until the next one
 // has loaded (App.tsx), so no page goes blank. On a slow phone network that wait was up to 6 or 7 s
-// with nothing moving: a tap looked ignored, and people tap again or leave (Argentina review, 3 Dec
+// with nothing moving: a tap looked ignored, and people tap again or leave (mobile-data review, 3 Dec
 // 2026: "Crear un registro" took 6.4 to 6.9 s to show anything). Now anything a page waits for as it
 // draws (its files: App.tsx page(); the app's words in another language: i18n/app.tsx) is counted
 // here, and while anything is, this bar shows. It fades in after a tenth of a second, so a page

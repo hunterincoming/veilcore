@@ -724,9 +724,11 @@ export const savingData = (
 /**
  * After the landing page is up and the phone is idle: fetch the code behind its two buttons,
  * "Make a record" (/new) and "Your records" (/records), so a tap opens them without waiting on the
- * network (Argentina review: 6.4 to 6.9 s from the tap on slow 4G). Code only, about the size of a
- * photo; the fingerprint circuit too only for someone who already has records here, who is
- * likeliest to open them. Never when the connection asks to save data.
+ * network (mobile-data review: 6.4 to 6.9 s from the tap on slow 4G). Code only; the fingerprint
+ * circuit too only for someone who already has records here, who is likeliest to open them.
+ * Measured on a local build (3 Dec 2026, bytes over the wire): about 650 KB for a new visitor,
+ * about 660 KB with the circuit for someone with records. Never when the connection asks to
+ * save data, or on 2G.
  */
 export const prefetchAppPages = (lang: string, returning = hasRecordsHere()): Promise<unknown> | undefined => {
   if (savingData()) return undefined;

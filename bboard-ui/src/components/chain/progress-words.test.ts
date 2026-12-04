@@ -1,6 +1,6 @@
 // Every progress line the code passes is in the visitor's language. "Starting…" was set in
 // useKeyStamp.ts and useChainCall.ts without being listed, so it showed in English on every
-// seal in every language, for up to 50 s on a slow phone (Argentina review, 3 Dec 2026). This
+// seal in every language, for up to 50 s on a slow phone (mobile-data review, 3 Dec 2026). This
 // reads the source for each line passed as progress and fails on one progress-words.ts can't say.
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync, readdirSync, statSync } from 'node:fs';

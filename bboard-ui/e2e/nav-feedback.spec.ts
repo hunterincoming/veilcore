@@ -1,4 +1,4 @@
-// Slow networks (Argentina review, 3 Dec 2026): a tap on "Make a record" sat 6 to 7 s on slow 4G
+// Slow networks (mobile-data review, 3 Dec 2026): a tap on "Make a record" sat 6 to 7 s on slow 4G
 // with nothing on screen moving. The landing page now fetches the app's code when the phone is
 // idle (never when the browser asks to save data), and a bar across the top shows at once while
 // a page's files are still coming.

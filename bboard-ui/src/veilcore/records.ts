@@ -1226,7 +1226,7 @@ export const sentToName = (sourceRecordId: string | undefined, transferId: strin
 // the holder key, and there it would tie the holder to the on-chain key the page names. The
 // first sync waits for the next app page (App.tsx calls this on every app page).
 //
-// Light on mobile data (Argentina review, 3 Dec 2026): it used to read the whole set every 30 s,
+// Light on mobile data (mobile-data review, 3 Dec 2026): it used to read the whole set every 30 s,
 // about 70 to 140 MB an hour for 300 records. Now (sync-schedule.ts):
 //   - only while the tab is on screen and the device has signal; nothing at all otherwise;
 //   - 30 s after a change, then 1, 2 and at most 3 minutes while the set stays the same;
@@ -1253,7 +1253,12 @@ const scheduleSync = (): void => {
   }, syncDelay);
 };
 const syncNow = async (opts: { anyway?: boolean } = {}): Promise<void> => {
-  if (holderRequestsPaused()) return;
+  // Paused (a check or prove page, which never sends the holder key): nothing is read now, but
+  // the next try stays scheduled, so sync carries on when the visitor is back on an app page.
+  if (holderRequestsPaused()) {
+    scheduleSync();
+    return;
+  }
   if (!opts.anyway && (!onScreen() || !hasSignal())) return;
   lastSyncAt = Date.now();
   try {
@@ -1291,7 +1296,7 @@ export const startRecordSync = (): void => {
       });
     window.addEventListener('offline', scheduleSync);
     scheduleSync();
-  }
+  } else if (syncTimer === undefined) scheduleSync();
   if (!firstSync && !holderRequestsPaused()) {
     firstSync = true;
     void syncNow({ anyway: true });
@@ -2056,12 +2061,12 @@ const withNameSalt = <T extends StrainRecord>(r: T): T =>
 // browser decides by itself without asking the person (Chrome and the other Chromium browsers,
 // Safari): Chrome says no to a site it hardly knows yet, so a first visit's answer is usually
 // no, and yes once the site is used more or added to the Home Screen. Android clears a site's
-// data first when space runs low unless it was kept, and the record keys live there (Argentina
+// data first when space runs low unless it was kept, and the record keys live there (mobile-data
 // review, 3 Dec 2026). Firefox asks the person, so there it is asked only once, with the first
 // record, as before. At most once a page load; nothing is shown.
 let askedThisLoad = false;
 type StorageManagerLike = { persist?: () => Promise<boolean>; persisted?: () => Promise<boolean> };
-export const browserAsksPerson = (ua: string): boolean => /\bFirefox\//.test(ua) && !/\bSeamonkey\//.test(ua);
+export const browserAsksPerson = (ua: string): boolean => /\bFirefox\//.test(ua);
 const keepDataIfFirst = (before: number): void => {
   try {
     const nav = (globalThis as { navigator?: { storage?: StorageManagerLike; userAgent?: string } }).navigator;

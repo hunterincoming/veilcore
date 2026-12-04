@@ -7,7 +7,7 @@ import { enT, type Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
 
 // Every line the code passes as progress is listed here (progress-words.test.ts fails on one
-// that isn't), so none shows in English to someone reading Spanish ("Starting…", Argentina review).
+// that isn't), so none shows in English to someone reading Spanish ("Starting…", mobile-data review).
 export const KNOWN: [string, AppKey][] = [
   ['Starting…', 'app.chain.progress.begin'],
   ['Starting the prover on your device…', 'app.chain.progress.starting'],

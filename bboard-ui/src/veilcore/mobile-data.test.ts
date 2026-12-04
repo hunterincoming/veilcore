@@ -1,4 +1,4 @@
-// Light on mobile data (Argentina review, 3 Dec 2026): the app used to read the holder's whole
+// Light on mobile data (mobile-data review, 3 Dec 2026): the app used to read the holder's whole
 // record set every 30 s while open, about 70 to 140 MB an hour for 300 records on prepaid data.
 // Now it reads only while on screen and online, waits longer while nothing changes, and sends
 // the last answer's tag so an unchanged set comes back as a bodiless 304. These tests hold that,
@@ -187,5 +187,24 @@ describe('how often', () => {
     await pass(A, SYNC_MAX_MS + 5_000);
     await A.run(() => expect(A.m.api.rowStateOf('veilcore.records.v1', 'VEIL-ELSEWHERE')).toBeDefined());
     expect(gets().length).toBeGreaterThan(reads);
+  });
+
+  it('a visit to a check page past one wait doesn’t stop sync: reads carry on back on /records', async () => {
+    const loc = { pathname: '/records' };
+    vi.stubGlobal('location', loc);
+    const A = await browser('a');
+    await A.run(() => ready(A));
+    await plant(A, 'One');
+    await start(A);
+    // To a check page, which never sends the holder key: no reads there.
+    loc.pathname = '/verify/VEIL-0123';
+    const before = gets().length;
+    await pass(A, 60_000);
+    expect(gets().length).toBe(before);
+    // Back on an app page (App.tsx calls startRecordSync on every app page).
+    loc.pathname = '/records';
+    await A.run(() => A.m.records.startRecordSync());
+    await pass(A, 10 * 60_000);
+    expect(gets().length).toBeGreaterThanOrEqual(before + 4);
   });
 });

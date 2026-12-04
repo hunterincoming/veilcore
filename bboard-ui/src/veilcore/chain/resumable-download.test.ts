@@ -1,5 +1,5 @@
 // A proving file whose download drops part way is picked up where it stopped, not started over
-// (resumable-download.ts; Argentina review, 3 Dec 2026), and the result is still checked against
+// (resumable-download.ts; mobile-data review, 3 Dec 2026), and the result is still checked against
 // its pinned SHA-256 before use (proof-files.ts).
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from 'node:crypto';
@@ -78,6 +78,53 @@ describe('a proving file on a connection that drops', () => {
     expect(seen.map(([a]) => a)).toEqual([...seen.map(([a]) => a)].sort((x, y) => x - y));
   });
 
+  it('a 206 that doesn’t start at the byte asked for is not joined on: the file is taken whole', async () => {
+    const asked: (string | undefined)[] = [];
+    let first = true;
+    const f = vi.fn((_url: string, init?: RequestInit) => {
+      const range = (init?.headers as Record<string, string> | undefined)?.Range;
+      asked.push(range);
+      if (range) {
+        // Says it starts 10 bytes early: joining it would shift the rest of the file.
+        const from = Number(/\d+/.exec(range)![0]) - 10;
+        return Promise.resolve(
+          new Response(body(FILE.slice(from)), {
+            status: 206,
+            headers: {
+              'content-length': String(FILE.length - from),
+              'content-range': `bytes ${String(from)}-${String(FILE.length - 1)}/${String(FILE.length)}`,
+            },
+          }),
+        );
+      }
+      const drop = first ? 400_000 : undefined;
+      first = false;
+      return Promise.resolve(new Response(body(FILE, drop), { headers: { 'content-length': String(FILE.length) } }));
+    });
+    const out = await downloadResumable('https://keys.example/f', f, usable, noWait);
+    expect(sha(out!)).toBe(sha(FILE));
+    expect(asked).toEqual([undefined, 'bytes=400000-', undefined]);
+  });
+
+  it('a 206 whose length doesn’t make up the file’s size (no Content-Range to read) is not joined on', async () => {
+    const asked: (string | undefined)[] = [];
+    let first = true;
+    const f = vi.fn((_url: string, init?: RequestInit) => {
+      const range = (init?.headers as Record<string, string> | undefined)?.Range;
+      asked.push(range);
+      if (range)
+        return Promise.resolve(
+          new Response(body(FILE.slice(0, 1000)), { status: 206, headers: { 'content-length': '1000' } }),
+        );
+      const drop = first ? 400_000 : undefined;
+      first = false;
+      return Promise.resolve(new Response(body(FILE, drop), { headers: { 'content-length': String(FILE.length) } }));
+    });
+    const out = await downloadResumable('https://keys.example/f', f, usable, noWait);
+    expect(sha(out!)).toBe(sha(FILE));
+    expect(asked).toEqual([undefined, 'bytes=400000-', undefined]);
+  });
+
   it('a host that ignores Range sends the whole file again, which is taken from the start', async () => {
     const h = host({ dropAt: 300_000, ranges: 'ignored' });
     const out = await downloadResumable('https://keys.example/f', h.f, usable, noWait);
@@ -131,14 +178,18 @@ describe('a proving file on a connection that drops', () => {
   it('through loadProofFile: resumed, then checked against the pinned SHA-256', async () => {
     const h = host({ dropAt: 700_000 });
     const files = { 'keys/anchor.prover': sha(FILE) };
+    const told = new Set<string>();
     const bytes = await loadProofFile('keys/anchor.prover', {
       host: 'https://keys.example',
       siteOrigin: 'https://veilcore.example',
       fetch: h.f,
       files,
       download: noWait,
+      onBytes: (path) => told.add(path),
     });
     expect(sha(bytes)).toBe(sha(FILE));
+    // Progress is told by the file, not the address, so a file tried twice is counted once.
+    expect([...told]).toEqual(['keys/anchor.prover']);
     expect(h.asked.map((a) => a.range)).toEqual([undefined, 'bytes=700000-']);
   });
 });

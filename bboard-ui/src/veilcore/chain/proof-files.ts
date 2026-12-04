@@ -108,8 +108,11 @@ export type ProofFileSource = {
   readonly cache?: Cache;
   /** The pins. Tests only; everything else uses PROOF_FILES. */
   readonly files?: Readonly<Record<string, string>>;
-  /** Told how much of a file has arrived, for the progress line (zk-material.ts). */
-  readonly onBytes?: (url: string, have: number, total: number | undefined) => void;
+  /**
+   * Told how much of a file has arrived, for the progress line (zk-material.ts). By the file's
+   * path, not the address: a file tried from the host and then from this site is one file.
+   */
+  readonly onBytes?: (path: string, have: number, total: number | undefined) => void;
   /** Tests: how many tries and how long between them (resumable-download.ts). */
   readonly download?: Pick<DownloadOptions, 'tries' | 'waits' | 'sleep'>;
 };
@@ -164,7 +167,7 @@ export const loadProofFile = async (path: string, src: ProofFileSource): Promise
       got = await downloadResumable(url, src.fetch, usable, {
         ...src.download,
         ...(src.onBytes
-          ? { onBytes: (have: number, total: number | undefined) => src.onBytes!(url, have, total) }
+          ? { onBytes: (have: number, total: number | undefined) => src.onBytes!(path, have, total) }
           : {}),
       });
     } catch {

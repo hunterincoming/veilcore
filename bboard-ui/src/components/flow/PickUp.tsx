@@ -34,7 +34,7 @@ const useDatingStages = (own: readonly StrainRecord[]): Record<string, DatingSta
     .map((r) => `${r.id}:${r.recordFingerprint}:${proofCodeSent(r.id) ? 1 : 0}`)
     .join(',');
   useEffect(() => {
-    // Only while Home is on screen: a hidden tab spends no mobile data on it (Argentina review).
+    // Only while Home is on screen: a hidden tab spends no mobile data on it (mobile-data review).
     const t = window.setInterval(() => {
       if (document.visibilityState === 'visible') setTick((n) => n + 1);
     }, REFRESH_MS);

@@ -680,7 +680,7 @@ const fetchAllPages = async (kind: RowKind, k: string): Promise<unknown[] | null
   return null;
 };
 
-// ---- reading only what changed (mobile data, Argentina review 3 Dec 2026) ------------------
+// ---- reading only what changed (mobile data, mobile-data review 3 Dec 2026) ------------------
 //
 // The app reads the holder's whole set again while it is open (records.ts startRecordSync). For
 // a few hundred records that is about 1 MB a read, which costs real money on prepaid mobile data.
@@ -771,6 +771,8 @@ export const apiStore: Store = {
       unchangedLast.set(kind, true);
     } else {
       if (!res.ok) throw new Error(`the registry answered ${String(res.status)}`);
+      // A new set: the last one's text is let go before this one is read, so only one is held.
+      lastFull.delete(cacheKey);
       const text = await res.text();
       try {
         parsed = JSON.parse(text) as unknown;

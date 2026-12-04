@@ -85,8 +85,9 @@ export const makeKeyMaterialProvider = (
   // ("3.1 of 8.3 MB"), so a slow first download is never a spinner with no end in sight.
   const arriving = new Map<string, { have: number; total: number | undefined }>();
   let said = '';
-  const onBytes = (url: string, have: number, total: number | undefined) => {
-    arriving.set(url, { have, total });
+  // Keyed by the file's path: a file tried again, or from a second place, replaces its own entry.
+  const onBytes = (path: string, have: number, total: number | undefined) => {
+    arriving.set(path, { have, total });
     let got = 0;
     let all = 0;
     for (const f of arriving.values()) {
