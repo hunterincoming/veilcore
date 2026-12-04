@@ -82,9 +82,9 @@ below is for that.
 
 ### Signing named sign-offs: Ed25519 in WebCrypto
 
-Named sign-offs (SDK SPEC 11.13, a draft; the design is in PR #302) keep each person's signing
+Named sign-offs (SDK SPEC 11.13, a draft) keep each person's signing
 key only on their own device, as a non-extractable WebCrypto Ed25519 key while it is unlocked.
-A browser without it is **not used to sign** (the design's decision 9), rather than keeping the
+A browser without it is **not used to sign** (SPEC 11.13.1), rather than keeping the
 key in page memory, where any script on the page could copy it. Nothing signs yet; the passkey
 check's `ed25519=` says now whether a device will be able to.
 

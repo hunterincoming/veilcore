@@ -56,18 +56,23 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 65 refusals, 57 histories', () => {
+  it('6 name commitments, 5 objects, 67 refusals, 63 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 65, 57]);
+    ]).toEqual([6, 5, 67, 63]);
   });
 });
 
 // How the rules scale (third review): the proofs are stood in for, so this times the reading of a
 // history, not Ed25519. A real history pays one signature check per object on top.
+let buildOne: (
+  made: number,
+  approvals: number,
+  forks: number,
+) => { input: HistoryInput; verify: (o: Record<string, unknown>) => string[] };
 describe('a large history is read in seconds, and a long checkpoint chain does not overflow', () => {
   const did = (n: number) => didKeyOf(n.toString(16).padStart(64, '0'));
   const vm = (d: string) => `${d}#${d.slice('did:key:'.length)}`;
@@ -96,7 +101,11 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
   const B = did(2);
   const JANE = did(3);
   const KEN = did(4);
-  const build = (records: number, checkpoints: number) => {
+  const build = (
+    records: number,
+    checkpoints: number,
+    oneRecord?: { made: number; approvals: number; forks?: number },
+  ) => {
     const admins = [
       { personId: hex(10, 32), key: A },
       { personId: hex(11, 32), key: B },
@@ -170,6 +179,34 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
         t,
       );
     };
+    if (oneRecord) {
+      const subj = hex(7);
+      for (let i = 0; i < oneRecord.made; i++) so(JANE, 20, 'made', subj, T + i);
+      for (let i = 0; i < oneRecord.approvals; i++) so(KEN, 21, 'approved', subj, T + oneRecord.made + i);
+      // Many sign-offs sharing counter numbers 1 and 2 of one key (forks), each 2 naming no 1.
+      for (let i = 0; i < (oneRecord.forks ?? 0); i++) {
+        for (const n of [1, 2])
+          last[`f${n}`] = add(
+            doc(
+              'VeilCoreSignoff',
+              'veilcore/signoff/v1',
+              org,
+              {
+                charter,
+                personId: hex(22, 32),
+                subject: hex(8 + i),
+                meaning: 'made',
+                signedAt: iso(T + i - 5),
+                timeZone: 'UTC',
+                seq: n,
+                ...(n === 2 ? { prev: hex(9) } : {}),
+              },
+              [did(5)],
+            ),
+            T + i,
+          );
+      }
+    }
     for (let i = 0; i < records; i++) {
       const subj = hex(1_000_000 + i);
       const t = T + i * 600;
@@ -195,6 +232,7 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     }
     return { input: { org, objects, dates, keptHeads: first ? [first] : [] } as HistoryInput };
   };
+  buildOne = (made, approvals, forks) => ({ ...build(0, 0, { made, approvals, forks }), verify });
 
   it('24,000 sign-offs (8,000 records made, reviewed and approved) in a few seconds', () => {
     const { input } = build(8000, 0);
@@ -213,4 +251,35 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     expect(r.checkpoints.heads).toHaveLength(1);
     expect(r.continues).toEqual([{ head: input.keptHeads![0], continues: true }]);
   }, 120_000);
+});
+
+// Everything on ONE record (fourth review): no spreading the work across records.
+describe('one busy record', () => {
+  const big = (made: number, approvals: number, forks = 0) => {
+    // Reuses the large-history builder above through its one-record mode.
+    return buildOne(made, approvals, forks);
+  };
+  it('130,000 makes and one approval: no crash, and the approval is read', () => {
+    const { input, verify } = big(130_000, 1);
+    const r = readHistory(input, { verify });
+    expect(r.signoffs).toHaveLength(130_001);
+    const approval = r.signoffs[r.signoffs.length - 1];
+    expect(approval.counts).toBe(true);
+  }, 300_000);
+  it('20,000 makes and 20,000 approvals of one record in seconds', () => {
+    const { input, verify } = big(20_000, 20_000);
+    const start = performance.now();
+    const r = readHistory(input, { verify });
+    expect(r.signoffs).toHaveLength(40_000);
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 300_000);
+  it('20,000 sign-offs at counter 1 and 20,000 at counter 2 of one key: forks and breaks without comparing every pair', () => {
+    const { input, verify } = big(0, 0, 20_000);
+    const start = performance.now();
+    const r = readHistory(input, { verify });
+    const key = r.keys.find((k) => k.forks.length > 0)!;
+    expect(key.forks).toEqual([1, 2]);
+    expect(key.breaks).toEqual([2]);
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 300_000);
 });

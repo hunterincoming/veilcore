@@ -7,8 +7,8 @@
 //     times (the thing a passkey-locked copy depends on);
 //   - whether the passkey is synced (the authenticator data's BE and BS flags);
 //   - whether the browser can sign with an Ed25519 key it won't let anyone copy out (a
-//     non-extractable WebCrypto key), which named sign-offs need (docs/design/
-//     sign-offs-and-approvals.md, decision 9: a browser without it is not used to sign);
+//     non-extractable WebCrypto key), which named sign-offs need (SDK SPEC 11.13.1: a browser
+//     without it is not used to sign);
 // and shows one result line to share, with no secret in it: no key, no credential ID, no PRF
 // output. The "check code" in it is 4 bytes of SHA-256 over the PRF output for a TEST-ONLY input
 // (below), so the same passkey on another device must show the same code, and it says nothing
