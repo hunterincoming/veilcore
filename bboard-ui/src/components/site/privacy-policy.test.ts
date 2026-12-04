@@ -167,6 +167,7 @@ describe('what the English says', () => {
       'mempool.space',
       'blockstream.info',
       'Backblaze B2',
+      'Google (email)',
       'passkey provider',
       'A lab’s own website',
     ])
@@ -235,7 +236,11 @@ describe('what the English says', () => {
     expect(EN['m.pp.ar.who']).toContain('VeilCore’s founders');
     expect(EN['m.pp.ar.who']).toContain('hunter@veilcore.org');
     expect(EN['m.pp.ar.what']).toMatch(/Giving it is up to you, but without it we can’t date a record\./);
-    expect(EN['m.pp.ar.abroad']).toMatch(/Railway .*Vercel .*Backblaze B2 .*United States/);
+    expect(EN['m.pp.ar.abroad']).toMatch(/Railway .*Backblaze B2 .*store it in the United States/);
+    expect(EN['m.pp.ar.abroad']).toMatch(
+      /If you email us, your message is held by Google, our email provider, also a US company\./,
+    );
+    expect(EN['m.pp.ar.rights']).toMatch(/encrypted backups from before your request stays there/);
     expect(EN['m.pp.ar.basis']).toMatch(/does not list the United States/);
     expect(EN['m.pp.ar.basis']).toMatch(/Res\. AAIP 188\/2026/);
     expect(EN['m.pp.ar.rights']).toMatch(/within 10 calendar days/);

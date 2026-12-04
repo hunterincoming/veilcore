@@ -248,19 +248,25 @@ read on their own).
   rate limits: `m.pp.server.logs`).
 - **No health data**: a plain line. Nothing in the code reads or asks for health data; the
   authority pack's patient count is never saved or sent (`AuthorityPackPage.tsx`).
-- **Abroad** (art. 12): names only what the code uses on veilcore.org and only the company's
-  country, never a server region (question 7 is still open): Railway (registry, sponsor, relay),
-  Vercel (site and `keys.veilcore.org`), Backblaze B2 (backups, `backup.mjs`) and DigiCert (a
-  timestamp authority, `config/tsa-pins.json`) are US companies. FreeTSA, mempool.space and
-  blockstream.info are in the table above and "may also be outside Argentina": their country is
-  not stated. Hugging Face is not named: Ask's model download is off on veilcore.org (above).
+- **Abroad** (art. 12): names only what the code uses on veilcore.org. Railway (registry,
+  sponsor, relay; the services run in the US, California) and Backblaze B2 (backups, `backup.mjs`;
+  bucket region us-east-005) "store it in the United States", as the founders confirmed on
+  3 Dec 2026. Vercel (site and `keys.veilcore.org`) and DigiCert (a timestamp authority,
+  `config/tsa-pins.json`) are named as US companies only: Vercel's region is not confirmed.
+  Email to hunter@veilcore.org is held by Google (Google Workspace), also a US company, now a
+  row in "Who else handles data". FreeTSA, mempool.space and blockstream.info are in the table
+  and "may also be outside Argentina": their country is not stated. Hugging Face is not named:
+  Ask's model download is off on veilcore.org (above).
 - **Basis for the transfer** (art. 12): the US is not on the AAIP's adequacy list (Disp. 60/2016,
   Res. AAIP 34/2019). The page says the basis is the person's consent ("use VeilCore only if you
   agree"), and that an Argentine organisation responsible for data it keeps in VeilCore can ask
   for a written agreement with the Convention 108 model clauses (Res. AAIP 188/2026, B.O.
   25 Nov 2026). Question 22.
 - **Rights and answer times**: access within 10 calendar days (art. 14 inc. 2), correction or
-  deletion within 5 working days (art. 16 inc. 2); access free of charge.
+  deletion within 5 working days (art. 16 inc. 2); access free of charge; what is already in the
+  encrypted backups from before a request stays until those backups are removed. "What data"
+  also says that wrong data makes a wrong dated record, corrected by sealing a new one (art. 4,
+  accuracy).
 - **The AAIP notice**: Res. AAIP 14/2018 art. 3, word for word in Spanish
   (`PrivacyPolicy.tsx` `AAIP_LEGEND`), on every language's page, with a line in the reader's
   language saying what it is.
@@ -331,8 +337,8 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
    with ID, proof code and time kept; anchors, proofs, published signatures and locked backups
    kept) acceptable under GDPR Article 17, the CCPA, Japan's APPI and Switzerland's FADP, and how
    must we say it?
-7. **Where the servers are.** Which regions do Vercel, Railway, Blockfrost and Backblaze use
-   for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
+7. **Where the servers are.** Railway (US, California) and Backblaze B2 (us-east-005) are
+   confirmed. Which regions do Vercel and Blockfrost use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
    contractual clauses or similar)? Do we have each provider's data processing terms?
 8. **Provider logs.** Vercel and Railway log addresses and requests. For how long, and must
    we name that period on the page?

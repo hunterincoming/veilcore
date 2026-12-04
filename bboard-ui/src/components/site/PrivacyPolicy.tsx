@@ -53,6 +53,7 @@ export const OTHER_ROWS = [
   'tsa',
   'explorers',
   'backblaze',
+  'google',
   'labsite',
   'passkey',
 ] as const;
