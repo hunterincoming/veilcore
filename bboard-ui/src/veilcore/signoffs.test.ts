@@ -17,7 +17,7 @@ import {
 describe('name commitments (SPEC 11.13.1)', () => {
   for (const v of vectors.nameCommits) {
     it(v.name, () => {
-      if ('refused' in v) expect(() => nameCommit(v.salt, v.fullName, v.staffId)).toThrow();
+      if ('refused' in v) expect(nameCommit(v.salt, v.fullName, v.staffId)).toBeUndefined();
       else {
         expect(nameCommit(v.salt, v.fullName, v.staffId)).toBe(v.nameCommit);
         expect(disclosureOpens([v.salt, v.fullName, v.staffId], v.nameCommit)).toBe(true);

@@ -198,13 +198,7 @@ const signoffForm = (cs: Obj): string | undefined => {
   if ('reason' in cs ? !isLine(cs.reason, 500) : NEEDS_REASON.has(cs.meaning)) return 'reason';
   if (cs.meaning === 'history-reviewed') {
     const head = cs.head;
-    if (
-      !Array.isArray(head) ||
-      head.length < 1 ||
-      head.length > 64 ||
-      !head.every(isId) ||
-      !sortedUnique(head as string[])
-    )
+    if (!Array.isArray(head) || head.length < 1 || head.length > 64 || !head.every(isId) || !sortedUnique(head))
       return 'head';
   } else if ('head' in cs) return 'head';
   if (!isTime(cs.signedAt) || !isZone(cs.timeZone)) return 'time';
@@ -226,7 +220,7 @@ const checkpointForm = (cs: Obj): string | undefined => {
     return 'keys';
   if (!sortedUnique(keys.map((k) => (k as Obj).key as string))) return 'keys not sorted';
   const previous = cs.previous;
-  if (!Array.isArray(previous) || previous.length > 64 || !previous.every(isId) || !sortedUnique(previous as string[]))
+  if (!Array.isArray(previous) || previous.length > 64 || !previous.every(isId) || !sortedUnique(previous))
     return 'previous';
   if (!isTime(cs.signedAt) || !isZone(cs.timeZone)) return 'time';
   return undefined;
@@ -316,12 +310,11 @@ export const proofSigners = (o: Obj): string[] | undefined => {
 
 /**
  * SPEC 11.13.1: nameCommit = SHA-256("veilcore:staff-name:v1" || 0x00 || salt || JCS([fullName, staffId])).
- * Refuses (throws) a salt that is not 32 bytes and text that is not one line in NFC.
+ * Undefined (refused) for a salt that is not 32 bytes, or text that is not one line in NFC.
  */
-export const nameCommit = (saltHex: string, fullName: string, staffId: string): string => {
-  if (!isId(saltHex)) throw new Error('The salt is 32 bytes, as 64 lowercase hex characters.');
-  for (const t of [fullName, staffId])
-    if (!isLine(t) || t.normalize('NFC') !== t) throw new Error('A name and a staff id are one line of text, in NFC.');
+export const nameCommit = (saltHex: string, fullName: string, staffId: string): string | undefined => {
+  if (!isId(saltHex)) return undefined;
+  for (const t of [fullName, staffId]) if (!isLine(t) || t.normalize('NFC') !== t) return undefined;
   return hex(
     sha256(
       new Uint8Array([...utf8('veilcore:staff-name:v1'), 0, ...fromHex(saltHex), ...utf8(jcs([fullName, staffId]))]),
