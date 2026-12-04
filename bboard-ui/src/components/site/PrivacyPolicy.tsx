@@ -11,7 +11,7 @@ import { useI18n, type Lang } from '../../i18n';
 import type { StringKey } from '../../i18n/en';
 
 /** The day the policy last changed, as YYYY-MM-DD: change it with the words. */
-export const POLICY_UPDATED = '2026-12-03';
+export const POLICY_UPDATED = '2026-12-04';
 
 /** The rows of each table, in order: m.pp.<section>.<row>.<cell>. */
 export const DEVICE_ROWS = [
@@ -53,6 +53,7 @@ export const OTHER_ROWS = [
   'tsa',
   'explorers',
   'backblaze',
+  'google',
   'labsite',
   'passkey',
 ] as const;
@@ -72,6 +73,16 @@ export const TECH_STORAGE = [
   'storage.caches',
 ] as const;
 export const TECH = [...TECH_STORAGE, 'locking', 'network', 'logs', 'backups'] as const;
+/** The paragraphs for people in Argentina (Ley 25.326), in order: m.pp.ar.<n>. */
+export const ARGENTINA = ['who', 'what', 'health', 'abroad', 'basis', 'rights'] as const;
+
+/**
+ * The notice Res. AAIP 14/2018 art. 3 requires, word for word in its official Spanish
+ * (https://www.argentina.gob.ar/normativa/nacional/norma-307621/texto): the same in every
+ * language, with m.pp.ar.legend saying what it is in the reader's.
+ */
+export const AAIP_LEGEND =
+  'LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.';
 
 /** Every key the page shows: the test holds each language to it. */
 export const POLICY_KEYS: readonly string[] = [
@@ -119,6 +130,9 @@ export const POLICY_KEYS: readonly string[] = [
   'm.pp.pay.p',
   'm.pp.rights.t',
   ...RIGHTS.flatMap((r) => [`m.pp.rights.${r}.t`, `m.pp.rights.${r}.p`]),
+  'm.pp.ar.t',
+  ...ARGENTINA.map((n) => `m.pp.ar.${n}`),
+  'm.pp.ar.legend',
   'm.pp.changes.t',
   'm.pp.changes.p',
   'm.pp.tech.t',
@@ -289,6 +303,15 @@ export const PrivacyPolicy: React.FC = () => {
               </div>
             ))}
           </dl>
+
+          {h2('argentina', 'm.pp.ar.t')}
+          {ARGENTINA.map((n) => (
+            <p key={n}>{k(`m.pp.ar.${n}`)}</p>
+          ))}
+          <p>{k('m.pp.ar.legend')}</p>
+          <p lang="es" data-aaip-legend="">
+            <strong>{AAIP_LEGEND}</strong>
+          </p>
 
           {h2('changes', 'm.pp.changes.t')}
           <p>{k('m.pp.changes.p')}</p>

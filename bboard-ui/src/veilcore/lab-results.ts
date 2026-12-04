@@ -297,6 +297,53 @@ export const mergeDeliveries = (incoming: unknown): number => {
   return added;
 };
 
+// Which deliveries a checked backup holds, by transfer id, with what it holds of each
+// (deliveryPrint): one received again, or changed, asks for a new backup. The account copy's
+// marks are kept apart so they go with the copy (security review S1).
+const DELIVERIES_BACKED_UP = 'veilcore.lab-deliveries-backed-up.v1';
+const DELIVERIES_BACKED_UP_COPY = 'veilcore.lab-deliveries-backed-up.copy.v1';
+const deliveryPrint = (d: LabDelivery): string => `${d.recipient ?? ''}:${d.receivedRecordId}`;
+const deliveryMarks = (key: string): Record<string, string> => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? '{}');
+    return isObject(v) ? (v as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** Backup check: the deliveries the checked file (or, `via: 'copy'`, the account copy) holds as they are here. */
+export const markDeliveriesBackedUp = (inFile: unknown, via?: 'copy'): void => {
+  const key = via === 'copy' ? DELIVERIES_BACKED_UP_COPY : DELIVERIES_BACKED_UP;
+  const missing = new Set(deliveriesMissingFrom(inFile));
+  const marks = deliveryMarks(key);
+  for (const d of Object.values(readDeliveries()))
+    if (!missing.has(d.transferId)) marks[d.transferId] = deliveryPrint(d);
+  try {
+    localStorage.setItem(key, JSON.stringify(marks));
+  } catch {
+    /* private window */
+  }
+};
+
+/** The account copy is gone (S1): the deliveries only it held ask for a backup again. */
+export const clearDeliveriesCopyMarks = (): void => {
+  try {
+    localStorage.removeItem(DELIVERIES_BACKED_UP_COPY);
+  } catch {
+    /* nothing kept */
+  }
+};
+
+/** Deliveries received here that no checked backup holds as they are now, by transfer id. */
+export const deliveriesNotBackedUp = (): string[] => {
+  const file = deliveryMarks(DELIVERIES_BACKED_UP);
+  const copy = deliveryMarks(DELIVERIES_BACKED_UP_COPY);
+  return Object.values(readDeliveries())
+    .filter((d) => file[d.transferId] !== deliveryPrint(d) && copy[d.transferId] !== deliveryPrint(d))
+    .map((d) => d.transferId);
+};
+
 /** Things that are only in this browser and should be in a backup that says it holds them. */
 export const deliveriesMissingFrom = (inFile: unknown): string[] => {
   const file = isObject(inFile) ? inFile : {};

@@ -9,8 +9,6 @@
 // certificate's QR code, got a persistent identifier sent to the API every 20 seconds.
 // SPDX-License-Identifier: Apache-2.0
 
-import { vaultKeyIfAny } from './vault';
-
 const KEY = 'veilcore.holder.v1';
 // Case-insensitive: restores accepted upper case before, and the stored key is sent as
 // stored, so an existing key must keep reading as one.
@@ -88,42 +86,10 @@ export const forgetHolderKey = (): void => {
   }
 };
 
-/**
- * Save the key as a text file, so it can be restored on another device. With a vault key
- * (vault.ts), the file has it too, on a `vault key:` line (backup.ts restoreAny reads it):
- * without it the records come back locked.
- */
-export const downloadHolderKey = (key: string): void => {
-  const vault = vaultKeyIfAny();
-  const blob = new Blob(
-    [
-      'VeilCore holder key\n\n',
-      `${key}\n\n`,
-      ...(vault ? [`vault key: ${vault}\n\n`] : []),
-      ...(vault
-        ? [
-            "This file is how you get back to your records. VeilCore's server receives the\n",
-            'holder key with every save and stores it to find your records. The vault key\n',
-            'opens them; it is never sent to VeilCore. Anyone with this file can read and\n',
-            'change your records. We cannot recover either key\n',
-            'for you, so store this file somewhere safe.\n',
-          ]
-        : [
-            "This key is how you get back to your records. VeilCore's server receives it\n",
-            'with every save and stores it to find your records. Anyone with this key can\n',
-            'read and change your records. We cannot recover it for you, so store it\n',
-            'somewhere safe.\n',
-          ]),
-    ],
-    { type: 'text/plain' },
-  );
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'veilcore-holder-key.txt';
-  a.click();
-  URL.revokeObjectURL(url);
-};
+// No unlocked key file (security review B2). "Start over" used to download the holder key and the
+// vault key in a plain text file, outside the password-locked backup. The only file with keys is
+// the backup (backup.ts), password on by default. backup.ts restoreAny still reads the old text
+// files people already have.
 
 /**
  * How this holder is named to anyone else: a one-way hash of the key, the same

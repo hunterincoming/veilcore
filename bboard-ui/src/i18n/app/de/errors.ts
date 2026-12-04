@@ -68,6 +68,17 @@ export const errors = {
     'Dieser Link nennt einen Datensatz, der nicht der des Absenders ist. Es wurde nichts gesendet: Bitten Sie um einen neuen Link.',
   'app.err.chain.pow': 'Der Arbeitsnachweis konnte nicht abgeschlossen werden.',
   'app.err.chain.notToSponsor': 'An den Gebührendienst wurde nichts gesendet.',
+  'app.err.sponsor.wait': '{reason} (in etwa {minutes} Min. erneut versuchen)',
+  'app.err.sponsor.rate': 'Zu viele Anfragen aus Ihrem Netzwerk. Warten Sie eine Minute.',
+  'app.err.sponsor.networkHour': 'Gerade nutzen viele Personen in Ihrem Netzwerk den kostenlosen Gebührendienst.',
+  'app.err.sponsor.networkDay':
+    'Ihr Netzwerk hat seine kostenlosen Transaktionen für die letzten 24 Stunden aufgebraucht.',
+  'app.err.sponsor.browserDay':
+    'Dieser Browser hat seine kostenlosen Aufrufe dieser Art für die letzten 24 Stunden aufgebraucht.',
+  'app.err.sponsor.holds':
+    'Gerade nutzen viele Personen den kostenlosen Gebührendienst. Versuchen Sie es in einer Minute erneut.',
+  'app.err.sponsor.budget': 'Die kostenlosen Transaktionen für diesen Tag sind aufgebraucht.',
+  'app.err.sponsor.queue': 'Das Netzwerk ist ausgelastet. Versuchen Sie es in ein paar Minuten erneut.',
   'app.err.chain.proverStart': 'Der Beweiser konnte in diesem Browser nicht starten: {reason}',
   'app.err.chain.proverSlow':
     'Der Beweiser ist nicht rechtzeitig gestartet. Versuchen Sie es erneut oder auf einem Laptop.',

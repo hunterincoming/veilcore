@@ -65,6 +65,16 @@ export const errors = {
     'Ce lien désigne un enregistrement qui n’est pas celui de l’expéditeur. Rien n’a été envoyé : demandez-lui un nouveau lien.',
   'app.err.chain.pow': 'Impossible de terminer la preuve de travail.',
   'app.err.chain.notToSponsor': 'Rien n’a été envoyé au service de frais.',
+  'app.err.sponsor.wait': '{reason} (réessayez dans environ {minutes} min)',
+  'app.err.sponsor.rate': 'Trop de requêtes depuis votre réseau. Patientez une minute.',
+  'app.err.sponsor.networkHour':
+    'Beaucoup de personnes de votre réseau utilisent le service de frais gratuit en ce moment.',
+  'app.err.sponsor.networkDay': 'Votre réseau a utilisé ses transactions gratuites des dernières 24 heures.',
+  'app.err.sponsor.browserDay': 'Ce navigateur a utilisé ses appels gratuits de ce type des dernières 24 heures.',
+  'app.err.sponsor.holds':
+    'Beaucoup de personnes utilisent le service de frais gratuit en ce moment. Réessayez dans une minute.',
+  'app.err.sponsor.budget': 'Les transactions gratuites de cette journée sont épuisées.',
+  'app.err.sponsor.queue': 'Le réseau est occupé. Réessayez dans quelques minutes.',
   'app.err.chain.proverStart': 'Le générateur de preuves n’a pas pu démarrer dans ce navigateur : {reason}',
   'app.err.chain.proverSlow':
     'Le générateur de preuves n’a pas démarré à temps. Réessayez, ou sur un ordinateur portable.',

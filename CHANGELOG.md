@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- The terms of use are now in all five languages. For users in Argentina the Spanish text
+  governs; for everyone else, the English. A new section for Argentina keeps the rights of
+  Argentina's consumer protection law. The privacy policy has a new section, "If you are in
+  Argentina", in every language: who is responsible for the data, what it is used for, that
+  it goes to companies in the United States and on what basis, the rights to see, correct and
+  delete it with the times we answer in, and the data protection authority's notice in its
+  official Spanish.
 - A PDF sealed as a document that carries an Argentine firma digital (Ley 25.506) is checked in
   the browser, against the two pinned AC Raíz certificates and nothing else: the page says who
   signed it and which certifier issued the certificate, or that it is only firma electrónica,

@@ -59,3 +59,27 @@ export const sweepDealOutboxes = (now = Date.now()): void => {
     /* storage blocked: nothing kept to sweep */
   }
 };
+
+/**
+ * How many deal messages this browser holds that haven't landed yet (signed, not confirmed by
+ * the registry): Start over and Remove VeilCore from this device say they will be lost.
+ */
+export const dealMessagesWaiting = (now = Date.now()): number => {
+  let n = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const name = localStorage.key(i);
+      if (!name?.startsWith(OUTBOX_PREFIX)) continue;
+      let box: unknown;
+      try {
+        box = JSON.parse(localStorage.getItem(name) ?? 'null');
+      } catch {
+        box = null;
+      }
+      for (const v of Object.values(isObject(box) ? box : {})) if (isKept(v) && !v.landedAt && stillKept(v, now)) n++;
+    }
+  } catch {
+    /* storage blocked: nothing kept */
+  }
+  return n;
+};

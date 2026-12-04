@@ -69,7 +69,7 @@ import {
   type LockedRow,
 } from './api-store';
 import { nextSyncDelay, SYNC_BASE_MS, SYNC_MIN_GAP_MS } from './sync-schedule';
-import { clearUnusedVault, onVaultChange, vaultKeyIfAny, vaultNeedsBackup, vaultKid } from './vault';
+import { forgetVault, onVaultChange, vaultKeyIfAny, vaultNeedsBackup, vaultKid } from './vault';
 import {
   disclosureFrom,
   keysOn,
@@ -820,7 +820,7 @@ export const sweepUnsure = (now = Date.now()): void => {
 
 /**
  * How many records of the holder key in use wait on a correction's answer (UnsureEntry). Start
- * over says they stay here for UNSURE_KEEP_MS, then go.
+ * over says first that it deletes them (device-wipe.ts deletes the whole store).
  */
 export const unsureCount = (): number => unsureNow().size;
 
@@ -2609,7 +2609,12 @@ export const importRecordRows = async (parsed: readonly unknown[]): Promise<Impo
  * Nothing is sent to the registry. "Clear all records on this device" used to save an
  * empty set to the registry under the holder's key, which a registry that treats a save
  * as the whole set would read as delete-all (attack round D). The records stay on the
- * registry under the old key; the caller makes sure the holder has that key first.
+ * registry under the old key; the caller makes sure a checked backup holds it, or that the
+ * holder chose to go on without one.
+ *
+ * This resets what this page holds in memory. The home page's Start over then deletes what
+ * the old set left in this browser's storage and reloads (device-wipe.ts), so nothing of it is
+ * reused by the new set.
  */
 export const startOver = (): void => {
   forgetHolderKey();
@@ -2619,9 +2624,10 @@ export const startOver = (): void => {
   // The keys kept to save the copy with VeilCore go too (account-copy.ts, review S5): this
   // device stops saving it. The copy itself stays at the registry for the person's other devices.
   void import('./account-copy').then((m) => m.forgetAccountOnThisDevice());
-  // A vault key no accepted save used goes too (CONTRACT.md #23): kept, it would stop the
-  // right backup from being restored here.
-  clearUnusedVault();
+  // The vault key goes too, used or not (security review B2, S9): the new set gets its own, so
+  // the registry can't link the two sets by the key id every sealed row carries. The caller has
+  // made sure a checked backup holds it, or the holder chose to go on without one.
+  forgetVault();
   records = [];
   clearSealedState();
   converted.clear();

@@ -195,6 +195,16 @@ describe('errorWords and errorReason', () => {
         ).toBe(tr.t('app.err.rec.codeMismatch', { id: 'VEIL-1' }));
       });
 
+      it('say the fee service’s limit refusals and their wait in the language (stampErrorText)', async () => {
+        const { SponsorRefusal } = await import('../veilcore/chain/sponsor-client');
+        const { stampErrorText } = await import('../veilcore/chain/key-stamp');
+        const shown = stampErrorText(new SponsorRefusal(EN['app.err.sponsor.networkHour'], 'quota', 429, 7 * 60));
+        expect(shown).toBe(`${EN['app.err.sponsor.networkHour']} (try again in about 7 min)`);
+        expect(errorWords(new Error(shown), tr)).toBe(
+          tr.t('app.err.sponsor.wait', { reason: tr.t('app.err.sponsor.networkHour'), minutes: '7' }),
+        );
+      });
+
       it('say the backup’s reasons in the language (backup-words.ts)', () => {
         const en = 'This browser is already using a different set of records. Nothing was changed.';
         expect(errorWords(new Error(en), tr)).toBe(tr.t('app.backup.err.differentSet'));

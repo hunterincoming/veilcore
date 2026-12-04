@@ -110,7 +110,7 @@ const sponsorWith = async (
         status: () => ({}),
       },
       pow: { issue: () => ({ challenge: "c", difficulty: 1, expiresAt: 0 }) },
-      limits: { request: () => ({ ok: true }) },
+      limits: { request: () => ({ ok: true }), challenge: () => 0 },
       extraStatus: () => ({}),
       allowedOrigins: [SITE],
       trustProxyHops: 1,
