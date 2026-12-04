@@ -197,7 +197,7 @@ export const REFUSAL = {
 export const BUSY = {
   holds:
     "Many people are using the free fee service right now. Try again in a minute.",
-  budget: "Today’s free transactions are used up. Try again tomorrow.",
+  budget: "The free transactions for this day are used up.",
   queue: "The network is busy. Try again in a few minutes.",
 } as const;
 

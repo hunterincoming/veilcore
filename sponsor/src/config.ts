@@ -427,7 +427,7 @@ export const perBrowserDay = (
       continue;
     }
     const [, circuit, n] = m;
-    if (!(circuit in DEFAULT_LIMITS.perTicketDay)) {
+    if (!Object.hasOwn(DEFAULT_LIMITS.perTicketDay, circuit)) {
       problems.push(
         `LIMIT_PER_BROWSER_DAY names ${circuit}, which is not a call the sponsor pays for. Known: ${Object.keys(DEFAULT_LIMITS.perTicketDay).join(", ")}.`,
       );

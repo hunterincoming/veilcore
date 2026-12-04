@@ -75,7 +75,7 @@ export const errors = {
   'app.err.sponsor.networkDay': 'Your network has used its free transactions for the last 24 hours.',
   'app.err.sponsor.browserDay': 'This browser has used its free calls of this kind for the last 24 hours.',
   'app.err.sponsor.holds': 'Many people are using the free fee service right now. Try again in a minute.',
-  'app.err.sponsor.budget': 'Today’s free transactions are used up. Try again tomorrow.',
+  'app.err.sponsor.budget': 'The free transactions for this day are used up.',
   'app.err.sponsor.queue': 'The network is busy. Try again in a few minutes.',
   'app.err.chain.proverStart': 'The prover could not start in this browser: {reason}',
   'app.err.chain.proverSlow': 'The prover did not start in time. Try again, or on a laptop.',

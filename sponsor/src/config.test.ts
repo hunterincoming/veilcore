@@ -545,6 +545,11 @@ describe("per-browser allowances and the rising proof of work", () => {
       expect.stringMatching(/circuit=number pairs/),
     ]);
     expect(problems({ ...base, LIMIT_PER_BROWSER_DAY: "anchorBatch=5" })).toHaveLength(1);
+    // Names every object has are not paid calls either.
+    for (const name of ["constructor", "toString", "hasOwnProperty", "valueOf"])
+      expect(problems({ ...base, LIMIT_PER_BROWSER_DAY: `${name}=5` }), name).toEqual([
+        expect.stringMatching(new RegExp(`${name}, which is not a call the sponsor pays for`)),
+      ]);
   });
 
   it("POW_EASY_PER_NETWORK_HOUR and POW_MAX_DIFFICULTY", () => {

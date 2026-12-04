@@ -77,8 +77,7 @@ export const errors = {
     'Dieser Browser hat seine kostenlosen Aufrufe dieser Art für die letzten 24 Stunden aufgebraucht.',
   'app.err.sponsor.holds':
     'Gerade nutzen viele Personen den kostenlosen Gebührendienst. Versuchen Sie es in einer Minute erneut.',
-  'app.err.sponsor.budget':
-    'Die kostenlosen Transaktionen für heute sind aufgebraucht. Versuchen Sie es morgen erneut.',
+  'app.err.sponsor.budget': 'Die kostenlosen Transaktionen für diesen Tag sind aufgebraucht.',
   'app.err.sponsor.queue': 'Das Netzwerk ist ausgelastet. Versuchen Sie es in ein paar Minuten erneut.',
   'app.err.chain.proverStart': 'Der Beweiser konnte in diesem Browser nicht starten: {reason}',
   'app.err.chain.proverSlow':

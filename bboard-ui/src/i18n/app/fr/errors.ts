@@ -73,7 +73,7 @@ export const errors = {
   'app.err.sponsor.browserDay': 'Ce navigateur a utilisé ses appels gratuits de ce type des dernières 24 heures.',
   'app.err.sponsor.holds':
     'Beaucoup de personnes utilisent le service de frais gratuit en ce moment. Réessayez dans une minute.',
-  'app.err.sponsor.budget': 'Les transactions gratuites du jour sont épuisées. Réessayez demain.',
+  'app.err.sponsor.budget': 'Les transactions gratuites de cette journée sont épuisées.',
   'app.err.sponsor.queue': 'Le réseau est occupé. Réessayez dans quelques minutes.',
   'app.err.chain.proverStart': 'Le générateur de preuves n’a pas pu démarrer dans ce navigateur : {reason}',
   'app.err.chain.proverSlow':

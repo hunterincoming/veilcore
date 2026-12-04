@@ -73,7 +73,7 @@ export const errors = {
   'app.err.sponsor.browserDay': 'Este navegador ya usó sus llamadas gratuitas de este tipo de las últimas 24 horas.',
   'app.err.sponsor.holds':
     'Muchas personas están usando el servicio gratuito de comisiones en este momento. Inténtelo de nuevo en un minuto.',
-  'app.err.sponsor.budget': 'Las transacciones gratuitas de hoy se agotaron. Inténtelo de nuevo mañana.',
+  'app.err.sponsor.budget': 'Las transacciones gratuitas de este día se agotaron.',
   'app.err.sponsor.queue': 'La red está ocupada. Inténtelo de nuevo en unos minutos.',
   'app.err.chain.proverStart': 'El generador de pruebas no pudo iniciarse en este navegador: {reason}',
   'app.err.chain.proverSlow':

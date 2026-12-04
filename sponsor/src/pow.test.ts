@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadingZeroBits, ProofOfWork, solve } from './pow.js';
+import { leadingZeroBits, powDigest, ProofOfWork, sha256hex, solve } from './pow.js';
 
 const clock = (start = 1_700_000_000_000) => {
   let t = start;
@@ -77,11 +77,17 @@ describe('proof of work', () => {
     const pow = new ProofOfWork(new Uint8Array(32).fill(5), 2, 60_000, c.now, 20);
     const { challenge, difficulty } = pow.issue(18);
     expect(difficulty).toBe(20);
-    // A nonce good for 2 bits is almost never good for 20.
-    const weak = solve(challenge, tx, 2);
-    const r = pow.verify(challenge, weak, tx);
-    if (r.ok) expect(leadingZeroBits(new Uint8Array())).toBe(0); // astronomically unlikely
-    else expect(r.reason).toMatch(/does not check out/);
+    // A nonce good for the normal 2 bits but not for the raised 20 (found, not assumed).
+    const h = sha256hex(tx);
+    let i = 0;
+    for (;;) {
+      const z = leadingZeroBits(powDigest(challenge, h, i.toString(16)));
+      if (z >= 2 && z < 20) break;
+      i++;
+    }
+    expect(pow.verify(challenge, i.toString(16), tx)).toEqual({ ok: false, reason: expect.stringMatching(/does not check out/) });
+    // Still unused, so the real work is accepted after.
+    expect(pow.verify(challenge, solve(challenge, tx, 20), tx)).toEqual({ ok: true });
   });
 
   it('the difficulty can’t be lowered by editing the challenge', () => {

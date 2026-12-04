@@ -72,7 +72,7 @@ export const errors = {
   'app.err.sponsor.networkDay': 'お使いのネットワークは、過去24時間分の無料トランザクションを使い切りました。',
   'app.err.sponsor.browserDay': 'このブラウザーは、この種類の無料の呼び出しを過去24時間分使い切りました。',
   'app.err.sponsor.holds': 'いま多くの人が無料の手数料サービスを使っています。1分後にもう一度お試しください。',
-  'app.err.sponsor.budget': '本日の無料トランザクションは使い切りました。明日もう一度お試しください。',
+  'app.err.sponsor.budget': 'この日の無料トランザクションは使い切りました。',
   'app.err.sponsor.queue': 'ネットワークが混み合っています。数分後にもう一度お試しください。',
   'app.err.chain.proverStart': 'このブラウザーでは証明の作成を開始できませんでした：{reason}',
   'app.err.chain.proverSlow':

@@ -345,7 +345,7 @@ describe("limits sized for groups (3 Dec 2026)", () => {
   });
 
   it("no refusal says today, tomorrow or this hour (the site would wait hours on those words)", () => {
-    for (const r of Object.values(REFUSAL))
+    for (const r of [...Object.values(REFUSAL), ...Object.values(BUSY)])
       expect(r).not.toMatch(/today|tomorrow|this hour|try later/i);
   });
 });
