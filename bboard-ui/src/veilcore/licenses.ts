@@ -1019,6 +1019,19 @@ export const clearIssuerDealsCopyMarks = (): void => {
   }
 };
 
+/**
+ * Licenses given whose deal keys (issuerDealsForBackup: kept here, or loaded) no checked backup
+ * holds, by license id. Read from storage as well as memory, so a page that never loaded the
+ * licenses still counts them.
+ */
+export const issuerDealsNotBackedUp = (): string[] => {
+  const file = backedUpDeals();
+  const copy = backedUpDeals(DEALS_BACKED_UP_COPY);
+  return Object.entries(issuerDealsForBackup())
+    .filter(([id, d]) => !!d.partySecret && file[id] !== d.partySecret && copy[id] !== d.partySecret)
+    .map(([id]) => id);
+};
+
 /** Whether a checked backup (a file or the account copy) holds this license's current deal key. */
 export const issuerDealBackedUp = (l: License): boolean =>
   !l.onChain?.partySecret ||

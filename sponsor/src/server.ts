@@ -22,7 +22,7 @@ import type { IndexerRelay } from './indexer-relay.js';
 export type ServerDeps = {
   readonly sponsor: Pick<Sponsor, 'handle' | 'status'>;
   readonly pow: Pick<ProofOfWork, 'issue'>;
-  readonly limits: Pick<Limits, 'request'>;
+  readonly limits: Pick<Limits, 'request' | 'challenge'>;
   /** More status, merged in. `detail` is true only for a request with the operator token. */
   readonly extraStatus: (detail: boolean) => Record<string, unknown>;
   /** The operator token for the detailed status. Unset: there is only the public view. */
@@ -156,9 +156,11 @@ export const handler = (deps: ServerDeps) => async (req: IncomingMessage, res: S
       return send(res, 400, { ok: false, code: 'bad-request', reason: 'This request did not come through the expected proxy.' }, cors);
     }
     if (req.method === 'GET' && path === '/sponsor/challenge') {
-      const rate = deps.limits.request(clientBucket(ip as string));
+      const bucket = clientBucket(ip as string);
+      const rate = deps.limits.request(bucket);
       if (!rate.ok) return send(res, 429, { ok: false, code: 'rate', reason: rate.reason }, { ...cors, 'retry-after': String(rate.retryAfterSeconds) });
-      return send(res, 200, deps.pow.issue(), cors);
+      // A network asking for many challenges this hour gets harder ones (limits.ts challenge).
+      return send(res, 200, deps.pow.issue(deps.limits.challenge(bucket)), cors);
     }
     if (req.method === 'POST' && path === '/sponsor') {
       const ct = req.headers['content-type'] ?? '';

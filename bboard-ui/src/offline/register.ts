@@ -120,10 +120,11 @@ export const askToInstall = async (): Promise<boolean> => {
  * Pages someone is sent a link to: every page drawn in the stranger's frame (CheckFrame in
  * App.tsx: the check pages, a licence invite or signing link, the lender's and claim pages, the
  * lab door) and the prove pages. Opening a link from a message shouldn't cost a download nobody
- * asked for. offline-gate.test.ts fails if a CheckFrame route in App.tsx isn't matched here.
+ * asked for. And /removed, after "Remove VeilCore from this device": the offline copy
+ * it just deleted isn't downloaded again by itself. offline-gate.test.ts fails if a CheckFrame route in App.tsx isn't matched here.
  */
 const LINK_PAGE =
-  /^\/(?:(?:verify|prove|prove-license|license-invite|lender|claim|for-labs|check-[a-z-]+)(?:\/|$)|license\/[^/]+\/sign\/?$)/;
+  /^\/(?:(?:verify|prove|prove-license|license-invite|lender|claim|for-labs|removed|check-[a-z-]+)(?:\/|$)|license\/[^/]+\/sign\/?$)/;
 
 /** What the browser says about the connection (Network Information API; Chrome, Edge, Samsung Internet). */
 export type ConnectionHint = { readonly saveData?: boolean; readonly effectiveType?: string } | undefined;

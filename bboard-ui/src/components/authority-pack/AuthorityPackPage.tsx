@@ -36,18 +36,23 @@ import { isKeptOnDeviceOnly, lockedRecords, useRecords, type StrainRecord } from
 import {
   batchSums,
   buildPack,
+  hasPaper,
   localDay,
   isDay,
   lastSixMonths,
+  packDay,
   packRecords,
+  plainCheckLink,
   permitYear,
   selectPack,
   type AuthorityPack,
   type PackForm,
   type PackPeriod,
 } from '../../veilcore/authority-pack';
-import { PackDocument, PACK_PRINT_STYLES } from './PackDocument';
+import { PackDocument, PACK_PRINT_STYLES, filesToAttachOnPaper } from './PackDocument';
 import { errorReason } from '../../i18n/error-words';
+import { rememberPackMade } from '../../veilcore/pack-placement';
+import { readNumber } from '../../veilcore/field-set';
 
 type PeriodKind = 'six' | 'permit' | 'other';
 
@@ -55,10 +60,12 @@ type PeriodKind = 'six' | 'permit' | 'other';
 const today = (): string => localDay(Date.now());
 
 /** A typed whole number, undefined when empty, NaN when it isn't one. */
-const typedNumber = (s: string): number | undefined => {
+const typedNumber = (s: string, lang: string): number | undefined => {
   const t = s.trim();
   if (!t) return undefined;
-  return /^\d{1,7}$/.test(t) ? Number(t) : NaN;
+  // In Spanish "1.379" is one thousand three hundred and seventy-nine (field-set.ts readNumber).
+  const r = readNumber(t, 1, lang);
+  return r.ok && r.value <= 9_999_999n ? Number(r.value) : NaN;
 };
 
 const LANG_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', de: 'Deutsch', fr: 'Français', ja: '日本語' };
@@ -78,8 +85,11 @@ const usePackT = (lang: Lang): Translator | undefined => {
   return tr;
 };
 
-/** The look-ups, loaded only when the officer makes a pack. */
-const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, tr: Translator) => {
+/**
+ * The look-ups, loaded only when the officer makes a pack. `details`: the officer chose check
+ * links with each record's sealed details; otherwise each link is the record ID and proof code.
+ */
+const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, tr: Translator, details: boolean) => {
   const [
     { gatherPackFacts },
     { recordProof },
@@ -103,6 +113,7 @@ const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, 
     deviceOnly: (r) => isKeptOnDeviceOnly(r),
     link: (r) => {
       if (!/^[0-9a-f]{64}$/.test(r.recordFingerprint ?? '')) return undefined;
+      if (!details) return plainCheckLink(origin, r, packLang);
       try {
         return isDocument(r)
           ? documentCheckLink(r as never, origin, packLang)
@@ -137,9 +148,13 @@ const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, 
         attestationsFor(sig.about, { asHolder: true }),
       ]);
       const signer = findBinding(list, sig.record, key, sig.about, aboutList, salt);
+      const label = signer.kind === 'bound' ? signerLabel(signer.attestation, 'Signed by', Date.now(), tr) : undefined;
       return {
         verdict: { ok, lab: { ok, signer } },
-        signer: signer.kind === 'bound' ? signerLabel(signer.attestation, 'Signed by', Date.now(), tr).text : '',
+        signer: label?.text ?? '',
+        // Vetted: VeilCore's operator matched the lab's name, or the lab's own website lists the
+        // key; never VeilCore's demo key (authority-pack.ts reportLine, security review S5).
+        vetted: !!label && !label.identity.demo && (label.checked || label.published?.state === 'listed'),
       };
     },
   });
@@ -159,6 +174,8 @@ export const AuthorityPackPage: React.FC = () => {
   const [inFlower, setInFlower] = useState('');
   const [patients, setPatients] = useState('');
   const [packLang, setPackLang] = useState<Lang>('es');
+  // Check links with the sealed details only when the officer chooses them (legal review F-S8).
+  const [linkDetails, setLinkDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [pack, setPack] = useState<AuthorityPack>();
@@ -184,11 +201,15 @@ export const AuthorityPackPage: React.FC = () => {
           : undefined;
   const [pFrom, pTo] = [period?.from, period?.to];
   const selection = useMemo(
-    () => (pFrom && pTo ? selectPack(records, { from: pFrom, to: pTo }) : undefined),
-    [records, pFrom, pTo],
+    () => (pFrom && pTo ? selectPack(records, { from: pFrom, to: pTo }, packLang) : undefined),
+    [records, pFrom, pTo, packLang],
   );
   const sums = selection ? batchSums(selection) : undefined;
-  const numbers = { plants: typedNumber(plants), inFlower: typedNumber(inFlower), patients: typedNumber(patients) };
+  const numbers = {
+    plants: typedNumber(plants, tr.lang),
+    inFlower: typedNumber(inFlower, tr.lang),
+    patients: typedNumber(patients, tr.lang),
+  };
   const bad = (n: number | undefined) => n !== undefined && Number.isNaN(n);
   const ready = !!period && !!packT && !bad(numbers.plants) && !bad(numbers.inFlower) && !bad(numbers.patients);
   // Only the VeilCore records the pack covers: what it names, what its links carry, what it counts.
@@ -210,15 +231,20 @@ export const AuthorityPackPage: React.FC = () => {
     setError(undefined);
     setPack(undefined);
     try {
-      const facts = await gather(selection, packLang, packT);
+      const facts = await gather(selection, packLang, packT, linkDetails);
       const form: PackForm = {
         ...(numbers.plants !== undefined ? { plants: numbers.plants } : {}),
         ...(numbers.inFlower !== undefined ? { inFlower: numbers.inFlower } : {}),
         ...(numbers.patients !== undefined ? { patients: numbers.patients } : {}),
         ...(association.trim() ? { association: association.trim() } : {}),
         ...(preparedBy.trim() ? { preparedBy: preparedBy.trim() } : {}),
+        ...(linkDetails ? { linkDetails: true } : {}),
       };
-      setPack(buildPack(selection, facts, form, { madeAt: new Date(), locked: lockedRecords().length }));
+      setPack(
+        buildPack(selection, facts, form, { madeAt: new Date(), locked: lockedRecords().length, lang: packLang }),
+      );
+      // Home then offers it by name (pack-placement.ts). Kept on this device only.
+      rememberPackMade();
     } catch (e) {
       setError(t('app.pack.form.failed', { reason: errorReason(e, tr) }));
     } finally {
@@ -301,7 +327,7 @@ export const AuthorityPackPage: React.FC = () => {
                 )}
                 {period && (
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-pack-period="">
-                    {period.from} – {period.to}
+                    {packDay(period.from, tr.lang)} – {packDay(period.to, tr.lang)}
                   </Typography>
                 )}
               </Box>
@@ -377,16 +403,21 @@ export const AuthorityPackPage: React.FC = () => {
                 slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off', 'data-pack-patients': '' } }}
                 fullWidth
               />
+              {/* Short labels, so none is cut off on a phone; "printed on the pack" goes underneath. */}
               <TextField
                 label={t('app.pack.form.association')}
                 value={association}
                 onChange={(e) => changed(setAssociation)(e.target.value.slice(0, 200))}
+                helperText={t('app.pack.form.printedHelp')}
+                slotProps={{ htmlInput: { 'data-pack-association': '' } }}
                 fullWidth
               />
               <TextField
                 label={t('app.pack.form.preparedBy')}
                 value={preparedBy}
                 onChange={(e) => changed(setPreparedBy)(e.target.value.slice(0, 200))}
+                helperText={t('app.pack.form.printedHelp')}
+                slotProps={{ htmlInput: { 'data-pack-prepared-by': '' } }}
                 fullWidth
               />
               <TextField
@@ -409,7 +440,25 @@ export const AuthorityPackPage: React.FC = () => {
                   {t('app.pack.form.none')}
                 </Alert>
               )}
-              {inPack.length > 0 && (
+              <Box>
+                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }} id="pack-links">
+                  {t('app.pack.form.links')}
+                </Typography>
+                <RadioGroup
+                  aria-labelledby="pack-links"
+                  value={linkDetails ? 'details' : 'plain'}
+                  onChange={(e) => changed(setLinkDetails)(e.target.value === 'details')}
+                >
+                  <FormControlLabel value="plain" control={<Radio />} label={t('app.pack.form.linksPlain')} />
+                  <FormControlLabel value="details" control={<Radio />} label={t('app.pack.form.linksDetails')} />
+                </RadioGroup>
+                {!linkDetails && (
+                  <Typography variant="body2" color="text.secondary" data-pack-links-plain="">
+                    {t('app.pack.form.linksPlainHelp')}
+                  </Typography>
+                )}
+              </Box>
+              {linkDetails && inPack.length > 0 && (
                 <Alert severity="warning" variant="outlined" data-pack-links-warn="">
                   {t('app.pack.form.linksWarn', {
                     list: inPack
@@ -451,7 +500,12 @@ export const AuthorityPackPage: React.FC = () => {
               )}
             </Stack>
           </Paper>
-          {pack && (
+          {pack && !hasPaper(pack) && (
+            <Alert severity="warning" variant="outlined" data-pack-nothing="">
+              {t('app.pack.form.nothingToPrint')}
+            </Alert>
+          )}
+          {pack && hasPaper(pack) && (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
               <Button variant="contained" onClick={() => window.print()} sx={{ minHeight: 44 }} data-pack-print="">
                 {t('app.pack.form.print')}
@@ -461,10 +515,19 @@ export const AuthorityPackPage: React.FC = () => {
               </Typography>
             </Stack>
           )}
+          {/* What an inspector needs beside the PDF: the files the association sealed, unchanged. */}
+          {pack && filesToAttachOnPaper(pack).length > 0 && (
+            <Alert severity="info" variant="outlined" data-pack-attach="">
+              {t('app.pack.form.attach', {
+                list: [...new Set(filesToAttachOnPaper(pack).map((f) => f.name))].join(' · '),
+              })}
+            </Alert>
+          )}
         </Stack>
       </Box>
       {pack && packT && (
-        <Box sx={{ mt: 2.5 }} lang={packLang}>
+        // Nothing to print: the preview stays on screen, and nothing goes on paper.
+        <Box sx={{ mt: 2.5 }} lang={packLang} {...(hasPaper(pack) ? {} : { 'data-no-print': '' })}>
           <PackDocument pack={pack} tr={packT} />
         </Box>
       )}

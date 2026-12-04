@@ -57,9 +57,9 @@ STATE_DIR=/data
 ALLOWED_ORIGINS=https://veilcore.org,https://www.veilcore.org
 TRUST_PROXY_HOPS=1
 MAX_FEE_DUST=5
-DAILY_BUDGET_DUST=25
-LIMIT_PER_NETWORK_DAY=30
-LIMIT_PER_NETWORK_HOUR=10
+DAILY_BUDGET_DUST=60
+LIMIT_PER_NETWORK_DAY=60
+LIMIT_PER_NETWORK_HOUR=30
 SPONSOR_STATUS_TOKEN=<64 random characters: run `openssl rand -hex 32` on your Mac>
 REGISTRY_URL=https://veilcore-api-production.up.railway.app
 REGISTRY_OPERATOR_TOKEN=${{veilcore-api.VEILCORE_OPERATOR_TOKEN}}
@@ -298,3 +298,40 @@ github.com/midnightntwrk/midnight-ledger/issues/838).
   the same answer: note which call it was and work the figures out again. Work them out
   again, too, before a new contract version goes live or when Midnight changes its
   parameters.
+
+## 9. Sizing the limits (3 December 2026)
+
+Until 3 December the live settings were `DAILY_BUDGET_DUST=25`, `LIMIT_PER_NETWORK_HOUR=10`,
+`LIMIT_PER_NETWORK_DAY=30`, and the code gave each browser 3 key stamps a day. Ten people at a
+training on one Wi-Fi (or many phones behind one carrier address, common on mobile) would
+use up the hour in minutes. The settings in step 4 are now sized for groups.
+
+**What the wallet makes.** Midnight's ledger makes 8,267 SPECKs of DUST per STAR of NIGHT per
+second, up to 5 DUST per NIGHT (docs.midnight.network/blog/dust-architecture). That is about
+0.71 DUST per NIGHT a day, full in about a week. The sponsor wallet got about 100 NIGHT
+(step 2), so it makes about **71 DUST a day** and holds at most **500 DUST**. Not checked from
+here: the NIGHT it holds today, and that a spent DUST coin keeps refilling (Midnight's docs
+imply it, they don't say it).
+
+**The budget.** `DAILY_BUDGET_DUST` is a hard ceiling on everything the wallet pays in a UTC
+day, batch dating included. At **60** it is under what the wallet makes, so the balance does
+not fall even on a day that uses all of it. If the wallet holds less NIGHT than thought, 60
+still leaves at least 30 days from a full wallet as long as it makes 44 DUST a day or more
+(about 62 NIGHT): 500 / (60 − 44) ≈ 31. A fifth (12) is kept for batch dating
+(`ANCHOR_RESERVE_DUST` unset); 24 batches a day cost about 5 to 13 DUST (s.8). The other 48 pay
+for about 90 key stamps (0.54 DUST each) or about 190 prove-by-link calls (0.25) a day.
+
+**Per network.** `LIMIT_PER_NETWORK_HOUR=30`: ten people, three calls each, in one hour.
+`LIMIT_PER_NETWORK_DAY=60`: one network (a training, a farm's Wi-Fi, a whole carrier range)
+can use at most about two thirds of a day's free calls, so it can't starve everyone else.
+Past 10 challenges an hour, a network's proof of work rises (`POW_EASY_PER_NETWORK_HOUR`,
+sponsor/README.md), so a busy network is slowed a few seconds before it is refused.
+
+**Per browser.** 20 key stamps in 24 hours by default (`LIMIT_PER_BROWSER_DAY`, e.g.
+`anchor=20`). The browser makes its ticket itself, so this only paces an honest browser; the
+network caps and the budget are what limit abuse.
+
+**After changing them.** The next day, with the operator token, check `/sponsor/status`:
+`dustBalanceSpecks` should not be falling day over day, and `fuelRunwayDays` (shown when DUST is
+falling) should be over 30. If it is under 30, lower `DAILY_BUDGET_DUST` (or add NIGHT, s.7).
+

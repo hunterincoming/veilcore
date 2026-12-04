@@ -25,7 +25,7 @@ import { policyEs } from '../../i18n/privacy-policy/es';
 import { policyFr } from '../../i18n/privacy-policy/fr';
 import { policyJa } from '../../i18n/privacy-policy/ja';
 import { brokenPromises } from '../../i18n/promise-rule';
-import { POLICY_KEYS, POLICY_UPDATED, TECH_STORAGE, policyDate } from './PrivacyPolicy';
+import { AAIP_LEGEND, ARGENTINA, POLICY_KEYS, POLICY_UPDATED, TECH_STORAGE, policyDate } from './PrivacyPolicy';
 import { MODEL_CACHES } from '../../ask-local/manifest';
 import askModelManifest from '../../ask-local/model-manifest.json';
 import { LAYOUTS_KEY, MAX_LAYOUTS } from '../../veilcore/import-layouts';
@@ -196,6 +196,7 @@ describe('what the English says', () => {
       'mempool.space',
       'blockstream.info',
       'Backblaze B2',
+      'Google (email)',
       'passkey provider',
       'A lab’s own website',
     ])
@@ -256,6 +257,35 @@ describe('what the English says', () => {
     expect(EN['m.pp.who.p']).toContain('hunter@veilcore.org');
   });
 
+  it('tells people in Argentina what Ley 25.326 and Res. AAIP 14/2018 require', () => {
+    // Art. 6: who is responsible and how to reach them, the purpose, that giving data is up to
+    // them, and their rights; art. 12: where it goes and on what basis; arts. 14 and 16: answer
+    // times. Every language says the times and the laws (the facts check above holds them).
+    expect(EN['m.pp.ar.who']).toMatch(/Law 25\.326/);
+    expect(EN['m.pp.ar.who']).toContain('VeilCore’s founders');
+    expect(EN['m.pp.ar.who']).toContain('hunter@veilcore.org');
+    expect(EN['m.pp.ar.what']).toMatch(/Giving it is up to you, but without it we can’t date a record\./);
+    expect(EN['m.pp.ar.abroad']).toMatch(/Railway .*Backblaze B2 .*store it in the United States/);
+    expect(EN['m.pp.ar.abroad']).toMatch(
+      /If you email us, your message is held by Google, our email provider, also a US company\./,
+    );
+    expect(EN['m.pp.ar.rights']).toMatch(/encrypted backups from before your request stays there/);
+    expect(EN['m.pp.ar.basis']).toMatch(/does not list the United States/);
+    expect(EN['m.pp.ar.basis']).toMatch(/Res\. AAIP 188\/2026/);
+    expect(EN['m.pp.ar.rights']).toMatch(/within 10 calendar days/);
+    expect(EN['m.pp.ar.rights']).toMatch(/within 5 working days/);
+    expect(TRANSLATIONS.es['m.pp.ar.rights']).toMatch(/10 días corridos.*5 días hábiles/);
+    // No address, region or company is named that the founders haven't confirmed.
+    for (const lang of [EN, ...Object.values(TRANSLATIONS)])
+      for (const n of [...ARGENTINA, 'legend'])
+        expect(lang[`m.pp.ar.${n}`]).not.toMatch(/domicil|region|región|Région|Region|地域|S\.A\.|S\.R\.L\.|LLC|Inc\./);
+    // The authority's notice, word for word, in Spanish on every language's page.
+    expect(AAIP_LEGEND).toMatch(
+      /^LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25\.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales\.$/,
+    );
+    expect(read('./PrivacyPolicy.tsx')).toMatch(/<p lang="es" data-aaip-legend="">/);
+  });
+
   it('says what stays after a deletion, and the retention the registry sets', () => {
     expect(EN['m.pp.rights.keep.p']).toMatch(/Anything on Midnight or Bitcoin\./);
     expect(EN['m.pp.server.results.keep']).toMatch(/180 days/);
@@ -295,6 +325,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore-active': 'a service worker message',
   'veilcore-check': 'a service worker message',
   'veilcore-release': 'a service worker message',
+  'veilcore-wipe': 'a BroadcastChannel name: the tabs told of a wipe (device-wipe.ts)',
   'veilcore-send': 'the Background Sync tag',
   'veilcore-send-now': 'a service worker message',
   'veilcore-sw': 'a Trusted Types policy name',
@@ -304,7 +335,6 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore-record-keys': 'a backup file format name',
   'veilcore-records-': 'a download’s file name',
   'veilcore-deal-record-': 'a download’s file name',
-  'veilcore-holder-key.txt': 'a download’s file name',
   'veilcore:change-role': 'a page event',
   'veilcore:lab-changed': 'a page event',
   'veilcore:license-code:v1': 'a hashing label',

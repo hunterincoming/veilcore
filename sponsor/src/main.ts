@@ -179,8 +179,9 @@ const main = async (): Promise<void> => {
         cfg.powDifficulty,
         10 * MINUTE,
         now,
+        cfg.powMaxDifficulty,
       )
-    : ProofOfWork.withRandomSecret(cfg.powDifficulty, 10 * MINUTE, now);
+    : ProofOfWork.withRandomSecret(cfg.powDifficulty, 10 * MINUTE, now, cfg.powMaxDifficulty);
   const limits = new Limits(cfg.limits, now);
   const budgetFile = new JsonFile<BudgetState>(
     join(cfg.stateDir, "budget.json"),

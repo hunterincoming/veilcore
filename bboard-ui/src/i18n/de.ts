@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Strings } from './en';
 import { policyDe } from './privacy-policy/de';
+import { termsDe } from './terms/de';
 export const de: Strings = {
   // Header and footer
   'nav.language': 'Sprache',
@@ -327,7 +328,6 @@ export const de: Strings = {
   'm.foot.fine':
     'Nachweis, dass Sie einen Datensatz spätestens zu einem Datum hatten. Kein Rechtstitel an dem, was er beschreibt.',
   'm.foot.terms': 'Nutzungsbedingungen',
-  'm.terms.inEnglish': 'Diese Bedingungen sind auf Englisch; es gilt der englische Text.',
   'm.verify.label': 'Prüfen',
   'm.verify.title': 'Einen Datensatz prüfen',
   'm.verify.lede':
@@ -896,6 +896,7 @@ export const de: Strings = {
     'Diese Version wurde aus Code mit noch nicht eingecheckten Änderungen erstellt; ihre Dateien sind daher nicht genau der veröffentlichte Code dieses Commits.',
   // The privacy policy veilcore.org shows at /privacy (components/site/PrivacyPolicy.tsx).
   ...policyDe,
+  ...termsDe,
 };
 
 /** The public test site (en-testchain.ts), in this language. Draft, like the rest of this file. */

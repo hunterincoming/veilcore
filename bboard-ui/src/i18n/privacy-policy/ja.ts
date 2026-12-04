@@ -66,7 +66,7 @@ export const policyJa: PolicyStrings = {
     'このサイトは、次のものをこの端末のブラウザの保存領域に保管します。一部は秘密の情報で、一部は入力した内容を鍵をかけずに保管したものです。このブラウザの保存領域を読める人なら誰でも読んだり使ったりでき、保存領域を消すと、バックアップファイルに入っていない限り失われます。',
   'm.pp.browser.records.t': '記録とその秘密',
   'm.pp.browser.records.p':
-    '書きかけの記録（記録ごとの次の段階のものも含みます）、保存や確認を待つ記録、この端末だけに保管する記録、「まとめて準備」の作業、そして前回取り込んだスプレッドシートの行と覚えておくことにした列の設定。これらはそのまま、鍵をかけずに保管されます。このブラウザの保存領域を読める人なら誰でも読めます。訂正にはっきりした応答がなかった記録は、次に私たちのサーバーにつながるまで、やり直した後は30日間ここで待ち、その後VeilCoreを次に開いたときに削除されます。秘密の情報は、保有者キー（私たちのサーバーであなたの記録を見つける鍵）、記録に鍵をかける鍵、各記録の秘密鍵、ラボの署名鍵です。バックアップファイルには、これらの鍵と記録が入っています。保存を待つ記録は、ほかの保存と同じく、鍵をかけた状態で保有者キーとともに私たちのサーバーへ送られます。ブラウザが自動で送信できる場合（Chrome）は、日付を待つ記録も保有者キーとともに、電波が戻るまで保管します。「VeilCoreに保存」がオンのときは、アカウントキーから作った2つの鍵も保管します。ページはこの鍵を使えますが、取り出すことはできません。',
+    '書きかけの記録（記録ごとの次の段階のものも含みます）、保存や確認を待つ記録、この端末だけに保管する記録、「まとめて準備」の作業、そして前回取り込んだスプレッドシートの行と覚えておくことにした列の設定。これらはそのまま、鍵をかけずに保管されます。このブラウザの保存領域を読める人なら誰でも読めます。訂正にはっきりした応答がなかった記録は、次に私たちのサーバーにつながるまでここで待ちます。やり直すと、以前の一式のほかのものと一緒に削除されます。設定の「この端末からVeilCoreを削除」は、ここに挙げたものをすべて削除します。秘密の情報は、保有者キー（私たちのサーバーであなたの記録を見つける鍵）、記録に鍵をかける鍵、各記録の秘密鍵、ラボの署名鍵です。バックアップファイルには、これらの鍵と記録が入っています。保存を待つ記録は、ほかの保存と同じく、鍵をかけた状態で保有者キーとともに私たちのサーバーへ送られます。ブラウザが自動で送信できる場合（Chrome）は、日付を待つ記録も保有者キーとともに、電波が戻るまで保管します。「VeilCoreに保存」がオンのときは、アカウントキーから作った2つの鍵も保管します。ページはこの鍵を使えますが、取り出すことはできません。',
   'm.pp.browser.deals.t': 'ライセンスと契約',
   'm.pp.browser.deals.p':
     '持っているライセンスとそれぞれの秘密、与えたライセンスの契約の鍵、署名済みでまだ届いていない契約のメッセージ（鍵をかけた状態で、30日を過ぎるとVeilCoreを次に開いたときに削除）、貸し手の権利とその秘密、あなたが名前を付けた決済パートナーの鍵。秘密の情報は、ライセンスの秘密、契約の鍵、貸し手の秘密です。バックアップファイルにはこれらが入っています。貸し手の権利は、書いたとおり鍵をかけずに保管されます。契約のメッセージは、鍵をかけて私たちのサーバーへ送られます。名前を付けた決済パートナーの鍵は送信されません。',
@@ -219,6 +219,9 @@ export const policyJa: PolicyStrings = {
   'm.pp.others.backblaze.n': 'Backblaze B2',
   'm.pp.others.backblaze.does': 'バックアップの保管',
   'm.pp.others.backblaze.gets': 'Backblazeには開けない、暗号化されたファイル',
+  'm.pp.others.google.n': 'Google（メール）',
+  'm.pp.others.google.does': 'hunter@veilcore.orgとのメールのやり取りを扱います',
+  'm.pp.others.google.gets': 'あなたが送ったメッセージとメールアドレス。サイトやレジストリからは何も受け取りません。',
   'm.pp.others.labsite.n': 'ラボ自身のウェブサイト',
   'm.pp.others.labsite.does':
     'ラボが自分のウェブサイトを示した場合、レジストリが毎日、そのサイトにラボの鍵が載っているかを確認',
@@ -255,6 +258,22 @@ export const policyJa: PolicyStrings = {
   'm.pp.rights.ask.p':
     '私たちがあなたについて何を保管しているかを知りたいとき、またその削除や訂正を求めるときは、hunter@veilcore.orgへご連絡ください。対象の記録のIDを添えてください。私たちのサーバーは、記録をIDか保有者キーで見つけるのであり、お名前では見つけられません。',
 
+  'm.pp.ar.t': 'アルゼンチンにいる方へ',
+  'm.pp.ar.who':
+    '私たちが保管するあなたの個人データには、アルゼンチンの個人データ保護法（法律25.326号）が適用されます。その責任者は、このウェブサイト、レジストリ、手数料サービスを運営するVeilCoreの創業者です。連絡先：hunter@veilcore.org',
+  'm.pp.ar.what':
+    'そのデータは上記のとおりです。私たちのサーバーが記録について読めること、保有者キーの一方向のダイジェスト、ホスティング事業者のリクエストログに残るIPアドレス、そして私たちに連絡したときのメールアドレスです。あなたが記録に入力した内容は鍵がかかった状態で届き、私たちはその鍵を持っていません。これらのデータは、VeilCoreを動かすため（記録に日付を付け、保管し、あなたが見せると選んだものを見せ、乱用を防ぐため）だけに使います。提供するかどうかはあなた次第ですが、提供がなければ記録に日付を付けることはできません。提供した内容が誤っていれば、日付の付いた記録も誤ったものになります。訂正するには新しい記録を封印します。',
+  'm.pp.ar.health':
+    '患者の氏名、身分証番号、診断、治療などの健康に関するデータをVeilCoreに入れないでください。VeilCoreはそのためのものではありません。',
+  'm.pp.ar.abroad':
+    'あなたのデータはアルゼンチン国外で取り扱われます。Railway（レジストリ、手数料サービス、中継サービス）とBackblaze B2（バックアップ）は、データを米国で保管します。Vercel（このウェブサイト）も米国の会社で、タイムスタンプ局の一つであるDigiCertも同様です。私たちにメールを送ると、そのメッセージは私たちのメール事業者で米国の会社であるGoogleに保管されます。上の表にあるほかのサービスも、アルゼンチン国外にある場合があります。',
+  'm.pp.ar.basis':
+    'アルゼンチンのデータ保護機関であるAAIPは、米国を十分な保護水準のある国に挙げていません。あなたのデータを米国へ送る根拠は、あなたの同意です。同意する場合にだけVeilCoreを使ってください。VeilCoreに保管するデータについて責任を負うアルゼンチンの団体は、Res. AAIP 188/2026で承認されたモデル条項による書面の合意を私たちに求めることができます。',
+  'm.pp.ar.rights':
+    'あなたは、自分の個人データの開示、訂正、削除を私たちに求めることができます（法律25.326号第14条・第16条）。記録のIDを添えてhunter@veilcore.orgへご連絡ください。開示の請求には10暦日以内に、訂正・削除の請求には5営業日以内に回答します。開示は無料です。封印した記録は新しい記録を封印して訂正します。MidnightやBitcoinにあるものは削除できません（上記）。ご請求より前に作られた暗号化バックアップに含まれるものは、そのバックアップが削除されるまで残ります（上記）。',
+  'm.pp.ar.legend':
+    'アルゼンチンの法令（Res. AAIP 14/2018）により、以下の通知をスペイン語で掲載します。法律25.326号を所管する公共情報アクセス庁（AAIP）が、個人データ保護に関する権利を侵害された人からの苦情や申し立てを受け付ける、という内容です。',
+
   'm.pp.changes.t': 'このポリシーの変更',
   'm.pp.changes.p': '変更する場合は、適用される前に、日付を付けてここに掲載します。',
 
@@ -262,13 +281,13 @@ export const policyJa: PolicyStrings = {
   'm.pp.tech.storage':
     'ブラウザの保存領域（グループ別）。veilcore.orgでこのサイトが使う名前はすべてここにあります。特に記載がなければLocal Storageです。',
   'm.pp.tech.storage.records':
-    '記録とその秘密：veilcore.holder.v1（保有者キー）、veilcore.vault.v1（記録に鍵をかける鍵）、veilcore.vault.made.v1（その鍵を作った日時）、veilcore.handover.v1（進行中の鍵の付け替え：完了するまでの古い鍵と新しい鍵）、veilcore.record-keys.v1（記録の鍵）、veilcore.attester.v1（ラボの署名鍵）、veilcore.log-draft.v1とveilcore.log-draft.v1.next.<record>（書きかけの記録と、記録の次の段階の書きかけ）、veilcore.device-only.v1（この端末だけに保管する記録）、veilcore.outbox.v1（送信待ちの保存）、veilcore.proof-underway.v1.<claim>（この端末で証明中のクレーム。証明中：クレームの種類、対象の記録、クレーム用コントラクトのアドレス、開始日時。送信が始まった後は、そのトランザクション・送信日時・有効期限、届いた場合に保存する内容も。クレームが終わると削除。証明中にページが閉じられた場合は、そのお知らせを閉じるまで残ります。保存は最長1日）、veilcore.outbox-unconfirmed.v1（Midnightに届いたか確認できなかった送信のトランザクション・送信日時・有効期限・対象の記録やライセンス、届いた場合に保存する内容。届いたこと、または届かないことがMidnightでわかった時点で削除。ただし、このページが待つのをやめた後に届いた場合や、1日間Midnightを確認できなかった場合は、そのお知らせを閉じるまで残ります。保存は最長1週間）、veilcore.stamps.v1（記録の包含証明と、日付を確かめるビットコインとタイムスタンプ局のファイル。公開データで、バックアップのために保管）、veilcore.unsure.v1（訂正の保存にはっきりした応答がなく、確認を待つ記録。やり直した後は30日、その後VeilCoreを次に開いたときに削除）、veilcore.bulk-import.job.v1（前回の取り込みの行）、veilcore.import-layouts.v1（覚えておくことにした列の設定）、veilcore.bulk-import.v1（取り込んだどの行がどの記録になったか）。IndexedDB：veilcore-offline（日付を待つ記録と保有者キー）、veilcore.account.v1（アカウントキーから作った2つの鍵）、veilcore.ask.job.v1（「VeilCoreに聞く」の作業）。以前のバージョンのサイトがveilcore.records.v1やveilcore.licenses.v1を残している場合がありますが、今はどこからも読まれず、このサイトのデータを削除すると消えます。',
+    '記録とその秘密：veilcore.holder.v1（保有者キー）、veilcore.vault.v1（記録に鍵をかける鍵）、veilcore.vault.made.v1（その鍵を作った日時）、veilcore.handover.v1（進行中の鍵の付け替え：完了するまでの古い鍵と新しい鍵）、veilcore.record-keys.v1（記録の鍵）、veilcore.attester.v1（ラボの署名鍵）、veilcore.log-draft.v1とveilcore.log-draft.v1.next.<record>（書きかけの記録と、記録の次の段階の書きかけ）、veilcore.device-only.v1（この端末だけに保管する記録）、veilcore.outbox.v1（送信待ちの保存）、veilcore.proof-underway.v1.<claim>（この端末で証明中のクレーム。証明中：クレームの種類、対象の記録、クレーム用コントラクトのアドレス、開始日時。送信が始まった後は、そのトランザクション・送信日時・有効期限、届いた場合に保存する内容も。クレームが終わると削除。証明中にページが閉じられた場合は、そのお知らせを閉じるまで残ります。保存は最長1日）、veilcore.outbox-unconfirmed.v1（Midnightに届いたか確認できなかった送信のトランザクション・送信日時・有効期限・対象の記録やライセンス、届いた場合に保存する内容。届いたこと、または届かないことがMidnightでわかった時点で削除。ただし、このページが待つのをやめた後に届いた場合や、1日間Midnightを確認できなかった場合は、そのお知らせを閉じるまで残ります。保存は最長1週間）、veilcore.stamps.v1（記録の包含証明と、日付を確かめるビットコインとタイムスタンプ局のファイル。公開データで、バックアップのために保管）、veilcore.unsure.v1（訂正の保存にはっきりした応答がなく、確認を待つ記録。やり直すと削除）、veilcore.bulk-import.job.v1（前回の取り込みの行）、veilcore.import-layouts.v1（覚えておくことにした列の設定）、veilcore.bulk-import.v1（取り込んだどの行がどの記録になったか）。IndexedDB：veilcore-offline（日付を待つ記録と保有者キー）、veilcore.account.v1（アカウントキーから作った2つの鍵）、veilcore.ask.job.v1（「VeilCoreに聞く」の作業）。以前のバージョンのサイトがveilcore.records.v1やveilcore.licenses.v1を残している場合がありますが、今はどこからも読まれず、このサイトのデータを削除すると消えます。',
   'm.pp.tech.storage.deals':
     'ライセンスと契約：veilcore.held-licenses.v1（持っているライセンスとその秘密）、veilcore.issuer-deals.v1（ライセンス契約の鍵）、veilcore.deal-outbox.v1.<deal>（まだ届いていない契約のメッセージ、鍵をかけた状態、30日を過ぎるとVeilCoreを次に開いたときに削除）、veilcore.lender.v1（貸し手の権利）、veilcore.partnerKeys.v1（名前を付けた決済パートナーの鍵）。',
   'm.pp.tech.storage.moving':
     '受け取りと送付：veilcore.lab-deliveries.v1、veilcore.sent-codes.v1、veilcore.opened-results.v1（ラボコードと開いた報告書）、veilcore.receiving.v1、veilcore.receiving-claims.v1、veilcore.receiving-refused.v1（受け取り中のコード）、veilcore.outbox-names.v1とveilcore.outbox-offer-keys.v1（記録を待つ受取人の名前と送付の鍵）、veilcore.prove-asks.v1とveilcore.verifier-challenges.lasting.v1（証明のリクエスト、7日間）、veilcore.key-stamp-retry.v1（再試行する鍵の日付スタンプ）、veilcore.lab-report-dating.v1（日付付け中の検査報告書）。Session Storage（このタブだけ）：veilcore.verifier-challenges.v1（証明のリクエストのチャレンジ、24時間）、veilcore:intake（パートナーのサイトからのリクエスト、1時間）。',
   'm.pp.tech.storage.settings':
-    '設定と印：veilcore.langとveilcore.role.v1（設定）、veilcore.bulk-import.stamps-on.v1とveilcore.bulk-import.stamps.v1（取り込んだ記録の鍵の日付スタンプ）、veilcore.sponsor-ticket.v1（手数料サービス用のランダムなチケットで、保有者キーではありません）、veilcore.account-copy.v1（保存したコピーの状態）、veilcore.account.device.v1（そのコピーでのこの端末のランダムなID）、veilcore.account.last-passkey.v1とveilcore:passkey-copy（最後に使ったパスキーのIDで、パスキーそのものではありません）、veilcore.rev.v1（各記録の、見た中で最新の版）、veilcore.records.arrived.v1、veilcore.record-keys.forgotten.v1、veilcore.record-keys.forgotten-at.v1、veilcore.record-keys.restored.v1（バックアップから来た記録、削除した記録、戻した記録のID）、veilcore.attester.backed-up.v1、veilcore.attester.backed-up.copy.v1、veilcore.issuer-deals-backed-up.v1、veilcore.issuer-deals-backed-up.copy.v1、veilcore.device-only-backup.v1、veilcore.receiving-backed-up.v1（確認済みのバックアップに入っているもの）、veilcore.invite-unsure.v1.<license>（はっきりした応答がなかった招待）、veilcore.record-watch.seen.v1、veilcore.ask.seen.v1、veilcore.draft-notice-closed.v1、veilcore.install-card.v1、veilcore.lab-visibility-seen.v2、veilcore.log-kind.v1、veilcore.note.old-links.v1、veilcore.stamp-pressed.v1、veilcore.account.keep-safe-shown.v1、veilcore.account.sheet-reminder.v1（見た、または閉じたお知らせ）、veilcore.lock.<task>（一度に1つのタブだけ、30秒）。Session Storage：veilcore.record-watch.v1（ネットワークを最後に確認したときの結果）、veilcore.homescreen.fresh、veilcore.in-app-notice.closed（このタブで閉じたお知らせ）、veilcore:backup-return（バックアップの後に戻るページ）。',
+    '設定と印：veilcore.langとveilcore.role.v1（設定）、veilcore.bulk-import.stamps-on.v1とveilcore.bulk-import.stamps.v1（取り込んだ記録の鍵の日付スタンプ）、veilcore.sponsor-ticket.v1（手数料サービス用のランダムなチケットで、保有者キーではありません）、veilcore.account-copy.v1（保存したコピーの状態）、veilcore.account.device.v1（そのコピーでのこの端末のランダムなID）、veilcore.account.last-passkey.v1とveilcore:passkey-copy（最後に使ったパスキーのIDで、パスキーそのものではありません）、veilcore.rev.v1（各記録の、見た中で最新の版）、veilcore.records.arrived.v1、veilcore.record-keys.forgotten.v1、veilcore.record-keys.forgotten-at.v1、veilcore.record-keys.restored.v1（バックアップから来た記録、削除した記録、戻した記録のID）、veilcore.attester.backed-up.v1、veilcore.attester.backed-up.copy.v1、veilcore.issuer-deals-backed-up.v1、veilcore.issuer-deals-backed-up.copy.v1、veilcore.lab-deliveries-backed-up.v1、veilcore.lab-deliveries-backed-up.copy.v1、veilcore.device-only-backup.v1、veilcore.receiving-backed-up.v1（確認済みのバックアップに入っているもの）、veilcore.invite-unsure.v1.<license>（はっきりした応答がなかった招待）、veilcore.record-watch.seen.v1、veilcore.ask.seen.v1、veilcore.draft-notice-closed.v1、veilcore.install-card.v1、veilcore.lab-visibility-seen.v2、veilcore.log-kind.v1、veilcore.note.old-links.v1、veilcore.stamp-pressed.v1、veilcore.pack.made.v1（ここで当局向け資料を作成済み）、veilcore.account.keep-safe-shown.v1、veilcore.account.sheet-reminder.v1（見た、または閉じたお知らせ）、veilcore.lock.<task>（一度に1つのタブだけ、30秒）。Session Storage：veilcore.record-watch.v1（ネットワークを最後に確認したときの結果）、veilcore.homescreen.fresh、veilcore.in-app-notice.closed（このタブで閉じたお知らせ）、veilcore:backup-return（バックアップの後に戻るページ）、veilcore:wipeとveilcore:wipe-done（やり直す、またはこの端末からVeilCoreを削除するときの、ページの再読み込み中の印と、すべて削除できたかどうか）。',
   'm.pp.tech.storage.caches':
     'Cache Storage：veilcore-shell-<release>とveilcore-offline-meta（このサイトのコード）、veilcore-zk-<contract>とveilcore-zk-claims-<contract>（keys.veilcore.orgから取得し、それぞれ1バイトずつ確認した、証明用の公開ファイル）。',
   'm.pp.tech.locking':

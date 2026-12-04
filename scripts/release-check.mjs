@@ -225,6 +225,7 @@ export const APP_ROUTES = Object.freeze([
   '/backup',
   '/settings',
   '/settings/hand-over',
+  '/removed',
   '/docs/spec',
   '/implementations',
   '/new',

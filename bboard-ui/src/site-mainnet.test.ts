@@ -844,6 +844,9 @@ describe('builds', () => {
     '/how-it-works',
     '/founders',
     '/privacy',
+    // The privacy policy and terms in Spanish: the sections for Argentina (Ley 25.326, Ley 24.240).
+    '/privacy?lang=es',
+    '/terms?lang=es',
     '/verify',
     '/verify/example',
     '/verify/VEIL-NONE',
@@ -963,6 +966,14 @@ describe('builds', () => {
       expect(mainnet['/privacy']).toMatch(/Once there, nobody can delete it, us included\./);
       expect(mainnet['/privacy']).toMatch(/email hunter@veilcore\.org with the IDs/);
       expect(mainnet['/privacy']).not.toMatch(/What the demo keeps|Use made-up data/);
+      // People in Argentina: who is responsible, where the data goes, the answer times and the
+      // AAIP's notice in its official Spanish; the terms say the Spanish governs there.
+      expect(mainnet['/privacy']).toMatch(/If you are in Argentina/);
+      expect(mainnet['/privacy?lang=es']).toMatch(/Si usted está en la Argentina/);
+      expect(mainnet['/privacy?lang=es']).toMatch(/10 días corridos/);
+      expect(mainnet['/privacy?lang=es']).toMatch(/LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA/);
+      expect(mainnet['/terms?lang=es']).toMatch(/rige la versión en español de estos términos/);
+      expect(mainnet['/terms?lang=es']).toMatch(/Ley 24\.240 de Defensa del Consumidor/);
       expect(mainnet['/licenses']).toMatch(/Simulated in this web app/);
       // (The app pages no longer carry a "Web app" / network badge: the first test checks they
       // never say test network.)

@@ -98,7 +98,8 @@ describe('Home: a dated lab report shows under its plant, not as a plant', () =>
   it('Home uses the list and the words', () => {
     const home = source('flow/AppHome.tsx');
     expect(home).toContain('homeList(records)');
-    expect(home).toContain('keysOnlyHereLine(');
+    // Start over's question (security review B2) says it in its own words (wipe-state.ts wipeLostLines).
+    expect(source('flow/wipe-state.ts')).toContain("n('recordKeys')");
     expect(home).toContain('data-home-dated');
     expect(home).not.toMatch(/plants have`/);
   });
@@ -123,10 +124,8 @@ describe('counts say "records" when they include records that date a lab report'
     expect(backupHoldsLine([plant.id, other.id])).toBe('All 2 of your records are in it.');
     expect(backupHoldsLine([plant.id, dating.id])).toBe('All 2 of your records are in it.');
     expect(source('flow/BackupStep.tsx')).toContain('backupHoldsLine(checked, tr)');
-    expect(keysOnlyHereLine([plant.id], 'alert')).toBe('A record has keys only on this device.');
-    expect(keysOnlyHereLine([plant.id, other.id], 'alert')).toBe('2 records have keys only on this device.');
-    expect(keysOnlyHereLine([plant.id], 'reset')).toMatch(/^A record has keys with no checked backup\./);
-    expect(keysOnlyHereLine([plant.id, other.id], 'reset')).toMatch(/^2 records have keys with no checked backup\./);
+    expect(keysOnlyHereLine([plant.id])).toBe('A record has keys only on this device.');
+    expect(keysOnlyHereLine([plant.id, other.id])).toBe('2 records have keys only on this device.');
   });
 
   it('restoring from a backup', () => {

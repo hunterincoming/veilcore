@@ -7,7 +7,9 @@ it goes in; if a word here is wrong, change it here and in every file in the sam
 Japanese, Spanish, German and French were reviewed against the official and industry sources
 below, not by a fluent human reviewer, and switched on by the founder's decision on
 19 November 2026 ([translations/README.md](translations/README.md), "Sign-off"). The English
-is the source text, and the terms of use say the English governs.
+is the source text. The terms of use say the Spanish governs for users in Argentina and the
+English for everyone else (`m.terms.governs`), so the Spanish terms (`i18n/terms/es.ts`) are a
+legal text: change them with the English, in the same pull request.
 
 ## Rules for every language
 
@@ -90,10 +92,12 @@ full-width colon `：` (19 Nov 2026 review, S12, S13).
 | add | agregar (not añadir) | 19 Nov 2026 review (14) |
 | payment partner | proveedor de pagos; a partner organisation: organización asociada (a "socio" is an association member) | 19 Nov 2026 review (15) |
 | check link | enlace de comprobación (not enlace de verificación) | 19 Nov 2026 review (21) |
-| batch root | raíz del lote | 19 Nov 2026 review (22) |
+| batch root, dating batch | raíz del grupo de registros; the dating batch is a "grupo de registros", never "lote" (a lote is a grow batch or harvest lot) | 19 Nov 2026 review (22); Argentina review, 3 Dec 2026 |
 | US dollars | US$ ("$" is the peso sign). The old flat-fee form is in US dollars; the practice royalty ledger is in the agreement's own currency, so its label says "en la moneda del acuerdo" | Decided; code: veilcore/royalty-terms.ts currencyOf (defaults to USD), TermsBuilder currencyForLocale |
 | the authority pack | "Documentación de respaldo para REPROCANN / SEDRONAR"; "armar la documentación". SEDRONAR stays: oversight moved to SEDRONAR by Res. 376/2026 art. 17 | Decided 19 Nov 2026 |
 | legal citation style | "art. 4° ter" | Res. MS 1780/2025 |
+| the date written on a record / the date on Midnight | "fecha del documento" (for a plant or strain record, "fecha indicada por la asociación") / "fecha en Midnight", always both words, never "fechado" for either: the pack shows them side by side. Dates dd/mm/aaaa; times in Argentina's time, "(hora de Argentina, UTC−3)"; figures grouped as in Argentina (1.379) | Argentina review, 3 Dec 2026 (security S4, walkthrough) |
+| firma de un laboratorio | "firma electrónica (Ley 25.506, art. 5)", never "firma digital" (only a licensed certificate under the Argentine root is one) | Argentina legal review, 3 Dec 2026 (F-S3) |
 | breeder (plants) | obtentor | INASE: "derecho de obtentor"; Res. 631/1992: "obtentores nacionales y extranjeros" ([argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-27578/texto)) |
 | breeder (animals) | criador | — |
 | variety | variedad, cultivar | INASE cannabis FAQ: "variedades nuevas", "Registro Nacional de Cultivares" ([argentina.gob.ar/inase](https://www.argentina.gob.ar/inase/cultivodecannabis/preguntas-frecuentes-sobre-cannabis)) |

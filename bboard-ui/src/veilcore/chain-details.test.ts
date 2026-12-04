@@ -192,7 +192,8 @@ describe('in the pack for the authority', () => {
     for (const [lang, tr] of Object.entries(LANGS)) {
       expect(detailLinesOf(batch, tr), lang).toEqual([tr.t('app.pack.doc.plan', { plan: 'v3' })]);
       expect(detailLinesOf(lot, tr), lang).toEqual([
-        tr.t('app.pack.doc.harvested', { date: '2026-09-08' }),
+        // dd/mm/aaaa in a Spanish pack (Argentina), as written otherwise.
+        tr.t('app.pack.doc.harvested', { date: lang === 'es' ? '08/09/2026' : '2026-09-08' }),
         tr.t('app.pack.doc.form', { form: `${tr.t('app.doc.chain.form.other')}: rosin` }),
       ]);
       const p = buildPack(
@@ -207,7 +208,7 @@ describe('in the pack for the authority', () => {
       );
       const html = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr }));
       expect(html.match(/data-pack-detail=""/g), lang).toHaveLength(3);
-      expect(html, lang).toContain('2026-09-08');
+      expect(html, lang).toContain(lang === 'es' ? '08/09/2026' : '2026-09-08');
     }
   });
 

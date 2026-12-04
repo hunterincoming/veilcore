@@ -196,6 +196,12 @@ export const markHeldBackedUp = (fromFile: unknown, now = Date.now(), via?: 'cop
   );
 };
 
+/** Held licenses no checked backup holds (a file or the account copy), by invite id. */
+export const heldNotBackedUp = (): string[] =>
+  read()
+    .filter((h) => h.backedUpAt === undefined)
+    .map((h) => h.inviteId);
+
 /** The account copy is gone (S1): the marks it made go. */
 export const clearHeldCopyMarks = (): void => {
   const all = read();

@@ -378,7 +378,22 @@ export const idbBackend = (): JobBackend => {
       r.onupgradeneeded = () => {
         if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' });
       };
-      r.onsuccess = () => resolve(r.result);
+      r.onsuccess = () => {
+        const opened = r.result;
+        // Another tab deleting the database ("Remove VeilCore from this device", Start over:
+        // veilcore/device-wipe.ts) asks every open connection to let go. Kept open, this one
+        // would block the delete until the tab closed, and the wipe would end partial. Let go,
+        // and open afresh on the next use.
+        opened.onversionchange = () => {
+          opened.close();
+          db = undefined;
+        };
+        // The browser closed it (storage cleared, disk trouble): the same.
+        opened.onclose = () => {
+          db = undefined;
+        };
+        resolve(opened);
+      };
       r.onerror = () => {
         db = undefined;
         reject(r.error ?? new Error('IndexedDB'));
