@@ -172,7 +172,7 @@ export const errors = {
   'app.err.rec.unreadableEntries':
     'Diese Datei hat {count} Einträge, die diese Version nicht lesen kann. Es wurde nichts importiert.',
   'app.err.rec.deviceOnlyImport':
-    '{id}: Nur ein Dokument kann ausschließlich auf diesem Gerät bleiben. Es wurde nichts importiert.',
+    '{id}: Nur ein Dokument oder ein Pflanzendatensatz kann ausschließlich auf diesem Gerät bleiben. Es wurde nichts importiert.',
   'app.err.rec.codeMismatch': '{id}: Sein Prüfcode passt nicht zu seinen Feldern. Es wurde nichts importiert.',
   'app.err.rec.noNonce':
     '{id}: Er hat einen Prüfcode, aber keine Nonce, daher lässt er sich nicht prüfen. Es wurde nichts importiert.',

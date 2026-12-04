@@ -12,7 +12,7 @@ export const account = {
   'app.account.sheet.title': '記録を安全に保管する',
   'app.account.sheet.lead': 'この端末をなくしても、記録を取り戻せるように。',
   'app.account.sheet.how':
-    '記録はVeilCoreに保存され、あなただけが開けるように鍵がかかります。VeilCoreはその鍵を持っていません。同じAppleまたはGoogleアカウントのほかのスマートフォンやパソコンでも開けます。この端末だけに保管している書類は含まれません。',
+    '記録はVeilCoreに保存され、あなただけが開けるように鍵がかかります。VeilCoreはその鍵を持っていません。同じAppleまたはGoogleアカウントのほかのスマートフォンやパソコンでも開けます。この端末だけに保管している記録は含まれません。',
   'app.account.sheet.usePhone':
     'このパソコンは、パスキーを自分では開けません。ブラウザに「スマートフォンを使う」が表示されたら、スマートフォンでコードを読み取ってください。',
   'app.account.sheet.twice':
@@ -46,7 +46,7 @@ export const account = {
     '<b>保存済みの記録を開けるのはこの端末だけです。</b>端末を失っても取り戻せるよう、復旧シートを作ってください。',
   'app.account.line.download': 'コピーをダウンロード',
   'app.account.line.deviceOnly.other':
-    '<b>書類{count}件がこの端末にしかありません。</b>安全のためコピーをダウンロードしてください。',
+    '<b>記録{count}件がこの端末にしかありません。</b>安全のためコピーをダウンロードしてください。',
   'app.account.line.stale':
     'お使いの{device}は{date}から保存していません。まだ使っている場合は、そちらでVeilCoreを開いてください。',
   'app.account.line.gone': 'この端末を外す',
@@ -71,7 +71,7 @@ export const account = {
   'app.account.restore.notThis': 'これではない',
   'app.account.restore.welcome.other': 'おかえりなさい。記録が{count}件あります。',
   'app.account.restore.elsewhere.other':
-    '書類{count}件はお使いの{device}だけに保管されているため、ここには表示されません。そちらで開いてください。',
+    '記録{count}件はお使いの{device}だけに保管されているため、ここには表示されません。そちらで開いてください。',
   'app.account.restore.savedOn': '{date}にVeilCoreに保存した記録からです。',
 
   'app.settings.title': '設定',
@@ -96,7 +96,7 @@ export const account = {
   'app.settings.stopped': '削除しました。記録はこの端末に残っています。',
   'app.settings.file.title': 'コピーをダウンロード',
   'app.settings.file.text':
-    '自分で保管するファイルです。VeilCoreなしでも使え、この端末だけに保管している書類が保存される唯一のほかの場所です。',
+    '自分で保管するファイルです。VeilCoreなしでも使え、この端末だけに保管している記録が保存される唯一のほかの場所です。',
   'app.settings.file.button': 'コピーをダウンロード',
   'app.wipe.remove.title': 'この端末からVeilCoreを削除',
   'app.wipe.remove.text':

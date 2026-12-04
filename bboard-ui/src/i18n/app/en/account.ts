@@ -15,7 +15,7 @@ export const account = {
   'app.account.sheet.title': 'Keep your records safe',
   'app.account.sheet.lead': 'So you can get them back, even if you lose this device.',
   'app.account.sheet.how':
-    'Your records are saved with VeilCore, locked so only you can open them: VeilCore doesn’t have the key. Your other phones and computers on the same Apple or Google account open them too. Documents you keep on this device only aren’t included.',
+    'Your records are saved with VeilCore, locked so only you can open them: VeilCore doesn’t have the key. Your other phones and computers on the same Apple or Google account open them too. Records you keep on this device only aren’t included.',
   'app.account.sheet.usePhone':
     'This computer can’t unlock a passkey by itself. Your browser will offer “Use a phone”: scan the code with your phone.',
   'app.account.sheet.twice': 'Your device asks twice: once to make the passkey, once to check it opens your records.',
@@ -48,9 +48,9 @@ export const account = {
   'app.account.line.bound':
     '<b>Only this device can open your saved records.</b> Make a recovery sheet so you can get them back if you lose it.',
   'app.account.line.download': 'Download a copy',
-  'app.account.line.deviceOnly.one': '<b>{count} document is only on this device.</b> Download a copy to keep it safe.',
+  'app.account.line.deviceOnly.one': '<b>{count} record is only on this device.</b> Download a copy to keep it safe.',
   'app.account.line.deviceOnly.other':
-    '<b>{count} documents are only on this device.</b> Download a copy to keep them safe.',
+    '<b>{count} records are only on this device.</b> Download a copy to keep them safe.',
   'app.account.line.stale': 'Your {device} hasn’t saved since {date}. If you still use it, open VeilCore on it.',
   'app.account.line.gone': 'Remove this device',
   'app.account.line.unknownSlot': '<b>Something you didn’t add can open your saved records.</b>',
@@ -77,9 +77,9 @@ export const account = {
   'app.account.restore.welcome.one': 'Welcome back. {count} record is here.',
   'app.account.restore.welcome.other': 'Welcome back. {count} records are here.',
   'app.account.restore.elsewhere.one':
-    '{count} document is kept only on your {device}, so it isn’t shown here. Open it there.',
+    '{count} record is kept only on your {device}, so it isn’t shown here. Open it there.',
   'app.account.restore.elsewhere.other':
-    '{count} documents are kept only on your {device}, so they aren’t shown here. Open them there.',
+    '{count} records are kept only on your {device}, so they aren’t shown here. Open them there.',
   'app.account.restore.savedOn': 'From your records saved with VeilCore on {date}.',
 
   // Settings.
@@ -107,7 +107,7 @@ export const account = {
   'app.settings.stopped': 'Deleted. Your records stay on this device.',
   'app.settings.file.title': 'Download a copy',
   'app.settings.file.text':
-    'A file you keep yourself. It works without VeilCore, and it is the only other place documents you keep on this device only are saved.',
+    'A file you keep yourself. It works without VeilCore, and it is the only other place records you keep on this device only are saved.',
   'app.settings.file.button': 'Download a copy',
   'app.wipe.remove.title': 'Remove VeilCore from this device',
   'app.wipe.remove.text':
