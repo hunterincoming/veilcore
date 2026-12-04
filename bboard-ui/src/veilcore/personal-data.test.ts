@@ -15,6 +15,8 @@ describe('personal details in what is about to be sealed', () => {
     expect(one('5123456')).toEqual(['id']);
     expect(one('D.N.I. n.º 30 123 456')).toEqual(['id']);
     expect(one('dni: 12345678')).toEqual(['id']);
+    expect(one('titular 30 123 456')).toEqual(['id']);
+    expect(one('30 123 456')).toEqual(['id']);
   });
 
   it('finds a CUIT or CUIL, with dashes or run together', () => {
@@ -28,12 +30,16 @@ describe('personal details in what is about to be sealed', () => {
     expect(one('Llamar al +54 9 11 2345-6789')).toEqual(['phone']);
     expect(one('Tel. 011 4567-8901')).toEqual(['phone']);
     expect(one('(0351) 456-7890')).toEqual(['phone']);
+    expect(one('1154321234')).toEqual(['phone']);
+    expect(one('cel 1154321234')).toEqual(['phone']);
+    expect(one('whatsapp: 3514567890')).toEqual(['phone']);
     expect(one('escribir a maria.perez@example.com')).toEqual(['email']);
     expect(one('Para la Sra. Gómez')).toEqual(['title']);
     expect(one('Pacientes vinculados: 40')).toEqual(['patient']);
     expect(one('for patient use')).toEqual(['patient']);
     expect(one('患者用')).toEqual(['patient']);
     expect(one('Frau Schmidt')).toEqual(['title']);
+    expect(one('Para el Sr. Pérez')).toEqual(['title']);
   });
 
   it('reads several fields together, and lists each kind once', () => {
@@ -56,6 +62,15 @@ describe('personal details in what is about to be sealed', () => {
       'version 1.2.3',
       'Doctor Bud x Mango, F3',
       'Notes from the mother room',
+      'Lote 20260315',
+      '20261130',
+      '1.234.567 g',
+      '30 123 456 plantas',
+      'INASE RNC 1234567',
+      'RNC n.º 30123456',
+      'batch 2026 0315 0001',
+      'Dr. Smith lab',
+      'Analizado en el laboratorio del Dr. García',
       'patio',
     ])
       expect(one(s), s).toEqual([]);

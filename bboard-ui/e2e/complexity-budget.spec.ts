@@ -409,6 +409,49 @@ for (const { lang, locale, words } of LANGS) {
   });
 }
 
+// ---- a cannabis plant's review --------------------------------------------------------------
+//
+// A species that looks like cannabis brings Argentina's caution, in Spanish only, under the plant
+// form's "More" beside the species box (review of #316: on the review screen it was a tap over
+// budget). The review screen of such a plant keeps seal.review's buttons, primary buttons and
+// levels of More in every language. Its words are not held to the budget here: the species typed
+// into "More" shows on the review's "More" line, so a filled-in plant always has more words than
+// the bare one the walk above measures.
+for (const { lang, locale, words } of LANGS) {
+  test.describe(`a cannabis plant on an iPhone 14 in ${lang}`, () => {
+    test.use({ ...iPhone14, locale });
+
+    test(`its review stays within seal.review's taps and depth (${lang})`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors = watch(page);
+      await standIn(page);
+      await page.goto('/new');
+      await expect(page.locator('[data-screen-heading]').first()).toBeVisible();
+      if (await page.locator('[data-start-choice]').isVisible()) await page.locator('[data-start="plant"]').click();
+      await page.getByRole('textbox', { name: starting(words['app.log.nameLabel']) }).fill('Budget plant (test data)');
+      await page.getByRole('textbox', { name: starting(words['app.log.bredBy']) }).fill('E2E');
+      await page.getByRole('button', { name: words['app.log.more'] }).click();
+      await page.getByRole('textbox', { name: starting(words['app.log.species']) }).fill('Cannabis sativa');
+      await expect(page.locator('[data-ar-cannabis]')).toHaveCount(lang === 'es' ? 1 : 0);
+      await page.getByRole('button', { name: words['app.log.nextCheck'] }).click();
+      await expect(page.getByRole('button', { name: words['app.log.seal'] })).toBeVisible();
+      await expect(page.locator('[data-ar-cannabis]')).toHaveCount(0);
+      await page.waitForTimeout(800);
+      const m = await measureDefault(page, lang, 'main');
+      const depth = await moreDepth(page, 'main');
+      const b = budget.screens['seal.review'];
+      const over = [
+        ...(m.primary > b.primary ? [`${m.primary} primary buttons, budget ${b.primary}`] : []),
+        ...(m.buttons > b.buttons ? [`${m.buttons} things to tap, budget ${b.buttons}`] : []),
+        ...(depth > b.moreDepth ? [`${depth} levels of More, budget ${b.moreDepth}`] : []),
+        ...m.jargon.map((t) => `jargon: ${t}`),
+      ];
+      expect(over, over.join('\n')).toEqual([]);
+      expectNoErrors(errors);
+    });
+  });
+}
+
 // ---- a panel reached by picking something -------------------------------------------------
 //
 // The walk above only opens folds, so it never saw a panel that shows up after a choice: on a

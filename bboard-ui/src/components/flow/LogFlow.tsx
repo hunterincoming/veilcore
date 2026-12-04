@@ -124,6 +124,7 @@ import {
   ORIGIN_SOURCES,
   emptyOrigin,
   looksPending,
+  mentionsFile,
   sealedRegistration,
   type OriginSource,
 } from '../../veilcore/origin-notes';
@@ -772,6 +773,10 @@ const PlantForm: React.FC<{
               onChange={(e) => set('taxon', e.target.value)}
               fullWidth
             />
+            {/* Argentine law, in Spanish only, under "More" beside the box that triggers it (review of #316). */}
+            {tr.lang === 'es' && isCannabisRecord({ profile: 'plant', taxon: draft.taxon }) && (
+              <ArgentinaCannabisCaution />
+            )}
             <TextField
               select
               label={t('app.log.howMade')}
@@ -827,7 +832,9 @@ const PlantForm: React.FC<{
                 helperText={
                   !draft.registrationPending && looksPending(draft.registration)
                     ? t('app.log.registrationLooksPending')
-                    : t(draft.registrationPending ? 'app.log.registrationPendingHelp' : 'app.log.registrationHelp')
+                    : !draft.registrationPending && mentionsFile(draft.registration)
+                      ? t('app.log.registrationMentionsFile')
+                      : t(draft.registrationPending ? 'app.log.registrationPendingHelp' : 'app.log.registrationHelp')
                 }
                 slotProps={{
                   htmlInput: draft.registrationPending
@@ -1028,7 +1035,6 @@ const Review: React.FC<{
           {originApplies(draft) && <OriginReviewLine origin={draft.origin} onChange={onChangeOrigin} />}
         </Box>
       )}
-      {!animal && !strain && isCannabisRecord({ profile: 'plant', taxon: draft.taxon }) && <ArgentinaCannabisCaution />}
       {!animal && !strain && (
         <PersonalDataWarning
           texts={[draft.strainName, draft.bredBy, draft.refId, draft.registration, draft.notes, draft.selectedFor]}

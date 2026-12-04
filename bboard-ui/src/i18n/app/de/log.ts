@@ -72,6 +72,8 @@ export const log = {
     'So, wie es auf der Eingangsbestätigung steht, zum Beispiel „EX-2026-…-APN-…“. Wird als laufender Antrag versiegelt, nie als Eintragungsnummer. Es ist Ihre Angabe: Niemand prüft sie.',
   'app.log.registrationLooksPending':
     'Das sieht nach einem Aktenzeichen aus: Es wird als laufender Antrag versiegelt, nicht als Eintragungsnummer.',
+  'app.log.registrationMentionsFile':
+    'Hier steht ein Aktenzeichen. Ist die Eintragung noch nicht erteilt, setzen Sie unten das Häkchen; sonst wird es als Eintragungsnummer versiegelt.',
   'app.pii.warn':
     'Das sieht nach Angaben zu einer Person aus ({what}). Was Sie versiegeln, lässt sich nicht löschen und kann in einem Prüflink mitgehen. Lassen Sie Namen, Ausweisnummern, Telefonnummern und alles über Patienten weg.',
   'app.pii.kind.id': 'eine Ausweisnummer wie DNI oder CUIT',
@@ -80,7 +82,7 @@ export const log = {
   'app.pii.kind.patient': 'das Wort „Patient“',
   'app.pii.kind.title': 'eine Anrede vor einem Namen, etwa Herr oder Frau',
   'app.pii.sep': ', ',
-  'app.argentina.cannabisToggle': 'Cannabis in Argentinien: vor dem Versiegeln lesen',
+  'app.argentina.cannabisTitle': 'Cannabis in Argentinien: vor dem Versiegeln lesen',
   'app.argentina.cannabisText':
     'In Argentinien ist es eine Straftat, Cannabis ohne Genehmigung anzubauen oder seine Samen aufzubewahren (Ley 23.737), außer im Rahmen von REPROCANN oder mit einer Lizenz. Ein datierter Eintrag zeigt, dass Sie es zu diesem Datum hatten. Versiegeln Sie nur, wofür Sie eine Genehmigung haben.',
   'app.log.notes': 'Notizen',

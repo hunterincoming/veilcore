@@ -13,7 +13,7 @@ import {
   dateLineItems,
   dayOf,
   gapWords,
-  registrationOf,
+  registrationStateOf,
   type AuthorityPack,
   type PackItem,
   type ReportLine,
@@ -379,14 +379,24 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
             </thead>
             <tbody>
               {s.sources.map((r) => {
-                const reg = registrationOf(r);
+                const reg = registrationStateOf(r);
                 return (
                   <tr key={r.id} data-variety={r.id}>
                     <td>
                       <strong>{nameOf(r)}</strong>
                     </td>
-                    <td className={reg ? undefined : 'missing'} data-registration={reg || 'none'}>
-                      {reg || tr.t('app.pack.doc.regNone')}
+                    {/* A pending application is never printed as a number (origin-notes.ts registrationState). */}
+                    <td
+                      className={reg.kind === 'registered' ? undefined : 'missing'}
+                      data-registration={
+                        reg.kind === 'registered' ? reg.number : reg.kind === 'pending' ? 'pending' : 'none'
+                      }
+                    >
+                      {reg.kind === 'registered'
+                        ? reg.number
+                        : reg.kind === 'pending'
+                          ? tr.t('app.pack.doc.regPending', { file: reg.file })
+                          : tr.t('app.pack.doc.regNone')}
                     </td>
                     <td className="id">{r.id}</td>
                   </tr>

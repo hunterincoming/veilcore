@@ -55,16 +55,8 @@ test('a plant license: the cannabis question, the territory and the law come fir
   await page.getByRole('button', { name: /Add parents, species, photos or notes/ }).click();
   await page.getByLabel(/^Species/).fill('Cannabis sativa');
   await page.getByRole('button', { name: /Next: check it/ }).click();
-  // Cannabis in Argentina (legal review, 3 Dec 2026): folded on the review screen, under a button
-  // that names it, the review's caution inside; nothing about a person's details here.
-  const caution = page.locator('[data-ar-cannabis]');
-  const cautionToggle = caution.getByRole('button', { name: 'Cannabis in Argentina: read before sealing' });
-  await expect(cautionToggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(caution.locator('[data-ar-cannabis-text]')).not.toBeVisible();
-  await cautionToggle.click();
-  await expect(caution.locator('[data-ar-cannabis-text]')).toContainText(
-    'In Argentina, growing cannabis or keeping its seeds without authorisation is a crime (Ley 23.737)',
-  );
+  // The Argentina cannabis caution is Spanish only (argentina-fields.spec.ts): not here.
+  await expect(page.locator('[data-ar-cannabis]')).toHaveCount(0);
   await expect(page.locator('[data-personal-data]')).toHaveCount(0);
   await page.getByRole('button', { name: /Seal it/ }).click();
   await page.getByRole('button', { name: /Go on without waiting/ }).click({ timeout: 90_000 });

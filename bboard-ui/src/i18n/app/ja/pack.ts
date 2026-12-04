@@ -63,6 +63,8 @@ export const pack = {
   'app.pack.doc.col.registration': '品種の登録番号',
   'app.pack.doc.col.record': 'VeilCore ID',
   'app.pack.doc.regNone': 'VeilCoreに番号の記載なし',
+  'app.pack.doc.regPending': '申請中、未登録（{file}）',
+  'app.pack.gap.registrationPending': '{name}：品種登録は申請中で、まだ登録されていません（{file}）。',
   'app.pack.doc.varietyNone': 'これらのVeilCoreの記録の栽培バッチは、元になるVeilCoreの記録を指していません。',
   'app.pack.doc.sourceMissing': '{name}（VeilCore ID {id}）：栽培バッチが指していますが、このブラウザにはありません。',
   'app.pack.doc.plants': '2. 株数',

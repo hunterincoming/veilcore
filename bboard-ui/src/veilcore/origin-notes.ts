@@ -223,22 +223,30 @@ export const parseOriginBlock = (notes: unknown): { origin: Partial<Origin>; res
   };
 };
 
+/** An Argentine electronic file number (EX-YYYY-NNNNNNNN-…, as TAD issues them; kept flexible). */
+const EXPEDIENTE = String.raw`EX-\d{4}-\d{4,}(?:[-\s#][\p{L}\p{N}#\s-]*)?`;
+
 /**
- * Whether a value typed as a registration number is really a pending application: it says so
- * ("En trámite", "pending", "in Bearbeitung", "en cours", "申請中") or is an Argentine electronic file
- * number (EX-YYYY-NNNNNNNN-…, as TAD issues them; the digits after the year are kept flexible).
- * Such a value is sealed as pending, never as a number (sealedRegistration).
+ * Whether a value typed as a registration number is, as a whole, a pending application: it starts
+ * with a word that says so ("En trámite", "pendiente", "expte", "pending", "in Bearbeitung",
+ * "en cours", "申請中"), or it is nothing but an Argentine file number. Only then is it sealed as
+ * pending without the tick (sealedRegistration). A granted number that mentions a file number
+ * ("RNC 1234 (expte EX-…)") is not: the form points it out (mentionsFile) and the tick decides.
  */
 export const looksPending = (v: string | undefined): boolean => {
   const s = flattenAnswer(v);
   return (
-    /^(en\s+tr[aá]mite|tr[aá]mite|pendiente|pending|applied|in\s+bearbeitung|beantragt|en\s+cours|demande\s+en\s+cours)(?![\p{L}\p{N}])/iu.test(
+    /^(en\s+tr[aá]mite|tr[aá]mite|pendiente|expte\.?|expediente|exp\.|pending|applied\s+for|in\s+bearbeitung|beantragt|en\s+cours|demande\s+en\s+cours)(?![\p{L}\p{N}])/iu.test(
       s,
     ) ||
     /^(申請中|出願中)/u.test(s) ||
-    /(^|[^A-Za-z0-9])EX-\d{4}-\d{4,}/i.test(s)
+    new RegExp(`^${EXPEDIENTE}$`, 'iu').test(s)
   );
 };
+
+/** Whether a value mentions an Argentine file number anywhere (the form says so; it decides nothing). */
+export const mentionsFile = (v: string | undefined): boolean =>
+  /(^|[^A-Za-z0-9])EX-\d{4}-\d{4,}/i.test(flattenAnswer(v));
 
 /**
  * The registration lines to seal from what the holder typed: a number goes under "Variety
@@ -272,6 +280,19 @@ export const registrationState = (o: Partial<Origin> | undefined): RegistrationS
   if (number) return { kind: 'pending', file: number };
   return { kind: 'none' };
 };
+
+/**
+ * The origin lines as a reader shows them, in ORIGIN_LABELS order, with the registration read
+ * through registrationState: a "Variety registration" value that is really a pending application
+ * (typed before the pending line existed) shows as pending, never as a number.
+ */
+export const shownOriginLines = (o: Partial<Origin> | undefined): (readonly [OriginField, string])[] =>
+  ORIGIN_LABELS.flatMap(([k]): (readonly [OriginField, string])[] => {
+    const v = flattenAnswer(o?.[k]);
+    if (!v) return [];
+    if (k === 'registration') return [[looksPending(v) ? 'registrationPending' : 'registration', v]];
+    return [[k, v]];
+  });
 
 /**
  * An MCPD ACQDATE (YYYYMMDD, unknown parts as dashes: "1968----") as it is sealed: a full date as

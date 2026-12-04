@@ -254,7 +254,7 @@ export const DocumentNew: React.FC = () => {
           .map((n) => SCHEMAS[schema]?.slots.find((sl) => sl.slot === n))
           .map((sl) => (sl ? slotWords(sl.path, tr) : ''))
           .filter(Boolean)
-          .join(', '),
+          .join(t('app.pii.sep')),
       }),
     );
   else if (schema && !numbers?.any) needs.push(t(kind ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));

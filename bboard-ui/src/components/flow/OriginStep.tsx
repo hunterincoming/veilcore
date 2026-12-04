@@ -10,7 +10,7 @@ import { ScreenHeading } from './FlowFrame';
 import { useT } from '../../i18n/app';
 import type { AppKey } from '../../i18n/app/en';
 import {
-  ORIGIN_LABELS,
+  shownOriginLines,
   ORIGIN_MAX,
   originHasContent,
   type Origin,
@@ -127,10 +127,7 @@ export const OriginReviewLine: React.FC<{ origin: Partial<Origin> | undefined; o
 }) => {
   const { t } = useT();
   const has = originHasContent(origin);
-  const parts = ORIGIN_LABELS.flatMap(([k]) => {
-    const v = (origin?.[k] ?? '').replace(/\s+/g, ' ').trim();
-    return v ? [t(LINE_WORDS[k], { v })] : [];
-  });
+  const parts = shownOriginLines(origin).map(([k, v]) => t(LINE_WORDS[k], { v }));
   return (
     <Stack
       direction="row"
@@ -144,8 +141,8 @@ export const OriginReviewLine: React.FC<{ origin: Partial<Origin> | undefined; o
         </Typography>
         {has ? (
           // One line per value: a run of them joined by dots is hard to read on a phone.
-          parts.map((p) => (
-            <Typography key={p} variant="body1" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+          parts.map((p, i) => (
+            <Typography key={`${String(i)}-${p}`} variant="body1" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
               {p}
             </Typography>
           ))
@@ -170,16 +167,11 @@ export const OriginLines: React.FC<{ origin: Partial<Origin> | undefined }> = ({
   const { t } = useT();
   return (
     <>
-      {ORIGIN_LABELS.flatMap(([k]) => {
-        const v = (origin?.[k] ?? '').replace(/\s+/g, ' ').trim();
-        return v
-          ? [
-              <Typography key={k} variant="body2" sx={{ wordBreak: 'break-word' }} data-origin-line={k}>
-                {t(LINE_WORDS[k], { v })}
-              </Typography>,
-            ]
-          : [];
-      })}
+      {shownOriginLines(origin).map(([k, v], i) => (
+        <Typography key={`${k}-${String(i)}`} variant="body2" sx={{ wordBreak: 'break-word' }} data-origin-line={k}>
+          {t(LINE_WORDS[k], { v })}
+        </Typography>
+      ))}
     </>
   );
 };

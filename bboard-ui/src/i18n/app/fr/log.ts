@@ -72,6 +72,8 @@ export const log = {
     'Tel qu’il figure sur l’accusé de dépôt, par exemple « EX-2026-…-APN-… ». Scellé comme demande en cours, jamais comme n° d’inscription. C’est votre déclaration : personne ne la vérifie.',
   'app.log.registrationLooksPending':
     'Cela ressemble à un n° de dossier : il sera scellé comme demande en cours, pas comme n° d’inscription.',
+  'app.log.registrationMentionsFile':
+    'Ceci mentionne un n° de dossier. Si l’inscription n’est pas encore accordée, cochez la case ci-dessous ; sinon, elle est scellée comme n° d’inscription.',
   'app.pii.warn':
     'Cela ressemble à des données sur une personne ({what}). Ce que vous scellez ne peut pas être effacé et peut voyager dans un lien de vérification. N’écrivez ni noms, ni numéros d’identité, ni téléphones, ni rien sur des patients.',
   'app.pii.kind.id': 'un numéro d’identité comme un DNI ou un CUIT',
@@ -80,7 +82,7 @@ export const log = {
   'app.pii.kind.patient': 'le mot « patient »',
   'app.pii.kind.title': 'une civilité devant un nom, comme M. ou Mme',
   'app.pii.sep': ', ',
-  'app.argentina.cannabisToggle': 'Cannabis en Argentine : à lire avant de sceller',
+  'app.argentina.cannabisTitle': 'Cannabis en Argentine : à lire avant de sceller',
   'app.argentina.cannabisText':
     'En Argentine, cultiver du cannabis ou en conserver les graines sans autorisation est un délit (Ley 23.737), sauf dans le cadre du REPROCANN ou avec une licence. Un enregistrement daté montre que vous l’aviez à cette date. Ne scellez que ce que vous êtes autorisé à avoir.',
   'app.log.notes': 'Notes',

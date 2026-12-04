@@ -71,6 +71,8 @@ export const log = {
     'Tal como figura en la presentación, por ejemplo «EX-2026-…-APN-…». Se sella como inscripción en trámite, nunca como n.º de inscripción. Es su declaración: nadie la comprueba.',
   'app.log.registrationLooksPending':
     'Esto parece un n.º de expediente: se sellará como inscripción en trámite, no como n.º de inscripción.',
+  'app.log.registrationMentionsFile':
+    'Esto menciona un n.º de expediente. Si la inscripción aún no está otorgada, marque la casilla de abajo; si no, se sella como n.º de inscripción.',
   'app.pii.warn':
     'Esto parece tener datos de una persona ({what}). Lo que se sella no se puede borrar y puede viajar en un enlace de comprobación. No escriba nombres, DNI, teléfonos ni datos de pacientes.',
   'app.pii.kind.id': 'un DNI, CUIT o CUIL',
@@ -79,7 +81,7 @@ export const log = {
   'app.pii.kind.patient': 'la palabra «paciente»',
   'app.pii.kind.title': 'un tratamiento antes de un nombre, como Sr. o Sra.',
   'app.pii.sep': ', ',
-  'app.argentina.cannabisToggle': 'Cannabis en la Argentina: lea antes de sellar',
+  'app.argentina.cannabisTitle': 'Cannabis en la Argentina: lea antes de sellar',
   'app.argentina.cannabisText':
     'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado muestra que usted lo tenía a esa fecha. Selle solo lo que tenga autorizado.',
   'app.log.notes': 'Notas',

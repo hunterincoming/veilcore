@@ -77,6 +77,8 @@ export const log = {
     'As the filing receipt writes it, for example “EX-2026-…-APN-…”. Sealed as a pending application, never as a registration number. It is your statement: nobody checks it.',
   'app.log.registrationLooksPending':
     'This looks like an application’s file number: it will be sealed as a pending application, not as a registration number.',
+  'app.log.registrationMentionsFile':
+    'This mentions an application’s file number. If the registration isn’t granted yet, tick the box below; otherwise it is sealed as a registration number.',
   'app.pii.warn':
     'This looks like a person’s details ({what}). What you seal can’t be deleted, and it can travel in a check link. Leave out names, ID numbers, phone numbers and anything about patients.',
   'app.pii.kind.id': 'an ID number such as a DNI or CUIT',
@@ -85,7 +87,7 @@ export const log = {
   'app.pii.kind.patient': 'the word “patient”',
   'app.pii.kind.title': 'a title before a name, like Mr. or Mrs.',
   'app.pii.sep': ', ',
-  'app.argentina.cannabisToggle': 'Cannabis in Argentina: read before sealing',
+  'app.argentina.cannabisTitle': 'Cannabis in Argentina: read before sealing',
   'app.argentina.cannabisText':
     'In Argentina, growing cannabis or keeping its seeds without authorisation is a crime (Ley 23.737), except within REPROCANN or with a licence. A dated record shows you had it on that date. Seal only what you are authorised to have.',
   'app.log.notes': 'Notes',

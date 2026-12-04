@@ -1136,6 +1136,8 @@ export const SendResultsPanel: React.FC<{
           const d = tryDraft(
             { ...res, subject, ...(earlier ? { replaces: earlier, reason: 'correction' as const } : {}) },
             attester.displayName ?? '',
+            undefined,
+            tr.lang,
           );
           if (!d.ok) {
             setResProblem(d.code);

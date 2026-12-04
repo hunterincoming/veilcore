@@ -70,6 +70,8 @@ export const pack = {
   'app.pack.doc.col.registration': 'Número de registro de la variedad',
   'app.pack.doc.col.record': 'ID VeilCore',
   'app.pack.doc.regNone': 'Sin número indicado en VeilCore',
+  'app.pack.doc.regPending': 'Inscripción en trámite ({file})',
+  'app.pack.gap.registrationPending': '{name}: inscripción en trámite ({file}).',
   'app.pack.doc.varietyNone':
     'Los lotes de cultivo de estos registros VeilCore no nombran ningún registro VeilCore de origen.',
   'app.pack.doc.sourceMissing':

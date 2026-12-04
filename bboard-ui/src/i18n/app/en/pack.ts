@@ -72,6 +72,8 @@ export const pack = {
   'app.pack.doc.col.registration': 'Registration number',
   'app.pack.doc.col.record': 'VeilCore ID',
   'app.pack.doc.regNone': 'No number given in VeilCore',
+  'app.pack.doc.regPending': 'Applied for, not registered yet ({file})',
+  'app.pack.gap.registrationPending': '{name}: the variety registration is applied for, not granted yet ({file}).',
   'app.pack.doc.varietyNone': 'The grow batches in these VeilCore records name no source record.',
   'app.pack.doc.sourceMissing': '{name} (VeilCore ID {id}): named by a grow batch, not in this browser.',
   'app.pack.doc.plants': '2. Plants',

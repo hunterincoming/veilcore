@@ -5,6 +5,7 @@
 //     says so even when the holder forgets to tick it;
 //   - a person's details typed before sealing (a patient, a DNI) bring a plain warning that
 //     doesn't stop the seal;
+//   - in Spanish, a cannabis species brings the Argentina caution under "More";
 //   - a grow batch typed the Argentine way in Spanish: "1.379" plants read as 1379, "12.345" m²
 //     refused with both readings and the field named, "12,5" accepted and shown back as "12,50".
 // All data is test data.
@@ -146,5 +147,27 @@ test('a grow batch typed the Argentine way, in Spanish', async ({ page }) => {
   await expect(held.locator('[data-held-slot="0"]')).toContainText('1.379');
   await expect(held.locator('[data-held-slot="1"]')).toContainText('1.200');
   await expect(held.locator('[data-held-slot="2"]')).toContainText('12,50');
+  expectNoErrors(errors);
+});
+
+test('in Spanish, a cannabis species brings the Argentina caution under "More", word for word', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watch(page);
+  await standIn(page);
+  await page.goto('/new?lang=es');
+  await startPlant(page);
+  await page.getByRole('button', { name: '+ Agregar progenitores, especie, fotos o notas' }).click();
+  const caution = page.locator('[data-ar-cannabis]');
+  await page.getByLabel(/^Especie/).fill('Tomate');
+  await expect(caution).toHaveCount(0);
+  await page.getByLabel(/^Especie/).fill('Cannabis sativa');
+  await expect(caution).toContainText('Cannabis en la Argentina: lea antes de sellar');
+  await expect(caution.locator('[data-ar-cannabis-text]')).toHaveText(
+    'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado muestra que usted lo tenía a esa fecha. Selle solo lo que tenga autorizado.',
+  );
+  // A granted number that mentions its old file number: pointed out, sealed as granted unless ticked.
+  await page.locator('input[data-registration]').fill(`INASE RNC 1234 (expte ${FILE})`);
+  await expect(page.getByText('Esto menciona un n.º de expediente.')).toBeVisible();
+  await expect(page.locator('input[data-registration]')).toHaveCount(1);
   expectNoErrors(errors);
 });

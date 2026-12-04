@@ -69,6 +69,8 @@ export const log = {
   'app.log.registrationPendingHelp':
     '受付の控えの表記どおりに入力してください（例：「EX-2026-…-APN-…」）。登録番号ではなく、申請中として封印されます。これはあなたの申告であり、誰も確認しません。',
   'app.log.registrationLooksPending': '申請の整理番号のようです。登録番号ではなく、申請中として封印されます。',
+  'app.log.registrationMentionsFile':
+    '申請の整理番号が含まれています。まだ登録されていない場合は下のチェックを入れてください。入れない場合は登録番号として封印されます。',
   'app.pii.warn':
     '個人の情報のようです（{what}）。封印した内容は消せず、確認リンクで他の人に渡ることがあります。氏名、身分証の番号、電話番号、患者に関することは書かないでください。',
   'app.pii.kind.id': 'DNIやCUITなどの番号',
@@ -77,7 +79,7 @@ export const log = {
   'app.pii.kind.patient': '「患者」という言葉',
   'app.pii.kind.title': '名前と敬称',
   'app.pii.sep': '、',
-  'app.argentina.cannabisToggle': 'アルゼンチンでの大麻：封印する前にお読みください',
+  'app.argentina.cannabisTitle': 'アルゼンチンでの大麻：封印する前にお読みください',
   'app.argentina.cannabisText':
     'アルゼンチンでは、許可なく大麻を栽培したり種子を保管したりすることは犯罪です（Ley 23.737）。ただし、REPROCANNの範囲内またはライセンスがある場合は除きます。日付の入った記録は、その日にあなたがそれを持っていたことを示します。許可されているものだけを封印してください。',
   'app.log.notes': 'メモ',
