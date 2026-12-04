@@ -939,16 +939,19 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     expect(p.items.map((i) => i.record.id)).toEqual(['VEIL-SRC1', 'L-0007', 'COA-7', 'B-0042']);
     const batch = p.items.find((i) => i.record.id === 'B-0042');
     expect(batch?.flag).toBe('afterPeriod');
-    // Dated on Midnight a year after its document date: far later, boxed.
-    expect(p.items.find((i) => i.record.id === 'VEIL-SRC1')?.flag).toBe('muchLater');
+    // A source plant is never flagged, though dated on Midnight a year after the date the association gave.
+    expect(p.items.find((i) => i.record.id === 'VEIL-SRC1')?.flag).toBeUndefined();
     // Dated on the day typed (in Argentina): no flag.
     expect(p.items.find((i) => i.record.id === 'COA-7')?.flag).toBeUndefined();
-    expect(p.gaps).toContainEqual({ kind: 'netLater', n: 2 });
+    expect(p.gaps).toContainEqual({ kind: 'netLater', n: 1 });
     const h = html(p);
     expect(h).toContain(
       '⚠ La fecha en Midnight es posterior al fin del período: este registro VeilCore solo muestra que ya existía el 30/11/2026 12:00 (hora de Argentina, UTC−3).',
     );
-    expect(h).toContain('data-date-flag="muchLater"');
+    expect(h).toContain('data-date-flag="afterPeriod"');
+    expect(h).not.toContain('data-date-flag="muchLater"');
+    // And never "fecha del documento" on a line that gives the association's date.
+    expect(h).not.toMatch(/Fecha indicada por la asociación[^<]*<br\/>[^<]*<br\/><span class="flag/);
     expect(byNetDate).toBeTypeOf('function');
   });
 
@@ -1020,9 +1023,20 @@ describe('the printed pack, re-reviewed', () => {
     for (;;) {
       const m = /<(\w+)[^>]*data-no-print=""[^>]*>/.exec(out);
       if (!m) return out;
-      // Remove the element and its contents (no nesting of the same tag inside these).
-      const end = out.indexOf(`</${m[1]}>`, m.index);
-      out = out.slice(0, m.index) + out.slice(end + m[1].length + 3);
+      // Remove the element and its contents, counting the same tag nested inside it.
+      const tag = m[1];
+      const re = new RegExp(`<${tag}[\\s>/]|</${tag}>`, 'g');
+      re.lastIndex = m.index + m[0].length;
+      let depth = 1;
+      let end = out.length;
+      for (let t = re.exec(out); t; t = re.exec(out)) {
+        depth += t[0].startsWith('</') ? -1 : 1;
+        if (depth === 0) {
+          end = t.index + t[0].length;
+          break;
+        }
+      }
+      out = out.slice(0, m.index) + out.slice(end);
     }
   };
 
@@ -1080,7 +1094,12 @@ describe('the printed pack, re-reviewed', () => {
     expect(p.items[0].netFailed).toBe(true);
     const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
     expect(h).toContain('Fecha en Midnight: no confirmada');
-    expect(h).not.toContain('Fecha en Midnight: todavía ninguna');
+    expect(h).not.toContain('Aún sin fecha en Midnight');
+    // On screen it's there, as a must-fix; on paper the record is left out, its "don't rely on it" line too.
+    expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
+    expect(h).toContain('data-left-out=""');
+    expect(paper(h)).not.toContain('No confíe');
+    expect(paper(h)).not.toContain('data-pack-item="B-0042"');
   });
 
   it('sealed file names reach paper only when the officer chose the sealed details; codes always', () => {
@@ -1106,5 +1125,62 @@ describe('the printed pack, re-reviewed', () => {
     const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
     expect(h).toContain('data-pack-patients="">1.379<');
     expect(h).toContain('data-pack-plants-total="">12.000<');
+  });
+
+  it('an unsealed record is left off the paper entirely', () => {
+    const c = chain();
+    const unsealed = { ...c.lot1, recordFingerprint: '' } as StrainRecord;
+    const s = selectPack([c.source, c.b1, unsealed, c.coa], PERIOD);
+    // The others are sealed, waiting for their date; the unsealed one has nothing to look up.
+    const dates = new Map<string, DateFacts>(
+      packRecords(s).map((r) => [r.id, r === unsealed ? { state: 'unsealed' } : { state: 'none' }]),
+    );
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('No está sellado, así que nada lo fecha.');
+    const onPaper = paper(h);
+    for (const w of [
+      'No está sellado',
+      'Código de prueba: <span class="mono">—',
+      'data-production="L-0007"',
+      'data-pack-item="L-0007"',
+    ])
+      expect(onPaper, w).not.toContain(w);
+    // Its lot is not in section 5, and its lab report (about that lot only) is off paper too.
+    expect(onPaper).not.toContain('data-lot="L-0007"');
+    expect(onPaper).not.toContain('data-pack-item="COA-7"');
+  });
+
+  it('section 4 figures grouped, "no counts" and a figure not given never on paper, section 5 gone with no lots', () => {
+    const c = chain();
+    const big = counted(c.b1, ['1379', '1200', null]);
+    const none = counted(c.b2, [null, null, null]);
+    const p = buildPack(selectPack([c.source, c.bare, big, none], PERIOD), noFacts, {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('1.379 plantas, 1.200 en floración');
+    const onPaper = paper(h);
+    expect(onPaper).not.toContain(es.t('app.pack.doc.batchNoFigures'));
+    expect(onPaper).not.toContain(es.t('app.pack.doc.plantsTotal'));
+    expect(onPaper).not.toContain(es.t('app.pack.doc.chromatography'));
+  });
+
+  it('warning boxes and ⚠ print in black', () => {
+    const rule = Object.entries(PACK_PRINT_STYLES['@media print']).find(([k]) => k.includes('.flag'));
+    expect(rule?.[0]).toContain('.warn-line');
+    expect(rule?.[1]).toMatchObject({ color: '#000 !important', borderColor: '#000 !important' });
+  });
+
+  it('selection and the printed day use one clock: a Spanish pack puts a late-evening seal on Argentina’s day', () => {
+    // 22:30 in Argentina on 18 November is 01:30 UTC on the 19th; this machine is on UTC.
+    const evening = Date.parse('2026-11-19T01:30:00Z');
+    const lot = doc('L-EVE', { kind: 'harvest-lot', dateCreated: '', loggedAt: evening });
+    const period = { from: '2026-05-19', to: '2026-11-18' };
+    const s = selectPack([lot], period, 'es');
+    expect(s.lots.map((r) => r.id)).toEqual(['L-EVE']);
+    expect(buildPack(s, noFacts, {}, { ...ctx, lang: 'es' }).items[0].day).toBe('2026-11-18');
+    // On this device's calendar (UTC) it is the 19th: out of the period, the same day either way.
+    expect(selectPack([lot], period, 'en').lots).toEqual([]);
+    expect(selectPack([lot], { ...period, to: '2026-11-19' }, 'en').lots.map((r) => r.id)).toEqual(['L-EVE']);
   });
 });

@@ -103,6 +103,7 @@ export const localDay = (t: number | Date): string => {
  */
 export const dayOf = (r: Pick<StrainRecord, 'dateCreated' | 'loggedAt'>): string =>
   isDay(r.dateCreated ?? '') ? r.dateCreated : localDay(r.loggedAt);
+const deviceDayOf = dayOf;
 
 const inPeriod = (day: string, p: PackPeriod): boolean => day >= p.from && day <= p.to;
 
@@ -214,7 +215,13 @@ export type PackSelection = {
   readonly reports: ReadonlyMap<string, readonly StrainRecord[]>;
 };
 
-export const selectPack = (records: readonly StrainRecord[], period: PackPeriod): PackSelection => {
+/**
+ * The records a pack covers. `lang`: the pack's language, so a record with no written date is
+ * put on a day by the pack's own clock (packDocDay: Argentina's time in a Spanish pack), the same
+ * day buildPack prints for it. Without it, this device's calendar (dayOf).
+ */
+export const selectPack = (records: readonly StrainRecord[], period: PackPeriod, lang?: string): PackSelection => {
+  const dayOf = (r: StrainRecord): string => (lang === undefined ? deviceDayOf(r) : packDocDay(r, lang));
   // A corrected record's later version stands in for it (corrections.ts): the original is left out.
   const live = records.filter((r) => !r.supersededBy);
   const byId = new Map(live.map((r) => [r.id, r]));
@@ -515,6 +522,8 @@ export type Gap =
   | { readonly kind: 'unchecked'; readonly n: number }
   /** Dated on a contract VeilCore is still testing: never counted as checked. */
   | { readonly kind: 'testing'; readonly n: number }
+  /** Records left off the printed pack: not sealed, or their Midnight date didn't check. */
+  | { readonly kind: 'leftOut'; readonly n: number }
   /** Records whose date on the network is later than their document date. */
   | { readonly kind: 'netLater'; readonly n: number }
   | { readonly kind: 'locked'; readonly n: number };
@@ -622,6 +631,14 @@ export type PackFacts = {
 };
 
 /**
+ * Whether a record goes on paper. One not yet sealed has nothing to show an authority, and one whose
+ * Midnight date this browser found wrong must be fixed before sending: both stay in the on-screen
+ * preview, counted as a gap, and are left off the printed pack (re-review of PR #320).
+ */
+export const printable = (i: Pick<PackItem, 'record' | 'netFailed'>): boolean =>
+  HEX64.test(i.record.recordFingerprint ?? '') && !i.netFailed;
+
+/**
  * Records in the order of their date on the network (the one date nobody can type), oldest
  * first; those with none after, by their document date. Ties keep the order they had.
  */
@@ -677,8 +694,11 @@ export const buildPack = (
       const day = packDocDay(r, lang);
       const netDay = net ? packDayOf(net.at, lang) : undefined;
       const gap = netDay === undefined ? 0 : daysBetween(day, netDay);
+      const role = roleOf(r);
+      // A plant or strain the batches are about is not flagged: it is often sealed long after the
+      // date the association gave for it (a mother plant), and it is not part of the period's production.
       const flag =
-        netDay === undefined
+        netDay === undefined || role === 'source'
           ? undefined
           : netDay > selection.period.to
             ? ('afterPeriod' as const)
@@ -690,7 +710,7 @@ export const buildPack = (
       const netFailed = date?.state === 'anchored' && date.midnight?.check?.status === 'failed';
       return {
         record: r,
-        role: roleOf(r),
+        role,
         day,
         ...(facts.links.get(r.id) ? { link: facts.links.get(r.id) } : {}),
         ...(date ? { date } : {}),
@@ -725,6 +745,8 @@ export const buildPack = (
     (i) => i.date?.state === 'anchored' && !dateChecked(i.date) && !dateTesting(i.date),
   ).length;
   if (unchecked) gaps.push({ kind: 'unchecked', n: unchecked });
+  const out = items.filter((i) => !printable(i)).length;
+  if (out) gaps.push({ kind: 'leftOut', n: out });
   const later = items.filter((i) => i.flag).length;
   if (later) gaps.push({ kind: 'netLater', n: later });
   if (ctx.locked) gaps.push({ kind: 'locked', n: ctx.locked });
@@ -763,6 +785,8 @@ export const gapWords = (g: Gap, tr: Translator): string => {
       return tr.tp('app.pack.gap.testing', g.n);
     case 'netLater':
       return tr.tp('app.pack.gap.netLater', g.n);
+    case 'leftOut':
+      return tr.tp('app.pack.gap.leftOut', g.n);
     case 'locked':
       return tr.tp('app.pack.gap.locked', g.n);
   }

@@ -231,4 +231,8 @@ export const pack = {
   'app.pack.doc.netAfterPeriodShort': 'Postérieure à la période (voir section 6)',
   'app.pack.doc.dateGiven': 'Date indiquée par l’association : {date}',
   'app.pack.doc.dateNetFailed': 'Date sur Midnight : non confirmée (voir le lien de vérification)',
+  'app.pack.gap.leftOut.one':
+    'Un enregistrement VeilCore n’est pas imprimé : il n’est pas encore scellé, ou sa date sur Midnight n’a pas pu être confirmée. Corrigez-le avant l’envoi.',
+  'app.pack.gap.leftOut.other':
+    '{count} enregistrements VeilCore ne sont pas imprimés : ils ne sont pas encore scellés, ou leur date sur Midnight n’a pas pu être confirmée. Corrigez-les avant l’envoi.',
 } satisfies Partial<AppTranslation>;

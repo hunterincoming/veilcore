@@ -303,8 +303,9 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     'no comprobadas en la red principal de Midnight por este navegador',
   );
   expect(await gaps.locator('li').first().getAttribute('data-gap')).toBe('chromatography');
-  // Every date on the network here is later than the document date: counted for the officer.
-  await expect(gaps.locator('[data-gap="netLater"]')).toContainText('4 registros VeilCore');
+  // Every batch's and lot's date on Midnight is weeks after its document date: counted for the
+  // officer (the source plant is never flagged).
+  await expect(gaps.locator('[data-gap="netLater"]')).toContainText('3 registros VeilCore');
   // Never printed: in print, the list is gone, and so is every other shortfall: the lot with no
   // report is not on paper at all. The rest of the pack is there.
   await page.emulateMedia({ media: 'print' });

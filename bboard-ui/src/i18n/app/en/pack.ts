@@ -232,4 +232,8 @@ export const pack = {
   'app.pack.doc.netAfterPeriodShort': 'After the period (see section 6)',
   'app.pack.doc.dateGiven': 'Date given by the association: {date}',
   'app.pack.doc.dateNetFailed': 'Date on Midnight: not confirmed (see the check link)',
+  'app.pack.gap.leftOut.one':
+    'One VeilCore record is left off the printed pack: it isn’t sealed yet, or its date on Midnight couldn’t be confirmed. Fix it before sending.',
+  'app.pack.gap.leftOut.other':
+    '{count} VeilCore records are left off the printed pack: they aren’t sealed yet, or their date on Midnight couldn’t be confirmed. Fix them before sending.',
 };

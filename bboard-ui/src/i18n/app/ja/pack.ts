@@ -211,4 +211,6 @@ export const pack = {
   'app.pack.doc.netAfterPeriodShort': '期間より後（第6節を参照）',
   'app.pack.doc.dateGiven': '団体が示した日付：{date}',
   'app.pack.doc.dateNetFailed': 'Midnight上の日付：確認できていません（確認リンクを参照）',
+  'app.pack.gap.leftOut.other':
+    '{count}件のVeilCoreの記録は印刷されません。まだ封印されていないか、Midnight上の日付を確認できませんでした。送る前に直してください。',
 } satisfies Partial<AppTranslation>;

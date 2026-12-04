@@ -14,9 +14,25 @@ import { documentKindOf } from './document-kind';
 /** Set, on this device only, once a pack has been made here. Never sent anywhere. */
 export const PACK_MADE_KEY = 'veilcore.pack.made.v1';
 
+/**
+ * Argentina's zones by their older names, which some devices still report: the tz database's
+ * `backward` links to America/Argentina/* (America/Argentina/ComodRivadavia is covered by the
+ * America/Argentina/ prefix).
+ */
+export const ARGENTINA_LEGACY_ZONES: readonly string[] = [
+  'America/Buenos_Aires',
+  'America/Catamarca',
+  'America/Cordoba',
+  'America/Jujuy',
+  'America/Mendoza',
+  'America/Rosario',
+];
+
 /** Whether this device is set to Argentina: an es-AR language, or an Argentine time zone. */
 export const deviceInArgentina = (languages: readonly string[], timeZone: string | undefined): boolean =>
-  languages.some((l) => /^[a-z]{2,3}-AR\b/i.test(l)) || /^America\/Argentina\//.test(timeZone ?? '');
+  languages.some((l) => /^[a-z]{2,3}-AR\b/i.test(l)) ||
+  /^America\/Argentina\//.test(timeZone ?? '') ||
+  ARGENTINA_LEGACY_ZONES.includes(timeZone ?? '');
 
 /** This device's own settings, read safely. */
 export const thisDeviceInArgentina = (): boolean => {

@@ -26,5 +26,19 @@ describe('the pack on Home', () => {
     expect(deviceInArgentina(['es-ES', 'en'], 'America/Argentina/Cordoba')).toBe(true);
     expect(deviceInArgentina(['es-ES', 'es'], 'Europe/Madrid')).toBe(false);
     expect(deviceInArgentina(['es-MX'], 'America/Mexico_City')).toBe(false);
+    // The tz database's older names for Argentina's zones (its `backward` file).
+    for (const z of [
+      'America/Buenos_Aires',
+      'America/Catamarca',
+      'America/Cordoba',
+      'America/Jujuy',
+      'America/Mendoza',
+      'America/Rosario',
+      'America/Argentina/ComodRivadavia',
+    ])
+      expect(deviceInArgentina(['es'], z), z).toBe(true);
+    // Not Argentina, though near it or named like it.
+    for (const z of ['America/Montevideo', 'America/Santiago', 'America/Asuncion', 'America/Sao_Paulo'])
+      expect(deviceInArgentina(['es'], z), z).toBe(false);
   });
 });

@@ -196,8 +196,8 @@ export const AuthorityPackPage: React.FC = () => {
           : undefined;
   const [pFrom, pTo] = [period?.from, period?.to];
   const selection = useMemo(
-    () => (pFrom && pTo ? selectPack(records, { from: pFrom, to: pTo }) : undefined),
-    [records, pFrom, pTo],
+    () => (pFrom && pTo ? selectPack(records, { from: pFrom, to: pTo }, packLang) : undefined),
+    [records, pFrom, pTo, packLang],
   );
   const sums = selection ? batchSums(selection) : undefined;
   const numbers = { plants: typedNumber(plants), inFlower: typedNumber(inFlower), patients: typedNumber(patients) };

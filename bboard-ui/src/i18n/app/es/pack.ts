@@ -139,25 +139,25 @@ export const pack = {
   'app.pack.date.none': 'Aún no tiene fecha en ninguna red.',
   'app.pack.date.unchecked': 'No se pudo comprobar la fecha al armar la documentación. Vuelva a armarla en un minuto.',
   'app.pack.date.pending':
-    'En un lote. Al armar la documentación, este navegador no tenía una transacción de Midnight utilizable para el lote.',
+    'En un grupo de registros. Al armar la documentación, este navegador no tenía una transacción de Midnight utilizable para el grupo.',
   'app.pack.date.test': ' Una red de pruebas: datos de práctica, no una fecha real.',
   'app.pack.date.checked':
-    'En {where}: comprobado por este navegador al armar la documentación. La raíz del lote está en la transacción {tx}, bloque {block}, {at}.{test}',
+    'En {where}: comprobado por este navegador al armar la documentación. La raíz del grupo de registros está en la transacción {tx}, bloque {block}, {at}.{test}',
   'app.pack.date.failed':
     'En {where}: no confirmado. Este navegador consultó la transacción y no coincide con lo que informa el servidor de registros de VeilCore. No confíe en esa fecha; el enlace de comprobación muestra por qué.',
   'app.pack.date.reported':
     'En {where}: {date}, según informa el servidor de registros de VeilCore. No comprobado por este navegador; el enlace de comprobación lo consulta.{test}',
   'app.pack.date.noTime': 'sin hora indicada',
   'app.pack.date.bitcoin':
-    'Bitcoin: el servidor de registros de VeilCore informa la raíz del lote en el bloque de Bitcoin {block} ({at}). Compruébelo con el archivo OpenTimestamps del lote.',
+    'Bitcoin: el servidor de registros de VeilCore informa la raíz del grupo de registros en el bloque de Bitcoin {block} ({at}). Compruébelo con el archivo OpenTimestamps del grupo.',
   'app.pack.date.bitcoinPending': 'Bitcoin: sello pendiente, aún no está en un bloque de Bitcoin.',
   'app.pack.date.tsa':
-    'RFC 3161: la raíz del lote lleva un sello de tiempo de {tsa}, a las {at} según indica el token. El token se comprobó contra la raíz del lote en este navegador; la prueba de inclusión de este registro VeilCore lo vincula con esa raíz.',
+    'RFC 3161: la raíz del grupo de registros lleva un sello de tiempo de {tsa}, a las {at} según indica el token. El token se comprobó contra esa raíz en este navegador; la prueba de inclusión de este registro VeilCore lo vincula con esa raíz.',
   'app.pack.date.tsaUnnamed': 'una autoridad de sellado de tiempo',
   'app.pack.date.tsaNotCompared':
     'Este sello de tiempo no se comparó con la fecha en Midnight, porque este navegador no pudo comprobar esa fecha. Una vez comprobada la fecha en Midnight o Bitcoin, confíe en ella: un sello de tiempo no puede hacer más antigua la fecha del registro.',
   'app.pack.date.tsaDisagree':
-    'Las fechas no coinciden: este sello de tiempo es de más de 24 horas antes de la fecha en Midnight que comprobó este navegador ({at}). Confíe en la fecha en Midnight: un sello de tiempo no puede hacer más antigua la fecha del registro. A veces un lote se fecha en Midnight o Bitcoin con días de retraso, así que esto por sí solo no muestra que el sello de tiempo sea incorrecto.',
+    'Las fechas no coinciden: este sello de tiempo es de más de 24 horas antes de la fecha en Midnight que comprobó este navegador ({at}). Confíe en la fecha en Midnight: un sello de tiempo no puede hacer más antigua la fecha del registro. A veces un grupo de registros se fecha en Midnight o Bitcoin con días de retraso, así que esto por sí solo no muestra que el sello de tiempo sea incorrecto.',
   'app.pack.date.tsaQualified':
     'El servidor de registros de VeilCore indica que esa autoridad es calificada según {scheme}. Compruebe usted la lista de confianza antes de apoyarse en eso.',
   'app.pack.gap.chromatography': 'Lote {lot}: falta el informe cromatográfico.',
@@ -201,7 +201,7 @@ export const pack = {
   'app.pack.doc.dateWritten': 'Fecha del documento: {date}',
   'app.pack.doc.dateNet': 'Fecha en Midnight: {date}',
   'app.pack.doc.dateNetReported': 'Fecha en Midnight: {date}, según informa el servidor de registros de VeilCore',
-  'app.pack.doc.dateNetNone': 'Fecha en Midnight: todavía ninguna',
+  'app.pack.doc.dateNetNone': 'Aún sin fecha en Midnight',
   'app.pack.doc.netLater':
     'La fecha en Midnight es posterior a la fecha del documento: este registro VeilCore solo muestra que ya existía el {date}.',
   'app.pack.doc.netAfterPeriod':
@@ -236,4 +236,8 @@ export const pack = {
   'app.pack.doc.netAfterPeriodShort': 'Posterior al período (ver sección 6)',
   'app.pack.doc.dateGiven': 'Fecha indicada por la asociación: {date}',
   'app.pack.doc.dateNetFailed': 'Fecha en Midnight: no confirmada (vea el enlace de comprobación)',
+  'app.pack.gap.leftOut.one':
+    'Un registro VeilCore no se imprime: aún no está sellado, o su fecha en Midnight no se pudo confirmar. Corríjalo antes de enviar.',
+  'app.pack.gap.leftOut.other':
+    '{count} registros VeilCore no se imprimen: aún no están sellados, o su fecha en Midnight no se pudo confirmar. Corríjalos antes de enviar.',
 } satisfies Partial<AppTranslation>;

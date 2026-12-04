@@ -228,4 +228,8 @@ export const pack = {
   'app.pack.doc.netAfterPeriodShort': 'Nach dem Zeitraum (siehe Abschnitt 6)',
   'app.pack.doc.dateGiven': 'Vom Verein angegebenes Datum: {date}',
   'app.pack.doc.dateNetFailed': 'Datum auf Midnight: nicht bestätigt (siehe Prüflink)',
+  'app.pack.gap.leftOut.one':
+    'Ein VeilCore-Datensatz wird nicht gedruckt: Er ist noch nicht versiegelt, oder sein Datum auf Midnight ließ sich nicht bestätigen. Beheben Sie das vor dem Versand.',
+  'app.pack.gap.leftOut.other':
+    '{count} VeilCore-Datensätze werden nicht gedruckt: Sie sind noch nicht versiegelt, oder ihr Datum auf Midnight ließ sich nicht bestätigen. Beheben Sie das vor dem Versand.',
 } satisfies Partial<AppTranslation>;
