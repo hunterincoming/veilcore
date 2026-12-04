@@ -627,6 +627,8 @@ export const licensing = {
     'Cannabis oder sein Pflanzenmaterial über eine Landes- oder Staatsgrenze zu bringen, ist fast überall strafbar, selbst zwischen zwei US-Bundesstaaten, in denen es jeweils legal ist. Beschränken Sie das Gebiet auf Orte, an denen Sie beide es rechtmäßig anbauen und verkaufen dürfen, und versenden Sie nichts über Grenzen.',
   'app.lic.controlled.japan':
     'In Japan sind Anbau, Verkauf und Konsum von Cannabis ohne Genehmigung strafbar. Nutzen Sie dies nicht für ein Geschäft in Japan.',
+  'app.lic.controlled.argentina':
+    'In Argentinien setzt der Verkauf oder die Weitergabe von Cannabis-Samen, Stecklingen oder Jungpflanzen voraus, dass die Sorte im Registro Nacional de Cultivares des INASE eingetragen ist, und eine Genehmigung (INASE, ARICCAME oder das Programm nach Ley 27.350). Ohne das kann eine Vereinbarung nichtig und die Tätigkeit strafbar sein (Ley 23.737). Ohne einen Titel aus dem Registro Nacional de la Propiedad de Cultivares gibt es keinen Sortenschutz: Was Sie hier unterschreiben, ist nur ein Vertrag. Lassen Sie es vor der Nutzung von einem Anwalt prüfen.',
   'app.lic.controlled.regulator':
     'Eine Lizenzgebühr auf Verkäufe muss der Cannabis-Aufsicht des Lizenznehmers womöglich gemeldet werden.',
   'app.lic.inv.revokeNote':

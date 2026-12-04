@@ -2896,6 +2896,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.deal-send.': 'a Web Lock name',
   'veilcore.lock.': 'a tab’s lease on a task, for a few seconds',
   'veilcore.e2e.tsa-pins': 'only in the end-to-end build',
+  'veilcore.e2e.firma-root': 'only in the end-to-end build',
   // Marks about this browser, made again by the next checked backup.
   'veilcore.attester.backed-up.v1': 'a “backed up” mark',
   'veilcore.attester.backed-up.copy.v1': 'a “backed up” mark',

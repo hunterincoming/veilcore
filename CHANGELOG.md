@@ -17,6 +17,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- A PDF sealed as a document that carries an Argentine firma digital (Ley 25.506) is checked in
+  the browser, against the two pinned AC Raíz certificates and nothing else: the page says who
+  signed it and which certifier issued the certificate, or that it is only firma electrónica,
+  and under "Details and limits" what was and wasn't checked (revocation only when the file
+  carries a revocation list; never whether the person speaks for the lab). What was found is
+  sealed with the record, and the check page checks the file again (docs/firma-digital.md).
 - The passkey check (`/tools/passkey-check.html`) also says whether this browser can sign with
   an Ed25519 key it keeps locked in (a WebCrypto key it won't export), with no prompt, and adds
   `ed25519=yes|no` to the line to share. Named sign-offs will need it: a browser without it won't

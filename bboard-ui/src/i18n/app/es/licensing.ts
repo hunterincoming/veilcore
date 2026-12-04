@@ -178,7 +178,7 @@ export const licensing = {
   'app.lic.f.r.use+subculture': 'Uso + subcultivo para su propia producción',
   'app.lic.f.r.use+derive': 'Uso, subcultivo + creación de cepas derivadas',
   'app.lic.f.territory': 'Territorio',
-  'app.lic.f.territoryPh': 'p. ej., Argentina, o todo el mundo',
+  'app.lic.f.territoryPh': 'p. ej., Uruguay, o todo el mundo',
   'app.lic.f.territoryHelp': 'Dónde aplican estos derechos.',
   'app.lic.f.endHelp': 'Se muestra como vencido después de esta fecha.',
   'app.lic.f.royaltyType': 'Tipo de regalía',
@@ -277,7 +277,7 @@ export const licensing = {
   'app.lic.sign.issuerHere':
     'Este navegador tiene la clave que emitió este acuerdo, así que presionar el botón de abajo registra que el emisor lo marcó como activo, no que la otra parte aceptó. La otra parte todavía no puede abrirlo ni firmarlo desde su propio navegador.',
   'app.lic.sign.whatItRecords':
-    'Esto registra una hora y la clave de titular que lo presionó en el servidor de registros de VeilCore. No es una firma criptográfica ni una firma electrónica calificada (eIDAS).',
+    'Esto registra una hora y la clave de titular que lo presionó en el servidor de registros de VeilCore. No es una firma criptográfica ni una firma digital (Ley 25.506); tampoco es una firma electrónica calificada (eIDAS).',
   'app.lic.sign.accept': 'Revisión completa: firmar y aceptar',
   'app.lic.sign.markActive': 'Marcar como activo como emisor {tag}',
   'app.lic.sign.notIssued': 'Esta licencia aún no se ha emitido. Pídale al obtentor que la emita.',
@@ -611,6 +611,8 @@ export const licensing = {
     'Llevar cannabis o su material vegetal a través de una frontera estatal o nacional es delito en casi todas partes, incluso entre dos estados de EE. UU. donde es legal en ambos. Limite el territorio a donde ambos puedan cultivarlo y venderlo legalmente, y no envíe nada a través de fronteras.',
   'app.lic.controlled.japan':
     'En Japón, cultivar, vender o consumir cannabis sin licencia es delito. No use esto para un acuerdo en Japón.',
+  'app.lic.controlled.argentina':
+    'En la Argentina, vender o ceder semillas, esquejes o plantines de cannabis exige que la variedad esté inscripta en el Registro Nacional de Cultivares del INASE y una autorización (INASE, ARICCAME o el programa de la Ley 27.350). Sin eso, un acuerdo puede ser nulo y la actividad, delito (Ley 23.737). Sin título del Registro Nacional de la Propiedad de Cultivares no hay derecho de obtentor: lo que firme aquí es solo un contrato. Que lo revise un abogado antes de usarlo.',
   'app.lic.controlled.regulator':
     'Una regalía sobre ventas puede tener que declararse al regulador de cannabis del licenciatario.',
   'app.lic.inv.revokeNote':

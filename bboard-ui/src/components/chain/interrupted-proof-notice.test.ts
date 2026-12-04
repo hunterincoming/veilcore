@@ -95,6 +95,7 @@ describe('while proving', () => {
       const html = renderToStaticMarkup(React.createElement(ProvingStatus, { progress: 'Proving on your device…' }));
       expect(html).toContain('data-keep-on-screen');
       expect(html).toContain(escape(current.t('app.chain.keepOnScreen')));
-      expect(html).toContain('Proving on your device…');
+      // The step in the visitor's language, not the chain code's English (progress-words.ts).
+      expect(html).toContain(escape(current.t('app.chain.progress.proving')));
     });
 });

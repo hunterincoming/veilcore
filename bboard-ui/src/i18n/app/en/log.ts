@@ -70,7 +70,26 @@ export const log = {
   'app.log.refId': 'Your own lot or reference number',
   'app.log.registration': 'Variety registration number, if the variety is registered',
   'app.log.registrationHelp':
-    'As the register writes it, for example INASE RNC 12345. Sealed in the record’s notes. It is your statement: nobody checks it.',
+    'As the register’s certificate writes it, for example “INASE RNC no. …”. Sealed in the record’s notes. It is your statement: nobody checks it. A number on its own should be the INASE registration number, not the application’s number.',
+  'app.log.registrationPendingTick': 'Applied for, not registered yet',
+  'app.log.registrationPendingLabel': 'File number of the pending application',
+  'app.log.registrationPendingHelp':
+    'As the filing receipt writes it, for example “EX-2026-…-APN-…”. Sealed as a pending application, never as a registration number. It is your statement: nobody checks it.',
+  'app.log.registrationLooksPending':
+    'This says the registration is pending or names an application’s file number: it will be sealed as pending, never as a registration number.',
+  'app.log.registrationNotNumber':
+    'This isn’t written like a registration number (for example “INASE RNC no. …”): it will be shown as you wrote it, never as a registration number. If the registration is still pending, tick the box below.',
+  'app.pii.warn':
+    'This looks like a person’s details ({what}). What you seal can’t be deleted, and it can travel in a check link. Leave out names, ID numbers, phone numbers and anything about patients.',
+  'app.pii.kind.id': 'an ID number such as a DNI or CUIT',
+  'app.pii.kind.phone': 'a phone number',
+  'app.pii.kind.email': 'an email address',
+  'app.pii.kind.patient': 'the word “patient”',
+  'app.pii.kind.title': 'a title before a name, like Mr. or Mrs.',
+  'app.pii.sep': ', ',
+  'app.argentina.cannabisTitle': 'Cannabis in Argentina: read before sealing',
+  'app.argentina.cannabisText':
+    'In Argentina, growing cannabis or keeping its seeds without authorisation is a crime (Ley 23.737), except within REPROCANN or with a licence. A dated record shows you had it on that date. Seal only what you are authorised to have.',
   'app.log.notes': 'Notes',
   'app.log.nextCheck': 'Next: check it',
   'app.log.readingYourPhotos': 'Reading your photos…',
@@ -87,6 +106,8 @@ export const log = {
   'app.log.x.madeBy': 'How it was made: {v}',
   'app.log.x.ref': 'Your reference: {v}',
   'app.log.x.registration': 'Variety registration: {v}',
+  'app.log.x.registrationPending': 'Variety registration pending: {v}',
+  'app.log.x.registrationStated': 'Variety registration, as the holder wrote it: {v}',
   'app.log.x.notes': 'Notes added',
   'app.log.sealedWarn':
     "<b>Once sealed, this part can't change.</b> You can add reports and corrections later; a correction is a new record that points back to this one. That's what makes the date stamp worth something.",

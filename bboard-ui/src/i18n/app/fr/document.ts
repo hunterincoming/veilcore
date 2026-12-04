@@ -127,7 +127,11 @@ export const document = {
   'app.doc.nums.which': 'Quels chiffres',
   'app.doc.nums.none': 'Aucun',
   'app.doc.nums.bad': 'Un nombre avec au plus {places} décimales, comme 0,21.',
-  'app.doc.need.numbers': 'L’un des chiffres ne peut pas être enregistré par ce formulaire. Corrigez-le ou effacez-le.',
+  'app.doc.need.numbers':
+    'L’un des chiffres ne peut pas être enregistré par ce formulaire ({fields}). Corrigez-le ou effacez-le.',
+  'app.doc.nums.ambiguous':
+    '« {v} » peut vouloir dire {a} ou {b}. Écrivez {a} sans point, ou {b} avec une virgule décimale.',
+  'app.doc.nums.badFormat': 'Seulement le nombre, comme 51200 ou 12,5.',
   'app.doc.need.aNumber': 'Saisissez au moins un chiffre, ou choisissez « Aucun ».',
   'app.doc.schema.potency': 'Teneur en cannabinoïdes',
   'app.doc.schema.seed-quality': 'Qualité des semences',

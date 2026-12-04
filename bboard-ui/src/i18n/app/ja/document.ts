@@ -123,7 +123,10 @@ export const document = {
   'app.doc.nums.which': 'どの数値',
   'app.doc.nums.none': 'なし',
   'app.doc.nums.bad': '小数点以下{places}桁までの数値（例：0.21）。',
-  'app.doc.need.numbers': 'この欄に入れられない数値があります。直すか、消してください。',
+  'app.doc.need.numbers': 'この欄に入れられない数値があります（{fields}）。直すか、消してください。',
+  'app.doc.nums.ambiguous':
+    '「{v}」は{a}とも{b}とも読めます。{a}ならピリオドを入れずに、{b}なら小数点をコンマにして入力してください。',
+  'app.doc.nums.badFormat': '数値だけを入力してください（例：51200、12.5）。',
   'app.doc.need.aNumber': '少なくとも1つ数値を入力するか、「なし」を選んでください。',
   'app.doc.schema.potency': 'カンナビノイド含有量',
   'app.doc.schema.seed-quality': '種子品質',
