@@ -52,6 +52,7 @@ import {
   createRecord,
   draftSizeShare,
   getRecord,
+  isKeptOnDeviceOnly,
   proofCodeSent,
   sizeWords,
   tooLargeToSave,
@@ -122,6 +123,8 @@ import {
   type OriginSource,
 } from '../../veilcore/origin-notes';
 import { OriginReviewLine, OriginStep } from './OriginStep';
+import { DeviceOnlyPlantChoice } from './DeviceOnlyPlantChoice';
+import { plantKeptHere } from './device-only-plant';
 import { errorWords } from '../../i18n/error-words';
 // SEAL_EACH_STAGE, STAGE_PROMPT and SELECTED_PROMPT (stage-notes.ts) are shown here in the
 // visitor's language: app.log.sealEachStage, app.log.stagePrompt, app.log.selectedPrompt.
@@ -234,6 +237,9 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
     if (start.kind !== 'waiting') setDraftState(start.draft);
   }, [start]);
   const [recordId, setRecordId] = useState<string>();
+  // A plant just sealed to be kept on this device only (docs/device-only-records.md): no key date
+  // stamp and no lab report step; the backup comes next, before its page, as for a document.
+  const [keptHere, setKeptHere] = useState(false);
   const navigate = useNavigate();
   const firstScreen = useRef(true);
   const tr = useT();
@@ -299,7 +305,10 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
 
   // Saved with VeilCore already: the file step is skipped once this record is in the copy too.
   const copyOn = copyCountsHere(useAccountState());
-  const step = stepWords(screen, tr, copyOn && screen !== 'backup' ? 3 : 4);
+  // Kept on this device only: three steps, the backup the third (the passkey copy never holds it).
+  const step = keptHere
+    ? tr.t('app.log.stepOf', { n: screen === 'backup' ? 3 : STEP[screen], total: 3 })
+    : stepWords(screen, tr, copyOn && screen !== 'backup' ? 3 : 4);
   const { t } = tr;
 
   // Where the flow ends: a partner's intake waiting (/intake), else the record's page.
@@ -431,7 +440,10 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
             onSealed={(id) => {
               clearDraft(nextOf);
               setRecordId(id);
-              setScreen('stamp');
+              if (isKeptOnDeviceOnly(getRecord(id))) {
+                setKeptHere(true);
+                setScreen('backup');
+              } else setScreen('stamp');
             }}
           />
         );
@@ -458,6 +470,21 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
       case 'saving':
         return <SavingWithVeilCore step={step} />;
       case 'backup':
+        if (keptHere)
+          return (
+            <Box data-device-only-backup-step="">
+              <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>
+                {tr.t('app.doc.local.backupNow')}
+              </Alert>
+              <BackupStep
+                title={tr.t('app.backup.title')}
+                stepLabel={step}
+                finishLabel={tr.t('app.doc.local.toRecord')}
+                // The account copy never holds a record kept on this device only: the file is the way back.
+                onDone={() => void navigate(recordId ? `/record/${recordId}` : '/records')}
+              />
+            </Box>
+          );
         return (
           <BackupStep
             title={tr.t('app.backup.title')}
@@ -831,6 +858,8 @@ const PlantForm: React.FC<{
               helperText={sizeWords(share, tr)}
               error={share > 1}
             />
+            {/* Keep it on this device only (docs/device-only-records.md, plants): last, under "More". */}
+            <DeviceOnlyPlantChoice draft={draft} setDraft={setDraft} />
           </Stack>
         </Collapse>
       </Box>
@@ -906,6 +935,10 @@ const Review: React.FC<{
   const strain = draft.kind === 'strain' && draft.strain ? draft.strain : undefined;
   const tr = forKind(useT(), animal ? 'animal' : strain ? 'strain' : 'plant');
   const { t, tp } = tr;
+  // A plant kept on this device only: sealing sends its dating row and nothing typed, and doesn't
+  // date-stamp its key (docs/device-only-records.md). Said above the button instead of the receipt.
+  const keptHere = !animal && !strain && plantKeptHere(draft);
+  const stampsKey = REAL_CHAIN && !keptHere;
 
   const seal = async () => {
     if (busy) return;
@@ -929,7 +962,8 @@ const Review: React.FC<{
         setBusy(false);
         return;
       }
-      const record = createRecord(sealed);
+      // Kept on this device only (a plant: DeviceOnlyPlantChoice.tsx): made with the mark, once.
+      const record = createRecord(keptHere ? { ...sealed, deviceOnly: true } : sealed);
       created = true;
       onSealed(record.id);
     } catch (e) {
@@ -1025,11 +1059,16 @@ const Review: React.FC<{
           </Typography>
           {/* What the seal's key date stamp puts on Midnight. Round 5: one button, one name; dating
               the key is part of sealing, said here as the receipt's lead. */}
-          {REAL_CHAIN && (
+          {stampsKey && (
             <DisclosureReceipt circuits={['anchor']} dense lead={t('app.log.sealStampsKey')} leadId="seal-stamps-key" />
           )}
         </Stack>
       </Collapse>
+      {keptHere && (
+        <Alert severity="info" variant="outlined" data-device-only-review="">
+          <span id="seal-device-only">{t('app.dplant.review')}</span>
+        </Alert>
+      )}
       {error && (
         <Alert severity="error" variant="outlined">
           {error}
@@ -1045,8 +1084,10 @@ const Review: React.FC<{
         onClick={() => void seal()}
         startIcon={busy ? <CircularProgress size={18} color="inherit" /> : undefined}
         sx={{ py: 1.6 }}
-        {...(REAL_CHAIN ? { 'data-stamps-key': '' } : {})}
-        aria-describedby={REAL_CHAIN ? 'seal-plain seal-stamps-key' : 'seal-plain'}
+        {...(stampsKey ? { 'data-stamps-key': '' } : {})}
+        aria-describedby={
+          stampsKey ? 'seal-plain seal-stamps-key' : keptHere ? 'seal-plain seal-device-only' : 'seal-plain'
+        }
       >
         {busy ? t('app.log.sealing') : t('app.log.seal')}
       </Button>

@@ -262,7 +262,7 @@ test('Face ID keeps records safe, a second browser gets them back, saving runs b
   await expect(stamp).toBeDisabled();
   await A.page.goto('/records');
   await expect(A.page.locator('[data-account-line="device-only"]')).toContainText(
-    '1 document is only on this device. Download a copy to keep it safe.',
+    '1 record is only on this device. Download a copy to keep it safe.',
   );
   await shots(A.page, '06-home-device-only-line');
   // Saved by itself (the end-to-end build waits seconds, not a minute): the copy now knows of it.
@@ -294,7 +294,7 @@ test('Face ID keeps records safe, a second browser gets them back, saving runs b
     },
   );
   await expect(B.page.locator('[data-restore-elsewhere="iphone"]')).toHaveText(
-    '1 document is kept only on your iPhone, so it isn’t shown here. Open it there.',
+    '1 record is kept only on your iPhone, so it isn’t shown here. Open it there.',
   );
   await shots(B.page, '09-restore-welcome-back');
   expect(await recordIds(B.page)).toContain(plantA);
@@ -689,7 +689,7 @@ test('stop saving on one device: the other says saving is off, stops trying, and
   const sheet = B.page.locator('[data-keep-safe]');
   await expect(sheet.getByRole('heading', { name: 'Keep your records safe' })).toBeVisible();
   await expect(sheet.locator('[data-keep-safe-go]')).toHaveText('This device’s lock');
-  await expect(sheet).toContainText('Documents you keep on this device only aren’t included.');
+  await expect(sheet).toContainText('Records you keep on this device only aren’t included.');
   await sheet.getByRole('button', { name: 'Other ways' }).click();
   await expect(sheet.getByRole('button', { name: 'Keep a file myself' })).toBeVisible();
   await shots(B.page, '02-keep-safe-sheet');
