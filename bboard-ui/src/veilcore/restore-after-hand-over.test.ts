@@ -131,6 +131,29 @@ describe('a device on keys changed elsewhere opens the new backup', () => {
   });
 });
 
+describe('a change this device had under way', () => {
+  it('goes once the new backup is opened here, so no stale keys or codes are left', async () => {
+    local.set(
+      'veilcore.handover.v1',
+      JSON.stringify({ from: OLD, to: NEW, vault: 'A'.repeat(43), startedAt: 1, backedUpAt: 2, blocked: 'elsewhere' }),
+    );
+    vi.stubGlobal('fetch', registry(NEW));
+    const { restoreAny } = await import('./backup');
+    await restoreAny(newBackup());
+    expect(local.get('veilcore.holder.v1')).toBe(NEW);
+    expect(local.has('veilcore.handover.v1')).toBe(false);
+  });
+
+  it('one from another key is left alone', async () => {
+    const other = { from: '12'.repeat(32), to: '34'.repeat(32), vault: 'A'.repeat(43), startedAt: 1 };
+    local.set('veilcore.handover.v1', JSON.stringify(other));
+    vi.stubGlobal('fetch', registry(NEW));
+    const { restoreAny } = await import('./backup');
+    await restoreAny(newBackup());
+    expect(JSON.parse(local.get('veilcore.handover.v1')!)).toEqual(other);
+  });
+});
+
 describe('only the registry’s exact word switches a device', () => {
   it('a move that answers anything but “already there” is not taken for it', async () => {
     // The read says the old key was handed over, but the move answers as if it had just moved now

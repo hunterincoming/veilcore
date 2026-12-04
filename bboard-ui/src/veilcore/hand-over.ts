@@ -423,6 +423,26 @@ const switchHere = async (p: Pending): Promise<Finished> => {
  * already went through is only confirmed.
  */
 export const runHandOver = async (onStep: (s: Step) => void = () => undefined): Promise<Finished> => {
+  try {
+    return await runInner(onStep);
+  } catch (e) {
+    // Refused because someone else changed the locks (410, moved elsewhere) or VeilCore holds
+    // them (423): kept on the change, wherever it happened, so the page shows the codes on every
+    // visit and the records waiting here no longer stop it (fifth review: a change started
+    // before the leaver moved, with a record waiting, was stuck on "waiting" for good, with no
+    // codes).
+    if (e instanceof HandOverProblem && (e.words === 'elsewhere' || e.words === 'onHold')) markBlocked(e.words);
+    throw e;
+  }
+};
+
+/** The change under way was refused by VeilCore, and why (Pending.blocked). */
+const markBlocked = (why: NonNullable<Pending['blocked']>): void => {
+  const p = pendingHandOver();
+  if (p && p.blocked !== why) keep({ ...p, blocked: why });
+};
+
+const runInner = async (onStep: (s: Step) => void): Promise<Finished> => {
   const p = pendingHandOver();
   if (!p) throw new HandOverProblem('noKeys');
   if (p.backedUpAt === undefined) throw new HandOverProblem('notBackedUp');
@@ -433,10 +453,12 @@ export const runHandOver = async (onStep: (s: Step) => void = () => undefined): 
     return {};
   }
   if (here !== p.from) throw new HandOverProblem('noKeys');
-  if (!p.blocked) refuseWhileWaiting();
   const oldVault = vaultKeyIfAny();
   // Asked again after the move went through, but before this browser switched: only confirm it.
   if (!oldVault) throw new HandOverProblem('noKeys');
+  // First, where things stand (before the check for records waiting here, which would otherwise
+  // hide a refusal that the old key can never get past). A move that goes through here takes
+  // the records waiting here along: they move to the new key with everything else.
   const first = await call('POST', '/api/holder/move', p.from, { to: p.to });
   if (first.status === 200 && isObject(first.body) && first.body.moved === true) {
     onStep({ kind: 'finishing' });
@@ -444,6 +466,9 @@ export const runHandOver = async (onStep: (s: Step) => void = () => undefined): 
   }
   if (first.status === 409 && isObject(first.body) && first.body.code === 'moved-elsewhere')
     throw new HandOverProblem('elsewhere');
+  // Records waiting here can be sent first, unless VeilCore refuses the old key (then they move
+  // with the new key at the end and are sent from there).
+  if (!pendingHandOver()?.blocked) refuseWhileWaiting();
   // A row someone changed meanwhile is sealed and staged again: a few tries, then a plain stop.
   for (let attempt = 0; attempt < 3; attempt++) {
     const staged = await resealAll(p, oldVault, onStep);

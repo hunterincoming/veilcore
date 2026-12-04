@@ -58,6 +58,16 @@ the reversal, and the change you finish after it. The page shows the codes again
 open it, until the change is done. Records waiting to be sent here can't go under the old key
 then; they move to the new key at the end and are sent from there.
 
+The same happens if the other person changes the locks after you started: the first time Carry on
+is refused (changed elsewhere, or held by VeilCore), the change remembers it. From then on the
+page shows both codes on every visit, and records waiting here no longer stop it.
+
+While VeilCore holds the records after a reversal, Home says so, with a button to Change the
+locks. Nothing new can be saved under the old key until the change finishes.
+
+When this device opens the newest backup file instead (the change finished on another device),
+any change it had under way from the old key is dropped, so no stale keys or codes are left.
+
 ## What it can't do
 
 Say this plainly to anyone who asks.

@@ -40,6 +40,29 @@ describe('keys changed on another device', () => {
     expect(keyChangedHere()).toBe(true);
   });
 
+  it('a load answered 423 on-hold says the records are held, and Home hears it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ code: 'on-hold', error: 'held' }), {
+            status: 423,
+            headers: { 'content-type': 'application/json' },
+          }),
+        ),
+      ),
+    );
+    const { onHoldHere, keyChangedHere } = await import('./key-changed');
+    const { apiStore } = await import('./api-store');
+    const { enT } = await import('../i18n/translate');
+    expect(onHoldHere()).toBe(false);
+    await expect(apiStore.load('veilcore.records.v1', (v: unknown): v is unknown => v !== undefined)).rejects.toThrow(
+      enT.t('app.handover.heldHome'),
+    );
+    expect(onHoldHere()).toBe(true);
+    expect(keyChangedHere()).toBe(false);
+  });
+
   it('any other refusal is not taken for it', async () => {
     vi.stubGlobal(
       'fetch',

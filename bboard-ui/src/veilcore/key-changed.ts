@@ -28,6 +28,29 @@ export const clearKeyChanged = (): void => {
   listeners.forEach((l) => l());
 };
 
+/**
+ * VeilCore holds these records after reversing a change of locks someone else made (423
+ * on-hold): writes are refused until the change VeilCore was told about finishes. Home says so
+ * (fifth review: only a 410 was said before), with the way to Change the locks.
+ */
+let held = false;
+export const ON_HOLD_CODE = 'on-hold';
+export const noteOnHold = (): void => {
+  if (held) return;
+  held = true;
+  listeners.forEach((l) => l());
+};
+export const onHoldHere = (): boolean => held;
+export const useOnHold = (): boolean =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => held,
+    () => false,
+  );
+
 export const useKeyChanged = (): boolean =>
   useSyncExternalStore(
     (l) => {

@@ -387,3 +387,175 @@ test('the leaver changes the locks first: the holder starts here, gives VeilCore
   expect(held.get(now)!.map((r) => r.id)).toEqual([id]);
   expectNoErrors(errors);
 });
+
+test('started before the leaver moved, with a record waiting here: the codes show, and after the reversal Carry on finishes and the record is sent under the new key', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = watch(page);
+  const oldHolder = randomBytes(32).toString('hex');
+  const oldVault = newVaultKey();
+  const leaver = randomBytes(32).toString('hex');
+  const base = {
+    breedingMethod: '',
+    bredBy: 'Test Breeder (test data)',
+    dateCreated: '2026-10-01',
+    loggedAt: Date.UTC(2026, 9, 2, 10),
+    notes: 'Practice record (test data)',
+    parents: [],
+    photoFingerprints: [],
+    refId: '',
+  };
+  const make = (strainName: string) => {
+    const committed = { ...base, nonce: randomBytes(16).toString('hex'), strainName };
+    const id = `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`;
+    return { id, ...committed, recordFingerprint: createHash('sha256').update(canonicalise(committed)).digest('hex') };
+  };
+  const held0 = make('Held Back');
+  const row = sealedRecordRow(held0, oldVault) as Row;
+  // Made on this device after the leaver moved: waiting to be sent.
+  const waiting = make('Made While Away');
+  const stored = (k: string) =>
+    `h1:${createHash('sha256').update(`veilcore:holder-key:v1:${k.toLowerCase()}`).digest('hex')}`;
+
+  const held = new Map<string, Row[]>([[oldHolder, [row]]]);
+  const staged = new Map<string, Row>();
+  const retired = new Map<string, string>();
+  const holds = new Map<string, string>();
+  const keyOf = (route: { request: () => { headers: () => Record<string, string> } }) =>
+    route.request().headers()['x-holder-key'] ?? '';
+  const heldOff = (k: string, to: unknown) => holds.has(k) && !(typeof to === 'string' && stored(to) === holds.get(k));
+  await isolate(page, {
+    'GET /api/records': (route, url) => {
+      const k = keyOf(route);
+      if (retired.has(k)) return json(route, 410, { code: 'key-changed' });
+      const rows = held.get(k) ?? [];
+      return url.searchParams.has('limit')
+        ? json(route, 200, { records: rows, nextCursor: null, limit: 100 })
+        : json(route, 200, rows);
+    },
+    'GET /api/licenses': (route, url) =>
+      retired.has(keyOf(route))
+        ? json(route, 410, { code: 'key-changed' })
+        : json(route, 200, url.searchParams.has('limit') ? { licenses: [], nextCursor: null, limit: 100 } : []),
+    'PUT /api/records': (route, _url, body) => {
+      const k = keyOf(route);
+      if (retired.has(k)) return json(route, 410, { code: 'key-changed' });
+      if (holds.has(k)) return json(route, 423, { code: 'on-hold' });
+      const rows = held.get(k) ?? [];
+      for (const r of body as Row[]) {
+        const i = rows.findIndex((x) => x.id === r.id);
+        if (i >= 0) rows[i] = r;
+        else rows.push(r);
+      }
+      held.set(k, rows);
+      return json(route, 200, { ok: true, count: (body as Row[]).length });
+    },
+    'GET /api/disclosures': (route) => json(route, 200, []),
+    'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+    'PUT /api/holder/move': (route, _url, body) => {
+      const k = keyOf(route);
+      if (retired.has(k)) return json(route, 410, { code: 'key-changed' });
+      const b = body as { to?: unknown; kind: string; rows: Row[] };
+      if (heldOff(k, b.to)) return json(route, 423, { code: 'on-hold' });
+      if (typeof b.to !== 'string') return json(route, 400, { error: 'to must be the new holder key' });
+      for (const r of b.rows) staged.set(`${b.kind}:${r.id}`, r);
+      return json(route, 200, { staged: b.rows.length, rejected: [], waiting: 0 });
+    },
+    'POST /api/holder/move': (route, _url, body) => {
+      const k = keyOf(route);
+      const to = (body as { to: string }).to;
+      if (retired.has(k))
+        return retired.get(k) === to
+          ? json(route, 200, { moved: true, already: true })
+          : json(route, 409, { code: 'moved-elsewhere' });
+      if (heldOff(k, to)) return json(route, 423, { code: 'on-hold' });
+      const rows = held.get(k) ?? [];
+      const missing = rows.filter((r) => !staged.has(`records:${r.id}`)).length;
+      if (missing) return json(route, 409, { code: 'not-staged', waiting: missing });
+      held.set(
+        to,
+        rows.map((r) => ({ ...r, sealed: staged.get(`records:${r.id}`)!.sealed })),
+      );
+      held.delete(k);
+      retired.set(k, to);
+      holds.delete(k);
+      return json(route, 200, { moved: true, records: rows.length, licences: 0 });
+    },
+  });
+  await page.addInitScript((h) => {
+    if (!localStorage.getItem('veilcore.holder.v1')) localStorage.setItem('veilcore.holder.v1', h);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, oldHolder);
+  await holdVaultKey(page, oldVault);
+
+  // Step 1, the usual way: nothing is refused yet.
+  await page.goto('/settings/hand-over');
+  const password = 'practice backup password';
+  await page.getByLabel('Password for the backup file').fill(password);
+  await page.getByLabel('Type it again').fill(password);
+  const download = page.waitForEvent('download');
+  await page.locator('[data-handover-save]').click();
+  const file = await (await download).path();
+  await expect(page.locator('[data-handover-problem]')).toHaveCount(0);
+  await page.getByLabel("The backup's password").fill(password);
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-handover-check]').click();
+  await (await chooser).setFiles(file);
+  await expect(page.locator('[data-handover-backup="checked"]')).toBeVisible();
+
+  // The leaver moves the old key; then a record made here waits, unsent.
+  held.set(leaver, held.get(oldHolder)!);
+  held.delete(oldHolder);
+  retired.set(oldHolder, leaver);
+  await page.evaluate(
+    ({ h, rec }) => localStorage.setItem('veilcore.outbox.v1', JSON.stringify({ [h]: { [rec.id]: rec } })),
+    { h: oldHolder, rec: waiting },
+  );
+
+  // Carry on: changed elsewhere (not "waiting"), with both codes.
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('[data-handover-run]').click();
+  await expect(page.locator('[data-handover-problem]')).toContainText('The locks were already changed');
+  const codes = page.locator('[data-handover-codes]');
+  await expect(codes).toContainText(stored(oldHolder));
+  const newCode = /new (h1:[0-9a-f]{64})/.exec((await codes.textContent()) ?? '')?.[1];
+  expect(newCode).toMatch(/^h1:[0-9a-f]{64}$/);
+  // Still there on the next visit.
+  await page.reload();
+  await expect(page.locator('[data-handover-codes]')).toContainText(newCode!);
+
+  // VeilCore reverses and holds the old key for the second code. Home says the records are held
+  // (the waiting record is refused, 423).
+  held.set(oldHolder, held.get(leaver)!);
+  held.delete(leaver);
+  retired.delete(oldHolder);
+  retired.set(leaver, oldHolder);
+  // At first VeilCore names another key: Carry on is refused as held, and the codes stay up.
+  holds.set(oldHolder, `h1:${'0'.repeat(64)}`);
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('[data-handover-run]').click();
+  await expect(page.locator('[data-handover-problem]')).toContainText('VeilCore is holding these records');
+  await expect(page.locator('[data-handover-codes]')).toContainText(newCode!);
+  // Then the right one.
+  holds.set(oldHolder, newCode!);
+  await page.goto('/records');
+  await expect(page.locator('[data-key-held]')).toBeVisible({ timeout: 60_000 });
+  await page.locator('[data-key-held-locks]').click();
+  await expect(page).toHaveURL(/\/settings\/hand-over$/);
+  await expect(page.locator('[data-handover-codes]')).toContainText(newCode!);
+
+  // Carry on finishes; the record that waited is sent under the new key.
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('[data-handover-run]').click();
+  await expect(page.locator('[data-handover-done]')).toBeVisible({ timeout: 120_000 });
+  const now = await page.evaluate(() => localStorage.getItem('veilcore.holder.v1') ?? '');
+  expect(stored(now)).toBe(newCode);
+  expect(retired.get(oldHolder)).toBe(now);
+  await page.locator('[data-handover-records]').click();
+  await expect
+    .poll(() => (held.get(now) ?? []).map((r) => r.id).sort(), { timeout: 60_000, intervals: [1000] })
+    .toEqual([held0.id, waiting.id].sort());
+  expect(await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'))).toBeNull();
+  expectNoErrors(errors);
+});

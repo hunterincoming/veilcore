@@ -7,12 +7,32 @@ import React from 'react';
 import { Alert, Box, Button } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useT } from '../../i18n/app';
-import { useKeyChanged } from '../../veilcore/key-changed';
+import { useKeyChanged, useOnHold } from '../../veilcore/key-changed';
 
 export const KeyChangedNotice: React.FC = () => {
   const { t } = useT();
   const navigate = useNavigate();
-  if (!useKeyChanged()) return null;
+  const changed = useKeyChanged();
+  const held = useOnHold();
+  if (!changed && held) {
+    // Held by VeilCore after a reversal (423): finish the change, or start one and give the codes.
+    return (
+      <Alert severity="warning" variant="outlined" data-key-held="">
+        {t('app.handover.heldHome')}
+        <Box sx={{ mt: 1 }}>
+          <Button
+            variant="contained"
+            onClick={() => void navigate('/settings/hand-over')}
+            sx={{ minHeight: 44 }}
+            data-key-held-locks=""
+          >
+            {t('app.handover.settings.button')}
+          </Button>
+        </Box>
+      </Alert>
+    );
+  }
+  if (!changed) return null;
   return (
     <Alert severity="warning" variant="outlined" data-key-changed="">
       {t('app.handover.keyChanged')}

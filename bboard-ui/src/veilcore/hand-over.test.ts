@@ -446,6 +446,66 @@ describe('changing the locks', () => {
     expect(holder.holderKeyIfAny()).toBe(started.pending.to);
   });
 
+  it('started before the leaver moved, with a record waiting here: Carry on keeps the codes, and finishes after the reversal', async () => {
+    const registry = standIn();
+    const { holder } = await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    // Step 1 done the usual way (nothing refused, nothing waiting), and the file checked.
+    const p = h.beginHandOver();
+    expect(p.blocked).toBeUndefined();
+    markBackedUp();
+    // The leaver moves the old key; then a record is made here, which can't be sent (410).
+    registry.leaverMoves(OLD_HOLDER, 'ef'.repeat(32));
+    local.set(
+      'veilcore.outbox.v1',
+      JSON.stringify({ [OLD_HOLDER]: { 'VEIL-NEW': { id: 'VEIL-NEW', strainName: 'made here' } } }),
+    );
+    // Carry on: said as changed elsewhere (not "waiting"), and kept on the change, so the page
+    // shows the codes on every visit.
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'elsewhere' });
+    expect(h.pendingHandOver()).toMatchObject({ from: OLD_HOLDER, to: p.to, blocked: 'elsewhere' });
+    // VeilCore reverses, but holds for another key at first: said as held, still kept.
+    registry.reverse(OLD_HOLDER, 'cd'.repeat(32));
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'onHold' });
+    expect(h.pendingHandOver()?.blocked).toBe('onHold');
+    // Pointed at this device's new key: Carry on finishes, and the record waiting here moves to
+    // the new key, to be sent from there.
+    registry.repoint(OLD_HOLDER, p.to);
+    await h.runHandOver();
+    expect(holder.holderKeyIfAny()).toBe(p.to);
+    expect(h.pendingHandOver()).toBeUndefined();
+    expect(registry.retired.get(OLD_HOLDER)).toBe(p.to);
+    expect(JSON.parse(local.get('veilcore.outbox.v1')!)).toEqual({
+      [p.to]: { 'VEIL-NEW': { id: 'VEIL-NEW', strainName: 'made here' } },
+    });
+  });
+
+  it('records waiting here still wait while nothing is refused', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    h.beginHandOver();
+    markBackedUp();
+    local.set(
+      'veilcore.outbox.v1',
+      JSON.stringify({ [OLD_HOLDER]: { 'VEIL-NEW': { id: 'VEIL-NEW', strainName: 'x' } } }),
+    );
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'waiting', count: 1 });
+    expect(registry.retired.size).toBe(0);
+    expect(h.pendingHandOver()?.blocked).toBeUndefined();
+  });
+
+  it('the new keys are kept until the change is done, refused or not (Carry on needs them)', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    registry.leaverMoves(OLD_HOLDER, 'ef'.repeat(32));
+    const h = await import('./hand-over');
+    const s = await h.startHandOver();
+    markBackedUp();
+    const kept = JSON.parse(local.get('veilcore.handover.v1')!) as Record<string, unknown>;
+    expect(kept).toMatchObject({ to: s.pending.to, vault: s.pending.vault, blocked: 'elsewhere' });
+  });
+
   it('an older server, or no keys: step 1 makes nothing', async () => {
     const registry = standIn();
     await holderWith(registry, 1);

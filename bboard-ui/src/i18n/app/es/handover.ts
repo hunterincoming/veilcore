@@ -84,4 +84,6 @@ export const handover = {
     'VeilCore mantiene retenidos estos registros tras revertir un cambio de cerraduras que hizo otra persona. Sus cerraduras nuevas ya están hechas. Dé a VeilCore los dos códigos de abajo para que pueda dejarlas pasar; luego compruebe el archivo de copia nuevo y pulse «Seguir».',
   'app.handover.keyChangedCodes':
     'Si nadie de su confianza las cambió, abra aquí «Cambiar las cerraduras»: hace cerraduras nuevas y muestra dos códigos para darle a VeilCore, para que pueda revertir el cambio.',
+  'app.handover.heldHome':
+    'VeilCore mantiene retenidos estos registros tras revertir un cambio de cerraduras que hizo otra persona, así que todavía no se puede guardar nada nuevo. Para terminar su cambio, abra «Cambiar las cerraduras» en el dispositivo donde lo empezó y pulse «Seguir». Si nunca empezó uno, abra aquí «Cambiar las cerraduras» y dé a VeilCore los dos códigos que muestra.',
 } satisfies Partial<AppTranslation>;

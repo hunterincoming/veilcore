@@ -106,17 +106,19 @@ export const HandOverPage: React.FC = () => {
   const run = async () => {
     if (!window.confirm(t('app.handover.confirm'))) return;
     setProblem(undefined);
-    setCodes(undefined);
+    // While VeilCore refuses the old key, the codes stay up (fifth review).
+    if (!pendingHandOver()?.blocked) setCodes(undefined);
     confirmHandOver();
     try {
       setFinished(await runHandOver(setStep));
       setPending(undefined);
     } catch (e) {
       setProblem(problemText(e));
-      // Changed by someone else? The codes VeilCore needs to find and reverse it.
+      // Changed by someone else, or held by VeilCore (runHandOver keeps that on the change): the
+      // codes VeilCore needs to reverse it and name the new key.
       const p = pendingHandOver();
-      if (e instanceof HandOverProblem && e.words === 'elsewhere' && p)
-        setCodes({ old: await storedFormOf(p.from), new: await storedFormOf(p.to) });
+      setPending(p);
+      if (p?.blocked) setCodes({ old: await storedFormOf(p.from), new: await storedFormOf(p.to) });
     } finally {
       setStep(undefined);
     }

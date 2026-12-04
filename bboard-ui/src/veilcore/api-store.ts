@@ -70,7 +70,7 @@
 
 import type { Store, SaveRefusal, SaveResult } from './store';
 import { holderKey, holderKeyIfAny } from './holder';
-import { KEY_CHANGED_CODE, noteKeyChanged } from './key-changed';
+import { KEY_CHANGED_CODE, ON_HOLD_CODE, noteKeyChanged, noteOnHold } from './key-changed';
 import { enT } from '../i18n/translate';
 import { readJson, isObject, isString } from './json';
 import { nameCodeOf } from './verify-link';
@@ -774,6 +774,13 @@ export const apiStore: Store = {
         throw new Error(enT.t('app.handover.keyChanged'));
       }
     }
+    if (res.status === 423) {
+      const body: unknown = await readJson(res).catch(() => undefined);
+      if (isObject(body) && body.code === ON_HOLD_CODE) {
+        noteOnHold();
+        throw new Error(enT.t('app.handover.heldHome'));
+      }
+    }
     let parsed: unknown;
     if (res.status === 304 && prev) {
       // Parsed afresh from the text kept, so nothing done to the last answer's rows carries over.
@@ -1177,6 +1184,17 @@ const sendSealed = async (
     /* not JSON — handled below */
   }
   if (!res.ok) {
+    // Handed over elsewhere, or held by VeilCore after a reversal (hand-over.ts): Home says so.
+    if (isObject(body) && body.code === KEY_CHANGED_CODE) noteKeyChanged();
+    if (res.status === 423 && isObject(body) && body.code === ON_HOLD_CODE) {
+      noteOnHold();
+      return {
+        ok: false,
+        refused: [...refused, { id: '*', reason: enT.t('app.handover.heldHome'), words: 'app.handover.heldHome' }],
+        pending: sent,
+        accepted: [],
+      };
+    }
     // The free number used up (the registry's billing.js): said in the site's words, so the
     // holder reads what to do, not the registry's sentence.
     if (isObject(body) && body.code === PLAN_LIMIT) {

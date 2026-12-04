@@ -84,4 +84,6 @@ export const handover = {
     'VeilCore is holding these records after reversing a change of locks someone else made. Your new locks are made. Give VeilCore the two codes below so it can let them through, then check the new backup file and press Carry on.',
   'app.handover.keyChangedCodes':
     'If nobody you trust changed them, open Change the locks here: it makes new locks and shows two codes to give VeilCore, so it can reverse the change.',
+  'app.handover.heldHome':
+    'VeilCore is holding these records after reversing a change of locks someone else made, so nothing new can be saved yet. To finish your change, open Change the locks on the device that started it and press Carry on. If you never started one, open Change the locks here and give VeilCore the two codes it shows.',
 };
