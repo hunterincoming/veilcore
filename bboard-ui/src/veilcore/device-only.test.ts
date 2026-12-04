@@ -376,9 +376,10 @@ describe('a document kept on this device only', () => {
     expectNothingLeft(record);
   });
 
-  it('only a document can be kept this way, and the mark cannot be put on a record already uploaded', async () => {
+  it('only a document or a plant can be kept this way, and the mark cannot be put on a record already uploaded', async () => {
     const A = await browser('k');
-    // A plant: refused when it is made, before anything is kept or sent.
+    // An animal: refused when it is made, before anything is kept or sent (a plant may be kept
+    // here since 3 Dec 2026: device-only-plant.test.ts).
     await A.run(async () => {
       const { sealRecord } = await import('./seal-record');
       const plant = await sealRecord({
@@ -389,7 +390,9 @@ describe('a document kept on this device only', () => {
         parents: [],
         photoFingerprints: [],
       } as never);
-      expect(() => A.m.records.createRecord({ ...plant, deviceOnly: true })).toThrow(/only a document/);
+      expect(() =>
+        A.m.records.createRecord({ ...plant, profile: 'veilcore/profile/animal-individual/v1', deviceOnly: true }),
+      ).toThrow(/only a document or a plant record/);
       expect(A.m.records.getRecord(plant.id)).toBeUndefined();
     });
     expect(reg.sent.filter((r) => r.method !== 'GET')).toEqual([]);

@@ -269,9 +269,9 @@ export const document = {
   'app.doc.local.backupNow':
     'Sealed. Now save a backup and check it: until you do, this browser holds the only copy of this record.',
   'app.doc.local.backupMissing':
-    'That backup doesn’t hold your documents kept on this device only. Save a new one and check that.',
+    'That backup doesn’t hold your records kept on this device only. Save a new one and check that.',
   'app.doc.local.backupFailed':
-    'The backup couldn’t be made: a document kept on this device only couldn’t be put in it. Nothing was saved.',
+    'The backup couldn’t be made: a record kept on this device only couldn’t be put in it. Nothing was saved.',
   'app.doc.local.noCorrect':
     'A record kept on this device only can’t be corrected. Seal the document again as a new record.',
   'app.doc.local.unreadable.title': 'A record on this device couldn’t be read',

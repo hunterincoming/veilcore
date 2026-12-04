@@ -30,6 +30,8 @@ export const job = {
   'app.job.no.stampAll':
     'Solo sello un registro que va a dar en licencia. Diga «prepara», su nombre y «para licenciar».',
   'app.job.no.received': 'Ese registro vino de otra persona, así que no lo uso aquí.',
+  'app.job.no.deviceOnly':
+    'Ese registro se guarda solo en este dispositivo, así que no lo uso en una tarea. Hágalo desde su propia página.',
   'app.job.no.noRecord': 'Nombre uno de sus registros: la planta de la que corta, o la madre o el padre.',
   'app.job.no.notFound': 'No encuentro «{words}» en sus registros. Agréguelo primero y vuelva a pedirlo.',
   'app.job.no.twoRecords':

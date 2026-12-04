@@ -12,6 +12,7 @@ import { parseStageHeader, stageNotes } from '../stage/stage-notes';
 import { enT, type Translator } from '../../i18n/translate';
 import { errorDetail, errorReason, errorWords, isKnownError } from '../../i18n/error-words';
 import { unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
+import { keptOnDeviceOnly } from '../../veilcore/outbox';
 import {
   answerNotSent,
   outcomeOf,
@@ -59,6 +60,12 @@ export type Draft = {
   stage?: string;
   /** "What did you select for?": sealed as the notes' "Selected for:" line. */
   selectedFor?: string;
+  /**
+   * The holder ticked "Keep this record on this device and in my backup only" (a plant:
+   * docs/device-only-records.md). Only the box sets it: a link or Ask never does. Not sealed: the
+   * record is made with the mark (records.ts createRecord), and a parent kept here forces it.
+   */
+  deviceOnly?: true;
   /** "A plant" or "An animal" on the first screen (animal-draft.ts). Absent: a plant. */
   kind?: LogKind;
   /** What was typed on the animal form, kept apart from the plant's fields above. */
@@ -207,6 +214,7 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
       ...(typeof v.stageOf === 'string' && v.stageOf ? { stageOf: str(v.stageOf, 100) } : {}),
       ...(typeof v.stage === 'string' ? { stage: str(v.stage, 200) } : {}),
       ...(typeof v.selectedFor === 'string' ? { selectedFor: str(v.selectedFor, 500) } : {}),
+      ...(v.deviceOnly === true ? { deviceOnly: true as const } : {}),
       ...(v.kind === 'animal' || v.kind === 'plant' || v.kind === 'strain' ? { kind: v.kind } : {}),
       ...(v.animal !== undefined && parseAnimalDraft(v.animal) ? { animal: parseAnimalDraft(v.animal) } : {}),
       ...(v.strain !== undefined && parseStrainDraft(v.strain) ? { strain: parseStrainDraft(v.strain) } : {}),
@@ -284,8 +292,14 @@ export const nextStageDraft = (
   parent: Pick<StrainRecord, 'id' | 'strainName' | 'bredBy' | 'taxon'> & {
     readonly breedingMethod?: string;
     readonly notes?: string;
+    readonly deviceOnly?: true;
   },
 ): Draft => {
+  // The next stage of a plant kept on this device only is kept here too, by the draft's own mark,
+  // not only by the linked parent: taking the parent off must not make it an ordinary record.
+  // Only the holder unticking the box turns it off, after saying what would then be sent
+  // (DeviceOnlyPlantChoice.tsx; docs/device-only-records.md).
+  const keptHere = parent.deviceOnly === true || keptOnDeviceOnly(parent.id);
   const origin = inheritedOrigin(parent.notes);
   const landrace = parent.breedingMethod === LANDRACE_METHOD;
   // A parent logged with no breeder (a landrace, or received material): the next stage asks for
@@ -301,6 +315,7 @@ export const nextStageDraft = (
     stageOf: parent.id,
     stage: '',
     selectedFor: '',
+    ...(keptHere ? { deviceOnly: true as const } : {}),
   };
 };
 

@@ -27,6 +27,8 @@ export const job = {
   'app.job.no.stampAll':
     '日付スタンプは、これからライセンスする記録だけに押します。名前と「ライセンスできるように準備して」と書いてください。',
   'app.job.no.received': 'その記録はほかの人から届いたものなので、ここでは使いません。',
+  'app.job.no.deviceOnly':
+    'その記録はこの端末だけに保管されているため、ジョブでは使いません。記録のページから行ってください。',
   'app.job.no.noRecord': 'ご自身の記録の名前を書いてください。親株、または母か父です。',
   'app.job.no.notFound': '記録に「{words}」が見つかりません。先に追加してから、もう一度依頼してください。',
   'app.job.no.twoRecords':

@@ -275,9 +275,9 @@ export const document = {
   'app.doc.local.backupNow':
     'Scellé. Enregistrez maintenant une sauvegarde et vérifiez-la : d’ici là, la seule copie de cet enregistrement est dans ce navigateur.',
   'app.doc.local.backupMissing':
-    'Cette sauvegarde ne contient pas vos documents gardés uniquement sur cet appareil. Enregistrez-en une nouvelle et vérifiez-la.',
+    'Cette sauvegarde ne contient pas vos enregistrements gardés uniquement sur cet appareil. Enregistrez-en une nouvelle et vérifiez-la.',
   'app.doc.local.backupFailed':
-    'La sauvegarde n’a pas pu être créée : un document gardé uniquement sur cet appareil n’a pas pu y être mis. Rien n’a été enregistré.',
+    'La sauvegarde n’a pas pu être créée : un enregistrement gardé uniquement sur cet appareil n’a pas pu y être mis. Rien n’a été enregistré.',
   'app.doc.local.noCorrect':
     'Un enregistrement gardé uniquement sur cet appareil ne peut pas être corrigé. Scellez de nouveau le document comme un nouvel enregistrement.',
   'app.doc.local.unreadable.title': 'Un enregistrement de cet appareil n’a pas pu être lu',
