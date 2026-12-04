@@ -956,11 +956,19 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   for (const x of items) if (x.dated !== undefined && x.dated > horizon) horizon = x.dated;
   /** Recovery acts still waiting when the history ends: by id, when they would take effect. */
   const pendingUntil = new Map<string, number>();
-  /** Signatures that can show an admin is still around, in time order. */
-  const activity = items
-    .filter((x) => x.dated !== undefined && x.signers !== undefined)
-    .flatMap((x) => x.signers!.map((key) => ({ t: x.dated!, key, item: x })))
-    .sort((a, b) => a.t - b.t);
+  /** Signatures that can show an admin at work, by key, each list in time order. */
+  const activityOf = new Map<string, { t: number; item: Item }[]>();
+  for (const x of items)
+    if (x.dated !== undefined && x.signers !== undefined)
+      for (const key of x.signers) into(activityOf, key, { t: x.dated, item: x });
+  for (const list of activityOf.values()) list.sort((a, b) => a.t - b.t);
+  /** Every key any enrolment here names for a person: their staff keys may show them at work. */
+  const staffKeysOf = new Map<string, Set<string>>();
+  for (const e of of('enrolment')) {
+    const p = str(e.cs.personId);
+    if (!staffKeysOf.has(p)) staffKeysOf.set(p, new Set());
+    staffKeysOf.get(p)!.add(str(e.cs.staffKey));
+  }
   const acceptedIds = new Set<string>();
   /** Does this signature, dated in a wait, count as the work of one of these admin people? */
   const countsAsActivity = (key: string, x: Item, cx: Item, eligible: Set<string>): boolean => {
@@ -975,6 +983,8 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (person === undefined || !eligible.has(person)) return false;
     if (x.kind === 'charter')
       return acceptedIds.has(x.id) && !confirmedAt(key, x.t!) && !otherPersonsStaffKey(key, person, x.t!);
+    // Only a proof that counts is work: not another person's staff key listed as an admin key.
+    if (otherPersonsStaffKey(key, person, t)) return false;
     if (x.kind === 'enrolment') return enrolWhy.get(x.id) === null && !stoppedAt(key, t);
     if (x.kind === 'checkpoint') {
       const named = charters.get(str(x.cs.charter));
@@ -1004,27 +1014,33 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     const keys = adminKeys(cx);
     const signers = new Set(act.signers!.filter((s) => keys.has(s)).map((s) => keys.get(s)!));
     const eligible = new Set([...keys.values()].filter((p) => !signers.has(p) && p !== target));
-    let lo = 0;
-    let hi = activity.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (activity[mid].t <= act.dated!) lo = mid + 1;
-      else hi = mid;
+    // Only the keys of those people: their admin keys here, and any staff key named for them.
+    const watched = new Set<string>();
+    for (const [k, p] of keys) if (eligible.has(p)) watched.add(k);
+    for (const p of eligible) for (const k of staffKeysOf.get(p) ?? []) watched.add(k);
+    for (const key of watched) {
+      const list = activityOf.get(key) ?? [];
+      let lo = 0;
+      let hi = list.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (list[mid].t <= act.dated!) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let i = lo; i < list.length && list[i].t <= end; i++)
+        if (
+          list[i].item !== act &&
+          !recoveryCharters.has(list[i].item.id) &&
+          countsAsActivity(key, list[i].item, cx, eligible)
+        )
+          return 'admins-active';
     }
-    for (let i = lo; i < activity.length && activity[i].t <= end; i++)
-      if (
-        activity[i].item !== act &&
-        !recoveryCharters.has(activity[i].item.id) &&
-        countsAsActivity(activity[i].key, activity[i].item, cx, eligible)
-      )
-        return 'admins-active';
     if (act.kind === 'keyChange' && inForceAmong(end, true)?.cs.recovery !== cx.cs.recovery) return 'recovery-dropped';
     return null;
   };
-  /** A suspension by the recovery key, at the end of its wait. */
-  const settleRecovery = (k: Item) => {
-    const cx = charters.get(str(k.cs.charter))!;
-    const why = voidOf(k, cx, str(k.cs.personId));
+  /** A suspension by the recovery key, at the end of its wait: decided, then committed. */
+  const decideRecovery = (k: Item) => voidOf(k, charters.get(str(k.cs.charter))!, str(k.cs.personId));
+  const settleRecovery = (k: Item, why: string | null) => {
     if (why !== null) {
       changeWhy.set(k.id, why);
       changeFindings.set(k.id, []);
@@ -1055,13 +1071,12 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (!named || typeof named.cs.recovery !== 'string' || !c.signers.includes(named.cs.recovery)) return false;
     return votes(adminKeys(named), c.signers, c.t) < (named.cs.threshold as number);
   };
-  /** A charter recovery act, at the end of its wait (its t is then that time). */
-  const settleCharter = (c: Item) => {
-    let why = evalCharter(c);
-    if (why === null) {
-      const named = charters.get(str(c.cs.restartOf ?? c.cs.previous))!;
-      why = voidOf(c, named);
-    }
+  /** A charter recovery act, at the end of its wait (its t is then that time): decided, then committed. */
+  const decideCharter = (c: Item) => {
+    const why = evalCharter(c);
+    return why !== null ? why : voidOf(c, charters.get(str(c.cs.restartOf ?? c.cs.previous))!);
+  };
+  const settleCharter = (c: Item, why: string | null) => {
     if (why === null && c.t! > horizon) {
       pendingUntil.set(c.id, c.t!);
       charterWhy.set(c.id, null);
@@ -1098,8 +1113,22 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     const ev = timeline[i];
     const x = ev.item;
     if (ev.effect) {
-      if (x.kind === 'keyChange' && recoveryActs.has(x.id) && changeWhy.get(x.id) === null) settleRecovery(x);
-      else if (x.kind === 'charter' && recoveryCharters.has(x.id)) settleCharter(x);
+      // The recovery acts whose waits end in this second, read together: each is decided on what
+      // was read before, and only then do they take effect.
+      const group = [ev];
+      while (i + 1 < timeline.length && timeline[i + 1].effect && timeline[i + 1].t === ev.t) group.push(timeline[++i]);
+      const read = group
+        .map((g) => g.item)
+        .filter(
+          (y) =>
+            (y.kind === 'keyChange' && recoveryActs.has(y.id) && changeWhy.get(y.id) === null) ||
+            (y.kind === 'charter' && recoveryCharters.has(y.id)),
+        )
+        .map((y) => [y, y.kind === 'keyChange' ? decideRecovery(y) : decideCharter(y)] as const);
+      for (const [y, why] of read) {
+        if (y.kind === 'keyChange') settleRecovery(y, why);
+        else settleCharter(y, why);
+      }
     } else if (ev.rank === 0) {
       const group = [ev];
       while (i + 1 < timeline.length && timeline[i + 1].rank === 0 && timeline[i + 1].t === ev.t)
