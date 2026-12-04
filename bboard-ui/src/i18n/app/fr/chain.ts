@@ -41,6 +41,8 @@ export const chain = {
     'Calcul de la preuve sur votre appareil. Une preuve de ce type est plus lourde que les autres opérations : cela peut prendre quelques minutes…',
   'app.chain.progress.downloaded':
     'Téléchargement des fichiers de preuve (la première fois seulement) : {have} sur {total} Mo…',
+  'app.chain.progress.downloadedSoFar':
+    'Téléchargement des fichiers de preuve (la première fois seulement) : {have} Mo pour l’instant…',
   'app.chain.progress.unconfirmed':
     'La connexion a été coupée pendant l’envoi : cette page vérifie donc s’il a atteint Midnight. Cela peut prendre jusqu’à {time}. Gardez cet onglet ouvert.',
   'app.chain.working': 'En cours…',

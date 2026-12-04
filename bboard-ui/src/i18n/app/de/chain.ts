@@ -41,6 +41,8 @@ export const chain = {
     'Der Beweis wird auf Ihrem Gerät erstellt. Ein Beleg ist aufwendiger als andere Vorgänge: Das kann einige Minuten dauern…',
   'app.chain.progress.downloaded':
     'Die Beweisdateien werden heruntergeladen (nur beim ersten Mal): {have} von {total} MB…',
+  'app.chain.progress.downloadedSoFar':
+    'Die Beweisdateien werden heruntergeladen (nur beim ersten Mal): bisher {have} MB…',
   'app.chain.progress.unconfirmed':
     'Die Verbindung brach beim Senden ab. Diese Seite prüft deshalb, ob es Midnight erreicht hat. Das kann bis {time} dauern. Lassen Sie diesen Tab geöffnet.',
   'app.chain.working': 'In Arbeit…',

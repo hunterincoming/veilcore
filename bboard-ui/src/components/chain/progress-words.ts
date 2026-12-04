@@ -36,21 +36,23 @@ export const UNCONFIRMED =
   /^The connection dropped while sending, so this page is checking whether it reached Midnight\. That can take until (.+)\. Keep this tab open\.$/;
 
 /** How much of the proving files has arrived (veilcore/chain/zk-material.ts downloadedLine). */
+/** How much has arrived when the size isn't known (zk-material.ts downloadedSoFarLine). */
+export const DOWNLOADED_SO_FAR = /^Downloading the proving files \(first time only\): (\d+\.\d) MB so far…$/;
 export const DOWNLOADED = /^Downloading the proving files \(first time only\): (\d+\.\d) of (\d+\.\d) MB…$/;
 
 export const progressWords = (message: string | undefined, tr: Translator = enT): string | undefined => {
   if (message === undefined) return undefined;
   const known = KNOWN.find(([m]) => m === message);
   if (known) return tr.t(known[1]);
+  // One decimal always ("3.0", "3,0"), so the line doesn't jump as it counts.
+  const mb = (s: string) =>
+    tr.locale
+      ? new Intl.NumberFormat(tr.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(s))
+      : s;
   const got = DOWNLOADED.exec(message);
-  if (got) {
-    // One decimal always ("3.0", "3,0"), so the line doesn't jump as it counts.
-    const mb = (s: string) =>
-      tr.locale
-        ? new Intl.NumberFormat(tr.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(s))
-        : s;
-    return tr.t('app.chain.progress.downloaded', { have: mb(got[1]), total: mb(got[2]) });
-  }
+  if (got) return tr.t('app.chain.progress.downloaded', { have: mb(got[1]), total: mb(got[2]) });
+  const soFar = DOWNLOADED_SO_FAR.exec(message);
+  if (soFar) return tr.t('app.chain.progress.downloadedSoFar', { have: mb(soFar[1]) });
   const time = UNCONFIRMED.exec(message)?.[1];
   return time ? tr.t('app.chain.progress.unconfirmed', { time }) : message;
 };

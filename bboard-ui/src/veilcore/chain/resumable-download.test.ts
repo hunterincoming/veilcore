@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { downloadResumable } from './resumable-download';
+import { MAX_PREALLOCATE, downloadResumable } from './resumable-download';
 import { loadProofFile } from './proof-files';
 
 const FILE = Uint8Array.from({ length: 1_000_000 }, (_, i) => (i * 31 + 7) % 251);
@@ -123,6 +123,69 @@ describe('a proving file on a connection that drops', () => {
     const out = await downloadResumable('https://keys.example/f', f, usable, noWait);
     expect(sha(out!)).toBe(sha(FILE));
     expect(asked).toEqual([undefined, 'bytes=400000-', undefined]);
+  });
+
+  it('keys.veilcore.org as it answers: a compressed 200 with no length, then a 206 with only Content-Length', async () => {
+    // Measured 4 Dec 2026: the whole-file GET is `content-encoding: br` with no Content-Length, and
+    // the 206's Content-Range isn't exposed to the page (no Access-Control-Expose-Headers).
+    const asked: (string | undefined)[] = [];
+    const seen: (number | undefined)[] = [];
+    let first = true;
+    const f = vi.fn((_url: string, init?: RequestInit) => {
+      const range = (init?.headers as Record<string, string> | undefined)?.Range;
+      asked.push(range);
+      if (range) {
+        const from = Number(/\d+/.exec(range)![0]);
+        return Promise.resolve(
+          new Response(body(FILE.slice(from)), {
+            status: 206,
+            headers: { 'content-length': String(FILE.length - from) },
+          }),
+        );
+      }
+      const drop = first ? 600_000 : undefined;
+      first = false;
+      return Promise.resolve(new Response(body(FILE, drop), { headers: { 'content-encoding': 'br' } }));
+    });
+    const out = await downloadResumable('https://keys.example/f', f, usable, {
+      ...noWait,
+      onBytes: (_h, total) => seen.push(total),
+    });
+    expect(sha(out!)).toBe(sha(FILE));
+    // Resumed, not started over.
+    expect(asked).toEqual([undefined, 'bytes=600000-']);
+    // No size until the 206 gives one.
+    expect(seen[0]).toBeUndefined();
+    expect(seen.at(-1)).toBe(FILE.length);
+  });
+
+  it('a compressed 200 whose Content-Length is the compressed size: collected in pieces, not failed', async () => {
+    const f = vi.fn(() =>
+      Promise.resolve(new Response(body(FILE), { headers: { 'content-length': String(FILE.length / 4) } })),
+    );
+    const out = await downloadResumable('https://veilcore.example/keys/x', f, usable, noWait);
+    expect(sha(out!)).toBe(sha(FILE));
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('a Content-Length above the largest proving file sets nothing aside ahead of the bytes', async () => {
+    const big = new Uint8Array(MAX_PREALLOCATE * 2);
+    const realU8 = globalThis.Uint8Array;
+    const sizes: number[] = [];
+    // Watch for any single allocation of the claimed size.
+    const Spy = new Proxy(realU8, {
+      construct(t, args: unknown[]) {
+        if (typeof args[0] === 'number') sizes.push(args[0]);
+        return Reflect.construct(t, args) as Uint8Array;
+      },
+    });
+    vi.stubGlobal('Uint8Array', Spy);
+    const f = vi.fn(() =>
+      Promise.resolve(new Response(body(FILE), { headers: { 'content-length': String(big.length) } })),
+    );
+    await downloadResumable('https://keys.example/f', f, usable, { ...noWait, tries: 1 }).catch(() => undefined);
+    vi.unstubAllGlobals();
+    expect(sizes.some((n) => n >= MAX_PREALLOCATE)).toBe(false);
   });
 
   it('a host that ignores Range sends the whole file again, which is taken from the start', async () => {

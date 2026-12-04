@@ -6,9 +6,9 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DOWNLOADED, KNOWN, progressWords } from './progress-words';
+import { DOWNLOADED, DOWNLOADED_SO_FAR, KNOWN, progressWords } from './progress-words';
 import { makeTranslator } from '../../i18n/translate';
-import { downloadedLine } from '../../veilcore/chain/zk-material';
+import { downloadedLine, downloadedSoFarLine } from '../../veilcore/chain/zk-material';
 import { appEn } from '../../i18n/app/en';
 import { appDe } from '../../i18n/app/de';
 import { appEs } from '../../i18n/app/es';
@@ -71,6 +71,18 @@ describe('progress lines', () => {
     }
     const es = makeTranslator('es', appEs);
     expect(progressWords('Starting…', es)).toBe('Empezando…');
+  });
+
+  it('when the size isn’t known (a compressed answer), the line says how much so far, in each language', () => {
+    const line = downloadedSoFarLine(3_140_000);
+    expect(line).toMatch(DOWNLOADED_SO_FAR);
+    expect(progressWords(line, makeTranslator('es', appEs))).toBe(
+      'Descargando los archivos de prueba (solo la primera vez): 3,1 MB hasta ahora…',
+    );
+    for (const [lang, dict] of LANGS) {
+      expect(dict['app.chain.progress.downloadedSoFar'], lang).toBeTruthy();
+      if (lang !== 'en') expect(progressWords(line, makeTranslator(lang as never, dict))).not.toBe(line);
+    }
   });
 
   it('the download line counts in the visitor’s own numbers', () => {

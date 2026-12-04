@@ -39,6 +39,7 @@ export const chain = {
   'app.chain.progress.provingClaim':
     'Proving on your device. A claim is heavier than other calls: this can take a few minutes…',
   'app.chain.progress.downloaded': 'Downloading the proving files (first time only): {have} of {total} MB…',
+  'app.chain.progress.downloadedSoFar': 'Downloading the proving files (first time only): {have} MB so far…',
   'app.chain.progress.unconfirmed':
     'The connection dropped while sending, so this page is checking whether it reached Midnight. That can take until {time}. Keep this tab open.',
   // components/chain/ChainStatusLine.tsx

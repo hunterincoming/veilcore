@@ -46,6 +46,9 @@ export type Progress = (msg: string) => void;
 /** MB with one decimal, as the progress line says it (progress-words.ts reads it back). */
 const mb = (bytes: number): string => (Math.round(bytes / 100_000) / 10).toFixed(1);
 /** The progress line while proving files arrive: English, matched word for word in progress-words.ts. */
+/** The progress line when the files' size isn't known: matched word for word in progress-words.ts. */
+export const downloadedSoFarLine = (have: number): string =>
+  `Downloading the proving files (first time only): ${mb(have)} MB so far…`;
 export const downloadedLine = (have: number, total: number): string =>
   `Downloading the proving files (first time only): ${mb(Math.min(have, total))} of ${mb(total)} MB…`;
 
@@ -89,11 +92,18 @@ export const makeKeyMaterialProvider = (
   const onBytes = (path: string, have: number, total: number | undefined) => {
     arriving.set(path, { have, total });
     let got = 0;
-    let all = 0;
+    let all: number | undefined = 0;
     for (const f of arriving.values()) {
-      if (f.total === undefined) return; // a size not known yet: the plain line stays
       got += f.have;
-      all += f.total;
+      all = all === undefined || f.total === undefined ? undefined : all + f.total;
+    }
+    // A size not known (keys.veilcore.org sends the files compressed, with no length): how much
+    // has come so far, without an end.
+    if (all === undefined) {
+      if (got <= 0) return;
+      const line = downloadedSoFarLine(got);
+      if (line !== said) progress((said = line));
+      return;
     }
     if (all <= 0) return;
     const line = downloadedLine(got, all);

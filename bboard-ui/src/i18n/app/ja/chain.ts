@@ -39,6 +39,7 @@ export const chain = {
   'app.chain.progress.provingClaim':
     'お使いの端末で証明を作成しています。クレームはほかの操作より重いため、数分かかることがあります…',
   'app.chain.progress.downloaded': '証明用のファイルをダウンロードしています（初回のみ）：{have} / {total} MB…',
+  'app.chain.progress.downloadedSoFar': '証明用のファイルをダウンロードしています（初回のみ）：これまでに {have} MB…',
   'app.chain.progress.unconfirmed':
     '送信中に接続が切れたため、このページでMidnightに届いたかを確認しています。{time}までかかることがあります。このタブは開いたままにしてください。',
   'app.chain.working': '処理中…',

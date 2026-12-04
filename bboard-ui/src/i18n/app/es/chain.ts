@@ -39,6 +39,8 @@ export const chain = {
   'app.chain.progress.provingClaim':
     'Generando la prueba en su dispositivo. Una afirmación pesa más que otras operaciones: puede tardar unos minutos…',
   'app.chain.progress.downloaded': 'Descargando los archivos de prueba (solo la primera vez): {have} de {total} MB…',
+  'app.chain.progress.downloadedSoFar':
+    'Descargando los archivos de prueba (solo la primera vez): {have} MB hasta ahora…',
   'app.chain.progress.unconfirmed':
     'La conexión se cortó durante el envío, así que esta página está comprobando si llegó a Midnight. Puede tardar hasta las {time}. Mantenga esta pestaña abierta.',
   'app.chain.working': 'Trabajando…',

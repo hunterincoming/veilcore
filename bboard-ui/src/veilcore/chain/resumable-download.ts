@@ -12,7 +12,7 @@
 // file that is wrong in any way is never used. If-Range isn't sent: the host's CORS doesn't allow
 // that header, and the browser would refuse the request. Each try waits a little longer than the
 // last, and for signal to come back. The file is written into one buffer of its size once that is
-// known, so a big file isn't held twice.
+// known (and not above MAX_PREALLOCATE), so a big file isn't held twice.
 // SPDX-License-Identifier: Apache-2.0
 
 export type DownloadFetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -53,21 +53,38 @@ const lengthOf = (res: Response): number | undefined => {
   return Number.isFinite(len) && len >= 0 ? len : undefined;
 };
 
-/** Bytes as they come: into one buffer of the file's size once known, else into pieces. */
+/**
+ * The most this page sets aside in one piece ahead of the bytes: a little above the largest
+ * pinned proving file (proveDistinct's key, 38.6 MB). A Content-Length above it, wrong or not,
+ * is collected in pieces instead, so a bad header can't ask a phone tab for a huge buffer.
+ */
+export const MAX_PREALLOCATE = 40 * 1024 * 1024;
+
+/**
+ * Bytes as they come: into one buffer of the file's size when the size is known and not above
+ * MAX_PREALLOCATE, else into pieces. If more arrives than the size said (a compressed answer
+ * whose Content-Length is the compressed size, as a self-hosted /keys may send), what is here
+ * moves to pieces and the size is taken as unknown: nothing fails because of the header.
+ */
 class Sink {
   private buf: Uint8Array | undefined;
   private parts: Uint8Array[] = [];
   have = 0;
-  constructor(readonly total: number | undefined) {
-    if (total !== undefined && total > 0) this.buf = new Uint8Array(total);
+  total: number | undefined;
+  constructor(total: number | undefined) {
+    this.total = total;
+    if (total !== undefined && total > 0 && total <= MAX_PREALLOCATE) this.buf = new Uint8Array(total);
   }
-  add(chunk: Uint8Array): boolean {
-    if (this.buf) {
-      if (this.have + chunk.length > this.buf.length) return false;
-      this.buf.set(chunk, this.have);
-    } else this.parts.push(chunk);
+  add(chunk: Uint8Array): void {
+    if (this.buf && this.have + chunk.length > this.buf.length) {
+      this.parts = [this.buf.slice(0, this.have)];
+      this.buf = undefined;
+      this.total = undefined;
+    }
+    if (this.buf) this.buf.set(chunk, this.have);
+    else this.parts.push(chunk);
     this.have += chunk.length;
-    return true;
+    if (this.total !== undefined && this.have > this.total) this.total = undefined;
   }
   done(): Uint8Array {
     if (this.buf) return this.have === this.buf.length ? this.buf : this.buf.slice(0, this.have);
@@ -119,13 +136,18 @@ export const downloadResumable = async (
       continue;
     }
     if (from > 0 && res.status === 206) {
-      // The rest, only if it fits exactly after what is here.
+      // The rest, only if it fits after what is here. keys.veilcore.org sends the whole file
+      // compressed with no Content-Length, so the size may not be known yet; its 206 has a
+      // Content-Length, and that gives the size. Content-Range isn't exposed to the page there,
+      // so its start is checked only where it can be read.
       const range = rangeOf(res);
       const len = lengthOf(res);
+      const into = sink!;
+      const total = into.total ?? (len !== undefined ? from + len : range?.total);
       const fits =
-        sink!.total !== undefined &&
-        (range ? range.start === from && range.total === sink!.total : true) &&
-        (len === undefined || from + len === sink!.total);
+        total !== undefined &&
+        (len === undefined || from + len === total) &&
+        (range === undefined || (range.start === from && range.total === total));
       if (!fits) {
         void res.body?.cancel().catch(() => undefined);
         sink = undefined;
@@ -133,6 +155,7 @@ export const downloadResumable = async (
         attempt--; // not a failed try: asked again, whole, straight away
         continue;
       }
+      into.total = total;
     } else if (res.ok && res.status !== 206 && usable(res)) {
       sink = new Sink(lengthOf(res));
     } else if (from > 0 && res.status === 416) {
@@ -148,7 +171,7 @@ export const downloadResumable = async (
     try {
       if (!res.body) {
         const all = new Uint8Array(await res.arrayBuffer());
-        if (!into.add(all)) throw new Error('more than the file’s size');
+        into.add(all);
         gotAny ||= all.length > 0;
         opts.onBytes?.(into.have, into.total);
       } else {
@@ -156,18 +179,14 @@ export const downloadResumable = async (
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
-          if (!into.add(value)) {
-            void reader.cancel().catch(() => undefined);
-            throw new Error('more than the file’s size');
-          }
+          into.add(value);
           gotAny = true;
           opts.onBytes?.(into.have, into.total);
         }
       }
     } catch (e) {
-      // Dropped part way: what came is kept for the next try (unless it ran past the size).
+      // Dropped part way: what came is kept for the next try.
       lastError = e;
-      if (e instanceof Error && e.message === 'more than the file’s size') sink = undefined;
       continue;
     }
     if (into.total !== undefined && into.have < into.total) {
