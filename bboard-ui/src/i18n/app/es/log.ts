@@ -64,7 +64,7 @@ export const log = {
   'app.log.refId': 'Su propio número de lote o referencia',
   'app.log.registration': 'N.º de inscripción de la variedad, si está inscripta',
   'app.log.registrationHelp':
-    'Tal como figura en la constancia, por ejemplo «INASE RNC n.º …». Se sella en las notas del registro. Es su declaración: nadie la comprueba.',
+    'Tal como figura en la constancia, por ejemplo «INASE RNC n.º …». Se sella en las notas del registro. Es su declaración: nadie la comprueba. Un número solo debe ser el n.º de inscripción del INASE, no el de la solicitud.',
   'app.log.registrationPendingTick': 'La inscripción está en trámite',
   'app.log.registrationPendingLabel': 'N.º de expediente de la inscripción en trámite',
   'app.log.registrationPendingHelp':

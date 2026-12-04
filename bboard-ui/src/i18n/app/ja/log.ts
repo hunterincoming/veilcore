@@ -63,7 +63,7 @@ export const log = {
   'app.log.refId': 'あなた自身のロット番号または管理番号',
   'app.log.registration': '品種の登録番号（登録されている場合）',
   'app.log.registrationHelp':
-    '登録証の表記どおりに入力してください（例：「INASE RNC 第…号」）。記録のメモに封印されます。これはあなたの申告であり、誰も確認しません。',
+    '登録証の表記どおりに入力してください（例：「INASE RNC 第…号」）。記録のメモに封印されます。これはあなたの申告であり、誰も確認しません。数字だけを入力する場合は、出願番号ではなくINASEの登録番号にしてください。',
   'app.log.registrationPendingTick': '申請中で、まだ登録されていない',
   'app.log.registrationPendingLabel': '申請中の出願の整理番号',
   'app.log.registrationPendingHelp':
