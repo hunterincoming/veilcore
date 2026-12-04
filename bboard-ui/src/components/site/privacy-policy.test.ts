@@ -143,7 +143,16 @@ describe('what the English says', () => {
     ])
       expect(EN['m.pp.server.keychange.t'], part).toContain(part);
     // Quarantine and staged rows.
-    expect(row).toMatch(/What a reversal took: 30 days\./);
+    expect(row).toMatch(/What a reversal or an undo took: 30 days\./);
+    // An undo (veilcore-api holder-move.js confirmUndo, sixth review): its copies and our records.
+    expect(row).toContain(
+      'if we undo a reversal made by mistake, a copy of what the old key held then, and a new copy of the change',
+    );
+    expect(row).toContain(
+      'our records of each reversal, undo and hold (the keys’ one-way digests, times and our notes)',
+    );
+    expect(row).toMatch(/The new copy an undo makes: 14 days, like any change\./);
+    expect(row).toMatch(/Our records of reversals, undos and holds: for good, like the log\./);
     expect(row).toMatch(/Waiting to move: 7 days\./);
     // Deleting a record says the exception, and what stays says the log.
     expect(EN['m.pp.rights.delete.p']).toMatch(

@@ -144,6 +144,15 @@ describe('a change this device had under way', () => {
     expect(local.has('veilcore.handover.v1')).toBe(false);
   });
 
+  it('Home’s “on hold” notice goes when the new backup is opened here', async () => {
+    vi.stubGlobal('fetch', registry(NEW));
+    const held = await import('./key-changed');
+    held.noteOnHold();
+    const { restoreAny } = await import('./backup');
+    await restoreAny(newBackup());
+    expect(held.onHoldHere()).toBe(false);
+  });
+
   it('one from another key is left alone', async () => {
     const other = { from: '12'.repeat(32), to: '34'.repeat(32), vault: 'A'.repeat(43), startedAt: 1 };
     local.set('veilcore.handover.v1', JSON.stringify(other));

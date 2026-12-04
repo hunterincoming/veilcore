@@ -88,4 +88,6 @@ export const handover = {
     'Si personne de confiance ne les a changées, ouvrez ici « Changer les serrures » : cela crée de nouvelles serrures et affiche deux codes à donner à VeilCore, pour qu’il puisse annuler le changement.',
   'app.handover.heldHome':
     'VeilCore bloque ces enregistrements après avoir annulé un changement de serrures fait par quelqu’un d’autre, donc rien de nouveau ne peut encore être enregistré. Pour terminer votre changement, ouvrez « Changer les serrures » sur l’appareil qui l’a commencé et appuyez sur « Continuer ». Si vous n’en avez jamais commencé, ouvrez ici « Changer les serrures » et donnez à VeilCore les deux codes affichés.',
+  'app.handover.stopConfirm':
+    'Arrêter le changement de serrures ? Rien n’a été envoyé à VeilCore. Vos anciennes serrures continuent de fonctionner, et le nouveau fichier de sauvegarde que vous avez enregistré n’ouvrira rien : vous pouvez le supprimer.',
 } satisfies Partial<AppTranslation>;

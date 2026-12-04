@@ -41,6 +41,16 @@ export const noteOnHold = (): void => {
   listeners.forEach((l) => l());
 };
 export const onHoldHere = (): boolean => held;
+/**
+ * Not held any more: this browser took new keys (hand-over.ts switchHere, backup.ts restoreAny), or
+ * a save went through (api-store.ts). Not on a read: reads of records and licences go through
+ * during a hold, so a read says nothing about whether it ended.
+ */
+export const clearOnHold = (): void => {
+  if (!held) return;
+  held = false;
+  listeners.forEach((l) => l());
+};
 export const useOnHold = (): boolean =>
   useSyncExternalStore(
     (l) => {

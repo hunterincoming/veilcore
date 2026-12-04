@@ -65,6 +65,11 @@ page shows both codes on every visit, and records waiting here no longer stop it
 While VeilCore holds the records after a reversal, Home says so, with a button to Change the
 locks. Nothing new can be saved under the old key until the change finishes.
 
+Before step 2 is confirmed, and while VeilCore hasn't refused the old key, **Stop** gives up the
+change: one plain question first, then the change and its new keys are removed from this browser.
+Nothing was sent to VeilCore then. Once step 2 is confirmed, or once the page has shown the codes,
+there is no Stop: VeilCore may name the new key in a reversal, and dropping it would strand that.
+
 When this device opens the newest backup file instead (the change finished on another device),
 any change it had under way from the old key is dropped, so no stale keys or codes are left.
 

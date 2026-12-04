@@ -32,6 +32,7 @@ import { isVaultKey, newVaultKeyValue, resealWith, setVaultKey, vaultKeyIfAny, t
 import type { CheckResult, KeysOverride } from './backup';
 import { isObject, isString } from './json';
 import { moveHolderStores, outboxRecords } from './outbox';
+import { clearOnHold } from './key-changed';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 const KEY = 'veilcore.handover.v1';
@@ -215,6 +216,14 @@ export const storedFormOf = async (holder: string): Promise<string> => {
 
 /** Give up a change that hasn't moved anything yet. Nothing at the registry has changed. */
 export const cancelHandOver = (): void => keep(undefined);
+
+/**
+ * Whether the page may offer Stop (sixth review): only before step 2 was confirmed and while
+ * VeilCore hasn't refused the old key. Then nothing was sent to VeilCore, and no codes were shown.
+ * After that, the new keys stay until the change is done: the codes may have gone to VeilCore,
+ * which names the new key in a reversal, and dropping it would strand that.
+ */
+export const canStop = (p: Pending | undefined): boolean => !!p && !p.blocked && p.confirmedAt === undefined;
 
 const keysOf = (p: Pending): KeysOverride => ({ holderKey: p.to, vaultKey: p.vault });
 
@@ -413,6 +422,8 @@ const switchHere = async (p: Pending): Promise<Finished> => {
   setVaultKey(p.vault, Date.now(), true);
   const { clearSealedState } = await import('./api-store');
   clearSealedState();
+  // The new keys aren't held: Home's "on hold" notice goes (sixth review).
+  clearOnHold();
   keep(undefined);
   return copyDeleted === undefined ? {} : { copyDeleted };
 };

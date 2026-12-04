@@ -89,4 +89,6 @@ export const handover = {
     'Hat sie niemand gewechselt, dem Sie vertrauen, öffnen Sie hier „Schlösser wechseln“: Es erstellt neue Schlösser und zeigt zwei Codes für VeilCore, damit es den Wechsel rückgängig machen kann.',
   'app.handover.heldHome':
     'VeilCore hält diese Datensätze fest, nachdem es einen Schlosswechsel eines anderen rückgängig gemacht hat, daher lässt sich noch nichts Neues speichern. Um Ihren Wechsel abzuschließen, öffnen Sie „Schlösser wechseln“ auf dem Gerät, auf dem er begonnen wurde, und tippen Sie auf „Weitermachen“. Haben Sie keinen begonnen, öffnen Sie hier „Schlösser wechseln“ und nennen Sie VeilCore die beiden Codes, die es zeigt.',
+  'app.handover.stopConfirm':
+    'Den Schlosswechsel abbrechen? An VeilCore wurde nichts gesendet. Ihre alten Schlösser funktionieren weiter, und die neue Sicherungsdatei, die Sie gespeichert haben, öffnet nichts: Sie können sie löschen.',
 } satisfies Partial<AppTranslation>;

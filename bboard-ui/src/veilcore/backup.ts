@@ -34,7 +34,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { forgetHolderKey, holderKeyIfAny, setHolderKey } from './holder';
-import { clearKeyChanged, handedOverTo } from './key-changed';
+import { clearKeyChanged, clearOnHold, handedOverTo } from './key-changed';
 import { cancelHandOver, pendingHandOver } from './hand-over';
 import {
   allKeys,
@@ -1035,6 +1035,7 @@ const switchFromChangedKey = (from: string, to: string): void => {
   moveHolderStores(from, to);
   forgetHolderKey();
   clearKeyChanged();
+  clearOnHold();
   // A change of locks this device had under way from the old key is over: the old key went to
   // this file's key (the registry said so). Its new keys and codes would only be stale, so they go
   // (fifth review).

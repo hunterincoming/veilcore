@@ -506,6 +506,39 @@ describe('changing the locks', () => {
     expect(kept).toMatchObject({ to: s.pending.to, vault: s.pending.vault, blocked: 'elsewhere' });
   });
 
+  it('Stop is offered only while nothing was sent and no codes shown', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    expect(h.canStop(undefined)).toBe(false);
+    const p = h.beginHandOver();
+    expect(h.canStop(p)).toBe(true);
+    markBackedUp(false);
+    expect(h.canStop(h.pendingHandOver())).toBe(true); // file checked, step 2 not confirmed
+    h.confirmHandOver();
+    expect(h.canStop(h.pendingHandOver())).toBe(false); // step 2 confirmed: things may have been sent
+    expect(h.canStop({ ...p, blocked: 'elsewhere' })).toBe(false); // refused: codes shown
+    expect(h.canStop({ ...p, blocked: 'onHold' })).toBe(false);
+    // Stop removes the change and its new keys.
+    h.cancelHandOver();
+    expect(local.has('veilcore.handover.v1')).toBe(false);
+  });
+
+  it('finishing the change clears Home’s “on hold” notice without a reload', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    const held = await import('./key-changed');
+    const p = h.beginHandOver();
+    markBackedUp();
+    registry.leaverMoves(OLD_HOLDER, 'ef'.repeat(32));
+    registry.reverse(OLD_HOLDER, p.to);
+    held.noteOnHold();
+    expect(held.onHoldHere()).toBe(true);
+    await h.runHandOver();
+    expect(held.onHoldHere()).toBe(false);
+  });
+
   it('an older server, or no keys: step 1 makes nothing', async () => {
     const registry = standIn();
     await holderWith(registry, 1);

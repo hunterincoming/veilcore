@@ -19,6 +19,7 @@ import { vaultKeyIfAny } from '../../veilcore/vault';
 import { downloadBackupAll } from '../../veilcore/backup';
 import {
   HandOverProblem,
+  canStop,
   cancelHandOver,
   checkNewKeysBackup,
   confirmHandOver,
@@ -125,6 +126,8 @@ export const HandOverPage: React.FC = () => {
   };
 
   const stop = () => {
+    // One plain question first (sixth review): the saved file won't open anything after this.
+    if (!window.confirm(t('app.handover.stopConfirm'))) return;
     cancelHandOver();
     setPending(undefined);
     setSaved(undefined);
@@ -340,8 +343,15 @@ export const HandOverPage: React.FC = () => {
                       {started && backedUp ? t('app.handover.resumeButton') : t('app.handover.start')}
                     </Button>
                     {/* Only before the new file is checked: nothing has been sent until then. */}
-                    {started && !backedUp && (
-                      <Button variant="outlined" color="inherit" onClick={stop} sx={{ minHeight: 48 }}>
+                    {/* Only while nothing was sent and no codes shown (hand-over.ts canStop). */}
+                    {canStop(pending) && (
+                      <Button
+                        variant="outlined"
+                        color="inherit"
+                        onClick={stop}
+                        sx={{ minHeight: 48 }}
+                        data-handover-stop=""
+                      >
                         {t('app.handover.stop')}
                       </Button>
                     )}

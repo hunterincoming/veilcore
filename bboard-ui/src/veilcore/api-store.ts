@@ -70,7 +70,7 @@
 
 import type { Store, SaveRefusal, SaveResult } from './store';
 import { holderKey, holderKeyIfAny } from './holder';
-import { KEY_CHANGED_CODE, ON_HOLD_CODE, noteKeyChanged, noteOnHold } from './key-changed';
+import { KEY_CHANGED_CODE, ON_HOLD_CODE, clearOnHold, noteKeyChanged, noteOnHold } from './key-changed';
 import { enT } from '../i18n/translate';
 import { readJson, isObject, isString } from './json';
 import { nameCodeOf } from './verify-link';
@@ -1214,6 +1214,8 @@ const sendSealed = async (
       accepted: [],
     };
   }
+  // A save went through: the records aren't held (any more).
+  clearOnHold();
   if (!isObject(body))
     return {
       ok: false,

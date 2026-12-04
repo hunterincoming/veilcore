@@ -931,6 +931,33 @@ describe('a whole save refused, or maybe stored (PR 249 review round 3)', () => 
   });
 });
 
+describe('held after a reversal (423 on-hold): Home hears it, and a later save that goes through clears it', () => {
+  const RECORDS = 'veilcore.records.v1';
+  const one = async (id: string) => ({ id, ...(await plantInput({ nonce: randomBytes(16).toString('hex') })) });
+  it('a refused save notes the hold and says it in the app’s words; the next good save clears it', async () => {
+    let refuse = true;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (method === 'PUT' && new URL(url).pathname === '/api/records' && refuse)
+        return new Response(JSON.stringify({ code: 'on-hold', error: 'held' }), {
+          status: 423,
+          headers: { 'content-type': 'application/json' },
+        });
+      return registry(input, init);
+    });
+    const { api } = await modules();
+    const held = await import('./key-changed');
+    const { enT } = await import('../i18n/translate');
+    const a = await api.apiStore.save(RECORDS, [await one('VEIL-423')]);
+    expect(a.refused).toEqual([{ id: '*', reason: enT.t('app.handover.heldHome'), words: 'app.handover.heldHome' }]);
+    expect(held.onHoldHere()).toBe(true);
+    refuse = false;
+    await api.apiStore.save(RECORDS, [await one('VEIL-OK')]);
+    expect(held.onHoldHere()).toBe(false);
+  });
+});
+
 describe('a change made back before the first save is answered', () => {
   const RECORDS = 'veilcore.records.v1';
   const putsOf = () =>

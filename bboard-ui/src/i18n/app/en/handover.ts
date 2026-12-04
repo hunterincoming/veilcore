@@ -86,4 +86,6 @@ export const handover = {
     'If nobody you trust changed them, open Change the locks here: it makes new locks and shows two codes to give VeilCore, so it can reverse the change.',
   'app.handover.heldHome':
     'VeilCore is holding these records after reversing a change of locks someone else made, so nothing new can be saved yet. To finish your change, open Change the locks on the device that started it and press Carry on. If you never started one, open Change the locks here and give VeilCore the two codes it shows.',
+  'app.handover.stopConfirm':
+    'Stop changing the locks? Nothing has been sent to VeilCore. Your old locks keep working, and the new backup file you saved won’t open anything: you can delete it.',
 };

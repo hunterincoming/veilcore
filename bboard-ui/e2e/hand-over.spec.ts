@@ -158,8 +158,9 @@ test('change the locks: the old key opens nothing after, the new one holds the r
   await page.locator('[data-handover-check]').click();
   await (await chooser).setFiles(file);
   await expect(page.locator('[data-handover-backup="checked"]')).toBeVisible();
-  // Nothing was sent before the change itself.
+  // Nothing was sent before the change itself, so it can still be stopped.
   expect(staged.size).toBe(0);
+  await expect(page.locator('[data-handover-stop]')).toBeVisible();
 
   // 2. Change the locks, confirmed once.
   page.once('dialog', (d) => void d.accept());
@@ -362,6 +363,8 @@ test('the leaver changes the locks first: the holder starts here, gives VeilCore
   await expect(codes).toContainText(stored(oldHolder));
   const newCode = /new (h1:[0-9a-f]{64})/.exec((await codes.textContent()) ?? '')?.[1];
   expect(newCode).toMatch(/^h1:[0-9a-f]{64}$/);
+  // Codes were shown: no Stop (VeilCore may name this key in a reversal).
+  await expect(page.locator('[data-handover-stop]')).toHaveCount(0);
   await page.getByLabel("The backup's password").fill(password);
   const chooser = page.waitForEvent('filechooser');
   await page.locator('[data-handover-check]').click();
@@ -557,5 +560,61 @@ test('started before the leaver moved, with a record waiting here: the codes sho
     .poll(() => (held.get(now) ?? []).map((r) => r.id).sort(), { timeout: 60_000, intervals: [1000] })
     .toEqual([held0.id, waiting.id].sort());
   expect(await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'))).toBeNull();
+  expectNoErrors(errors);
+});
+
+test('Stop, before anything was sent: one plain question, then the change and its new keys are gone', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const holder = randomBytes(32).toString('hex');
+  let moves = 0;
+  await isolate(page, {
+    'GET /api/records': (route, url) =>
+      json(route, 200, url.searchParams.has('limit') ? { records: [], nextCursor: null, limit: 100 } : []),
+    'GET /api/licenses': (route, url) =>
+      json(route, 200, url.searchParams.has('limit') ? { licenses: [], nextCursor: null, limit: 100 } : []),
+    'GET /api/disclosures': (route) => json(route, 200, []),
+    'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+    // The check before step 1 only: an empty request, refused as a server that can change keys does.
+    'PUT /api/holder/move': (route) => json(route, 400, { error: 'to must be the new holder key' }),
+    'POST /api/holder/move': (route) => {
+      moves++;
+      return json(route, 500, { error: 'not expected' });
+    },
+  });
+  await page.addInitScript((h) => {
+    if (!localStorage.getItem('veilcore.holder.v1')) localStorage.setItem('veilcore.holder.v1', h);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, holder);
+  await holdVaultKey(page, newVaultKey());
+  await page.goto('/settings/hand-over');
+  const password = 'practice backup password';
+  await page.getByLabel('Password for the backup file').fill(password);
+  await page.getByLabel('Type it again').fill(password);
+  const download = page.waitForEvent('download');
+  await page.locator('[data-handover-save]').click();
+  const file = await (await download).path();
+  await page.getByLabel("The backup's password").fill(password);
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-handover-check]').click();
+  await (await chooser).setFiles(file);
+  await expect(page.locator('[data-handover-backup="checked"]')).toBeVisible();
+  // Said no to the question: nothing changes.
+  page.once('dialog', (d) => void d.dismiss());
+  await page.locator('[data-handover-stop]').click();
+  expect(await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'))).not.toBeNull();
+  // Said yes: gone, and the page is back at step 1. The old key is still the one in use.
+  let asked = '';
+  page.once('dialog', (d) => {
+    asked = d.message();
+    void d.accept();
+  });
+  await page.locator('[data-handover-stop]').click();
+  expect(asked).toContain('Stop changing the locks? Nothing has been sent to VeilCore.');
+  await expect(page.locator('[data-handover-save]')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('veilcore.holder.v1'))).toBe(holder);
+  expect(moves).toBe(0);
   expectNoErrors(errors);
 });
