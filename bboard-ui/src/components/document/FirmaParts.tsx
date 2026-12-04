@@ -48,9 +48,11 @@ export const viewOfResult = (r: FirmaResult): FirmaView => ({
 
 export const viewOfSealed = (s: SealedFirma): FirmaView => s;
 
+// tr.date is toLocaleDateString, which refuses dateStyle/timeStyle with a time: fields, spelled out.
+const DAY = { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' } as const;
 const when = (iso: string, tr: Translator) =>
-  tr.date(Date.parse(iso), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
-const day = (iso: string, tr: Translator) => tr.date(Date.parse(iso), { dateStyle: 'medium', timeZone: 'UTC' });
+  `${tr.date(Date.parse(iso), { ...DAY, hour: '2-digit', minute: '2-digit' })} UTC`;
+const day = (iso: string, tr: Translator) => tr.date(Date.parse(iso), DAY);
 
 /** "Name, Organisation", as the certificate gives them. */
 const who = (v: FirmaView) =>
@@ -72,7 +74,7 @@ const Li: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 /** What was checked and what wasn't, for one signature. */
-const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
+export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
   const tr = useT();
   const { t } = tr;
   const rev = v.revocation;
