@@ -12,7 +12,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
-import { Divider, Stack, Typography } from '@mui/material';
+import { Button, Divider, Stack, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import NotCheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import FailedIcon from '@mui/icons-material/HighlightOff';
@@ -146,7 +147,10 @@ export type SharedFactsData = {
   registryFirstSeen?: string | null;
   parents?: string[];
   breedingMethod?: string | null;
-  /** `animal` for a record sealed under the animal profile (the registry's `subjectKind`). */
+  /**
+   * `animal` for a record sealed under the animal profile, `document` for a document (a grow
+   * batch, a harvest lot, a lab report): the registry's `subjectKind`.
+   */
   subjectKind?: string;
   /** An animal's sire and dam, under the parent-names grant: name and individual ID. */
   sire?: { name: string; individualId: string };
@@ -206,7 +210,9 @@ export const SharedFacts: React.FC<{ data: SharedFactsData; preview?: boolean }>
   const tr = forKind(useT(), kindOf);
   const { t } = tr;
   const shared = new Set(data.disclosed);
-  const notShared = fieldsFor(animal ? 'animal' : 'plant')
+  // A document's page lists no plant's or animal's fields as "not shared": it has none of them.
+  const isDoc = data.subjectKind === 'document';
+  const notShared = (isDoc ? [] : fieldsFor(animal ? 'animal' : 'plant'))
     .filter((f) => !shared.has(LEGACY_NAME[f.key]) && !(f.key === 'name' && data.nameInLink))
     .map((f) => labelOf(f.key, tr));
   const clean = (p?: { name: string; individualId: string }) =>
@@ -307,11 +313,15 @@ export const SharedFacts: React.FC<{ data: SharedFactsData; preview?: boolean }>
         </Fact>
       )}
 
-      {shared.size === 0 && (
+      {shared.size === 0 && !isDoc && (
         <Typography variant="body2" color="text.secondary">
           {t('app.verify.sharedNothing')}
         </Typography>
       )}
+
+      {/* A document (a grow batch, a harvest lot, a lab report): its details are never on this
+          page, only in the document link its holder gives. Said, with the way to that check. */}
+      {isDoc && <DocumentRecordNote />}
 
       {notShared.length > 0 && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
@@ -319,13 +329,45 @@ export const SharedFacts: React.FC<{ data: SharedFactsData; preview?: boolean }>
         </Typography>
       )}
 
-      <Divider sx={{ my: 0.5 }} />
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <LockIcon sx={{ fontSize: 18, color: 'text.disabled' }} />
-        <Typography variant="body2" color="text.disabled">
-          {geneticsLabel(tr)}
-        </Typography>
-      </Stack>
+      {!isDoc && (
+        <>
+          <Divider sx={{ my: 0.5 }} />
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <LockIcon sx={{ fontSize: 18, color: 'text.disabled' }} />
+            <Typography variant="body2" color="text.disabled">
+              {geneticsLabel(tr)}
+            </Typography>
+          </Stack>
+        </>
+      )}
+    </Stack>
+  );
+};
+
+/**
+ * On a document record's check page (/verify/<id>, as a printed pack's QR code opens it): what
+ * this page can and can't show for a document, and the way to the document check.
+ */
+export const DocumentRecordNote: React.FC = () => {
+  const { t } = useT();
+  return (
+    <Stack spacing={0.75} data-verify-document="">
+      <Typography variant="subtitle2" component="p" sx={{ fontWeight: 700 }}>
+        {t('app.verify.doc.title')}
+      </Typography>
+      <Typography variant="body2">{t('app.verify.doc.what')}</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {t('app.verify.doc.how')}
+      </Typography>
+      <Button
+        component={RouterLink}
+        to="/check-document"
+        variant="outlined"
+        sx={{ alignSelf: 'flex-start', minHeight: 44 }}
+        data-verify-document-check=""
+      >
+        {t('app.verify.doc.open')}
+      </Button>
     </Stack>
   );
 };

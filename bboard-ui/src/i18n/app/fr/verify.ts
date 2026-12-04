@@ -444,4 +444,10 @@ export const verify = {
   'app.verify.checkYourself':
     'Vérifiez vous-même : ouvrez {site}/verify et saisissez l’identifiant d’enregistrement, ou utilisez un vérificateur que vous avez installé vous-même. Ne vous fiez pas seulement à une page qu’on vous a envoyée.',
   'app.verify.addressBar': 'Vérifiez que la barre d’adresse indique {site}.',
+  'app.verify.doc.title': 'Cet enregistrement est un document',
+  'app.verify.doc.what':
+    'Un lot de culture, un lot de récolte, un rapport de laboratoire ou un autre document. Ce qu’il dit n’est pas publié ici : cette page ne vérifie que sa date.',
+  'app.verify.doc.how':
+    'Pour voir ce qu’il dit et vérifier son fichier, ouvrez le lien du document que vous a donné la personne qui l’a scellé, ou demandez-le-lui.',
+  'app.verify.doc.open': 'Vérifier un document',
 } satisfies Partial<AppTranslation>;

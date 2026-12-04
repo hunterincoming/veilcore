@@ -19,8 +19,8 @@ export const pack = {
   'app.pack.form.from': 'Von',
   'app.pack.form.to': 'Bis',
   'app.pack.form.badPeriod': 'Wählen Sie einen Beginn am oder vor dem Ende.',
-  'app.pack.form.association': 'Name des Vereins (wird gedruckt)',
-  'app.pack.form.preparedBy': 'Erstellt von (wird gedruckt)',
+  'app.pack.form.association': 'Name des Vereins',
+  'app.pack.form.preparedBy': 'Erstellt von',
   'app.pack.form.countsTitle': 'Pflanzen',
   'app.pack.form.countsHelp':
     'Geben Sie die Zahlen ein, die Sie erklären. Die Summen unten sind nur ein Anhaltspunkt: Eine Summe versiegelter Anbauchargen ist keine Bestandsaufnahme.',
@@ -41,7 +41,7 @@ export const pack = {
   'app.pack.form.print': 'Drucken oder als PDF speichern',
   'app.pack.form.printHelp': 'Wählen Sie im Druckfenster „Als PDF speichern“ und A4-Papier.',
   'app.pack.form.linksWarn':
-    'Jeder Prüflink in den Unterlagen trägt nach dem # die versiegelten Angaben dieses VeilCore-Eintrags, sodass sie jeder sieht, der ihn öffnet: {list}.',
+    'Diese Links zeigen jedem, der das PDF öffnet, die versiegelten Angaben jedes Datensatzes, auch den Anbauort, falls Sie ihn versiegelt haben. Wenn das nicht nötig ist, wählen Sie „Nur Datensatz-ID und Prüfcode“. Datensätze: {list}.',
   'app.pack.form.linksLocal':
     'Einige werden nur auf diesem Gerät aufbewahrt. Mit dem Versand der Unterlagen verlassen ihre Angaben es.',
   'app.pack.form.none': 'In diesem Browser ist in diesem Zeitraum keine Anbaucharge und kein Erntelos datiert.',
@@ -50,7 +50,7 @@ export const pack = {
   'app.pack.doc.sub': 'Erstellt aus den eigenen VeilCore-Einträgen des Vereins.',
   'app.pack.doc.notFormShort': 'Kein amtliches Formular.',
   'app.pack.doc.rules':
-    'Für die halbjährliche eidesstattliche Erklärung und den Chromatographiebericht je Charge (Art. 4 ter, Buchst. f, der Res. MS 800/2021, eingefügt durch die Res. MS 1780/2025) sowie für das Produktionsprotokoll des Anbauplans (derselbe Artikel, Buchst. h).',
+    'Für die halbjährliche Erklärung unter Eid und den Chromatografiebericht je Charge (Res. MS 800/2021, Art. 4 ter, Abschnitt „Personas jurídicas permitidas“, Buchst. f, eingefügt durch Res. MS 1780/2025) und für das Produktionsprotokoll des Anbauplans (derselbe Abschnitt, Buchst. h). Befugnisse auf SEDRONAR übertragen durch Res. MS 376/2026, Art. 17.',
   'app.pack.doc.association': 'Verein: {name}',
   'app.pack.doc.preparedBy': 'Erstellt von: {name}',
   'app.pack.doc.period': 'Zeitraum: {from} bis {to}',
@@ -58,11 +58,11 @@ export const pack = {
   'app.pack.doc.records.one': 'einem VeilCore-Eintrag',
   'app.pack.doc.records.other': '{count} VeilCore-Einträgen',
   'app.pack.doc.pageOf': 'Seite {page} von {pages}',
-  'app.pack.doc.gapsTitle': 'Vor dem Versand: was fehlt',
+  'app.pack.doc.gapsTitle': 'Interne Liste vor dem Versand (wird nicht gedruckt)',
   'app.pack.doc.gapsNone': 'Nichts fehlt, soweit diese VeilCore-Einträge es zeigen.',
   'app.pack.doc.variety': '1. Verwendete eingetragene Sorte',
   'app.pack.doc.varietyHelp':
-    'Die Pflanzen oder Stämme, die die Anbauchargen nennen. Die Registernummer ist die, die der Inhaber in den VeilCore-Eintrag geschrieben und versiegelt hat; niemand hat sie mit dem Register abgeglichen.',
+    'Die Pflanzen oder Stämme, die die Anbauchargen nennen. Die Registernummer ist die, die der Verein angegeben hat: versiegelt in seinem VeilCore-Datensatz oder von Hand auf diesem Blatt ergänzt; niemand hat sie mit dem Register abgeglichen.',
   'app.pack.doc.col.variety': 'Sorte',
   'app.pack.doc.col.registration': 'Registernummer der Sorte',
   'app.pack.doc.col.record': 'VeilCore-ID',
@@ -77,7 +77,7 @@ export const pack = {
   'app.pack.doc.notGiven': 'Nicht angegeben',
   'app.pack.doc.typed': 'Wie beim Erstellen dieser Unterlagen erklärt. Nicht aus einem versiegelten VeilCore-Eintrag.',
   'app.pack.doc.sums':
-    'Nur zum Vergleich: Die im Zeitraum versiegelten Anbauchargen ergeben {plants} Pflanzen und {inFlower} in Blüte. Eine Summe versiegelter Chargen ist keine Bestandsaufnahme.',
+    'VeilCores eigene Summe, nur zum Vergleich: Die in diesen Unterlagen gedruckten Anbauchargen ergeben {plants} Pflanzen und {inFlower} in Blüte. Das ist eine Rechnung über diese Datensätze, keine Zahl, die der Verein erklärt, und eine Summe von Chargen ist keine Bestandsaufnahme.',
   'app.pack.doc.patients': '3. Zugeordnete Patientinnen und Patienten',
   'app.pack.doc.patientsNote':
     'Nur eine Zahl, beim Erstellen dieser Unterlagen eingegeben. Sie steht in keinem VeilCore-Eintrag und wurde nicht an VeilCore gesendet.',
@@ -86,7 +86,7 @@ export const pack = {
     'Jeder Schritt ist ein vom Verein versiegelter VeilCore-Eintrag, der den vorherigen nennt. Diese Verknüpfung ist die eigene Angabe des Inhabers: Niemand gleicht sie mit dem genannten VeilCore-Eintrag ab.',
   'app.pack.doc.col.step': 'Schritt',
   'app.pack.doc.col.name': 'Name und VeilCore-ID',
-  'app.pack.doc.col.date': 'Datum',
+  'app.pack.doc.col.date': 'Daten',
   'app.pack.doc.col.figures': 'Zahlen (wie versiegelt)',
   'app.pack.doc.col.about': 'Bezieht sich auf',
   'app.pack.doc.outside': 'Vor diesem Zeitraum datiert: Ein Erntelos aus dem Zeitraum bezieht sich darauf.',
@@ -105,7 +105,7 @@ export const pack = {
     'Versiegeltes Dokument: „{title}“. Der Bericht ist die Datei des Labors; was er sagt, steht in dieser Datei, nicht in diesen Unterlagen.',
   'app.pack.doc.labUnnamed':
     'Eine Laborsignatur ist dabei, aber hier ist kein Labor dahinter benannt, daher werden ihre Zahlen nicht gezeigt.',
-  'app.pack.doc.missing': 'Fehlt: In diesen VeilCore-Einträgen gibt es keinen Chromatographiebericht zu diesem Los.',
+  'app.pack.doc.missing': 'In VeilCore ist kein Chromatografiebericht zu dieser Charge versiegelt.',
   'app.pack.doc.proofs': '6. Prüfcodes, Prüflinks und Daten',
   'app.pack.doc.proofsHelp':
     'Jeder kann jeden Prüflink kostenlos und ohne Konto öffnen. Ein VeilCore-Datensatz zeigt das frühere Vorliegen seiner Datei und Angaben spätestens zu seinem Datum. Er zeigt nicht, dass stimmt, was er sagt.',
@@ -113,7 +113,7 @@ export const pack = {
   'app.pack.doc.proofCode': 'Prüfcode',
   'app.pack.doc.checkLink': 'Prüflink',
   'app.pack.doc.onPaper':
-    'Auf Papier: Öffnen Sie {site}/verify und geben Sie die VeilCore-ID {id} und den Prüfcode oben ein.',
+    'Auf Papier: Scannen Sie den QR-Code, oder öffnen Sie {site}/verify und geben Sie die VeilCore-ID {id} und den Prüfcode oben ein.',
   'app.pack.doc.noLink': 'Kein Prüflink: Dieser VeilCore-Eintrag ist noch nicht versiegelt.',
   'app.pack.doc.local': 'Nur auf dem Gerät des Vereins aufbewahrt.',
   'app.pack.doc.dateRests': 'Worauf das Datum beruht',
@@ -122,7 +122,7 @@ export const pack = {
   'app.pack.role.harvest-lot': 'Erntelos',
   'app.pack.role.report': 'Laborbericht',
   'app.pack.doc.notForm':
-    'Uns ist kein veröffentlichtes amtliches Formular für diese Erklärung bekannt. VeilCore reicht nichts für den Verein ein. Der Verein prüft diese Unterlagen, unterschreibt sie und sendet sie selbst.',
+    'Dieses Dokument ist kein amtliches Formular und ersetzt nicht den halbjährlichen Bericht unter Eid: Es ist Begleitmaterial. VeilCore ist nicht mit dem Ministerio de Salud, REPROCANN oder SEDRONAR verbunden und reicht nichts im Namen des Vereins ein. Der Verein prüft es, unterschreibt es und sendet es selbst.',
   'app.pack.doc.handover':
     'Nur aus den VeilCore-Einträgen in diesem Browser erstellt. VeilCore-Einträge, die auf dem Gerät einer anderen verantwortlichen Person versiegelt wurden, sind nur enthalten, wenn sie hier aus deren Sicherungskopie wiederhergestellt wurden.',
   'app.pack.doc.signSign': 'Unterschrift',
@@ -144,7 +144,7 @@ export const pack = {
     'Auf {where}: {date}, wie das Register von VeilCore es meldet. Nicht von diesem Browser geprüft; der Prüflink schlägt es nach.{test}',
   'app.pack.date.noTime': 'keine Zeit angegeben',
   'app.pack.date.bitcoin':
-    'Bitcoin: Das Register von VeilCore meldet die Stapelwurzel in Bitcoin-Block {block} ({at}). Prüfen Sie es mit der OpenTimestamps-Datei des Stapels.',
+    'Bitcoin: Das Register von VeilCore meldet die Stapelwurzel in Bitcoin-Block {block}, am {at}. Prüfen Sie es mit der OpenTimestamps-Datei des Stapels.',
   'app.pack.date.bitcoinPending': 'Bitcoin: Stempel ausstehend, noch in keinem Bitcoin-Block.',
   'app.pack.date.tsa':
     'RFC 3161: Die Stapelwurzel trägt einen Zeitstempel von {tsa}, um {at} laut Token. Der Token wurde in diesem Browser gegen die Stapelwurzel geprüft; der Inklusionsnachweis dieses VeilCore-Eintrags verbindet ihn mit dieser Wurzel.',
@@ -182,4 +182,59 @@ export const pack = {
     'Ein VeilCore-Eintrag in diesem Browser ist gesperrt (mit einem Schlüssel versiegelt, den er nicht hat) und bleibt außen vor.',
   'app.pack.gap.locked.other':
     '{count} VeilCore-Einträge in diesem Browser sind gesperrt (mit einem Schlüssel versiegelt, den er nicht hat) und bleiben außen vor.',
+  'app.pack.form.printedHelp': 'Wird auf die Unterlagen gedruckt.',
+  'app.pack.form.links': 'Prüflinks',
+  'app.pack.form.linksPlain': 'Nur Datensatz-ID und Prüfcode (empfohlen)',
+  'app.pack.form.linksDetails': 'Mit den versiegelten Angaben jedes Datensatzes',
+  'app.pack.form.linksPlainHelp':
+    'Wer einen Link öffnet, kann das Datum jedes VeilCore-Datensatzes prüfen. Die von Ihnen versiegelten Angaben stehen nicht in den Links.',
+  'app.pack.form.attach':
+    'Hängen Sie beim Versand diese Dateien so an, wie Sie sie versiegelt haben, unverändert: {list}. Eine Prüferin oder ein Prüfer braucht sie, um zu sehen, was in jeder Charge und jedem Bericht steht.',
+  'app.pack.doc.notCovered':
+    'Nicht enthalten: die Nutzerliste, der Bericht der ärztlichen Leitung, Bewegungen und Lagerung laut Anbauplan, die Anbauorte und die Transportunterlagen. Diese werden getrennt eingereicht.',
+  'app.pack.doc.dateWritten': 'Datum des Dokuments: {date}',
+  'app.pack.doc.dateNet': 'Datum auf Midnight: {date}',
+  'app.pack.doc.dateNetReported': 'Datum auf Midnight: {date}, laut VeilCores Registerserver',
+  'app.pack.doc.dateNetNone': 'Datum auf Midnight: noch keines',
+  'app.pack.doc.netLater':
+    'Das Datum auf Midnight liegt nach dem Datum des Dokuments: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
+  'app.pack.doc.netAfterPeriod':
+    'Das Datum auf Midnight liegt nach dem Ende des Zeitraums: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
+  'app.pack.doc.at': '{date} {time} {zone}',
+  'app.pack.doc.labUnvetted':
+    '{signer}. VeilCore hat nicht geprüft, wer diesen Schlüssel hat, daher werden seine Zahlen hier nicht gezeigt.',
+  'app.pack.doc.labSignatureLaw':
+    'Die Signatur eines Labors in VeilCore ist eine elektronische Signatur (Argentinien, Ley 25.506, Art. 5), keine digitale Signatur. Maßgeblich ist der Bericht des Labors selbst.',
+  'app.pack.doc.qrLabel': 'QR-Code: Prüflink für die VeilCore-ID {id}',
+  'app.pack.doc.linkNoOwner':
+    'Ein Prüflink zeigt, dass ein VeilCore-Datensatz spätestens an einem Datum existierte. Er zeigt nicht, wer ihn hält: Jeder, der seine ID und seinen Prüfcode kennt, kann ihn anführen. Auf Nachfrage zeigt der Verein, dass er ihn hält, mit dem, was nur er aufbewahrt: der versiegelten Datei und den versiegelten Angaben jedes VeilCore-Datensatzes, die denselben Prüfcode ergeben. Für einen Pflanzendatensatz kann er außerdem aus seinem Browser eine Nachweisanfrage auf Midnight beantworten.',
+  'app.pack.doc.linksPlain':
+    'Die Links enthalten nur die ID und den Prüfcode jedes VeilCore-Datensatzes: Sie zeigen sein Datum, nicht die versiegelten Angaben.',
+  'app.pack.doc.linksDetails':
+    'Die Links enthalten die versiegelten Angaben jedes VeilCore-Datensatzes: Wer sie öffnet, sieht sie.',
+  'app.pack.doc.attachTitle': '7. Angehängte Dateien',
+  'app.pack.doc.attachHelp':
+    'Der Verein hängt diese Dateien so an, wie er sie versiegelt hat, unverändert. Um zu prüfen, ob eine Datei die versiegelte ist, braucht es den Link des Dokuments mit seinen versiegelten Angaben: Fragen Sie den Verein danach. Diese Seite vergleicht die Datei mit der versiegelten.',
+  'app.pack.doc.attachHelpDetails':
+    'Der Verein hängt diese Dateien so an, wie er sie versiegelt hat, unverändert. Um zu prüfen, ob eine Datei die versiegelte ist, öffnen Sie den Prüflink ihres VeilCore-Datensatzes und wählen Sie die Datei.',
+  'app.pack.doc.col.file': 'Datei',
+  'app.pack.doc.col.fileOf': 'VeilCore-Datensatz',
+  'app.pack.doc.col.sha': 'Code der Datei (SHA-256)',
+  'app.pack.doc.signScope':
+    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssumme, die Daten auf Midnight, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
+  'app.pack.gap.netLater.one':
+    'Ein VeilCore-Datensatz wurde mehr als eine Woche nach seinem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren ihn.',
+  'app.pack.gap.netLater.other':
+    '{count} VeilCore-Datensätze wurden mehr als eine Woche nach ihrem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren sie.',
+  'app.pack.doc.netLaterShort': 'nach dem Datum des Dokuments',
+  'app.pack.doc.netAfterPeriodShort': 'nach dem Zeitraum',
+  'app.pack.doc.dateGiven': 'Vom Verein angegebenes Datum: {date}',
+  'app.pack.doc.dateNetFailed': 'Datum auf Midnight: nicht bestätigt (siehe Prüflink)',
+  'app.pack.gap.leftOut.one':
+    'Ein VeilCore-Datensatz wird nicht gedruckt: Er ist nicht versiegelt, wartet noch auf sein Datum auf Midnight, oder sein Datum ließ sich nicht prüfen. Erstellen Sie die Unterlagen in ein paar Minuten neu; bleibt es so, beheben Sie es vor dem Versand.',
+  'app.pack.gap.leftOut.other':
+    '{count} VeilCore-Datensätze werden nicht gedruckt: Sie sind nicht versiegelt, warten noch auf ihr Datum auf Midnight, oder ihr Datum ließ sich nicht prüfen. Erstellen Sie die Unterlagen in ein paar Minuten neu; bleibt es so, beheben Sie es vor dem Versand.',
+  'app.pack.doc.regByHand': '______________ (von Hand ausfüllen)',
+  'app.pack.form.nothingToPrint':
+    'Noch nichts zu drucken: Keine Anbau- oder Erntecharge in diesem Zeitraum hat ein Datum auf Midnight. Wenn Sie sie gerade versiegelt haben, erstellen Sie die Unterlagen in ein paar Minuten neu.',
 } satisfies Partial<AppTranslation>;
