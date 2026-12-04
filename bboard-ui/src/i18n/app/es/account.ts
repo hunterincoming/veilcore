@@ -108,6 +108,72 @@ export const account = {
   'app.settings.file.text':
     'Un archivo que guarda usted. Funciona sin VeilCore y es el único otro lugar donde se guardan los registros que tiene solo en este dispositivo.',
   'app.settings.file.button': 'Descargar una copia',
+  'app.wipe.remove.title': 'Quitar VeilCore de este dispositivo',
+  'app.wipe.remove.text':
+    'Borra todo lo que VeilCore guarda en este navegador: las claves que abren sus registros, sus registros y borradores, los documentos que tiene solo aquí, los cambios que aún no se enviaron y la copia del sitio para usar sin conexión. Hágalo antes de darle este dispositivo a otra persona.',
+  'app.wipe.remove.stays':
+    'Sus registros cifrados siguen en VeilCore. Solo puede recuperarlos con su archivo de copia de seguridad o su copia guardada.',
+  'app.wipe.remove.button': 'Quitar de este dispositivo',
+  'app.wipe.startOver.title': '¿Empezar de nuevo con un conjunto nuevo y vacío?',
+  'app.wipe.startOver.text':
+    'Este navegador olvida sus claves actuales y todo lo que se guarda con ellas. El conjunto nuevo tiene claves nuevas, así que nada lo vincula con este.',
+  'app.wipe.startOver.stays':
+    'Sus registros actuales siguen cifrados en VeilCore. Solo puede recuperarlos con su archivo de copia de seguridad o su copia guardada. Para dejar este dispositivo completamente limpio, use «Quitar VeilCore de este dispositivo» en Ajustes.',
+  'app.wipe.startOver.button': 'Empezar de nuevo',
+  'app.wipe.startOver.partial':
+    'Empezó de nuevo, pero parte del conjunto anterior no se pudo borrar mientras VeilCore está abierto en otra pestaña. Cierre todas las pestañas de VeilCore y vuelva a abrirlo.',
+  'app.wipe.backedUp':
+    'Una copia de seguridad comprobada contiene sus claves y todo lo demás que guarda una copia de seguridad.',
+  'app.wipe.notBackedUp':
+    'Todavía no todo lo de aquí está en una copia de seguridad comprobada. Lo que no está no se puede recuperar.',
+  'app.wipe.saveBackup': 'Guardar primero una copia de seguridad',
+  'app.wipe.goOn': 'Seguir sin copia de seguridad. Entiendo que estos registros no se podrán volver a abrir.',
+  'app.wipe.unsent.one': 'Hay {count} cambio que todavía no se envió a VeilCore. Se perderá.',
+  'app.wipe.unsent.other': 'Hay {count} cambios que todavía no se enviaron a VeilCore. Se perderán.',
+  'app.wipe.deviceOnly.one':
+    'Hay {count} documento guardado solo en este dispositivo que no está en una copia de seguridad comprobada. Se perderá.',
+  'app.wipe.deviceOnly.other':
+    'Hay {count} documentos guardados solo en este dispositivo que no están en una copia de seguridad comprobada. Se perderán.',
+  'app.wipe.lost.recordKeys.one':
+    'Un registro tiene claves que ninguna copia de seguridad comprobada contiene. Se borrarán, y ese registro no se podrá volver a abrir.',
+  'app.wipe.lost.recordKeys.other':
+    '{count} registros tienen claves que ninguna copia de seguridad comprobada contiene. Se borrarán, y esos registros no se podrán volver a abrir.',
+  'app.wipe.lost.labKey':
+    'La clave de firma de su laboratorio no está en una copia de seguridad comprobada. Se borrará, y nadie podrá volver a firmar con ella como su laboratorio.',
+  'app.wipe.lost.deliveries.one':
+    'Un envío que recibió como laboratorio no está en una copia de seguridad comprobada. Sin él no puede devolver su informe de laboratorio.',
+  'app.wipe.lost.deliveries.other':
+    '{count} envíos que recibió como laboratorio no están en una copia de seguridad comprobada. Sin ellos no puede devolver sus informes de laboratorio.',
+  'app.wipe.lost.heldLicenses.one':
+    'Una licencia que usted tiene no está en una copia de seguridad comprobada. Sin ella no podrá volver a mostrar ni usar esa licencia.',
+  'app.wipe.lost.heldLicenses.other':
+    '{count} licencias que usted tiene no están en una copia de seguridad comprobada. Sin ellas no podrá volver a mostrar ni usar esas licencias.',
+  'app.wipe.lost.issuerDeals.one':
+    'Las claves de una licencia que otorgó no están en una copia de seguridad comprobada. Sin ellas no podrá volver a actuar en ese acuerdo.',
+  'app.wipe.lost.issuerDeals.other':
+    'Las claves de {count} licencias que otorgó no están en una copia de seguridad comprobada. Sin ellas no podrá volver a actuar en esos acuerdos.',
+  'app.wipe.lost.lender':
+    'Su clave de prestamista y sus anotaciones no están en una copia de seguridad comprobada. Sin ellas nadie podrá liberar esas anotaciones.',
+  'app.wipe.lost.receiving.one':
+    'Todavía está recibiendo un envío, y ninguna copia de seguridad comprobada contiene su código. El código se borrará, y sin él el envío no se podrá completar.',
+  'app.wipe.lost.receiving.other':
+    'Todavía está recibiendo {count} envíos, y ninguna copia de seguridad comprobada contiene sus códigos. Los códigos se borrarán, y sin ellos esos envíos no se podrán completar.',
+  'app.wipe.lost.unsure.one':
+    'Un cambio en un registro aún no está guardado: su corrección no recibió una respuesta clara. Se borrará de este navegador.',
+  'app.wipe.lost.unsure.other':
+    'Los cambios en {count} registros aún no están guardados: sus correcciones no recibieron una respuesta clara. Se borrarán de este navegador.',
+  'app.wipe.working': 'Borrando…',
+  'app.wipe.done.title': 'Se quitó VeilCore de este dispositivo',
+  'app.wipe.done.text':
+    'Este navegador ya no tiene sus claves, registros, borradores ni la copia del sitio para usar sin conexión.',
+  'app.wipe.done.stays':
+    'Sigue guardado en otros lugares: sus registros cifrados en VeilCore, su copia guardada si la configuró y cualquier archivo de copia de seguridad que haya guardado. Si hay un archivo de copia de seguridad en las Descargas de este dispositivo, bórrelo también o guárdelo en un lugar seguro.',
+  'app.wipe.done.browser':
+    'Su navegador puede guardar todavía copias de las páginas del sitio, y una llave de acceso que guardó para VeilCore. Para quitarlas también, borre los datos de este sitio en la configuración de su navegador, y borre la llave de acceso en la configuración de contraseñas de su dispositivo.',
+  'app.wipe.done.partial':
+    'Algunas partes no se pudieron borrar mientras VeilCore está abierto en otra pestaña. Cierre todas las pestañas de VeilCore y luego borre los datos de este sitio en la configuración de su navegador.',
+  'app.wipe.done.close': 'Ya puede cerrar esta pestaña.',
+  'app.wipe.done.home': 'Ir a la página de inicio',
   'app.settings.devices.removeConfirm': '¿Quitar su {device} de esta lista? Si vuelve a guardar, vuelve a aparecer.',
   'app.account.line.healed':
     'Algo no estaba bien en el servidor de VeilCore. Su copia más reciente se guardó de nuevo y no se perdió nada.',

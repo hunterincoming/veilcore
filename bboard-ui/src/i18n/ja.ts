@@ -10,6 +10,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Strings } from './en';
 import { policyJa } from './privacy-policy/ja';
+import { termsJa } from './terms/ja';
 import { applyLiveSwaps, withoutCadence, type LiveSwaps } from './mainnet-overlay';
 import { LICENSE_PROOF_RUN_ON_MAINNET, PROVE_BY_LINK_RUN_ON_MAINNET } from '../config/copy';
 export const ja: Strings = {
@@ -330,7 +331,6 @@ export const ja: Strings = {
   'm.foot.verify': '記録を確認する',
   'm.foot.fine': 'ある日付までに記録を保有していたことの証拠。記録の対象についての権利証ではありません。',
   'm.foot.terms': '利用規約',
-  'm.terms.inEnglish': 'この規約は英語で書かれており、英語の文面が優先します。',
   'm.verify.label': '確認',
   'm.verify.title': '記録を確認する',
   'm.verify.lede':
@@ -884,6 +884,7 @@ export const ja: Strings = {
     'このリリースはまだコミットされていない変更を含むコードから作られたため、ファイルはそのコミットの公開コードと完全には一致しません。',
   // The privacy policy veilcore.org shows at /privacy (components/site/PrivacyPolicy.tsx).
   ...policyJa,
+  ...termsJa,
 };
 
 /** The public test site (en-testchain.ts), in this language. Draft, like the rest of this file. */

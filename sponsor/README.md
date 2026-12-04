@@ -35,16 +35,27 @@ and so are claims on VeilCore's pinned claims contract (`MAINNET_CLAIMS`, on sin
   this service's own job calls those), never a deploy, a maintenance update, or anything
   that moves tokens. On mainnet the list can't be changed by configuration
   (`SPONSOR_CIRCUITS` is refused there).
-- Limits: a little proof of work per request, a cap per network address (3 an hour, 10 a
-  day), a daily DUST budget, and a queue of at most 20. When any of them is hit, the site
-  says so. The quota, the duplicate check and the budget are claimed together, before any
+- Limits: a little proof of work per request, a cap per network address (by default 30 an
+  hour and 60 in 24 hours), a daily DUST budget, and a queue of at most 20. When any of them is
+  hit, the site says so, with how many minutes to wait (each refusal's wait is exact).
+- The proof of work rises for a busy network: the first `POW_EASY_PER_NETWORK_HOUR` (10)
+  challenges a network gets in an hour are at `POW_DIFFICULTY`; each further 10 need one more
+  bit (twice the hashing), up to `POW_MAX_DIFFICULTY`. The difficulty is inside the signed
+  challenge, so the browser can't lower it, and it is counted when the challenge is given, so
+  asking for many ahead only makes the later ones harder. A training session on one Wi-Fi, or
+  many phones behind one carrier address, is slowed a little before it is refused; one script
+  asking over and over pays more and more. It is a speed bump against bulk use from one place,
+  not the main guard (a server hashes far faster than a phone): the per-network caps and the
+  daily budget are. The quota, the duplicate check and the budget are claimed together, before any
   slow work, so a burst of requests sent at once gets no more than requests sent one by one.
   What is counted against the budget is the fee the balanced transaction actually pays,
   checked before it is sent: above `MAX_FEE_DUST`, or more than is left today, and it is
   not sent.
-- There is also a per-browser cap per call type a day (`src/limits.ts` `DEFAULT_LIMITS`:
-  anchor 3, pairDna 5, proveOwnership 20, proveLicense 20, every other agreement and claims
-  call 10), but the browser makes its own ticket, so a script can make a new one per request.
+- There is also a per-browser cap per call type in 24 hours (`src/limits.ts` `DEFAULT_LIMITS`,
+  changed with `LIMIT_PER_BROWSER_DAY`: anchor 20, pairDna 5, proveOwnership 20, proveLicense
+  20, every other agreement and claims call 10), but the browser makes its own ticket, so a
+  script can make a new one per request. It is not the holder key on purpose: that would let
+  one log join a holder's records to an on-chain identity.
   It only gives an honest visitor a friendly message; the network cap and the budget are
   what actually limit abuse.
 - Logs hold counters and outcomes only. Never request bodies, tickets or secrets.
@@ -130,7 +141,11 @@ For the anchoring job (it stays off without these two):
 
 Optional, with defaults: `SPONSOR_NETWORK` (preprod), `MAX_FEE_DUST` (5),
 `DAILY_BUDGET_DUST` (50), `ANCHOR_RESERVE_DUST` (a fifth of the daily budget), `POW_DIFFICULTY` (18), `QUEUE_DEPTH` (20),
-`LIMIT_PER_NETWORK_HOUR` (3), `LIMIT_PER_NETWORK_DAY` (10), `LIMIT_REQUESTS_PER_MINUTE` (30),
+`LIMIT_PER_NETWORK_HOUR` (30), `LIMIT_PER_NETWORK_DAY` (60), `LIMIT_REQUESTS_PER_MINUTE` (30),
+`LIMIT_PER_BROWSER_DAY` (each call's allowance per browser in 24 hours, as `circuit=number`
+pairs that replace the defaults, e.g. `anchor=20,pairDna=5`; an unknown name or 0 is refused),
+`POW_EASY_PER_NETWORK_HOUR` (10; 0 turns the rising work off), `POW_MAX_DIFFICULTY`
+(`POW_DIFFICULTY` + 4),
 `ANCHOR_EVERY_MINUTES` (60), `ANCHOR_AT_PENDING` (25), `ANCHORER_ENABLED` (set `0` to
 turn the job off), `TRUST_PROXY_HOPS` (1 on Railway), `INDEXER_URL`, `INDEXER_WS_URL`,
 `NODE_WS_URL` (on mainnet: "Mainnet endpoints of your own", below), `POW_SECRET`, `VEILCORE_ARTIFACTS_DIR`, `SPONSOR_STATUS_TOKEN` (at least 32

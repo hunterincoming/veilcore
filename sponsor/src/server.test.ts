@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { startServer } from './server.js';
+import { ProofOfWork } from './pow.js';
+import { DEFAULT_LIMITS, Limits } from './limits.js';
 import type { SponsorRequest } from './sponsor.js';
 
 let server: Server | undefined;
@@ -30,7 +32,7 @@ const start = (
         },
       },
       pow: { issue: () => ({ challenge: 'c', difficulty: 1, expiresAt: 0 }) },
-      limits: { request: () => ({ ok: true }) },
+      limits: { request: () => ({ ok: true }), challenge: () => 0 },
       extraStatus: (detail: boolean) => ({ anchorer: detail ? { enabled: false, note: 'off: some error' } : { enabled: false } }),
       statusToken: OPERATOR_TOKEN,
       allowedOrigins: ['https://veilcore.org'],
@@ -132,5 +134,34 @@ describe('HTTP routes', () => {
     const r = await fetch(`${url}/sponsor/alerts`);
     expect(r.status).toBe(503);
     expect(JSON.stringify(await r.json())).not.toMatch(/wallet gone/);
+  });
+});
+
+describe('the challenge route', () => {
+  it('gives a network harder challenges once it has asked for its easy share this hour', async () => {
+    const pow = new ProofOfWork(new Uint8Array(32).fill(4), 6, 600_000, Date.now, 8);
+    const limits = new Limits({ ...DEFAULT_LIMITS, powEasyPerNetworkHour: 2 }, Date.now);
+    server = startServer(
+      {
+        sponsor: { handle: async () => ({ status: 500, body: {} }), status: () => ({}) },
+        pow,
+        limits,
+        extraStatus: () => ({}),
+        statusToken: '',
+        allowedOrigins: [],
+        trustProxyHops: 1,
+        maxBodyBytes: 2_000,
+      },
+      0,
+    );
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const ask = async (ip: string) =>
+      ((await (await fetch(`${url}/sponsor/challenge`, { headers: { 'x-forwarded-for': ip } })).json()) as { difficulty: number }).difficulty;
+    const seen = [];
+    for (let i = 0; i < 7; i++) seen.push(await ask('203.0.113.9'));
+    // Two easy, two at +1, two at +2, then the most (8).
+    expect(seen).toEqual([6, 6, 7, 7, 8, 8, 8]);
+    // Another network starts at the normal difficulty.
+    expect(await ask('198.51.100.1')).toBe(6);
   });
 });

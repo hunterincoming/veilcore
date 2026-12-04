@@ -528,7 +528,7 @@ describe('L3: a browser with a wrong or unused key can always take the right bac
     expect(steps).toEqual(['restore 1 refused', 'restore 2 ok', 'open 1, locked 0']);
   });
 
-  it('Start over clears a key no accepted save used, and keeps one that did', async () => {
+  it('Start over clears the vault key, used or not, so the new set seals under its own (security review B2, S9)', async () => {
     const A = await browser('SO');
     await A.run(async () => {
       A.m.holder.holderKey();
@@ -538,8 +538,10 @@ describe('L3: a browser with a wrong or unused key can always take the right bac
       ready(A);
       await A.m.records.createRecordSaved((await plant(A)) as never);
       const k = A.m.vault.vaultKeyIfAny();
+      expect(k).not.toBeNull();
       A.m.records.startOver();
-      expect(A.m.vault.vaultKeyIfAny()).toBe(k);
+      expect(A.m.vault.vaultKeyIfAny()).toBeNull();
+      expect(A.m.holder.holderKeyIfAny()).toBeNull();
     });
   });
 });

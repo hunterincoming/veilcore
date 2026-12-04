@@ -9,6 +9,14 @@ import { describe, expect, it } from 'vitest';
 import { NotSentError, Sponsor, type PayingWallet } from './sponsor.js';
 import { ProofOfWork, solve } from './pow.js';
 import { DailyBudget, DEFAULT_LIMITS, Limits, SingleFlight } from './limits.js';
+
+/** The tight limits these tests were written against (the defaults until 3 Dec 2026). */
+const TIGHT = {
+  ...DEFAULT_LIMITS,
+  perIpHour: 3,
+  perIpDay: 10,
+  perTicketDay: { ...DEFAULT_LIMITS.perTicketDay, anchor: 3 },
+};
 import { PHASE1_PUBLIC_CIRCUITS, type SealedTx } from './policy.js';
 import { sealedCall, VC } from './test-tx.js';
 import { Anchorer, type AnchorChain, type Attempt, type Batch, type Landing, type RegistryClient, type PublishedAnchor } from './anchorer.js';
@@ -82,7 +90,7 @@ const setup = (over: { budget?: bigint; maxFee?: bigint; estimateTimeoutMs?: num
   const now = () => t; // frozen clock: no window passes during a burst, and claims share a timestamp
   const wallet = new GatedWallet();
   const pow = new ProofOfWork(new Uint8Array(32).fill(3), 6, 600_000, now);
-  const limits = new Limits(DEFAULT_LIMITS, now);
+  const limits = new Limits(TIGHT, now);
   const budget = new DailyBudget(over.budget ?? 1_000_000n, now);
   const sponsor = new Sponsor(
     {
@@ -118,8 +126,8 @@ describe('Critical (CWE-362): quota, duplicate guard and budget are claimed befo
     const inFlight = (await calls(10)).map((b) => s.req(b, '203.0.113.7'));
     release();
     const results = await Promise.all(inFlight);
-    expect(results.filter((r) => r.status === 200)).toHaveLength(DEFAULT_LIMITS.perIpHour);
-    expect(results.filter((r) => r.status === 429 && r.body.code === 'quota')).toHaveLength(10 - DEFAULT_LIMITS.perIpHour);
+    expect(results.filter((r) => r.status === 200)).toHaveLength(TIGHT.perIpHour);
+    expect(results.filter((r) => r.status === 429 && r.body.code === 'quota')).toHaveLength(10 - TIGHT.perIpHour);
     expect(s.wallet.paid).toHaveLength(3);
     // The refused ones were refused at admission: they never cost a fee estimate.
     expect(s.wallet.estimates).toBe(3);
