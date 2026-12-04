@@ -20,7 +20,7 @@ import { downloadBackupAll } from '../../veilcore/backup';
 import {
   HandOverProblem,
   canStop,
-  cancelHandOver,
+  stopHandOver,
   checkNewKeysBackup,
   confirmHandOver,
   newKeysBackupText,
@@ -126,9 +126,19 @@ export const HandOverPage: React.FC = () => {
   };
 
   const stop = () => {
+    // Read again: another tab may have confirmed the change, or been refused, since this one
+    // opened (then there is no Stop; seventh review).
+    if (!canStop(pendingHandOver())) {
+      setPending(pendingHandOver());
+      return;
+    }
     // One plain question first (sixth review): the saved file won't open anything after this.
     if (!window.confirm(t('app.handover.stopConfirm'))) return;
-    cancelHandOver();
+    // And again after the question, which can sit open for a while.
+    if (!stopHandOver()) {
+      setPending(pendingHandOver());
+      return;
+    }
     setPending(undefined);
     setSaved(undefined);
     setPw('');

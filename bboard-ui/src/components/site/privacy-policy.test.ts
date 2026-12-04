@@ -153,6 +153,10 @@ describe('what the English says', () => {
     );
     expect(row).toMatch(/The new copy an undo makes: 14 days, like any change\./);
     expect(row).toMatch(/Our records of reversals, undos and holds: for good, like the log\./);
+    // A copy that couldn't go back (veilcore-api holder_move_unrestored, seventh review).
+    expect(row).toContain(
+      'A copy that couldn’t be put back (because something else took its place): kept until we deal with it',
+    );
     expect(row).toMatch(/Waiting to move: 7 days\./);
     // Deleting a record says the exception, and what stays says the log.
     expect(EN['m.pp.rights.delete.p']).toMatch(

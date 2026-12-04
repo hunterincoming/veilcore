@@ -7,7 +7,7 @@
 // registry itself is asked afterwards: the old key gets 410 key-changed.
 // SPDX-License-Identifier: Apache-2.0
 import { createHash, randomBytes } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Dialog } from '@playwright/test';
 import { canonicalise } from 'veilcore-records';
 import {
   API,
@@ -600,6 +600,29 @@ test('Stop, before anything was sent: one plain question, then the change and it
   await page.locator('[data-handover-check]').click();
   await (await chooser).setFiles(file);
   await expect(page.locator('[data-handover-backup="checked"]')).toBeVisible();
+  // A second tab confirms step 2 meanwhile: this tab's Stop is then refused, and the keys stay.
+  const kept = await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'));
+  await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('veilcore.handover.v1') ?? '{}') as Record<string, unknown>;
+    localStorage.setItem('veilcore.handover.v1', JSON.stringify({ ...p, confirmedAt: Date.now() }));
+  });
+  let askedStale = false;
+  const stale = (d: Dialog) => {
+    askedStale = true;
+    void d.dismiss();
+  };
+  page.on('dialog', stale);
+  await page.locator('[data-handover-stop]').click();
+  await expect(page.locator('[data-handover-stop]')).toHaveCount(0);
+  page.off('dialog', stale);
+  expect(askedStale).toBe(false);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'))) ?? '{}')).toMatchObject({
+    to: (JSON.parse(kept ?? '{}') as { to: string }).to,
+  });
+  // Back as it was before that tab, for the rest of this test.
+  await page.evaluate((v) => localStorage.setItem('veilcore.handover.v1', v ?? ''), kept);
+  await page.reload();
+  await expect(page.locator('[data-handover-stop]')).toBeVisible();
   // Said no to the question: nothing changes.
   page.once('dialog', (d) => void d.dismiss());
   await page.locator('[data-handover-stop]').click();

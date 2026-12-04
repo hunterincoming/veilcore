@@ -524,6 +524,31 @@ describe('changing the locks', () => {
     expect(local.has('veilcore.handover.v1')).toBe(false);
   });
 
+  it('Stop decides on what this browser keeps now: a stale tab can’t delete keys another tab confirmed', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    markBackedUp(false);
+    // This tab read the change when it opened (Stop offered). Another tab then confirms step 2.
+    const seenHere = h.pendingHandOver();
+    expect(h.canStop(seenHere)).toBe(true);
+    local.set(
+      'veilcore.handover.v1',
+      JSON.stringify({ ...JSON.parse(local.get('veilcore.handover.v1')!), confirmedAt: 5 }),
+    );
+    expect(h.stopHandOver()).toBe(false);
+    expect(h.pendingHandOver()).toMatchObject({ to: p.to, vault: p.vault, confirmedAt: 5 });
+    // Or another tab was refused (codes shown there).
+    local.set('veilcore.handover.v1', JSON.stringify({ ...p, backedUpAt: 1, blocked: 'elsewhere' }));
+    expect(h.stopHandOver()).toBe(false);
+    expect(h.pendingHandOver()?.to).toBe(p.to);
+    // Nothing changed elsewhere: Stop removes it.
+    local.set('veilcore.handover.v1', JSON.stringify({ ...p, backedUpAt: 1 }));
+    expect(h.stopHandOver()).toBe(true);
+    expect(h.pendingHandOver()).toBeUndefined();
+  });
+
   it('finishing the change clears Home’s “on hold” notice without a reload', async () => {
     const registry = standIn();
     await holderWith(registry, 1);

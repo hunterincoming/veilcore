@@ -225,6 +225,17 @@ export const cancelHandOver = (): void => keep(undefined);
  */
 export const canStop = (p: Pending | undefined): boolean => !!p && !p.blocked && p.confirmedAt === undefined;
 
+/**
+ * Stop, as the page's button does it: decided on what this browser keeps now, not on what the page
+ * read when it opened (seventh review: a second tab still showing Stop could delete keys another
+ * tab had confirmed, and whose code may have gone to VeilCore). True when the change was removed.
+ */
+export const stopHandOver = (): boolean => {
+  if (!canStop(pendingHandOver())) return false;
+  keep(undefined);
+  return true;
+};
+
 const keysOf = (p: Pending): KeysOverride => ({ holderKey: p.to, vaultKey: p.vault });
 
 /** The backup file of the new keys, locked with this password (always: it opens everything). */
