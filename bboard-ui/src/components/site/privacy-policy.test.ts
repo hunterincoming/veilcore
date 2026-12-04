@@ -265,6 +265,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore-active': 'a service worker message',
   'veilcore-check': 'a service worker message',
   'veilcore-release': 'a service worker message',
+  'veilcore-wipe': 'a BroadcastChannel name: the tabs told of a wipe (device-wipe.ts)',
   'veilcore-send': 'the Background Sync tag',
   'veilcore-send-now': 'a service worker message',
   'veilcore-sw': 'a Trusted Types policy name',

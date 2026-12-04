@@ -13,7 +13,7 @@ import { appEn } from '../i18n/app/en';
 import { appEs } from '../i18n/app/es';
 import { appFr } from '../i18n/app/fr';
 import { appJa } from '../i18n/app/ja';
-import { startOverLines } from '../components/stage/record-kinds';
+import { wipeLostLines, type WipeState } from '../components/flow/wipe-state';
 
 const local = new Map<string, string>();
 const fileOf = (text: string) => ({ text: () => Promise.resolve(text) }) as unknown as File;
@@ -80,7 +80,14 @@ describe('a code being received, and the backup file', () => {
     // A different code for the same delivery: no checked backup holds it.
     transfers.keepReceivingCode(`${ID}.newclaim99`);
     expect(transfers.receivingOnlyHere()).toEqual([ID]);
-    expect(startOverLines(transfers.receivingOnlyHere().length, 0)).toContain('no checked backup holds its code');
+    const state: WipeState = {
+      anything: true,
+      backedUp: false,
+      notBackedUp: { receiving: transfers.receivingOnlyHere() },
+      unsent: 0,
+      unsure: 0,
+    };
+    expect(wipeLostLines(state).join(' ')).toContain('no checked backup holds its code');
   });
 
   it('comes back from the file, password-locked too, and the delivery can be finished here', async () => {
@@ -171,31 +178,41 @@ describe('a code being received, and the backup file', () => {
     expect(transfers.receivingCodeFor(ID)).toBeUndefined();
   });
 
-  it('Start over’s question says so, in every language', () => {
+  it('the wipe question says so, in every language, the same words for Start over and Remove', () => {
     const dicts: Record<string, AppDict> = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa };
     const seen = new Set<string>();
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `X${i}`);
+    const state = (receiving: number, unsure: number): WipeState => ({
+      anything: true,
+      backedUp: receiving === 0,
+      notBackedUp: receiving ? { receiving: ids(receiving) } : {},
+      unsent: 0,
+      unsure,
+    });
     for (const [lang, dict] of Object.entries(dicts)) {
       const tr = makeTranslator(lang as never, dict);
-      expect(startOverLines(0, 0, tr)).toBe('');
+      expect(wipeLostLines(state(0, 0), tr)).toEqual([]);
       for (const [r, u] of [
         [1, 0],
         [2, 0],
         [0, 1],
         [0, 3],
       ] as const) {
-        const line = startOverLines(r, u, tr);
-        expect(line.startsWith('\n\n')).toBe(true);
-        expect(line).not.toMatch(/app\.home|\{count\}/);
+        const [line, ...rest] = wipeLostLines(state(r, u), tr);
+        expect(rest).toEqual([]);
+        expect(line).not.toMatch(/app\.|\{count\}/);
         if (r + u > 1) expect(line).toContain(String(r + u));
-        // Start over deletes them now (security review B2): no 30 days kept.
+        // Deleted now (security review B2): no 30 days kept.
         if (u) expect(line).not.toContain('30');
         seen.add(line);
       }
-      const both = startOverLines(1, 1, tr);
-      expect(both.split('\n\n').filter(Boolean)).toHaveLength(2);
+      expect(wipeLostLines(state(1, 1), tr)).toHaveLength(2);
     }
     // Five languages, four lines each, none the English left in place.
     expect(seen.size).toBe(20);
+    // No line names a button: the Remove question shows the same ones (review of PR 319).
+    for (const line of seen)
+      expect(line).not.toMatch(/Start(ing)? over|Neu beginnen|Empezar de nuevo|Recommencer|やり直/);
   });
 });
 
@@ -329,8 +346,8 @@ describe('Start over on the home page', () => {
     expect(home).not.toMatch(/downloadHolderKey|window\.confirm\(t\('app\.home\.resetConfirm/);
     const dialog = readFileSync(new URL('../components/flow/WipeDialog.tsx', import.meta.url), 'utf8');
     const state = readFileSync(new URL('../components/flow/wipe-state.ts', import.meta.url), 'utf8');
-    expect(dialog).toMatch(/startOverLines\(s\.receiving, s\.unsure, tr\)/);
-    expect(state).toMatch(/receiving = receivingOnlyHere\(\)\.length/);
+    expect(dialog).toMatch(/wipeLostLines\(s, tr\)/);
+    expect(state).toMatch(/backupParts\(\{ recordKeysOnlyHere: keysOnlyHere\(records\) \}\)/);
     expect(state).toMatch(/unsure: unsureCount\(\)/);
     // Nothing is cleared until the person confirms: the clearing is in `go`, which the button runs.
     const go = dialog.slice(dialog.indexOf('const go = async'), dialog.indexOf('return (\n    <Dialog'));

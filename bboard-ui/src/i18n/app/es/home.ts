@@ -32,18 +32,6 @@ export const home = {
   'app.home.finishBackupLine': '<b>Para terminar: guarde su copia de seguridad.</b> {line}',
   'app.home.keysOnlyHereRecords.one': 'Un registro tiene claves solo en este dispositivo.',
   'app.home.keysOnlyHereRecords.other': '{count} registros tienen claves solo en este dispositivo.',
-  'app.home.resetWarningRecords.one':
-    'Un registro tiene claves sin una copia de seguridad comprobada. Guarde primero su copia de seguridad: si borra el navegador más tarde, se perderían para siempre.',
-  'app.home.resetWarningRecords.other':
-    '{count} registros tienen claves sin una copia de seguridad comprobada. Guarde primero su copia de seguridad: si borra el navegador más tarde, se perderían para siempre.',
-  'app.home.resetReceiving.one':
-    'Todavía está recibiendo un envío y ninguna copia de seguridad comprobada tiene su código. Al empezar de nuevo, el código se borra de este navegador y, sin él, el envío no se puede terminar. Guarde primero su copia de seguridad.',
-  'app.home.resetReceiving.other':
-    'Todavía está recibiendo {count} envíos y ninguna copia de seguridad comprobada tiene sus códigos. Al empezar de nuevo, los códigos se borran de este navegador y, sin ellos, esos envíos no se pueden terminar. Guarde primero su copia de seguridad.',
-  'app.home.resetUnsure.one':
-    'Un cambio en un registro aún no está guardado: su corrección no recibió una respuesta clara. Empezar de nuevo lo borra de este navegador.',
-  'app.home.resetUnsure.other':
-    'Los cambios en {count} registros aún no están guardados: sus correcciones no recibieron una respuesta clara. Empezar de nuevo los borra de este navegador.',
   'app.home.startedOver': 'Empezó de nuevo con un conjunto nuevo y vacío.',
   'app.home.imported.one': 'Se importó {count} registro.',
   'app.home.imported.other': 'Se importaron {count} registros.',

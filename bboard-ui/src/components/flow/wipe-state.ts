@@ -1,16 +1,17 @@
 // What Start over and "Remove VeilCore from this device" would lose, said before either runs
-// (security review B2): whether a checked backup (a file, or the saved copy) holds the keys,
-// changes not sent to VeilCore yet, and documents kept only here.
+// (security review B2): whether a checked backup (a file, or the saved copy) holds everything a
+// backup carries, what of it no checked backup holds, changes not sent to VeilCore yet, and
+// record changes still waiting on an answer.
+//
+// "Backed up" is read from the same list as "is there anything to back up" (backup.ts
+// backupParts), so nothing the backup file carries can be left out of the question.
 // SPDX-License-Identifier: Apache-2.0
 
-import { holderKeyIfAny } from '../../veilcore/holder';
-import { vaultKeyIfAny, vaultNeedsBackup } from '../../veilcore/vault';
-import { hasAnythingToBackUp } from '../../veilcore/backup';
-import { deviceOnlyNeedsBackup, unsureCount, type StrainRecord } from '../../veilcore/records';
-import { deviceOnlyRecords, deviceOnlyInBackup, outboxRecords } from '../../veilcore/outbox';
-import { receivingOnlyHere } from '../../veilcore/transfers';
-import { labKeyBackedUp, loadAttester } from '../../veilcore/attester-keys';
+import { backupParts, type BackupPart } from '../../veilcore/backup';
+import { unsureCount, type StrainRecord } from '../../veilcore/records';
+import { outboxRecords } from '../../veilcore/outbox';
 import { dealMessagesWaiting } from '../../veilcore/deal-outbox-store';
+import { enT, type Translator } from '../../i18n/translate';
 import { keysOnlyHere } from './keys-only-here';
 
 export type WipeState = {
@@ -18,39 +19,45 @@ export type WipeState = {
   readonly anything: boolean;
   /** A checked backup or the saved copy holds all of it. */
   readonly backedUp: boolean;
+  /** For each kind a backup carries, what of it no checked backup holds (only kinds with some). */
+  readonly notBackedUp: Partial<Record<BackupPart, readonly string[]>>;
   /** Changes not sent to VeilCore yet: records waiting in the send queue, and deal messages. */
   readonly unsent: number;
-  /** Documents kept on this device only, in no checked backup. */
-  readonly deviceOnly: number;
-  /** Records whose keys no checked backup holds (keys-only-here.ts). */
-  readonly keysOnlyHere: readonly string[];
-  /** Delivery codes being received that no checked backup holds. */
-  readonly receiving: number;
   /** Record changes waiting on a correction's answer. */
   readonly unsure: number;
 };
 
 export const wipeState = (records: readonly StrainRecord[]): WipeState => {
-  const onlyHere = keysOnlyHere(records);
-  const receiving = receivingOnlyHere().length;
-  const local = Object.values(deviceOnlyRecords()).filter(
-    (r) =>
-      !deviceOnlyInBackup(r.id as string, typeof r.recordFingerprint === 'string' ? r.recordFingerprint : undefined),
-  ).length;
-  const lab = loadAttester() !== null;
-  const anything = hasAnythingToBackUp();
-  // A holder key with no vault key has no mark of its own: only a set with nothing in it counts
-  // as safe then (nothing sealed yet means nothing a backup would bring back).
-  const keysSafe = vaultKeyIfAny() !== null ? !vaultNeedsBackup() : holderKeyIfAny() === null || records.length === 0;
+  const parts = backupParts({ recordKeysOnlyHere: keysOnlyHere(records) });
+  const notBackedUp: Partial<Record<BackupPart, readonly string[]>> = {};
+  for (const p of parts) if (p.notBackedUp.length > 0) notBackedUp[p.part] = p.notBackedUp;
+  const anything = parts.some((p) => p.present);
   return {
     anything,
-    backedUp:
-      !anything ||
-      (keysSafe && onlyHere.length === 0 && receiving === 0 && !deviceOnlyNeedsBackup() && (!lab || labKeyBackedUp())),
+    backedUp: !anything || Object.keys(notBackedUp).length === 0,
+    notBackedUp,
     unsent: Object.keys(outboxRecords()).length + dealMessagesWaiting(),
-    deviceOnly: local,
-    keysOnlyHere: onlyHere,
-    receiving,
     unsure: unsureCount(),
   };
+};
+
+/**
+ * The question's "what will be lost" lines, one per kind, in the visitor's language. The same in
+ * both dialogs: each says what happens, not which button does it. The keys themselves ('keys':
+ * the holder and vault keys) are said by the backup line under these, not here.
+ */
+export const wipeLostLines = (s: WipeState, tr: Translator = enT): string[] => {
+  const n = (part: BackupPart) => s.notBackedUp[part]?.length ?? 0;
+  const lines: string[] = [];
+  if (s.unsent > 0) lines.push(tr.tp('app.wipe.unsent', s.unsent));
+  if (n('deviceOnly') > 0) lines.push(tr.tp('app.wipe.deviceOnly', n('deviceOnly')));
+  if (n('recordKeys') > 0) lines.push(tr.tp('app.wipe.lost.recordKeys', n('recordKeys')));
+  if (n('labKey') > 0) lines.push(tr.t('app.wipe.lost.labKey'));
+  if (n('deliveries') > 0) lines.push(tr.tp('app.wipe.lost.deliveries', n('deliveries')));
+  if (n('heldLicenses') > 0) lines.push(tr.tp('app.wipe.lost.heldLicenses', n('heldLicenses')));
+  if (n('issuerDeals') > 0) lines.push(tr.tp('app.wipe.lost.issuerDeals', n('issuerDeals')));
+  if (n('lender') > 0) lines.push(tr.t('app.wipe.lost.lender'));
+  if (n('receiving') > 0) lines.push(tr.tp('app.wipe.lost.receiving', n('receiving')));
+  if (s.unsure > 0) lines.push(tr.tp('app.wipe.lost.unsure', s.unsure));
+  return lines;
 };

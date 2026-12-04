@@ -33,9 +33,8 @@ import { useI18n } from '../../i18n';
 import { startOver, type StrainRecord } from '../../veilcore/records';
 import { forgetAllReceiving } from '../../veilcore/transfers';
 import { clearLoadedLicenses } from '../../veilcore/licenses';
-import { wipeAndMark, type WipeMode } from '../../veilcore/device-wipe';
-import { keysOnlyHereLine, startOverLines } from '../stage/record-kinds';
-import { wipeState } from './wipe-state';
+import { beginWipe, freezeTab, wipeAndMark, type WipeMode } from '../../veilcore/device-wipe';
+import { wipeLostLines, wipeState } from './wipe-state';
 
 /** Where each wipe lands after its reload. */
 export const wipeLanding = (mode: WipeMode, lang: string): string =>
@@ -48,7 +47,7 @@ export const WipeDialog: React.FC<{
   onClose: () => void;
 }> = ({ open, mode, records, onClose }) => {
   const tr = useT();
-  const { t, tp } = tr;
+  const { t } = tr;
   const { lang } = useI18n();
   const navigate = useNavigate();
   const [goOn, setGoOn] = useState(false);
@@ -57,14 +56,7 @@ export const WipeDialog: React.FC<{
   const s = useMemo(() => (open ? wipeState(records) : undefined), [open, records]);
   if (!s) return null;
   const words = mode === 'remove' ? 'remove' : 'startOver';
-  const lost = [
-    s.unsent > 0 ? tp('app.wipe.unsent', s.unsent) : '',
-    s.deviceOnly > 0 ? tp('app.wipe.deviceOnly', s.deviceOnly) : '',
-    s.keysOnlyHere.length > 0 ? keysOnlyHereLine(s.keysOnlyHere, 'reset', tr) : '',
-    ...startOverLines(s.receiving, s.unsure, tr)
-      .split('\n\n')
-      .filter((l) => l.trim()),
-  ].filter(Boolean);
+  const lost = wipeLostLines(s, tr);
   const mayGo = !busy && (s.backedUp || goOn);
 
   const close = () => {
@@ -76,10 +68,14 @@ export const WipeDialog: React.FC<{
   const go = async () => {
     if (!mayGo) return;
     setBusy(true);
-    // This page's memory first: nothing more is saved or sent under the old keys.
+    // Every other VeilCore tab stops first, so none writes the old set back (device-wipe.ts).
+    beginWipe(mode);
+    // This page's memory next: nothing more is saved or sent under the old keys.
     startOver();
     forgetAllReceiving();
     clearLoadedLicenses();
+    // Then this page's own timers stop (the record sync, the Ask job runner, stamp retries).
+    freezeTab();
     await wipeAndMark(mode);
     window.location.replace(wipeLanding(mode, lang));
   };

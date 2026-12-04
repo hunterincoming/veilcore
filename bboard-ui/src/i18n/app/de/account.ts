@@ -128,9 +128,10 @@ export const account = {
   'app.wipe.startOver.button': 'Neu beginnen',
   'app.wipe.startOver.partial':
     'Neu begonnen, aber einiges der alten Datensätze ließ sich nicht löschen, solange VeilCore in einem anderen Tab offen ist. Schließen Sie alle VeilCore-Tabs und öffnen Sie VeilCore neu.',
-  'app.wipe.backedUp': 'Eine geprüfte Sicherungskopie enthält Ihre Schlüssel.',
+  'app.wipe.backedUp':
+    'Eine geprüfte Sicherungskopie enthält Ihre Schlüssel und alles andere, was eine Sicherungskopie aufnimmt.',
   'app.wipe.notBackedUp':
-    'Noch keine geprüfte Sicherungskopie enthält Ihre Schlüssel. Ohne sie lassen sich diese Datensätze nicht mehr öffnen.',
+    'Noch ist nicht alles hier in einer geprüften Sicherungskopie. Was fehlt, lässt sich nicht zurückholen.',
   'app.wipe.saveBackup': 'Zuerst eine Sicherungskopie speichern',
   'app.wipe.goOn':
     'Ohne Sicherungskopie weitermachen. Mir ist klar, dass sich diese Datensätze dann nicht mehr öffnen lassen.',
@@ -140,12 +141,42 @@ export const account = {
     '{count} Dokument ist nur auf diesem Gerät und in keiner geprüften Sicherungskopie. Es geht verloren.',
   'app.wipe.deviceOnly.other':
     '{count} Dokumente sind nur auf diesem Gerät und in keiner geprüften Sicherungskopie. Sie gehen verloren.',
+  'app.wipe.lost.recordKeys.one':
+    'Ein Datensatz hat Schlüssel, die keine geprüfte Sicherungskopie enthält. Sie werden gelöscht, und dieser Datensatz lässt sich nicht mehr öffnen.',
+  'app.wipe.lost.recordKeys.other':
+    '{count} Datensätze haben Schlüssel, die keine geprüfte Sicherungskopie enthält. Sie werden gelöscht, und diese Datensätze lassen sich nicht mehr öffnen.',
+  'app.wipe.lost.labKey':
+    'Der Signaturschlüssel Ihres Labors ist in keiner geprüften Sicherungskopie. Er wird gelöscht, und niemand kann damit noch als Ihr Labor signieren.',
+  'app.wipe.lost.deliveries.one':
+    'Eine Lieferung, die Sie als Labor erhalten haben, ist in keiner geprüften Sicherungskopie. Ohne sie können Sie ihren Laborbericht nicht zurücksenden.',
+  'app.wipe.lost.deliveries.other':
+    '{count} Lieferungen, die Sie als Labor erhalten haben, sind in keiner geprüften Sicherungskopie. Ohne sie können Sie ihre Laborberichte nicht zurücksenden.',
+  'app.wipe.lost.heldLicenses.one':
+    'Eine Lizenz, die Sie halten, ist in keiner geprüften Sicherungskopie. Ohne sie können Sie diese Lizenz nicht mehr zeigen oder nutzen.',
+  'app.wipe.lost.heldLicenses.other':
+    '{count} Lizenzen, die Sie halten, sind in keiner geprüften Sicherungskopie. Ohne sie können Sie diese Lizenzen nicht mehr zeigen oder nutzen.',
+  'app.wipe.lost.issuerDeals.one':
+    'Die Schlüssel einer Lizenz, die Sie vergeben haben, sind in keiner geprüften Sicherungskopie. Ohne sie können Sie bei diesem Vertrag nichts mehr tun.',
+  'app.wipe.lost.issuerDeals.other':
+    'Die Schlüssel von {count} Lizenzen, die Sie vergeben haben, sind in keiner geprüften Sicherungskopie. Ohne sie können Sie bei diesen Verträgen nichts mehr tun.',
+  'app.wipe.lost.lender':
+    'Ihr Kreditgeber-Schlüssel und Ihre Ansprüche sind in keiner geprüften Sicherungskopie. Ohne sie kann niemand diese Ansprüche freigeben.',
+  'app.wipe.lost.receiving.one':
+    'Sie empfangen noch eine Lieferung, und keine geprüfte Sicherungskopie enthält ihren Code. Der Code wird gelöscht, und ohne ihn lässt sich die Lieferung nicht abschließen.',
+  'app.wipe.lost.receiving.other':
+    'Sie empfangen noch {count} Lieferungen, und keine geprüfte Sicherungskopie enthält ihre Codes. Die Codes werden gelöscht, und ohne sie lassen sich diese Lieferungen nicht abschließen.',
+  'app.wipe.lost.unsure.one':
+    'Eine Änderung an einem Datensatz ist noch nicht gespeichert: Seine Korrektur bekam keine klare Antwort. Sie wird aus diesem Browser gelöscht.',
+  'app.wipe.lost.unsure.other':
+    'Änderungen an {count} Datensätzen sind noch nicht gespeichert: Ihre Korrekturen bekamen keine klare Antwort. Sie werden aus diesem Browser gelöscht.',
   'app.wipe.working': 'Wird gelöscht …',
   'app.wipe.done.title': 'VeilCore wurde von diesem Gerät entfernt',
   'app.wipe.done.text':
     'Dieser Browser enthält Ihre Schlüssel, Datensätze, Entwürfe und die Offline-Kopie der Website nicht mehr.',
   'app.wipe.done.stays':
     'Anderswo noch vorhanden: Ihre verschlossenen Datensätze bei VeilCore, Ihre gespeicherte Kopie, falls Sie eine eingerichtet haben, und jede Sicherungsdatei, die Sie gespeichert haben. Liegt eine Sicherungsdatei in den Downloads dieses Geräts, löschen Sie sie auch oder bringen Sie sie an einen sicheren Ort.',
+  'app.wipe.done.browser':
+    'Ihr Browser kann noch Kopien der Seiten dieser Website aufbewahren, und einen Passkey, den Sie für VeilCore gespeichert haben. Um auch diese zu entfernen, löschen Sie die Daten dieser Website in den Einstellungen Ihres Browsers und den Passkey in den Passwort-Einstellungen Ihres Geräts.',
   'app.wipe.done.partial':
     'Einige Teile ließen sich nicht löschen, solange VeilCore in einem anderen Tab offen ist. Schließen Sie alle VeilCore-Tabs und löschen Sie dann die Daten dieser Website in den Einstellungen Ihres Browsers.',
   'app.wipe.done.close': 'Sie können diesen Tab jetzt schließen.',

@@ -33,18 +33,6 @@ export const home = {
   'app.home.finishBackupLine': '<b>Zum Abschluss: Sicherungskopie speichern.</b> {line}',
   'app.home.keysOnlyHereRecords.one': 'Ein Datensatz hat Schlüssel nur auf diesem Gerät.',
   'app.home.keysOnlyHereRecords.other': '{count} Datensätze haben Schlüssel nur auf diesem Gerät.',
-  'app.home.resetWarningRecords.one':
-    'Ein Datensatz hat Schlüssel ohne geprüfte Sicherungskopie. Speichern Sie zuerst Ihre Sicherungskopie: Wenn Sie den Browser später leeren, wären sie endgültig verloren.',
-  'app.home.resetWarningRecords.other':
-    '{count} Datensätze haben Schlüssel ohne geprüfte Sicherungskopie. Speichern Sie zuerst Ihre Sicherungskopie: Wenn Sie den Browser später leeren, wären sie endgültig verloren.',
-  'app.home.resetReceiving.one':
-    'Sie empfangen noch eine Lieferung, und keine geprüfte Sicherungskopie enthält ihren Code. Beim Neubeginn wird der Code aus diesem Browser gelöscht, und ohne ihn lässt sich die Lieferung nicht abschließen. Speichern Sie zuerst Ihre Sicherungskopie.',
-  'app.home.resetReceiving.other':
-    'Sie empfangen noch {count} Lieferungen, und keine geprüfte Sicherungskopie enthält ihre Codes. Beim Neubeginn werden die Codes aus diesem Browser gelöscht, und ohne sie lassen sich diese Lieferungen nicht abschließen. Speichern Sie zuerst Ihre Sicherungskopie.',
-  'app.home.resetUnsure.one':
-    'Eine Änderung an einem Datensatz ist noch nicht gespeichert: Seine Korrektur bekam keine klare Antwort. Neu beginnen löscht sie aus diesem Browser.',
-  'app.home.resetUnsure.other':
-    'Änderungen an {count} Datensätzen sind noch nicht gespeichert: Ihre Korrekturen bekamen keine klare Antwort. Neu beginnen löscht sie aus diesem Browser.',
   'app.home.startedOver': 'Neu begonnen, mit neuen, leeren Datensätzen.',
   'app.home.imported.one': '{count} Datensatz importiert.',
   'app.home.imported.other': '{count} Datensätze importiert.',

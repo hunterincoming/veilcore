@@ -30,12 +30,6 @@ export const home = {
   'app.home.saveIt': '保存する',
   'app.home.finishBackupLine': '<b>仕上げ：バックアップを保存してください。</b>{line}',
   'app.home.keysOnlyHereRecords.other': '記録{count}件の鍵がこの端末にしかありません。',
-  'app.home.resetWarningRecords.other':
-    '記録{count}件に、確認済みのバックアップがない鍵があります。先にバックアップを保存してください。後でブラウザのデータを消去すると、それらは永久に失われます。',
-  'app.home.resetReceiving.other':
-    '受け取り中の送付が{count}件あり、そのコードは確認済みのバックアップに入っていません。やり直すと、このブラウザからコードが削除され、コードがないとその送付の受け取りを終えられません。先にバックアップを保存してください。',
-  'app.home.resetUnsure.other':
-    '記録{count}件の変更がまだ保存されていません。修正にはっきりした応答がなかったためです。やり直すと、このブラウザから削除されます。',
   'app.home.startedOver': '新しい空の一式でやり直しました。',
   'app.home.imported.other': '記録を{count}件インポートしました。',
   'app.home.alreadyHere.other': 'すでにあった{count}件はそのままにしました。',

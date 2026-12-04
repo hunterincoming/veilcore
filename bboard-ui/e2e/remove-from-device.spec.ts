@@ -5,7 +5,7 @@
 // (The offline worker is blocked in these tests, playwright.config.ts; its unregistering is
 // covered by device-wipe.test.ts.)
 // SPDX-License-Identifier: Apache-2.0
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 import { createHash, randomBytes } from 'node:crypto';
 import { canonicalise } from 'veilcore-records';
 import { expectNoErrors, isolate, json, newVaultKey, sealedRecordRow, watch } from './helpers';
@@ -164,6 +164,10 @@ test.describe('remove VeilCore from this device', () => {
     await page.waitForURL(/\/removed\?lang=en$/);
     await expect(page.getByRole('heading', { name: 'VeilCore was removed from this device' })).toBeVisible();
     await expect(page.locator('[data-removed="all"]')).toBeVisible();
+    // What a page can't delete itself: the browser's copies of pages, and a saved passkey.
+    await expect(page.locator('[data-removed-browser]')).toContainText(
+      'clear this site’s data in your browser’s settings',
+    );
     await expect(page.getByText(/Still kept elsewhere: your locked records on VeilCore/)).toBeVisible();
     const after = await stored(page);
     expect(after).toEqual({ local: {}, session: 0, databases: [], contents: [], caches: [] });
@@ -191,7 +195,9 @@ test.describe('start over', () => {
 
     const dialog = page.locator('[data-wipe-dialog="start-over"]');
     await expect(dialog.getByRole('heading', { name: 'Start over with a new, empty set?' })).toBeVisible();
-    await expect(dialog.locator('[data-wipe-backup="checked"]')).toHaveText('A checked backup holds your keys.');
+    await expect(dialog.locator('[data-wipe-backup="checked"]')).toHaveText(
+      'A checked backup holds your keys and everything else a backup carries.',
+    );
     let downloaded = false;
     page.on('download', () => (downloaded = true));
     await dialog.locator('[data-wipe-confirm]').click();
@@ -210,6 +216,106 @@ test.describe('start over', () => {
     for (const old of [holder, vault]) expect(after.contents.join('\n')).not.toContain(old);
     // The site's own code (the offline copy) isn't the person's: Start over keeps it.
     expect(after.caches).toEqual(['veilcore-shell-test']);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('another tab open during the wipe (review of PR 319)', () => {
+  test('the other tab stops and reloads: nothing old is written back, nothing old is sent under any key', async ({
+    context,
+  }) => {
+    const holder = randomBytes(32).toString('hex');
+    const vault = newVaultKey();
+    const rec = aRecord(holder, vault);
+    const a = await context.newPage();
+    const b = await context.newPage();
+    const errors = watch(a);
+    await isolate(a, rec.handlers);
+    await isolate(b, rec.handlers);
+
+    // Every request to the stand-in registry from either tab, and when it went.
+    let phase: 'before' | 'after' = 'before';
+    const sent: { tab: string; phase: string; method: string; path: string; holder: string; body: string }[] = [];
+    const log = (tab: string) => (req: Request) => {
+      if (!req.url().startsWith('http://registry.e2e.invalid')) return;
+      sent.push({
+        tab,
+        phase,
+        method: req.method(),
+        path: new URL(req.url()).pathname,
+        holder: req.headers()['x-holder-key'] ?? '',
+        body: req.postData() ?? '',
+      });
+    };
+    a.on('request', log('A'));
+    b.on('request', log('B'));
+
+    await seed(a, { holder, vault, backedUp: true });
+    await a.goto('/records');
+    await b.goto('/records');
+    await expect(a.getByText('Blue Window').first()).toBeVisible();
+    // B has the old set loaded too. (It may show the record as locked: A's load saved it again
+    // with a newer revision, which the stand-in registry doesn't keep.)
+    await b.waitForLoadState('networkidle');
+    expect(await b.evaluate(() => localStorage.getItem('veilcore.holder.v1'))).toBe(holder);
+
+    // Tab B keeps the old set in memory and keeps trying to save it, as its sync timer and a late
+    // answer would: once the wipe has emptied storage, it writes the old holder key and record
+    // back, and sends the old record under whatever holder key storage then has.
+    await b.evaluate(
+      ({ holder, id }) => {
+        const tryToSave = () => {
+          if (localStorage.getItem('veilcore.holder.v1') === holder) return; // not wiped yet
+          try {
+            localStorage.setItem('veilcore.e2e-old-record', id);
+            localStorage.setItem('veilcore.holder.v1', holder);
+          } catch {
+            /* refused */
+          }
+          void fetch('http://registry.e2e.invalid/api/records', {
+            method: 'PUT',
+            headers: {
+              'content-type': 'application/json',
+              'x-holder-key': localStorage.getItem('veilcore.holder.v1') ?? '',
+            },
+            body: JSON.stringify([{ id }]),
+          }).catch(() => undefined);
+        };
+        setInterval(tryToSave, 20);
+        (window as unknown as { e2eOld?: boolean }).e2eOld = true;
+      },
+      { holder, id: rec.id },
+    );
+
+    await a.getByRole('button', { name: 'More', exact: true }).click();
+    await a.getByRole('button', { name: 'Start over', exact: true }).click();
+    await expect(a.locator('[data-wipe-backup="checked"]')).toBeVisible();
+    phase = 'after';
+    await a.locator('[data-wipe-confirm]').click();
+    await expect(a.getByText('Started over with a new, empty set.')).toBeVisible();
+
+    // B reloaded: the page that kept trying is gone, and it shows the new, empty set.
+    await expect.poll(() => b.evaluate(() => (window as unknown as { e2eOld?: boolean }).e2eOld === true)).toBe(false);
+    await expect(b.getByText('Blue Window')).toHaveCount(0);
+    // Give any timer that survived time to write or send.
+    await a.waitForTimeout(3_000);
+
+    const left = await stored(a);
+    // A new holder key may be there by now (the new set's); never the old one.
+    expect(left.local['veilcore.holder.v1'] ?? '').not.toBe(holder);
+    const everything = JSON.stringify(left.local);
+    for (const old of [holder, vault, rec.id]) expect(everything).not.toContain(old);
+    expect(left.local['veilcore.e2e-old-record']).toBeUndefined();
+
+    // The one write under the old key: tab A's own load, before anything was pressed. The seeded
+    // record has no name salt, so the app adds one and saves it again (records.ts withNameSalts,
+    // round 6), as it would for any record made before then. Not part of the wipe.
+    expect(sent.filter((r) => r.method !== 'GET' && r.phase === 'before' && r.tab === 'B')).toEqual([]);
+    // After the wipe began: nothing under the old key, and the old record under no key.
+    const after = sent.filter((r) => r.phase === 'after');
+    expect(after.filter((r) => r.holder === holder)).toEqual([]);
+    expect(after.filter((r) => r.tab === 'B' && r.method !== 'GET')).toEqual([]);
+    expect(after.filter((r) => r.body.includes(rec.id) || r.path.includes(rec.id))).toEqual([]);
     expectNoErrors(errors);
   });
 });

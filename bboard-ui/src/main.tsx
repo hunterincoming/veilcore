@@ -26,7 +26,7 @@
  * @packageDocumentation
  */
 import './globals';
-import { finishWipe } from './veilcore/device-wipe';
+import { finishWipe, watchForWipe } from './veilcore/device-wipe';
 import { guardHolderRequests } from './veilcore/holder-guard';
 import { startOffline } from './offline/register';
 import { sweepDealOutboxes } from './veilcore/deal-outbox-store';
@@ -51,6 +51,9 @@ import './fonts.css';
 // dialog over it. A file that cannot be fetched now is asked for again as the page draws.
 // The same for the words of a language other than English (i18n/index.tsx), and for the
 // record app's words in it (i18n/app.tsx) on any page but the three that don't use them.
+// Another tab's Start over or Remove: this one stops and reloads before it can write the old
+// set back or send it under the new key (veilcore/device-wipe.ts). Listening from the start.
+watchForWipe();
 // "Remove VeilCore from this device" or Start over, asked for on this tab just before this load:
 // its second run, before anything here reads storage (veilcore/device-wipe.ts). Nothing otherwise.
 await finishWipe();

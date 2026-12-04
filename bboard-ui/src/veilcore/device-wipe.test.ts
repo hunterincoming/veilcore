@@ -288,3 +288,163 @@ describe('no unlocked key file', () => {
     expect(home).not.toMatch(/downloadHolderKey|veilcore-holder-key\.txt/);
   });
 });
+
+/** A window just big enough for freezeTab and watchForWipe: timers, fetch, storage, a database. */
+const fakeWindow = () => {
+  const timers = new Map<number, () => void>();
+  let next = 1;
+  class FakeStorage {
+    map = new Map<string, string>();
+    setItem(k: string, v: string) {
+      this.map.set(k, v);
+    }
+    removeItem(k: string) {
+      this.map.delete(k);
+    }
+  }
+  const local = new FakeStorage();
+  const listeners = new Map<string, (e: unknown) => void>();
+  const location = { replaced: [] as string[], reloads: 0 };
+  const w = {
+    setTimeout: (f: () => void) => {
+      timers.set(next, f);
+      return next++;
+    },
+    setInterval: (f: () => void) => {
+      timers.set(next, f);
+      return next++;
+    },
+    clearTimeout: (id: number) => void timers.delete(id),
+    clearInterval: (id: number) => void timers.delete(id),
+    fetch: () => Promise.resolve('sent'),
+    navigator: { sendBeacon: () => true },
+    Storage: FakeStorage,
+    localStorage: local,
+    indexedDB: { open: () => ({}) },
+    addEventListener: (t: string, f: (e: unknown) => void) => void listeners.set(t, f),
+    removeEventListener: (t: string) => void listeners.delete(t),
+    location: {
+      replace: (u: string) => void location.replaced.push(u),
+      reload: () => void location.reloads++,
+    },
+  };
+  return { w: w as unknown as Window & typeof globalThis, timers, local, listeners, location };
+};
+
+describe('other tabs (review of PR 319)', () => {
+  it('a frozen tab runs no timer, sends nothing, stores nothing and opens no database', async () => {
+    const { freezeTab, isFrozen } = await import('./device-wipe');
+    const f = fakeWindow();
+    f.w.setInterval(() => undefined, 30_000); // the record sync
+    f.w.setTimeout(() => undefined, 5_000); // a stamp retry
+    expect(f.timers.size).toBe(2);
+    freezeTab(f.w);
+    expect(isFrozen()).toBe(true);
+    expect(f.timers.size).toBe(0);
+    f.w.setTimeout(() => undefined, 10);
+    expect(f.timers.size).toBe(0);
+    await expect(f.w.fetch('https://registry.invalid/api/records', { method: 'PUT' })).rejects.toThrow(/another tab/);
+    expect(f.w.navigator.sendBeacon('x')).toBe(false);
+    f.local.setItem('veilcore.holder.v1', 'old');
+    expect(f.local.map.size).toBe(0);
+    expect(() => f.w.indexedDB.open('veilcore.ask.job.v1')).toThrow();
+    // Deleting still works: the wipe goes on.
+    f.local.map.set('x', '1');
+    f.local.removeItem('x');
+    expect(f.local.map.size).toBe(0);
+  });
+
+  it('a tab that sees the holder key go stops at once and reloads', async () => {
+    const { watchForWipe, isFrozen, STORAGE_WAIT_MS, HOLDER_ENTRY } = await import('./device-wipe');
+    const f = fakeWindow();
+    const stop = watchForWipe(f.w);
+    const onStorage = f.listeners.get('storage')!;
+    // Another key changing is nothing.
+    onStorage({ key: 'veilcore.role.v1', oldValue: 'a', newValue: null, storageArea: f.local });
+    expect(isFrozen()).toBe(false);
+    onStorage({ key: HOLDER_ENTRY, oldValue: 'old', newValue: null, storageArea: f.local });
+    expect(isFrozen()).toBe(true);
+    expect(f.location.reloads).toBe(0);
+    // Its own wait still runs, on the timer saved before the freeze; then the page reloads.
+    expect(f.timers.size).toBe(1);
+    for (const run of f.timers.values()) run();
+    expect(f.location.reloads).toBe(1);
+    expect(STORAGE_WAIT_MS).toBeLessThan(5_000);
+    stop();
+  });
+
+  it('the wiping tab tells the others first, and they leave when it is done', async () => {
+    const { watchForWipe, announceWipe, isFrozen } = await import('./device-wipe');
+    const f = fakeWindow();
+    const stop = watchForWipe(f.w);
+    // Another tab of the same page: modules loaded afresh, its own tab id.
+    vi.resetModules();
+    const other = await import('./device-wipe');
+    other.announceWipe('wipe', 'remove');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(isFrozen()).toBe(true);
+    expect(f.location.replaced).toEqual([]);
+    other.announceWipe('wiped', 'remove');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(f.location.replaced).toEqual(['/']);
+    // Its own messages are not for it.
+    announceWipe('wiped', 'start-over');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(f.location.reloads).toBe(0);
+    stop();
+  });
+
+  it('every page listens from the start (main.tsx), and the dialog announces, resets, then freezes', () => {
+    const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
+    expect(main.indexOf('watchForWipe();')).toBeGreaterThan(0);
+    expect(main.indexOf('watchForWipe();')).toBeLessThan(main.indexOf('await finishWipe();'));
+    const dialog = readFileSync(new URL('../components/flow/WipeDialog.tsx', import.meta.url), 'utf8');
+    const go = dialog.slice(dialog.indexOf('const go = async'));
+    const order = ['beginWipe(mode)', 'startOver()', 'freezeTab()', 'await wipeAndMark(mode)', 'location.replace'].map(
+      (s) => go.indexOf(s),
+    );
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('Ask’s job store lets go of its database when another tab deletes it', async () => {
+    let db: { close: () => void; onversionchange: null | (() => void); closed: boolean } | undefined;
+    let opens = 0;
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        opens++;
+        const req: { result?: unknown; onsuccess?: () => void; onupgradeneeded?: () => void } = {};
+        db = {
+          closed: false,
+          onversionchange: null,
+          close() {
+            this.closed = true;
+          },
+        };
+        const tx = {
+          objectStore: () => ({
+            getAll: () => {
+              const r: { result: unknown[]; onsuccess?: () => void } = { result: [] };
+              setTimeout(() => r.onsuccess?.(), 0);
+              return r;
+            },
+          }),
+        };
+        Object.assign(db, { transaction: () => tx, objectStoreNames: { contains: () => true } });
+        req.result = db;
+        setTimeout(() => req.onsuccess?.(), 0);
+        return req;
+      },
+    });
+    const { idbBackend } = await import('../ask-job/store');
+    const store = idbBackend();
+    await store.all();
+    expect(opens).toBe(1);
+    const first = db!;
+    first.onversionchange?.();
+    expect(first.closed).toBe(true);
+    // The next use opens it afresh.
+    await store.all();
+    expect(opens).toBe(2);
+  });
+});

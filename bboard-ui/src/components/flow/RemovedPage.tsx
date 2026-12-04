@@ -39,6 +39,11 @@ export const RemovedPage: React.FC = () => {
         <Typography variant="body2" color="text.secondary">
           {t('app.wipe.done.stays')}
         </Typography>
+        {/* What a page can't delete itself: the browser's own copies of pages (HTTP cache) and a
+            passkey saved in the device's password manager (security review of PR 319). */}
+        <Typography variant="body2" color="text.secondary" data-removed-browser="">
+          {t('app.wipe.done.browser')}
+        </Typography>
         <Typography variant="body2">{t('app.wipe.done.close')}</Typography>
         <Box>
           <Button component={RouterLink} to="/" variant="outlined" sx={{ minHeight: 44 }}>

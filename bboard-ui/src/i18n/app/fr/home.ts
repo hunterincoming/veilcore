@@ -33,18 +33,6 @@ export const home = {
   'app.home.finishBackupLine': '<b>Pour finir : enregistrez votre sauvegarde.</b> {line}',
   'app.home.keysOnlyHereRecords.one': '{count} enregistrement a des clés uniquement sur cet appareil.',
   'app.home.keysOnlyHereRecords.other': '{count} enregistrements ont des clés uniquement sur cet appareil.',
-  'app.home.resetWarningRecords.one':
-    '{count} enregistrement a des clés sans sauvegarde vérifiée. Enregistrez d’abord votre sauvegarde : si vous videz le navigateur plus tard, elles seraient perdues pour de bon.',
-  'app.home.resetWarningRecords.other':
-    '{count} enregistrements ont des clés sans sauvegarde vérifiée. Enregistrez d’abord votre sauvegarde : si vous videz le navigateur plus tard, elles seraient perdues pour de bon.',
-  'app.home.resetReceiving.one':
-    'Vous êtes encore en train de recevoir {count} envoi, et aucune sauvegarde vérifiée ne contient son code. Recommencer supprime ce code de ce navigateur, et sans lui l’envoi ne peut pas être terminé. Enregistrez d’abord votre sauvegarde.',
-  'app.home.resetReceiving.other':
-    'Vous êtes encore en train de recevoir {count} envois, et aucune sauvegarde vérifiée ne contient leurs codes. Recommencer supprime ces codes de ce navigateur, et sans eux ces envois ne peuvent pas être terminés. Enregistrez d’abord votre sauvegarde.',
-  'app.home.resetUnsure.one':
-    'Une modification de {count} enregistrement n’est pas encore sauvegardée : sa correction n’a pas reçu de réponse claire. Recommencer la supprime de ce navigateur.',
-  'app.home.resetUnsure.other':
-    'Les modifications de {count} enregistrements ne sont pas encore sauvegardées : leurs corrections n’ont pas reçu de réponse claire. Recommencer les supprime de ce navigateur.',
   'app.home.startedOver': 'Vous avez recommencé avec un nouvel ensemble vide.',
   'app.home.imported.one': '{count} enregistrement importé.',
   'app.home.imported.other': '{count} enregistrements importés.',

@@ -31,18 +31,6 @@ export const home = {
   'app.home.finishBackupLine': '<b>Finish: save your backup.</b> {line}',
   'app.home.keysOnlyHereRecords.one': 'A record has keys only on this device.',
   'app.home.keysOnlyHereRecords.other': '{count} records have keys only on this device.',
-  'app.home.resetWarningRecords.one':
-    'A record has keys with no checked backup. Save your backup first: clearing the browser later would lose them for good.',
-  'app.home.resetWarningRecords.other':
-    '{count} records have keys with no checked backup. Save your backup first: clearing the browser later would lose them for good.',
-  'app.home.resetReceiving.one':
-    'You’re still receiving a delivery, and no checked backup holds its code. Starting over deletes the code from this browser, and without it the delivery can’t be finished. Save your backup first.',
-  'app.home.resetReceiving.other':
-    'You’re still receiving {count} deliveries, and no checked backup holds their codes. Starting over deletes the codes from this browser, and without them those deliveries can’t be finished. Save your backup first.',
-  'app.home.resetUnsure.one':
-    'A change to a record isn’t saved yet: its correction got no clear answer. Starting over deletes it from this browser.',
-  'app.home.resetUnsure.other':
-    'Changes to {count} records aren’t saved yet: their corrections got no clear answer. Starting over deletes them from this browser.',
   'app.home.startedOver': 'Started over with a new, empty set.',
   'app.home.imported.one': 'Imported {count} record.',
   'app.home.imported.other': 'Imported {count} records.',

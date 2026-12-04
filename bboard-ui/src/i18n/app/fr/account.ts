@@ -128,9 +128,9 @@ export const account = {
   'app.wipe.startOver.button': 'Recommencer',
   'app.wipe.startOver.partial':
     'Vous avez recommencé, mais une partie de l’ancien ensemble n’a pas pu être supprimée tant que VeilCore est ouvert dans un autre onglet. Fermez tous les onglets VeilCore et rouvrez-le.',
-  'app.wipe.backedUp': 'Une sauvegarde vérifiée contient vos clés.',
+  'app.wipe.backedUp': 'Une sauvegarde vérifiée contient vos clés et tout ce qu’une sauvegarde garde d’autre.',
   'app.wipe.notBackedUp':
-    'Aucune sauvegarde vérifiée ne contient encore vos clés. Sans elle, ces enregistrements ne pourront plus être ouverts.',
+    'Tout ce qui est ici n’est pas encore dans une sauvegarde vérifiée. Ce qui n’y est pas ne pourra pas être récupéré.',
   'app.wipe.saveBackup': 'Faire d’abord une sauvegarde',
   'app.wipe.goOn': 'Continuer sans sauvegarde. Je comprends que ces enregistrements ne pourront plus être ouverts.',
   'app.wipe.unsent.one': '{count} modification n’a pas encore été envoyée à VeilCore. Elle sera perdue.',
@@ -139,12 +139,42 @@ export const account = {
     '{count} document est gardé seulement sur cet appareil et n’est dans aucune sauvegarde vérifiée. Il sera perdu.',
   'app.wipe.deviceOnly.other':
     '{count} documents sont gardés seulement sur cet appareil et ne sont dans aucune sauvegarde vérifiée. Ils seront perdus.',
+  'app.wipe.lost.recordKeys.one':
+    'Un enregistrement a des clés qu’aucune sauvegarde vérifiée ne contient. Elles seront supprimées, et cet enregistrement ne pourra plus être ouvert.',
+  'app.wipe.lost.recordKeys.other':
+    '{count} enregistrements ont des clés qu’aucune sauvegarde vérifiée ne contient. Elles seront supprimées, et ces enregistrements ne pourront plus être ouverts.',
+  'app.wipe.lost.labKey':
+    'La clé de signature de votre laboratoire n’est dans aucune sauvegarde vérifiée. Elle sera supprimée, et personne ne pourra plus signer avec elle au nom de votre laboratoire.',
+  'app.wipe.lost.deliveries.one':
+    'Une livraison reçue en tant que laboratoire n’est dans aucune sauvegarde vérifiée. Sans elle, vous ne pourrez pas renvoyer son rapport de laboratoire.',
+  'app.wipe.lost.deliveries.other':
+    '{count} livraisons reçues en tant que laboratoire ne sont dans aucune sauvegarde vérifiée. Sans elles, vous ne pourrez pas renvoyer leurs rapports de laboratoire.',
+  'app.wipe.lost.heldLicenses.one':
+    'Une licence que vous détenez n’est dans aucune sauvegarde vérifiée. Sans elle, vous ne pourrez plus montrer ni utiliser cette licence.',
+  'app.wipe.lost.heldLicenses.other':
+    '{count} licences que vous détenez ne sont dans aucune sauvegarde vérifiée. Sans elles, vous ne pourrez plus montrer ni utiliser ces licences.',
+  'app.wipe.lost.issuerDeals.one':
+    'Les clés d’une licence que vous avez accordée ne sont dans aucune sauvegarde vérifiée. Sans elles, vous ne pourrez plus agir sur cet accord.',
+  'app.wipe.lost.issuerDeals.other':
+    'Les clés de {count} licences que vous avez accordées ne sont dans aucune sauvegarde vérifiée. Sans elles, vous ne pourrez plus agir sur ces accords.',
+  'app.wipe.lost.lender':
+    'Votre clé de prêteur et vos mentions de prêteur ne sont dans aucune sauvegarde vérifiée. Sans elles, personne ne pourra lever ces mentions.',
+  'app.wipe.lost.receiving.one':
+    'Vous recevez encore une livraison, et aucune sauvegarde vérifiée ne contient son code. Le code sera supprimé, et sans lui la livraison ne pourra pas être terminée.',
+  'app.wipe.lost.receiving.other':
+    'Vous recevez encore {count} livraisons, et aucune sauvegarde vérifiée ne contient leurs codes. Les codes seront supprimés, et sans eux ces livraisons ne pourront pas être terminées.',
+  'app.wipe.lost.unsure.one':
+    'Une modification d’un enregistrement n’est pas encore sauvegardée : sa correction n’a pas reçu de réponse claire. Elle sera supprimée de ce navigateur.',
+  'app.wipe.lost.unsure.other':
+    'Les modifications de {count} enregistrements ne sont pas encore sauvegardées : leurs corrections n’ont pas reçu de réponse claire. Elles seront supprimées de ce navigateur.',
   'app.wipe.working': 'Suppression…',
   'app.wipe.done.title': 'VeilCore a été retiré de cet appareil',
   'app.wipe.done.text':
     'Ce navigateur ne contient plus vos clés, vos enregistrements, vos brouillons ni la copie hors ligne du site.',
   'app.wipe.done.stays':
     'Toujours gardé ailleurs : vos enregistrements verrouillés chez VeilCore, votre copie sauvegardée si vous en avez créé une, et tout fichier de sauvegarde que vous avez enregistré. Si un fichier de sauvegarde se trouve dans les Téléchargements de cet appareil, supprimez-le aussi ou mettez-le en lieu sûr.',
+  'app.wipe.done.browser':
+    'Votre navigateur peut encore garder des copies des pages du site, et une clé d’accès enregistrée pour VeilCore. Pour les retirer aussi, effacez les données de ce site dans les réglages de votre navigateur, et supprimez la clé d’accès dans les réglages de mots de passe de votre appareil.',
   'app.wipe.done.partial':
     'Certaines parties n’ont pas pu être supprimées tant que VeilCore est ouvert dans un autre onglet. Fermez tous les onglets VeilCore, puis effacez les données de ce site dans les réglages de votre navigateur.',
   'app.wipe.done.close': 'Vous pouvez fermer cet onglet.',
