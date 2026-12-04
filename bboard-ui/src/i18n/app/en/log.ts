@@ -70,7 +70,7 @@ export const log = {
   'app.log.refId': 'Your own lot or reference number',
   'app.log.registration': 'Variety registration number, if the variety is registered',
   'app.log.registrationHelp':
-    'As the register’s certificate writes it, for example “INASE RNC no. …”. Sealed in the record’s notes. It is your statement: nobody checks it.',
+    'As the register’s certificate writes it, for example “INASE RNC no. …”. Sealed in the record’s notes. It is your statement: nobody checks it. A number on its own should be the INASE registration number, not the application’s number.',
   'app.log.registrationPendingTick': 'Applied for, not registered yet',
   'app.log.registrationPendingLabel': 'File number of the pending application',
   'app.log.registrationPendingHelp':
