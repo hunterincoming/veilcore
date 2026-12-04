@@ -65,6 +65,12 @@ export type Draft = {
    * record is made with the mark (records.ts createRecord), and a parent kept here forces it.
    */
   deviceOnly?: true;
+  /**
+   * A parent kept on this device only was picked for this plant (device-only-plant.ts
+   * withParents). The mark it forced stays when the parent's chip is taken off: only the holder
+   * unticking the box, after the same question as for a next generation, turns it off.
+   */
+  fromKeptHere?: true;
   /** "A plant" or "An animal" on the first screen (animal-draft.ts). Absent: a plant. */
   kind?: LogKind;
   /** What was typed on the animal form, kept apart from the plant's fields above. */
@@ -208,6 +214,7 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
       ...(typeof v.stage === 'string' ? { stage: str(v.stage, 200) } : {}),
       ...(typeof v.selectedFor === 'string' ? { selectedFor: str(v.selectedFor, 500) } : {}),
       ...(v.deviceOnly === true ? { deviceOnly: true as const } : {}),
+      ...(v.fromKeptHere === true ? { fromKeptHere: true as const } : {}),
       ...(v.kind === 'animal' || v.kind === 'plant' || v.kind === 'strain' ? { kind: v.kind } : {}),
       ...(v.animal !== undefined && parseAnimalDraft(v.animal) ? { animal: parseAnimalDraft(v.animal) } : {}),
       ...(v.strain !== undefined && parseStrainDraft(v.strain) ? { strain: parseStrainDraft(v.strain) } : {}),
