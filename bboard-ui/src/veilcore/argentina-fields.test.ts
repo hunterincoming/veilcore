@@ -413,7 +413,13 @@ describe('numbers typed the Argentine way', () => {
 });
 
 describe('the Spanish wording', () => {
-  const spanish = [appEs, es, esMainnet].flatMap((d) => Object.values(d as Record<string, string>));
+  // app.doc.firma.* is about a signature found in a sealed PDF (Ley 25.506), which may well be a
+  // firma digital (components/document/FirmaParts.tsx), not about one VeilCore makes.
+  const spanish = [appEs, es, esMainnet].flatMap((d) =>
+    Object.entries(d as Record<string, string>)
+      .filter(([k]) => !k.startsWith('app.doc.firma.'))
+      .map(([, v]) => v),
+  );
 
   it('never calls a VeilCore signature "firma digital", except to say it is not one', () => {
     const offending = spanish.filter((v) =>
@@ -421,6 +427,8 @@ describe('the Spanish wording', () => {
     );
     expect(offending).toEqual([]);
     expect(appEs['app.lic.sign.whatItRecords']).toContain('ni una firma digital (Ley 25.506)');
+    // The exception is only the firma digital check's own words.
+    expect(Object.keys(appEs).filter((k) => k.startsWith('app.doc.firma.')).length).toBeGreaterThan(10);
   });
 
   it('no longer says registering means handing the material over, in any language', () => {
