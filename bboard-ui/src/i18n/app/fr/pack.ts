@@ -62,7 +62,7 @@ export const pack = {
   'app.pack.doc.gapsNone': 'Rien ne manque, d’après ces enregistrements VeilCore.',
   'app.pack.doc.variety': '1. Variété génétique inscrite utilisée',
   'app.pack.doc.varietyHelp':
-    'Les plantes ou souches que nomment les lots de culture. Le numéro d’inscription est celui que le détenteur a saisi et scellé dans l’enregistrement VeilCore ; personne ne l’a comparé au registre officiel.',
+    'Les plantes ou souches que nomment les lots de culture. Le numéro d’inscription est celui qu’a indiqué l’association : scellé dans son enregistrement VeilCore ou complété à la main sur cette feuille ; personne ne l’a comparé au registre officiel.',
   'app.pack.doc.col.variety': 'Variété',
   'app.pack.doc.col.registration': 'Numéro d’inscription de la variété',
   'app.pack.doc.col.record': 'ID VeilCore',
@@ -224,13 +224,13 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'Enregistrement VeilCore',
   'app.pack.doc.col.sha': 'Code du fichier (SHA-256)',
   'app.pack.doc.signScope':
-    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. La somme indicative de VeilCore, les dates, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
+    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. La somme indicative de VeilCore, les dates sur Midnight, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
   'app.pack.gap.netLater.one':
     'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après sa date du document. Le dossier le signale.',
   'app.pack.gap.netLater.other':
     '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après leur date du document. Le dossier les signale.',
-  'app.pack.doc.netLaterShort': 'Postérieure à la date du document (voir section {n})',
-  'app.pack.doc.netAfterPeriodShort': 'Postérieure à la période (voir section {n})',
+  'app.pack.doc.netLaterShort': 'postérieure à la date du document',
+  'app.pack.doc.netAfterPeriodShort': 'postérieure à la période',
   'app.pack.doc.dateGiven': 'Date indiquée par l’association : {date}',
   'app.pack.doc.dateNetFailed': 'Date sur Midnight : non confirmée (voir le lien de vérification)',
   'app.pack.gap.leftOut.one':

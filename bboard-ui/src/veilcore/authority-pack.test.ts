@@ -51,7 +51,12 @@ import { appJa } from '../i18n/app/ja';
 import React from 'react';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PACK_PRINT_STYLES, PackDocument, filesToAttach } from '../components/authority-pack/PackDocument';
+import {
+  PACK_PRINT_STYLES,
+  PackDocument,
+  filesToAttach,
+  filesToAttachOnPaper,
+} from '../components/authority-pack/PackDocument';
 
 // A pack in any language but Spanish is on this device's clock (authority-pack.ts packOffset): the
 // tests run on UTC, so their expected times don't depend on the machine.
@@ -884,7 +889,7 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     expect(scope).toBeGreaterThan(0);
     expect(scope).toBeLessThan(h.indexOf('data-pack-sign=""'));
     expect(h).toContain(
-      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
+      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
     );
     expect(h).toContain(
       'VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR, y no presenta nada en nombre de la asociación.',
@@ -954,7 +959,7 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     expect(p.gaps).toContainEqual({ kind: 'netLater', n: 1 });
     const h = html(p);
     expect(h).toContain(
-      '⚠ La fecha en Midnight es posterior al fin del período: este registro VeilCore solo muestra que ya existía el 30/11/2026 12:00 (hora de Argentina, UTC−3).',
+      '>La fecha en Midnight es posterior al fin del período: este registro VeilCore solo muestra que ya existía el 30/11/2026 12:00 (hora de Argentina, UTC−3).<',
     );
     expect(h).toContain('data-date-flag="afterPeriod"');
     expect(h).not.toContain('data-date-flag="muchLater"');
@@ -1297,7 +1302,11 @@ describe('the printed pack, third review', () => {
     expect(numbers).toEqual(numbers.map((_, i) => i + 1));
     expect(onPaper).toContain('3. Registro de producción');
     expect(onPaper).toContain('4. Códigos de prueba');
-    expect(onPaper).toContain('(ver sección 4)');
+    // The production table says it plainly beside the date: no sign, no box, no cross-reference.
+    expect(onPaper).toContain(
+      'Fecha en Midnight: 03/08/2026</span><span class="flag-plain" data-date-flag="muchLater"> (posterior a la fecha del documento)',
+    );
+    expect(onPaper).not.toContain('⚠');
   });
 
   it('nothing to print: no batch or lot with a date on Midnight', () => {
@@ -1357,5 +1366,63 @@ describe('the printed pack, third review', () => {
     const p = buildPack(s, { ...noFacts, dates: new Map([[c.b1.id, failed]]) }, {}, { ...ctx, lang: 'es' });
     expect(p.gaps.find((g) => g.kind === 'unchecked')).toBeUndefined();
     expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
+  });
+});
+
+// Fourth review of PR #320.
+describe('the printed pack, fourth review', () => {
+  const tx = 'ab'.repeat(32);
+  const on = (at: string): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 1,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version: 'v1', address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const withFile = (r: StrainRecord, name: string): StrainRecord => ({
+    ...r,
+    document: {
+      ...(r.document as NonNullable<StrainRecord['document']>),
+      files: [{ name, sha256: 'ef'.repeat(32), size: 1 }],
+    },
+  });
+
+  it('a date on Midnight far after the document date is said plainly: no ⚠, no box, in either part', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-09-03T12:00:00Z')],
+    ]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(p.items.find((i) => i.record.id === 'B-0042')?.flag).toBe('muchLater');
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).not.toContain('⚠');
+    expect(h).not.toContain('class="flag"');
+    expect(h).toContain('(posterior a la fecha del documento)');
+  });
+
+  it('the files to attach are only those of records that print', () => {
+    const c = chain();
+    const b1 = withFile(c.b1, 'hoja-B-0042.txt');
+    const b2 = withFile(c.b2, 'hoja-B-0043.txt');
+    const s = selectPack([c.source, c.bare, b1, b2], PERIOD);
+    const dates = new Map<string, DateFacts>([[b1.id, on('2026-06-03T12:00:00Z')]]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(filesToAttachOnPaper(p).map((f) => f.name)).toEqual(['hoja-B-0042.txt']);
+  });
+
+  it('the variety help line covers a number completed by hand; the signature names the dates on Midnight', () => {
+    expect(es.t('app.pack.doc.varietyHelp')).toContain('completado a mano en esta hoja');
+    expect(es.t('app.pack.doc.signScope')).toContain('las fechas en Midnight');
   });
 });

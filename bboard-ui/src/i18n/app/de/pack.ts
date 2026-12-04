@@ -62,7 +62,7 @@ export const pack = {
   'app.pack.doc.gapsNone': 'Nichts fehlt, soweit diese VeilCore-Einträge es zeigen.',
   'app.pack.doc.variety': '1. Verwendete eingetragene Sorte',
   'app.pack.doc.varietyHelp':
-    'Die Pflanzen oder Stämme, die die Anbauchargen nennen. Die Registernummer ist die, die der Inhaber in den VeilCore-Eintrag geschrieben und versiegelt hat; niemand hat sie mit dem Register abgeglichen.',
+    'Die Pflanzen oder Stämme, die die Anbauchargen nennen. Die Registernummer ist die, die der Verein angegeben hat: versiegelt in seinem VeilCore-Datensatz oder von Hand auf diesem Blatt ergänzt; niemand hat sie mit dem Register abgeglichen.',
   'app.pack.doc.col.variety': 'Sorte',
   'app.pack.doc.col.registration': 'Registernummer der Sorte',
   'app.pack.doc.col.record': 'VeilCore-ID',
@@ -221,13 +221,13 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore-Datensatz',
   'app.pack.doc.col.sha': 'Code der Datei (SHA-256)',
   'app.pack.doc.signScope':
-    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssumme, die Daten, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
+    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssumme, die Daten auf Midnight, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
   'app.pack.gap.netLater.one':
     'Ein VeilCore-Datensatz wurde mehr als eine Woche nach seinem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren ihn.',
   'app.pack.gap.netLater.other':
     '{count} VeilCore-Datensätze wurden mehr als eine Woche nach ihrem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren sie.',
-  'app.pack.doc.netLaterShort': 'Nach dem Datum des Dokuments (siehe Abschnitt {n})',
-  'app.pack.doc.netAfterPeriodShort': 'Nach dem Zeitraum (siehe Abschnitt {n})',
+  'app.pack.doc.netLaterShort': 'nach dem Datum des Dokuments',
+  'app.pack.doc.netAfterPeriodShort': 'nach dem Zeitraum',
   'app.pack.doc.dateGiven': 'Vom Verein angegebenes Datum: {date}',
   'app.pack.doc.dateNetFailed': 'Datum auf Midnight: nicht bestätigt (siehe Prüflink)',
   'app.pack.gap.leftOut.one':

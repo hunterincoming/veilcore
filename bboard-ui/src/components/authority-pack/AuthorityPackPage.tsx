@@ -49,7 +49,7 @@ import {
   type PackForm,
   type PackPeriod,
 } from '../../veilcore/authority-pack';
-import { PackDocument, PACK_PRINT_STYLES, filesToAttach } from './PackDocument';
+import { PackDocument, PACK_PRINT_STYLES, filesToAttachOnPaper } from './PackDocument';
 import { errorReason } from '../../i18n/error-words';
 import { rememberPackMade } from '../../veilcore/pack-placement';
 import { readNumber } from '../../veilcore/field-set';
@@ -516,10 +516,10 @@ export const AuthorityPackPage: React.FC = () => {
             </Stack>
           )}
           {/* What an inspector needs beside the PDF: the files the association sealed, unchanged. */}
-          {pack && filesToAttach(pack).length > 0 && (
+          {pack && filesToAttachOnPaper(pack).length > 0 && (
             <Alert severity="info" variant="outlined" data-pack-attach="">
               {t('app.pack.form.attach', {
-                list: [...new Set(filesToAttach(pack).map((f) => f.name))].join(' · '),
+                list: [...new Set(filesToAttachOnPaper(pack).map((f) => f.name))].join(' · '),
               })}
             </Alert>
           )}

@@ -58,7 +58,7 @@ export const pack = {
   'app.pack.doc.gapsNone': 'これらのVeilCoreの記録から見て、不足はありません。',
   'app.pack.doc.variety': '1. 使用した登録品種',
   'app.pack.doc.varietyHelp':
-    '栽培バッチが指す植物または系統です。登録番号は、保有者がVeilCoreの記録に入力して封印したもので、公式の登録簿とは照合されていません。',
+    '栽培バッチが指す植物または系統です。登録番号は団体が示したもので、VeilCoreの記録に封印したものか、この用紙に手書きで記入したものです。公式の登録簿とは照合されていません。',
   'app.pack.doc.col.variety': '品種',
   'app.pack.doc.col.registration': '品種の登録番号',
   'app.pack.doc.col.record': 'VeilCore ID',
@@ -206,11 +206,11 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCoreの記録',
   'app.pack.doc.col.sha': 'ファイルのコード（SHA-256）',
   'app.pack.doc.signScope':
-    'この署名により、団体は、この資料にある総株数、開花中の株数、関係する患者数、および自分のVeilCoreの記録に書いた内容が正しいことを、自らの責任で申告します。VeilCoreの参考の合計、日付、証明コード、確認リンクはVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
+    'この署名により、団体は、この資料にある総株数、開花中の株数、関係する患者数、および自分のVeilCoreの記録に書いた内容が正しいことを、自らの責任で申告します。VeilCoreの参考の合計、Midnight上の日付、証明コード、確認リンクはVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
   'app.pack.gap.netLater.other':
     '{count}件のVeilCoreの記録が、書類の日付から1週間以上後にMidnight上で日付が付けられています。資料に印を付けています。',
-  'app.pack.doc.netLaterShort': '書類の日付より後（第{n}節を参照）',
-  'app.pack.doc.netAfterPeriodShort': '期間より後（第{n}節を参照）',
+  'app.pack.doc.netLaterShort': '書類の日付より後',
+  'app.pack.doc.netAfterPeriodShort': '期間より後',
   'app.pack.doc.dateGiven': '団体が示した日付：{date}',
   'app.pack.doc.dateNetFailed': 'Midnight上の日付：確認できていません（確認リンクを参照）',
   'app.pack.gap.leftOut.other':

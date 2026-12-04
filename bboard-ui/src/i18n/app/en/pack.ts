@@ -67,7 +67,7 @@ export const pack = {
   'app.pack.doc.gapsNone': 'Nothing missing that these VeilCore records show.',
   'app.pack.doc.variety': '1. Registered variety used',
   'app.pack.doc.varietyHelp':
-    'The plants or strains the grow batches name. The registration number is the one the holder typed and sealed in the VeilCore record; nobody checked it against the register.',
+    'The plants or strains the grow batches name. The registration number is the one the association wrote: sealed in its VeilCore record, or completed by hand on this sheet; nobody checked it against the register.',
   'app.pack.doc.col.variety': 'Variety',
   'app.pack.doc.col.registration': 'Registration number',
   'app.pack.doc.col.record': 'VeilCore ID',
@@ -225,13 +225,13 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore record',
   'app.pack.doc.col.sha': 'File code (SHA-256)',
   'app.pack.doc.signScope':
-    'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sum, the dates, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
+    'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sum, the dates on Midnight, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
   'app.pack.gap.netLater.one':
     'One VeilCore record was dated on Midnight more than a week after its document date. The pack marks it.',
   'app.pack.gap.netLater.other':
     '{count} VeilCore records were dated on Midnight more than a week after their document date. The pack marks them.',
-  'app.pack.doc.netLaterShort': 'Later than the document date (see section {n})',
-  'app.pack.doc.netAfterPeriodShort': 'After the period (see section {n})',
+  'app.pack.doc.netLaterShort': 'later than the document date',
+  'app.pack.doc.netAfterPeriodShort': 'after the period',
   'app.pack.doc.dateGiven': 'Date given by the association: {date}',
   'app.pack.doc.dateNetFailed': 'Date on Midnight: not confirmed (see the check link)',
   'app.pack.gap.leftOut.one':

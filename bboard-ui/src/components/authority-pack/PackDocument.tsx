@@ -234,9 +234,6 @@ const Screen: React.FC<{ children: React.ReactNode; as?: 'span' | 'p'; className
   className,
 }) => React.createElement(as, { 'data-no-print': '', ...(className ? { className } : {}) }, children);
 
-/** Drawn as a warning box: far after the document date, or after the period. */
-export const boxedFlag = (f: PackItem['flag']): boolean => f === 'muchLater' || f === 'afterPeriod';
-
 /** The document date, and the date on Midnight beside it, in the pack's language. */
 export const dateWords = (item: PackItem, tr: Translator): { written: string; net: string; flag?: string } => {
   const at = item.net ? packMoment(item.net.at, tr) : undefined;
@@ -267,9 +264,7 @@ const Dates: React.FC<{
   day: string;
   tr: Translator;
   short?: boolean;
-  /** The number the proofs section prints under, which the short flag points to. */
-  proofs?: number;
-}> = ({ item, day, tr, short = false, proofs = 0 }) => {
+}> = ({ item, day, tr, short = false }) => {
   const w = item ? dateWords(item, tr) : undefined;
   const netDay = item?.net ? packDayOf(item.net.at, tr.lang) : undefined;
   const written = w?.written ?? tr.t('app.pack.doc.dateWritten', { date: packDay(day, tr.lang) });
@@ -278,28 +273,30 @@ const Dates: React.FC<{
       ? tr.t('app.pack.doc.dateNet', { date: packDay(netDay, tr.lang) })
       : tr.t(item?.netFailed ? 'app.pack.doc.dateNetFailed' : 'app.pack.doc.dateNetNone')
     : (w?.net ?? tr.t('app.pack.doc.dateNetNone'));
+  // Said plainly, as a fact about the two dates: no warning sign and no box on the signed page.
   const flag = short
     ? item?.flag &&
-      tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriodShort' : 'app.pack.doc.netLaterShort', {
-        n: proofs,
-      })
+      tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriodShort' : 'app.pack.doc.netLaterShort')
     : w?.flag;
-  const boxed = boxedFlag(item?.flag);
   return (
     <span data-pack-dates="">
       <span data-date-written="">{written}</span>
       <br />
       <span data-date-net="">{net}</span>
-      {flag && (
-        <>
-          <br />
-          {/* Boxed only when it matters (far later, or after the period); a plain line otherwise. */}
-          <span className={boxed ? 'flag' : 'flag-plain'} data-date-flag={item?.flag}>
-            {boxed ? '⚠ ' : ''}
-            {flag}
+      {flag &&
+        (short ? (
+          <span className="flag-plain" data-date-flag={item?.flag}>
+            {' '}
+            ({flag})
           </span>
-        </>
-      )}
+        ) : (
+          <>
+            <br />
+            <span className="flag-plain" data-date-flag={item?.flag}>
+              {flag}
+            </span>
+          </>
+        ))}
     </span>
   );
 };
@@ -475,6 +472,25 @@ const ProofBlock: React.FC<{ item: PackItem; tr: Translator; onPaper?: boolean }
   );
 };
 
+/**
+ * The records left off paper: not printable (authority-pack.ts printable), and a lab report about
+ * lots none of which is on paper.
+ */
+export const offPaperIds = (pack: AuthorityPack): Set<string> => {
+  const off = new Set(pack.items.filter((i) => !printable(i)).map((i) => i.record.id));
+  const lotsOfReport = new Map<string, string[]>();
+  for (const [lotId, lines] of pack.selection.reports)
+    for (const r of lines) lotsOfReport.set(r.id, [...(lotsOfReport.get(r.id) ?? []), lotId]);
+  for (const [reportId, lotIds] of lotsOfReport) if (lotIds.every((l) => off.has(l))) off.add(reportId);
+  return off;
+};
+
+/** The files of the records that go on paper: what the association attaches. */
+export const filesToAttachOnPaper = (pack: AuthorityPack) => {
+  const off = offPaperIds(pack);
+  return filesToAttach(pack).filter((f) => !off.has(f.record.id));
+};
+
 /** The files sealed in the pack's document records, each once, for the association to attach. */
 export const filesToAttach = (pack: AuthorityPack): { record: StrainRecord; name: string; sha256: string }[] =>
   pack.items.flatMap((i) =>
@@ -493,12 +509,7 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
     [...xs].sort((a, b) => (netOrder.get(a.r.id) ?? 0) - (netOrder.get(b.r.id) ?? 0));
   const files = filesToAttach(pack);
   // A record that doesn't go on paper (authority-pack.ts printable): everything about it is screen-only.
-  const offPaper = new Set(pack.items.filter((i) => !printable(i)).map((i) => i.record.id));
-  // A lab report about lots none of which is on paper stays off it too.
-  const lotsOfReport = new Map<string, string[]>();
-  for (const [lotId, lines] of s.reports)
-    for (const r of lines) lotsOfReport.set(r.id, [...(lotsOfReport.get(r.id) ?? []), lotId]);
-  for (const [reportId, lotIds] of lotsOfReport) if (lotIds.every((l) => offPaper.has(l))) offPaper.add(reportId);
+  const offPaper = offPaperIds(pack);
   const goesOnPaper = (r: StrainRecord): boolean => !offPaper.has(r.id);
   const off = (r: StrainRecord) => (goesOnPaper(r) ? {} : { 'data-no-print': '' });
   // A lot is on paper only with a report that is.
@@ -728,7 +739,7 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
                   ))}
                 </td>
                 <td data-label={col.date}>
-                  <Dates item={itemOf.get(r.id)} day={itemOf.get(r.id)?.day ?? ''} tr={tr} short proofs={no.proofs} />
+                  <Dates item={itemOf.get(r.id)} day={itemOf.get(r.id)?.day ?? ''} tr={tr} short />
                 </td>
                 <td data-label={col.figures}>{figuresOf(r, tr)}</td>
                 <td data-label={col.about}>{role === 'source' ? '' : aboutWords(r)}</td>
