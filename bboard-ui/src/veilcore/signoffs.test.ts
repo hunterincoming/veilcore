@@ -54,12 +54,12 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 53 refusals, 21 histories', () => {
+  it('6 name commitments, 5 objects, 57 refusals, 30 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 53, 21]);
+    ]).toEqual([6, 5, 57, 30]);
   });
 });

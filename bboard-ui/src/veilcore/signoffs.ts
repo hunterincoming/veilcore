@@ -14,6 +14,12 @@
 //     clock is shown beside it, with the gap, and never orders anything;
 //   - ties go against the sign-off (same second as a suspension: after it);
 //   - a suspension can be set in the past, and every sign-off it catches says so.
+// And from a second review (4 Dec 2026), each with a vector: an organisation's id is fixed by its
+// first charter; a restart needs the recovery or outward key; enrolments, key changes and
+// checkpoints name the charter in force when they are dated, signed by its admins; anyone who
+// signed made or corrected for a record can't approve it, whatever that sign-off's timing; only a
+// pinned timestamp authority's time leads; the earliest sealing counts; a reinstatement lifts
+// the one suspension it names; a compromised admin key can be suspended from a past date.
 //
 // It is tested against the SDK's vectors (fixtures/signoffs-v1.json), which were made from the
 // specification's text with node:crypto alone, not with this code.
@@ -97,6 +103,7 @@ export const timeSeconds = (v: unknown): number | undefined => {
   if (mo < 1 || mo > 12 || d < 1 || h > 23 || mi > 59 || s > 59) return undefined;
   if (d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return undefined;
   let offset = 0;
+  if (m[7] === '-00:00') return undefined; // RFC 3339: offset unknown
   if (m[7] !== 'Z') {
     const oh = Number(m[9]);
     const om = Number(m[10]);
@@ -180,8 +187,12 @@ const enrolmentForm = (cs: Obj): string | undefined => {
 
 const keyChangeForm = (cs: Obj): string | undefined => {
   const req = ['format', 'charter', 'personId', 'staffKey', 'change', 'reason', 'signedAt', 'timeZone'];
-  if (!exactly(cs, req, cs.change === 'suspend' ? ['validUntil', 'compromisedFrom'] : [])) return 'members';
   if (cs.change !== 'suspend' && cs.change !== 'reinstate') return 'change';
+  if (
+    cs.change === 'reinstate' ? !exactly(cs, [...req, 'lifts']) : !exactly(cs, req, ['validUntil', 'compromisedFrom'])
+  )
+    return 'members';
+  if (cs.change === 'reinstate' && !isId(cs.lifts)) return 'lifts';
   if (!isId(cs.charter) || !isPerson(cs.personId) || !isDid(cs.staffKey)) return 'an id or key';
   if ('validUntil' in cs && !isTime(cs.validUntil)) return 'validUntil';
   if ('compromisedFrom' in cs && !isTime(cs.compromisedFrom)) return 'compromisedFrom';
@@ -335,11 +346,15 @@ export const disclosureOpens = (disclosure: unknown, commit: string): disclosure
 
 // ---- reading a history (SPEC 11.13.3 to 11.13.9) ----------------------------------------------
 
-export type Dated = { readonly rfc3161?: string; readonly batch?: string };
+/**
+ * One sealing's dates: the RFC 3161 token's time (and whether the verifier pins its timestamp
+ * authority, having checked the token's chain), and the batch's time.
+ */
+export type Dated = { readonly rfc3161?: string; readonly pinned?: boolean; readonly batch?: string };
 export type HistoryInput = {
   readonly objects: readonly unknown[];
-  /** Each object's dated time, by id. */
-  readonly dates: Readonly<Record<string, Dated>>;
+  /** Each object's datings by id: one, or several when the same object was sealed more than once. */
+  readonly dates: Readonly<Record<string, Dated | readonly Dated[]>>;
   /** By proof code: a record's own dated time, and when a correction superseded it. */
   readonly records?: Readonly<Record<string, { readonly dated?: string; readonly superseded?: string }>>;
   /** Checkpoint heads an auditor kept from an earlier audit. */
@@ -391,12 +406,38 @@ type Item = {
   org: string;
   cs: Obj;
   signers: string[] | undefined;
+  /** The dated time (SPEC 11.13.7): the earliest of a pinned token's time, else the batch's. */
   t: number | undefined;
   batchOnly: boolean;
+  tokenSetAside: boolean;
 };
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const str = (v: unknown) => v as string;
+
+/** SPEC 11.13.7: the dated time of one object, from all its sealings. */
+export const datedTime = (
+  d: Dated | readonly Dated[] | undefined,
+): { t?: number; batchOnly: boolean; tokenSetAside: boolean } => {
+  const all: readonly Dated[] = d === undefined ? [] : Array.isArray(d) ? d : [d as Dated];
+  let best: { t: number; batch: boolean } | undefined;
+  let tokenSetAside = false;
+  for (const e of all) {
+    const token = timeSeconds(e.rfc3161);
+    if (token !== undefined && e.pinned !== true) tokenSetAside = true;
+    const t = token !== undefined && e.pinned === true ? token : timeSeconds(e.batch);
+    const batch = !(token !== undefined && e.pinned === true);
+    if (t !== undefined && (best === undefined || t < best.t)) best = { t, batch };
+  }
+  return { t: best?.t, batchOnly: best?.batch ?? false, tokenSetAside };
+};
+
+/** SPEC 11.13.2: the org a version-1 charter fixes, from its credentialSubject without org. */
+export const genesisOrg = (cs: Obj): string => {
+  const { org: _org, ...rest } = cs;
+  void _org;
+  return hex(sha256(new Uint8Array([...utf8('veilcore:org:v1'), 0, ...utf8(jcs(rest))]))).slice(0, 32);
+};
 
 export const readHistory = (input: HistoryInput): HistoryReport => {
   const items: Item[] = [];
@@ -405,21 +446,21 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
     if (!form.ok) continue;
     const obj = o as Obj;
     const id = signoffObjectId(obj);
-    const d = input.dates[id];
-    const t = timeSeconds(d?.rfc3161) ?? timeSeconds(d?.batch);
+    const dated = datedTime(input.dates[id]);
     items.push({
       id,
       kind: form.kind,
       org: str(obj.issuer).slice('urn:veilcore:org:'.length),
       cs: obj.credentialSubject as Obj,
       signers: proofSigners(obj),
-      t,
-      batchOnly: timeSeconds(d?.rfc3161) === undefined && t !== undefined,
+      t: dated.t,
+      batchOnly: dated.batchOnly,
+      tokenSetAside: dated.tokenSetAside,
     });
   }
   const of = (k: Kind) => items.filter((i) => i.kind === k);
 
-  // -- charters --
+  // ---- charters (11.13.3) ----
   const charters = new Map(of('charter').map((c) => [c.id, c]));
   const adminKeys = (c: Item) => new Map((c.cs.admins as Obj[]).map((a) => [str(a.key), str(a.personId)]));
   const adminPersons = (c: Item) => new Set((c.cs.admins as Obj[]).map((a) => str(a.personId)));
@@ -429,6 +470,7 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
     charterWhy.set(c.id, 'unknown-previous'); // a cycle can't be valid
     const why = ((): string | null => {
       if (!c.signers) return 'bad-signature';
+      if (c.cs.version === 1 && genesisOrg(c.cs) !== c.org) return 'org-not-genesis';
       const own = adminKeys(c);
       const allowed = new Set(own.keys());
       let prev: Item | undefined;
@@ -454,16 +496,21 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
           (old.cs.version as number) >= (c.cs.version as number)
         )
           return 'unknown-previous';
+        if ('recovery' in old.cs) allowed.add(str(old.cs.recovery));
         if ('outwardKey' in old.cs) allowed.add(str(old.cs.outwardKey));
       }
-      if (c.signers.some((s) => !allowed.has(s))) return 'unknown-signer';
-      const people = (m: Map<string, string>) => new Set(c.signers!.filter((s) => m.has(s)).map((s) => m.get(s)!)).size;
+      const signers = c.signers;
+      if (signers.some((s) => !allowed.has(s))) return 'unknown-signer';
+      const people = (m: Map<string, string>) => new Set(signers.filter((s) => m.has(s)).map((s) => m.get(s)!)).size;
       if (people(own) < (c.cs.threshold as number)) return 'too-few-admins';
       if (prev) {
-        const recovered = 'recovery' in prev.cs && c.signers.includes(str(prev.cs.recovery)) ? 1 : 0;
+        const recovered = 'recovery' in prev.cs && signers.includes(str(prev.cs.recovery)) ? 1 : 0;
         if (people(adminKeys(prev)) + recovered < (prev.cs.threshold as number)) return 'too-few-admins';
       }
-      if (old && 'outwardKey' in old.cs && !c.signers.includes(str(old.cs.outwardKey))) return 'outward-key-missing';
+      if (old) {
+        const vouched = [old.cs.recovery, old.cs.outwardKey].some((k) => typeof k === 'string' && signers.includes(k));
+        if (!vouched) return 'restart-unsigned';
+      }
       return null;
     })();
     charterWhy.set(c.id, why);
@@ -474,20 +521,34 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
     const c = charters.get(str(id));
     return c && c.org === org && charterInvalid(c) === null ? c : undefined;
   };
+  /** The charter in force at t: highest version dated at or before t; then the earlier dated; then the lower id. */
   const inForce = (org: string, t: number): Item | undefined =>
     validCharters
       .filter((c) => c.org === org && c.t !== undefined && c.t <= t)
-      .sort((a, b) => (b.cs.version as number) - (a.cs.version as number) || b.t! - a.t! || (a.id < b.id ? -1 : 1))[0];
+      .sort((a, b) => (b.cs.version as number) - (a.cs.version as number) || a.t! - b.t! || (a.id < b.id ? -1 : 1))[0];
+  const afterRestart = (c: Item): boolean =>
+    'restartOf' in c.cs || ('previous' in c.cs && afterRestart(charters.get(str(c.cs.previous))!));
   const chartersOut: Validity[] = [...charters.values()].map((c) => {
     const why = charterInvalid(c);
     if (why) return { id: c.id, valid: false, findings: [why] };
     const findings: string[] = [];
+    const persons = adminPersons(c).size;
     if ('restartOf' in c.cs) findings.push('restarted');
     if ('previous' in c.cs && validCharters.some((o) => o !== c && o.org === c.org && o.cs.previous === c.cs.previous))
       findings.push('fork');
-    if (adminPersons(c).size === 1) findings.push('single-admin');
+    if (persons === 1) findings.push('single-admin');
+    if (persons > 1 && c.cs.threshold === 1) findings.push('threshold-one');
     return { id: c.id, valid: true, findings: findings.sort() };
   });
+  /** The charter an object made at t must name: the one in force then (11.13.4, 11.13.5, 11.13.8). */
+  const charterFor = (x: Item): { charter?: Item; why?: string } => {
+    if (!x.signers) return { why: 'bad-signature' };
+    if (x.t === undefined) return { why: 'undated' };
+    const named = charterOk(x.cs.charter, x.org);
+    if (!named) return { why: 'unknown-charter' };
+    if (inForce(x.org, x.t)?.id !== named.id) return { why: 'charter-not-in-force' };
+    return { charter: named };
+  };
 
   // Admin people who count for an enrolment or reinstatement of `person` under charter `c`.
   const countingAdmins = (c: Item, signers: readonly string[], person: string): number => {
@@ -502,143 +563,174 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
     ).size;
   };
 
-  // -- enrolments --
-  const enrolWhy = new Map<string, string | null>();
-  for (const e of of('enrolment')) {
-    const c = charterOk(e.cs.charter, e.org);
-    const keys = c ? adminKeys(c) : undefined;
-    enrolWhy.set(
-      e.id,
-      !e.signers
-        ? 'bad-signature'
-        : !c || !keys
-          ? 'unknown-charter'
-          : e.signers.some((s) => s !== e.cs.staffKey && !keys.has(s))
-            ? 'unknown-signer'
-            : !e.signers.includes(str(e.cs.staffKey))
-              ? 'staff-key-did-not-sign'
-              : countingAdmins(c, e.signers, str(e.cs.personId)) < (c.cs.threshold as number)
-                ? 'too-few-admins'
-                : null,
-    );
-  }
-  // One key, one person: the earliest dated valid enrolment of a key decides whose it is.
-  const enrolSort = (a: Item, b: Item) => (a.t ?? Infinity) - (b.t ?? Infinity) || (a.id < b.id ? -1 : 1);
-  const firstOwner = new Map<string, string>();
-  for (const e of of('enrolment')
-    .filter((x) => enrolWhy.get(x.id) === null)
-    .sort(enrolSort)) {
-    const k = str(e.cs.staffKey);
-    const owner = firstOwner.get(k);
-    if (owner === undefined) firstOwner.set(k, str(e.cs.personId));
-    else if (owner !== e.cs.personId) enrolWhy.set(e.id, 'key-other-person');
-  }
-  const validEnrolments = of('enrolment').filter((e) => enrolWhy.get(e.id) === null);
-  const enrolmentsOf = (key: string, person: string) =>
-    validEnrolments.filter((e) => e.cs.staffKey === key && e.cs.personId === person && e.org !== undefined);
-  const enrolmentsOut: Validity[] = of('enrolment').map((e) => {
-    const why = enrolWhy.get(e.id);
-    return { id: e.id, valid: !why, findings: why ? [why] : [] };
-  });
+  // ---- enrolments (11.13.4), first without suspensions: key changes need to know who is whose ----
+  const enrolWhyWith = (
+    e: Item,
+    ignored: (key: string, t: number) => boolean,
+  ): { why: string | null; dropped: boolean } => {
+    const { charter: c, why } = charterFor(e);
+    if (!c) return { why: why!, dropped: false };
+    const keys = adminKeys(c);
+    const signers = e.signers!;
+    if (e.cs.staffKey === c.cs.recovery) return { why: 'recovery-key', dropped: false };
+    if (signers.some((s) => s !== e.cs.staffKey && !keys.has(s))) return { why: 'unknown-signer', dropped: false };
+    if (!signers.includes(str(e.cs.staffKey))) return { why: 'staff-key-did-not-sign', dropped: false };
+    const counted = signers.filter((s) => !(keys.has(s) && ignored(s, e.t!)));
+    const dropped = counted.length !== signers.length;
+    if (countingAdmins(c, counted, str(e.cs.personId)) < (c.cs.threshold as number))
+      return { why: 'too-few-admins', dropped };
+    return { why: null, dropped };
+  };
+  // One key, one person in an organisation: the earliest dated valid enrolment decides whose it is.
+  const ownership = (whys: Map<string, string | null>) => {
+    const firstOwner = new Map<string, string>();
+    const sorted = of('enrolment')
+      .filter((x) => whys.get(x.id) === null)
+      .sort((a, b) => a.t! - b.t! || (a.id < b.id ? -1 : 1));
+    for (const e of sorted) {
+      const k = `${e.org} ${str(e.cs.staffKey)}`;
+      const owner = firstOwner.get(k);
+      if (owner === undefined) firstOwner.set(k, str(e.cs.personId));
+      else if (owner !== e.cs.personId) whys.set(e.id, 'key-other-person');
+    }
+  };
+  const prelimWhy = new Map(of('enrolment').map((e) => [e.id, enrolWhyWith(e, () => false).why]));
+  ownership(prelimWhy);
+  const prelim = of('enrolment').filter((e) => prelimWhy.get(e.id) === null);
 
-  // -- key changes --
+  // ---- key changes (11.13.5) ----
   const changeWhy = new Map<string, string | null>();
   const changeFindings = new Map<string, string[]>();
-  type Suspension = { key: string; dated: number; from: number };
+  type Suspension = { id: string; key: string; dated: number; from: number };
   const suspensions: Suspension[] = [];
-  const reinstatements: { key: string; dated: number }[] = [];
-  for (const k of of('keyChange')) {
-    const c = charterOk(k.cs.charter, k.org);
+  const reinstatements: { key: string; dated: number; lifts: string }[] = [];
+  const targetOk = (k: Item, c: Item, enrolled: readonly Item[]) => {
     const person = str(k.cs.personId);
-    const staffKey = str(k.cs.staffKey);
-    const keys = c ? adminKeys(c) : undefined;
-    const personKeys = new Set(validEnrolments.filter((e) => e.cs.personId === person).map((e) => str(e.cs.staffKey)));
-    const suspend = k.cs.change === 'suspend';
-    const why = !k.signers
-      ? 'bad-signature'
-      : !c || !keys
-        ? 'unknown-charter'
-        : enrolmentsOf(staffKey, person).length === 0
-          ? 'not-enrolled'
-          : suspend && k.signers.some((s) => !keys.has(s) && !personKeys.has(s))
-            ? 'not-allowed'
-            : !suspend && k.signers.some((s) => !keys.has(s))
-              ? 'unknown-signer'
-              : !suspend && countingAdmins(c, k.signers, person) < (c.cs.threshold as number)
-                ? 'too-few-admins'
-                : k.t === undefined
-                  ? 'undated'
-                  : null;
+    const key = str(k.cs.staffKey);
+    return (
+      enrolled.some((e) => e.org === k.org && e.cs.staffKey === key && e.cs.personId === person) ||
+      adminKeys(c).get(key) === person
+    );
+  };
+  const personKeys = (person: string, org: string, c: Item, enrolled: readonly Item[]) =>
+    new Set([
+      ...enrolled.filter((e) => e.org === org && e.cs.personId === person).map((e) => str(e.cs.staffKey)),
+      ...[...adminKeys(c)].filter(([, p]) => p === person).map(([key]) => key),
+    ]);
+  const changes = of('keyChange');
+  // Suspensions first: who may suspend depends on nothing suspended.
+  for (const k of changes.filter((x) => x.cs.change === 'suspend')) {
+    const { charter: c, why: early } = charterFor(k);
+    const why =
+      early ??
+      (!targetOk(k, c!, prelim)
+        ? 'not-enrolled'
+        : k.signers!.some((s) => !adminKeys(c!).has(s) && !personKeys(str(k.cs.personId), k.org, c!, prelim).has(s))
+          ? 'not-allowed'
+          : null);
     changeWhy.set(k.id, why);
     const findings: string[] = [];
-    if (!why && k.t !== undefined) {
-      if (suspend) {
-        const from = Math.min(
-          k.t,
-          ...[k.cs.validUntil, k.cs.compromisedFrom].map(timeSeconds).filter((x): x is number => x !== undefined),
-        );
-        suspensions.push({ key: staffKey, dated: k.t, from });
-        if (from < k.t) findings.push('retroactive');
-      } else reinstatements.push({ key: staffKey, dated: k.t });
+    if (why === null) {
+      const from = Math.min(
+        k.t!,
+        ...[k.cs.validUntil, k.cs.compromisedFrom].map(timeSeconds).filter((x): x is number => x !== undefined),
+      );
+      suspensions.push({ id: k.id, key: str(k.cs.staffKey), dated: k.t!, from });
+      if (from < k.t!) findings.push('retroactive');
     }
     changeFindings.set(k.id, findings);
   }
-  const keyChangesOut: Validity[] = of('keyChange').map((k) => {
+  const everSuspendedBy = (key: string, t: number) => suspensions.some((s) => s.key === key && s.from <= t);
+  for (const k of changes.filter((x) => x.cs.change === 'reinstate')) {
+    const { charter: c, why: early } = charterFor(k);
+    const findings: string[] = [];
+    let why: string | null = early ?? null;
+    if (!why) {
+      const keys = adminKeys(c!);
+      const counted = k.signers!.filter((s) => !everSuspendedBy(s, k.t!));
+      const lifted = suspensions.find((s) => s.id === k.cs.lifts);
+      why = !targetOk(k, c!, prelim)
+        ? 'not-enrolled'
+        : k.signers!.some((s) => !keys.has(s))
+          ? 'unknown-signer'
+          : countingAdmins(c!, counted, str(k.cs.personId)) < (c!.cs.threshold as number)
+            ? 'too-few-admins'
+            : !lifted || lifted.key !== k.cs.staffKey || lifted.dated >= k.t!
+              ? 'unknown-suspension'
+              : null;
+      if (!why) {
+        reinstatements.push({ key: str(k.cs.staffKey), dated: k.t!, lifts: lifted!.id });
+        if (counted.length !== k.signers!.length) findings.push('admin-key-suspended');
+      }
+    }
+    changeWhy.set(k.id, why);
+    changeFindings.set(k.id, findings);
+  }
+  const keyChangesOut: Validity[] = changes.map((k) => {
     const why = changeWhy.get(k.id);
     return { id: k.id, valid: !why, findings: why ? [why] : (changeFindings.get(k.id) ?? []) };
   });
-  /** SPEC 11.13.5: is this key suspended at t? Ties go against the sign-off. */
+  /** SPEC 11.13.5: is this key suspended at t? Ties go against the signer. */
   const suspendedAt = (key: string, t: number): string[] => {
     const out = new Set<string>();
     for (const s of suspensions) {
       if (s.key !== key || s.from > t) continue;
-      const reinstated = reinstatements.some((r) => r.key === key && r.dated > s.dated && r.dated < t);
-      if (reinstated) continue;
+      if (reinstatements.some((r) => r.lifts === s.id && r.dated > s.dated && r.dated < t)) continue;
       out.add(t >= s.dated ? 'after-suspension' : 'marked-suspect');
     }
     return [...out];
   };
+
+  // ---- enrolments, final: a suspended admin key's proof does not count ----
+  const enrolWhy = new Map<string, string | null>();
+  const enrolDropped = new Set<string>();
+  for (const e of of('enrolment')) {
+    const r = enrolWhyWith(e, (key, t) => suspendedAt(key, t).length > 0);
+    enrolWhy.set(e.id, r.why);
+    if (r.dropped) enrolDropped.add(e.id);
+  }
+  ownership(enrolWhy);
+  const validEnrolments = of('enrolment').filter((e) => enrolWhy.get(e.id) === null);
+  const enrolmentsOf = (key: string, person: string, org: string) =>
+    validEnrolments.filter((e) => e.org === org && e.cs.staffKey === key && e.cs.personId === person);
+  const enrolmentsOut: Validity[] = of('enrolment').map((e) => {
+    const why = enrolWhy.get(e.id);
+    return { id: e.id, valid: !why, findings: why ? [why] : enrolDropped.has(e.id) ? ['admin-key-suspended'] : [] };
+  });
   const activePeople = (org: string, t: number): number =>
     new Set(
       validEnrolments
-        .filter(
-          (e) => e.org === org && e.t !== undefined && e.t <= t && suspendedAt(str(e.cs.staffKey), t).length === 0,
-        )
+        .filter((e) => e.org === org && e.t! <= t && suspendedAt(str(e.cs.staffKey), t).length === 0)
         .map((e) => str(e.cs.personId)),
     ).size;
 
-  // -- sign-offs: pass 1, each on its own --
-  type S = Item & { signer?: string; findings: string[]; stopped: boolean; charter?: Item };
-  const signoffs: S[] = of('signoff').map((s) => ({ ...s, signer: s.signers?.[0], findings: [], stopped: false }));
+  // ---- sign-offs: pass 1, each on its own (11.13.9, first table) ----
+  type S = Item & { signer?: string; findings: string[]; charter?: Item };
+  const signoffs: S[] = of('signoff').map((s) => ({ ...s, signer: s.signers?.[0], findings: [] }));
   for (const s of signoffs) {
-    const stop = (f: string) => {
-      s.findings.push(f);
-      s.stopped = true;
-    };
     if (!s.signer) {
-      stop('bad-signature');
+      s.findings.push('bad-signature');
       continue;
     }
+    if (s.tokenSetAside) s.findings.push('token-not-pinned');
     if (s.t === undefined) {
-      stop('undated');
+      s.findings.push('undated');
       continue;
     }
     const t = s.t;
     s.charter = charterOk(s.cs.charter, s.org) ? inForce(s.org, t) : undefined;
     if (!s.charter) {
-      stop('unknown-charter');
+      s.findings.push('unknown-charter');
       continue;
     }
-    const mine = enrolmentsOf(s.signer, str(s.cs.personId));
+    const mine = enrolmentsOf(s.signer, str(s.cs.personId), s.org);
     if (mine.length === 0) {
-      stop('not-enrolled');
+      s.findings.push('not-enrolled');
       continue;
     }
-    const enrolment = mine
-      .filter((e) => e.t !== undefined && e.t <= t)
-      .sort((a, b) => b.t! - a.t! || (a.id < b.id ? -1 : 1))[0];
+    const enrolment = mine.filter((e) => e.t! <= t).sort((a, b) => b.t! - a.t! || (a.id < b.id ? -1 : 1))[0];
     if (!enrolment) {
-      stop('before-enrolment');
+      s.findings.push('before-enrolment');
       continue;
     }
     if (t < timeSeconds(enrolment.cs.validFrom)!) s.findings.push('before-valid-from');
@@ -649,12 +741,13 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
     if (gap < -300) s.findings.push('device-after-dated');
     if (gap > (s.charter.cs.gapLimitSeconds as number)) s.findings.push('gap');
     if (s.batchOnly) s.findings.push('batch-time');
+    if (afterRestart(s.charter)) s.findings.push('after-restart');
   }
   const passed = (s: S) => !s.findings.some((f) => REFUSING.has(f));
   const firstPass = new Set(signoffs.filter(passed).map((s) => s.id));
   const byIdMap = new Map(signoffs.map((s) => [s.id, s]));
 
-  // -- pass 2: withdrawals --
+  // ---- pass 2: withdrawals ----
   for (const w of signoffs) {
     if (w.cs.meaning !== 'withdrawn' || !firstPass.has(w.id)) continue;
     const target = byIdMap.get(str(w.cs.subject));
@@ -672,24 +765,45 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
   }
   const counted = (s: S) => firstPass.has(s.id) && !s.findings.includes('withdrawn');
 
-  // -- pass 3: against each other --
+  // ---- pass 3: against each other ----
+  /** Who made a record: anyone whose made or corrected verifies and is enrolled to them here, whatever its timing. */
+  const makersOf = (subject: string, org: string) =>
+    new Set(
+      signoffs
+        .filter(
+          (x) =>
+            (x.cs.meaning === 'made' || x.cs.meaning === 'corrected') &&
+            x.cs.subject === subject &&
+            x.org === org &&
+            x.signer !== undefined &&
+            enrolmentsOf(x.signer, str(x.cs.personId), org).length > 0,
+        )
+        .map((x) => str(x.cs.personId)),
+    );
   for (const s of signoffs) {
     if (!firstPass.has(s.id) || !s.charter) continue;
     const t = s.t!;
     const subject = str(s.cs.subject);
     const meaning = s.cs.meaning;
-    const made = signoffs.filter((x) => x.cs.meaning === 'made' && x.cs.subject === subject && firstPass.has(x.id));
     if (meaning === 'approved') {
-      if (made.some((m) => m.cs.personId === s.cs.personId)) {
+      const makers = makersOf(subject, s.org);
+      if (makers.has(str(s.cs.personId))) {
         if (s.charter.cs.soleOperator === true && activePeople(s.org, t) === 1) s.findings.push('sole-operator');
         else s.findings.push('self-approval');
       }
+      if (makers.size === 0) s.findings.push('maker-unknown');
       if (s.charter.cs.reviewBeforeApproval === true) {
         const reviewed = signoffs.some(
-          (r) => r.cs.meaning === 'reviewed' && r.cs.subject === subject && counted(r) && r.t! < t,
+          (r) =>
+            r.cs.meaning === 'reviewed' &&
+            r.cs.subject === subject &&
+            counted(r) &&
+            r.t! < t &&
+            !makers.has(str(r.cs.personId)),
         );
         if (!reviewed) s.findings.push('approved-before-review');
       }
+      const made = signoffs.filter((x) => x.cs.meaning === 'made' && x.cs.subject === subject && firstPass.has(x.id));
       const recordTime = timeSeconds(input.records?.[subject]?.dated) ?? Math.min(...made.map((m) => m.t!));
       if (Number.isFinite(recordTime) && t - recordTime > (s.charter.cs.approvalLimitDays as number) * 86400)
         s.findings.push('late-approval');
@@ -709,19 +823,16 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
       return { id: s.id, counts: !findings.some((f) => REFUSING.has(f)), findings };
     });
 
-  // -- checkpoints --
+  // ---- checkpoints (11.13.8) ----
   const cpWhy = new Map<string, string | null>();
   for (const cp of of('checkpoint')) {
-    const c = charterOk(cp.cs.charter, cp.org);
+    const { charter: c, why } = charterFor(cp);
     cpWhy.set(
       cp.id,
-      !cp.signers
-        ? 'bad-signature'
-        : !c
-          ? 'unknown-charter'
-          : cp.signers.length !== 1 || !adminKeys(c).has(cp.signers[0])
-            ? 'not-allowed'
-            : null,
+      why ??
+        (cp.signers!.length !== 1 || !adminKeys(c!).has(cp.signers![0]) || suspendedAt(cp.signers![0], cp.t!).length > 0
+          ? 'not-allowed'
+          : null),
     );
   }
   const validCps = of('checkpoint').filter((cp) => cpWhy.get(cp.id) === null);
@@ -748,7 +859,7 @@ export const readHistory = (input: HistoryInput): HistoryReport => {
   };
   heads.forEach(walk);
 
-  // -- keys: counters --
+  // ---- keys: counters ----
   const seen = new Map<string, number>();
   for (const s of signedBy) seen.set(s.signer!, Math.max(seen.get(s.signer!) ?? 0, s.cs.seq as number));
   for (const cp of validCps)
