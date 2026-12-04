@@ -31,7 +31,7 @@ import { isVaultKey, newVaultKeyValue, resealWith, setVaultKey, vaultKeyIfAny, t
 // The backup module is large (it reads every kind of record): loaded only when a file is made.
 import type { CheckResult, KeysOverride } from './backup';
 import { isObject, isString } from './json';
-import { outboxRecords } from './outbox';
+import { moveHolderStores, outboxRecords } from './outbox';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 const KEY = 'veilcore.handover.v1';
@@ -76,8 +76,12 @@ export class HandOverProblem extends Error {
       | 'storage'
       | 'notBackedUp'
       | 'busy'
-      | 'waiting',
+      | 'waiting'
+      | 'tooSoon'
+      | 'onHold',
     readonly count?: number,
+    /** For tooSoon and onHold: when it can go ahead (the registry's word, ISO). */
+    readonly until?: string,
   ) {
     super(`hand over: ${words}`);
   }
@@ -203,6 +207,11 @@ const call = async (method: string, path: string, holder: string, body?: unknown
   } catch {
     /* no body */
   }
+  // Refusals that wait for a time (veilcore-api holder-move.js): said with when.
+  const until = isObject(parsed) && isString(parsed.until) ? parsed.until : undefined;
+  if (res.status === 423) throw new HandOverProblem('onHold', undefined, until);
+  if (res.status === 429 && isObject(parsed) && parsed.code === 'move-too-soon')
+    throw new HandOverProblem('tooSoon', undefined, until);
   return { status: res.status, body: parsed };
 };
 
@@ -317,21 +326,7 @@ export const PER_HOLDER_STORES = [
   'veilcore.unsure.v1',
 ] as const;
 
-const moveHeldHere = (from: string, to: string): void => {
-  for (const name of PER_HOLDER_STORES) {
-    try {
-      const raw = localStorage.getItem(name);
-      if (!raw) continue;
-      const all: unknown = JSON.parse(raw);
-      if (!isObject(all) || !(from in all)) continue;
-      const next: Record<string, unknown> = { ...all, [to]: all[from] };
-      delete next[from];
-      localStorage.setItem(name, JSON.stringify(next));
-    } catch {
-      /* unreadable or blocked: left as it is */
-    }
-  }
-};
+const moveHeldHere = (from: string, to: string): void => moveHolderStores(from, to);
 
 /**
  * This browser drops the old keys and takes the new ones. The copy saved with VeilCore goes

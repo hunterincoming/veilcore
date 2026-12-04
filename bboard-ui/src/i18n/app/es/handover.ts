@@ -12,7 +12,7 @@ export const handover = {
   'app.handover.lead':
     'Para cuando se va alguien que tenía su archivo de copia de seguridad, su hoja de recuperación o una llave de acceso: una coordinadora, un empleado, un teléfono perdido.',
   'app.handover.what':
-    'Se crean cerraduras nuevas para sus registros y todos los registros pasan a ellas de una vez. Después, los archivos de copia, las hojas de recuperación y las llaves de acceso anteriores no abren nada de lo que guarda VeilCore.',
+    'Se crean cerraduras nuevas para sus registros y todos los registros pasan a ellas de una vez. Después, los archivos de copia, las hojas de recuperación y las llaves de acceso anteriores ya no abren sus registros (abajo: lo que todavía abren).',
   'app.handover.cant':
     'No puede recuperar lo que alguien ya copió mientras tenía acceso. Y un archivo de copia anterior todavía abre algunas cosas que no son registros: los canales de acuerdos de licencia (puede seguir leyendo y enviando liquidaciones de regalías en ellos), la clave de firma de un laboratorio (puede seguir firmando como su laboratorio) y las claves de reclamo de un prestamista. Para los registros ya fechados en Midnight, todavía puede responder a solicitudes de «demuéstrelo». Una copia anterior guardada con VeilCore que no se pudo borrar, o una copia de llave de acceso más antigua, contiene lo mismo.',
   'app.handover.others':
@@ -46,7 +46,7 @@ export const handover = {
   'app.handover.done.copy':
     'Su copia guardada con VeilCore se borró junto con las cerraduras anteriores. Vuelva a activarla en Ajustes para recuperar sus registros en un teléfono nuevo.',
   'app.handover.done.copyFailed':
-    'No se pudo borrar su copia anterior guardada con VeilCore. Solo contiene las cerraduras anteriores, que ya no abren nada. Active una nueva en Ajustes.',
+    'No se pudo borrar su copia anterior guardada con VeilCore. Contiene lo mismo que el archivo de copia anterior: ya no abre sus registros, pero todavía abre sus canales de acuerdos de licencia, la clave de firma de un laboratorio y las claves de reclamo de un prestamista. Bórrela en Ajustes desde un dispositivo que todavía la tenga, o contacte a VeilCore, y active una nueva.',
   'app.handover.done.records': 'Volver a mis registros',
   'app.handover.done.settings': 'Ir a Ajustes',
 
@@ -70,4 +70,10 @@ export const handover = {
   'app.handover.keyChanged':
     'Las cerraduras de estos registros se cambiaron en otro dispositivo, así que este ya no puede abrirlos. Abra aquí el archivo de copia más reciente para seguir. Si nadie de su confianza las cambió, contacte a VeilCore.',
   'app.handover.keyChangedRestore': 'Abrir el archivo de copia nuevo',
+  'app.handover.problem.tooSoon':
+    'Estas cerraduras se cambiaron hace menos de un día, así que todavía no se pueden volver a cambiar. Vuelva a intentarlo después de {time}.',
+  'app.handover.problem.onHold':
+    'VeilCore mantiene retenidos estos registros mientras revierte un cambio de cerraduras que hizo otra persona. Contacte a VeilCore antes de volver a intentarlo.',
+  'app.handover.problem.onHoldUntil':
+    'VeilCore mantiene retenidos estos registros tras revertir un cambio de cerraduras que hizo otra persona. Hasta {time}, solo puede seguir el cambio que se indicó a VeilCore: si es el suyo, pulse «Seguir» en el dispositivo donde lo empezó. Si no, contacte a VeilCore.',
 } satisfies Partial<AppTranslation>;

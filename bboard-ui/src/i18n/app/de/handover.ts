@@ -12,7 +12,7 @@ export const handover = {
   'app.handover.lead':
     'Für den Fall, dass jemand geht, der Ihre Sicherungsdatei, Ihr Wiederherstellungsblatt oder einen Passkey hatte: eine Koordinatorin, ein Mitarbeiter, ein verlorenes Handy.',
   'app.handover.what':
-    'Dabei entstehen neue Schlösser für Ihre Datensätze, und alle Datensätze werden auf einmal umgestellt. Danach öffnen alte Sicherungsdateien, Wiederherstellungsblätter und Passkeys nichts mehr, was VeilCore aufbewahrt.',
+    'Dabei entstehen neue Schlösser für Ihre Datensätze, und alle Datensätze werden auf einmal umgestellt. Danach öffnen alte Sicherungsdateien, Wiederherstellungsblätter und Passkeys Ihre Datensätze nicht mehr (unten: was sie weiterhin öffnen).',
   'app.handover.cant':
     'Was jemand schon kopiert hat, solange er Zugang hatte, lässt sich nicht zurückholen. Und eine alte Sicherungsdatei öffnet weiterhin einiges, das keine Datensätze sind: Kanäle von Lizenzgeschäften (sie kann dort weiter Lizenzgebührenabrechnungen lesen und senden), den Signaturschlüssel eines Labors (sie kann weiter als Ihr Labor signieren) und die Anspruchsschlüssel eines Kreditgebers. Für Datensätze, die schon auf Midnight datiert sind, kann sie weiterhin „Beweisen Sie es“-Anfragen beantworten. Eine alte bei VeilCore gespeicherte Kopie, die nicht gelöscht werden konnte, oder eine ältere Passkey-Kopie enthält dasselbe.',
   'app.handover.others':
@@ -47,7 +47,7 @@ export const handover = {
   'app.handover.done.copy':
     'Ihre bei VeilCore gespeicherte Kopie ist mit den alten Schlössern gelöscht worden. Richten Sie sie in den Einstellungen neu ein, um Ihre Datensätze auf einem neuen Handy zurückzubekommen.',
   'app.handover.done.copyFailed':
-    'Ihre alte bei VeilCore gespeicherte Kopie konnte nicht gelöscht werden. Sie enthält nur die alten Schlösser, die nichts mehr öffnen. Richten Sie in den Einstellungen eine neue ein.',
+    'Ihre alte bei VeilCore gespeicherte Kopie konnte nicht gelöscht werden. Sie enthält, was die alte Sicherungsdatei enthält: Ihre Datensätze öffnet sie nicht mehr, aber weiterhin Ihre Kanäle von Lizenzgeschäften, den Signaturschlüssel eines Labors und die Anspruchsschlüssel eines Kreditgebers. Löschen Sie sie in den Einstellungen auf einem Gerät, das sie noch hat, oder wenden Sie sich an VeilCore, und richten Sie eine neue ein.',
   'app.handover.done.records': 'Zurück zu meinen Datensätzen',
   'app.handover.done.settings': 'Zu den Einstellungen',
 
@@ -73,4 +73,10 @@ export const handover = {
   'app.handover.keyChanged':
     'Die Schlösser dieser Datensätze wurden auf einem anderen Gerät gewechselt, daher kann dieses sie nicht mehr öffnen. Öffnen Sie hier die neueste Sicherungsdatei, um weiterzumachen. Hat sie niemand gewechselt, dem Sie vertrauen, wenden Sie sich an VeilCore.',
   'app.handover.keyChangedRestore': 'Neue Sicherungsdatei öffnen',
+  'app.handover.problem.tooSoon':
+    'Diese Schlösser wurden vor weniger als einem Tag gewechselt und können noch nicht erneut gewechselt werden. Versuchen Sie es nach {time} wieder.',
+  'app.handover.problem.onHold':
+    'VeilCore hält diese Datensätze fest, während es einen Schlosswechsel rückgängig macht, den jemand anderes vorgenommen hat. Wenden Sie sich an VeilCore, bevor Sie es erneut versuchen.',
+  'app.handover.problem.onHoldUntil':
+    'VeilCore hält diese Datensätze fest, nachdem es einen Schlosswechsel eines anderen rückgängig gemacht hat. Bis {time} kann nur der Wechsel weitergehen, der VeilCore genannt wurde: Ist es Ihrer, tippen Sie auf „Weitermachen“ auf dem Gerät, auf dem er begonnen wurde. Sonst wenden Sie sich an VeilCore.',
 } satisfies Partial<AppTranslation>;

@@ -1,4 +1,4 @@
-// Change the locks (veilcore/hand-over.ts, docs/change-keys.md; Argentina red team B1), in the built
+// Change the locks (veilcore/hand-over.ts, docs/change-keys.md; security review B1), in the built
 // site: from Settings, save and check the new backup file, change the locks, and then the old
 // holder key is refused while the new one holds the record, sealed under the new vault key only.
 //

@@ -22,10 +22,11 @@ everything, for good.
 
 After that:
 
-- **VeilCore refuses the old key everywhere.** Old backup files open nothing VeilCore keeps.
+- **VeilCore refuses the old key everywhere.** Old backup files no longer open your records or
+  agreements. They still open a few things that aren't records; see below.
 - **Your copy saved with VeilCore is deleted.** It held the old keys and opened with the old
-  recovery sheet and passkeys, so those open nothing now either. Set it up again in Settings, and
-  print a new recovery sheet.
+  recovery sheet and passkeys, so those no longer open your records either. Set it up again in
+  Settings, and print a new recovery sheet.
 - **Your other phones and computers stop working** until you open your records there with the new
   backup file.
 
@@ -33,7 +34,9 @@ Documents kept on this device only, records waiting to be sent and corrections s
 checked are kept per holder key in this browser. They move to the new key with everything else.
 
 Other devices still on the old key say that the locks were changed on another device, and offer
-to open the new backup file.
+to open the new backup file. Opening it there takes the new keys. It moves that device's own
+documents kept on this device only, unsent records and corrections being checked to the new key.
+The switch happens only once the registry has said the old key was handed over.
 
 If the page closes, the phone loses signal or the battery dies part way, nothing is lost. Open
 the page again on the same device and choose **Carry on**. If everything was already sent, the
@@ -45,7 +48,7 @@ Say this plainly to anyone who asks.
 
 - **It can't take back what was already copied.** Someone who had access could have downloaded
   the locked records and opened them with the old key, or kept the record keys from the backup.
-  They keep what they took. From now on the old keys open nothing VeilCore holds.
+  They keep what they took. From now on the old keys open none of your records at VeilCore.
 - **Records already date stamped on Midnight keep their old on-chain secrets.** Those secrets are
   in the old backup file, so the person leaving could still answer a "prove it" request for those
   records on Midnight. The contract can move a record to a new secret (`recoverRecordSecret`,
@@ -64,7 +67,9 @@ Say this plainly to anyone who asks.
     and retract the old one;
   - **a lender's claim keys**: claims made from them can still be released.
   An old copy saved with VeilCore that couldn't be deleted, and an older passkey copy, hold the
-  same as the old file.
+  same as the old file: the deal tokens, the lab key, the lender keys and the record keys. If the
+  page says the old copy couldn't be deleted, delete it from Settings on a device that still has
+  it, or ask VeilCore.
   Changing these too was considered and left out for now. A new lab key is a new identity that
   checkers have to learn, and a deal token is shared with the other side of the deal, so changing
   one needs that party. Both are worth doing as separate steps.
@@ -77,7 +82,8 @@ Say this plainly to anyone who asks.
 - **Records still waiting to be sent** (made or changed here before VeilCore had them) stop the
   change until they have gone. Otherwise they'd be left behind under the old key.
 - **An older passkey copy** (from before November 2026) can only be deleted with that passkey. It
-  holds only the old keys, which open nothing now.
+  holds what the old backup file holds: no longer your records, but still the deal tokens, the lab
+  key, the lender keys and the record keys.
 
 ## How it works
 

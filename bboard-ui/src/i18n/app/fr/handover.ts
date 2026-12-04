@@ -12,7 +12,7 @@ export const handover = {
   'app.handover.lead':
     'Pour le jour où part quelqu’un qui avait votre fichier de sauvegarde, votre fiche de secours ou une clé d’accès : une coordinatrice, un salarié, un téléphone perdu.',
   'app.handover.what':
-    'De nouvelles serrures sont créées pour vos enregistrements, et tous les enregistrements y passent d’un coup. Ensuite, les anciens fichiers de sauvegarde, fiches de secours et clés d’accès n’ouvrent plus rien de ce que VeilCore conserve.',
+    'De nouvelles serrures sont créées pour vos enregistrements, et tous les enregistrements y passent d’un coup. Ensuite, les anciens fichiers de sauvegarde, fiches de secours et clés d’accès n’ouvrent plus vos enregistrements (ci-dessous : ce qu’ils ouvrent encore).',
   'app.handover.cant':
     'Ce que quelqu’un a déjà copié pendant qu’il avait accès ne peut pas être repris. Et un ancien fichier de sauvegarde ouvre encore certaines choses qui ne sont pas des enregistrements : les canaux d’accords de licence (il peut encore y lire et y envoyer des relevés de redevances), la clé de signature d’un laboratoire (il peut encore signer au nom de votre laboratoire) et les clés de créance d’un prêteur. Pour les enregistrements déjà datés sur Midnight, il peut encore répondre aux demandes « prouvez-le ». Une ancienne copie enregistrée chez VeilCore qui n’a pas pu être supprimée, ou une copie par clé d’accès plus ancienne, contient la même chose.',
   'app.handover.others':
@@ -47,7 +47,7 @@ export const handover = {
   'app.handover.done.copy':
     'Votre copie enregistrée chez VeilCore est partie avec les anciennes serrures. Réactivez-la dans Réglages pour retrouver vos enregistrements sur un nouveau téléphone.',
   'app.handover.done.copyFailed':
-    'Votre ancienne copie enregistrée chez VeilCore n’a pas pu être supprimée. Elle ne contient que les anciennes serrures, qui n’ouvrent plus rien. Créez-en une nouvelle dans Réglages.',
+    'Votre ancienne copie enregistrée chez VeilCore n’a pas pu être supprimée. Elle contient ce que contient l’ancien fichier de sauvegarde : elle n’ouvre plus vos enregistrements, mais ouvre encore vos canaux d’accords de licence, la clé de signature d’un laboratoire et les clés de créance d’un prêteur. Supprimez-la dans Réglages depuis un appareil qui l’a encore, ou contactez VeilCore, et créez-en une nouvelle.',
   'app.handover.done.records': 'Revenir à mes enregistrements',
   'app.handover.done.settings': 'Aller aux Réglages',
 
@@ -72,4 +72,10 @@ export const handover = {
   'app.handover.keyChanged':
     'Les serrures de ces enregistrements ont été changées sur un autre appareil, celui-ci ne peut donc plus les ouvrir. Ouvrez ici le fichier de sauvegarde le plus récent pour continuer. Si personne de confiance ne les a changées, contactez VeilCore.',
   'app.handover.keyChangedRestore': 'Ouvrir le nouveau fichier de sauvegarde',
+  'app.handover.problem.tooSoon':
+    'Ces serrures ont été changées il y a moins d’un jour et ne peuvent pas encore être changées à nouveau. Réessayez après {time}.',
+  'app.handover.problem.onHold':
+    'VeilCore bloque ces enregistrements pendant qu’il annule un changement de serrures fait par quelqu’un d’autre. Contactez VeilCore avant de réessayer.',
+  'app.handover.problem.onHoldUntil':
+    'VeilCore bloque ces enregistrements après avoir annulé un changement de serrures fait par quelqu’un d’autre. Jusqu’au {time}, seul le changement signalé à VeilCore peut se poursuivre : si c’est le vôtre, appuyez sur « Continuer » sur l’appareil qui l’a commencé. Sinon, contactez VeilCore.',
 } satisfies Partial<AppTranslation>;

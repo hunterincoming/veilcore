@@ -34,7 +34,11 @@ import {
 import { MIN_BACKUP_PASSWORD } from './BackupStep';
 
 const problemKey = (e: unknown): AppKey =>
-  e instanceof HandOverProblem ? (`app.handover.problem.${e.words}` as AppKey) : 'app.handover.problem.refused';
+  e instanceof HandOverProblem
+    ? e.words === 'onHold' && e.until
+      ? 'app.handover.problem.onHoldUntil'
+      : (`app.handover.problem.${e.words}` as AppKey)
+    : 'app.handover.problem.refused';
 
 export const HandOverPage: React.FC = () => {
   const tr = useT();
@@ -111,7 +115,12 @@ export const HandOverPage: React.FC = () => {
   };
 
   // A change's own problems in its own words; anything else (making the file, say) as it happened.
-  const problemText = (e: unknown): string => (e instanceof HandOverProblem ? t(problemKey(e)) : errorWords(e, tr));
+  const problemText = (e: unknown): string =>
+    e instanceof HandOverProblem
+      ? t(problemKey(e), {
+          time: e.until ? tr.date(e.until, { dateStyle: 'medium', timeStyle: 'short' }) : '',
+        })
+      : errorWords(e, tr);
 
   const progress = (s: Step): string =>
     s.kind === 'sealing' || s.kind === 'sending'

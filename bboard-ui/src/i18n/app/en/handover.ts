@@ -14,7 +14,7 @@ export const handover = {
   'app.handover.lead':
     'For when someone leaves who had your backup file, your recovery sheet or a passkey: a coordinator, a staff member, a lost phone.',
   'app.handover.what':
-    'This makes new locks for your records and moves every record to them at once. After that, old backup files, recovery sheets and passkeys open nothing VeilCore keeps.',
+    'This makes new locks for your records and moves every record to them at once. After that, old backup files, recovery sheets and passkeys no longer open your records (below: what they still open).',
   'app.handover.cant':
     'It can’t take back what someone already copied while they had access. And an old backup file still opens a few things that aren’t records: licence deal channels (it can still read and send royalty statements on them), a lab’s signing key (it can still sign as your lab), and a lender’s claim keys. For records already date stamped on Midnight, it can still answer “prove it” requests. An old copy saved with VeilCore that couldn’t be deleted, or an older passkey copy, holds the same.',
   'app.handover.others': 'Your other phones and computers will need the new backup file to open your records again.',
@@ -47,7 +47,7 @@ export const handover = {
   'app.handover.done.copy':
     'Your copy saved with VeilCore went with the old locks. Set it up again in Settings to get your records back on a new phone.',
   'app.handover.done.copyFailed':
-    'Your old copy saved with VeilCore couldn’t be deleted. It holds only the old locks, which no longer open anything. Set up a new one in Settings.',
+    'Your old copy saved with VeilCore couldn’t be deleted. It holds what the old backup file holds: it no longer opens your records, but it still opens your licence deal channels, a lab’s signing key and a lender’s claim keys. Delete it from Settings on a device that still has it, or contact VeilCore, and set up a new one.',
   'app.handover.done.records': 'Back to my records',
   'app.handover.done.settings': 'Go to Settings',
 
@@ -70,4 +70,10 @@ export const handover = {
   'app.handover.keyChanged':
     'The locks on these records were changed on another device, so this one can’t open them any more. Open the newest backup file here to carry on. If nobody you trust changed them, contact VeilCore.',
   'app.handover.keyChangedRestore': 'Open the new backup file',
+  'app.handover.problem.tooSoon':
+    'These locks were changed less than a day ago, so they can’t be changed again yet. Try again after {time}.',
+  'app.handover.problem.onHold':
+    'VeilCore is holding these records while it reverses a change of locks someone else made. Contact VeilCore before trying again.',
+  'app.handover.problem.onHoldUntil':
+    'VeilCore is holding these records after reversing a change of locks someone else made. Until {time}, only the change VeilCore was told about can go ahead: if it’s yours, press Carry on, on the device that started it. Otherwise contact VeilCore.',
 };
