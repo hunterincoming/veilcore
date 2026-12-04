@@ -54,7 +54,7 @@ import { aboutIdsOf } from './document-chain';
 import { documentKindOf } from './document-kind';
 import { isDocument } from './document-profile';
 import { labStands } from './claim-call';
-import { parseOriginBlock } from './origin-notes';
+import { parseOriginBlock, registrationState, type RegistrationState } from './origin-notes';
 import { parseStageHeader } from '../components/stage/stage-notes';
 import type { Translator } from '../i18n/translate';
 import { networkWords } from '../i18n/network-words';
@@ -195,11 +195,21 @@ export const isChromatographyReport = (r: StrainRecord): boolean =>
  */
 export const REGISTRATION_SEALED_FROM = Date.parse('2026-11-19T00:00:00Z');
 
-/** The variety registration number sealed in a source record's notes, or ''. */
-export const registrationOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): string =>
+/**
+ * What a source record's notes say about its variety's registration (origin-notes.ts
+ * registrationState): a number in the strict granted shape, a pending application, the holder's
+ * own words, or nothing. Only the first is ever printed as a registration number.
+ */
+export const registrationStateOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): RegistrationState =>
   typeof r.loggedAt === 'number' && r.loggedAt >= REGISTRATION_SEALED_FROM
-    ? (parseOriginBlock(parseStageHeader(r.notes).rest).origin.registration ?? '').trim()
-    : '';
+    ? registrationState(parseOriginBlock(parseStageHeader(r.notes).rest).origin)
+    : { kind: 'none' };
+
+/** The granted variety registration number sealed in a source record's notes, or '' (strict shape only). */
+export const registrationOf = (r: Pick<StrainRecord, 'notes' | 'loggedAt'>): string => {
+  const s = registrationStateOf(r);
+  return s.kind === 'registered' ? s.number : '';
+};
 
 /** The records a pack covers. Worked out from the records this browser holds; nothing is sent. */
 export type PackSelection = {
@@ -578,6 +588,8 @@ export type AuthorityPack = {
   readonly gaps: readonly Gap[];
   /** The records the pack is made from, and those locked here (sealed with a key this browser doesn't have). */
   readonly held: number;
+  /** Of those, the records that go on paper (printable). */
+  readonly printed: number;
   readonly locked: number;
 };
 
@@ -591,8 +603,10 @@ export const batchCounts = (r: StrainRecord): { plants?: number; inFlower?: numb
 const whole = (n: number | undefined): n is number => n !== undefined && Number.isSafeInteger(n) && n >= 0;
 
 /** The grow batches dated in the period, summed number by number (a hint: see BatchSums). */
-export const batchSums = (s: PackSelection): BatchSums => {
-  const counted = s.batches.filter((b) => !b.outside).map((b) => batchCounts(b.record));
+export const batchSums = (s: PackSelection, onPaper?: (r: StrainRecord) => boolean): BatchSums => {
+  const counted = s.batches
+    .filter((b) => !b.outside && (!onPaper || onPaper(b.record)))
+    .map((b) => batchCounts(b.record));
   const sum = (k: 'plants' | 'inFlower') => {
     const have = counted.flatMap((c) => (c[k] === undefined ? [] : [c[k]]));
     return { total: have.length ? have.reduce((a, n) => a + n, 0) : undefined, n: have.length };
@@ -609,10 +623,11 @@ export const batchSums = (s: PackSelection): BatchSums => {
 };
 
 /** Total plants and plants in flower: only what the officer typed, beside the batches' sums. */
-export const countsOf = (s: PackSelection, form: PackForm): PackCounts => ({
+export const countsOf = (s: PackSelection, form: PackForm, onPaper?: (r: StrainRecord) => boolean): PackCounts => ({
   ...(whole(form.plants) ? { plants: form.plants } : {}),
   ...(whole(form.inFlower) ? { inFlower: form.inFlower } : {}),
-  sums: batchSums(s),
+  // VeilCore's sum, over the batches that print only: the hint on paper adds what's on paper.
+  sums: batchSums(s, onPaper),
 });
 
 /** Facts looked up for the pack, by record ID. */
@@ -631,12 +646,25 @@ export type PackFacts = {
 };
 
 /**
- * Whether a record goes on paper. One not yet sealed has nothing to show an authority, and one whose
- * Midnight date this browser found wrong must be fixed before sending: both stay in the on-screen
- * preview, counted as a gap, and are left off the printed pack (re-review of PR #320).
+ * Whether a record goes on paper. One not yet sealed has nothing to show an authority, and one with
+ * no usable Midnight date must be dated or fixed before sending: they stay in the on-screen
+ * preview, counted as a gap, and are left off the printed pack (reviews of PR #320).
  */
-export const printable = (i: Pick<PackItem, 'record' | 'netFailed'>): boolean =>
-  HEX64.test(i.record.recordFingerprint ?? '') && !i.netFailed;
+export const printable = (i: Pick<PackItem, 'record' | 'netFailed' | 'date'>): boolean =>
+  HEX64.test(i.record.recordFingerprint ?? '') &&
+  !i.netFailed &&
+  // Only a record with a date on Midnight goes on paper: one waiting for its dating group, one whose
+  // look-up didn't answer (make the pack again in a minute), and one dated on a contract VeilCore
+  // is still testing all stay in the preview, never as an error or instruction on the signed page.
+  i.date?.state === 'anchored' &&
+  !dateTesting(i.date);
+
+/**
+ * Whether the pack has anything to print: a grow batch or a harvest lot that goes on paper. With
+ * none, the page offers no print (a signed page about an empty period helps nobody).
+ */
+export const hasPaper = (pack: Pick<AuthorityPack, 'items'>): boolean =>
+  pack.items.some((i) => (i.role === 'grow-batch' || i.role === 'harvest-lot') && printable(i));
 
 /**
  * Records in the order of their date on the network (the one date nobody can type), oldest
@@ -720,18 +748,22 @@ export const buildPack = (
       };
     })
     .sort(byNetDate);
-  const counts = countsOf(selection, form);
+  const printedIds = new Set(items.filter((i) => printable(i)).map((i) => i.record.id));
+  const counts = countsOf(selection, form, (r) => printedIds.has(r.id));
 
   const gaps: Gap[] = [];
   for (const lot of selection.lots)
     if (!(reports.get(lot.id) ?? []).length) gaps.push({ kind: 'chromatography', lot: lot.refId || lot.strainName });
   if (!selection.lots.length) gaps.push({ kind: 'noLots' });
   if (!selection.batches.some((b) => !b.outside)) gaps.push({ kind: 'noBatches' });
-  for (const s of selection.sources) if (!registrationOf(s)) gaps.push({ kind: 'registration', source: s.strainName });
+  // Only a variety with nothing written is a gap: pending or the holder's own words show, labelled, in the table.
+  for (const s of selection.sources)
+    if (registrationStateOf(s).kind === 'none') gaps.push({ kind: 'registration', source: s.strainName });
   for (const m of selection.missingSources) gaps.push({ kind: 'source', name: m.name });
   if (!whole(counts.plants)) gaps.push({ kind: 'plants' });
   if (!whole(counts.inFlower)) gaps.push({ kind: 'inFlower' });
-  const { sums } = counts;
+  // About every batch in the period, printed or not: the officer's list, on screen.
+  const sums = batchSums(selection);
   if (sums.batches > sums.plantsCounted) gaps.push({ kind: 'plantsPartial', n: sums.batches - sums.plantsCounted });
   if (sums.batches > sums.inFlowerCounted)
     gaps.push({ kind: 'inFlowerPartial', n: sums.batches - sums.inFlowerCounted });
@@ -741,8 +773,9 @@ export const buildPack = (
   // A date on a contract still in testing is its own gap: checked on Midnight, but not for records.
   const testing = items.filter((i) => dateTesting(i.date)).length;
   if (testing) gaps.push({ kind: 'testing', n: testing });
+  // The registry's word only: not a look-up that failed (that one is left out, below).
   const unchecked = items.filter(
-    (i) => i.date?.state === 'anchored' && !dateChecked(i.date) && !dateTesting(i.date),
+    (i) => i.date?.state === 'anchored' && !dateChecked(i.date) && !dateTesting(i.date) && !i.netFailed,
   ).length;
   if (unchecked) gaps.push({ kind: 'unchecked', n: unchecked });
   const out = items.filter((i) => !printable(i)).length;
@@ -751,7 +784,18 @@ export const buildPack = (
   if (later) gaps.push({ kind: 'netLater', n: later });
   if (ctx.locked) gaps.push({ kind: 'locked', n: ctx.locked });
 
-  return { selection, madeAt: ctx.madeAt, form, counts, reports, items, gaps, held: items.length, locked: ctx.locked };
+  return {
+    selection,
+    madeAt: ctx.madeAt,
+    form,
+    counts,
+    reports,
+    items,
+    gaps,
+    held: items.length,
+    printed: printedIds.size,
+    locked: ctx.locked,
+  };
 };
 
 /** A gap in the pack's language, one line. */

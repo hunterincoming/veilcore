@@ -7,13 +7,16 @@
 import React from 'react';
 import { Box, LinearProgress, Typography } from '@mui/material';
 import { useT } from '../../i18n/app';
+import { progressWords } from '../chain/progress-words';
 
 export const ProvingStatus: React.FC<{ progress?: string }> = ({ progress }) => {
-  const { t } = useT();
+  const tr = useT();
+  const { t } = tr;
   return (
     <Box role="status">
       <LinearProgress sx={{ mb: 0.5 }} />
-      <Typography variant="body2">{progress}</Typography>
+      {/* In the visitor's language: the claim code words its steps in English (progress-words.ts). */}
+      <Typography variant="body2">{progressWords(progress, tr)}</Typography>
       <Typography variant="body2" color="text.secondary" data-keep-on-screen="">
         {t('app.chain.keepOnScreen')}
       </Typography>

@@ -67,6 +67,8 @@ export const pack = {
   'app.pack.doc.col.registration': 'Numéro d’inscription de la variété',
   'app.pack.doc.col.record': 'ID VeilCore',
   'app.pack.doc.regNone': 'Aucun numéro indiqué dans VeilCore',
+  'app.pack.doc.regPending': 'Demandée, pas encore inscrite ({file})',
+  'app.pack.doc.regStated': 'Indiqué par l’association : {text}',
   'app.pack.doc.varietyNone':
     'Les lots de culture de ces enregistrements VeilCore ne nomment aucun enregistrement VeilCore d’origine.',
   'app.pack.doc.sourceMissing': '{name} (ID VeilCore {id}) : nommé par un lot de culture, absent de ce navigateur.',
@@ -77,7 +79,7 @@ export const pack = {
   'app.pack.doc.typed':
     'Tel que déclaré par le responsable en établissant ce dossier. Pas tiré d’un enregistrement VeilCore scellé.',
   'app.pack.doc.sums':
-    'À titre indicatif seulement : les lots de culture scellés sur la période totalisent {plants} plantes et {inFlower} en floraison. Une somme de lots scellés n’est pas un inventaire.',
+    'Somme calculée par VeilCore, à titre indicatif : les lots de culture imprimés dans ce dossier totalisent {plants} plantes et {inFlower} en floraison. C’est un calcul sur ces enregistrements, pas un chiffre que déclare l’association, et une somme de lots n’est pas un inventaire.',
   'app.pack.doc.patients': '3. Patients rattachés',
   'app.pack.doc.patientsNote':
     'Un nombre seulement, saisi par le responsable en établissant ce dossier. Il ne figure dans aucun enregistrement VeilCore et n’a pas été envoyé à VeilCore.',
@@ -144,7 +146,7 @@ export const pack = {
     'Sur {where} : {date}, selon le registre de VeilCore. Non vérifié par ce navigateur ; le lien de vérification le recherche.{test}',
   'app.pack.date.noTime': 'heure non indiquée',
   'app.pack.date.bitcoin':
-    'Bitcoin : le registre de VeilCore indique la racine du lot dans le bloc Bitcoin {block} ({at}). Vérifiez-le avec le fichier OpenTimestamps du lot.',
+    'Bitcoin : le registre de VeilCore indique la racine du lot dans le bloc Bitcoin {block}, le {at}. Vérifiez-le avec le fichier OpenTimestamps du lot.',
   'app.pack.date.bitcoinPending': 'Bitcoin : horodatage en attente, pas encore dans un bloc Bitcoin.',
   'app.pack.date.tsa':
     'RFC 3161 : la racine du lot porte un horodatage de {tsa}, à {at} selon le jeton. Le jeton a été vérifié contre la racine du lot dans ce navigateur ; la preuve d’inclusion de cet enregistrement VeilCore le relie à cette racine.',
@@ -222,17 +224,20 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'Enregistrement VeilCore',
   'app.pack.doc.col.sha': 'Code du fichier (SHA-256)',
   'app.pack.doc.signScope':
-    'Par cette signature, l’association déclare que les chiffres des sections 2 et 3 et les données qu’elle a écrites dans ses enregistrements sont ceux qu’elle déclare. Les lignes sur les dates, les codes de preuve et les liens de vérification sont produites par VeilCore et chacun peut les vérifier ; elles ne sont pas une déclaration de l’association.',
+    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. La somme indicative de VeilCore, les dates, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
   'app.pack.gap.netLater.one':
     'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après sa date du document. Le dossier le signale.',
   'app.pack.gap.netLater.other':
     '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après leur date du document. Le dossier les signale.',
-  'app.pack.doc.netLaterShort': 'Postérieure à la date du document (voir section 6)',
-  'app.pack.doc.netAfterPeriodShort': 'Postérieure à la période (voir section 6)',
+  'app.pack.doc.netLaterShort': 'Postérieure à la date du document (voir section {n})',
+  'app.pack.doc.netAfterPeriodShort': 'Postérieure à la période (voir section {n})',
   'app.pack.doc.dateGiven': 'Date indiquée par l’association : {date}',
   'app.pack.doc.dateNetFailed': 'Date sur Midnight : non confirmée (voir le lien de vérification)',
   'app.pack.gap.leftOut.one':
-    'Un enregistrement VeilCore n’est pas imprimé : il n’est pas encore scellé, ou sa date sur Midnight n’a pas pu être confirmée. Corrigez-le avant l’envoi.',
+    'Un enregistrement VeilCore n’est pas imprimé : il n’est pas scellé, attend encore sa date sur Midnight, ou sa date n’a pas pu être vérifiée. Refaites le dossier dans quelques minutes ; si cela reste ainsi, corrigez-le avant l’envoi.',
   'app.pack.gap.leftOut.other':
-    '{count} enregistrements VeilCore ne sont pas imprimés : ils ne sont pas encore scellés, ou leur date sur Midnight n’a pas pu être confirmée. Corrigez-les avant l’envoi.',
+    '{count} enregistrements VeilCore ne sont pas imprimés : ils ne sont pas scellés, attendent encore leur date sur Midnight, ou leur date n’a pas pu être vérifiée. Refaites le dossier dans quelques minutes ; si cela reste ainsi, corrigez-les avant l’envoi.',
+  'app.pack.doc.regByHand': '______________ (à compléter à la main)',
+  'app.pack.form.nothingToPrint':
+    'Rien à imprimer pour l’instant : aucun lot de culture ni lot de récolte de cette période n’a de date sur Midnight. Si vous venez de les sceller, refaites le dossier dans quelques minutes.',
 } satisfies Partial<AppTranslation>;

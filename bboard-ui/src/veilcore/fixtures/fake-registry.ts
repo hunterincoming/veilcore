@@ -22,7 +22,11 @@
 // the real registry does ("strainName belongs inside sealed"); a claim's stub carries no
 // name; a grant whose values carry a saved DNA report's plain value is refused; the purge
 // drops the clear name of a holder whose app seals names.
+//
+// The whole-set read carries Express's weak ETag and answers 304 to a read that sends it back.
 // SPDX-License-Identifier: Apache-2.0
+
+import { createHash } from 'node:crypto';
 
 export type Row = Record<string, unknown> & { id: string };
 type Grant = { show: string[]; forFingerprint: string | null; values: unknown };
@@ -38,6 +42,10 @@ type Transfer = {
   arrival?: unknown;
   receiptAttestationId?: string;
 };
+
+/** Express's default ETag for a body (the `etag` package, weak). */
+const expressWeakEtag = (body: string): string =>
+  `W/"${Buffer.byteLength(body, 'utf8').toString(16)}-${createHash('sha1').update(body, 'utf8').digest('base64').slice(0, 27)}"`;
 
 export type Sent = { method: string; url: string; headers: string; body: string };
 
@@ -386,7 +394,15 @@ export const fakeRegistry = () => {
         misbehave.refuseLicenseGets--;
         return json({ error: 'whole-set reads are limited' }, 429);
       }
-      return json([...t.values()].filter((r) => r.holder === holder).map(strip));
+      // As the real registry (Express): a weak ETag on the whole-set answer, and 304 with no
+      // body when the read sends the same tag back (api-store.ts weakEtagOf).
+      const text = JSON.stringify([...t.values()].filter((r) => r.holder === holder).map(strip));
+      const tag = expressWeakEtag(text);
+      if (headers['If-None-Match'] === tag)
+        return Promise.resolve(new Response(null, { status: 304, headers: { ETag: tag } }));
+      return Promise.resolve(
+        new Response(text, { status: 200, headers: { 'content-type': 'application/json', ETag: tag } }),
+      );
     }
 
     const grant = /^\/api\/records\/([^/]+)\/disclosure$/.exec(path);

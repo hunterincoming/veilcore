@@ -72,6 +72,8 @@ export const pack = {
   'app.pack.doc.col.registration': 'Registration number',
   'app.pack.doc.col.record': 'VeilCore ID',
   'app.pack.doc.regNone': 'No number given in VeilCore',
+  'app.pack.doc.regPending': 'Applied for, not registered yet ({file})',
+  'app.pack.doc.regStated': 'As stated by the association: {text}',
   'app.pack.doc.varietyNone': 'The grow batches in these VeilCore records name no source record.',
   'app.pack.doc.sourceMissing': '{name} (VeilCore ID {id}): named by a grow batch, not in this browser.',
   'app.pack.doc.plants': '2. Plants',
@@ -80,7 +82,7 @@ export const pack = {
   'app.pack.doc.notGiven': 'Not given',
   'app.pack.doc.typed': 'As declared by the officer when making this pack. Not taken from a sealed VeilCore record.',
   'app.pack.doc.sums':
-    'For reference only: the grow batches sealed in the period add up to {plants} plants and {inFlower} in flower. A sum of sealed batches is not an inventory.',
+    'VeilCore’s own sum, for reference: the grow batches printed in this pack add up to {plants} plants and {inFlower} in flower. It is arithmetic over these records, not a figure the association declares, and a sum of batches is not an inventory.',
   'app.pack.doc.patients': '3. Linked patients',
   'app.pack.doc.patientsNote':
     'A number only, typed by the officer when making this pack. It is not in any VeilCore record, and it was not sent to VeilCore.',
@@ -147,7 +149,7 @@ export const pack = {
     'On {where}: {date}, as VeilCore’s registry reports it. Not checked by this browser; the check link looks it up.{test}',
   'app.pack.date.noTime': 'time not given',
   'app.pack.date.bitcoin':
-    'Bitcoin: VeilCore’s registry reports the batch root in Bitcoin block {block} ({at}). Check it with the batch’s OpenTimestamps file.',
+    'Bitcoin: VeilCore’s registry reports the batch root in Bitcoin block {block}, at {at}. Check it with the batch’s OpenTimestamps file.',
   'app.pack.date.bitcoinPending': 'Bitcoin: stamp pending, not yet in a Bitcoin block.',
   'app.pack.date.tsa':
     'RFC 3161: the batch root carries a timestamp from {tsa}, at {at} as the token states. The token checked against the batch root in this browser; this VeilCore record’s inclusion proof links it to that root.',
@@ -223,17 +225,20 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore record',
   'app.pack.doc.col.sha': 'File code (SHA-256)',
   'app.pack.doc.signScope':
-    'With this signature, the association declares that the figures in sections 2 and 3 and the details it wrote in its records are the ones it reports. The lines about dates, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
+    'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sum, the dates, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
   'app.pack.gap.netLater.one':
     'One VeilCore record was dated on Midnight more than a week after its document date. The pack marks it.',
   'app.pack.gap.netLater.other':
     '{count} VeilCore records were dated on Midnight more than a week after their document date. The pack marks them.',
-  'app.pack.doc.netLaterShort': 'Later than the document date (see section 6)',
-  'app.pack.doc.netAfterPeriodShort': 'After the period (see section 6)',
+  'app.pack.doc.netLaterShort': 'Later than the document date (see section {n})',
+  'app.pack.doc.netAfterPeriodShort': 'After the period (see section {n})',
   'app.pack.doc.dateGiven': 'Date given by the association: {date}',
   'app.pack.doc.dateNetFailed': 'Date on Midnight: not confirmed (see the check link)',
   'app.pack.gap.leftOut.one':
-    'One VeilCore record is left off the printed pack: it isn’t sealed yet, or its date on Midnight couldn’t be confirmed. Fix it before sending.',
+    'One VeilCore record is left off the printed pack: it isn’t sealed, is still waiting for its date on Midnight, or its date couldn’t be checked. Make the pack again in a few minutes; if it stays, fix it before sending.',
   'app.pack.gap.leftOut.other':
-    '{count} VeilCore records are left off the printed pack: they aren’t sealed yet, or their date on Midnight couldn’t be confirmed. Fix them before sending.',
+    '{count} VeilCore records are left off the printed pack: they aren’t sealed, are still waiting for their date on Midnight, or their date couldn’t be checked. Make the pack again in a few minutes; if they stay, fix them before sending.',
+  'app.pack.doc.regByHand': '______________ (complete by hand)',
+  'app.pack.form.nothingToPrint':
+    'Nothing to print yet: no grow batch or harvest lot in this period has a date on Midnight. If you sealed them a moment ago, make the pack again in a few minutes.',
 };

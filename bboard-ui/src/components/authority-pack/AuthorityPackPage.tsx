@@ -36,6 +36,7 @@ import { isKeptOnDeviceOnly, lockedRecords, useRecords, type StrainRecord } from
 import {
   batchSums,
   buildPack,
+  hasPaper,
   localDay,
   isDay,
   lastSixMonths,
@@ -51,6 +52,7 @@ import {
 import { PackDocument, PACK_PRINT_STYLES, filesToAttach } from './PackDocument';
 import { errorReason } from '../../i18n/error-words';
 import { rememberPackMade } from '../../veilcore/pack-placement';
+import { readNumber } from '../../veilcore/field-set';
 
 type PeriodKind = 'six' | 'permit' | 'other';
 
@@ -58,10 +60,12 @@ type PeriodKind = 'six' | 'permit' | 'other';
 const today = (): string => localDay(Date.now());
 
 /** A typed whole number, undefined when empty, NaN when it isn't one. */
-const typedNumber = (s: string): number | undefined => {
+const typedNumber = (s: string, lang: string): number | undefined => {
   const t = s.trim();
   if (!t) return undefined;
-  return /^\d{1,7}$/.test(t) ? Number(t) : NaN;
+  // In Spanish "1.379" is one thousand three hundred and seventy-nine (field-set.ts readNumber).
+  const r = readNumber(t, 1, lang);
+  return r.ok && r.value <= 9_999_999n ? Number(r.value) : NaN;
 };
 
 const LANG_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', de: 'Deutsch', fr: 'Français', ja: '日本語' };
@@ -201,7 +205,11 @@ export const AuthorityPackPage: React.FC = () => {
     [records, pFrom, pTo, packLang],
   );
   const sums = selection ? batchSums(selection) : undefined;
-  const numbers = { plants: typedNumber(plants), inFlower: typedNumber(inFlower), patients: typedNumber(patients) };
+  const numbers = {
+    plants: typedNumber(plants, tr.lang),
+    inFlower: typedNumber(inFlower, tr.lang),
+    patients: typedNumber(patients, tr.lang),
+  };
   const bad = (n: number | undefined) => n !== undefined && Number.isNaN(n);
   const ready = !!period && !!packT && !bad(numbers.plants) && !bad(numbers.inFlower) && !bad(numbers.patients);
   // Only the VeilCore records the pack covers: what it names, what its links carry, what it counts.
@@ -492,7 +500,12 @@ export const AuthorityPackPage: React.FC = () => {
               )}
             </Stack>
           </Paper>
-          {pack && (
+          {pack && !hasPaper(pack) && (
+            <Alert severity="warning" variant="outlined" data-pack-nothing="">
+              {t('app.pack.form.nothingToPrint')}
+            </Alert>
+          )}
+          {pack && hasPaper(pack) && (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
               <Button variant="contained" onClick={() => window.print()} sx={{ minHeight: 44 }} data-pack-print="">
                 {t('app.pack.form.print')}
@@ -513,7 +526,8 @@ export const AuthorityPackPage: React.FC = () => {
         </Stack>
       </Box>
       {pack && packT && (
-        <Box sx={{ mt: 2.5 }} lang={packLang}>
+        // Nothing to print: the preview stays on screen, and nothing goes on paper.
+        <Box sx={{ mt: 2.5 }} lang={packLang} {...(hasPaper(pack) ? {} : { 'data-no-print': '' })}>
           <PackDocument pack={pack} tr={packT} />
         </Box>
       )}

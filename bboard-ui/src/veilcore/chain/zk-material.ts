@@ -43,6 +43,15 @@ export const PARAMS_K = [13, 14, 15, 16, 17] as const;
 
 export type Progress = (msg: string) => void;
 
+/** MB with one decimal, as the progress line says it (progress-words.ts reads it back). */
+const mb = (bytes: number): string => (Math.round(bytes / 100_000) / 10).toFixed(1);
+/** The progress line while proving files arrive: English, matched word for word in progress-words.ts. */
+/** The progress line when the files' size isn't known: matched word for word in progress-words.ts. */
+export const downloadedSoFarLine = (have: number): string =>
+  `Downloading the proving files (first time only): ${mb(have)} MB so far…`;
+export const downloadedLine = (have: number, total: number): string =>
+  `Downloading the proving files (first time only): ${mb(Math.min(have, total))} of ${mb(total)} MB…`;
+
 const isHtml = (r: Response): boolean => (r.headers.get('content-type') ?? '').includes('text/html');
 
 const fetchBytes = async (url: string, cache: Cache | undefined): Promise<Uint8Array | undefined> => {
@@ -61,7 +70,7 @@ const fetchBytes = async (url: string, cache: Cache | undefined): Promise<Uint8A
 export type ProofFilesOption = {
   readonly host: string;
   readonly files?: Readonly<Record<string, string>>;
-  readonly fetch?: (url: string) => Promise<Response>;
+  readonly fetch?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
 export const makeKeyMaterialProvider = (
@@ -75,6 +84,32 @@ export const makeKeyMaterialProvider = (
   const memo = new Map<string, Promise<ProvingKeyMaterial | undefined>>();
   const params = new Map<number, Promise<Uint8Array>>();
   const pins = proofFiles?.files ?? PROOF_FILES;
+  // How much of each file being downloaded has arrived, said as one line for all of them
+  // ("3.1 of 8.3 MB"), so a slow first download is never a spinner with no end in sight.
+  const arriving = new Map<string, { have: number; total: number | undefined }>();
+  let said = '';
+  // Keyed by the file's path: a file tried again, or from a second place, replaces its own entry.
+  const onBytes = (path: string, have: number, total: number | undefined) => {
+    arriving.set(path, { have, total });
+    let got = 0;
+    let all: number | undefined = 0;
+    for (const f of arriving.values()) {
+      got += f.have;
+      all = all === undefined || f.total === undefined ? undefined : all + f.total;
+    }
+    // A size not known (keys.veilcore.org sends the files compressed, with no length): how much
+    // has come so far, without an end.
+    if (all === undefined) {
+      if (got <= 0) return;
+      const line = downloadedSoFarLine(got);
+      if (line !== said) progress((said = line));
+      return;
+    }
+    if (all <= 0) return;
+    const line = downloadedLine(got, all);
+    if (line !== said) progress((said = line));
+    if (got >= all) arriving.clear();
+  };
 
   /** A key or parameter file: checked from the host when this build names one, else from this site. */
   const bigFile = async (path: string, cache: Cache | undefined): Promise<Uint8Array | undefined> => {
@@ -83,9 +118,10 @@ export const makeKeyMaterialProvider = (
     return loadProofFile(path, {
       host: proofFiles.host,
       siteOrigin: origin,
-      fetch: proofFiles.fetch ?? ((u) => fetch(u)),
+      fetch: proofFiles.fetch ?? ((u, i) => fetch(u, i)),
       cache,
       files: pins,
+      onBytes,
     });
   };
 

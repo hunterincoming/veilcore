@@ -81,7 +81,7 @@ const downloadResult = async (record: StrainRecord) => {
     `${record.labResult.statement.accession.replace(/[^A-Za-z0-9._-]+/g, '_')}.veilcore-result.json`,
   );
 };
-import { SCHEMAS, shownNumber, type HeldFieldSet } from '../../veilcore/field-set';
+import { SCHEMAS, shownNumberIn, type HeldFieldSet } from '../../veilcore/field-set';
 import { errorWords } from '../../i18n/error-words';
 
 /** The numbers sealed with the document, from the holder's own copy: nobody else has them. */
@@ -102,7 +102,8 @@ const HeldNumbers: React.FC<{ held: HeldFieldSet }> = ({ held }) => {
           .filter((s) => s.type === 'uint' && held.values[s.slot] !== null && held.values[s.slot] !== undefined)
           .map((s) => (
             <Typography key={s.slot} variant="body2" data-held-slot={s.slot}>
-              {slotWords(s.path, tr)}: <b>{shownNumber(held.values[s.slot] as string, s.scale ?? 1)}</b> {s.unit ?? ''}
+              {slotWords(s.path, tr)}: <b>{shownNumberIn(held.values[s.slot] as string, s.scale ?? 1, tr.lang)}</b>{' '}
+              {s.unit ?? ''}
             </Typography>
           ))}
       </Stack>

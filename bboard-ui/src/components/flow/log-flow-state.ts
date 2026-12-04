@@ -32,6 +32,7 @@ import {
   originNotes,
   parseOrigin,
   parseOriginBlock,
+  sealedRegistration,
   type Origin,
   type OriginSource,
 } from '../../veilcore/origin-notes';
@@ -65,6 +66,12 @@ export type Draft = {
    * record is made with the mark (records.ts createRecord), and a parent kept here forces it.
    */
   deviceOnly?: true;
+  /**
+   * A parent kept on this device only was picked for this plant (device-only-plant.ts
+   * withParents). The mark it forced stays when the parent's chip is taken off: only the holder
+   * unticking the box, after the same question as for a next generation, turns it off.
+   */
+  fromKeptHere?: true;
   /** "A plant" or "An animal" on the first screen (animal-draft.ts). Absent: a plant. */
   kind?: LogKind;
   /** What was typed on the animal form, kept apart from the plant's fields above. */
@@ -89,6 +96,12 @@ export type Draft = {
    * screen under "More details" whoever bred it: sealed in the notes' labelled block.
    */
   registration?: string;
+  /**
+   * Ticked when the registration is applied for and not granted yet: `registration` then holds
+   * the application's file number, sealed under its own label (origin-notes.ts
+   * `registrationPending`), never as a registration number.
+   */
+  registrationPending?: boolean;
 };
 
 /** Where the plant is from: as chosen, else a landrace when "How it was made" says so, else bred. */
@@ -208,6 +221,7 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
       ...(typeof v.stage === 'string' ? { stage: str(v.stage, 200) } : {}),
       ...(typeof v.selectedFor === 'string' ? { selectedFor: str(v.selectedFor, 500) } : {}),
       ...(v.deviceOnly === true ? { deviceOnly: true as const } : {}),
+      ...(v.fromKeptHere === true ? { fromKeptHere: true as const } : {}),
       ...(v.kind === 'animal' || v.kind === 'plant' || v.kind === 'strain' ? { kind: v.kind } : {}),
       ...(v.animal !== undefined && parseAnimalDraft(v.animal) ? { animal: parseAnimalDraft(v.animal) } : {}),
       ...(v.strain !== undefined && parseStrainDraft(v.strain) ? { strain: parseStrainDraft(v.strain) } : {}),
@@ -219,6 +233,7 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
         : {}),
       ...(parseOrigin(v.origin) ? { origin: parseOrigin(v.origin) } : {}),
       ...(typeof v.registration === 'string' ? { registration: str(v.registration, ORIGIN_MAX) } : {}),
+      ...(v.registrationPending === true ? { registrationPending: true } : {}),
     };
     return draftHasContent(d) ? d : undefined;
   } catch {
@@ -231,7 +246,8 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
  * A next stage's two answers go first in the notes, one line each (stage-notes.ts); for a
  * landrace or received material, the "Where it came from" lines next (origin-notes.ts). What the
  * step held is sealed only while the step is offered: switching back to "I bred it" drops it.
- * The variety registration number is sealed in that block whoever bred it.
+ * The variety registration number is sealed in that block whoever bred it; a pending application
+ * under its own line (sealedRegistration), never as a number.
  */
 export const sealInputOf = (draft: Draft): SealInput => ({
   strainName: draft.strainName.trim(),
@@ -240,7 +256,13 @@ export const sealInputOf = (draft: Draft): SealInput => ({
   notes: stageNotes(
     draft.stage,
     draft.selectedFor,
-    originNotes({ ...(originApplies(draft) ? draft.origin : {}), registration: draft.registration ?? '' }, draft.notes),
+    originNotes(
+      {
+        ...(originApplies(draft) ? draft.origin : {}),
+        ...sealedRegistration(draft.registration, draft.registrationPending),
+      },
+      draft.notes,
+    ),
   ),
   parents: draft.parents,
   breedingMethod: draft.breedingMethod,
@@ -256,7 +278,7 @@ export const sealInputOf = (draft: Draft): SealInput => ({
  */
 export const inheritedOrigin = (notes: unknown): Origin | undefined => {
   const { origin } = parseOriginBlock(parseStageHeader(notes).rest);
-  const out = { ...emptyOrigin(), ...origin, registration: '' };
+  const out = { ...emptyOrigin(), ...origin, registration: '', registrationPending: '' };
   return originHasContent(out) ? out : undefined;
 };
 

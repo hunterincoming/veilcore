@@ -42,9 +42,11 @@ const HOLDER = randomBytes(32).toString('hex');
 const VAULT = newVaultKey();
 const SOURCE_ID = `VEIL-${randomBytes(8).toString('hex').toUpperCase()}`;
 const SOURCE_NAME = 'Clone line 7 (pack test)';
-const REGISTRATION = 'INASE RNC 12345 (test data)';
+// A number in the strict granted shape (origin-notes.ts grantedNumber): anything more shows as the association's words.
+const REGISTRATION = 'INASE RNC 12345';
 const HELD_BY = 'E2E association (test data)';
-const PATIENTS = '1379';
+// Typed as an Argentine writes it: the dot groups thousands.
+const PATIENTS = '1.379';
 const file = (what: string) => Buffer.from(`${what} (test data) ${Date.now()} ${randomBytes(4).toString('hex')}\n`);
 
 /** The source record: a plant record this holder already has, its registration number sealed in its notes. */
@@ -322,7 +324,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await expect(pack.locator('[data-pack-plants-total]')).toHaveText('118');
   await expect(pack.locator('[data-pack-plants-flower]')).toHaveText('76');
   await expect(pack.locator('[data-pack-sums]')).toContainText(
-    'suman 120 plantas y 80 en floración. La suma de lotes sellados no es un inventario.',
+    'Cálculo de VeilCore, solo como referencia: los lotes de cultivo impresos en esta documentación suman 120 plantas y 80 en floración.',
   );
   // Grouped as in Argentina.
   await expect(pack.locator('[data-pack-patients]')).toHaveText('1.379');
@@ -344,7 +346,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   );
   // What the signature covers, just above the signature lines.
   await expect(pack.locator('[data-pack-sign-scope]')).toContainText(
-    'Con esta firma, la asociación declara que las cifras de las secciones 2 y 3',
+    'Con esta firma, la asociación declara, bajo su responsabilidad,',
   );
   await expect(pack.locator('[data-pack-sign] > div')).toHaveText([
     'Firma',
@@ -403,7 +405,10 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   // Nothing sent after the patient count was typed carries it as a value (digits inside a hash,
   // a key or an ID aside).
   expect(sent.length).toBeGreaterThan(0);
-  for (const s of sent) expect(s, s).not.toMatch(standaloneNumber(PATIENTS));
+  for (const s of sent) {
+    expect(s, s).not.toMatch(standaloneNumber(PATIENTS));
+    expect(s, s).not.toMatch(standaloneNumber('1379'));
+  }
 
   const shots = process.env.E2E_SHOTS;
   if (shots) {

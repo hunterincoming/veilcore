@@ -344,7 +344,7 @@ export const en = {
   'm.home.next': 'Next',
   'm.home.custody.t': "We can't read your records: they reach us locked.",
   'm.home.custody.p1':
-    'Registering the material itself means handing it over. With VeilCore, your DNA files never leave your computer.',
+    'VeilCore doesn’t replace an official register. Nothing is handed over: your DNA files never leave your computer.',
   'm.home.custody.p2': "The record's details reach our server locked, the name included, and we don't have the key.",
   'm.home.ex.label': 'An example record, not a real one.',
   'm.home.ex.dna': 'DNA report',

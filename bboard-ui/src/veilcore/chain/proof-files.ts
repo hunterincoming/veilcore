@@ -8,6 +8,9 @@
 //
 //   <host>/sha256/<SHA-256 of the file>
 //
+// Each file is downloaded so that a dropped connection picks up where it stopped
+// (resumable-download.ts), with a line saying how much has arrived.
+//
 // Every file is checked against the SHA-256 pinned in this build (proof-files.json, the same
 // fingerprints as deployments/mainnet.json and bboard-ui/scripts/params.sha256.json) before it
 // is used, wherever it came from, and again when it is read back from the browser's cache. A
@@ -21,6 +24,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import table from './proof-files.json';
+import { downloadResumable, type DownloadOptions } from './resumable-download';
 
 /** Each file the prover may fetch, by the path it had on this site ('keys/anchor.prover'), to its SHA-256. */
 export const PROOF_FILES: Readonly<Record<string, string>> = table.files;
@@ -99,11 +103,18 @@ export type ProofFileSource = {
   readonly host: string;
   /** This site, tried second. */
   readonly siteOrigin: string;
-  readonly fetch: (url: string) => Promise<Response>;
+  readonly fetch: (url: string, init?: RequestInit) => Promise<Response>;
   /** The browser's Cache Storage for these files, when there is one. */
   readonly cache?: Cache;
   /** The pins. Tests only; everything else uses PROOF_FILES. */
   readonly files?: Readonly<Record<string, string>>;
+  /**
+   * Told how much of a file has arrived, for the progress line (zk-material.ts). By the file's
+   * path, not the address: a file tried from the host and then from this site is one file.
+   */
+  readonly onBytes?: (path: string, have: number, total: number | undefined) => void;
+  /** Tests: how many tries and how long between them (resumable-download.ts). */
+  readonly download?: Pick<DownloadOptions, 'tries' | 'waits' | 'sleep'>;
 };
 
 /** Where a pinned file is looked for, in order: the host, by its fingerprint, then this site, by its path. */
@@ -149,19 +160,21 @@ export const loadProofFile = async (path: string, src: ProofFileSource): Promise
   }
   let wrong = false;
   for (const url of urls) {
-    let res: Response | undefined;
+    // Read as it arrives, and picked up where it stopped if the connection drops
+    // (resumable-download.ts): never started over for a drop near the end.
+    let got: Uint8Array | undefined;
     try {
-      res = await src.fetch(url);
+      got = await downloadResumable(url, src.fetch, usable, {
+        ...src.download,
+        ...(src.onBytes
+          ? { onBytes: (have: number, total: number | undefined) => src.onBytes!(path, have, total) }
+          : {}),
+      });
     } catch {
       continue;
     }
-    if (!usable(res)) continue;
-    let bytes: Uint8Array;
-    try {
-      bytes = new Uint8Array(await res.arrayBuffer());
-    } catch {
-      continue;
-    }
+    if (!got) continue;
+    const bytes = got;
     if ((await sha256Hex(bytes)) !== want) {
       wrong = true;
       console.warn(`VeilCore: ${url} is not ${path} as this site pins it (SHA-256 ${want}); not used.`);
@@ -187,7 +200,7 @@ export const proofFileFetch =
     const path =
       (init?.method ?? 'GET').toUpperCase() === 'GET' ? pinnedPathOf(url, src.siteOrigin, src.files) : undefined;
     if (!path) return base(input, init);
-    const bytes = await loadProofFile(path, { ...src, fetch: (u) => base(u) });
+    const bytes = await loadProofFile(path, { ...src, fetch: (u, i) => base(u, i) });
     return new Response(new Uint8Array(bytes), {
       status: 200,
       headers: { 'content-type': 'application/octet-stream' },

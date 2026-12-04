@@ -600,6 +600,8 @@ export const licensing = {
     '大麻やその植物素材を州境・国境を越えて移すことは、ほとんどの地域で犯罪です。双方で合法な米国の2つの州の間でも同じです。地域は双方が合法に栽培・販売できる場所に限り、国境・州境を越えて送らないでください。',
   'app.lic.controlled.japan':
     '日本では、免許なく大麻を栽培・販売・使用することは犯罪です。日本での取引には使わないでください。',
+  'app.lic.controlled.argentina':
+    'アルゼンチンで大麻の種子、挿し木、苗を販売・譲渡するには、その品種がINASEの全国品種登録簿（Registro Nacional de Cultivares）に登録されていることと、許可（INASE、ARICCAME、またはLey 27.350のプログラム）が必要です。これがないと、契約は無効になることがあり、行為は犯罪になり得ます（Ley 23.737）。Registro Nacional de la Propiedad de Cultivaresの登録がなければ育成者権はなく、ここで署名するものは契約にすぎません。使う前に弁護士に確認してもらってください。',
   'app.lic.controlled.regulator':
     '売上に対するロイヤリティは、ライセンシーの大麻規制当局への届出が必要な場合があります。',
   'app.lic.inv.revokeNote':

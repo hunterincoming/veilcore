@@ -67,6 +67,8 @@ export const pack = {
   'app.pack.doc.col.registration': 'Registernummer der Sorte',
   'app.pack.doc.col.record': 'VeilCore-ID',
   'app.pack.doc.regNone': 'Keine Nummer in VeilCore angegeben',
+  'app.pack.doc.regPending': 'Beantragt, noch nicht eingetragen ({file})',
+  'app.pack.doc.regStated': 'Angabe des Vereins: {text}',
   'app.pack.doc.varietyNone': 'Die Anbauchargen in diesen VeilCore-Einträgen nennen keinen Ausgangseintrag.',
   'app.pack.doc.sourceMissing': '{name} (VeilCore-ID {id}): von einer Anbaucharge genannt, nicht in diesem Browser.',
   'app.pack.doc.plants': '2. Pflanzen',
@@ -75,7 +77,7 @@ export const pack = {
   'app.pack.doc.notGiven': 'Nicht angegeben',
   'app.pack.doc.typed': 'Wie beim Erstellen dieser Unterlagen erklärt. Nicht aus einem versiegelten VeilCore-Eintrag.',
   'app.pack.doc.sums':
-    'Nur zum Vergleich: Die im Zeitraum versiegelten Anbauchargen ergeben {plants} Pflanzen und {inFlower} in Blüte. Eine Summe versiegelter Chargen ist keine Bestandsaufnahme.',
+    'VeilCores eigene Summe, nur zum Vergleich: Die in diesen Unterlagen gedruckten Anbauchargen ergeben {plants} Pflanzen und {inFlower} in Blüte. Das ist eine Rechnung über diese Datensätze, keine Zahl, die der Verein erklärt, und eine Summe von Chargen ist keine Bestandsaufnahme.',
   'app.pack.doc.patients': '3. Zugeordnete Patientinnen und Patienten',
   'app.pack.doc.patientsNote':
     'Nur eine Zahl, beim Erstellen dieser Unterlagen eingegeben. Sie steht in keinem VeilCore-Eintrag und wurde nicht an VeilCore gesendet.',
@@ -142,7 +144,7 @@ export const pack = {
     'Auf {where}: {date}, wie das Register von VeilCore es meldet. Nicht von diesem Browser geprüft; der Prüflink schlägt es nach.{test}',
   'app.pack.date.noTime': 'keine Zeit angegeben',
   'app.pack.date.bitcoin':
-    'Bitcoin: Das Register von VeilCore meldet die Stapelwurzel in Bitcoin-Block {block} ({at}). Prüfen Sie es mit der OpenTimestamps-Datei des Stapels.',
+    'Bitcoin: Das Register von VeilCore meldet die Stapelwurzel in Bitcoin-Block {block}, am {at}. Prüfen Sie es mit der OpenTimestamps-Datei des Stapels.',
   'app.pack.date.bitcoinPending': 'Bitcoin: Stempel ausstehend, noch in keinem Bitcoin-Block.',
   'app.pack.date.tsa':
     'RFC 3161: Die Stapelwurzel trägt einen Zeitstempel von {tsa}, um {at} laut Token. Der Token wurde in diesem Browser gegen die Stapelwurzel geprüft; der Inklusionsnachweis dieses VeilCore-Eintrags verbindet ihn mit dieser Wurzel.',
@@ -219,17 +221,20 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore-Datensatz',
   'app.pack.doc.col.sha': 'Code der Datei (SHA-256)',
   'app.pack.doc.signScope':
-    'Mit dieser Unterschrift erklärt der Verein, dass die Zahlen in den Abschnitten 2 und 3 und die Angaben, die er in seine Datensätze geschrieben hat, die sind, die er meldet. Die Zeilen zu Daten, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
+    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssumme, die Daten, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
   'app.pack.gap.netLater.one':
     'Ein VeilCore-Datensatz wurde mehr als eine Woche nach seinem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren ihn.',
   'app.pack.gap.netLater.other':
     '{count} VeilCore-Datensätze wurden mehr als eine Woche nach ihrem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren sie.',
-  'app.pack.doc.netLaterShort': 'Nach dem Datum des Dokuments (siehe Abschnitt 6)',
-  'app.pack.doc.netAfterPeriodShort': 'Nach dem Zeitraum (siehe Abschnitt 6)',
+  'app.pack.doc.netLaterShort': 'Nach dem Datum des Dokuments (siehe Abschnitt {n})',
+  'app.pack.doc.netAfterPeriodShort': 'Nach dem Zeitraum (siehe Abschnitt {n})',
   'app.pack.doc.dateGiven': 'Vom Verein angegebenes Datum: {date}',
   'app.pack.doc.dateNetFailed': 'Datum auf Midnight: nicht bestätigt (siehe Prüflink)',
   'app.pack.gap.leftOut.one':
-    'Ein VeilCore-Datensatz wird nicht gedruckt: Er ist noch nicht versiegelt, oder sein Datum auf Midnight ließ sich nicht bestätigen. Beheben Sie das vor dem Versand.',
+    'Ein VeilCore-Datensatz wird nicht gedruckt: Er ist nicht versiegelt, wartet noch auf sein Datum auf Midnight, oder sein Datum ließ sich nicht prüfen. Erstellen Sie die Unterlagen in ein paar Minuten neu; bleibt es so, beheben Sie es vor dem Versand.',
   'app.pack.gap.leftOut.other':
-    '{count} VeilCore-Datensätze werden nicht gedruckt: Sie sind noch nicht versiegelt, oder ihr Datum auf Midnight ließ sich nicht bestätigen. Beheben Sie das vor dem Versand.',
+    '{count} VeilCore-Datensätze werden nicht gedruckt: Sie sind nicht versiegelt, warten noch auf ihr Datum auf Midnight, oder ihr Datum ließ sich nicht prüfen. Erstellen Sie die Unterlagen in ein paar Minuten neu; bleibt es so, beheben Sie es vor dem Versand.',
+  'app.pack.doc.regByHand': '______________ (von Hand ausfüllen)',
+  'app.pack.form.nothingToPrint':
+    'Noch nichts zu drucken: Keine Anbau- oder Erntecharge in diesem Zeitraum hat ein Datum auf Midnight. Wenn Sie sie gerade versiegelt haben, erstellen Sie die Unterlagen in ein paar Minuten neu.',
 } satisfies Partial<AppTranslation>;

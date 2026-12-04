@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { Box, InputAdornment, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { OFFERED_SCHEMAS, SCHEMAS, slotKey, type TypedNumbers } from '../../veilcore/field-set';
+import { OFFERED_SCHEMAS, SCHEMAS, slotKey, type NumberProblem, type TypedNumbers } from '../../veilcore/field-set';
 import { useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
@@ -27,19 +27,38 @@ export const slotWords = (path: string, tr: Translator): string => tr.t(`app.doc
 export const labelAbove = (label: string): boolean =>
   [...label].reduce((n, c) => n + ((c.codePointAt(0) ?? 0) >= 0x2e80 ? 2 : 1), 0) > 28;
 
+/**
+ * Why a number was refused, under its box. A dot that could be a thousands mark or a decimal
+ * point says both readings and how to write each ("12.345": 12345 or 12,345); nothing is guessed.
+ */
+export const problemWords = (
+  problem: NumberProblem | undefined,
+  places: number,
+  typed: string,
+  tr: Translator,
+): string => {
+  const v = typed.trim();
+  if (problem === 'ambiguous')
+    return tr.t('app.doc.nums.ambiguous', { v, a: v.replace(/\./g, ''), b: v.replace(/\./g, ',') });
+  if (problem === 'format') return tr.t('app.doc.nums.badFormat');
+  return places === 0 ? tr.t('app.doc.nums.badWhole') : tr.t('app.doc.nums.bad', { places: String(places) });
+};
+
 export const NumbersFields: React.FC<{
   schema: string;
   onSchema: (id: string) => void;
   typed: TypedNumbers;
   onTyped: (t: TypedNumbers) => void;
   bad: readonly number[];
+  /** Why each bad slot was refused (field-set.ts readNumber): said under the box, in words. */
+  why?: Partial<Record<number, NumberProblem>>;
   /** The forms to offer: a holder's by default, a laboratory's when it sends a report. */
   forms?: readonly string[];
   /** Leave out the heading and help (a caller that says it its own way). */
   bare?: boolean;
   /** The form is already chosen and can't be changed here (a grow batch, a harvest lot): no list. */
   fixed?: boolean;
-}> = ({ schema, onSchema, typed, onTyped, bad, forms = OFFERED_SCHEMAS, bare = false, fixed = false }) => {
+}> = ({ schema, onSchema, typed, onTyped, bad, why = {}, forms = OFFERED_SCHEMAS, bare = false, fixed = false }) => {
   const tr = useT();
   const { t } = tr;
   const s = SCHEMAS[schema];
@@ -103,13 +122,7 @@ export const NumbersFields: React.FC<{
                     value={typed[slot.slot] ?? ''}
                     onChange={(e) => onTyped({ ...typed, [slot.slot]: e.target.value })}
                     error={wrong}
-                    helperText={
-                      wrong
-                        ? places === 0
-                          ? t('app.doc.nums.badWhole')
-                          : t('app.doc.nums.bad', { places: String(places) })
-                        : undefined
-                    }
+                    helperText={wrong ? problemWords(why[slot.slot], places, typed[slot.slot] ?? '', tr) : undefined}
                     slotProps={{
                       htmlInput: { inputMode: places === 0 ? 'numeric' : 'decimal', 'data-slot': slot.slot },
                       input: slot.unit

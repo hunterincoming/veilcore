@@ -63,6 +63,8 @@ export const pack = {
   'app.pack.doc.col.registration': '品種の登録番号',
   'app.pack.doc.col.record': 'VeilCore ID',
   'app.pack.doc.regNone': 'VeilCoreに番号の記載なし',
+  'app.pack.doc.regPending': '申請中、未登録（{file}）',
+  'app.pack.doc.regStated': '団体の記載：{text}',
   'app.pack.doc.varietyNone': 'これらのVeilCoreの記録の栽培バッチは、元になるVeilCoreの記録を指していません。',
   'app.pack.doc.sourceMissing': '{name}（VeilCore ID {id}）：栽培バッチが指していますが、このブラウザにはありません。',
   'app.pack.doc.plants': '2. 株数',
@@ -71,7 +73,7 @@ export const pack = {
   'app.pack.doc.notGiven': '未記入',
   'app.pack.doc.typed': '資料の作成時に担当者が申告した数値です。封印済みのVeilCoreの記録からではありません。',
   'app.pack.doc.sums':
-    '参考：期間内に封印された栽培バッチの合計は {plants} 株、うち開花中 {inFlower} 株です。封印済みバッチの合計は在庫数ではありません。',
+    'VeilCoreによる参考の合計：この資料に印刷された栽培バッチの合計は {plants} 株、うち開花中 {inFlower} 株です。これらの記録の計算であり、団体が申告する数値ではありません。バッチの合計は在庫数ではありません。',
   'app.pack.doc.patients': '3. 紐づく患者',
   'app.pack.doc.patientsNote':
     '数値のみで、資料の作成時に担当者が入力したものです。どのVeilCoreの記録にも含まれず、VeilCoreには送られていません。',
@@ -138,7 +140,7 @@ export const pack = {
     '{where}：VeilCoreの登録サーバーによれば {date}。このブラウザでは確認していません。確認リンクで照会されます。{test}',
   'app.pack.date.noTime': '時刻の記載なし',
   'app.pack.date.bitcoin':
-    'Bitcoin：VeilCoreの登録サーバーによれば、バッチのルートはBitcoinのブロック {block}（{at}）にあります。バッチのOpenTimestampsファイルで確認してください。',
+    'Bitcoin：VeilCoreの登録サーバーによれば、バッチのルートはBitcoinのブロック {block} にあります（{at}）。バッチのOpenTimestampsファイルで確認してください。',
   'app.pack.date.bitcoinPending': 'Bitcoin：スタンプは保留中で、まだBitcoinのブロックに入っていません。',
   'app.pack.date.tsa':
     'RFC 3161：バッチのルートには {tsa} のタイムスタンプがあり、トークンの記載では {at} です。トークンはこのブラウザでバッチのルートと照合済みで、このVeilCoreの記録の包含証明がそのルートにつないでいます。',
@@ -204,13 +206,16 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCoreの記録',
   'app.pack.doc.col.sha': 'ファイルのコード（SHA-256）',
   'app.pack.doc.signScope':
-    'この署名により、団体は第2節と第3節の数値、および自分の記録に書いた内容が、団体として報告するものであることを申告します。日付、証明コード、確認リンクについての行はVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
+    'この署名により、団体は、この資料にある総株数、開花中の株数、関係する患者数、および自分のVeilCoreの記録に書いた内容が正しいことを、自らの責任で申告します。VeilCoreの参考の合計、日付、証明コード、確認リンクはVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
   'app.pack.gap.netLater.other':
     '{count}件のVeilCoreの記録が、書類の日付から1週間以上後にMidnight上で日付が付けられています。資料に印を付けています。',
-  'app.pack.doc.netLaterShort': '書類の日付より後（第6節を参照）',
-  'app.pack.doc.netAfterPeriodShort': '期間より後（第6節を参照）',
+  'app.pack.doc.netLaterShort': '書類の日付より後（第{n}節を参照）',
+  'app.pack.doc.netAfterPeriodShort': '期間より後（第{n}節を参照）',
   'app.pack.doc.dateGiven': '団体が示した日付：{date}',
   'app.pack.doc.dateNetFailed': 'Midnight上の日付：確認できていません（確認リンクを参照）',
   'app.pack.gap.leftOut.other':
-    '{count}件のVeilCoreの記録は印刷されません。まだ封印されていないか、Midnight上の日付を確認できませんでした。送る前に直してください。',
+    '{count}件のVeilCoreの記録は印刷されません。封印されていないか、Midnight上の日付を待っているか、日付を確認できませんでした。数分後に資料を作り直し、変わらなければ送る前に直してください。',
+  'app.pack.doc.regByHand': '______________（手書きで記入）',
+  'app.pack.form.nothingToPrint':
+    'まだ印刷するものがありません。この期間の栽培ロットや収穫ロットにMidnight上の日付があるものはありません。封印したばかりなら、数分後に資料を作り直してください。',
 } satisfies Partial<AppTranslation>;

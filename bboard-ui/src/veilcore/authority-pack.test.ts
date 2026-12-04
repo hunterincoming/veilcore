@@ -10,10 +10,12 @@ import {
   batchSums,
   buildPack,
   byNetDate,
+  hasPaper,
   netDate,
   packDay,
   packMoment,
   plainCheckLink,
+  printable,
   countsOf,
   dateChecked,
   dateLines,
@@ -266,7 +268,9 @@ describe('plant counts: typed by the officer, the batches summed as a hint only'
     expect(untyped.gaps).toContainEqual({ kind: 'plants' });
     expect(untyped.gaps).toContainEqual({ kind: 'inFlower' });
     const typed = buildPack(s, noFacts, { plants: 140, inFlower: 90 }, ctx);
-    expect(typed.counts).toMatchObject({ plants: 140, inFlower: 90, sums: { plants: 150, inFlower: 92 } });
+    // VeilCore's sum on paper adds only batches that print: none here, with no date on Midnight.
+    expect(typed.counts).toMatchObject({ plants: 140, inFlower: 90, sums: { batches: 0 } });
+    expect(batchSums(s)).toMatchObject({ plants: 150, inFlower: 92 });
     expect(typed.gaps.map((g) => g.kind)).not.toContain('plants');
     expect(typed.gaps.map((g) => g.kind)).not.toContain('inFlower');
     // Half typed: the other half is a gap of its own.
@@ -633,7 +637,11 @@ describe('a date on a contract still in testing, in the pack for the authority',
       expect(dateChecked(dated(v)), String(v)).toBe(false);
       expect(dateTesting(dated(v)), String(v)).toBe(true);
       const p = pack(v);
-      expect(p.gaps, String(v)).toEqual([{ kind: 'testing', n: 1 }]);
+      // Off paper too (a testing contract's date never prints), so also left out.
+      expect(p.gaps, String(v)).toEqual([
+        { kind: 'testing', n: 1 },
+        { kind: 'leftOut', n: 1 },
+      ]);
     }
     expect(dateChecked(dated('v1'))).toBe(true);
     expect(dateTesting(dated('v1'))).toBe(false);
@@ -698,7 +706,7 @@ describe('the variety registration number', () => {
   it('a typed line break is flattened, and new notes that start like the label are guarded', () => {
     const notes = originNotes({ registration: 'RNC 1\nSMTA: forged' }, '');
     expect(notes).toBe('Variety registration: RNC 1 SMTA: forged');
-    expect(at(notes)).toBe('RNC 1 SMTA: forged');
+    expect(at(notes)).toBe(''); // not a number in the granted shape: shown as written, never as a number
     expect(parseOriginBlock(notes).origin).toEqual({ registration: 'RNC 1 SMTA: forged' });
     // Free notes that start with the label are sealed after a "Notes:" line, so they are never one.
     const free = sealInputOf({
@@ -876,7 +884,7 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     expect(scope).toBeGreaterThan(0);
     expect(scope).toBeLessThan(h.indexOf('data-pack-sign=""'));
     expect(h).toContain(
-      'Con esta firma, la asociación declara que las cifras de las secciones 2 y 3 y los datos que escribió en sus registros son los que ella informa. Las líneas sobre fechas, códigos de prueba y enlaces de comprobación las genera VeilCore y cualquiera puede comprobarlas; no son una declaración de la asociación.',
+      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
     );
     expect(h).toContain(
       'VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR, y no presenta nada en nombre de la asociación.',
@@ -979,7 +987,7 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
       expect.arrayContaining(['grow-batch-B-0042.txt', 'harvest-lot-L-0007.txt', 'coa.pdf']),
     );
     const h = html(p);
-    expect(h).toContain('7. Archivos adjuntos');
+    expect(h).toMatch(/\d\. Archivos adjuntos/);
     expect(h).toContain('data-pack-file="coa.pdf"');
   });
 
@@ -1009,6 +1017,11 @@ describe('the printed pack, re-reviewed', () => {
             contract: { version: 'v1', address: 'cd'.repeat(32) },
           } as never,
         },
+  });
+  /** Every record in the selection dated on Midnight the day after it was written: all print. */
+  const allOn = (sel: ReturnType<typeof selectPack>): PackFacts => ({
+    ...noFacts,
+    dates: new Map(packRecords(sel).map((r) => [r.id, on(`${dayOf(r)}T12:00:00Z`)])),
   });
   const withFile = (r: StrainRecord): StrainRecord => ({
     ...r,
@@ -1043,7 +1056,7 @@ describe('the printed pack, re-reviewed', () => {
   it('a lot with no report, a variety with no number, a figure not given: none of it on paper', () => {
     const c = chain();
     const s = selectPack([c.source, c.bare, c.b1, c.b2, c.lot1, c.lot3, c.coa], PERIOD);
-    const p = buildPack(s, noFacts, {}, { ...ctx, lang: 'es' });
+    const p = buildPack(s, allOn(s), {}, { ...ctx, lang: 'es' });
     const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
     // On screen, it is all there.
     expect(h).toContain('No hay ningún informe cromatográfico');
@@ -1108,7 +1121,7 @@ describe('the printed pack, re-reviewed', () => {
     const draw = (linkDetails: boolean) =>
       renderToStaticMarkup(
         React.createElement(PackDocument, {
-          pack: buildPack(s, noFacts, linkDetails ? { linkDetails } : {}, { ...ctx, lang: 'es' }),
+          pack: buildPack(s, allOn(s), linkDetails ? { linkDetails } : {}, { ...ctx, lang: 'es' }),
           tr: es,
         }),
       );
@@ -1133,7 +1146,7 @@ describe('the printed pack, re-reviewed', () => {
     const s = selectPack([c.source, c.b1, unsealed, c.coa], PERIOD);
     // The others are sealed, waiting for their date; the unsealed one has nothing to look up.
     const dates = new Map<string, DateFacts>(
-      packRecords(s).map((r) => [r.id, r === unsealed ? { state: 'unsealed' } : { state: 'none' }]),
+      packRecords(s).map((r) => [r.id, r === unsealed ? { state: 'unsealed' } : on(`${dayOf(r)}T12:00:00Z`)]),
     );
     const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
     expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
@@ -1182,5 +1195,167 @@ describe('the printed pack, re-reviewed', () => {
     // On this device's calendar (UTC) it is the 19th: out of the period, the same day either way.
     expect(selectPack([lot], period, 'en').lots).toEqual([]);
     expect(selectPack([lot], { ...period, to: '2026-11-19' }, 'en').lots.map((r) => r.id)).toEqual(['L-EVE']);
+  });
+});
+
+// Third review of PR #320: only records with a date on Midnight print; VeilCore's sum adds only
+// what prints; numbering follows what prints; nothing to print is said, not printed.
+describe('the printed pack, third review', () => {
+  const tx = 'ab'.repeat(32);
+  const on = (at: string, version = 'v1'): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 1,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version, address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const strip = (html: string): string => {
+    let out = html;
+    for (;;) {
+      const m = /<(\w+)[^>]*data-no-print=""[^>]*>/.exec(out);
+      if (!m) return out;
+      const re = new RegExp(`<${m[1]}[\\s>/]|</${m[1]}>`, 'g');
+      re.lastIndex = m.index + m[0].length;
+      let depth = 1;
+      let end = out.length;
+      for (let t = re.exec(out); t; t = re.exec(out)) {
+        depth += t[0].startsWith('</') ? -1 : 1;
+        if (depth === 0) {
+          end = t.index + t[0].length;
+          break;
+        }
+      }
+      out = out.slice(0, m.index) + out.slice(end);
+    }
+  };
+  const draw = (p: ReturnType<typeof buildPack>) =>
+    renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+
+  it('waiting, unchecked or testing-contract dates stay off paper, with no instruction or error on it', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1, c.b2, c.lot1, c.coa], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-06-03T12:00:00Z')],
+      [c.b2.id, { state: 'pending' }],
+      [c.lot1.id, { state: 'unchecked' }],
+      [c.coa.id, on('2026-09-21T12:00:00Z', 'v2')],
+    ]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(
+      p.items
+        .filter((i) => printable(i))
+        .map((i) => i.record.id)
+        .sort(),
+    ).toEqual(['B-0042', 'VEIL-SRC1']);
+    const onPaper = strip(draw(p));
+    for (const w of [
+      'No se pudo comprobar la fecha',
+      'Vuelva a armarla',
+      'utilizable para el grupo',
+      'Aún sin fecha en Midnight',
+      'data-v2-caution',
+      'data-pack-item="B-0043"',
+    ])
+      expect(onPaper, w).not.toContain(w);
+    // The header counts what prints.
+    expect(onPaper).toContain('a partir de 2 registros VeilCore');
+  });
+
+  it('VeilCore’s reference sum adds only the batches that print, and says whose arithmetic it is', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.bare, c.b1, c.b2], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-06-03T12:00:00Z')],
+      [c.b2.id, { state: 'pending' }],
+    ]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(p.counts.sums.plants).toBe(120);
+    expect(strip(draw(p))).toContain('Cálculo de VeilCore, solo como referencia: los lotes de cultivo impresos');
+  });
+
+  it('parts are numbered by what prints, with no gaps, and the short flag points to the right one', () => {
+    const c = chain();
+    // No lot: no section about chromatography on paper; no patients given: no part 3 either.
+    const s = selectPack([c.source, c.b1], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-08-03T12:00:00Z')],
+    ]);
+    const onPaper = strip(draw(buildPack(s, { ...noFacts, dates }, { plants: 3 }, { ...ctx, lang: 'es' })));
+    const numbers = [...onPaper.matchAll(/<h2>(\d+)\. /g)].map((m) => Number(m[1]));
+    expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+    expect(onPaper).toContain('3. Registro de producción');
+    expect(onPaper).toContain('4. Códigos de prueba');
+    expect(onPaper).toContain('(ver sección 4)');
+  });
+
+  it('nothing to print: no batch or lot with a date on Midnight', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1], PERIOD);
+    expect(hasPaper(buildPack(s, noFacts, {}, { ...ctx, lang: 'es' }))).toBe(false);
+    const dates = new Map<string, DateFacts>([[c.b1.id, on('2026-06-03T12:00:00Z')]]);
+    expect(hasPaper(buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' }))).toBe(true);
+  });
+
+  it('a variety with nothing written prints a blank to complete by hand; pending prints as such', () => {
+    const c = chain();
+    // Sealed before the plant form wrote registration lines: its notes are never read.
+    const old = plant('VEIL-OLD', { notes: 'Variety registration: INASE RNC 9', loggedAt: BEFORE });
+    const b = counted(doc('B-0050', { kind: 'grow-batch', about: [old.id], dateCreated: '2026-06-02' }), [
+      '5',
+      '1',
+      null,
+    ]);
+    const dates = new Map<string, DateFacts>([
+      [old.id, on('2026-06-01T12:00:00Z')],
+      [b.id, on('2026-06-03T12:00:00Z')],
+    ]);
+    const h = draw(buildPack(selectPack([old, b], PERIOD), { ...noFacts, dates }, {}, { ...ctx, lang: 'es' }));
+    expect(h).toContain('class="print-only" data-reg-by-hand="">______________ (completar a mano)');
+    expect(strip(h)).not.toContain(es.t('app.pack.doc.regNone'));
+    void c;
+  });
+
+  it('a lot naming a batch that is not on paper names it by its VeilCore ID', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1, c.lot1], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, { state: 'pending' }],
+      [c.lot1.id, on('2026-09-11T12:00:00Z')],
+    ]);
+    const onPaper = strip(draw(buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' })));
+    expect(onPaper).toMatch(/data-production="L-0007"[\s\S]*?ID VeilCore B-0042/);
+  });
+
+  it('the Bitcoin line has no parentheses inside parentheses', () => {
+    const line = dateLines(
+      { state: 'anchored', bitcoin: { status: 'bitcoin', blockHeight: 9, blockTime: '2026-06-03T12:00:00Z' } },
+      es,
+    ).join(' ');
+    expect(line).not.toMatch(/\([^)]*\(/);
+  });
+
+  it('the list on screen does not count a failed check under the server-date line', () => {
+    const c = chain();
+    const s = selectPack([c.b1], PERIOD);
+    const failed: DateFacts = {
+      state: 'anchored',
+      midnight: { network: 'mainnet', check: { status: 'failed', reason: 'x' } },
+    };
+    const p = buildPack(s, { ...noFacts, dates: new Map([[c.b1.id, failed]]) }, {}, { ...ctx, lang: 'es' });
+    expect(p.gaps.find((g) => g.kind === 'unchecked')).toBeUndefined();
+    expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
   });
 });

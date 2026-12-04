@@ -10,11 +10,12 @@ import { ScreenHeading } from './FlowFrame';
 import { useT } from '../../i18n/app';
 import type { AppKey } from '../../i18n/app/en';
 import {
-  ORIGIN_LABELS,
+  shownOriginLines,
   ORIGIN_MAX,
   originHasContent,
   type Origin,
   type OriginField,
+  type ShownOriginField,
   type OriginSource,
 } from '../../veilcore/origin-notes';
 
@@ -26,7 +27,15 @@ import {
 const FIELDS: readonly {
   readonly k: Exclude<
     OriginField,
-    'sampStat' | 'collSrc' | 'donor' | 'instCode' | 'collSite' | 'mlsStat' | 'ancest' | 'registration'
+    | 'sampStat'
+    | 'collSrc'
+    | 'donor'
+    | 'instCode'
+    | 'collSite'
+    | 'mlsStat'
+    | 'ancest'
+    | 'registration'
+    | 'registrationPending'
   >;
   readonly label: AppKey;
   readonly help?: AppKey;
@@ -43,7 +52,7 @@ const FIELDS: readonly {
 ];
 
 /** How each sealed line reads on screen, in the visitor's language. */
-export const LINE_WORDS: Record<OriginField, AppKey> = {
+export const LINE_WORDS: Record<ShownOriginField, AppKey> = {
   from: 'app.origin.x.from',
   collection: 'app.origin.x.collection',
   country: 'app.origin.x.country',
@@ -60,6 +69,8 @@ export const LINE_WORDS: Record<OriginField, AppKey> = {
   mlsStat: 'app.origin.x.mlsStat',
   ancest: 'app.origin.x.ancest',
   registration: 'app.origin.x.registration',
+  registrationPending: 'app.origin.x.registrationPending',
+  registrationStated: 'app.origin.x.registrationStated',
 };
 
 export const OriginStep: React.FC<{
@@ -118,10 +129,7 @@ export const OriginReviewLine: React.FC<{ origin: Partial<Origin> | undefined; o
 }) => {
   const { t } = useT();
   const has = originHasContent(origin);
-  const parts = ORIGIN_LABELS.flatMap(([k]) => {
-    const v = (origin?.[k] ?? '').replace(/\s+/g, ' ').trim();
-    return v ? [t(LINE_WORDS[k], { v })] : [];
-  });
+  const parts = shownOriginLines(origin).map(([k, v]) => t(LINE_WORDS[k], { v }));
   return (
     <Stack
       direction="row"
@@ -135,8 +143,8 @@ export const OriginReviewLine: React.FC<{ origin: Partial<Origin> | undefined; o
         </Typography>
         {has ? (
           // One line per value: a run of them joined by dots is hard to read on a phone.
-          parts.map((p) => (
-            <Typography key={p} variant="body1" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+          parts.map((p, i) => (
+            <Typography key={`${String(i)}-${p}`} variant="body1" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
               {p}
             </Typography>
           ))
@@ -161,16 +169,11 @@ export const OriginLines: React.FC<{ origin: Partial<Origin> | undefined }> = ({
   const { t } = useT();
   return (
     <>
-      {ORIGIN_LABELS.flatMap(([k]) => {
-        const v = (origin?.[k] ?? '').replace(/\s+/g, ' ').trim();
-        return v
-          ? [
-              <Typography key={k} variant="body2" sx={{ wordBreak: 'break-word' }} data-origin-line={k}>
-                {t(LINE_WORDS[k], { v })}
-              </Typography>,
-            ]
-          : [];
-      })}
+      {shownOriginLines(origin).map(([k, v], i) => (
+        <Typography key={`${k}-${String(i)}`} variant="body2" sx={{ wordBreak: 'break-word' }} data-origin-line={k}>
+          {t(LINE_WORDS[k], { v })}
+        </Typography>
+      ))}
     </>
   );
 };

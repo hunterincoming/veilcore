@@ -63,9 +63,28 @@ export const log = {
   'app.log.photos.other': '{count} photos',
   'app.log.photosStay': 'Les photos restent sur votre appareil. Seuls leurs codes sont conservés.',
   'app.log.refId': 'Votre propre numéro de lot ou de référence',
-  'app.log.registration': 'Numéro d’inscription de la variété, si elle est inscrite',
+  'app.log.registration': 'N° d’inscription de la variété, si elle est inscrite',
   'app.log.registrationHelp':
-    'Tel que le registre l’écrit, par exemple INASE RNC 12345. Scellé dans les notes de l’enregistrement. C’est votre déclaration : personne ne la vérifie.',
+    'Tel qu’il figure sur l’attestation, par exemple « INASE RNC n° … ». Scellé dans les notes de l’enregistrement. C’est votre déclaration : personne ne la vérifie.',
+  'app.log.registrationPendingTick': 'Demandée, pas encore inscrite',
+  'app.log.registrationPendingLabel': 'N° de dossier de la demande en cours',
+  'app.log.registrationPendingHelp':
+    'Tel qu’il figure sur l’accusé de dépôt, par exemple « EX-2026-…-APN-… ». Scellé comme demande en cours, jamais comme n° d’inscription. C’est votre déclaration : personne ne la vérifie.',
+  'app.log.registrationLooksPending':
+    'Cela indique une demande en cours ou mentionne un n° de dossier : ce sera scellé comme demande en cours, jamais comme n° d’inscription.',
+  'app.log.registrationNotNumber':
+    'Ce n’est pas écrit comme un n° d’inscription (par exemple « INASE RNC n° … ») : ce sera affiché tel que vous l’avez écrit, jamais comme n° d’inscription. Si l’inscription est en cours, cochez la case ci-dessous.',
+  'app.pii.warn':
+    'Cela ressemble à des données sur une personne ({what}). Ce que vous scellez ne peut pas être effacé et peut voyager dans un lien de vérification. N’écrivez ni noms, ni numéros d’identité, ni téléphones, ni rien sur des patients.',
+  'app.pii.kind.id': 'un numéro d’identité comme un DNI ou un CUIT',
+  'app.pii.kind.phone': 'un numéro de téléphone',
+  'app.pii.kind.email': 'une adresse e-mail',
+  'app.pii.kind.patient': 'le mot « patient »',
+  'app.pii.kind.title': 'une civilité devant un nom, comme M. ou Mme',
+  'app.pii.sep': ', ',
+  'app.argentina.cannabisTitle': 'Cannabis en Argentine : à lire avant de sceller',
+  'app.argentina.cannabisText':
+    'En Argentine, cultiver du cannabis ou en conserver les graines sans autorisation est un délit (Ley 23.737), sauf dans le cadre du REPROCANN ou avec une licence. Un enregistrement daté montre que vous l’aviez à cette date. Ne scellez que ce que vous êtes autorisé à avoir.',
   'app.log.notes': 'Notes',
   'app.log.nextCheck': 'Suivant : vérifier',
   'app.log.readingYourPhotos': 'Lecture de vos photos…',
@@ -83,6 +102,8 @@ export const log = {
   'app.log.x.madeBy': 'Méthode : {v}',
   'app.log.x.ref': 'Votre référence : {v}',
   'app.log.x.registration': 'Inscription de la variété : {v}',
+  'app.log.x.registrationPending': 'Inscription de la variété en cours : {v}',
+  'app.log.x.registrationStated': 'Inscription de la variété, selon le détenteur : {v}',
   'app.log.x.notes': 'Notes ajoutées',
   'app.log.sealedWarn':
     '<b>Une fois scellée, cette partie ne peut plus changer.</b> Vous pourrez ajouter des rapports et des corrections plus tard ; une correction est un nouvel enregistrement qui renvoie à celui-ci. C’est ce qui donne sa valeur à l’horodatage.',
