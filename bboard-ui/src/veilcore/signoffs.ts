@@ -892,6 +892,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
         effective: k.t!,
         ...(start < k.t! ? { marks: start } : {}),
       });
+    suspTick++;
     changeFindings.set(k.id, [
       ...(r.as === 'pause' ? ['pause'] : r.as === 'recovery' ? ['recovery'] : []),
       ...(start < k.t! ? ['retroactive'] : []),
@@ -918,6 +919,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     changeFindings.set(k.id, []);
     if (bad === null) {
       into(liftedBy, str(k.cs.lifts), k.t!);
+      suspTick++;
       reinstates.push({ k, c: c! });
     }
   };
@@ -957,11 +959,37 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   /** Recovery acts still waiting when the history ends: by id, when they would take effect. */
   const pendingUntil = new Map<string, number>();
   /** Signatures that can show an admin at work, by key, each list in time order. */
-  const activityOf = new Map<string, { t: number; item: Item }[]>();
+  const votesOf = new Map<string, { t: number; item: Item }[]>();
+  const workOf = new Map<string, { t: number; item: Item }[]>();
   for (const x of items)
     if (x.dated !== undefined && x.signers !== undefined)
-      for (const key of x.signers) into(activityOf, key, { t: x.dated, item: x });
-  for (const list of activityOf.values()) list.sort((a, b) => a.t - b.t);
+      for (const key of x.signers)
+        into(x.kind === 'charter' || x.kind === 'keyChange' ? votesOf : workOf, key, { t: x.dated, item: x });
+  for (const map of [votesOf, workOf]) for (const list of map.values()) list.sort((a, b) => a.t - b.t);
+  /** Where a key is stopped (paused or under a confirmed suspension), as merged [from, to) windows. */
+  let suspTick = 0;
+  const stopCache = new Map<string, { tick: number; windows: [number, number][] }>();
+  const stoppedWindows = (key: string): [number, number][] => {
+    const hit = stopCache.get(key);
+    if (hit && hit.tick === suspTick) return hit.windows;
+    const firstLift = (s: Suspension) => {
+      let best = Infinity;
+      for (const d of liftedBy.get(s.id) ?? []) if (d > s.dated && d < best) best = d;
+      return best;
+    };
+    const raw: [number, number][] = [
+      ...(confirmedOf.get(key) ?? []).map((s): [number, number] => [s.from, firstLift(s) + 1]),
+      ...(pausesOf.get(key) ?? []).map((s): [number, number] => [s.dated, firstLift(s) + 1]),
+    ].sort((a, b) => a[0] - b[0]);
+    const windows: [number, number][] = [];
+    for (const r of raw) {
+      const last = windows[windows.length - 1];
+      if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+      else windows.push([r[0], r[1]]);
+    }
+    stopCache.set(key, { tick: suspTick, windows });
+    return windows;
+  };
   /** Every key any enrolment here names for a person: their staff keys may show them at work. */
   const staffKeysOf = new Map<string, Set<string>>();
   for (const e of of('enrolment')) {
@@ -1012,28 +1040,46 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (cancelled.has(act.id) || (liftedBy.get(act.id) ?? []).some((d) => d > act.dated! && d < end))
       return 'cancelled';
     const keys = adminKeys(cx);
-    const signers = new Set(act.signers!.filter((s) => keys.has(s)).map((s) => keys.get(s)!));
+    // Only a proof that still counts as a vote exempts its person: a key under a confirmed
+    // suspension, or another person's staff key, does not.
+    const signers = new Set(voteKeys(keys, act.signers!, act.dated!).map((s) => keys.get(s)!));
     const eligible = new Set([...keys.values()].filter((p) => !signers.has(p) && p !== target));
     // Only the keys of those people: their admin keys here, and any staff key named for them.
     const watched = new Set<string>();
     for (const [k, p] of keys) if (eligible.has(p)) watched.add(k);
     for (const p of eligible) for (const k of staffKeysOf.get(p) ?? []) watched.add(k);
-    for (const key of watched) {
-      const list = activityOf.get(key) ?? [];
+    const after = (list: { t: number }[], t: number) => {
       let lo = 0;
       let hi = list.length;
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
-        if (list[mid].t <= act.dated!) lo = mid + 1;
+        if (list[mid].t <= t) lo = mid + 1;
         else hi = mid;
       }
-      for (let i = lo; i < list.length && list[i].t <= end; i++)
-        if (
-          list[i].item !== act &&
-          !recoveryCharters.has(list[i].item.id) &&
-          countsAsActivity(key, list[i].item, cx, eligible)
-        )
-          return 'admins-active';
+      return lo;
+    };
+    const counts = (key: string, x: Item) =>
+      x !== act && !recoveryCharters.has(x.id) && countsAsActivity(key, x, cx, eligible);
+    for (const key of watched) {
+      // Charter changes and key changes: a paused admin's vote still counts, so each is read.
+      const votes = votesOf.get(key) ?? [];
+      for (let i = after(votes, act.dated!); i < votes.length && votes[i].t <= end; i++)
+        if (counts(key, votes[i].item)) return 'admins-active';
+      // Sign-offs, enrolments and checkpoints count only from a key not stopped then: the
+      // windows where it is stopped are skipped whole.
+      const work = workOf.get(key) ?? [];
+      const stops = stoppedWindows(key);
+      let w = 0;
+      for (let i = after(work, act.dated!); i < work.length && work[i].t <= end; ) {
+        const t = work[i].t;
+        while (w < stops.length && stops[w][1] <= t) w++;
+        if (w < stops.length && stops[w][0] <= t) {
+          i = after(work, stops[w][1] - 1);
+          continue;
+        }
+        if (counts(key, work[i].item)) return 'admins-active';
+        i++;
+      }
     }
     if (act.kind === 'keyChange' && inForceAmong(end, true)?.cs.recovery !== cx.cs.recovery) return 'recovery-dropped';
     return null;
@@ -1054,6 +1100,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     const start = startOf(k);
     const key = str(k.cs.staffKey);
+    suspTick++;
     into(confirmedOf, key, {
       id: k.id,
       key,
@@ -1166,6 +1213,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       changeWhy.set(k.id, 'too-few-admins');
       const list = liftedBy.get(str(k.cs.lifts))!;
       list.splice(list.indexOf(k.t!), 1);
+      suspTick++;
       changed = true;
     }
   }
@@ -1173,6 +1221,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   // and the reinstatements that stand. A confirmed suspension takes back the pauses and enrolment
   // signatures its key made from E; a pause takes back nothing.
   pausesOf = new Map();
+  suspTick++;
   enrolled = new Map();
   enrolOwner = new Map();
   staffOwners = new Map();
