@@ -180,7 +180,7 @@ export const verify = {
   'app.verify.deleted.datedReportedAfter':
     'Le registre de VeilCore indique qu’il a été daté sur Midnight après la suppression. Un lien qui porte son code de preuve permet à cette page de le vérifier elle-même.',
   'app.verify.deleted.datedCheckedPlain':
-    'Il a été daté sur Midnight : bloc {block}, {date}. Cette page a vérifié la date elle-même sur Midnight ; avant ou après la suppression, on ne peut pas le dire à la minute près.',
+    'Il a été daté sur Midnight : bloc {block}, {date}. Cette page a vérifié la date elle-même sur Midnight ; avant ou après la suppression, on ne peut pas le dire, car la suppression n’est donnée qu’au jour près.',
   'app.verify.deleted.datedCheckedAfter':
     'Il a été daté sur Midnight après la suppression : bloc {block}, {date}. Cette page a vérifié la date elle-même sur Midnight.',
   'app.verify.mismatch.title':

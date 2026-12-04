@@ -48,3 +48,18 @@ export const deletedDateKey = (i: DeletedDateInput): AppKey => {
       ? 'app.verify.deleted.datedReportedAfter'
       : 'app.verify.deleted.datedReportedPlain';
 };
+
+/**
+ * When a record was deleted, as the card reads it: the day from a current registry (`deletedOn`,
+ * YYYY-MM-DD, fourth review), or the minute from an older one (`deletedAt`). A current registry
+ * leaves deletedAt out, so a check page from before shows no date and never compares a block with
+ * midnight as if it were the minute of the deletion.
+ */
+export const deletedWhen = (r: {
+  readonly deletedAt?: string;
+  readonly deletedAtPrecision?: string;
+  readonly deletedOn?: string;
+}): { deletedAt?: string; deletedAtPrecision?: string } =>
+  r.deletedOn && /^\d{4}-\d{2}-\d{2}$/.test(r.deletedOn)
+    ? { deletedAt: `${r.deletedOn}T00:00:00.000Z`, deletedAtPrecision: 'day' }
+    : { deletedAt: r.deletedAt, deletedAtPrecision: r.deletedAtPrecision };

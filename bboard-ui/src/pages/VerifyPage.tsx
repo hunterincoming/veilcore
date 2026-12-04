@@ -123,7 +123,7 @@ import { useAnchorCheck, useRecordDate } from '../components/verify/useAnchorChe
 import { useBitcoinCheck } from '../components/verify/useBitcoinCheck';
 import { BitcoinCheckAction } from '../components/verify/BitcoinCheckAction';
 import { evidenceLayers } from '../components/verify/evidence-layers';
-import { deletedDateKey } from '../components/verify/deleted-words';
+import { deletedDateKey, deletedWhen } from '../components/verify/deleted-words';
 import { utcSeconds, utcStamp } from '../veilcore/time';
 import { useInstantStamp } from '../veilcore/instant-stamp';
 import { checkPageLedger, dateRule, showsInstantHeadline } from '../veilcore/date-rule';
@@ -216,9 +216,12 @@ type VerifyResult = {
   found: boolean;
   /** Its holder deleted it (registry tombstones): said so, never "not found". */
   deleted?: boolean;
+  /** From a registry before 4 Dec 2026: when it was deleted, to the minute. */
   deletedAt?: string;
-  /** 'day' from a current registry (the day only); an older one gave the minute. */
+  /** Unused: a registry that was never deployed sent the day this way. Read as the day. */
   deletedAtPrecision?: string;
+  /** From a current registry: the day it was deleted (YYYY-MM-DD), instead of deletedAt. */
+  deletedOn?: string;
   /** For a deleted record: whether its anchor landed before or after the deletion. */
   anchoredRelativeToDeletion?: string;
   id?: string;
@@ -511,6 +514,7 @@ const isVerifyResult = (v: unknown): v is VerifyResult => {
     bool(r.deleted) &&
     str(r.deletedAt) &&
     str(r.deletedAtPrecision) &&
+    str(r.deletedOn) &&
     str(r.anchoredRelativeToDeletion)
   );
 };
@@ -906,8 +910,7 @@ export const VerifyPage: React.FC = () => {
         ) : !result?.found && result?.deleted ? (
           <DeletedRecord
             id={idText(id, tr)}
-            deletedAt={result.deletedAt}
-            deletedAtPrecision={result.deletedAtPrecision}
+            {...deletedWhen(result)}
             anchored={!!result.anchored}
             relative={result.anchoredRelativeToDeletion}
             fp={fp}

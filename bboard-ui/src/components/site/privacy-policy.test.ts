@@ -129,8 +129,19 @@ describe('what the English says', () => {
       /The log: for good, because it shows which key held your records when, and it is in our backups\./,
     );
     // The copy of each change: 14 days, and a deleted record stays in it until then.
-    expect(row).toMatch(/The copy of each change: 14 days, so that a change someone else made can be reversed\./);
-    expect(row).toMatch(/A record you delete in those 14 days stays in it, locked, until they end\./);
+    expect(row).toMatch(/The copy of each change: 14 days, so that a change someone else made can be reversed/);
+    expect(row).toMatch(
+      /A record you delete in those 14 days stays in it until they end: its locked copy, and its unlocked parts/,
+    );
+    // Everything the copy holds, by name (veilcore-api holder-move.js MOVE_COLUMNS; fourth review).
+    for (const part of [
+      'sharing choices and license lines',
+      'deliveries and royalty obligations',
+      'billing IDs and plan',
+      'the timestamps asked for your records',
+      'records you deleted (ID, proof code, when)',
+    ])
+      expect(EN['m.pp.server.keychange.t'], part).toContain(part);
     // Quarantine and staged rows.
     expect(row).toMatch(/What a reversal took: 30 days\./);
     expect(row).toMatch(/Waiting to move: 7 days\./);

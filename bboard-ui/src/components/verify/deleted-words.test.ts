@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { deletedDateKey } from './deleted-words';
+import { deletedDateKey, deletedWhen } from './deleted-words';
 
 const deletedAt = '2026-11-17T15:30:00.000Z';
 
@@ -34,6 +34,29 @@ describe('a deleted record’s date', () => {
     );
     expect(deletedDateKey({ ...day, checkedBlockTime: '2026-11-18T00:00:00Z' })).toBe(
       'app.verify.deleted.datedCheckedAfter',
+    );
+  });
+
+  it('reads the day a current registry gives (deletedOn), and the minute an older one gave', () => {
+    expect(deletedWhen({ deletedOn: '2026-11-17' })).toEqual({
+      deletedAt: '2026-11-17T00:00:00.000Z',
+      deletedAtPrecision: 'day',
+    });
+    expect(deletedWhen({ deletedAt: '2026-11-17T15:30:00.000Z' })).toEqual({
+      deletedAt: '2026-11-17T15:30:00.000Z',
+      deletedAtPrecision: undefined,
+    });
+    expect(deletedWhen({ deletedOn: 'yesterday' })).toEqual({ deletedAt: undefined, deletedAtPrecision: undefined });
+    // A block earlier that same day: neither before nor after.
+    const day = deletedWhen({ deletedOn: '2026-11-17' });
+    expect(deletedDateKey({ ...day, anchored: true, checkedBlockTime: '2026-11-17T09:00:00Z' })).toBe(
+      'app.verify.deleted.datedCheckedPlain',
+    );
+  });
+
+  it('a check page from before, given no deletedAt (a current registry), never says before or after itself', () => {
+    expect(deletedDateKey({ anchored: true, checkedBlockTime: '2026-11-17T09:00:00Z' })).toBe(
+      'app.verify.deleted.datedCheckedPlain',
     );
   });
 

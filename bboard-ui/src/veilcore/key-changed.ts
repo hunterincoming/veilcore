@@ -73,8 +73,12 @@ const askedKeyChanged = async (holder: string, fetchImpl: typeof fetch): Promise
  *                reversal to that key;
  *   'unknown'    not handed over, or the registry can't be reached or doesn't say: keep it.
  * Two requests, in this order: a read must answer 410 key-changed (a key that was handed over),
- * and only then is the move asked again for the file's key, which for such a key only ever
- * answers whether it went there ({ moved: true, already: true }) and never moves anything.
+ * and only then is the move asked again for the file's key. While the key stays handed over, that
+ * only answers whether it went there ({ moved: true, already: true }). If VeilCore reverses the
+ * change between the two requests, the second is an ordinary move to the file's key: it is
+ * refused unless everything was staged for that key, and then it moves to that key, the one the
+ * person is opening, and the switch is right. Only "already" switches this device; any other
+ * answer keeps it on the old key.
  */
 export type HandedOver = 'to-file' | 'elsewhere' | 'unknown';
 

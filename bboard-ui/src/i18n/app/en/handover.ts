@@ -80,4 +80,8 @@ export const handover = {
     'VeilCore can’t change the locks yet: its server hasn’t been updated for it. Nothing was saved or sent. Try again in a few days.',
   'app.handover.restoreElsewhere':
     'The locks on this device’s records were changed to different ones than this file’s, so this device keeps its old locks. Nothing was changed. If nobody you trust changed them, someone holding your old backup file may have: contact VeilCore, and keep this file.',
+  'app.handover.problem.heldNewKey':
+    'VeilCore is holding these records after reversing a change of locks someone else made. Your new locks are made. Give VeilCore the two codes below so it can let them through, then check the new backup file and press Carry on.',
+  'app.handover.keyChangedCodes':
+    'If nobody you trust changed them, open Change the locks here: it makes new locks and shows two codes to give VeilCore, so it can reverse the change.',
 };

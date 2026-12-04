@@ -49,8 +49,14 @@ the page again on the same device and choose **Carry on**. If everything was alr
 app finishes by itself the next time it opens (only once you have confirmed step 2).
 
 Before step 1 saves anything, the page checks that VeilCore's server can change locks (an older
-one can't). If it can't, the page says so and nothing is made, saved or sent. The same check
-stops early if the locks were already changed, or are held after a reversal.
+one can't). If it can't, the page says so and nothing is made, saved or sent.
+
+If that check finds the locks were already changed by someone else, or that VeilCore holds them
+after a reversal, step 1 still makes the new locks and saves their backup file, and the page
+shows the two codes for VeilCore. That is the only way VeilCore gets your new key's code to name in
+the reversal, and the change you finish after it. The page shows the codes again whenever you
+open it, until the change is done. Records waiting to be sent here can't go under the old key
+then; they move to the new key at the end and are sent from there.
 
 ## What it can't do
 
@@ -86,8 +92,11 @@ Say this plainly to anyone who asks.
 - **Someone who still has the old key could get there first.** Whoever holds the key can change
   the locks. Do it as soon as someone leaves. If they get there first, the page says so and shows
   two codes (the stored forms of the old key and of your new key; neither is a key). Contact
-  VeilCore with them. The operator can reverse the change and hold the old key for your new key
-  while you finish (registry `docs/reverse-a-key-change.md`). Then choose **Carry on** on the
+  VeilCore with them. This works even if you had never opened Change the locks: open it then (Home
+  has a button for it once VeilCore refuses your old key), save the new backup file, and it shows
+  both codes. The operator can reverse the change and hold the old key for your new key
+  while you finish (registry `docs/reverse-a-key-change.md`). The hold has no end time: it lasts
+  until your change goes through, or VeilCore releases it. Then choose **Carry on** on the
   device that started the change: it reads your records again, locks them with the new key, sends
   them and moves them. Anything you had already sent before the other person's change is kept for
   7 days (staging for one new key never touches another's), but you don't need it: often nothing

@@ -82,4 +82,8 @@ export const handover = {
     'VeilCore ne peut pas encore changer les serrures : son serveur n’a pas encore été mis à jour pour cela. Rien n’a été enregistré ni envoyé. Réessayez dans quelques jours.',
   'app.handover.restoreElsewhere':
     'Les serrures des enregistrements de cet appareil ont été remplacées par d’autres que celles de ce fichier, donc cet appareil garde ses anciennes serrures. Rien n’a été modifié. Si personne de confiance ne les a changées, quelqu’un qui a votre ancien fichier de sauvegarde l’a peut-être fait : contactez VeilCore et gardez ce fichier.',
+  'app.handover.problem.heldNewKey':
+    'VeilCore bloque ces enregistrements après avoir annulé un changement de serrures fait par quelqu’un d’autre. Vos nouvelles serrures sont prêtes. Donnez à VeilCore les deux codes ci-dessous pour qu’il les laisse passer, puis vérifiez le nouveau fichier de sauvegarde et appuyez sur « Continuer ».',
+  'app.handover.keyChangedCodes':
+    'Si personne de confiance ne les a changées, ouvrez ici « Changer les serrures » : cela crée de nouvelles serrures et affiche deux codes à donner à VeilCore, pour qu’il puisse annuler le changement.',
 } satisfies Partial<AppTranslation>;

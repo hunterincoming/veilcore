@@ -6,7 +6,7 @@
 // what it does and what it can't undo, and the change is confirmed once before it runs.
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from '@mui/material';
 import DoneIcon from '@mui/icons-material/CheckCircle';
 import { AppHeader } from '../AppHeader';
@@ -19,14 +19,13 @@ import { vaultKeyIfAny } from '../../veilcore/vault';
 import { downloadBackupAll } from '../../veilcore/backup';
 import {
   HandOverProblem,
-  beginHandOver,
   cancelHandOver,
   checkNewKeysBackup,
-  checkServerCanMove,
   confirmHandOver,
   newKeysBackupText,
   pendingHandOver,
   runHandOver,
+  startHandOver,
   storedFormOf,
   type Finished,
   type Pending,
@@ -63,16 +62,30 @@ export const HandOverPage: React.FC = () => {
   const pwShort = pw.length > 0 && pw.length < MIN_BACKUP_PASSWORD;
   const pwReady = pw.length >= MIN_BACKUP_PASSWORD && pw === pw2;
 
+  /**
+   * VeilCore already refuses the old key (someone else changed the locks first, or VeilCore holds
+   * them after a reversal): the new keys are made anyway, and the two codes VeilCore needs to
+   * reverse it and name the new key are shown, now and whenever the page opens again.
+   */
+  const showBlocked = async (p: Pending) => {
+    setProblem(t(p.blocked === 'onHold' ? 'app.handover.problem.heldNewKey' : 'app.handover.problem.elsewhere'));
+    setCodes({ old: await storedFormOf(p.from), new: await storedFormOf(p.to) });
+  };
+  useEffect(() => {
+    if (pending?.blocked) void showBlocked(pending);
+    // Once, for the change kept from before.
+  }, []);
+
   const save = async () => {
     setProblem(undefined);
     setSaving(true);
     try {
       // Nothing is made or saved for a server that can't change keys (an older one).
-      await checkServerCanMove();
-      const p = beginHandOver();
+      const { pending: p } = await startHandOver();
       setPending(p);
       const text = await newKeysBackupText(p, pw);
       setSaved(downloadBackupAll(Date.now(), text, t('app.backup.shareTitle')));
+      if (p.blocked) await showBlocked(p);
     } catch (e) {
       setProblem(problemText(e));
     } finally {

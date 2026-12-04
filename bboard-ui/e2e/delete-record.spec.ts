@@ -58,8 +58,7 @@ test('delete a record from its page: gone from the list and the registry, its ch
         found: false,
         deleted: true,
         deletedBy: 'record-holder',
-        deletedAt: '2026-11-17T00:00:00.000Z',
-        deletedAtPrecision: 'day',
+        deletedOn: '2026-11-17',
         ...(fp ? { recordFingerprint: fp } : {}),
         anchored: false,
       });

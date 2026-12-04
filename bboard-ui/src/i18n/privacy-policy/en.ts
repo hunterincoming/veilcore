@@ -112,11 +112,11 @@ export const policyEn = {
   'm.pp.server.holder.keep':
     'As long as your records, and after that beside each deleted record and each proof code you held',
   'm.pp.server.keychange.t':
-    'Changing the locks (Settings, “Change the locks”): your records and agreements locked again with the new key while they wait to move; for each change, a copy of every row it moved, as it was; if we reverse a change someone else made with your old backup file, what their key held; and a log linking the one-way digest of each old holder key to the new one, with the times and our notes on any reversal (who asked, by role, and how we checked)',
+    'Changing the locks (Settings, “Change the locks”): your records and agreements locked again with the new key while they wait to move; for each change, a copy of everything it moved, as it was: your records and agreements (locked), with each record’s ID, proof code, dates, sharing choices and license lines; your deliveries and royalty obligations; your billing IDs and plan; the timestamps asked for your records; and what is kept about records you deleted (ID, proof code, when); if we reverse a change someone else made with your old backup file, what their key held; and a log linking the one-way digest of each old holder key to the new one, with the times and our notes on any reversal (who asked, by role, and how we checked)',
   'm.pp.server.keychange.read':
-    'Records and agreements stay locked. We can read the log, and the parts of the copy that were never locked (proof codes, dates, sharing choices, deliveries).',
+    'Records and agreements stay locked. We can read the log, and the parts of the copy that were never locked: IDs, proof codes, dates, sharing choices, license lines, deliveries, obligations, billing IDs and plan, and timestamp requests.',
   'm.pp.server.keychange.keep':
-    'Waiting to move: 7 days. The copy of each change: 14 days, so that a change someone else made can be reversed. A record you delete in those 14 days stays in it, locked, until they end. What a reversal took: 30 days. The log: for good, because it shows which key held your records when, and it is in our backups.',
+    'Waiting to move: 7 days. The copy of each change: 14 days, so that a change someone else made can be reversed, and longer only while a reversal we were asked for in that time waits (3 days at most). A record you delete in those 14 days stays in it until they end: its locked copy, and its unlocked parts (ID, proof code, dates, sharing choices). What a reversal took: 30 days. The log: for good, because it shows which key held your records when, and it is in our backups.',
   'm.pp.server.copy.t':
     '“Saved with VeilCore”: one locked copy of what your backup file holds except the records themselves and a code you’re still receiving (your keys, lab codes, and license and deal keys), and a locked key for each way in (a passkey or a recovery sheet)',
   'm.pp.server.copy.read':

@@ -55,6 +55,13 @@ export type Pending = {
   readonly backedUpAt?: number;
   /** When the person confirmed step 2: only then may the move be sent by itself (finishIfMoved). */
   readonly confirmedAt?: number;
+  /**
+   * Started while VeilCore already refused the old key (fourth review): 'elsewhere' when someone
+   * else had changed the locks first, 'onHold' when VeilCore holds them after a reversal. The new
+   * key is made anyway, so its code can be given to VeilCore and named in the reversal, and
+   * Carry on can finish once it is reversed.
+   */
+  readonly blocked?: 'elsewhere' | 'onHold';
 };
 
 export type Step =
@@ -102,6 +109,7 @@ export const pendingHandOver = (): Pending | undefined => {
       startedAt: typeof v.startedAt === 'number' ? v.startedAt : 0,
       ...(typeof v.backedUpAt === 'number' ? { backedUpAt: v.backedUpAt } : {}),
       ...(typeof v.confirmedAt === 'number' ? { confirmedAt: v.confirmedAt } : {}),
+      ...(v.blocked === 'elsewhere' || v.blocked === 'onHold' ? { blocked: v.blocked } : {}),
     };
   } catch {
     return undefined;
@@ -132,15 +140,49 @@ const newHolderKey = (): string =>
  * The change under way for this browser's keys, or a new one. Nothing is sent: the new keys are
  * made and kept here first, so a tab that closes picks up the same ones.
  */
-export const beginHandOver = (now = Date.now()): Pending => {
+export const beginHandOver = (now = Date.now(), blocked?: Pending['blocked']): Pending => {
   const from = holderKeyIfAny()?.toLowerCase();
   if (!from || !vaultKeyIfAny()) throw new HandOverProblem('noKeys');
-  refuseWhileWaiting();
+  // Records waiting here can't be sent under a key VeilCore refuses: they move with the new key
+  // when the change finishes, and are sent from there.
+  if (!blocked) refuseWhileWaiting();
   const had = pendingHandOver();
-  if (had && had.from === from) return had;
-  const p: Pending = { from, to: newHolderKey(), vault: newVaultKeyValue(), startedAt: now };
+  if (had && had.from === from) {
+    if (blocked && had.blocked !== blocked) {
+      const marked = { ...had, blocked };
+      keep(marked);
+      return marked;
+    }
+    return had;
+  }
+  const p: Pending = {
+    from,
+    to: newHolderKey(),
+    vault: newVaultKeyValue(),
+    startedAt: now,
+    ...(blocked ? { blocked } : {}),
+  };
   keep(p);
   return p;
+};
+
+/**
+ * Step 1 of the page: check the server, then make (or pick up) the new keys. When VeilCore
+ * already refuses the old key, because someone else changed the locks first (410) or because
+ * VeilCore holds them after a reversal (423), the new keys are still made and kept, and the page
+ * saves their backup file and shows both codes (fourth review). Without that, a holder whose
+ * keys were taken before they ever started had no new key to give VeilCore, so VeilCore could
+ * name none in a reversal, and could never finish. Returns the change and, if so, why VeilCore
+ * refuses the old key now.
+ */
+export const startHandOver = async (): Promise<{ pending: Pending; blocked?: HandOverProblem }> => {
+  try {
+    await checkServerCanMove();
+    return { pending: beginHandOver() };
+  } catch (e) {
+    if (!(e instanceof HandOverProblem) || (e.words !== 'elsewhere' && e.words !== 'onHold')) throw e;
+    return { pending: beginHandOver(Date.now(), e.words), blocked: e };
+  }
 };
 
 /**
@@ -391,7 +433,7 @@ export const runHandOver = async (onStep: (s: Step) => void = () => undefined): 
     return {};
   }
   if (here !== p.from) throw new HandOverProblem('noKeys');
-  refuseWhileWaiting();
+  if (!p.blocked) refuseWhileWaiting();
   const oldVault = vaultKeyIfAny();
   // Asked again after the move went through, but before this browser switched: only confirm it.
   if (!oldVault) throw new HandOverProblem('noKeys');

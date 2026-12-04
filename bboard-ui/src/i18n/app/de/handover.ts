@@ -83,4 +83,8 @@ export const handover = {
     'VeilCore kann die Schlösser noch nicht wechseln: Sein Server wurde dafür noch nicht aktualisiert. Es wurde nichts gespeichert oder gesendet. Versuchen Sie es in ein paar Tagen erneut.',
   'app.handover.restoreElsewhere':
     'Die Schlösser der Datensätze dieses Geräts wurden auf andere gewechselt als die in dieser Datei, daher behält dieses Gerät seine alten Schlösser. Es wurde nichts geändert. Hat sie niemand gewechselt, dem Sie vertrauen, war es vielleicht jemand mit Ihrer alten Sicherungsdatei: Wenden Sie sich an VeilCore und bewahren Sie diese Datei auf.',
+  'app.handover.problem.heldNewKey':
+    'VeilCore hält diese Datensätze fest, nachdem es einen Schlosswechsel eines anderen rückgängig gemacht hat. Ihre neuen Schlösser sind erstellt. Nennen Sie VeilCore die beiden Codes unten, damit es sie zulassen kann, prüfen Sie dann die neue Sicherungsdatei und tippen Sie auf „Weitermachen“.',
+  'app.handover.keyChangedCodes':
+    'Hat sie niemand gewechselt, dem Sie vertrauen, öffnen Sie hier „Schlösser wechseln“: Es erstellt neue Schlösser und zeigt zwei Codes für VeilCore, damit es den Wechsel rückgängig machen kann.',
 } satisfies Partial<AppTranslation>;
