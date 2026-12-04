@@ -8,7 +8,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 import { createHash, randomBytes } from 'node:crypto';
 import { canonicalise } from 'veilcore-records';
-import { expectNoErrors, isolate, json, newVaultKey, sealedRecordRow, watch } from './helpers';
+import { API, expectNoErrors, isolate, json, newVaultKey, sealedRecordRow, watch } from './helpers';
 
 const holderOf = (route: Route) => route.request().headers()['x-holder-key'] ?? '';
 
@@ -237,7 +237,7 @@ test.describe('another tab open during the wipe (review of PR 319)', () => {
     let phase: 'before' | 'after' = 'before';
     const sent: { tab: string; phase: string; method: string; path: string; holder: string; body: string }[] = [];
     const log = (tab: string) => (req: Request) => {
-      if (!req.url().startsWith('http://registry.e2e.invalid')) return;
+      if (!req.url().startsWith(API)) return;
       sent.push({
         tab,
         phase,
@@ -263,7 +263,7 @@ test.describe('another tab open during the wipe (review of PR 319)', () => {
     // answer would: once the wipe has emptied storage, it writes the old holder key and record
     // back, and sends the old record under whatever holder key storage then has.
     await b.evaluate(
-      ({ holder, id }) => {
+      ({ holder, id, api }) => {
         const tryToSave = () => {
           if (localStorage.getItem('veilcore.holder.v1') === holder) return; // not wiped yet
           try {
@@ -272,7 +272,7 @@ test.describe('another tab open during the wipe (review of PR 319)', () => {
           } catch {
             /* refused */
           }
-          void fetch('http://registry.e2e.invalid/api/records', {
+          void fetch(`${api}/api/records`, {
             method: 'PUT',
             headers: {
               'content-type': 'application/json',
@@ -284,7 +284,7 @@ test.describe('another tab open during the wipe (review of PR 319)', () => {
         setInterval(tryToSave, 20);
         (window as unknown as { e2eOld?: boolean }).e2eOld = true;
       },
-      { holder, id: rec.id },
+      { holder, id: rec.id, api: API },
     );
 
     await a.getByRole('button', { name: 'More', exact: true }).click();
