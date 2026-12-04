@@ -44,6 +44,7 @@ describe('objects refused for their form (SPEC 11.13.2 to 11.13.8)', () => {
   const ruleWhy: Record<string, string> = {
     depth: 'text not in NFC, or nested too deep',
     proofs: 'more than 64 proofs',
+    'no-way-back': 'no-way-back',
   };
   for (const v of vectors.refusals as { name: string; object: unknown; rule?: string }[]) {
     it(v.name, () => {
@@ -63,13 +64,13 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 69 refusals, 84 histories', () => {
+  it('6 name commitments, 5 objects, 70 refusals, 96 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 69, 84]);
+    ]).toEqual([6, 5, 70, 96]);
   });
 });
 
@@ -136,6 +137,7 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     oneRecord?: { made: number; approvals: number; forks?: number },
     suspensions = 0,
     confirmLater = false,
+    pauses = 0,
   ) => {
     const admins = [
       { personId: hex(10, 32), key: A },
@@ -152,6 +154,7 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
       gapLimitSeconds: 3600,
       approvalLimitDays: 7,
       reviewBeforeApproval: true,
+      recovery: did(9),
     };
     const org = genesisOrg(subject);
     const objects: Record<string, unknown>[] = [];
@@ -290,6 +293,29 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
       }
       for (let i = 0; i < suspensions; i++) so(JANE, 20, 'made', hex(2_000_000 + i), t + i);
     }
+    // N pauses of Jane's key by one admin, each from a day back, among N of her sign-offs.
+    for (let i = 0; i < pauses; i++) {
+      add(
+        doc(
+          'VeilCoreKeyChange',
+          'veilcore/key-change/v1',
+          org,
+          {
+            charter,
+            personId: hex(20, 32),
+            staffKey: JANE,
+            change: 'suspend',
+            compromisedFrom: iso(T - 86400),
+            reason: `pause ${i}`,
+            signedAt: iso(T + 2 * i - 5),
+            timeZone: 'UTC',
+          },
+          [B],
+        ),
+        T + 2 * i,
+      );
+      so(JANE, 20, 'made', hex(3_000_000 + i), T + 2 * i - 1);
+    }
     for (let i = 0; i < records; i++) {
       const subj = hex(1_000_000 + i);
       const t = T + i * 600;
@@ -316,6 +342,15 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     return { input: { org, objects, dates, keptHeads: first ? [first] : [] } as HistoryInput };
   };
   buildOne = (made, approvals, forks) => ({ ...build(0, 0, { made, approvals, forks }), verify });
+
+  it('30,000 pauses of one key among 30,000 of its sign-offs: windows looked up, not compared pairwise', () => {
+    const { input } = build(0, 0, undefined, 0, false, 30_000);
+    const start = performance.now();
+    const r = readHistory(input, { verify });
+    expect(r.keyChanges.every((k) => k.valid)).toBe(true);
+    expect(r.signoffs.filter((s) => s.counts)).toHaveLength(1);
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 300_000);
 
   it('3,000 suspensions of one key, each reinstated, then 3,000 sign-offs: seconds, not minutes', () => {
     const { input } = build(0, 0, undefined, 3000);
@@ -387,6 +422,86 @@ describe('one busy record', () => {
 });
 
 describe('odd input is refused, never a crash', () => {
+  const base = vectors.histories[0].input as unknown as HistoryInput;
+  const first = signoffObjectId(base.objects[0]);
+  const odd: [string, unknown][] = [
+    [
+      'junk objects',
+      {
+        ...base,
+        objects: [
+          ...base.objects,
+          null,
+          5,
+          'x',
+          [],
+          {},
+          { proof: null },
+          { '@context': null },
+          { credentialSubject: [] },
+        ],
+      },
+    ],
+    ['a dating that is null', { ...base, dates: { ...base.dates, [first]: null } }],
+    ['a dating that is [null]', { ...base, dates: { ...base.dates, [first]: [null] } }],
+    [
+      'a dating of the wrong types',
+      { ...base, dates: { ...base.dates, [first]: { rfc3161: 5, pinned: 'yes', batch: {} } } },
+    ],
+    ['an empty list of datings', { ...base, dates: { ...base.dates, [first]: [] } }],
+    ['dates that is null', { ...base, dates: null }],
+    [
+      'dates with __proto__',
+      { ...base, dates: JSON.parse('{"__proto__": {"rfc3161": "2027-01-01T00:00:00Z", "pinned": true}}') as unknown },
+    ],
+    ['records of junk', { ...base, records: { [first]: null, x: 5 } }],
+    ['records that is a number', { ...base, records: 5 }],
+    ['keptHeads of junk', { ...base, keptHeads: [null, 5, 'zz'] }],
+    ['keptHeads that is not a list', { ...base, keptHeads: 'x' }],
+    ['org that is null', { ...base, org: null }],
+    ['objects that is not a list', { ...base, objects: {} }],
+  ];
+  for (const [name, input] of odd)
+    it(`${name}: a report, no throw`, () => {
+      expect(() => readHistory(input as HistoryInput)).not.toThrow();
+    });
+  it('a dating not in form sets that object aside for its form', () => {
+    const r = readHistory({ ...base, dates: { ...base.dates, [first]: [null] } } as unknown as HistoryInput);
+    expect(r.setAside).toContainEqual({ id: first, why: 'form' });
+  });
+
+  // Every member of every object of correct form, replaced by null or a value of the wrong type:
+  // the form check answers, and null is never in form.
+  it('fuzz: null and wrong types in every member of every object', () => {
+    const paths = (v: unknown, at: (string | number)[] = []): (string | number)[][] =>
+      v !== null && typeof v === 'object'
+        ? Object.entries(v).flatMap(([k, x]) => [
+            [...at, Array.isArray(v) ? Number(k) : k],
+            ...paths(x, [...at, Array.isArray(v) ? Number(k) : k]),
+          ])
+        : [];
+    const setAt = (v: unknown, path: (string | number)[], x: unknown): unknown => {
+      if (path.length === 0) return x;
+      const copy = (Array.isArray(v) ? [...(v as unknown[])] : { ...(v as object) }) as Record<
+        string | number,
+        unknown
+      >;
+      copy[path[0]] = setAt(copy[path[0]], path.slice(1), x);
+      return copy;
+    };
+    let tried = 0;
+    for (const { object } of vectors.objects)
+      for (const path of paths(object))
+        for (const x of [null, 5, -1, 1.5, 'x', '', true, [], {}, [null], { a: null }]) {
+          const o = setAt(object, path, x);
+          let r: ReturnType<typeof checkSignoffObject> | undefined;
+          expect(() => (r = checkSignoffObject(o))).not.toThrow();
+          if (x === null) expect(r!.ok).toBe(false);
+          tried += 1;
+        }
+    expect(tried).toBeGreaterThan(1000);
+  });
+
   it('a value nested 10,000 deep is set aside for its form', () => {
     const base = vectors.objects[0].object as Record<string, unknown>;
     let deep: unknown = 'x';

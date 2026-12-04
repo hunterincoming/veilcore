@@ -73,6 +73,8 @@ export const ROLES = [
 ] as const;
 /** SPEC 11.13.6: a key's counter goes no higher. */
 export const MAX_SEQ = 2 ** 32;
+/** SPEC 11.13.5: the recovery wait, 7 days. What the recovery key does alone waits this long. */
+export const RECOVERY_WAIT = 604_800;
 const NEEDS_REASON = new Set<string>(['rejected', 'corrected', 'voided', 'withdrawn']);
 
 // ---- form ------------------------------------------------------------------------------------
@@ -185,6 +187,8 @@ const charterForm = (cs: Obj, org: string): string | undefined => {
   if ('recovery' in cs && (!isDid(cs.recovery) || keys.includes(cs.recovery))) return 'recovery';
   if ('outwardKey' in cs && (!isDid(cs.outwardKey) || keys.includes(cs.outwardKey) || cs.outwardKey === cs.recovery))
     return 'outwardKey';
+  // No way back (11.13.3): one lost or stolen key would stop it for good.
+  if (!('recovery' in cs) && cs.threshold === persons.size) return 'no-way-back';
   if (!isBool(cs.soleOperator) || (cs.soleOperator && persons.size !== 1)) return 'soleOperator';
   if (cs.unlock !== 'standard' && cs.unlock !== 'strict') return 'unlock';
   if (!isInt(cs.idleMinutes, 1, 480)) return 'idleMinutes';
@@ -212,6 +216,14 @@ const enrolmentForm = (cs: Obj): string | undefined => {
 
 const keyChangeForm = (cs: Obj): string | undefined => {
   const req = ['format', 'charter', 'personId', 'staffKey', 'change', 'reason', 'signedAt', 'timeZone'];
+  if (cs.change === 'cancel') {
+    // A cancel names the recovery act it voids, and no key (11.13.5).
+    if (!exactly(cs, ['format', 'charter', 'change', 'cancels', 'reason', 'signedAt', 'timeZone'])) return 'members';
+    if (!isId(cs.charter) || !isId(cs.cancels)) return 'an id';
+    if (!isLine(cs.reason, 500)) return 'reason';
+    if (!isTime(cs.signedAt) || !isZone(cs.timeZone)) return 'time';
+    return undefined;
+  }
   if (cs.change !== 'suspend' && cs.change !== 'reinstate') return 'change';
   if (
     cs.change === 'reinstate' ? !exactly(cs, [...req, 'lifts']) : !exactly(cs, req, ['validUntil', 'compromisedFrom'])
@@ -388,8 +400,20 @@ export type HistoryInput = {
   /** Checkpoint heads an auditor kept from an earlier audit. */
   readonly keptHeads?: readonly string[];
 };
-export type Validity = { readonly id: string; readonly valid: boolean; readonly findings: readonly string[] };
-export type SignoffReport = { readonly id: string; readonly counts: boolean; readonly findings: readonly string[] };
+export type Validity = {
+  readonly id: string;
+  readonly valid: boolean;
+  readonly findings: readonly string[];
+  /** For an enrolment taken back: the dated time of the confirmed suspension that took it back. */
+  readonly takenBackOn?: string;
+};
+export type SignoffReport = {
+  readonly id: string;
+  readonly counts: boolean;
+  readonly findings: readonly string[];
+  /** For a sign-off refused because an enrolment was taken back: when. */
+  readonly takenBackOn?: string;
+};
 export type KeyReport = {
   readonly key: string;
   /** Missing counter numbers, as [from, to] ranges. */
@@ -430,6 +454,8 @@ export const REFUSING = new Set([
   'withdrawn',
   'self-approval',
   'maker-unknown',
+  'enrolment-taken-back',
+  'maker-enrolment-taken-back',
 ]);
 
 type Item = {
@@ -438,14 +464,28 @@ type Item = {
   org: string;
   cs: Obj;
   signers: string[] | undefined;
-  /** The dated time (SPEC 11.13.7): the earliest of a pinned token's time, else the batch's. */
+  /** When it is read: the dated time, or for a restart the time it comes into force (11.13.5). */
   t: number | undefined;
+  /** The dated time (SPEC 11.13.7): the earliest of a pinned token's time, else the batch's. */
+  dated: number | undefined;
   batchOnly: boolean;
   tokenSetAside: boolean;
 };
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const str = (v: unknown) => v as string;
+
+/** Is this dating in form: a sealing, or a non-empty list of them (11.13.10)? */
+const datingInForm = (d: unknown): boolean => {
+  const one = (e: unknown) =>
+    isObj(e) &&
+    Object.keys(e).every((k) => k === 'rfc3161' || k === 'pinned' || k === 'batch') &&
+    ('rfc3161' in e || 'batch' in e) &&
+    (!('rfc3161' in e) || isTime(e.rfc3161)) &&
+    (!('batch' in e) || isTime(e.batch)) &&
+    (!('pinned' in e) || isBool(e.pinned));
+  return Array.isArray(d) ? d.length > 0 && d.every(one) : one(d);
+};
 
 /** SPEC 11.13.7: the dated time of one object, from all its sealings. */
 export const datedTime = (
@@ -479,6 +519,36 @@ export type ReadOptions = {
   readonly verify?: (o: Obj) => string[] | undefined;
 };
 
+/** A set of half-open windows [from, to) of whole seconds, merged, looked up by binary search. */
+class Windows {
+  private list: [number, number][] = [];
+  add(from: number, to: number) {
+    this.list.push([from, to]);
+  }
+  seal() {
+    this.list.sort((a, b) => a[0] - b[0]);
+    const merged: [number, number][] = [];
+    for (const w of this.list) {
+      const last = merged[merged.length - 1];
+      if (last && w[0] <= last[1]) last[1] = Math.max(last[1], w[1]);
+      else merged.push([w[0], w[1]]);
+    }
+    this.list = merged;
+  }
+  has(t: number): boolean {
+    let lo = 0;
+    let hi = this.list.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const [from, to] = this.list[mid];
+      if (t < from) hi = mid - 1;
+      else if (t >= to) lo = mid + 1;
+      else return true;
+    }
+    return false;
+  }
+}
+
 /** Push to a list in a map, making the list if needed. */
 const into = <K, V>(m: Map<K, V[]>, k: K, v: V) => {
   const list = m.get(k);
@@ -491,7 +561,11 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   const items: Item[] = [];
   const setAside: { id: string; why: 'form' | 'other-organisation' }[] = [];
   const seenIds = new Set<string>();
-  for (const o of input.objects) {
+  // Odd input is read as far as it goes, never a crash: no list of objects is an empty one, and
+  // a dates map that is not a map leaves every object's dating out of form.
+  const objects: readonly unknown[] = Array.isArray(input.objects) ? input.objects : [];
+  const dates: Record<string, unknown> | undefined = isObj(input.dates) ? input.dates : undefined;
+  for (const o of objects) {
     let form: FormCheck;
     try {
       form = checkSignoffObject(o);
@@ -517,14 +591,23 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       setAside.push({ id, why: 'other-organisation' });
       continue;
     }
-    const dated = datedTime(input.dates[id]);
+    const dating = dates !== undefined && Object.hasOwn(dates, id) ? dates[id] : undefined;
+    if (dates === undefined || (dating !== undefined && !datingInForm(dating))) {
+      setAside.push({ id, why: 'form' });
+      continue;
+    }
+    const dated = datedTime(dating as Dated | Dated[] | undefined);
+    const cs = obj.credentialSubject as Obj;
+    // A restart is a recovery act: it is read, and comes into force, after the recovery wait.
+    const restart = form.kind === 'charter' && 'restartOf' in cs;
     items.push({
       id,
       kind: form.kind,
       org,
-      cs: obj.credentialSubject as Obj,
+      cs,
       signers: verify(obj),
-      t: dated.t,
+      dated: dated.t,
+      t: restart && dated.t !== undefined ? dated.t + RECOVERY_WAIT : dated.t,
       batchOnly: dated.batchOnly,
       tokenSetAside: dated.tokenSetAside,
     });
@@ -543,11 +626,12 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   const byTime = (a: Item, b: Item) =>
     (a.t ?? -Infinity) - (b.t ?? -Infinity) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-  // ---- pauses and suspensions (11.13.5) ----
-  // Anyone can hit pause; only the group can change the past or the rules. A confirmed
-  // suspension (the threshold, or the recovery key) takes effect from E (`from`) and takes back
-  // what its key signed from then; a pause takes effect from its own dated time, and `marks` is
-  // the earlier start it shows without taking anything back.
+  // ---- pauses, suspensions and recovery acts (11.13.5) ----
+  // Anyone can hit pause; only the group can change the past or the rules; the recovery key acts
+  // alone only after a wait the admins can stop. A confirmed suspension takes effect from E
+  // (`from`) and takes back what its key signed from then; a pause takes effect from its own
+  // dated time. `marks` is an earlier start that is only shown: a pause's, or a recovery act's
+  // (which, once in effect, is a confirmed suspension from its own dated time).
   type Suspension = { id: string; key: string; dated: number; from: number; marks?: number };
   const confirmedOf = new Map<string, Suspension[]>();
   let pausesOf = new Map<string, Suspension[]>();
@@ -561,20 +645,16 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   const pausedAt = (key: string, t: number, earlier = false) =>
     (pausesOf.get(key) ?? []).some((s) => (earlier ? s.dated < t : s.dated <= t) && !lifted(s, t));
   /** Its sign-offs, checkpoints and enrolment signatures dated at t don't count. */
-  const stoppedAt = (key: string, t: number) => confirmedAt(key, t) || pausedAt(key, t);
-  /** What a sign-off by this key at t is: after a suspension, marked suspect, or marked by a pause. */
-  const suspensionFindings = (key: string, t: number): string[] => {
-    const out = new Set<string>();
-    for (const s of confirmedOf.get(key) ?? [])
-      if (s.from <= t && !lifted(s, t)) out.add(t >= s.dated ? 'after-suspension' : 'marked-suspect');
-    for (const s of pausesOf.get(key) ?? []) {
-      if (s.dated <= t && !lifted(s, t)) out.add('after-suspension');
-      else if (s.marks !== undefined && s.marks <= t && t < s.dated) out.add('marked-suspect-by-pause');
-    }
-    return [...out];
-  };
-  const markedByPause = (key: string, t: number) =>
-    (pausesOf.get(key) ?? []).some((s) => s.marks !== undefined && s.marks <= t && t < s.dated);
+  let stoppedAt = (key: string, t: number) => confirmedAt(key, t) || pausedAt(key, t);
+  /** The window a pause or a recovery act marks, without taking it back. */
+  let markedBy = (key: string, t: number): string[] => [
+    ...((pausesOf.get(key) ?? []).some((s) => s.marks !== undefined && s.marks <= t && t < s.dated)
+      ? ['marked-suspect-by-pause']
+      : []),
+    ...((confirmedOf.get(key) ?? []).some((s) => s.marks !== undefined && s.marks <= t && t < s.dated)
+      ? ['marked-suspect-by-recovery']
+      : []),
+  ];
 
   // ---- charters (11.13.3), key changes and enrolments, in time order ----
   const charters = new Map(of('charter').map((c) => [c.id, c]));
@@ -595,17 +675,22 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     return best;
   };
-  /** Staff keys given to other people by valid enrolments dated before t: as admin keys they don't count (11.13.4). */
-  const staffOwners = new Map<string, { person: string; t: number }>();
+  /**
+   * Staff keys given to other people by valid enrolments dated before t: as admin keys they don't
+   * count (11.13.4). Filled in the first reading, and again in the last.
+   */
+  let staffOwners = new Map<string, { person: string; t: number }>();
   const otherPersonsStaffKey = (key: string, adminPerson: string, t: number) => {
     const o = staffOwners.get(key);
     return o !== undefined && o.person !== adminPerson && o.t < t;
   };
-  /** Votes on a charter change, confirmation or reinstatement: a pause never removes one. */
+  /** Votes on a charter change, confirmation, reinstatement or cancel: a pause never removes one. */
   const voteKeys = (keys: Map<string, string>, signers: readonly string[], t: number) =>
     signers.filter((s) => keys.has(s) && !confirmedAt(s, t) && !otherPersonsStaffKey(s, keys.get(s)!, t));
   const votes = (keys: Map<string, string>, signers: readonly string[], t: number) =>
     new Set(voteKeys(keys, signers, t).map((s) => keys.get(s)!)).size;
+  /** Recovery acts the admins cancelled within the wait (11.13.5). */
+  const cancelled = new Set<string>();
   const evalCharter = (c: Item): string | null => {
     if (!c.signers) return 'bad-signature';
     const signers = c.signers;
@@ -636,11 +721,13 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (signers.some((s) => !allowed.has(s))) return 'unknown-signer';
     if (counted(own) < (c.cs.threshold as number)) return 'too-few-admins';
     if (!restart) {
+      // The old recovery key counts as one more admin, never as the only one.
+      const old = counted(adminKeys(named));
       const recovered = typeof named.cs.recovery === 'string' && signers.includes(named.cs.recovery) ? 1 : 0;
-      if (counted(adminKeys(named)) + recovered < (named.cs.threshold as number)) return 'too-few-admins';
+      if (old === 0 || old + recovered < (named.cs.threshold as number)) return 'too-few-admins';
     } else if (![named.cs.recovery, named.cs.outwardKey].some((k) => typeof k === 'string' && signers.includes(k))) {
       return 'restart-unsigned';
-    }
+    } else if (cancelled.has(c.id)) return 'cancelled';
     return null;
   };
   /** A key change names the charter in force strictly before its second (11.13.3). */
@@ -661,14 +748,20 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (inF(x.t)?.id !== named.id) return { why: 'charter-not-in-force' };
     return { charter: named };
   };
-  /** Admin people on an enrolment, leaving out paused and suspended keys and the person themself. */
-  const countingAdmins = (c: Item, signers: readonly string[], person: string, t: number): number => {
+  /** Admin people on an enrolment, leaving out stopped keys and the person themself. */
+  const countingAdmins = (
+    c: Item,
+    signers: readonly string[],
+    person: string,
+    t: number,
+    stopped: (key: string, t: number) => boolean = stoppedAt,
+  ): number => {
     const keys = adminKeys(c);
     const persons = adminPersons(c);
     const soleAdmin = persons.size === 1 && persons.has(person);
     return new Set(
       signers
-        .filter((s) => keys.has(s) && !stoppedAt(s, t) && !otherPersonsStaffKey(s, keys.get(s)!, t))
+        .filter((s) => keys.has(s) && !stopped(s, t) && !otherPersonsStaffKey(s, keys.get(s)!, t))
         .map((s) => keys.get(s)!)
         .filter((p) => soleAdmin || p !== person),
     ).size;
@@ -706,7 +799,10 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       if (first === undefined) enrolOwner.set(key, str(e.cs.personId));
       else if (first !== e.cs.personId) why = 'key-other-person';
     }
-    if (why === null) into(enrolled, key, e);
+    if (why === null) {
+      into(enrolled, key, e);
+      if (!staffOwners.has(key)) staffOwners.set(key, { person: str(e.cs.personId), t: e.t! });
+    }
     enrolWhy.set(e.id, why);
     if (r.dropped) enrolDropped.add(e.id);
     return why;
@@ -728,7 +824,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     return start;
   };
-  /** The checks every key change has: its charter, and a key enrolled to, or an admin key of, its person. */
+  /** The checks every suspend and reinstate has: its charter, and a key enrolled to, or an admin key of, its person. */
   const keyChangeBase = (k: Item): { c?: Item; why?: string } => {
     const { charter: c, why } = keyChangeCharter(k);
     if (!c) return { why: why ?? 'unknown-charter' };
@@ -737,8 +833,12 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (adminKeys(c).get(target) !== person && !enrolledBefore(target, person, k.t!)) return { why: 'not-enrolled' };
     return { c };
   };
-  /** A suspend: who may sign it, and whether it is confirmed. A pause needs one signer not paused before its second. */
-  const readSuspend = (k: Item): { why: string | null; confirmed?: boolean; dropped?: boolean } => {
+  type SuspendRead = { why: string | null; as?: 'confirmed' | 'recovery' | 'pause'; dropped?: boolean };
+  /**
+   * A suspend: who may sign it, and what it is: confirmed (the threshold), a recovery act (the
+   * recovery key without the threshold), or a pause, which needs one signer not paused before its second.
+   */
+  const readSuspend = (k: Item): SuspendRead => {
     const { c, why } = keyChangeBase(k);
     if (!c) return { why: why! };
     const keys = adminKeys(c);
@@ -747,28 +847,42 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     const own = (s: string) => keys.get(s) === person || enrolledBefore(s, person, t);
     const signers = k.signers!;
     if (signers.some((s) => !keys.has(s) && s !== c.cs.recovery && !own(s))) return { why: 'not-allowed' };
-    if (votes(keys, signers, t) >= (c.cs.threshold as number) || signers.includes(str(c.cs.recovery)))
-      return { why: null, confirmed: true, dropped: signers.some((s) => keys.has(s) && confirmedAt(s, t)) };
+    if (votes(keys, signers, t) >= (c.cs.threshold as number))
+      return { why: null, as: 'confirmed', dropped: signers.some((s) => keys.has(s) && confirmedAt(s, t)) };
+    if (signers.includes(str(c.cs.recovery))) return { why: null, as: 'recovery' };
     const standing = signers.filter((s) => !confirmedAt(s, t) && !pausedAt(s, t, true));
     if (standing.length === 0) return { why: 'signer-suspended' };
-    return { why: null, confirmed: false, dropped: signers.some((s) => keys.has(s) && !standing.includes(s)) };
+    return { why: null, as: 'pause', dropped: signers.some((s) => keys.has(s) && !standing.includes(s)) };
   };
-  const commitSuspend = (k: Item, r: { why: string | null; confirmed?: boolean; dropped?: boolean }) => {
+  const recoveryActs = new Set<string>();
+  const commitSuspend = (k: Item, r: SuspendRead) => {
     changeWhy.set(k.id, r.why);
     if (r.why !== null) {
       changeFindings.set(k.id, []);
       return;
     }
     const start = startOf(k);
-    const s: Suspension = r.confirmed
-      ? { id: k.id, key: str(k.cs.staffKey), dated: k.t!, from: start }
-      : { id: k.id, key: str(k.cs.staffKey), dated: k.t!, from: k.t!, ...(start < k.t! ? { marks: start } : {}) };
-    into(r.confirmed ? confirmedOf : pausesOf, s.key, s);
+    const key = str(k.cs.staffKey);
+    if (r.as === 'recovery')
+      recoveryActs.add(k.id); // in effect only after the wait
+    else if (r.as === 'confirmed') into(confirmedOf, key, { id: k.id, key, dated: k.t!, from: start });
+    else into(pausesOf, key, { id: k.id, key, dated: k.t!, from: k.t!, ...(start < k.t! ? { marks: start } : {}) });
     changeFindings.set(k.id, [
-      ...(r.confirmed ? [] : ['pause']),
+      ...(r.as === 'pause' ? ['pause'] : r.as === 'recovery' ? ['recovery'] : []),
       ...(start < k.t! ? ['retroactive'] : []),
       ...(r.dropped ? ['admin-key-suspended'] : []),
     ]);
+  };
+  /** A recovery act's wait is over: unless cancelled, a confirmed suspension from its own dated time. */
+  const commitRecovery = (k: Item) => {
+    if (cancelled.has(k.id)) {
+      changeWhy.set(k.id, 'cancelled');
+      changeFindings.set(k.id, []);
+      return;
+    }
+    const start = startOf(k);
+    const key = str(k.cs.staffKey);
+    into(confirmedOf, key, { id: k.id, key, dated: k.t!, from: k.t!, ...(start < k.t! ? { marks: start } : {}) });
   };
   const reinstates: { k: Item; c: Item }[] = [];
   /** A reinstatement: admins only, the threshold of votes, lifting a suspension of that key dated earlier. */
@@ -793,40 +907,82 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       reinstates.push({ k, c: c! });
     }
   };
+  const restartsById = new Map(
+    of('charter')
+      .filter((c) => 'restartOf' in c.cs)
+      .map((c) => [c.id, c]),
+  );
+  /** A cancel: the threshold of admins, within the wait, naming a recovery act of an earlier second. */
+  const readCancel = (k: Item) => {
+    const { charter: c, why } = keyChangeCharter(k);
+    let bad: string | null = why ?? null;
+    if (c) {
+      const keys = adminKeys(c);
+      const act = recoveryActs.has(str(k.cs.cancels))
+        ? suspendsById.get(str(k.cs.cancels))
+        : restartsById.get(str(k.cs.cancels));
+      const actDated = act?.kind === 'charter' ? act.dated : act?.t;
+      bad = k.signers!.some((s) => !keys.has(s))
+        ? 'unknown-signer'
+        : votes(keys, k.signers!, k.t!) < (c.cs.threshold as number)
+          ? 'too-few-admins'
+          : actDated === undefined || actDated >= k.t!
+            ? 'unknown-recovery-act'
+            : k.t! - actDated >= RECOVERY_WAIT
+              ? 'too-late'
+              : null;
+    }
+    changeWhy.set(k.id, bad);
+    changeFindings.set(
+      k.id,
+      bad === null && k.signers!.some((s) => confirmedAt(s, k.t!)) ? ['admin-key-suspended'] : [],
+    );
+    if (bad === null) cancelled.add(str(k.cs.cancels));
+  };
 
-  // The first reading: everything in time order; within a second, suspensions (read together:
-  // none changes another's votes or signers), reinstatements, charters, enrolments, then by id.
-  // Undated first charters are valid but never in force.
-  const kindRank = (x: Item) =>
+  // The first reading: everything in time order; within a second, suspensions (read together,
+  // with the recovery acts whose wait ends then: none changes another's votes or signers), then
+  // reinstatements and cancels, charters, enrolments, then by id. A restart is read when it would
+  // come into force. Undated first charters are valid but never in force.
+  type Event = { t: number | undefined; rank: number; id: string; item: Item; effect?: true };
+  const rankOf = (x: Item) =>
     x.kind === 'keyChange' ? (x.cs.change === 'suspend' ? 0 : 1) : x.kind === 'charter' ? 2 : 3;
-  const inTimeOrder = (a: Item, b: Item) =>
-    (a.t ?? -Infinity) - (b.t ?? -Infinity) || kindRank(a) - kindRank(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  const timeline = [...of('charter'), ...of('keyChange'), ...of('enrolment')].sort(inTimeOrder);
-  const confirmedIds = new Set<string>();
+  const inTimeOrder = (
+    a: { t: number | undefined; rank: number; id: string },
+    b: { t: number | undefined; rank: number; id: string },
+  ) => (a.t ?? -Infinity) - (b.t ?? -Infinity) || a.rank - b.rank || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const event = (x: Item): Event => ({ t: x.t, rank: rankOf(x), id: x.id, item: x });
+  const timeline: Event[] = [
+    ...[...of('charter'), ...of('keyChange'), ...of('enrolment')].map(event),
+    // When each suspend's wait would end: it matters only if it was read as a recovery act.
+    ...[...suspendsById.values()]
+      .filter((k) => k.t !== undefined)
+      .map((k): Event => ({ t: k.t! + RECOVERY_WAIT, rank: 0, id: k.id, item: k, effect: true })),
+  ].sort(inTimeOrder);
+  const decided = new Set<string>(); // confirmed suspensions and recovery acts: read once
   for (let i = 0; i < timeline.length; i++) {
-    const x = timeline[i];
-    if (x.kind === 'enrolment') {
-      if (readEnrolment(x, (t) => inForceAmong(t, false)) === null && !staffOwners.has(str(x.cs.staffKey)))
-        staffOwners.set(str(x.cs.staffKey), { person: str(x.cs.personId), t: x.t! });
-    } else if (x.kind === 'charter') {
+    const ev = timeline[i];
+    const x = ev.item;
+    if (ev.rank === 0) {
+      const group = [ev];
+      while (i + 1 < timeline.length && timeline[i + 1].rank === 0 && timeline[i + 1].t === ev.t)
+        group.push(timeline[++i]);
+      const read = group.map((g) => [g, g.effect ? undefined : readSuspend(g.item)] as const);
+      for (const [g, r] of read) {
+        if (r === undefined) {
+          if (recoveryActs.has(g.item.id)) commitRecovery(g.item);
+          continue;
+        }
+        commitSuspend(g.item, r);
+        if (r.as === 'confirmed' || r.as === 'recovery') decided.add(g.item.id);
+      }
+    } else if (x.kind === 'enrolment') readEnrolment(x, (t) => inForceAmong(t, false));
+    else if (x.kind === 'charter') {
       const why = evalCharter(x);
       charterWhy.set(x.id, why);
       if (why === null) accepted.push(x);
-    } else if (x.cs.change === 'suspend') {
-      const group = [x];
-      while (
-        i + 1 < timeline.length &&
-        timeline[i + 1].kind === 'keyChange' &&
-        timeline[i + 1].cs.change === 'suspend' &&
-        timeline[i + 1].t === x.t
-      )
-        group.push(timeline[++i]);
-      const read = group.map((k) => [k, readSuspend(k)] as const);
-      for (const [k, r] of read) {
-        commitSuspend(k, r);
-        if (r.confirmed) confirmedIds.add(k.id);
-      }
-    } else readReinstate(x);
+    } else if (x.cs.change === 'cancel') readCancel(x);
+    else readReinstate(x);
   }
   // Reinstatements again, with every confirmed suspension known, to a fixed point: one that
   // falls lets the suspension it lifted apply again, which can make another fall. They only
@@ -848,6 +1004,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   pausesOf = new Map();
   enrolled = new Map();
   enrolOwner = new Map();
+  staffOwners = new Map();
   enrolDropped.clear();
   // The charter in force at t, now that every charter is read: a step function over time.
   const steps: { t: number; c: Item }[] = [];
@@ -877,30 +1034,94 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     return found;
   };
-  const enrolMarked = new Set<string>();
   for (const x of [
-    ...of('keyChange').filter((k) => k.cs.change === 'suspend' && !confirmedIds.has(k.id)),
-    ...of('enrolment'),
+    ...of('keyChange')
+      .filter((k) => k.cs.change === 'suspend' && !decided.has(k.id))
+      .map(event),
+    ...of('enrolment').map(event),
   ].sort(inTimeOrder)) {
-    if (x.kind === 'keyChange') {
-      commitSuspend(x, readSuspend(x));
-      continue;
-    }
-    readEnrolment(x, inForce);
+    if (x.item.kind === 'keyChange') commitSuspend(x.item, readSuspend(x.item));
+    else readEnrolment(x.item, inForce);
   }
-  for (const e of of('enrolment')) {
-    const ch = charters.get(str(e.cs.charter));
-    if (enrolWhy.get(e.id) === null && e.signers!.some((s) => adminKeys(ch!).has(s) && markedByPause(s, e.t!)))
-      enrolMarked.add(e.id);
+
+  let suspensionFindings: (key: string, t: number) => string[] = () => [];
+  // Every suspension is now known: index each key's windows, so a key with very many pauses
+  // and very many sign-offs is read in n log n, not n squared.
+  {
+    const firstLift = (s: Suspension) => {
+      let best = Infinity;
+      for (const d of liftedBy.get(s.id) ?? []) if (d > s.dated && d < best) best = d;
+      return best;
+    };
+    const windows = (pick: (s: Suspension, isPause: boolean) => [number, number] | undefined) => {
+      const out = new Map<string, Windows>();
+      for (const [map, isPause] of [
+        [confirmedOf, false],
+        [pausesOf, true],
+      ] as const)
+        for (const [key, list] of map)
+          for (const s of list) {
+            const w = pick(s, isPause);
+            if (w && w[0] < w[1]) {
+              let ws = out.get(key);
+              if (!ws) out.set(key, (ws = new Windows()));
+              ws.add(w[0], w[1]);
+            }
+          }
+      for (const ws of out.values()) ws.seal();
+      return out;
+    };
+    // Half-open windows of whole seconds; a lift at L still leaves the key stopped at L.
+    const stopped = windows((s) => [s.from, firstLift(s) + 1]);
+    const after = windows((s) => [s.dated, firstLift(s) + 1]);
+    const suspect = windows((s, isPause) => (isPause ? undefined : [s.from, s.dated]));
+    const byPause = windows((s, isPause) => (isPause && s.marks !== undefined ? [s.marks, s.dated] : undefined));
+    const byRecovery = windows((s, isPause) => (!isPause && s.marks !== undefined ? [s.marks, s.dated] : undefined));
+    const has = (m: Map<string, Windows>, key: string, t: number) => m.get(key)?.has(t) ?? false;
+    stoppedAt = (key, t) => has(stopped, key, t);
+    markedBy = (key, t) => [
+      ...(has(byPause, key, t) ? ['marked-suspect-by-pause'] : []),
+      ...(has(byRecovery, key, t) ? ['marked-suspect-by-recovery'] : []),
+    ];
+    suspensionFindings = (key, t) => [
+      ...(has(after, key, t) ? ['after-suspension'] : []),
+      ...(has(suspect, key, t) ? ['marked-suspect'] : []),
+      ...markedBy(key, t),
+    ];
   }
   for (const { k, c } of reinstates) {
     if (changeWhy.get(k.id) !== null) continue;
     const keys = adminKeys(c);
     const flags = [
       ...(k.signers!.some((s) => keys.has(s) && confirmedAt(s, k.t!)) ? ['admin-key-suspended'] : []),
-      ...(k.signers!.some((s) => keys.has(s) && markedByPause(s, k.t!)) ? ['marked-suspect-by-pause'] : []),
+      ...new Set(k.signers!.filter((s) => keys.has(s)).flatMap((s) => markedBy(s, k.t!))),
     ];
     changeFindings.set(k.id, flags);
+  }
+  // An enrolment that held when made, until a confirmed suspension dated later took back an
+  // admin signature it needed, says so, with that suspension's date (11.13.9).
+  const takenBackOn = new Map<string, number>();
+  for (const e of of('enrolment')) {
+    if (enrolWhy.get(e.id) !== 'too-few-admins') continue;
+    const c = charters.get(str(e.cs.charter))!;
+    const keys = adminKeys(c);
+    const asMade = (key: string, t: number) =>
+      (confirmedOf.get(key) ?? []).some((s) => s.dated <= t && s.from <= t && !lifted(s, t)) || pausedAt(key, t);
+    if (countingAdmins(c, e.signers!, str(e.cs.personId), e.t!, asMade) < (c.cs.threshold as number)) continue;
+    let on = Infinity;
+    for (const s of e.signers!)
+      if (keys.has(s))
+        for (const x of confirmedOf.get(s) ?? [])
+          if (x.dated > e.t! && x.from <= e.t! && !lifted(x, e.t!)) on = Math.min(on, x.dated);
+    enrolWhy.set(e.id, 'taken-back');
+    takenBackOn.set(e.id, on);
+  }
+  const enrolMarked = new Map<string, string[]>();
+  for (const e of of('enrolment')) {
+    const ch = charters.get(str(e.cs.charter));
+    if (enrolWhy.get(e.id) !== null) continue;
+    const marks = [...new Set(e.signers!.filter((s) => adminKeys(ch!).has(s)).flatMap((s) => markedBy(s, e.t!)))];
+    if (marks.length) enrolMarked.set(e.id, marks);
   }
   // Restart and one-admin histories, each charter once (11.13.3).
   const lineage = new Map<string, { restart: boolean; oneAdmin: boolean }>();
@@ -916,13 +1137,28 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   const validByKey = enrolled;
   const enrolmentsOf = (key: string, person: string) =>
     (validByKey.get(key) ?? []).filter((e) => e.cs.personId === person);
+  /** When the key's enrolments (to this person, if named) were taken back, if they were. */
+  const takenBack = new Map<string, { person: string; on: number }[]>();
+  for (const [id, on] of takenBackOn) {
+    const e = of('enrolment').find((x) => x.id === id)!;
+    into(takenBack, str(e.cs.staffKey), { person: str(e.cs.personId), on });
+  }
+  const takenBackFor = (key: string, person?: string): number | undefined => {
+    let on: number | undefined;
+    for (const x of takenBack.get(key) ?? [])
+      if (person === undefined || x.person === person) on = on === undefined ? x.on : Math.min(on, x.on);
+    return on;
+  };
+  const iso = (t: number) => new Date(t * 1000).toISOString().replace('.000Z', 'Z');
   const enrolmentsOut: Validity[] = of('enrolment').map((e) => {
     const why = enrolWhy.get(e.id);
-    const flags = [
-      ...(enrolDropped.has(e.id) ? ['admin-key-suspended'] : []),
-      ...(enrolMarked.has(e.id) ? ['marked-suspect-by-pause'] : []),
-    ];
-    return { id: e.id, valid: !why, findings: why ? [why] : flags };
+    const flags = [...(enrolDropped.has(e.id) ? ['admin-key-suspended'] : []), ...(enrolMarked.get(e.id) ?? [])];
+    return {
+      id: e.id,
+      valid: !why,
+      findings: why ? [why] : flags.sort(),
+      ...(why === 'taken-back' ? { takenBackOn: iso(takenBackOn.get(e.id)!) } : {}),
+    };
   });
 
   const keyChangesOut: Validity[] = of('keyChange').map((k) => {
@@ -952,7 +1188,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     ).size;
 
   // ---- sign-offs: pass 1, each on its own (11.13.9, first table) ----
-  type S = Item & { signer?: string; findings: string[]; charter?: Item };
+  type S = Item & { signer?: string; findings: string[]; charter?: Item; takenBackOn?: number };
   const signoffs: S[] = of('signoff').map((s) => ({ ...s, signer: s.signers?.[0], findings: [] }));
   for (const s of signoffs) {
     if (!s.signer) {
@@ -973,7 +1209,8 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     const mine = enrolmentsOf(s.signer, str(s.cs.personId));
     if (mine.length === 0) {
-      s.findings.push('not-enrolled');
+      s.takenBackOn = takenBackFor(s.signer, str(s.cs.personId));
+      s.findings.push(s.takenBackOn === undefined ? 'not-enrolled' : 'enrolment-taken-back');
       continue;
     }
     const enrolment = mine.filter((e) => e.t! <= t).sort((a, b) => b.t! - a.t! || (a.id < b.id ? -1 : 1))[0];
@@ -1029,6 +1266,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     firstCountedMade: number; // earliest made with none of the findings that refuse
     firstOuterReview: number; // earliest counted review by someone who is not a maker
     firstVoid: number; // earliest counted voiding
+    takenBackOn?: number; // when a make's key's enrolment was taken back, if one was
   };
   const facts = new Map<string, RecordFacts>();
   const factsOf = (subject: string): RecordFacts => {
@@ -1036,13 +1274,18 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (known) return known;
     const same = bySubject.get(subject) ?? [];
     const makers = new Set<string>();
+    let takenBackOnRecord: number | undefined;
     let firstMakerMade = Infinity;
     let firstCountedMade = Infinity;
     for (const x of same) {
       if ((x.cs.meaning !== 'made' && x.cs.meaning !== 'corrected') || x.signer === undefined) continue;
       // The maker: the person the key has valid enrolments to (one at most), never the id it claims.
       const maker = validByKey.get(x.signer)?.[0];
-      if (!maker) continue;
+      if (!maker) {
+        const on = takenBackFor(x.signer);
+        if (on !== undefined) takenBackOnRecord = Math.min(takenBackOnRecord ?? on, on);
+        continue;
+      }
       makers.add(str(maker.cs.personId));
       if (x.cs.meaning === 'made' && x.t !== undefined && x.t < firstMakerMade) firstMakerMade = x.t;
     }
@@ -1054,7 +1297,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
         firstOuterReview = x.t!;
       if (x.cs.meaning === 'voided' && counted(x) && x.t! < firstVoid) firstVoid = x.t!;
     }
-    const f = { makers, firstMakerMade, firstCountedMade, firstOuterReview, firstVoid };
+    const f = { makers, firstMakerMade, firstCountedMade, firstOuterReview, firstVoid, takenBackOn: takenBackOnRecord };
     facts.set(subject, f);
     return f;
   };
@@ -1072,7 +1315,10 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
           s.charter.cs.soleOperator === true && adminPersons(s.charter).has(approver) && activePeople(t) === 1;
         s.findings.push(soleOperator ? 'sole-operator' : 'self-approval');
       }
-      if (f.makers.size === 0) s.findings.push('maker-unknown');
+      if (f.makers.size === 0 && f.takenBackOn !== undefined) {
+        s.findings.push('maker-enrolment-taken-back');
+        s.takenBackOn = f.takenBackOn;
+      } else if (f.makers.size === 0) s.findings.push('maker-unknown');
       const recordDated = timeSeconds(input.records?.[subject]?.dated);
       if ((recordDated !== undefined && t < recordDated) || (Number.isFinite(f.firstMakerMade) && t < f.firstMakerMade))
         s.findings.push('approved-before-made');
@@ -1092,7 +1338,13 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     .sort((a, b) => (a.t ?? Infinity) - (b.t ?? Infinity) || (a.id < b.id ? -1 : 1))
     .map((s) => {
       const findings = [...new Set(s.findings)].sort();
-      return { id: s.id, counts: !findings.some((f) => REFUSING.has(f)), findings };
+      const back = findings.includes('enrolment-taken-back') || findings.includes('maker-enrolment-taken-back');
+      return {
+        id: s.id,
+        counts: !findings.some((f) => REFUSING.has(f)),
+        findings,
+        ...(back && s.takenBackOn !== undefined ? { takenBackOn: iso(s.takenBackOn) } : {}),
+      };
     });
 
   // ---- checkpoints (11.13.8) ----
@@ -1182,19 +1434,21 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       list: of('checkpoint')
         .map((cp) => {
           const why = cpWhy.get(cp.id);
-          return { id: cp.id, valid: !why, findings: why ? [why] : [] };
+          return { id: cp.id, valid: !why, findings: why ? [why] : markedBy(cp.signers![0], cp.t!).sort() };
         })
         .sort(byId),
       heads,
       holes,
       mismatches,
     },
-    continues: (input.keptHeads ?? []).map((head) => {
-      if (reachable.has(head)) return { head, continues: true };
-      const held = allCps.get(head);
-      const why = !held ? 'not-held' : (cpWhy.get(head) ?? 'not-reachable');
-      return { head, continues: false, why };
-    }),
+    continues: (Array.isArray(input.keptHeads) ? input.keptHeads : [])
+      .filter((x): x is string => typeof x === 'string')
+      .map((head) => {
+        if (reachable.has(head)) return { head, continues: true };
+        const held = allCps.get(head);
+        const why = !held ? 'not-held' : (cpWhy.get(head) ?? 'not-reachable');
+        return { head, continues: false, why };
+      }),
     setAside: setAside.sort(byId),
   };
 };
