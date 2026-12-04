@@ -22,6 +22,7 @@ import {
   ORIGIN_LABELS,
   emptyOrigin,
   looksPending,
+  grantedNumber,
   mentionsFile,
   shownOriginLines,
   originNotes,
@@ -57,6 +58,13 @@ const GRANTED: readonly (readonly [string, string])[] = [
   ['Nro. 5678', 'Nro. 5678'],
   ['No. 12', 'No. 12'],
   ['  9876  ', '9876'],
+  // The German and Japanese hints' own examples (review of #316, round 4).
+  ['INASE RNC Nr. 1234', 'INASE RNC Nr. 1234'],
+  ['RNC Nr 1.234', 'RNC Nr 1.234'],
+  ['Nr. 5678', 'Nr. 5678'],
+  ['INASE RNC 第1234号', 'INASE RNC 第1234号'],
+  ['RNC 第 1234/2019 号', 'RNC 第 1234/2019 号'],
+  ['第5678号', '第5678号'],
 ];
 // Pending, sealed with the tick or read from words or a file number: never a number.
 const PENDING: readonly string[] = [
@@ -97,6 +105,23 @@ const PENDING: readonly string[] = [
   `RNC 1234 (expte ${FILE})`,
   `INASE RNC 1234, antes ${FILE}`,
   `Expediente ${FILE} — inscripta RNC 1234`,
+  // Short forms from a receipt (review of #316, round 4).
+  'Exp. 1234',
+  'Exp 1234',
+  'exp.1234/2019',
+  'Expdte.',
+  'Expdte. 1234/2019',
+  'provisorio',
+  'Inscripción provisoria',
+  'en proceso',
+  'Sol.',
+  'Sol. 1234',
+  'Trám.',
+  'Tram. 1234',
+  // The new granted prefixes never outweigh a pending word.
+  'RNC Nr. 1234 (en trámite)',
+  'Nr. Exp. 1234',
+  'INASE RNC 第1234号 申請中',
 ];
 // The holder's own words, not a number in the granted shape: shown as written, labelled.
 const STATED: readonly string[] = [
@@ -111,6 +136,13 @@ const STATED: readonly string[] = [
   'Inscripta',
   'Res. INASE 315/2024',
   'RESOL-2024-315-APN-INASE#MEC',
+  // Close to the short pending forms, but not them.
+  'Sol',
+  'Sol de Mayo 3',
+  'Experimental 3',
+  'Exportación 2026',
+  'Nr. 1234 y 5678',
+  '第1234',
 ];
 
 describe('a variety registration: only a granted number in the strict shape is a number', () => {
@@ -124,6 +156,23 @@ describe('a variety registration: only a granted number in the strict shape is a
     // A pending line wins, whatever the other line says; the tick always means pending.
     expect(registrationState({ registrationPending: 'RNC 1234' })).toEqual({ kind: 'pending', file: 'RNC 1234' });
     expect(registrationState({ registration: 'RNC 5', registrationPending: FILE }).kind).toBe('pending');
+  });
+
+  it('accepts the example in each language’s hint, with a number in place of the dots', () => {
+    for (const [lang, app] of [
+      ['en', appEn],
+      ['es', appEs],
+      ['de', appDe],
+      ['fr', appFr],
+      ['ja', appJa],
+    ] as const) {
+      for (const key of ['app.log.registrationHelp', 'app.log.registrationNotNumber'] as const) {
+        const example = /[„«“「]\s*(INASE[^„“”»」]*?)\s*[“”»」]/u.exec(app[key])?.[1];
+        expect(example, `${lang} ${key}`).toBeDefined();
+        const filled = (example ?? '').replace('…', '1234');
+        expect(grantedNumber(filled), `${lang} ${key}: ${filled}`).toBe(filled);
+      }
+    }
   });
 
   it('finds a file number however it was typed', () => {

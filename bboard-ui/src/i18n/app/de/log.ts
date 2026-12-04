@@ -65,7 +65,7 @@ export const log = {
   'app.log.refId': 'Ihre eigene Chargen- oder Referenznummer',
   'app.log.registration': 'Eintragungsnummer der Sorte, falls eingetragen',
   'app.log.registrationHelp':
-    'So, wie sie auf der Eintragungsbescheinigung steht, zum Beispiel „INASE RNC Nr. …“. Wird in den Notizen des Eintrags versiegelt. Es ist Ihre Angabe: Niemand prüft sie.',
+    'So, wie sie auf der Eintragungsbescheinigung steht, zum Beispiel „INASE RNC Nr. …“. Wird in den Notizen des Eintrags versiegelt. Es ist Ihre Angabe: Niemand prüft sie. Eine Zahl allein sollte die Eintragungsnummer des INASE sein, nicht die Nummer des Antrags.',
   'app.log.registrationPendingTick': 'Beantragt, noch nicht eingetragen',
   'app.log.registrationPendingLabel': 'Aktenzeichen des laufenden Antrags',
   'app.log.registrationPendingHelp':
