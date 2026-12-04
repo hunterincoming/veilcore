@@ -24,15 +24,16 @@ import {
   labNameOf,
   proofCodeSent,
   unsavedReason,
-  startOver,
-  unsureCount,
   useSealedView,
   RECORDS_KEY,
   waitingHere,
 } from '../../veilcore/records';
 import { rowStateOf } from '../../veilcore/api-store';
-import { holderKeyIfAny, downloadHolderKey } from '../../veilcore/holder';
-import { useLicenses, clearLoadedLicenses } from '../../veilcore/licenses';
+import { holderKeyIfAny } from '../../veilcore/holder';
+import { takeWipeDone } from '../../veilcore/device-wipe';
+import { hasAnythingToBackUp } from '../../veilcore/backup';
+import { WipeDialog } from './WipeDialog';
+import { useLicenses } from '../../veilcore/licenses';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
 import { useRecordKeys } from '../../veilcore/record-keys';
 import { outboxRecords } from '../../veilcore/outbox';
@@ -58,7 +59,7 @@ import { kindOrTypeWords } from '../document/DocumentParts';
 import { SECTIONS, focusScreenHeading } from './FlowFrame';
 import { PasteBox } from './PasteBox';
 import { labCardLine, useLabCardFacts, useWaitingByRecord } from './LabResults';
-import { forgetAllReceiving, quantityPhrase, receivingOnlyHere } from '../../veilcore/transfers';
+import { quantityPhrase } from '../../veilcore/transfers';
 import { TrustPanel } from '../TrustPanel';
 import { LockedAgreements, LockedRecords, LoadNoticeBar } from '../LockedRecords';
 import { UnreadableDeviceOnly } from '../document/UnreadableDeviceOnly';
@@ -68,14 +69,7 @@ import { draftHeading, loadDraft } from './log-flow-state';
 import { homeStatusLine, unsavedLineKey } from './plant-status-words';
 import { documentHomeDate } from '../document/document-home-words';
 import { useRecordDate } from '../verify/useAnchorCheck';
-import {
-  datingCardLine,
-  datingHomeStatus,
-  homeList,
-  isLabReportRecord,
-  keysOnlyHereLine,
-  startOverLines,
-} from '../stage/record-kinds';
+import { datingCardLine, datingHomeStatus, homeList, isLabReportRecord } from '../stage/record-kinds';
 import { useDnaTie, useSavedReports } from './useDnaTie';
 import { dnaTieParts } from '../../veilcore/dna-tie';
 import type { StrainRecord } from '../../veilcore/records';
@@ -282,24 +276,22 @@ export const AppHome: React.FC = () => {
     }
   };
 
-  // Nothing is deleted anywhere: the records stay on VeilCore's registry under the current
-  // key, which is downloaded first so they can be restored (attack round D).
-  const onReset = () => {
-    const key = holderKeyIfAny();
-    const keysWarning = unbackedIds.length > 0 ? `\n\n${keysOnlyHereLine(unbackedIds, 'reset', tr)}` : '';
-    // A code still being received that no checked backup holds is deleted by Start over, and a
-    // change waiting on a correction's answer goes after 30 days: both said before, not after.
-    const more = startOverLines(receivingOnlyHere().length, unsureCount(), tr);
-    if (window.confirm(t('app.home.resetConfirm') + keysWarning + more)) {
-      if (key) downloadHolderKey(key);
-      startOver();
-      forgetAllReceiving();
-      clearLoadedLicenses();
-      setToast(t('app.home.startedOver'));
-      // The menu that held "Start over" goes with the old set: focus the page's heading (round 6).
+  // Start over (security review B2, S9): the question says what is lost and asks for a checked
+  // backup or a clear choice to go on without one (WipeDialog.tsx). Nothing is sent to the
+  // registry: the old records stay there, locked, under the old keys. Nothing of the old set
+  // stays in this browser, and the new set gets new keys. No key file is downloaded any more.
+  const [wipe, setWipe] = useState(false);
+  const onReset = () => setWipe(true);
+  // Back from Start over's reload: said once.
+  useEffect(() => {
+    const done = takeWipeDone();
+    if (done?.mode === 'start-over') {
+      setToast(done.complete ? t('app.home.startedOver') : t('app.wipe.startOver.partial'));
+      // The menu that held "Start over" went with the old set: focus the page's heading (round 6).
       focusScreenHeading();
     }
-  };
+  }, []);
+  const wipeDialog = <WipeDialog open={wipe} mode="start-over" records={records} onClose={() => setWipe(false)} />;
 
   const signatureButton = (variant: 'contained' | 'outlined') => (
     <Button
@@ -467,6 +459,19 @@ export const AppHome: React.FC = () => {
             <Button onClick={requestRoleChange} color="inherit" sx={{ minHeight: 44 }}>
               {labOnly ? t('app.home.breederToo') : t('app.home.imALab')}
             </Button>
+            {/* Settings, where "Remove VeilCore from this device" is, once this browser holds
+                anything: a lab's key, a holder key, a code being received (security review B2).
+                A new device has nothing to remove, and its Home stays as it was. */}
+            {(holderKeyIfAny() || hasAnythingToBackUp()) && (
+              <Button
+                color="inherit"
+                onClick={() => void navigate('/settings')}
+                sx={{ minHeight: 44 }}
+                data-settings-link=""
+              >
+                {t('app.settings.link')}
+              </Button>
+            )}
             <Button
               onClick={() => setWhy(!why)}
               color="inherit"
@@ -478,6 +483,14 @@ export const AppHome: React.FC = () => {
           </Stack>
           <Collapse in={why}>{labOnly ? <LabSignatureNote /> : <TrustPanel />}</Collapse>
         </Stack>
+        {/* "Started over", after Start over's reload: the new set is empty, so it lands here. */}
+        <Snackbar
+          open={!!toast}
+          autoHideDuration={4000}
+          onClose={() => setToast(undefined)}
+          message={toast}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        />
       </Box>
     );
   }
@@ -861,6 +874,7 @@ export const AppHome: React.FC = () => {
         </Stack>
       </Stack>
 
+      {wipeDialog}
       <Snackbar
         open={!!toast}
         autoHideDuration={2500}

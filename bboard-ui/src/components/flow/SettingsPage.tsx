@@ -6,6 +6,8 @@
 // any the registry has that this person didn't add; the devices and when each last saved (S17).
 // "Saved with VeilCore" says plainly that it depends on VeilCore's server (S14). The recovery sheet
 // (step 3) is made, made again and checked here, and a device brought back with it adds Face ID.
+// "Remove VeilCore from this device" is the last card (security review B2): before a phone is
+// handed on, or if it may be taken.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useState } from 'react';
@@ -21,7 +23,8 @@ import { deviceWords, openKeepSafe, useDeviceLockHint, useUnlockWord } from './K
 import { PasskeyCheckLink } from './PasskeyCheckLink';
 import { openRecoverySheet } from './RecoverySheet';
 import type { AppKey } from '../../i18n/app/en';
-import { hydrate } from '../../veilcore/records';
+import { hydrate, useRecords } from '../../veilcore/records';
+import { WipeDialog } from './WipeDialog';
 import { OFFLINE_ON, useOfflineState } from '../../offline/register';
 import { OfflineOffer } from '../offline/OfflineOffer';
 
@@ -36,6 +39,8 @@ export const SettingsPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [stopped, setStopped] = useState(false);
+  const records = useRecords();
+  const [removing, setRemoving] = useState(false);
 
   const stop = async () => {
     if (!window.confirm(t('app.settings.stopConfirm'))) return;
@@ -280,6 +285,25 @@ export const SettingsPage: React.FC = () => {
               {t('app.settings.file.button')}
             </Button>
           </Paper>
+
+          <Paper variant="outlined" sx={{ p: 2 }} data-settings-remove="">
+            <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+              {t('app.wipe.remove.title')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              {t('app.wipe.remove.text')}
+            </Typography>
+            <Button
+              variant="outlined"
+              color="error"
+              onClick={() => setRemoving(true)}
+              sx={{ minHeight: 48 }}
+              data-settings-remove-button=""
+            >
+              {t('app.wipe.remove.button')}
+            </Button>
+          </Paper>
+          <WipeDialog open={removing} mode="remove" records={records} onClose={() => setRemoving(false)} />
         </Stack>
       </FlowFrame>
     </Box>

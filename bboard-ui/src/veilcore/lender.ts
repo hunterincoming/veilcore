@@ -258,6 +258,12 @@ export const markLenderBackedUp = (fromFile: unknown, now = Date.now(), via?: 'c
   updateLender((x) => ({ ...x, backedUpAt: now, backedUpVia: via }));
 };
 
+/** This browser holds a lender key (or a claim made since) that no checked backup holds. */
+export const lenderNotBackedUp = (): boolean => {
+  const l = read();
+  return !!l && l.backedUpAt === undefined;
+};
+
 /** The account copy is gone (S1): its mark goes. */
 export const clearLenderCopyMark = (): void => {
   if (read()?.backedUpVia === 'copy') updateLender((x) => ({ ...x, backedUpAt: undefined, backedUpVia: undefined }));

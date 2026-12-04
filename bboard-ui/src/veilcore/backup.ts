@@ -40,13 +40,28 @@ import {
   keysEntry,
   keysFor,
   markBackedUp,
+  keysWithoutBackup,
   restoreKeysEntry,
   wasForgotten,
   type RecordKeys,
 } from './record-keys';
-import { adoptAttester, clearLabKeyCopyMark, loadAttester, markLabKeyBackedUp } from './attester-keys';
-import { allDeliveries, deliveriesMissingFrom, mergeDeliveries } from './lab-results';
-import { allSentCodes, markReceivingBackedUp, mergeReceiving, mergeSentCodes, receivingForBackup } from './transfers';
+import { adoptAttester, clearLabKeyCopyMark, labKeyBackedUp, loadAttester, markLabKeyBackedUp } from './attester-keys';
+import {
+  allDeliveries,
+  clearDeliveriesCopyMarks,
+  deliveriesMissingFrom,
+  deliveriesNotBackedUp,
+  markDeliveriesBackedUp,
+  mergeDeliveries,
+} from './lab-results';
+import {
+  allSentCodes,
+  markReceivingBackedUp,
+  mergeReceiving,
+  mergeSentCodes,
+  receivingForBackup,
+  receivingOnlyHere,
+} from './transfers';
 import {
   clearVaultCopyMark,
   isVaultKey,
@@ -55,20 +70,30 @@ import {
   vaultHasSealed,
   vaultKeyIfAny,
   vaultKid,
+  vaultNeedsBackup,
 } from './vault';
 import { raiseRevMarks, registryKids, revMarks } from './api-store';
 import {
   clearHeldCopyMarks,
   heldLicensesForBackup,
   heldMissingFrom,
+  heldNotBackedUp,
   markHeldBackedUp,
   mergeHeldLicenses,
 } from './held-licenses';
-import { clearLenderCopyMark, lenderForBackup, lenderHeldBy, markLenderBackedUp, mergeLender } from './lender';
+import {
+  clearLenderCopyMark,
+  lenderForBackup,
+  lenderHeldBy,
+  lenderNotBackedUp,
+  markLenderBackedUp,
+  mergeLender,
+} from './lender';
 import {
   clearIssuerDealsCopyMarks,
   issuerDealsForBackup,
   issuerDealsMissingFrom,
+  issuerDealsNotBackedUp,
   markIssuerDealsBackedUp,
   mergeIssuerDeals,
 } from './licenses';
@@ -82,6 +107,7 @@ import {
   setLabSignature,
   DEVICE_ONLY_BACKUP_FAILED,
   deviceOnlyMissingFrom,
+  deviceOnlyNeedsBackup,
   importRecordRows,
   markDeviceOnlyBackedUp,
   recordsForBackup,
@@ -90,7 +116,7 @@ import {
   unreadableMissingFrom,
   type ImportResult,
 } from './records';
-import { deviceOnlyRecords } from './outbox';
+import { deviceOnlyInBackup, deviceOnlyRecords } from './outbox';
 import { noteArrived } from './arrived';
 import { proofFor } from './proofs';
 import { dealRecordsForBackup } from './deal-backup';
@@ -487,17 +513,103 @@ export const backupFileName = (now = Date.now(), label = 'VeilCore backup'): str
  */
 export const accountContents = (now = Date.now()): BackupContents => backupContents(now);
 
+/**
+ * Each kind of thing the backup file carries, whether this browser has any, and which of it no
+ * checked backup (the file or the account copy) holds yet. The one list both "is there anything
+ * to back up" and "is it all backed up" are read from (security review B2), so a kind added to
+ * the file can't be counted by one and missed by the other: Start over and "Remove VeilCore from
+ * this device" said a checked backup held the keys while held licenses, deal keys, a lender's
+ * claims and lab deliveries were in none, and deleted them.
+ */
+export type BackupPart =
+  | 'keys'
+  | 'recordKeys'
+  | 'labKey'
+  | 'deliveries'
+  | 'heldLicenses'
+  | 'issuerDeals'
+  | 'receiving'
+  | 'lender'
+  | 'deviceOnly';
+
+export type BackupPartState = {
+  readonly part: BackupPart;
+  /** This browser holds some of it. */
+  readonly present: boolean;
+  /** What of it no checked backup holds: ids, or one marker for a single key. Empty when all is held. */
+  readonly notBackedUp: readonly string[];
+};
+
+export const backupParts = (
+  /**
+   * Records whose keys are only here (components/flow/keys-only-here.ts, which also counts a key
+   * the record's locked copy on VeilCore holds as safe). Without it, every key no checked file
+   * holds is counted.
+   */
+  facts: { readonly recordKeysOnlyHere?: readonly string[] } = {},
+): BackupPartState[] => {
+  const holder = holderKeyIfAny();
+  const vault = vaultKeyIfAny();
+  const lab = loadAttester();
+  const deviceOnly = Object.values(deviceOnlyRecords());
+  return [
+    {
+      part: 'keys',
+      present: holder !== null || vault !== null,
+      // A holder key with no vault key has no mark of its own: safe only while it holds nothing
+      // a backup would bring back.
+      notBackedUp:
+        vault !== null
+          ? vaultNeedsBackup()
+            ? ['vault']
+            : []
+          : holder !== null && allRecords().length > 0
+            ? ['holder']
+            : [],
+    },
+    {
+      part: 'recordKeys',
+      present: allKeys().length > 0,
+      notBackedUp: facts.recordKeysOnlyHere ?? keysWithoutBackup().map((k) => k.recordId),
+    },
+    { part: 'labKey', present: lab !== null, notBackedUp: lab && !labKeyBackedUp() ? ['lab'] : [] },
+    {
+      part: 'deliveries',
+      present: Object.keys(allDeliveries()).length > 0,
+      notBackedUp: deliveriesNotBackedUp(),
+    },
+    { part: 'heldLicenses', present: heldLicensesForBackup().length > 0, notBackedUp: heldNotBackedUp() },
+    {
+      part: 'issuerDeals',
+      present: Object.keys(issuerDealsForBackup()).length > 0,
+      notBackedUp: issuerDealsNotBackedUp(),
+    },
+    {
+      part: 'receiving',
+      present: Object.keys(receivingForBackup()).length > 0,
+      notBackedUp: receivingOnlyHere(),
+    },
+    { part: 'lender', present: lenderForBackup() !== undefined, notBackedUp: lenderNotBackedUp() ? ['lender'] : [] },
+    {
+      part: 'deviceOnly',
+      present: deviceOnly.length > 0,
+      notBackedUp: deviceOnlyNeedsBackup()
+        ? deviceOnly
+            .filter(
+              (r) =>
+                !deviceOnlyInBackup(
+                  r.id as string,
+                  typeof r.recordFingerprint === 'string' ? r.recordFingerprint : undefined,
+                ),
+            )
+            .map((r) => r.id as string)
+        : [],
+    },
+  ];
+};
+
 /** True when there is anything worth backing up. */
-export const hasAnythingToBackUp = (): boolean =>
-  holderKeyIfAny() !== null ||
-  vaultKeyIfAny() !== null ||
-  allKeys().length > 0 ||
-  loadAttester() !== null ||
-  Object.keys(allDeliveries()).length > 0 ||
-  heldLicensesForBackup().length > 0 ||
-  Object.keys(receivingForBackup()).length > 0 ||
-  Object.keys(issuerDealsForBackup()).length > 0 ||
-  lenderForBackup() !== undefined;
+export const hasAnythingToBackUp = (): boolean => backupParts().some((p) => p.present);
 
 /**
  * Save the file. Deliberately does not mark anything as backed up: only checkBackup
@@ -649,6 +761,7 @@ export const checkBackup = async (
     markHeldBackedUp(v.heldLicenses, at, 'copy');
     markIssuerDealsBackedUp(v.issuerDeals, 'copy');
     markLenderBackedUp(v.lender, at, 'copy');
+    markDeliveriesBackedUp(v.labDeliveries, 'copy');
     if (vault) markVaultBackedUp(at, 'copy');
     if (lab) markLabKeyBackedUp(lab.keypair.publicKey, 'copy');
   } else if (opts.mark !== false) {
@@ -658,6 +771,7 @@ export const checkBackup = async (
     markHeldBackedUp(v.heldLicenses);
     markIssuerDealsBackedUp(v.issuerDeals);
     markLenderBackedUp(v.lender);
+    markDeliveriesBackedUp(v.labDeliveries);
     if (vault) markVaultBackedUp();
     // Checked above: the file holds this lab key.
     if (lab) markLabKeyBackedUp(lab.keypair.publicKey);
@@ -677,6 +791,7 @@ export const clearCopyMarks = (): void => {
   clearIssuerDealsCopyMarks();
   clearLenderCopyMark();
   clearLabKeyCopyMark();
+  clearDeliveriesCopyMarks();
 };
 
 export type RestoreResult = {
