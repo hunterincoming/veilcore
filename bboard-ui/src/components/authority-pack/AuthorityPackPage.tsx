@@ -39,14 +39,16 @@ import {
   localDay,
   isDay,
   lastSixMonths,
+  packDay,
   packRecords,
+  plainCheckLink,
   permitYear,
   selectPack,
   type AuthorityPack,
   type PackForm,
   type PackPeriod,
 } from '../../veilcore/authority-pack';
-import { PackDocument, PACK_PRINT_STYLES } from './PackDocument';
+import { PackDocument, PACK_PRINT_STYLES, filesToAttach } from './PackDocument';
 import { errorReason } from '../../i18n/error-words';
 
 type PeriodKind = 'six' | 'permit' | 'other';
@@ -78,8 +80,11 @@ const usePackT = (lang: Lang): Translator | undefined => {
   return tr;
 };
 
-/** The look-ups, loaded only when the officer makes a pack. */
-const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, tr: Translator) => {
+/**
+ * The look-ups, loaded only when the officer makes a pack. `details`: the officer chose check
+ * links with each record's sealed details; otherwise each link is the record ID and proof code.
+ */
+const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, tr: Translator, details: boolean) => {
   const [
     { gatherPackFacts },
     { recordProof },
@@ -103,6 +108,7 @@ const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, 
     deviceOnly: (r) => isKeptOnDeviceOnly(r),
     link: (r) => {
       if (!/^[0-9a-f]{64}$/.test(r.recordFingerprint ?? '')) return undefined;
+      if (!details) return plainCheckLink(origin, r, packLang);
       try {
         return isDocument(r)
           ? documentCheckLink(r as never, origin, packLang)
@@ -136,9 +142,13 @@ const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, 
         attestationsFor(sig.about, { asHolder: true }),
       ]);
       const signer = findBinding(list, sig.record, key, sig.about, aboutList, salt);
+      const label = signer.kind === 'bound' ? signerLabel(signer.attestation, 'Signed by', Date.now(), tr) : undefined;
       return {
         verdict: { ok, lab: { ok, signer } },
-        signer: signer.kind === 'bound' ? signerLabel(signer.attestation, 'Signed by', Date.now(), tr).text : '',
+        signer: label?.text ?? '',
+        // Vetted: VeilCore's operator matched the lab's name, or the lab's own website lists the
+        // key; never VeilCore's demo key (authority-pack.ts reportLine, security review S5).
+        vetted: !!label && !label.identity.demo && (label.checked || label.published?.state === 'listed'),
       };
     },
   });
@@ -158,6 +168,8 @@ export const AuthorityPackPage: React.FC = () => {
   const [inFlower, setInFlower] = useState('');
   const [patients, setPatients] = useState('');
   const [packLang, setPackLang] = useState<Lang>('es');
+  // Check links with the sealed details only when the officer chooses them (legal review F-S8).
+  const [linkDetails, setLinkDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [pack, setPack] = useState<AuthorityPack>();
@@ -209,15 +221,18 @@ export const AuthorityPackPage: React.FC = () => {
     setError(undefined);
     setPack(undefined);
     try {
-      const facts = await gather(selection, packLang, packT);
+      const facts = await gather(selection, packLang, packT, linkDetails);
       const form: PackForm = {
         ...(numbers.plants !== undefined ? { plants: numbers.plants } : {}),
         ...(numbers.inFlower !== undefined ? { inFlower: numbers.inFlower } : {}),
         ...(numbers.patients !== undefined ? { patients: numbers.patients } : {}),
         ...(association.trim() ? { association: association.trim() } : {}),
         ...(preparedBy.trim() ? { preparedBy: preparedBy.trim() } : {}),
+        ...(linkDetails ? { linkDetails: true } : {}),
       };
-      setPack(buildPack(selection, facts, form, { madeAt: new Date(), locked: lockedRecords().length }));
+      setPack(
+        buildPack(selection, facts, form, { madeAt: new Date(), locked: lockedRecords().length, lang: packLang }),
+      );
     } catch (e) {
       setError(t('app.pack.form.failed', { reason: errorReason(e, tr) }));
     } finally {
@@ -300,7 +315,7 @@ export const AuthorityPackPage: React.FC = () => {
                 )}
                 {period && (
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-pack-period="">
-                    {period.from} – {period.to}
+                    {packDay(period.from, tr.lang)} – {packDay(period.to, tr.lang)}
                   </Typography>
                 )}
               </Box>
@@ -376,16 +391,21 @@ export const AuthorityPackPage: React.FC = () => {
                 slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off', 'data-pack-patients': '' } }}
                 fullWidth
               />
+              {/* Short labels, so none is cut off on a phone; "printed on the pack" goes underneath. */}
               <TextField
                 label={t('app.pack.form.association')}
                 value={association}
                 onChange={(e) => changed(setAssociation)(e.target.value.slice(0, 200))}
+                helperText={t('app.pack.form.printedHelp')}
+                slotProps={{ htmlInput: { 'data-pack-association': '' } }}
                 fullWidth
               />
               <TextField
                 label={t('app.pack.form.preparedBy')}
                 value={preparedBy}
                 onChange={(e) => changed(setPreparedBy)(e.target.value.slice(0, 200))}
+                helperText={t('app.pack.form.printedHelp')}
+                slotProps={{ htmlInput: { 'data-pack-prepared-by': '' } }}
                 fullWidth
               />
               <TextField
@@ -408,7 +428,25 @@ export const AuthorityPackPage: React.FC = () => {
                   {t('app.pack.form.none')}
                 </Alert>
               )}
-              {inPack.length > 0 && (
+              <Box>
+                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }} id="pack-links">
+                  {t('app.pack.form.links')}
+                </Typography>
+                <RadioGroup
+                  aria-labelledby="pack-links"
+                  value={linkDetails ? 'details' : 'plain'}
+                  onChange={(e) => changed(setLinkDetails)(e.target.value === 'details')}
+                >
+                  <FormControlLabel value="plain" control={<Radio />} label={t('app.pack.form.linksPlain')} />
+                  <FormControlLabel value="details" control={<Radio />} label={t('app.pack.form.linksDetails')} />
+                </RadioGroup>
+                {!linkDetails && (
+                  <Typography variant="body2" color="text.secondary" data-pack-links-plain="">
+                    {t('app.pack.form.linksPlainHelp')}
+                  </Typography>
+                )}
+              </Box>
+              {linkDetails && inPack.length > 0 && (
                 <Alert severity="warning" variant="outlined" data-pack-links-warn="">
                   {t('app.pack.form.linksWarn', {
                     list: inPack
@@ -459,6 +497,14 @@ export const AuthorityPackPage: React.FC = () => {
                 {t('app.pack.form.printHelp')}
               </Typography>
             </Stack>
+          )}
+          {/* What an inspector needs beside the PDF: the files the association sealed, unchanged. */}
+          {pack && filesToAttach(pack).length > 0 && (
+            <Alert severity="info" variant="outlined" data-pack-attach="">
+              {t('app.pack.form.attach', {
+                list: [...new Set(filesToAttach(pack).map((f) => f.name))].join(' · '),
+              })}
+            </Alert>
           )}
         </Stack>
       </Box>

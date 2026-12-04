@@ -1130,7 +1130,9 @@ export const VerifyPage: React.FC = () => {
                         }
                       : result.subjectKind === 'strain'
                         ? { subjectKind: 'strain', parentStrains: parentStrainsOf(result.parentStrains) }
-                        : {}),
+                        : result.subjectKind === 'document'
+                          ? { subjectKind: 'document' }
+                          : {}),
                     labReport,
                   }}
                 />

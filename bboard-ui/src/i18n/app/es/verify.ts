@@ -437,4 +437,10 @@ export const verify = {
   'app.verify.checkYourself':
     'Compruébelo usted mismo: abra {site}/verify e introduzca el identificador de registro, o use un verificador que haya instalado. No se fíe solo de una página que alguien le envió.',
   'app.verify.addressBar': 'Compruebe que la barra de direcciones diga {site}.',
+  'app.verify.doc.title': 'Este registro es un documento',
+  'app.verify.doc.what':
+    'Un lote de cultivo, un lote de cosecha, un informe de laboratorio u otro documento. Lo que dice no se publica aquí: esta página solo comprueba su fecha.',
+  'app.verify.doc.how':
+    'Para ver lo que dice y comprobar su archivo, abra el enlace del documento que le dio quien lo selló, o pídaselo.',
+  'app.verify.doc.open': 'Comprobar un documento',
 } satisfies Partial<AppTranslation>;

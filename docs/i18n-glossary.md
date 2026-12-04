@@ -94,6 +94,8 @@ full-width colon `：` (19 Nov 2026 review, S12, S13).
 | US dollars | US$ ("$" is the peso sign). The old flat-fee form is in US dollars; the practice royalty ledger is in the agreement's own currency, so its label says "en la moneda del acuerdo" | Decided; code: veilcore/royalty-terms.ts currencyOf (defaults to USD), TermsBuilder currencyForLocale |
 | the authority pack | "Documentación de respaldo para REPROCANN / SEDRONAR"; "armar la documentación". SEDRONAR stays: oversight moved to SEDRONAR by Res. 376/2026 art. 17 | Decided 19 Nov 2026 |
 | legal citation style | "art. 4° ter" | Res. MS 1780/2025 |
+| the date written on a record / the date on Midnight | "fecha del documento" / "fecha en la red", always both words, never "fechado" for either: the pack shows them side by side. Dates dd/mm/aaaa; times in Argentina's time, "(hora de Argentina, UTC−3)" | Argentina review, 3 Dec 2026 (security S4, walkthrough) |
+| firma de un laboratorio | "firma electrónica (Ley 25.506, art. 5)", never "firma digital" (only a licensed certificate under the Argentine root is one) | Argentina legal review, 3 Dec 2026 (F-S3) |
 | breeder (plants) | obtentor | INASE: "derecho de obtentor"; Res. 631/1992: "obtentores nacionales y extranjeros" ([argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-27578/texto)) |
 | breeder (animals) | criador | — |
 | variety | variedad, cultivar | INASE cannabis FAQ: "variedades nuevas", "Registro Nacional de Cultivares" ([argentina.gob.ar/inase](https://www.argentina.gob.ar/inase/cultivodecannabis/preguntas-frecuentes-sobre-cannabis)) |

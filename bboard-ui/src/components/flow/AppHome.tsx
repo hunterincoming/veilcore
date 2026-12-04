@@ -51,8 +51,7 @@ import { color } from '../../config/tokens';
 import { useT, useRecordT, rich } from '../../i18n/app';
 import { recordTitle } from '../../veilcore/animal-profile';
 import { isDocument } from '../../veilcore/document-profile';
-import { documentKindOf } from '../../veilcore/document-kind';
-import { isCannabisRecord } from '../../veilcore/royalty-terms';
+import { packPlacement } from '../../veilcore/pack-placement';
 import { useI18n } from '../../i18n';
 import { kindOrTypeWords } from '../document/DocumentParts';
 import { SECTIONS, focusScreenHeading } from './FlowFrame';
@@ -247,9 +246,11 @@ export const AppHome: React.FC = () => {
   // Records kept here whose locked copy waits for a checked backup ("Pick up" says so).
   const waitingForBackup = Object.keys(outboxRecords()).some((id) => unsavedReason(id) === 'backup');
   const labOnly = isLab(role) && !isBreeder(role);
-  // The pack for the authority: once there is a grow batch or a harvest lot to make it from.
-  const packChain = !labOnly && records.some((r) => documentKindOf(r) !== undefined);
-  const packOnHome = packChain && lang === 'es' && records.some((r) => !isDocument(r) && isCannabisRecord(r));
+  // The pack for the authority: once there is a grow batch or a harvest lot to make it from; on
+  // Home by name in Spanish, under More otherwise (pack-placement.ts).
+  const packWhere = packPlacement(records, lang, labOnly);
+  const packChain = packWhere !== 'none';
+  const packOnHome = packWhere === 'home';
   const lab = isLab(role);
   const hasLabKey = useHasLabKey();
   // Plants as cards; a record that dates a lab report shows under its plant, not as a plant.
@@ -790,7 +791,7 @@ export const AppHome: React.FC = () => {
         <Stack spacing={0.5} sx={{ alignItems: 'center', pt: 2 }}>
           {/* The pack for the authority (authority-pack.ts): offered once there is a production
               chain to make it from, a grow batch or a harvest lot. REPROCANN / SEDRONAR are
-              Argentina's, so Home names them only in Spanish to someone holding cannabis records;
+              Argentina's, so Home names them only in Spanish (pack-placement.ts);
               anyone else finds it under More as "Pack for an authority" (global summit, 5b item 1). */}
           {packOnHome && (
             <Button component={RouterLink} to="/records/authority-pack" sx={{ minHeight: 44 }} data-pack-link="">

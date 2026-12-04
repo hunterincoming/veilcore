@@ -24,16 +24,16 @@ export const pack = {
   'app.pack.form.from': 'From',
   'app.pack.form.to': 'To',
   'app.pack.form.badPeriod': 'Choose a start date on or before the end date.',
-  'app.pack.form.association': 'Association’s name (printed on the pack)',
-  'app.pack.form.preparedBy': 'Prepared by (printed on the pack)',
+  'app.pack.form.association': 'Association’s name',
+  'app.pack.form.preparedBy': 'Prepared by',
   'app.pack.form.countsTitle': 'Plants',
   'app.pack.form.countsHelp':
     'Type the figures you declare. The sums below are a hint only: a sum of sealed grow batches is not an inventory.',
   'app.pack.form.sumsPlants':
-    'Your grow batches dated in this period add up to {plants} plants (batches with this count: {counted} of {batches}).',
+    'Your grow batches with a document date in this period add up to {plants} plants (batches with this count: {counted} of {batches}).',
   'app.pack.form.sumsFlower':
     'They add up to {inFlower} plants in flower (batches with this count: {counted} of {batches}).',
-  'app.pack.form.sumsNone': 'No grow batch dated in this period has sealed plant counts.',
+  'app.pack.form.sumsNone': 'No grow batch with a document date in this period has sealed plant counts.',
   'app.pack.form.plants': 'Total plants',
   'app.pack.form.inFlower': 'Plants in flower',
   'app.pack.form.patients': 'Number of linked patients',
@@ -46,16 +46,16 @@ export const pack = {
   'app.pack.form.print': 'Print or save as PDF',
   'app.pack.form.printHelp': 'In the print window, choose “Save as PDF” and A4 paper.',
   'app.pack.form.linksWarn':
-    'Each check link in the pack carries that VeilCore record’s sealed details after the #, so whoever opens it sees them: {list}.',
+    'These links show each record’s sealed details to whoever opens the PDF, including the grow site if you sealed it. If that isn’t needed, choose “Record ID and proof code only”. Records: {list}.',
   'app.pack.form.linksLocal': 'Some are kept on this device only. Sending the pack is how their details leave it.',
-  'app.pack.form.none': 'No grow batch or harvest lot is dated in this period in this browser.',
+  'app.pack.form.none': 'No grow batch or harvest lot in this browser has a document date in this period.',
   'app.pack.form.failed': 'The pack couldn’t be made: {reason}',
   // The pack itself.
   'app.pack.doc.title': 'Supporting material for the six-monthly report and production record',
   'app.pack.doc.sub': 'Made from the association’s own VeilCore records.',
   'app.pack.doc.notFormShort': 'Not an official form.',
   'app.pack.doc.rules':
-    'For the six-monthly sworn statement and the chromatography report per batch (art. 4 ter, item f, of Res. MS 800/2021, as incorporated by Res. MS 1780/2025), and for the production record of the cultivation plan (same article, item h).',
+    'For the six-monthly sworn statement and the chromatography report per batch (Res. MS 800/2021, art. 4 ter, sub-section “Personas jurídicas permitidas”, item f, as incorporated by Res. MS 1780/2025), and for the production record of the cultivation plan (same sub-section, item h). Powers delegated to SEDRONAR by Res. MS 376/2026, art. 17.',
   'app.pack.doc.association': 'Association: {name}',
   'app.pack.doc.preparedBy': 'Prepared by: {name}',
   'app.pack.doc.period': 'Period: {from} to {to}',
@@ -63,7 +63,7 @@ export const pack = {
   'app.pack.doc.records.one': 'one VeilCore record',
   'app.pack.doc.records.other': '{count} VeilCore records',
   'app.pack.doc.pageOf': 'page {page} of {pages}',
-  'app.pack.doc.gapsTitle': 'Before sending: what is missing',
+  'app.pack.doc.gapsTitle': 'Internal list before sending (not printed)',
   'app.pack.doc.gapsNone': 'Nothing missing that these VeilCore records show.',
   'app.pack.doc.variety': '1. Registered variety used',
   'app.pack.doc.varietyHelp':
@@ -89,10 +89,10 @@ export const pack = {
     'Each step is a VeilCore record sealed by the association, naming the one before it. That link is the holder’s own statement: nobody checks it against the VeilCore record it names.',
   'app.pack.doc.col.step': 'Step',
   'app.pack.doc.col.name': 'Name and VeilCore ID',
-  'app.pack.doc.col.date': 'Date',
+  'app.pack.doc.col.date': 'Dates',
   'app.pack.doc.col.figures': 'Figures (as sealed)',
   'app.pack.doc.col.about': 'About',
-  'app.pack.doc.outside': 'Dated before this period: a harvest lot in the period is about it.',
+  'app.pack.doc.outside': 'Document date before this period: a harvest lot in the period is about it.',
   'app.pack.doc.batchFigures': '{plants} plants, {inFlower} in flower',
   'app.pack.doc.batchNoFigures': 'No counts sealed',
   'app.pack.doc.lotFigures': '{plants} plants harvested',
@@ -108,14 +108,15 @@ export const pack = {
     'Sealed document: “{title}”. The report is the laboratory’s file; what it says is in that file, not in this pack.',
   'app.pack.doc.labUnnamed':
     'A lab signature is kept with it, but no laboratory is identified behind it here, so its numbers are not shown.',
-  'app.pack.doc.missing': 'Missing: no chromatography report about this lot in these VeilCore records.',
+  'app.pack.doc.missing': 'No chromatography report about this lot is sealed in VeilCore.',
   'app.pack.doc.proofs': '6. Proof codes, check links and dates',
   'app.pack.doc.proofsHelp':
     'Anyone can open each check link for free, with no account. A VeilCore record shows prior possession of its file and details by its date. It does not show that what it says is true.',
   'app.pack.doc.recordId': 'VeilCore ID {id}',
   'app.pack.doc.proofCode': 'Proof code',
   'app.pack.doc.checkLink': 'Check link',
-  'app.pack.doc.onPaper': 'On paper: open {site}/verify and enter VeilCore ID {id} and the proof code above.',
+  'app.pack.doc.onPaper':
+    'On paper: scan the QR code, or open {site}/verify and enter VeilCore ID {id} and the proof code above.',
   'app.pack.doc.noLink': 'No check link: this VeilCore record isn’t sealed yet.',
   'app.pack.doc.local': 'Kept on the association’s device only.',
   'app.pack.doc.dateRests': 'What the date rests on',
@@ -124,7 +125,7 @@ export const pack = {
   'app.pack.role.harvest-lot': 'Harvest lot',
   'app.pack.role.report': 'Lab report',
   'app.pack.doc.notForm':
-    'We know of no official form published for this statement. VeilCore files nothing for the association. The association checks this pack, signs it and sends it itself.',
+    'This document is not an official form and does not replace the six-monthly report made as a sworn statement: it is supporting material. VeilCore is not linked to the Ministerio de Salud, REPROCANN or SEDRONAR, and submits nothing on the association’s behalf. The association checks it, signs it and sends it itself.',
   'app.pack.doc.handover':
     'Made from the VeilCore records in this browser only. VeilCore records sealed on another officer’s device are in it only once restored here from that officer’s backup.',
   'app.pack.doc.signSign': 'Signature',
@@ -161,8 +162,8 @@ export const pack = {
   'app.pack.gap.chromatography': 'Lot {lot}: no chromatography report.',
   'app.pack.gap.registration': '{name}: no variety registration number was given.',
   'app.pack.gap.source': '{name}: a grow batch names it, but it isn’t in this browser.',
-  'app.pack.gap.noBatches': 'No grow batch is dated in this period.',
-  'app.pack.gap.noLots': 'No harvest lot is dated in this period.',
+  'app.pack.gap.noBatches': 'No grow batch has a document date in this period.',
+  'app.pack.gap.noLots': 'No harvest lot has a document date in this period.',
   'app.pack.gap.plants': 'Total plants: not given.',
   'app.pack.gap.inFlower': 'Plants in flower: not given.',
   'app.pack.gap.plantsPartial.one': 'One grow batch in the period has no sealed plant count.',
@@ -184,4 +185,49 @@ export const pack = {
     'One VeilCore record in this browser is locked (sealed with a key it doesn’t have) and is left out.',
   'app.pack.gap.locked.other':
     '{count} VeilCore records in this browser are locked (sealed with a key it doesn’t have) and are left out.',
+  'app.pack.form.printedHelp': 'Printed on the pack.',
+  'app.pack.form.links': 'Check links',
+  'app.pack.form.linksPlain': 'Record ID and proof code only (recommended)',
+  'app.pack.form.linksDetails': 'With each record’s sealed details',
+  'app.pack.form.linksPlainHelp':
+    'Whoever opens a link can check each VeilCore record’s date. The details you sealed are not in the links.',
+  'app.pack.form.attach':
+    'When you send it, attach these files exactly as you sealed them, unchanged: {list}. An inspector needs them to see what each lot and each report says.',
+  'app.pack.doc.notCovered':
+    'Not covered: the list of users, the Medical Director’s report, the cultivation plan’s movements and storage, the cultivation sites, and transport documents. Those are submitted separately.',
+  'app.pack.doc.dateWritten': 'Document date: {date}',
+  'app.pack.doc.dateNet': 'Date on the network: {date}',
+  'app.pack.doc.dateNetReported': 'Date on the network: {date}, as VeilCore’s registry server reports it',
+  'app.pack.doc.dateNetNone': 'Date on the network: none yet',
+  'app.pack.doc.netLater':
+    'The date on the network is later than the document date: this VeilCore record only shows that it existed by {date}.',
+  'app.pack.doc.netAfterPeriod':
+    'The date on the network is after the period ends: this VeilCore record only shows that it existed by {date}.',
+  'app.pack.doc.at': '{date} {time} UTC',
+  'app.pack.doc.labUnvetted':
+    '{signer}. VeilCore has not verified who holds that key, so its numbers are not shown here.',
+  'app.pack.doc.labSignatureLaw':
+    'A laboratory’s signature in VeilCore is an electronic signature (Argentina, Ley 25.506, art. 5), not a digital signature. The report that counts is the laboratory’s own.',
+  'app.pack.doc.qrLabel': 'QR code: check link for VeilCore ID {id}',
+  'app.pack.doc.linkNoOwner':
+    'A check link shows that a VeilCore record existed by a date. It does not show who holds it: anyone who knows its ID and proof code can cite it. If asked, the association shows that it holds it with what only it keeps: each VeilCore record’s sealed file and sealed details, which give the same proof code again. For a plant record it can also answer, from its browser, a request for a proof on Midnight.',
+  'app.pack.doc.linksPlain':
+    'The links carry only each VeilCore record’s ID and proof code: they show its date, not the sealed details.',
+  'app.pack.doc.linksDetails': 'The links carry each VeilCore record’s sealed details: whoever opens them sees them.',
+  'app.pack.doc.attachTitle': '7. Attached files',
+  'app.pack.doc.attachHelp':
+    'The association attaches these files as it sealed them, unchanged. To check that a file is the sealed one, you need the document’s link with its sealed details: ask the association for it. That page compares the file with the sealed one.',
+  'app.pack.doc.attachHelpDetails':
+    'The association attaches these files as it sealed them, unchanged. To check that a file is the sealed one, open its VeilCore record’s check link and choose the file.',
+  'app.pack.doc.col.file': 'File',
+  'app.pack.doc.col.fileOf': 'VeilCore record',
+  'app.pack.doc.col.sha': 'File code (SHA-256)',
+  'app.pack.doc.signScope':
+    'With this signature, the association declares that the figures in sections 2 and 3 and the details it wrote in its records are the ones it reports. The lines about dates, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
+  'app.pack.gap.netLater.one':
+    'One VeilCore record has a date on the network later than its document date. The pack marks it.',
+  'app.pack.gap.netLater.other':
+    '{count} VeilCore records have a date on the network later than their document date. The pack marks them.',
+  'app.pack.doc.netLaterShort': 'Later than the document date (see section 6)',
+  'app.pack.doc.netAfterPeriodShort': 'After the period (see section 6)',
 };

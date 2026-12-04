@@ -22,16 +22,17 @@ export const pack = {
   'app.pack.form.from': 'Desde',
   'app.pack.form.to': 'Hasta',
   'app.pack.form.badPeriod': 'Elija una fecha de inicio igual o anterior a la fecha de fin.',
-  'app.pack.form.association': 'Nombre de la asociación (se imprime en la documentación)',
-  'app.pack.form.preparedBy': 'Preparado por (se imprime en la documentación)',
+  'app.pack.form.association': 'Nombre de la asociación',
+  'app.pack.form.preparedBy': 'Preparado por',
   'app.pack.form.countsTitle': 'Plantas',
   'app.pack.form.countsHelp':
     'Escriba las cifras que declara. Las sumas de abajo son solo una referencia: la suma de lotes de cultivo sellados no es un inventario.',
   'app.pack.form.sumsPlants':
-    'Sus lotes de cultivo fechados en este período suman {plants} plantas (lotes con este recuento: {counted} de {batches}).',
+    'Sus lotes de cultivo con fecha del documento en este período suman {plants} plantas (lotes con este recuento: {counted} de {batches}).',
   'app.pack.form.sumsFlower':
     'Suman {inFlower} plantas en floración (lotes con este recuento: {counted} de {batches}).',
-  'app.pack.form.sumsNone': 'Ningún lote de cultivo fechado en este período tiene recuentos de plantas sellados.',
+  'app.pack.form.sumsNone':
+    'Ningún lote de cultivo con fecha del documento en este período tiene recuentos de plantas sellados.',
   'app.pack.form.plants': 'Cantidad total de plantas',
   'app.pack.form.inFlower': 'Plantas en floración',
   'app.pack.form.patients': 'Cantidad de pacientes vinculados',
@@ -44,16 +45,17 @@ export const pack = {
   'app.pack.form.print': 'Imprimir o guardar como PDF',
   'app.pack.form.printHelp': 'En la ventana de impresión, elija «Guardar como PDF» y papel A4.',
   'app.pack.form.linksWarn':
-    'Cada enlace de comprobación de la documentación lleva, después del #, los datos sellados de ese registro VeilCore, así que quien lo abra los verá: {list}.',
+    'Estos enlaces muestran los datos sellados de cada registro a quien abra el PDF, incluido el lugar de cultivo si lo selló. Si no hace falta, elija «Solo ID y código de prueba». Registros VeilCore: {list}.',
   'app.pack.form.linksLocal':
     'Algunos se guardan solo en este dispositivo. Al enviar la documentación, sus datos salen de él.',
-  'app.pack.form.none': 'En este navegador no hay ningún lote de cultivo ni lote de cosecha fechado en este período.',
+  'app.pack.form.none':
+    'En este navegador no hay ningún lote de cultivo ni lote de cosecha con fecha del documento en este período.',
   'app.pack.form.failed': 'No se pudo armar la documentación: {reason}',
   'app.pack.doc.title': 'Material de respaldo para el informe semestral y el registro de producción',
   'app.pack.doc.sub': 'Elaborado a partir de los registros VeilCore de la propia asociación.',
   'app.pack.doc.notFormShort': 'No es un formulario oficial.',
   'app.pack.doc.rules':
-    'Para el informe semestral en carácter de declaración jurada y el informe cromatográfico por lote (art. 4° ter, inc. f, de la Res. MS 800/2021, incorporado por la Res. MS 1780/2025), y para el registro de producción del plan de cultivo (mismo artículo, inc. h).',
+    'Para el informe semestral en carácter de declaración jurada y el informe cromatográfico por lote (Res. MS 800/2021, art. 4° ter, apartado «Personas jurídicas permitidas», inc. f, incorporado por la Res. MS 1780/2025), y para el registro de producción del plan de cultivo (mismo apartado, inc. h). Facultades delegadas en la SEDRONAR por la Res. MS 376/2026, art. 17.',
   'app.pack.doc.association': 'Asociación: {name}',
   'app.pack.doc.preparedBy': 'Preparado por: {name}',
   'app.pack.doc.period': 'Período: del {from} al {to}',
@@ -61,7 +63,7 @@ export const pack = {
   'app.pack.doc.records.one': 'un registro VeilCore',
   'app.pack.doc.records.other': '{count} registros VeilCore',
   'app.pack.doc.pageOf': 'página {page} de {pages}',
-  'app.pack.doc.gapsTitle': 'Antes de enviar: lo que falta',
+  'app.pack.doc.gapsTitle': 'Lista interna antes de enviar (no se imprime)',
   'app.pack.doc.gapsNone': 'No falta nada que estos registros VeilCore muestren.',
   'app.pack.doc.variety': '1. Variedad genética registrada utilizada',
   'app.pack.doc.varietyHelp':
@@ -90,10 +92,10 @@ export const pack = {
     'Cada paso es un registro VeilCore sellado por la asociación que nombra al anterior. Ese vínculo es la declaración de la propia asociación: nadie lo compara con el registro VeilCore que nombra.',
   'app.pack.doc.col.step': 'Paso',
   'app.pack.doc.col.name': 'Nombre e ID VeilCore',
-  'app.pack.doc.col.date': 'Fecha',
+  'app.pack.doc.col.date': 'Fechas',
   'app.pack.doc.col.figures': 'Cifras (tal como se sellaron)',
   'app.pack.doc.col.about': 'Sobre',
-  'app.pack.doc.outside': 'Fechado antes de este período: un lote de cosecha del período trata sobre él.',
+  'app.pack.doc.outside': 'Fecha del documento anterior a este período: un lote de cosecha del período trata sobre él.',
   'app.pack.doc.batchFigures': '{plants} plantas, {inFlower} en floración',
   'app.pack.doc.batchNoFigures': 'Sin recuentos sellados',
   'app.pack.doc.lotFigures': '{plants} plantas cosechadas',
@@ -109,14 +111,15 @@ export const pack = {
     'Documento sellado: «{title}». El informe es el archivo del laboratorio; lo que dice está en ese archivo, no en esta documentación.',
   'app.pack.doc.labUnnamed':
     'Se guarda con una firma de laboratorio, pero aquí no se identifica a ningún laboratorio detrás de ella, así que no se muestran sus cifras.',
-  'app.pack.doc.missing': 'Falta: en estos registros VeilCore no hay ningún informe cromatográfico sobre este lote.',
+  'app.pack.doc.missing': 'No hay ningún informe cromatográfico sobre este lote sellado en VeilCore.',
   'app.pack.doc.proofs': '6. Códigos de prueba, enlaces de comprobación y fechas',
   'app.pack.doc.proofsHelp':
     'Cualquiera puede abrir cada enlace de comprobación gratis y sin cuenta. Un registro VeilCore muestra que quien lo selló ya tenía su archivo y sus datos a esa fecha. No muestra que lo que dice sea cierto.',
   'app.pack.doc.recordId': 'ID VeilCore {id}',
   'app.pack.doc.proofCode': 'Código de prueba',
   'app.pack.doc.checkLink': 'Enlace de comprobación',
-  'app.pack.doc.onPaper': 'En papel: abra {site}/verify e ingrese el ID VeilCore {id} y el código de prueba de arriba.',
+  'app.pack.doc.onPaper':
+    'En papel: escanee el código QR, o abra {site}/verify e ingrese el ID VeilCore {id} y el código de prueba de arriba.',
   'app.pack.doc.noLink': 'Sin enlace de comprobación: este registro VeilCore aún no está sellado.',
   'app.pack.doc.local': 'Se guarda solo en el dispositivo de la asociación.',
   'app.pack.doc.dateRests': 'En qué se apoya la fecha',
@@ -125,7 +128,7 @@ export const pack = {
   'app.pack.role.harvest-lot': 'Lote de cosecha',
   'app.pack.role.report': 'Informe de laboratorio',
   'app.pack.doc.notForm':
-    'No conocemos un formulario oficial publicado para esta declaración. VeilCore no presenta nada en nombre de la asociación. La asociación revisa esta documentación, la firma y la envía por su cuenta.',
+    'Este documento no es un formulario oficial ni reemplaza el informe semestral en carácter de declaración jurada: es material de respaldo. VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR, y no presenta nada en nombre de la asociación. La asociación lo revisa, lo firma y lo envía por su cuenta.',
   'app.pack.doc.handover':
     'Elaborado solo con los registros VeilCore de este navegador. Los registros VeilCore sellados en el dispositivo de otro responsable se incluyen solo una vez restaurados aquí desde la copia de seguridad de esa persona.',
   'app.pack.doc.signSign': 'Firma',
@@ -133,7 +136,7 @@ export const pack = {
   'app.pack.doc.signRole': 'Carácter (representante legal / Responsable Técnico)',
   'app.pack.doc.signDate': 'Fecha',
   'app.pack.date.unsealed': 'No está sellado, así que nada lo fecha.',
-  'app.pack.date.none': 'Aún no está fechado en ninguna red.',
+  'app.pack.date.none': 'Aún no tiene fecha en ninguna red.',
   'app.pack.date.unchecked': 'No se pudo comprobar la fecha al armar la documentación. Vuelva a armarla en un minuto.',
   'app.pack.date.pending':
     'En un lote. Al armar la documentación, este navegador no tenía una transacción de Midnight utilizable para el lote.',
@@ -160,8 +163,8 @@ export const pack = {
   'app.pack.gap.chromatography': 'Lote {lot}: falta el informe cromatográfico.',
   'app.pack.gap.registration': '{name}: no se indicó número de registro de la variedad.',
   'app.pack.gap.source': '{name}: lo nombra un lote de cultivo, pero no está en este navegador.',
-  'app.pack.gap.noBatches': 'Ningún lote de cultivo está fechado en este período.',
-  'app.pack.gap.noLots': 'Ningún lote de cosecha está fechado en este período.',
+  'app.pack.gap.noBatches': 'Ningún lote de cultivo tiene fecha del documento en este período.',
+  'app.pack.gap.noLots': 'Ningún lote de cosecha tiene fecha del documento en este período.',
   'app.pack.gap.plants': 'Cantidad total de plantas: no indicada.',
   'app.pack.gap.inFlower': 'Plantas en floración: no indicadas.',
   'app.pack.gap.plantsPartial.one': 'Un lote de cultivo del período no tiene recuento de plantas sellado.',
@@ -178,11 +181,57 @@ export const pack = {
   'app.pack.gap.unchecked.other':
     '{count} fechas son lo que informa el servidor de registros de VeilCore, no comprobadas en la red principal de Midnight por este navegador.',
   'app.pack.gap.testing.one':
-    'Un registro VeilCore se fechó con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esa fecha.',
+    'Un registro VeilCore recibió su fecha en la red con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esa fecha.',
   'app.pack.gap.testing.other':
-    '{count} registros VeilCore se fecharon con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esas fechas.',
+    '{count} registros VeilCore recibieron su fecha en la red con el contrato de VeilCore, versión 2, que es solo para pruebas de VeilCore y no para registros, así que no se puede confiar en esas fechas.',
   'app.pack.gap.locked.one':
     'Un registro VeilCore de este navegador está bloqueado (sellado con una clave que este navegador no tiene) y queda fuera.',
   'app.pack.gap.locked.other':
     '{count} registros VeilCore de este navegador están bloqueados (sellados con una clave que este navegador no tiene) y quedan fuera.',
+  'app.pack.form.printedHelp': 'Se imprime en la documentación.',
+  'app.pack.form.links': 'Enlaces de comprobación',
+  'app.pack.form.linksPlain': 'Solo ID y código de prueba (recomendado)',
+  'app.pack.form.linksDetails': 'Con los datos sellados de cada registro',
+  'app.pack.form.linksPlainHelp':
+    'Quien abra un enlace puede comprobar la fecha de cada registro VeilCore. Los datos que usted selló no van en los enlaces.',
+  'app.pack.form.attach':
+    'Al enviarla, adjunte estos archivos tal como los selló, sin cambios: {list}. Un inspector los necesita para ver lo que dice cada lote y cada informe.',
+  'app.pack.doc.notCovered':
+    'No cubre: la nómina de usuarios, el informe del Director Médico, los movimientos y el almacenamiento del plan de cultivo, los domicilios de cultivo ni la documentación de traslado. Esos se presentan por separado.',
+  'app.pack.doc.dateWritten': 'Fecha del documento: {date}',
+  'app.pack.doc.dateNet': 'Fecha en la red: {date}',
+  'app.pack.doc.dateNetReported': 'Fecha en la red: {date}, según informa el servidor de registros de VeilCore',
+  'app.pack.doc.dateNetNone': 'Fecha en la red: todavía ninguna',
+  'app.pack.doc.netLater':
+    'La fecha en la red es posterior a la fecha del documento: este registro VeilCore solo muestra que ya existía el {date}.',
+  'app.pack.doc.netAfterPeriod':
+    'La fecha en la red es posterior al fin del período: este registro VeilCore solo muestra que ya existía el {date}.',
+  'app.pack.doc.at': '{date} {time} (hora de Argentina, UTC−3)',
+  'app.pack.doc.labUnvetted':
+    '{signer}. VeilCore no verificó quién tiene esa clave, así que sus cifras no se muestran aquí.',
+  'app.pack.doc.labSignatureLaw':
+    'La firma de un laboratorio dentro de VeilCore es una firma electrónica (Ley 25.506, art. 5), no una firma digital. El informe que vale es el del laboratorio.',
+  'app.pack.doc.qrLabel': 'Código QR: enlace de comprobación del ID VeilCore {id}',
+  'app.pack.doc.linkNoOwner':
+    'Un enlace de comprobación muestra que un registro VeilCore ya existía a una fecha. No muestra quién lo tiene: cualquiera que conozca su ID y su código de prueba puede citarlo. Si se lo piden, la asociación muestra que lo tiene con lo que solo ella guarda: el archivo sellado y los datos sellados de cada registro VeilCore, que vuelven a dar el mismo código de prueba. Para un registro de planta también puede responder, desde su navegador, a un pedido de prueba en Midnight.',
+  'app.pack.doc.linksPlain':
+    'Los enlaces llevan solo el ID VeilCore y el código de prueba de cada registro: muestran su fecha, no los datos sellados.',
+  'app.pack.doc.linksDetails':
+    'Los enlaces llevan los datos sellados de cada registro VeilCore: quien los abra los ve.',
+  'app.pack.doc.attachTitle': '7. Archivos adjuntos',
+  'app.pack.doc.attachHelp':
+    'La asociación adjunta estos archivos tal como los selló, sin cambios. Para comprobar que un archivo es el sellado hace falta el enlace del documento con sus datos sellados: pídaselo a la asociación. Esa página compara el archivo con el sellado.',
+  'app.pack.doc.attachHelpDetails':
+    'La asociación adjunta estos archivos tal como los selló, sin cambios. Para comprobar que un archivo es el sellado, abra el enlace de comprobación de su registro VeilCore y elija el archivo.',
+  'app.pack.doc.col.file': 'Archivo',
+  'app.pack.doc.col.fileOf': 'Registro VeilCore',
+  'app.pack.doc.col.sha': 'Código del archivo (SHA-256)',
+  'app.pack.doc.signScope':
+    'Con esta firma, la asociación declara que las cifras de las secciones 2 y 3 y los datos que escribió en sus registros son los que ella informa. Las líneas sobre fechas, códigos de prueba y enlaces de comprobación las genera VeilCore y cualquiera puede comprobarlas; no son una declaración de la asociación.',
+  'app.pack.gap.netLater.one':
+    'Un registro VeilCore tiene una fecha en la red posterior a la fecha del documento. La documentación lo marca.',
+  'app.pack.gap.netLater.other':
+    '{count} registros VeilCore tienen una fecha en la red posterior a la fecha del documento. La documentación los marca.',
+  'app.pack.doc.netLaterShort': 'Posterior a la fecha del documento (ver sección 6)',
+  'app.pack.doc.netAfterPeriodShort': 'Posterior al período (ver sección 6)',
 } satisfies Partial<AppTranslation>;

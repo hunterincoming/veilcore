@@ -9,6 +9,11 @@ import {
   REGISTRATION_SEALED_FROM,
   batchSums,
   buildPack,
+  byNetDate,
+  netDate,
+  packDay,
+  packMoment,
+  plainCheckLink,
   countsOf,
   dateChecked,
   dateLines,
@@ -44,7 +49,7 @@ import { appJa } from '../i18n/app/ja';
 import React from 'react';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PackDocument } from '../components/authority-pack/PackDocument';
+import { PACK_PRINT_STYLES, PackDocument, filesToAttach } from '../components/authority-pack/PackDocument';
 
 const es = makeTranslator('es', appEs);
 /** Sealed after, and before, the plant form started writing "Variety registration:" lines. */
@@ -337,7 +342,7 @@ describe('a lab’s numbers, only when a lab stands behind them (labStands)', ()
   const bound = { ok: true, lab: { ok: true, signer: { kind: 'bound' } } };
 
   it('shows the numbers, as the lab signed them, for a lab that is identified and hasn’t withdrawn', () => {
-    const line = reportLine(signed(), bound, 'Signed by Example Lab.');
+    const line = reportLine(signed(), bound, 'Signed by Example Lab.', true);
     expect(line.kind).toBe('lab-signed');
     if (line.kind !== 'lab-signed') return;
     expect(line.numbers).toEqual([
@@ -346,6 +351,30 @@ describe('a lab’s numbers, only when a lab stands behind them (labStands)', ()
       { path: 'potency.totalCannabinoids', value: '24.100', unit: '%' },
       { path: 'potency.moisture', value: '9.800', unit: '%' },
     ]);
+  });
+
+  it('a key nobody vetted (it named itself): no numbers, and the pack says so in print (security review S5)', () => {
+    const who = 'Signed by a key named “Laboratorio Central” (name not checked)';
+    const line = reportLine(signed(), bound, who, false);
+    expect(line).toMatchObject({ kind: 'document', labSignature: true, unvetted: who });
+    expect('numbers' in line).toBe(false);
+    const c = chain();
+    const r = signed();
+    const s = selectPack([c.source, c.b1, c.lot1, r], PERIOD);
+    const facts: PackFacts = { ...noFacts, labs: new Map([[r.id, { verdict: bound, signer: who, vetted: false }]]) };
+    const html = renderToStaticMarkup(
+      React.createElement(PackDocument, { pack: buildPack(s, facts, {}, ctx), tr: enT }),
+    );
+    // In the printed part of the pack (nothing around it is data-no-print), with no number.
+    const at = html.indexOf('data-lab-unvetted');
+    expect(at).toBeGreaterThan(html.indexOf('data-pack-section="chromatography"'));
+    expect(html.slice(at, at + 400)).toContain(
+      `${who}. VeilCore has not verified who holds that key, so its numbers are not shown here.`,
+    );
+    expect(html).not.toContain('21.500');
+    // Vetted: the numbers.
+    const vetted: PackFacts = { ...noFacts, labs: new Map([[r.id, { verdict: bound, signer: who, vetted: true }]]) };
+    expect(buildPack(s, vetted, {}, ctx).reports.get('L-0007')?.[0].kind).toBe('lab-signed');
   });
 
   it('shows the sealed document and no numbers for every other verdict', () => {
@@ -370,7 +399,7 @@ describe('a lab’s numbers, only when a lab stands behind them (labStands)', ()
     const s = selectPack([c.source, c.b1, c.lot1, r], PERIOD);
     const facts = (verdict: unknown): PackFacts => ({
       ...noFacts,
-      labs: new Map([[r.id, { verdict: verdict as never, signer: 'Signed by Example Lab.' }]]),
+      labs: new Map([[r.id, { verdict: verdict as never, signer: 'Signed by Example Lab.', vetted: true }]]),
     });
     expect(buildPack(s, facts(bound), {}, ctx).reports.get('L-0007')?.[0].kind).toBe('lab-signed');
     expect(
@@ -457,7 +486,8 @@ describe('what each date rests on', () => {
     for (const [tr, w] of words) {
       const line = dateLines(early, tr).join(' ');
       expect(line).toContain(w);
-      expect(line).toContain('2026-09-21 10:02 UTC');
+      // A Spanish pack is in Argentina's time (UTC−3), dd/mm/aaaa; the others in UTC.
+      expect(line).toContain(tr.lang === 'es' ? '21/09/2026 07:02 (hora de Argentina, UTC−3)' : '2026-09-21 10:02 UTC');
     }
     // Within 24 hours, or later: no line.
     expect(dateLines(withToken('2026-09-20T10:03:00Z'), enT).join(' ')).not.toContain('The dates disagree');
@@ -585,7 +615,9 @@ describe('a date on a contract still in testing, in the pack for the authority',
   /** A pack with no other gap: every record dated on `version`, but one on `other`. */
   const pack = (other: string | undefined, version = 'v1') => {
     const c = chain();
-    const s = selectPack([c.source, c.b1, c.lot1, c.coa], PERIOD);
+    // Each written on the day it was dated on Midnight, so no date is flagged as later.
+    const onTheDay = (r: StrainRecord): StrainRecord => ({ ...r, dateCreated: '2026-11-21' });
+    const s = selectPack([c.source, c.b1, c.lot1, c.coa].map(onTheDay), { from: '2026-05-19', to: '2026-11-30' });
     const dates = new Map(packRecords(s).map((r, i) => [r.id, dated(i === 0 ? other : version)]));
     return buildPack(s, { ...noFacts, dates }, { patients: 1, plants: 120, inFlower: 80 }, ctx);
   };
@@ -758,5 +790,191 @@ describe('the number of linked patients is never in any request', () => {
       deviceOnly: (x) => x.id === r.id,
     });
     expect(lab).not.toHaveBeenCalled();
+  });
+});
+
+// The legal, security and walkthrough reviews for an Argentine association (3 Dec 2026): what
+// prints and what stays on screen, what the signature covers, the two dates, the links.
+describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)', () => {
+  const tx = 'ab'.repeat(32);
+  /** Dated on Midnight's main network at `at`, checked by this browser. */
+  const on = (at: string): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 4242,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version: 'v1', address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const ORIGIN = 'https://veilcore.org';
+  /** The chain, each record with a file, dated on Midnight as given, links as the page makes them. */
+  const made = (when: Record<string, string>, opts: { details?: boolean; lang?: string } = {}) => {
+    const c = chain();
+    const withFile = (r: StrainRecord, name: string): StrainRecord => ({
+      ...r,
+      document: {
+        ...(r.document as NonNullable<StrainRecord['document']>),
+        files: [{ name, sha256: 'ef'.repeat(32), size: 10 }],
+      },
+    });
+    const recs = [
+      c.source,
+      withFile(c.b1, 'grow-batch-B-0042.txt'),
+      withFile(c.lot1, 'harvest-lot-L-0007.txt'),
+      withFile(c.coa, 'coa.pdf'),
+    ];
+    const s = selectPack(recs, PERIOD);
+    const lang = opts.lang ?? 'es';
+    const dates = new Map(packRecords(s).flatMap((r) => (when[r.id] ? [[r.id, on(when[r.id])] as const] : [])));
+    const links = new Map(
+      packRecords(s).map((r) => [
+        r.id,
+        opts.details ? `${ORIGIN}/check-document?lang=${lang}#d=SEALEDFIELDS` : (plainCheckLink(ORIGIN, r, lang) ?? ''),
+      ]),
+    );
+    return buildPack(
+      s,
+      { ...noFacts, dates, links },
+      { patients: 3, plants: 120, inFlower: 80, ...(opts.details ? { linkDetails: true } : {}) },
+      { ...ctx, lang },
+    );
+  };
+  const html = (p: ReturnType<typeof made>, tr: Translator = es) =>
+    renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr }));
+  const ALL = {
+    'VEIL-SRC1': '2026-01-10T12:00:00Z',
+    'B-0042': '2026-06-02T15:00:00Z',
+    'L-0007': '2026-09-10T15:00:00Z',
+    'COA-7': '2026-09-20T15:00:00Z',
+  };
+
+  it('the list of what is missing is on screen only: never printed', () => {
+    const p = made({}); // nothing dated: gaps
+    expect(p.gaps.length).toBeGreaterThan(0);
+    const h = html(p);
+    expect(h).toMatch(/<section class="gaps" data-pack-gaps="some" data-no-print="">/);
+    expect(h).toContain('Lista interna antes de enviar (no se imprime)');
+    // And the print styles hide everything marked so.
+    expect(Object.keys(PACK_PRINT_STYLES['@media print'])[0]).toContain('[data-no-print]');
+  });
+
+  it('the signature covers only what the association declares, and VeilCore is not linked to the authorities', () => {
+    const h = html(made(ALL));
+    const scope = h.indexOf('data-pack-sign-scope');
+    expect(scope).toBeGreaterThan(0);
+    expect(scope).toBeLessThan(h.indexOf('data-pack-sign=""'));
+    expect(h).toContain(
+      'Con esta firma, la asociación declara que las cifras de las secciones 2 y 3 y los datos que escribió en sus registros son los que ella informa. Las líneas sobre fechas, códigos de prueba y enlaces de comprobación las genera VeilCore y cualquiera puede comprobarlas; no son una declaración de la asociación.',
+    );
+    expect(h).toContain(
+      'VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR, y no presenta nada en nombre de la asociación.',
+    );
+  });
+
+  it('cites the sub-section and the SEDRONAR delegation, and says what it does not cover', () => {
+    const h = html(made(ALL));
+    expect(h).toContain('apartado «Personas jurídicas permitidas», inc. f');
+    expect(h).toContain('Facultades delegadas en la SEDRONAR por la Res. MS 376/2026, art. 17.');
+    expect(h).toContain(
+      'No cubre: la nómina de usuarios, el informe del Director Médico, los movimientos y el almacenamiento del plan de cultivo, los domicilios de cultivo ni la documentación de traslado.',
+    );
+  });
+
+  it('links carry the record ID and proof code only by default, printed whole, with a QR code of that link', () => {
+    const p = made(ALL);
+    for (const i of p.items) {
+      expect(i.link).toMatch(new RegExp(`^${ORIGIN}/verify/${i.record.id}\\?lang=es&fp=[0-9a-f]{64}$`));
+      expect(i.link).not.toContain('#');
+    }
+    const h = html(p);
+    for (const i of p.items) {
+      // The whole link is the visible text: never cut.
+      expect(h).toContain(`data-check-link="">${(i.link ?? '').replace(/&/g, '&amp;')}</a>`);
+      expect(h).toContain(`data-pack-qr="${(i.link ?? '').replace(/&/g, '&amp;')}"`);
+    }
+    expect(h).toContain('data-pack-links-kind="plain"');
+    expect(h).toContain('<svg');
+  });
+
+  it('with the sealed details chosen, the link carries them, but the QR code is still the short link', () => {
+    const p = made(ALL, { details: true });
+    const h = html(p);
+    expect(h).toContain('#d=SEALEDFIELDS</a>');
+    const lot = p.items.find((i) => i.record.id === 'L-0007');
+    expect(h).toContain(`data-pack-qr="${(plainCheckLink(ORIGIN, lot!.record, 'es') ?? '').replace(/&/g, '&amp;')}"`);
+    expect(h).toContain('data-pack-links-kind="details"');
+  });
+
+  it('two dates, never one word for both: the document date and the date on the network, in Argentina’s time', () => {
+    const p = made(ALL);
+    const h = html(p);
+    expect(h).toContain('Fecha del documento: 02/06/2026');
+    expect(h).toContain('Fecha en la red: 02/06/2026 12:00 (hora de Argentina, UTC−3)');
+    expect(h).toContain('Período: del 19/05/2026 al 18/11/2026');
+    expect(h).not.toMatch(/fechad/i);
+    expect(packDay('2026-06-02', 'es')).toBe('02/06/2026');
+    expect(packDay('2026-06-02', 'en')).toBe('2026-06-02');
+    // 01:30 UTC on the 3rd is still the 2nd in Argentina.
+    expect(packMoment('2026-06-03T01:30:00Z', es)).toBe('02/06/2026 22:30 (hora de Argentina, UTC−3)');
+    expect(packMoment('2026-06-03T01:30:00Z', enT)).toBe('2026-06-03 01:30 UTC');
+  });
+
+  it('sorted by the date on the network, and a later one is flagged in print', () => {
+    // Typed June, but dated on Midnight in November: backdating shows.
+    const p = made({ ...ALL, 'B-0042': '2026-11-30T15:00:00Z', 'L-0007': '2026-07-01T15:00:00Z' });
+    expect(p.items.map((i) => i.record.id)).toEqual(['VEIL-SRC1', 'L-0007', 'COA-7', 'B-0042']);
+    const batch = p.items.find((i) => i.record.id === 'B-0042');
+    expect(batch?.flag).toBe('afterPeriod');
+    // Dated on Midnight a year after its document date: later.
+    expect(p.items.find((i) => i.record.id === 'VEIL-SRC1')?.flag).toBe('later');
+    // Dated on the day typed (in Argentina): no flag.
+    expect(p.items.find((i) => i.record.id === 'COA-7')?.flag).toBeUndefined();
+    expect(p.gaps).toContainEqual({ kind: 'netLater', n: 2 });
+    const h = html(p);
+    expect(h).toContain(
+      '⚠ La fecha en la red es posterior al fin del período: este registro VeilCore solo muestra que ya existía el 30/11/2026 12:00 (hora de Argentina, UTC−3).',
+    );
+    expect(h).toContain('data-date-flag="later"');
+    expect(byNetDate).toBeTypeOf('function');
+  });
+
+  it('a date this browser found wrong is no date on the network; the registry’s word is said as such', () => {
+    expect(
+      netDate({ state: 'anchored', midnight: { network: 'mainnet', check: { status: 'failed', reason: 'x' } } }),
+    ).toBe(undefined);
+    expect(
+      netDate({ state: 'anchored', midnight: { network: 'mainnet', reportedAt: '2026-06-02T15:00:00Z' } }),
+    ).toEqual({
+      at: '2026-06-02T15:00:00Z',
+      checked: false,
+    });
+  });
+
+  it('a check link does not show whose record it is; how the association shows it holds it', () => {
+    const h = html(made(ALL));
+    expect(h).toContain('No muestra quién lo tiene');
+    expect(h).toContain('el archivo sellado y los datos sellados de cada registro VeilCore');
+  });
+
+  it('lists the sealed files to attach, in print, and tells the officer on screen', () => {
+    const p = made(ALL);
+    expect(filesToAttach(p).map((f) => f.name)).toEqual(
+      expect.arrayContaining(['grow-batch-B-0042.txt', 'harvest-lot-L-0007.txt', 'coa.pdf']),
+    );
+    const h = html(p);
+    expect(h).toContain('7. Archivos adjuntos');
+    expect(h).toContain('data-pack-file="coa.pdf"');
+  });
+
+  it('lab signatures are electronic signatures, never digital ones', () => {
+    expect(html(made(ALL))).toContain('es una firma electrónica (Ley 25.506, art. 5), no una firma digital');
   });
 });

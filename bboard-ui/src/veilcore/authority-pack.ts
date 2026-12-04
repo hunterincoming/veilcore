@@ -1,17 +1,21 @@
 // The pack for the authority (Argentina, medical-cannabis associations): one printable document
 // an association's officer makes from the records it already keeps here, for a chosen period.
 //
-// What the rules ask an association for (Ministerio de Salud Res. 800/2021, art. 4 ter and art. 10
-// as incorporated or replaced by Res. 1780/2025; oversight delegated to SEDRONAR by Res. 376/2026
-// art. 17):
+// What the rules ask an association for (Ministerio de Salud Res. 800/2021, art. 4 ter, sub-section
+// "Personas jurídicas permitidas", and art. 10, as incorporated or replaced by Res. 1780/2025; the
+// powers to authorise and oversee these entities delegated to SEDRONAR by Res. MS 376/2026 art. 17):
 //   - a six-monthly sworn statement with the total plants, plants in flower, the number of linked
 //     patients and the registered variety used (art. 4 ter, inc. f);
 //   - a chromatography report for each batch (art. 4 ter, inc. f);
 //   - a sworn cultivation plan with a production record, by a Technical Manager (art. 4 ter, inc. h);
 //   - a permit for one year at a time (art. 10).
+// Not covered: the list of users (inc. c), the Director Médico's report (inc. g), the plan's
+// movements and storage (inc. h), the cultivation sites (inc. i) and transport (Anexo IV).
 // No form is published for the statement and no format for the lab report, and everything is
-// sent by email as PDFs. So this is not a form: it lays out what the records show, says what is
-// missing, and gives each record's proof code and check link. The association signs and sends it.
+// sent by email as PDFs. So this is not a form: it lays out what the records show and gives each
+// record's proof code, check link and QR code. What is missing is listed on screen only, never in
+// the printed pack (the association signs and sends it: legal review, 3 Dec 2026, F-B1). The
+// association's signature covers only its own figures and words; the date lines are VeilCore's.
 //
 // Where each part comes from:
 //   variety         the source records the grow batches are about: the name, and the variety
@@ -23,11 +27,19 @@
 //                   is given the records, never the form).
 //   production      sources, grow batches and harvest lots, with their dates.
 //   chromatography  per harvest lot: a lab-signed result (its numbers shown only when a lab
-//                   stands behind them: claim-call.ts labStands), or the lab's report sealed
+//                   stands behind them, claim-call.ts labStands, and VeilCore's operator matched
+//                   the lab's name or the lab's own website lists the key), or the lab's report sealed
 //                   as a document, or "missing". Missing items are listed first, as gaps.
-//   dates           each record's proof code, check link, and what its date rests on
-//                   (Midnight, Bitcoin, RFC 3161), worded as the check pages word them: a date is
+//   dates           two, never one word for both: the document date (typed by the holder) and
+//                   the date on the network (Midnight). Records are sorted by the date on the
+//                   network, and one whose date on the network is later than its document date
+//                   is flagged on the printed pack (security review S4: backdating). Then each
+//                   record's proof code, check link, and what its date rests on (Midnight,
+//                   Bitcoin, RFC 3161), worded as the check pages word them: a date is
 //                   "checked" only when this browser looked it up on Midnight and found it.
+//   check links     by default the record ID and proof code only (/verify/<id>?fp=…), nothing
+//                   sealed after the #; the officer can choose links with the sealed details.
+//                   A QR code per record always carries the short link.
 //
 // Several officers over time: the pack is made from the records in this browser. It says how
 // many that is, counts records locked here (sealed with a key this browser doesn't have), and
@@ -46,6 +58,7 @@ import { parseOriginBlock } from './origin-notes';
 import { parseStageHeader } from '../components/stage/stage-notes';
 import type { Translator } from '../i18n/translate';
 import { networkWords } from '../i18n/network-words';
+import { verifyPath } from './verify-link';
 
 /** A period, both days included, YYYY-MM-DD. */
 export type PackPeriod = { readonly from: string; readonly to: string };
@@ -85,13 +98,42 @@ export const localDay = (t: number | Date): string => {
 
 /**
  * A record's day: the date written on it, or else the day it was sealed on this device's
- * calendar. Not UTC: a record sealed at 22:00 in Buenos Aires (01:00 UTC the next day) belongs
+ * calendar. Not UTC: a record sealed at 22:00 in Argentina (UTC−3; 01:00 UTC the next day) belongs
  * to the day the officer saw, the same calendar "today" and the period come from.
  */
 export const dayOf = (r: Pick<StrainRecord, 'dateCreated' | 'loggedAt'>): string =>
   isDay(r.dateCreated ?? '') ? r.dateCreated : localDay(r.loggedAt);
 
 const inPeriod = (day: string, p: PackPeriod): boolean => day >= p.from && day <= p.to;
+
+// ---- how the pack writes dates --------------------------------------------------------------
+
+/**
+ * The pack's clock, in minutes from UTC. A Spanish pack is for Argentina's authorities, so it is
+ * in Argentina's time, UTC−3 all year (no daylight saving since 2009); every other language keeps
+ * UTC, as the check pages do.
+ */
+export const packOffset = (lang: string): number => (lang === 'es' ? -180 : 0);
+
+/** A calendar day, YYYY-MM-DD, as the pack writes it: dd/mm/aaaa in Spanish, as is otherwise. */
+export const packDay = (day: string, lang: string): string =>
+  lang === 'es' && DAY.test(day) ? `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}` : day;
+
+/** A moment's day, YYYY-MM-DD, on the pack's clock. */
+export const packDayOf = (t: number | string, lang: string): string | undefined => {
+  const ms = new Date(t).getTime();
+  if (Number.isNaN(ms)) return undefined;
+  return new Date(ms + packOffset(lang) * 60_000).toISOString().slice(0, 10);
+};
+
+/** A moment as the pack writes it: its day and time on the pack's clock, saying which clock. */
+export const packMoment = (t: number | string | Date | undefined, tr: Translator): string | undefined => {
+  if (t === undefined) return undefined;
+  const ms = new Date(t).getTime();
+  if (Number.isNaN(ms)) return undefined;
+  const iso = new Date(ms + packOffset(tr.lang) * 60_000).toISOString();
+  return tr.t('app.pack.doc.at', { date: packDay(iso.slice(0, 10), tr.lang), time: iso.slice(11, 16) });
+};
 
 /** The published form of a certificate of analysis' cannabinoid numbers (public/schemas/potency-v1.json). */
 export const POTENCY_SCHEMA = 'veilcore/schema/potency/v1';
@@ -229,12 +271,18 @@ export const dateChecked = (d: DateFacts | undefined): boolean =>
   d.midnight.network === 'mainnet' &&
   !dateTesting(d);
 
-const utc = (t: number | string | undefined): string | undefined => {
-  if (t === undefined) return undefined;
-  const d = new Date(t);
-  if (Number.isNaN(d.getTime())) return undefined;
-  const iso = d.toISOString();
-  return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+/**
+ * The record's date on the network: the Midnight block time this browser checked, else the time
+ * the registry reports for the anchor (said as such). None for a look-up that failed: a date this
+ * browser found wrong is never shown as the record's date.
+ */
+export const netDate = (d: DateFacts | undefined): { readonly at: string; readonly checked: boolean } | undefined => {
+  if (d?.state !== 'anchored' || !d.midnight) return undefined;
+  const c = d.midnight.check;
+  if (c?.status === 'checked' && Number.isFinite(c.blockTime))
+    return { at: new Date(c.blockTime).toISOString(), checked: true };
+  if (c?.status === 'failed') return undefined;
+  return d.midnight.reportedAt ? { at: d.midnight.reportedAt, checked: false } : undefined;
 };
 
 /**
@@ -261,6 +309,7 @@ export const dateLineItems = (
   );
 
 const dateLineTexts = (d: DateFacts | undefined, tr: Translator): string[] => {
+  const utc = (t: number | string | undefined) => packMoment(t, tr);
   if (!d || d.state === 'unsealed') return [tr.t('app.pack.date.unsealed')];
   if (d.state === 'none') return [tr.t('app.pack.date.none')];
   if (d.state === 'unchecked') return [tr.t('app.pack.date.unchecked')];
@@ -344,6 +393,12 @@ export type ReportLine =
       readonly kind: 'document';
       readonly record: StrainRecord;
       readonly labSignature: boolean;
+      /**
+       * A signature that checks, from a key tied to this record, whose holder nobody vetted: the
+       * key's own name, in the signer wording ("signed by a key calling itself “X” (not
+       * verified)"). Its numbers are not shown (security review S5).
+       */
+      readonly unvetted?: string;
     };
 
 /** The potency slots, in order, with their scale (public/schemas/potency-v1.json). */
@@ -366,9 +421,16 @@ const shown = (stored: string, scale: number): string => {
   return places ? `${s.slice(0, -places)}.${s.slice(-places)}` : s;
 };
 
-/** A report line: the lab's numbers only when a lab stands behind them, else the sealed document. */
-export const reportLine = (r: StrainRecord, verdict: LabVerdict, signer: string): ReportLine => {
-  if (r.labSignature && r.fieldSet?.schema === POTENCY_SCHEMA && labStands(verdict))
+/**
+ * A report line: the lab's numbers only when a lab stands behind them (labStands) and the lab is
+ * vetted: VeilCore's operator matched its name to a public listing, or its own website lists the
+ * key (attesters.ts signerLabel: `checked`, or `published` and listed). A key that registered
+ * itself under any name is not enough (security review S5): its line says so, with no numbers.
+ */
+export const reportLine = (r: StrainRecord, verdict: LabVerdict, signer: string, vetted = false): ReportLine => {
+  if (r.labSignature && r.fieldSet?.schema === POTENCY_SCHEMA && labStands(verdict) && !vetted && signer)
+    return { kind: 'document', record: r, labSignature: true, unvetted: signer };
+  if (r.labSignature && r.fieldSet?.schema === POTENCY_SCHEMA && labStands(verdict) && vetted)
     return {
       kind: 'lab-signed',
       record: r,
@@ -395,6 +457,13 @@ export type PackForm = {
   /** The association's name and who prepared the pack, as typed: printed on it. */
   readonly association?: string;
   readonly preparedBy?: string;
+  /**
+   * The officer chose check links that carry each record's sealed details after the #. Off by
+   * default: a link then carries the record ID and proof code only (plainCheckLink), so a PDF
+   * forwarded from a government inbox doesn't show a grow site to whoever holds it (legal
+   * review F-S8).
+   */
+  readonly linkDetails?: boolean;
 };
 
 export type Gap =
@@ -412,6 +481,8 @@ export type Gap =
   | { readonly kind: 'unchecked'; readonly n: number }
   /** Dated on a contract VeilCore is still testing: never counted as checked. */
   | { readonly kind: 'testing'; readonly n: number }
+  /** Records whose date on the network is later than their document date. */
+  | { readonly kind: 'netLater'; readonly n: number }
   | { readonly kind: 'locked'; readonly n: number };
 
 /**
@@ -437,9 +508,18 @@ export type PackCounts = {
 export type PackItem = {
   readonly record: StrainRecord;
   readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report';
+  /** The document date: the date the holder wrote on the record (dayOf). */
   readonly day: string;
   readonly link?: string;
   readonly date?: DateFacts;
+  /** The date on the network (netDate), when there is one. */
+  readonly net?: { readonly at: string; readonly checked: boolean };
+  /**
+   * later: the date on the network falls on a later day than the document date. afterPeriod: and
+   * after the period's last day. Either way the record shows only that it existed by its date on
+   * the network (security review S4).
+   */
+  readonly flag?: 'later' | 'afterPeriod';
 };
 
 export type AuthorityPack = {
@@ -492,26 +572,57 @@ export const countsOf = (s: PackSelection, form: PackForm): PackCounts => ({
 /** Facts looked up for the pack, by record ID. */
 export type PackFacts = {
   readonly dates: ReadonlyMap<string, DateFacts>;
-  /** By lab report record ID: the lab signature's verdict and who signed, when it has one. */
-  readonly labs: ReadonlyMap<string, { readonly verdict: LabVerdict; readonly signer: string }>;
+  /**
+   * By lab report record ID: the lab signature's verdict, who signed, and whether that signer is
+   * vetted (reportLine), when it has one.
+   */
+  readonly labs: ReadonlyMap<
+    string,
+    { readonly verdict: LabVerdict; readonly signer: string; readonly vetted?: boolean }
+  >;
   /** By record ID: its check link. */
   readonly links: ReadonlyMap<string, string>;
 };
+
+/**
+ * Records in the order of their date on the network (the one date nobody can type), oldest
+ * first; those with none after, by their document date. Ties keep the order they had.
+ */
+export const byNetDate = (a: PackItem, b: PackItem): number => {
+  const ta = a.net ? Date.parse(a.net.at) : NaN;
+  const tb = b.net ? Date.parse(b.net.at) : NaN;
+  if (!Number.isNaN(ta) && !Number.isNaN(tb)) return ta - tb;
+  if (!Number.isNaN(ta)) return -1;
+  if (!Number.isNaN(tb)) return 1;
+  return a.day.localeCompare(b.day);
+};
+
+/**
+ * A record's check link with nothing sealed in it: its ID and proof code (and the language), the
+ * pack's default and what its QR code carries. Undefined for a record with no proof code.
+ */
+export const plainCheckLink = (origin: string, r: Pick<StrainRecord, 'id' | 'recordFingerprint'>, lang: string) =>
+  HEX64.test(r.recordFingerprint ?? '')
+    ? `${origin}${verifyPath(r.id, r.recordFingerprint, lang === 'en' ? {} : { lang })}`
+    : undefined;
+
+const HEX64 = /^[0-9a-f]{64}$/;
 
 /** The pack, from the selection, what was looked up, and what the officer typed. */
 export const buildPack = (
   selection: PackSelection,
   facts: PackFacts,
   form: PackForm,
-  ctx: { readonly madeAt: Date; readonly locked: number },
+  ctx: { readonly madeAt: Date; readonly locked: number; readonly lang?: string },
 ): AuthorityPack => {
+  const lang = ctx.lang ?? 'en';
   const reports = new Map<string, ReportLine[]>();
   for (const lot of selection.lots)
     reports.set(
       lot.id,
       (selection.reports.get(lot.id) ?? []).map((r) => {
         const lab = facts.labs.get(r.id);
-        return reportLine(r, lab?.verdict, lab?.signer ?? '');
+        return reportLine(r, lab?.verdict, lab?.signer ?? '', lab?.vetted ?? false);
       }),
     );
   const roleOf = (r: StrainRecord): PackItem['role'] =>
@@ -522,13 +633,31 @@ export const buildPack = (
         : documentKindOf(r) === 'harvest-lot'
           ? 'harvest-lot'
           : 'report';
-  const items: PackItem[] = packRecords(selection).map((r) => ({
-    record: r,
-    role: roleOf(r),
-    day: dayOf(r),
-    ...(facts.links.get(r.id) ? { link: facts.links.get(r.id) } : {}),
-    ...(facts.dates.get(r.id) ? { date: facts.dates.get(r.id) } : {}),
-  }));
+  const items: PackItem[] = packRecords(selection)
+    .map((r): PackItem => {
+      const date = facts.dates.get(r.id);
+      const net = netDate(date);
+      const day = dayOf(r);
+      const netDay = net ? packDayOf(net.at, lang) : undefined;
+      const flag =
+        netDay === undefined
+          ? undefined
+          : netDay > selection.period.to
+            ? ('afterPeriod' as const)
+            : netDay > day
+              ? ('later' as const)
+              : undefined;
+      return {
+        record: r,
+        role: roleOf(r),
+        day,
+        ...(facts.links.get(r.id) ? { link: facts.links.get(r.id) } : {}),
+        ...(date ? { date } : {}),
+        ...(net ? { net } : {}),
+        ...(flag ? { flag } : {}),
+      };
+    })
+    .sort(byNetDate);
   const counts = countsOf(selection, form);
 
   const gaps: Gap[] = [];
@@ -554,6 +683,8 @@ export const buildPack = (
     (i) => i.date?.state === 'anchored' && !dateChecked(i.date) && !dateTesting(i.date),
   ).length;
   if (unchecked) gaps.push({ kind: 'unchecked', n: unchecked });
+  const later = items.filter((i) => i.flag).length;
+  if (later) gaps.push({ kind: 'netLater', n: later });
   if (ctx.locked) gaps.push({ kind: 'locked', n: ctx.locked });
 
   return { selection, madeAt: ctx.madeAt, form, counts, reports, items, gaps, held: items.length, locked: ctx.locked };
@@ -588,6 +719,8 @@ export const gapWords = (g: Gap, tr: Translator): string => {
       return tr.tp('app.pack.gap.unchecked', g.n);
     case 'testing':
       return tr.tp('app.pack.gap.testing', g.n);
+    case 'netLater':
+      return tr.tp('app.pack.gap.netLater', g.n);
     case 'locked':
       return tr.tp('app.pack.gap.locked', g.n);
   }

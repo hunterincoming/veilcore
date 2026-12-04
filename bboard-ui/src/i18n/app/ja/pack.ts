@@ -18,8 +18,8 @@ export const pack = {
   'app.pack.form.from': '開始',
   'app.pack.form.to': '終了',
   'app.pack.form.badPeriod': '開始日は終了日と同じか、それより前の日にしてください。',
-  'app.pack.form.association': '団体名（資料に印刷されます）',
-  'app.pack.form.preparedBy': '作成者（資料に印刷されます）',
+  'app.pack.form.association': '団体名',
+  'app.pack.form.preparedBy': '作成者',
   'app.pack.form.countsTitle': '株数',
   'app.pack.form.countsHelp':
     '申告する数値を入力してください。下の合計は目安にすぎません。封印済みの栽培バッチの合計は在庫数ではありません。',
@@ -39,7 +39,7 @@ export const pack = {
   'app.pack.form.print': '印刷またはPDFとして保存',
   'app.pack.form.printHelp': '印刷画面で「PDFに保存」とA4用紙を選んでください。',
   'app.pack.form.linksWarn':
-    '資料の各確認リンクには、#の後にそのVeilCoreの記録の封印済みの内容が含まれるため、開いた人はそれを見ることができます：{list}。',
+    'これらのリンクは、PDFを開いた人に各記録の封印した内容を見せます。栽培場所を封印していればそれも含まれます。不要なら「IDと証明コードのみ」を選んでください。記録：{list}。',
   'app.pack.form.linksLocal': '一部はこの端末だけに保管されています。資料を送ると、その内容が端末の外に出ます。',
   'app.pack.form.none': 'このブラウザには、この期間の日付の栽培バッチも収穫ロットもありません。',
   'app.pack.form.failed': '資料を作成できませんでした：{reason}',
@@ -47,14 +47,14 @@ export const pack = {
   'app.pack.doc.sub': '団体自身のVeilCoreの記録から作成。',
   'app.pack.doc.notFormShort': '公式の様式ではありません。',
   'app.pack.doc.rules':
-    '半年ごとの宣誓申告とバッチごとのクロマトグラフィー報告（保健省決議 800/2021 第4条の3 f号。保健省決議 1780/2025 により追加）、および栽培計画の生産記録（同条 h号）のため。',
+    '半年ごとの宣誓申告とロットごとのクロマトグラフィー報告（保健省決議800/2021 第4条の3「Personas jurídicas permitidas」の項 f号。保健省決議1780/2025により追加）、および栽培計画の生産記録（同項 h号）のため。保健省決議376/2026 第17条によりSEDRONARに権限が委任されています。',
   'app.pack.doc.association': '団体：{name}',
   'app.pack.doc.preparedBy': '作成者：{name}',
   'app.pack.doc.period': '期間：{from}〜{to}',
   'app.pack.doc.made': '{at}に、このブラウザの{records}から作成。',
   'app.pack.doc.records.other': 'VeilCoreの記録 {count} 件',
   'app.pack.doc.pageOf': '{page} / {pages} ページ',
-  'app.pack.doc.gapsTitle': '送付前に：不足しているもの',
+  'app.pack.doc.gapsTitle': '送る前の内部リスト（印刷されません）',
   'app.pack.doc.gapsNone': 'これらのVeilCoreの記録から見て、不足はありません。',
   'app.pack.doc.variety': '1. 使用した登録品種',
   'app.pack.doc.varietyHelp':
@@ -99,8 +99,7 @@ export const pack = {
     '封印済みの文書：「{title}」。報告書はラボのファイルで、その内容はこの資料ではなく、そのファイルにあります。',
   'app.pack.doc.labUnnamed':
     'ラボの署名が付いていますが、ここではその背後のラボを特定できないため、数値は表示しません。',
-  'app.pack.doc.missing':
-    '不足：これらのVeilCoreの記録には、このロットを対象とするクロマトグラフィー報告がありません。',
+  'app.pack.doc.missing': 'このロットについてのクロマトグラフィー報告はVeilCoreに封印されていません。',
   'app.pack.doc.proofs': '6. 証明コード、確認リンク、日付',
   'app.pack.doc.proofsHelp':
     '各確認リンクは、誰でも無料で、アカウントなしで開けます。VeilCoreの記録は、遅くともその日付までにファイルと内容を保有していたことを示します。記録の内容が正しいことは示しません。',
@@ -108,7 +107,7 @@ export const pack = {
   'app.pack.doc.proofCode': '証明コード',
   'app.pack.doc.checkLink': '確認リンク',
   'app.pack.doc.onPaper':
-    '紙で確認する場合：{site}/verify を開き、VeilCore ID {id} と上記の証明コードを入力してください。',
+    '紙の場合：QRコードを読み取るか、{site}/verify を開いてVeilCore ID {id} と上の証明コードを入力してください。',
   'app.pack.doc.noLink': '確認リンクなし：このVeilCoreの記録はまだ封印されていません。',
   'app.pack.doc.local': '団体の端末だけに保管。',
   'app.pack.doc.dateRests': '日付の根拠',
@@ -117,7 +116,7 @@ export const pack = {
   'app.pack.role.harvest-lot': '収穫ロット',
   'app.pack.role.report': '検査報告書',
   'app.pack.doc.notForm':
-    'この申告について公表された公式の様式は把握していません。VeilCoreは団体に代わって何も提出しません。団体がこの資料を確認し、署名し、自ら送付します。',
+    'この書類は公式の様式ではなく、宣誓申告として出す半年ごとの報告の代わりにもなりません。補足資料です。VeilCoreは保健省、REPROCANN、SEDRONARとは関係がなく、団体に代わって何かを提出することもありません。団体が自分で確認し、署名し、送ります。',
   'app.pack.doc.handover':
     'このブラウザにあるVeilCoreの記録だけから作成しました。別の担当者の端末で封印されたVeilCoreの記録は、その人のバックアップからここに復元した場合にだけ含まれます。',
   'app.pack.doc.signSign': '署名',
@@ -167,4 +166,47 @@ export const pack = {
     'VeilCoreの記録 {count} 件は、VeilCoreコントラクトのバージョン2で日付が付けられています。このバージョンはVeilCoreのテスト専用で記録用ではないため、その日付は信頼できません。',
   'app.pack.gap.locked.other':
     'このブラウザのVeilCoreの記録 {count} 件は鍵がかかっており（このブラウザにない鍵で封印）、除外されています。',
+  'app.pack.form.printedHelp': '資料に印刷されます。',
+  'app.pack.form.links': '確認リンク',
+  'app.pack.form.linksPlain': 'IDと証明コードのみ（推奨）',
+  'app.pack.form.linksDetails': '各記録の封印した内容を含める',
+  'app.pack.form.linksPlainHelp':
+    'リンクを開いた人は、各VeilCoreの記録の日付を確認できます。封印した内容はリンクに入りません。',
+  'app.pack.form.attach':
+    '送るときは、次のファイルを封印したときのまま、変更せずに添付してください：{list}。検査する人が各ロットと各報告の内容を見るのに必要です。',
+  'app.pack.doc.notCovered':
+    '対象外：利用者名簿、医療責任者の報告、栽培計画の移動と保管、栽培場所、輸送書類。これらは別に提出します。',
+  'app.pack.doc.dateWritten': '書類の日付：{date}',
+  'app.pack.doc.dateNet': 'ネットワーク上の日付：{date}',
+  'app.pack.doc.dateNetReported': 'ネットワーク上の日付：{date}（VeilCoreの記録サーバーの報告）',
+  'app.pack.doc.dateNetNone': 'ネットワーク上の日付：まだありません',
+  'app.pack.doc.netLater':
+    'ネットワーク上の日付が書類の日付より後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
+  'app.pack.doc.netAfterPeriod':
+    'ネットワーク上の日付が期間の終わりより後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
+  'app.pack.doc.at': '{date} {time} UTC',
+  'app.pack.doc.labUnvetted':
+    '{signer}。その鍵を誰が持っているかVeilCoreは確認していないため、数値はここに表示しません。',
+  'app.pack.doc.labSignatureLaw':
+    'VeilCore内のラボの署名は電子署名（アルゼンチン法律25.506 第5条）であり、デジタル署名ではありません。効力があるのはラボ自身の報告です。',
+  'app.pack.doc.qrLabel': 'QRコード：VeilCore ID {id} の確認リンク',
+  'app.pack.doc.linkNoOwner':
+    '確認リンクが示すのは、VeilCoreの記録がある日付の時点で存在していたことです。誰が持っているかは示しません。IDと証明コードを知っていれば誰でも引用できます。求められたら、団体は自分だけが保管しているもので、それを持っていることを示します。各VeilCoreの記録の封印したファイルと封印した内容で、同じ証明コードが再び得られます。植物の記録なら、ブラウザからMidnight上の証明の依頼に答えることもできます。',
+  'app.pack.doc.linksPlain':
+    'リンクには各VeilCoreの記録のIDと証明コードだけが入っています。日付は示しますが、封印した内容は示しません。',
+  'app.pack.doc.linksDetails': 'リンクには各VeilCoreの記録の封印した内容が入っています。開いた人はそれを見られます。',
+  'app.pack.doc.attachTitle': '7. 添付ファイル',
+  'app.pack.doc.attachHelp':
+    '団体はこれらのファイルを封印したときのまま、変更せずに添付します。ファイルが封印したものと同じか確認するには、封印した内容を含む書類のリンクが必要です。団体に求めてください。そのページがファイルを封印したものと比べます。',
+  'app.pack.doc.attachHelpDetails':
+    '団体はこれらのファイルを封印したときのまま、変更せずに添付します。ファイルが封印したものと同じか確認するには、そのVeilCoreの記録の確認リンクを開いてファイルを選んでください。',
+  'app.pack.doc.col.file': 'ファイル',
+  'app.pack.doc.col.fileOf': 'VeilCoreの記録',
+  'app.pack.doc.col.sha': 'ファイルのコード（SHA-256）',
+  'app.pack.doc.signScope':
+    'この署名により、団体は第2節と第3節の数値、および自分の記録に書いた内容が、団体として報告するものであることを申告します。日付、証明コード、確認リンクについての行はVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
+  'app.pack.gap.netLater.other':
+    '{count}件のVeilCoreの記録で、ネットワーク上の日付が書類の日付より後です。資料に印を付けています。',
+  'app.pack.doc.netLaterShort': '書類の日付より後（第6節を参照）',
+  'app.pack.doc.netAfterPeriodShort': '期間より後（第6節を参照）',
 } satisfies Partial<AppTranslation>;
