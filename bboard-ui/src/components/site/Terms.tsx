@@ -1,7 +1,7 @@
 // /terms — the terms of use. Written for the people who use VeilCore, in plain words, and true
 // of what the code does: every promise here is one the code keeps (docs/agreements-live.md says
 // what VeilCore never does). The words are i18n/terms/<lang>.ts, m.terms.*, in all five
-// languages; terms.test.ts holds every language to the English's keys and facts. Which text
+// languages; terms-of-use.test.ts holds every language to the English's keys and facts. Which text
 // governs is m.terms.governs: the Spanish for users in Argentina, the English for everyone else.
 //
 // Who runs VeilCore is m.terms.operator, the same words as config/copy.ts OPERATOR, so

@@ -276,7 +276,7 @@ export const PRACTICE_LABEL = AGREEMENTS_LIVE ? '' : 'Practice only';
 
 /**
  * Who runs VeilCore, as the terms of use say it (m.terms.operator in i18n/terms/<lang>.ts, which
- * terms.test.ts holds to this in English). VeilCore is not incorporated yet; once it is, this
+ * terms-of-use.test.ts holds to this in English). VeilCore is not incorporated yet; once it is, this
  * and the five m.terms.operator lines name the company.
  */
 export const OPERATOR = 'VeilCore’s founders, until VeilCore is incorporated';

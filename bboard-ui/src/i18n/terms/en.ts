@@ -8,7 +8,7 @@
 // CCyC art. 985: terms a consumer can read), the English for everyone else. So the Spanish is
 // a legal text, not only a translation: change it with the English, in the same pull request.
 //
-// Who runs VeilCore is m.terms.operator, the same words as config/copy.ts OPERATOR (terms.test.ts
+// Who runs VeilCore is m.terms.operator, the same words as config/copy.ts OPERATOR (terms-of-use.test.ts
 // checks the English), so incorporating changes one line per language.
 // The sections about licenses and royalties apply where the site offers them: on mainnet that is
 // once AGREEMENTS_LIVE is on.
