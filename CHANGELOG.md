@@ -20,11 +20,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 - The pack for an authority in Argentina can be signed and sent for an association. What is
   missing (a lot with no report, a variety with no number, an unsealed record) shows only on
   screen, never on paper. Each record has two dates, never one word for both: the document date
-  and the date on Midnight, with a plain line when the second is later. Check links carry only the
-  record ID and proof code unless the officer chooses the sealed details, and print whole with a
-  QR code. Lab numbers print only from vetted lab keys. In Spanish, Home offers the pack once
-  there is a grow batch or harvest lot. The privacy policy lists its new browser storage key. All
-  five languages (#320).
+  and the date on Midnight, with a plain line when the second is more than a week later. Check
+  links carry only the record ID and proof code unless the association chooses to add the sealed
+  details, and print whole with a QR code. A lab's numbers print only when VeilCore could check
+  its key. Once there is a grow batch or harvest lot, Home offers the pack in Spanish on a device
+  set to Argentina, or after a pack was made in this browser; anyone else finds it under More.
+  The privacy policy lists its new browser storage key. All five languages (#320).
 - Tests: the sponsor's raised proof-of-work test uses an easier puzzle so it can't time out on CI.
   Nothing the sponsor does changes (#331).
 
@@ -49,7 +50,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   number; only a value shaped like one granted number reads as one. Numbers typed the Argentine
   way (51.200, 12,5) are read as meant, or refused with the reason. A plain warning shows when
   typed text looks like a person's details, and a cannabis caution in Spanish sits under More.
-  On veilcore.org, not yet run on mainnet. All five languages (#316).
+  The licence warnings have a line for Argentina, and a line on Home no longer says registering
+  means handing your material over. On veilcore.org, not yet run on mainnet. All five languages
+  (#316).
 - The field's hints and help read right in every language: example numbers pass the
   registration-number rule, short pending words from a receipt ("Exp. 1234", "en proceso") are
   saved as pending, and the help says a number on its own should be the registration number, not
@@ -66,15 +69,18 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   offline copy, reuses no old key, and no longer downloads an unlocked file with both keys (the
   normal backup, password on, is offered instead). Both ask one question first, saying what would
   be lost and whether a checked backup holds it. Other open VeilCore tabs stop at once. The
-  privacy policy is updated. All five languages (#319).
+  empty Home shows a link to Settings once the browser holds anything. The privacy policy is
+  updated. All five languages (#319).
 - Lighter and faster on prepaid mobile data: your records are re-read only while the page is on
   screen and online, less often while nothing changes, and an unchanged set comes back with no
-  body. Pages start loading their code when the phone is idle (never with Data Saver or on 2G),
-  a bar shows while a page loads, and a dropped download of the proving files picks up where it
-  stopped, still checked against its pinned hash (#317).
-- When the fee sponsor turns a request down for now, the page says exactly how long to wait, in
-  all five languages, never just "try again tomorrow". The sponsor's own new limits, sized for a group on one network,
-  apply only once the mainnet sponsor runs that code (#318).
+  body. Once the first page is up and the phone is idle, the code behind "Make a record" and
+  "Your records" starts loading (never with Data Saver or on 2G). A bar shows while a page
+  loads, and a dropped download of the proving files picks up where it stopped, still checked
+  against its pinned hash (#317).
+- The fee sponsor makes room for a group on one network, such as a training session or a farm:
+  a busy network gets a harder puzzle before it is refused. When it turns a request down for
+  now, the page says exactly how long to wait, in all five languages, never just "try again
+  tomorrow". The mainnet sponsor runs this code (#318).
 - The help pages' HTML cleaner, DOMPurify, to 3.5.0 (via 3.4.18), which closes two advisories
   about an option VeilCore does not use. Nothing changes for a visitor (#315, #322).
 - veilcore.org, the test site and the proof files are now put on Vercel only through Vercel's
