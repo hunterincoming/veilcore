@@ -17,6 +17,13 @@ describe('personal details in what is about to be sealed', () => {
     expect(one('dni: 12345678')).toEqual(['id']);
     expect(one('titular 30 123 456')).toEqual(['id']);
     expect(one('30 123 456')).toEqual(['id']);
+    // A name that ends like a register's or lot's word is still a name.
+    expect(one('Juan Moreno 30.123.456')).toEqual(['id']);
+    expect(one('Bruno 30123456')).toEqual(['id']);
+    expect(one('Pilot 30123456')).toEqual(['id']);
+    // A dotted DNI that happens to read as a date is still a DNI: only 8 digits run together are a stamp.
+    expect(one('19.950.312')).toEqual(['id']);
+    expect(one('20 260 315')).toEqual(['id']);
   });
 
   it('finds a CUIT or CUIL, with dashes or run together', () => {
@@ -33,6 +40,10 @@ describe('personal details in what is about to be sealed', () => {
     expect(one('1154321234')).toEqual(['phone']);
     expect(one('cel 1154321234')).toEqual(['phone']);
     expect(one('whatsapp: 3514567890')).toEqual(['phone']);
+    expect(one('351 456-7890')).toEqual(['phone']);
+    expect(one('(351) 456-7890')).toEqual(['phone']);
+    expect(one('221 456 7890')).toEqual(['phone']);
+    expect(one('15-2345-6789')).toEqual(['phone']);
     expect(one('escribir a maria.perez@example.com')).toEqual(['email']);
     expect(one('Para la Sra. Gómez')).toEqual(['title']);
     expect(one('Pacientes vinculados: 40')).toEqual(['patient']);
@@ -63,6 +74,18 @@ describe('personal details in what is about to be sealed', () => {
       'Doctor Bud x Mango, F3',
       'Notes from the mother room',
       'Lote 20260315',
+      '51.200 gramos',
+      '30 123 456 plantines',
+      '1.234.567 esquejes',
+      '12.345.678 unidades',
+      '1.234.567 kilos',
+      '2.345.678 litros',
+      '1.234.567 kg',
+      '3.456.789 ml',
+      '7.654.321 plantas',
+      'EC 1 234 567',
+      'código 1123456789',
+      'temperatura 1154321234',
       '20261130',
       '1.234.567 g',
       '30 123 456 plantas',

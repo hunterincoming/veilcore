@@ -8,17 +8,18 @@
 //   - an identity number: a DNI (7 or 8 digits, with dots, spaces or neither: 30.123.456,
 //     30 123 456, 30123456, 5.123.456), a CUIT or CUIL (11 digits, NN-NNNNNNNN-N or run together), or a number after
 //     "DNI", "CUIT" or "CUIL";
-//   - a phone number: +54 and the rest; a number after "tel", "cel" and the like; or 10 to 13
-//     digits that start the way Argentine numbers do (0 and an area code, 15, 11), split by
-//     spaces or dashes or run together (1154321234);
+//   - a phone number: +54 and the rest; a number after "tel", "cel" and the like; or an area
+//     code and number, 10 digits (351 456-7890, (351) 456-7890, 1154321234), or 11 to 13 with
+//     the 0, 15 or 54 in front, split by spaces or dashes or run together;
 //   - an e-mail address;
 //   - a word that means a patient ("paciente", "patient", "Patientin", "患者");
 //   - a courtesy title before a name ("Sr.", "Sra.", "Mr.", "Mrs.", "Frau", "Mme", "様"); not
 //     "Dr.", which names labs and clinics too.
 //
 // What it must not take for one: dates (2026-03-15, 15/03/2026, a lot stamped 20260315), weights
-// and counts written the Argentine way (51.200, 1.234.567 g), a register's or lot's number
-// (INASE RNC 1234567, batch 2026 0315 0001), lot and file numbers made of digit groups joined to letters or dashes
+// and counts written the Argentine way (51.200, 1.234.567 g, 30 123 456 plantines), a number right
+// after a register's, lot's or code's name (INASE RNC 1234567, batch 2026 0315 0001, EC 1 234 567,
+// código 1123456789), lot and file numbers made of digit groups joined to letters or dashes
 // (LCH-000123-2026-0008, EX-2026-01234567-APN-DRV#INASE). A number that is part of a longer code
 // is never read on its own. It is a hint, so a miss or a false alarm costs a glance, not a record.
 // SPDX-License-Identifier: Apache-2.0
@@ -31,7 +32,7 @@ export const PERSONAL_KINDS: readonly PersonalKind[] = ['id', 'phone', 'email', 
 const ALONE_BEFORE = String.raw`(?<![\p{L}\p{N}\-/#.])`;
 const ALONE_AFTER = String.raw`(?![\p{L}\p{N}\-/#]|[.,]\d)`;
 // A number followed by a unit is a quantity, never a DNI ("1.234.567 g", "30 123 456 plantas").
-const NO_UNIT = String.raw`(?!\s*(?:g|kg|mg|t|ml|l|m²|m2|m|cm|ha|%|plantas?|plants?|semillas?|seeds?|unidades|units)(?![\p{L}]))`;
+const NO_UNIT = String.raw`(?!\s*(?:g|gr|gramos?|grams?|kg|kilos?|kilogramos?|mg|t|toneladas?|ml|l|litros?|liters?|litres?|m²|m2|m|cm|ha|%|plantas?|plants?|plantines?|esquejes?|clones?|semillas?|seeds?|unidades|units?)(?![\p{L}]))`;
 
 const DNI_SHAPES = [
   String.raw`\d{1,2}\.\d{3}\.\d{3}`, // 30.123.456
@@ -41,9 +42,10 @@ const DNI_SHAPES = [
 const DNI = new RegExp(`${ALONE_BEFORE}(?:${DNI_SHAPES.join('|')})${ALONE_AFTER}${NO_UNIT}`, 'gu');
 const CUIT = new RegExp(`${ALONE_BEFORE}(?:20|23|24|27|30|33|34)-?\\d{8}-?\\d${ALONE_AFTER}`, 'u');
 const ID_WORD = /(?<![\p{L}])(?:D\.?\s?N\.?\s?I|C\.?U\.?I\.?[TL])\.?\s*(?:n[.º°o]*\s*)?:?\s*\d[\d.\s-]{5,}/iu;
-// A number right after a register's or a lot's name is that register's or lot's number.
+// A number right after a register's, a lot's or a code's name is that number, never a person's:
+// whole words only, so a name ending the same way ("Moreno", "Bruno", "Pilot") never counts.
 const CODE_BEFORE =
-  /(?:RNC|RNPC|INASE|SENASA|ARICCAME|REPROCANN|SNICS|lote|lot|batch|charge|expte\.?|expediente|n[.º°o]+)\s*:?\s*$/iu;
+  /(?<![\p{L}\p{N}])(?:RNC|RNPC|INASE|SENASA|ARICCAME|REPROCANN|SNICS|EC|lote|lot|batch|charge|c[oó]digo|code|temperatura|temperature|serie|serial|expte\.?|expediente|n[.º°o]+)\s*:?\s*$/iu;
 /** Eight digits that are a date (YYYYMMDD, 1900–2099): a lot or file stamp, not a DNI. */
 const isDate8 = (d: string): boolean => {
   const m = /^(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.exec(d);
@@ -54,12 +56,19 @@ const PHONE_INTL = /\+\s?\d[\d\s\-().]{7,}\d/u;
 // A phone typed after the word that says so: "cel 1154321234", "Tel.: 011 4567-8901".
 const PHONE_WORD =
   /(?<![\p{L}])(?:tel[eé]fono|telefono|tel|cel(?:ular)?|m[oó]vil|phone|mobile|whats?app|wsp|handy|t[eé]l[eé]phone|portable|電話)\.?\s*:?\s*\(?\d[\d\s\-().]{7,}\d/iu;
-// Without the word: how Argentine numbers start (0 and an area code, 15 or 11 for a mobile), then
-// groups split by spaces or dashes, or run together ("1154321234").
+// Without the word: an area code (with or without the 0, or in brackets), then groups split by
+// spaces or dashes, or run together ("1154321234"); how many digits decides (phoneDigits).
 const PHONE_LOCAL = new RegExp(
-  `${ALONE_BEFORE}(?:\\(0\\d{1,4}\\)|0\\d{1,4}|15|11)(?:[\\s-]*\\d{2,8}){1,3}${ALONE_AFTER}`,
+  `${ALONE_BEFORE}(?:\\(0?\\d{2,4}\\)|0?\\d{2,4})(?:[\\s-]*\\d{2,8}){1,3}${ALONE_AFTER}`,
   'gu',
 );
+/**
+ * How many digits an Argentine phone has: 10 (area code and number: 351 456-7890, 1154321234),
+ * or 11 to 13 with the trunk 0, the mobile 15 or the country code 54 in front. A 12-digit run that
+ * starts otherwise ("2026 0315 0001") is not one.
+ */
+const phoneDigits = (d: string): boolean =>
+  d.length === 10 || (d.length >= 11 && d.length <= 13 && /^(0|15|54)/.test(d));
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/u;
 const PATIENT = /(?<![\p{L}])(?:pacientes?|patients?|patientin(?:nen)?|patiente?s?)(?![\p{L}])|患者/iu;
 // A courtesy title before a capitalised name. Not "Dr.": a lab or a clinic is often named for one.
@@ -69,7 +78,8 @@ const TITLE = /(?<![\p{L}])(?:Sra?\.|Srta\.|Mrs?\.|Ms\.|Mme|Mlle|Frau|Herrn?)\s+
 const dniLike = (text: string): boolean => {
   for (const m of text.matchAll(DNI)) {
     const digits = m[0].replace(/\D/g, '');
-    if (digits.length === 8 && isDate8(digits)) continue;
+    // Only eight digits run together are a date stamp: a dotted or spaced DNI (19.950.312) is not.
+    if (/^\d{8}$/.test(m[0]) && isDate8(digits)) continue;
     if (CODE_BEFORE.test(text.slice(0, m.index))) continue;
     return true;
   }
@@ -81,7 +91,7 @@ const phoneLike = (text: string): boolean => {
   if (PHONE_INTL.test(text) || PHONE_WORD.test(text)) return true;
   for (const m of text.matchAll(PHONE_LOCAL)) {
     const digits = m[0].replace(/\D/g, '');
-    if (digits.length >= 10 && digits.length <= 13 && !CODE_BEFORE.test(text.slice(0, m.index))) return true;
+    if (phoneDigits(digits) && !CODE_BEFORE.test(text.slice(0, m.index))) return true;
   }
   return false;
 };

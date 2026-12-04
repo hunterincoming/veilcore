@@ -224,24 +224,30 @@ export const parseOriginBlock = (notes: unknown): { origin: Partial<Origin>; res
 };
 
 /** An Argentine electronic file number (EX-YYYY-NNNNNNNN-…, as TAD issues them; kept flexible). */
-const EXPEDIENTE = String.raw`EX-\d{4}-\d{4,}(?:[-\s#][\p{L}\p{N}#\s-]*)?`;
+/** An Argentine electronic file number (EX-YYYY-NNNNNNNN-…, as TAD issues them; kept flexible). */
+const EXPEDIENTE = /(?<![\p{L}\p{N}])EX-\d{4}-\d{4,}[\p{L}\p{N}#-]*/giu;
 
 /**
- * Whether a value typed as a registration number is, as a whole, a pending application: it starts
- * with a word that says so ("En trámite", "pendiente", "expte", "pending", "in Bearbeitung",
- * "en cours", "申請中"), or it is nothing but an Argentine file number. Only then is it sealed as
- * pending without the tick (sealedRegistration). A granted number that mentions a file number
- * ("RNC 1234 (expte EX-…)") is not: the form points it out (mentionsFile) and the tick decides.
+ * Whether a value typed as a registration number is a pending application: it starts with a word
+ * that says so ("En trámite", "pendiente", "expte", "pending", "in Bearbeitung", "en cours",
+ * "申請中"), or it mentions an Argentine file number and no digit is left once the file number is
+ * taken out ("Solicitud en trámite EX-…", "N.º de expediente EX-…", "INASE EX-…", "EX-… (en
+ * trámite)", "EX-…#INASE."). Then it is sealed as pending without the tick (sealedRegistration),
+ * and a sealed "Variety registration" line like it reads as pending (registrationState). A granted
+ * number that mentions a file number ("RNC 1234 (expte EX-…)") keeps its own digits, so it is not:
+ * the form points it out (mentionsFile) and the tick decides.
  */
 export const looksPending = (v: string | undefined): boolean => {
   const s = flattenAnswer(v);
-  return (
+  if (
     /^(en\s+tr[aá]mite|tr[aá]mite|pendiente|expte\.?|expediente|exp\.|pending|applied\s+for|in\s+bearbeitung|beantragt|en\s+cours|demande\s+en\s+cours)(?![\p{L}\p{N}])/iu.test(
       s,
     ) ||
-    /^(申請中|出願中)/u.test(s) ||
-    new RegExp(`^${EXPEDIENTE}$`, 'iu').test(s)
-  );
+    /^(申請中|出願中)/u.test(s)
+  )
+    return true;
+  const rest = s.replace(EXPEDIENTE, ' ');
+  return rest !== s && !/\p{N}/u.test(rest);
 };
 
 /** Whether a value mentions an Argentine file number anywhere (the form says so; it decides nothing). */

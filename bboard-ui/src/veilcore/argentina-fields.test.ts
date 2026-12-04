@@ -16,6 +16,7 @@ import { DOCUMENT_PROFILE } from './document-profile';
 import { KIND_SCHEMA_ID } from './document-kind';
 import type { StrainRecord } from './records';
 import { PackDocument } from '../components/authority-pack/PackDocument';
+import { typedBound } from '../components/document/ProveNumber';
 import { makeTranslator } from '../i18n/translate';
 import {
   ORIGIN_LABELS,
@@ -77,6 +78,37 @@ describe('a variety registration that is still pending', () => {
       expect(looksPending(v), String(v)).toBe(false);
     expect(mentionsFile(`RNC 1234 (expte ${FILE})`)).toBe(true);
     expect(mentionsFile('INASE RNC 1234')).toBe(false);
+  });
+
+  // Review of #316, round 2: a file number with words around it and no number of its own.
+  const WORDED = [
+    `Solicitud en trámite ${FILE}`,
+    `Inscripción en trámite ${FILE}`,
+    `N.º de expediente ${FILE}`,
+    `Nro. expte ${FILE}`,
+    `Presentado ${FILE}`,
+    `INASE ${FILE}`,
+    `${FILE} (en trámite)`,
+    `${FILE}.`,
+    `${FILE}, presentado en marzo`,
+    'Presentado EX-2026-01234567- -APN-DRV#INASE',
+  ];
+
+  it('a file number with words around it and no digits of its own is pending, sealed or typed', () => {
+    for (const v of WORDED) {
+      expect(looksPending(v), v).toBe(true);
+      // Typed in the number box without the tick: sealed as pending.
+      expect(sealedRegistration(v, false), v).toEqual({ registration: '', registrationPending: v });
+      // Sealed as "Variety registration:" before the pending line existed: read as pending.
+      const old = parseOriginBlock(`Variety registration: ${v}`).origin;
+      expect(registrationState(old), v).toEqual({ kind: 'pending', file: v });
+      expect(shownOriginLines(old), v).toEqual([['registrationPending', v]]);
+    }
+    // Digits of its own beside the file number: a granted number, as typed (the tick decides).
+    for (const v of [`RNC 1234 (expte ${FILE})`, `INASE RNC 1234, antes ${FILE}`, `${FILE} → RNC 5678`]) {
+      expect(looksPending(v), v).toBe(false);
+      expect(registrationState({ registration: v }), v).toEqual({ kind: 'registered', number: v });
+    }
   });
 
   it('seals a pending application under its own line, never as a registration number', () => {
@@ -178,6 +210,7 @@ describe('the pack for the authority', () => {
   const pending = plant('P-2', `Variety registration pending: ${FILE}`);
   // Sealed with the file number in the number box (before the pending line existed).
   const typedBefore = plant('P-3', `Variety registration: ${FILE}`);
+  const wordedBefore = plant('P-4', `Variety registration: Solicitud en trámite ${FILE}.`);
   const batch = {
     id: 'B-1',
     strainName: 'Doc B-1',
@@ -192,7 +225,7 @@ describe('the pack for the authority', () => {
       type: 'other',
       issuer: '',
       files: [],
-      about: ['P-1', 'P-2', 'P-3'].map((a) => ({ name: a, recordId: a })),
+      about: ['P-1', 'P-2', 'P-3', 'P-4'].map((a) => ({ name: a, recordId: a })),
     },
     fieldSchema: KIND_SCHEMA_ID['grow-batch'],
     fieldSetRoot: 'ef'.repeat(32),
@@ -204,8 +237,12 @@ describe('the pack for the authority', () => {
     expect(registrationOf(pending)).toBe('');
     expect(registrationOf(typedBefore)).toBe('');
     expect(registrationStateOf(typedBefore)).toEqual({ kind: 'pending', file: FILE });
-    const sel = selectPack([granted, pending, typedBefore, batch], { from: '2026-11-01', to: '2026-11-30' });
-    expect(sel.sources.map((r) => r.id).sort()).toEqual(['P-1', 'P-2', 'P-3']);
+    expect(registrationOf(wordedBefore)).toBe('');
+    const sel = selectPack([granted, pending, typedBefore, wordedBefore, batch], {
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+    expect(sel.sources.map((r) => r.id).sort()).toEqual(['P-1', 'P-2', 'P-3', 'P-4']);
     const pack = buildPack(
       sel,
       { dates: new Map(), labs: new Map(), links: new Map() },
@@ -228,7 +265,8 @@ describe('the pack for the authority', () => {
     ]) {
       const html = renderToStaticMarkup(React.createElement(PackDocument, { pack, tr }));
       expect(html, tr.lang).toContain('data-registration="INASE RNC 4321"');
-      expect(html.match(/data-registration="pending"/g), tr.lang).toHaveLength(2);
+      expect(html.match(/data-registration="pending"/g), tr.lang).toHaveLength(3);
+      expect(html, tr.lang).not.toContain(`data-registration="Solicitud`);
       expect(html, tr.lang).not.toContain(`data-registration="${FILE}"`);
       expect(html, tr.lang).toContain(tr.t('app.pack.doc.regPending', { file: FILE }).replace('#', '#'));
     }
@@ -301,6 +339,24 @@ describe('numbers typed the Argentine way', () => {
     expect(lot.why).toEqual({ 2: 'places' });
     // English reads "51.200" as before: 51.2, which a whole-gram slot refuses.
     expect(numbersOf('veilcore/schema/harvest-lot/v1', { 1: '51.200' }, 'en').bad).toEqual([1]);
+  });
+
+  it('reads a bound typed to prove a number the same way, refusing what could be read two ways', () => {
+    const v = (t: string, scale: number, lang?: string) => {
+      const r = typedBound(t, scale, lang);
+      return r.ok ? r.value : r.problem;
+    };
+    expect(v('1.379', g, 'es')).toBe(1379n);
+    expect(v('1.379', pct, 'es')).toBe('ambiguous');
+    expect(v('1,379', pct, 'es')).toBe(1379n);
+    expect(v('12,5', area, 'es')).toBe(1250n);
+    expect(v('', g, 'es')).toBe('format');
+    // Other languages exactly as before: "1.379" is 1.379, "0,3" is 0.3.
+    for (const lang of [undefined, 'en', 'de', 'fr', 'ja']) {
+      expect(v('1.379', pct, lang), String(lang)).toBe(1379n);
+      expect(v('1.379', g, lang), String(lang)).toBe('places');
+      expect(v('0,3', pct, lang), String(lang)).toBe(300n);
+    }
   });
 
   it('shows numbers back the Argentine way in Spanish, and as before elsewhere', () => {
