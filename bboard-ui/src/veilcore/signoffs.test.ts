@@ -40,9 +40,16 @@ describe('objects of correct form (SPEC 11.13.2)', () => {
 });
 
 describe('objects refused for their form (SPEC 11.13.2 to 11.13.8)', () => {
-  for (const v of vectors.refusals) {
+  // The two caps (11.13.2) are refused for their own rule, so removing either cap fails its vector.
+  const ruleWhy: Record<string, string> = {
+    depth: 'text not in NFC, or nested too deep',
+    proofs: 'more than 64 proofs',
+  };
+  for (const v of vectors.refusals as { name: string; object: unknown; rule?: string }[]) {
     it(v.name, () => {
-      expect(checkSignoffObject(v.object).ok).toBe(false);
+      const r = checkSignoffObject(v.object);
+      expect(r.ok).toBe(false);
+      if (v.rule !== undefined) expect(r).toEqual({ ok: false, why: ruleWhy[v.rule] });
     });
   }
 });
@@ -56,14 +63,36 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 69 refusals, 74 histories', () => {
+  it('6 name commitments, 5 objects, 69 refusals, 84 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 69, 74]);
+    ]).toEqual([6, 5, 69, 84]);
   });
+});
+
+// The order objects are given in never matters (sixth review): each history, shuffled 20 ways
+// with a fixed seed, gives the same report.
+describe('every history read in 20 other orders gives the same report', () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const shuffle = <T>(a: readonly T[]): T[] => {
+    const b = [...a];
+    for (let i = b.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [b[i], b[j]] = [b[j], b[i]];
+    }
+    return b;
+  };
+  for (const v of vectors.histories) {
+    it(v.name, () => {
+      const input = v.input as unknown as HistoryInput;
+      const base = readHistory(input);
+      for (let k = 0; k < 20; k++) expect(readHistory({ ...input, objects: shuffle(input.objects) })).toEqual(base);
+    });
+  }
 });
 
 // How the rules scale (third review): the proofs are stood in for, so this times the reading of a
@@ -106,6 +135,7 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     checkpoints: number,
     oneRecord?: { made: number; approvals: number; forks?: number },
     suspensions = 0,
+    confirmLater = false,
   ) => {
     const admins = [
       { personId: hex(10, 32), key: A },
@@ -208,7 +238,9 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
           );
       }
     }
-    // N self-suspensions of Jane's key, each reinstated by both admins, then N of her sign-offs.
+    // N pauses of Jane's key (her own, or A's), each reinstated by both admins, then N of her
+    // sign-offs. With confirmLater, both admins then confirm B's key stolen from before them all,
+    // so every reinstatement falls, in the fixed point.
     if (suspensions > 0) {
       let t = T;
       for (let i = 0; i < suspensions; i++) {
@@ -229,9 +261,31 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
             },
             signers,
           );
-        const sid = add(kc('suspend', {}, [JANE]), t);
+        const sid = add(kc('suspend', {}, [confirmLater ? A : JANE]), t);
         t += 10;
         add(kc('reinstate', { lifts: sid }, [A, B]), t);
+        t += 10;
+      }
+      if (confirmLater) {
+        add(
+          doc(
+            'VeilCoreKeyChange',
+            'veilcore/key-change/v1',
+            org,
+            {
+              charter,
+              personId: hex(11, 32),
+              staffKey: B,
+              change: 'suspend',
+              compromisedFrom: iso(T - 60),
+              reason: 'stolen',
+              signedAt: iso(t - 5),
+              timeZone: 'UTC',
+            },
+            [A, B],
+          ),
+          t,
+        );
         t += 10;
       }
       for (let i = 0; i < suspensions; i++) so(JANE, 20, 'made', hex(2_000_000 + i), t + i);
@@ -269,6 +323,16 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     const r = readHistory(input, { verify });
     expect(r.keyChanges.every((k) => k.valid)).toBe(true);
     expect(r.signoffs.every((s) => s.counts)).toBe(true);
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 300_000);
+
+  it('3,000 reinstatements all falling to one confirmed suspension, then 3,000 sign-offs: seconds, not minutes', () => {
+    const { input } = build(0, 0, undefined, 3000, true);
+    const start = performance.now();
+    const r = readHistory(input, { verify });
+    expect(r.keyChanges.filter((k) => !k.valid)).toHaveLength(3000);
+    expect(r.keyChanges.filter((k) => !k.valid).every((k) => k.findings[0] === 'too-few-admins')).toBe(true);
+    expect(r.signoffs.filter((s) => s.counts)).toHaveLength(0);
     expect(performance.now() - start).toBeLessThan(15_000);
   }, 300_000);
 
@@ -327,8 +391,8 @@ describe('odd input is refused, never a crash', () => {
     const base = vectors.objects[0].object as Record<string, unknown>;
     let deep: unknown = 'x';
     for (let i = 0; i < 10_000; i++) deep = [deep];
-    const odd = { ...base, credentialSubject: { ...(base.credentialSubject as object), note: deep } };
-    expect(checkSignoffObject(odd).ok).toBe(false);
+    const odd = { ...base, credentialSubject: { ...(base.credentialSubject as object), version: deep } };
+    expect(checkSignoffObject(odd)).toEqual({ ok: false, why: 'text not in NFC, or nested too deep' });
     const r = readHistory({ org: 'a'.repeat(32), objects: [odd], dates: {} });
     expect(r.setAside).toHaveLength(1);
     expect(r.setAside[0].why).toBe('form');
@@ -337,7 +401,7 @@ describe('odd input is refused, never a crash', () => {
     const base = vectors.objects[0].object as { proof: unknown[] };
     const odd = { ...base, proof: Array.from({ length: 100_000 }, () => base.proof[0]) };
     const start = performance.now();
-    expect(checkSignoffObject(odd).ok).toBe(false);
+    expect(checkSignoffObject(odd)).toEqual({ ok: false, why: 'more than 64 proofs' });
     expect(performance.now() - start).toBeLessThan(1000);
   });
 });

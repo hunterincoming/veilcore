@@ -13,13 +13,16 @@
 //   - the DATED time (the RFC 3161 token's, else the batch's) leads and decides; the device's
 //     clock is shown beside it, with the gap, and never orders anything;
 //   - ties go against the sign-off (same second as a suspension: after it);
-//   - a suspension can be set in the past, and every sign-off it catches says so.
-// And from a second review (4 Dec 2026), each with a vector: an organisation's id is fixed by its
-// first charter; a restart needs the recovery or outward key; enrolments, key changes and
-// checkpoints name the charter in force when they are dated, signed by its admins; anyone who
-// signed made or corrected for a record can't approve it, whatever that sign-off's timing; only a
-// pinned timestamp authority's time leads; the earliest sealing counts; a reinstatement lifts
-// the one suspension it names; a compromised admin key can be suspended from a past date.
+//   - anyone can hit pause; only the group can change the past or the rules. One admin, or the
+//     person, can pause a key from now on; only a suspension the admins' threshold (or the
+//     recovery key) confirms takes back what a key signed from a past date, and a pause never
+//     takes an admin's vote, so the honest majority can always outvote one stolen key.
+// From six independent reviews (4 Dec 2026), each case with a vector: an organisation's id is
+// fixed by its first charter; a restart needs the recovery or outward key; enrolments, key
+// changes and checkpoints name the charter in force when they are dated, signed by its admins;
+// the maker is the person the signing key is validly enrolled to, and no maker means the
+// approval does not count; only a pinned timestamp authority's time leads; the earliest sealing
+// counts; a reinstatement lifts the one suspension it names.
 //
 // It is tested against the SDK's vectors (fixtures/signoffs-v1.json), which were made from the
 // specification's text with node:crypto alone, not with this code.
@@ -426,6 +429,7 @@ export const REFUSING = new Set([
   'bad-withdrawal',
   'withdrawn',
   'self-approval',
+  'maker-unknown',
 ]);
 
 type Item = {
@@ -539,29 +543,40 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   const byTime = (a: Item, b: Item) =>
     (a.t ?? -Infinity) - (b.t ?? -Infinity) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-  // ---- suspensions, filled in as the timeline and then the staff key changes are read ----
-  // `from` is E: for a suspension by fewer than the threshold, its own dated time; `marks` is the
-  // earlier start such a suspension gives, which marks and takes nothing back (11.13.5).
+  // ---- pauses and suspensions (11.13.5) ----
+  // Anyone can hit pause; only the group can change the past or the rules. A confirmed
+  // suspension (the threshold, or the recovery key) takes effect from E (`from`) and takes back
+  // what its key signed from then; a pause takes effect from its own dated time, and `marks` is
+  // the earlier start it shows without taking anything back.
   type Suspension = { id: string; key: string; dated: number; from: number; marks?: number };
-  const suspensionsOf = new Map<string, Suspension[]>();
-  const suspensionById = new Map<string, Suspension>();
-  const liftedBy = new Map<string, number[]>(); // suspension id -> dated times of the valid reinstatements lifting it
-  /** SPEC 11.13.5: is this key suspended at t? Ties go against the signer. */
-  const suspendedAt = (key: string, t: number): string[] => {
+  const confirmedOf = new Map<string, Suspension[]>();
+  let pausesOf = new Map<string, Suspension[]>();
+  const liftedBy = new Map<string, number[]>(); // suspension id -> dated times of the reinstatements lifting it
+  /** Lifted by a reinstatement dated after it and before t (ties go against the signer). */
+  const lifted = (s: Suspension, t: number) => (liftedBy.get(s.id) ?? []).some((d) => d > s.dated && d < t);
+  /** Under a confirmed suspension at t: no vote, and what it signs is taken back. */
+  const confirmedAt = (key: string, t: number) =>
+    (confirmedOf.get(key) ?? []).some((s) => s.from <= t && !lifted(s, t));
+  /** Paused at t; for signing a pause, only by a pause dated in an earlier second. */
+  const pausedAt = (key: string, t: number, earlier = false) =>
+    (pausesOf.get(key) ?? []).some((s) => (earlier ? s.dated < t : s.dated <= t) && !lifted(s, t));
+  /** Its sign-offs, checkpoints and enrolment signatures dated at t don't count. */
+  const stoppedAt = (key: string, t: number) => confirmedAt(key, t) || pausedAt(key, t);
+  /** What a sign-off by this key at t is: after a suspension, marked suspect, or marked by a pause. */
+  const suspensionFindings = (key: string, t: number): string[] => {
     const out = new Set<string>();
-    for (const s of suspensionsOf.get(key) ?? []) {
-      if (s.from > t) continue;
-      if ((liftedBy.get(s.id) ?? []).some((d) => d > s.dated && d < t)) continue;
-      out.add(t >= s.dated ? 'after-suspension' : 'marked-suspect');
+    for (const s of confirmedOf.get(key) ?? [])
+      if (s.from <= t && !lifted(s, t)) out.add(t >= s.dated ? 'after-suspension' : 'marked-suspect');
+    for (const s of pausesOf.get(key) ?? []) {
+      if (s.dated <= t && !lifted(s, t)) out.add('after-suspension');
+      else if (s.marks !== undefined && s.marks <= t && t < s.dated) out.add('marked-suspect-by-pause');
     }
     return [...out];
   };
-  /** In the window a suspension by fewer than the threshold marks (from its backdated start to its date)? */
-  const markedBelow = (key: string, t: number) =>
-    (suspensionsOf.get(key) ?? []).some((s) => s.marks !== undefined && s.marks <= t && t < s.dated);
-  const isSuspended = (key: string, t: number) => suspendedAt(key, t).length > 0;
+  const markedByPause = (key: string, t: number) =>
+    (pausesOf.get(key) ?? []).some((s) => s.marks !== undefined && s.marks <= t && t < s.dated);
 
-  // ---- charters (11.13.3) and admin key changes, in time order; within a second, key changes first ----
+  // ---- charters (11.13.3), key changes and enrolments, in time order ----
   const charters = new Map(of('charter').map((c) => [c.id, c]));
   const accepted: Item[] = [];
   const charterWhy = new Map<string, string | null>();
@@ -586,21 +601,20 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     const o = staffOwners.get(key);
     return o !== undefined && o.person !== adminPerson && o.t < t;
   };
+  /** Votes on a charter change, confirmation or reinstatement: a pause never removes one. */
+  const voteKeys = (keys: Map<string, string>, signers: readonly string[], t: number) =>
+    signers.filter((s) => keys.has(s) && !confirmedAt(s, t) && !otherPersonsStaffKey(s, keys.get(s)!, t));
+  const votes = (keys: Map<string, string>, signers: readonly string[], t: number) =>
+    new Set(voteKeys(keys, signers, t).map((s) => keys.get(s)!)).size;
   const evalCharter = (c: Item): string | null => {
     if (!c.signers) return 'bad-signature';
     const signers = c.signers;
     const own = adminKeys(c);
     const counted = (keys: Map<string, string>) =>
-      new Set(
-        signers
-          .filter(
-            (s) =>
-              keys.has(s) &&
-              !(c.t !== undefined && (isSuspended(s, c.t) || otherPersonsStaffKey(s, keys.get(s)!, c.t))),
-          )
-          .map((s) => keys.get(s)!),
-      ).size;
-    if (signers.some((s) => own.has(s) && c.t !== undefined && isSuspended(s, c.t))) charterDropped.add(c.id);
+      c.t === undefined
+        ? new Set(signers.filter((s) => keys.has(s)).map((s) => keys.get(s)!)).size
+        : votes(keys, signers, c.t);
+    if (signers.some((s) => own.has(s) && c.t !== undefined && confirmedAt(s, c.t))) charterDropped.add(c.id);
     if (c.cs.version === 1 && !('previous' in c.cs) && !('restartOf' in c.cs)) {
       if (genesisOrg(c.cs) !== c.org) return 'org-not-genesis';
       if (signers.some((s) => !own.has(s))) return 'unknown-signer';
@@ -629,9 +643,6 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     return null;
   };
-  const changeWhy = new Map<string, string | null>();
-  const reinstates: { k: Item; c: Item }[] = [];
-  const changeFindings = new Map<string, string[]>();
   /** A key change names the charter in force strictly before its second (11.13.3). */
   const keyChangeCharter = (k: Item): { charter?: Item; why?: string } => {
     if (!k.signers) return { why: 'bad-signature' };
@@ -641,46 +652,6 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (inForceAmong(k.t, true)?.id !== named.id) return { why: 'charter-not-in-force' };
     return { charter: named };
   };
-  const recordSuspend = (k: Item, confirmed: boolean) => {
-    let start = k.t!;
-    for (const x of [k.cs.validUntil, k.cs.compromisedFrom]) {
-      const v = timeSeconds(x);
-      if (v !== undefined && v < start) start = v;
-    }
-    const s: Suspension = confirmed
-      ? { id: k.id, key: str(k.cs.staffKey), dated: k.t!, from: start }
-      : { id: k.id, key: str(k.cs.staffKey), dated: k.t!, from: k.t!, ...(start < k.t! ? { marks: start } : {}) };
-    into(suspensionsOf, s.key, s);
-    suspensionById.set(s.id, s);
-    return [...(confirmed ? [] : ['below-threshold']), ...(start < k.t! ? ['retroactive'] : [])];
-  };
-  const countingAdmins = (c: Item, signers: readonly string[], person: string, t: number): number => {
-    const keys = adminKeys(c);
-    const persons = adminPersons(c);
-    const soleAdmin = persons.size === 1 && persons.has(person);
-    return new Set(
-      signers
-        .filter((s) => keys.has(s) && !isSuspended(s, t) && !otherPersonsStaffKey(s, keys.get(s)!, t))
-        .map((s) => keys.get(s)!)
-        .filter((p) => soleAdmin || p !== person),
-    ).size;
-  };
-  /** A reinstatement: admins only, k of them not counting suspended keys, lifting an earlier suspension of that key. */
-  const evalReinstate = (k: Item, c: Item): string | null => {
-    const keys = adminKeys(c);
-    const lifted = suspensionById.get(str(k.cs.lifts));
-    return k.signers!.some((s) => !keys.has(s))
-      ? 'unknown-signer'
-      : countingAdmins(c, k.signers!, str(k.cs.personId), k.t!) < (c.cs.threshold as number)
-        ? 'too-few-admins'
-        : !lifted || lifted.key !== k.cs.staffKey || lifted.dated >= k.t!
-          ? 'unknown-suspension'
-          : null;
-  };
-  const enrolmentsByKey = new Map<string, Item[]>();
-  // For telling who made a record: enrolments the key itself signed, whose proofs verify (11.13.9).
-  for (const e of of('enrolment'))
-    if (e.signers?.includes(str(e.cs.staffKey))) into(enrolmentsByKey, str(e.cs.staffKey), e);
   /** The charter an enrolment or checkpoint made at t must name: the one in force then. */
   const charterFor = (x: Item, inF: (t: number) => Item | undefined): { charter?: Item; why?: string } => {
     if (!x.signers) return { why: 'bad-signature' };
@@ -690,7 +661,18 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (inF(x.t)?.id !== named.id) return { why: 'charter-not-in-force' };
     return { charter: named };
   };
-
+  /** Admin people on an enrolment, leaving out paused and suspended keys and the person themself. */
+  const countingAdmins = (c: Item, signers: readonly string[], person: string, t: number): number => {
+    const keys = adminKeys(c);
+    const persons = adminPersons(c);
+    const soleAdmin = persons.size === 1 && persons.has(person);
+    return new Set(
+      signers
+        .filter((s) => keys.has(s) && !stoppedAt(s, t) && !otherPersonsStaffKey(s, keys.get(s)!, t))
+        .map((s) => keys.get(s)!)
+        .filter((p) => soleAdmin || p !== person),
+    ).size;
+  };
   const enrolWhyWith = (e: Item, inF: (t: number) => Item | undefined): { why: string | null; dropped: boolean } => {
     const { charter: c, why } = charterFor(e, inF);
     if (!c) return { why: why!, dropped: false };
@@ -701,117 +683,172 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (staffKey === c.cs.recovery) return { why: 'recovery-key', dropped: false };
     if (signers.some((s) => s !== staffKey && !keys.has(s))) return { why: 'unknown-signer', dropped: false };
     if (!signers.includes(staffKey)) return { why: 'staff-key-did-not-sign', dropped: false };
-    const dropped = signers.some((s) => keys.has(s) && isSuspended(s, e.t!));
+    const dropped = signers.some((s) => keys.has(s) && stoppedAt(s, e.t!));
     if (countingAdmins(c, signers, person, e.t!) < (c.cs.threshold as number))
       return { why: 'too-few-admins', dropped };
     if (keys.has(staffKey) && keys.get(staffKey) !== person) return { why: 'key-other-person', dropped };
     return { why: null, dropped };
   };
-  // Key changes, charters and enrolments are read together in time order (11.13.9); within a
-  // second, key changes, then charters, then enrolments, then by id. Undated first charters are
-  // valid but never in force. An enrolment's standing here uses the suspensions known so far;
-  // the final pass below adds suspensions dated later with an earlier E.
-  const provisional = new Map<string, Item[]>(); // valid so far, by staff key
-  const provisionalOwner = new Map<string, string>();
-  const provisionalOf = (key: string, person: string, t: number) =>
-    (provisional.get(key) ?? []).filter((e) => e.cs.personId === person && e.t! <= t);
+
+  // Enrolments read so far, valid, by staff key: provisional in the first reading, final in the last.
+  let enrolled = new Map<string, Item[]>();
+  let enrolOwner = new Map<string, string>();
+  const enrolledBefore = (key: string, person: string, t: number) =>
+    (enrolled.get(key) ?? []).some((e) => e.cs.personId === person && e.t! <= t);
+  const enrolWhy = new Map<string, string | null>();
+  const enrolDropped = new Set<string>();
+  const readEnrolment = (e: Item, inF: (t: number) => Item | undefined) => {
+    const r = enrolWhyWith(e, inF);
+    let why = r.why;
+    const key = str(e.cs.staffKey);
+    if (why === null) {
+      const first = enrolOwner.get(key);
+      if (first === undefined) enrolOwner.set(key, str(e.cs.personId));
+      else if (first !== e.cs.personId) why = 'key-other-person';
+    }
+    if (why === null) into(enrolled, key, e);
+    enrolWhy.set(e.id, why);
+    if (r.dropped) enrolDropped.add(e.id);
+    return why;
+  };
+
+  const changeWhy = new Map<string, string | null>();
+  const changeFindings = new Map<string, string[]>();
+  const suspendsById = new Map(
+    of('keyChange')
+      .filter((k) => k.cs.change === 'suspend')
+      .map((k) => [k.id, k]),
+  );
+  /** E: the earliest of its dated time, validUntil and compromisedFrom. */
+  const startOf = (k: Item) => {
+    let start = k.t!;
+    for (const x of [k.cs.validUntil, k.cs.compromisedFrom]) {
+      const v = timeSeconds(x);
+      if (v !== undefined && v < start) start = v;
+    }
+    return start;
+  };
+  /** The checks every key change has: its charter, and a key enrolled to, or an admin key of, its person. */
+  const keyChangeBase = (k: Item): { c?: Item; why?: string } => {
+    const { charter: c, why } = keyChangeCharter(k);
+    if (!c) return { why: why ?? 'unknown-charter' };
+    const person = str(k.cs.personId);
+    const target = str(k.cs.staffKey);
+    if (adminKeys(c).get(target) !== person && !enrolledBefore(target, person, k.t!)) return { why: 'not-enrolled' };
+    return { c };
+  };
+  /** A suspend: who may sign it, and whether it is confirmed. A pause needs one signer not paused before its second. */
+  const readSuspend = (k: Item): { why: string | null; confirmed?: boolean; dropped?: boolean } => {
+    const { c, why } = keyChangeBase(k);
+    if (!c) return { why: why! };
+    const keys = adminKeys(c);
+    const person = str(k.cs.personId);
+    const t = k.t!;
+    const own = (s: string) => keys.get(s) === person || enrolledBefore(s, person, t);
+    const signers = k.signers!;
+    if (signers.some((s) => !keys.has(s) && s !== c.cs.recovery && !own(s))) return { why: 'not-allowed' };
+    if (votes(keys, signers, t) >= (c.cs.threshold as number) || signers.includes(str(c.cs.recovery)))
+      return { why: null, confirmed: true, dropped: signers.some((s) => keys.has(s) && confirmedAt(s, t)) };
+    const standing = signers.filter((s) => !confirmedAt(s, t) && !pausedAt(s, t, true));
+    if (standing.length === 0) return { why: 'signer-suspended' };
+    return { why: null, confirmed: false, dropped: signers.some((s) => keys.has(s) && !standing.includes(s)) };
+  };
+  const commitSuspend = (k: Item, r: { why: string | null; confirmed?: boolean; dropped?: boolean }) => {
+    changeWhy.set(k.id, r.why);
+    if (r.why !== null) {
+      changeFindings.set(k.id, []);
+      return;
+    }
+    const start = startOf(k);
+    const s: Suspension = r.confirmed
+      ? { id: k.id, key: str(k.cs.staffKey), dated: k.t!, from: start }
+      : { id: k.id, key: str(k.cs.staffKey), dated: k.t!, from: k.t!, ...(start < k.t! ? { marks: start } : {}) };
+    into(r.confirmed ? confirmedOf : pausesOf, s.key, s);
+    changeFindings.set(k.id, [
+      ...(r.confirmed ? [] : ['pause']),
+      ...(start < k.t! ? ['retroactive'] : []),
+      ...(r.dropped ? ['admin-key-suspended'] : []),
+    ]);
+  };
+  const reinstates: { k: Item; c: Item }[] = [];
+  /** A reinstatement: admins only, the threshold of votes, lifting a suspension of that key dated earlier. */
+  const readReinstate = (k: Item) => {
+    const { c, why } = keyChangeBase(k);
+    let bad: string | null = why ?? null;
+    if (c) {
+      const keys = adminKeys(c);
+      const named = suspendsById.get(str(k.cs.lifts));
+      bad = k.signers!.some((s) => !keys.has(s))
+        ? 'unknown-signer'
+        : votes(keys, k.signers!, k.t!) < (c.cs.threshold as number)
+          ? 'too-few-admins'
+          : !named || named.cs.staffKey !== k.cs.staffKey || named.t === undefined || named.t >= k.t!
+            ? 'unknown-suspension'
+            : null;
+    }
+    changeWhy.set(k.id, bad);
+    changeFindings.set(k.id, []);
+    if (bad === null) {
+      into(liftedBy, str(k.cs.lifts), k.t!);
+      reinstates.push({ k, c: c! });
+    }
+  };
+
+  // The first reading: everything in time order; within a second, suspensions (read together:
+  // none changes another's votes or signers), reinstatements, charters, enrolments, then by id.
+  // Undated first charters are valid but never in force.
   const kindRank = (x: Item) =>
     x.kind === 'keyChange' ? (x.cs.change === 'suspend' ? 0 : 1) : x.kind === 'charter' ? 2 : 3;
-  const timeline = [...of('charter'), ...of('keyChange'), ...of('enrolment')].sort(
-    (a, b) =>
-      (a.t ?? -Infinity) - (b.t ?? -Infinity) || kindRank(a) - kindRank(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
-  for (const x of timeline) {
+  const inTimeOrder = (a: Item, b: Item) =>
+    (a.t ?? -Infinity) - (b.t ?? -Infinity) || kindRank(a) - kindRank(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const timeline = [...of('charter'), ...of('keyChange'), ...of('enrolment')].sort(inTimeOrder);
+  const confirmedIds = new Set<string>();
+  for (let i = 0; i < timeline.length; i++) {
+    const x = timeline[i];
     if (x.kind === 'enrolment') {
-      let { why } = enrolWhyWith(x, (t) => inForceAmong(t, false));
-      const key = str(x.cs.staffKey);
-      if (why === null) {
-        const first = provisionalOwner.get(key);
-        if (first === undefined) provisionalOwner.set(key, str(x.cs.personId));
-        else if (first !== x.cs.personId) why = 'key-other-person';
-      }
-      if (why === null) {
-        into(provisional, key, x);
-        if (!staffOwners.has(key)) staffOwners.set(key, { person: str(x.cs.personId), t: x.t! });
-      }
-      continue;
-    }
-    if (x.kind === 'charter') {
+      if (readEnrolment(x, (t) => inForceAmong(t, false)) === null && !staffOwners.has(str(x.cs.staffKey)))
+        staffOwners.set(str(x.cs.staffKey), { person: str(x.cs.personId), t: x.t! });
+    } else if (x.kind === 'charter') {
       const why = evalCharter(x);
       charterWhy.set(x.id, why);
       if (why === null) accepted.push(x);
-      continue;
-    }
-    const { charter: c, why } = keyChangeCharter(x);
-    if (!c || why) {
-      changeWhy.set(x.id, why ?? 'unknown-charter');
-      changeFindings.set(x.id, []);
-      continue;
-    }
-    const person = str(x.cs.personId);
-    const target = str(x.cs.staffKey);
-    const isAdminKey = adminKeys(c).get(target) === person;
-    if (!isAdminKey && provisionalOf(target, person, x.t!).length === 0) {
-      changeWhy.set(x.id, 'not-enrolled');
-      changeFindings.set(x.id, []);
-      continue;
-    }
-    if (x.cs.change === 'suspend') {
-      // Admins, the recovery key, or the person themself from any key of theirs (11.13.5).
-      const keys = adminKeys(c);
-      const own = (s: string) => keys.get(s) === person || provisionalOf(s, person, x.t!).length > 0;
-      const bad = x.signers!.some((s) => !keys.has(s) && s !== c.cs.recovery && !own(s));
-      if (bad) {
-        changeWhy.set(x.id, 'not-allowed');
-        changeFindings.set(x.id, []);
-        continue;
+    } else if (x.cs.change === 'suspend') {
+      const group = [x];
+      while (
+        i + 1 < timeline.length &&
+        timeline[i + 1].kind === 'keyChange' &&
+        timeline[i + 1].cs.change === 'suspend' &&
+        timeline[i + 1].t === x.t
+      )
+        group.push(timeline[++i]);
+      const read = group.map((k) => [k, readSuspend(k)] as const);
+      for (const [k, r] of read) {
+        commitSuspend(k, r);
+        if (r.confirmed) confirmedIds.add(k.id);
       }
-      const adminPeople = new Set(
-        x.signers!.filter((s) => keys.has(s) && !isSuspended(s, x.t!)).map((s) => keys.get(s)!),
-      ).size;
-      const confirmed =
-        adminPeople >= (c.cs.threshold as number) || x.signers!.includes(str(c.cs.recovery)) || x.signers!.every(own);
-      if (!confirmed && isAdminKey) {
-        // One admin cannot leave fewer than the threshold admin people with an unsuspended key.
-        const standing = new Set([...keys].filter(([k]) => k !== target && !isSuspended(k, x.t!)).map(([, p]) => p))
-          .size;
-        if (standing < (c.cs.threshold as number)) {
-          changeWhy.set(x.id, 'would-freeze');
-          changeFindings.set(x.id, []);
-          continue;
-        }
-      }
-      changeWhy.set(x.id, null);
-      changeFindings.set(x.id, recordSuspend(x, confirmed));
-    } else {
-      const bad = evalReinstate(x, c);
-      changeWhy.set(x.id, bad);
-      const dropped = !bad && !isAdminKey && x.signers!.some((s) => isSuspended(s, x.t!));
-      changeFindings.set(x.id, dropped ? ['admin-key-suspended'] : []);
-      if (!bad) {
-        into(liftedBy, str(x.cs.lifts), x.t!);
-        reinstates.push({ k: x, c });
-      }
-    }
+    } else readReinstate(x);
   }
-  // Reinstatements again, with every suspension known, to a fixed point (11.13.5): one that falls
-  // lets the suspension it lifted apply again, which can make another fall. They only fall, so
-  // this ends within as many rounds as there are reinstatements.
+  // Reinstatements again, with every confirmed suspension known, to a fixed point: one that
+  // falls lets the suspension it lifted apply again, which can make another fall. They only
+  // fall, so this ends within as many rounds as there are reinstatements, in any order.
   for (let changed = true; changed; ) {
     changed = false;
     for (const { k, c } of reinstates) {
       if (changeWhy.get(k.id) !== null) continue;
-      if (countingAdmins(c, k.signers!, str(k.cs.personId), k.t!) >= (c.cs.threshold as number)) continue;
+      if (votes(adminKeys(c), k.signers!, k.t!) >= (c.cs.threshold as number)) continue;
       changeWhy.set(k.id, 'too-few-admins');
-      changeFindings.set(k.id, []);
       const list = liftedBy.get(str(k.cs.lifts))!;
       list.splice(list.indexOf(k.t!), 1);
       changed = true;
     }
   }
-  for (const { k, c } of reinstates)
-    if (changeWhy.get(k.id) === null && k.signers!.some((s) => adminKeys(c).has(s) && markedBelow(s, k.t!)))
-      changeFindings.set(k.id, [...(changeFindings.get(k.id) ?? []), 'marked-suspect-below-threshold'].sort());
+  // The last reading: pauses and enrolments again, in time order, with the confirmed suspensions
+  // and the reinstatements that stand. A confirmed suspension takes back the pauses and enrolment
+  // signatures its key made from E; a pause takes back nothing.
+  pausesOf = new Map();
+  enrolled = new Map();
+  enrolOwner = new Map();
+  enrolDropped.clear();
   // The charter in force at t, now that every charter is read: a step function over time.
   const steps: { t: number; c: Item }[] = [];
   {
@@ -840,6 +877,31 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     return found;
   };
+  const enrolMarked = new Set<string>();
+  for (const x of [
+    ...of('keyChange').filter((k) => k.cs.change === 'suspend' && !confirmedIds.has(k.id)),
+    ...of('enrolment'),
+  ].sort(inTimeOrder)) {
+    if (x.kind === 'keyChange') {
+      commitSuspend(x, readSuspend(x));
+      continue;
+    }
+    readEnrolment(x, inForce);
+  }
+  for (const e of of('enrolment')) {
+    const ch = charters.get(str(e.cs.charter));
+    if (enrolWhy.get(e.id) === null && e.signers!.some((s) => adminKeys(ch!).has(s) && markedByPause(s, e.t!)))
+      enrolMarked.add(e.id);
+  }
+  for (const { k, c } of reinstates) {
+    if (changeWhy.get(k.id) !== null) continue;
+    const keys = adminKeys(c);
+    const flags = [
+      ...(k.signers!.some((s) => keys.has(s) && confirmedAt(s, k.t!)) ? ['admin-key-suspended'] : []),
+      ...(k.signers!.some((s) => keys.has(s) && markedByPause(s, k.t!)) ? ['marked-suspect-by-pause'] : []),
+    ];
+    changeFindings.set(k.id, flags);
+  }
   // Restart and one-admin histories, each charter once (11.13.3).
   const lineage = new Map<string, { restart: boolean; oneAdmin: boolean }>();
   const oneAdmin = (c: Item) => adminPersons(c).size === 1 || c.cs.threshold === 1;
@@ -850,45 +912,22 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       oneAdmin: oneAdmin(c) || (pred?.oneAdmin ?? false),
     });
   }
-  // ---- enrolments (11.13.4), in time order ----
-  const enrolWhy = new Map<string, string | null>();
-  const enrolDropped = new Set<string>();
-  const enrolMarked = new Set<string>();
-  const owner = new Map<string, string>();
-  for (const e of of('enrolment').sort(byTime)) {
-    const r = enrolWhyWith(e, inForce);
-    let why = r.why;
-    const dropped = r.dropped;
-    const key = str(e.cs.staffKey);
-    if (why === null) {
-      const first = owner.get(key);
-      if (first === undefined) owner.set(key, str(e.cs.personId));
-      else if (first !== e.cs.personId) why = 'key-other-person';
-    }
-    enrolWhy.set(e.id, why);
-    if (dropped) enrolDropped.add(e.id);
-    const keys = charters.get(str(e.cs.charter))
-      ? adminKeys(charters.get(str(e.cs.charter))!)
-      : new Map<string, string>();
-    if (why === null && e.signers!.some((s) => keys.has(s) && markedBelow(s, e.t!))) enrolMarked.add(e.id);
-  }
   const validEnrolments = of('enrolment').filter((e) => enrolWhy.get(e.id) === null);
-  const validByKey = new Map<string, Item[]>();
-  for (const e of validEnrolments) into(validByKey, str(e.cs.staffKey), e);
+  const validByKey = enrolled;
   const enrolmentsOf = (key: string, person: string) =>
     (validByKey.get(key) ?? []).filter((e) => e.cs.personId === person);
   const enrolmentsOut: Validity[] = of('enrolment').map((e) => {
     const why = enrolWhy.get(e.id);
     const flags = [
       ...(enrolDropped.has(e.id) ? ['admin-key-suspended'] : []),
-      ...(enrolMarked.has(e.id) ? ['marked-suspect-below-threshold'] : []),
+      ...(enrolMarked.has(e.id) ? ['marked-suspect-by-pause'] : []),
     ];
     return { id: e.id, valid: !why, findings: why ? [why] : flags };
   });
 
   const keyChangesOut: Validity[] = of('keyChange').map((k) => {
     const why = changeWhy.get(k.id);
-    return { id: k.id, valid: !why, findings: why ? [why] : (changeFindings.get(k.id) ?? []) };
+    return { id: k.id, valid: !why, findings: why ? [why] : [...(changeFindings.get(k.id) ?? [])].sort() };
   });
   const chartersOut: Validity[] = [...charters.values()].map((c) => {
     const why = charterWhy.get(c.id) ?? null;
@@ -909,7 +948,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   });
   const activePeople = (t: number): number =>
     new Set(
-      validEnrolments.filter((e) => e.t! <= t && !isSuspended(str(e.cs.staffKey), t)).map((e) => str(e.cs.personId)),
+      validEnrolments.filter((e) => e.t! <= t && !stoppedAt(str(e.cs.staffKey), t)).map((e) => str(e.cs.personId)),
     ).size;
 
   // ---- sign-offs: pass 1, each on its own (11.13.9, first table) ----
@@ -945,8 +984,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (t < timeSeconds(enrolment.cs.validFrom)!) s.findings.push('before-valid-from');
     const role = MEANINGS[s.cs.meaning as Meaning];
     if (role !== undefined && !(enrolment.cs.roles as string[]).includes(role)) s.findings.push('role-not-held');
-    s.findings.push(...suspendedAt(s.signer, t));
-    if (markedBelow(s.signer, t)) s.findings.push('marked-suspect-below-threshold');
+    s.findings.push(...suspensionFindings(s.signer, t));
     const gap = t - timeSeconds(s.cs.signedAt)!;
     if (gap < -300) s.findings.push('device-after-dated');
     if (gap > (s.charter.cs.gapLimitSeconds as number)) s.findings.push('gap');
@@ -982,9 +1020,8 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   for (const s of signoffs) into(bySubject, str(s.cs.subject), s);
   /**
    * What pass 3 needs about one record, worked out once (11.13.9). Its makers: for each made or
-   * corrected whose proof verifies, the person of its key's valid enrolment and, failing safe,
-   * every person any enrolment of that key names. Then the earliest times that matter, by loops
-   * (a record can carry very many sign-offs).
+   * corrected whose proof verifies, the person its key has a valid enrolment to. Then the
+   * earliest times that matter, by loops (a record can carry very many sign-offs).
    */
   type RecordFacts = {
     makers: Set<string>;
@@ -1003,9 +1040,10 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     let firstCountedMade = Infinity;
     for (const x of same) {
       if ((x.cs.meaning !== 'made' && x.cs.meaning !== 'corrected') || x.signer === undefined) continue;
-      const named = enrolmentsByKey.get(x.signer) ?? [];
-      if (named.length === 0) continue;
-      for (const e of named) makers.add(str(e.cs.personId));
+      // The maker: the person the key has valid enrolments to (one at most), never the id it claims.
+      const maker = validByKey.get(x.signer)?.[0];
+      if (!maker) continue;
+      makers.add(str(maker.cs.personId));
       if (x.cs.meaning === 'made' && x.t !== undefined && x.t < firstMakerMade) firstMakerMade = x.t;
     }
     let firstOuterReview = Infinity;
@@ -1068,7 +1106,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
         !adminKeys(c!).has(cp.signers![0]) ||
         otherPersonsStaffKey(cp.signers![0], adminKeys(c!).get(cp.signers![0])!, cp.t!)
           ? 'not-allowed'
-          : isSuspended(cp.signers![0], cp.t!)
+          : stoppedAt(cp.signers![0], cp.t!)
             ? 'signer-suspended'
             : null),
     );
