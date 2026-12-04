@@ -34,6 +34,13 @@ export const chain = {
   'app.chain.progress.params': 'Die öffentlichen Parameter werden heruntergeladen (nur beim ersten Mal)…',
   'app.chain.progress.answer': 'Die Antwort wird zurückgesendet…',
   'app.chain.progress.readingAnswer': 'Die Antwort wird aus dem Netzwerk gelesen…',
+  'app.chain.progress.begin': 'Wird gestartet…',
+  'app.chain.progress.readingClaims': 'Der Smart Contract für Belege wird aus dem Netzwerk gelesen…',
+  'app.chain.progress.preparingClaim': 'Der Beleg wird auf Ihrem Gerät vorbereitet…',
+  'app.chain.progress.provingClaim':
+    'Der Beweis wird auf Ihrem Gerät erstellt. Ein Beleg ist aufwendiger als andere Vorgänge: Das kann einige Minuten dauern…',
+  'app.chain.progress.downloaded':
+    'Die Beweisdateien werden heruntergeladen (nur beim ersten Mal): {have} von {total} MB…',
   'app.chain.progress.unconfirmed':
     'Die Verbindung brach beim Senden ab. Diese Seite prüft deshalb, ob es Midnight erreicht hat. Das kann bis {time} dauern. Lassen Sie diesen Tab geöffnet.',
   'app.chain.working': 'In Arbeit…',

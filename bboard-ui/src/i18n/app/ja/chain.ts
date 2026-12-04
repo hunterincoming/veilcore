@@ -33,6 +33,12 @@ export const chain = {
   'app.chain.progress.params': '公開パラメーターをダウンロードしています（初回のみ）…',
   'app.chain.progress.answer': '回答を送り返しています…',
   'app.chain.progress.readingAnswer': 'ネットワークから回答を読み込んでいます…',
+  'app.chain.progress.begin': '開始しています…',
+  'app.chain.progress.readingClaims': 'ネットワークからクレーム用のコントラクトを読み込んでいます…',
+  'app.chain.progress.preparingClaim': 'お使いの端末でクレームを準備しています…',
+  'app.chain.progress.provingClaim':
+    'お使いの端末で証明を作成しています。クレームはほかの操作より重いため、数分かかることがあります…',
+  'app.chain.progress.downloaded': '証明用のファイルをダウンロードしています（初回のみ）：{have} / {total} MB…',
   'app.chain.progress.unconfirmed':
     '送信中に接続が切れたため、このページでMidnightに届いたかを確認しています。{time}までかかることがあります。このタブは開いたままにしてください。',
   'app.chain.working': '処理中…',

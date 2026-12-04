@@ -33,6 +33,12 @@ export const chain = {
   'app.chain.progress.params': 'Descargando los parámetros públicos (solo la primera vez)…',
   'app.chain.progress.answer': 'Enviando la respuesta…',
   'app.chain.progress.readingAnswer': 'Leyendo la respuesta desde la red…',
+  'app.chain.progress.begin': 'Empezando…',
+  'app.chain.progress.readingClaims': 'Leyendo el contrato de afirmaciones desde la red…',
+  'app.chain.progress.preparingClaim': 'Preparando la afirmación en su dispositivo…',
+  'app.chain.progress.provingClaim':
+    'Generando la prueba en su dispositivo. Una afirmación pesa más que otras operaciones: puede tardar unos minutos…',
+  'app.chain.progress.downloaded': 'Descargando los archivos de prueba (solo la primera vez): {have} de {total} MB…',
   'app.chain.progress.unconfirmed':
     'La conexión se cortó durante el envío, así que esta página está comprobando si llegó a Midnight. Puede tardar hasta las {time}. Mantenga esta pestaña abierta.',
   'app.chain.working': 'Trabajando…',
