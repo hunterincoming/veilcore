@@ -78,4 +78,8 @@ export const handover = {
     'VeilCore bloque ces enregistrements pendant qu’il annule un changement de serrures fait par quelqu’un d’autre. Contactez VeilCore avant de réessayer.',
   'app.handover.problem.onHoldUntil':
     'VeilCore bloque ces enregistrements après avoir annulé un changement de serrures fait par quelqu’un d’autre. Jusqu’au {time}, seul le changement signalé à VeilCore peut se poursuivre : si c’est le vôtre, appuyez sur « Continuer » sur l’appareil qui l’a commencé. Sinon, contactez VeilCore.',
+  'app.handover.problem.unsupported':
+    'VeilCore ne peut pas encore changer les serrures : son serveur n’a pas encore été mis à jour pour cela. Rien n’a été enregistré ni envoyé. Réessayez dans quelques jours.',
+  'app.handover.restoreElsewhere':
+    'Les serrures des enregistrements de cet appareil ont été remplacées par d’autres que celles de ce fichier, donc cet appareil garde ses anciennes serrures. Rien n’a été modifié. Si personne de confiance ne les a changées, quelqu’un qui a votre ancien fichier de sauvegarde l’a peut-être fait : contactez VeilCore et gardez ce fichier.',
 } satisfies Partial<AppTranslation>;

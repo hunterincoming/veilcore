@@ -95,7 +95,9 @@ test('change the locks: the old key opens nothing after, the new one holds the r
     'PUT /api/holder/move': (route, _url, body) => {
       const k = keyOf(route);
       if (gone(k)) return json(route, 410, { code: 'key-changed' });
-      const b = body as { kind: string; rows: Row[] };
+      const b = body as { to?: unknown; kind: string; rows: Row[] };
+      // The check before step 1 (hand-over.ts checkServerCanMove): an empty request, refused.
+      if (typeof b.to !== 'string') return json(route, 400, { error: 'to must be the new holder key' });
       for (const r of b.rows) staged.set(`${b.kind}:${r.id}`, r);
       return json(route, 200, { staged: b.rows.length, rejected: [], waiting: 0 });
     },
@@ -196,5 +198,53 @@ test('change the locks: the old key opens nothing after, the new one holds the r
   // And the app opens it with the new keys.
   await page.locator('[data-handover-records]').click();
   await expect(page.getByText('Blue Window').first()).toBeVisible({ timeout: 60_000 });
+  expectNoErrors(errors);
+});
+
+test('an older server that can’t change the locks: said before any file is saved, and nothing is sent', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const holder = randomBytes(32).toString('hex');
+  let moves = 0;
+  await isolate(page, {
+    'GET /api/records': (route, url) =>
+      json(route, 200, url.searchParams.has('limit') ? { records: [], nextCursor: null, limit: 100 } : []),
+    'GET /api/licenses': (route, url) =>
+      json(route, 200, url.searchParams.has('limit') ? { licenses: [], nextCursor: null, limit: 100 } : []),
+    'GET /api/disclosures': (route) => json(route, 200, []),
+    'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+    // The registry from before changing keys: no such route (its catch-all answer).
+    'PUT /api/holder/move': (route) => {
+      moves++;
+      return json(route, 404, { error: 'not found' });
+    },
+    'POST /api/holder/move': (route) => {
+      moves++;
+      return json(route, 404, { error: 'not found' });
+    },
+  });
+  await page.addInitScript((h) => {
+    if (!localStorage.getItem('veilcore.holder.v1')) localStorage.setItem('veilcore.holder.v1', h);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, holder);
+  await holdVaultKey(page, newVaultKey());
+  await page.goto('/settings/hand-over');
+  const password = 'practice backup password';
+  await page.getByLabel('Password for the backup file').fill(password);
+  await page.getByLabel('Type it again').fill(password);
+  let downloaded = false;
+  page.on('download', () => {
+    downloaded = true;
+  });
+  await page.locator('[data-handover-save]').click();
+  await expect(page.locator('[data-handover-problem]')).toContainText(
+    'VeilCore can’t change the locks yet: its server hasn’t been updated for it. Nothing was saved or sent.',
+  );
+  // No file, no new keys kept, and only the one check was asked.
+  expect(downloaded).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'))).toBeNull();
+  expect(moves).toBe(1);
+  await expect(page.locator('[data-handover-check]')).toHaveCount(0);
   expectNoErrors(errors);
 });

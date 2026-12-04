@@ -76,4 +76,8 @@ export const handover = {
     'VeilCore mantiene retenidos estos registros mientras revierte un cambio de cerraduras que hizo otra persona. Contacte a VeilCore antes de volver a intentarlo.',
   'app.handover.problem.onHoldUntil':
     'VeilCore mantiene retenidos estos registros tras revertir un cambio de cerraduras que hizo otra persona. Hasta {time}, solo puede seguir el cambio que se indicó a VeilCore: si es el suyo, pulse «Seguir» en el dispositivo donde lo empezó. Si no, contacte a VeilCore.',
+  'app.handover.problem.unsupported':
+    'VeilCore todavía no puede cambiar las cerraduras: su servidor aún no se ha actualizado para ello. No se guardó ni se envió nada. Vuelva a intentarlo en unos días.',
+  'app.handover.restoreElsewhere':
+    'Las cerraduras de los registros de este dispositivo se cambiaron por otras distintas de las de este archivo, así que este dispositivo conserva sus cerraduras anteriores. No se cambió nada. Si nadie de su confianza las cambió, puede haberlo hecho alguien que tiene su archivo de copia anterior: contacte a VeilCore y guarde este archivo.',
 } satisfies Partial<AppTranslation>;

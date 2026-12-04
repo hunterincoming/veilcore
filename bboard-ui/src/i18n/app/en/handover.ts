@@ -76,4 +76,8 @@ export const handover = {
     'VeilCore is holding these records while it reverses a change of locks someone else made. Contact VeilCore before trying again.',
   'app.handover.problem.onHoldUntil':
     'VeilCore is holding these records after reversing a change of locks someone else made. Until {time}, only the change VeilCore was told about can go ahead: if it’s yours, press Carry on, on the device that started it. Otherwise contact VeilCore.',
+  'app.handover.problem.unsupported':
+    'VeilCore can’t change the locks yet: its server hasn’t been updated for it. Nothing was saved or sent. Try again in a few days.',
+  'app.handover.restoreElsewhere':
+    'The locks on this device’s records were changed to different ones than this file’s, so this device keeps its old locks. Nothing was changed. If nobody you trust changed them, someone holding your old backup file may have: contact VeilCore, and keep this file.',
 };

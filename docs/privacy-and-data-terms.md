@@ -143,6 +143,7 @@ The registry (`veilcore-api`), hosted on Railway.
 | What the holder chooses to show on the check page | Yes (public by ID) | Until turned off or deleted | `disclosure_grants` |
 | The holder key | Only `h1:` + SHA-256 | As long as the records; afterwards in each tombstone and in `fingerprint_holders` | `holder-key.js` |
 | Every proof code a holder key has held, with that key's digest and when first held | Yes | Never deleted (stops another key taking over an old proof code) | `fingerprint-holders.js` |
+| Changing the locks: rows sealed again under the new vault key, staged until the move (`holder_move_rows`); a snapshot of every row each move moved, in every table that names a holder (`holder_move_snapshot`); what a reversal took from the receiving key (`holder_move_quarantine`); an append-only log of moves, reversal requests, reversals and hold changes, by key digest, with times and the operator's note (`holder_move_log`) | Sealed rows stay sealed; the log and the unsealed columns of the snapshot (proof codes, first-seen dates, grants, deliveries, tombstones) are readable | Staged 7 days; snapshot 14 days (the reversal window), including a record deleted after the move, so a leaver can't put a deletion beyond reversal; quarantine 30 days after the reversal; all removed hourly (`sweep`). The log is never deleted (triggers refuse it) and is in every backup | `holder-move.js` (veilcore-api), `docs/reverse-a-key-change.md` |
 | The account copy (the backup file's contents except the records and codes still being received: keys, lab codes, licence and deal keys) and its slots (passkey, recovery sheet) | No: AES-256-GCM, padded; SHA-256 of tokens only. The registry sees which slots open which copy and their kind, the size bucket, when saved or checked, and each slot's `wrap` fingerprint (API #10); timing and address could let it guess the holder (`account-copy.mjs` header) | Until "Stop saving with VeilCore" | `lineage/account-copy.mjs` |
 | Lab codes: source record, receiving account and time, a tag for the recipient; quantity, note and sample details locked with a key in the lab code | Partly | No set period | `lineage/transfer.mjs` |
 | Labs: public key, name, role, website, the operator's name-check record and note, signatures; receipts and reports private to holder, lab and sender unless shown | Yes | No set period | `lineage/attesters.mjs` |
@@ -224,9 +225,12 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
   Settings) holds the keys.
 - **Delete**: "Delete this record" (`DELETE /api/records`, registry 17 Nov 2026) removes the
   record's body, locked copy, sharing choices and license lines; "Stop saving with VeilCore"
-  deletes the account copy and every slot. Anything else by email with the IDs.
+  deletes the account copy and every slot. Anything else by email with the IDs. Exception: within
+  14 days of a change of locks, the record stays, sealed, in that change's snapshot until the 14
+  days end. Deleting it from the snapshot too was considered and not done: a leaver who changed
+  the locks first could then delete records beyond the operator's reversal.
 - **What stays**: anything on Midnight or Bitcoin; the record's tombstone (ID, holder key digest,
-  proof code, deletion time: `tombstones.js`); `fingerprint_holders`; parent links and obligations already recorded; lab
+  proof code, deletion time: `tombstones.js`); `fingerprint_holders`; the log of changed locks (`holder_move_log`); parent links and obligations already recorded; lab
   signatures; earlier backups until removed; copies others hold.
 - **Correct**: a sealed record can't change; a correction is a new record pointing to it
   (`docs/corrections.md`).

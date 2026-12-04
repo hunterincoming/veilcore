@@ -111,6 +111,12 @@ export const policyEn = {
   'm.pp.server.holder.read': 'We keep only a one-way digest of it.',
   'm.pp.server.holder.keep':
     'As long as your records, and after that beside each deleted record and each proof code you held',
+  'm.pp.server.keychange.t':
+    'Changing the locks (Settings, “Change the locks”): your records and agreements locked again with the new key while they wait to move; for each change, a copy of every row it moved, as it was; if we reverse a change someone else made with your old backup file, what their key held; and a log linking the one-way digest of each old holder key to the new one, with the times and our notes on any reversal (who asked, by role, and how we checked)',
+  'm.pp.server.keychange.read':
+    'Records and agreements stay locked. We can read the log, and the parts of the copy that were never locked (proof codes, dates, sharing choices, deliveries).',
+  'm.pp.server.keychange.keep':
+    'Waiting to move: 7 days. The copy of each change: 14 days, so that a change someone else made can be reversed. A record you delete in those 14 days stays in it, locked, until they end. What a reversal took: 30 days. The log: for good, because it shows which key held your records when, and it is in our backups.',
   'm.pp.server.copy.t':
     '“Saved with VeilCore”: one locked copy of what your backup file holds except the records themselves and a code you’re still receiving (your keys, lab codes, and license and deal keys), and a locked key for each way in (a passkey or a recovery sheet)',
   'm.pp.server.copy.read':
@@ -243,10 +249,10 @@ export const policyEn = {
     'On your records page, under More: “Export all records” downloads what this browser holds, and “Download your records and agreements from VeilCore” downloads your records, licenses and sharing choices as our server holds them. That download leaves out deliveries and their sample details, lab reports and signatures, royalty obligations, license invites, agreement messages, prove requests and per-record timestamps; open deliveries and lab reports from the delivery in the app. Your keys are in your backup file (Settings, “Download a copy”). For anything else, write to us.',
   'm.pp.rights.delete.t': 'Delete',
   'm.pp.rights.delete.p':
-    '“Delete this record” on a record’s page removes its details, its locked copy and anything you shared from our server for good. “Stop saving with VeilCore” in Settings deletes your saved copy and every way in to it. For anything else, such as agreement messages, deliveries or everything at once, email hunter@veilcore.org with the IDs.',
+    '“Delete this record” on a record’s page removes its details, its locked copy and anything you shared from our server for good. “Stop saving with VeilCore” in Settings deletes your saved copy and every way in to it. For anything else, such as agreement messages, deliveries or everything at once, email hunter@veilcore.org with the IDs. If you changed the locks in the last 14 days, a locked copy of a deleted record stays in that change’s copy until the 14 days end.',
   'm.pp.rights.keep.t': 'What can’t be deleted',
   'm.pp.rights.keep.p':
-    'Anything on Midnight or Bitcoin. After a record is deleted, our server keeps its ID, its proof code, when it was deleted and a one-way digest of your holder key, so its check links can say it was deleted by its holder and nobody can reuse it. It also keeps, for good, each proof code a holder key has held, with that digest and when it was first held. Parent links and obligations already recorded stay, and so do signatures a lab already made. Backups made before the deletion keep their copy until they are removed. Copies other people already have, such as a check link you sent, stay with them.',
+    'Anything on Midnight or Bitcoin. After a record is deleted, our server keeps its ID, its proof code, when it was deleted and a one-way digest of your holder key, so its check links can say it was deleted by its holder and nobody can reuse it. It also keeps, for good, each proof code a holder key has held, with that digest and when it was first held. Parent links and obligations already recorded stay, and so do signatures a lab already made. Backups made before the deletion keep their copy until they are removed. Copies other people already have, such as a check link you sent, stay with them. The log of changed locks stays too.',
   'm.pp.rights.fix.t': 'Correct',
   'm.pp.rights.fix.p':
     'A sealed record can’t change. To correct one, you seal a new record that points to the old one.',

@@ -1,8 +1,8 @@
 // What a deleted record's check page says about its date (VerifyPage DeletedRecord). A date is
 // checked on Midnight only for the link's own proof code. When this page checked the block, it
-// says before or after the deletion only from its own comparison (deletedAt is to the minute, so
-// a block inside that minute is said plainly); otherwise it repeats the registry's answer as
-// the registry's.
+// says before or after the deletion only from its own comparison (deletedAt is to the day since
+// 4 Dec 2026, to the minute before, so a block inside that day or minute is said plainly);
+// otherwise it repeats the registry's answer as the registry's.
 // SPDX-License-Identifier: Apache-2.0
 
 import type { AppKey } from '../../i18n/app/en';
@@ -15,7 +15,12 @@ export type DeletedDateInput = {
   /** The registry's answer (outside its clock-skew window): 'before' or 'after' the deletion, or unknown. */
   readonly relative?: string;
   readonly deletedAt?: string;
+  /** How precise deletedAt is: 'day' from a current registry; an older one gave the minute. */
+  readonly deletedAtPrecision?: string;
 };
+
+/** How long after deletedAt the deletion may really have been. */
+export const deletedWithin = (precision: string | undefined): number => (precision === 'day' ? 86_400_000 : 60_000);
 
 export const deletedDateKey = (i: DeletedDateInput): AppKey => {
   const rel = i.relative === 'before' || i.relative === 'after' ? i.relative : undefined;
@@ -27,7 +32,7 @@ export const deletedDateKey = (i: DeletedDateInput): AppKey => {
         ? undefined
         : block < deleted
           ? 'before'
-          : block >= deleted + 60_000
+          : block >= deleted + deletedWithin(i.deletedAtPrecision)
             ? 'after'
             : undefined;
     return order === 'before'

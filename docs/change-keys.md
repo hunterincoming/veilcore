@@ -36,11 +36,21 @@ checked are kept per holder key in this browser. They move to the new key with e
 Other devices still on the old key say that the locks were changed on another device, and offer
 to open the new backup file. Opening it there takes the new keys. It moves that device's own
 documents kept on this device only, unsent records and corrections being checked to the new key.
-The switch happens only once the registry has said the old key was handed over.
+The switch happens only once the registry has said the old key was handed over **to that file's
+key**: the device first reads once under the old key (it must answer `410 key-changed`), then asks
+the move again for the file's key, which for a handed-over key only says whether it went there
+(`{ moved: true, already: true }`) and never moves anything. If the old key went to a different
+key (someone else holding the old backup changed the locks first), the device keeps its old key
+and says so plainly. Switching would put it on a key that holds nothing, send its unsent records
+there, and leave VeilCore unable to finish reversing the other person's change.
 
 If the page closes, the phone loses signal or the battery dies part way, nothing is lost. Open
 the page again on the same device and choose **Carry on**. If everything was already sent, the
 app finishes by itself the next time it opens (only once you have confirmed step 2).
+
+Before step 1 saves anything, the page checks that VeilCore's server can change locks (an older
+one can't). If it can't, the page says so and nothing is made, saved or sent. The same check
+stops early if the locks were already changed, or are held after a reversal.
 
 ## What it can't do
 
@@ -77,8 +87,11 @@ Say this plainly to anyone who asks.
   the locks. Do it as soon as someone leaves. If they get there first, the page says so and shows
   two codes (the stored forms of the old key and of your new key; neither is a key). Contact
   VeilCore with them. The operator can reverse the change and hold the old key for your new key
-  while you finish (registry `docs/reverse-a-key-change.md`). Your own change stays staged at the
-  registry meanwhile: staging for one new key never touches another's.
+  while you finish (registry `docs/reverse-a-key-change.md`). Then choose **Carry on** on the
+  device that started the change: it reads your records again, locks them with the new key, sends
+  them and moves them. Anything you had already sent before the other person's change is kept for
+  7 days (staging for one new key never touches another's), but you don't need it: often nothing
+  was sent yet, and Carry on sends it all.
 - **Records still waiting to be sent** (made or changed here before VeilCore had them) stop the
   change until they have gone. Otherwise they'd be left behind under the old key.
 - **An older passkey copy** (from before November 2026) can only be deleted with that passkey. It

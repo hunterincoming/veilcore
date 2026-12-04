@@ -22,6 +22,7 @@ import {
   beginHandOver,
   cancelHandOver,
   checkNewKeysBackup,
+  checkServerCanMove,
   confirmHandOver,
   newKeysBackupText,
   pendingHandOver,
@@ -66,6 +67,8 @@ export const HandOverPage: React.FC = () => {
     setProblem(undefined);
     setSaving(true);
     try {
+      // Nothing is made or saved for a server that can't change keys (an older one).
+      await checkServerCanMove();
       const p = beginHandOver();
       setPending(p);
       const text = await newKeysBackupText(p, pw);

@@ -217,6 +217,8 @@ type VerifyResult = {
   /** Its holder deleted it (registry tombstones): said so, never "not found". */
   deleted?: boolean;
   deletedAt?: string;
+  /** 'day' from a current registry (the day only); an older one gave the minute. */
+  deletedAtPrecision?: string;
   /** For a deleted record: whether its anchor landed before or after the deletion. */
   anchoredRelativeToDeletion?: string;
   id?: string;
@@ -390,6 +392,7 @@ export const CheckPageInvite: React.FC<{
 export const DeletedRecord: React.FC<{
   id: string;
   deletedAt?: string;
+  deletedAtPrecision?: string;
   anchored: boolean;
   relative?: string;
   fp: string | null;
@@ -399,14 +402,20 @@ export const DeletedRecord: React.FC<{
    * the same date this card shows.
    */
   date: DeletedDate;
-}> = ({ id, deletedAt, anchored, relative, fp, storedFp, date }) => {
+}> = ({ id, deletedAt, deletedAtPrecision, anchored, relative, fp, storedFp, date }) => {
   const tr = useT();
   const { t } = tr;
   const bound = deletedBound(fp, storedFp);
   const { anchor, network, reported } = date;
   const checked = bound && anchor !== undefined && anchor !== 'checking' && anchor.status === 'checked' ? anchor : null;
   const deletedMs = deletedAt ? Date.parse(deletedAt) : NaN;
-  const key = deletedDateKey({ checkedBlockTime: checked?.blockTime, anchored, relative, deletedAt });
+  const key = deletedDateKey({
+    checkedBlockTime: checked?.blockTime,
+    anchored,
+    relative,
+    deletedAt,
+    deletedAtPrecision,
+  });
   const dated = checked ? t(key, { block: String(checked.blockHeight), date: utcStamp(checked.blockTime) }) : t(key);
   return (
     <Paper sx={{ p: 4, textAlign: 'center' }} data-deleted-record="" data-deleted-bound={bound ? 'yes' : 'no'}>
@@ -415,7 +424,10 @@ export const DeletedRecord: React.FC<{
       </Typography>
       {deletedAt && !Number.isNaN(deletedMs) && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {t('app.verify.deleted.when', { date: utcStamp(deletedAt) })}
+          {/* The day only, as the registry now gives it; an older registry's minute as before. */}
+          {t('app.verify.deleted.when', {
+            date: deletedAtPrecision === 'day' ? utcDate(deletedAt) : utcStamp(deletedAt),
+          })}
         </Typography>
       )}
       <Typography variant="body2" color="text.secondary">
@@ -498,6 +510,7 @@ const isVerifyResult = (v: unknown): v is VerifyResult => {
     isParentLine(r.dam) &&
     bool(r.deleted) &&
     str(r.deletedAt) &&
+    str(r.deletedAtPrecision) &&
     str(r.anchoredRelativeToDeletion)
   );
 };
@@ -894,6 +907,7 @@ export const VerifyPage: React.FC = () => {
           <DeletedRecord
             id={idText(id, tr)}
             deletedAt={result.deletedAt}
+            deletedAtPrecision={result.deletedAtPrecision}
             anchored={!!result.anchored}
             relative={result.anchoredRelativeToDeletion}
             fp={fp}

@@ -79,4 +79,8 @@ export const handover = {
     'VeilCore hält diese Datensätze fest, während es einen Schlosswechsel rückgängig macht, den jemand anderes vorgenommen hat. Wenden Sie sich an VeilCore, bevor Sie es erneut versuchen.',
   'app.handover.problem.onHoldUntil':
     'VeilCore hält diese Datensätze fest, nachdem es einen Schlosswechsel eines anderen rückgängig gemacht hat. Bis {time} kann nur der Wechsel weitergehen, der VeilCore genannt wurde: Ist es Ihrer, tippen Sie auf „Weitermachen“ auf dem Gerät, auf dem er begonnen wurde. Sonst wenden Sie sich an VeilCore.',
+  'app.handover.problem.unsupported':
+    'VeilCore kann die Schlösser noch nicht wechseln: Sein Server wurde dafür noch nicht aktualisiert. Es wurde nichts gespeichert oder gesendet. Versuchen Sie es in ein paar Tagen erneut.',
+  'app.handover.restoreElsewhere':
+    'Die Schlösser der Datensätze dieses Geräts wurden auf andere gewechselt als die in dieser Datei, daher behält dieses Gerät seine alten Schlösser. Es wurde nichts geändert. Hat sie niemand gewechselt, dem Sie vertrauen, war es vielleicht jemand mit Ihrer alten Sicherungsdatei: Wenden Sie sich an VeilCore und bewahren Sie diese Datei auf.',
 } satisfies Partial<AppTranslation>;

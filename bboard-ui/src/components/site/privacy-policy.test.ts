@@ -112,13 +112,42 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('3 December 2026');
-    expect(policyDate('ja')).toBe('2026年12月3日');
-    expect(policyDate('de')).toBe('3. Dezember 2026');
+    expect(policyDate('en')).toBe('4 December 2026');
+    expect(policyDate('ja')).toBe('2026年12月4日');
+    expect(policyDate('de')).toBe('4. Dezember 2026');
   });
 });
 
 describe('what the English says', () => {
+  it('says what changing the locks keeps, why, and for how long (veilcore-api holder-move.js)', () => {
+    const row = ['t', 'read', 'keep'].map((k) => EN[`m.pp.server.keychange.${k}`]).join(' ');
+    // The log: linking old key to new, with times and our notes, for good, in backups.
+    expect(row).toMatch(
+      /log linking the one-way digest of each old holder key to the new one, with the times and our notes/,
+    );
+    expect(row).toMatch(
+      /The log: for good, because it shows which key held your records when, and it is in our backups\./,
+    );
+    // The copy of each change: 14 days, and a deleted record stays in it until then.
+    expect(row).toMatch(/The copy of each change: 14 days, so that a change someone else made can be reversed\./);
+    expect(row).toMatch(/A record you delete in those 14 days stays in it, locked, until they end\./);
+    // Quarantine and staged rows.
+    expect(row).toMatch(/What a reversal took: 30 days\./);
+    expect(row).toMatch(/Waiting to move: 7 days\./);
+    // Deleting a record says the exception, and what stays says the log.
+    expect(EN['m.pp.rights.delete.p']).toMatch(
+      /changed the locks in the last 14 days, a locked copy of a deleted record stays/,
+    );
+    expect(EN['m.pp.rights.keep.p']).toMatch(/The log of changed locks stays too\./);
+    // Every language says it, with the same numbers.
+    for (const [lang, dict] of Object.entries(TRANSLATIONS)) {
+      const said = ['keep', 'read', 't'].map((k) => dict[`m.pp.server.keychange.${k}`]).join(' ');
+      for (const n of ['7', '14', '30']) expect(said, `${lang} ${n}`).toContain(n);
+      expect(dict['m.pp.rights.delete.p'], lang).toContain('14');
+      expect(said, lang).not.toBe(row);
+    }
+  });
+
   it('lists what a spreadsheet import keeps in the browser, and for how long, in every language', () => {
     // The import's own keys (import-layouts.ts, bulk-import.ts, bulk-import-ledger.ts) by the
     // names the code uses: the remembered columns, the last import's rows, and its ledger.

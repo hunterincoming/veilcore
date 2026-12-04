@@ -34,7 +34,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { forgetHolderKey, holderKeyIfAny, setHolderKey } from './holder';
-import { clearKeyChanged, confirmKeyChanged } from './key-changed';
+import { clearKeyChanged, handedOverTo } from './key-changed';
 import {
   allKeys,
   clearCopyBackedUp,
@@ -776,9 +776,7 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
     const fileVault = vaultLine && isVaultKey(vaultLine) ? vaultLine : undefined;
     const current = holderKeyIfAny();
     if (current && current.toLowerCase() !== keyLine.trim().toLowerCase()) {
-      if (!(await confirmKeyChanged(current))) {
-        throw new Error('This browser is already using a different set of records. Nothing was changed.');
-      }
+      await mustHaveGoneTo(current, keyLine.trim());
       switchFromChangedKey(current, keyLine.trim());
     }
     if (fileVault) await checkVaultFits(fileVault, keyLine.trim());
@@ -813,12 +811,9 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
   const current = holderKeyIfAny();
   const fileKey = typeof v.holderKey === 'string' ? v.holderKey : undefined;
   // A device still on keys that were changed elsewhere (hand-over.ts) takes the new backup: only
-  // when the registry itself says this key was handed over.
-  const switching =
-    !!fileKey && !!current && current.toLowerCase() !== fileKey.toLowerCase() && (await confirmKeyChanged(current));
-  if (fileKey && current && current.toLowerCase() !== fileKey.toLowerCase() && !switching) {
-    throw new Error('This browser is already using a different set of records. Nothing was changed.');
-  }
+  // when the registry itself says this key was handed over to this file's key.
+  const switching = !!fileKey && !!current && current.toLowerCase() !== fileKey.toLowerCase();
+  if (switching && current && fileKey) await mustHaveGoneTo(current, fileKey);
   const lab = v.labSignature;
   const currentLab = loadAttester();
   if (lab && currentLab && !same((lab as { keypair?: unknown }).keypair, currentLab.keypair)) {
@@ -908,6 +903,18 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
  * moves to the new key, and the old key is let go, so the new backup's key is taken as on a new
  * device. Nothing is lost here: the registry holds everything under the new key already.
  */
+/**
+ * Refuses, with nothing changed, unless the registry says this device's key was handed over to the
+ * file's key. Handed over to another key: said plainly (third review, 4 Dec 2026). Anything else
+ * (not handed over, offline): the refusal this always gave.
+ */
+const mustHaveGoneTo = async (current: string, fileKey: string): Promise<void> => {
+  const where = await handedOverTo(current, fileKey);
+  if (where === 'to-file') return;
+  if (where === 'elsewhere') throw new Error(enT.t('app.handover.restoreElsewhere'));
+  throw new Error('This browser is already using a different set of records. Nothing was changed.');
+};
+
 const switchFromChangedKey = (from: string, to: string): void => {
   moveHolderStores(from, to);
   forgetHolderKey();

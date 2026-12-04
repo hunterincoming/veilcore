@@ -1,8 +1,11 @@
 // A second device still on keys that were changed on another device (hand-over.ts): Home says so
 // (key-changed.ts), and opening the new backup there takes the new keys and moves what that device
 // keeps per holder key (outbox.ts moveHolderStores). Only on the registry's own word that the old
-// key was handed over; otherwise the restore is refused as before and nothing moves. From the
-// second review of the change of locks (4 Dec 2026).
+// key was handed over TO THIS FILE'S KEY; otherwise the restore is refused and nothing moves. From
+// the second and third reviews of the change of locks (4 Dec 2026). The third found a device
+// switching to its own new file's key after someone else (a leaver holding the old backup) had
+// moved the old key elsewhere: its unsent records then went under a key that held nothing, and
+// VeilCore could never finish reversing the leaver's move.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubWebLocks } from './fixtures/web-locks';
 
@@ -33,21 +36,34 @@ beforeEach(() => {
   local.set('veilcore.unsure.v1', JSON.stringify({ [OLD]: { 'VEIL-U': { correctionId: 'VEIL-C' } } }));
 });
 
-/** The registry: 410 key-changed for the old key when `changed`, an ordinary answer otherwise. */
-const registry = (changed: boolean) =>
-  vi.fn((_u: string, init?: RequestInit) => {
+const LEAVER = 'ef'.repeat(32);
+const answer = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+/**
+ * The registry (veilcore-api holder-move.js): with the old key handed over to `movedTo`, it answers
+ * 410 key-changed to everything under it but the move, which only says where it went; with
+ * `movedTo` undefined the old key is still in use, and a move with nothing staged waits.
+ */
+const registry = (movedTo: string | undefined) =>
+  vi.fn((u: string, init?: RequestInit) => {
     const holder = new Headers(init?.headers).get('x-holder-key');
-    if (changed && holder === OLD)
-      return Promise.resolve(new Response(JSON.stringify({ code: 'key-changed' }), { status: 410 }));
-    return Promise.resolve(new Response(JSON.stringify({ records: [], nextCursor: null, limit: 1 }), { status: 200 }));
+    if (holder === OLD && init?.method === 'POST' && String(u).endsWith('/api/holder/move')) {
+      if (movedTo === undefined) return answer(409, { code: 'not-staged', waiting: 1 });
+      const to = (JSON.parse(typeof init.body === 'string' ? init.body : '{}') as { to?: string }).to;
+      return to === movedTo ? answer(200, { moved: true, already: true }) : answer(409, { code: 'moved-elsewhere' });
+    }
+    if (movedTo !== undefined && holder === OLD) return answer(410, { code: 'key-changed' });
+    return answer(200, { records: [], nextCursor: null, limit: 1 });
   });
+const calls = (f: ReturnType<typeof registry>) =>
+  f.mock.calls.map(([u, i]) => `${i?.method ?? 'GET'} ${new URL(String(u), 'http://x').pathname}`);
 
 const newBackup = () =>
   new File([JSON.stringify({ format: 'veilcore-backup', version: 3, holderKey: NEW, records: [] })], 'b.json');
 
 describe('a device on keys changed elsewhere opens the new backup', () => {
   it('takes the new keys, and what it kept moves with them', async () => {
-    vi.stubGlobal('fetch', registry(true));
+    vi.stubGlobal('fetch', registry(NEW));
     const { restoreAny } = await import('./backup');
     const r = await restoreAny(newBackup());
     expect(r.holderKey).toBe('restored');
@@ -58,18 +74,74 @@ describe('a device on keys changed elsewhere opens the new backup', () => {
     expect(deviceOnlyRecords()).toHaveProperty('VEIL-D');
   });
 
-  it('without the registry saying the old key was handed over: refused, nothing moves', async () => {
-    vi.stubGlobal('fetch', registry(false));
+  it('without the registry saying the old key was handed over: refused, nothing moves, no move is asked', async () => {
+    const f = registry(undefined);
+    vi.stubGlobal('fetch', f);
     const { restoreAny } = await import('./backup');
     await expect(restoreAny(newBackup())).rejects.toThrow('already using a different set of records');
     expect(local.get('veilcore.holder.v1')).toBe(OLD);
     expect(Object.keys(JSON.parse(local.get('veilcore.device-only.v1')!) as object)).toEqual([OLD]);
+    // A key still in use is never sent a move: only the read that asks whether it was handed over.
+    expect(calls(f)).toEqual(['GET /api/records']);
+  });
+
+  it('handed over to someone else’s key, not this file’s: refused plainly, the device keeps its old key and outbox', async () => {
+    // A leaver holding the old backup moved the old key to their own key first. This device opens
+    // the association's own new file (made for a change that never went through).
+    local.set(
+      'veilcore.handover.v1',
+      JSON.stringify({ from: OLD, to: NEW, vault: 'A'.repeat(43), startedAt: 1, backedUpAt: 2 }),
+    );
+    const f = registry(LEAVER);
+    vi.stubGlobal('fetch', f);
+    const { restoreAny } = await import('./backup');
+    const { enT } = await import('../i18n/translate');
+    await expect(restoreAny(newBackup())).rejects.toThrow(enT.t('app.handover.restoreElsewhere'));
+    expect(local.get('veilcore.holder.v1')).toBe(OLD);
+    for (const name of ['veilcore.device-only.v1', 'veilcore.outbox.v1', 'veilcore.unsure.v1'])
+      expect(Object.keys(JSON.parse(local.get(name)!) as object), name).toEqual([OLD]);
+    // The change under way is kept, so its page can still show the codes for VeilCore.
+    expect(JSON.parse(local.get('veilcore.handover.v1')!)).toMatchObject({ from: OLD, to: NEW });
+    expect(calls(f)).toEqual(['GET /api/records', 'POST /api/holder/move']);
+    // Said in every language (backup-words.ts).
+    const { errorWords } = await import('../i18n/error-words');
+    const { makeTranslator } = await import('../i18n/translate');
+    const packs = {
+      de: (await import('../i18n/app/de')).appDe,
+      es: (await import('../i18n/app/es')).appEs,
+      fr: (await import('../i18n/app/fr')).appFr,
+      ja: (await import('../i18n/app/ja')).appJa,
+    };
+    for (const [lang, pack] of Object.entries(packs)) {
+      const tr = makeTranslator(lang as keyof typeof packs, pack);
+      const said = errorWords(new Error(enT.t('app.handover.restoreElsewhere')), tr);
+      expect(said, lang).toBe(tr.t('app.handover.restoreElsewhere'));
+      expect(said, lang).not.toBe(enT.t('app.handover.restoreElsewhere'));
+    }
   });
 
   it('offline: not known, so not switched', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    const { restoreAny } = await import('./backup');
+    await expect(restoreAny(newBackup())).rejects.toThrow('already using a different set of records');
+    expect(local.get('veilcore.holder.v1')).toBe(OLD);
+  });
+});
+
+describe('only the registry’s exact word switches a device', () => {
+  it('a move that answers anything but “already there” is not taken for it', async () => {
+    // The read says the old key was handed over, but the move answers as if it had just moved now
+    // (not "already"): not what a handed-over key answers, so nothing is switched.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((u: string, init?: RequestInit) =>
+        init?.method === 'POST' && String(u).endsWith('/api/holder/move')
+          ? answer(200, { moved: true, records: 0, licences: 0 })
+          : answer(410, { code: 'key-changed' }),
+      ),
     );
     const { restoreAny } = await import('./backup');
     await expect(restoreAny(newBackup())).rejects.toThrow('already using a different set of records');

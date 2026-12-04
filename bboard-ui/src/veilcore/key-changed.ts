@@ -41,13 +41,11 @@ export const useKeyChanged = (): boolean =>
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
 /**
- * Whether this holder key was handed over, asked of the registry when this page hasn't heard it
- * yet: one small read (a page of one row), answered 410 key-changed for a key that was. Used
- * before a device on the old key takes the new backup (backup.ts restoreAny). Never true for a
- * registry that can't be reached: only the registry's own word switches a device over.
+ * Whether this holder key was handed over, asked of the registry now (whatever this page heard
+ * before): one small read (a page of one row), answered 410 key-changed for a key that was. Never
+ * true for a registry that can't be reached.
  */
-export const confirmKeyChanged = async (holder: string, fetchImpl: typeof fetch = fetch): Promise<boolean> => {
-  if (changed) return true;
+const askedKeyChanged = async (holder: string, fetchImpl: typeof fetch): Promise<boolean> => {
   try {
     const res = await fetchImpl(`${BASE}/api/records?limit=1`, {
       headers: { 'x-holder-key': holder },
@@ -63,4 +61,43 @@ export const confirmKeyChanged = async (holder: string, fetchImpl: typeof fetch 
     /* offline: not known, so not switched */
   }
   return false;
+};
+
+/**
+ * Where this device's old key went, before it takes a backup file's key (backup.ts restoreAny):
+ *   'to-file'    the registry says the old key was handed over to the file's key: switch;
+ *   'elsewhere'  it was handed over to a different key: keep the old key (third review of the
+ *                change of locks, 4 Dec 2026). Someone else holding the old backup may have
+ *                changed the locks first; switching would put this device on a key that holds
+ *                nothing, send its unsent records there, and stop VeilCore from finishing a
+ *                reversal to that key;
+ *   'unknown'    not handed over, or the registry can't be reached or doesn't say: keep it.
+ * Two requests, in this order: a read must answer 410 key-changed (a key that was handed over),
+ * and only then is the move asked again for the file's key, which for such a key only ever
+ * answers whether it went there ({ moved: true, already: true }) and never moves anything.
+ */
+export type HandedOver = 'to-file' | 'elsewhere' | 'unknown';
+
+export const handedOverTo = async (
+  holder: string,
+  fileKey: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<HandedOver> => {
+  if (!(await askedKeyChanged(holder, fetchImpl))) return 'unknown';
+  try {
+    const res = await fetchImpl(`${BASE}/api/holder/move`, {
+      method: 'POST',
+      headers: { 'x-holder-key': holder, 'content-type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ to: fileKey.trim().toLowerCase() }),
+    });
+    const body: unknown = await res.json().catch(() => undefined);
+    const b =
+      typeof body === 'object' && body !== null ? (body as { moved?: unknown; already?: unknown; code?: unknown }) : {};
+    if (res.status === 200 && b.moved === true && b.already === true) return 'to-file';
+    if (res.status === 409 && b.code === 'moved-elsewhere') return 'elsewhere';
+  } catch {
+    /* offline: not known */
+  }
+  return 'unknown';
 };

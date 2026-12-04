@@ -78,7 +78,8 @@ export class HandOverProblem extends Error {
       | 'busy'
       | 'waiting'
       | 'tooSoon'
-      | 'onHold',
+      | 'onHold'
+      | 'unsupported',
     readonly count?: number,
     /** For tooSoon and onHold: when it can go ahead (the registry's word, ISO). */
     readonly until?: string,
@@ -213,6 +214,23 @@ const call = async (method: string, path: string, holder: string, body?: unknown
   if (res.status === 429 && isObject(parsed) && parsed.code === 'move-too-soon')
     throw new HandOverProblem('tooSoon', undefined, until);
   return { status: res.status, body: parsed };
+};
+
+/**
+ * Before anything is made or saved: whether VeilCore's server can change keys at all. An empty
+ * staging request, which a server that can answers "400: to must be the new holder key" without
+ * looking further, and an older one answers 404. Without this, a new site against an older server
+ * saved a new backup file whose keys hold nothing, then said "try again" (third review, 4 Dec 2026).
+ * Also stops early, with the reason, for a key already handed over (410) or held (423).
+ */
+export const checkServerCanMove = async (): Promise<void> => {
+  const from = holderKeyIfAny()?.toLowerCase();
+  if (!from || !vaultKeyIfAny()) throw new HandOverProblem('noKeys');
+  const a = await call('PUT', '/api/holder/move', from, {});
+  if (a.status === 400) return;
+  if (a.status === 410) throw new HandOverProblem('elsewhere');
+  if (a.status === 404 || a.status === 405 || a.status === 501) throw new HandOverProblem('unsupported');
+  throw new HandOverProblem('refused');
 };
 
 /** Every row of one collection under the old key, a page at a time. */

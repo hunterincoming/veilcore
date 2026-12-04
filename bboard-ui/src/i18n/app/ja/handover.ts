@@ -77,4 +77,8 @@ export const handover = {
     'ほかの人が行った鍵の付け替えをVeilCoreが元に戻す間、これらの記録は保留されています。もう一度試す前にVeilCoreに連絡してください。',
   'app.handover.problem.onHoldUntil':
     'ほかの人が行った鍵の付け替えをVeilCoreが元に戻したため、これらの記録は保留されています。{time}までは、VeilCoreに伝えられた付け替えだけが進められます。あなたのものであれば、始めた端末で「続ける」を押してください。そうでなければVeilCoreに連絡してください。',
+  'app.handover.problem.unsupported':
+    'VeilCoreはまだ鍵を付け替えられません。サーバーがこの機能に対応するよう更新されていないためです。何も保存・送信していません。数日後にもう一度お試しください。',
+  'app.handover.restoreElsewhere':
+    'この端末の記録の鍵は、このファイルとは別の鍵に付け替えられています。そのため、この端末は古い鍵のままです。何も変更していません。信頼できる人が付け替えたのでなければ、古いバックアップファイルを持つ誰かが行った可能性があります。VeilCoreに連絡し、このファイルは保管しておいてください。',
 } satisfies Partial<AppTranslation>;

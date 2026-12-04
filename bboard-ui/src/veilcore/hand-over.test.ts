@@ -22,6 +22,12 @@ const standIn = () => {
   const held = new Map<string, { records: Row[]; licenses: Row[] }>();
   const staged = new Map<string, Row>();
   const retired = new Map<string, string>();
+  /** After an operator's reversal: the old key may read, and stage for and move to allowTo only. */
+  const holds = new Map<string, string>();
+  /** What a move took, for a reversal to put back (the registry's snapshot). */
+  const snapshots = new Map<string, { records: Row[]; licenses: Row[] }>();
+  /** An older registry, from before changing keys: no such route. */
+  let older = false;
   let offlineAfterPuts = Infinity;
   let puts = 0;
   const reply = (status: number, body: unknown) =>
@@ -31,6 +37,7 @@ const standIn = () => {
     const url = new URL(input);
     const holder = new Headers(init?.headers).get('x-holder-key') ?? '';
     const method = init?.method ?? 'GET';
+    if (older && url.pathname === '/api/holder/move') return reply(404, { error: 'not found' });
     if (retired.has(holder) && !(method === 'POST' && url.pathname === '/api/holder/move'))
       return reply(410, { code: 'key-changed' });
     const mine = held.get(holder) ?? { records: [], licenses: [] };
@@ -38,7 +45,11 @@ const standIn = () => {
     if (method === 'GET' && (kind === 'records' || kind === 'licenses'))
       return reply(200, { [kind]: mine[kind], nextCursor: null, limit: 100 });
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    const allowTo = holds.get(holder);
+    if (allowTo !== undefined && !(url.pathname === '/api/holder/move' && body.to === allowTo))
+      return reply(423, { code: 'on-hold', until: '2026-12-07T12:00:00.000Z' });
     if (method === 'PUT' && url.pathname === '/api/holder/move') {
+      if (typeof body.to !== 'string') return reply(400, { error: 'to must be the new holder key' });
       if (++puts > offlineAfterPuts) throw new TypeError('Failed to fetch');
       for (const r of body.rows as Row[]) staged.set(`${String(body.kind)}:${r.id}`, r);
       return reply(200, { staged: (body.rows as Row[]).length, rejected: [], waiting: 0 });
@@ -58,8 +69,10 @@ const standIn = () => {
         records: mine.records.map((r) => staged.get(`records:${r.id}`)!),
         licenses: mine.licenses.map((r) => staged.get(`licenses:${r.id}`)!),
       });
+      snapshots.set(holder, mine);
       held.delete(holder);
       retired.set(holder, to);
+      holds.delete(holder);
       return reply(200, { moved: true, records: mine.records.length, licences: mine.licenses.length });
     }
     return reply(404, { error: 'not found' });
@@ -68,6 +81,26 @@ const standIn = () => {
     held,
     retired,
     fetchImpl,
+    /** Someone else holding the old key moved everything to their own key first. */
+    leaverMoves: (from: string, to: string) => {
+      const rows = held.get(from) ?? { records: [], licenses: [] };
+      snapshots.set(from, rows);
+      held.set(to, rows);
+      held.delete(from);
+      retired.set(from, to);
+    },
+    /** The operator's reversal: the rows back under `from`, the other key retired, `from` held for allowTo. */
+    reverse: (from: string, allowTo: string) => {
+      const to = retired.get(from)!;
+      held.set(from, snapshots.get(from)!);
+      held.delete(to);
+      retired.delete(from);
+      retired.set(to, from);
+      holds.set(from, allowTo);
+    },
+    olderRegistry: () => {
+      older = true;
+    },
     offlineAfter: (n: number) => {
       offlineAfterPuts = n;
       puts = 0;
@@ -326,6 +359,56 @@ describe('changing the locks', () => {
     registry.retired.set(OLD_HOLDER, 'cd'.repeat(32));
     await expect(h.runHandOver()).rejects.toMatchObject({ words: 'elsewhere' });
     expect(holder.holderKeyIfAny()).toBe(OLD_HOLDER);
+  });
+
+  it('the leaver moves first; once VeilCore reverses it, Carry on finishes the change, start to finish', async () => {
+    const registry = standIn();
+    const { holder, vault } = await holderWith(registry, 3);
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    markBackedUp();
+    // Someone who left, holding the old backup file, changes the locks to their own key first.
+    const LEAVER = 'ef'.repeat(32);
+    registry.leaverMoves(OLD_HOLDER, LEAVER);
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'elsewhere' });
+    // This device keeps the old keys and the change under way (its codes go to VeilCore).
+    expect(holder.holderKeyIfAny()).toBe(OLD_HOLDER);
+    expect(h.pendingHandOver()).toMatchObject({ from: OLD_HOLDER, to: p.to, vault: p.vault });
+    // VeilCore reverses it and holds the old key for this device's new key. Nothing was staged
+    // for it before, so the first try waits for staging, and the page reads, seals and stages.
+    registry.reverse(OLD_HOLDER, p.to);
+    expect(registry.held.has(LEAVER)).toBe(false);
+    await h.runHandOver();
+    expect(holder.holderKeyIfAny()).toBe(p.to);
+    expect(vault.vaultKeyIfAny()).toBe(p.vault);
+    expect(h.pendingHandOver()).toBeUndefined();
+    expect(registry.retired.get(OLD_HOLDER)).toBe(p.to);
+    const moved = registry.held.get(p.to)!;
+    expect(moved.records).toHaveLength(3);
+    for (const r of moved.records) expect((await vault.openRow('records', r.id, r.sealed)).ok).toBe(true);
+  });
+
+  it('an older server that can’t change keys: said before anything is made or saved', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    await expect(h.checkServerCanMove()).resolves.toBeUndefined();
+    registry.olderRegistry();
+    await expect(h.checkServerCanMove()).rejects.toMatchObject({ words: 'unsupported' });
+    expect(h.pendingHandOver()).toBeUndefined();
+  });
+
+  it('keys already handed over, or held: the check before saving says so', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    registry.leaverMoves(OLD_HOLDER, 'ef'.repeat(32));
+    await expect(h.checkServerCanMove()).rejects.toMatchObject({ words: 'elsewhere' });
+    registry.reverse(OLD_HOLDER, 'cd'.repeat(32));
+    await expect(h.checkServerCanMove()).rejects.toMatchObject({
+      words: 'onHold',
+      until: '2026-12-07T12:00:00.000Z',
+    });
   });
 
   it('stopping before the new file is checked forgets the new keys; nothing was sent', async () => {
