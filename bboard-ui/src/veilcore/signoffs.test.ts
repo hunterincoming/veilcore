@@ -56,13 +56,13 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 67 refusals, 63 histories', () => {
+  it('6 name commitments, 5 objects, 69 refusals, 74 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 67, 63]);
+    ]).toEqual([6, 5, 69, 74]);
   });
 });
 
@@ -105,6 +105,7 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     records: number,
     checkpoints: number,
     oneRecord?: { made: number; approvals: number; forks?: number },
+    suspensions = 0,
   ) => {
     const admins = [
       { personId: hex(10, 32), key: A },
@@ -207,6 +208,34 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
           );
       }
     }
+    // N self-suspensions of Jane's key, each reinstated by both admins, then N of her sign-offs.
+    if (suspensions > 0) {
+      let t = T;
+      for (let i = 0; i < suspensions; i++) {
+        const kc = (change: string, extra: Record<string, unknown>, signers: string[]) =>
+          doc(
+            'VeilCoreKeyChange',
+            'veilcore/key-change/v1',
+            org,
+            {
+              charter,
+              personId: hex(20, 32),
+              staffKey: JANE,
+              change,
+              reason: `${change} ${i}`,
+              signedAt: iso(t - 5),
+              timeZone: 'UTC',
+              ...extra,
+            },
+            signers,
+          );
+        const sid = add(kc('suspend', {}, [JANE]), t);
+        t += 10;
+        add(kc('reinstate', { lifts: sid }, [A, B]), t);
+        t += 10;
+      }
+      for (let i = 0; i < suspensions; i++) so(JANE, 20, 'made', hex(2_000_000 + i), t + i);
+    }
     for (let i = 0; i < records; i++) {
       const subj = hex(1_000_000 + i);
       const t = T + i * 600;
@@ -233,6 +262,15 @@ describe('a large history is read in seconds, and a long checkpoint chain does n
     return { input: { org, objects, dates, keptHeads: first ? [first] : [] } as HistoryInput };
   };
   buildOne = (made, approvals, forks) => ({ ...build(0, 0, { made, approvals, forks }), verify });
+
+  it('3,000 suspensions of one key, each reinstated, then 3,000 sign-offs: seconds, not minutes', () => {
+    const { input } = build(0, 0, undefined, 3000);
+    const start = performance.now();
+    const r = readHistory(input, { verify });
+    expect(r.keyChanges.every((k) => k.valid)).toBe(true);
+    expect(r.signoffs.every((s) => s.counts)).toBe(true);
+    expect(performance.now() - start).toBeLessThan(15_000);
+  }, 300_000);
 
   it('24,000 sign-offs (8,000 records made, reviewed and approved) in a few seconds', () => {
     const { input } = build(8000, 0);
@@ -282,4 +320,24 @@ describe('one busy record', () => {
     expect(key.breaks).toEqual([2]);
     expect(performance.now() - start).toBeLessThan(15_000);
   }, 300_000);
+});
+
+describe('odd input is refused, never a crash', () => {
+  it('a value nested 10,000 deep is set aside for its form', () => {
+    const base = vectors.objects[0].object as Record<string, unknown>;
+    let deep: unknown = 'x';
+    for (let i = 0; i < 10_000; i++) deep = [deep];
+    const odd = { ...base, credentialSubject: { ...(base.credentialSubject as object), note: deep } };
+    expect(checkSignoffObject(odd).ok).toBe(false);
+    const r = readHistory({ org: 'a'.repeat(32), objects: [odd], dates: {} });
+    expect(r.setAside).toHaveLength(1);
+    expect(r.setAside[0].why).toBe('form');
+  });
+  it('a charter with 100,000 proofs is refused quickly', () => {
+    const base = vectors.objects[0].object as { proof: unknown[] };
+    const odd = { ...base, proof: Array.from({ length: 100_000 }, () => base.proof[0]) };
+    const start = performance.now();
+    expect(checkSignoffObject(odd).ok).toBe(false);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 });
