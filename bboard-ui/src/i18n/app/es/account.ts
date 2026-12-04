@@ -11,7 +11,7 @@ export const account = {
   'app.account.sheet.title': 'Mantenga sus registros a salvo',
   'app.account.sheet.lead': 'Para que pueda recuperarlos, aunque pierda este dispositivo.',
   'app.account.sheet.how':
-    'Sus registros se guardan con VeilCore, cifrados para que solo usted pueda abrirlos: VeilCore no tiene la clave. Sus otros teléfonos y computadoras con la misma cuenta de Apple o Google también los abren. Los documentos que guarda solo en este dispositivo no se incluyen.',
+    'Sus registros se guardan con VeilCore, cifrados para que solo usted pueda abrirlos: VeilCore no tiene la clave. Sus otros teléfonos y computadoras con la misma cuenta de Apple o Google también los abren. Los registros que guarda solo en este dispositivo no se incluyen.',
   'app.account.sheet.usePhone':
     'Esta computadora no puede desbloquear una llave de acceso por sí sola. Su navegador ofrecerá «Usar un teléfono»: escanee el código con su teléfono.',
   'app.account.sheet.twice':
@@ -47,9 +47,9 @@ export const account = {
     '<b>Solo este dispositivo puede abrir sus registros guardados.</b> Cree una hoja de recuperación para recuperarlos si lo pierde.',
   'app.account.line.download': 'Descargar una copia',
   'app.account.line.deviceOnly.one':
-    '<b>{count} documento está solo en este dispositivo.</b> Descargue una copia para mantenerlo a salvo.',
+    '<b>{count} registro está solo en este dispositivo.</b> Descargue una copia para mantenerlo a salvo.',
   'app.account.line.deviceOnly.other':
-    '<b>{count} documentos están solo en este dispositivo.</b> Descargue una copia para mantenerlos a salvo.',
+    '<b>{count} registros están solo en este dispositivo.</b> Descargue una copia para mantenerlos a salvo.',
   'app.account.line.stale': 'Su {device} no guarda desde el {date}. Si aún lo usa, abra VeilCore en él.',
   'app.account.line.gone': 'Quitar este dispositivo',
   'app.account.line.unknownSlot': '<b>Algo que usted no agregó puede abrir sus registros guardados.</b>',
@@ -75,9 +75,9 @@ export const account = {
   'app.account.restore.welcome.one': 'Bienvenido de nuevo. Aquí está {count} registro.',
   'app.account.restore.welcome.other': 'Bienvenido de nuevo. Aquí están {count} registros.',
   'app.account.restore.elsewhere.one':
-    '{count} documento se guarda solo en su {device}, por eso no aparece aquí. Ábralo allí.',
+    '{count} registro se guarda solo en su {device}, por eso no aparece aquí. Ábralo allí.',
   'app.account.restore.elsewhere.other':
-    '{count} documentos se guardan solo en su {device}, por eso no aparecen aquí. Ábralos allí.',
+    '{count} registros se guardan solo en su {device}, por eso no aparecen aquí. Ábralos allí.',
   'app.account.restore.savedOn': 'De sus registros guardados con VeilCore el {date}.',
 
   'app.settings.title': 'Ajustes',
@@ -106,7 +106,7 @@ export const account = {
   'app.settings.stopped': 'Borrado. Sus registros siguen en este dispositivo.',
   'app.settings.file.title': 'Descargar una copia',
   'app.settings.file.text':
-    'Un archivo que guarda usted. Funciona sin VeilCore y es el único otro lugar donde se guardan los documentos que tiene solo en este dispositivo.',
+    'Un archivo que guarda usted. Funciona sin VeilCore y es el único otro lugar donde se guardan los registros que tiene solo en este dispositivo.',
   'app.settings.file.button': 'Descargar una copia',
   'app.settings.devices.removeConfirm': '¿Quitar su {device} de esta lista? Si vuelve a guardar, vuelve a aparecer.',
   'app.account.line.healed':
