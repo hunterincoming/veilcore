@@ -413,12 +413,16 @@ describe('numbers typed the Argentine way', () => {
 });
 
 describe('the Spanish wording', () => {
-  const spanish = [appEs, es, esMainnet].flatMap((d) => Object.values(d as Record<string, string>));
-
   it('never calls a VeilCore signature "firma digital", except to say it is not one', () => {
-    const offending = spanish.filter((v) =>
-      /firma\s+digital|firmad[oa]\s+digitalmente/i.test(v.replace(/\b(?:ni|no es)\s+una\s+firma\s+digital/gi, '')),
-    );
+    // The firma digital check (#325, app.doc.firma.*) is about a lab's own Argentine certificate,
+    // never a VeilCore signature: it names firma digital on purpose (docs/firma-digital.md).
+    const offending = [appEs, es, esMainnet]
+      .flatMap((d) => Object.entries(d as Record<string, string>))
+      .filter(([k]) => !k.startsWith('app.doc.firma.'))
+      .map(([, v]) => v)
+      .filter((v) =>
+        /firma\s+digital|firmad[oa]\s+digitalmente/i.test(v.replace(/\b(?:ni|no es)\s+una\s+firma\s+digital/gi, '')),
+      );
     expect(offending).toEqual([]);
     expect(appEs['app.lic.sign.whatItRecords']).toContain('ni una firma digital (Ley 25.506)');
   });
