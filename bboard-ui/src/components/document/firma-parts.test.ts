@@ -77,6 +77,28 @@ describe('the firma digital line', () => {
     expect(es).toContain('se le agregó algo después de la firma');
   });
 
+  it('green when only signatures, time stamps or revocation data came after, and the details say so', async () => {
+    for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const) {
+      const v = { ...digital, certifierListed: true, whole: false, laterOnly: true };
+      const html = await render(React.createElement(FirmaLine, { v }), lang);
+      expect(html).toContain('data-firma="digital"');
+      const details = await render(React.createElement(FirmaDetails, { v }), lang);
+      expect(details).toContain(LANGS[lang]['app.doc.firma.d.laterOnly'] ?? appEn['app.doc.firma.d.laterOnly']);
+    }
+    const es = await render(
+      React.createElement(FirmaDetails, { v: { ...digital, whole: false, laterOnly: true } }),
+      'es',
+    );
+    expect(es).toContain('solo se le agregaron otras firmas, sellos de tiempo o listas de certificados revocados');
+  });
+
+  it('a time stamp whose certificate is revoked says so, not that it leads nowhere', async () => {
+    const v = { ...digital, timestamp: { ...digital.timestamp!, revoked: true } };
+    const en = await render(React.createElement(FirmaDetails, { v }), 'en');
+    expect(en).toContain('has its certificate revoked, so it wasn’t used');
+    expect(en).not.toContain('doesn’t lead to AC Raíz, so it wasn’t used');
+  });
+
   it('firma electrónica that leads nowhere: a certificate nobody checked', async () => {
     const html = await render(
       React.createElement(FirmaLine, { v: { ...digital, digital: false, reason: 'no-chain', root: undefined } }),

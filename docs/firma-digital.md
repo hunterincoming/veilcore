@@ -18,8 +18,12 @@ screens: `components/document/FirmaParts.tsx`.
    signed; their digest must equal the signature's `messageDigest`, and the signature over the
    signed attributes must verify with the signer's certificate (RSA PKCS#1 v1.5, RSA-PSS, ECDSA
    P-256/P-384; SHA-256/384/512). So the signed document has not changed since it was signed.
+   The message digest must be the only value of its attribute (as must the content type and
+   signing time): with two, which one was meant is a guess, and the signature isn't read.
    If bytes were added after signing (an incremental save), that is said: the signed part is
-   unchanged, the whole file is not what was signed.
+   unchanged, the whole file is not what was signed. Unless what was added is only further
+   signatures, document timestamps or long-term validation data: see "Signed again, or given
+   revocation data, after signing" below.
 2. **The certificate chains to AC Raíz.** Link by link, each certificate's signature is
    checked with its issuer's key, up to one of the two pinned roots (`ac-raiz.ts`): AC Raíz 2007
    (SHA-256 `cc85ed49…3bd463`, valid to 17 Nov 2027) and AC Raíz 2016 (`975c6635…9f8ba4`, valid to
@@ -36,16 +40,49 @@ screens: `components/document/FirmaParts.tsx`.
    computer wrote; else the time of the check. Which one is said. The signer's clock can be set
    to any day, so without a trusted timestamp the certificate must also still be valid at the
    time of the check, and any revocation in the file counts, whatever date the signer gave.
+   The timestamp authority's own certificate must name time stamping, carry no critical
+   extension this code can't read, not be a certifier's, and have a key usage that allows
+   signing. If a list in the file signed by its certifier has it revoked, at any date, the
+   timestamp is not used, and the details say why: a revoked authority's key may have written
+   any time at all.
 4. **Revocation, only from the file.** If the signature carries a CRL from the signer's
    certifier (in the CMS or Adobe's revocation archive), its signature is checked and the
-   certificate looked up: revoked before the signing time means not firma digital. Only a whole
-   list counts (not a delta or partial one), from a certifier allowed to sign lists, and one older
+   certificate looked up: revoked before the signing time means not firma digital. Any list the
+   certifier signed that has the certificate revoked counts: a delta or partial list, an older
+   list than one that leaves it out, or one from a certifier whose key usage leaves out list
+   signing. The line then says it is revoked. Only "not revoked" is held to the strict rules: a
+   whole list (not a delta or partial one), from a certifier allowed to sign lists, and one older
    than the signing time is reported as such, never as "not revoked". Without a CRL in the file,
    revocation is **not checked**, and the page says so. An OCSP answer is noted, not read.
 
 The line is green only for a firma digital that covers the whole file, from a certifier on
 today's licensed list. If anything was added to the file after signing, or the certifier is no
 longer licensed, the line says so and is not green.
+
+### Signed again, or given revocation data, after signing
+
+A second signer, a document timestamp (`/DocTimeStamp`) or long-term validation data (a `/DSS`
+dictionary with `/VRI`: certificates, CRLs and OCSP answers) is added to a signed PDF as an
+incremental update, so the first signature no longer covers the whole file. That changes nothing
+anyone sees, so it doesn't make the line say "something was added", but only when
+`updates.ts` proves it, update by update:
+
+- each update is a classic cross-reference table that lists exactly the objects written, at
+  their offsets, with a trailer that chains to the one before and keeps the same catalog;
+- the catalog may only gain or change `/DSS`, `/AcroForm` and `/Extensions`; a page only new
+  entries at the end of `/Annots`; the form only new entries at the end of `/Fields` and
+  `/SigFlags`;
+- every new entry is a new signature field nobody can see (no area, or hidden), whose value is a
+  signature or document timestamp dictionary, and the `/DSS` holds only data streams; on a
+  certified document (`/Perms`), only a document timestamp, since certification may forbid
+  further signatures;
+- nothing else is written: no other object from before is written again, and no new object
+  takes a number the file before left free.
+
+Anything else, or anything this reader can't follow (a cross-reference stream, compressed object
+streams, a signature field that can be seen, an empty field from before now signed), keeps the
+warning. The details then say both: something was added, and, when proved, that it was only
+signatures, time stamps or revocation data.
 
 A signature that matches but doesn't chain (or whose certificate was expired, revoked or not for
 signing at the time) is shown as **firma electrónica, no firma digital** (Ley 25.506 art. 5).
@@ -98,7 +135,13 @@ forged) and timestamps (traced and not). The same PDFs checked with the site's o
 firma electrónica. `review-325.test.ts` keeps the review's attacks (bytes added after signing,
 notes written by hand, a time stamp or certifier certificate signing, critical extensions, path
 length, a backdated clock with an expired or revoked certificate, an old CRL, repeated and fake
-/ByteRange entries). `ac-raiz.test.ts` checks each pin against its bytes and that every pinned
+/ByteRange entries); `review-325-attacks.test.ts` and `review-325-attacks-2.test.ts` are the
+reviewer's two rounds of attacks as they were run. `review-325-followup.test.ts` covers two
+message digests, a certificate revoked on a delta, partial or older list, the time stamp
+authority's certificate, and files signed again: long-term validation with a document timestamp
+and a second signer with the test certifier (both green), and a visible second signature, a note
+over the text, replaced content, a changed form and broken updates (all keep the warning).
+`ac-raiz.test.ts` checks each pin against its bytes and that every pinned
 certifier certificate really chains to AC Raíz 2007 or 2016 with this code.
 
 The browser test (`e2e/firma-digital.spec.ts`) walks both paths. For firma digital it puts the

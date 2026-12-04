@@ -117,6 +117,10 @@ export const parseSignedData = (bytes: Uint8Array, { padded = false } = {}): Sig
       if (seen.has(type)) throw new DerError(`signed attribute ${type} appears twice`);
       seen.add(type);
       const vs = kids(expect(values, T.SET, 'attribute values'), 'attribute values');
+      // RFC 5652 11.1-11.3: content type, message digest and signing time each carry exactly one
+      // value. With two digests, which one was meant is a guess: the signature isn't read.
+      const single = type === CMS_OIDS.contentType || type === CMS_OIDS.messageDigest || type === CMS_OIDS.signingTime;
+      if (single && vs.length !== 1) throw new DerError(`signed attribute ${type} must have exactly one value`);
       if (type === CMS_OIDS.contentType) contentType = oid(vs[0], 'content type attribute');
       else if (type === CMS_OIDS.messageDigest) messageDigest = val(expect(vs[0], T.OCTETS, 'message digest'));
       else if (type === CMS_OIDS.signingTime) signingTime = time(vs[0], 'signing time');
