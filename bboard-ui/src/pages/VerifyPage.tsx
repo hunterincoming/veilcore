@@ -252,7 +252,7 @@ type VerifyResult = {
   /** When the registry first received the record. The registry's word, not a ledger's. */
   registryFirstSeen?: string | null;
   /**
-   * How precise registryFirstSeen is (Argentina red team S1, 3 Dec 2026): 'day' unless the holder
+   * How precise registryFirstSeen is (security review S1, 3 Dec 2026): 'day' unless the holder
    * shows when it was sealed. Absent from an older registry: the exact time, shown as before.
    */
   registryFirstSeenPrecision?: 'day' | 'minute';

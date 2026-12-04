@@ -14,7 +14,7 @@ export const handover = {
   'app.handover.what':
     'Se crean cerraduras nuevas para sus registros y todos los registros pasan a ellas de una vez. Después, los archivos de copia, las hojas de recuperación y las llaves de acceso anteriores no abren nada de lo que guarda VeilCore.',
   'app.handover.cant':
-    'No puede recuperar lo que alguien ya copió mientras tenía acceso. Para los registros ya fechados en Midnight, una copia anterior todavía puede responder a solicitudes de «demuéstrelo».',
+    'No puede recuperar lo que alguien ya copió mientras tenía acceso. Y un archivo de copia anterior todavía abre algunas cosas que no son registros: los canales de acuerdos de licencia (puede seguir leyendo y enviando liquidaciones de regalías en ellos), la clave de firma de un laboratorio (puede seguir firmando como su laboratorio) y las claves de reclamo de un prestamista. Para los registros ya fechados en Midnight, todavía puede responder a solicitudes de «demuéstrelo». Una copia anterior guardada con VeilCore que no se pudo borrar, o una copia de llave de acceso más antigua, contiene lo mismo.',
   'app.handover.others':
     'Sus otros teléfonos y computadoras necesitarán el archivo nuevo para volver a abrir sus registros.',
 
@@ -55,11 +55,19 @@ export const handover = {
     'Algunos registros no se pueden abrir en este dispositivo. Recupérelos primero desde su copia de seguridad y después cambie las cerraduras.',
   'app.handover.problem.refused': 'VeilCore no aceptó el cambio, así que no se movió nada. Vuelva a intentarlo.',
   'app.handover.problem.elsewhere':
-    'Las cerraduras ya se cambiaron desde otro dispositivo. Abra sus registros con el archivo de copia más reciente.',
+    'Las cerraduras ya se cambiaron, en otro de sus dispositivos o por otra persona que tiene el archivo de copia anterior. Si no fue usted, contacte a VeilCore ahora y deles los dos códigos de abajo. Si fue usted, abra sus registros con el archivo de copia más reciente.',
   'app.handover.problem.noKeys': 'Este dispositivo no tiene registros a los que cambiar las cerraduras.',
   'app.handover.problem.storage':
     'Este navegador no guarda nada en este momento (el almacenamiento está lleno o bloqueado en una ventana privada), así que no se cambió nada.',
   'app.handover.problem.notBackedUp': 'Primero guarde el archivo de copia nuevo y vuelva a abrirlo.',
   'app.handover.problem.busy':
     'Sus registros cambiaban mientras esto avanzaba. Cierre otras pestañas de VeilCore y vuelva a intentarlo.',
+  'app.handover.first':
+    'Alguien que todavía tenga el archivo de copia anterior podría cambiar las cerraduras antes que usted. Hágalo en cuanto alguien se vaya. Si se le adelanta, contacte a VeilCore: un cambio así se puede revertir.',
+  'app.handover.codes': 'Códigos para VeilCore (no son claves y no abren nada): anterior {old}, nuevo {new}',
+  'app.handover.problem.waiting':
+    'Algunos registros creados o cambiados en este dispositivo todavía no llegaron a VeilCore. Deje que se envíen primero (siga conectado con la app abierta) y después cambie las cerraduras.',
+  'app.handover.keyChanged':
+    'Las cerraduras de estos registros se cambiaron en otro dispositivo, así que este ya no puede abrirlos. Abra aquí el archivo de copia más reciente para seguir. Si nadie de su confianza las cambió, contacte a VeilCore.',
+  'app.handover.keyChangedRestore': 'Abrir el archivo de copia nuevo',
 } satisfies Partial<AppTranslation>;

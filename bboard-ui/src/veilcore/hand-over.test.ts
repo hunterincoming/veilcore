@@ -1,8 +1,9 @@
-// Change the locks (hand-over.ts, docs/change-keys.md; Argentina red team B1): the same bytes sealed
+// Change the locks (hand-over.ts, docs/change-keys.md; security review B1): the same bytes sealed
 // again under a new vault key, every row staged before one move, a change that stops part way
 // picked up with the same new keys, nothing sent for a row this browser can't open, and this
 // browser switched to the new keys only once the registry says the move went through. The
 // registry is a stand-in with the real one's answers (veilcore-api holder-move.js).
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const local = new Map<string, string>();
@@ -108,10 +109,16 @@ const holderWith = async (registry: ReturnType<typeof standIn>, n: number) => {
   return { key, vault, holder };
 };
 
-/** The new file was saved and checked (the page's step 1), without a file in a unit test. */
-const markBackedUp = () => {
+/**
+ * The new file was saved and checked (the page's step 1), without a file in a unit test, and
+ * step 2 confirmed unless `confirmed: false`.
+ */
+const markBackedUp = (confirmed = true) => {
   const p = JSON.parse(local.get('veilcore.handover.v1')!) as Record<string, unknown>;
-  local.set('veilcore.handover.v1', JSON.stringify({ ...p, backedUpAt: Date.now() }));
+  local.set(
+    'veilcore.handover.v1',
+    JSON.stringify({ ...p, backedUpAt: Date.now(), ...(confirmed ? { confirmedAt: Date.now() } : {}) }),
+  );
 };
 
 describe('sealing again under a new key', () => {
@@ -211,6 +218,84 @@ describe('changing the locks', () => {
     await expect(h.runHandOver()).rejects.toMatchObject({ words: 'locked', count: 1 });
     expect(registry.puts()).toBe(0);
     expect(registry.retired.size).toBe(0);
+  });
+
+  it('what this browser keeps per holder key moves with it: a document kept on this device only survives', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const doc = {
+      id: 'DOC-LOCAL',
+      deviceOnly: true,
+      strainName: 'Lab report kept here',
+      recordFingerprint: 'ef'.repeat(32),
+    };
+    local.set(
+      'veilcore.device-only.v1',
+      JSON.stringify({ [OLD_HOLDER]: { 'DOC-LOCAL': doc }, ['cd'.repeat(32)]: { X: {} } }),
+    );
+    local.set('veilcore.device-only-backup.v1', JSON.stringify({ [OLD_HOLDER]: { 'DOC-LOCAL': 'ef'.repeat(32) } }));
+    local.set('veilcore.unsure.v1', JSON.stringify({ [OLD_HOLDER]: { 'VEIL-0': { correctionId: 'VEIL-C' } } }));
+    const outbox = await import('./outbox');
+    expect(outbox.deviceOnlyRecords()).toHaveProperty('DOC-LOCAL');
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    markBackedUp();
+    await h.runHandOver();
+    // Read through the code that reads it, under the new key: still there.
+    expect(outbox.deviceOnlyRecords()['DOC-LOCAL']).toMatchObject({ strainName: 'Lab report kept here' });
+    const all = JSON.parse(local.get('veilcore.device-only.v1')!) as Record<string, unknown>;
+    expect(Object.keys(all).sort()).toEqual(['cd'.repeat(32), p.to].sort()); // another set's left as it was
+    expect(JSON.parse(local.get('veilcore.unsure.v1')!)).toEqual({ [p.to]: { 'VEIL-0': { correctionId: 'VEIL-C' } } });
+    expect(JSON.parse(local.get('veilcore.device-only-backup.v1')!)).toHaveProperty(p.to);
+  });
+
+  it('lists every store the code keeps per holder key', async () => {
+    const { PER_HOLDER_STORES } = await import('./hand-over');
+    const src = readFileSync(new URL('./outbox.ts', import.meta.url), 'utf8');
+    const names = new Map([...src.matchAll(/const ([A-Z_]+) = '(veilcore\.[^']+)'/g)].map((m) => [m[1], m[2]]));
+    const perHolder = new Set(
+      [...src.matchAll(/(?:mine<[^>]*>|setMine|pairsIn|dropPairs|keepPair)\(([A-Z_]+)/g)].map((m) => names.get(m[1])),
+    );
+    perHolder.delete(undefined);
+    expect(perHolder.size).toBeGreaterThanOrEqual(5);
+    for (const n of perHolder) expect(PER_HOLDER_STORES).toContain(n);
+    expect(readFileSync(new URL('./records.ts', import.meta.url), 'utf8')).toContain(
+      "UNSURE_KEY = 'veilcore.unsure.v1'",
+    );
+    expect(PER_HOLDER_STORES).toContain('veilcore.unsure.v1');
+  });
+
+  it('waits while records made here haven’t reached VeilCore yet', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    local.set(
+      'veilcore.outbox.v1',
+      JSON.stringify({ [OLD_HOLDER]: { 'VEIL-NEW': { id: 'VEIL-NEW', strainName: 'x' } } }),
+    );
+    const h = await import('./hand-over');
+    expect(() => h.beginHandOver()).toThrow(expect.objectContaining({ words: 'waiting', count: 1 }));
+    expect(h.pendingHandOver()).toBeUndefined();
+    expect(registry.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('nothing is sent by itself on opening the app unless step 2 was confirmed', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    h.beginHandOver();
+    markBackedUp(false);
+    expect(await h.finishIfMoved()).toBe(false);
+    expect(registry.fetchImpl).not.toHaveBeenCalled();
+    h.confirmHandOver();
+    expect(h.pendingHandOver()?.confirmedAt).toBeTypeOf('number');
+  });
+
+  it('the stored form of a key is what the registry keeps (veilcore-api holder-key.js)', async () => {
+    const { createHash } = await import('node:crypto');
+    const h = await import('./hand-over');
+    expect(await h.storedFormOf(OLD_HOLDER.toUpperCase())).toBe(
+      `h1:${createHash('sha256').update(`veilcore:holder-key:v1:${OLD_HOLDER}`).digest('hex')}`,
+    );
   });
 
   it('a move that went through before the tab closed is finished on the next start', async () => {

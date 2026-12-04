@@ -20,7 +20,7 @@
 //
 // An older registry has no such route (404): nothing is shown, and nothing else changes.
 //
-// The token's time is to the second, so since 3 Dec 2026 (Argentina red team S1) the registry
+// The token's time is to the second, so since 3 Dec 2026 (security review S1) the registry
 // gives it to the record's holder (x-holder-key, sent here on the holder's own pages) or, when the
 // holder shows when it was sealed, to anyone. Never sent on a check or prove page (holder-guard.ts):
 // there a stranger's answer, "none", is the answer.

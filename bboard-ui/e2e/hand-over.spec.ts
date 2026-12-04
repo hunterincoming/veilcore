@@ -44,6 +44,18 @@ test('change the locks: the old key opens nothing after, the new one holds the r
   };
   const recordFingerprint = createHash('sha256').update(canonicalise(committed)).digest('hex');
   const row = sealedRecordRow({ id, ...committed, recordFingerprint }, oldVault) as Row;
+  // A record kept on this device only (docs/device-only-records.md): kept per holder key in this
+  // browser, never sent. It must come through the change of locks.
+  const localId = `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`;
+  const localCommitted = { ...committed, nonce: randomBytes(16).toString('hex'), strainName: 'Kept Here Only' };
+  const localDoc = {
+    id: localId,
+    ...localCommitted,
+    recordFingerprint: createHash('sha256').update(canonicalise(localCommitted)).digest('hex'),
+    deviceOnly: true,
+    // A document's own part, as a document kept on this device only carries (records.ts heldInFile).
+    document: { kind: 'other', fileName: 'kept-here.pdf' },
+  };
 
   // The stand-in: rows by holder key, staged boxes, and keys handed over (holder-move.js).
   const held = new Map<string, Row[]>([[oldHolder, [row]]]);
@@ -112,10 +124,16 @@ test('change the locks: the old key opens nothing after, the new one holds the r
     expect(put.status).toBe(200);
   }
   // Set once: a page loaded after the change keeps the new keys.
-  await page.addInitScript((h) => {
-    if (!localStorage.getItem('veilcore.holder.v1')) localStorage.setItem('veilcore.holder.v1', h);
-    localStorage.setItem('veilcore.role.v1', 'breeder');
-  }, oldHolder);
+  await page.addInitScript(
+    ({ h, doc }) => {
+      if (!localStorage.getItem('veilcore.holder.v1')) {
+        localStorage.setItem('veilcore.holder.v1', h);
+        localStorage.setItem('veilcore.device-only.v1', JSON.stringify({ [h]: { [doc.id]: doc } }));
+      }
+      localStorage.setItem('veilcore.role.v1', 'breeder');
+    },
+    { h: oldHolder, doc: localDoc },
+  );
   await holdVaultKey(page, oldVault);
 
   // The way in: a section of Settings, always shown.
@@ -131,6 +149,9 @@ test('change the locks: the old key opens nothing after, the new one holds the r
   const download = page.waitForEvent('download');
   await page.locator('[data-handover-save]').click();
   const file = await (await download).path();
+  // The password is typed again to check the file, as the backup step asks.
+  await expect(page.locator('[data-handover-check]')).toBeDisabled();
+  await page.getByLabel("The backup's password").fill(password);
   const chooser = page.waitForEvent('filechooser');
   await page.locator('[data-handover-check]').click();
   await (await chooser).setFiles(file);
@@ -150,6 +171,14 @@ test('change the locks: the old key opens nothing after, the new one holds the r
   expect(keys.holder).toMatch(/^[0-9a-f]{64}$/);
   expect(keys.holder).not.toBe(oldHolder);
   expect(keys.vault).not.toBe(oldVault);
+  // The record kept on this device only came with the new key, and was never sent.
+  const kept = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('veilcore.device-only.v1') ?? '{}') as Record<string, Record<string, unknown>>,
+  );
+  expect(Object.keys(kept)).toEqual([keys.holder]);
+  expect(kept[keys.holder][localId]).toMatchObject({ strainName: 'Kept Here Only', deviceOnly: true });
+  expect([...staged.values()].map((r) => r.id)).not.toContain(localId);
 
   // The old key is refused; the new key holds the record, which opens with the new vault key only.
   const ask = async (k: string) => {

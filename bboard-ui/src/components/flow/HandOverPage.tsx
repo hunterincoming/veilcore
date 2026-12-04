@@ -1,5 +1,5 @@
 // /settings/hand-over: change the locks (veilcore/hand-over.ts, docs/change-keys.md). Reached from
-// Settings, where it is listed with a button of its own (Argentina red team B1, 3 Dec 2026).
+// Settings, where it is listed with a button of its own (security review B1, 3 Dec 2026).
 //
 // Two steps, in this order: save the new backup file and open it again (the new locks are in a
 // checked file before anything uses them), then change the locks, with progress. It says first
@@ -12,6 +12,7 @@ import DoneIcon from '@mui/icons-material/CheckCircle';
 import { AppHeader } from '../AppHeader';
 import { FlowFrame, ScreenHeading } from './FlowFrame';
 import { useT } from '../../i18n/app';
+import { errorWords } from '../../i18n/error-words';
 import type { AppKey } from '../../i18n/app/en';
 import { holderKeyIfAny } from '../../veilcore/holder';
 import { vaultKeyIfAny } from '../../veilcore/vault';
@@ -21,9 +22,11 @@ import {
   beginHandOver,
   cancelHandOver,
   checkNewKeysBackup,
+  confirmHandOver,
   newKeysBackupText,
   pendingHandOver,
   runHandOver,
+  storedFormOf,
   type Finished,
   type Pending,
   type Step,
@@ -43,10 +46,11 @@ export const HandOverPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string>();
   const [checkPw, setCheckPw] = useState('');
-  const [problem, setProblem] = useState<AppKey>();
+  const [problem, setProblem] = useState<string>();
   const [checkProblem, setCheckProblem] = useState<string>();
   const [step, setStep] = useState<Step>();
   const [finished, setFinished] = useState<Finished>();
+  const [codes, setCodes] = useState<{ old: string; new: string }>();
   const fileInput = useRef<HTMLInputElement>(null);
   const started = !!pending;
   const backedUp = pending?.backedUpAt !== undefined;
@@ -62,9 +66,8 @@ export const HandOverPage: React.FC = () => {
       setPending(p);
       const text = await newKeysBackupText(p, pw);
       setSaved(downloadBackupAll(Date.now(), text, t('app.backup.shareTitle')));
-      setCheckPw(pw);
     } catch (e) {
-      setProblem(problemKey(e));
+      setProblem(problemText(e));
     } finally {
       setSaving(false);
     }
@@ -74,7 +77,8 @@ export const HandOverPage: React.FC = () => {
     const p = pendingHandOver();
     if (!p) return;
     setCheckProblem(undefined);
-    const r = await checkNewKeysBackup(p, file, checkPw || undefined);
+    // Typed again, as the backup step asks: the file is checked with what the person typed now.
+    const r = await checkNewKeysBackup(p, file, checkPw);
     if (r.ok) setPending(pendingHandOver());
     else setCheckProblem(r.reason);
   };
@@ -82,11 +86,17 @@ export const HandOverPage: React.FC = () => {
   const run = async () => {
     if (!window.confirm(t('app.handover.confirm'))) return;
     setProblem(undefined);
+    setCodes(undefined);
+    confirmHandOver();
     try {
       setFinished(await runHandOver(setStep));
       setPending(undefined);
     } catch (e) {
-      setProblem(problemKey(e));
+      setProblem(problemText(e));
+      // Changed by someone else? The codes VeilCore needs to find and reverse it.
+      const p = pendingHandOver();
+      if (e instanceof HandOverProblem && e.words === 'elsewhere' && p)
+        setCodes({ old: await storedFormOf(p.from), new: await storedFormOf(p.to) });
     } finally {
       setStep(undefined);
     }
@@ -99,6 +109,9 @@ export const HandOverPage: React.FC = () => {
     setPw('');
     setPw2('');
   };
+
+  // A change's own problems in its own words; anything else (making the file, say) as it happened.
+  const problemText = (e: unknown): string => (e instanceof HandOverProblem ? t(problemKey(e)) : errorWords(e, tr));
 
   const progress = (s: Step): string =>
     s.kind === 'sealing' || s.kind === 'sending'
@@ -153,6 +166,9 @@ export const HandOverPage: React.FC = () => {
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {t('app.handover.others')}
+          </Typography>
+          <Typography variant="body2" data-handover-first="">
+            {t('app.handover.first')}
           </Typography>
 
           {!hasKeys && !started ? (
@@ -223,6 +239,13 @@ export const HandOverPage: React.FC = () => {
                           {t('app.backup.pw.savedSub', { file: saved })}
                         </Typography>
                         <Typography variant="body2">{t('app.handover.checkText')}</Typography>
+                        <TextField
+                          type="password"
+                          label={t('app.backup.pw.checkLabel')}
+                          value={checkPw}
+                          onChange={(e) => setCheckPw(e.target.value)}
+                          autoComplete="off"
+                        />
                         <input
                           ref={fileInput}
                           type="file"
@@ -237,6 +260,7 @@ export const HandOverPage: React.FC = () => {
                         <Box>
                           <Button
                             variant="contained"
+                            disabled={checkPw.length === 0}
                             onClick={() => fileInput.current?.click()}
                             sx={{ minHeight: 48 }}
                             data-handover-check=""
@@ -246,7 +270,7 @@ export const HandOverPage: React.FC = () => {
                         </Box>
                         {checkProblem && (
                           <Alert severity="warning" variant="outlined">
-                            {checkProblem}
+                            {errorWords(checkProblem, tr)}
                           </Alert>
                         )}
                       </>
@@ -302,7 +326,12 @@ export const HandOverPage: React.FC = () => {
 
           {problem && (
             <Alert severity="warning" variant="outlined" data-handover-problem="">
-              {t(problem)}
+              {problem}
+              {codes && (
+                <Typography variant="body2" sx={{ mt: 1, wordBreak: 'break-all' }} data-handover-codes="">
+                  {t('app.handover.codes', { old: codes.old, new: codes.new })}
+                </Typography>
+              )}
             </Alert>
           )}
         </Stack>

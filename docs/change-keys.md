@@ -1,7 +1,7 @@
 # Change the locks (hand over to new keys)
 
 > Plain help for holders, then how it works. Settings → **Change the locks**
-> (`/settings/hand-over`). Built 3 December 2026 for finding B1 of the Argentina red team.
+> (`/settings/hand-over`). Built 3 December 2026 for finding B1 of a security review.
 
 ## When to use it
 
@@ -29,9 +29,15 @@ After that:
 - **Your other phones and computers stop working** until you open your records there with the new
   backup file.
 
+Documents kept on this device only, records waiting to be sent and corrections still being
+checked are kept per holder key in this browser. They move to the new key with everything else.
+
+Other devices still on the old key say that the locks were changed on another device, and offer
+to open the new backup file.
+
 If the page closes, the phone loses signal or the battery dies part way, nothing is lost. Open
 the page again on the same device and choose **Carry on**. If everything was already sent, the
-app finishes by itself the next time it opens.
+app finishes by itself the next time it opens (only once you have confirmed step 2).
 
 ## What it can't do
 
@@ -49,8 +55,27 @@ Say this plainly to anyone who asks.
   device, and check it against the date the locks were changed.
 - **VeilCore's own backups** keep older locked copies, sealed under the old vault key, until they
   expire.
+- **An old backup file still opens a few things that aren't records.** The change moves records
+  and agreements and retires the old holder key; these live elsewhere and are not changed:
+  - **licence deal channels**: each deal's token is in the backup file, and with it someone can
+    still read and send messages on that deal, royalty statements included;
+  - **a lab's signing key**: whoever has it can still sign results as that lab
+    (`POST /attestations`). A lab that changes the locks should also register a new signing key
+    and retract the old one;
+  - **a lender's claim keys**: claims made from them can still be released.
+  An old copy saved with VeilCore that couldn't be deleted, and an older passkey copy, hold the
+  same as the old file.
+  Changing these too was considered and left out for now. A new lab key is a new identity that
+  checkers have to learn, and a deal token is shared with the other side of the deal, so changing
+  one needs that party. Both are worth doing as separate steps.
 - **Someone who still has the old key could get there first.** Whoever holds the key can change
-  the locks. Do it as soon as someone leaves.
+  the locks. Do it as soon as someone leaves. If they get there first, the page says so and shows
+  two codes (the stored forms of the old key and of your new key; neither is a key). Contact
+  VeilCore with them. The operator can reverse the change and hold the old key for your new key
+  while you finish (registry `docs/reverse-a-key-change.md`). Your own change stays staged at the
+  registry meanwhile: staging for one new key never touches another's.
+- **Records still waiting to be sent** (made or changed here before VeilCore had them) stop the
+  change until they have gone. Otherwise they'd be left behind under the old key.
 - **An older passkey copy** (from before November 2026) can only be deleted with that passkey. It
   holds only the old keys, which open nothing now.
 

@@ -16,7 +16,7 @@ export const handover = {
   'app.handover.what':
     'This makes new locks for your records and moves every record to them at once. After that, old backup files, recovery sheets and passkeys open nothing VeilCore keeps.',
   'app.handover.cant':
-    'It can’t take back what someone already copied while they had access. For records already date stamped on Midnight, an old copy can still answer “prove it” requests.',
+    'It can’t take back what someone already copied while they had access. And an old backup file still opens a few things that aren’t records: licence deal channels (it can still read and send royalty statements on them), a lab’s signing key (it can still sign as your lab), and a lender’s claim keys. For records already date stamped on Midnight, it can still answer “prove it” requests. An old copy saved with VeilCore that couldn’t be deleted, or an older passkey copy, holds the same.',
   'app.handover.others': 'Your other phones and computers will need the new backup file to open your records again.',
 
   'app.handover.step.backup': '1. Save the new backup file',
@@ -56,10 +56,18 @@ export const handover = {
     'Some records can’t be opened on this device. Get them back from your backup first, then change the locks.',
   'app.handover.problem.refused': 'VeilCore didn’t take the change, so nothing moved. Try again.',
   'app.handover.problem.elsewhere':
-    'The locks were already changed from another device. Open your records with the newest backup file.',
+    'The locks were already changed, on another of your devices or by someone else holding the old backup file. If it wasn’t you, contact VeilCore now and give them the two codes below. If it was you, open your records with the newest backup file.',
   'app.handover.problem.noKeys': 'This device has no records to change the locks on.',
   'app.handover.problem.storage':
     'This browser won’t keep anything right now (its storage is full, or blocked in a private window), so nothing was changed.',
   'app.handover.problem.notBackedUp': 'Save the new backup file and open it again first.',
   'app.handover.problem.busy': 'Your records kept changing while this ran. Close other VeilCore tabs and try again.',
+  'app.handover.first':
+    'Someone who still has the old backup file could change the locks before you do. Do it as soon as someone leaves. If they get there first, contact VeilCore: a change like that can be reversed.',
+  'app.handover.codes': 'Codes for VeilCore (they aren’t keys and open nothing): old {old}, new {new}',
+  'app.handover.problem.waiting':
+    'Some records made or changed on this device haven’t reached VeilCore yet. Let them send first (stay online with the app open), then change the locks.',
+  'app.handover.keyChanged':
+    'The locks on these records were changed on another device, so this one can’t open them any more. Open the newest backup file here to carry on. If nobody you trust changed them, contact VeilCore.',
+  'app.handover.keyChangedRestore': 'Open the new backup file',
 };

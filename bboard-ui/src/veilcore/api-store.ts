@@ -70,6 +70,8 @@
 
 import type { Store, SaveRefusal, SaveResult } from './store';
 import { holderKey, holderKeyIfAny } from './holder';
+import { KEY_CHANGED_CODE, noteKeyChanged } from './key-changed';
+import { enT } from '../i18n/translate';
 import { readJson, isObject, isString } from './json';
 import { nameCodeOf } from './verify-link';
 import { fingerprintRecord, type CommittedRecordInput } from './commitment';
@@ -719,6 +721,14 @@ export const apiStore: Store = {
     const res = await fetch(`${BASE}${pathFor(key)}`, {
       headers: { 'x-holder-key': k },
     });
+    if (res.status === 410) {
+      // Handed over to new keys on another device (hand-over.ts): said as such, never "an error".
+      const body: unknown = await readJson(res).catch(() => undefined);
+      if (isObject(body) && body.code === KEY_CHANGED_CODE) {
+        noteKeyChanged();
+        throw new Error(enT.t('app.handover.keyChanged'));
+      }
+    }
     if (!res.ok) throw new Error(`the registry answered ${String(res.status)}`);
     const parsed = await readJson(res);
     if (!Array.isArray(parsed)) throw new Error('unexpected response from the registry');

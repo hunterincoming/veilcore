@@ -14,7 +14,7 @@ export const handover = {
   'app.handover.what':
     'Dabei entstehen neue Schlösser für Ihre Datensätze, und alle Datensätze werden auf einmal umgestellt. Danach öffnen alte Sicherungsdateien, Wiederherstellungsblätter und Passkeys nichts mehr, was VeilCore aufbewahrt.',
   'app.handover.cant':
-    'Was jemand schon kopiert hat, solange er Zugang hatte, lässt sich nicht zurückholen. Für Datensätze, die schon auf Midnight datiert sind, kann eine alte Kopie weiterhin „Beweisen Sie es“-Anfragen beantworten.',
+    'Was jemand schon kopiert hat, solange er Zugang hatte, lässt sich nicht zurückholen. Und eine alte Sicherungsdatei öffnet weiterhin einiges, das keine Datensätze sind: Kanäle von Lizenzgeschäften (sie kann dort weiter Lizenzgebührenabrechnungen lesen und senden), den Signaturschlüssel eines Labors (sie kann weiter als Ihr Labor signieren) und die Anspruchsschlüssel eines Kreditgebers. Für Datensätze, die schon auf Midnight datiert sind, kann sie weiterhin „Beweisen Sie es“-Anfragen beantworten. Eine alte bei VeilCore gespeicherte Kopie, die nicht gelöscht werden konnte, oder eine ältere Passkey-Kopie enthält dasselbe.',
   'app.handover.others':
     'Ihre anderen Handys und Computer brauchen die neue Sicherungsdatei, um Ihre Datensätze wieder zu öffnen.',
 
@@ -58,11 +58,19 @@ export const handover = {
   'app.handover.problem.refused':
     'VeilCore hat den Wechsel nicht angenommen, es wurde nichts umgestellt. Versuchen Sie es erneut.',
   'app.handover.problem.elsewhere':
-    'Die Schlösser wurden schon auf einem anderen Gerät gewechselt. Öffnen Sie Ihre Datensätze mit der neuesten Sicherungsdatei.',
+    'Die Schlösser wurden schon gewechselt, auf einem anderen Ihrer Geräte oder von jemand anderem, der die alte Sicherungsdatei hat. Waren Sie es nicht, wenden Sie sich sofort an VeilCore und nennen Sie die beiden Codes unten. Waren Sie es, öffnen Sie Ihre Datensätze mit der neuesten Sicherungsdatei.',
   'app.handover.problem.noKeys': 'Auf diesem Gerät gibt es keine Datensätze, deren Schlösser sich wechseln lassen.',
   'app.handover.problem.storage':
     'Dieser Browser speichert gerade nichts (der Speicher ist voll oder in einem privaten Fenster gesperrt), daher wurde nichts geändert.',
   'app.handover.problem.notBackedUp': 'Speichern Sie zuerst die neue Sicherungsdatei und öffnen Sie sie wieder.',
   'app.handover.problem.busy':
     'Ihre Datensätze haben sich währenddessen immer wieder geändert. Schließen Sie andere VeilCore-Tabs und versuchen Sie es erneut.',
+  'app.handover.first':
+    'Wer die alte Sicherungsdatei noch hat, könnte die Schlösser vor Ihnen wechseln. Tun Sie es, sobald jemand geht. Kommt er Ihnen zuvor, wenden Sie sich an VeilCore: Ein solcher Wechsel lässt sich rückgängig machen.',
+  'app.handover.codes': 'Codes für VeilCore (keine Schlüssel, sie öffnen nichts): alt {old}, neu {new}',
+  'app.handover.problem.waiting':
+    'Einige auf diesem Gerät erstellte oder geänderte Datensätze sind noch nicht bei VeilCore angekommen. Lassen Sie sie zuerst senden (bleiben Sie online und lassen Sie die App offen) und wechseln Sie dann die Schlösser.',
+  'app.handover.keyChanged':
+    'Die Schlösser dieser Datensätze wurden auf einem anderen Gerät gewechselt, daher kann dieses sie nicht mehr öffnen. Öffnen Sie hier die neueste Sicherungsdatei, um weiterzumachen. Hat sie niemand gewechselt, dem Sie vertrauen, wenden Sie sich an VeilCore.',
+  'app.handover.keyChangedRestore': 'Neue Sicherungsdatei öffnen',
 } satisfies Partial<AppTranslation>;

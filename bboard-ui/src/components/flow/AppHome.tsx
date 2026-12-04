@@ -44,6 +44,7 @@ import { LAB_CHANGED_EVENT } from '../../veilcore/lab-results';
 import { LAB_SIGNING_ENABLED, PAID_PLANS_ENABLED } from '../../config/network';
 import { RecordFinder, matchesQuery, sortRecords, type SortKey } from '../RecordFinder';
 import { AppHeader } from '../AppHeader';
+import { KeyChangedNotice } from './KeyChangedNotice';
 import { OPEN_RECEIVE_EVENT } from '../ClaimTransfer';
 import { OPEN_SIGNING_KEY_EVENT } from '../AttesterSetup';
 import { linkCard } from '../a11y';
@@ -370,6 +371,7 @@ export const AppHome: React.FC = () => {
       <Box sx={{ maxWidth: 560, mx: 'auto' }}>
         <AppHeader />
         <Stack spacing={2.5}>
+          <KeyChangedNotice />
           {pasteFirst && <PasteBox lead />}
           {pasteFirst ? (
             // Someone who came to paste a code isn't asked to make a record first; the way to
@@ -486,6 +488,7 @@ export const AppHome: React.FC = () => {
     <Box sx={{ maxWidth: 680, mx: 'auto' }}>
       <AppHeader />
       <Stack spacing={2.5}>
+        <KeyChangedNotice />
         {/* "Make a record" on one line at 390px: the row wraps before the button does (review of #169). */}
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="h4" component="h1">

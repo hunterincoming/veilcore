@@ -1,4 +1,4 @@
-// Change keys / hand over (docs/change-keys.md; Argentina red team B1, 3 Dec 2026).
+// Change keys / hand over (docs/change-keys.md; security review B1, 3 Dec 2026).
 //
 // A holder key and a vault key used to be for life. Whoever once had them (a coordinator who left
 // an association, someone who kept a copy of the backup file, the recovery sheet or a synced
@@ -31,6 +31,7 @@ import { isVaultKey, newVaultKeyValue, resealWith, setVaultKey, vaultKeyIfAny, t
 // The backup module is large (it reads every kind of record): loaded only when a file is made.
 import type { CheckResult, KeysOverride } from './backup';
 import { isObject, isString } from './json';
+import { outboxRecords } from './outbox';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 const KEY = 'veilcore.handover.v1';
@@ -52,6 +53,8 @@ export type Pending = {
   readonly startedAt: number;
   /** When a backup file of the new keys was opened again and checked. */
   readonly backedUpAt?: number;
+  /** When the person confirmed step 2: only then may the move be sent by itself (finishIfMoved). */
+  readonly confirmedAt?: number;
 };
 
 export type Step =
@@ -64,7 +67,16 @@ export type Step =
 /** Why a change of keys stopped, in words the page translates (handover.ts). */
 export class HandOverProblem extends Error {
   constructor(
-    readonly words: 'offline' | 'locked' | 'refused' | 'elsewhere' | 'noKeys' | 'storage' | 'notBackedUp' | 'busy',
+    readonly words:
+      | 'offline'
+      | 'locked'
+      | 'refused'
+      | 'elsewhere'
+      | 'noKeys'
+      | 'storage'
+      | 'notBackedUp'
+      | 'busy'
+      | 'waiting',
     readonly count?: number,
   ) {
     super(`hand over: ${words}`);
@@ -84,6 +96,7 @@ export const pendingHandOver = (): Pending | undefined => {
       vault: v.vault,
       startedAt: typeof v.startedAt === 'number' ? v.startedAt : 0,
       ...(typeof v.backedUpAt === 'number' ? { backedUpAt: v.backedUpAt } : {}),
+      ...(typeof v.confirmedAt === 'number' ? { confirmedAt: v.confirmedAt } : {}),
     };
   } catch {
     return undefined;
@@ -117,11 +130,40 @@ const newHolderKey = (): string =>
 export const beginHandOver = (now = Date.now()): Pending => {
   const from = holderKeyIfAny()?.toLowerCase();
   if (!from || !vaultKeyIfAny()) throw new HandOverProblem('noKeys');
+  refuseWhileWaiting();
   const had = pendingHandOver();
   if (had && had.from === from) return had;
   const p: Pending = { from, to: newHolderKey(), vault: newVaultKeyValue(), startedAt: now };
   keep(p);
   return p;
+};
+
+/**
+ * Records made or changed here that VeilCore doesn't have yet (outbox.ts) would be left behind
+ * under the old locks, which stop working: the change waits until they are sent.
+ */
+const refuseWhileWaiting = (): void => {
+  const n = Object.keys(outboxRecords()).length;
+  if (n > 0) throw new HandOverProblem('waiting', n);
+};
+
+/** The person confirmed step 2: from now on the move may also be finished by itself (finishIfMoved). */
+export const confirmHandOver = (now = Date.now()): void => {
+  const p = pendingHandOver();
+  if (p && p.confirmedAt === undefined) keep({ ...p, confirmedAt: now });
+};
+
+/**
+ * A key's stored form at the registry (veilcore-api holder-key.js): what the operator sees, never
+ * usable as a key. The page shows it for the old and the new key when the locks were changed by
+ * someone else, so VeilCore can find the change (veilcore-api docs/reverse-a-key-change.md).
+ */
+export const storedFormOf = async (holder: string): Promise<string> => {
+  const d = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`veilcore:holder-key:v1:${holder.toLowerCase()}`),
+  );
+  return `h1:${Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 };
 
 /** Give up a change that hasn't moved anything yet. Nothing at the registry has changed. */
@@ -261,6 +303,37 @@ export type Finished = {
 };
 
 /**
+ * What this browser keeps per holder key, by the key (outbox.ts, records.ts UNSURE_KEY): documents
+ * kept on this device only and their backup marks, records waiting to be sent with the names and
+ * delivery keys beside them, and corrections still being checked. Moved to the new key, or they
+ * would vanish from view with the old one. hand-over.test.ts checks the list against the code.
+ */
+export const PER_HOLDER_STORES = [
+  'veilcore.device-only.v1',
+  'veilcore.device-only-backup.v1',
+  'veilcore.outbox.v1',
+  'veilcore.outbox-names.v1',
+  'veilcore.outbox-offer-keys.v1',
+  'veilcore.unsure.v1',
+] as const;
+
+const moveHeldHere = (from: string, to: string): void => {
+  for (const name of PER_HOLDER_STORES) {
+    try {
+      const raw = localStorage.getItem(name);
+      if (!raw) continue;
+      const all: unknown = JSON.parse(raw);
+      if (!isObject(all) || !(from in all)) continue;
+      const next: Record<string, unknown> = { ...all, [to]: all[from] };
+      delete next[from];
+      localStorage.setItem(name, JSON.stringify(next));
+    } catch {
+      /* unreadable or blocked: left as it is */
+    }
+  }
+};
+
+/**
  * This browser drops the old keys and takes the new ones. The copy saved with VeilCore goes
  * first: it holds the old keys, and if this browser saved to it again it would put the new keys
  * where the old recovery sheet and passkeys open them.
@@ -278,6 +351,7 @@ const switchHere = async (p: Pending): Promise<Finished> => {
     // Whatever happened at the registry, this browser stops saving to that copy.
     await account.forgetAccountOnThisDevice().catch(() => undefined);
   }
+  moveHeldHere(p.from, p.to);
   forgetHolderKey();
   setHolderKey(p.to);
   // In a checked file already (step 2): it counts as backed up, as a key restored from one does.
@@ -304,6 +378,7 @@ export const runHandOver = async (onStep: (s: Step) => void = () => undefined): 
     return {};
   }
   if (here !== p.from) throw new HandOverProblem('noKeys');
+  refuseWhileWaiting();
   const oldVault = vaultKeyIfAny();
   // Asked again after the move went through, but before this browser switched: only confirm it.
   if (!oldVault) throw new HandOverProblem('noKeys');
@@ -335,7 +410,8 @@ export const runHandOver = async (onStep: (s: Step) => void = () => undefined): 
  */
 export const finishIfMoved = async (): Promise<boolean> => {
   const p = pendingHandOver();
-  if (!p || p.backedUpAt === undefined) return false;
+  // Only a change the person confirmed: a saved backup alone never sends the move.
+  if (!p || p.backedUpAt === undefined || p.confirmedAt === undefined) return false;
   if (holderKeyIfAny()?.toLowerCase() !== p.from) return false;
   try {
     const a = await call('POST', '/api/holder/move', p.from, { to: p.to });
