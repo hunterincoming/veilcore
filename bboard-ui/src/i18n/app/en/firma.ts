@@ -1,0 +1,50 @@
+// The record app in English: an Argentine firma digital found in a sealed PDF (Ley 25.506;
+// veilcore/firma-digital/, components/document/FirmaParts.tsx). The legal terms "firma digital"
+// and "firma electrónica" stay in Spanish in every language: they are the law's names.
+// Source text; see log.ts.
+// SPDX-License-Identifier: Apache-2.0
+
+export const firma = {
+  'app.doc.firma.checking': 'Looking for a signature in {name}…',
+  'app.doc.firma.digital': 'Digitally signed (firma digital, Argentina) by: {who}, certificate issued by {issuer}',
+  'app.doc.firma.electronic': 'Firma electrónica, not firma digital: signed by {who}, as the certificate says.',
+  'app.doc.firma.why.no-chain': 'The certificate doesn’t lead to AC Raíz, Argentina’s root for firma digital.',
+  'app.doc.firma.why.not-valid-then': 'The certificate wasn’t valid on the signing date.',
+  'app.doc.firma.why.revoked': 'The certificate was revoked before the signing date.',
+  'app.doc.firma.why.key-usage': 'The certificate isn’t one for signing documents.',
+  'app.doc.firma.broken':
+    '{name} has a signature that doesn’t match it: the file was changed after it was signed, or the signature is damaged.',
+  'app.doc.firma.unsupported': '{name} has a signature of a kind this site can’t check.',
+  'app.doc.firma.unreadable': '{name} has a signature in a form this site doesn’t recognise.',
+  'app.doc.firma.sealedWith': 'What was found is sealed with the record.',
+  'app.doc.firma.recorded': 'Found when it was sealed, in the sealer’s browser:',
+  'app.doc.firma.recordedPick': 'Pick the file above to check it here yourself.',
+  'app.doc.firma.again': 'Checked again here, from the file:',
+  'app.doc.firma.againSame': 'The same as what was found when it was sealed.',
+  'app.doc.firma.againDiffers': 'This is not what was found when it was sealed.',
+  'app.doc.firma.againNone': 'Checked again here: no signature this site can check is in this file.',
+  'app.doc.firma.d.checked': 'Checked in this browser, with no VeilCore key:',
+  'app.doc.firma.d.unchanged': 'The signed document hasn’t changed since it was signed.',
+  'app.doc.firma.d.notWhole':
+    'Something was added to the file after this signature. The part that was signed hasn’t changed.',
+  'app.doc.firma.d.chain': 'The certificate leads to {root} through {issuer}.',
+  'app.doc.firma.d.unlisted': '{issuer} is not on the list of licensed certifiers of {date}.',
+  'app.doc.firma.d.id': 'Signer’s number in the certificate: {id}.',
+  'app.doc.firma.d.time': 'Signing time: {time}, as the signer’s own computer gave it. Nobody checked that clock.',
+  'app.doc.firma.d.noTime':
+    'The signature gives no signing time: the certificate was checked as of the day of the check.',
+  'app.doc.firma.d.ts':
+    'Time stamp: {time}, from {tsa}, which leads to AC Raíz. The certificate was checked as of that time.',
+  'app.doc.firma.d.tsUntraced': 'Time stamp: {time}, from {tsa}. It doesn’t lead to AC Raíz, so it wasn’t used.',
+  'app.doc.firma.d.revGood': 'Not on the certifier’s list of revoked certificates of {date}, which the file carries.',
+  'app.doc.firma.d.revoked': 'Revoked on {date}, says the certifier’s list of {crl}, which the file carries.',
+  'app.doc.firma.d.notChecked': 'Not checked:',
+  'app.doc.firma.d.revNot':
+    'Whether the certificate had been revoked: the file carries no list of revoked certificates, and today’s list says nothing about the signing date.',
+  'app.doc.firma.d.ocsp': 'The file carries an online status answer (OCSP) that this site doesn’t read yet.',
+  'app.doc.firma.d.person':
+    'Whether this person may sign for the lab or company: a certificate names a person, even when it also names an organisation.',
+  'app.doc.firma.d.content': 'Whether what the document says is true.',
+  'app.doc.firma.d.electronic':
+    'Firma electrónica still counts as a signature, but without the presumptions of firma digital (Ley 25.506, art. 5): whoever relies on it has to prove it if it is denied.',
+};

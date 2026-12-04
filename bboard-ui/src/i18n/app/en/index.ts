@@ -29,6 +29,7 @@ import { licensing } from './licensing';
 import { royalties } from './royalties';
 import { royaltyPay } from './royalty-pay';
 import { document } from './document';
+import { firma } from './firma';
 import { attest } from './attest';
 import { labresult } from './labresult';
 import { parentage } from './parentage';
@@ -70,6 +71,7 @@ export const appEn = {
   ...royalties,
   ...royaltyPay,
   ...document,
+  ...firma,
   ...attest,
   ...labresult,
   ...parentage,

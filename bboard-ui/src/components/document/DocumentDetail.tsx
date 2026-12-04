@@ -458,7 +458,12 @@ export const DocumentDetail: React.FC<{ record: StrainRecord }> = ({ record }) =
           </Paper>
         )}
         <Paper sx={{ p: { xs: 2.5, md: 3 }, scrollMarginTop: 16 }} id="compare-file">
-          <FileCompare files={files} title={t('app.doc.compare.title')} text={t('app.doc.compare.text')} />
+          <FileCompare
+            files={files}
+            title={t('app.doc.compare.title')}
+            text={t('app.doc.compare.text')}
+            notes={f.notes}
+          />
         </Paper>
         {!copy && (
           <Paper sx={{ p: { xs: 2.5, md: 3 } }} data-document-bundle="">

@@ -139,7 +139,7 @@ export const DocumentCheck: React.FC = () => {
                   </Typography>
                 </Box>
                 <DocumentDateView proof={date.proof} anchor={date.anchor} checker />
-                <FileCompare files={read.fields.files} onResult={setPicked} />
+                <FileCompare files={read.fields.files} onResult={setPicked} notes={read.fields.notes} />
                 {/* "By its date" only once there is one: before, it says what it will show. */}
                 <Typography variant="body2" color="text.secondary" data-document-what={dated ? 'dated' : 'undated'}>
                   {t(dated ? 'app.doc.check.what' : 'app.doc.check.whatUndated')}

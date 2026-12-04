@@ -1,0 +1,54 @@
+// The record app in German: firma digital in a sealed PDF (../en/firma.ts). "firma digital" and
+// "firma electrónica" stay in Spanish: they are the names in Argentine law. DRAFT:
+// machine-assisted, to be checked by a fluent speaker before publishing (docs/translations/README.md).
+// SPDX-License-Identifier: Apache-2.0
+import type { AppTranslation } from '../../translate';
+
+export const firma = {
+  'app.doc.firma.checking': 'Suche nach einer Signatur in {name} …',
+  'app.doc.firma.digital':
+    'Digital signiert (firma digital, Argentinien) von: {who}, Zertifikat ausgestellt von {issuer}',
+  'app.doc.firma.electronic': 'Firma electrónica, keine firma digital: signiert von {who}, laut Zertifikat.',
+  'app.doc.firma.why.no-chain': 'Das Zertifikat führt nicht zur AC Raíz, Argentiniens Wurzel für die firma digital.',
+  'app.doc.firma.why.not-valid-then': 'Das Zertifikat war am Tag der Signatur nicht gültig.',
+  'app.doc.firma.why.revoked': 'Das Zertifikat war vor dem Tag der Signatur widerrufen.',
+  'app.doc.firma.why.key-usage': 'Das Zertifikat ist nicht zum Signieren von Dokumenten bestimmt.',
+  'app.doc.firma.broken':
+    '{name} hat eine Signatur, die nicht dazu passt: Die Datei wurde nach dem Signieren geändert, oder die Signatur ist beschädigt.',
+  'app.doc.firma.unsupported': '{name} hat eine Signatur einer Art, die diese Seite nicht prüfen kann.',
+  'app.doc.firma.unreadable': '{name} hat eine Signatur in einem Format, das diese Seite nicht kennt.',
+  'app.doc.firma.sealedWith': 'Was gefunden wurde, wird mit dem Eintrag versiegelt.',
+  'app.doc.firma.recorded': 'Beim Versiegeln gefunden, im Browser der Person, die versiegelt hat:',
+  'app.doc.firma.recordedPick': 'Wählen Sie oben die Datei, um es hier selbst zu prüfen.',
+  'app.doc.firma.again': 'Hier erneut geprüft, aus der Datei:',
+  'app.doc.firma.againSame': 'Dasselbe, was beim Versiegeln gefunden wurde.',
+  'app.doc.firma.againDiffers': 'Das ist nicht, was beim Versiegeln gefunden wurde.',
+  'app.doc.firma.againNone': 'Hier erneut geprüft: Diese Datei hat keine Signatur, die diese Seite prüfen kann.',
+  'app.doc.firma.d.checked': 'In diesem Browser geprüft, ohne einen Schlüssel von VeilCore:',
+  'app.doc.firma.d.unchanged': 'Das signierte Dokument ist seit dem Signieren unverändert.',
+  'app.doc.firma.d.notWhole':
+    'Nach dieser Signatur wurde der Datei etwas hinzugefügt. Der signierte Teil ist unverändert.',
+  'app.doc.firma.d.chain': 'Das Zertifikat führt über {issuer} zur {root}.',
+  'app.doc.firma.d.unlisted': '{issuer} steht nicht auf der Liste der zugelassenen Zertifizierer vom {date}.',
+  'app.doc.firma.d.id': 'Nummer der signierenden Person im Zertifikat: {id}.',
+  'app.doc.firma.d.time':
+    'Zeitpunkt der Signatur: {time}, laut dem eigenen Computer der signierenden Person. Diese Uhr hat niemand geprüft.',
+  'app.doc.firma.d.noTime': 'Die Signatur nennt keinen Zeitpunkt: Das Zertifikat wurde zum Tag der Prüfung geprüft.',
+  'app.doc.firma.d.ts':
+    'Zeitstempel: {time}, von {tsa}, der zur AC Raíz führt. Das Zertifikat wurde zu diesem Zeitpunkt geprüft.',
+  'app.doc.firma.d.tsUntraced':
+    'Zeitstempel: {time}, von {tsa}. Er führt nicht zur AC Raíz und wurde daher nicht verwendet.',
+  'app.doc.firma.d.revGood':
+    'Nicht auf der Liste widerrufener Zertifikate des Zertifizierers vom {date}, die die Datei mitbringt.',
+  'app.doc.firma.d.revoked':
+    'Widerrufen am {date}, laut der Liste des Zertifizierers vom {crl}, die die Datei mitbringt.',
+  'app.doc.firma.d.notChecked': 'Nicht geprüft:',
+  'app.doc.firma.d.revNot':
+    'Ob das Zertifikat widerrufen war: Die Datei bringt keine Liste widerrufener Zertifikate mit, und die heutige Liste sagt nichts über den Tag der Signatur.',
+  'app.doc.firma.d.ocsp': 'Die Datei enthält eine Online-Statusantwort (OCSP), die diese Seite noch nicht liest.',
+  'app.doc.firma.d.person':
+    'Ob diese Person für das Labor oder das Unternehmen signieren darf: Ein Zertifikat nennt eine Person, auch wenn es zusätzlich eine Organisation nennt.',
+  'app.doc.firma.d.content': 'Ob stimmt, was im Dokument steht.',
+  'app.doc.firma.d.electronic':
+    'Eine firma electrónica ist eine Signatur, aber ohne die Vermutungen der firma digital (Ley 25.506, Art. 5): Wird sie bestritten, muss sie beweisen, wer sich auf sie beruft.',
+} satisfies Partial<AppTranslation>;
