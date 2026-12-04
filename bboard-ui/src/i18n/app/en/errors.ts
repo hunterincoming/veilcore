@@ -160,7 +160,8 @@ export const errors = {
   'app.err.rec.notExport': 'That file is not a VeilCore records export. Nothing was imported.',
   'app.err.rec.notExportShort': 'That file is not a VeilCore records export.',
   'app.err.rec.unreadableEntries': 'That file has {count} entries this version cannot read. Nothing was imported.',
-  'app.err.rec.deviceOnlyImport': '{id}: only a document can be kept on this device only. Nothing was imported.',
+  'app.err.rec.deviceOnlyImport':
+    '{id}: only a document or a plant record can be kept on this device only. Nothing was imported.',
   'app.err.rec.codeMismatch': '{id}: its proof code does not match its fields. Nothing was imported.',
   'app.err.rec.noNonce': '{id}: it has a proof code but no nonce, so it cannot be checked. Nothing was imported.',
   'app.err.rec.exportMismatch':

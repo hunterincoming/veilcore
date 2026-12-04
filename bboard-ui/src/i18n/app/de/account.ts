@@ -12,7 +12,7 @@ export const account = {
   'app.account.sheet.title': 'Datensätze sicher aufbewahren',
   'app.account.sheet.lead': 'Damit Sie sie zurückbekommen, auch wenn Sie dieses Gerät verlieren.',
   'app.account.sheet.how':
-    'Ihre Datensätze werden bei VeilCore gespeichert, so verschlossen, dass nur Sie sie öffnen können: VeilCore hat den Schlüssel nicht. Ihre anderen Handys und Computer mit demselben Apple- oder Google-Konto öffnen sie ebenfalls. Dokumente, die Sie nur auf diesem Gerät aufbewahren, sind nicht dabei.',
+    'Ihre Datensätze werden bei VeilCore gespeichert, so verschlossen, dass nur Sie sie öffnen können: VeilCore hat den Schlüssel nicht. Ihre anderen Handys und Computer mit demselben Apple- oder Google-Konto öffnen sie ebenfalls. Datensätze, die Sie nur auf diesem Gerät aufbewahren, sind nicht dabei.',
   'app.account.sheet.usePhone':
     'Dieser Computer kann einen Passkey nicht selbst entsperren. Ihr Browser bietet „Handy verwenden“ an: Scannen Sie den Code mit Ihrem Handy.',
   'app.account.sheet.twice':
@@ -51,9 +51,9 @@ export const account = {
     '<b>Nur dieses Gerät kann Ihre gespeicherten Datensätze öffnen.</b> Erstellen Sie ein Wiederherstellungsblatt, damit Sie sie zurückbekommen, falls Sie es verlieren.',
   'app.account.line.download': 'Kopie herunterladen',
   'app.account.line.deviceOnly.one':
-    '<b>{count} Dokument ist nur auf diesem Gerät.</b> Laden Sie eine Kopie herunter, um es zu sichern.',
+    '<b>{count} Datensatz ist nur auf diesem Gerät.</b> Laden Sie eine Kopie herunter, um ihn zu sichern.',
   'app.account.line.deviceOnly.other':
-    '<b>{count} Dokumente sind nur auf diesem Gerät.</b> Laden Sie eine Kopie herunter, um sie zu sichern.',
+    '<b>{count} Datensätze sind nur auf diesem Gerät.</b> Laden Sie eine Kopie herunter, um sie zu sichern.',
   'app.account.line.stale':
     'Ihr {device} hat seit dem {date} nicht gespeichert. Wenn Sie das Gerät noch nutzen, öffnen Sie VeilCore darauf.',
   'app.account.line.gone': 'Dieses Gerät entfernen',
@@ -81,9 +81,9 @@ export const account = {
   'app.account.restore.welcome.one': 'Willkommen zurück. {count} Datensatz ist hier.',
   'app.account.restore.welcome.other': 'Willkommen zurück. {count} Datensätze sind hier.',
   'app.account.restore.elsewhere.one':
-    '{count} Dokument wird nur auf Ihrem {device} aufbewahrt und darum hier nicht gezeigt. Öffnen Sie es dort.',
+    '{count} Datensatz wird nur auf Ihrem {device} aufbewahrt und darum hier nicht gezeigt. Öffnen Sie ihn dort.',
   'app.account.restore.elsewhere.other':
-    '{count} Dokumente werden nur auf Ihrem {device} aufbewahrt und darum hier nicht gezeigt. Öffnen Sie sie dort.',
+    '{count} Datensätze werden nur auf Ihrem {device} aufbewahrt und darum hier nicht gezeigt. Öffnen Sie sie dort.',
   'app.account.restore.savedOn': 'Aus Ihren am {date} bei VeilCore gespeicherten Datensätzen.',
 
   'app.settings.title': 'Einstellungen',
@@ -112,7 +112,7 @@ export const account = {
   'app.settings.stopped': 'Gelöscht. Ihre Datensätze bleiben auf diesem Gerät.',
   'app.settings.file.title': 'Kopie herunterladen',
   'app.settings.file.text':
-    'Eine Datei, die Sie selbst aufbewahren. Sie funktioniert ohne VeilCore und ist der einzige andere Ort, an dem nur auf diesem Gerät aufbewahrte Dokumente gespeichert sind.',
+    'Eine Datei, die Sie selbst aufbewahren. Sie funktioniert ohne VeilCore und ist der einzige andere Ort, an dem nur auf diesem Gerät aufbewahrte Datensätze gespeichert sind.',
   'app.settings.file.button': 'Kopie herunterladen',
   'app.settings.devices.removeConfirm':
     'Ihr Gerät „{device}“ von dieser Liste entfernen? Speichert es wieder, erscheint es wieder.',

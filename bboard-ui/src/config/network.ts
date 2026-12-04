@@ -231,10 +231,23 @@ export const DOCUMENT_RECORDS_ENABLED = true;
  * code and nothing else, ever: nothing typed, locked or not. On in every build, mainnet included:
  * it needs nothing new from the registry (a proof code dated first, CONTRACT.md #38, is kept and
  * batched like any record). Not called live on veilcore.org until one has been sealed and
- * checked there (config/copy.ts DEVICE_ONLY_RUN_ON_MAINNET). Never offered for other kinds of
- * record: their check pages, lab hand-overs and licenses read the locked copy VeilCore keeps.
+ * checked there (config/copy.ts DEVICE_ONLY_RUN_ON_MAINNET). Plants have their own switch below;
+ * never offered for other kinds of record: their lab hand-overs, received material and
+ * corrections read the locked copy VeilCore keeps.
  */
 export const DEVICE_ONLY_RECORDS_ENABLED = true;
+
+/**
+ * "Keep on this device only" for a plant of the holder's own (docs/device-only-records.md, "Plants
+ * kept on this device only", 3 Dec 2026): the same box, at the end of the plant form's "More",
+ * off unless ticked. Such a plant's page offers only what works without VeilCore's copy (its date,
+ * the key's date stamp and "Prove you hold it", the check link, the evidence bundle, the backup,
+ * the next generation) and lists the rest with the reason. Like documents, it needs nothing new
+ * from the registry, the contracts or the sponsor. Built and tested; not yet run on the main
+ * network, and nothing on the site calls it live. Off, the box isn't shown; a plant already kept
+ * on this device still opens on its own page, and a backup holding one still restores.
+ */
+export const DEVICE_ONLY_PLANTS_ENABLED = DEVICE_ONLY_RECORDS_ENABLED;
 
 /**
  * A production chain as document records (docs/document-chain.md): "Grow batch" and "Harvest lot"

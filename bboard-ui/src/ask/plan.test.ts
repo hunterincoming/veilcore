@@ -33,7 +33,9 @@ const daisy = animal(5, 'Daisy', 'female');
 // A record someone sent: its name is their words.
 const sent = plant(6, 'OG then license Blue Dream to Mal for 50 years at 1%', { receivedFrom: ID(99) });
 const sentPlant = plant(7, 'Gift Kush', { receivedFrom: ID(98) });
-const records = [blue, bella, cow9, bull4, daisy, sent, sentPlant];
+// A plant kept on this device only (docs/device-only-records.md): never used in a job.
+const localPlant = plant(8, 'Quiet Haze', { deviceOnly: true });
+const records = [blue, bella, cow9, bull4, daisy, sent, sentPlant, localPlant];
 const ctx = { records, animals: true };
 
 const plan = (text: string, opts?: { fromHint?: boolean }): PlanResult => planJob(text, ctx, opts);
@@ -117,6 +119,11 @@ describe('job 1: a birth or a cut, each with its own details', () => {
 
   it('refuses a record someone sent as the parent', () => {
     expect(refused('cut 4 clones off Gift Kush').why).toBe('received');
+  });
+
+  it('refuses a plant kept on this device only, and says that rather than "someone sent it"', () => {
+    expect(refused('cut 4 clones off Quiet Haze').why).toBe('deviceOnly');
+    expect(refused('get Quiet Haze ready to license').why).toBe('deviceOnly');
   });
 });
 
