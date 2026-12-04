@@ -63,4 +63,8 @@ export const firma = {
   'app.doc.firma.sealedSays':
     'Quien selló dice que su navegador encontró una firma de {who} ({kind}, certificado de {issuer}). Aquí nadie la comprobó.',
   'app.doc.firma.recordedPickOwn': 'Para comprobarla, elija el archivo abajo, en «¿Es el mismo archivo?».',
+  'app.doc.firma.d.laterOnly':
+    'Después de esta firma, al archivo solo se le agregaron otras firmas, sellos de tiempo o listas de certificados revocados. No cambió nada en sus páginas ni en sus campos de formulario.',
+  'app.doc.firma.d.tsRevoked':
+    'Sello de tiempo: {time}, de {tsa}. La lista del certificador que trae el archivo tiene su certificado revocado, así que no se usó.',
 } satisfies Partial<AppTranslation>;

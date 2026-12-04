@@ -28,8 +28,10 @@ export type FirmaView = {
   readonly issuer: string;
   readonly root?: string;
   readonly signingTime?: string;
-  readonly timestamp?: { readonly time: string; readonly tsa: string; readonly traced: boolean };
+  readonly timestamp?: FirmaResult['timestamp'];
   readonly whole: boolean;
+  /** Not whole, but only signatures, time stamps or revocation data were added after (updates.ts). */
+  readonly laterOnly?: boolean;
   readonly revocation: Revocation;
 };
 
@@ -45,6 +47,7 @@ export const viewOfResult = (r: FirmaResult): FirmaView => ({
   ...(r.signingTime ? { signingTime: r.signingTime } : {}),
   ...(r.timestamp ? { timestamp: r.timestamp } : {}),
   whole: r.whole,
+  ...(r.laterOnly ? { laterOnly: true } : {}),
   revocation: r.revocation ?? { kind: 'not-checked', ocsp: false },
 });
 
@@ -63,12 +66,14 @@ const who = (v: { readonly name?: string }) => oneLine(v.name ?? '') || '?';
 /**
  * How a line reads: green only for a firma digital over the whole file from a certifier on
  * today's list. Something added after signing, or a certifier no longer licensed, is said in
- * the line and is never green (review of #325, B1).
+ * the line and is never green (review of #325, B1). Only signatures, time stamps or revocation
+ * data added after, proved by updates.ts, don't count as "something added": they change nothing
+ * anyone sees, and long-term validation and a second signer add exactly that.
  */
 export const firmaTone = (v: FirmaView): 'digital' | 'digital-not-whole' | 'digital-former' | 'electronic' =>
   !v.digital
     ? 'electronic'
-    : !v.whole
+    : !v.whole && !v.laterOnly
       ? 'digital-not-whole'
       : v.certifierListed === false
         ? 'digital-former'
@@ -113,6 +118,7 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         <Li>{t(v.whole ? 'app.doc.firma.d.unchanged' : 'app.doc.firma.d.notWhole')}</Li>
+        {!v.whole && v.laterOnly && <Li>{t('app.doc.firma.d.laterOnly')}</Li>}
         {v.root && <Li>{t('app.doc.firma.d.chain', { root: v.root, issuer: oneLine(v.issuer) })}</Li>}
         {v.root && !isLicensedName(v.issuer) && (
           <Li>
@@ -133,7 +139,10 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
         )}
         {v.timestamp && !v.timestamp.traced && (
           <Li>
-            {t('app.doc.firma.d.tsUntraced', { time: when(v.timestamp.time, tr), tsa: oneLine(v.timestamp.tsa) })}
+            {t(v.timestamp.revoked ? 'app.doc.firma.d.tsRevoked' : 'app.doc.firma.d.tsUntraced', {
+              time: when(v.timestamp.time, tr),
+              tsa: oneLine(v.timestamp.tsa),
+            })}
           </Li>
         )}
         {rev.kind === 'good' && <Li>{t('app.doc.firma.d.revGood', { date: when(rev.crlDate, tr) })}</Li>}

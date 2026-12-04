@@ -1,0 +1,775 @@
+// What was added to a PDF after a signature: whether it is only long-term validation data,
+// document timestamps or further signatures (ISO 32000-1 7.5.6, 12.8; ETSI EN 319 142-1 5.4).
+//
+// A signature covers the file as it was when signed. Signing again, adding revocation data (a
+// /DSS dictionary, with /VRI) or a document timestamp (/DocTimeStamp) is done by appending an
+// incremental update, so the first signature no longer covers the whole file. That is normal and
+// changes nothing on the pages. Anything else appended could change what is shown (a new
+// annotation over the text, a replaced page, a changed form value) while the signed part stays
+// intact, so the page warns unless this module proves the update is only the harmless kind.
+//
+// The proof is strict on purpose: anything this reader can't follow keeps the warning. Each
+// update must be a classic cross-reference section (no cross-reference or object streams, which
+// would hide objects in compressed data), whose table lists exactly the objects written in it,
+// at their offsets, and whose trailer chains to the one before. Every object written must be one
+// of:
+//   - the catalog again, the same but for /DSS, /AcroForm and /Extensions;
+//   - a page again, the same but for new entries at the end of /Annots;
+//   - the form (/AcroForm) again, the same but for new entries at the end of /Fields and /SigFlags;
+//   - an /Annots or /Fields array again, the same but for new entries at its end;
+//   - the /DSS or its /VRI again, or a new one, holding only revocation data;
+//   - a new signature field (a widget with /FT /Sig) that can't be seen: no area, or hidden;
+//     its appearance, which then can't be seen either; and its value, a signature or document
+//     timestamp dictionary with nothing it points to;
+//   - a new stream of revocation data (a certificate, CRL or OCSP answer the /DSS lists).
+// New entries in /Annots and /Fields must be new signature fields written in the same update.
+// Objects numbered below the previous /Size are either the ones above, written again, or the
+// update is refused: a number the previous file left free could be one an old page points to.
+// SPDX-License-Identifier: Apache-2.0
+
+// ---- a small reader of PDF objects ----------------------------------------------------------------
+
+type Ref = { readonly t: 'ref'; readonly n: number; readonly g: number };
+type Val =
+  | { readonly t: 'null' }
+  | { readonly t: 'bool'; readonly v: boolean }
+  | { readonly t: 'num'; readonly v: number }
+  | { readonly t: 'name'; readonly v: string }
+  | { readonly t: 'str'; readonly v: string }
+  | { readonly t: 'arr'; readonly v: readonly Val[] }
+  | { readonly t: 'dict'; readonly v: ReadonlyMap<string, Val> }
+  | Ref;
+
+class Refused extends Error {}
+const no = (why: string): never => {
+  throw new Refused(why);
+};
+
+const isWs = (c: number) => c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0x00;
+const isDelim = (c: number) =>
+  c === 0x28 ||
+  c === 0x29 ||
+  c === 0x3c ||
+  c === 0x3e ||
+  c === 0x5b ||
+  c === 0x5d ||
+  c === 0x7b ||
+  c === 0x7d ||
+  c === 0x2f ||
+  c === 0x25;
+const isDigit = (c: number) => c >= 0x30 && c <= 0x39;
+const MAX_DEPTH = 32;
+
+class Reader {
+  constructor(
+    readonly b: Uint8Array,
+    public p: number,
+    readonly end: number = b.length,
+  ) {}
+
+  /** Skips whitespace and comments. */
+  ws(): void {
+    while (this.p < this.end) {
+      const c = this.b[this.p];
+      if (isWs(c)) this.p++;
+      else if (c === 0x25) while (this.p < this.end && this.b[this.p] !== 0x0a && this.b[this.p] !== 0x0d) this.p++;
+      else break;
+    }
+  }
+
+  /** A run of regular characters (a keyword or a number), without moving. */
+  peekWord(): string {
+    let q = this.p;
+    while (q < this.end && !isWs(this.b[q]) && !isDelim(this.b[q])) q++;
+    return String.fromCharCode(...this.b.subarray(this.p, q));
+  }
+
+  word(): string {
+    const w = this.peekWord();
+    this.p += w.length;
+    return w;
+  }
+
+  /** The next keyword, which must be `w`. */
+  keyword(w: string): void {
+    this.ws();
+    if (this.word() !== w) no(`expected ${w}`);
+  }
+
+  /** A non-negative integer. */
+  uint(): number {
+    this.ws();
+    const w = this.word();
+    if (!/^\d{1,10}$/.test(w)) no('expected a number');
+    return Number(w);
+  }
+
+  value(depth = 0): Val {
+    if (depth > MAX_DEPTH) no('nested too deeply');
+    this.ws();
+    if (this.p >= this.end) no('ended early');
+    const c = this.b[this.p];
+    if (c === 0x3c && this.b[this.p + 1] === 0x3c) {
+      this.p += 2;
+      const m = new Map<string, Val>();
+      for (;;) {
+        this.ws();
+        if (this.b[this.p] === 0x3e && this.b[this.p + 1] === 0x3e) {
+          this.p += 2;
+          return { t: 'dict', v: m };
+        }
+        const k = this.value(depth + 1);
+        if (k.t !== 'name') no('a dictionary key is not a name');
+        const name = (k as { v: string }).v;
+        if (m.has(name)) no(`/${name} twice in one dictionary`);
+        const v = this.value(depth + 1);
+        // A key whose value is null is the same as no key (7.3.7).
+        if (v.t !== 'null') m.set(name, v);
+      }
+    }
+    if (c === 0x5b) {
+      this.p++;
+      const a: Val[] = [];
+      for (;;) {
+        this.ws();
+        if (this.b[this.p] === 0x5d) {
+          this.p++;
+          return { t: 'arr', v: a };
+        }
+        if (this.p >= this.end) no('an array ended early');
+        a.push(this.value(depth + 1));
+      }
+    }
+    if (c === 0x2f) {
+      this.p++;
+      const raw = this.word();
+      const v = raw.replace(/#([0-9a-fA-F]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
+      return { t: 'name', v };
+    }
+    if (c === 0x28) return this.literal();
+    if (c === 0x3c) return this.hexString();
+    const w = this.word();
+    if (w === 'true' || w === 'false') return { t: 'bool', v: w === 'true' };
+    if (w === 'null') return { t: 'null' };
+    if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)) {
+      // N G R: a reference.
+      if (/^\d+$/.test(w)) {
+        const save = this.p;
+        this.ws();
+        const g = this.peekWord();
+        if (/^\d+$/.test(g)) {
+          this.p += g.length;
+          this.ws();
+          if (this.peekWord() === 'R') {
+            this.p++;
+            return { t: 'ref', n: Number(w), g: Number(g) };
+          }
+        }
+        this.p = save;
+      }
+      return { t: 'num', v: Number(w) };
+    }
+    return no(`unexpected ${JSON.stringify(w.slice(0, 20)) || 'character'}`);
+  }
+
+  private literal(): Val {
+    this.p++;
+    let depth = 1;
+    let out = '';
+    while (this.p < this.end) {
+      const c = this.b[this.p++];
+      if (c === 0x5c) {
+        const e = this.b[this.p++];
+        const map: Record<number, string> = {
+          0x6e: '\n',
+          0x72: '\r',
+          0x74: '\t',
+          0x62: '\b',
+          0x66: '\f',
+          0x28: '(',
+          0x29: ')',
+          0x5c: '\\',
+        };
+        if (map[e] !== undefined) out += map[e];
+        else if (e >= 0x30 && e <= 0x37) {
+          let o = e - 0x30;
+          for (let k = 0; k < 2 && this.b[this.p] >= 0x30 && this.b[this.p] <= 0x37; k++)
+            o = o * 8 + (this.b[this.p++] - 0x30);
+          out += String.fromCharCode(o & 0xff);
+        } else if (e === 0x0d) {
+          if (this.b[this.p] === 0x0a) this.p++;
+        } else if (e !== 0x0a) out += String.fromCharCode(e);
+        continue;
+      }
+      if (c === 0x28) depth++;
+      if (c === 0x29 && --depth === 0) return { t: 'str', v: out };
+      out += String.fromCharCode(c);
+    }
+    return no('a string ended early');
+  }
+
+  private hexString(): Val {
+    this.p++;
+    let out = '';
+    let hi = -1;
+    while (this.p < this.end) {
+      const c = this.b[this.p++];
+      if (c === 0x3e) {
+        if (hi >= 0) out += String.fromCharCode(hi << 4);
+        return { t: 'str', v: out };
+      }
+      if (isWs(c)) continue;
+      const v = parseInt(String.fromCharCode(c), 16);
+      if (Number.isNaN(v)) no('a hex string has a character that is not hex');
+      if (hi < 0) hi = v;
+      else {
+        out += String.fromCharCode((hi << 4) | v);
+        hi = -1;
+      }
+    }
+    return no('a hex string ended early');
+  }
+}
+
+type Obj = {
+  readonly n: number;
+  readonly g: number;
+  readonly at: number;
+  readonly value: Val;
+  readonly stream: boolean;
+};
+
+/** `n g obj <value> [stream … endstream] endobj` at `at`. A stream's /Length must be written out. */
+const readObject = (b: Uint8Array, at: number, end: number): { obj: Obj; next: number } => {
+  const r = new Reader(b, at, end);
+  const n = r.uint();
+  const g = r.uint();
+  r.keyword('obj');
+  const value = r.value();
+  r.ws();
+  let stream = false;
+  if (r.peekWord() === 'stream') {
+    if (value.t !== 'dict') no('a stream without a dictionary');
+    const len = (value as { v: ReadonlyMap<string, Val> }).v.get('Length');
+    if (!len || len.t !== 'num' || !Number.isInteger(len.v) || len.v < 0)
+      no('a stream whose length is not written out');
+    r.p += 6;
+    if (b[r.p] === 0x0d && b[r.p + 1] === 0x0a) r.p += 2;
+    else if (b[r.p] === 0x0a) r.p += 1;
+    else no('stream not followed by an end of line');
+    r.p += (len as { v: number }).v;
+    if (r.p > end) no('a stream runs past the end');
+    r.keyword('endstream');
+    stream = true;
+  }
+  r.keyword('endobj');
+  return { obj: { n, g, at, value, stream }, next: r.p };
+};
+
+// ---- cross-reference sections --------------------------------------------------------------------
+
+type Section = {
+  /** Where `xref` starts. */
+  readonly at: number;
+  /** In-use entries: object number -> [offset, generation]. */
+  readonly used: ReadonlyMap<number, readonly [number, number]>;
+  /** Free entries' object numbers. */
+  readonly free: ReadonlySet<number>;
+  readonly trailer: ReadonlyMap<string, Val>;
+  /** Where the trailer dictionary ends. */
+  readonly end: number;
+};
+
+/** A classic `xref` table and its trailer at `at`; anything else (a cross-reference stream) is refused. */
+const readSection = (b: Uint8Array, at: number, end: number): Section => {
+  const r = new Reader(b, at, end);
+  if (r.word() !== 'xref') no('not a classic cross-reference table');
+  const used = new Map<number, readonly [number, number]>();
+  const free = new Set<number>();
+  for (;;) {
+    r.ws();
+    if (r.peekWord() === 'trailer') break;
+    const first = r.uint();
+    const count = r.uint();
+    if (count > 100_000) no('too many entries');
+    for (let i = 0; i < count; i++) {
+      const off = r.uint();
+      const gen = r.uint();
+      r.ws();
+      const kind = r.word();
+      const num = first + i;
+      if (used.has(num) || free.has(num)) no('an object listed twice');
+      if (kind === 'n') used.set(num, [off, gen]);
+      else if (kind === 'f') free.add(num);
+      else no('an entry that is neither n nor f');
+    }
+  }
+  r.keyword('trailer');
+  const t = r.value();
+  if (t.t !== 'dict') no('a trailer that is not a dictionary');
+  return { at, used, free, trailer: (t as { v: ReadonlyMap<string, Val> }).v, end: r.p };
+};
+
+/** The offset `startxref` gives at the end of `b[0..end)`, which must end with %%EOF. */
+const lastStartxref = (b: Uint8Array, end: number): number => {
+  const tail = String.fromCharCode(...b.subarray(Math.max(0, end - 64), end));
+  const m = /startxref\s+(\d{1,12})\s+%%EOF[\r\n]*$/.exec(tail);
+  if (!m) return no('the signed part does not end with startxref and %%EOF');
+  return Number(m[1]);
+};
+
+/** The file as it was: object lookups through its chain of classic sections. */
+class Revision {
+  private readonly sections: Section[] = [];
+  readonly trailer: ReadonlyMap<string, Val>;
+  constructor(
+    readonly b: Uint8Array,
+    readonly end: number,
+    readonly xrefAt: number,
+  ) {
+    let at: number | undefined = xrefAt;
+    const seen = new Set<number>();
+    while (at !== undefined) {
+      if (seen.has(at) || seen.size > 64 || at >= end) no('a broken chain of sections');
+      seen.add(at);
+      const s = readSection(b, at, end);
+      if (s.trailer.has('XRefStm') || s.trailer.has('Encrypt')) no('a hybrid or encrypted file');
+      this.sections.push(s);
+      const prev = s.trailer.get('Prev');
+      at = prev === undefined ? undefined : prev.t === 'num' ? prev.v : no('a /Prev that is not a number');
+    }
+    this.trailer = this.sections[0].trailer;
+  }
+
+  get size(): number {
+    const s = this.trailer.get('Size');
+    return s?.t === 'num' ? s.v : no('no /Size');
+  }
+
+  /** Object `n` as this revision has it, or undefined when it is free or not there. */
+  get(n: number): Obj | undefined {
+    for (const s of this.sections) {
+      if (s.free.has(n)) return undefined;
+      const e = s.used.get(n);
+      if (!e) continue;
+      const { obj } = readObject(this.b, e[0], this.end);
+      if (obj.n !== n || obj.g !== e[1]) no('a table entry that points at another object');
+      return obj;
+    }
+    return undefined;
+  }
+
+  resolve(v: Val | undefined): Val | undefined {
+    return v?.t === 'ref' ? this.get(v.n)?.value : v;
+  }
+}
+
+// ---- comparing ----------------------------------------------------------------------------------
+
+const same = (a: Val | undefined, b: Val | undefined): boolean => {
+  if (!a || !b) return a === b;
+  if (a.t !== b.t) return false;
+  switch (a.t) {
+    case 'null':
+      return true;
+    case 'ref':
+      return a.n === (b as Ref).n && a.g === (b as Ref).g;
+    case 'arr': {
+      const bv = (b as { v: readonly Val[] }).v;
+      return a.v.length === bv.length && a.v.every((x, i) => same(x, bv[i]));
+    }
+    case 'dict': {
+      const bv = (b as { v: ReadonlyMap<string, Val> }).v;
+      return a.v.size === bv.size && [...a.v].every(([k, x]) => same(x, bv.get(k)));
+    }
+    default:
+      return a.v === (b as { v: unknown }).v;
+  }
+};
+
+const dictOf = (v: Val | undefined, what: string): ReadonlyMap<string, Val> =>
+  v?.t === 'dict' ? v.v : no(`${what} is not a dictionary`);
+const name = (v: Val | undefined) => (v?.t === 'name' ? v.v : undefined);
+const refsIn = (v: Val): Ref[] =>
+  v.t === 'ref' ? [v] : v.t === 'arr' ? v.v.flatMap(refsIn) : v.t === 'dict' ? [...v.v.values()].flatMap(refsIn) : [];
+
+/** Every key but `except` the same in both, and no key in `now` that isn't in `before` or `may`. */
+const sameBut = (
+  before: ReadonlyMap<string, Val>,
+  now: ReadonlyMap<string, Val>,
+  except: readonly string[],
+  what: string,
+) => {
+  for (const [k, v] of before) if (!except.includes(k) && !same(v, now.get(k))) no(`${what} /${k} changed`);
+  for (const k of now.keys()) if (!before.has(k) && !except.includes(k)) no(`${what} gained /${k}`);
+};
+
+/** `now` is `before` with refs added at the end; the added refs. */
+const appended = (before: Val | undefined, now: Val, what: string): Ref[] => {
+  if (now.t !== 'arr') return no(`${what} is not an array`);
+  const old = before === undefined ? [] : before.t === 'arr' ? before.v : no(`${what} was not an array`);
+  if (now.v.length < old.length || !old.every((x, i) => same(x, now.v[i]))) no(`${what} lost or changed entries`);
+  return now.v.slice(old.length).map((x) => (x.t === 'ref' ? x : no(`${what} gained something not a reference`)));
+};
+
+// ---- one update ------------------------------------------------------------------------------------
+
+type Role = 'widget' | 'sig' | 'appearance' | 'dss' | 'vri' | 'vri-entry' | 'data' | 'acroform';
+
+const SIG_KEYS = new Set([
+  'Type',
+  'Filter',
+  'SubFilter',
+  'ByteRange',
+  'Contents',
+  'M',
+  'Name',
+  'Reason',
+  'Location',
+  'ContactInfo',
+  'Prop_Build',
+  'Prop_AuthTime',
+  'Prop_AuthType',
+  'Cert',
+  'V',
+]);
+const WIDGET_KEYS = new Set(['Type', 'Subtype', 'FT', 'T', 'TU', 'TM', 'V', 'Rect', 'F', 'P', 'AP', 'Ff']);
+const DATA_KEYS = new Set(['Length', 'Filter', 'DecodeParms']);
+
+/** Checks one update (one classic section and the objects before it) against the revision before it. */
+const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Section): void => {
+  const prevSize = prev.size;
+  const t = section.trailer;
+  for (const k of t.keys()) if (!['Size', 'Root', 'Prev', 'Info', 'ID'].includes(k)) no(`the trailer has /${k}`);
+  const prevAt = t.get('Prev');
+  if (prevAt?.t !== 'num' || prevAt.v !== prev.xrefAt) no('/Prev is not the section before');
+  if (!same(t.get('Root'), prev.trailer.get('Root'))) no('/Root changed');
+  if (!same(t.get('Info'), prev.trailer.get('Info'))) no('/Info changed');
+  const size = t.get('Size');
+  if (size?.t !== 'num' || size.v < prevSize) no('/Size went down');
+
+  // The table lists exactly the objects written, at their offsets; only object 0 may be free.
+  if ([...section.free].some((n) => n !== 0)) no('an object freed');
+  if (section.used.size !== objs.size) no('the table and the objects written differ');
+  for (const [n, o] of objs) {
+    const e = section.used.get(n);
+    if (!e || e[0] !== o.at || e[1] !== o.g) no(`object ${n} is not where the table says`);
+    if (n >= (size as { v: number }).v) no(`object ${n} is past /Size`);
+  }
+
+  const isNew = (n: number) => n >= prevSize;
+  const root = t.get('Root');
+  if (root?.t !== 'ref') return no('/Root is not a reference');
+  const oldCatalog = dictOf(prev.get(root.n)?.value, 'the catalog');
+  const oldAcroRef = oldCatalog.get('AcroForm');
+  const oldAcro = prev.resolve(oldAcroRef);
+  const oldFieldsRef = oldAcro?.t === 'dict' ? oldAcro.v.get('Fields') : undefined;
+  const oldDssRef = oldCatalog.get('DSS');
+  const oldDss = prev.resolve(oldDssRef);
+  const oldVriRef = oldDss?.t === 'dict' ? oldDss.v.get('VRI') : undefined;
+  const sameRef = (a: Val | undefined, n: number) => a?.t === 'ref' && a.n === n;
+
+  const done = new Set<string>();
+  const handled = new Set<number>();
+  /** The new value of `ref` in this update, or undefined when it isn't written here. */
+  const here = (r: Ref): Obj | undefined => {
+    const o = objs.get(r.n);
+    if (o && o.g !== r.g) no('a reference to another generation');
+    return o;
+  };
+
+  const visit = (r: Ref, role: Role): void => {
+    const key = `${r.n}:${role}`;
+    if (done.has(key)) return;
+    done.add(key);
+    const o = here(r);
+    if (!o) {
+      // Not written here: an object of the file before, unchanged. Only some roles may point back.
+      if (role === 'widget' || role === 'sig') no(`a new ${role} that is not in the update`);
+      if (role === 'dss' && !sameRef(oldDssRef, r.n)) no('/DSS points at an old object');
+      if (role === 'vri' && !sameRef(oldVriRef, r.n)) no('/VRI points at an old object');
+      if (role === 'acroform' && !sameRef(oldAcroRef, r.n)) no('/AcroForm points at an old object');
+      return;
+    }
+    handled.add(r.n);
+    if (!isNew(r.n)) {
+      // Written again: only the /DSS, its /VRI and the form may be, and only as themselves.
+      const ok =
+        (role === 'dss' && sameRef(oldDssRef, r.n)) ||
+        (role === 'vri' && sameRef(oldVriRef, r.n)) ||
+        (role === 'acroform' && sameRef(oldAcroRef, r.n));
+      if (!ok) no(`object ${r.n}, from before, written again as ${role}`);
+    }
+    check(o, role, r);
+  };
+
+  const fieldsOf = (before: Val | undefined, now: Val | undefined) => {
+    if (now === undefined) {
+      if (before !== undefined) no('/Fields removed');
+      return;
+    }
+    if (now.t === 'ref') {
+      if (!same(before, now)) {
+        // A new array of fields, written here.
+        const o = here(now);
+        if (!o || !isNew(now.n)) no('/Fields points at an old object');
+        handled.add(now.n);
+        for (const w of appended(undefined, (o as Obj).value, '/Fields')) visit(w, 'widget');
+      }
+      return;
+    }
+    if (before?.t === 'ref') no('/Fields changed from a reference');
+    for (const w of appended(before, now, '/Fields')) visit(w, 'widget');
+  };
+
+  const acroForm = (before: ReadonlyMap<string, Val> | undefined, now: ReadonlyMap<string, Val>) => {
+    sameBut(before ?? new Map(), now, ['Fields', 'SigFlags'], '/AcroForm');
+    const flags = now.get('SigFlags');
+    if (flags !== undefined && (flags.t !== 'num' || !Number.isInteger(flags.v))) no('/SigFlags is not a number');
+    fieldsOf(before?.get('Fields'), now.get('Fields'));
+  };
+
+  const check = (o: Obj, role: Role, r: Ref): void => {
+    const v = o.value;
+    if (o.stream && role !== 'data' && role !== 'appearance') no(`a stream as ${role}`);
+    switch (role) {
+      case 'acroform': {
+        const before = sameRef(oldAcroRef, r.n) && oldAcro?.t === 'dict' ? oldAcro.v : undefined;
+        acroForm(before, dictOf(v, '/AcroForm'));
+        return;
+      }
+      case 'widget': {
+        const d = dictOf(v, 'a new field');
+        for (const k of d.keys()) if (!WIDGET_KEYS.has(k)) no(`a new field has /${k}`);
+        if (name(d.get('FT')) !== 'Sig') no('a new field that is not a signature field');
+        if (name(d.get('Subtype')) !== 'Widget') no('a new field that is not a widget');
+        if (d.has('Type') && name(d.get('Type')) !== 'Annot') no('a new field whose /Type is not /Annot');
+        const rect = d.get('Rect');
+        const nums =
+          rect?.t === 'arr' && rect.v.length === 4 && rect.v.every((x) => x.t === 'num')
+            ? rect.v.map((x) => (x as { v: number }).v)
+            : no('a new field without a /Rect');
+        const flags = d.get('F');
+        const f = flags === undefined ? 0 : flags.t === 'num' ? flags.v : no('/F is not a number');
+        // Seen or not: no area, or hidden (bit 2) or not shown (bit 6). A seen one could draw anything.
+        const unseen = nums[0] === nums[2] || nums[1] === nums[3] || (f & 2) !== 0 || (f & 32) !== 0;
+        if (!unseen) no('a new signature field that can be seen');
+        for (const k of ['T', 'TU', 'TM']) if (d.has(k) && d.get(k)?.t !== 'str') no(`/${k} is not a string`);
+        if (d.has('Ff') && d.get('Ff')?.t !== 'num') no('/Ff is not a number');
+        const p = d.get('P');
+        if (p !== undefined && p.t !== 'ref') no('/P is not a reference');
+        const value = d.get('V');
+        if (value !== undefined) visit(value.t === 'ref' ? value : no('/V is not a reference'), 'sig');
+        const ap = d.get('AP');
+        if (ap !== undefined) for (const x of refsIn(ap)) visit(x, 'appearance');
+        return;
+      }
+      case 'sig': {
+        const d = dictOf(v, 'a signature');
+        const type = name(d.get('Type'));
+        if (type !== 'Sig' && type !== 'DocTimeStamp') no('a signature value that is not /Sig or /DocTimeStamp');
+        // A certified document (/Perms, DocMDP) may forbid further signatures; time stamps and
+        // revocation data are always allowed (ETSI EN 319 142-1 5.4). Not read: refused.
+        if (type === 'Sig' && oldCatalog.has('Perms')) no('a signature added to a certified document');
+        for (const [k, x] of d) {
+          if (!SIG_KEYS.has(k)) no(`a signature has /${k}`);
+          if (refsIn(x).length) no(`a signature's /${k} points at another object`);
+        }
+        return;
+      }
+      case 'appearance':
+        // The appearance of a field nobody can see: what it draws can't be seen either. Anything it
+        // points at that is written here must be new, and is checked the same way.
+        if (!isNew(r.n)) no('an appearance written over an old object');
+        for (const x of refsIn(v)) if (here(x)) visit(x, 'appearance');
+        return;
+      case 'dss': {
+        const d = dictOf(v, '/DSS');
+        for (const [k, x] of d) {
+          if (k === 'Type') {
+            if (name(x) !== 'DSS') no('/DSS has another /Type');
+          } else if (k === 'Certs' || k === 'CRLs' || k === 'OCSPs') {
+            if (x.t !== 'arr') no(`/DSS /${k} is not an array`);
+            for (const e of (x as { v: readonly Val[] }).v)
+              visit(e.t === 'ref' ? e : no(`/DSS /${k} holds a value`), 'data');
+          } else if (k === 'VRI') {
+            if (x.t === 'ref') visit(x, 'vri');
+            else vri(dictOf(x, '/VRI'));
+          } else no(`/DSS has /${k}`);
+        }
+        return;
+      }
+      case 'vri':
+        vri(dictOf(v, '/VRI'));
+        return;
+      case 'vri-entry':
+        vriEntry(dictOf(v, 'a /VRI entry'));
+        return;
+      case 'data': {
+        if (!o.stream) no('revocation data that is not a stream');
+        for (const [k, x] of dictOf(v, 'revocation data')) {
+          if (!DATA_KEYS.has(k)) no(`revocation data has /${k}`);
+          if (refsIn(x).length) no('revocation data points at another object');
+        }
+        return;
+      }
+    }
+  };
+
+  const vri = (d: ReadonlyMap<string, Val>) => {
+    for (const [k, x] of d) {
+      if (k === 'Type') {
+        if (name(x) !== 'VRI') no('/VRI has another /Type');
+      } else if (!/^[0-9A-Fa-f]{40,128}$/.test(k)) no('/VRI has a key that is not a hash');
+      else if (x.t === 'ref') visit(x, 'vri-entry');
+      else vriEntry(dictOf(x, 'a /VRI entry'));
+    }
+  };
+
+  const vriEntry = (d: ReadonlyMap<string, Val>) => {
+    for (const [k, x] of d) {
+      if (k === 'Type') {
+        if (name(x) !== 'VRI') no('a /VRI entry has another /Type');
+      } else if (k === 'Cert' || k === 'CRL' || k === 'OCSP') {
+        if (x.t !== 'arr') no(`a /VRI entry's /${k} is not an array`);
+        for (const e of (x as { v: readonly Val[] }).v)
+          visit(e.t === 'ref' ? e : no(`a /VRI entry's /${k} holds a value`), 'data');
+      } else if (k === 'TS') {
+        visit(x.t === 'ref' ? x : no('/TS is not a reference'), 'data');
+      } else if (k === 'TU') {
+        if (x.t !== 'str') no('/TU is not a date');
+      } else no(`a /VRI entry has /${k}`);
+    }
+  };
+
+  // The catalog, if written again.
+  const newCatalogObj = objs.get(root.n);
+  if (newCatalogObj) {
+    handled.add(root.n);
+    if (newCatalogObj.g !== root.g) no('the catalog changed generation');
+    const now = dictOf(newCatalogObj.value, 'the catalog');
+    sameBut(oldCatalog, now, ['DSS', 'AcroForm', 'Extensions'], 'the catalog');
+    const dss = now.get('DSS');
+    if (dss !== undefined) visit(dss.t === 'ref' ? dss : no('/DSS is not a reference'), 'dss');
+    const acro = now.get('AcroForm');
+    if (acro === undefined) {
+      if (oldAcroRef !== undefined) no('/AcroForm removed');
+    } else if (acro.t === 'ref') {
+      // A form that was there stays the same object: a new one could drop its fields or settings.
+      if (oldAcroRef !== undefined && !same(oldAcroRef, acro)) no('/AcroForm replaced');
+      visit(acro, 'acroform');
+    } else {
+      if (oldAcroRef?.t === 'ref') no('/AcroForm changed from a reference');
+      acroForm(oldAcroRef === undefined ? undefined : dictOf(oldAcroRef, '/AcroForm'), dictOf(acro, '/AcroForm'));
+    }
+    const ext = now.get('Extensions');
+    if (ext !== undefined && !same(ext, oldCatalog.get('Extensions'))) {
+      dictOf(ext, '/Extensions');
+      if (refsIn(ext).length) no('/Extensions points at another object');
+    }
+  } else {
+    // The catalog as it was: its /DSS, /VRI and form, if written again, are checked as themselves.
+    if (oldDssRef?.t === 'ref' && objs.has(oldDssRef.n)) visit(oldDssRef, 'dss');
+    if (oldAcroRef?.t === 'ref' && objs.has(oldAcroRef.n)) visit(oldAcroRef, 'acroform');
+  }
+  if (oldVriRef?.t === 'ref' && objs.has(oldVriRef.n)) visit(oldVriRef, 'vri');
+
+  // Pages and arrays written again.
+  for (const [n, o] of objs) {
+    if (handled.has(n) || isNew(n)) continue;
+    const before = prev.get(n);
+    if (!before) return no(`object ${n} is new under the old /Size`);
+    if (before.stream || o.stream) no(`object ${n}, from before, written again (a stream)`);
+    const b = before.value;
+    if (b.t === 'dict' && name(b.v.get('Type')) === 'Page') {
+      handled.add(n);
+      const now = dictOf(o.value, 'a page');
+      sameBut(b.v, now, ['Annots'], 'a page');
+      const was = b.v.get('Annots');
+      const annots = now.get('Annots');
+      if (annots === undefined) {
+        if (was !== undefined) no('/Annots removed');
+      } else if (annots.t === 'ref') {
+        if (!same(was, annots)) no('/Annots changed to another array');
+      } else {
+        if (was?.t === 'ref') no('/Annots changed from a reference');
+        for (const w of appended(was, annots, '/Annots')) visit(w, 'widget');
+      }
+    } else if (b.t === 'arr') {
+      // An /Annots or /Fields array written again: the form's /Fields, or a page's /Annots, said by
+      // each new field's /P, a page whose /Annots is this very array.
+      handled.add(n);
+      const added = appended(b, o.value, `array ${n}`);
+      const isFields = sameRef(oldFieldsRef, n);
+      for (const w of added) {
+        if (!isFields) {
+          const wo = here(w);
+          const p = wo?.value.t === 'dict' ? wo.value.v.get('P') : undefined;
+          const page = p?.t === 'ref' ? (here(p)?.value ?? prev.get(p.n)?.value) : undefined;
+          if (page?.t !== 'dict' || name(page.v.get('Type')) !== 'Page' || !sameRef(page.v.get('Annots'), n))
+            no(`array ${n} is not a page's /Annots`);
+        }
+        visit(w, 'widget');
+      }
+    } else no(`object ${n}, from before, written again`);
+  }
+  for (const n of objs.keys()) if (!handled.has(n)) no(`object ${n} is not part of a signature or revocation data`);
+};
+
+/** The objects, table and trailer of one update starting at `p`, up to and including its %%EOF. */
+const readUpdate = (b: Uint8Array, p: number): { objs: Map<number, Obj>; section: Section; next: number } => {
+  const objs = new Map<number, Obj>();
+  const r = new Reader(b, p);
+  for (;;) {
+    r.ws();
+    if (r.p >= b.length) no('an update without a table');
+    const w = r.peekWord();
+    if (w === 'xref') break;
+    if (!isDigit(b[r.p])) no('something that is not an object in an update');
+    const { obj, next } = readObject(b, r.p, b.length);
+    if (objs.has(obj.n)) no(`object ${obj.n} twice in one update`);
+    objs.set(obj.n, obj);
+    r.p = next;
+    if (objs.size > 10_000) no('too many objects');
+  }
+  const section = readSection(b, r.p, b.length);
+  const r2 = new Reader(b, section.end);
+  r2.keyword('startxref');
+  if (r2.uint() !== section.at) no('startxref does not point at the table');
+  // %%EOF is a comment to the reader: look for it by hand.
+  while (r2.p < b.length && isWs(b[r2.p])) r2.p++;
+  if (String.fromCharCode(...b.subarray(r2.p, r2.p + 5)) !== '%%EOF') no('no %%EOF');
+  r2.p += 5;
+  return { objs, section, next: r2.p };
+};
+
+/**
+ * Why what follows `signedEnd` (the end of a signature's signed bytes) is not only incremental
+ * updates that add signatures, document timestamps or revocation data; undefined when it is.
+ */
+export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | undefined => {
+  try {
+    if (signedEnd >= pdf.length) return 'nothing was added';
+    let prev = new Revision(pdf, signedEnd, lastStartxref(pdf, signedEnd));
+    let p = signedEnd;
+    let updates = 0;
+    for (;;) {
+      while (p < pdf.length && isWs(pdf[p])) p++;
+      if (p >= pdf.length) return updates > 0 ? undefined : 'only blank space was added';
+      if (++updates > 32) return 'too many updates';
+      const u = readUpdate(pdf, p);
+      checkUpdate(prev, u.objs, u.section);
+      p = u.next;
+      prev = new Revision(pdf, p, u.section.at);
+    }
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+};
+
+/**
+ * Whether everything after `signedEnd` is one or more incremental updates that only add
+ * signatures, document timestamps or revocation data. False whenever that can't be shown.
+ */
+export const onlyLaterSignaturesOrRevocation = (pdf: Uint8Array, signedEnd: number): boolean =>
+  whyNotOnlyLater(pdf, signedEnd) === undefined;

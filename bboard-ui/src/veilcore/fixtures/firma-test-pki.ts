@@ -238,7 +238,7 @@ export type CmsOpts = {
   readonly noSignedAttrs?: boolean;
 };
 
-const signedDataOf = async (
+export const signedDataOf = async (
   signer: Party,
   content: Uint8Array,
   eContentType: string,
@@ -319,6 +319,114 @@ export const signedPdf = async (signer: Party, o: CmsOpts & { body?: string; sub
   pdf.set(enc.encode(hexCms), b + 1);
   return pdf;
 };
+
+// ---- PDFs with cross-reference tables and incremental updates -----------------------------------
+
+/** Text as bytes one for one (binary stream data written with String.fromCharCode). */
+export const latin1Bytes = (s: string): Uint8Array => Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff);
+const latin1Text = (b: Uint8Array): string => {
+  let s = '';
+  for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+  return s;
+};
+
+/** Where a signature goes, in a signature dictionary: filled in by `signSlot`. */
+export const SIG_SLOT = `/ByteRange [0 ********** ********** **********] /Contents <${'0'.repeat(CONTENTS_HEX)}>`;
+
+/** A stream object's body, its /Length written out. */
+export const streamObj = (data: string, dict = '') =>
+  `<< /Length ${data.length}${dict ? ' ' + dict : ''} >>\nstream\n${data}\nendstream`;
+
+const xrefOf = (entries: readonly (readonly [number, number])[], withZero: boolean) => {
+  const rows = [...entries].sort((a, b) => a[0] - b[0]);
+  let out = 'xref\n';
+  if (withZero) out += '0 1\n0000000000 65535 f\r\n';
+  for (const [n, off] of rows) out += `${n} 1\n${String(off).padStart(10, '0')} 00000 n\r\n`;
+  return out;
+};
+
+/** Objects by number, written as a PDF with a classic cross-reference table; the catalog is object 1. */
+export const classicPdf = (objs: Readonly<Record<number, string>>): Uint8Array => {
+  let out = '%PDF-1.7\n%\xe2\xe3\xcf\xd3\n';
+  const at: [number, number][] = [];
+  for (const [k, body] of Object.entries(objs)) {
+    at.push([Number(k), out.length]);
+    out += `${k} 0 obj\n${body}\nendobj\n`;
+  }
+  const xref = out.length;
+  const size = Math.max(...at.map((x) => x[0])) + 1;
+  out += `${xrefOf(at, true)}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return latin1Bytes(out);
+};
+
+/** The previous /Size and table offset at the end of a PDF. */
+const tailOf = (pdf: Uint8Array) => {
+  const s = latin1Text(pdf);
+  const xref = Number(/startxref\s+(\d+)\s+%%EOF\s*$/.exec(s)![1]);
+  const sizes = [...s.matchAll(/\/Size (\d+)/g)];
+  return { xref, size: Number(sizes[sizes.length - 1][1]) };
+};
+
+/**
+ * An incremental update: `objs` appended, with their own table and a trailer whose /Prev is the
+ * table before. `trailer` adds to (or, with /Prev, overrides) the trailer's entries.
+ */
+export const appendUpdate = (
+  base: Uint8Array,
+  objs: Readonly<Record<number, string>>,
+  o: { trailer?: string; prev?: number } = {},
+): Uint8Array => {
+  const t = tailOf(base);
+  let out = '';
+  const at: [number, number][] = [];
+  for (const [k, body] of Object.entries(objs)) {
+    at.push([Number(k), base.length + out.length]);
+    out += `${k} 0 obj\n${body}\nendobj\n`;
+  }
+  const xref = base.length + out.length;
+  const size = Math.max(t.size, ...at.map((x) => x[0] + 1));
+  out += `${xrefOf(at, false)}trailer\n<< /Size ${size} /Root 1 0 R /Prev ${o.prev ?? t.xref}${o.trailer ? ' ' + o.trailer : ''} >>\nstartxref\n${xref}\n%%EOF\n`;
+  return cat(base, latin1Bytes(out));
+};
+
+/** Signs the last SIG_SLOT in `pdf`: its /ByteRange covers the whole file but the signature. */
+export const signSlot = async (pdf: Uint8Array, make: (signed: Uint8Array) => Promise<Uint8Array>) => {
+  const s = latin1Text(pdf);
+  const br = s.lastIndexOf('/ByteRange [0 **********');
+  const b = s.indexOf('<', br);
+  const c = b + 2 + CONTENTS_HEX;
+  const pad = (n: number) => String(n).padEnd(10, ' ');
+  const out = new Uint8Array(pdf);
+  out.set(latin1Bytes(`/ByteRange [0 ${pad(b)} ${pad(c)} ${pad(pdf.length - c)}]`), br);
+  const der = await make(cat(out.subarray(0, b), out.subarray(c)));
+  const hex = Array.from(der, (x) => x.toString(16).padStart(2, '0')).join('');
+  if (hex.length > CONTENTS_HEX) throw new Error('CMS too large for the test PDF');
+  out.set(latin1Bytes(hex), b + 1);
+  return out;
+};
+
+/** A person's detached CMS over `signed`, as `signedPdf` makes it. */
+export const personCms =
+  (signer: Party, o: CmsOpts = {}) =>
+  async (signed: Uint8Array) =>
+    (await signedDataOf(signer, signed, O.data, o)).der;
+
+/**
+ * A one-page PDF with a classic table, signed by `signer` in an invisible field (5), whose value
+ * is the signature (6). The page (3) shows `body`; the form is in the catalog (1).
+ */
+export const signedClassicPdf = async (signer: Party, o: CmsOpts & { body?: string } = {}) =>
+  signSlot(
+    classicPdf({
+      1: '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] /SigFlags 3 >> >>',
+      2: '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      3: '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 4 0 R /Annots [5 0 R] >>',
+      4: streamObj(`BT /F1 12 Tf 72 700 Td (${o.body ?? 'Resultado: NEGATIVO'}) Tj ET`),
+      5: '<< /Type /Annot /Subtype /Widget /FT /Sig /T (Firma1) /Rect [0 0 0 0] /F 132 /P 3 0 R /V 6 0 R >>',
+      6: `<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached ${SIG_SLOT} /M (D:20261130140211Z) >>`,
+    }),
+    personCms(signer, o),
+  );
 
 export const NAMES = {
   root: [

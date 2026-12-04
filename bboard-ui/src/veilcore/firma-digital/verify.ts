@@ -21,7 +21,19 @@
 import { DerError, eq, hex } from './der';
 import { CMS_OIDS, parseSignedData, readTstInfo, type SignedData } from './cms';
 import { findSignatures, isPdf, type PdfSignature } from './pdf';
-import { KU, OIDS, Unsupported, attr, digestOf, parseCert, sha256Hex, verifyWith, type Certificate } from './x509';
+import {
+  KU,
+  OIDS,
+  Unsupported,
+  attr,
+  digestOf,
+  parseCert,
+  sha256Hex,
+  verifyWith,
+  type Certificate,
+  type Crl,
+} from './x509';
+import { onlyLaterSignaturesOrRevocation } from './updates';
 import { AC_RAIZ_ROOTS, LICENSED_INTERMEDIATES, type PinnedCert } from './ac-raiz';
 import { FORMER_CERTIFIERS, LICENSED_CERTIFIERS } from './certifiers';
 
@@ -30,6 +42,11 @@ export type Revocation =
   | { readonly kind: 'good'; readonly crlDate: string }
   /** The only usable list in the file is older than the signing time: it says nothing about then. */
   | { readonly kind: 'stale'; readonly crlDate: string }
+  /**
+   * A list in the file, signed by the certifier, has it revoked. Any such list counts, even a
+   * delta or partial one, or an older one than another that leaves it out: a certifier's own
+   * signed word that a certificate is revoked is never outweighed by a list that doesn't say so.
+   */
   | { readonly kind: 'revoked'; readonly at: string; readonly crlDate: string };
 
 export type FirmaStatus =
@@ -73,6 +90,12 @@ export type FirmaResult = {
   readonly problem?: string;
   /** Whether the signed bytes are the whole file (nothing added after signing). */
   readonly whole: boolean;
+  /**
+   * When not whole: everything added after the signed part was proved to be only signatures,
+   * document timestamps or revocation data (long-term validation), with no change to pages,
+   * annotations or form values (updates.ts). Undefined when that couldn't be proved.
+   */
+  readonly laterOnly?: true;
   /** The signer as its certificate names them. */
   readonly signer?: {
     readonly name?: string;
@@ -90,8 +113,17 @@ export type FirmaResult = {
   readonly root?: string;
   /** The time the signer's computer wrote, ISO 8601. Not verified by anyone. */
   readonly signingTime?: string;
-  /** A timestamp in the signature, checked: its time, who made it, and whether it chains to AC Raíz. */
-  readonly timestamp?: { readonly time: string; readonly tsa: string; readonly traced: boolean };
+  /**
+   * A timestamp in the signature, checked: its time, who made it, and whether it chains to AC
+   * Raíz. `revoked`: a list in the file, signed by the time stamp authority's certifier, has its
+   * certificate revoked, so it isn't used (traced is then false).
+   */
+  readonly timestamp?: {
+    readonly time: string;
+    readonly tsa: string;
+    readonly traced: boolean;
+    readonly revoked?: boolean;
+  };
   /** The time validity was checked at, and which it was. */
   readonly checkedAt?: { readonly time: string; readonly from: 'timestamp' | 'signer-clock' | 'now' };
   readonly revocation?: Revocation;
@@ -291,12 +323,17 @@ const checkTimestamp = async (
   signatureValue: Uint8Array,
   trust: Trust,
   alsoCerts: readonly Certificate[],
+  alsoCrls: readonly Crl[],
 ): Promise<FirmaResult['timestamp'] | undefined> => {
   try {
     const sd = parseSignedData(token);
     if (sd.eContentType !== CMS_OIDS.tstInfo || !sd.eContent) return undefined;
     const tsa = findSigner(sd);
     if (!tsa || !tsa.eku?.includes(OIDS.timeStamping)) return undefined;
+    // A time stamp authority's certificate as RFC 3161 2.3 and RFC 5280 4.2 want it: nothing
+    // critical this code can't read, not a certifier's, and a key usage that allows signing.
+    if (tsa.unknownCritical || tsa.ca === true) return undefined;
+    if (tsa.keyUsage !== undefined && !(tsa.keyUsage & (KU.digitalSignature | KU.nonRepudiation))) return undefined;
     if (await signatureMatches(sd, tsa, [sd.eContent])) return undefined;
     const tst = readTstInfo(sd.eContent);
     if (tst.hash === 'SHA-1') return undefined;
@@ -304,17 +341,53 @@ const checkTimestamp = async (
     if (!within(tsa, tst.genTime)) return undefined;
     const pool = await poolOf(trust, [...sd.certs, ...alsoCerts]);
     const c = await chain(tsa, pool);
+    const name = attr(tsa.subject, OIDS.cn) ?? attr(tsa.subject, OIDS.o) ?? '?';
+    // Revoked on a list its certifier signed, at any date: a revoked authority's key may have
+    // been used to write any time at all, and nothing here reads why it was revoked.
+    if (c && (await revokedOn([...sd.crls, ...alsoCrls], tsa, c.path[0].cert)))
+      return { time: tst.genTime, tsa: name, traced: false, revoked: true };
     const traced = !!c && c.path.every((p) => within(p.cert, tst.genTime));
-    return { time: tst.genTime, tsa: attr(tsa.subject, OIDS.cn) ?? attr(tsa.subject, OIDS.o) ?? '?', traced };
+    return { time: tst.genTime, tsa: name, traced };
   } catch {
     return undefined;
   }
 };
 
+/** Whether a list's signature checks with `issuer`'s key. */
+const signedBy = async (crl: Crl, issuer: Certificate): Promise<boolean> => {
+  try {
+    return await verifyWith(issuer, crl.sigAlg, crl.signature, crl.tbs);
+  } catch {
+    return false;
+  }
+};
+
 /**
- * The signer's status on the newest usable list the file carries from its certifier: signed by
- * that certifier, which may sign lists (cRLSign), and whole (not a delta or partial list). A list
- * older than `at` (the signing time) says nothing about then: 'stale'.
+ * The earliest revocation of `cert` on any list in `crls` signed by its certifier `issuer`: whole,
+ * delta or partial, newest or not, whether or not the certifier's key usage names list signing.
+ * Only a list that leaves a certificate out is held to those rules (revocationOf); one that
+ * lists it revoked is the certifier's own signed word, and it counts.
+ */
+const revokedOn = async (
+  crls: readonly Crl[],
+  cert: Certificate,
+  issuer: Certificate,
+): Promise<{ at: string; crlDate: string } | undefined> => {
+  let first: { at: string; crlDate: string } | undefined;
+  for (const crl of crls) {
+    if (!eq(crl.issuerDer, cert.issuerDer)) continue;
+    const at = crl.revoked.get(hex(cert.serial));
+    if (!at || (first && Date.parse(first.at) <= Date.parse(at))) continue;
+    if (await signedBy(crl, issuer)) first = { at, crlDate: crl.thisUpdate };
+  }
+  return first;
+};
+
+/**
+ * The signer's status from the lists the file carries from its certifier. Revoked on any list
+ * the certifier signed (revokedOn) is revoked. Otherwise the newest usable list says "not
+ * revoked": signed by that certifier, which may sign lists (cRLSign), and whole (not a delta or
+ * partial list). A list older than `at` (the signing time) says nothing about then: 'stale'.
  */
 const revocationOf = async (
   sd: SignedData,
@@ -322,30 +395,28 @@ const revocationOf = async (
   issuer: Certificate,
   at: string,
 ): Promise<Revocation> => {
-  let best: { date: string; revokedAt?: string } | undefined;
+  const revoked = await revokedOn(sd.crls, leaf, issuer);
+  if (revoked) return { kind: 'revoked', ...revoked };
+  let best: { date: string } | undefined;
   if (issuer.keyUsage !== undefined && !(issuer.keyUsage & KU.cRLSign))
     return { kind: 'not-checked', ocsp: sd.ocspCount > 0 };
   for (const crl of sd.crls) {
     if (!eq(crl.issuerDer, leaf.issuerDer) || crl.unusable) continue;
-    let ok = false;
-    try {
-      ok = await verifyWith(issuer, crl.sigAlg, crl.signature, crl.tbs);
-    } catch {
-      ok = false;
-    }
-    if (!ok) continue;
     if (best && Date.parse(best.date) >= Date.parse(crl.thisUpdate)) continue;
-    best = { date: crl.thisUpdate, revokedAt: crl.revoked.get(hex(leaf.serial)) };
+    if (await signedBy(crl, issuer)) best = { date: crl.thisUpdate };
   }
   if (!best) return { kind: 'not-checked', ocsp: sd.ocspCount > 0 };
-  if (!best.revokedAt && Date.parse(best.date) < Date.parse(at)) return { kind: 'stale', crlDate: best.date };
-  return best.revokedAt
-    ? { kind: 'revoked', at: best.revokedAt, crlDate: best.date }
-    : { kind: 'good', crlDate: best.date };
+  if (Date.parse(best.date) < Date.parse(at)) return { kind: 'stale', crlDate: best.date };
+  return { kind: 'good', crlDate: best.date };
 };
 
 const checkOne = async (pdf: Uint8Array, sig: PdfSignature, trust: Trust, now: string): Promise<FirmaResult> => {
-  const base = { whole: sig.whole };
+  const base = {
+    whole: sig.whole,
+    ...(!sig.whole && onlyLaterSignaturesOrRevocation(pdf, sig.ranges[1][0] + sig.ranges[1][1])
+      ? { laterOnly: true as const }
+      : {}),
+  };
   let sd: SignedData;
   try {
     sd = parseSignedData(sig.cms, { padded: true });
@@ -373,7 +444,7 @@ const checkOne = async (pdf: Uint8Array, sig: PdfSignature, trust: Trust, now: s
   // The time validity is judged at: a trusted timestamp's, else the signer's clock, else now.
   let timestamp: FirmaResult['timestamp'];
   for (const t of sd.signer.timestamps) {
-    timestamp = await checkTimestamp(t, sd.signer.signature, trust, sd.certs);
+    timestamp = await checkTimestamp(t, sd.signer.signature, trust, sd.certs, sd.crls);
     if (timestamp) break;
   }
   const checkedAt: NonNullable<FirmaResult['checkedAt']> = timestamp?.traced

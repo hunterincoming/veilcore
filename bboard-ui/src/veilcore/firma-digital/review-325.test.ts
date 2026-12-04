@@ -239,14 +239,20 @@ describe('the review of #325: none of these is a green firma digital', () => {
     ]);
   });
 
-  it('a CRL from a certifier not allowed to sign lists, or a partial list, is not used', async () => {
+  it('a CRL from a certifier not allowed to sign lists never says "not revoked", but its "revoked" counts', async () => {
     const noCrlSign = await custom([['2.5.4.3', 'CA no crl']], pki.root, [BC(true), KU(1 << 5)]);
     const leaf = await custom([['2.5.4.3', 'Leaf nc']], noCrlSign, [KU(3)]);
-    const crl = await makeCrl({ ...noCrlSign }, new Date('2026-12-01Z'), [[leaf.serial, new Date('2026-06-01Z')]]);
+    const good = await makeCrl({ ...noCrlSign }, new Date('2026-12-01Z'));
     const r = await one(
-      await signedPdf(leaf, { signingTime: SIGNED, certs: [leaf.cert, noCrlSign.cert], crls: [crl] }),
+      await signedPdf(leaf, { signingTime: SIGNED, certs: [leaf.cert, noCrlSign.cert], crls: [good] }),
     );
     expect(r[0].revocation).toEqual({ kind: 'not-checked', ocsp: false });
     expect(r[0].status).toBe('digital');
+    // The certifier's own signed word that it is revoked is not set aside (follow-up to #325).
+    const revoked = await makeCrl({ ...noCrlSign }, new Date('2026-12-01Z'), [[leaf.serial, new Date('2026-06-01Z')]]);
+    const r2 = await one(
+      await signedPdf(leaf, { signingTime: SIGNED, certs: [leaf.cert, noCrlSign.cert], crls: [revoked] }),
+    );
+    expect(r2[0]).toMatchObject({ status: 'electronic', reason: 'revoked' });
   });
 });

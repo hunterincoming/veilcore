@@ -23,6 +23,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   and under "Details and limits" what was and wasn't checked (revocation only when the file
   carries a revocation list; never whether the person speaks for the lab). What was found is
   sealed with the record, and the check page checks the file again (docs/firma-digital.md).
+- A firma digital that was signed again by someone else, or given long-term validation data
+  (revocation lists, a document time stamp) after signing, no longer reads as "something was
+  added after signing": the check proves the later saves added only signatures, time stamps or
+  revocation data, and keeps the warning when it can't. A certificate listed as revoked on any
+  list its certifier signed counts as revoked, a time stamp's own certificate is checked too,
+  and a signature with two message digests is not read.
 
 ## 3 Dec 2026: veilcore.org release `79951a6`
 

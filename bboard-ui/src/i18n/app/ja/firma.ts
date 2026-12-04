@@ -59,4 +59,8 @@ export const firma = {
   'app.doc.firma.sealedSays':
     '封印した人によると、そのブラウザーで{who}の署名（{kind}、証明書の発行者：{issuer}）が見つかりました。ここでは誰も確認していません。',
   'app.doc.firma.recordedPickOwn': '確認するには、下の「同じファイルですか？」でファイルを選んでください。',
+  'app.doc.firma.d.laterOnly':
+    'この署名の後でファイルに追加されたのは、ほかの署名、タイムスタンプ、失効した証明書のリストだけです。ページやフォームの入力欄は何も変わっていません。',
+  'app.doc.firma.d.tsRevoked':
+    'タイムスタンプ：{time}、{tsa}による。ファイルに含まれる認証事業者のリストでその証明書が失効しているため、使っていません。',
 } satisfies Partial<AppTranslation>;
