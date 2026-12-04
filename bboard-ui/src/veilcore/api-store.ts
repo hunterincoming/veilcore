@@ -418,6 +418,8 @@ export const clearSealedState = (): void => {
   olderCopies.clear();
   datedHere.clear();
   datingPrints.clear();
+  lastFull.clear();
+  unchangedLast.clear();
   noteSealedRowsSeen(false);
   changed();
 };
@@ -678,6 +680,39 @@ const fetchAllPages = async (kind: RowKind, k: string): Promise<unknown[] | null
   return null;
 };
 
+// ---- reading only what changed (mobile data, mobile-data review 3 Dec 2026) ------------------
+//
+// The app reads the holder's whole set again while it is open (records.ts startRecordSync). For
+// a few hundred records that is about 1 MB a read, which costs real money on prepaid mobile data.
+// The registry answers each whole-set read with an HTTP entity tag (Express's default weak ETag:
+// W/"<length in hex>-<first 27 characters of the base64 SHA-1 of the body>"), and answers
+// 304 Not Modified, with no body, to a read that sends the same tag back in If-None-Match. Its
+// CORS setup doesn't let a page read the ETag header, so this browser works the same tag out
+// from the body it received. If the registry ever tags differently, the tags just never match
+// and every read is a full one, as before: nothing can be taken as unchanged by mistake, since a
+// 304 only ever comes from the registry itself comparing against what it holds now.
+
+/** The tag the registry gave the last full answer, and that answer's rows, per collection and holder key. */
+const lastFull = new Map<string, { readonly tag: string; readonly text: string }>();
+/** Whether the last read of each collection found nothing changed since the one before. */
+const unchangedLast = new Map<RowKind, boolean>();
+
+/** Express's weak ETag for a response body (the `etag` package, `weak: true`). */
+export const weakEtagOf = async (body: string): Promise<string> => {
+  const bytes = new TextEncoder().encode(body);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', bytes));
+  let bin = '';
+  for (const b of digest) bin += String.fromCharCode(b);
+  return `W/"${bytes.length.toString(16)}-${btoa(bin).slice(0, 27)}"`;
+};
+
+/**
+ * True when the last read of this collection (records.ts RECORDS_KEY and the rest) found the
+ * registry's set the same as on the read before: a 304, or the same body. records.ts reads less
+ * often while nothing changes.
+ */
+export const lastLoadUnchanged = (key: string): boolean => unchangedLast.get(kindFor(key)) === true;
+
 const hasAny = (row: Record<string, unknown>, keys: readonly string[]) => keys.some((k) => row[k] !== undefined);
 
 /**
@@ -716,16 +751,45 @@ export const apiStore: Store = {
     const kind = kindFor(key);
     // A refusal (rate limit, server error) or no network is NOT an empty set: throw, so the
     // caller keeps what it shows instead of blanking the holder's records.
+    // The last full answer's tag, sent back: the registry answers 304 and no body when its set
+    // is the same (see weakEtagOf). Never for a set that came cut (truncated): its tag covers
+    // only the first part. `Cache-Control: max-age=0` is sent with it because a browser that
+    // sees a page set If-None-Match may otherwise add `Cache-Control: no-cache` itself (the Fetch
+    // standard says to; Chrome does with its cache off), and the registry (Express's `fresh`)
+    // never answers 304 to a request that says no-cache.
+    const cacheKey = `${kind}:${k}`;
+    const prev = lastFull.get(cacheKey);
     const res = await fetch(`${BASE}${pathFor(key)}`, {
-      headers: { 'x-holder-key': k },
+      headers: prev
+        ? { 'x-holder-key': k, 'If-None-Match': prev.tag, 'Cache-Control': 'max-age=0' }
+        : { 'x-holder-key': k },
     });
-    if (!res.ok) throw new Error(`the registry answered ${String(res.status)}`);
-    const parsed = await readJson(res);
+    let parsed: unknown;
+    if (res.status === 304 && prev) {
+      // Parsed afresh from the text kept, so nothing done to the last answer's rows carries over.
+      parsed = JSON.parse(prev.text) as unknown;
+      unchangedLast.set(kind, true);
+    } else {
+      if (!res.ok) throw new Error(`the registry answered ${String(res.status)}`);
+      // A new set: the last one's text is let go before this one is read, so only one is held.
+      lastFull.delete(cacheKey);
+      const text = await res.text();
+      try {
+        parsed = JSON.parse(text) as unknown;
+      } catch {
+        throw new Error('unexpected response from the registry');
+      }
+      if (!Array.isArray(parsed)) throw new Error('unexpected response from the registry');
+      const tag = await weakEtagOf(text).catch(() => undefined);
+      unchangedLast.set(kind, prev !== undefined && tag === prev.tag);
+      if (tag && res.headers.get('X-VeilCore-Truncated') !== 'true') lastFull.set(cacheKey, { tag, text });
+      else lastFull.delete(cacheKey);
+    }
     if (!Array.isArray(parsed)) throw new Error('unexpected response from the registry');
     let rows: unknown[] = parsed;
     // The whole-set read stops at about 4 MB and says so; the rest comes by paging. A set
     // the page can't finish is shown as far as it got, and the holder is told.
-    let truncated = res.headers.get('X-VeilCore-Truncated') === 'true';
+    let truncated = res.status !== 304 && res.headers.get('X-VeilCore-Truncated') === 'true';
     if (truncated) {
       const all = await fetchAllPages(kind, k).catch(() => null);
       if (all) {

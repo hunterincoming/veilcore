@@ -630,7 +630,7 @@ export const es: Strings = {
   'm.home.next': 'Siguiente',
   'm.home.custody.t': 'No podemos leer sus registros: nos llegan cifrados.',
   'm.home.custody.p1':
-    'Inscribir el material en sí en un registro oficial significa entregarlo. Con VeilCore, sus archivos de ADN nunca salen de su computadora.',
+    'VeilCore no reemplaza un registro oficial. Usted no entrega el material: sus archivos de ADN nunca salen de su computadora.',
   'm.home.custody.p2':
     'Los datos del registro llegan cifrados a nuestro servidor, el nombre incluido, y no tenemos la clave.',
   'm.home.ex.label': 'Un registro de ejemplo, no uno real.',

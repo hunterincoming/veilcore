@@ -635,7 +635,7 @@ export const fr: Strings = {
   'm.home.next': 'Suivant',
   'm.home.custody.t': 'Nous ne pouvons pas lire vos enregistrements : ils nous arrivent verrouillés.',
   'm.home.custody.p1':
-    'Enregistrer le matériel lui-même, c’est le remettre. Avec VeilCore, vos fichiers ADN ne quittent jamais votre ordinateur.',
+    'VeilCore ne remplace pas une inscription officielle. Rien n’est remis : vos fichiers ADN ne quittent jamais votre ordinateur.',
   'm.home.custody.p2':
     'Les informations de l’enregistrement arrivent verrouillées sur notre serveur, le nom compris, et nous n’avons pas la clé.',
   'm.home.ex.label': 'Un enregistrement d’exemple, pas un vrai.',

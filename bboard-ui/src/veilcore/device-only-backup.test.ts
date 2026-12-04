@@ -34,7 +34,7 @@ beforeEach(() => {
   };
 });
 
-const NOT_IN_FILE = /doesn’t hold your documents kept on this device only/;
+const NOT_IN_FILE = /doesn’t hold your records kept on this device only/;
 
 describe('whether a document kept on this device only is in a backup', () => {
   it('a backup saved before it was sealed does not count; one saved and checked after does', async () => {

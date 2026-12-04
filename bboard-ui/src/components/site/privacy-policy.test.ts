@@ -292,6 +292,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore.deal-send.': 'a Web Lock name',
   'veilcore-account-copy': 'a Web Lock name',
   'veilcore.e2e.tsa-pins': 'read only in the end-to-end build (VITE_E2E_FIXTURES)',
+  'veilcore.e2e.firma-root': 'read only in the end-to-end build (VITE_E2E_FIXTURES)',
   'veilcore-active': 'a service worker message',
   'veilcore-check': 'a service worker message',
   'veilcore-release': 'a service worker message',

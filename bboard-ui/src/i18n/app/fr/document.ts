@@ -127,7 +127,11 @@ export const document = {
   'app.doc.nums.which': 'Quels chiffres',
   'app.doc.nums.none': 'Aucun',
   'app.doc.nums.bad': 'Un nombre avec au plus {places} décimales, comme 0,21.',
-  'app.doc.need.numbers': 'L’un des chiffres ne peut pas être enregistré par ce formulaire. Corrigez-le ou effacez-le.',
+  'app.doc.need.numbers':
+    'L’un des chiffres ne peut pas être enregistré par ce formulaire ({fields}). Corrigez-le ou effacez-le.',
+  'app.doc.nums.ambiguous':
+    '« {v} » peut vouloir dire {a} ou {b}. Écrivez {a} sans point, ou {b} avec une virgule décimale.',
+  'app.doc.nums.badFormat': 'Seulement le nombre, comme 51200 ou 12,5.',
   'app.doc.need.aNumber': 'Saisissez au moins un chiffre, ou choisissez « Aucun ».',
   'app.doc.schema.potency': 'Teneur en cannabinoïdes',
   'app.doc.schema.seed-quality': 'Qualité des semences',
@@ -271,9 +275,9 @@ export const document = {
   'app.doc.local.backupNow':
     'Scellé. Enregistrez maintenant une sauvegarde et vérifiez-la : d’ici là, la seule copie de cet enregistrement est dans ce navigateur.',
   'app.doc.local.backupMissing':
-    'Cette sauvegarde ne contient pas vos documents gardés uniquement sur cet appareil. Enregistrez-en une nouvelle et vérifiez-la.',
+    'Cette sauvegarde ne contient pas vos enregistrements gardés uniquement sur cet appareil. Enregistrez-en une nouvelle et vérifiez-la.',
   'app.doc.local.backupFailed':
-    'La sauvegarde n’a pas pu être créée : un document gardé uniquement sur cet appareil n’a pas pu y être mis. Rien n’a été enregistré.',
+    'La sauvegarde n’a pas pu être créée : un enregistrement gardé uniquement sur cet appareil n’a pas pu y être mis. Rien n’a été enregistré.',
   'app.doc.local.noCorrect':
     'Un enregistrement gardé uniquement sur cet appareil ne peut pas être corrigé. Scellez de nouveau le document comme un nouvel enregistrement.',
   'app.doc.local.unreadable.title': 'Un enregistrement de cet appareil n’a pas pu être lu',

@@ -123,7 +123,10 @@ export const document = {
   'app.doc.nums.which': 'どの数値',
   'app.doc.nums.none': 'なし',
   'app.doc.nums.bad': '小数点以下{places}桁までの数値（例：0.21）。',
-  'app.doc.need.numbers': 'この欄に入れられない数値があります。直すか、消してください。',
+  'app.doc.need.numbers': 'この欄に入れられない数値があります（{fields}）。直すか、消してください。',
+  'app.doc.nums.ambiguous':
+    '「{v}」は{a}とも{b}とも読めます。{a}ならピリオドを入れずに、{b}なら小数点をコンマにして入力してください。',
+  'app.doc.nums.badFormat': '数値だけを入力してください（例：51200、12.5）。',
   'app.doc.need.aNumber': '少なくとも1つ数値を入力するか、「なし」を選んでください。',
   'app.doc.schema.potency': 'カンナビノイド含有量',
   'app.doc.schema.seed-quality': '種子品質',
@@ -265,9 +268,9 @@ export const document = {
   'app.doc.local.backupNow':
     '封印しました。続けてバックアップを保存し、確認してください。それまでは、この記録の写しはこのブラウザにしかありません。',
   'app.doc.local.backupMissing':
-    'そのバックアップには、この端末だけに保管している書類が入っていません。新しく保存して、それを確認してください。',
+    'そのバックアップには、この端末だけに保管している記録が入っていません。新しく保存して、それを確認してください。',
   'app.doc.local.backupFailed':
-    'バックアップを作成できませんでした。この端末だけに保管している書類を入れられなかったためです。何も保存されていません。',
+    'バックアップを作成できませんでした。この端末だけに保管している記録を入れられなかったためです。何も保存されていません。',
   'app.doc.local.noCorrect':
     'この端末だけに保管する記録は訂正できません。書類を新しい記録としてもう一度封印してください。',
   'app.doc.local.unreadable.title': 'この端末の記録を1件読み取れませんでした',

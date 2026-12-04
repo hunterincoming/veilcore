@@ -128,7 +128,11 @@ export const document = {
   'app.doc.nums.which': 'Welche Zahlen',
   'app.doc.nums.none': 'Keine',
   'app.doc.nums.bad': 'Eine Zahl mit höchstens {places} Nachkommastellen, etwa 0,21.',
-  'app.doc.need.numbers': 'Eine der Zahlen kann dieses Formular nicht aufnehmen. Korrigieren oder löschen Sie sie.',
+  'app.doc.need.numbers':
+    'Eine der Zahlen kann dieses Formular nicht aufnehmen ({fields}). Korrigieren oder löschen Sie sie.',
+  'app.doc.nums.ambiguous':
+    '„{v}“ kann {a} oder {b} bedeuten. Schreiben Sie {a} ohne Tausenderpunkt oder {b} mit Dezimalkomma.',
+  'app.doc.nums.badFormat': 'Nur die Zahl, etwa 51200 oder 12,5.',
   'app.doc.need.aNumber': 'Geben Sie mindestens eine Zahl ein oder wählen Sie „Keine“.',
   'app.doc.schema.potency': 'Cannabinoidgehalt',
   'app.doc.schema.seed-quality': 'Saatgutqualität',
@@ -273,9 +277,9 @@ export const document = {
   'app.doc.local.backupNow':
     'Versiegelt. Speichern Sie jetzt eine Sicherungskopie und prüfen Sie sie: Bis dahin liegt die einzige Kopie dieses Datensatzes in diesem Browser.',
   'app.doc.local.backupMissing':
-    'Diese Sicherungskopie enthält Ihre Dokumente nicht, die nur auf diesem Gerät aufbewahrt werden. Speichern Sie eine neue und prüfen Sie diese.',
+    'Diese Sicherungskopie enthält Ihre Datensätze nicht, die nur auf diesem Gerät aufbewahrt werden. Speichern Sie eine neue und prüfen Sie diese.',
   'app.doc.local.backupFailed':
-    'Die Sicherungskopie konnte nicht erstellt werden: Ein Dokument, das nur auf diesem Gerät aufbewahrt wird, ließ sich nicht aufnehmen. Es wurde nichts gespeichert.',
+    'Die Sicherungskopie konnte nicht erstellt werden: Ein Datensatz, der nur auf diesem Gerät aufbewahrt wird, ließ sich nicht aufnehmen. Es wurde nichts gespeichert.',
   'app.doc.local.noCorrect':
     'Ein Datensatz, der nur auf diesem Gerät aufbewahrt wird, lässt sich nicht korrigieren. Versiegeln Sie das Dokument erneut als neuen Datensatz.',
   'app.doc.local.unreadable.title': 'Ein Datensatz auf diesem Gerät konnte nicht gelesen werden',

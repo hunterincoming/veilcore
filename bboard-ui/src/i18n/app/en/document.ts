@@ -128,7 +128,9 @@ export const document = {
   'app.doc.nums.which': 'Which numbers',
   'app.doc.nums.none': 'None',
   'app.doc.nums.bad': 'A number with at most {places} decimals, like 0.21.',
-  'app.doc.need.numbers': 'One of the numbers isn’t one this form can hold. Fix it, or clear it.',
+  'app.doc.need.numbers': 'One of the numbers isn’t one this form can hold ({fields}). Fix it, or clear it.',
+  'app.doc.nums.ambiguous': '“{v}” could be {a} or {b}. Write {a} without the dot, or {b} with a decimal comma.',
+  'app.doc.nums.badFormat': 'Type just the number, like 51200 or 12.5.',
   'app.doc.need.aNumber': 'Type at least one number, or choose “None”.',
   'app.doc.schema.potency': 'Cannabinoid potency',
   'app.doc.schema.seed-quality': 'Seed quality',
@@ -267,9 +269,9 @@ export const document = {
   'app.doc.local.backupNow':
     'Sealed. Now save a backup and check it: until you do, this browser holds the only copy of this record.',
   'app.doc.local.backupMissing':
-    'That backup doesn’t hold your documents kept on this device only. Save a new one and check that.',
+    'That backup doesn’t hold your records kept on this device only. Save a new one and check that.',
   'app.doc.local.backupFailed':
-    'The backup couldn’t be made: a document kept on this device only couldn’t be put in it. Nothing was saved.',
+    'The backup couldn’t be made: a record kept on this device only couldn’t be put in it. Nothing was saved.',
   'app.doc.local.noCorrect':
     'A record kept on this device only can’t be corrected. Seal the document again as a new record.',
   'app.doc.local.unreadable.title': 'A record on this device couldn’t be read',

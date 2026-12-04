@@ -131,6 +131,78 @@ export const storedNumber = (typed: string, scale: number): bigint | undefined =
   return BigInt(m[1]) * BigInt(scale) + BigInt((frac + '0'.repeat(places)).slice(0, places) || '0');
 };
 
+/**
+ * Why a typed number can't be read: not a number at all, more decimals than the slot holds, or
+ * (in a language that writes 51.200 for fifty-one thousand two hundred) a dot that could be either
+ * a thousands mark or a decimal point.
+ */
+export type NumberProblem = 'format' | 'places' | 'ambiguous';
+export type ReadNumber =
+  | { readonly ok: true; readonly value: bigint }
+  | { readonly ok: false; readonly problem: NumberProblem };
+
+/** Languages that write a decimal comma and group thousands with dots (51.200,5). */
+const DOT_THOUSANDS = new Set(['es']);
+
+/**
+ * What a person typed, read the way their language writes numbers, as the stored number for a
+ * slot with this scale. Never silently misread (Argentina walkthrough, 3 Dec 2026: "51.200" g was
+ * refused and "1.379" read as wrong). In Spanish:
+ *   - "51.200", "1.379", "1.234.567": dots group thousands (51200, 1379, 1234567), but only in a
+ *     whole-number slot or with more than one group; "12.345" in a slot with decimals could be
+ *     either, so it is refused with the reason (`ambiguous`), never guessed;
+ *   - "12,5", "1.234,5": a comma is the decimal point;
+ *   - "12.5", "0.210": a dot not followed by exactly three digits can't be a thousands mark, so
+ *     it is the decimal point the phone's keypad gave;
+ *   - "51 200": spaces between groups of three are thousands too.
+ * Other languages read as before (storedNumber: "0,3" is 0.3).
+ */
+export const readNumber = (typed: string, scale: number, lang?: string): ReadNumber => {
+  const t = typed.trim();
+  const places = Math.round(Math.log10(scale));
+  const fits = (plain: string): ReadNumber => {
+    const n = storedNumber(plain, scale);
+    if (n !== undefined) return { ok: true, value: n };
+    const m = /^(\d{1,12})\.(\d+)$/.exec(plain);
+    return { ok: false, problem: m && m[2].length > places ? 'places' : 'format' };
+  };
+  if (!lang || !DOT_THOUSANDS.has(lang)) return fits(t.replace(',', '.'));
+  const s = t.replace(/[\u00a0\u202f]/g, ' ');
+  // Spaces between groups of three: "51 200", "1 234 567,5".
+  if (/^\d{1,3}( \d{3})+(,\d+)?$/.test(s)) return fits(s.replace(/ /g, '').replace(',', '.'));
+  if (/\s/.test(s)) return { ok: false, problem: 'format' };
+  const dots = (s.match(/\./g) ?? []).length;
+  const commas = (s.match(/,/g) ?? []).length;
+  if (commas > 1) return { ok: false, problem: 'format' };
+  if (commas === 1) {
+    // "1.234,5": dots must be thousands groups before the comma.
+    const [whole, frac] = s.split(',');
+    if (dots && !/^\d{1,3}(\.\d{3})+$/.test(whole)) return { ok: false, problem: 'format' };
+    return fits(`${whole.replace(/\./g, '')}.${frac}`);
+  }
+  if (dots === 0) return fits(s);
+  if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+    // Grouped thousands. One group in a slot with decimals ("12.345") could be 12.345 too.
+    if (dots === 1 && places > 0) return { ok: false, problem: 'ambiguous' };
+    return fits(s.replace(/\./g, ''));
+  }
+  // One dot that can't be a thousands mark: the decimal point.
+  if (dots === 1) return fits(s);
+  return { ok: false, problem: 'format' };
+};
+
+/**
+ * A stored number written the way the language writes numbers: in Spanish (es-AR) with a
+ * decimal comma and dots between thousands ("51.200", "12,50"); otherwise as shownNumber.
+ */
+export const shownNumberIn = (stored: bigint | string, scale: number, lang?: string): string => {
+  const plain = shownNumber(stored, scale);
+  if (!lang || !DOT_THOUSANDS.has(lang)) return plain;
+  const [whole, frac] = plain.split('.');
+  const grouped = new Intl.NumberFormat('es-AR', { useGrouping: true }).format(BigInt(whole));
+  return frac === undefined ? grouped : `${grouped},${frac}`;
+};
+
 /** A stored number back in the units a person reads (210 at scale 1000 is "0.210"). */
 export const shownNumber = (stored: bigint | string, scale: number): string => {
   const n = BigInt(stored);
@@ -182,19 +254,24 @@ export type TypedNumbers = Readonly<Record<number, string>>;
 export const numbersOf = (
   schemaDocId: string,
   typed: TypedNumbers,
-): { values: (bigint | null)[]; bad: number[]; any: boolean } => {
+  lang?: string,
+): { values: (bigint | null)[]; bad: number[]; why: Partial<Record<number, NumberProblem>>; any: boolean } => {
   const schema = SCHEMAS[schemaDocId];
   const values: (bigint | null)[] = Array.from({ length: FIELD_SLOTS }, () => null);
   const bad: number[] = [];
+  const why: Partial<Record<number, NumberProblem>> = {};
   for (const s of schema?.slots ?? []) {
     if (s.type !== 'uint') continue;
     const text = (typed[s.slot] ?? '').trim();
     if (!text) continue;
-    const n = storedNumber(text, s.scale ?? 1);
-    if (n === undefined) bad.push(s.slot);
-    else values[s.slot] = n;
+    const n = readNumber(text, s.scale ?? 1, lang);
+    if (n.ok) values[s.slot] = n.value;
+    else {
+      bad.push(s.slot);
+      why[s.slot] = n.problem;
+    }
   }
-  return { values, bad, any: values.some((v) => v !== null) };
+  return { values, bad, why, any: values.some((v) => v !== null) };
 };
 
 /** The last part of a slot's path ("potency.totalThc" → "totalThc"): the key its label is under. */

@@ -1717,13 +1717,14 @@ describe('what a walk of the live veilcore.org found (18 Nov 2026)', () => {
     expect(panel).toMatch(/deviceOnly \? 'app\.plant\.keys\.holdsDeviceOnly' : 'app\.plant\.keys\.holds'/);
   });
 
-  it('every promise of records saved with VeilCore leaves out documents kept only on the device', () => {
+  it('every promise of records saved with VeilCore leaves out records kept only on the device', () => {
+    // Records, not documents, since plants can be kept there too (3 Dec 2026).
     const EXCEPT: Record<Lang, RegExp> = {
-      en: /Documents you keep on this device only aren’t included\./,
-      de: /Dokumente, die Sie nur auf diesem Gerät aufbewahren, sind nicht dabei\./,
-      es: /Los documentos que guarda solo en este dispositivo no se incluyen\./,
-      fr: /Les documents que vous gardez sur cet appareil seulement n’en font pas partie\./,
-      ja: /この端末だけに保管している書類は含まれません。/,
+      en: /Records you keep on this device only aren’t included\./,
+      de: /Datensätze, die Sie nur auf diesem Gerät aufbewahren, sind nicht dabei\./,
+      es: /Los registros que guarda solo en este dispositivo no se incluyen\./,
+      fr: /Les enregistrements que vous gardez sur cet appareil seulement n’en font pas partie\./,
+      ja: /この端末だけに保管している記録は含まれません。/,
     };
     for (const [lang, a] of Object.entries(allApp) as [Lang, Record<string, string>][]) {
       // The sheet that sets it up says so, and Settings says the downloaded copy is their only other place.

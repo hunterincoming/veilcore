@@ -96,6 +96,7 @@ export type RefuseWhy =
   | 'notJob'
   | 'stampAll'
   | 'received'
+  | 'deviceOnly'
   | 'noRecord'
   | 'notFound'
   | 'twoRecords'
@@ -140,6 +141,7 @@ const CLOSEST: Partial<Record<RefuseWhy, readonly AskAction[]>> = {
   notJob: ['search', 'explain', 'agreements'],
   stampAll: ['search', 'import', 'explain'],
   received: ['search', 'record', 'explain'],
+  deviceOnly: ['search', 'record', 'explain'],
   notFound: ['record', 'import', 'search'],
   oneJob: ['clones', 'offspring', 'due'],
   tooMany: ['clones', 'offspring', 'due'],
@@ -164,6 +166,8 @@ const has = (t: Token | undefined, ...cats: Cat[]) => !!t && cats.some((c) => t.
 const typed = (t: Token): Source => ({ kind: 'typed', at: t.at, end: t.end });
 // Never a record kept on this device only (its mark): Ask offers no job for one.
 const ownRecord = (r: StrainRecord | undefined): boolean => !!r && !isReceivedRecord(r) && r.deviceOnly !== true;
+/** Why a record named isn't used: it came from someone else, or it is kept on this device only. */
+const notOwnWhy = (r: StrainRecord): RefuseWhy => (r.deviceOnly === true ? 'deviceOnly' : 'received');
 const isPlant = (r: StrainRecord) => !isAnimal(r) && !isStrain(r);
 
 /** What a clause is about. */
@@ -331,7 +335,7 @@ const readClones = (c: readonly Token[], ctx: PlanContext, read: Read): ReaderOu
   const left = leftovers(read, c, used);
   if (left.length) return { left };
   if (!parent?.record) return refuse('noRecord', read.text);
-  if (!ownRecord(parent.record)) return refuse('received', read.text);
+  if (!ownRecord(parent.record)) return refuse(notOwnWhy(parent.record), read.text);
   if (!isPlant(parent.record)) return refuse('wrongKind', read.text);
   if (!count || count.n! < 1 || count.n! > MAX_BATCH) return refuse('count', read.text);
   return {
@@ -481,7 +485,8 @@ const readOffspring = (c: readonly Token[], ctx: PlanContext, read: Read): Reade
     sire = aMale ? pair[0] : pair[1];
     dam = aMale ? pair[1] : pair[0];
   } else if (pair.length === 1) dam = pair[0];
-  for (const p of [sire, dam]) if (p && !ownRecord(p.record)) return refuse('received', read.text);
+  for (const p of [sire, dam])
+    if (p && !ownRecord(p.record)) return refuse(p.record ? notOwnWhy(p.record) : 'received', read.text);
   if (!sire && !dam && !code) return refuse('noRecord', read.text);
   if (numbers.length > 1) return refuse('count', read.text);
   const count = numbers[0];
@@ -582,7 +587,7 @@ const readReady = (c: readonly Token[], read: Read, before?: StrainRecord): Read
   const left = leftovers(read, c, used);
   if (left.length) return { left };
   if (!record) return refuse('noRecord', read.text);
-  if (!ownRecord(record)) return refuse('received', read.text);
+  if (!ownRecord(record)) return refuse(notOwnWhy(record), read.text);
   return { used, plan: { job: 'ready', record: { v: record.id, src: { kind: 'record', id: record.id } } } };
 };
 

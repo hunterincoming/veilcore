@@ -1,12 +1,15 @@
-# Documents kept on this device only (15 Nov 2026)
+# Records kept on this device only (documents 15 Nov 2026, plants 3 Dec 2026)
 
-Status: live on veilcore.org. Built with unit and browser tests and reviewed three times against a
+Status: for documents, live on veilcore.org. Built with unit and browser tests and reviewed three times against a
 registry that lies. First run on the main network on 16 November 2026: a document sealed with the
 choice ticked, dated in a batch, and checked from its check link, file matched byte for byte
 (`config/copy.ts` `DEVICE_ONLY_RUN_ON_MAINNET`). Restored from a backup in a second browser on 17
 November 2026: the restore said "Records put back from the file itself: 2", and the grow batch
 opened with everything typed in it, "Kept on this device only", and its date checked on Midnight.
 Not yet tried there: a passkey copy on a phone.
+
+For plants (a variety or a plant of the holder's own, 3 Dec 2026): built and tested, not yet run
+on the main network. See "Plants kept on this device only" below.
 
 ## What it is
 
@@ -29,15 +32,104 @@ locked. For them step 2 must never happen. The registry already keeps and batche
 that never gets a locked copy, so this needed no change to the registry, the contracts or the
 sponsor.
 
-## Why documents only
+## Why documents first
 
 A document's check link carries its sealed fields after the `#`. The checker's browser works the
 proof code out again from them and looks its date up by proof code. Nothing in that needs the
 registry to hold the record.
 
 Other kinds of record lean on the locked copy the registry keeps: check pages that show chosen
-values, handing a sample to a lab, licences, corrections. They are not offered this choice.
-`createRecord` refuses the mark on anything but a document.
+values, handing a sample to a lab, licences, corrections. Animals, strains and lines, received
+material and corrections are not offered this choice. A plant is, since 3 Dec 2026, with the
+features that need the locked copy switched off on its page and the reason said (next section).
+`createRecord` refuses the mark on anything but a document or a plant (`records.ts`
+`canKeepOnDeviceOnly`), and a restore refuses a file that marks anything else.
+
+## Plants kept on this device only (3 Dec 2026)
+
+Asked for by a breeder in the Argentina pilot: his varieties' details must never leave his own
+computer, the variety is known by its INASE application number (expediente) rather than his name,
+and that he holds it is shown with his key.
+
+### How it is chosen
+
+On "Log your plant", under "+ Add parents, species, photos or notes" (the form's one "More"), the
+last thing: the same box as for a document, **Keep this record on this device and in my backup
+only**, off unless ticked. Ticked, what it means is shown under it (not folded: the form's "More"
+is already one level, and nothing folds inside it). It is not shown for an animal or a strain or
+line.
+
+- **A parent kept on this device only ticks it, and it can't be unticked.** The parents are sealed
+  into the record; an ordinary record would send that parent's name and ID to VeilCore in its
+  locked copy ("Named by another record" below). The box says why. Taking that parent off the form
+  again leaves it ticked (the draft's own mark, `device-only-plant.ts` `withParents`): only the
+  holder unticking it turns it off, after the same question as for a next generation below.
+- **"Add the next generation" from such a plant starts ticked by itself**, by the draft's own mark
+  (`log-flow-state.ts` `nextStageDraft`), not only through the linked parent: taking the parent off
+  the form leaves it ticked. Only the holder unticking it turns it off, and then the screen first
+  says what would be sent (its name, "Bred by", species, notes and where it came from, in a locked
+  copy) and asks; nothing changes unless the holder says yes.
+- **The off switch never undoes this.** With `DEVICE_ONLY_PLANTS_ENABLED` off, the box isn't
+  offered on a new plant, but a plant that comes from one kept here (its next generation, or a
+  parent kept here picked for it) still shows the box, still ticked, and is still kept here
+  (`device-only-plant.ts` `fromKeptHere`).
+- **The review screen says so**, in a line above the button, and that sealing does not date-stamp
+  the key. The usual "sealing date-stamps the key" receipt is not shown for it.
+- **After sealing**: no key date stamp screen and no lab report screen. Straight to "save a backup
+  and check it", as for a document, then the plant's page.
+
+Nothing here is new in the default screens: the box is under "More", which the complexity budget
+counts as one level already. No budget number changes.
+
+### Known by a number, held by a key
+
+VeilCore needs no name. "Bred by" takes whatever the breeder types: an INASE expediente number
+works, and so does nothing at all for a plant he didn't breed. (The variety registration line
+under "More", and how a pending registration is worded, are separate work.) What shows he holds
+the record is its key, never a name:
+
+1. **Date-stamp the key** (the plant's page, under "Technical details"): the holder's own button.
+   A code made from the key goes to Midnight through the fee service. Nothing typed goes with it.
+2. **Prove you hold it** (same place, once the key is stamped): answers a checker's challenge on
+   Midnight with the key. The checker's link carries the record's ID, its proof code and what ties
+   the key to it (SPEC 3.6.1). Not the name.
+
+### What works, and what doesn't
+
+The plant's own page (`components/DeviceOnlyPlant.tsx`) shows only what works, and lists the rest
+with one plain reason each, so nothing looks broken without saying why.
+
+| Feature | For a plant kept here | Why |
+|---|---|---|
+| Its date | Works, exactly as for a document | Only `{ id, recordFingerprint, keyBinding }` is sent, to be batched |
+| Key date stamp | The holder's button, never started by sealing, the background or Ask | As for a document |
+| Prove you hold it | Works once the key is stamped | Midnight and the record's key; the registry already has the proof code and key binding |
+| Check link | Works: shows that this proof code is dated, and when | The registry has the proof code. The link carries no name: a name in a link is checked against a code the locked copy publishes, which this record never sends, so it couldn't be checked |
+| Showing its details | The evidence bundle | It carries the sealed fields; `verify.html` works the proof code out from them with no network. The holder hands it to whoever must see the details |
+| Backup and restore | Works, as for a document | The whole record is in the file; a restore keeps it on the device |
+| Another device | Only from the backup file | The passkey copy holds keys, never the record; another browser with the same holder key sees nothing |
+| Parents, next generation | Works | Sealed in the record, which stays here. It may name ordinary records; an ordinary record can't name it |
+| Delete from this device | Works, as for a document | |
+| Show chosen details on its check page | Not offered | VeilCore publishes those from its copy of the record |
+| Send to a lab, lab reports back | Not offered | The hand-over goes through VeilCore with the record |
+| Licences and agreements | Not offered | VeilCore keeps them with its copy |
+| Correct it | Not offered | A correction is saved with VeilCore. Log a new record instead |
+| Save a lab report with it, family tree on Midnight | Not offered yet | Each ties this record to a file or to other records on Midnight; not designed for this case yet |
+| Clones, several at once | Not offered | The batch is saved through VeilCore. Log each plant on its own |
+| QR labels | Not offered | As for a document |
+
+Each of these is also refused below the page, by the record's ID (`outbox.ts` `neverSend`):
+sharing, sending to a lab, corrections, licences, the batch and bulk paths. The page is not the
+only guard.
+
+The authority pack lists such a variety like any record a batch names, marked "kept on the
+association's device only". Its check link there carries no name after the `#`, as on the plant's
+own page: the name can't be checked for such a record. Ask's "Do it for me" refuses such a record
+and says it is kept on this device only (`ask/plan.ts`, `deviceOnly`).
+
+**The backup check** counts a plant kept here as in a backup only when the file's row holds exactly
+its sealed fields (`records.ts` `heldInFile`, compared field by field as its proof code is worked
+out), as a document's row must hold its document details.
 
 ## What is sent, and what is not
 
@@ -335,3 +427,18 @@ still holds it.
   shows the number and its salt are not in the transaction.
 - `bboard-ui/src/i18n/copy-truth.test.ts`: the "what's live where" row, the privacy note, and
   the sentences that say what leaves the device.
+- `bboard-ui/src/veilcore/device-only-plant.test.ts` (plants): sealed through the plant's own
+  sealing path, the registry gets the dating row and nothing typed (the name, "Bred by" as an
+  expediente number, the reference, the notes), through a reload, a change and the saves held for
+  a backup; sharing, a lab hand-over, a correction, a licence and the batch paths are refused; an
+  ordinary plant can't name it as a parent, a plant kept here can; the backup carries it and a
+  restore in an empty browser keeps it here; an animal is still refused, on sealing and in a
+  restore; its evidence bundle's `verify.html` works its proof code out offline.
+- `bboard-ui/src/components/flow/device-only-plant.test.ts` (the plant form's box), with the
+  switch on and off: a next generation, or a plant whose picked parent kept here was taken off
+  again, stays kept here and asks before unticking; the mark survives a saved draft; ordinary
+  parents and animals change nothing.
+- `bboard-ui/e2e/device-only-plant.spec.ts`: the box under "More" on the plant form, the review
+  line, straight to the backup step, the stand-in registry sent the dating row and nothing typed,
+  the plant's page (what works, what isn't offered and why), and its check link opened in an empty
+  browser.

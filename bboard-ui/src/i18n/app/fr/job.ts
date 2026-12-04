@@ -32,6 +32,8 @@ export const job = {
   'app.job.no.stampAll':
     'Je n’horodate qu’un enregistrement que vous allez concéder sous licence. Écrivez « prépare », son nom, puis « pour licence ».',
   'app.job.no.received': 'Cet enregistrement vient de quelqu’un d’autre : je ne l’utilise donc pas ici.',
+  'app.job.no.deviceOnly':
+    'Cet enregistrement est gardé uniquement sur cet appareil : je ne l’utilise donc pas dans une tâche. Faites-le depuis sa propre page.',
   'app.job.no.noRecord': 'Nommez l’un de vos enregistrements : la plante prélevée, ou la mère ou le père.',
   'app.job.no.notFound': 'Je ne trouve pas « {words} » dans vos enregistrements. Ajoutez-le d’abord, puis redemandez.',
   'app.job.no.twoRecords':

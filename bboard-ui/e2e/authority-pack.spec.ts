@@ -36,7 +36,8 @@ const HOLDER = randomBytes(32).toString('hex');
 const VAULT = newVaultKey();
 const SOURCE_ID = `VEIL-${randomBytes(8).toString('hex').toUpperCase()}`;
 const SOURCE_NAME = 'Clone line 7 (pack test)';
-const REGISTRATION = 'INASE RNC 12345 (test data)';
+// A number in the strict granted shape (origin-notes.ts grantedNumber): anything more shows as the association's words.
+const REGISTRATION = 'INASE RNC 12345';
 const HELD_BY = 'E2E association (test data)';
 const PATIENTS = '1379';
 const file = (what: string) => Buffer.from(`${what} (test data) ${Date.now()} ${randomBytes(4).toString('hex')}\n`);

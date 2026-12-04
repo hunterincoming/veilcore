@@ -175,7 +175,7 @@ describe.each(LIES)('the registry answers "%s" for a document kept on this devic
 });
 
 describe('a backup file that carries the mark', () => {
-  it('a marked record that is not a document: nothing is imported', async () => {
+  it('a marked record that is neither a document nor a plant (an animal): nothing is imported', async () => {
     const A = await browser('np');
     await A.run(async () => {
       const { sealRecord } = await import('./seal-record');
@@ -187,8 +187,9 @@ describe('a backup file that carries the mark', () => {
         parents: [],
         photoFingerprints: [],
       } as never);
-      await expect(A.m.records.importRecordRows([{ ...plant, deviceOnly: true }])).rejects.toThrow(
-        /only a document.*Nothing was imported/,
+      const animal = { ...plant, profile: 'veilcore/profile/animal-individual/v1' };
+      await expect(A.m.records.importRecordRows([{ ...animal, deviceOnly: true }])).rejects.toThrow(
+        /only a document or a plant record.*Nothing was imported/,
       );
       expect(A.m.records.getRecord(plant.id)).toBeUndefined();
     });

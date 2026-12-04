@@ -83,6 +83,7 @@ import { AgreementTypeChip } from './licensing/AgreementTypeChip';
 import { AppHeader } from './AppHeader';
 import { isDocument } from '../veilcore/document-profile';
 import { DocumentDetail } from './document/DocumentDetail';
+import { DeviceOnlyPlant } from './DeviceOnlyPlant';
 import { ChainView } from './document/ChainView';
 import { linkCard } from './a11y';
 import { Step2PairDna } from './wizard/Step2PairDna';
@@ -406,6 +407,9 @@ export const RecordDetail: React.FC = () => {
 
   // A document has its own page: no DNA report, lab codes, licensing or family tree.
   if (isDocument(record)) return <DocumentDetail record={record} />;
+  // A plant kept on this device only (docs/device-only-records.md): its own page, offering only
+  // what works without VeilCore's copy, and saying why for the rest.
+  if (neverSend(record)) return <DeviceOnlyPlant record={record} />;
 
   // The backup is asked for once (22 Nov: it was the notice, the next step and a row, all on one
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.

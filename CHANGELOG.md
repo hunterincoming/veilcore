@@ -24,6 +24,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   it goes to companies in the United States and on what basis, the rights to see, correct and
   delete it with the times we answer in, and the data protection authority's notice in its
   official Spanish.
+- A PDF sealed as a document that carries an Argentine firma digital (Ley 25.506) is checked in
+  the browser, against the two pinned AC Raíz certificates and nothing else: the page says who
+  signed it and which certifier issued the certificate, or that it is only firma electrónica,
+  and under "Details and limits" what was and wasn't checked (revocation only when the file
+  carries a revocation list; never whether the person speaks for the lab). What was found is
+  sealed with the record, and the check page checks the file again (docs/firma-digital.md).
 
 ## 3 Dec 2026: veilcore.org release `79951a6`
 
