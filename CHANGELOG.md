@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- A PDF sealed as a document that carries an Argentine firma digital (Ley 25.506) is checked in
+  the browser, against the two pinned AC Raíz certificates and nothing else: the page says who
+  signed it and which certifier issued the certificate, or that it is only firma electrónica,
+  and under "Details and limits" what was and wasn't checked (revocation only when the file
+  carries a revocation list; never whether the person speaks for the lab). What was found is
+  sealed with the record, and the check page checks the file again (docs/firma-digital.md).
+
 ## 3 Dec 2026: veilcore.org release `79951a6`
 
 - veilcore.org and the test site are now put on Vercel through Vercel's own web API, from the
