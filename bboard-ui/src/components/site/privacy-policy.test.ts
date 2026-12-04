@@ -274,7 +274,6 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore-record-keys': 'a backup file format name',
   'veilcore-records-': 'a download’s file name',
   'veilcore-deal-record-': 'a download’s file name',
-  'veilcore-holder-key.txt': 'a download’s file name',
   'veilcore:change-role': 'a page event',
   'veilcore:lab-changed': 'a page event',
   'veilcore:license-code:v1': 'a hashing label',

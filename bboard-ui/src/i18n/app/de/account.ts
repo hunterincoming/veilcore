@@ -114,6 +114,42 @@ export const account = {
   'app.settings.file.text':
     'Eine Datei, die Sie selbst aufbewahren. Sie funktioniert ohne VeilCore und ist der einzige andere Ort, an dem nur auf diesem Gerät aufbewahrte Dokumente gespeichert sind.',
   'app.settings.file.button': 'Kopie herunterladen',
+  'app.wipe.remove.title': 'VeilCore von diesem Gerät entfernen',
+  'app.wipe.remove.text':
+    'Löscht alles, was VeilCore in diesem Browser aufbewahrt: die Schlüssel, die Ihre Datensätze öffnen, Ihre Datensätze und Entwürfe, nur hier aufbewahrte Dokumente, noch nicht gesendete Änderungen und die Offline-Kopie der Website. Tun Sie das, bevor Sie dieses Gerät jemand anderem geben.',
+  'app.wipe.remove.stays':
+    'Ihre verschlossenen Datensätze bleiben bei VeilCore. Zurück bekommen Sie sie nur mit Ihrer Sicherungsdatei oder Ihrer gespeicherten Kopie.',
+  'app.wipe.remove.button': 'Von diesem Gerät entfernen',
+  'app.wipe.startOver.title': 'Mit neuen, leeren Datensätzen neu beginnen?',
+  'app.wipe.startOver.text':
+    'Dieser Browser vergisst Ihre jetzigen Schlüssel und alles, was mit ihnen aufbewahrt wird. Die neuen Datensätze bekommen neue Schlüssel, sodass nichts sie mit den jetzigen verbindet.',
+  'app.wipe.startOver.stays':
+    'Ihre jetzigen Datensätze bleiben verschlossen bei VeilCore. Zurück bekommen Sie sie nur mit Ihrer Sicherungsdatei oder Ihrer gespeicherten Kopie. Um dieses Gerät ganz zu leeren, nutzen Sie „VeilCore von diesem Gerät entfernen“ in den Einstellungen.',
+  'app.wipe.startOver.button': 'Neu beginnen',
+  'app.wipe.startOver.partial':
+    'Neu begonnen, aber einiges der alten Datensätze ließ sich nicht löschen, solange VeilCore in einem anderen Tab offen ist. Schließen Sie alle VeilCore-Tabs und öffnen Sie VeilCore neu.',
+  'app.wipe.backedUp': 'Eine geprüfte Sicherungskopie enthält Ihre Schlüssel.',
+  'app.wipe.notBackedUp':
+    'Noch keine geprüfte Sicherungskopie enthält Ihre Schlüssel. Ohne sie lassen sich diese Datensätze nicht mehr öffnen.',
+  'app.wipe.saveBackup': 'Zuerst eine Sicherungskopie speichern',
+  'app.wipe.goOn':
+    'Ohne Sicherungskopie weitermachen. Mir ist klar, dass sich diese Datensätze dann nicht mehr öffnen lassen.',
+  'app.wipe.unsent.one': '{count} Änderung wurde noch nicht an VeilCore gesendet. Sie geht verloren.',
+  'app.wipe.unsent.other': '{count} Änderungen wurden noch nicht an VeilCore gesendet. Sie gehen verloren.',
+  'app.wipe.deviceOnly.one':
+    '{count} Dokument ist nur auf diesem Gerät und in keiner geprüften Sicherungskopie. Es geht verloren.',
+  'app.wipe.deviceOnly.other':
+    '{count} Dokumente sind nur auf diesem Gerät und in keiner geprüften Sicherungskopie. Sie gehen verloren.',
+  'app.wipe.working': 'Wird gelöscht …',
+  'app.wipe.done.title': 'VeilCore wurde von diesem Gerät entfernt',
+  'app.wipe.done.text':
+    'Dieser Browser enthält Ihre Schlüssel, Datensätze, Entwürfe und die Offline-Kopie der Website nicht mehr.',
+  'app.wipe.done.stays':
+    'Anderswo noch vorhanden: Ihre verschlossenen Datensätze bei VeilCore, Ihre gespeicherte Kopie, falls Sie eine eingerichtet haben, und jede Sicherungsdatei, die Sie gespeichert haben. Liegt eine Sicherungsdatei in den Downloads dieses Geräts, löschen Sie sie auch oder bringen Sie sie an einen sicheren Ort.',
+  'app.wipe.done.partial':
+    'Einige Teile ließen sich nicht löschen, solange VeilCore in einem anderen Tab offen ist. Schließen Sie alle VeilCore-Tabs und löschen Sie dann die Daten dieser Website in den Einstellungen Ihres Browsers.',
+  'app.wipe.done.close': 'Sie können diesen Tab jetzt schließen.',
+  'app.wipe.done.home': 'Zur Startseite',
   'app.settings.devices.removeConfirm':
     'Ihr Gerät „{device}“ von dieser Liste entfernen? Speichert es wieder, erscheint es wieder.',
   'app.account.line.healed':

@@ -98,6 +98,37 @@ export const account = {
   'app.settings.file.text':
     '自分で保管するファイルです。VeilCoreなしでも使え、この端末だけに保管している書類が保存される唯一のほかの場所です。',
   'app.settings.file.button': 'コピーをダウンロード',
+  'app.wipe.remove.title': 'この端末からVeilCoreを削除',
+  'app.wipe.remove.text':
+    'VeilCoreがこのブラウザに保管しているものをすべて削除します。記録を開く鍵、記録と下書き、この端末だけに保管している書類、まだ送信していない変更、オフライン用のサイトのコピーです。この端末をほかの人に渡す前に行ってください。',
+  'app.wipe.remove.stays':
+    '鍵のかかった記録はVeilCoreに残ります。取り戻せるのは、バックアップファイルか保存したコピーがあるときだけです。',
+  'app.wipe.remove.button': 'この端末から削除',
+  'app.wipe.startOver.title': '新しい空の一式からやり直しますか？',
+  'app.wipe.startOver.text':
+    'このブラウザは現在の鍵と、一緒に保管しているものをすべて忘れます。新しい一式には新しい鍵が付くので、今の一式とつながるものは何も残りません。',
+  'app.wipe.startOver.stays':
+    '現在の記録は、鍵がかかったままVeilCoreに残ります。取り戻せるのは、バックアップファイルか保存したコピーがあるときだけです。この端末を完全に空にするには、設定の「この端末からVeilCoreを削除」を使ってください。',
+  'app.wipe.startOver.button': 'やり直す',
+  'app.wipe.startOver.partial':
+    'やり直しましたが、VeilCoreがほかのタブで開いているため、以前の一式の一部を削除できませんでした。VeilCoreのタブをすべて閉じてから、もう一度開いてください。',
+  'app.wipe.backedUp': '確認済みのバックアップに鍵が入っています。',
+  'app.wipe.notBackedUp':
+    '鍵が入った確認済みのバックアップはまだありません。バックアップがないと、これらの記録は二度と開けません。',
+  'app.wipe.saveBackup': '先にバックアップを保存する',
+  'app.wipe.goOn': 'バックアップなしで続けます。これらの記録を二度と開けないことを理解しています。',
+  'app.wipe.unsent.other': 'VeilCoreにまだ送信していない変更が{count}件あります。失われます。',
+  'app.wipe.deviceOnly.other':
+    'この端末だけに保管し、確認済みのバックアップに入っていない書類が{count}件あります。失われます。',
+  'app.wipe.working': '削除しています…',
+  'app.wipe.done.title': 'この端末からVeilCoreを削除しました',
+  'app.wipe.done.text': 'このブラウザには、鍵、記録、下書き、オフライン用のサイトのコピーはもうありません。',
+  'app.wipe.done.stays':
+    'ほかの場所に残っているもの：VeilCoreにある鍵のかかった記録、設定していれば保存したコピー、保存したバックアップファイル。この端末のダウンロードにバックアップファイルがあれば、それも削除するか安全な場所に移してください。',
+  'app.wipe.done.partial':
+    'VeilCoreがほかのタブで開いているため、一部を削除できませんでした。VeilCoreのタブをすべて閉じてから、ブラウザの設定でこのサイトのデータを消去してください。',
+  'app.wipe.done.close': 'このタブは閉じてかまいません。',
+  'app.wipe.done.home': 'ホームページへ',
   'app.settings.devices.removeConfirm':
     'お使いの{device}をこの一覧から外しますか？もう一度保存すると、また表示されます。',
   'app.account.line.healed':

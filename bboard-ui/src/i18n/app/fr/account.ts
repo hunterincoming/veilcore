@@ -114,6 +114,41 @@ export const account = {
   'app.settings.file.text':
     'Un fichier que vous gardez vous-même. Il marche sans VeilCore, et c’est le seul autre endroit où sont sauvegardés les documents que vous gardez sur cet appareil seulement.',
   'app.settings.file.button': 'Télécharger une copie',
+  'app.wipe.remove.title': 'Retirer VeilCore de cet appareil',
+  'app.wipe.remove.text':
+    'Supprime tout ce que VeilCore garde dans ce navigateur : les clés qui ouvrent vos enregistrements, vos enregistrements et brouillons, les documents gardés seulement ici, les modifications pas encore envoyées et la copie hors ligne du site. Faites-le avant de donner cet appareil à quelqu’un d’autre.',
+  'app.wipe.remove.stays':
+    'Vos enregistrements verrouillés restent chez VeilCore. Vous ne pouvez les récupérer qu’avec votre fichier de sauvegarde ou votre copie sauvegardée.',
+  'app.wipe.remove.button': 'Retirer de cet appareil',
+  'app.wipe.startOver.title': 'Recommencer avec un nouvel ensemble vide ?',
+  'app.wipe.startOver.text':
+    'Ce navigateur oublie vos clés actuelles et tout ce qui est gardé avec elles. Le nouvel ensemble a de nouvelles clés, donc rien ne le relie à celui-ci.',
+  'app.wipe.startOver.stays':
+    'Vos enregistrements actuels restent verrouillés chez VeilCore. Vous ne pouvez les récupérer qu’avec votre fichier de sauvegarde ou votre copie sauvegardée. Pour vider complètement cet appareil, utilisez « Retirer VeilCore de cet appareil » dans les Réglages.',
+  'app.wipe.startOver.button': 'Recommencer',
+  'app.wipe.startOver.partial':
+    'Vous avez recommencé, mais une partie de l’ancien ensemble n’a pas pu être supprimée tant que VeilCore est ouvert dans un autre onglet. Fermez tous les onglets VeilCore et rouvrez-le.',
+  'app.wipe.backedUp': 'Une sauvegarde vérifiée contient vos clés.',
+  'app.wipe.notBackedUp':
+    'Aucune sauvegarde vérifiée ne contient encore vos clés. Sans elle, ces enregistrements ne pourront plus être ouverts.',
+  'app.wipe.saveBackup': 'Faire d’abord une sauvegarde',
+  'app.wipe.goOn': 'Continuer sans sauvegarde. Je comprends que ces enregistrements ne pourront plus être ouverts.',
+  'app.wipe.unsent.one': '{count} modification n’a pas encore été envoyée à VeilCore. Elle sera perdue.',
+  'app.wipe.unsent.other': '{count} modifications n’ont pas encore été envoyées à VeilCore. Elles seront perdues.',
+  'app.wipe.deviceOnly.one':
+    '{count} document est gardé seulement sur cet appareil et n’est dans aucune sauvegarde vérifiée. Il sera perdu.',
+  'app.wipe.deviceOnly.other':
+    '{count} documents sont gardés seulement sur cet appareil et ne sont dans aucune sauvegarde vérifiée. Ils seront perdus.',
+  'app.wipe.working': 'Suppression…',
+  'app.wipe.done.title': 'VeilCore a été retiré de cet appareil',
+  'app.wipe.done.text':
+    'Ce navigateur ne contient plus vos clés, vos enregistrements, vos brouillons ni la copie hors ligne du site.',
+  'app.wipe.done.stays':
+    'Toujours gardé ailleurs : vos enregistrements verrouillés chez VeilCore, votre copie sauvegardée si vous en avez créé une, et tout fichier de sauvegarde que vous avez enregistré. Si un fichier de sauvegarde se trouve dans les Téléchargements de cet appareil, supprimez-le aussi ou mettez-le en lieu sûr.',
+  'app.wipe.done.partial':
+    'Certaines parties n’ont pas pu être supprimées tant que VeilCore est ouvert dans un autre onglet. Fermez tous les onglets VeilCore, puis effacez les données de ce site dans les réglages de votre navigateur.',
+  'app.wipe.done.close': 'Vous pouvez fermer cet onglet.',
+  'app.wipe.done.home': 'Aller à la page d’accueil',
   'app.settings.devices.removeConfirm':
     'Retirer votre {device} de cette liste ? S’il sauvegarde à nouveau, il revient.',
   'app.account.line.healed':

@@ -109,6 +109,39 @@ export const account = {
   'app.settings.file.text':
     'A file you keep yourself. It works without VeilCore, and it is the only other place documents you keep on this device only are saved.',
   'app.settings.file.button': 'Download a copy',
+  'app.wipe.remove.title': 'Remove VeilCore from this device',
+  'app.wipe.remove.text':
+    'Deletes everything VeilCore keeps in this browser: the keys that open your records, your records and drafts, documents kept only here, changes not sent yet, and the offline copy of the site. Do this before you give this device to someone else.',
+  'app.wipe.remove.stays':
+    'Your locked records stay on VeilCore. You can get them back only with your backup file or your saved copy.',
+  'app.wipe.remove.button': 'Remove from this device',
+  'app.wipe.startOver.title': 'Start over with a new, empty set?',
+  'app.wipe.startOver.text':
+    'This browser forgets your current keys and everything kept with them. The new set gets new keys, so nothing links it to this one.',
+  'app.wipe.startOver.stays':
+    'Your current records stay on VeilCore, locked. You can get them back only with your backup file or your saved copy. To clear this device completely, use “Remove VeilCore from this device” in Settings.',
+  'app.wipe.startOver.button': 'Start over',
+  'app.wipe.startOver.partial':
+    'Started over, but some of the old set couldn’t be deleted while VeilCore is open in another tab. Close every VeilCore tab and open it again.',
+  'app.wipe.backedUp': 'A checked backup holds your keys.',
+  'app.wipe.notBackedUp': 'No checked backup holds your keys yet. Without one, these records can’t be opened again.',
+  'app.wipe.saveBackup': 'Save a backup first',
+  'app.wipe.goOn': 'Go on without a backup. I understand these records can’t be opened again.',
+  'app.wipe.unsent.one': '{count} change hasn’t been sent to VeilCore yet. It will be lost.',
+  'app.wipe.unsent.other': '{count} changes haven’t been sent to VeilCore yet. They will be lost.',
+  'app.wipe.deviceOnly.one':
+    '{count} document is kept only on this device and isn’t in a checked backup. It will be lost.',
+  'app.wipe.deviceOnly.other':
+    '{count} documents are kept only on this device and aren’t in a checked backup. They will be lost.',
+  'app.wipe.working': 'Deleting…',
+  'app.wipe.done.title': 'VeilCore was removed from this device',
+  'app.wipe.done.text': 'This browser no longer holds your keys, records, drafts or the offline copy of the site.',
+  'app.wipe.done.stays':
+    'Still kept elsewhere: your locked records on VeilCore, your saved copy if you set one up, and any backup file you saved. If a backup file is in this device’s Downloads, delete it too, or move it somewhere safe.',
+  'app.wipe.done.partial':
+    'Some parts couldn’t be deleted while VeilCore is open in another tab. Close every VeilCore tab, then clear this site’s data in your browser’s settings.',
+  'app.wipe.done.close': 'You can close this tab now.',
+  'app.wipe.done.home': 'Go to the home page',
   'app.settings.devices.removeConfirm': 'Remove your {device} from this list? If it saves again, it comes back.',
   'app.account.line.healed':
     'Something looked wrong on VeilCore’s server. Your newest copy was saved again, and nothing was lost.',

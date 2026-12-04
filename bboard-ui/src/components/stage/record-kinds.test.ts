@@ -98,7 +98,8 @@ describe('Home: a dated lab report shows under its plant, not as a plant', () =>
   it('Home uses the list and the words', () => {
     const home = source('flow/AppHome.tsx');
     expect(home).toContain('homeList(records)');
-    expect(home).toContain('keysOnlyHereLine(');
+    // Start over's question (security review B2) says it, in WipeDialog.tsx.
+    expect(source('flow/WipeDialog.tsx')).toContain('keysOnlyHereLine(');
     expect(home).toContain('data-home-dated');
     expect(home).not.toMatch(/plants have`/);
   });

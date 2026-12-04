@@ -1,8 +1,9 @@
 // Browser storage safety (privacy review of #215, follow-up risks 1 to 3):
 //   - a code being received is in the backup file, comes back from it, and Start over clears it,
 //     saying so first when no checked backup holds it; older files still restore;
-//   - an unsure entry of a holder key no longer in use is kept 30 days, then dropped; the key in
-//     use is never dropped by age;
+//   - an unsure entry of a holder key no longer in use (left by an older Start over) is kept 30
+//     days, then dropped; the key in use is never dropped by age. Start over itself now deletes
+//     them with the rest of the old set (device-wipe.ts, security review B2);
 //   - a deal's expired kept messages are removed on load, not only when that deal is next opened.
 // SPDX-License-Identifier: Apache-2.0
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -186,7 +187,8 @@ describe('a code being received, and the backup file', () => {
         expect(line.startsWith('\n\n')).toBe(true);
         expect(line).not.toMatch(/app\.home|\{count\}/);
         if (r + u > 1) expect(line).toContain(String(r + u));
-        if (u) expect(line).toContain('30');
+        // Start over deletes them now (security review B2): no 30 days kept.
+        if (u) expect(line).not.toContain('30');
         seen.add(line);
       }
       const both = startOverLines(1, 1, tr);
@@ -320,11 +322,18 @@ describe('deal messages kept to send again', () => {
 });
 
 describe('Start over on the home page', () => {
-  it('asks with both lines and clears the codes being received', async () => {
+  it('asks with both lines first, then clears the codes being received (WipeDialog.tsx)', async () => {
     const { readFileSync } = await import('node:fs');
     const home = readFileSync(new URL('../components/flow/AppHome.tsx', import.meta.url), 'utf8');
-    const reset = home.slice(home.indexOf('const onReset'), home.indexOf('const signatureButton'));
-    expect(reset).toMatch(/startOverLines\(receivingOnlyHere\(\)\.length, unsureCount\(\), tr\)/);
-    expect(reset.indexOf('window.confirm')).toBeLessThan(reset.indexOf('forgetAllReceiving()'));
+    expect(home).toMatch(/<WipeDialog open=\{wipe\} mode="start-over"/);
+    expect(home).not.toMatch(/downloadHolderKey|window\.confirm\(t\('app\.home\.resetConfirm/);
+    const dialog = readFileSync(new URL('../components/flow/WipeDialog.tsx', import.meta.url), 'utf8');
+    const state = readFileSync(new URL('../components/flow/wipe-state.ts', import.meta.url), 'utf8');
+    expect(dialog).toMatch(/startOverLines\(s\.receiving, s\.unsure, tr\)/);
+    expect(state).toMatch(/receiving = receivingOnlyHere\(\)\.length/);
+    expect(state).toMatch(/unsure: unsureCount\(\)/);
+    // Nothing is cleared until the person confirms: the clearing is in `go`, which the button runs.
+    const go = dialog.slice(dialog.indexOf('const go = async'), dialog.indexOf('return (\n    <Dialog'));
+    expect(go).toMatch(/if \(!mayGo\) return;[\s\S]*forgetAllReceiving\(\)/);
   });
 });

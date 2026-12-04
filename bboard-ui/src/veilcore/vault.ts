@@ -236,16 +236,21 @@ export const markVaultSealed = (at = Date.now()): void => {
 };
 
 /**
- * Start over: forget a vault key no accepted save used. One that sealed something the
- * registry accepted stays: it is the only key that opens those rows.
+ * Start over: forget this browser's vault key, used or not (security review B2, S9). Every
+ * sealed row names its key by `kid`, so a new set sealed under the old key would be linked to
+ * the old one at the registry. The new set mints its own key on its first save. The old key
+ * leaves only inside a checked, password-locked backup or the saved copy: Start over asks for
+ * one first, or for the holder's clear choice to go on without (components/flow/WipeDialog.tsx).
  */
-export const clearUnusedVault = (): boolean => {
-  const s = read();
-  if (!s || s.sealedAt !== undefined) return false;
+export const forgetVault = (): void => {
   write(null);
   keys.clear();
   cache.clear();
-  return true;
+  try {
+    localStorage.removeItem(MADE_KEY);
+  } catch {
+    /* nothing kept */
+  }
 };
 
 /** Whether the last load of this holder's rows found any sealed one (api-store.ts sets it). */

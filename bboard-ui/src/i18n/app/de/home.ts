@@ -42,13 +42,10 @@ export const home = {
   'app.home.resetReceiving.other':
     'Sie empfangen noch {count} Lieferungen, und keine geprüfte Sicherungskopie enthält ihre Codes. Beim Neubeginn werden die Codes aus diesem Browser gelöscht, und ohne sie lassen sich diese Lieferungen nicht abschließen. Speichern Sie zuerst Ihre Sicherungskopie.',
   'app.home.resetUnsure.one':
-    'Eine Änderung an einem Datensatz ist noch nicht gespeichert: Seine Korrektur bekam keine klare Antwort. Dieser Browser behält sie 30 Tage, falls Sie diese Datensätze aus ihrer Sicherungskopie wiederherstellen, und entfernt sie danach beim nächsten Öffnen von VeilCore.',
+    'Eine Änderung an einem Datensatz ist noch nicht gespeichert: Seine Korrektur bekam keine klare Antwort. Neu beginnen löscht sie aus diesem Browser.',
   'app.home.resetUnsure.other':
-    'Änderungen an {count} Datensätzen sind noch nicht gespeichert: Ihre Korrekturen bekamen keine klare Antwort. Dieser Browser behält sie 30 Tage, falls Sie diese Datensätze aus ihrer Sicherungskopie wiederherstellen, und entfernt sie danach beim nächsten Öffnen von VeilCore.',
-  'app.home.resetConfirm':
-    'In diesem Browser mit neuen, leeren Datensätzen neu beginnen?\n\nEs wird nichts gelöscht. Ihre bisherigen Datensätze bleiben verschlossen im Register von VeilCore. Zurück bekommen Sie sie nur mit Ihren jetzigen Schlüsseln, die jetzt in einer Datei heruntergeladen werden. Bewahren Sie sie auf.',
-  'app.home.startedOver':
-    'Neu begonnen. Ihre alten Datensätze können Sie jederzeit aus der Datei mit dem Inhaberschlüssel wiederherstellen.',
+    'Änderungen an {count} Datensätzen sind noch nicht gespeichert: Ihre Korrekturen bekamen keine klare Antwort. Neu beginnen löscht sie aus diesem Browser.',
+  'app.home.startedOver': 'Neu begonnen, mit neuen, leeren Datensätzen.',
   'app.home.imported.one': '{count} Datensatz importiert.',
   'app.home.imported.other': '{count} Datensätze importiert.',
   'app.home.alreadyHere.one': ' {count} bereits vorhandener Datensatz blieb unverändert.',

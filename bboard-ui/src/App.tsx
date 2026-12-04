@@ -95,6 +95,8 @@ const RestorePage = page(() => import('./components/flow/RestorePage'), 'Restore
 const BackupPage = page(() => import('./components/flow/BackupPage'), 'BackupPage');
 // Records saved with VeilCore and the downloaded copy (easy mode step 2).
 const SettingsPage = page(() => import('./components/flow/SettingsPage'), 'SettingsPage');
+// The done screen after "Remove VeilCore from this device" (security review B2).
+const RemovedPage = page(() => import('./components/flow/RemovedPage'), 'RemovedPage');
 const IntakePage = page(() => import('./components/flow/IntakePage'), 'IntakePage');
 const IntakeSendPage = page(() => import('./components/flow/IntakePage'), 'IntakeSendPage');
 const ProvePage = page(() => import('./components/flow/ProvePage'), 'ProvePage');
@@ -548,6 +550,17 @@ const routes = (
         <Light>
           <CheckFrame>
             <DocumentCheck />
+          </CheckFrame>
+        </Light>
+      }
+    />
+    {/* After "Remove VeilCore from this device": the public pages' frame, none of the app's parts. */}
+    <Route
+      path="/removed"
+      element={
+        <Light>
+          <CheckFrame>
+            <RemovedPage />
           </CheckFrame>
         </Light>
       }

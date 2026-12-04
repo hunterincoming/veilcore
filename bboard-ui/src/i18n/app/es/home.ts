@@ -41,13 +41,10 @@ export const home = {
   'app.home.resetReceiving.other':
     'Todavía está recibiendo {count} envíos y ninguna copia de seguridad comprobada tiene sus códigos. Al empezar de nuevo, los códigos se borran de este navegador y, sin ellos, esos envíos no se pueden terminar. Guarde primero su copia de seguridad.',
   'app.home.resetUnsure.one':
-    'Un cambio en un registro aún no está guardado: su corrección no recibió una respuesta clara. Este navegador lo conserva 30 días por si restaura este conjunto desde su copia de seguridad, y lo quita la próxima vez que se abra VeilCore después de ese plazo.',
+    'Un cambio en un registro aún no está guardado: su corrección no recibió una respuesta clara. Empezar de nuevo lo borra de este navegador.',
   'app.home.resetUnsure.other':
-    'Los cambios en {count} registros aún no están guardados: sus correcciones no recibieron una respuesta clara. Este navegador los conserva 30 días por si restaura este conjunto desde su copia de seguridad, y los quita la próxima vez que se abra VeilCore después de ese plazo.',
-  'app.home.resetConfirm':
-    '¿Empezar de nuevo en este navegador con un conjunto nuevo y vacío?\n\nNo se borra nada. Sus registros actuales siguen cifrados en el servidor de registros de VeilCore. Solo puede recuperarlos con sus claves actuales, que se descargarán ahora en un archivo. Consérvelo.',
-  'app.home.startedOver':
-    'Empezó de nuevo. Restaure sus registros anteriores cuando quiera desde el archivo de la clave de titular.',
+    'Los cambios en {count} registros aún no están guardados: sus correcciones no recibieron una respuesta clara. Empezar de nuevo los borra de este navegador.',
+  'app.home.startedOver': 'Empezó de nuevo con un conjunto nuevo y vacío.',
   'app.home.imported.one': 'Se importó {count} registro.',
   'app.home.imported.other': 'Se importaron {count} registros.',
   'app.home.alreadyHere.one': ' {count} que ya estaba aquí se dejó como estaba.',
