@@ -1,0 +1,802 @@
+// Named sign-offs (SDK SPEC 11.13, a draft; docs/design/sign-offs-and-approvals.md, stage 0):
+// reading and checking them. Nothing in the app makes or shows a sign-off yet.
+//
+// An organisation's people sign what they made, reviewed, approved, sent back, read, corrected
+// or removed. Each sign-off is a W3C credential signed with eddsa-jcs-2022 (vc.ts) by a key that
+// lives only on that person's device, and is sealed and dated like any record. This module is
+// the verifier: it checks each object's form and proofs, then reads a whole history the way an
+// auditor would and says, for every sign-off, whether it counts and why or why not.
+//
+// The rules that matter most, each from an independent review of the design:
+//   - every rule counts PEOPLE (a fixed person id), never keys, so nobody approves their own
+//     work from a second phone, and one admin with two keys is one admin;
+//   - the DATED time (the RFC 3161 token's, else the batch's) leads and decides; the device's
+//     clock is shown beside it, with the gap, and never orders anything;
+//   - ties go against the sign-off (same second as a suspension: after it);
+//   - a suspension can be set in the past, and every sign-off it catches says so.
+//
+// It is tested against the SDK's vectors (fixtures/signoffs-v1.json), which were made from the
+// specification's text with node:crypto alone, not with this code.
+// SPDX-License-Identifier: Apache-2.0
+
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { base58 } from '@scure/base';
+import { didKeyOf, jcs, publicOfDidKey } from './vc';
+
+const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
+const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const fromHex = (h: string): Uint8Array => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+
+export type Kind = 'charter' | 'enrolment' | 'keyChange' | 'signoff' | 'checkpoint';
+
+const KINDS: Record<string, { kind: Kind; format: string }> = {
+  VeilCoreCharter: { kind: 'charter', format: 'veilcore/charter/v1' },
+  VeilCoreStaffEnrolment: { kind: 'enrolment', format: 'veilcore/staff-enrolment/v1' },
+  VeilCoreKeyChange: { kind: 'keyChange', format: 'veilcore/key-change/v1' },
+  VeilCoreSignoff: { kind: 'signoff', format: 'veilcore/signoff/v1' },
+  VeilCoreCheckpoint: { kind: 'checkpoint', format: 'veilcore/checkpoint/v1' },
+};
+export const VC_CONTEXT = 'https://www.w3.org/ns/credentials/v2';
+
+/** The meanings a sign-off can carry (SPEC 11.13.6), and the role each needs. */
+export const MEANINGS = {
+  made: 'made',
+  reviewed: 'reviewed',
+  approved: 'approved',
+  rejected: 'rejected',
+  acknowledged: 'acknowledged',
+  corrected: 'made',
+  voided: 'approved',
+  withdrawn: undefined,
+  'history-reviewed': 'history-reviewed',
+  'access-reviewed': 'access-reviewed',
+} as const satisfies Record<string, string | undefined>;
+export type Meaning = keyof typeof MEANINGS;
+export const ROLES = [
+  'made',
+  'reviewed',
+  'approved',
+  'rejected',
+  'acknowledged',
+  'history-reviewed',
+  'access-reviewed',
+] as const;
+const NEEDS_REASON = new Set<string>(['rejected', 'corrected', 'voided', 'withdrawn']);
+
+// ---- form ------------------------------------------------------------------------------------
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const hexOf =
+  (n: number) =>
+  (v: unknown): v is string =>
+    typeof v === 'string' && v.length === n && /^[0-9a-f]*$/.test(v);
+const isId = hexOf(64);
+const isPerson = hexOf(32);
+const isInt = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
+/** An Ed25519 did:key in its one canonical spelling. */
+const isDid = (v: unknown): v is string => {
+  if (typeof v !== 'string') return false;
+  const pub = publicOfDidKey(v);
+  return pub !== undefined && didKeyOf(pub) === v;
+};
+const CONTROL_OR_FORMAT = /[\p{Cc}\p{Cf}]/u;
+/** One-line text (SPEC 11.13.2): not empty, no control or format character, no white space at the ends. */
+const isLine = (v: unknown, max = 200): v is string =>
+  typeof v === 'string' && v.length > 0 && [...v].length <= max && !CONTROL_OR_FORMAT.test(v) && v.trim() === v;
+const TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|([+-])(\d{2}):(\d{2}))$/;
+/** Seconds since 1970 for an RFC 3339 time with seconds and no fraction, or undefined. */
+export const timeSeconds = (v: unknown): number | undefined => {
+  if (typeof v !== 'string') return undefined;
+  const m = TIME.exec(v);
+  if (!m) return undefined;
+  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
+  if (mo < 1 || mo > 12 || d < 1 || h > 23 || mi > 59 || s > 59) return undefined;
+  if (d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return undefined;
+  let offset = 0;
+  if (m[7] !== 'Z') {
+    const oh = Number(m[9]);
+    const om = Number(m[10]);
+    if (oh > 23 || om > 59) return undefined;
+    offset = (m[8] === '-' ? -1 : 1) * (oh * 60 + om) * 60;
+  }
+  return Date.UTC(y, mo - 1, d, h, mi, s) / 1000 - offset;
+};
+const isTime = (v: unknown): v is string => timeSeconds(v) !== undefined;
+const isZone = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_+\-/]{0,63}$/.test(v);
+const sortedUnique = (xs: readonly string[]): boolean => xs.every((x, i) => i === 0 || xs[i - 1] < x);
+const allNfc = (v: unknown): boolean =>
+  typeof v === 'string'
+    ? v.normalize('NFC') === v
+    : Array.isArray(v)
+      ? v.every(allNfc)
+      : isObj(v)
+        ? Object.entries(v).every(([k, x]) => k.normalize('NFC') === k && allNfc(x))
+        : true;
+const exactly = (o: Obj, required: readonly string[], optional: readonly string[] = []): boolean =>
+  required.every((k) => k in o) && Object.keys(o).every((k) => required.includes(k) || optional.includes(k));
+const sameJson = (a: unknown, b: unknown): boolean => jcs(a) === jcs(b);
+
+const charterForm = (cs: Obj, org: string): string | undefined => {
+  const req = [
+    'format',
+    'org',
+    'version',
+    'admins',
+    'threshold',
+    'soleOperator',
+    'unlock',
+    'idleMinutes',
+    'gapLimitSeconds',
+    'approvalLimitDays',
+    'reviewBeforeApproval',
+  ];
+  if (!exactly(cs, req, ['previous', 'restartOf', 'recovery', 'outwardKey'])) return 'members';
+  if (cs.org !== org) return 'org is not the issuer’s';
+  if (!isInt(cs.version, 1)) return 'version';
+  const hasPrev = 'previous' in cs;
+  const hasRestart = 'restartOf' in cs;
+  if (hasPrev && hasRestart) return 'previous and restartOf together';
+  if (cs.version === 1 ? hasPrev || hasRestart : !hasPrev && !hasRestart) return 'version and previous disagree';
+  if (hasPrev && !isId(cs.previous)) return 'previous';
+  if (hasRestart && !isId(cs.restartOf)) return 'restartOf';
+  const admins = cs.admins;
+  if (!Array.isArray(admins) || admins.length < 1 || admins.length > 20) return 'admins';
+  if (!admins.every((a) => isObj(a) && exactly(a, ['personId', 'key']) && isPerson(a.personId) && isDid(a.key)))
+    return 'an admin';
+  const keys = admins.map((a) => (a as Obj).key as string);
+  if (!sortedUnique(keys)) return 'admins not sorted by key';
+  const persons = new Set(admins.map((a) => (a as Obj).personId as string));
+  if (!isInt(cs.threshold, 1, persons.size)) return 'threshold';
+  if ('recovery' in cs && (!isDid(cs.recovery) || keys.includes(cs.recovery))) return 'recovery';
+  if ('outwardKey' in cs && !isDid(cs.outwardKey)) return 'outwardKey';
+  if (!isBool(cs.soleOperator) || (cs.soleOperator && persons.size !== 1)) return 'soleOperator';
+  if (cs.unlock !== 'standard' && cs.unlock !== 'strict') return 'unlock';
+  if (!isInt(cs.idleMinutes, 1, 480)) return 'idleMinutes';
+  if (!isInt(cs.gapLimitSeconds, 60, 604800)) return 'gapLimitSeconds';
+  if (!isInt(cs.approvalLimitDays, 1, 365)) return 'approvalLimitDays';
+  if (!isBool(cs.reviewBeforeApproval)) return 'reviewBeforeApproval';
+  return undefined;
+};
+
+const enrolmentForm = (cs: Obj): string | undefined => {
+  if (!exactly(cs, ['format', 'charter', 'personId', 'staffKey', 'roles', 'validFrom', 'nameCommit', 'identityCheck']))
+    return 'members';
+  if (!isId(cs.charter) || !isPerson(cs.personId) || !isDid(cs.staffKey) || !isId(cs.nameCommit)) return 'an id or key';
+  const roles = cs.roles;
+  if (!Array.isArray(roles) || roles.length < 1 || roles.length > ROLES.length) return 'roles';
+  if (
+    !roles.every((r) => typeof r === 'string' && (ROLES as readonly string[]).includes(r)) ||
+    !sortedUnique(roles as string[])
+  )
+    return 'roles';
+  if (!isTime(cs.validFrom)) return 'validFrom';
+  if (!isLine(cs.identityCheck)) return 'identityCheck';
+  return undefined;
+};
+
+const keyChangeForm = (cs: Obj): string | undefined => {
+  const req = ['format', 'charter', 'personId', 'staffKey', 'change', 'reason', 'signedAt', 'timeZone'];
+  if (!exactly(cs, req, cs.change === 'suspend' ? ['validUntil', 'compromisedFrom'] : [])) return 'members';
+  if (cs.change !== 'suspend' && cs.change !== 'reinstate') return 'change';
+  if (!isId(cs.charter) || !isPerson(cs.personId) || !isDid(cs.staffKey)) return 'an id or key';
+  if ('validUntil' in cs && !isTime(cs.validUntil)) return 'validUntil';
+  if ('compromisedFrom' in cs && !isTime(cs.compromisedFrom)) return 'compromisedFrom';
+  if (!isLine(cs.reason, 500)) return 'reason';
+  if (!isTime(cs.signedAt) || !isZone(cs.timeZone)) return 'time';
+  return undefined;
+};
+
+const signoffForm = (cs: Obj): string | undefined => {
+  const req = ['format', 'charter', 'personId', 'subject', 'meaning', 'signedAt', 'timeZone', 'seq'];
+  if (!exactly(cs, req, ['reason', 'head', 'prev'])) return 'members';
+  if (!isId(cs.charter) || !isPerson(cs.personId) || !isId(cs.subject)) return 'an id';
+  if (typeof cs.meaning !== 'string' || !Object.hasOwn(MEANINGS, cs.meaning)) return 'meaning';
+  if ('reason' in cs ? !isLine(cs.reason, 500) : NEEDS_REASON.has(cs.meaning)) return 'reason';
+  if (cs.meaning === 'history-reviewed') {
+    const head = cs.head;
+    if (
+      !Array.isArray(head) ||
+      head.length < 1 ||
+      head.length > 64 ||
+      !head.every(isId) ||
+      !sortedUnique(head as string[])
+    )
+      return 'head';
+  } else if ('head' in cs) return 'head';
+  if (!isTime(cs.signedAt) || !isZone(cs.timeZone)) return 'time';
+  if (!isInt(cs.seq, 1)) return 'seq';
+  if (cs.seq === 1 ? 'prev' in cs : !isId(cs.prev)) return 'prev';
+  return undefined;
+};
+
+const checkpointForm = (cs: Obj): string | undefined => {
+  if (!exactly(cs, ['format', 'charter', 'keys', 'previous', 'signedAt', 'timeZone'])) return 'members';
+  if (!isId(cs.charter)) return 'charter';
+  const keys = cs.keys;
+  if (!Array.isArray(keys) || keys.length > 1000) return 'keys';
+  if (
+    !keys.every(
+      (k) => isObj(k) && exactly(k, ['key', 'seq', 'last']) && isDid(k.key) && isInt(k.seq, 1) && isId(k.last),
+    )
+  )
+    return 'keys';
+  if (!sortedUnique(keys.map((k) => (k as Obj).key as string))) return 'keys not sorted';
+  const previous = cs.previous;
+  if (!Array.isArray(previous) || previous.length > 64 || !previous.every(isId) || !sortedUnique(previous as string[]))
+    return 'previous';
+  if (!isTime(cs.signedAt) || !isZone(cs.timeZone)) return 'time';
+  return undefined;
+};
+
+const PROOF_MEMBERS = ['type', 'cryptosuite', 'verificationMethod', 'proofPurpose', '@context', 'proofValue'];
+
+export type FormCheck = { readonly ok: true; readonly kind: Kind } | { readonly ok: false; readonly why: string };
+
+/** SPEC 11.13.2: is this one of the five objects, in exactly its form? Proofs are not verified here. */
+export const checkSignoffObject = (o: unknown): FormCheck => {
+  const no = (why: string): FormCheck => ({ ok: false, why });
+  if (!isObj(o) || !exactly(o, ['@context', 'type', 'issuer', 'credentialSubject', 'proof'])) return no('members');
+  if (!allNfc(o)) return no('text not in NFC');
+  if (!sameJson(o['@context'], [VC_CONTEXT])) return no('@context');
+  const type = o.type;
+  if (
+    !Array.isArray(type) ||
+    type.length !== 2 ||
+    type[0] !== 'VerifiableCredential' ||
+    typeof type[1] !== 'string' ||
+    !Object.hasOwn(KINDS, type[1])
+  )
+    return no('type');
+  const { kind, format } = KINDS[type[1]];
+  const issuer = /^urn:veilcore:org:([0-9a-f]{32})$/.exec(typeof o.issuer === 'string' ? o.issuer : '');
+  if (!issuer) return no('issuer');
+  const cs = o.credentialSubject;
+  if (!isObj(cs) || cs.format !== format) return no('format');
+  const proof = o.proof;
+  if (!Array.isArray(proof) || proof.length < 1 || (kind === 'signoff' && proof.length !== 1)) return no('proof');
+  for (const p of proof) {
+    if (!isObj(p) || !exactly(p, PROOF_MEMBERS)) return no('a proof’s members');
+    if (p.type !== 'DataIntegrityProof' || p.cryptosuite !== 'eddsa-jcs-2022' || p.proofPurpose !== 'assertionMethod')
+      return no('a proof');
+    if (!sameJson(p['@context'], o['@context'])) return no('a proof’s @context');
+    const vm = typeof p.verificationMethod === 'string' ? p.verificationMethod.split('#') : [];
+    if (vm.length !== 2 || !isDid(vm[0]) || vm[1] !== vm[0].slice('did:key:'.length))
+      return no('a verification method');
+    if (typeof p.proofValue !== 'string' || !/^z[1-9A-HJ-NP-Za-km-z]+$/.test(p.proofValue)) return no('a proof value');
+  }
+  if (!sortedUnique(proof.map((p) => (p as Obj).verificationMethod as string)))
+    return no('proofs not sorted, or one twice');
+  const why =
+    kind === 'charter'
+      ? charterForm(cs, issuer[1])
+      : kind === 'enrolment'
+        ? enrolmentForm(cs)
+        : kind === 'keyChange'
+          ? keyChangeForm(cs)
+          : kind === 'signoff'
+            ? signoffForm(cs)
+            : checkpointForm(cs);
+  return why === undefined ? { ok: true, kind } : no(why);
+};
+
+/** SPEC 11.13.2: an object's id, SHA-256 of its RFC 8785 bytes, proofs included. */
+export const signoffObjectId = (o: unknown): string => hex(sha256(utf8(jcs(o))));
+
+/**
+ * The keys whose proofs all verify (eddsa-jcs-2022, a proof set, each proof over the document
+ * without any proof; RFC 8032 strict), as did:keys; undefined if any proof fails.
+ */
+export const proofSigners = (o: Obj): string[] | undefined => {
+  try {
+    const { proof, ...doc } = o;
+    const docHash = sha256(utf8(jcs(doc)));
+    const signers: string[] = [];
+    for (const p of proof as Obj[]) {
+      const { proofValue, ...options } = p;
+      const sig = base58.decode((proofValue as string).slice(1));
+      if (sig.length !== 64) return undefined;
+      const did = (p.verificationMethod as string).split('#')[0];
+      const pub = publicOfDidKey(did);
+      if (!pub) return undefined;
+      const data = new Uint8Array([...sha256(utf8(jcs(options))), ...docHash]);
+      if (!ed25519.verify(sig, data, fromHex(pub), { zip215: false })) return undefined;
+      signers.push(did);
+    }
+    return signers;
+  } catch {
+    return undefined;
+  }
+};
+
+// ---- name commitments --------------------------------------------------------------------------
+
+/**
+ * SPEC 11.13.1: nameCommit = SHA-256("veilcore:staff-name:v1" || 0x00 || salt || JCS([fullName, staffId])).
+ * Refuses (throws) a salt that is not 32 bytes and text that is not one line in NFC.
+ */
+export const nameCommit = (saltHex: string, fullName: string, staffId: string): string => {
+  if (!isId(saltHex)) throw new Error('The salt is 32 bytes, as 64 lowercase hex characters.');
+  for (const t of [fullName, staffId])
+    if (!isLine(t) || t.normalize('NFC') !== t) throw new Error('A name and a staff id are one line of text, in NFC.');
+  return hex(
+    sha256(
+      new Uint8Array([...utf8('veilcore:staff-name:v1'), 0, ...fromHex(saltHex), ...utf8(jcs([fullName, staffId]))]),
+    ),
+  );
+};
+
+/** Does this disclosure ([salt, fullName, staffId]) open this enrolment's nameCommit? */
+export const disclosureOpens = (disclosure: unknown, commit: string): disclosure is [string, string, string] => {
+  if (!Array.isArray(disclosure) || disclosure.length !== 3 || !disclosure.every((x) => typeof x === 'string'))
+    return false;
+  try {
+    return nameCommit(disclosure[0], disclosure[1], disclosure[2]) === commit;
+  } catch {
+    return false;
+  }
+};
+
+// ---- reading a history (SPEC 11.13.3 to 11.13.9) ----------------------------------------------
+
+export type Dated = { readonly rfc3161?: string; readonly batch?: string };
+export type HistoryInput = {
+  readonly objects: readonly unknown[];
+  /** Each object's dated time, by id. */
+  readonly dates: Readonly<Record<string, Dated>>;
+  /** By proof code: a record's own dated time, and when a correction superseded it. */
+  readonly records?: Readonly<Record<string, { readonly dated?: string; readonly superseded?: string }>>;
+  /** Checkpoint heads an auditor kept from an earlier audit. */
+  readonly keptHeads?: readonly string[];
+};
+export type Validity = { readonly id: string; readonly valid: boolean; readonly findings: readonly string[] };
+export type SignoffReport = { readonly id: string; readonly counts: boolean; readonly findings: readonly string[] };
+export type KeyReport = {
+  readonly key: string;
+  readonly missing: number[];
+  readonly forks: number[];
+  readonly breaks: number[];
+};
+export type HistoryReport = {
+  readonly charters: Validity[];
+  readonly enrolments: Validity[];
+  readonly keyChanges: Validity[];
+  readonly signoffs: SignoffReport[];
+  readonly keys: KeyReport[];
+  readonly checkpoints: {
+    readonly list: Validity[];
+    readonly heads: string[];
+    readonly holes: string[];
+    readonly mismatches: { checkpoint: string; key: string }[];
+  };
+  readonly continues: { head: string; continues: boolean }[];
+};
+
+/** The findings on a sign-off that mean it does not count (SPEC 11.13.9). */
+export const REFUSING = new Set([
+  'bad-signature',
+  'undated',
+  'unknown-charter',
+  'not-enrolled',
+  'before-enrolment',
+  'before-valid-from',
+  'role-not-held',
+  'after-suspension',
+  'marked-suspect',
+  'device-after-dated',
+  'bad-withdrawal',
+  'withdrawn',
+  'self-approval',
+]);
+
+type Item = {
+  id: string;
+  kind: Kind;
+  org: string;
+  cs: Obj;
+  signers: string[] | undefined;
+  t: number | undefined;
+  batchOnly: boolean;
+};
+
+const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const str = (v: unknown) => v as string;
+
+export const readHistory = (input: HistoryInput): HistoryReport => {
+  const items: Item[] = [];
+  for (const o of input.objects) {
+    const form = checkSignoffObject(o);
+    if (!form.ok) continue;
+    const obj = o as Obj;
+    const id = signoffObjectId(obj);
+    const d = input.dates[id];
+    const t = timeSeconds(d?.rfc3161) ?? timeSeconds(d?.batch);
+    items.push({
+      id,
+      kind: form.kind,
+      org: str(obj.issuer).slice('urn:veilcore:org:'.length),
+      cs: obj.credentialSubject as Obj,
+      signers: proofSigners(obj),
+      t,
+      batchOnly: timeSeconds(d?.rfc3161) === undefined && t !== undefined,
+    });
+  }
+  const of = (k: Kind) => items.filter((i) => i.kind === k);
+
+  // -- charters --
+  const charters = new Map(of('charter').map((c) => [c.id, c]));
+  const adminKeys = (c: Item) => new Map((c.cs.admins as Obj[]).map((a) => [str(a.key), str(a.personId)]));
+  const adminPersons = (c: Item) => new Set((c.cs.admins as Obj[]).map((a) => str(a.personId)));
+  const charterWhy = new Map<string, string | null>();
+  const charterInvalid = (c: Item): string | null => {
+    if (charterWhy.has(c.id)) return charterWhy.get(c.id) ?? null;
+    charterWhy.set(c.id, 'unknown-previous'); // a cycle can't be valid
+    const why = ((): string | null => {
+      if (!c.signers) return 'bad-signature';
+      const own = adminKeys(c);
+      const allowed = new Set(own.keys());
+      let prev: Item | undefined;
+      let old: Item | undefined;
+      if ('previous' in c.cs) {
+        prev = charters.get(str(c.cs.previous));
+        if (
+          !prev ||
+          prev.org !== c.org ||
+          charterInvalid(prev) !== null ||
+          prev.cs.version !== (c.cs.version as number) - 1
+        )
+          return 'unknown-previous';
+        for (const k of adminKeys(prev).keys()) allowed.add(k);
+        if ('recovery' in prev.cs) allowed.add(str(prev.cs.recovery));
+      }
+      if ('restartOf' in c.cs) {
+        old = charters.get(str(c.cs.restartOf));
+        if (
+          !old ||
+          old.org !== c.org ||
+          charterInvalid(old) !== null ||
+          (old.cs.version as number) >= (c.cs.version as number)
+        )
+          return 'unknown-previous';
+        if ('outwardKey' in old.cs) allowed.add(str(old.cs.outwardKey));
+      }
+      if (c.signers.some((s) => !allowed.has(s))) return 'unknown-signer';
+      const people = (m: Map<string, string>) => new Set(c.signers!.filter((s) => m.has(s)).map((s) => m.get(s)!)).size;
+      if (people(own) < (c.cs.threshold as number)) return 'too-few-admins';
+      if (prev) {
+        const recovered = 'recovery' in prev.cs && c.signers.includes(str(prev.cs.recovery)) ? 1 : 0;
+        if (people(adminKeys(prev)) + recovered < (prev.cs.threshold as number)) return 'too-few-admins';
+      }
+      if (old && 'outwardKey' in old.cs && !c.signers.includes(str(old.cs.outwardKey))) return 'outward-key-missing';
+      return null;
+    })();
+    charterWhy.set(c.id, why);
+    return why;
+  };
+  const validCharters = [...charters.values()].filter((c) => charterInvalid(c) === null);
+  const charterOk = (id: unknown, org: string): Item | undefined => {
+    const c = charters.get(str(id));
+    return c && c.org === org && charterInvalid(c) === null ? c : undefined;
+  };
+  const inForce = (org: string, t: number): Item | undefined =>
+    validCharters
+      .filter((c) => c.org === org && c.t !== undefined && c.t <= t)
+      .sort((a, b) => (b.cs.version as number) - (a.cs.version as number) || b.t! - a.t! || (a.id < b.id ? -1 : 1))[0];
+  const chartersOut: Validity[] = [...charters.values()].map((c) => {
+    const why = charterInvalid(c);
+    if (why) return { id: c.id, valid: false, findings: [why] };
+    const findings: string[] = [];
+    if ('restartOf' in c.cs) findings.push('restarted');
+    if ('previous' in c.cs && validCharters.some((o) => o !== c && o.org === c.org && o.cs.previous === c.cs.previous))
+      findings.push('fork');
+    if (adminPersons(c).size === 1) findings.push('single-admin');
+    return { id: c.id, valid: true, findings: findings.sort() };
+  });
+
+  // Admin people who count for an enrolment or reinstatement of `person` under charter `c`.
+  const countingAdmins = (c: Item, signers: readonly string[], person: string): number => {
+    const keys = adminKeys(c);
+    const persons = adminPersons(c);
+    const soleAdmin = persons.size === 1 && persons.has(person);
+    return new Set(
+      signers
+        .filter((s) => keys.has(s))
+        .map((s) => keys.get(s)!)
+        .filter((p) => soleAdmin || p !== person),
+    ).size;
+  };
+
+  // -- enrolments --
+  const enrolWhy = new Map<string, string | null>();
+  for (const e of of('enrolment')) {
+    const c = charterOk(e.cs.charter, e.org);
+    const keys = c ? adminKeys(c) : undefined;
+    enrolWhy.set(
+      e.id,
+      !e.signers
+        ? 'bad-signature'
+        : !c || !keys
+          ? 'unknown-charter'
+          : e.signers.some((s) => s !== e.cs.staffKey && !keys.has(s))
+            ? 'unknown-signer'
+            : !e.signers.includes(str(e.cs.staffKey))
+              ? 'staff-key-did-not-sign'
+              : countingAdmins(c, e.signers, str(e.cs.personId)) < (c.cs.threshold as number)
+                ? 'too-few-admins'
+                : null,
+    );
+  }
+  // One key, one person: the earliest dated valid enrolment of a key decides whose it is.
+  const enrolSort = (a: Item, b: Item) => (a.t ?? Infinity) - (b.t ?? Infinity) || (a.id < b.id ? -1 : 1);
+  const firstOwner = new Map<string, string>();
+  for (const e of of('enrolment')
+    .filter((x) => enrolWhy.get(x.id) === null)
+    .sort(enrolSort)) {
+    const k = str(e.cs.staffKey);
+    const owner = firstOwner.get(k);
+    if (owner === undefined) firstOwner.set(k, str(e.cs.personId));
+    else if (owner !== e.cs.personId) enrolWhy.set(e.id, 'key-other-person');
+  }
+  const validEnrolments = of('enrolment').filter((e) => enrolWhy.get(e.id) === null);
+  const enrolmentsOf = (key: string, person: string) =>
+    validEnrolments.filter((e) => e.cs.staffKey === key && e.cs.personId === person && e.org !== undefined);
+  const enrolmentsOut: Validity[] = of('enrolment').map((e) => {
+    const why = enrolWhy.get(e.id);
+    return { id: e.id, valid: !why, findings: why ? [why] : [] };
+  });
+
+  // -- key changes --
+  const changeWhy = new Map<string, string | null>();
+  const changeFindings = new Map<string, string[]>();
+  type Suspension = { key: string; dated: number; from: number };
+  const suspensions: Suspension[] = [];
+  const reinstatements: { key: string; dated: number }[] = [];
+  for (const k of of('keyChange')) {
+    const c = charterOk(k.cs.charter, k.org);
+    const person = str(k.cs.personId);
+    const staffKey = str(k.cs.staffKey);
+    const keys = c ? adminKeys(c) : undefined;
+    const personKeys = new Set(validEnrolments.filter((e) => e.cs.personId === person).map((e) => str(e.cs.staffKey)));
+    const suspend = k.cs.change === 'suspend';
+    const why = !k.signers
+      ? 'bad-signature'
+      : !c || !keys
+        ? 'unknown-charter'
+        : enrolmentsOf(staffKey, person).length === 0
+          ? 'not-enrolled'
+          : suspend && k.signers.some((s) => !keys.has(s) && !personKeys.has(s))
+            ? 'not-allowed'
+            : !suspend && k.signers.some((s) => !keys.has(s))
+              ? 'unknown-signer'
+              : !suspend && countingAdmins(c, k.signers, person) < (c.cs.threshold as number)
+                ? 'too-few-admins'
+                : k.t === undefined
+                  ? 'undated'
+                  : null;
+    changeWhy.set(k.id, why);
+    const findings: string[] = [];
+    if (!why && k.t !== undefined) {
+      if (suspend) {
+        const from = Math.min(
+          k.t,
+          ...[k.cs.validUntil, k.cs.compromisedFrom].map(timeSeconds).filter((x): x is number => x !== undefined),
+        );
+        suspensions.push({ key: staffKey, dated: k.t, from });
+        if (from < k.t) findings.push('retroactive');
+      } else reinstatements.push({ key: staffKey, dated: k.t });
+    }
+    changeFindings.set(k.id, findings);
+  }
+  const keyChangesOut: Validity[] = of('keyChange').map((k) => {
+    const why = changeWhy.get(k.id);
+    return { id: k.id, valid: !why, findings: why ? [why] : (changeFindings.get(k.id) ?? []) };
+  });
+  /** SPEC 11.13.5: is this key suspended at t? Ties go against the sign-off. */
+  const suspendedAt = (key: string, t: number): string[] => {
+    const out = new Set<string>();
+    for (const s of suspensions) {
+      if (s.key !== key || s.from > t) continue;
+      const reinstated = reinstatements.some((r) => r.key === key && r.dated > s.dated && r.dated < t);
+      if (reinstated) continue;
+      out.add(t >= s.dated ? 'after-suspension' : 'marked-suspect');
+    }
+    return [...out];
+  };
+  const activePeople = (org: string, t: number): number =>
+    new Set(
+      validEnrolments
+        .filter(
+          (e) => e.org === org && e.t !== undefined && e.t <= t && suspendedAt(str(e.cs.staffKey), t).length === 0,
+        )
+        .map((e) => str(e.cs.personId)),
+    ).size;
+
+  // -- sign-offs: pass 1, each on its own --
+  type S = Item & { signer?: string; findings: string[]; stopped: boolean; charter?: Item };
+  const signoffs: S[] = of('signoff').map((s) => ({ ...s, signer: s.signers?.[0], findings: [], stopped: false }));
+  for (const s of signoffs) {
+    const stop = (f: string) => {
+      s.findings.push(f);
+      s.stopped = true;
+    };
+    if (!s.signer) {
+      stop('bad-signature');
+      continue;
+    }
+    if (s.t === undefined) {
+      stop('undated');
+      continue;
+    }
+    const t = s.t;
+    s.charter = charterOk(s.cs.charter, s.org) ? inForce(s.org, t) : undefined;
+    if (!s.charter) {
+      stop('unknown-charter');
+      continue;
+    }
+    const mine = enrolmentsOf(s.signer, str(s.cs.personId));
+    if (mine.length === 0) {
+      stop('not-enrolled');
+      continue;
+    }
+    const enrolment = mine
+      .filter((e) => e.t !== undefined && e.t <= t)
+      .sort((a, b) => b.t! - a.t! || (a.id < b.id ? -1 : 1))[0];
+    if (!enrolment) {
+      stop('before-enrolment');
+      continue;
+    }
+    if (t < timeSeconds(enrolment.cs.validFrom)!) s.findings.push('before-valid-from');
+    const role = MEANINGS[s.cs.meaning as Meaning];
+    if (role !== undefined && !(enrolment.cs.roles as string[]).includes(role)) s.findings.push('role-not-held');
+    s.findings.push(...suspendedAt(s.signer, t));
+    const gap = t - timeSeconds(s.cs.signedAt)!;
+    if (gap < -300) s.findings.push('device-after-dated');
+    if (gap > (s.charter.cs.gapLimitSeconds as number)) s.findings.push('gap');
+    if (s.batchOnly) s.findings.push('batch-time');
+  }
+  const passed = (s: S) => !s.findings.some((f) => REFUSING.has(f));
+  const firstPass = new Set(signoffs.filter(passed).map((s) => s.id));
+  const byIdMap = new Map(signoffs.map((s) => [s.id, s]));
+
+  // -- pass 2: withdrawals --
+  for (const w of signoffs) {
+    if (w.cs.meaning !== 'withdrawn' || !firstPass.has(w.id)) continue;
+    const target = byIdMap.get(str(w.cs.subject));
+    if (
+      !target ||
+      !firstPass.has(target.id) ||
+      target.cs.personId !== w.cs.personId ||
+      target.cs.meaning === 'withdrawn'
+    )
+      w.findings.push('bad-withdrawal');
+  }
+  for (const w of signoffs) {
+    if (w.cs.meaning === 'withdrawn' && firstPass.has(w.id) && !w.findings.includes('bad-withdrawal'))
+      byIdMap.get(str(w.cs.subject))!.findings.push('withdrawn');
+  }
+  const counted = (s: S) => firstPass.has(s.id) && !s.findings.includes('withdrawn');
+
+  // -- pass 3: against each other --
+  for (const s of signoffs) {
+    if (!firstPass.has(s.id) || !s.charter) continue;
+    const t = s.t!;
+    const subject = str(s.cs.subject);
+    const meaning = s.cs.meaning;
+    const made = signoffs.filter((x) => x.cs.meaning === 'made' && x.cs.subject === subject && firstPass.has(x.id));
+    if (meaning === 'approved') {
+      if (made.some((m) => m.cs.personId === s.cs.personId)) {
+        if (s.charter.cs.soleOperator === true && activePeople(s.org, t) === 1) s.findings.push('sole-operator');
+        else s.findings.push('self-approval');
+      }
+      if (s.charter.cs.reviewBeforeApproval === true) {
+        const reviewed = signoffs.some(
+          (r) => r.cs.meaning === 'reviewed' && r.cs.subject === subject && counted(r) && r.t! < t,
+        );
+        if (!reviewed) s.findings.push('approved-before-review');
+      }
+      const recordTime = timeSeconds(input.records?.[subject]?.dated) ?? Math.min(...made.map((m) => m.t!));
+      if (Number.isFinite(recordTime) && t - recordTime > (s.charter.cs.approvalLimitDays as number) * 86400)
+        s.findings.push('late-approval');
+    }
+    if (meaning === 'reviewed' || meaning === 'approved' || meaning === 'acknowledged') {
+      const superseded = timeSeconds(input.records?.[subject]?.superseded);
+      const voided = signoffs.some(
+        (v) => v.cs.meaning === 'voided' && v.cs.subject === subject && counted(v) && v.t! <= t,
+      );
+      if ((superseded !== undefined && superseded <= t) || voided) s.findings.push('on-superseded');
+    }
+  }
+  const signoffsOut: SignoffReport[] = [...signoffs]
+    .sort((a, b) => (a.t ?? Infinity) - (b.t ?? Infinity) || (a.id < b.id ? -1 : 1))
+    .map((s) => {
+      const findings = [...new Set(s.findings)].sort();
+      return { id: s.id, counts: !findings.some((f) => REFUSING.has(f)), findings };
+    });
+
+  // -- checkpoints --
+  const cpWhy = new Map<string, string | null>();
+  for (const cp of of('checkpoint')) {
+    const c = charterOk(cp.cs.charter, cp.org);
+    cpWhy.set(
+      cp.id,
+      !cp.signers
+        ? 'bad-signature'
+        : !c
+          ? 'unknown-charter'
+          : cp.signers.length !== 1 || !adminKeys(c).has(cp.signers[0])
+            ? 'not-allowed'
+            : null,
+    );
+  }
+  const validCps = of('checkpoint').filter((cp) => cpWhy.get(cp.id) === null);
+  const cpIds = new Set(validCps.map((cp) => cp.id));
+  const named = new Set(validCps.flatMap((cp) => cp.cs.previous as string[]));
+  const heads = validCps
+    .filter((cp) => !named.has(cp.id))
+    .map((cp) => cp.id)
+    .sort();
+  const holes = [...named].filter((id) => !cpIds.has(id)).sort();
+  const signedBy = signoffs.filter((s) => s.signer !== undefined);
+  const mismatches: { checkpoint: string; key: string }[] = [];
+  for (const cp of [...validCps].sort(byId))
+    for (const e of cp.cs.keys as Obj[]) {
+      const held = signedBy.filter((s) => s.signer === e.key && s.cs.seq === e.seq);
+      if (held.length > 0 && !held.some((s) => s.id === e.last))
+        mismatches.push({ checkpoint: cp.id, key: str(e.key) });
+    }
+  const reachable = new Set<string>();
+  const walk = (id: string) => {
+    if (reachable.has(id) || !cpIds.has(id)) return;
+    reachable.add(id);
+    for (const p of validCps.find((cp) => cp.id === id)!.cs.previous as string[]) walk(p);
+  };
+  heads.forEach(walk);
+
+  // -- keys: counters --
+  const seen = new Map<string, number>();
+  for (const s of signedBy) seen.set(s.signer!, Math.max(seen.get(s.signer!) ?? 0, s.cs.seq as number));
+  for (const cp of validCps)
+    for (const e of cp.cs.keys as Obj[]) seen.set(str(e.key), Math.max(seen.get(str(e.key)) ?? 0, e.seq as number));
+  const keys: KeyReport[] = [...seen.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([key, max]) => {
+      const mine = signedBy.filter((s) => s.signer === key);
+      const at = (n: number) => mine.filter((s) => s.cs.seq === n);
+      const missing: number[] = [];
+      const forks: number[] = [];
+      const breaks = new Set<number>();
+      for (let n = 1; n <= max; n++) {
+        const here = at(n);
+        if (here.length === 0) missing.push(n);
+        if (here.length > 1) forks.push(n);
+        if (n > 1) {
+          const before = at(n - 1);
+          if (before.length > 0 && here.some((s) => !before.some((b) => b.id === s.cs.prev))) breaks.add(n);
+        }
+      }
+      return { key, missing, forks, breaks: [...breaks].sort((a, b) => a - b) };
+    });
+
+  return {
+    charters: chartersOut.sort(byId),
+    enrolments: enrolmentsOut.sort(byId),
+    keyChanges: keyChangesOut.sort(byId),
+    signoffs: signoffsOut,
+    keys,
+    checkpoints: {
+      list: of('checkpoint')
+        .map((cp) => {
+          const why = cpWhy.get(cp.id);
+          return { id: cp.id, valid: !why, findings: why ? [why] : [] };
+        })
+        .sort(byId),
+      heads,
+      holes,
+      mismatches,
+    },
+    continues: (input.keptHeads ?? []).map((head) => ({ head, continues: reachable.has(head) })),
+  };
+};
