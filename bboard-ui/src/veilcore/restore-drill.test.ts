@@ -2958,6 +2958,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.note.old-links.v1': 'a note already shown',
   'veilcore.opened-results.v1': 'which reports were opened here',
   'veilcore.stamp-pressed.v1': 'which stamps were pressed here',
+  'veilcore.pack.made.v1': 'that a pack for an authority was made here (where Home offers it)',
   // Browser storage that isn't Web Storage, or isn't named veilcore.: still decided here.
   'veilcore-offline':
     'IndexedDB: a copy of the dating rows waiting in the send queue (outbox, in the file) and of the holder key (in the file), for the offline worker',
