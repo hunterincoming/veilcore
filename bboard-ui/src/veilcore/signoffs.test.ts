@@ -60,6 +60,6 @@ describe('the counts the SPEC states', () => {
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 57, 30]);
+    ]).toEqual([6, 5, 62, 39]);
   });
 });

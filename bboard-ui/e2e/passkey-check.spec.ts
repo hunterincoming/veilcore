@@ -50,7 +50,9 @@ test('a synced passkey with PRF: same secret twice, the same check code from bot
   await expect(page.locator('[data-pk-caps]')).toContainText('Passkeys (WebAuthn)Yes');
   await expect(page.locator('[data-pk-line]')).toContainText('webauthn=yes');
   // Named sign-offs need an Ed25519 key the browser keeps locked in; this Chromium has one.
-  await expect(page.locator('[data-pk-caps]')).toContainText('Signing with a key that can’t be copied out of this browser (Ed25519)Yes');
+  await expect(page.locator('[data-pk-caps]')).toContainText(
+    'Signing with a key that can’t be copied out of this browser (Ed25519)Yes',
+  );
   await expect(page.locator('[data-pk-line]')).toContainText('prf-reported=yes · ed25519=yes');
 
   await page.getByRole('button', { name: 'Make a test passkey and test it' }).click();
@@ -79,7 +81,9 @@ test('a device-bound passkey without PRF: says so, and what to use instead, in G
   await authenticator(page, { prf: false, synced: false });
   await page.goto(`${SITE}/tools/passkey-check.html?lang=de`);
   await expect(page.getByRole('heading', { name: 'Passkey-Prüfung' })).toBeVisible();
-  await expect(page.locator('[data-pk-caps]')).toContainText('Signieren mit einem Schlüssel, der sich nicht aus diesem Browser kopieren lässt (Ed25519)Ja');
+  await expect(page.locator('[data-pk-caps]')).toContainText(
+    'Signieren mit einem Schlüssel, der sich nicht aus diesem Browser kopieren lässt (Ed25519)Ja',
+  );
   await page.getByRole('button', { name: 'Einen Test-Passkey erstellen und prüfen' }).click();
   await expect(page.locator('#pk-verdict')).toContainText('liefert kein Geheimnis (kein PRF)');
   await expect(page.locator('[data-pk-result]')).toContainText('Nein: nur auf diesem Gerät');
@@ -102,7 +106,9 @@ test('a browser without Ed25519 signing says No, in Japanese, and the line says 
         : (generateKey as (...a: unknown[]) => unknown)(alg, ...rest)) as typeof subtle.generateKey;
   });
   await page.goto(`${SITE}/tools/passkey-check.html?lang=ja`);
-  await expect(page.locator('[data-pk-caps]')).toContainText('このブラウザから書き出せない鍵で署名する（Ed25519）いいえ');
+  await expect(page.locator('[data-pk-caps]')).toContainText(
+    'このブラウザから書き出せない鍵で署名する（Ed25519）いいえ',
+  );
   await expect(page.locator('[data-pk-line]')).toContainText('ed25519=no');
   expect(asked).toEqual([]);
   expectNoErrors(errors);
