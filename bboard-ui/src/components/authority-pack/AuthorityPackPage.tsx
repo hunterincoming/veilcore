@@ -113,7 +113,8 @@ const gather = async (selection: ReturnType<typeof selectPack>, packLang: Lang, 
       try {
         return isDocument(r)
           ? documentCheckLink(r as never, origin, packLang)
-          : `${origin}${verifyPath(r.id, r.recordFingerprint, { ...nameLinkParams(r), ...langParam })}`;
+          : // A record kept on this device only: no name after the # (it can't be checked there).
+            `${origin}${verifyPath(r.id, r.recordFingerprint, { ...(isKeptOnDeviceOnly(r) ? {} : nameLinkParams(r)), ...langParam })}`;
       } catch {
         return undefined;
       }

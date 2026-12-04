@@ -12,7 +12,7 @@ export const account = {
   'app.account.sheet.title': 'Gardez vos enregistrements en sécurité',
   'app.account.sheet.lead': 'Pour pouvoir les récupérer, même si vous perdez cet appareil.',
   'app.account.sheet.how':
-    'Vos enregistrements sont sauvegardés chez VeilCore, verrouillés pour que vous seul puissiez les ouvrir : VeilCore n’a pas la clé. Vos autres téléphones et ordinateurs sur le même compte Apple ou Google les ouvrent aussi. Les documents que vous gardez sur cet appareil seulement n’en font pas partie.',
+    'Vos enregistrements sont sauvegardés chez VeilCore, verrouillés pour que vous seul puissiez les ouvrir : VeilCore n’a pas la clé. Vos autres téléphones et ordinateurs sur le même compte Apple ou Google les ouvrent aussi. Les enregistrements que vous gardez sur cet appareil seulement n’en font pas partie.',
   'app.account.sheet.usePhone':
     'Cet ordinateur ne peut pas déverrouiller une clé d’accès lui-même. Votre navigateur proposera « Utiliser un téléphone » : scannez le code avec votre téléphone.',
   'app.account.sheet.twice':
@@ -52,9 +52,9 @@ export const account = {
     '<b>Seul cet appareil peut ouvrir vos enregistrements sauvegardés.</b> Créez une fiche de secours pour les récupérer si vous le perdez.',
   'app.account.line.download': 'Télécharger une copie',
   'app.account.line.deviceOnly.one':
-    '<b>{count} document est seulement sur cet appareil.</b> Téléchargez une copie pour le garder en sécurité.',
+    '<b>{count} enregistrement est seulement sur cet appareil.</b> Téléchargez une copie pour le garder en sécurité.',
   'app.account.line.deviceOnly.other':
-    '<b>{count} documents sont seulement sur cet appareil.</b> Téléchargez une copie pour les garder en sécurité.',
+    '<b>{count} enregistrements sont seulement sur cet appareil.</b> Téléchargez une copie pour les garder en sécurité.',
   'app.account.line.stale':
     'Votre {device} n’a rien sauvegardé depuis le {date}. Si vous l’utilisez encore, ouvrez VeilCore dessus.',
   'app.account.line.gone': 'Retirer cet appareil',
@@ -82,9 +82,9 @@ export const account = {
   'app.account.restore.welcome.one': 'Bon retour. {count} enregistrement est ici.',
   'app.account.restore.welcome.other': 'Bon retour. {count} enregistrements sont ici.',
   'app.account.restore.elsewhere.one':
-    '{count} document est gardé seulement sur votre {device}, il n’est donc pas affiché ici. Ouvrez-le là-bas.',
+    '{count} enregistrement est gardé seulement sur votre {device}, il n’est donc pas affiché ici. Ouvrez-le là-bas.',
   'app.account.restore.elsewhere.other':
-    '{count} documents sont gardés seulement sur votre {device}, ils ne sont donc pas affichés ici. Ouvrez-les là-bas.',
+    '{count} enregistrements sont gardés seulement sur votre {device}, ils ne sont donc pas affichés ici. Ouvrez-les là-bas.',
   'app.account.restore.savedOn': 'D’après vos enregistrements sauvegardés chez VeilCore le {date}.',
 
   'app.settings.title': 'Réglages',
@@ -112,7 +112,7 @@ export const account = {
   'app.settings.stopped': 'Supprimé. Vos enregistrements restent sur cet appareil.',
   'app.settings.file.title': 'Télécharger une copie',
   'app.settings.file.text':
-    'Un fichier que vous gardez vous-même. Il marche sans VeilCore, et c’est le seul autre endroit où sont sauvegardés les documents que vous gardez sur cet appareil seulement.',
+    'Un fichier que vous gardez vous-même. Il marche sans VeilCore, et c’est le seul autre endroit où sont sauvegardés les enregistrements que vous gardez sur cet appareil seulement.',
   'app.settings.file.button': 'Télécharger une copie',
   'app.settings.devices.removeConfirm':
     'Retirer votre {device} de cette liste ? S’il sauvegarde à nouveau, il revient.',

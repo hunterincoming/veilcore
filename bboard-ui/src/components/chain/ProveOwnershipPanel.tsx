@@ -8,7 +8,7 @@ import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/ma
 import { Link as RouterLink } from 'react-router-dom';
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined';
 import { hexBytes, useRecordKeys } from '../../veilcore/record-keys';
-import { getRecord, useRecords } from '../../veilcore/records';
+import { getRecord, isKeptOnDeviceOnly, useRecords } from '../../veilcore/records';
 import { chainNotReady } from '../../veilcore/chain/config';
 import type { ChainReceipt } from '../../veilcore/chain/actions';
 import { useChainCall } from './useChainCall';
@@ -45,9 +45,14 @@ export const ProveOwnershipPanel: React.FC<{ recordId: string; initialChallenge?
 
   const valid = /^(0x)?[0-9a-fA-F]{64}$/.test(challenge.trim());
   const anchored = keys?.anchor;
-  // With the record's name after the # (round 5), as every link the holder sends.
+  // With the record's name after the # (round 5), as every link the holder sends. Not for a record
+  // kept on this device only: its name could not be checked there (no name code is ever sent),
+  // and the holder is known by the key (docs/device-only-records.md, plants).
   const checkerLink = params
-    ? verifyPath(record.id, record.recordFingerprint, { ...nameLinkParams(record), ...params })
+    ? verifyPath(record.id, record.recordFingerprint, {
+        ...(isKeptOnDeviceOnly(record) ? {} : nameLinkParams(record)),
+        ...params,
+      })
     : '';
   const prove = () =>
     call.run(async (progress) => {

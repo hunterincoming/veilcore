@@ -593,7 +593,13 @@ export const AppHome: React.FC = () => {
                     // once, for the whole account: the backup line (BackupNeeded.tsx, which counts its
                     // keys too, keys-only-here.ts), or the account line when saving with VeilCore is on.
                     { text: '', unfinished: false }
-                  : homeStatusLine(r, keys[r.id], { realChain: REAL_CHAIN, queued: imported.has(r.id) }, tr);
+                  : // A record kept on this device only: its key's date stamp is the holder's own choice, not a step left to do.
+                    homeStatusLine(
+                      r,
+                      keys[r.id],
+                      { realChain: REAL_CHAIN && !isKeptOnDeviceOnly(r), queued: imported.has(r.id) },
+                      tr,
+                    );
             // A document says so on its card: its type, then one plain status, dated or waiting for
             // its date (DocumentDateLine), never its key's date stamp (that is under "Technical
             // details" on its page).

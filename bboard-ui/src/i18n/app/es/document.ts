@@ -266,9 +266,9 @@ export const document = {
   'app.doc.local.backupNow':
     'Sellado. Ahora guarde una copia de seguridad y compruébela: hasta entonces, la única copia de este registro está en este navegador.',
   'app.doc.local.backupMissing':
-    'Esa copia de seguridad no contiene sus documentos guardados solo en este dispositivo. Guarde una nueva y compruébela.',
+    'Esa copia de seguridad no contiene sus registros guardados solo en este dispositivo. Guarde una nueva y compruébela.',
   'app.doc.local.backupFailed':
-    'No se pudo crear la copia de seguridad: un documento guardado solo en este dispositivo no se pudo incluir. No se guardó nada.',
+    'No se pudo crear la copia de seguridad: un registro guardado solo en este dispositivo no se pudo incluir. No se guardó nada.',
   'app.doc.local.noCorrect':
     'Un registro guardado solo en este dispositivo no se puede corregir. Selle el documento de nuevo como un registro nuevo.',
   'app.doc.local.unreadable.title': 'No se pudo leer un registro de este dispositivo',
