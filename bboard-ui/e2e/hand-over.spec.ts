@@ -1,0 +1,171 @@
+// Change the locks (veilcore/hand-over.ts, docs/change-keys.md; Argentina red team B1), in the built
+// site: from Settings, save and check the new backup file, change the locks, and then the old
+// holder key is refused while the new one holds the record, sealed under the new vault key only.
+//
+// With the stand-in registry (CI), the stand-in answers as veilcore-api holder-move.js does. Against
+// a real registry (E2E_API_BASE, one with holder-move.js), the record is seeded there and the
+// registry itself is asked afterwards: the old key gets 410 key-changed.
+// SPDX-License-Identifier: Apache-2.0
+import { createHash, randomBytes } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+import { canonicalise } from 'veilcore-records';
+import {
+  API,
+  REAL_REGISTRY,
+  expectNoErrors,
+  holdVaultKey,
+  isolate,
+  json,
+  newVaultKey,
+  openRecordRow,
+  sealedRecordRow,
+  watch,
+} from './helpers';
+
+type Row = Record<string, unknown> & { id: string };
+
+test('change the locks: the old key opens nothing after, the new one holds the record', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watch(page);
+  const oldHolder = randomBytes(32).toString('hex');
+  const oldVault = newVaultKey();
+  const id = `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`;
+  const committed = {
+    breedingMethod: '',
+    bredBy: 'Test Breeder (test data)',
+    dateCreated: '2026-10-01',
+    loggedAt: Date.UTC(2026, 9, 2, 10),
+    nonce: randomBytes(16).toString('hex'),
+    notes: 'Practice record (test data)',
+    parents: [],
+    photoFingerprints: [],
+    refId: '',
+    strainName: 'Blue Window',
+  };
+  const recordFingerprint = createHash('sha256').update(canonicalise(committed)).digest('hex');
+  const row = sealedRecordRow({ id, ...committed, recordFingerprint }, oldVault) as Row;
+
+  // The stand-in: rows by holder key, staged boxes, and keys handed over (holder-move.js).
+  const held = new Map<string, Row[]>([[oldHolder, [row]]]);
+  const staged = new Map<string, Row>();
+  const retired = new Map<string, string>();
+  const keyOf = (route: { request: () => { headers: () => Record<string, string> } }) =>
+    route.request().headers()['x-holder-key'] ?? '';
+  const gone = (k: string) => retired.has(k);
+  await isolate(page, {
+    'GET /api/records': (route, url) => {
+      const k = keyOf(route);
+      if (gone(k)) return json(route, 410, { code: 'key-changed' });
+      const rows = held.get(k) ?? [];
+      return url.searchParams.has('limit')
+        ? json(route, 200, { records: rows, nextCursor: null, limit: 100 })
+        : json(route, 200, rows);
+    },
+    'GET /api/licenses': (route, url) =>
+      gone(keyOf(route))
+        ? json(route, 410, { code: 'key-changed' })
+        : json(route, 200, url.searchParams.has('limit') ? { licenses: [], nextCursor: null, limit: 100 } : []),
+    // Kept, as the registry keeps it: the browser's own saves (a newer rev) are what moves.
+    'PUT /api/records': (route, _url, body) => {
+      const k = keyOf(route);
+      if (gone(k)) return json(route, 410, { code: 'key-changed' });
+      const rows = held.get(k) ?? [];
+      for (const r of body as Row[]) {
+        const i = rows.findIndex((x) => x.id === r.id);
+        if (i >= 0) rows[i] = r;
+        else rows.push(r);
+      }
+      held.set(k, rows);
+      return json(route, 200, { ok: true, count: (body as Row[]).length });
+    },
+    'GET /api/disclosures': (route) => json(route, 200, []),
+    'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+    'PUT /api/holder/move': (route, _url, body) => {
+      const k = keyOf(route);
+      if (gone(k)) return json(route, 410, { code: 'key-changed' });
+      const b = body as { kind: string; rows: Row[] };
+      for (const r of b.rows) staged.set(`${b.kind}:${r.id}`, r);
+      return json(route, 200, { staged: b.rows.length, rejected: [], waiting: 0 });
+    },
+    'POST /api/holder/move': (route, _url, body) => {
+      const k = keyOf(route);
+      const to = (body as { to: string }).to;
+      if (gone(k)) return json(route, 200, { moved: true, already: true });
+      const rows = held.get(k) ?? [];
+      const waiting = rows.filter((r) => !staged.has(`records:${r.id}`)).length;
+      if (waiting) return json(route, 409, { code: 'not-staged', waiting });
+      held.set(
+        to,
+        rows.map((r) => ({ ...r, sealed: staged.get(`records:${r.id}`)!.sealed })),
+      );
+      held.delete(k);
+      retired.set(k, to);
+      return json(route, 200, { moved: true, records: rows.length, licences: 0 });
+    },
+  });
+  if (REAL_REGISTRY) {
+    const put = await fetch(`${API}/api/records`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', 'x-holder-key': oldHolder },
+      body: JSON.stringify([row]),
+    });
+    expect(put.status).toBe(200);
+  }
+  // Set once: a page loaded after the change keeps the new keys.
+  await page.addInitScript((h) => {
+    if (!localStorage.getItem('veilcore.holder.v1')) localStorage.setItem('veilcore.holder.v1', h);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, oldHolder);
+  await holdVaultKey(page, oldVault);
+
+  // The way in: a section of Settings, always shown.
+  await page.goto('/settings');
+  await page.locator('[data-settings-handover]').getByRole('button', { name: 'Change the locks' }).click();
+  await expect(page).toHaveURL(/\/settings\/hand-over$/);
+  await expect(page.locator('[data-handover-cant]')).toContainText('can’t take back');
+
+  // 1. The new file, locked with a password, saved and opened again.
+  const password = 'practice backup password';
+  await page.getByLabel('Password for the backup file').fill(password);
+  await page.getByLabel('Type it again').fill(password);
+  const download = page.waitForEvent('download');
+  await page.locator('[data-handover-save]').click();
+  const file = await (await download).path();
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-handover-check]').click();
+  await (await chooser).setFiles(file);
+  await expect(page.locator('[data-handover-backup="checked"]')).toBeVisible();
+  // Nothing was sent before the change itself.
+  expect(staged.size).toBe(0);
+
+  // 2. Change the locks, confirmed once.
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('[data-handover-run]').click();
+  await expect(page.locator('[data-handover-done]')).toBeVisible({ timeout: 120_000 });
+
+  const keys = await page.evaluate(() => ({
+    holder: localStorage.getItem('veilcore.holder.v1') ?? '',
+    vault: (JSON.parse(localStorage.getItem('veilcore.vault.v1') ?? '{}') as { key?: string }).key ?? '',
+  }));
+  expect(keys.holder).toMatch(/^[0-9a-f]{64}$/);
+  expect(keys.holder).not.toBe(oldHolder);
+  expect(keys.vault).not.toBe(oldVault);
+
+  // The old key is refused; the new key holds the record, which opens with the new vault key only.
+  const ask = async (k: string) => {
+    if (!REAL_REGISTRY) return gone(k) ? { status: 410, rows: [] as Row[] } : { status: 200, rows: held.get(k) ?? [] };
+    const res = await fetch(`${API}/api/records`, { headers: { 'x-holder-key': k } });
+    return { status: res.status, rows: res.ok ? ((await res.json()) as Row[]) : [] };
+  };
+  expect((await ask(oldHolder)).status).toBe(410);
+  const now = await ask(keys.holder);
+  expect(now.status).toBe(200);
+  expect(now.rows.map((r) => r.id)).toEqual([id]);
+  expect(openRecordRow(now.rows[0], keys.vault).strainName).toBe('Blue Window');
+  expect(() => openRecordRow(now.rows[0], oldVault)).toThrow();
+
+  // And the app opens it with the new keys.
+  await page.locator('[data-handover-records]').click();
+  await expect(page.getByText('Blue Window').first()).toBeVisible({ timeout: 60_000 });
+  expectNoErrors(errors);
+});

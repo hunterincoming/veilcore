@@ -361,8 +361,9 @@ export const backupFileText = async (
   password?: string,
   now = Date.now(),
   iterations: number = BACKUP_PBKDF2_ITERATIONS,
+  keys?: KeysOverride,
 ): Promise<string> => {
-  const contents = await withRecordsAndProofs(backupContents(now));
+  const contents = await withRecordsAndProofs(backupContents(now, keys));
   if (!password && contents.labSignature !== undefined) throw new Error(LAB_KEY_NEEDS_PASSWORD);
   return JSON.stringify(password ? await lockBackup(contents, password, iterations) : contents, null, 2);
 };
@@ -431,10 +432,16 @@ export const withRecordsAndProofs = async (contents: BackupContents): Promise<Ba
   };
 };
 
+/**
+ * The holder key and vault key a file is made (or checked) with instead of this browser's: a
+ * change of keys (hand-over.ts) saves and checks the new keys' file before they replace these.
+ */
+export type KeysOverride = { readonly holderKey: string; readonly vaultKey: string };
+
 /** What goes in the file now. */
-export const backupContents = (now = Date.now()): BackupContents => {
-  const holderKey = holderKeyIfAny() ?? undefined;
-  const vaultKey = vaultKeyIfAny() ?? undefined;
+export const backupContents = (now = Date.now(), keys?: KeysOverride): BackupContents => {
+  const holderKey = keys?.holderKey ?? holderKeyIfAny() ?? undefined;
+  const vaultKey = keys?.vaultKey ?? vaultKeyIfAny() ?? undefined;
   const lab = loadAttester();
   const deliveries = allDeliveries();
   const codes = allSentCodes();
@@ -558,7 +565,7 @@ export const checkBackup = async (
    * copy as the source (security review S1), and never a document kept on this device only
    * (B3): those aren't in it, and still need the file.
    */
-  opts: { mark?: boolean | 'copy'; exclude?: ReadonlySet<string> } = {},
+  opts: { mark?: boolean | 'copy'; exclude?: ReadonlySet<string>; keys?: KeysOverride } = {},
 ): Promise<CheckResult> => {
   const copyMode = opts.mark === 'copy';
   let v: Record<string, unknown>;
@@ -571,12 +578,12 @@ export const checkBackup = async (
   if (v.format !== BACKUP_FORMAT) {
     return { ok: false, reason: "That's an older or different file. Pick the backup you just saved." };
   }
-  const current = holderKeyIfAny();
+  const current = opts.keys?.holderKey ?? holderKeyIfAny();
   if (current && str(v.holderKey).toLowerCase() !== current.toLowerCase()) {
     return { ok: false, reason: 'That backup belongs to a different set of records. Pick the one you just saved.' };
   }
   // Without the vault key, a backup can't open the records on another device.
-  const vault = vaultKeyIfAny();
+  const vault = opts.keys?.vaultKey ?? vaultKeyIfAny();
   if (vault && v.vaultKey !== vault) {
     return { ok: false, reason: NO_VAULT_KEY };
   }

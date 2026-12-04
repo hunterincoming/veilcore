@@ -1,0 +1,66 @@
+// L’application des enregistrements en français : changer les serrures (../en/handover.ts).
+// SPDX-License-Identifier: Apache-2.0
+import type { AppTranslation } from '../../translate';
+
+export const handover = {
+  'app.handover.settings.title': 'Changer les serrures',
+  'app.handover.settings.text':
+    'Si quelqu’un part qui avait votre fichier de sauvegarde, votre fiche de secours ou une clé d’accès, changez les serrures. Ses copies n’ouvriront plus vos enregistrements.',
+  'app.handover.settings.button': 'Changer les serrures',
+
+  'app.handover.title': 'Changer les serrures',
+  'app.handover.lead':
+    'Pour le jour où part quelqu’un qui avait votre fichier de sauvegarde, votre fiche de secours ou une clé d’accès : une coordinatrice, un salarié, un téléphone perdu.',
+  'app.handover.what':
+    'De nouvelles serrures sont créées pour vos enregistrements, et tous les enregistrements y passent d’un coup. Ensuite, les anciens fichiers de sauvegarde, fiches de secours et clés d’accès n’ouvrent plus rien de ce que VeilCore conserve.',
+  'app.handover.cant':
+    'Ce que quelqu’un a déjà copié pendant qu’il avait accès ne peut pas être repris. Pour les enregistrements déjà datés sur Midnight, une ancienne copie peut encore répondre aux demandes « prouvez-le ».',
+  'app.handover.others':
+    'Vos autres téléphones et ordinateurs auront besoin du nouveau fichier pour rouvrir vos enregistrements.',
+
+  'app.handover.step.backup': '1. Enregistrer le nouveau fichier de sauvegarde',
+  'app.handover.step.backupText':
+    'Il contient les nouvelles serrures. Il est toujours protégé par un mot de passe, car il ouvre tout.',
+  'app.handover.save': 'Enregistrer le nouveau fichier de sauvegarde',
+  'app.handover.saving': 'Préparation du fichier…',
+  'app.handover.checkText': 'Ouvrez maintenant le fichier enregistré, pour savoir qu’il fonctionne.',
+  'app.handover.checked': 'Vérifié. Le nouveau fichier ouvre vos enregistrements.',
+
+  'app.handover.step.change': '2. Changer les serrures',
+  'app.handover.start': 'Changer les serrures maintenant',
+  'app.handover.confirm':
+    'Changer les serrures ? Les anciens fichiers de sauvegarde, fiches de secours et clés d’accès ne fonctionneront plus. C’est définitif.',
+  'app.handover.progress.reading': 'Lecture de vos enregistrements…',
+  'app.handover.progress.sealing': 'Verrouillage de {done} sur {of}…',
+  'app.handover.progress.sending': 'Envoi de {done} sur {of}…',
+  'app.handover.progress.moving': 'Passage de tout aux nouvelles serrures…',
+  'app.handover.progress.finishing': 'Finalisation…',
+  'app.handover.progress.keepOpen':
+    'Laissez cette page ouverte. Si elle s’interrompt, rien n’est perdu : rouvrez-la pour continuer.',
+  'app.handover.resume': 'Un changement de serrures a été commencé ici sans être terminé. Rien n’est perdu.',
+  'app.handover.resumeButton': 'Continuer',
+  'app.handover.stop': 'Arrêter et garder les anciennes serrures',
+
+  'app.handover.done.title': 'C’est fait. Les serrures sont changées.',
+  'app.handover.done.text':
+    'Les anciens fichiers de sauvegarde, fiches de secours et clés d’accès n’ouvrent plus vos enregistrements. Gardez le nouveau fichier et son mot de passe en lieu sûr.',
+  'app.handover.done.copy':
+    'Votre copie enregistrée chez VeilCore est partie avec les anciennes serrures. Réactivez-la dans Réglages pour retrouver vos enregistrements sur un nouveau téléphone.',
+  'app.handover.done.copyFailed':
+    'Votre ancienne copie enregistrée chez VeilCore n’a pas pu être supprimée. Elle ne contient que les anciennes serrures, qui n’ouvrent plus rien. Créez-en une nouvelle dans Réglages.',
+  'app.handover.done.records': 'Revenir à mes enregistrements',
+  'app.handover.done.settings': 'Aller aux Réglages',
+
+  'app.handover.problem.offline': 'Vous êtes hors ligne. Rien n’a changé. Réessayez une fois en ligne.',
+  'app.handover.problem.locked':
+    'Certains enregistrements ne s’ouvrent pas sur cet appareil. Récupérez-les d’abord depuis votre sauvegarde, puis changez les serrures.',
+  'app.handover.problem.refused': 'VeilCore n’a pas accepté le changement, rien n’a été déplacé. Réessayez.',
+  'app.handover.problem.elsewhere':
+    'Les serrures ont déjà été changées depuis un autre appareil. Ouvrez vos enregistrements avec le fichier de sauvegarde le plus récent.',
+  'app.handover.problem.noKeys': 'Cet appareil n’a pas d’enregistrements dont changer les serrures.',
+  'app.handover.problem.storage':
+    'Ce navigateur ne conserve rien pour le moment (stockage plein, ou bloqué dans une fenêtre privée), donc rien n’a été changé.',
+  'app.handover.problem.notBackedUp': 'Enregistrez d’abord le nouveau fichier de sauvegarde, puis rouvrez-le.',
+  'app.handover.problem.busy':
+    'Vos enregistrements changeaient pendant l’opération. Fermez les autres onglets VeilCore et réessayez.',
+} satisfies Partial<AppTranslation>;

@@ -2909,6 +2909,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.records.arrived.v1': 'which records arrived by restore, so none is listed as in progress',
   'veilcore.unsure.v1': 'when this browser found its holder key no longer used here',
   'veilcore.vault.made.v1': 'when this browser made a vault key, for the words on a locked record',
+  'veilcore.handover.v1': 'a change of locks under way; its new keys go in the new backup file it makes',
   // The account copy (passkey) is a way back of its own, set up again on each device.
   'veilcore.account-copy.v1': 'the account copy, its own way back',
   'veilcore.account.v1': 'the account copy, its own way back',

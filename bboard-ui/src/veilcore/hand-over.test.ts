@@ -1,0 +1,256 @@
+// Change the locks (hand-over.ts, docs/change-keys.md; Argentina red team B1): the same bytes sealed
+// again under a new vault key, every row staged before one move, a change that stops part way
+// picked up with the same new keys, nothing sent for a row this browser can't open, and this
+// browser switched to the new keys only once the registry says the move went through. The
+// registry is a stand-in with the real one's answers (veilcore-api holder-move.js).
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const local = new Map<string, string>();
+
+vi.mock('./account-copy', () => ({
+  accountState: () => ({ kind: 'off' }),
+  deleteAccountCopy: vi.fn(),
+  forgetAccountOnThisDevice: vi.fn(() => Promise.resolve()),
+}));
+vi.mock('./api-store', () => ({ clearSealedState: vi.fn() }));
+
+type Row = { id: string; sealed?: { v: 1; alg: 'A256GCM'; kid: string; iv: string; ct: string } };
+
+/** The registry's answers for a change of keys, kept in memory (holder-move.js). */
+const standIn = () => {
+  const held = new Map<string, { records: Row[]; licenses: Row[] }>();
+  const staged = new Map<string, Row>();
+  const retired = new Map<string, string>();
+  let offlineAfterPuts = Infinity;
+  let puts = 0;
+  const reply = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  // eslint-disable-next-line @typescript-eslint/require-await -- a stand-in for fetch, which is async
+  const fetchImpl = vi.fn(async (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    const holder = new Headers(init?.headers).get('x-holder-key') ?? '';
+    const method = init?.method ?? 'GET';
+    if (retired.has(holder) && !(method === 'POST' && url.pathname === '/api/holder/move'))
+      return reply(410, { code: 'key-changed' });
+    const mine = held.get(holder) ?? { records: [], licenses: [] };
+    const kind = url.pathname.split('/')[2] as 'records' | 'licenses';
+    if (method === 'GET' && (kind === 'records' || kind === 'licenses'))
+      return reply(200, { [kind]: mine[kind], nextCursor: null, limit: 100 });
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    if (method === 'PUT' && url.pathname === '/api/holder/move') {
+      if (++puts > offlineAfterPuts) throw new TypeError('Failed to fetch');
+      for (const r of body.rows as Row[]) staged.set(`${String(body.kind)}:${r.id}`, r);
+      return reply(200, { staged: (body.rows as Row[]).length, rejected: [], waiting: 0 });
+    }
+    if (method === 'POST' && url.pathname === '/api/holder/move') {
+      const to = String(body.to);
+      if (retired.has(holder))
+        return retired.get(holder) === to
+          ? reply(200, { moved: true, already: true })
+          : reply(409, { code: 'moved-elsewhere' });
+      const all = [
+        ...mine.records.map((r) => `records:${r.id}`),
+        ...mine.licenses.map((r) => `licenses:${r.id}`),
+      ].filter((k) => !staged.has(k));
+      if (all.length) return reply(409, { code: 'not-staged', waiting: all.length });
+      held.set(to, {
+        records: mine.records.map((r) => staged.get(`records:${r.id}`)!),
+        licenses: mine.licenses.map((r) => staged.get(`licenses:${r.id}`)!),
+      });
+      held.delete(holder);
+      retired.set(holder, to);
+      return reply(200, { moved: true, records: mine.records.length, licences: mine.licenses.length });
+    }
+    return reply(404, { error: 'not found' });
+  });
+  return {
+    held,
+    retired,
+    fetchImpl,
+    offlineAfter: (n: number) => {
+      offlineAfterPuts = n;
+      puts = 0;
+    },
+    puts: () => fetchImpl.mock.calls.filter(([, i]) => i?.method === 'PUT').length,
+  };
+};
+
+const OLD_HOLDER = 'ab'.repeat(32);
+
+beforeEach(() => {
+  vi.resetModules();
+  local.clear();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => local.get(k) ?? null,
+    setItem: (k: string, v: string) => void local.set(k, v),
+    removeItem: (k: string) => void local.delete(k),
+  });
+  vi.stubGlobal('indexedDB', { deleteDatabase: () => undefined });
+});
+
+/** A browser with a holder key, a vault key and `n` sealed records and one licence at the stand-in. */
+const holderWith = async (registry: ReturnType<typeof standIn>, n: number) => {
+  const vault = await import('./vault');
+  const holder = await import('./holder');
+  holder.setHolderKey(OLD_HOLDER);
+  const key = vault.newVaultKeyValue();
+  vault.setVaultKey(key);
+  const records: Row[] = [];
+  for (let i = 0; i < n; i++) {
+    records.push({
+      id: `VEIL-${i}`,
+      sealed: await vault.sealRow('records', `VEIL-${i}`, { strainName: `Plant ${i}` }),
+    });
+  }
+  const licenses: Row[] = [{ id: 'LIC-1', sealed: await vault.sealRow('licenses', 'LIC-1', { terms: 'private' }) }];
+  registry.held.set(OLD_HOLDER, { records, licenses });
+  vi.stubGlobal('fetch', registry.fetchImpl);
+  return { key, vault, holder };
+};
+
+/** The new file was saved and checked (the page's step 1), without a file in a unit test. */
+const markBackedUp = () => {
+  const p = JSON.parse(local.get('veilcore.handover.v1')!) as Record<string, unknown>;
+  local.set('veilcore.handover.v1', JSON.stringify({ ...p, backedUpAt: Date.now() }));
+};
+
+describe('sealing again under a new key', () => {
+  it('is the same bytes under the new kid; the old key opens nothing of it', async () => {
+    const vault = await import('./vault');
+    const from = vault.newVaultKeyValue();
+    const to = vault.newVaultKeyValue();
+    vault.setVaultKey(from);
+    const box = await vault.sealRow('records', 'VEIL-X', { strainName: 'Secret', notes: 'n' });
+    const again = await vault.resealWith('records', 'VEIL-X', box, from, to);
+    expect(again).not.toBeNull();
+    expect(again!.kid).toBe(await vault.vaultKidOf(to));
+    expect(again!.ct.length).toBe(box.ct.length);
+    expect(again!.iv).not.toBe(box.iv);
+    vault.setVaultKey(to);
+    expect(await vault.openRow('records', 'VEIL-X', again)).toEqual({
+      ok: true,
+      value: { strainName: 'Secret', notes: 'n' },
+    });
+    // Bound to its row: the box opens as no other id.
+    expect((await vault.openRow('records', 'VEIL-Y', again)).ok).toBe(false);
+    // A box under a key this browser doesn't have: not sealed again.
+    expect(await vault.resealWith('records', 'VEIL-X', box, to, from)).toBeNull();
+  });
+});
+
+describe('changing the locks', () => {
+  it('stages every row, moves once, then this browser holds only the new keys', async () => {
+    const registry = standIn();
+    const { key: oldVault, vault, holder } = await holderWith(registry, 3);
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    expect(p.from).toBe(OLD_HOLDER);
+    expect(p.to).toMatch(/^[0-9a-f]{64}$/);
+    expect(p.to).not.toBe(OLD_HOLDER);
+    expect(p.vault).not.toBe(oldVault);
+    // Kept before anything is sent, and the same change is picked up again.
+    expect(h.beginHandOver()).toEqual(p);
+    expect(registry.fetchImpl).not.toHaveBeenCalled();
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'notBackedUp' });
+    markBackedUp();
+
+    const steps: string[] = [];
+    const done = await h.runHandOver((s) => steps.push(s.kind));
+    expect(done).toEqual({});
+    expect(steps).toEqual(expect.arrayContaining(['reading', 'sealing', 'sending', 'moving', 'finishing']));
+    expect(holder.holderKeyIfAny()).toBe(p.to);
+    expect(vault.vaultKeyIfAny()).toBe(p.vault);
+    expect(vault.vaultNeedsBackup()).toBe(false); // the checked file holds it
+    expect(h.pendingHandOver()).toBeUndefined();
+    expect(registry.retired.get(OLD_HOLDER)).toBe(p.to);
+    // What moved opens with the new key, and is what was there.
+    const moved = registry.held.get(p.to)!;
+    expect(moved.records).toHaveLength(3);
+    for (const r of moved.records) {
+      expect(r.sealed!.kid).toBe(await vault.vaultKidOf(p.vault));
+      expect(await vault.openRow('records', r.id, r.sealed)).toEqual({
+        ok: true,
+        value: { strainName: `Plant ${r.id.slice(5)}` },
+      });
+    }
+    expect(await vault.openRow('licenses', 'LIC-1', moved.licenses[0].sealed)).toEqual({
+      ok: true,
+      value: { terms: 'private' },
+    });
+  });
+
+  it('a phone that loses signal part way loses nothing, and carries on with the same new keys', async () => {
+    const registry = standIn();
+    await holderWith(registry, 450); // three staging requests of records
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    markBackedUp();
+    registry.offlineAfter(1);
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'offline' });
+    // Nothing moved; the change is still here, with the same new keys.
+    expect(registry.retired.size).toBe(0);
+    expect(registry.held.get(OLD_HOLDER)!.records).toHaveLength(450);
+    expect(h.pendingHandOver()).toMatchObject({ from: p.from, to: p.to, vault: p.vault });
+    registry.offlineAfter(Infinity);
+    await h.runHandOver();
+    expect(registry.retired.get(OLD_HOLDER)).toBe(p.to);
+    expect(registry.held.get(p.to)!.records).toHaveLength(450);
+  });
+
+  it('a row this browser can’t open stops it before anything is sent', async () => {
+    const registry = standIn();
+    const { vault, key: mine } = await holderWith(registry, 2);
+    // One record locked under a key this browser never had (another device's, say).
+    vault.setVaultKey(vault.newVaultKeyValue());
+    const locked = await vault.sealRow('records', 'VEIL-LOCKED', { strainName: 'x' });
+    vault.setVaultKey(mine);
+    registry.held.get(OLD_HOLDER)!.records.push({ id: 'VEIL-LOCKED', sealed: locked });
+    const h = await import('./hand-over');
+    h.beginHandOver();
+    markBackedUp();
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'locked', count: 1 });
+    expect(registry.puts()).toBe(0);
+    expect(registry.retired.size).toBe(0);
+  });
+
+  it('a move that went through before the tab closed is finished on the next start', async () => {
+    const registry = standIn();
+    const { holder, vault } = await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    markBackedUp();
+    // Everything went through at the registry; the tab closed before this browser switched.
+    registry.held.set(p.to, registry.held.get(OLD_HOLDER)!);
+    registry.retired.set(OLD_HOLDER, p.to);
+    expect(await h.finishIfMoved()).toBe(true);
+    expect(holder.holderKeyIfAny()).toBe(p.to);
+    expect(vault.vaultKeyIfAny()).toBe(p.vault);
+    expect(h.pendingHandOver()).toBeUndefined();
+    // Nothing under way: nothing is asked.
+    registry.fetchImpl.mockClear();
+    expect(await h.finishIfMoved()).toBe(false);
+    expect(registry.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('keys already handed to someone else’s new keys: said plainly, nothing changes here', async () => {
+    const registry = standIn();
+    const { holder } = await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    h.beginHandOver();
+    markBackedUp();
+    registry.retired.set(OLD_HOLDER, 'cd'.repeat(32));
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'elsewhere' });
+    expect(holder.holderKeyIfAny()).toBe(OLD_HOLDER);
+  });
+
+  it('stopping before the new file is checked forgets the new keys; nothing was sent', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    h.cancelHandOver();
+    expect(h.pendingHandOver()).toBeUndefined();
+    expect(h.beginHandOver().to).not.toBe(p.to);
+    expect(registry.fetchImpl).not.toHaveBeenCalled();
+  });
+});

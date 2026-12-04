@@ -1,0 +1,350 @@
+// Change keys / hand over (docs/change-keys.md; Argentina red team B1, 3 Dec 2026).
+//
+// A holder key and a vault key used to be for life. Whoever once had them (a coordinator who left
+// an association, someone who kept a copy of the backup file, the recovery sheet or a synced
+// passkey) could read and delete the records for good, and nothing could stop it. This makes new
+// ones and moves everything to them:
+//
+//   1. a new holder key and a new vault key are made here and kept, with the old ones, as a
+//      change under way (`veilcore.handover.v1`), before anything is sent: a tab that closes, or
+//      a phone that loses signal, picks up where it stopped with the same new keys;
+//   2. a backup file of the new keys, locked with a password, is saved and opened again to check
+//      it (the same rule as every key: nothing is sealed under a key that isn't in a checked
+//      backup, sealed records round 3 L1);
+//   3. every sealed record and licence is opened with the old vault key and sealed again with the
+//      new one, the very same bytes, and staged at the registry under the old holder key
+//      (PUT /api/holder/move). Nothing the registry holds changes while they are staged;
+//   4. one request moves everything to the new holder key at once (POST /api/holder/move):
+//      before it, everything is under the old key; after it, under the new one. The registry
+//      refuses the old key from then on. Asked again after it went through, it says so;
+//   5. the copy saved with VeilCore, which holds the old keys and opens with the old recovery
+//      sheet and passkeys, is deleted, and this browser switches to the new keys.
+//
+// What it can't undo: anything someone copied while they had the old keys. They keep what they
+// read then; from now on the old keys open nothing VeilCore holds. A record's on-chain secrets
+// (record-keys.ts) are not changed here: the fee service doesn't pay for the calls that move
+// them, so the old ones can still prove an anchored record on chain (docs/change-keys.md).
+// SPDX-License-Identifier: Apache-2.0
+
+import { forgetHolderKey, holderKeyIfAny, setHolderKey } from './holder';
+import { isVaultKey, newVaultKeyValue, resealWith, setVaultKey, vaultKeyIfAny, type RowKind } from './vault';
+// The backup module is large (it reads every kind of record): loaded only when a file is made.
+import type { CheckResult, KeysOverride } from './backup';
+import { isObject, isString } from './json';
+
+const BASE = import.meta.env.VITE_API_BASE ?? '';
+const KEY = 'veilcore.handover.v1';
+const HEX64 = /^[0-9a-f]{64}$/;
+/** What one staging request carries at most: the registry takes 500 rows and 40 MB. */
+const STAGE_ROWS = 200;
+const STAGE_BYTES = 8 * 1024 * 1024;
+const PAGE = 100;
+const MAX_PAGES = 500;
+
+/** A change of keys under way, kept in this browser until it is done. */
+export type Pending = {
+  /** The holder key everything is moving from. */
+  readonly from: string;
+  /** The new holder key. */
+  readonly to: string;
+  /** The new vault key. */
+  readonly vault: string;
+  readonly startedAt: number;
+  /** When a backup file of the new keys was opened again and checked. */
+  readonly backedUpAt?: number;
+};
+
+export type Step =
+  | { readonly kind: 'reading' }
+  | { readonly kind: 'sealing'; readonly done: number; readonly of: number }
+  | { readonly kind: 'sending'; readonly done: number; readonly of: number }
+  | { readonly kind: 'moving' }
+  | { readonly kind: 'finishing' };
+
+/** Why a change of keys stopped, in words the page translates (handover.ts). */
+export class HandOverProblem extends Error {
+  constructor(
+    readonly words: 'offline' | 'locked' | 'refused' | 'elsewhere' | 'noKeys' | 'storage' | 'notBackedUp' | 'busy',
+    readonly count?: number,
+  ) {
+    super(`hand over: ${words}`);
+  }
+}
+
+// ---- the change under way ---------------------------------------------------------------
+
+export const pendingHandOver = (): Pending | undefined => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (!isObject(v) || !isString(v.from) || !isString(v.to) || !isString(v.vault)) return undefined;
+    if (!HEX64.test(v.from) || !HEX64.test(v.to) || !isVaultKey(v.vault)) return undefined;
+    return {
+      from: v.from,
+      to: v.to,
+      vault: v.vault,
+      startedAt: typeof v.startedAt === 'number' ? v.startedAt : 0,
+      ...(typeof v.backedUpAt === 'number' ? { backedUpAt: v.backedUpAt } : {}),
+    };
+  } catch {
+    return undefined;
+  }
+};
+
+const keep = (p: Pending | undefined): void => {
+  if (p === undefined) {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      /* nothing kept */
+    }
+    return;
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+    if (localStorage.getItem(KEY) !== JSON.stringify(p)) throw new Error('not kept');
+  } catch {
+    throw new HandOverProblem('storage');
+  }
+};
+
+const newHolderKey = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * The change under way for this browser's keys, or a new one. Nothing is sent: the new keys are
+ * made and kept here first, so a tab that closes picks up the same ones.
+ */
+export const beginHandOver = (now = Date.now()): Pending => {
+  const from = holderKeyIfAny()?.toLowerCase();
+  if (!from || !vaultKeyIfAny()) throw new HandOverProblem('noKeys');
+  const had = pendingHandOver();
+  if (had && had.from === from) return had;
+  const p: Pending = { from, to: newHolderKey(), vault: newVaultKeyValue(), startedAt: now };
+  keep(p);
+  return p;
+};
+
+/** Give up a change that hasn't moved anything yet. Nothing at the registry has changed. */
+export const cancelHandOver = (): void => keep(undefined);
+
+const keysOf = (p: Pending): KeysOverride => ({ holderKey: p.to, vaultKey: p.vault });
+
+/** The backup file of the new keys, locked with this password (always: it opens everything). */
+export const newKeysBackupText = async (p: Pending, password: string): Promise<string> =>
+  (await import('./backup')).backupFileText(password, Date.now(), undefined, keysOf(p));
+
+/** Open the saved file again and check it holds the new keys and everything else. Marks nothing yet. */
+export const checkNewKeysBackup = async (p: Pending, file: File, password?: string): Promise<CheckResult> => {
+  const r = await (await import('./backup')).checkBackup(file, password, { mark: false, keys: keysOf(p) });
+  if (r.ok) keep({ ...p, backedUpAt: Date.now() });
+  return r;
+};
+
+// ---- the registry ---------------------------------------------------------------------------
+
+type Answer = { status: number; body: unknown };
+const call = async (method: string, path: string, holder: string, body?: unknown): Promise<Answer> => {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      cache: 'no-store',
+      headers: { 'x-holder-key': holder, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new HandOverProblem('offline');
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = await res.json();
+  } catch {
+    /* no body */
+  }
+  return { status: res.status, body: parsed };
+};
+
+/** Every row of one collection under the old key, a page at a time. */
+const allRows = async (kind: RowKind, holder: string): Promise<Record<string, unknown>[]> => {
+  const out: Record<string, unknown>[] = [];
+  let cursor = '';
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const a = await call(
+      'GET',
+      `/api/${kind}?limit=${String(PAGE)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+      holder,
+    );
+    if (a.status === 410) throw new HandOverProblem('elsewhere');
+    if (a.status !== 200 || !isObject(a.body) || !Array.isArray(a.body[kind])) throw new HandOverProblem('refused');
+    for (const r of a.body[kind] as unknown[]) if (isObject(r) && isString(r.id)) out.push(r);
+    if (!isString(a.body.nextCursor) || !a.body.nextCursor) return out;
+    cursor = a.body.nextCursor;
+  }
+  throw new HandOverProblem('refused');
+};
+
+type Staged = { readonly id: string; readonly sealed: unknown };
+
+/** Every sealed row, sealed again with the new vault key. Stops if any won't open here. */
+const resealAll = async (
+  p: Pending,
+  oldVault: string,
+  onStep: (s: Step) => void,
+): Promise<Record<RowKind, Staged[]>> => {
+  onStep({ kind: 'reading' });
+  const rows: Record<RowKind, Record<string, unknown>[]> = {
+    records: await allRows('records', p.from),
+    licenses: await allRows('licenses', p.from),
+  };
+  const sealed = (['records', 'licenses'] as const).flatMap((kind) =>
+    rows[kind].filter((r) => isObject(r.sealed)).map((r) => ({ kind, id: r.id as string, box: r.sealed })),
+  );
+  const out: Record<RowKind, Staged[]> = { records: [], licenses: [] };
+  let locked = 0;
+  for (const [i, r] of sealed.entries()) {
+    onStep({ kind: 'sealing', done: i, of: sealed.length });
+    const box = await resealWith(r.kind, r.id, r.box, oldVault, p.vault);
+    if (!box) locked++;
+    else out[r.kind].push({ id: r.id, sealed: box });
+  }
+  // A row this browser can't open would be left behind under the old key, unreadable for good.
+  if (locked > 0) throw new HandOverProblem('locked', locked);
+  return out;
+};
+
+/** Send the staged rows in pieces; returns what the registry says still waits. */
+const stageAll = async (p: Pending, staged: Record<RowKind, Staged[]>, onStep: (s: Step) => void): Promise<number> => {
+  const total = staged.records.length + staged.licenses.length;
+  let done = 0;
+  let waiting = total;
+  for (const kind of ['records', 'licenses'] as const) {
+    let piece: Staged[] = [];
+    let bytes = 0;
+    const send = async () => {
+      if (!piece.length) return;
+      onStep({ kind: 'sending', done, of: total });
+      const a = await call('PUT', '/api/holder/move', p.from, { to: p.to, kind, rows: piece });
+      if (a.status === 410) throw new HandOverProblem('elsewhere');
+      if (a.status !== 200 || !isObject(a.body)) throw new HandOverProblem('refused');
+      const rejected = Array.isArray(a.body.rejected) ? a.body.rejected.length : 0;
+      if (rejected > 0) throw new HandOverProblem('refused', rejected);
+      if (typeof a.body.waiting === 'number') waiting = a.body.waiting;
+      done += piece.length;
+      piece = [];
+      bytes = 0;
+    };
+    for (const row of staged[kind]) {
+      const size = JSON.stringify(row).length;
+      if (piece.length >= STAGE_ROWS || (piece.length > 0 && bytes + size > STAGE_BYTES)) await send();
+      piece.push(row);
+      bytes += size;
+    }
+    await send();
+  }
+  return total === 0 ? 0 : waiting;
+};
+
+/** The move itself. 'done' (now or before), 'waiting' (rows to stage again), or a problem. */
+const commit = async (p: Pending): Promise<'done' | 'waiting'> => {
+  const a = await call('POST', '/api/holder/move', p.from, { to: p.to });
+  if (a.status === 200 && isObject(a.body) && a.body.moved === true) return 'done';
+  if (a.status === 409 && isObject(a.body) && a.body.code === 'not-staged') return 'waiting';
+  if (a.status === 409 && isObject(a.body) && a.body.code === 'moved-elsewhere') throw new HandOverProblem('elsewhere');
+  throw new HandOverProblem('refused');
+};
+
+// ---- after the move: this browser takes the new keys ----------------------------------------
+
+export type Finished = {
+  /** The copy saved with VeilCore was deleted (true), there was none (undefined), or it couldn't be (false). */
+  readonly copyDeleted?: boolean;
+};
+
+/**
+ * This browser drops the old keys and takes the new ones. The copy saved with VeilCore goes
+ * first: it holds the old keys, and if this browser saved to it again it would put the new keys
+ * where the old recovery sheet and passkeys open them.
+ */
+const switchHere = async (p: Pending): Promise<Finished> => {
+  let copyDeleted: boolean | undefined;
+  const account = await import('./account-copy');
+  if (account.accountState().kind !== 'off') {
+    try {
+      await account.deleteAccountCopy();
+      copyDeleted = true;
+    } catch {
+      copyDeleted = false;
+    }
+    // Whatever happened at the registry, this browser stops saving to that copy.
+    await account.forgetAccountOnThisDevice().catch(() => undefined);
+  }
+  forgetHolderKey();
+  setHolderKey(p.to);
+  // In a checked file already (step 2): it counts as backed up, as a key restored from one does.
+  setVaultKey(p.vault, Date.now(), true);
+  const { clearSealedState } = await import('./api-store');
+  clearSealedState();
+  keep(undefined);
+  return copyDeleted === undefined ? {} : { copyDeleted };
+};
+
+/**
+ * Run (or pick up) the change: seal everything again, stage it, move it, and switch this browser
+ * to the new keys. Safe to run again after any interruption: staging is repeated, and a move that
+ * already went through is only confirmed.
+ */
+export const runHandOver = async (onStep: (s: Step) => void = () => undefined): Promise<Finished> => {
+  const p = pendingHandOver();
+  if (!p) throw new HandOverProblem('noKeys');
+  if (p.backedUpAt === undefined) throw new HandOverProblem('notBackedUp');
+  const here = holderKeyIfAny()?.toLowerCase();
+  // Switched already (the tab closed right after): nothing left to do here.
+  if (here === p.to) {
+    keep(undefined);
+    return {};
+  }
+  if (here !== p.from) throw new HandOverProblem('noKeys');
+  const oldVault = vaultKeyIfAny();
+  // Asked again after the move went through, but before this browser switched: only confirm it.
+  if (!oldVault) throw new HandOverProblem('noKeys');
+  const first = await call('POST', '/api/holder/move', p.from, { to: p.to });
+  if (first.status === 200 && isObject(first.body) && first.body.moved === true) {
+    onStep({ kind: 'finishing' });
+    return switchHere(p);
+  }
+  if (first.status === 409 && isObject(first.body) && first.body.code === 'moved-elsewhere')
+    throw new HandOverProblem('elsewhere');
+  // A row someone changed meanwhile is sealed and staged again: a few tries, then a plain stop.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const staged = await resealAll(p, oldVault, onStep);
+    await stageAll(p, staged, onStep);
+    onStep({ kind: 'moving' });
+    if ((await commit(p)) === 'done') {
+      onStep({ kind: 'finishing' });
+      return switchHere(p);
+    }
+  }
+  throw new HandOverProblem('busy');
+};
+
+/**
+ * On opening the app: a change whose rows were all staged, or whose move went through, but whose
+ * tab closed before this browser switched, is finished here, so the browser doesn't keep asking
+ * with a key that is refused. One request, only when a change is under way and its new keys are
+ * in a checked backup; nothing else is sent. True when this browser switched (reload the page).
+ */
+export const finishIfMoved = async (): Promise<boolean> => {
+  const p = pendingHandOver();
+  if (!p || p.backedUpAt === undefined) return false;
+  if (holderKeyIfAny()?.toLowerCase() !== p.from) return false;
+  try {
+    const a = await call('POST', '/api/holder/move', p.from, { to: p.to });
+    if (a.status === 200 && isObject(a.body) && a.body.moved === true) {
+      await switchHere(p);
+      return true;
+    }
+  } catch {
+    /* offline: the hand-over page picks it up */
+  }
+  return false;
+};

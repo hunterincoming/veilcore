@@ -102,7 +102,7 @@ import {
 } from '../veilcore/verify-link';
 import { DNA_SALT_PARAM, dnaLinkValues } from '../veilcore/dna-link';
 import { displayName } from '../veilcore/display-name';
-import { utcStamp as fmt } from '../veilcore/time';
+import { utcDate, utcStamp as fmt } from '../veilcore/time';
 import { READS_THROUGH_RELAY, REAL_CHAIN } from '../veilcore/chain/config';
 import {
   anchorCheckFailed,
@@ -251,6 +251,11 @@ type VerifyResult = {
   loggedAtClaimedByHolder?: string | number | null;
   /** When the registry first received the record. The registry's word, not a ledger's. */
   registryFirstSeen?: string | null;
+  /**
+   * How precise registryFirstSeen is (Argentina red team S1, 3 Dec 2026): 'day' unless the holder
+   * shows when it was sealed. Absent from an older registry: the exact time, shown as before.
+   */
+  registryFirstSeenPrecision?: 'day' | 'minute';
   /** The facts the holder granted, in the registry's older names. Always sent by a current registry. */
   disclosed?: string[];
   /** Keys the link asked for that the holder has not granted (older names). */
@@ -429,6 +434,14 @@ export const DeletedRecord: React.FC<{
   );
 };
 
+/** The registry's first-seen date as precise as it was given: a day is never printed as midnight. */
+const firstSeenDate = (r: VerifyResult): string =>
+  r.registryFirstSeen
+    ? r.registryFirstSeenPrecision === 'day'
+      ? utcDate(r.registryFirstSeen)
+      : fmt(r.registryFirstSeen)
+    : '';
+
 /**
  * The fields this page reads. Anything absent renders as not disclosed, which is
  * the same as the holder choosing not to show it, so only `found` has to be there.
@@ -457,6 +470,9 @@ const isVerifyResult = (v: unknown): v is VerifyResult => {
     // said "No record found" for a record that exists.
     (str(r.loggedAtClaimedByHolder) || num(r.loggedAtClaimedByHolder)) &&
     str(r.registryFirstSeen) &&
+    (r.registryFirstSeenPrecision === undefined ||
+      r.registryFirstSeenPrecision === 'day' ||
+      r.registryFirstSeenPrecision === 'minute') &&
     // null is a valid answer here and means "not checked". Requiring a boolean made
     // the guard reject a well-formed response, and the page then reported no record
     // for a record that exists.
@@ -1297,7 +1313,7 @@ export const VerifyPage: React.FC = () => {
                             t('app.verify.boundFact', {
                               fp,
                               firstSeen: result.registryFirstSeen
-                                ? t('app.verify.firstStored', { date: fmt(result.registryFirstSeen) })
+                                ? t('app.verify.firstStored', { date: firstSeenDate(result) })
                                 : '',
                             }),
                           shortFingerprint(result.recordFingerprint),
@@ -1311,7 +1327,7 @@ export const VerifyPage: React.FC = () => {
                               t('app.verify.unboundFact', {
                                 fp,
                                 firstSeen: result.registryFirstSeen
-                                  ? t('app.verify.firstStored', { date: fmt(result.registryFirstSeen) })
+                                  ? t('app.verify.firstStored', { date: firstSeenDate(result) })
                                   : '',
                               }),
                             shortFingerprint(result.recordFingerprint),

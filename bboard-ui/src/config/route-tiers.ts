@@ -32,6 +32,8 @@ export const ROUTE_TIERS: Record<string, RouteTier> = {
   '/restore': { tier: 'core' },
   '/backup': { tier: 'core' },
   '/settings': { tier: 'core' },
+  // Change the locks: its way in is a section of Settings, always shown.
+  '/settings/hand-over': { tier: 'advanced' },
   '/help': { tier: 'core' },
 
   // ---- role: a lab ----

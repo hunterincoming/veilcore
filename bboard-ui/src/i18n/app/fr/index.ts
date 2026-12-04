@@ -41,6 +41,7 @@ import { origin } from './origin';
 import { job } from './job';
 import { pack } from './pack';
 import { account } from './account';
+import { handover } from './handover';
 import { scan } from './scan';
 import { offline } from './offline';
 import { recovery } from './recovery';
@@ -82,6 +83,7 @@ export const appFr: AppTranslation = {
   ...job,
   ...pack,
   ...account,
+  ...handover,
   ...scan,
   ...offline,
   ...recovery,
