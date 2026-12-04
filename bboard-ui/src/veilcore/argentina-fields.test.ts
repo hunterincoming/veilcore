@@ -413,18 +413,22 @@ describe('numbers typed the Argentine way', () => {
 });
 
 describe('the Spanish wording', () => {
-  it('never calls a VeilCore signature "firma digital", except to say it is not one', () => {
-    // The firma digital check (#325, app.doc.firma.*) is about a lab's own Argentine certificate,
-    // never a VeilCore signature: it names firma digital on purpose (docs/firma-digital.md).
-    const offending = [appEs, es, esMainnet]
-      .flatMap((d) => Object.entries(d as Record<string, string>))
+  // app.doc.firma.* is about a signature found in a sealed PDF (Ley 25.506), which may well be a
+  // firma digital (components/document/FirmaParts.tsx), not about one VeilCore makes.
+  const spanish = [appEs, es, esMainnet].flatMap((d) =>
+    Object.entries(d as Record<string, string>)
       .filter(([k]) => !k.startsWith('app.doc.firma.'))
-      .map(([, v]) => v)
-      .filter((v) =>
-        /firma\s+digital|firmad[oa]\s+digitalmente/i.test(v.replace(/\b(?:ni|no es)\s+una\s+firma\s+digital/gi, '')),
-      );
+      .map(([, v]) => v),
+  );
+
+  it('never calls a VeilCore signature "firma digital", except to say it is not one', () => {
+    const offending = spanish.filter((v) =>
+      /firma\s+digital|firmad[oa]\s+digitalmente/i.test(v.replace(/\b(?:ni|no es)\s+una\s+firma\s+digital/gi, '')),
+    );
     expect(offending).toEqual([]);
     expect(appEs['app.lic.sign.whatItRecords']).toContain('ni una firma digital (Ley 25.506)');
+    // The exception is only the firma digital check's own words.
+    expect(Object.keys(appEs).filter((k) => k.startsWith('app.doc.firma.')).length).toBeGreaterThan(10);
   });
 
   it('no longer says registering means handing the material over, in any language', () => {
