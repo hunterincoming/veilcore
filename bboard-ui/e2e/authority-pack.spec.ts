@@ -2,11 +2,17 @@
 // registry with Midnight out of reach: a source plant record with a variety registration number,
 // a grow batch about it, two harvest lots about the batch and a lab report about one of them, all
 // sealed on screen. The pack is made in Spanish for a chosen period:
-//   - the lot with no chromatography report is the gap at the top, and the other isn't;
+//   - the lot with no chromatography report is the gap at the top, on screen, and never printed;
 //   - the plant counts are the ones the officer typed, the batch's sums shown only as a hint;
 //   - the header says it is not an official form, every printed page has a running footer;
-//   - each record has its check link, and the lab report's opens, in Spanish, as a stranger sees it;
-//   - the dates are VeilCore's registry's report, said so, never "checked";
+//   - the signature covers only the association's own figures and words;
+//   - each record has its check link, whole, with the record ID and proof code only, and a QR
+//     code; the lab report's opens, in Spanish, as a stranger sees it: a document, not a plant;
+//   - with the sealed details chosen, the lab report's link is the document check, and opens;
+//   - the dates: the document date and the date on the network, in Argentina's time, and a
+//     date on the network later than the document date is flagged; the date is VeilCore's
+//     registry's report, said so, never "checked";
+//   - the officer is told which sealed files to attach;
 //   - the number of linked patients is in no request made after it was typed.
 // Set E2E_SHOTS to a folder to keep a screenshot of the pack and an A4 PDF of it.
 // All files and records are test data.
@@ -39,7 +45,8 @@ const SOURCE_NAME = 'Clone line 7 (pack test)';
 // A number in the strict granted shape (origin-notes.ts grantedNumber): anything more shows as the association's words.
 const REGISTRATION = 'INASE RNC 12345';
 const HELD_BY = 'E2E association (test data)';
-const PATIENTS = '1379';
+// Typed as an Argentine writes it: the dot groups thousands.
+const PATIENTS = '1.379';
 const file = (what: string) => Buffer.from(`${what} (test data) ${Date.now()} ${randomBytes(4).toString('hex')}\n`);
 
 /** The source record: a plant record this holder already has, its registration number sealed in its notes. */
@@ -118,6 +125,7 @@ const chainRecord = async (
 
 test('a pack for the authority in Spanish: the missing chromatography first, and each record’s check link', async ({
   page,
+  browser,
 }) => {
   test.setTimeout(300_000);
   const errors = watch(page);
@@ -127,6 +135,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   }, HOLDER);
   await holdVaultKey(page, VAULT);
   const rows: Row[] = [sourceRow()];
+  const documentIds = new Set<string>();
   const handlers: Record<string, Handler> = {
     'GET /api/records': (route) => json(route, 200, rows),
     'PUT /api/records': (route, _url, body) => {
@@ -145,7 +154,8 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     'PUT /api/licenses': (route) => json(route, 200, { ok: true }),
     'GET /api/disclosures': (route) => json(route, 200, []),
     'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
-    // The public check page for a record ID: the registry says which proof code it holds for it.
+    // The public check page for a record ID: the registry says which proof code it holds for it,
+    // and that a document is one (as the registry does: subjectKind).
     'GET /verify/:record': (route: Route, url: URL) => {
       const id = decodeURIComponent(url.pathname.split('/')[2] ?? '');
       const r = rows.find((x) => x.id === id);
@@ -156,6 +166,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
         recordFingerprint: r.recordFingerprint,
         keyBound: false,
         disclosed: [],
+        ...(documentIds.has(id) ? { subjectKind: 'document' } : {}),
       });
     },
   };
@@ -163,7 +174,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   // Every proof code is in a batch the registry reports on Midnight (a test network). The site
   // does try to look each anchor up on Midnight, but this test refuses every request outside the
   // site and the stand-in registry, so no date is checked: the pack must say it is the registry's word.
-  await page.route('**/proof/*', async (route) => {
+  const proofRoute = async (route: Route) => {
     const fp = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '');
     const batch = await buildBatch([fp], 'B-20261118-9ACC');
     const anchor = {
@@ -175,7 +186,8 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
       anchoredAt: '2026-11-18T15:00:00.000Z',
     };
     return json(route, 200, { ...batch.proofs[fp], anchor, anchors: [{ kind: 'ledger', ...anchor }] });
-  });
+  };
+  await page.route('**/proof/*', proofRoute);
 
   // The production chain, sealed on screen: a batch about the source, two lots about the batch,
   // and a lab report about the first lot only.
@@ -213,6 +225,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await pickAbout(page, /Harvest lot L-0007/);
   await page.getByLabel('Held by').fill(HELD_BY);
   const reportId = await seal(page);
+  for (const id of [batchId, lotWithReport, lotWithout, reportId]) documentIds.add(id);
 
   // Home offers the pack once there is a chain to make it from: in English, under More, without
   // naming Argentina's authorities.
@@ -221,10 +234,11 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await page.getByRole('button', { name: 'More' }).click();
   await expect(page.locator('[data-pack-link]')).toBeVisible();
   await expect(page.locator('[data-pack-link]')).toHaveText('Pack for an authority');
-  // In Spanish, to someone holding cannabis records (a plant sealed before profiles was cannabis),
-  // it is on Home by name.
+  // In Spanish on a device not set to Argentina (this browser), still under Más, with its plain label.
   await page.goto('/records?lang=es');
-  await expect(page.locator('[data-pack-link]')).toHaveText('Documentación de respaldo para REPROCANN / SEDRONAR');
+  await expect(page.locator('[data-pack-link]')).toBeHidden();
+  await page.getByRole('button', { name: 'Más' }).click();
+  await expect(page.locator('[data-pack-link]')).toHaveText('Documentación para una autoridad');
   await page.locator('[data-pack-link]').click();
   await expect(
     page.getByRole('heading', { name: 'Documentación de respaldo para REPROCANN / SEDRONAR' }),
@@ -236,13 +250,19 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await page.locator('[data-period-to]').fill('2026-11-18');
   // The batch's sums are a hint beside the boxes, never put in them.
   await expect(page.locator('[data-pack-sum="plants"]')).toHaveText(
-    'Sus lotes de cultivo fechados en este período suman 120 plantas (lotes con este recuento: 1 de 1).',
+    'Sus lotes de cultivo con fecha del documento en este período suman 120 plantas (lotes con este recuento: 1 de 1).',
   );
   await expect(page.locator('[data-pack-sum="inFlower"]')).toContainText('Suman 80 plantas en floración');
   await expect(page.locator('[data-pack-plants]')).toHaveValue('');
   await page.locator('[data-pack-plants]').fill('118');
   await page.locator('[data-pack-in-flower]').fill('76');
-  await expect(page.locator('[data-pack-links-warn]')).toContainText('COA for lot L-0007');
+  // Short labels, so none is cut off; "printed on the pack" underneath.
+  await page.getByLabel('Nombre de la asociación').fill('Asociación de prueba (test data)');
+  await expect(page.getByText('Se imprime en la documentación.').first()).toBeVisible();
+  // Links with the record ID and proof code only, unless the officer chooses otherwise.
+  await expect(page.getByLabel('Solo ID y código de prueba (recomendado)')).toBeChecked();
+  await expect(page.locator('[data-pack-links-plain]')).toBeVisible();
+  await expect(page.locator('[data-pack-links-warn]')).toHaveCount(0);
 
   if (process.env.E2E_SHOTS)
     await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'pack-form-390.png'), fullPage: true });
@@ -262,12 +282,17 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   // A running footer on every printed page: the period and "página X de Y".
   const pageCss = (await pack.locator('style[data-pack-page]').textContent()) ?? '';
   expect(pageCss).toContain('@bottom-left');
-  expect(pageCss).toContain('"Período: del 2026-05-19 al 2026-11-18"');
+  expect(pageCss).toContain('"Asociación de prueba (test data) · Período: del 19/05/2026 al 18/11/2026"');
   expect(pageCss).toMatch(/"página " counter\(page\) " de " counter\(pages\)/);
-  await expect(pack.locator('[data-pack-doc-period]')).toHaveText('Período: del 2026-05-19 al 2026-11-18');
+  await expect(pack.locator('[data-pack-doc-period]')).toHaveText('Período: del 19/05/2026 al 18/11/2026');
+  await expect(pack.locator('[data-pack-rules]')).toContainText(
+    'Facultades delegadas en la SEDRONAR por la Res. MS 376/2026, art. 17.',
+  );
+  await expect(pack.locator('[data-pack-not-covered]')).toContainText('No cubre: la nómina de usuarios');
 
-  // The gaps, first: the lot with no report is named, the one with a report isn't.
+  // The gaps, on screen: the lot with no report is named, the one with a report isn't.
   const gaps = pack.locator('[data-pack-gaps]');
+  await expect(gaps.locator('h2')).toHaveText('Lista interna antes de enviar (no se imprime)');
   await expect(gaps).toHaveAttribute('data-pack-gaps', 'some');
   await expect(gaps.locator('[data-gap="chromatography"]')).toHaveText([
     'Lote L-0008: falta el informe cromatográfico.',
@@ -280,22 +305,36 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     'no comprobadas en la red principal de Midnight por este navegador',
   );
   expect(await gaps.locator('li').first().getAttribute('data-gap')).toBe('chromatography');
+  // Every batch's and lot's date on Midnight is weeks after its document date: counted for the
+  // officer (the source plant is never flagged).
+  await expect(gaps.locator('[data-gap="netLater"]')).toContainText('3 registros VeilCore');
+  // Never printed: in print, the list is gone, and so is every other shortfall: the lot with no
+  // report is not on paper at all. The rest of the pack is there.
+  await page.emulateMedia({ media: 'print' });
+  await expect(gaps).toBeHidden();
+  await expect(pack.locator(`[data-lot="${lotWithout}"]`)).toBeHidden();
+  await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toBeVisible();
+  const onPaper = await pack.innerText();
+  for (const w of ['No hay ningún informe cromatográfico', 'falta el informe', 'Lista interna', 'No indicado'])
+    expect(onPaper, w).not.toContain(w);
+  await page.emulateMedia({ media: 'screen' });
 
   // The parts.
   await expect(pack.locator(`[data-variety="${SOURCE_ID}"] [data-registration]`)).toHaveText(REGISTRATION);
   await expect(pack.locator('[data-pack-plants-total]')).toHaveText('118');
   await expect(pack.locator('[data-pack-plants-flower]')).toHaveText('76');
   await expect(pack.locator('[data-pack-sums]')).toContainText(
-    'suman 120 plantas y 80 en floración. La suma de lotes sellados no es un inventario.',
+    'Cálculo de VeilCore, solo como referencia: los lotes de cultivo impresos en esta documentación suman 120 plantas y 80 en floración.',
   );
-  await expect(pack.locator('[data-pack-patients]')).toHaveText(PATIENTS);
+  // Grouped as in Argentina.
+  await expect(pack.locator('[data-pack-patients]')).toHaveText('1.379');
   await expect(pack.locator(`[data-production="${batchId}"]`)).toContainText('120 plantas, 80 en floración');
   // The details that are not counts, from the start of each record's notes, in the pack's language.
   await expect(pack.locator(`[data-production="${batchId}"] [data-pack-detail]`)).toHaveText([
     'Plan de cultivo: PC-2026 v3',
   ]);
   await expect(pack.locator(`[data-production="${lotWithReport}"] [data-pack-detail]`)).toHaveText([
-    'Fecha de cosecha declarada: 2026-09-08',
+    'Fecha de cosecha declarada: 08/09/2026',
     'Forma del producto: Flor seca',
   ]);
   await expect(pack.locator(`[data-production="${lotWithout}"] [data-pack-detail]`)).toHaveCount(0);
@@ -303,7 +342,11 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toContainText('Documento sellado: «COA for lot L-0007»');
   await expect(pack.locator(`[data-lot="${lotWithout}"]`)).toHaveAttribute('data-chromatography', 'missing');
   await expect(pack.locator('[data-pack-footer]')).toContainText(
-    'No conocemos un formulario oficial publicado para esta declaración.',
+    'VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR',
+  );
+  // What the signature covers, just above the signature lines.
+  await expect(pack.locator('[data-pack-sign-scope]')).toContainText(
+    'Con esta firma, la asociación declara, bajo su responsabilidad,',
   );
   await expect(pack.locator('[data-pack-sign] > div')).toHaveText([
     'Firma',
@@ -314,29 +357,58 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   // "Registro" never alone for one of ours.
   await expect(pack).not.toContainText('No figura en el registro');
 
-  // Each record: its proof code, its check link, and its date as the registry's report.
-  for (const id of [SOURCE_ID, batchId, lotWithReport, lotWithout, reportId])
-    await expect(pack.locator(`[data-pack-item="${id}"] a[data-check-link]`)).toHaveCount(1);
+  // Each record: its proof code, its check link whole (the record ID and proof code, nothing
+  // after a #), its QR code of that link, and its date as the registry's report.
+  for (const id of [SOURCE_ID, batchId, lotWithReport, lotWithout, reportId]) {
+    const link = pack.locator(`[data-pack-item="${id}"] a[data-check-link]`);
+    await expect(link).toHaveCount(1);
+    const href = (await link.getAttribute('href')) ?? '';
+    expect(href).toMatch(new RegExp(`/verify/${id}\\?lang=es&fp=[0-9a-f]{64}$`));
+    await expect(link).toHaveText(href);
+    await expect(pack.locator(`[data-pack-item="${id}"] [data-pack-qr="${href}"] svg`)).toHaveCount(1);
+  }
   const reportItem = pack.locator(`[data-pack-item="${reportId}"]`);
-  // On paper a link can't be clicked: where to type the ID instead.
+  // On paper a link can't be clicked: the QR code, or where to type the ID instead.
   await expect(reportItem.locator('[data-on-paper]')).toHaveText(
-    `En papel: abra 127.0.0.1:${process.env.E2E_PORT ?? 4317}/verify e ingrese el ID VeilCore ${reportId} y el código de prueba de arriba.`,
+    `En papel: escanee el código QR, o abra 127.0.0.1:${process.env.E2E_PORT ?? 4317}/verify e ingrese el ID VeilCore ${reportId} y el código de prueba de arriba.`,
   );
+  // Two dates, never one word for both, in Argentina's time; the later one flagged.
+  const batchItem = pack.locator(`[data-pack-item="${batchId}"]`);
+  await expect(batchItem.locator('[data-date-written]')).toHaveText('Fecha del documento: 02/06/2026');
+  await expect(batchItem.locator('[data-date-net]')).toHaveText(
+    'Fecha en Midnight: 18/11/2026 12:00 (hora de Argentina, UTC−3), según informa el servidor de registros de VeilCore',
+  );
+  // Months after its document date: a boxed warning.
+  await expect(batchItem.locator('[data-date-flag="muchLater"]')).toContainText(
+    'La fecha en Midnight es posterior a la fecha del documento',
+  );
+  await expect(pack.locator(`[data-pack-item="${SOURCE_ID}"] [data-date-written]`)).toContainText(
+    'Fecha indicada por la asociación',
+  );
+  await expect(pack).not.toContainText('fechado');
+  // A link shows a date, not whose record it is.
+  await expect(pack.locator('[data-pack-no-owner]')).toContainText('No muestra quién lo tiene');
+  // The sealed files to attach: in the pack, and said to the officer on screen. Their names (which
+  // can carry a person's name) are on screen only, unless the officer chose the sealed details.
+  await expect(pack.locator('[data-pack-section="files"]')).toContainText('B-0042.txt');
+  await page.emulateMedia({ media: 'print' });
+  await expect(pack.locator('[data-pack-file-name]').first()).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await expect(page.locator('[data-pack-attach]')).toContainText('coa L-0007.pdf');
   await expect(reportItem.locator('[data-date-lines]')).toContainText(
     'según informa el servidor de registros de VeilCore. No comprobado por este navegador',
   );
   await expect(reportItem.locator('[data-date-lines]')).toContainText('Una red de pruebas');
   await expect(pack).not.toContainText('comprobado por este navegador al armar la documentación');
-  const sourceLink = await pack.locator(`[data-pack-item="${SOURCE_ID}"] a[data-check-link]`).getAttribute('href');
-  expect(sourceLink).toMatch(new RegExp(`/verify/${SOURCE_ID}\\?(.+&)?fp=[0-9a-f]{64}`));
-  expect(sourceLink).toContain('lang=es');
   const reportLink = (await reportItem.locator('a[data-check-link]').getAttribute('href')) ?? '';
-  expect(reportLink).toMatch(/\/check-document\?lang=es#d=[A-Za-z0-9_-]+$/);
 
   // Nothing sent after the patient count was typed carries it as a value (digits inside a hash,
   // a key or an ID aside).
   expect(sent.length).toBeGreaterThan(0);
-  for (const s of sent) expect(s, s).not.toMatch(standaloneNumber(PATIENTS));
+  for (const s of sent) {
+    expect(s, s).not.toMatch(standaloneNumber(PATIENTS));
+    expect(s, s).not.toMatch(standaloneNumber('1379'));
+  }
 
   const shots = process.env.E2E_SHOTS;
   if (shots) {
@@ -356,16 +428,45 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     await page.emulateMedia({ media: 'screen' });
   }
 
-  // The lab report's link, opened as the person it is sent to: Spanish, and the date the
-  // registry's word, never "nothing dates this record".
-  await page.goto(reportLink.replace(/^https?:\/\/[^/]+/, ''));
-  await expect(page.getByRole('heading', { name: 'Comprobar un documento' })).toBeVisible();
+  // The lab report's link (or its QR code), opened as the person it is sent to, in a browser of
+  // their own: in Spanish, a document, never a plant's "not shared by the holder" lines; and the
+  // way to the document check.
+  const site = `http://127.0.0.1:${process.env.E2E_PORT ?? 4317}`;
+  const strangers = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const stranger = await strangers.newPage();
+  await isolate(stranger, handlers);
+  await stranger.route('**/proof/*', proofRoute);
+  await stranger.goto(`${site}${reportLink.replace(/^https?:\/\/[^/]+/, '')}`);
+  await expect(stranger.locator('[data-verify-document]')).toContainText('Este registro VeilCore es un documento', {
+    timeout: 30_000,
+  });
+  await expect(stranger.getByText('No compartido por el titular')).toHaveCount(0);
+  await expect(stranger.locator('[data-verify-document-check]')).toHaveAttribute('href', '/check-document');
+
+  // With the sealed details chosen, the lab report's link is the document check, and the form
+  // says what whoever opens the PDF will see.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel('Con los datos sellados de cada registro').check();
+  await expect(page.locator('[data-pack-links-warn]')).toContainText('incluido el lugar de cultivo');
+  await page.locator('[data-pack-make]').click();
+  await expect(pack.locator('[data-pack-links-kind="details"]')).toBeVisible({ timeout: 60_000 });
+  const detailsLink = (await reportItem.locator('a[data-check-link]').getAttribute('href')) ?? '';
+  expect(detailsLink).toMatch(/\/check-document\?lang=es#d=[A-Za-z0-9_-]+$/);
+  // Its QR code is still the short link.
+  await expect(reportItem.locator(`[data-pack-qr="${reportLink}"]`)).toHaveCount(1);
+  await stranger.goto(`${site}${detailsLink.replace(/^https?:\/\/[^/]+/, '')}`);
+  await expect(stranger.getByRole('heading', { name: 'Comprobar un documento' })).toBeVisible();
   // The page tried Midnight and every request out was refused: unreachable, and it says so.
-  const notConfirmed = page.locator('[data-document-not-confirmed]');
+  const notConfirmed = stranger.locator('[data-document-not-confirmed]');
   await expect(notConfirmed).toHaveAttribute('data-document-not-confirmed', 'unreachable');
   await expect(notConfirmed).toHaveText(
     'El servidor de registros de VeilCore da esta fecha, pero esta página no pudo confirmarla en Midnight en este momento. Vuelva a intentarlo en unos minutos antes de confiar en ella.',
   );
-  await expect(page.locator('[data-document-not-dated]')).toHaveCount(0);
+  await expect(stranger.locator('[data-document-not-dated]')).toHaveCount(0);
+  await strangers.close();
+
+  // Once a pack has been made here, Home offers it by name.
+  await page.goto('/records?lang=es');
+  await expect(page.locator('[data-pack-link]')).toHaveText('Documentación de respaldo para REPROCANN / SEDRONAR');
   expectNoErrors(errors);
 });
