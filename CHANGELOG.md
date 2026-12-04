@@ -24,6 +24,18 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   Nothing else on the site changed: the sign-off checker this release also carries
   (`bboard-ui/src/veilcore/signoffs.ts`, SDK SPEC 11.13, a draft) is not on any page yet.
 
+- The pack for an authority in Argentina can be signed and sent for an association. What is
+  missing (a lot with no report, a variety with no number, an unsealed record) shows only on
+  screen, never on paper. Each record has two dates, never one word for both: the document date
+  and the date on Midnight, with a plain line when the second is more than a week later. Check
+  links carry only the record ID and proof code unless the association chooses to add the sealed
+  details, and print whole with a QR code. A lab's numbers print only when VeilCore could check
+  its key. Once there is a grow batch or harvest lot, Home offers the pack in Spanish on a device
+  set to Argentina, or after a pack was made in this browser; anyone else finds it under More.
+  The privacy policy lists its new browser storage key. All five languages (#320).
+- Tests: the sponsor's raised proof-of-work test uses an easier puzzle so it can't time out on CI.
+  Nothing the sponsor does changes (#331).
+
 ## 4 Dec 2026: veilcore.org release `ecd52d3`
 
 - The terms of use are now in all five languages. For users in Argentina the Spanish text
@@ -32,13 +44,58 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   Argentina", in every language: who is responsible for the data, what it is used for, that
   it goes to companies in the United States and on what basis, the rights to see, correct and
   delete it with the times we answer in, and the data protection authority's notice in its
-  official Spanish.
+  official Spanish (#321).
 - A PDF sealed as a document that carries an Argentine firma digital (Ley 25.506) is checked in
   the browser, against the two pinned AC Raíz certificates and nothing else: the page says who
   signed it and which certifier issued the certificate, or that it is only firma electrónica,
   and under "Details and limits" what was and wasn't checked (revocation only when the file
   carries a revocation list; never whether the person speaks for the lab). What was found is
-  sealed with the record, and the check page checks the file again (docs/firma-digital.md).
+  sealed with the record, and the check page checks the file again (docs/firma-digital.md). On
+  veilcore.org, not yet run on mainnet (#325).
+- Argentina record fields: a variety registration that is applied for and not yet granted is
+  sealed on its own line as pending, with its file number, and never shows as a registration
+  number; only a value shaped like one granted number reads as one. Numbers typed the Argentine
+  way (51.200, 12,5) are read as meant, or refused with the reason. A plain warning shows when
+  typed text looks like a person's details, and a cannabis caution in Spanish sits under More.
+  The licence warnings have a line for Argentina, and a line on Home no longer says registering
+  means handing your material over. On veilcore.org, not yet run on mainnet. All five languages
+  (#316).
+- The field's hints and help read right in every language: example numbers pass the
+  registration-number rule, short pending words from a receipt ("Exp. 1234", "en proceso") are
+  saved as pending, and the help says a number on its own should be the registration number, not
+  the application's (#328).
+- A plant of your own can be kept on this device and in your backup only, like a document. Only
+  its ID, proof code and key binding are sent to date it. Its page lists what still works without
+  VeilCore's copy and what doesn't, and why. A plant grown from one kept here is kept here too,
+  even if its parent is taken off the form later; only unticking the box, after a question, turns
+  it off. The backup check now counts these plants. On veilcore.org, not yet run on mainnet. All
+  five languages (#323, #327).
+- Settings has a new last card, "Remove VeilCore from this device", for before a phone is handed
+  on: it deletes everything VeilCore keeps in the browser and ends on a screen that says what is
+  still kept elsewhere. Start over now makes a clean break: it keeps only the language and the
+  offline copy, reuses no old key, and no longer downloads an unlocked file with both keys (the
+  normal backup, password on, is offered instead). Both ask one question first, saying what would
+  be lost and whether a checked backup holds it. Other open VeilCore tabs stop at once. The
+  empty Home shows a link to Settings once the browser holds anything. The privacy policy is
+  updated. All five languages (#319).
+- Lighter and faster on prepaid mobile data: your records are re-read only while the page is on
+  screen and online, less often while nothing changes, and an unchanged set comes back with no
+  body. Once the first page is up and the phone is idle, the code behind "Make a record" and
+  "Your records" starts loading (never with Data Saver or on 2G). A bar shows while a page
+  loads, and a dropped download of the proving files picks up where it stopped, still checked
+  against its pinned hash (#317).
+- The fee sponsor makes room for a group on one network, such as a training session or a farm:
+  a busy network gets a harder puzzle before it is refused. When it turns a request down for
+  now, the page says exactly how long to wait, in all five languages, never just "try again
+  tomorrow". The mainnet sponsor runs this code (#318).
+- The help pages' HTML cleaner, DOMPurify, to 3.5.0 (via 3.4.18), which closes two advisories
+  about an option VeilCore does not use. Nothing changes for a visitor (#315, #322).
+- veilcore.org, the test site and the proof files are now put on Vercel only through Vercel's
+  web API; the command-line tool and the switch for it are gone. Nothing about how the site works
+  changed (#311).
+- Tests: the browser tests wait for Technical details to open before clicking the evidence bundle
+  button, and the Spanish wording test leaves out the firma digital check's own strings, which
+  name a lab's signature on purpose (#309, #330).
 
 ## 3 Dec 2026: veilcore.org release `79951a6`
 
