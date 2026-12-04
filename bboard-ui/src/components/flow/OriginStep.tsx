@@ -26,7 +26,15 @@ import {
 const FIELDS: readonly {
   readonly k: Exclude<
     OriginField,
-    'sampStat' | 'collSrc' | 'donor' | 'instCode' | 'collSite' | 'mlsStat' | 'ancest' | 'registration'
+    | 'sampStat'
+    | 'collSrc'
+    | 'donor'
+    | 'instCode'
+    | 'collSite'
+    | 'mlsStat'
+    | 'ancest'
+    | 'registration'
+    | 'registrationPending'
   >;
   readonly label: AppKey;
   readonly help?: AppKey;
@@ -60,6 +68,7 @@ export const LINE_WORDS: Record<OriginField, AppKey> = {
   mlsStat: 'app.origin.x.mlsStat',
   ancest: 'app.origin.x.ancest',
   registration: 'app.origin.x.registration',
+  registrationPending: 'app.origin.x.registrationPending',
 };
 
 export const OriginStep: React.FC<{

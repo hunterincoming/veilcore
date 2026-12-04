@@ -31,6 +31,7 @@ import {
   originNotes,
   parseOrigin,
   parseOriginBlock,
+  sealedRegistration,
   type Origin,
   type OriginSource,
 } from '../../veilcore/origin-notes';
@@ -82,6 +83,12 @@ export type Draft = {
    * screen under "More details" whoever bred it: sealed in the notes' labelled block.
    */
   registration?: string;
+  /**
+   * Ticked when the registration is applied for and not granted yet: `registration` then holds
+   * the application's file number, sealed under its own label (origin-notes.ts
+   * `registrationPending`), never as a registration number.
+   */
+  registrationPending?: boolean;
 };
 
 /** Where the plant is from: as chosen, else a landrace when "How it was made" says so, else bred. */
@@ -211,6 +218,7 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
         : {}),
       ...(parseOrigin(v.origin) ? { origin: parseOrigin(v.origin) } : {}),
       ...(typeof v.registration === 'string' ? { registration: str(v.registration, ORIGIN_MAX) } : {}),
+      ...(v.registrationPending === true ? { registrationPending: true } : {}),
     };
     return draftHasContent(d) ? d : undefined;
   } catch {
@@ -223,7 +231,8 @@ export const parseDraft = (raw: string | null): Draft | undefined => {
  * A next stage's two answers go first in the notes, one line each (stage-notes.ts); for a
  * landrace or received material, the "Where it came from" lines next (origin-notes.ts). What the
  * step held is sealed only while the step is offered: switching back to "I bred it" drops it.
- * The variety registration number is sealed in that block whoever bred it.
+ * The variety registration number is sealed in that block whoever bred it; a pending application
+ * under its own line (sealedRegistration), never as a number.
  */
 export const sealInputOf = (draft: Draft): SealInput => ({
   strainName: draft.strainName.trim(),
@@ -232,7 +241,13 @@ export const sealInputOf = (draft: Draft): SealInput => ({
   notes: stageNotes(
     draft.stage,
     draft.selectedFor,
-    originNotes({ ...(originApplies(draft) ? draft.origin : {}), registration: draft.registration ?? '' }, draft.notes),
+    originNotes(
+      {
+        ...(originApplies(draft) ? draft.origin : {}),
+        ...sealedRegistration(draft.registration, draft.registrationPending),
+      },
+      draft.notes,
+    ),
   ),
   parents: draft.parents,
   breedingMethod: draft.breedingMethod,
@@ -248,7 +263,7 @@ export const sealInputOf = (draft: Draft): SealInput => ({
  */
 export const inheritedOrigin = (notes: unknown): Origin | undefined => {
   const { origin } = parseOriginBlock(parseStageHeader(notes).rest);
-  const out = { ...emptyOrigin(), ...origin, registration: '' };
+  const out = { ...emptyOrigin(), ...origin, registration: '', registrationPending: '' };
   return originHasContent(out) ? out : undefined;
 };
 

@@ -55,6 +55,17 @@ test('a plant license: the cannabis question, the territory and the law come fir
   await page.getByRole('button', { name: /Add parents, species, photos or notes/ }).click();
   await page.getByLabel(/^Species/).fill('Cannabis sativa');
   await page.getByRole('button', { name: /Next: check it/ }).click();
+  // Cannabis in Argentina (legal review, 3 Dec 2026): folded on the review screen, under a button
+  // that names it, the review's caution inside; nothing about a person's details here.
+  const caution = page.locator('[data-ar-cannabis]');
+  const cautionToggle = caution.getByRole('button', { name: 'Cannabis in Argentina: read before sealing' });
+  await expect(cautionToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(caution.locator('[data-ar-cannabis-text]')).not.toBeVisible();
+  await cautionToggle.click();
+  await expect(caution.locator('[data-ar-cannabis-text]')).toContainText(
+    'In Argentina, growing cannabis or keeping its seeds without authorisation is a crime (Ley 23.737)',
+  );
+  await expect(page.locator('[data-personal-data]')).toHaveCount(0);
   await page.getByRole('button', { name: /Seal it/ }).click();
   await page.getByRole('button', { name: /Go on without waiting/ }).click({ timeout: 90_000 });
   await page.getByRole('button', { name: /No report yet: skip/ }).click();
@@ -74,6 +85,15 @@ test('a plant license: the cannabis question, the territory and the law come fir
   const warnings = page.locator('[data-controlled-warnings]');
   await expect(warnings).toContainText('across a state or national border is a crime');
   await expect(warnings).toContainText('In Japan, growing, selling or using cannabis without a license is a crime');
+  await expect(warnings.locator('[data-controlled-argentina]')).toContainText(
+    'In Argentina, selling or transferring cannabis seeds, cuttings or seedlings requires the variety to be registered',
+  );
+  // Yes and No are big enough to tap: at least 44 px each way.
+  for (const v of ['yes', 'no']) {
+    const box = await page.locator(`[data-controlled="${v}"]`).boundingBox();
+    expect(box?.height ?? 0, v).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0, v).toBeGreaterThanOrEqual(44);
+  }
   await expect(warnings).toContainText('disclosed to the licensee’s cannabis regulator');
   await expect(warnings).toContainText('Some courts have refused to enforce cannabis agreements');
   // The general note no longer carries the cannabis line (it's only on cannabis licenses).

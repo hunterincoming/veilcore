@@ -61,10 +61,11 @@ import {
   localDay,
   productFormValue,
 } from '../../veilcore/chain-details';
-import { NumbersFields } from './NumbersFields';
+import { NumbersFields, slotWords } from './NumbersFields';
+import { PersonalDataWarning } from '../PersonalDataWarning';
 import { BackupStep } from '../flow/BackupStep';
 import { FlowFrame } from '../flow/FlowFrame';
-import { makeFieldSet, numbersOf, type TypedNumbers } from '../../veilcore/field-set';
+import { SCHEMAS, makeFieldSet, numbersOf, type TypedNumbers } from '../../veilcore/field-set';
 import { errorWords } from '../../i18n/error-words';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
@@ -232,7 +233,7 @@ export const DocumentNew: React.FC = () => {
     if (!kind && !title && next[0]) setTitle(line(next[0].name.replace(/\.[^.]{1,8}$/, '')));
   };
 
-  const numbers = schema ? numbersOf(schema, typed) : undefined;
+  const numbers = schema ? numbersOf(schema, typed, tr.lang) : undefined;
   // A harvest date can't be later than today, the day the record is sealed (chain-details.ts).
   const today = localDay();
   const harvestBad = kind === 'harvest-lot' && harvested !== '' && !harvestDateOk(harvested, today);
@@ -246,7 +247,16 @@ export const DocumentNew: React.FC = () => {
   else if (!sealedTitle()) needs.push(t('app.doc.need.title'));
   if (!line(holder)) needs.push(t('app.doc.need.holder'));
   if (harvestBad) needs.push(t('app.doc.chain.need.harvested'));
-  if (numbers?.bad.length) needs.push(t('app.doc.need.numbers'));
+  if (numbers?.bad.length)
+    needs.push(
+      t('app.doc.need.numbers', {
+        fields: numbers.bad
+          .map((n) => SCHEMAS[schema]?.slots.find((sl) => sl.slot === n))
+          .map((sl) => (sl ? slotWords(sl.path, tr) : ''))
+          .filter(Boolean)
+          .join(', '),
+      }),
+    );
   else if (schema && !numbers?.any) needs.push(t(kind ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
   const missing = needs[0];
 
@@ -442,6 +452,7 @@ export const DocumentNew: React.FC = () => {
                 typed={typed}
                 onTyped={setTyped}
                 bad={tried ? (numbers?.bad ?? []) : []}
+                why={numbers?.why}
                 bare
                 fixed
               />
@@ -457,6 +468,7 @@ export const DocumentNew: React.FC = () => {
               typed={typed}
               onTyped={setTyped}
               bad={tried ? (numbers?.bad ?? []) : []}
+              why={numbers?.why}
             />
           )}
           {!kind && (
@@ -697,6 +709,10 @@ export const DocumentNew: React.FC = () => {
               </Box>
             </Box>
           )}
+          {/* What travels in the check link, read for a person's details: a warning, never a refusal. */}
+          <PersonalDataWarning
+            texts={[title, issuer, reference, holder, notes, site, variety, formOther, planVersion, ...aboutNames]}
+          />
           {needs.length > 0 && (
             <Alert
               severity={tried ? 'warning' : 'info'}

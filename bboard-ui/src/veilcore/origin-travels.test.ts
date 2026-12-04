@@ -394,7 +394,7 @@ describe('the offer still fits', () => {
       resultLock: `age1${'q'.repeat(58)}`,
       origin: BOTH,
     });
-    expect(Object.keys(plain.origin as object)).toHaveLength(13);
+    expect(Object.keys(plain.origin as object)).toHaveLength(14);
     const box = await sealOffer(newOfferKey(), record.id, record.recordFingerprint, plain);
     expect(JSON.stringify(box).length).toBeLessThan(OFFER_MAX_BYTES);
   });

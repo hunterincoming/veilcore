@@ -63,9 +63,26 @@ export const log = {
   'app.log.photos.other': '{count} Fotos',
   'app.log.photosStay': 'Die Fotos bleiben auf Ihrem Gerät. Nur ihre Codes werden gespeichert.',
   'app.log.refId': 'Ihre eigene Chargen- oder Referenznummer',
-  'app.log.registration': 'Registernummer der Sorte, falls die Sorte eingetragen ist',
+  'app.log.registration': 'Eintragungsnummer der Sorte, falls eingetragen',
   'app.log.registrationHelp':
-    'So, wie das Register sie schreibt, zum Beispiel INASE RNC 12345. Wird in den Notizen des Eintrags versiegelt. Es ist Ihre Angabe: Niemand prüft sie.',
+    'So, wie sie auf der Eintragungsbescheinigung steht, zum Beispiel „INASE RNC Nr. …“. Wird in den Notizen des Eintrags versiegelt. Es ist Ihre Angabe: Niemand prüft sie.',
+  'app.log.registrationPendingTick': 'Beantragt, noch nicht eingetragen',
+  'app.log.registrationPendingLabel': 'Aktenzeichen des laufenden Antrags',
+  'app.log.registrationPendingHelp':
+    'So, wie es auf der Eingangsbestätigung steht, zum Beispiel „EX-2026-…-APN-…“. Wird als laufender Antrag versiegelt, nie als Eintragungsnummer. Es ist Ihre Angabe: Niemand prüft sie.',
+  'app.log.registrationLooksPending':
+    'Das sieht nach einem Aktenzeichen aus: Es wird als laufender Antrag versiegelt, nicht als Eintragungsnummer.',
+  'app.pii.warn':
+    'Das sieht nach Angaben zu einer Person aus ({what}). Was Sie versiegeln, lässt sich nicht löschen und kann in einem Prüflink mitgehen. Lassen Sie Namen, Ausweisnummern, Telefonnummern und alles über Patienten weg.',
+  'app.pii.kind.id': 'eine Ausweisnummer wie DNI oder CUIT',
+  'app.pii.kind.phone': 'eine Telefonnummer',
+  'app.pii.kind.email': 'eine E-Mail-Adresse',
+  'app.pii.kind.patient': 'das Wort „Patient“',
+  'app.pii.kind.title': 'eine Anrede vor einem Namen, etwa Herr oder Frau',
+  'app.pii.sep': ', ',
+  'app.argentina.cannabisToggle': 'Cannabis in Argentinien: vor dem Versiegeln lesen',
+  'app.argentina.cannabisText':
+    'In Argentinien ist es eine Straftat, Cannabis ohne Genehmigung anzubauen oder seine Samen aufzubewahren (Ley 23.737), außer im Rahmen von REPROCANN oder mit einer Lizenz. Ein datierter Eintrag zeigt, dass Sie es zu diesem Datum hatten. Versiegeln Sie nur, wofür Sie eine Genehmigung haben.',
   'app.log.notes': 'Notizen',
   'app.log.nextCheck': 'Weiter: prüfen',
   'app.log.readingYourPhotos': 'Ihre Fotos werden gelesen…',
@@ -83,6 +100,7 @@ export const log = {
   'app.log.x.madeBy': 'Wie entstanden: {v}',
   'app.log.x.ref': 'Ihre Referenz: {v}',
   'app.log.x.registration': 'Sortenregister: {v}',
+  'app.log.x.registrationPending': 'Sortenregister, beantragt: {v}',
   'app.log.x.notes': 'Notizen hinzugefügt',
   'app.log.sealedWarn':
     '<b>Einmal versiegelt, lässt sich dieser Teil nicht mehr ändern.</b> Berichte und Korrekturen können Sie später hinzufügen; eine Korrektur ist ein neuer Datensatz, der auf diesen verweist. Genau das macht den Datumsstempel wertvoll.',

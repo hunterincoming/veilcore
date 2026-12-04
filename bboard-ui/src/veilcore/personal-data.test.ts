@@ -1,0 +1,67 @@
+// What the before-sealing warning takes for a person's details, Argentine formats first, and what
+// it must leave alone (dates, Argentine weights, lot and file numbers). personal-data.ts.
+// SPDX-License-Identifier: Apache-2.0
+
+import { describe, expect, it } from 'vitest';
+import { personalDataIn } from './personal-data';
+
+const one = (s: string) => personalDataIn([s]);
+
+describe('personal details in what is about to be sealed', () => {
+  it('finds a DNI with or without the dots, 7 or 8 digits, and after the word DNI', () => {
+    expect(one('Lote para paciente Juan P., DNI 30.123.456')).toEqual(['id', 'patient']);
+    expect(one('30123456')).toEqual(['id']);
+    expect(one('titular 5.123.456')).toEqual(['id']);
+    expect(one('5123456')).toEqual(['id']);
+    expect(one('D.N.I. n.º 30 123 456')).toEqual(['id']);
+    expect(one('dni: 12345678')).toEqual(['id']);
+  });
+
+  it('finds a CUIT or CUIL, with dashes or run together', () => {
+    expect(one('CUIT 30-71234567-8')).toEqual(['id']);
+    expect(one('20-12345678-9')).toEqual(['id']);
+    expect(one('27123456789')).toEqual(['id']);
+    expect(one('CUIL: 23-30123456-4')).toEqual(['id']);
+  });
+
+  it('finds a phone, an e-mail, a patient and a courtesy title', () => {
+    expect(one('Llamar al +54 9 11 2345-6789')).toEqual(['phone']);
+    expect(one('Tel. 011 4567-8901')).toEqual(['phone']);
+    expect(one('(0351) 456-7890')).toEqual(['phone']);
+    expect(one('escribir a maria.perez@example.com')).toEqual(['email']);
+    expect(one('Para la Sra. Gómez')).toEqual(['title']);
+    expect(one('Pacientes vinculados: 40')).toEqual(['patient']);
+    expect(one('for patient use')).toEqual(['patient']);
+    expect(one('患者用')).toEqual(['patient']);
+    expect(one('Frau Schmidt')).toEqual(['title']);
+  });
+
+  it('reads several fields together, and lists each kind once', () => {
+    expect(personalDataIn(['Sr. Pérez', undefined, '', 'DNI 30123456', 'otro 20-12345678-9'])).toEqual(['id', 'title']);
+  });
+
+  it('leaves dates, Argentine numbers, lot IDs and file numbers alone', () => {
+    for (const s of [
+      'Cosecha 2026-03-15',
+      '15/03/2026',
+      '51.200 g',
+      '1.379 plantas',
+      'Lote LCH-000123-2026-0008',
+      'LCH-000123-2026-0008-A',
+      'En trámite, expediente EX-2026-01234567-APN-DRV#INASE',
+      'INASE RNC n.º 1234',
+      'THC 18,5 %',
+      'Sala 3, 120 m²',
+      'Batch 2026-11-30T10:15:00Z',
+      'version 1.2.3',
+      'Doctor Bud x Mango, F3',
+      'Notes from the mother room',
+      'patio',
+    ])
+      expect(one(s), s).toEqual([]);
+  });
+
+  it('never reads the digits of an e-mail address as a phone or a DNI', () => {
+    expect(one('lab30123456@example.org')).toEqual(['email']);
+  });
+});

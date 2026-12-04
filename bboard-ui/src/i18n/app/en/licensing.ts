@@ -614,6 +614,8 @@ export const licensing = {
     'Moving cannabis or its plant material across a state or national border is a crime in most places, even between two US states where it is legal in both. Keep the territory to where you both may lawfully grow and sell it, and don’t ship across borders.',
   'app.lic.controlled.japan':
     'In Japan, growing, selling or using cannabis without a license is a crime. Don’t use this for a deal in Japan.',
+  'app.lic.controlled.argentina':
+    'In Argentina, selling or transferring cannabis seeds, cuttings or seedlings requires the variety to be registered in INASE’s Registro Nacional de Cultivares, and an authorisation (INASE, ARICCAME or the Ley 27.350 programme). Without that, an agreement can be void and the activity a crime (Ley 23.737). Without a title from the Registro Nacional de la Propiedad de Cultivares there are no breeder’s rights: what you sign here is only a contract. Have a lawyer review it before you use it.',
   'app.lic.controlled.regulator': 'A royalty on sales may need to be disclosed to the licensee’s cannabis regulator.',
   'app.lic.inv.revokeNote':
     'The licensor can switch this license off on Midnight at any time, whatever your terms say. Switching it off doesn’t end the contract between you: your signed terms are your evidence if they do.',

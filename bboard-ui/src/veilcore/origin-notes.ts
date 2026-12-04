@@ -88,6 +88,13 @@ export type Origin = {
    * registrada utilizada": authority-pack.ts). The holder's statement; nobody checked it.
    */
   readonly registration: string;
+  /**
+   * A registration applied for and not granted yet: the file number the application got, as the
+   * holder wrote it ("EX-2026-01234567-APN-DRV#INASE"). Sealed under its own label, never under
+   * "Variety registration:", so nothing that reads a registration number can take a pending
+   * application for one (Argentina review, 3 Dec 2026: most cannabis varieties there are pending).
+   */
+  readonly registrationPending: string;
 };
 export type OriginField = keyof Origin;
 
@@ -109,6 +116,10 @@ export const ORIGIN_LABELS: readonly (readonly [OriginField, string])[] = [
   ['mlsStat', 'MCPD MLSSTAT: '],
   ['ancest', 'Pedigree (ANCEST): '],
   ['registration', 'Variety registration: '],
+  // Added 3 Dec 2026, last so a record sealed before reads exactly as it did. An app from before
+  // then doesn't know the label, stops there, and shows the block as the holder's own notes: the
+  // file number is never read as a registration number, by any version.
+  ['registrationPending', 'Variety registration pending: '],
 ];
 
 /**
@@ -151,6 +162,7 @@ export const emptyOrigin = (): Origin => ({
   mlsStat: '',
   ancest: '',
   registration: '',
+  registrationPending: '',
 });
 
 export const originHasContent = (o: Partial<Origin> | undefined): boolean =>
@@ -209,6 +221,56 @@ export const parseOriginBlock = (notes: unknown): { origin: Partial<Origin>; res
       .join('\n')
       .trim(),
   };
+};
+
+/**
+ * Whether a value typed as a registration number is really a pending application: it says so
+ * ("En trámite", "pending", "in Bearbeitung", "en cours", "申請中") or is an Argentine electronic file
+ * number (EX-YYYY-NNNNNNNN-…, as TAD issues them; the digits after the year are kept flexible).
+ * Such a value is sealed as pending, never as a number (sealedRegistration).
+ */
+export const looksPending = (v: string | undefined): boolean => {
+  const s = flattenAnswer(v);
+  return (
+    /^(en\s+tr[aá]mite|tr[aá]mite|pendiente|pending|applied|in\s+bearbeitung|beantragt|en\s+cours|demande\s+en\s+cours)(?![\p{L}\p{N}])/iu.test(
+      s,
+    ) ||
+    /^(申請中|出願中)/u.test(s) ||
+    /(^|[^A-Za-z0-9])EX-\d{4}-\d{4,}/i.test(s)
+  );
+};
+
+/**
+ * The registration lines to seal from what the holder typed: a number goes under "Variety
+ * registration", a pending application (ticked as pending, or looking like one: looksPending)
+ * under "Variety registration pending". Never both from one value.
+ */
+export const sealedRegistration = (
+  typed: string | undefined,
+  pending: boolean | undefined,
+): Pick<Origin, 'registration' | 'registrationPending'> => {
+  const v = typed ?? '';
+  return pending || looksPending(v)
+    ? { registration: '', registrationPending: v }
+    : { registration: v, registrationPending: '' };
+};
+
+/**
+ * What a sealed block says about the variety's registration: a number, a pending application, or
+ * nothing. A "Variety registration" line whose value is really a pending application (typed
+ * before the pending line existed) reads as pending, so a reader never prints it as a number.
+ */
+export type RegistrationState =
+  | { readonly kind: 'registered'; readonly number: string }
+  | { readonly kind: 'pending'; readonly file: string }
+  | { readonly kind: 'none' };
+export const registrationState = (o: Partial<Origin> | undefined): RegistrationState => {
+  const number = flattenAnswer(o?.registration);
+  const file = flattenAnswer(o?.registrationPending);
+  if (number && !looksPending(number)) return { kind: 'registered', number };
+  if (file) return { kind: 'pending', file };
+  if (number) return { kind: 'pending', file: number };
+  return { kind: 'none' };
 };
 
 /**

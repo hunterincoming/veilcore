@@ -114,6 +114,7 @@ export const origin = {
   'app.origin.x.mlsStat': 'Multilateral System (MCPD): {v}',
   'app.origin.x.ancest': 'Pedigree: {v}',
   'app.origin.x.registration': 'Variety registration: {v}',
+  'app.origin.x.registrationPending': 'Variety registration pending: {v}',
   'app.origin.mcpdExample': 'For example: {v} ({meaning})',
   'app.origin.mcpd.sampStat.wild': 'wild',
   'app.origin.mcpd.sampStat.weedy': 'weedy',
