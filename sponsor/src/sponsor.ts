@@ -14,6 +14,7 @@ import {
   isTicket,
   Limits,
   QueueFullError,
+  BUSY,
   SingleFlight,
   type GrowableBudget,
 } from "./limits.js";
@@ -355,15 +356,22 @@ export class Sponsor {
       return this.refuse(
         503,
         "busy",
-        "Many people are using the demo right now. Try again in a minute.",
+        BUSY.holds,
         60,
       );
     }
+    // The budget is per UTC day: say exactly when it starts again (00:00 UTC).
+    const t = this.now();
+    const nextDay = Date.UTC(
+      new Date(t).getUTCFullYear(),
+      new Date(t).getUTCMonth(),
+      new Date(t).getUTCDate() + 1,
+    );
     return this.refuse(
       503,
       "budget",
-      "Today’s free transactions are used up. Try again tomorrow.",
-      3600,
+      BUSY.budget,
+      Math.max(60, Math.ceil((nextDay - t) / 1000)),
     );
   }
 

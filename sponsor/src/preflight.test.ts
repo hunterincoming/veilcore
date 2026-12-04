@@ -9,6 +9,14 @@ import { factsOf, preflight } from './preflight.js';
 import { FacadeWallet } from './wallet.js';
 import { NotSentError, Sponsor } from './sponsor.js';
 import { DailyBudget, DEFAULT_LIMITS, Limits, SingleFlight } from './limits.js';
+
+/** The tight limits these tests were written against (the defaults until 3 Dec 2026). */
+const TIGHT = {
+  ...DEFAULT_LIMITS,
+  perIpHour: 3,
+  perIpDay: 10,
+  perTicketDay: { ...DEFAULT_LIMITS.perTicketDay, anchor: 3 },
+};
 import { AGREEMENT_CIRCUITS, PHASE1_PUBLIC_CIRCUITS, type SealedTx } from './policy.js';
 import { ProofOfWork, solve } from './pow.js';
 import { kit } from './test-tx.js';
@@ -303,7 +311,7 @@ describe('the public endpoint with the check in place', () => {
     vi.spyOn(wallet, 'isSynced').mockReturnValue(true);
     const pow = new ProofOfWork(new Uint8Array(32).fill(3), 6, 600_000, now);
     const budget = new DailyBudget(1_000_000n, now);
-    const limits = new Limits(DEFAULT_LIMITS, now);
+    const limits = new Limits(TIGHT, now);
     const sponsor = new Sponsor(
       {
         policy: {

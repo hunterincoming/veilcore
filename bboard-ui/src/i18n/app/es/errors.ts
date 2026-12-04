@@ -65,6 +65,16 @@ export const errors = {
     'Este enlace nombra un registro que no es del remitente. No se envió nada: pídale un enlace nuevo.',
   'app.err.chain.pow': 'No se pudo terminar la prueba de trabajo.',
   'app.err.chain.notToSponsor': 'No se envió nada al servicio de comisiones.',
+  'app.err.sponsor.wait': '{reason} (vuelva a intentarlo en unos {minutes} min)',
+  'app.err.sponsor.rate': 'Demasiadas solicitudes desde su red. Espere un minuto.',
+  'app.err.sponsor.networkHour':
+    'Muchas personas de su red están usando el servicio gratuito de comisiones en este momento.',
+  'app.err.sponsor.networkDay': 'Su red ya usó sus transacciones gratuitas de las últimas 24 horas.',
+  'app.err.sponsor.browserDay': 'Este navegador ya usó sus llamadas gratuitas de este tipo de las últimas 24 horas.',
+  'app.err.sponsor.holds':
+    'Muchas personas están usando el servicio gratuito de comisiones en este momento. Inténtelo de nuevo en un minuto.',
+  'app.err.sponsor.budget': 'Las transacciones gratuitas de hoy se agotaron. Inténtelo de nuevo mañana.',
+  'app.err.sponsor.queue': 'La red está ocupada. Inténtelo de nuevo en unos minutos.',
   'app.err.chain.proverStart': 'El generador de pruebas no pudo iniciarse en este navegador: {reason}',
   'app.err.chain.proverSlow':
     'El generador de pruebas no se inició a tiempo. Inténtelo de nuevo, o en una computadora portátil.',

@@ -167,6 +167,38 @@ describe("configuration", () => {
       ).toEqual([expect.stringMatching(/must be VeilCore's contract/)]);
     });
 
+    it("the live settings start the new code with no new variable (deploy code first)", () => {
+      // docs/mainnet-sponsor.md: what is on Railway today, nothing added.
+      const c = loadConfig({
+        ...main,
+        DAILY_BUDGET_DUST: "25",
+        MAX_FEE_DUST: "5",
+        LIMIT_PER_NETWORK_DAY: "30",
+        LIMIT_PER_NETWORK_HOUR: "10",
+      });
+      expect(c.limits.perIpHour).toBe(10);
+      expect(c.limits.perIpDay).toBe(30);
+      expect(c.limits.perTicketDay.anchor).toBe(20);
+      expect(c.limits.powEasyPerNetworkHour).toBe(10);
+      expect(c.powDifficulty).toBe(18);
+      expect(c.powMaxDifficulty).toBe(22);
+    });
+
+    it("takes the recommended settings for groups", () => {
+      const c = loadConfig({
+        ...main,
+        DAILY_BUDGET_DUST: "60",
+        MAX_FEE_DUST: "5",
+        LIMIT_PER_NETWORK_HOUR: "30",
+        LIMIT_PER_NETWORK_DAY: "60",
+      });
+      expect(c.dailyBudgetSpecks).toBe(60n * SPECKS_PER_DUST);
+      // A fifth kept for batch dating.
+      expect(c.anchorReserveSpecks).toBe(12n * SPECKS_PER_DUST);
+      expect(c.limits.perIpHour).toBe(30);
+      expect(c.limits.perIpDay).toBe(60);
+    });
+
     it("takes no test default for money or limits", () => {
       for (const k of [
         "DAILY_BUDGET_DUST",
@@ -483,5 +515,47 @@ describe("the share of the budget kept for anchoring", () => {
         /ANCHOR_RESERVE_DUST must be less than DAILY_BUDGET_DUST/,
       ),
     ]);
+  });
+});
+
+describe("per-browser allowances and the rising proof of work", () => {
+  it("unset: the defaults (anchor 20)", () => {
+    const c = loadConfig(base);
+    expect(c.limits.perTicketDay.anchor).toBe(20);
+    expect(c.limits.perTicketDay.pairDna).toBe(5);
+    expect(c.limits.powEasyPerNetworkHour).toBe(10);
+    expect(c.powMaxDifficulty).toBe(c.powDifficulty + 4);
+  });
+
+  it("LIMIT_PER_BROWSER_DAY replaces the named allowances and keeps the rest", () => {
+    const c = loadConfig({ ...base, LIMIT_PER_BROWSER_DAY: " anchor=40, pairDna = 8 " });
+    expect(c.limits.perTicketDay.anchor).toBe(40);
+    expect(c.limits.perTicketDay.pairDna).toBe(8);
+    expect(c.limits.perTicketDay.proveOwnership).toBe(20);
+  });
+
+  it("refuses a name that is not a paid call, 0, and a bad shape", () => {
+    expect(problems({ ...base, LIMIT_PER_BROWSER_DAY: "ancor=40" })).toEqual([
+      expect.stringMatching(/ancor, which is not a call the sponsor pays for/),
+    ]);
+    expect(problems({ ...base, LIMIT_PER_BROWSER_DAY: "anchor=0" })).toEqual([
+      expect.stringMatching(/anchor must be a whole number from 1/),
+    ]);
+    expect(problems({ ...base, LIMIT_PER_BROWSER_DAY: "anchor:40" })).toEqual([
+      expect.stringMatching(/circuit=number pairs/),
+    ]);
+    expect(problems({ ...base, LIMIT_PER_BROWSER_DAY: "anchorBatch=5" })).toHaveLength(1);
+  });
+
+  it("POW_EASY_PER_NETWORK_HOUR and POW_MAX_DIFFICULTY", () => {
+    const c = loadConfig({ ...base, POW_EASY_PER_NETWORK_HOUR: "0", POW_DIFFICULTY: "16", POW_MAX_DIFFICULTY: "20" });
+    expect(c.limits.powEasyPerNetworkHour).toBe(0);
+    expect(c.powDifficulty).toBe(16);
+    expect(c.powMaxDifficulty).toBe(20);
+    expect(loadConfig({ ...base, POW_DIFFICULTY: "26" }).powMaxDifficulty).toBe(28);
+    expect(problems({ ...base, POW_DIFFICULTY: "18", POW_MAX_DIFFICULTY: "17" })).toEqual([
+      expect.stringMatching(/POW_MAX_DIFFICULTY must be at least POW_DIFFICULTY/),
+    ]);
+    expect(problems({ ...base, POW_EASY_PER_NETWORK_HOUR: "-1" })).toHaveLength(1);
   });
 });

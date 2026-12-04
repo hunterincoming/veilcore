@@ -319,6 +319,8 @@ export type Config = {
    */
   readonly alertFuelRunwayDays: number;
   readonly powDifficulty: number;
+  /** The most work a challenge can ask of a busy network (POW_MAX_DIFFICULTY, default POW_DIFFICULTY + 4). */
+  readonly powMaxDifficulty: number;
   readonly queueDepth: number;
   readonly limits: LimitConfig;
   readonly trustProxyHops: number;
@@ -402,6 +404,43 @@ const anchorReserve = (
       "ANCHOR_RESERVE_DUST must be less than DAILY_BUDGET_DUST, or the public endpoint can pay for nothing",
     );
   return v;
+};
+
+/**
+ * LIMIT_PER_BROWSER_DAY: per-browser allowances in 24 hours, as "circuit=number" pairs
+ * separated by commas ("anchor=20,pairDna=5"). Each named circuit replaces its default; the
+ * rest keep theirs. A name that is not a paid circuit is refused (a typo would otherwise
+ * change nothing), and so is 0 (a paid circuit with no allowance refuses its first call).
+ */
+export const perBrowserDay = (
+  raw: string | undefined,
+  problems: string[],
+): Readonly<Record<string, number>> => {
+  const out: Record<string, number> = { ...DEFAULT_LIMITS.perTicketDay };
+  if (raw === undefined || raw.trim() === "") return out;
+  for (const part of raw.split(",")) {
+    const m = /^\s*([A-Za-z]+)\s*=\s*(\d+)\s*$/.exec(part);
+    if (!m) {
+      problems.push(
+        `LIMIT_PER_BROWSER_DAY must be circuit=number pairs separated by commas, like anchor=20,pairDna=5 (got "${part.trim()}").`,
+      );
+      continue;
+    }
+    const [, circuit, n] = m;
+    if (!(circuit in DEFAULT_LIMITS.perTicketDay)) {
+      problems.push(
+        `LIMIT_PER_BROWSER_DAY names ${circuit}, which is not a call the sponsor pays for. Known: ${Object.keys(DEFAULT_LIMITS.perTicketDay).join(", ")}.`,
+      );
+      continue;
+    }
+    const v = Number(n);
+    if (v < 1 || v > 10_000) {
+      problems.push(`LIMIT_PER_BROWSER_DAY: ${circuit} must be a whole number from 1 to 10000.`);
+      continue;
+    }
+    out[circuit] = v;
+  }
+  return out;
 };
 
 const dust = (
@@ -596,6 +635,18 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
   const wsCompression = (env.VEILCORE_MIDNIGHT_WS_COMPRESSION ?? "").trim().toLowerCase();
   if (wsCompression && wsCompression !== "on" && wsCompression !== "off")
     problems.push("VEILCORE_MIDNIGHT_WS_COMPRESSION must be on or off (or not set).");
+  const powDifficulty = int(env.POW_DIFFICULTY, 18, 0, 28, "POW_DIFFICULTY", problems);
+  // Four more bits is 16 times the work: a few seconds on a phone becomes under half a minute.
+  const powMaxDifficulty = int(
+    env.POW_MAX_DIFFICULTY,
+    Math.min(powDifficulty + 4, 28),
+    0,
+    28,
+    "POW_MAX_DIFFICULTY",
+    problems,
+  );
+  if (powMaxDifficulty < powDifficulty)
+    problems.push("POW_MAX_DIFFICULTY must be at least POW_DIFFICULTY.");
   const cfg: Config = {
     network,
     port: int(env.PORT, 8080, 1, 65535, "PORT", problems),
@@ -665,14 +716,8 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
       "ALERT_FUEL_RUNWAY_DAYS",
       problems,
     ),
-    powDifficulty: int(
-      env.POW_DIFFICULTY,
-      18,
-      0,
-      28,
-      "POW_DIFFICULTY",
-      problems,
-    ),
+    powDifficulty,
+    powMaxDifficulty,
     queueDepth: int(env.QUEUE_DEPTH, 20, 1, 500, "QUEUE_DEPTH", problems),
     limits: {
       requestsPerMinute: int(
@@ -699,7 +744,15 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
         "LIMIT_PER_NETWORK_DAY",
         problems,
       ),
-      perTicketDay: DEFAULT_LIMITS.perTicketDay,
+      perTicketDay: perBrowserDay(env.LIMIT_PER_BROWSER_DAY, problems),
+      powEasyPerNetworkHour: int(
+        env.POW_EASY_PER_NETWORK_HOUR,
+        DEFAULT_LIMITS.powEasyPerNetworkHour,
+        0,
+        10_000,
+        "POW_EASY_PER_NETWORK_HOUR",
+        problems,
+      ),
     },
     trustProxyHops: int(
       env.TRUST_PROXY_HOPS,
