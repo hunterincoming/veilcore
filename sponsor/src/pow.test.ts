@@ -74,20 +74,22 @@ describe('proof of work', () => {
 
   it('refuses raised-difficulty work that falls short', () => {
     const c = clock();
-    const pow = new ProofOfWork(new Uint8Array(32).fill(5), 2, 60_000, c.now, 20);
-    const { challenge, difficulty } = pow.issue(18);
-    expect(difficulty).toBe(20);
-    // A nonce good for the normal 2 bits but not for the raised 20 (found, not assumed).
+    // 12 bits, not 20: solving 20 bits takes about a million hashes, which ran past the 5 s test
+    // timeout on CI. 12 bits still proves the raised difficulty is enforced.
+    const pow = new ProofOfWork(new Uint8Array(32).fill(5), 2, 60_000, c.now, 12);
+    const { challenge, difficulty } = pow.issue(10);
+    expect(difficulty).toBe(12);
+    // A nonce good for the normal 2 bits but not for the raised 12 (found, not assumed).
     const h = sha256hex(tx);
     let i = 0;
     for (;;) {
       const z = leadingZeroBits(powDigest(challenge, h, i.toString(16)));
-      if (z >= 2 && z < 20) break;
+      if (z >= 2 && z < 12) break;
       i++;
     }
     expect(pow.verify(challenge, i.toString(16), tx)).toEqual({ ok: false, reason: expect.stringMatching(/does not check out/) });
     // Still unused, so the real work is accepted after.
-    expect(pow.verify(challenge, solve(challenge, tx, 20), tx)).toEqual({ ok: true });
+    expect(pow.verify(challenge, solve(challenge, tx, 12), tx)).toEqual({ ok: true });
   });
 
   it('the difficulty can’t be lowered by editing the challenge', () => {
