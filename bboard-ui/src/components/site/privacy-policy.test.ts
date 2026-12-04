@@ -112,9 +112,9 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('30 November 2026');
-    expect(policyDate('ja')).toBe('2026年11月30日');
-    expect(policyDate('de')).toBe('30. November 2026');
+    expect(policyDate('en')).toBe('3 December 2026');
+    expect(policyDate('ja')).toBe('2026年12月3日');
+    expect(policyDate('de')).toBe('3. Dezember 2026');
   });
 });
 
@@ -262,6 +262,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore.deal-send.': 'a Web Lock name',
   'veilcore-account-copy': 'a Web Lock name',
   'veilcore.e2e.tsa-pins': 'read only in the end-to-end build (VITE_E2E_FIXTURES)',
+  'veilcore.e2e.firma-root': 'read only in the end-to-end build (VITE_E2E_FIXTURES)',
   'veilcore-active': 'a service worker message',
   'veilcore-check': 'a service worker message',
   'veilcore-release': 'a service worker message',

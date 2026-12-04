@@ -536,7 +536,7 @@ const OneResult: React.FC<{
       // store it later, and then that file is the only way to open its seal (review of #255, L3).
     }
     if (!input) {
-      const d = tryDraft(draft, attester?.displayName ?? '');
+      const d = tryDraft(draft, attester?.displayName ?? '', undefined, tr.lang);
       if (!d.ok) return setProblem({ code: d.code, message: d.message });
       input = d.input;
       opening = d.opening;

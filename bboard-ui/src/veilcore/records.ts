@@ -12,7 +12,7 @@ import { exportEnvelopeFor, toEnvelope, sealEnvelope } from './envelope';
 import { holderPartyId, forgetHolderKey } from './holder';
 import { proofFor } from './proofs';
 import { reportSave, describeRefusals } from './save-status';
-import { newNonce, fingerprintRecord } from './commitment';
+import { newNonce, fingerprintRecord, committedRecordFields } from './commitment';
 import {
   adoptSealedSecrets,
   ensureKeys,
@@ -30,6 +30,7 @@ import { withPairSalt } from './dna-link';
 import { newNameSalt } from './verify-link';
 import { isAnimal, type AnimalDetails, type ParentRole } from './animal-profile';
 import { isStrain, STRAIN_GROUPS, type StrainDetails } from './strain-profile';
+import { PLANT_VARIETY_PROFILE } from './envelope';
 import { isDocument, type DocumentDetails } from './document-profile';
 import type { HeldFieldSet } from './field-set';
 import type { MadeClaim } from './claim-link';
@@ -58,6 +59,7 @@ import {
   recordSealedBytes,
   registryHasProofCode,
   registryReadFor,
+  lastLoadUnchanged,
   rowStateOf,
   SEALED_MAX_BYTES,
   sendDatingRows,
@@ -66,6 +68,7 @@ import {
   type LoadNotice,
   type LockedRow,
 } from './api-store';
+import { nextSyncDelay, SYNC_BASE_MS, SYNC_MIN_GAP_MS } from './sync-schedule';
 import { clearUnusedVault, onVaultChange, vaultKeyIfAny, vaultNeedsBackup, vaultKid } from './vault';
 import {
   disclosureFrom,
@@ -186,8 +189,8 @@ export type StrainRecord = {
    */
   readonly document?: DocumentDetails;
   /**
-   * Kept on this device and in the backup file only (docs/device-only-records.md): a document
-   * record whose holder chose, when sealing it, that nothing typed leaves the device. Only its
+   * Kept on this device and in the backup file only (docs/device-only-records.md): a document or
+   * plant record whose holder chose, when sealing it, that nothing typed leaves the device. Only its
    * proof code is sent, to be dated. Outside the proof code; never sealed for the registry,
    * never sent. Set once, when the record is made, and never taken off here.
    */
@@ -435,7 +438,7 @@ export type NewRecordInput = {
   animal?: AnimalDetails;
   strain?: StrainDetails;
   document?: DocumentDetails;
-  /** Keep it on this device and in the backup only (document records; StrainRecord.deviceOnly). */
+  /** Keep it on this device and in the backup only (documents and plants; StrainRecord.deviceOnly). */
   deviceOnly?: true;
   /** A copy of a record another holder dated (StrainRecord.copy). */
   copy?: true;
@@ -1223,30 +1226,81 @@ export const sentToName = (sourceRecordId: string | undefined, transferId: strin
 // Never on a prove page or the public check page (round 6, CONTRACT.md #36): the sync sends
 // the holder key, and there it would tie the holder to the on-chain key the page names. The
 // first sync waits for the next app page (App.tsx calls this on every app page).
-let syncTimer: ReturnType<typeof setInterval> | undefined;
+//
+// Light on mobile data (mobile-data review, 3 Dec 2026): it used to read the whole set every 30 s,
+// about 70 to 140 MB an hour for 300 records. Now (sync-schedule.ts):
+//   - only while the tab is on screen and the device has signal; nothing at all otherwise;
+//   - 30 s after a change, then 1, 2 and at most 3 minutes while the set stays the same;
+//   - at once when the tab comes back on screen, gets focus, or signal returns, and back to 30 s
+//     after anything this browser saves, since that is when an answer is most likely;
+//   - each read sends the last answer's tag, so an unchanged set costs a few hundred bytes
+//     instead of the whole set (api-store.ts weakEtagOf).
+let syncTimer: ReturnType<typeof setTimeout> | undefined;
+let syncStarted = false;
 let firstSync = false;
-export const SYNC_INTERVAL_MS = 30_000;
+let syncDelay = SYNC_BASE_MS;
+let lastSyncAt = 0;
+/** The first wait between reads (kept for callers that name it). */
+export const SYNC_INTERVAL_MS = SYNC_BASE_MS;
+const onScreen = (): boolean => typeof document === 'undefined' || document.visibilityState === 'visible';
+const hasSignal = (): boolean => typeof navigator === 'undefined' || navigator.onLine !== false;
+const scheduleSync = (): void => {
+  if (syncTimer !== undefined) clearTimeout(syncTimer);
+  syncTimer = undefined;
+  if (!syncStarted || !onScreen() || !hasSignal()) return;
+  syncTimer = setTimeout(() => {
+    syncTimer = undefined;
+    void syncNow();
+  }, syncDelay);
+};
+const syncNow = async (opts: { anyway?: boolean } = {}): Promise<void> => {
+  // Paused (a check or prove page, which never sends the holder key): nothing is read now, but
+  // the next try stays scheduled, so sync carries on when the visitor is back on an app page.
+  if (holderRequestsPaused()) {
+    scheduleSync();
+    return;
+  }
+  if (!opts.anyway && (!onScreen() || !hasSignal())) return;
+  lastSyncAt = Date.now();
+  try {
+    await hydrate();
+  } finally {
+    syncDelay = nextSyncDelay(syncDelay, lastLoadUnchanged(RECORDS_KEY));
+    scheduleSync();
+  }
+};
+/** Back to the shortest wait: this browser just saved, or came back. */
+const syncSoon = (): void => {
+  syncDelay = SYNC_BASE_MS;
+  scheduleSync();
+};
+/** Back on screen or focused: read now unless a read has just been made (both fire together). */
+const syncOnReturn = (): void => {
+  syncDelay = SYNC_BASE_MS;
+  if (onScreen() && Date.now() - lastSyncAt >= SYNC_MIN_GAP_MS) void syncNow();
+  else scheduleSync();
+};
 export const startRecordSync = (): void => {
   if (typeof window === 'undefined') return;
-  if (syncTimer === undefined) {
-    syncTimer = setInterval(() => {
-      if (holderRequestsPaused()) return;
-      if (typeof document === 'undefined' || document.visibilityState === 'visible') void hydrate();
-    }, SYNC_INTERVAL_MS);
-    // Also on tab focus — the common case is a breeder switching back to check.
-    window.addEventListener('focus', () => {
-      if (!holderRequestsPaused()) void hydrate();
-    });
+  if (!syncStarted) {
+    syncStarted = true;
+    // The common case is a breeder switching back to check.
+    window.addEventListener('focus', syncOnReturn);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', syncOnReturn);
     // And the moment signal comes back, or the offline worker says Background Sync fired
-    // (offline/register.ts SEND_NOW_EVENT): records sealed with no signal are sent and dated now.
+    // (offline/register.ts SEND_NOW_EVENT): records sealed with no signal are sent and dated now,
+    // on screen or not.
     for (const ev of ['online', 'veilcore-send-now'])
       window.addEventListener(ev, () => {
-        if (!holderRequestsPaused()) void hydrate();
+        syncDelay = SYNC_BASE_MS;
+        void syncNow({ anyway: true });
       });
-  }
+    window.addEventListener('offline', scheduleSync);
+    scheduleSync();
+  } else if (syncTimer === undefined) scheduleSync();
   if (!firstSync && !holderRequestsPaused()) {
     firstSync = true;
-    void hydrate();
+    void syncNow({ anyway: true });
   }
 };
 
@@ -1277,6 +1331,8 @@ const saveAll = async (grantsToResend: readonly string[] = []): Promise<SaveResu
 
 const persist = () => {
   void saveAll();
+  // Something just changed here: an answer (a recipient, a lab) is likeliest soon after.
+  if (syncStarted) syncSoon();
   notify();
 };
 
@@ -1542,7 +1598,26 @@ export const restoreUnreadable = (inFile: unknown): void => {
 
 // ---- a device-only record and the backup file ------------------------------------------------
 
-/** The rows of a backup's `recordData` that are these very records: same id, proof code, nonce and mark. */
+/**
+ * Whether a backup row holds exactly the sealed fields of a record kept here (a plant: its proof
+ * code is worked out from these, so a row that doesn't hold them can't put the record back).
+ */
+const sameSealedFields = (row: Record<string, unknown>, kept: StrainRecord): boolean => {
+  try {
+    return (
+      isStrainRecord(row) &&
+      JSON.stringify(committedRecordFields(row as never)) === JSON.stringify(committedRecordFields(kept as never))
+    );
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The rows of a backup's `recordData` that are these very records: same id, proof code, nonce and
+ * mark, and for a document its own details (part of what its proof code is worked out from). A
+ * plant has none: its sealed fields are the plant fields every row carries.
+ */
 const heldInFile = (recordData: unknown): Record<string, string> => {
   const rows: unknown[] = Array.isArray(recordData) ? (recordData as unknown[]) : [];
   const out: Record<string, string> = {};
@@ -1555,7 +1630,7 @@ const heldInFile = (recordData: unknown): Record<string, string> => {
       row.recordFingerprint === kept.recordFingerprint &&
       row.nonce === kept.nonce &&
       row.deviceOnly === true &&
-      isObject(row.document)
+      (isDocument(kept) ? isObject(row.document) : sameSealedFields(row, kept))
     )
       out[id] = kept.recordFingerprint;
   }
@@ -2001,25 +2076,63 @@ const withNameSalt = <T extends StrainRecord>(r: T): T =>
  * clear it to make room (Safari can also clear it after 7 days without a visit; the backup screen
  * says to keep the backup). The browser decides, and may ask the person; nothing is sent.
  */
+//
+// Asked again on a later record when the browser said no the first time, but only where the
+// browser decides by itself without asking the person (Chrome and the other Chromium browsers,
+// Safari): Chrome says no to a site it hardly knows yet, so a first visit's answer is usually
+// no, and yes once the site is used more or added to the Home Screen. Android clears a site's
+// data first when space runs low unless it was kept, and the record keys live there (mobile-data
+// review, 3 Dec 2026). Firefox asks the person, so there it is asked only once, with the first
+// record, as before. At most once a page load; nothing is shown.
+let askedThisLoad = false;
+type StorageManagerLike = { persist?: () => Promise<boolean>; persisted?: () => Promise<boolean> };
+export const browserAsksPerson = (ua: string): boolean => /\bFirefox\//.test(ua);
 const keepDataIfFirst = (before: number): void => {
-  if (before !== 0) return;
   try {
-    const storage = (globalThis as { navigator?: { storage?: { persist?: () => Promise<boolean> } } }).navigator
-      ?.storage;
-    void storage?.persist?.().catch(() => false);
+    const nav = (globalThis as { navigator?: { storage?: StorageManagerLike; userAgent?: string } }).navigator;
+    const storage = nav?.storage;
+    if (!storage?.persist) return;
+    if (before === 0) {
+      askedThisLoad = true;
+      void storage.persist().catch(() => false);
+      return;
+    }
+    if (askedThisLoad || browserAsksPerson(nav?.userAgent ?? '') || !storage.persisted) return;
+    askedThisLoad = true;
+    void storage
+      .persisted()
+      .then((kept) => (kept ? true : storage.persist!()))
+      .catch(() => false);
   } catch {
     /* not offered here */
   }
+};
+
+/**
+ * Which records may be kept on this device only (docs/device-only-records.md): a document, whose
+ * check link carries its fields, and since 3 Dec 2026 a plant of the holder's own (a variety, a
+ * selection), whose page offers only what works without VeilCore's copy and says why for the
+ * rest. Never an animal, a strain or line, received material, a correction or a lab's copy: those
+ * lean on the locked copy VeilCore keeps (lab hand-overs, the receiver's attestations, the chain
+ * of corrections).
+ */
+export const canKeepOnDeviceOnly = (
+  r: Pick<StrainRecord, 'profile' | 'receivedFrom' | 'supersedes' | 'copy'> & { document?: unknown },
+): boolean => {
+  if (isDocument(r)) return true;
+  if (isAnimal(r) || isStrain(r)) return false;
+  if (r.profile !== undefined && r.profile !== PLANT_VARIETY_PROFILE) return false;
+  return r.receivedFrom === undefined && r.supersedes === undefined && r.copy === undefined;
 };
 
 export const createRecord = (input: NewRecordInput): StrainRecord => {
   const record: StrainRecord = withNameSalt({ licenseIds: [], ...input, id: input.id ?? newRecordId() });
   // Refused before it is shown or sent: the caller still has what was typed.
   if (tooLargeToSave(record)) throw new Error(enT.t('app.sealed.tooLarge'));
-  // Only a document can be kept on this device only: its check link carries its fields, so a
-  // check needs nothing from VeilCore but the dated proof code. Other kinds rely on the locked
-  // copy VeilCore keeps (check pages, lab hand-overs, licenses).
-  if (record.deviceOnly && !isDocument(record)) throw new Error('only a document can be kept on this device only');
+  // Only a document or a plant of the holder's own can be kept on this device only
+  // (canKeepOnDeviceOnly). Other kinds rely on the locked copy VeilCore keeps.
+  if (record.deviceOnly && !canKeepOnDeviceOnly(record))
+    throw new Error('only a document or a plant record can be kept on this device only');
   // A record that leaves can't name one kept on this device only: what it names is sealed into
   // its locked copy (outbox.ts namesDeviceOnly). One that is itself kept here may.
   if (namesDeviceOnly(record)) throw new Error(enT.t('app.doc.local.aboutStaysHere'));
@@ -2376,12 +2489,14 @@ export const importRecordRows = async (parsed: readonly unknown[]): Promise<Impo
     );
   }
   const cleaned = valid.map(importable);
-  // "Kept on this device only" is for documents (createRecord). A file that marks anything else
-  // is refused whole, as any file with an entry this version can't take: never imported
-  // without the mark, which would upload it.
+  // "Kept on this device only" is for documents and plants (createRecord, canKeepOnDeviceOnly). A
+  // file that marks anything else is refused whole, as any file with an entry this version can't
+  // take: never imported without the mark, which would upload it.
   for (const r of cleaned) {
-    if (r.deviceOnly && !isDocument(r)) {
-      throw new Error(`${r.id}: only a document can be kept on this device only. Nothing was imported.`);
+    if (r.deviceOnly && !canKeepOnDeviceOnly(r)) {
+      throw new Error(
+        `${r.id}: only a document or a plant record can be kept on this device only. Nothing was imported.`,
+      );
     }
   }
   for (const r of cleaned) {

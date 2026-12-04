@@ -25,6 +25,8 @@ export const job = {
   'app.job.no.stampAll':
     'I stamp only a record you’re about to license. Say “get” and its name, then “ready to license”.',
   'app.job.no.received': 'That record came from someone else, so I don’t use it here.',
+  'app.job.no.deviceOnly':
+    'That record is kept on this device only, so I don’t use it in a job. Do it from its own page.',
   'app.job.no.noRecord': 'Name one of your records: the plant to cut from, or the dam or sire.',
   'app.job.no.notFound': 'I can’t find “{words}” in your records. Add it first, then ask again.',
   'app.job.no.twoRecords': 'Two of your records are called “{words}”. Rename one, or start from the record’s own page.',

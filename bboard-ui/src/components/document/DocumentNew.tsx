@@ -61,11 +61,15 @@ import {
   localDay,
   productFormValue,
 } from '../../veilcore/chain-details';
-import { NumbersFields } from './NumbersFields';
+import { NumbersFields, slotWords } from './NumbersFields';
+import { PersonalDataWarning } from '../PersonalDataWarning';
 import { BackupStep } from '../flow/BackupStep';
 import { FlowFrame } from '../flow/FlowFrame';
-import { makeFieldSet, numbersOf, type TypedNumbers } from '../../veilcore/field-set';
+import { SCHEMAS, makeFieldSet, numbersOf, type TypedNumbers } from '../../veilcore/field-set';
 import { errorWords } from '../../i18n/error-words';
+import type { PdfCheck } from '../../veilcore/firma-digital/verify';
+import { firmaBlock, firmaNotes } from '../../veilcore/firma-digital/firma-notes';
+import { FirmaFound, checkPickedFile } from './FirmaParts';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
 /** A one-line field as sealed: trimmed, no line breaks or tabs. */
@@ -80,6 +84,9 @@ export const DocumentNew: React.FC = () => {
   const [files, setFiles] = useState<DocumentFile[]>([]);
   const [reading, setReading] = useState<string>();
   const [fileProblem, setFileProblem] = useState<string>();
+  // A PDF's signatures, checked in this browser when it is picked (veilcore/firma-digital/), by the file's SHA-256.
+  const [firma, setFirma] = useState<Readonly<Record<string, PdfCheck>>>({});
+  const [checkingFirma, setCheckingFirma] = useState<string>();
   const [title, setTitle] = useState('');
   const [type, setType] = useState<DocumentType>('other');
   // The guided start (docs/document-chain.md): '' is any other document, exactly as before.
@@ -221,7 +228,14 @@ export const DocumentNew: React.FC = () => {
       try {
         const f = await fingerprintFile(file);
         if (next.some((x) => x.sha256 === f.sha256)) setFileProblem(t('app.doc.f.duplicate', { name: f.name }));
-        else next = [...next, f];
+        else {
+          next = [...next, f];
+          // A signed PDF: its signatures are checked here, before anything is sealed. Nothing is sent.
+          setCheckingFirma(f.name);
+          const found = await checkPickedFile(file).catch(() => undefined);
+          setCheckingFirma(undefined);
+          if (found?.signatures.length) setFirma((was) => ({ ...was, [f.sha256]: found }));
+        }
       } catch {
         setFileProblem(t('app.doc.f.tooLarge', { name: file.name, mb: String(MB) }));
       }
@@ -232,7 +246,7 @@ export const DocumentNew: React.FC = () => {
     if (!kind && !title && next[0]) setTitle(line(next[0].name.replace(/\.[^.]{1,8}$/, '')));
   };
 
-  const numbers = schema ? numbersOf(schema, typed) : undefined;
+  const numbers = schema ? numbersOf(schema, typed, tr.lang) : undefined;
   // A harvest date can't be later than today, the day the record is sealed (chain-details.ts).
   const today = localDay();
   const harvestBad = kind === 'harvest-lot' && harvested !== '' && !harvestDateOk(harvested, today);
@@ -246,9 +260,29 @@ export const DocumentNew: React.FC = () => {
   else if (!sealedTitle()) needs.push(t('app.doc.need.title'));
   if (!line(holder)) needs.push(t('app.doc.need.holder'));
   if (harvestBad) needs.push(t('app.doc.chain.need.harvested'));
-  if (numbers?.bad.length) needs.push(t('app.doc.need.numbers'));
+  if (numbers?.bad.length)
+    needs.push(
+      t('app.doc.need.numbers', {
+        fields: numbers.bad
+          .map((n) => SCHEMAS[schema]?.slots.find((sl) => sl.slot === n))
+          .map((sl) => (sl ? slotWords(sl.path, tr) : ''))
+          .filter(Boolean)
+          .join(t('app.pii.sep')),
+      }),
+    );
   else if (schema && !numbers?.any) needs.push(t(kind ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
   const missing = needs[0];
+
+  /** What each picked PDF's signatures were found to be, one block per signature, to seal with the notes. */
+  const firmaBlocks = (): string[] => {
+    const checked = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    return files.flatMap((f) =>
+      (firma[f.sha256]?.signatures ?? []).flatMap((r) => {
+        const b = firmaBlock(f.sha256, r, checked);
+        return b ? [b] : [];
+      }),
+    );
+  };
 
   const seal = async () => {
     setTried(true);
@@ -271,20 +305,23 @@ export const DocumentNew: React.FC = () => {
           .filter((r): r is NonNullable<typeof r> => !!r && !blocked(r))
           .map((r) => ({ recordId: r.id, name: line(r.strainName) || r.id })),
         holder: line(holder),
-        notes: kind
-          ? chainDetailNotes(
-              kind,
-              kind === 'harvest-lot'
-                ? { harvested, productForm: productFormValue(formChoice, formOther) }
-                : { planVersion },
-              chainNotes(
-                { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
-                site,
-                variety,
-                notes,
-              ),
-            )
-          : notes.trim(),
+        notes: firmaNotes(
+          kind
+            ? chainDetailNotes(
+                kind,
+                kind === 'harvest-lot'
+                  ? { harvested, productForm: productFormValue(formChoice, formOther) }
+                  : { planVersion },
+                chainNotes(
+                  { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
+                  site,
+                  variety,
+                  notes,
+                ),
+              )
+            : notes.trim(),
+          firmaBlocks(),
+        ),
         ...(numbers?.any ? { fieldSet: await makeFieldSet(schema, numbers.values) } : {}),
       });
       id = sealed.id;
@@ -391,6 +428,24 @@ export const DocumentNew: React.FC = () => {
                 }}
               />
             </Button>
+            {files.map((f) =>
+              firma[f.sha256] ? (
+                <Stack key={f.sha256} spacing={1} sx={{ mb: 1 }} data-firma-picked="">
+                  <FirmaFound check={firma[f.sha256]} name={f.name} />
+                  {firma[f.sha256].signatures.some((r) => r.status === 'digital' || r.status === 'electronic') && (
+                    <Typography variant="caption" color="text.secondary">
+                      {t('app.doc.firma.sealedWith')}
+                    </Typography>
+                  )}
+                </Stack>
+              ) : null,
+            )}
+            {checkingFirma && (
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+                <CircularProgress size={16} />
+                <Typography variant="body2">{t('app.doc.firma.checking', { name: checkingFirma })}</Typography>
+              </Stack>
+            )}
             {reading && (
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1 }}>
                 <CircularProgress size={16} />
@@ -442,6 +497,7 @@ export const DocumentNew: React.FC = () => {
                 typed={typed}
                 onTyped={setTyped}
                 bad={tried ? (numbers?.bad ?? []) : []}
+                why={numbers?.why}
                 bare
                 fixed
               />
@@ -457,6 +513,7 @@ export const DocumentNew: React.FC = () => {
               typed={typed}
               onTyped={setTyped}
               bad={tried ? (numbers?.bad ?? []) : []}
+              why={numbers?.why}
             />
           )}
           {!kind && (
@@ -697,6 +754,10 @@ export const DocumentNew: React.FC = () => {
               </Box>
             </Box>
           )}
+          {/* What travels in the check link, read for a person's details: a warning, never a refusal. */}
+          <PersonalDataWarning
+            texts={[title, issuer, reference, holder, notes, site, variety, formOther, planVersion, ...aboutNames]}
+          />
           {needs.length > 0 && (
             <Alert
               severity={tried ? 'warning' : 'info'}

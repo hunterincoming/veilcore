@@ -38,7 +38,8 @@ import {
 import { allRecords, renameTransactions, type StrainRecord } from '../../veilcore/records';
 import { claimLinkNow, readyClaimLink } from '../../veilcore/link-hashes';
 import { copyLink } from '../../veilcore/copy-link';
-import { SCHEMAS, shownNumber, storedNumber } from '../../veilcore/field-set';
+import { SCHEMAS, readNumber, shownNumber, type ReadNumber } from '../../veilcore/field-set';
+import { problemWords } from './NumbersFields';
 import { withMore, type MadeClaim } from '../../veilcore/claim-link';
 import { callWordKey, labWordsFor } from '../../veilcore/claim-call';
 import { CLAIMS_READY } from '../../veilcore/chain/config';
@@ -198,6 +199,14 @@ export const claimRawWords = (c: ClaimLine, tr: Translator): string => {
   ).trimEnd();
 };
 
+/**
+ * A bound typed to prove a number against, read as "Seal a document" reads numbers: the
+ * visitor's language decides ("1.379" is 1379 in Spanish, "12.345" with decimals is refused as
+ * ambiguous); other languages read as before.
+ */
+export const typedBound = (typed: string, scale: number, lang?: string): ReadNumber =>
+  typed.trim() === '' ? { ok: false, problem: 'format' } : readNumber(typed, scale, lang);
+
 export const ProveNumber: React.FC<{
   record: StrainRecord;
   labSignatureOk?: boolean;
@@ -275,7 +284,10 @@ export const ProveNumber: React.FC<{
   const sealed = BigInt(held.values[s.slot] ?? '0');
   // A fixed bound (ICAR's class bound) is the bound: never typed, never rounded.
   const fixed = offer?.fixed;
-  const bound = how === 'exactly' ? sealed : (fixed ?? storedNumber(typed, scale));
+  // Read the way "Seal a document" reads it (field-set.ts readNumber): "1.379" is 1379 in Spanish,
+  // and a dot that could be either is refused with both readings, never guessed.
+  const typedRead = typedBound(typed, scale, tr.lang);
+  const bound = how === 'exactly' ? sealed : (fixed ?? (typedRead.ok ? typedRead.value : undefined));
   const meets =
     bound !== undefined && (how === 'at-most' ? sealed <= bound : how === 'at-least' ? sealed >= bound : true);
   const earlier = offers ? [] : (record.claims ?? []).filter((c) => c.schema === held.schema && c.slot === s.slot);
@@ -468,9 +480,11 @@ export const ProveNumber: React.FC<{
               error={typed !== '' && bound === undefined}
               helperText={
                 typed !== '' && bound === undefined
-                  ? places === 0
-                    ? t('app.claim.boundBadWhole')
-                    : t('app.claim.boundBad', { places: String(places) })
+                  ? !typedRead.ok && typedRead.problem === 'ambiguous'
+                    ? problemWords('ambiguous', places, typed, tr)
+                    : places === 0
+                      ? t('app.claim.boundBadWhole')
+                      : t('app.claim.boundBad', { places: String(places) })
                   : ''
               }
               slotProps={{ htmlInput: { inputMode: 'decimal' } }}

@@ -703,10 +703,11 @@ export const ControlledQuestion: React.FC<{
       aria-labelledby="controlled-q"
       size="small"
     >
-      <ToggleButton value="yes" data-controlled="yes">
+      {/* At least 44 px each way (WCAG 2.5.5; a 390 px phone measured 28 × 39 before). */}
+      <ToggleButton value="yes" data-controlled="yes" sx={{ minWidth: 64, minHeight: 44 }}>
         {tr.t('app.lic.controlled.yes')}
       </ToggleButton>
-      <ToggleButton value="no" data-controlled="no">
+      <ToggleButton value="no" data-controlled="no" sx={{ minWidth: 64, minHeight: 44 }}>
         {tr.t('app.lic.controlled.no')}
       </ToggleButton>
     </ToggleButtonGroup>
@@ -724,6 +725,7 @@ export const ControlledWarnings: React.FC<{ tr: Translator }> = ({ tr }) => (
     <Stack spacing={0.75}>
       <span>{tr.t('app.lic.controlled.border')}</span>
       <span>{tr.t('app.lic.controlled.japan')}</span>
+      <span data-controlled-argentina="">{tr.t('app.lic.controlled.argentina')}</span>
       <span>{tr.t('app.lic.controlled.regulator')}</span>
       <span>{tr.t('app.lic.controlled.courts')}</span>
     </Stack>

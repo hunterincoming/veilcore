@@ -233,7 +233,11 @@ const viability = (d: ResultDraft): ViabilityResult => {
  * The input to sign for a draft, and, for a DNA mark, the opening the lab must keep. Throws a
  * LabResultProblem naming the field to fix.
  */
-export const draftToInput = (d: ResultDraft, labName: string): { input: LabResultInput; opening?: MarkOpening } => {
+export const draftToInput = (
+  d: ResultDraft,
+  labName: string,
+  lang?: string,
+): { input: LabResultInput; opening?: MarkOpening } => {
   const subject = code(d.subject, 'subject');
   let result: LabResultStatement['result'];
   let values: (bigint | null)[] | undefined;
@@ -241,7 +245,8 @@ export const draftToInput = (d: ResultDraft, labName: string): { input: LabResul
   switch (d.kind) {
     case 'numbers': {
       if (!d.form) bad('form', 'Choose the form of the numbers.');
-      const n = numbersOf(d.form, d.typed);
+      // Read the way the form showed it ("1.379" is 1379 in Spanish): field-set.ts readNumber.
+      const n = numbersOf(d.form, d.typed, lang);
       if (n.bad.length || !n.any) bad('calls', 'Type the numbers exactly as in your report.');
       result = { form: d.form };
       values = n.values;
@@ -332,13 +337,15 @@ export const tryDraft = (
   d: ResultDraft,
   labName: string,
   viabilityOn: boolean = VIABILITY_RESULTS_ENABLED,
+  /** The language the numbers were typed in (field-set.ts readNumber), as the form read them. */
+  lang?: string,
 ): { ok: true; input: LabResultInput; opening?: MarkOpening } | { ok: false; code: ProblemCode; message: string } => {
   // A viability result is signed only where it is switched on (config/network.ts): the forms
   // don't offer it elsewhere, and nothing else gets one past here.
   if (d.kind === 'viability' && !viabilityOn)
     return { ok: false, code: 'kind', message: 'Viability results are on the test network only.' };
   try {
-    return { ok: true, ...draftToInput(d, labName) };
+    return { ok: true, ...draftToInput(d, labName, lang) };
   } catch (e) {
     return { ok: false, ...problemOf(e) };
   }

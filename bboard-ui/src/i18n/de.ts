@@ -633,7 +633,7 @@ export const de: Strings = {
   'm.home.next': 'Weiter',
   'm.home.custody.t': 'Wir können Ihre Datensätze nicht lesen: Sie erreichen uns verschlossen.',
   'm.home.custody.p1':
-    'Das Material selbst zu registrieren heißt, es herzugeben. Mit VeilCore verlassen Ihre DNA-Dateien Ihren Computer nie.',
+    'VeilCore ersetzt keine amtliche Eintragung. Sie geben nichts ab: Ihre DNA-Dateien verlassen Ihren Computer nie.',
   'm.home.custody.p2':
     'Die Angaben des Datensatzes erreichen unseren Server verschlossen, der Name eingeschlossen, und wir haben den Schlüssel nicht.',
   'm.home.ex.label': 'Ein Beispieldatensatz, kein echter.',

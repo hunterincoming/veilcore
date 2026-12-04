@@ -153,7 +153,12 @@ describe('the record app in every language', () => {
       es: /\bposee|\bposeer|\bposeí|propiedad|propietari|dueñ/i,
     };
     for (const [lang, dict] of [['en', EN], ...Object.entries(TRANSLATIONS)] as [Lang, Record<string, string>][])
-      for (const [k, v] of Object.entries(dict)) expect(OWN[lang].test(v), `${lang} ${k}: ${v}`).toBe(false);
+      for (const [k, v] of Object.entries(dict))
+        // An official register's own name is a name, not our wording (INASE's RNPC, legal review 3 Dec 2026).
+        expect(
+          OWN[lang].test(v.replace(/Registro Nacional de la Propiedad de Cultivares/g, '')),
+          `${lang} ${k}: ${v}`,
+        ).toBe(false);
   });
 
   it('never claims nothing leaves the device; the receipt and Ask say only the approved sentence', () => {

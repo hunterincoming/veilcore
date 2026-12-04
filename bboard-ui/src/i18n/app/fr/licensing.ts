@@ -618,6 +618,8 @@ export const licensing = {
     'Faire passer du cannabis ou son matériel végétal par une frontière d’État ou nationale est un délit presque partout, même entre deux États américains où il est légal dans les deux. Limitez le territoire à là où vous pouvez tous deux le cultiver et le vendre légalement, et n’expédiez rien par-delà une frontière.',
   'app.lic.controlled.japan':
     'Au Japon, cultiver, vendre ou consommer du cannabis sans autorisation est un délit. N’utilisez pas ceci pour un accord au Japon.',
+  'app.lic.controlled.argentina':
+    'En Argentine, vendre ou céder des graines, boutures ou plants de cannabis exige que la variété soit inscrite au Registro Nacional de Cultivares de l’INASE, et une autorisation (INASE, ARICCAME ou le programme de la Ley 27.350). Sans cela, un accord peut être nul et l’activité, un délit (Ley 23.737). Sans titre du Registro Nacional de la Propiedad de Cultivares, il n’y a pas de droit d’obtenteur : ce que vous signez ici n’est qu’un contrat. Faites-le relire par un avocat avant de l’utiliser.',
   'app.lic.controlled.regulator':
     'Une redevance sur les ventes peut devoir être déclarée au régulateur du cannabis du licencié.',
   'app.lic.inv.revokeNote':

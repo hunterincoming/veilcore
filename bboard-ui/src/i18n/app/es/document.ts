@@ -126,7 +126,9 @@ export const document = {
   'app.doc.nums.which': 'Qué números',
   'app.doc.nums.none': 'Ninguno',
   'app.doc.nums.bad': 'Un número con como máximo {places} decimales, como 0,21.',
-  'app.doc.need.numbers': 'Uno de los números no cabe en este formulario. Corríjalo o bórrelo.',
+  'app.doc.need.numbers': 'Uno de los números no cabe en este formulario ({fields}). Corríjalo o bórrelo.',
+  'app.doc.nums.ambiguous': '«{v}» puede ser {a} o {b}. Escriba {a} sin puntos de miles, o {b} con coma decimal.',
+  'app.doc.nums.badFormat': 'Escriba solo el número, sin puntos de miles: 51200, o 12,5.',
   'app.doc.need.aNumber': 'Escriba al menos un número, o elija «Ninguno».',
   'app.doc.schema.potency': 'Potencia de cannabinoides',
   'app.doc.schema.seed-quality': 'Calidad de semilla',
@@ -266,9 +268,9 @@ export const document = {
   'app.doc.local.backupNow':
     'Sellado. Ahora guarde una copia de seguridad y compruébela: hasta entonces, la única copia de este registro está en este navegador.',
   'app.doc.local.backupMissing':
-    'Esa copia de seguridad no contiene sus documentos guardados solo en este dispositivo. Guarde una nueva y compruébela.',
+    'Esa copia de seguridad no contiene sus registros guardados solo en este dispositivo. Guarde una nueva y compruébela.',
   'app.doc.local.backupFailed':
-    'No se pudo crear la copia de seguridad: un documento guardado solo en este dispositivo no se pudo incluir. No se guardó nada.',
+    'No se pudo crear la copia de seguridad: un registro guardado solo en este dispositivo no se pudo incluir. No se guardó nada.',
   'app.doc.local.noCorrect':
     'Un registro guardado solo en este dispositivo no se puede corregir. Selle el documento de nuevo como un registro nuevo.',
   'app.doc.local.unreadable.title': 'No se pudo leer un registro de este dispositivo',

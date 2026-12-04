@@ -198,7 +198,8 @@ export const ResultForm: React.FC<{
             onSchema={(id) => onDraft({ ...d, form: id, typed: {} })}
             typed={d.typed}
             onTyped={(typed) => set('typed', typed)}
-            bad={d.form ? numbersOf(d.form, d.typed).bad : []}
+            bad={d.form ? numbersOf(d.form, d.typed, tr.lang).bad : []}
+            why={d.form ? numbersOf(d.form, d.typed, tr.lang).why : {}}
             forms={LAB_SCHEMAS}
             bare
           />
