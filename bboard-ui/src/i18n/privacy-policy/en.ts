@@ -219,6 +219,9 @@ export const policyEn = {
   'm.pp.others.backblaze.n': 'Backblaze B2',
   'm.pp.others.backblaze.does': 'Stores our backups',
   'm.pp.others.backblaze.gets': 'Encrypted files it can’t open',
+  'm.pp.others.google.n': 'Google (email)',
+  'm.pp.others.google.does': 'Handles email to and from hunter@veilcore.org',
+  'm.pp.others.google.gets': 'Messages you send us, with your email address. Nothing from the site or the registry.',
   'm.pp.others.labsite.n': 'A lab’s own website',
   'm.pp.others.labsite.does': 'If a lab names its website, our registry checks daily that it lists the lab’s key',
   'm.pp.others.labsite.gets': 'A request from our registry. Nothing about you.',
@@ -253,6 +256,24 @@ export const policyEn = {
   'm.pp.rights.ask.t': 'Ask us',
   'm.pp.rights.ask.p':
     'Write to hunter@veilcore.org to ask what we hold about you, or to have it deleted or corrected. Include the IDs of the records it is about: our server finds records by their IDs or your holder key, not by your name.',
+
+  // Ley 25.326 art. 6 (what to tell a person), art. 12 (sending data abroad), arts. 14 and 16
+  // (answer times); Res. AAIP 14/2018 (the authority's notice, PrivacyPolicy.tsx AAIP_LEGEND).
+  'm.pp.ar.t': 'If you are in Argentina',
+  'm.pp.ar.who':
+    'Argentina’s Personal Data Protection Law (Law 25.326) applies to the personal data we hold about you. Those responsible for it are VeilCore’s founders, who run this website, the registry and the fee sponsor. Write to us at hunter@veilcore.org.',
+  'm.pp.ar.what':
+    'That data is described above: what our server can read about your records, a one-way digest of your holder key, your IP address in our hosts’ request logs, and your email address if you write to us. What you type into a record reaches us locked, and we don’t have the key. We use this data only to run VeilCore: to date your records, keep them, show what you choose to show, and limit abuse. Giving it is up to you, but without it we can’t date a record. If what you give is wrong, the dated record is wrong too; you correct it by sealing a new one.',
+  'm.pp.ar.health':
+    'Don’t put health data into VeilCore, such as patients’ names, ID numbers, diagnoses or treatments. It isn’t built for that.',
+  'm.pp.ar.abroad':
+    'Your data is handled outside Argentina. Railway (our registry, fee sponsor and relay) and Backblaze B2 (our backups) store it in the United States. Vercel (this website) is also a company in the United States, and so is DigiCert, one of the timestamp authorities. If you email us, your message is held by Google, our email provider, also a US company. The other services in the table above may also be outside Argentina.',
+  'm.pp.ar.basis':
+    'The AAIP, Argentina’s data protection authority, does not list the United States among the countries with adequate protection. The basis for sending your data there is your consent: use VeilCore only if you agree to it. An organisation in Argentina that is responsible for data it keeps in VeilCore can ask us for a written agreement with the model clauses approved by Res. AAIP 188/2026.',
+  'm.pp.ar.rights':
+    'You can ask us for access to your personal data, and to correct or delete it (Law 25.326, arts. 14 and 16). Write to hunter@veilcore.org with the IDs of your records. We answer a request for access within 10 calendar days, and a request to correct or delete within 5 working days. Access is free of charge. A sealed record is corrected by sealing a new one, and what is on Midnight or Bitcoin can’t be deleted (above). What is already in our encrypted backups from before your request stays there until those backups are removed (above).',
+  'm.pp.ar.legend':
+    'Argentine law (Res. AAIP 14/2018) requires the notice below, in Spanish. It says that the Agency for Access to Public Information (AAIP), which oversees Law 25.326, handles complaints from anyone whose personal data rights have been breached.',
 
   'm.pp.changes.t': 'Changes to this policy',
   'm.pp.changes.p': 'We will post any change here, with its date, before it applies.',

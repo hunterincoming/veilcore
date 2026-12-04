@@ -7,7 +7,9 @@ it goes in; if a word here is wrong, change it here and in every file in the sam
 Japanese, Spanish, German and French were reviewed against the official and industry sources
 below, not by a fluent human reviewer, and switched on by the founder's decision on
 19 November 2026 ([translations/README.md](translations/README.md), "Sign-off"). The English
-is the source text, and the terms of use say the English governs.
+is the source text. The terms of use say the Spanish governs for users in Argentina and the
+English for everyone else (`m.terms.governs`), so the Spanish terms (`i18n/terms/es.ts`) are a
+legal text: change them with the English, in the same pull request.
 
 ## Rules for every language
 

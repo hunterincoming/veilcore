@@ -233,6 +233,44 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
 - **Ask us**: hunter@veilcore.org, with record IDs (the registry finds records by ID or holder
   key, not by name).
 
+### If you are in Argentina
+
+Added 4 December 2026 (Ley 25.326 and Res. AAIP 14/2018), in all five languages, `m.pp.ar.*`;
+the terms of use got a matching section (`m.terms.ar.*`) and now say the Spanish text governs
+for users in Argentina (`m.terms.governs`, Ley 24.240 and CCyC art. 985: terms a consumer can
+read on their own).
+
+- **Who is responsible** (art. 6): "VeilCore's founders", as "Who we are" says, with
+  hunter@veilcore.org. Art. 6 also asks for the responsible party's domicile: there is none to
+  give until the company exists (question 21).
+- **What data, what for, voluntary** (art. 6): points to the tables above; use limited to
+  dating, keeping, showing what the holder chooses and limiting abuse (the registry's in-memory
+  rate limits: `m.pp.server.logs`).
+- **No health data**: a plain line. Nothing in the code reads or asks for health data; the
+  authority pack's patient count is never saved or sent (`AuthorityPackPage.tsx`).
+- **Abroad** (art. 12): names only what the code uses on veilcore.org. Railway (registry,
+  sponsor, relay; the services run in the US, California) and Backblaze B2 (backups, `backup.mjs`;
+  bucket region us-east-005) "store it in the United States", as the founders confirmed on
+  3 Dec 2026. Vercel (site and `keys.veilcore.org`) and DigiCert (a timestamp authority,
+  `config/tsa-pins.json`) are named as US companies only: Vercel's region is not confirmed.
+  Email to hunter@veilcore.org is held by Google (Google Workspace), also a US company, now a
+  row in "Who else handles data". FreeTSA, mempool.space and blockstream.info are in the table
+  and "may also be outside Argentina": their country is not stated. Hugging Face is not named:
+  Ask's model download is off on veilcore.org (above).
+- **Basis for the transfer** (art. 12): the US is not on the AAIP's adequacy list (Disp. 60/2016,
+  Res. AAIP 34/2019). The page says the basis is the person's consent ("use VeilCore only if you
+  agree"), and that an Argentine organisation responsible for data it keeps in VeilCore can ask
+  for a written agreement with the Convention 108 model clauses (Res. AAIP 188/2026, B.O.
+  25 Nov 2026). Question 22.
+- **Rights and answer times**: access within 10 calendar days (art. 14 inc. 2), correction or
+  deletion within 5 working days (art. 16 inc. 2); access free of charge; what is already in the
+  encrypted backups from before a request stays until those backups are removed. "What data"
+  also says that wrong data makes a wrong dated record, corrected by sealing a new one (art. 4,
+  accuracy).
+- **The AAIP notice**: Res. AAIP 14/2018 art. 3, word for word in Spanish
+  (`PrivacyPolicy.tsx` `AAIP_LEGEND`), on every language's page, with a line in the reader's
+  language saying what it is.
+
 ### Changes to this policy
 
 Posted on the page, with the date, before they apply.
@@ -299,8 +337,8 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
    with ID, proof code and time kept; anchors, proofs, published signatures and locked backups
    kept) acceptable under GDPR Article 17, the CCPA, Japan's APPI and Switzerland's FADP, and how
    must we say it?
-7. **Where the servers are.** Which regions do Vercel, Railway, Blockfrost and Backblaze use
-   for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
+7. **Where the servers are.** Railway (US, California) and Backblaze B2 (us-east-005) are
+   confirmed. Which regions do Vercel and Blockfrost use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
    contractual clauses or similar)? Do we have each provider's data processing terms?
 8. **Provider logs.** Vercel and Railway log addresses and requests. For how long, and must
    we name that period on the page?
@@ -332,3 +370,13 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
 20. **Rights wording.** The page says how to ask for access, deletion and correction by email.
     Must it name a supervisory authority, a response deadline, or the right to object and to
     portability in those words?
+21. **Argentina: the responsible party's domicile.** Ley 25.326 art. 6 asks for the identity and
+    domicile of whoever is responsible for the database. The page names VeilCore's founders and
+    an email address only. Once the company exists, add its legal name and address (and decide
+    whether a local representative is needed under any reform then in force).
+22. **Argentina: the basis for sending data to the US.** The page relies on consent ("use
+    VeilCore only if you agree") and offers organisations the Res. AAIP 188/2026 model clauses.
+    Is consent by use "express" enough under Ley 25.326 art. 12 and Decreto 1558/2001, or does
+    VeilCore need a tick box before a first save for people in Argentina (a product change,
+    under the complexity budget)? Which module of the clauses fits an association that is
+    itself responsible for its data?

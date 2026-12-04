@@ -219,6 +219,10 @@ export const policyDe: PolicyStrings = {
   'm.pp.others.backblaze.n': 'Backblaze B2',
   'm.pp.others.backblaze.does': 'Bewahrt unsere Sicherungskopien auf',
   'm.pp.others.backblaze.gets': 'Verschlüsselte Dateien, die es nicht öffnen kann',
+  'm.pp.others.google.n': 'Google (E-Mail)',
+  'm.pp.others.google.does': 'Verwaltet die E-Mails an und von hunter@veilcore.org',
+  'm.pp.others.google.gets':
+    'Nachrichten, die Sie uns senden, mit Ihrer E-Mail-Adresse. Nichts von der Website oder dem Register.',
   'm.pp.others.labsite.n': 'Die eigene Website eines Labors',
   'm.pp.others.labsite.does':
     'Nennt ein Labor seine Website, prüft unser Register täglich, ob sie den Schlüssel des Labors aufführt',
@@ -256,6 +260,22 @@ export const policyDe: PolicyStrings = {
   'm.pp.rights.ask.t': 'Uns fragen',
   'm.pp.rights.ask.p':
     'Schreiben Sie an hunter@veilcore.org, um zu erfahren, was wir über Sie aufbewahren, oder um es löschen oder berichtigen zu lassen. Nennen Sie die IDs der betroffenen Datensätze: Unser Server findet Datensätze über ihre IDs oder Ihren Inhaberschlüssel, nicht über Ihren Namen.',
+
+  'm.pp.ar.t': 'Wenn Sie in Argentinien sind',
+  'm.pp.ar.who':
+    'Für die personenbezogenen Daten, die wir über Sie haben, gilt das argentinische Datenschutzgesetz (Gesetz 25.326). Verantwortlich dafür sind die Gründer von VeilCore, die diese Website, das Register und den Gebührendienst betreiben. Schreiben Sie uns an hunter@veilcore.org.',
+  'm.pp.ar.what':
+    'Diese Daten sind oben beschrieben: was unser Server über Ihre Datensätze lesen kann, ein Einweg-Hash Ihres Inhaberschlüssels, Ihre IP-Adresse in den Anfrageprotokollen unserer Hoster und Ihre E-Mail-Adresse, wenn Sie uns schreiben. Was Sie in einen Datensatz eingeben, erreicht uns verschlüsselt, und wir haben den Schlüssel nicht. Wir nutzen diese Daten nur, um VeilCore zu betreiben: um Ihre Datensätze zu datieren, aufzubewahren, zu zeigen, was Sie zeigen wollen, und Missbrauch zu begrenzen. Ob Sie sie angeben, entscheiden Sie, aber ohne sie können wir keinen Datensatz datieren. Wenn Ihre Angaben falsch sind, ist auch der datierte Datensatz falsch; Sie berichtigen ihn, indem Sie einen neuen versiegeln.',
+  'm.pp.ar.health':
+    'Tragen Sie keine Gesundheitsdaten in VeilCore ein, etwa Namen, Ausweisnummern, Diagnosen oder Behandlungen von Patienten. Dafür ist VeilCore nicht gemacht.',
+  'm.pp.ar.abroad':
+    'Ihre Daten werden außerhalb Argentiniens verarbeitet. Railway (unser Register, der Gebührendienst und das Relais) und Backblaze B2 (unsere Sicherungskopien) speichern sie in den Vereinigten Staaten. Vercel (diese Website) ist ebenfalls ein Unternehmen in den Vereinigten Staaten, ebenso DigiCert, eine der Zeitstempelstellen. Wenn Sie uns schreiben, liegt Ihre Nachricht bei Google, unserem E-Mail-Anbieter, ebenfalls einem Unternehmen in den Vereinigten Staaten. Die übrigen Dienste in der Tabelle oben können ebenfalls außerhalb Argentiniens sein.',
+  'm.pp.ar.basis':
+    'Die AAIP, die argentinische Datenschutzbehörde, führt die Vereinigten Staaten nicht unter den Ländern mit angemessenem Schutzniveau. Grundlage dafür, Ihre Daten dorthin zu senden, ist Ihre Einwilligung: Nutzen Sie VeilCore nur, wenn Sie damit einverstanden sind. Eine Organisation in Argentinien, die für Daten verantwortlich ist, die sie in VeilCore aufbewahrt, kann von uns eine schriftliche Vereinbarung mit den Standardvertragsklauseln verlangen, die die Res. AAIP 188/2026 genehmigt hat.',
+  'm.pp.ar.rights':
+    'Sie können von uns Auskunft über Ihre personenbezogenen Daten verlangen und deren Berichtigung oder Löschung (Gesetz 25.326, Art. 14 und 16). Schreiben Sie an hunter@veilcore.org, mit den IDs Ihrer Datensätze. Eine Auskunftsanfrage beantworten wir innerhalb von 10 Kalendertagen, eine Anfrage auf Berichtigung oder Löschung innerhalb von 5 Werktagen. Die Auskunft ist kostenlos. Ein versiegelter Datensatz wird berichtigt, indem Sie einen neuen versiegeln, und was auf Midnight oder Bitcoin ist, lässt sich nicht löschen (siehe oben). Was bereits in unseren verschlüsselten Sicherungskopien von vor Ihrer Anfrage ist, bleibt dort, bis diese Kopien entfernt werden (siehe oben).',
+  'm.pp.ar.legend':
+    'Argentinisches Recht (Res. AAIP 14/2018) verlangt den folgenden Hinweis auf Spanisch. Er besagt, dass die Agentur für den Zugang zu öffentlichen Informationen (AAIP), die über das Gesetz 25.326 wacht, Beschwerden aller bearbeitet, deren Rechte beim Schutz personenbezogener Daten verletzt wurden.',
 
   'm.pp.changes.t': 'Änderungen dieser Erklärung',
   'm.pp.changes.p': 'Jede Änderung veröffentlichen wir hier mit ihrem Datum, bevor sie gilt.',
