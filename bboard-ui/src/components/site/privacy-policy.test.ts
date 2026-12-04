@@ -280,6 +280,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore:license-code:v1': 'a hashing label',
   'veilcore:offer-id:v1:': 'a hashing label',
   'veilcore:party:': 'a hashing label',
+  'veilcore:holder-key:v1:': 'a hashing label (a key’s stored form at the registry, hand-over.ts)',
   'veilcore:v1:dnapair': 'a hashing label',
   'veilcore:v1:lab-results:x25519': 'a hashing label',
   'veilcore:vault-id:v1:': 'a hashing label',
