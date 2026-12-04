@@ -6,7 +6,8 @@
 // Two kinds of line, two choices, made by the sender on every send (review of #254, F1):
 //
 //   - Agreements and permits (country of origin, SMTA, IRCC, permit, permanent ID, Multilateral
-//     System status, biological status, collecting source, variety registration). The law expects
+//     System status, biological status, collecting source, variety registration, granted or
+//     pending). The law expects
 //     these to go with the material (SMTA 6.4 and 6.5; EU Regulation 511/2014 Art. 4(3): keep the
 //     information, the place of access included, and pass it on to the next user). Sent unless the
 //     sender unticks them. A country alone names no community, and an IRCC number carries it anyway
@@ -64,6 +65,7 @@ export const AGREEMENT_FIELDS: readonly OriginField[] = [
   'sampStat',
   'collSrc',
   'registration',
+  'registrationPending',
 ];
 
 /** Lines that can name a people or a place: sent only when the sender ticks them, on that send. */

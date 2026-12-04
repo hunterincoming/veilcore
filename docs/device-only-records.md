@@ -61,12 +61,18 @@ line.
 
 - **A parent kept on this device only ticks it, and it can't be unticked.** The parents are sealed
   into the record; an ordinary record would send that parent's name and ID to VeilCore in its
-  locked copy ("Named by another record" below). The box says why.
+  locked copy ("Named by another record" below). The box says why. Taking that parent off the form
+  again leaves it ticked (the draft's own mark, `device-only-plant.ts` `withParents`): only the
+  holder unticking it turns it off, after the same question as for a next generation below.
 - **"Add the next generation" from such a plant starts ticked by itself**, by the draft's own mark
   (`log-flow-state.ts` `nextStageDraft`), not only through the linked parent: taking the parent off
   the form leaves it ticked. Only the holder unticking it turns it off, and then the screen first
   says what would be sent (its name, "Bred by", species, notes and where it came from, in a locked
-  copy) and asks.
+  copy) and asks; nothing changes unless the holder says yes.
+- **The off switch never undoes this.** With `DEVICE_ONLY_PLANTS_ENABLED` off, the box isn't
+  offered on a new plant, but a plant that comes from one kept here (its next generation, or a
+  parent kept here picked for it) still shows the box, still ticked, and is still kept here
+  (`device-only-plant.ts` `fromKeptHere`).
 - **The review screen says so**, in a line above the button, and that sealing does not date-stamp
   the key. The usual "sealing date-stamps the key" receipt is not shown for it.
 - **After sealing**: no key date stamp screen and no lab report screen. Straight to "save a backup
@@ -428,6 +434,10 @@ still holds it.
   ordinary plant can't name it as a parent, a plant kept here can; the backup carries it and a
   restore in an empty browser keeps it here; an animal is still refused, on sealing and in a
   restore; its evidence bundle's `verify.html` works its proof code out offline.
+- `bboard-ui/src/components/flow/device-only-plant.test.ts` (the plant form's box), with the
+  switch on and off: a next generation, or a plant whose picked parent kept here was taken off
+  again, stays kept here and asks before unticking; the mark survives a saved draft; ordinary
+  parents and animals change nothing.
 - `bboard-ui/e2e/device-only-plant.spec.ts`: the box under "More" on the plant form, the review
   line, straight to the backup step, the stand-in registry sent the dating row and nothing typed,
   the plant's page (what works, what isn't offered and why), and its check link opened in an empty

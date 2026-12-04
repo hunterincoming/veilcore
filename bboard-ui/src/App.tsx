@@ -7,6 +7,8 @@ import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Home } from './components/site/Home';
 import { Founders, VerifyLookup } from './components/site/Founders';
 import { Curtain } from './components/site/Curtain';
+import { NavProgress, trackLoad } from './components/site/NavProgress';
+import { hasRecordsHere } from './components/site/returning';
 import { Privacy } from './components/site/Privacy';
 import { NotFound } from './components/site/NotFound';
 import { HomeScreenStart } from './components/site/HomeScreenStart';
@@ -54,6 +56,9 @@ import type { StringKey } from './i18n/en';
 // keeps the current page on screen until the next one has loaded (a transition), so no
 // page goes blank in between, and focus moves only once the new page is there.
 type Preloadable = { preload: () => Promise<unknown> };
+// Each page can also be fetched ahead of a tap (prefetch: its code only, never the circuit), and
+// what a page waits for as it draws is counted for the bar across the top (site/NavProgress.tsx),
+// so a tap on a slow network shows at once that something is happening.
 const loadCircuit = () => import('./veilcore/commitment').then((m) => m.loadFingerprintCircuit());
 const page = <P extends object = object>(
   load: () => Promise<Record<string, unknown>>,
@@ -75,7 +80,15 @@ const page = <P extends object = object>(
     );
     return files;
   };
-  return Object.assign(lazy(preload), { preload });
+  const prefetch = () =>
+    load().then(
+      () => undefined,
+      () => undefined,
+    );
+  return Object.assign(
+    lazy(() => trackLoad(preload())),
+    { preload, prefetch },
+  );
 };
 const AppHome = page(() => import('./components/flow/AppHome'), 'AppHome', 'wait');
 const RecordDetail = page(() => import('./components/RecordDetail'), 'RecordDetail', 'wait');
@@ -711,11 +724,59 @@ export const preloadPage = (pathname: string): Promise<unknown> => {
   return Promise.all(wanted);
 };
 
+/**
+ * The connection asks for little data: the browser's Save-Data setting, or a 2G-class network
+ * (Network Information API, where the browser has it). Nothing is fetched ahead then.
+ */
+export const savingData = (
+  conn: { saveData?: boolean; effectiveType?: string } | undefined = (
+    globalThis.navigator as { connection?: { saveData?: boolean; effectiveType?: string } } | undefined
+  )?.connection,
+): boolean => conn?.saveData === true || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g';
+
+/**
+ * After the landing page is up and the phone is idle: fetch the code behind its two buttons,
+ * "Make a record" (/new) and "Your records" (/records), so a tap opens them without waiting on the
+ * network (mobile-data review: 6.4 to 6.9 s from the tap on slow 4G). Code only; the fingerprint
+ * circuit too only for someone who already has records here, who is likeliest to open them.
+ * Measured on a local build (3 Dec 2026, bytes over the wire): about 650 KB for a new visitor,
+ * about 660 KB with the circuit for someone with records. Never when the connection asks to
+ * save data, or on 2G.
+ */
+export const prefetchAppPages = (lang: string, returning = hasRecordsHere()): Promise<unknown> | undefined => {
+  if (savingData()) return undefined;
+  return Promise.all([
+    LogFlow.prefetch(),
+    returning ? AppHome.preload().catch(() => undefined) : AppHome.prefetch(),
+    layoutParts().catch(() => undefined),
+    import('./i18n/app')
+      .then((m) => (lang === 'en' ? undefined : m.loadAppStrings(lang as never)))
+      .catch(() => undefined),
+  ]);
+};
+
+const PrefetchFromLanding: React.FC = () => {
+  const { pathname } = useLocation();
+  const { lang } = useI18n();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || pathname !== '/') return;
+    done.current = true;
+    const go = () => void prefetchAppPages(lang);
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(go, { timeout: 4000 });
+    else setTimeout(go, 2000);
+  }, [pathname, lang]);
+  return null;
+};
+
 const App: React.FC = () => (
   <MotionConfig reducedMotion="user">
     <RouteCase />
     <PageTitle />
     <NewPageFocus />
+    <NavProgress />
+    <PrefetchFromLanding />
     <Curtain preload={preloadPage} />
     <Suspense fallback={null}>
       {/* An iPhone Home Screen launch with nothing in its own storage: says nothing is lost, first

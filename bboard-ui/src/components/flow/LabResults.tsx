@@ -38,7 +38,7 @@ import {
   type StrainRecord,
 } from '../../veilcore/records';
 import type { LabNumbers } from '../../veilcore/lab-numbers';
-import { SCHEMAS, shownNumber } from '../../veilcore/field-set';
+import { SCHEMAS, shownNumberIn } from '../../veilcore/field-set';
 import { schemaWords, slotWords } from '../document/NumbersFields';
 import { rowStateOf } from '../../veilcore/api-store';
 import type { RecordKeys } from '../../veilcore/record-keys';
@@ -530,7 +530,8 @@ const SignedNumbers: React.FC<{ numbers?: LabNumbers | LabResultBundle; problem?
         .map((s) => (
           <Typography key={s.slot} variant="body2">
             {slotWords(s.path, tr)}:{' '}
-            <b>{shownNumber(numbers.record.fieldSet.values[s.slot] as string, s.scale ?? 1)}</b> {s.unit ?? ''}
+            <b>{shownNumberIn(numbers.record.fieldSet.values[s.slot] as string, s.scale ?? 1, tr.lang)}</b>{' '}
+            {s.unit ?? ''}
           </Typography>
         ))}
       {have ? (
@@ -1135,6 +1136,8 @@ export const SendResultsPanel: React.FC<{
           const d = tryDraft(
             { ...res, subject, ...(earlier ? { replaces: earlier, reason: 'correction' as const } : {}) },
             attester.displayName ?? '',
+            undefined,
+            tr.lang,
           );
           if (!d.ok) {
             setResProblem(d.code);
