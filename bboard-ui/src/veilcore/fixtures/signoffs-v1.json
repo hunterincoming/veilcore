@@ -3310,6 +3310,43 @@
    }
   },
   {
+   "name": "a reason with a lone surrogate, which is not text",
+   "object": {
+    "@context": [
+     "https://www.w3.org/ns/credentials/v2"
+    ],
+    "type": [
+     "VerifiableCredential",
+     "VeilCoreSignoff"
+    ],
+    "issuer": "urn:veilcore:org:94ec2736b6fe21aed999a9cf4c8602b8",
+    "credentialSubject": {
+     "format": "veilcore/signoff/v1",
+     "charter": "a1453f4fde0daaf57b72721424308f3fc5fa94a1a4ace17d9f38e7cae5a8ab37",
+     "personId": "2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+     "subject": "0101010101010101010101010101010101010101010101010101010101010101",
+     "meaning": "rejected",
+     "reason": "bad <U+D800> text",
+     "signedAt": "2027-03-02T09:59:55+01:00",
+     "timeZone": "Europe/Berlin",
+     "seq": 1
+    },
+    "proof": [
+     {
+      "type": "DataIntegrityProof",
+      "cryptosuite": "eddsa-jcs-2022",
+      "verificationMethod": "did:key:z6MkpeLKcpTQyE5qFR3miQgbki2nYirD5GZeqJd94MAkUmp3#z6MkpeLKcpTQyE5qFR3miQgbki2nYirD5GZeqJd94MAkUmp3",
+      "proofPurpose": "assertionMethod",
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "proofValue": "z5zEbL7aP3kdNDtb8qKKXPnfwBczmg6ny2mGHKz6DTz886vqumEiQiAJmGxKye7bqZTnNyzCcA7H8xeNGGbZN95kh"
+     }
+    ]
+   },
+   "loneSurrogate": "<U+D800>"
+  },
+  {
    "name": "nested more than 16 levels deep",
    "object": {
     "@context": [
@@ -60747,6 +60784,4096 @@
       "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
       "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e"
      ],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "a reinstatement that falls is never the reason a dead key exempts its owner: the fixed point runs before each wait ends",
+   "input": {
+    "org": "38bf1e916e57630b706f2207e5c9fc33",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "38bf1e916e57630b706f2207e5c9fc33"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z66eCGUWTHikUZsQsiMxPkgtAYCXd6ZsxkZHRpBdruX4fpso94ok8837ttojvve52iEJGZpadJQvPufzjWgwVdvUG"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z34B7YZpitqAyyD2eRo9BWyHEzz6D8nJ8Dooa5LBTcUjnHSdnhjDoQMKM7KbTNZ9fqNZDGQpVa6o53uQPC47ofDC6"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4LetuEFMfLLBQBRfPWMr39zaP9Lcrcd7reJ5vL3SC2sqE2B4McWnsNggJomNEuNUHXwfsXuCZsgF6xBkf6tE65R"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+       "change": "suspend",
+       "reason": "stolen",
+       "signedAt": "2027-02-27T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5qNAHMGS9fCHjdmwZtJzKpWQdqCoanZdMhMWRUAGiYQ74c6c5V8zUbskgoSFYjXmpm4CNF1MHCCoiUwGebgFnspS"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z44XBvtZngK3swDMozts8CZz4SEUfmMzeVzjxxWBvxdZbPwWAFDx44nJtF9cxmF9dJjSB35vTdLsBr6hFNbpbwvar"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+       "change": "reinstate",
+       "lifts": "7d062fef83d3d8433ca3acb62a13bf5e2f48f6b70b1702bd74d65e11e82841ac",
+       "reason": "r",
+       "signedAt": "2027-02-28T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zqqMGBDZgeDnnPMvMp8DgZCkJg7nBYqK5o7B1Z9VBVZCy5r1ptKTci4DkTQ3vQUSk2XKmmWZpJS9N2Hw8wzLGwnQ"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3Tf1zfPQiiNhVLJzRksqqJ3P3pB5ft9UBxq26neto6BGMuSCrnveN4t82i6tuEp9Kgzz7y6vEntUEcUNfXDhCiTZ"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+       "staffKey": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+       "change": "suspend",
+       "reason": "A stolen",
+       "compromisedFrom": "2027-02-20T00:00:00Z",
+       "signedAt": "2027-03-01T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5NnkRJaPgXCHRgHAbnMbpcd31xdohk3HU1ShPvx9giiowzwLEgnB2YRS2d8vAayr7DSVbMGFGVZxBKYE6Sx5vzwd"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5hXhJSjcGxr83ic2caTrivDNS85Jmj5ZJUyzhhVYWNWf8AnZrH4kVcf7M6mix3rCuqAVHkDgTiXvRh63fEZQvKVm"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "suspend",
+       "reason": "x",
+       "signedAt": "2027-03-02T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj#z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2JDshWd2ZP2maxCtxRdAtm7DUk94XJ2vW4xoWC9ZyNtS7AGdujCSXwMeZsq1wSbA8RPSQdXFo7JgVPwxTUD3ezpx"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1#z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z233yJ6m9AzzREYGz5xYYv3KSi6PVNDYKUJWdayubXyUhvhbxSFr9hj5QrSt6818mQHPF3GCXDtnXxW15PPRWoMHX"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-03T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4T7TBMw5G8QszNuurzrmZWLDpBZpe9X1YKG9adATdjEhnZx4NzDEqVfCZ583G97ZG34eXndQH3S4Lujt4s6CE1Pr"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-04T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4u4X9JX3PX9VV1s5mXo1k9N4AXMB1518PZLTshJbXQVb3e1tbjpUTydY511eZuNvhu2a6u6isqXfvrNM3cr4zVey"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-05T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4p1uJTksT87jNSvCbsPfRf1UonePqnWqRs2LLynnDABFvnsRRbNs2XDfm1tmZxYxcHUCerJDaG382QNRbBiSR6q7"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-06T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4zLD4Auo7rB5doATpRDwWFF7iBje5kpuhxJhGVt4W54JzakffUnPBVQHq5RhvdiSsG21mXLxDN7S4C4RBQtQD6LL"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-07T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3onNPJHbAu6PMEbP7LC37shoLMxrNR9Di9vPwgrHpg2qa4qNYb1GUXs8MiEtvwSzatKgY9WdjhNwpgJu7giDdsri"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-08T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zg4pGniXfaTK8PF7ifFM91NHCb8RQ4wCPc62hMkJHNuXHaP2DFJc5iiyt19nvBREarUkJhmvkodDesXHovoxWz1F"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-09T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z485EKgH2GAV7W1UBFq37tgMaJENhNWNm4yAN2FaiD7s6jRpcdkSGoMHEXHmBUHpDJJEVvW2UVtB55ywSQHPTH4n6"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-10T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z55Dv4ggoqURpxmZGry5sUhLp42cK3vZUfDTh4zwxDqHacVz18DGNmQAy8YaBRg2BAm7HNGJqTnVG6T64XsEaeLXP"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-11T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4WUQnTThtshR1GEwHZ2MwZZcYLgxrFQqva3z1mEqjg8CdkUccW1XUMLXthjon1RWyk8obCijtq2T3x3sSSfLvqL1"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "7d062fef83d3d8433ca3acb62a13bf5e2f48f6b70b1702bd74d65e11e82841ac": {
+      "rfc3161": "2027-02-27T10:00:00Z",
+      "pinned": true
+     },
+     "679f0d0699c932fca966c6dc8686295a541fc7fccca6ddaf9eeed18c2f64c521": {
+      "rfc3161": "2027-02-28T10:00:00Z",
+      "pinned": true
+     },
+     "3a1f8c16f698947644e2e259cbc5da9c64bf36c7a2a544ad205612e646a8b756": {
+      "rfc3161": "2027-03-01T10:00:00Z",
+      "pinned": true
+     },
+     "19516f5feaebc0948be23705a2ed233b175d3ec3538027ba4031f8ee2defe569": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     },
+     "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e": {
+      "rfc3161": "2027-03-03T09:50:00Z",
+      "pinned": true
+     },
+     "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b": {
+      "rfc3161": "2027-03-04T09:50:00Z",
+      "pinned": true
+     },
+     "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30": {
+      "rfc3161": "2027-03-05T09:50:00Z",
+      "pinned": true
+     },
+     "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108": {
+      "rfc3161": "2027-03-06T09:50:00Z",
+      "pinned": true
+     },
+     "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a": {
+      "rfc3161": "2027-03-07T09:50:00Z",
+      "pinned": true
+     },
+     "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9": {
+      "rfc3161": "2027-03-08T09:50:00Z",
+      "pinned": true
+     },
+     "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098": {
+      "rfc3161": "2027-03-09T09:50:00Z",
+      "pinned": true
+     },
+     "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade": {
+      "rfc3161": "2027-03-10T09:50:00Z",
+      "pinned": true
+     },
+     "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67": {
+      "rfc3161": "2027-03-11T09:50:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+      "valid": true,
+      "findings": []
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "19516f5feaebc0948be23705a2ed233b175d3ec3538027ba4031f8ee2defe569",
+      "valid": false,
+      "findings": [
+       "admins-active"
+      ]
+     },
+     {
+      "id": "3a1f8c16f698947644e2e259cbc5da9c64bf36c7a2a544ad205612e646a8b756",
+      "valid": true,
+      "findings": [
+       "retroactive"
+      ]
+     },
+     {
+      "id": "679f0d0699c932fca966c6dc8686295a541fc7fccca6ddaf9eeed18c2f64c521",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     },
+     {
+      "id": "7d062fef83d3d8433ca3acb62a13bf5e2f48f6b70b1702bd74d65e11e82841ac",
+      "valid": true,
+      "findings": []
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [
+      {
+       "id": "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e",
+       "valid": true,
+       "findings": []
+      }
+     ],
+     "heads": [
+      "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+      "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+      "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+      "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+      "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+      "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+      "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+      "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+      "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e"
+     ],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "a dead key's work, kept alive only by a reinstatement that falls, does not void a recovery act",
+   "input": {
+    "org": "640973f536cca1f4ec9d88f38bbc9399",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "640973f536cca1f4ec9d88f38bbc9399"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zipZNRN918xKTBf4y6TZSmv2iRVLYUFX6wtyEj9vLkNm8ghsNH6o9CPLUNwhEmZfe3atJbJDmn4QxCe8xMg5SfCb"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4pZ6Rh9Wtjo6TtJA4TfXdJeDqLd4Q1aBiYaZinFeteevNggRL7vYqpRHjcPrsR1VzpKEdE4w4HDFuZXxwrUExZ9p"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5yWD6b6BfiNqiqCmQJmixEcm1SXsNVaEo9DmyvMjNA44tZ4QTYeVGFLhQXzmj4heD4Gf7UPN7oiGCvbsQk9QSzLR"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+       "change": "suspend",
+       "reason": "stolen",
+       "signedAt": "2027-02-27T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z24mWnRq48SgkWLdocddqM3m47pAz4Jij14ru3hx3zPS56uiuc1tdyzCRCVgXBtqZSQu88TpaQ3UU7sigunBPmLxc"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5xP5xmT3u9vTTP1fCV5ejr4Bo1QYng9x46Kqr3J9wNL4HQAQYrutw1GWBSkh8Fqzy7nUTgeFXHV7tCAash9kZiGv"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+       "change": "reinstate",
+       "lifts": "0edccd9640ae25c490fccde8b8dfed9d7e4fea105c7ddebb7c33338dfcda16f3",
+       "reason": "r",
+       "signedAt": "2027-02-28T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3uddCF4BB5kJZ1rdxzuZartnigx5SvJ2dueYi1csZc94kpHr2ANdmXwXfK19FBpBGJ3NhgzpvX3v41rqRf9D3s2y"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z39QD925P1nUPrkj4ucKi492FXNovCE1DNBi15p4jCQ7HsYTQZMWypVjtwWyEMbHS476zPHXeXbg5s4uLF1AoYqz5"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+       "staffKey": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+       "change": "suspend",
+       "reason": "A stolen",
+       "compromisedFrom": "2027-02-20T00:00:00Z",
+       "signedAt": "2027-03-01T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3iawzG8uTneZ2PFeXdu1ETkUKgcQu3NnS89zDpjrJbwmy9p3WRAwuRx67ZYjk21YGSKJDBTknRusgWXs54crD6Wy"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2RMDaZyRvQu77fFyi9ydHQjq67rTopMrAGAsAV1ywnDaMsWCNvHdsaAnr7DLdWRqSy5ooDkWv9NPgBdKXDjzwSnG"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "suspend",
+       "reason": "x",
+       "signedAt": "2027-03-02T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1#z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5A9kWM8wiT1FLaK9CcqCyMYexSjpNPjidyNdehPUQn6RgXgg7CHGvoDi5Edi3pfuALYhAnQLHpRw1PgMrDUgWBdf"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-04T10:59:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5JBUzRmnkSNtp5FLAN1shj6WJwiAEsx9ozkyp9yyHx3MiovoqW8rxKRszBUAgNJYEXBBYfMWdu11Sz59rmriewzN"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-05T10:59:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4dXiCFgofNwXUubx4Bx5ky1QYAwFHnbk5DD78pGZ9arUK1zTid5puHGXyQrGnPmx1keZi84EsFqPGexjzVq5ttrE"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-06T10:59:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z61aLRpGU2i1ni75Ph4GqynG7oDbyafkVKgboCAMbKk3GWz9yBCCnMZbHKzJVmhSBax1aigKJWd3UrGRfvrqGXBUa"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-07T10:59:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4u27jTXDeY1LFEnFXmKbYkjb6cRsnGS3EpurnWsD4696vGYabASuNTzwUAsBdymLvWWDJNEvbL816iZNzTt8N1eD"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-08T10:59:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zpFmKBFZqE8G29bKj8um3KRwgqDXBKYrrAagiV85naP73JgNNEiNhdC8jmRELETXfo283rzKecm6wtyemXrfUa3u"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-11T10:59:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zcHhvmSckt2oT2mG74YMdeBtXnbZTazG9VLQGTmfrKnzLoYQPWyUocR94M78DvkkteChpnZQTLytainzHXWwik7y"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "0edccd9640ae25c490fccde8b8dfed9d7e4fea105c7ddebb7c33338dfcda16f3": {
+      "rfc3161": "2027-02-27T10:00:00Z",
+      "pinned": true
+     },
+     "52a511479f8498f51f818aae7cb0e7cf71bc6c80009cc5878e4f9ce647b0dc87": {
+      "rfc3161": "2027-02-28T10:00:00Z",
+      "pinned": true
+     },
+     "b68add38bfde3b9bb2761183cf399680608df8e21105d70a4567f24e8818b033": {
+      "rfc3161": "2027-03-01T10:00:00Z",
+      "pinned": true
+     },
+     "5d54ee569bd1960a6b7c8578abd768789cd12c1be8da21a4629c8ed1d8cafe2d": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     },
+     "c54b6f0dc33088d2d9c0f38c38359cca0c1e42f9f5329654bdb99d798360302a": {
+      "rfc3161": "2027-03-04T10:00:00Z",
+      "pinned": true
+     },
+     "73d6e2bd47f926446cb38c0b6c667ea6d7631d9ef49032299cb8bd5bebb89330": {
+      "rfc3161": "2027-03-05T10:00:00Z",
+      "pinned": true
+     },
+     "f0ed5c671b78c4a4458bfde6adebbcdc5c754f1546e05d8874523297a2c6a021": {
+      "rfc3161": "2027-03-06T10:00:00Z",
+      "pinned": true
+     },
+     "7d919919aeca1b25d239f25ee4b6d991b3cc6212dc1b6b40d66aac65f090acc8": {
+      "rfc3161": "2027-03-07T10:00:00Z",
+      "pinned": true
+     },
+     "f9edc5dc86c56a0a0fda9cec2e5dde82943b4e43e70c34c850d318c6a5e6ff3f": {
+      "rfc3161": "2027-03-08T10:00:00Z",
+      "pinned": true
+     },
+     "e20b7c641ffc24a70749168d359f51c8078ee25dfb3215c404a2424684fe469f": {
+      "rfc3161": "2027-03-11T10:00:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+      "valid": true,
+      "findings": []
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "0edccd9640ae25c490fccde8b8dfed9d7e4fea105c7ddebb7c33338dfcda16f3",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "52a511479f8498f51f818aae7cb0e7cf71bc6c80009cc5878e4f9ce647b0dc87",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     },
+     {
+      "id": "5d54ee569bd1960a6b7c8578abd768789cd12c1be8da21a4629c8ed1d8cafe2d",
+      "valid": true,
+      "findings": [
+       "recovery"
+      ]
+     },
+     {
+      "id": "b68add38bfde3b9bb2761183cf399680608df8e21105d70a4567f24e8818b033",
+      "valid": true,
+      "findings": [
+       "retroactive"
+      ]
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [
+      {
+       "id": "73d6e2bd47f926446cb38c0b6c667ea6d7631d9ef49032299cb8bd5bebb89330",
+       "valid": false,
+       "findings": [
+        "signer-suspended"
+       ]
+      },
+      {
+       "id": "7d919919aeca1b25d239f25ee4b6d991b3cc6212dc1b6b40d66aac65f090acc8",
+       "valid": false,
+       "findings": [
+        "signer-suspended"
+       ]
+      },
+      {
+       "id": "c54b6f0dc33088d2d9c0f38c38359cca0c1e42f9f5329654bdb99d798360302a",
+       "valid": false,
+       "findings": [
+        "signer-suspended"
+       ]
+      },
+      {
+       "id": "e20b7c641ffc24a70749168d359f51c8078ee25dfb3215c404a2424684fe469f",
+       "valid": false,
+       "findings": [
+        "signer-suspended"
+       ]
+      },
+      {
+       "id": "f0ed5c671b78c4a4458bfde6adebbcdc5c754f1546e05d8874523297a2c6a021",
+       "valid": false,
+       "findings": [
+        "signer-suspended"
+       ]
+      },
+      {
+       "id": "f9edc5dc86c56a0a0fda9cec2e5dde82943b4e43e70c34c850d318c6a5e6ff3f",
+       "valid": false,
+       "findings": [
+        "signer-suspended"
+       ]
+      }
+     ],
+     "heads": [],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "a key's vote is judged at the act's second with every confirmed suspension known when the wait ends: confirmed in that very second, it has no vote",
+   "input": {
+    "org": "38bf1e916e57630b706f2207e5c9fc33",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "38bf1e916e57630b706f2207e5c9fc33"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z66eCGUWTHikUZsQsiMxPkgtAYCXd6ZsxkZHRpBdruX4fpso94ok8837ttojvve52iEJGZpadJQvPufzjWgwVdvUG"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z34B7YZpitqAyyD2eRo9BWyHEzz6D8nJ8Dooa5LBTcUjnHSdnhjDoQMKM7KbTNZ9fqNZDGQpVa6o53uQPC47ofDC6"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4LetuEFMfLLBQBRfPWMr39zaP9Lcrcd7reJ5vL3SC2sqE2B4McWnsNggJomNEuNUHXwfsXuCZsgF6xBkf6tE65R"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+       "staffKey": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+       "change": "suspend",
+       "reason": "x",
+       "signedAt": "2027-03-02T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj#z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3PkRSaE61GQBoy7RiJaN1QAdgRLi5CQkDgEqiUfpGba9CaT1Z8bw3hXeMRTFzt8HbtPUakD8aUpBBcMoJHdxNyeG"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1#z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2YVD9zNf3Uc7TEtqBmAHjeGAdXqmpD1HzvmGDjbhBJrsytdJpYcBK4Gw5a4VW9auyHutGAPuVPcdiQsfiAQuxmDe"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+       "change": "suspend",
+       "reason": "stolen",
+       "signedAt": "2027-03-02T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zADeDXjNe2EdVrsxQfadMGderSBzsWhttaoZtFs7NH2zQh8AU3zAJiFAaNdjNQmUoMQXQ93N8ArVGQbA9c9h5MLE"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3qNHZb68i45uaqbVvAcM3bjHWtmUC7rPHgcapgnC6K8h1b6hQDvH2HU5ACT6GEuW3DGmnhVHuN37AtfRrgXsEzgA"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-03T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4T7TBMw5G8QszNuurzrmZWLDpBZpe9X1YKG9adATdjEhnZx4NzDEqVfCZ583G97ZG34eXndQH3S4Lujt4s6CE1Pr"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-04T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4u4X9JX3PX9VV1s5mXo1k9N4AXMB1518PZLTshJbXQVb3e1tbjpUTydY511eZuNvhu2a6u6isqXfvrNM3cr4zVey"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-05T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4p1uJTksT87jNSvCbsPfRf1UonePqnWqRs2LLynnDABFvnsRRbNs2XDfm1tmZxYxcHUCerJDaG382QNRbBiSR6q7"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-06T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4zLD4Auo7rB5doATpRDwWFF7iBje5kpuhxJhGVt4W54JzakffUnPBVQHq5RhvdiSsG21mXLxDN7S4C4RBQtQD6LL"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-07T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3onNPJHbAu6PMEbP7LC37shoLMxrNR9Di9vPwgrHpg2qa4qNYb1GUXs8MiEtvwSzatKgY9WdjhNwpgJu7giDdsri"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-08T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zg4pGniXfaTK8PF7ifFM91NHCb8RQ4wCPc62hMkJHNuXHaP2DFJc5iiyt19nvBREarUkJhmvkodDesXHovoxWz1F"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-09T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z485EKgH2GAV7W1UBFq37tgMaJENhNWNm4yAN2FaiD7s6jRpcdkSGoMHEXHmBUHpDJJEVvW2UVtB55ywSQHPTH4n6"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-10T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z55Dv4ggoqURpxmZGry5sUhLp42cK3vZUfDTh4zwxDqHacVz18DGNmQAy8YaBRg2BAm7HNGJqTnVG6T64XsEaeLXP"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-11T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4WUQnTThtshR1GEwHZ2MwZZcYLgxrFQqva3z1mEqjg8CdkUccW1XUMLXthjon1RWyk8obCijtq2T3x3sSSfLvqL1"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "d4e36a3f1c2ca8cbc6573a3590935b448e4a7986f15fceb987f1ee37659f33b9": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     },
+     "d7b8d052a891b65ed402f9149b9ba8d080205ccfd084b78aace8d86d293ad8ff": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     },
+     "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e": {
+      "rfc3161": "2027-03-03T09:50:00Z",
+      "pinned": true
+     },
+     "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b": {
+      "rfc3161": "2027-03-04T09:50:00Z",
+      "pinned": true
+     },
+     "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30": {
+      "rfc3161": "2027-03-05T09:50:00Z",
+      "pinned": true
+     },
+     "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108": {
+      "rfc3161": "2027-03-06T09:50:00Z",
+      "pinned": true
+     },
+     "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a": {
+      "rfc3161": "2027-03-07T09:50:00Z",
+      "pinned": true
+     },
+     "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9": {
+      "rfc3161": "2027-03-08T09:50:00Z",
+      "pinned": true
+     },
+     "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098": {
+      "rfc3161": "2027-03-09T09:50:00Z",
+      "pinned": true
+     },
+     "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade": {
+      "rfc3161": "2027-03-10T09:50:00Z",
+      "pinned": true
+     },
+     "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67": {
+      "rfc3161": "2027-03-11T09:50:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+      "valid": true,
+      "findings": []
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "d4e36a3f1c2ca8cbc6573a3590935b448e4a7986f15fceb987f1ee37659f33b9",
+      "valid": false,
+      "findings": [
+       "admins-active"
+      ]
+     },
+     {
+      "id": "d7b8d052a891b65ed402f9149b9ba8d080205ccfd084b78aace8d86d293ad8ff",
+      "valid": true,
+      "findings": []
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [
+      {
+       "id": "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e",
+       "valid": true,
+       "findings": []
+      }
+     ],
+     "heads": [
+      "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+      "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+      "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+      "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+      "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+      "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+      "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+      "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+      "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e"
+     ],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "confirmed during the wait from a time before the act, the key had no vote on it",
+   "input": {
+    "org": "38bf1e916e57630b706f2207e5c9fc33",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "38bf1e916e57630b706f2207e5c9fc33"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z66eCGUWTHikUZsQsiMxPkgtAYCXd6ZsxkZHRpBdruX4fpso94ok8837ttojvve52iEJGZpadJQvPufzjWgwVdvUG"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z34B7YZpitqAyyD2eRo9BWyHEzz6D8nJ8Dooa5LBTcUjnHSdnhjDoQMKM7KbTNZ9fqNZDGQpVa6o53uQPC47ofDC6"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4LetuEFMfLLBQBRfPWMr39zaP9Lcrcd7reJ5vL3SC2sqE2B4McWnsNggJomNEuNUHXwfsXuCZsgF6xBkf6tE65R"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+       "staffKey": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+       "change": "suspend",
+       "reason": "x",
+       "signedAt": "2027-03-02T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj#z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3PkRSaE61GQBoy7RiJaN1QAdgRLi5CQkDgEqiUfpGba9CaT1Z8bw3hXeMRTFzt8HbtPUakD8aUpBBcMoJHdxNyeG"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1#z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2YVD9zNf3Uc7TEtqBmAHjeGAdXqmpD1HzvmGDjbhBJrsytdJpYcBK4Gw5a4VW9auyHutGAPuVPcdiQsfiAQuxmDe"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+       "change": "suspend",
+       "reason": "stolen",
+       "compromisedFrom": "2027-03-01T00:00:00Z",
+       "signedAt": "2027-03-03T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5Xv3WwPLpjZzpCaZ4oAr8WnPscU4xhWFRBCwL8fkneMbJ9NkiLVV3rwagAUSEzA4rorf6k3p39MBHek1FpguMNGq"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z37qwR7K6otWbBSHRoCmhfh7ivzcekey7FH6mZsaKVa8uM7wy9ctB6xvc8jJMCvLfd1ZGEHYN4CDBH2T9HEKAAwP2"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-03T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4T7TBMw5G8QszNuurzrmZWLDpBZpe9X1YKG9adATdjEhnZx4NzDEqVfCZ583G97ZG34eXndQH3S4Lujt4s6CE1Pr"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-04T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4u4X9JX3PX9VV1s5mXo1k9N4AXMB1518PZLTshJbXQVb3e1tbjpUTydY511eZuNvhu2a6u6isqXfvrNM3cr4zVey"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-05T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4p1uJTksT87jNSvCbsPfRf1UonePqnWqRs2LLynnDABFvnsRRbNs2XDfm1tmZxYxcHUCerJDaG382QNRbBiSR6q7"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-06T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4zLD4Auo7rB5doATpRDwWFF7iBje5kpuhxJhGVt4W54JzakffUnPBVQHq5RhvdiSsG21mXLxDN7S4C4RBQtQD6LL"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-07T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3onNPJHbAu6PMEbP7LC37shoLMxrNR9Di9vPwgrHpg2qa4qNYb1GUXs8MiEtvwSzatKgY9WdjhNwpgJu7giDdsri"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-08T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zg4pGniXfaTK8PF7ifFM91NHCb8RQ4wCPc62hMkJHNuXHaP2DFJc5iiyt19nvBREarUkJhmvkodDesXHovoxWz1F"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-09T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z485EKgH2GAV7W1UBFq37tgMaJENhNWNm4yAN2FaiD7s6jRpcdkSGoMHEXHmBUHpDJJEVvW2UVtB55ywSQHPTH4n6"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-10T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z55Dv4ggoqURpxmZGry5sUhLp42cK3vZUfDTh4zwxDqHacVz18DGNmQAy8YaBRg2BAm7HNGJqTnVG6T64XsEaeLXP"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-11T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4WUQnTThtshR1GEwHZ2MwZZcYLgxrFQqva3z1mEqjg8CdkUccW1XUMLXthjon1RWyk8obCijtq2T3x3sSSfLvqL1"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "d4e36a3f1c2ca8cbc6573a3590935b448e4a7986f15fceb987f1ee37659f33b9": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     },
+     "723df2c42335180ec1a0432b42c946281e61de271692ebc2139ff7449b6cffb5": {
+      "rfc3161": "2027-03-03T10:00:00Z",
+      "pinned": true
+     },
+     "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e": {
+      "rfc3161": "2027-03-03T09:50:00Z",
+      "pinned": true
+     },
+     "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b": {
+      "rfc3161": "2027-03-04T09:50:00Z",
+      "pinned": true
+     },
+     "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30": {
+      "rfc3161": "2027-03-05T09:50:00Z",
+      "pinned": true
+     },
+     "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108": {
+      "rfc3161": "2027-03-06T09:50:00Z",
+      "pinned": true
+     },
+     "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a": {
+      "rfc3161": "2027-03-07T09:50:00Z",
+      "pinned": true
+     },
+     "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9": {
+      "rfc3161": "2027-03-08T09:50:00Z",
+      "pinned": true
+     },
+     "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098": {
+      "rfc3161": "2027-03-09T09:50:00Z",
+      "pinned": true
+     },
+     "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade": {
+      "rfc3161": "2027-03-10T09:50:00Z",
+      "pinned": true
+     },
+     "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67": {
+      "rfc3161": "2027-03-11T09:50:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+      "valid": true,
+      "findings": []
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "723df2c42335180ec1a0432b42c946281e61de271692ebc2139ff7449b6cffb5",
+      "valid": true,
+      "findings": [
+       "retroactive"
+      ]
+     },
+     {
+      "id": "d4e36a3f1c2ca8cbc6573a3590935b448e4a7986f15fceb987f1ee37659f33b9",
+      "valid": false,
+      "findings": [
+       "admins-active"
+      ]
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [
+      {
+       "id": "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e",
+       "valid": true,
+       "findings": []
+      }
+     ],
+     "heads": [
+      "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+      "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+      "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+      "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+      "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+      "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+      "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+      "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+      "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e"
+     ],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "confirmed during the wait but not backdated, the key was a vote on the act and its owner is exempt: confirm from when the key was stolen",
+   "input": {
+    "org": "38bf1e916e57630b706f2207e5c9fc33",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "38bf1e916e57630b706f2207e5c9fc33"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z66eCGUWTHikUZsQsiMxPkgtAYCXd6ZsxkZHRpBdruX4fpso94ok8837ttojvve52iEJGZpadJQvPufzjWgwVdvUG"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z34B7YZpitqAyyD2eRo9BWyHEzz6D8nJ8Dooa5LBTcUjnHSdnhjDoQMKM7KbTNZ9fqNZDGQpVa6o53uQPC47ofDC6"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4LetuEFMfLLBQBRfPWMr39zaP9Lcrcd7reJ5vL3SC2sqE2B4McWnsNggJomNEuNUHXwfsXuCZsgF6xBkf6tE65R"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+       "staffKey": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+       "change": "suspend",
+       "reason": "x",
+       "signedAt": "2027-03-02T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj#z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3PkRSaE61GQBoy7RiJaN1QAdgRLi5CQkDgEqiUfpGba9CaT1Z8bw3hXeMRTFzt8HbtPUakD8aUpBBcMoJHdxNyeG"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1#z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2YVD9zNf3Uc7TEtqBmAHjeGAdXqmpD1HzvmGDjbhBJrsytdJpYcBK4Gw5a4VW9auyHutGAPuVPcdiQsfiAQuxmDe"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MksUSVbrhFK8U3EZWqzzDD8edar26KHUy261zSdLuPiHRj",
+       "change": "suspend",
+       "reason": "stolen",
+       "signedAt": "2027-03-03T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4QiBr3MeUY5d3eybo34Qg9jA4qjWtQSYVUWdoJtoFzdmoRPfiQEW6zdr623kqhanJ8JRwHWjeFLp8CmagfdqM8R1"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3PFyiPa7SCBznkBz8xCSoQtAR1VeccXy1yPGXdxu98BAfkJgZLeYLdhG3hkFit25iVavsZXhEfC4d4Sv23jYfYGi"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-03T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4T7TBMw5G8QszNuurzrmZWLDpBZpe9X1YKG9adATdjEhnZx4NzDEqVfCZ583G97ZG34eXndQH3S4Lujt4s6CE1Pr"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-04T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4u4X9JX3PX9VV1s5mXo1k9N4AXMB1518PZLTshJbXQVb3e1tbjpUTydY511eZuNvhu2a6u6isqXfvrNM3cr4zVey"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-05T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4p1uJTksT87jNSvCbsPfRf1UonePqnWqRs2LLynnDABFvnsRRbNs2XDfm1tmZxYxcHUCerJDaG382QNRbBiSR6q7"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-06T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4zLD4Auo7rB5doATpRDwWFF7iBje5kpuhxJhGVt4W54JzakffUnPBVQHq5RhvdiSsG21mXLxDN7S4C4RBQtQD6LL"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-07T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3onNPJHbAu6PMEbP7LC37shoLMxrNR9Di9vPwgrHpg2qa4qNYb1GUXs8MiEtvwSzatKgY9WdjhNwpgJu7giDdsri"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-08T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zg4pGniXfaTK8PF7ifFM91NHCb8RQ4wCPc62hMkJHNuXHaP2DFJc5iiyt19nvBREarUkJhmvkodDesXHovoxWz1F"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-09T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z485EKgH2GAV7W1UBFq37tgMaJENhNWNm4yAN2FaiD7s6jRpcdkSGoMHEXHmBUHpDJJEVvW2UVtB55ywSQHPTH4n6"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-10T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z55Dv4ggoqURpxmZGry5sUhLp42cK3vZUfDTh4zwxDqHacVz18DGNmQAy8YaBRg2BAm7HNGJqTnVG6T64XsEaeLXP"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCheckpoint"
+      ],
+      "issuer": "urn:veilcore:org:38bf1e916e57630b706f2207e5c9fc33",
+      "credentialSubject": {
+       "format": "veilcore/checkpoint/v1",
+       "charter": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+       "keys": [],
+       "previous": [],
+       "signedAt": "2027-03-11T10:49:55+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4WUQnTThtshR1GEwHZ2MwZZcYLgxrFQqva3z1mEqjg8CdkUccW1XUMLXthjon1RWyk8obCijtq2T3x3sSSfLvqL1"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "d4e36a3f1c2ca8cbc6573a3590935b448e4a7986f15fceb987f1ee37659f33b9": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     },
+     "2f6b2c5d5e2ff0befdf192ac0b1ce4740350a4bc74b28938a53869b2f5a0f636": {
+      "rfc3161": "2027-03-03T10:00:00Z",
+      "pinned": true
+     },
+     "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e": {
+      "rfc3161": "2027-03-03T09:50:00Z",
+      "pinned": true
+     },
+     "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b": {
+      "rfc3161": "2027-03-04T09:50:00Z",
+      "pinned": true
+     },
+     "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30": {
+      "rfc3161": "2027-03-05T09:50:00Z",
+      "pinned": true
+     },
+     "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108": {
+      "rfc3161": "2027-03-06T09:50:00Z",
+      "pinned": true
+     },
+     "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a": {
+      "rfc3161": "2027-03-07T09:50:00Z",
+      "pinned": true
+     },
+     "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9": {
+      "rfc3161": "2027-03-08T09:50:00Z",
+      "pinned": true
+     },
+     "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098": {
+      "rfc3161": "2027-03-09T09:50:00Z",
+      "pinned": true
+     },
+     "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade": {
+      "rfc3161": "2027-03-10T09:50:00Z",
+      "pinned": true
+     },
+     "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67": {
+      "rfc3161": "2027-03-11T09:50:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "26f488d457c5cf3c689e05e37350eda46bb0df7e49e9867a88b49253786c5c71",
+      "valid": true,
+      "findings": []
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "2f6b2c5d5e2ff0befdf192ac0b1ce4740350a4bc74b28938a53869b2f5a0f636",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "d4e36a3f1c2ca8cbc6573a3590935b448e4a7986f15fceb987f1ee37659f33b9",
+      "valid": true,
+      "findings": [
+       "recovery"
+      ]
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [
+      {
+       "id": "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+       "valid": true,
+       "findings": []
+      },
+      {
+       "id": "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e",
+       "valid": true,
+       "findings": []
+      }
+     ],
+     "heads": [
+      "280f1b5b1a71c0b74af23493423ae79acfab077e149d91010854d7dfa7b1aade",
+      "31982cc0eb2cf9f86f084a86b3688d23fcecccdc1f8cf38107bb125267bf051a",
+      "34ee48022040678222623f81a1c98787e61d2301be505ac851cdfb75c558f098",
+      "3b4bc0b3a9276ce8703fc850a3d27d45515444d60d59606106a2605d9872ff30",
+      "8c913b2618f35163768db95f82f2160cba0171e4dafe625e25dcda80d945f1d9",
+      "9098a904709bd764e543995f6e47641096a91b01d44c0eefb5c17a4e9cad0b67",
+      "c8b9f1a0a8064ad4e7190bf8c2e0784811ac835e4e8c1003e6015e057e3bd108",
+      "dbaa99be7b98c0dcce4a4cc700f4eda5b5016f10d19fd997423f9e14df85183b",
+      "e1ec3d175921a31bbd124d5ab148bfc75ef2e8b937a931bfc17c4187e890ea5e"
+     ],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "a reinstatement falls when the suspension that takes back its vote is read: a later charter change cannot count the key it had lifted",
+   "input": {
+    "org": "fdc71a942fcbba1da07945aa841b3717",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+         "key": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "fdc71a942fcbba1da07945aa841b3717"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4jzcc7tnSzTzgdgDqBe1voAV22T9K687KEPjYGapVEhLTfDF9ND1ZtqkekWsPMSjHtNkWnFvN4MnpKzzuBBt8n8H"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4vNB5Fzz7Kq91n2d6rUNWGJSo1KS2RKcRY3m12Eix2xsbYpYxDWiKec4ZF1UCt6AVPLb9Cia1AwUNve5gUXt1DPr"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2YtY9fd7jXg8SQmCkmzgNRiHV1HbATpshpMre5iqQXqiMzvF7GcmtVpy7yBA2vueVsPzUNtdQpHDVXbTdByz1gGN"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2x7kyu8j9KGXQJkKeNgZTTDqVcdGWVzaMErvPmnTrPRoePd7mh5AkPNKSLoaqHZd3Q78QgJYFBpbdZTG2wnVF4t5"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "suspend",
+       "reason": "lost",
+       "signedAt": "2027-02-27T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z41wVK9iKWcxgeWCg1TiHWYMpnVMGJdojjCa5CfTZ3ao8kwkFYQecyXii7R1upRrxg8m2296VunvNjvVKMjC3f3Uo"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4D5PUcG3e1oa3b76JJ8zBMzPEvK2Y2EeU6ZKTMoy5vvoA2TgmpP2pS33CpBqVQTnTKH6z4yGHjLniJBpwLEY3Pfs"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "reinstate",
+       "lifts": "63e6d213490270ed815b4184e3e87a103274a65100d0094b8d896d88eca464ad",
+       "reason": "found",
+       "signedAt": "2027-02-28T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z58nutEPxLjjzxrouusHrhsmjwBXGbJy9BpBTLSVkGHJLxbD3U5XLFwNgDaDaFy2VKTDwM88pUNjtiFxD9MzzNWZv"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5jc58QAzu9y73oEpC87v6RqvUELLY8954i1y5TYBYyFymFchsKsdJwczQVaw1PTRMw4cm3mTdnEvkDMF1yuiX6op"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+       "change": "suspend",
+       "reason": "B stolen",
+       "compromisedFrom": "2027-02-20T00:00:00Z",
+       "signedAt": "2027-03-01T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2QvBM9e7X2FipJqPpMTt8v8WCrZHZdCNMDL8knydmAonZB91S4iyTYYmVbPKANcNp3Wv2qGDn88X1cGhTJdoFx39"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zfD9iNAnm9G4s1mGs3TBh4akXVY89PTGe5bDZ1asPMEQv4VoLvpL8Mrcai3HSXCcvn4ArCsYf6zKFksQmvAdRZRs"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 2,
+       "admins": [
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+         "key": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "previous": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "fdc71a942fcbba1da07945aa841b3717"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3XfQ93yVnr16wVeBdbHyiMx1r6Uqe4W95giyxYX9M8ANeLb8t6dCNBLMjEKBoD2YmyuwSHYC2uJpUiVQ1xna7vSB"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4DTtNCoyhE78h481mW3sRJDsWdc1eaYBqAeJcKPbsBBGEkjN1L2qTb6x17NLArgaDgnzJ3247QBvME9qndhm2Dua"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "63e6d213490270ed815b4184e3e87a103274a65100d0094b8d896d88eca464ad": {
+      "rfc3161": "2027-02-27T10:00:00Z",
+      "pinned": true
+     },
+     "4844a05283debc372576ac19903dcbc11a6767b44ef033f9b7cc989bc1974d66": {
+      "rfc3161": "2027-02-28T10:00:00Z",
+      "pinned": true
+     },
+     "c6cdd3ce5b830d931ff4cc59835df4c76607dac6bdb030f8766566c30d6f563a": {
+      "rfc3161": "2027-03-01T10:00:00Z",
+      "pinned": true
+     },
+     "a9da5d0619889f56c0316c18715219b43731d76a1ed060339b5c62222124c392": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "a9da5d0619889f56c0316c18715219b43731d76a1ed060339b5c62222124c392",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "4844a05283debc372576ac19903dcbc11a6767b44ef033f9b7cc989bc1974d66",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     },
+     {
+      "id": "63e6d213490270ed815b4184e3e87a103274a65100d0094b8d896d88eca464ad",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "c6cdd3ce5b830d931ff4cc59835df4c76607dac6bdb030f8766566c30d6f563a",
+      "valid": true,
+      "findings": [
+       "retroactive"
+      ]
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [],
+     "heads": [],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "a reinstatement falls when a recovery suspension of one of its signers takes effect",
+   "input": {
+    "org": "640973f536cca1f4ec9d88f38bbc9399",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "640973f536cca1f4ec9d88f38bbc9399"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zipZNRN918xKTBf4y6TZSmv2iRVLYUFX6wtyEj9vLkNm8ghsNH6o9CPLUNwhEmZfe3atJbJDmn4QxCe8xMg5SfCb"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4pZ6Rh9Wtjo6TtJA4TfXdJeDqLd4Q1aBiYaZinFeteevNggRL7vYqpRHjcPrsR1VzpKEdE4w4HDFuZXxwrUExZ9p"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5yWD6b6BfiNqiqCmQJmixEcm1SXsNVaEo9DmyvMjNA44tZ4QTYeVGFLhQXzmj4heD4Gf7UPN7oiGCvbsQk9QSzLR"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "suspend",
+       "reason": "lost",
+       "signedAt": "2027-03-01T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z22yubgGj8tTP3WBkmTkBhgMrBwCoGZuYSuQL2pFA5yo2JKHcWh9tbgtTDdLLZbwKyKoo95zBTqp9v8qt1iAn9t9Y"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4ejocoWnT2SKmXMVbXhTja4J8tEPZCPcKXAcPWB3Yh66BShJwwoeEdPHxbVWTvYGBQp8LPdYE3Kd62FiZwzY5afP"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+       "change": "suspend",
+       "reason": "B stolen",
+       "signedAt": "2027-03-02T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3LkGUmdfTLdFdLsDi3S3aCoxNx5m3VEGQNotPc5maWk3W6exGkNqNeMq4DoDScWXSEYqESAvxvjgEywrmS3mfCKz"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1#z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5gfacQifExwj2ZM89JrgfTffXTdhC1rkySN7AWqiHCXARaprZ21fgYpystXjexp8dhqbzVhBvCb8XwSz1tvyvs2S"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "reinstate",
+       "lifts": "ac156f64c7e813d6d62f93b501cd2ba6cc433ef5200cc3b3075dc36b6768ac4a",
+       "reason": "found",
+       "signedAt": "2027-03-03T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3CU5bLWPYkoU46yaETyTjUvukAtEuUHutoJzy1HE5dx9TdnE1xTYnX6SzGx9RxGRMLAWEVk95gS5p2aNxzqaqZnA"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5gmM1ANbeEFkUqz2aUDNnAGUFkY9sY5diS4JtAofQrVxRJ86ajVYYUdaePuvgq3hfX6D3jyqVzXarFqd125XKgcj"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:640973f536cca1f4ec9d88f38bbc9399",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 2,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "previous": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "640973f536cca1f4ec9d88f38bbc9399"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5HKUX2fLXzMQFx3j9K32daegym3HbvmFM2VsMhdMreo11JnbxNeeHckuGiShdibk1m1DPrMS6J14F8EyMQ6UYam5"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3kgQBxMcER8hu7eU1Sg1YMUqSf45WDm25LcKu91wtEBAAx4yv7TiQT9j9SSh9pGwkPNM8YN8KtFfDvDCud3zPFND"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "ac156f64c7e813d6d62f93b501cd2ba6cc433ef5200cc3b3075dc36b6768ac4a": {
+      "rfc3161": "2027-03-01T10:00:00Z",
+      "pinned": true
+     },
+     "e952ba7c09c9108760919d43d1d627c071d5327c3233db21a00669bf451c903a": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     },
+     "ffd6d00b835533de1ff088373f86f8874ccc8e3059b77dbbbf604ad95810728e": {
+      "rfc3161": "2027-03-03T10:00:00Z",
+      "pinned": true
+     },
+     "a5f2a1c8e0b093519fb89ecb58d0f08a5764ed0ead08254a03e5faf278593bac": {
+      "rfc3161": "2027-03-10T10:00:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "214937dba5e47ce86f594add4c29c4cbf217be0c677dbd3a227e5f2d02df408d",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "a5f2a1c8e0b093519fb89ecb58d0f08a5764ed0ead08254a03e5faf278593bac",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "ac156f64c7e813d6d62f93b501cd2ba6cc433ef5200cc3b3075dc36b6768ac4a",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "e952ba7c09c9108760919d43d1d627c071d5327c3233db21a00669bf451c903a",
+      "valid": true,
+      "findings": [
+       "recovery"
+      ]
+     },
+     {
+      "id": "ffd6d00b835533de1ff088373f86f8874ccc8e3059b77dbbbf604ad95810728e",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [],
+     "heads": [],
+     "holes": [],
+     "mismatches": []
+    },
+    "continues": [],
+    "setAside": []
+   }
+  },
+  {
+   "name": "one fallen reinstatement makes another fall, both when the suspension is read: a later charter change cannot count the key the second had lifted",
+   "input": {
+    "org": "fdc71a942fcbba1da07945aa841b3717",
+    "objects": [
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 1,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+         "key": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3"
+        },
+        {
+         "personId": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+         "key": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9"
+        },
+        {
+         "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+         "key": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "fdc71a942fcbba1da07945aa841b3717"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4jzcc7tnSzTzgdgDqBe1voAV22T9K687KEPjYGapVEhLTfDF9ND1ZtqkekWsPMSjHtNkWnFvN4MnpKzzuBBt8n8H"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4vNB5Fzz7Kq91n2d6rUNWGJSo1KS2RKcRY3m12Eix2xsbYpYxDWiKec4ZF1UCt6AVPLb9Cia1AwUNve5gUXt1DPr"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2YtY9fd7jXg8SQmCkmzgNRiHV1HbATpshpMre5iqQXqiMzvF7GcmtVpy7yBA2vueVsPzUNtdQpHDVXbTdByz1gGN"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2x7kyu8j9KGXQJkKeNgZTTDqVcdGWVzaMErvPmnTrPRoePd7mh5AkPNKSLoaqHZd3Q78QgJYFBpbdZTG2wnVF4t5"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "suspend",
+       "reason": "lost",
+       "signedAt": "2027-02-24T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4bfj7nCXDbg4oPHsEP3UddZDbVbSzfLN4Viq1aWFMim3vTZs1tQLq5PPJdeAFnrXqdKFPJPnnGkmyxp1YTM9MsXE"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4zFNHMh3fPFBtc6vy6NM7MKhtsDpYpsqGUM4EixqM2Hq2HPaVnKvwxns8RcxfZuRj44qqiw3eix6HAt4N4S8pxp4"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+       "staffKey": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+       "change": "reinstate",
+       "lifts": "1e4d8d9b9a67293d40c185cae68bfa0e2882521dc674d5bd7d8ab4db4753de00",
+       "reason": "found",
+       "signedAt": "2027-02-25T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4XF6VEUHMXhA6v1kJMREqwtwiSSUj6TppjAsZ89jMmskcUDeQkScr6PT5DkAm167KnWVJojLA9PFp7GnwXDLBH5S"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4tJG3WG87ta9Qv4pPmqExNNsGijGGZDfCphXbDJr9GuQ9MDttPspLa6GvoK9dvh2sdDdxeF3j9ex3tVuBYSPX1tA"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+       "staffKey": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+       "change": "suspend",
+       "reason": "lost",
+       "signedAt": "2027-02-26T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z2dvsxcRLHw4GB7NpQdRvFmNdHT6bAEGvfqw8Ec26em3vEXLuhATvVPrs3xZHVzZWDmgS1yN7kiRwb2PkMZKybBxK"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe#z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z3yXkngvDT9iFgFMfUEUN5iwRmDhc5zkwKitZ4ebZziF7WY1dfLnHk8kpN1Fq8nSWGasw4JMzR1F23BpSURvh6UFh"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+       "staffKey": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+       "change": "reinstate",
+       "lifts": "49baae8d476f2c192f0356ee3a4a4ec12dfac82ecc5cf88e34740e829028f934",
+       "reason": "found",
+       "signedAt": "2027-02-27T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z1eVZsz5KjcZC8oUANWFHQyLAxfRywYzLG5ZMXLcPeQrmyVPuxu56Zzm4kBNDt9vd2RWDJNMEMBWBkYQaLA2Cds3"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3#z6MkfsRjMpNeZCjDZJymjLFHB4WwXck2t1eVJfL51nwGXEQ3",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z4ybMX4HGMNd2ie8CfZRNv6XZKS7djKwJgBMEyhvdxmqpcMW5ww4e6gx4Za1vskUqYERUWgEtorTLjhvhaw2DWiBN"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreKeyChange"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/key-change/v1",
+       "charter": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "personId": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+       "staffKey": "did:key:z6MkqcQoJ2D9mcRgVbLwnEYqjm46VQtczwVSRPaJLoMi7MAe",
+       "change": "suspend",
+       "reason": "B stolen",
+       "compromisedFrom": "2027-02-20T00:00:00Z",
+       "signedAt": "2027-02-28T11:00:00+01:00",
+       "timeZone": "Europe/Berlin"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z5g6tc8sNXceCVkNnaCYivqrLm4kmGp7gMVA7fsrkZUWNgjE8rMjYLycAXpENYq3r4qia4RPk3pNiUs3o9ccx4PLU"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z46HrwuLuoyhz6vyYPQZcPz8Hi4G5iMMt8NsxBncjgoeopuEpNhxnYqLXY6d2Hf6ozd1GrEi4CYqwRQXdSNpaK9J8"
+       }
+      ]
+     },
+     {
+      "@context": [
+       "https://www.w3.org/ns/credentials/v2"
+      ],
+      "type": [
+       "VerifiableCredential",
+       "VeilCoreCharter"
+      ],
+      "issuer": "urn:veilcore:org:fdc71a942fcbba1da07945aa841b3717",
+      "credentialSubject": {
+       "format": "veilcore/charter/v1",
+       "version": 2,
+       "admins": [
+        {
+         "personId": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+         "key": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf"
+        },
+        {
+         "personId": "0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d",
+         "key": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9"
+        }
+       ],
+       "threshold": 2,
+       "soleOperator": false,
+       "unlock": "standard",
+       "idleMinutes": 15,
+       "gapLimitSeconds": 3600,
+       "approvalLimitDays": 7,
+       "reviewBeforeApproval": false,
+       "previous": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+       "recovery": "did:key:z6Mkv6xRyKH7NhLBPxTfFw6gLCqVvAnKpx5aon8HzT3ZPmi1",
+       "org": "fdc71a942fcbba1da07945aa841b3717"
+      },
+      "proof": [
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf#z6Mkfif1WkyEDv4YjT5CwZFDg3NaDS8zop8dZcBS7cGwhyyf",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "z62a81Eoz5pr8ENcrdNaBoF6kYWHnykzVqAYoeo7Dz7dExZtjp6BH9PTtGSNqUxe69jM5RVcGD1WFbzwjJaR48mpe"
+       },
+       {
+        "type": "DataIntegrityProof",
+        "cryptosuite": "eddsa-jcs-2022",
+        "verificationMethod": "did:key:z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9#z6MkmpC4ZmJxrcat8jbGSFGzS6ruZyPqsdXXiiouz1efYwu9",
+        "proofPurpose": "assertionMethod",
+        "@context": [
+         "https://www.w3.org/ns/credentials/v2"
+        ],
+        "proofValue": "zWrKnSqQK57pJQfXzdtSedJLycxxKnEHrxcj5R5Z6WLd34kVcYhAzJ5RPBvGHv1e7KYKZxCyANQgCTJV4PfJk8Vd"
+       }
+      ]
+     }
+    ],
+    "dates": {
+     "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97": {
+      "rfc3161": "2027-02-20T09:00:00Z",
+      "pinned": true
+     },
+     "1e4d8d9b9a67293d40c185cae68bfa0e2882521dc674d5bd7d8ab4db4753de00": {
+      "rfc3161": "2027-02-24T10:00:00Z",
+      "pinned": true
+     },
+     "a05a2d569f61e48783a6b5059fd6cee58dead0f6aaba596679c9b15e1500f042": {
+      "rfc3161": "2027-02-25T10:00:00Z",
+      "pinned": true
+     },
+     "49baae8d476f2c192f0356ee3a4a4ec12dfac82ecc5cf88e34740e829028f934": {
+      "rfc3161": "2027-02-26T10:00:00Z",
+      "pinned": true
+     },
+     "526df248fdba83645e0f86e92be1dd937b642fa039df2d2a077054960a547a8b": {
+      "rfc3161": "2027-02-27T10:00:00Z",
+      "pinned": true
+     },
+     "1747141c8e28a209dba9bcc7f794323e27e0350f511d774b5550070389904cb4": {
+      "rfc3161": "2027-02-28T10:00:00Z",
+      "pinned": true
+     },
+     "a38b74cd96cb6dad660596073fb2196f84755e905b9c711f4a29ab5e487a592f": {
+      "rfc3161": "2027-03-02T10:00:00Z",
+      "pinned": true
+     }
+    }
+   },
+   "expect": {
+    "charters": [
+     {
+      "id": "3544d2f14726b0ea75fd688f8ac803efd3631e7ec6d9706586e1793fb16c0a97",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "a38b74cd96cb6dad660596073fb2196f84755e905b9c711f4a29ab5e487a592f",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     }
+    ],
+    "enrolments": [],
+    "keyChanges": [
+     {
+      "id": "1747141c8e28a209dba9bcc7f794323e27e0350f511d774b5550070389904cb4",
+      "valid": true,
+      "findings": [
+       "retroactive"
+      ]
+     },
+     {
+      "id": "1e4d8d9b9a67293d40c185cae68bfa0e2882521dc674d5bd7d8ab4db4753de00",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "49baae8d476f2c192f0356ee3a4a4ec12dfac82ecc5cf88e34740e829028f934",
+      "valid": true,
+      "findings": []
+     },
+     {
+      "id": "526df248fdba83645e0f86e92be1dd937b642fa039df2d2a077054960a547a8b",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     },
+     {
+      "id": "a05a2d569f61e48783a6b5059fd6cee58dead0f6aaba596679c9b15e1500f042",
+      "valid": false,
+      "findings": [
+       "too-few-admins"
+      ]
+     }
+    ],
+    "signoffs": [],
+    "keys": [],
+    "checkpoints": {
+     "list": [],
+     "heads": [],
      "holes": [],
      "mismatches": []
     },

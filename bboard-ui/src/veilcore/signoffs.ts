@@ -130,12 +130,15 @@ export const MAX_DEPTH = 16;
  * Every string (keys too) in NFC, and nothing nested deeper than MAX_DEPTH. Walked with a stack,
  * not recursion, so a value nested thousands deep is refused, never a crash.
  */
+/** A lone surrogate is not text: it has no UTF-8 form, so two such strings could hash alike. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+const goodText = (v: string) => !LONE_SURROGATE.test(v) && v.normalize('NFC') === v;
 const allNfc = (root: unknown): boolean => {
   const stack: [unknown, number][] = [[root, 1]];
   while (stack.length) {
     const [v, depth] = stack.pop()!;
     if (typeof v === 'string') {
-      if (v.normalize('NFC') !== v) return false;
+      if (!goodText(v)) return false;
       continue;
     }
     if (typeof v !== 'object' || v === null) continue;
@@ -143,7 +146,7 @@ const allNfc = (root: unknown): boolean => {
     if (Array.isArray(v)) for (const x of v) stack.push([x, depth + 1]);
     else
       for (const [k, x] of Object.entries(v)) {
-        if (k.normalize('NFC') !== k) return false;
+        if (!goodText(k)) return false;
         stack.push([x, depth + 1]);
       }
   }
@@ -580,8 +583,9 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     } catch {
       id = '';
     }
-    // The same object given twice is one object (11.13.9).
-    if (seenIds.has(id)) continue;
+    // The same object given twice is one object (11.13.9). One whose id cannot be worked out
+    // (too deep to serialise) is never merged with another: each is listed, set aside.
+    if (id !== '' && seenIds.has(id)) continue;
     seenIds.add(id);
     if (!form.ok) {
       setAside.push({ id, why: 'form' });
@@ -900,6 +904,8 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     ]);
   };
   const reinstates: { k: Item; c: Item }[] = [];
+  /** The standing reinstatements each key signed, so a key newly stopped re-checks only those. */
+  const reinstatesBySigner = new Map<string, { k: Item; c: Item }[]>();
   /** A reinstatement: admins only, the threshold of votes, lifting a suspension of that key dated earlier. */
   const readReinstate = (k: Item) => {
     const { c, why } = keyChangeBase(k);
@@ -920,7 +926,9 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (bad === null) {
       into(liftedBy, str(k.cs.lifts), k.t!);
       suspTick++;
-      reinstates.push({ k, c: c! });
+      const entry = { k, c: c! };
+      reinstates.push(entry);
+      for (const s of new Set(k.signers)) into(reinstatesBySigner, s, entry);
     }
   };
   /** Charter changes and restarts read as recovery acts, by id. */
@@ -1156,26 +1164,61 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       .map((k): Event => ({ t: k.t! + RECOVERY_WAIT, rank: 4, id: k.id, item: k, effect: true })),
   ].sort(inTimeOrder);
   const decided = new Set<string>(); // confirmed suspensions and recovery acts: read once
+  /** A reinstatement falls when it no longer has the threshold of votes. */
+  const falls = ({ k, c }: { k: Item; c: Item }): boolean => {
+    if (changeWhy.get(k.id) !== null) return false;
+    if (votes(adminKeys(c), k.signers!, k.t!) >= (c.cs.threshold as number)) return false;
+    changeWhy.set(k.id, 'too-few-admins');
+    const list = liftedBy.get(str(k.cs.lifts))!;
+    list.splice(list.indexOf(k.t!), 1);
+    suspTick++;
+    return true;
+  };
+  /**
+   * Reinstatements again, to a fixed point, whenever keys are newly stopped (a confirmed
+   * suspension read, a recovery act taking effect): only those the stopped keys signed can lose a
+   * vote, and one that falls stops the key it had lifted, whose own reinstatement votes are then
+   * checked in turn. So at every step of the reading a reinstatement the report shows as fallen
+   * decides nothing. With no keys given, every reinstatement is checked.
+   */
+  const settleReinstates = (stopped?: readonly string[]) => {
+    if (stopped === undefined) {
+      for (let changed = true; changed; ) {
+        changed = false;
+        for (const r of reinstates) if (falls(r)) changed = true;
+      }
+      return;
+    }
+    const queue = [...stopped];
+    while (queue.length > 0)
+      for (const r of reinstatesBySigner.get(queue.pop()!) ?? []) if (falls(r)) queue.push(str(r.k.cs.staffKey));
+  };
   for (let i = 0; i < timeline.length; i++) {
     const ev = timeline[i];
     const x = ev.item;
     if (ev.effect) {
       // The recovery acts whose waits end in this second, read together: each is decided on what
-      // was read before, and only then do they take effect.
+      // was read before (every reinstatement already re-checked when its signers were stopped).
       const group = [ev];
       while (i + 1 < timeline.length && timeline[i + 1].effect && timeline[i + 1].t === ev.t) group.push(timeline[++i]);
-      const read = group
+      const ending = group
         .map((g) => g.item)
         .filter(
           (y) =>
             (y.kind === 'keyChange' && recoveryActs.has(y.id) && changeWhy.get(y.id) === null) ||
             (y.kind === 'charter' && recoveryCharters.has(y.id)),
-        )
-        .map((y) => [y, y.kind === 'keyChange' ? decideRecovery(y) : decideCharter(y)] as const);
+        );
+      const read = ending.map((y) => [y, y.kind === 'keyChange' ? decideRecovery(y) : decideCharter(y)] as const);
       for (const [y, why] of read) {
         if (y.kind === 'keyChange') settleRecovery(y, why);
         else settleCharter(y, why);
       }
+      // A recovery suspension that took effect stops its key from its own dated time.
+      settleReinstates(
+        read
+          .filter(([y]) => y.kind === 'keyChange' && confirmedOf.get(str(y.cs.staffKey))?.some((s) => s.id === y.id))
+          .map(([y]) => str(y.cs.staffKey)),
+      );
     } else if (ev.rank === 0) {
       const group = [ev];
       while (i + 1 < timeline.length && timeline[i + 1].rank === 0 && timeline[i + 1].t === ev.t)
@@ -1185,6 +1228,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
         commitSuspend(g.item, r);
         if (r.as === 'confirmed' || r.as === 'recovery') decided.add(g.item.id);
       }
+      settleReinstates(read.filter(([, r]) => r.as === 'confirmed').map(([g]) => str(g.item.cs.staffKey)));
     } else if (x.kind === 'enrolment') readEnrolment(x, (t) => inForceAmong(t, false));
     else if (x.kind === 'charter') {
       if (isRecoveryCharter(x)) {
@@ -1202,21 +1246,11 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     } else if (x.cs.change === 'cancel') readCancel(x);
     else readReinstate(x);
   }
-  // Reinstatements again, with every confirmed suspension known, to a fixed point: one that
-  // falls lets the suspension it lifted apply again, which can make another fall. They only
-  // fall, so this ends within as many rounds as there are reinstatements, in any order.
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const { k, c } of reinstates) {
-      if (changeWhy.get(k.id) !== null) continue;
-      if (votes(adminKeys(c), k.signers!, k.t!) >= (c.cs.threshold as number)) continue;
-      changeWhy.set(k.id, 'too-few-admins');
-      const list = liftedBy.get(str(k.cs.lifts))!;
-      list.splice(list.indexOf(k.t!), 1);
-      suspTick++;
-      changed = true;
-    }
-  }
+  // Reinstatements again, all of them, to a fixed point: one that falls lets the suspension it
+  // lifted apply again, which can make another fall. They only fall, so this ends within as many
+  // rounds as there are reinstatements, in any order. The reading has kept them settled as each
+  // key was stopped; this pass, once everything is read, is the safety net.
+  settleReinstates();
   // The last reading: pauses and enrolments again, in time order, with the confirmed suspensions
   // and the reinstatements that stand. A confirmed suspension takes back the pauses and enrolment
   // signatures its key made from E; a pause takes back nothing.

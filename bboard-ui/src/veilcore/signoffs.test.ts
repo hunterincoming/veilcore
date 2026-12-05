@@ -15,6 +15,7 @@ import {
   type HistoryInput,
 } from './signoffs';
 import { didKeyOf } from './vc';
+import { reportedOnce } from './signoffs.reference';
 
 describe('name commitments (SPEC 11.13.1)', () => {
   for (const v of vectors.nameCommits) {
@@ -46,9 +47,21 @@ describe('objects refused for their form (SPEC 11.13.2 to 11.13.8)', () => {
     proofs: 'more than 64 proofs',
     'no-way-back': 'no-way-back',
   };
-  for (const v of vectors.refusals as { name: string; object: unknown; rule?: string }[]) {
+  // The vectors file holds no lone surrogate (strict JSON readers refuse one): a refusal that needs
+  // one names a marker, replaced here with the lone code unit U+D800.
+  const withLone = (v: unknown, mark: string): unknown =>
+    typeof v === 'string'
+      ? v.replaceAll(mark, '\ud800')
+      : Array.isArray(v)
+        ? v.map((x) => withLone(x, mark))
+        : v !== null && typeof v === 'object'
+          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [withLone(k, mark), withLone(x, mark)]))
+          : v;
+  for (const v of vectors.refusals as { name: string; object: unknown; rule?: string; loneSurrogate?: string }[]) {
     it(v.name, () => {
-      const r = checkSignoffObject(v.object);
+      const object = v.loneSurrogate === undefined ? v.object : withLone(v.object, v.loneSurrogate);
+      if (v.loneSurrogate !== undefined) expect(checkSignoffObject(v.object).ok).toBe(true);
+      const r = checkSignoffObject(object);
       expect(r.ok).toBe(false);
       if (v.rule !== undefined) expect(r).toEqual({ ok: false, why: ruleWhy[v.rule] });
     });
@@ -64,13 +77,34 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 73 refusals, 122 histories', () => {
+  it('6 name commitments, 5 objects, 74 refusals, 130 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 73, 122]);
+    ]).toEqual([6, 5, 74, 130]);
+  });
+});
+
+// Nothing vanishes (eleventh review): every object given appears in the report once, counting
+// distinct ids, and each object whose id cannot be worked out on its own.
+describe('every object given in a history is reported exactly once', () => {
+  for (const v of vectors.histories) {
+    it(v.name, () => {
+      const input = v.input as unknown as HistoryInput;
+      const once = reportedOnce(input, readHistory(input));
+      expect(once.reported).toBe(once.given);
+    });
+  }
+  it('objects too deep to have an id, and ones with a lone surrogate, are each listed', () => {
+    let deep: unknown = 'x';
+    for (let i = 0; i < 20000; i++) deep = { a: deep };
+    const objects = [deep, deep, { a: 'bad \ud800 text' }, { b: '\udc00' }];
+    const input = { org: '0'.repeat(32), objects, dates: {} } as unknown as HistoryInput;
+    const rep = readHistory(input);
+    expect(rep.setAside.map((s) => s.why)).toEqual(['form', 'form', 'form', 'form']);
+    expect(reportedOnce(input, rep)).toEqual({ given: 4, reported: 4 });
   });
 });
 
