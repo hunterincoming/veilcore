@@ -120,8 +120,10 @@ Say this plainly to anyone who asks.
   was sent yet, and Carry on sends it all.
   If VeilCore couldn't put some records back at once (something else had taken their place),
   your change waits until the operator has put them back or closed them (registry `423
-  kept-copies`). The page says so in plain words, on every visit, and Carry on tries again;
-  nothing is lost meanwhile.
+  kept-copies`). The page says so in plain words, on every visit, next to the two codes if they
+  show, and Carry on tries again. If you think someone else has your key, contact VeilCore at once:
+  the operator can then close what it can't put back, so your change can go ahead. A record it
+  closes is made again as a new record with a new ID.
 - **Records still waiting to be sent** (made or changed here before VeilCore had them) stop the
   change until they have gone. Otherwise they'd be left behind under the old key.
 - **An older passkey copy** (from before November 2026) can only be deleted with that passkey. It

@@ -285,6 +285,8 @@ test('the leaver changes the locks first: the holder starts here, gives VeilCore
   const keyOf = (route: { request: () => { headers: () => Record<string, string> } }) =>
     route.request().headers()['x-holder-key'] ?? '';
   const heldOff = (k: string, to: unknown) => holds.has(k) && !(typeof to === 'string' && stored(to) === holds.get(k));
+  /** Copies the operator still has to put back for a key: its move waits (423 kept-copies). */
+  const keptFor = new Map<string, number>();
   await isolate(page, {
     'GET /api/records': (route, url) => {
       const k = keyOf(route);
@@ -324,6 +326,7 @@ test('the leaver changes the locks first: the holder starts here, gives VeilCore
           ? json(route, 200, { moved: true, already: true })
           : json(route, 409, { code: 'moved-elsewhere' });
       if (heldOff(k, to)) return json(route, 423, { code: 'on-hold' });
+      if ((keptFor.get(k) ?? 0) > 0) return json(route, 423, { code: 'kept-copies', kept: keptFor.get(k) });
       const rows = held.get(k) ?? [];
       const waiting = rows.filter((r) => !staged.has(`records:${r.id}`)).length;
       if (waiting) return json(route, 409, { code: 'not-staged', waiting });
@@ -377,6 +380,22 @@ test('the leaver changes the locks first: the holder starts here, gives VeilCore
   retired.delete(oldHolder);
   retired.set(leaver, oldHolder);
   holds.set(oldHolder, newCode!);
+
+  // VeilCore couldn't put one record back at once: the move waits. The wait is said next to the
+  // codes (eleventh review: it was hidden whenever the codes showed), here and on every visit.
+  keptFor.set(oldHolder, 1);
+  await page.reload();
+  await expect(page.locator('[data-handover-codes]')).toContainText(newCode!);
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('[data-handover-run]').click();
+  const wait = page.locator('[data-handover-wait]');
+  await expect(wait).toContainText('VeilCore is first putting back some of your records');
+  await expect(wait).toContainText('contact VeilCore now');
+  await page.reload();
+  await expect(page.locator('[data-handover-wait]')).toBeVisible();
+  await expect(page.locator('[data-handover-codes]')).toContainText(newCode!);
+  expect(retired.has(oldHolder)).toBe(false);
+  keptFor.delete(oldHolder);
 
   // The codes are still there when the page opens again; Carry on finishes.
   await page.reload();

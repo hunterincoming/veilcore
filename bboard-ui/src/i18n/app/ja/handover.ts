@@ -74,7 +74,7 @@ export const handover = {
   'app.handover.problem.tooSoon':
     'この鍵は1日以内に付け替えられたため、まだ付け替えられません。{time}以降にもう一度お試しください。',
   'app.handover.problem.keptCopies':
-    '取り消しの後すぐに戻せなかった記録の一部を、VeilCoreが先に戻しています。それが終われば鍵の付け替えを完了できます。後でこのページを開き、もう一度「続ける」を押してください。失われるものはありません。',
+    '取り消し（またはその巻き戻し）の後すぐに戻せなかった記録の一部を、VeilCoreが先に戻しています。それが終われば鍵の付け替えを完了できます。後でこのページを開き、もう一度「続ける」を押してください。ほかの人があなたの鍵を持っていると思う場合は、今すぐVeilCoreに連絡してください。',
   'app.handover.problem.onHold':
     'ほかの人が行った鍵の付け替えをVeilCoreが元に戻す間、これらの記録は保留されています。もう一度試す前にVeilCoreに連絡してください。',
   'app.handover.problem.onHoldUntil':

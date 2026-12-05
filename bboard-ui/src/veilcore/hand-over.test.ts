@@ -469,8 +469,11 @@ describe('changing the locks', () => {
     expect(h.pendingHandOver()).toMatchObject({ keptCopies: true });
     expect(h.canStop(h.pendingHandOver())).toBe(false);
     expect(holder.holderKeyIfAny()).toBe(OLD_HOLDER);
-    // Once the operator has put the copy back, Carry on finishes.
+    // The operator puts the copy back: any answer but the wait clears the note, even before the
+    // move goes through (here the app's own finish finds rows not staged for it yet).
     registry.keepCopies(OLD_HOLDER, 0);
+    expect(await h.finishIfMoved()).toBe(false);
+    expect(h.pendingHandOver()?.keptCopies).toBeUndefined();
     await h.runHandOver();
     expect(holder.holderKeyIfAny()).toBe(started.pending.to);
     expect(h.pendingHandOver()).toBeUndefined();
@@ -488,6 +491,12 @@ describe('changing the locks', () => {
       const said = (d as Record<string, string>)['app.handover.problem.keptCopies'];
       expect(said, lang).toBeTruthy();
       expect(said, lang).not.toMatch(/kept-copies|423|unrestored|copy|copie|Kopie|コピー/i);
+      // Accurate (nothing promised), and someone whose key may be stolen is told to say so.
+      expect(said, lang).not.toMatch(/Nothing is lost|nichts verloren|No se pierde|Rien n’est perdu|失われるもの/);
+      expect(
+        said.split(/[.。]/).find((x) => /\b(now|jetzt|ahora|maintenant)\b|今すぐ/.test(x)),
+        lang,
+      ).toMatch(/VeilCore/);
     }
   });
 

@@ -397,6 +397,8 @@ const stageAll = async (p: Pending, staged: Record<RowKind, Staged[]>, onStep: (
 /** The move itself. 'done' (now or before), 'waiting' (rows to stage again), or a problem. */
 const commit = async (p: Pending): Promise<'done' | 'waiting'> => {
   const a = await call('POST', '/api/holder/move', p.from, { to: p.to });
+  // Any answer but the wait: no copies remain for the old key (call throws on the wait).
+  clearKeptCopies();
   if (a.status === 200 && isObject(a.body) && a.body.moved === true) return 'done';
   if (a.status === 409 && isObject(a.body) && a.body.code === 'not-staged') return 'waiting';
   if (a.status === 409 && isObject(a.body) && a.body.code === 'moved-elsewhere') throw new HandOverProblem('elsewhere');
@@ -483,6 +485,15 @@ const markKeptCopies = (): void => {
   const p = pendingHandOver();
   if (p && !p.keptCopies) keep({ ...p, keptCopies: true });
 };
+/** VeilCore answered the move with anything but the wait: no copies remain for the old key. */
+const clearKeptCopies = (): void => {
+  const p = pendingHandOver();
+  if (p?.keptCopies) {
+    const rest: Record<string, unknown> = { ...p };
+    delete rest.keptCopies;
+    keep(rest as Pending);
+  }
+};
 
 /** The change under way was refused by VeilCore, and why (Pending.blocked). */
 const markBlocked = (why: NonNullable<Pending['blocked']>): void => {
@@ -543,6 +554,7 @@ export const finishIfMoved = async (): Promise<boolean> => {
   if (holderKeyIfAny()?.toLowerCase() !== p.from) return false;
   try {
     const a = await call('POST', '/api/holder/move', p.from, { to: p.to });
+    clearKeptCopies();
     if (a.status === 200 && isObject(a.body) && a.body.moved === true) {
       await switchHere(p);
       return true;

@@ -74,7 +74,6 @@ export const HandOverPage: React.FC = () => {
     setCodes({ old: await storedFormOf(p.from), new: await storedFormOf(p.to) });
   };
   useEffect(() => {
-    if (pending?.keptCopies && !pending.blocked) setProblem(t('app.handover.problem.keptCopies'));
     if (pending?.blocked) void showBlocked(pending);
     // Once, for the change kept from before.
   }, []);
@@ -126,7 +125,8 @@ export const HandOverPage: React.FC = () => {
       setFinished(await runHandOver(setStep));
       setPending(undefined);
     } catch (e) {
-      setProblem(problemText(e));
+      // Waiting while VeilCore puts records back: said by its own notice below, kept on the change.
+      setProblem(e instanceof HandOverProblem && e.words === 'keptCopies' ? undefined : problemText(e));
       // Changed by someone else, or held by VeilCore (runHandOver keeps that on the change): the
       // codes VeilCore needs to reverse it and name the new key.
       const p = pendingHandOver();
@@ -385,6 +385,13 @@ export const HandOverPage: React.FC = () => {
             </>
           )}
 
+          {/* Whenever the move waits for VeilCore to put records back, with or without the codes
+              (eleventh review: it was hidden when the codes showed, the main case). */}
+          {pending?.keptCopies && (
+            <Alert severity="info" variant="outlined" data-handover-wait="">
+              {t('app.handover.problem.keptCopies')}
+            </Alert>
+          )}
           {problem && (
             <Alert severity="warning" variant="outlined" data-handover-problem="">
               {problem}
