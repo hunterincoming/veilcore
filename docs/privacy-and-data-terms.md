@@ -174,8 +174,10 @@ deploy; until then, and from older copies of the site still open or cached, a ch
 names its ID in the path and sits beside the asker's IP address in Railway's logs for 90 days.
 Some requests still carry an ID or code in the address: check links opened on veilcore.org
 (`/verify/<id>?fp=<proof code>`, logged by Vercel), lab result uploads
-(`POST /transfers/<id>/results`), the batch files `root.bin` and `root.bin.ots`, and lookups
-made with the VeilCore SDK. Railway still sees the IP address, time and size of each `/call`.
+(`POST /transfers/<id>/results`), vault and account-copy saves (`PUT /vault/<id>`,
+`PUT /account-copy/<id>`), a lab's public-key page (`/attesters/<key>`), the embed frame
+(`/embed/<id>`), the batch files `root.bin` and `root.bin.ots` when opened as links rather than
+fetched by the site, and lookups made with the VeilCore SDK. Railway still sees the IP address, time and size of each `/call`.
 
 **Before sealing.** Text saved before records were locked was removed on 18 October 2026, and
 the key to the backups made before then was destroyed the same day.
