@@ -1263,18 +1263,12 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   /**
    * Where statuses must be read again because these keys are newly stopped from these times: the
    * first status each signed at or after it. A key that an earlier confirmed suspension, never
-   * lifted, already stopped from that time changes nothing.
+   * lifted, already stopped from that first status on changes nothing.
    */
   const rewindFor = (stopped: readonly (readonly [key: string, from: number, id: string])[]) => {
     const fresh = new Set(stopped.map(([, , id]) => id));
     let t0 = Infinity;
     for (const [key, from] of stopped) {
-      if (
-        (confirmedOf.get(key) ?? []).some(
-          (s) => !fresh.has(s.id) && s.from <= from && !(liftedBy.get(s.id) ?? []).some((d) => d > s.dated),
-        )
-      )
-        continue;
       const list = statusTimes.get(key) ?? [];
       let lo = 0;
       let hi = list.length;
@@ -1283,7 +1277,15 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
         if (list[mid] < from) lo = mid + 1;
         else hi = mid;
       }
-      if (lo < list.length) t0 = Math.min(t0, list[lo]);
+      if (lo === list.length) continue;
+      const first = list[lo];
+      if (
+        (confirmedOf.get(key) ?? []).some(
+          (s) => !fresh.has(s.id) && s.from <= first && !(liftedBy.get(s.id) ?? []).some((d) => d > s.dated),
+        )
+      )
+        continue;
+      t0 = Math.min(t0, first);
     }
     if (t0 !== Infinity) rewind(t0);
   };
