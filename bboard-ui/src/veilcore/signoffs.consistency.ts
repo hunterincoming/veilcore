@@ -22,6 +22,7 @@ import {
   timeSeconds,
 } from './signoffs';
 import type { HistoryInput, HistoryReport, Validity } from './signoffs';
+import { didKeyOf } from './vc';
 
 type Obj = Record<string, unknown>;
 type Thing = { id: string; kind: string; cs: Obj; signers: string[]; dated?: number };
@@ -240,7 +241,7 @@ export const contradictions = (input: HistoryInput, verify?: (o: Obj) => string[
   // An object at T that reads as nothing (another organisation's key, so not allowed): it keeps the
   // history's last dated time at T, so a cut ends where the reading was.
   const marker = (T: number) => {
-    const did = 'did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK';
+    const did = didKeyOf('ab'.repeat(32));
     const o = {
       '@context': ['https://www.w3.org/ns/credentials/v2'],
       type: ['VerifiableCredential', 'VeilCoreCheckpoint'],
