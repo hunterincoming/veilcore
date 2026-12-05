@@ -8,9 +8,10 @@
 //
 // sendIdsInBody wraps this window's fetch, as guardHolderRequests does, so every registry
 // request that names an identifier goes that way, whichever module makes it. Headers (the
-// holder key among them) and the answer are exactly as before. An answer to /call without the
-// X-VeilCore-Via-Body header (an older registry's plain 404) means /call isn't there: the
-// request is then sent to its old address, as before, and this page stops trying /call. No imports: it loads
+// holder key among them) and the answer are exactly as before. Only a 404 without the
+// X-VeilCore-Via-Body header (an older registry, which has no /call) sends the request to its
+// old address, and this page then stops trying /call. Every other answer, a refusal or a
+// proxy's error included, is handed back as it is: it never puts the identifier in an address. No imports: it loads
 // with the first page.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -119,11 +120,15 @@ export const sendIdsInBody = (base: string, win: { fetch: typeof fetch } = globa
     const plan = unsupported ? null : viaBodyRequest(base, input, init);
     if (!plan) return inner(input, init);
     const res = await inner(plan.url, plan.init);
-    if (res.headers.has(VIA_BODY_HEADER)) return res;
-    // No X-VeilCore-Via-Body: whatever answered isn't a registry with /call (an older one says
-    // 404). Send this one the old way, and every later one too, on this page.
-    unsupported = true;
-    return inner(input, init);
+    // Only an older registry's plain 404 (unmarked: it has no /call) sends this one the old
+    // way, and every later one on this page. Anything else is the answer, marked or not: a
+    // 429, a 413, or a proxy's 502 is a failed request the caller already handles, never a
+    // reason to put the identifier in the address.
+    if (res.status === 404 && !res.headers.has(VIA_BODY_HEADER)) {
+      unsupported = true;
+      return inner(input, init);
+    }
+    return res;
   }) as typeof fetch;
   (wrapped as unknown as { viaBody?: true }).viaBody = true;
   win.fetch = wrapped;

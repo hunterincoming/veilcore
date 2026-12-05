@@ -96,14 +96,36 @@ describe('sendIdsInBody: the window’s fetch', () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
-  it('an answer without the header (not a registry with /call) is not used: the old way is', async () => {
-    const f = fakeFetch((url) =>
-      url.endsWith('/call') ? answer(200, {}, false) : answer(200, { found: false }, false),
-    );
+  it('a refusal or a proxy error is the answer: never re-sent by address, and /call stays on', async () => {
+    for (const [status, marked] of [
+      [429, true],
+      [413, true],
+      [429, false],
+      [413, false],
+      [502, false],
+      [503, false],
+      [200, false],
+    ] as const) {
+      const f = fakeFetch(() => answer(status, { error: 'x' }, marked));
+      const win = { fetch: f as unknown as typeof fetch };
+      sendIdsInBody(BASE, win);
+      expect((await win.fetch(`${BASE}/proof/${CODE}`)).status, `${status}`).toBe(status);
+      // Still /call for the next one: a refusal doesn't turn it off.
+      await win.fetch(`${BASE}/verify/VEIL-1`);
+      const urls = f.mock.calls.map((c) => c[0]);
+      expect(urls, `${status} ${marked}`).toEqual([`${BASE}/call`, `${BASE}/call`]);
+      expect(urls.join(' ')).not.toContain(CODE);
+    }
+  });
+
+  it('a network failure on /call is a failure: nothing is re-sent by address', async () => {
+    const f = fakeFetch(() => {
+      throw new TypeError('Failed to fetch');
+    });
     const win = { fetch: f as unknown as typeof fetch };
     sendIdsInBody(BASE, win);
-    expect(await (await win.fetch(`${BASE}/verify/VEIL-1`)).json()).toEqual({ found: false });
-    expect(f.mock.calls.map((c) => c[0])).toEqual([`${BASE}/call`, `${BASE}/verify/VEIL-1`]);
+    await expect(win.fetch(`${BASE}/proof/${CODE}`)).rejects.toThrow('Failed to fetch');
+    expect(f.mock.calls.map((c) => c[0])).toEqual([`${BASE}/call`]);
   });
 
   it('an older registry with no /call: sends it the old way, and later ones go the old way at once', async () => {

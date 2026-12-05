@@ -820,7 +820,10 @@ describe('builds', () => {
     newPage(): Promise<Page>;
     route(
       re: RegExp,
-      f: (r: { request(): { url(): string }; fulfill(o: object): Promise<void> }) => Promise<void>,
+      f: (r: {
+        request(): { url(): string; postData(): string | null };
+        fulfill(o: object): Promise<void>;
+      }) => Promise<void>,
     ): Promise<void>;
     addInitScript(f: (arg: string) => void, arg: string): Promise<void>;
     close(): Promise<void>;
@@ -883,14 +886,25 @@ describe('builds', () => {
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, async (r) => {
       const u = r.request().url();
       if (u.startsWith(API)) {
-        const body = /\/verify\/VEIL-PREVIEW/.test(u)
+        // A lookup sent through POST /call (registry-via-body.ts) is answered for the path it
+        // carries, marked as the registry marks it.
+        const call = u === `${API}/call`;
+        const asked = call
+          ? `${API}${(JSON.parse(r.request().postData() ?? '{}') as { path?: string }).path ?? ''}`
+          : u;
+        const body = /\/verify\/VEIL-PREVIEW/.test(asked)
           ? PREVIEW_ANSWER
-          : /\/verify\//.test(u)
+          : /\/verify\//.test(asked)
             ? { found: false }
-            : /\/api\/(records|licenses)/.test(u)
+            : /\/api\/(records|licenses)/.test(asked)
               ? []
               : {};
-        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+        return r.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: call ? { 'X-VeilCore-Via-Body': '1', 'Access-Control-Expose-Headers': 'X-VeilCore-Via-Body' } : {},
+          body: JSON.stringify(body),
+        });
       }
       return r.fulfill({ status: 404, body: '' });
     });
