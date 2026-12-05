@@ -201,7 +201,7 @@ sponsor. Royalties in NIGHT are not on veilcore.org and not on the page.
 | Service | Does | Gets |
 |---|---|---|
 | Vercel | Hosts the site | IP address, pages and files loaded (a check page's address carries the record ID and proof code); request logs |
-| Railway | Runs the registry, fee sponsor and indexer relay (on mainnet every chain read of the app goes through the relay) | IP address and requests (a check names the record ID); the registry's data at rest; request logs |
+| Railway | Runs the registry, fee sponsor and indexer relay (on mainnet every chain read of the app goes through the relay) | IP address and requests (a check names the record ID, in the request body since the site sends lookups to `POST /call`, so the request log's path shows only `/call`: `bboard-ui/src/veilcore/registry-via-body.ts`); the registry's data at rest; request logs |
 | Blockfrost | Indexer and node for the fee sponsor and relay | Transactions the sponsor sends, the relay's queries; from our service, never the visitor's address (`sponsor/src/indexer-relay.ts` forwards no client headers) |
 | Midnight | The public network | Public transactions |
 | OpenTimestamps calendars | `a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`, `ots.btc.catallaxy.com` | Batch roots, from the registry |

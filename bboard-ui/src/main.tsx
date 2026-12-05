@@ -28,6 +28,7 @@
 import './globals';
 import { finishWipe, watchForWipe } from './veilcore/device-wipe';
 import { guardHolderRequests } from './veilcore/holder-guard';
+import { sendIdsInBody } from './veilcore/registry-via-body';
 import { startOffline } from './offline/register';
 import { sweepDealOutboxes } from './veilcore/deal-outbox-store';
 
@@ -59,6 +60,9 @@ watchForWipe();
 await finishWipe();
 // The check and prove pages never send the holder key (round 6, CONTRACT.md #36).
 guardHolderRequests(window);
+// Proof codes and record IDs go to the registry in the request body, not its address, which
+// the host logs with the visitor's IP for 90 days (veilcore/registry-via-body.ts).
+sendIdsInBody(import.meta.env.VITE_API_BASE ?? '', window);
 // The offline worker (docs/offline.md), so the app opens with no signal. Its download (about
 // 13 MB) doesn't start by itself on a page someone was sent a link to, when the browser asks to
 // save data, or on 2G: there it waits to be asked (offline/register.ts offlineHeldBack). A browser that
