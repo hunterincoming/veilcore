@@ -43,6 +43,7 @@ VeilCore, and how: [agent-team.md](agent-team.md).
 | [lab-plan.md](lab-plan.md) | Design, not built: a paid lab plan that doesn't learn whose records are whose |
 | [upgrades.md](upgrades.md) | How VeilCore changes without touching existing evidence |
 | [design/hash-based-signatures.md](design/hash-based-signatures.md) | Design, not built: moving lab signatures to hash-based signatures (SLH-DSA) if today's are broken, and re-stamping old evidence on Bitcoin |
+| [design/claims-v3.md](design/claims-v3.md) | Design, not built: claims a phone can prove, with a second (Poseidon) fingerprint in new records and SHA-256 kept as the anchor |
 | [design/hybrid-encryption.md](design/hybrid-encryption.md) | Design, not built: adding ML-KEM beside X25519 for lab reports, deal messages, registry backups and exit bundles, so copies taken today can't be opened later |
 | [privacy-and-data-terms.md](privacy-and-data-terms.md) | Privacy and data terms (draft) |
 | [who-could-make-you-show-a-record.md](who-could-make-you-show-a-record.md) | Plain help: who could make you show a record, what deleting does, keeping sensitive records apart |
