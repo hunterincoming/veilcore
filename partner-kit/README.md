@@ -73,7 +73,7 @@ import { checkPresentation } from '@veilcore/contracts';
 const verdict = await checkPresentation({ network: 'preprod', blockfrostProjectId, txId, issuer, challenge, issuedAt });
 ```
 
-- Node 24, ES modules. A proof server on your own machine, the one for your network (mainnet, preprod and preview, all on Midnight Ledger 9: `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37 midnight-proof-server -v`; the local chain in `partner-kit/local`, still Ledger 8: `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c midnight-proof-server -v`; `proofServerImageFor(network)` names it; bound to
+- Node 24, ES modules. A proof server on your own machine, the one for your network (mainnet, preprod and preview, all on Midnight Ledger 9: `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64 midnight-proof-server -v`; the local chain in `partner-kit/local`, still Ledger 8: `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c midnight-proof-server -v`; `proofServerImageFor(network)` names it; bound to
   127.0.0.1 so nothing else on your network can reach it). Every proof sends it record and
   licence secrets. `connect` and `seedWallet` refuse a proof server that is not on this
   machine unless you pass `allowRemoteProofServer: true`, and then only over https.
@@ -137,12 +137,10 @@ const verdict = await checkPresentation({ network: 'preprod', blockfrostProjectI
   bundle's `check-on-midnight.mjs` answered "No such transaction." for every batch.
 - midnight-js 5.0.1, Compact JS 3.0.2, wallet SDK 2.0.1, ledger-v9 1.0.2 (Midnight's 17 November
   patch set). The same calls work on a network before and after the fork.
-- Proof server: the Ledger 9 image (9.0.1, pinned by digest) on mainnet, preprod and preview; 8.1.3
+- Proof server: the Ledger 9 image (9.0.2, pinned by digest) on mainnet, preprod and preview; 8.1.3
   only for the local chain in `partner-kit/local`, which still runs Ledger 8. Midnight's support
-  matrix says 9.0.0 and 9.0.1 "can crash during key generation or proving for some circuits that
-  use Jubjub types"; the claims contract's `proveAttested` uses them (a ZKIR v2 circuit, which
-  9.0.2's listed fix is not for). If your 9.0.1 proof server fails on `proveAttested`, use 9.0.2;
-  the kit moves to it next. 0.3.0 gave preprod
+  matrix lists 9.0.2 and says 9.0.0 and 9.0.1 "can crash during key generation or proving for
+  some circuits that use Jubjub types"; the claims contract's `proveAttested` uses them. 0.3.0 gave preprod
   and preview the Ledger 8 image, which cannot prove for them since they moved to Ledger 9.
 
 **0.3.0**

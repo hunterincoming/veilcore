@@ -256,7 +256,7 @@ only. This is the first block of [committee-rehearsal.md](../committee-rehearsal
 
 ```
 cd ~/Desktop/veilcore/bboard-cli
-sed -i '' 's#proof-server:9\.0\.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+sed -i '' 's#proof-server:9\.0\.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' ~/Desktop/veilcore/bboard-cli/proof-server.yml
 grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
 ```
 
