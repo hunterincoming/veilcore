@@ -522,6 +522,12 @@ export type ReadOptions = {
    * checked them (or a test of how the rules scale) can pass its own.
    */
   readonly verify?: (o: Obj) => string[] | undefined;
+  /**
+   * Stop reading at a moment, and report the history as it stood then: what a decision made at
+   * that moment saw (11.13.5, Order). `rank` orders a second: 0 suspensions, 1 reinstatements and
+   * cancels, 2 charter changes, 3 enrolments, 4 recovery acts whose waits end.
+   */
+  readonly until?: { readonly t: number; readonly rank: number };
 };
 
 /** A set of half-open windows [from, to) of whole seconds, merged, looked up by binary search. */
@@ -638,7 +644,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   // (which, once in effect, is a confirmed suspension from its own dated time).
   type Suspension = { id: string; key: string; dated: number; from: number; marks?: number; effective: number };
   const confirmedOf = new Map<string, Suspension[]>();
-  let pausesOf = new Map<string, Suspension[]>();
+  const pausesOf = new Map<string, Suspension[]>();
   const liftedBy = new Map<string, number[]>(); // suspension id -> dated times of the reinstatements lifting it
   /** Lifted by a reinstatement dated after it and before t (ties go against the signer). */
   const lifted = (s: Suspension, t: number) => (liftedBy.get(s.id) ?? []).some((d) => d > s.dated && d < t);
@@ -665,25 +671,39 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   const accepted: Item[] = [];
   const charterWhy = new Map<string, string | null>();
   const charterDropped = new Set<string>();
+  // Charters are accepted in time order (each when read, a recovery act when its wait ends), so
+  // the one in force at t is the best of those accepted up to t: kept as a running best, found by
+  // binary search.
+  const acceptedTimed: Item[] = [];
+  const bestUpTo: Item[] = [];
+  const accept = (c: Item) => {
+    accepted.push(c);
+    acceptedIds.add(c.id);
+    if (c.t === undefined) return;
+    const best = bestUpTo[bestUpTo.length - 1];
+    const better =
+      !best ||
+      (c.cs.version as number) > (best.cs.version as number) ||
+      (c.cs.version === best.cs.version && (c.t < best.t! || (c.t === best.t && c.id < best.id)));
+    acceptedTimed.push(c);
+    bestUpTo.push(better ? c : best);
+  };
   /** The charter in force at t among those accepted so far; strictly before t when `strict`. */
   const inForceAmong = (t: number, strict: boolean): Item | undefined => {
-    let best: Item | undefined;
-    for (const c of accepted) {
-      if (c.t === undefined || (strict ? c.t >= t : c.t > t)) continue;
-      if (
-        !best ||
-        (c.cs.version as number) > (best.cs.version as number) ||
-        (c.cs.version === best.cs.version && (c.t < best.t! || (c.t === best.t && c.id < best.id)))
-      )
-        best = c;
+    let lo = 0;
+    let hi = acceptedTimed.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (strict ? acceptedTimed[mid].t! < t : acceptedTimed[mid].t! <= t) lo = mid + 1;
+      else hi = mid;
     }
-    return best;
+    return lo === 0 ? undefined : bestUpTo[lo - 1];
   };
   /**
    * Staff keys given to other people by valid enrolments dated before t: as admin keys they don't
-   * count (11.13.4). Filled in the first reading, and again in the last.
+   * count (11.13.4). As the history read so far shows them.
    */
-  let staffOwners = new Map<string, { person: string; t: number }>();
+  const staffOwners = new Map<string, { person: string; t: number }>();
   const otherPersonsStaffKey = (key: string, adminPerson: string, t: number) => {
     const o = staffOwners.get(key);
     return o !== undefined && o.person !== adminPerson && o.t < t;
@@ -756,7 +776,9 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (!k.signers) return { why: 'bad-signature' };
     if (k.t === undefined) return { why: 'undated' };
     const named = charters.get(str(k.cs.charter));
-    if (!named || (charterWhy.has(named.id) && charterWhy.get(named.id) !== null)) return { why: 'unknown-charter' };
+    // One not yet decided is, as the history stands, not a charter: a status naming it is read
+    // again once it is decided.
+    if (!named || charterWhy.get(named.id) !== null) return { why: 'unknown-charter' };
     if (inForceAmong(k.t, true)?.id !== named.id) return { why: 'charter-not-in-force' };
     return { charter: named };
   };
@@ -804,29 +826,43 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     return { why: null, dropped };
   };
 
-  // Enrolments read so far, valid, by staff key: provisional in the first reading, final in the last.
-  let enrolled = new Map<string, Item[]>();
-  let enrolOwner = new Map<string, string>();
+  // Enrolments read so far, valid, by staff key, as the history read so far shows them.
+  const enrolled = new Map<string, Item[]>();
+  const enrolOwner = new Map<string, string>();
   const enrolledBefore = (key: string, person: string, t: number) =>
     (enrolled.get(key) ?? []).some((e) => e.cs.personId === person && e.t! <= t);
   const enrolWhy = new Map<string, string | null>();
   const enrolDropped = new Set<string>();
-  const readEnrolment = (e: Item, inF: (t: number) => Item | undefined) => {
+  /** Reads an enrolment; returns how to undo what it added (11.13.5 Order: it may be read again). */
+  const readEnrolment = (e: Item, inF: (t: number) => Item | undefined): (() => void) => {
     const r = enrolWhyWith(e, inF);
     let why = r.why;
     const key = str(e.cs.staffKey);
+    let setOwner = false;
+    let setStaff = false;
     if (why === null) {
       const first = enrolOwner.get(key);
-      if (first === undefined) enrolOwner.set(key, str(e.cs.personId));
-      else if (first !== e.cs.personId) why = 'key-other-person';
+      if (first === undefined) {
+        enrolOwner.set(key, str(e.cs.personId));
+        setOwner = true;
+      } else if (first !== e.cs.personId) why = 'key-other-person';
     }
     if (why === null) {
       into(enrolled, key, e);
-      if (!staffOwners.has(key)) staffOwners.set(key, { person: str(e.cs.personId), t: e.t! });
+      if (!staffOwners.has(key)) {
+        staffOwners.set(key, { person: str(e.cs.personId), t: e.t! });
+        setStaff = true;
+      }
     }
     enrolWhy.set(e.id, why);
     if (r.dropped) enrolDropped.add(e.id);
-    return why;
+    return () => {
+      if (why === null) enrolled.get(key)!.pop();
+      if (setOwner) enrolOwner.delete(key);
+      if (setStaff) staffOwners.delete(key);
+      enrolWhy.delete(e.id);
+      enrolDropped.delete(e.id);
+    };
   };
 
   const changeWhy = new Map<string, string | null>();
@@ -876,11 +912,16 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     return { why: null, as: 'pause', dropped: signers.some((s) => keys.has(s) && !standing.includes(s)) };
   };
   const recoveryActs = new Set<string>();
-  const commitSuspend = (k: Item, r: SuspendRead) => {
+  /** Commits a suspend as read; for a pause (or one refused), returns how to undo it. */
+  const commitSuspend = (k: Item, r: SuspendRead): (() => void) => {
+    const undo = () => {
+      changeWhy.delete(k.id);
+      changeFindings.delete(k.id);
+    };
     changeWhy.set(k.id, r.why);
     if (r.why !== null) {
       changeFindings.set(k.id, []);
-      return;
+      return undo;
     }
     const start = startOf(k);
     const key = str(k.cs.staffKey);
@@ -902,12 +943,15 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       ...(start < k.t! ? ['retroactive'] : []),
       ...(r.dropped ? ['admin-key-suspended'] : []),
     ]);
+    return () => {
+      if (r.as === 'pause') pausesOf.get(key)!.pop();
+      suspTick++;
+      undo();
+    };
   };
   const reinstates: { k: Item; c: Item }[] = [];
-  /** The standing reinstatements each key signed, so a key newly stopped re-checks only those. */
-  const reinstatesBySigner = new Map<string, { k: Item; c: Item }[]>();
   /** A reinstatement: admins only, the threshold of votes, lifting a suspension of that key dated earlier. */
-  const readReinstate = (k: Item) => {
+  const readReinstate = (k: Item): (() => void) => {
     const { c, why } = keyChangeBase(k);
     let bad: string | null = why ?? null;
     if (c) {
@@ -926,10 +970,17 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     if (bad === null) {
       into(liftedBy, str(k.cs.lifts), k.t!);
       suspTick++;
-      const entry = { k, c: c! };
-      reinstates.push(entry);
-      for (const s of new Set(k.signers)) into(reinstatesBySigner, s, entry);
+      reinstates.push({ k, c: c! });
     }
+    return () => {
+      if (bad === null) {
+        liftedBy.get(str(k.cs.lifts))!.pop();
+        reinstates.pop();
+        suspTick++;
+      }
+      changeWhy.delete(k.id);
+      changeFindings.delete(k.id);
+    };
   };
   /** Charter changes and restarts read as recovery acts, by id. */
   const recoveryCharters = new Map<string, Item>();
@@ -1138,10 +1189,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       return;
     }
     charterWhy.set(c.id, why);
-    if (why === null) {
-      accepted.push(c);
-      acceptedIds.add(c.id);
-    }
+    if (why === null) accept(c);
   };
 
   // The first reading: everything in time order; within a second, suspensions (read together:
@@ -1164,66 +1212,89 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       .map((k): Event => ({ t: k.t! + RECOVERY_WAIT, rank: 4, id: k.id, item: k, effect: true })),
   ].sort(inTimeOrder);
   const decided = new Set<string>(); // confirmed suspensions and recovery acts: read once
-  /** A reinstatement falls when it no longer has the threshold of votes. */
-  const falls = ({ k, c }: { k: Item; c: Item }): boolean => {
-    if (changeWhy.get(k.id) !== null) return false;
-    if (votes(adminKeys(c), k.signers!, k.t!) >= (c.cs.threshold as number)) return false;
-    changeWhy.set(k.id, 'too-few-admins');
-    const list = liftedBy.get(str(k.cs.lifts))!;
-    list.splice(list.indexOf(k.t!), 1);
-    suspTick++;
-    return true;
+  // One reading, in time order (11.13.5, Order). A decision (whether a suspension is confirmed or a
+  // recovery act, whether a charter change, a cancel or a recovery act's outcome holds) is made
+  // once, when read, on the history as it stands then: what this report would show if the history
+  // ended there. Everything else (enrolments, and so whose staff key each key is; pauses and
+  // refused suspensions; reinstatements) is a status: judged in time order with every decision,
+  // each from things before it, so one pass decides it. When a decision reaches back (a confirmed
+  // suspension from E, a recovery suspension from its own date), the statuses from the first one
+  // its key signed in that time are read again, in order: this log says how to undo each.
+  type Logged = { t: number; rank: number; id: string; item: Item; undo: () => void };
+  const statusLog: Logged[] = [];
+  const readStatus = (x: Item, first: boolean) => {
+    const undo =
+      x.kind === 'enrolment'
+        ? readEnrolment(x, (t) => inForceAmong(t, false))
+        : x.cs.change === 'reinstate'
+          ? readReinstate(x)
+          : commitSuspend(x, readSuspend(x, !first));
+    statusLog.push({ t: x.t!, rank: rankOf(x), id: x.id, item: x, undo });
   };
+  /** Every status dated at or after t0 read again, in time order, with the decisions now known. */
+  const rewind = (t0: number) => {
+    let i = statusLog.length;
+    while (i > 0 && statusLog[i - 1].t >= t0) i--;
+    if (i === statusLog.length) return;
+    const again = statusLog.splice(i);
+    for (let j = again.length - 1; j >= 0; j--) again[j].undo();
+    for (const x of again) readStatus(x.item, false);
+  };
+  /** Statuses naming each charter, in time order: read again when it is decided. */
+  const namingTimes = new Map<string, number[]>();
+  for (const x of items)
+    if (x.t !== undefined && (x.kind === 'enrolment' || (x.kind === 'keyChange' && x.cs.change !== 'cancel')))
+      into(namingTimes, str(x.cs.charter), x.t);
+  for (const list of namingTimes.values()) list.sort((a, b) => a - b);
+  const decidedCharter = (c: Item) => {
+    const first = namingTimes.get(c.id)?.[0];
+    if (first !== undefined) rewind(first);
+  };
+  /** Status items each key signed, in time order: where a newly stopped key's statuses begin. */
+  const statusTimes = new Map<string, number[]>();
+  for (const x of items)
+    if (
+      x.t !== undefined &&
+      x.signers &&
+      (x.kind === 'enrolment' || (x.kind === 'keyChange' && x.cs.change !== 'cancel'))
+    )
+      for (const key of new Set(x.signers)) into(statusTimes, key, x.t);
+  for (const list of statusTimes.values()) list.sort((a, b) => a - b);
   /**
-   * Reinstatements again, to a fixed point, whenever keys are newly stopped (a confirmed
-   * suspension read, a recovery act taking effect), each from a time: only reinstatements those
-   * keys signed at or after that time can lose a vote, and one that falls stops the key it had
-   * lifted from its own time, whose reinstatement votes are then checked in turn. So at every
-   * step of the reading a reinstatement the report shows as fallen decides nothing read after it
-   * falls. With no keys given, every reinstatement is checked.
+   * Where statuses must be read again because these keys are newly stopped from these times: the
+   * first status each signed at or after it. A key that an earlier confirmed suspension, never
+   * lifted, already stopped from that time changes nothing.
    */
-  const settleReinstates = (stopped?: readonly (readonly [key: string, from: number, id?: string])[]) => {
-    if (stopped === undefined) {
-      for (let changed = true; changed; ) {
-        changed = false;
-        for (const r of reinstates) if (falls(r)) changed = true;
-      }
-      return;
-    }
-    // One entry per key, from its earliest newly stopped time. A key that an earlier confirmed
-    // suspension, never lifted, already stopped from that time loses no vote it still had.
+  const rewindFor = (stopped: readonly (readonly [key: string, from: number, id: string])[]) => {
     const fresh = new Set(stopped.map(([, , id]) => id));
-    const stoppedFor = (key: string, from: number) =>
-      (confirmedOf.get(key) ?? []).some(
-        (s) => !fresh.has(s.id) && s.from <= from && !(liftedBy.get(s.id) ?? []).some((d) => d > s.dated),
-      );
-    const earliest = new Map<string, number>();
-    const add = (key: string, from: number) => {
-      const was = earliest.get(key);
-      if (was === undefined || from < was) earliest.set(key, from);
-    };
-    for (const [key, from] of stopped) if (!stoppedFor(key, from)) add(key, from);
-    while (earliest.size > 0) {
-      const [key, from] = earliest.entries().next().value!;
-      earliest.delete(key);
-      // Each key's list is in time order (the first reading reads in time order).
-      const list = reinstatesBySigner.get(key) ?? [];
+    let t0 = Infinity;
+    for (const [key, from] of stopped) {
+      if (
+        (confirmedOf.get(key) ?? []).some(
+          (s) => !fresh.has(s.id) && s.from <= from && !(liftedBy.get(s.id) ?? []).some((d) => d > s.dated),
+        )
+      )
+        continue;
+      const list = statusTimes.get(key) ?? [];
       let lo = 0;
       let hi = list.length;
       while (lo < hi) {
         const mid = (lo + hi) >> 1;
-        if (list[mid].k.t! < from) lo = mid + 1;
+        if (list[mid] < from) lo = mid + 1;
         else hi = mid;
       }
-      for (let i = lo; i < list.length; i++) if (falls(list[i])) add(str(list[i].k.cs.staffKey), list[i].k.t!);
+      if (lo < list.length) t0 = Math.min(t0, list[lo]);
     }
+    if (t0 !== Infinity) rewind(t0);
   };
+  const until = options.until;
   for (let i = 0; i < timeline.length; i++) {
     const ev = timeline[i];
     const x = ev.item;
+    if (until && ev.t !== undefined && (ev.t > until.t || (ev.t === until.t && ev.rank >= until.rank))) break;
     if (ev.effect) {
-      // The recovery acts whose waits end in this second, read together: each is decided on what
-      // was read before (every reinstatement already re-checked when its signers were stopped).
+      // The recovery acts whose waits end in this second, read together: each is decided on the
+      // history as it stands, then they take effect.
       const group = [ev];
       while (i + 1 < timeline.length && timeline[i + 1].effect && timeline[i + 1].t === ev.t) group.push(timeline[++i]);
       const ending = group
@@ -1238,27 +1309,31 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
         if (y.kind === 'keyChange') settleRecovery(y, why);
         else settleCharter(y, why);
       }
-      // A recovery suspension that took effect stops its key from its own dated time.
-      settleReinstates(
+      // A recovery suspension that took effect stops its key from its own dated time; a charter
+      // that took effect is in force from this second, for the statuses already read in it.
+      if (read.some(([y]) => y.kind === 'charter' && acceptedIds.has(y.id))) rewind(ev.t!);
+      for (const [y] of read) if (y.kind === 'charter') decidedCharter(y);
+      rewindFor(
         read
           .filter(([y]) => y.kind === 'keyChange' && confirmedOf.get(str(y.cs.staffKey))?.some((s) => s.id === y.id))
           .map(([y]) => [str(y.cs.staffKey), y.t!, y.id] as const),
       );
     } else if (ev.rank === 0) {
+      // Suspensions of one second, read together: none changes another's votes or signers.
       const group = [ev];
       while (i + 1 < timeline.length && timeline[i + 1].rank === 0 && timeline[i + 1].t === ev.t)
         group.push(timeline[++i]);
-      const read = group.map((g) => [g, readSuspend(g.item)] as const);
-      for (const [g, r] of read) {
-        commitSuspend(g.item, r);
-        if (r.as === 'confirmed' || r.as === 'recovery') decided.add(g.item.id);
+      const read = group.map((g) => [g.item, readSuspend(g.item)] as const);
+      for (const [k, r] of read) {
+        if (r.as === 'confirmed' || r.as === 'recovery') {
+          commitSuspend(k, r);
+          decided.add(k.id);
+        } else statusLog.push({ t: k.t!, rank: 0, id: k.id, item: k, undo: commitSuspend(k, r) });
       }
-      settleReinstates(
-        read
-          .filter(([, r]) => r.as === 'confirmed')
-          .map(([g]) => [str(g.item.cs.staffKey), startOf(g.item), g.item.id] as const),
+      rewindFor(
+        read.filter(([, r]) => r.as === 'confirmed').map(([k]) => [str(k.cs.staffKey), startOf(k), k.id] as const),
       );
-    } else if (x.kind === 'enrolment') readEnrolment(x, (t) => inForceAmong(t, false));
+    } else if (x.kind === 'enrolment') readStatus(x, true);
     else if (x.kind === 'charter') {
       if (isRecoveryCharter(x)) {
         // Read again, as of the end of its wait.
@@ -1268,12 +1343,10 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       }
       const why = evalCharter(x);
       charterWhy.set(x.id, why);
-      if (why === null) {
-        accepted.push(x);
-        acceptedIds.add(x.id);
-      }
+      if (why === null) accept(x);
+      decidedCharter(x);
     } else if (x.cs.change === 'cancel') readCancel(x);
-    else readReinstate(x);
+    else readStatus(x, true);
   }
   // The charter in force at t, now that every charter is read: a step function over time.
   const steps: { t: number; c: Item }[] = [];
@@ -1303,34 +1376,6 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     return found;
   };
-  // The last reading: pauses and enrolments again, in time order, with the confirmed suspensions
-  // and the reinstatements that stand. A confirmed suspension takes back the pauses and enrolment
-  // signatures its key made from E; a pause takes back nothing. A suspension not confirmed when
-  // first read is never confirmed now.
-  const lastOrder = [
-    ...of('keyChange')
-      .filter((k) => k.cs.change === 'suspend' && !decided.has(k.id))
-      .map(event),
-    ...of('enrolment').map(event),
-  ].sort(inTimeOrder);
-  const fallen = () => reinstates.filter(({ k }) => changeWhy.get(k.id) !== null).length;
-  // Then every reinstatement again, with whose staff key each key is as this reading finds it: one
-  // that no longer has the threshold falls, the suspension it lifted applies again, and that can
-  // change this reading, so it is read again. Reinstatements only fall, so this ends.
-  for (let before = -1; before !== fallen(); ) {
-    before = fallen();
-    pausesOf = new Map();
-    suspTick++;
-    enrolled = new Map();
-    enrolOwner = new Map();
-    staffOwners = new Map();
-    enrolDropped.clear();
-    for (const x of lastOrder) {
-      if (x.item.kind === 'keyChange') commitSuspend(x.item, readSuspend(x.item, true));
-      else readEnrolment(x.item, inForce);
-    }
-    settleReinstates();
-  }
 
   let suspensionFindings: (key: string, t: number) => string[] = () => [];
   // Every suspension is now known: index each key's windows, so a key with very many pauses

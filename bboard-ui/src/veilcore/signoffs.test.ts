@@ -15,6 +15,7 @@ import {
   type HistoryInput,
 } from './signoffs';
 import { didKeyOf } from './vc';
+import { contradictions } from './signoffs.consistency';
 import { reportedOnce } from './signoffs.reference';
 
 describe('name commitments (SPEC 11.13.1)', () => {
@@ -77,14 +78,25 @@ describe('histories: what a verifier reports (SPEC 11.13.9)', () => {
 });
 
 describe('the counts the SPEC states', () => {
-  it('6 name commitments, 5 objects, 74 refusals, 134 histories', () => {
+  it('6 name commitments, 5 objects, 74 refusals, 140 histories', () => {
     expect([
       vectors.nameCommits.length,
       vectors.objects.length,
       vectors.refusals.length,
       vectors.histories.length,
-    ]).toEqual([6, 5, 74, 134]);
+    ]).toEqual([6, 5, 74, 140]);
   });
+});
+
+// The report never contradicts itself (thirteenth review, SPEC 11.13.5 Order): every status is what
+// the report's own statuses and owners give, and every decision reads the same in the report of
+// the history cut where it was read, with the votes or work that report shows.
+describe('every vector history: the report never contradicts itself', () => {
+  for (const v of vectors.histories) {
+    it(v.name, () => {
+      expect(contradictions(v.input as unknown as HistoryInput)).toEqual([]);
+    });
+  }
 });
 
 // Nothing vanishes (eleventh review): every object given appears in the report once, counting

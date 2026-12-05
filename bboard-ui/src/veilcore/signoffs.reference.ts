@@ -5,6 +5,11 @@
 // differential fuzz test (signoffs.reference.test.ts); a difference is a bug in one of them or a
 // gap in the text.
 //
+// It follows the rule at the top of 11.13.5 Order in the plainest way: a decision is made once,
+// when read; after every step, every status read so far (pauses and refused suspensions,
+// reinstatements, enrolments) is judged again from scratch, in time order, with every decision
+// known. No undo log, no rewind point: slow, and so a check on readHistory's incremental reading.
+//
 // It covers what the governance rules decide: charters, enrolments, key changes (pauses,
 // confirmed suspensions, recovery acts, reinstatements, cancels), checkpoints, and the findings
 // of the first sign-off table that come from them. Form checks, ids and dating are taken from
@@ -17,7 +22,7 @@ import type { HistoryInput, HistoryReport } from './signoffs';
 type Obj = Record<string, unknown>;
 type Thing = { id: string; kind: string; cs: Obj; signers: string[]; dated?: number };
 type Susp = { id: string; key: string; dated: number; from: number; effective: number; marks?: number };
-type Reinst = { id: string; t: number; lifts: string; charter: Thing; signers: string[]; fallen: boolean };
+type Reinst = { id: string; t: number; lifts: string; charter: Thing; signers: string[] };
 
 export type RefReport = {
   charters: Record<string, { valid: boolean; why?: string; pending?: boolean }>;
@@ -70,12 +75,12 @@ export const referenceRead = (input: {
   const cancelled = new Set<string>();
   const confirmed: Susp[] = [];
   let pauses: Susp[] = [];
-  const reinsts: Reinst[] = [];
-  let enrolValid: Thing[] = []; // valid enrolments read so far, in the order read
+  let reinsts: Reinst[] = []; // standing reinstatements
+  let enrolValid: Thing[] = []; // valid enrolments, in time order
   const enrolWhy = new Map<string, string | null>();
 
   // ---- questions, answered by scanning ----
-  const lifted = (s: Susp, t: number) => reinsts.some((r) => !r.fallen && r.lifts === s.id && r.t > s.dated && r.t < t);
+  const lifted = (s: Susp, t: number) => reinsts.some((r) => r.lifts === s.id && r.t > s.dated && r.t < t);
   const confirmedAt = (k: string, t: number) => confirmed.some((s) => s.key === k && s.from <= t && !lifted(s, t));
   const pausedAt = (k: string, t: number, earlier: boolean) =>
     pauses.some((s) => s.key === k && (earlier ? s.dated < t : s.dated <= t) && !lifted(s, t));
@@ -189,7 +194,7 @@ export const referenceRead = (input: {
   const base = (k: Thing): { c?: Thing; why?: string } => {
     if (k.dated === undefined) return { why: 'undated' };
     const named = charterNamed(k.cs.charter);
-    if (!named || (charterWhy.has(named.id) && charterWhy.get(named.id) !== null)) return { why: 'unknown-charter' };
+    if (!named || charterWhy.get(named.id) !== null) return { why: 'unknown-charter' };
     if (inForce(k.dated, true)?.id !== named.id) return { why: 'charter-not-in-force' };
     if (k.cs.change === 'cancel') return { c: named };
     const target = s_(k.cs.staffKey);
@@ -250,8 +255,7 @@ export const referenceRead = (input: {
     }
     kcWhy.set(k.id, bad);
     kcFlags.set(k.id, []);
-    if (bad === null)
-      reinsts.push({ id: k.id, t: k.dated!, lifts: s_(k.cs.lifts), charter: c!, signers: k.signers, fallen: false });
+    if (bad === null) reinsts.push({ id: k.id, t: k.dated!, lifts: s_(k.cs.lifts), charter: c!, signers: k.signers });
   };
   const readCancel = (k: Thing) => {
     const { c, why } = base(k);
@@ -277,15 +281,25 @@ export const referenceRead = (input: {
     kcFlags.set(k.id, bad === null && k.signers.some((s) => confirmedAt(s, k.dated!)) ? ['admin-key-suspended'] : []);
     if (bad === null) cancelled.add(s_(k.cs.cancels));
   };
-  const fixedPoint = () => {
-    for (let again = true; again; ) {
-      again = false;
-      for (const r of reinsts)
-        if (!r.fallen && votes(adminsOf(r.charter), r.signers, r.t) < (r.charter.cs.threshold as number)) {
-          r.fallen = true;
-          kcWhy.set(r.id, 'too-few-admins');
-          again = true;
-        }
+  // ---- statuses, judged again from scratch, in time order, with every decision known ----
+  const statusesRead: Thing[] = [];
+  const byId = (a: Thing, b: Thing) => (a.id < b.id ? -1 : 1);
+  const rankOf = (x: Thing) => (x.kind === 'keyChange' ? (x.cs.change === 'suspend' ? 0 : 1) : 3);
+  const rejudge = () => {
+    pauses = [];
+    reinsts = [];
+    enrolValid = [];
+    const order = [...statusesRead].sort((a, b) => a.dated! - b.dated! || rankOf(a) - rankOf(b) || byId(a, b));
+    for (const x of order) {
+      if (x.kind === 'enrolment') {
+        const why = evalEnrolment(x, true);
+        enrolWhy.set(x.id, why);
+        if (why === null) enrolValid.push(x);
+      } else if (x.cs.change === 'reinstate') readReinstate(x);
+      else {
+        kcAs.delete(x.id);
+        commitSuspend(x, readSuspend(x, true));
+      }
     }
   };
 
@@ -319,7 +333,7 @@ export const referenceRead = (input: {
   };
   const voidOf = (act: Thing, cx: Thing, target?: string): string | null => {
     const end = act.dated! + W;
-    if (cancelled.has(act.id) || reinsts.some((r) => !r.fallen && r.lifts === act.id && r.t > act.dated! && r.t < end))
+    if (cancelled.has(act.id) || reinsts.some((r) => r.lifts === act.id && r.t > act.dated! && r.t < end))
       return 'cancelled';
     const adm = adminsOf(cx);
     const signers = new Set(voteKeys(adm, act.signers, act.dated!).map((k) => adm.get(k)!));
@@ -333,7 +347,7 @@ export const referenceRead = (input: {
     return null;
   };
 
-  // ---- the first reading: second by second ----
+  // ---- one reading, second by second ----
   const undated = all.filter((x) => x.dated === undefined);
   for (const x of undated) {
     if (x.kind === 'charter') {
@@ -351,21 +365,24 @@ export const referenceRead = (input: {
       seconds.add(x.dated);
       if (x.kind === 'keyChange' || x.kind === 'charter') seconds.add(x.dated + W);
     }
-  const byId = (a: Thing, b: Thing) => (a.id < b.id ? -1 : 1);
   for (const T of [...seconds].sort((a, b) => a - b)) {
     const at = (kind: string, f: (x: Thing) => boolean = () => true) =>
       all.filter((x) => x.kind === kind && x.dated === T && f(x)).sort(byId);
-    // Suspensions of this second, read together.
+    // Suspensions of this second, read together: whether each is confirmed or a recovery act is
+    // decided now; any other is a status.
     const sus = at('keyChange', (x) => x.cs.change === 'suspend');
     const reads = sus.map((k) => [k, readSuspend(k, false)] as const);
-    for (const [k, r] of reads) commitSuspend(k, r);
-    // A confirmed suspension may take votes from reinstatements: they are checked again now.
-    fixedPoint();
-    // Reinstatements and cancels.
-    for (const k of at('keyChange', (x) => x.cs.change !== 'suspend'))
+    for (const [k, r] of reads)
+      if (r.why === null && (r.as === 'confirmed' || r.as === 'recovery')) commitSuspend(k, r);
+      else statusesRead.push(k);
+    rejudge();
+    // Reinstatements (statuses) and cancels (decided now), by id.
+    for (const k of at('keyChange', (x) => x.cs.change !== 'suspend')) {
       if (k.cs.change === 'cancel') readCancel(k);
-      else readReinstate(k);
-    // Charter changes; a recovery act waits.
+      else statusesRead.push(k);
+      rejudge();
+    }
+    // Charter changes, decided now; a recovery act waits.
     for (const c of at('charter')) {
       if (isRecoveryCharter(c)) {
         recoveryCharter.add(c.id);
@@ -374,14 +391,12 @@ export const referenceRead = (input: {
       const why = evalCharter(c, T);
       charterWhy.set(c.id, why);
       if (why === null) inForceFrom.set(c.id, T);
+      rejudge();
     }
-    // Enrolments.
-    for (const e of at('enrolment')) {
-      const why = evalEnrolment(e, false);
-      enrolWhy.set(e.id, why);
-      if (why === null) enrolValid.push(e);
-    }
-    // The recovery acts whose waits end in this second, read together.
+    // Enrolments (statuses).
+    for (const e of at('enrolment')) statusesRead.push(e);
+    rejudge();
+    // The recovery acts whose waits end in this second, read together, decided now.
     const ending = all
       .filter((x) => x.dated !== undefined && x.dated + W === T)
       .filter(
@@ -421,42 +436,7 @@ export const referenceRead = (input: {
         if (why === null) inForceFrom.set(x.id, T);
       }
     }
-    // A recovery suspension that took effect stops its key from its own date: checked again now.
-    fixedPoint();
-  }
-  fixedPoint();
-
-  // ---- the last reading: pauses and enrolments again, in time order ----
-  // Then the fixed point again, with whose staff key each key is as this reading finds it; if a
-  // reinstatement fell, the whole last reading is done again, until none falls.
-  const last = all
-    .filter(
-      (x) =>
-        x.dated !== undefined &&
-        (x.kind === 'enrolment' ||
-          (x.kind === 'keyChange' && x.cs.change === 'suspend' && !kcAs.has(x.id)) ||
-          (x.kind === 'keyChange' && kcAs.get(x.id) === 'pause')),
-    )
-    .sort(
-      (a, b) =>
-        a.dated! - b.dated! || (a.kind === 'keyChange' ? 0 : 1) - (b.kind === 'keyChange' ? 0 : 1) || byId(a, b),
-    );
-  const fallenCount = () => reinsts.filter((r) => r.fallen).length;
-  for (let before = -1; before !== fallenCount(); ) {
-    before = fallenCount();
-    pauses = [];
-    enrolValid = [];
-    for (const x of last) {
-      if (x.kind === 'enrolment') {
-        const why = evalEnrolment(x, true);
-        enrolWhy.set(x.id, why);
-        if (why === null) enrolValid.push(x);
-      } else {
-        kcAs.delete(x.id);
-        commitSuspend(x, readSuspend(x, true));
-      }
-    }
-    fixedPoint();
+    rejudge();
   }
   // An enrolment that held when made, until a confirmed suspension that took effect later took
   // back an admin signature it needed: taken back.

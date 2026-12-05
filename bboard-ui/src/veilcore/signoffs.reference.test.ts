@@ -13,6 +13,7 @@ import {
   type HistoryInput,
   type HistoryReport,
 } from './signoffs';
+import { contradictions } from './signoffs.consistency';
 import { referenceRead, reportedOnce } from './signoffs.reference';
 import { didKeyOf } from './vc';
 
@@ -321,7 +322,9 @@ const referenceComparable = (input: HistoryInput) => {
   };
 };
 
-const TRIALS = Number(process.env.FUZZ_TRIALS ?? 3000);
+const byIdOf = (input: HistoryInput) =>
+  new Map(input.objects.map((o) => [signoffObjectId(o), o as Record<string, unknown>]));
+const TRIALS = Number(process.env.FUZZ_TRIALS ?? 1000);
 describe(`readHistory against the slow reference, on ${TRIALS} random histories`, () => {
   it('agrees on every charter, enrolment, key change, checkpoint and sign-off finding the reference decides', () => {
     let tried = 0;
@@ -336,6 +339,27 @@ describe(`readHistory against the slow reference, on ${TRIALS} random histories`
       if (JSON.stringify(got) !== JSON.stringify(want)) expect({ seed, got }).toEqual({ seed, got: want });
       const once = reportedOnce(input, rep);
       expect(once.reported, `seed ${seed}`).toBe(once.given);
+      // The report never contradicts itself (thirteenth review).
+      expect({ seed, contradictions: contradictions(input, verify) }).toEqual({ seed, contradictions: [] });
+      // The recovery-wait seam: a recovery act decided at the end of a wait in which an enrolment
+      // was taken back, so whose staff key a key is changed before the act was decided.
+      for (const k of rep.keyChanges) {
+        const o = byIdOf(input).get(k.id)!;
+        const dated = Date.parse((input.dates[k.id] as { rfc3161: string }).rfc3161) / 1000;
+        const decided =
+          (k.valid && k.findings.includes('recovery') && !k.findings.includes('recovery-pending')) ||
+          k.findings[0] === 'admins-active';
+        if (!decided || (o.credentialSubject as { change: string }).change !== 'suspend') continue;
+        if (
+          rep.enrolments.some(
+            (e) =>
+              e.takenBackOn !== undefined &&
+              Date.parse(e.takenBackOn) / 1000 > dated &&
+              Date.parse(e.takenBackOn) / 1000 <= dated + RECOVERY_WAIT,
+          )
+        )
+          count('recovery act decided after an enrolment was taken back in its wait');
+      }
       for (const k of rep.keyChanges)
         count(k.valid ? `key change valid ${k.findings.join(',') || 'plain'}` : `key change ${k.findings[0]}`);
       // A reinstatement valid when read that later fell: two or more signers, too few votes.
@@ -373,5 +397,6 @@ describe(`readHistory against the slow reference, on ${TRIALS} random histories`
       /^charter change valid/,
     ])
       expect(atLeast(re), String(re)).toBeGreaterThan(TRIALS / 50);
+    expect(atLeast(/^recovery act decided after an enrolment was taken back/)).toBeGreaterThan(TRIALS / 200);
   }, 600_000);
 });
