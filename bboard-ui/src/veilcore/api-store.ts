@@ -645,6 +645,11 @@ export const SUPERSEDED_BY_LOCKED_CODE = 'supersededby-locked';
 export const RECORD_REFUSED_CODE = 'record-refused';
 /** The registry's refusal of an id its holder deleted (veilcore-api tombstones.js). */
 export const DELETED_CODE = 'deleted';
+/**
+ * The registry's refusal of an id it keeps aside while a change of keys is being reversed
+ * (veilcore-api holder-move.js holder_move_reserved, at most 30 days).
+ */
+export const RESERVED_CODE = 'reserved';
 /** A live row whose correction link names a deleted id (veilcore-api tombstones.js). */
 export const LINKS_DELETED_CODE = 'links-deleted';
 const linkField = (f: unknown): 'supersedes' | 'supersededBy' | undefined =>
@@ -1280,6 +1285,11 @@ const sendSealed = async (
       }
       if (r.code === DELETED_CODE) {
         refused.push({ id: r.id, reason: r.reason, words: 'app.plant.delete.gone', deleted: true });
+        continue;
+      }
+      // Kept aside while a change of keys is sorted out: said in the page's language (ninth review).
+      if (r.code === RESERVED_CODE) {
+        refused.push({ id: r.id, reason: r.reason, words: 'app.sealed.refuse.reserved' });
         continue;
       }
       if (r.code === LINKS_DELETED_CODE && linkField(r.field)) {

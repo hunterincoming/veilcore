@@ -1079,3 +1079,37 @@ describe('a change made back before the first save is answered', () => {
     expect(putsOf()).toHaveLength(2);
   });
 });
+
+describe('an id the registry keeps aside while a change of keys is reversed (ninth review)', () => {
+  it('is said in the page’s words, in every language, not only in the registry’s English', async () => {
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if ((init?.method ?? 'GET').toUpperCase() !== 'PUT' || new URL(url).pathname !== '/api/records')
+        return registry(input, init);
+      const ids = (JSON.parse(init!.body as string) as Row[]).map((r) => r.id);
+      return json({
+        ok: false,
+        count: 0,
+        rejected: ids.map((id) => ({ id, reason: 'reserved in English', code: 'reserved' })),
+      });
+    });
+    const { api } = await modules();
+    const result = await api.apiStore.save('veilcore.records.v1', [{ id: 'VEIL-RSV', ...(await plantInput()) }]);
+    expect(result.ok).toBe(false);
+    expect(result.refused).toEqual([
+      { id: 'VEIL-RSV', reason: 'reserved in English', words: 'app.sealed.refuse.reserved' },
+    ]);
+    const dicts = {
+      en: (await import('../i18n/app/en')).appEn,
+      de: (await import('../i18n/app/de')).appDe,
+      es: (await import('../i18n/app/es')).appEs,
+      fr: (await import('../i18n/app/fr')).appFr,
+      ja: (await import('../i18n/app/ja')).appJa,
+    };
+    for (const [lang, dict] of Object.entries(dicts)) {
+      const said = (dict as Record<string, string>)['app.sealed.refuse.reserved'];
+      expect(said, lang).toBeTruthy();
+      expect(said, lang).not.toMatch(/reserv|holder_move|tombstone|key digest/i);
+    }
+  });
+});

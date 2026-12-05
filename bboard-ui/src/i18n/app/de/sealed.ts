@@ -169,6 +169,8 @@ export const sealed = {
     'VeilCore hat nicht geantwortet ({error}). Der Code bleibt in diesem Browser. Wurde die Lieferung empfangen, steht sie in Ihren Datensätzen mit „Empfang abschließen“; sonst versuchen Sie es erneut.',
   'app.sealed.refuse.backupFirstNew':
     'es wurde noch nichts gespeichert. Speichern und prüfen Sie zuerst eine Sicherungskopie',
+  'app.sealed.refuse.reserved':
+    'VeilCore hält diese ID gerade zurück, solange ein Schlösserwechsel geklärt wird, daher wurde sie nicht gespeichert. Hier ist nichts verloren gegangen; sie kann gespeichert werden, sobald das geklärt ist',
   'app.sealed.refuse.olderCopy':
     'VeilCore hat bereits eine neuere Kopie davon, gespeichert in einem anderen Tab oder auf einem anderen Gerät, daher wurde diese Änderung nicht gespeichert. Jetzt wird die neuere Kopie angezeigt; nehmen Sie die Änderung erneut vor, wenn Sie sie noch möchten',
   'app.sealed.refuse.supersededByLocked':

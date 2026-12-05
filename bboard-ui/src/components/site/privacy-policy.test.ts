@@ -137,13 +137,13 @@ describe('what the English says', () => {
     for (const part of [
       'sharing choices and license lines',
       'deliveries and royalty obligations',
-      'billing IDs and plan',
+      'billing IDs, plan and counts',
       'records you deleted (ID, proof code, when) and agreements you deleted (ID, when)',
     ])
       expect(EN['m.pp.server.keychange.t'], part).toContain(part);
     // Moved with the key, never copied (veilcore-api holder-move-restore.js 'follow'; eighth review).
     expect(EN['m.pp.server.keychange.t']).toContain(
-      'the timestamps asked for your records, and our counts of them, move to the new key but aren’t copied',
+      'the timestamps asked for your records, and our counts of them, and a lab’s count of uploads, move to the new key but aren’t copied',
     );
     // The IDs a reversal set aside (veilcore-api holder_move_reserved; eighth review).
     expect(EN['m.pp.server.keychange.t']).toContain(
@@ -170,6 +170,19 @@ describe('what the English says', () => {
       /changed the locks in the last 14 days, a locked copy of a deleted record stays/,
     );
     expect(EN['m.pp.rights.keep.p']).toMatch(/The log of changed locks stays too\./);
+    // A deleted agreement's id, when and the key digest, for good (veilcore-api license_tombstones;
+    // ninth review), in every language.
+    expect(EN['m.pp.rights.keep.p']).toContain(
+      'After an agreement is deleted, it keeps the agreement’s ID, when it was deleted and that digest, for good',
+    );
+    for (const [lang, dict] of Object.entries(TRANSLATIONS))
+      expect(dict['m.pp.rights.keep.p'], lang).not.toBe(EN['m.pp.rights.keep.p']);
+    expect(TRANSLATIONS.de['m.pp.rights.keep.p']).toContain('Nach dem Löschen einer Vereinbarung');
+    expect(TRANSLATIONS.es['m.pp.rights.keep.p']).toContain('Después de eliminar un acuerdo');
+    expect(TRANSLATIONS.fr['m.pp.rights.keep.p']).toContain('Après la suppression d’un accord');
+    expect(TRANSLATIONS.ja['m.pp.rights.keep.p']).toContain('契約を削除した後も');
+    // A lab's upload count moves with the key (veilcore-api lab_results.receiver).
+    expect(EN['m.pp.server.keychange.t']).toContain('a lab’s count of uploads, move to the new key but aren’t copied');
     // Every language says it, with the same numbers.
     for (const [lang, dict] of Object.entries(TRANSLATIONS)) {
       const said = ['keep', 'read', 't'].map((k) => dict[`m.pp.server.keychange.${k}`]).join(' ');
