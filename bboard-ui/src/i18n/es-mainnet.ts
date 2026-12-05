@@ -19,7 +19,7 @@ const sendsCommon: Strings = {
   'm.privacy.test.text':
     'El código de prueba de su registro va a un lote, y el lote se ancla automáticamente en la red principal de Midnight. Cuando usted fecha la clave propia de su registro, prueba un registro con un enlace o fecha el vínculo de un informe de ADN, su navegador envía esa transacción por sí mismo, a través del servicio de tarifas de VeilCore, que paga la tarifa. Lo que usted escribió y sus archivos nunca se envían a la red; lo que sí va está en «Qué va a Midnight». Una vez en la red, es permanente: nadie, ni siquiera nosotros, puede borrarlo.',
   'm.privacy.hosts.text':
-    'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registro y el servicio que paga la tarifa de la red y transmite las consultas a la red de esta página funcionan en Railway, que registra las solicitudes. Ese servicio lee la red a través de Blockfrost.',
+    'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registro y el servicio que paga la tarifa de la red y transmite las consultas a la red de esta página funcionan en Railway, que registra direcciones IP y solicitudes. Ese servicio lee la red a través de Blockfrost.',
   'm.for.1p':
     'Selle un registro y vincule su informe de ADN. Si la planta aparece con otro nombre, un laboratorio puede comparar un análisis nuevo con su informe. En este sitio web puede fechar el vínculo desde su navegador, y nadie puede copiarlo a su propio registro. VeilCore no hace análisis de ADN.',
   'm.for.6p':
@@ -117,7 +117,7 @@ export const esMainnet = buildMainnet({
       'Recalcular el código de prueba de un registro solo requiere SHA-256 y la especificación abierta. Su prueba de inclusión une ese código de prueba con la raíz de un lote anclado en Midnight, y la transacción que lo ancló da la fecha del lote. El verify.html del paquete de evidencia rehace ese cálculo sin conexión y nombra la transacción y la raíz del lote que hay que buscar. La página de comprobación consulta esa transacción en Midnight por sí misma. Los registros sellados desde el 14 de octubre nombran su propia clave, así que comprobarlos también requiere la sección 3.6.1, en la especificación de este sitio y en el SDK 0.16.0 y posteriores. Buscar un registro por su identificador en este sitio usa nuestro servidor.',
     'm.live.chain.main': 'Sí.',
     'm.privacy.hosts.text':
-      'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registro y el servicio de solo lectura que transmite las consultas a la red de esta página funcionan en Railway, que registra las solicitudes. Ese servicio lee la red a través de Blockfrost.',
+      'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registro y el servicio de solo lectura que transmite las consultas a la red de esta página funcionan en Railway, que registra direcciones IP y solicitudes. Ese servicio lee la red a través de Blockfrost.',
   },
   notReads: {
     'm.tech.check.p':

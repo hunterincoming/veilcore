@@ -273,7 +273,7 @@ used once.
 **Evidence bundles already given out** name `@veilcore/contracts@0.2.0` in
 `proof/check-on-midnight.mjs`, and answer "No such transaction." for every batch. Holders run the
 check again with 0.4.0 or later: `npm install --save-exact @veilcore/contracts@0.5.0`, then
-then run the script unchanged otherwise. Those older scripts take the project id after the
+run the script unchanged otherwise. Those older scripts take the project id after the
 command; so that it stays out of your shell history, give it from a hidden variable:
 `read -s BLOCKFROST_PROJECT_ID` (paste, Enter), `node check-on-midnight.mjs "$BLOCKFROST_PROJECT_ID"`,
 then `unset BLOCKFROST_PROJECT_ID`. Bundles made from now on ask for the id with a hidden

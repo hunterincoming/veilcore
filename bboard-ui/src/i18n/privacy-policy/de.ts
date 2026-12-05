@@ -197,7 +197,7 @@ export const policyDe: PolicyStrings = {
   'm.pp.others.railway.does':
     'Betreibt unser Register, den Gebührendienst und das Relais, über das Ihr Browser Midnight liest',
   'm.pp.others.railway.gets':
-    'Ihre IP-Adresse und Ihre Anfragen an diese Dienste (das Prüfen eines Datensatzes nennt seine ID), und die gespeicherten Daten des Registers. Railway führt Anfrageprotokolle.',
+    'Ihre IP-Adresse und Ihre Anfragen an diese Dienste (das Prüfen eines Datensatzes nennt seine ID), und die gespeicherten Daten des Registers. Railway führt Anfrageprotokolle, mit Ihrer IP-Adresse.',
   'm.pp.others.blockfrost.n': 'Blockfrost',
   'm.pp.others.blockfrost.does': 'Verbindet unseren Gebührendienst und unser Relais mit Midnight',
   'm.pp.others.blockfrost.gets':
