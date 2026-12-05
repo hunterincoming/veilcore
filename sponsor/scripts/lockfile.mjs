@@ -65,6 +65,18 @@ const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' 
  * Not `--omit=optional` / `--omit=peer`: about half the staged packages are optional peers and
  * some are loaded at run time (e.g. @effect/platform by the prover client).
  */
+/**
+ * The exact Node version the staged sponsor runs: the one in the repository's .nvmrc, which CI
+ * and the deploy gate use. Railway (Railpack) reads `engines.node` before .nvmrc, so a range
+ * there ('24.x') would let Railway pick whatever 24 release is newest on the day, untested.
+ * Throws unless .nvmrc names one exact version (like 24.11.1).
+ */
+export const pinnedNodeVersion = (nvmrcText) => {
+  const v = String(nvmrcText).trim().replace(/^v/, '');
+  if (!/^\d+\.\d+\.\d+$/.test(v)) throw new Error(`.nvmrc must name one exact Node version (like 24.11.1); it says "${String(nvmrcText).trim()}".`);
+  return v;
+};
+
 export const NOT_IN_PRODUCTION = ['testcontainers'];
 
 /** True for a lock key that is one of `names` (at any depth) or installed inside one of them. */
