@@ -19,7 +19,7 @@ const sendsCommon: Strings = {
   'm.privacy.test.text':
     'Der Prüfcode Ihres Datensatzes kommt in einen Stapel, und der Stapel wird automatisch im Hauptnetz von Midnight verankert. Wenn Sie den eigenen Schlüssel Ihres Datensatzes datieren, einen Datensatz per Link nachweisen oder die Kopplung eines DNA-Berichts datieren, sendet Ihr Browser diese Transaktion selbst, über den Gebührendienst von VeilCore, der die Gebühr zahlt. Was Sie eingegeben haben und Ihre Dateien werden nie ins Netzwerk gesendet; was dorthin geht, steht unter „Was auf Midnight landet“. Einmal im Netzwerk, ist es dauerhaft: Niemand, auch wir nicht, kann es löschen.',
   'm.privacy.hosts.text':
-    'Diese Website wird bei Vercel gehostet, das IP-Adressen und Anfragen protokolliert. Unser Registerserver und der Dienst, der die Netzwerkgebühr zahlt und die Netzwerkabfragen dieser Seite weiterleitet, laufen bei Railway, das Anfragen protokolliert. Dieser Dienst liest das Netzwerk über Blockfrost.',
+    'Diese Website wird bei Vercel gehostet, das IP-Adressen und Anfragen protokolliert. Unser Registerserver und der Dienst, der die Netzwerkgebühr zahlt und die Netzwerkabfragen dieser Seite weiterleitet, laufen bei Railway, das IP-Adressen und Anfragen protokolliert. Dieser Dienst liest das Netzwerk über Blockfrost.',
   'm.for.1p':
     'Versiegeln Sie einen Datensatz und koppeln Sie seinen DNA-Bericht. Taucht die Pflanze unter anderem Namen auf, kann ein Labor einen neuen Test mit Ihrem Bericht vergleichen. Auf dieser Website können Sie die Kopplung aus Ihrem Browser datieren, und niemand kann sie in seinen eigenen Datensatz kopieren. VeilCore testet keine DNA.',
   'm.for.6p':
@@ -116,7 +116,7 @@ export const deMainnet = buildMainnet({
       'Um den Prüfcode eines Datensatzes neu zu berechnen, braucht es nur SHA-256 und die offene Spezifikation. Sein Einschlussnachweis verbindet diesen Prüfcode mit einem Code des Stapels, der auf Midnight verankert ist, und die Transaktion, die ihn verankert hat, liefert das Datum des Stapels. Die verify.html im Beweispaket rechnet das offline nach und nennt die Transaktion und den Code des Stapels, die nachzuschlagen sind. Die Prüfseite schlägt diese Transaktion selbst auf Midnight nach. Datensätze, die seit dem 14. Oktober versiegelt wurden, benennen ihren eigenen Schlüssel; ihre Prüfung braucht deshalb auch Abschnitt 3.6.1, in der Spezifikation auf dieser Website und im SDK ab 0.16.0. Wer auf dieser Website einen Datensatz über seine Kennung nachschlägt, nutzt dafür unseren Server.',
     'm.live.chain.main': 'Ja.',
     'm.privacy.hosts.text':
-      'Diese Website wird bei Vercel gehostet, das IP-Adressen und Anfragen protokolliert. Unser Registerserver und der Nur-Lese-Dienst, der die Netzwerkabfragen dieser Seite weiterleitet, laufen bei Railway, das Anfragen protokolliert. Dieser Dienst liest das Netzwerk über Blockfrost.',
+      'Diese Website wird bei Vercel gehostet, das IP-Adressen und Anfragen protokolliert. Unser Registerserver und der Nur-Lese-Dienst, der die Netzwerkabfragen dieser Seite weiterleitet, laufen bei Railway, das IP-Adressen und Anfragen protokolliert. Dieser Dienst liest das Netzwerk über Blockfrost.',
   },
   notReads: {
     'm.tech.check.p':

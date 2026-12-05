@@ -195,7 +195,7 @@ export const policyEs: PolicyStrings = {
   'm.pp.others.railway.does':
     'Hace funcionar nuestro servidor de registros, el servicio de tarifas y el relé a través del cual su navegador lee Midnight',
   'm.pp.others.railway.gets':
-    'Su dirección IP y sus solicitudes a esos servicios (comprobar un registro nombra su ID), y los datos guardados del servidor de registros. Railway guarda historiales de solicitudes.',
+    'Su dirección IP y sus solicitudes a esos servicios (comprobar un registro nombra su ID), y los datos guardados del servidor de registros. Railway guarda historiales de solicitudes, con su dirección IP.',
   'm.pp.others.blockfrost.n': 'Blockfrost',
   'm.pp.others.blockfrost.does': 'Conecta nuestro servicio de tarifas y nuestro relé con Midnight',
   'm.pp.others.blockfrost.gets':

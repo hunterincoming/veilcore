@@ -197,7 +197,7 @@ export const policyEn = {
   'm.pp.others.railway.n': 'Railway',
   'm.pp.others.railway.does': 'Runs our registry, the fee sponsor, and the relay your browser reads Midnight through',
   'm.pp.others.railway.gets':
-    'Your IP address and your requests to them (checking a record names its ID), and the registry’s stored data. Railway keeps request logs.',
+    'Your IP address and your requests to them (checking a record names its ID), and the registry’s stored data. Railway keeps request logs, with your IP address.',
   'm.pp.others.blockfrost.n': 'Blockfrost',
   'm.pp.others.blockfrost.does': 'Connects our fee sponsor and relay to Midnight',
   'm.pp.others.blockfrost.gets':
