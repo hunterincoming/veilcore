@@ -96,6 +96,16 @@ describe('sendIdsInBody: the window’s fetch', () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it('an answer without the header (not a registry with /call) is not used: the old way is', async () => {
+    const f = fakeFetch((url) =>
+      url.endsWith('/call') ? answer(200, {}, false) : answer(200, { found: false }, false),
+    );
+    const win = { fetch: f as unknown as typeof fetch };
+    sendIdsInBody(BASE, win);
+    expect(await (await win.fetch(`${BASE}/verify/VEIL-1`)).json()).toEqual({ found: false });
+    expect(f.mock.calls.map((c) => c[0])).toEqual([`${BASE}/call`, `${BASE}/verify/VEIL-1`]);
+  });
+
   it('an older registry with no /call: sends it the old way, and later ones go the old way at once', async () => {
     const f = fakeFetch((url) =>
       url.endsWith('/call') ? answer(404, { error: 'not found' }, false) : answer(200, { ok: true }, false),

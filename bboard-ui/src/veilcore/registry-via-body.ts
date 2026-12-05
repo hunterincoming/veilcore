@@ -8,9 +8,9 @@
 //
 // sendIdsInBody wraps this window's fetch, as guardHolderRequests does, so every registry
 // request that names an identifier goes that way, whichever module makes it. Headers (the
-// holder key among them) and the answer are exactly as before. A registry that has no
-// /call yet answers it with a plain 404 (no X-VeilCore-Via-Body header): the request is then
-// sent to its old address, as before, and this page stops trying /call. No imports: it loads
+// holder key among them) and the answer are exactly as before. An answer to /call without the
+// X-VeilCore-Via-Body header (an older registry's plain 404) means /call isn't there: the
+// request is then sent to its old address, as before, and this page stops trying /call. No imports: it loads
 // with the first page.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -120,13 +120,10 @@ export const sendIdsInBody = (base: string, win: { fetch: typeof fetch } = globa
     if (!plan) return inner(input, init);
     const res = await inner(plan.url, plan.init);
     if (res.headers.has(VIA_BODY_HEADER)) return res;
-    // An older registry without /call: its plain 404 (or 405) for the address. Send this one
-    // the old way, and every later one too, on this page.
-    if (res.status === 404 || res.status === 405) {
-      unsupported = true;
-      return inner(input, init);
-    }
-    return res;
+    // No X-VeilCore-Via-Body: whatever answered isn't a registry with /call (an older one says
+    // 404). Send this one the old way, and every later one too, on this page.
+    unsupported = true;
+    return inner(input, init);
   }) as typeof fetch;
   (wrapped as unknown as { viaBody?: true }).viaBody = true;
   win.fetch = wrapped;
