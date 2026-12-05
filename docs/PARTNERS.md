@@ -85,8 +85,9 @@ docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:8.1.3@sha256:0f4
 ```
 
 A proof server serves one Midnight ledger, so run the one for your network
-(`proofServerImageFor(network)` names it). Both are pinned by digest: 9.0.1's is in
-Midnight's release notes (midnight-ledger, tag `proof-server-9.0.1`). There is no 9.0.0 image.
+(`proofServerImageFor(network)` names it). Both are pinned by digest: 9.0.2's is in
+Midnight's GitHub release (midnight-ledger, tag `proof-server-9.0.2`). 9.0.0 and 9.0.1 can
+crash on some Jubjub circuits; there is no 9.0.0 image.
 
 Node 24, ES modules. On npm as `@veilcore/contracts`. **Pin an exact version** (`0.2.0`, not
 `^0.2.0`): the package carries the mainnet contract addresses and the key fingerprints it

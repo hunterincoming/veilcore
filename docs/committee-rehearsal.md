@@ -218,8 +218,8 @@ Three things are known to be uncertain. Each is checked by a step, and any one f
 stop:
 
 - whether every image runs on an Apple Silicon Mac. Docker Hub lists arm64 builds of node
-  1.0.400, the toolkit 2.1.101 and proof server 9.0.1; for node 2.1.101 and indexer 4.4.101 it
-  could not be checked from here. "Before you start", step 6, shows it on your Mac.
+  1.0.400, the toolkit 2.1.101 and proof server 9.0.1; for proof server 9.0.2 (the one the CLI
+  now starts), node 2.1.101 and indexer 4.4.101 it could not be checked from here. "Before you start", step 6, shows it on your Mac.
 - whether today's wallet (Midnight's November 2026 tools) still pays for a deploy on a Ledger 8
   chain (step 4). Midnight's own fork test (testkit-js 5.0.1) deploys before the fork with
   these tools and a Ledger 8 proof server, so it should, but it has not been tried here.
