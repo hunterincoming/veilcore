@@ -26,6 +26,8 @@ const standIn = () => {
   const holds = new Map<string, string>();
   /** What a move took, for a reversal to put back (the registry's snapshot). */
   const snapshots = new Map<string, { records: Row[]; licenses: Row[] }>();
+  /** Copies the operator still has to put back for a key: its move waits (423 kept-copies). */
+  const kept = new Map<string, number>();
   /** An older registry, from before changing keys: no such route. */
   let older = false;
   let offlineAfterPuts = Infinity;
@@ -56,6 +58,7 @@ const standIn = () => {
     }
     if (method === 'POST' && url.pathname === '/api/holder/move') {
       const to = String(body.to);
+      if ((kept.get(holder) ?? 0) > 0) return reply(423, { code: 'kept-copies', kept: kept.get(holder) });
       if (retired.has(holder))
         return retired.get(holder) === to
           ? reply(200, { moved: true, already: true })
@@ -81,6 +84,8 @@ const standIn = () => {
     held,
     retired,
     fetchImpl,
+    /** The operator has copies to put back for `from` (or none, with 0). */
+    keepCopies: (from: string, n: number) => void kept.set(from, n),
     /** Someone else holding the old key moved everything to their own key first. */
     leaverMoves: (from: string, to: string) => {
       const rows = held.get(from) ?? { records: [], licenses: [] };
@@ -444,6 +449,46 @@ describe('changing the locks', () => {
     registry.repoint(OLD_HOLDER, started.pending.to);
     await h.runHandOver();
     expect(holder.holderKeyIfAny()).toBe(started.pending.to);
+  });
+
+  it('after the reversal, the move waits while VeilCore puts records back first: said, not blocked, and Carry on finishes after', async () => {
+    const registry = standIn();
+    const { holder } = await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    const started = await h.startHandOver();
+    markBackedUp();
+    h.confirmHandOver();
+    registry.leaverMoves(OLD_HOLDER, 'ef'.repeat(32));
+    registry.reverse(OLD_HOLDER, started.pending.to);
+    registry.keepCopies(OLD_HOLDER, 1);
+    // The app's own finish on opening: nothing changes but the note.
+    expect(await h.finishIfMoved()).toBe(false);
+    expect(h.pendingHandOver()).toMatchObject({ to: started.pending.to, keptCopies: true });
+    expect(h.pendingHandOver()?.blocked).toBeUndefined();
+    await expect(h.runHandOver()).rejects.toMatchObject({ words: 'keptCopies', count: 1 });
+    expect(h.pendingHandOver()).toMatchObject({ keptCopies: true });
+    expect(h.canStop(h.pendingHandOver())).toBe(false);
+    expect(holder.holderKeyIfAny()).toBe(OLD_HOLDER);
+    // Once the operator has put the copy back, Carry on finishes.
+    registry.keepCopies(OLD_HOLDER, 0);
+    await h.runHandOver();
+    expect(holder.holderKeyIfAny()).toBe(started.pending.to);
+    expect(h.pendingHandOver()).toBeUndefined();
+  });
+
+  it('the words for that, in every language, plain', async () => {
+    const dicts = {
+      en: (await import('../i18n/app/en')).appEn,
+      de: (await import('../i18n/app/de')).appDe,
+      es: (await import('../i18n/app/es')).appEs,
+      fr: (await import('../i18n/app/fr')).appFr,
+      ja: (await import('../i18n/app/ja')).appJa,
+    };
+    for (const [lang, d] of Object.entries(dicts)) {
+      const said = (d as Record<string, string>)['app.handover.problem.keptCopies'];
+      expect(said, lang).toBeTruthy();
+      expect(said, lang).not.toMatch(/kept-copies|423|unrestored|copy|copie|Kopie|コピー/i);
+    }
   });
 
   it('started before the leaver moved, with a record waiting here: Carry on keeps the codes, and finishes after the reversal', async () => {

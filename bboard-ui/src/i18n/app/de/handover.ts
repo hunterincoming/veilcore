@@ -75,6 +75,8 @@ export const handover = {
   'app.handover.keyChangedRestore': 'Neue Sicherungsdatei öffnen',
   'app.handover.problem.tooSoon':
     'Diese Schlösser wurden vor weniger als einem Tag gewechselt und können noch nicht erneut gewechselt werden. Versuchen Sie es nach {time} wieder.',
+  'app.handover.problem.keptCopies':
+    'VeilCore legt zuerst einige Ihrer Datensätze zurück, die es nach der Rückgängigmachung nicht sofort zurückgeben konnte. Ihr Schlosswechsel kann abgeschlossen werden, sobald das erledigt ist: Öffnen Sie diese Seite später erneut und tippen Sie auf „Weitermachen“. Es geht nichts verloren.',
   'app.handover.problem.onHold':
     'VeilCore hält diese Datensätze fest, während es einen Schlosswechsel rückgängig macht, den jemand anderes vorgenommen hat. Wenden Sie sich an VeilCore, bevor Sie es erneut versuchen.',
   'app.handover.problem.onHoldUntil':

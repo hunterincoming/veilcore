@@ -74,6 +74,7 @@ export const HandOverPage: React.FC = () => {
     setCodes({ old: await storedFormOf(p.from), new: await storedFormOf(p.to) });
   };
   useEffect(() => {
+    if (pending?.keptCopies && !pending.blocked) setProblem(t('app.handover.problem.keptCopies'));
     if (pending?.blocked) void showBlocked(pending);
     // Once, for the change kept from before.
   }, []);

@@ -162,8 +162,10 @@ describe('what the English says', () => {
     expect(row).toMatch(/Our records of reversals, undos and holds: for good, like the log\./);
     // A copy that couldn't go back (veilcore-api holder_move_unrestored, seventh review).
     expect(row).toContain(
-      'A copy that couldn’t be put back (because something else took its place): kept until we deal with it',
+      'A copy that couldn’t be put back (because something else took its place): kept until we put it back or close it',
     );
+    // Closed copies: 30 days, then the sweep (veilcore-api closeUnrestored; tenth review).
+    expect(row).toContain('once closed, 30 more days, then deleted');
     expect(row).toMatch(/Waiting to move: 7 days\./);
     // Deleting a record says the exception, and what stays says the log.
     expect(EN['m.pp.rights.delete.p']).toMatch(

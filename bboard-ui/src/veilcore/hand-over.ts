@@ -63,6 +63,12 @@ export type Pending = {
    * Carry on can finish once it is reversed.
    */
   readonly blocked?: 'elsewhere' | 'onHold';
+  /**
+   * VeilCore is first putting back records it couldn't return at once after a reversal (veilcore-api
+   * `423 kept-copies`, tenth review): the move waits until then. Said on the page whenever it
+   * opens; nothing else changes, and Carry on tries again.
+   */
+  readonly keptCopies?: true;
 };
 
 export type Step =
@@ -87,6 +93,7 @@ export class HandOverProblem extends Error {
       | 'waiting'
       | 'tooSoon'
       | 'onHold'
+      | 'keptCopies'
       | 'unsupported',
     readonly count?: number,
     /** For tooSoon and onHold: when it can go ahead (the registry's word, ISO). */
@@ -111,6 +118,7 @@ export const pendingHandOver = (): Pending | undefined => {
       ...(typeof v.backedUpAt === 'number' ? { backedUpAt: v.backedUpAt } : {}),
       ...(typeof v.confirmedAt === 'number' ? { confirmedAt: v.confirmedAt } : {}),
       ...(v.blocked === 'elsewhere' || v.blocked === 'onHold' ? { blocked: v.blocked } : {}),
+      ...(v.keptCopies === true ? { keptCopies: true as const } : {}),
     };
   } catch {
     return undefined;
@@ -280,6 +288,9 @@ const call = async (method: string, path: string, holder: string, body?: unknown
   }
   // Refusals that wait for a time (veilcore-api holder-move.js): said with when.
   const until = isObject(parsed) && isString(parsed.until) ? parsed.until : undefined;
+  // The move waits while VeilCore puts back copies kept for the old key (tenth review).
+  if (res.status === 423 && isObject(parsed) && parsed.code === 'kept-copies')
+    throw new HandOverProblem('keptCopies', typeof parsed.kept === 'number' ? parsed.kept : undefined);
   if (res.status === 423) throw new HandOverProblem('onHold', undefined, until);
   if (res.status === 429 && isObject(parsed) && parsed.code === 'move-too-soon')
     throw new HandOverProblem('tooSoon', undefined, until);
@@ -462,8 +473,15 @@ export const runHandOver = async (onStep: (s: Step) => void = () => undefined): 
     // before the leaver moved, with a record waiting, was stuck on "waiting" for good, with no
     // codes).
     if (e instanceof HandOverProblem && (e.words === 'elsewhere' || e.words === 'onHold')) markBlocked(e.words);
+    if (e instanceof HandOverProblem && e.words === 'keptCopies') markKeptCopies();
     throw e;
   }
+};
+
+/** The move waits while VeilCore puts records back first (Pending.keptCopies). */
+const markKeptCopies = (): void => {
+  const p = pendingHandOver();
+  if (p && !p.keptCopies) keep({ ...p, keptCopies: true });
 };
 
 /** The change under way was refused by VeilCore, and why (Pending.blocked). */
@@ -529,8 +547,10 @@ export const finishIfMoved = async (): Promise<boolean> => {
       await switchHere(p);
       return true;
     }
-  } catch {
-    /* offline: the hand-over page picks it up */
+  } catch (e) {
+    // Waiting while VeilCore puts records back first: said when the page opens. Offline or any
+    // other refusal: the hand-over page picks it up.
+    if (e instanceof HandOverProblem && e.words === 'keptCopies') markKeptCopies();
   }
   return false;
 };

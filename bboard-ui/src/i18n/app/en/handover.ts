@@ -72,6 +72,8 @@ export const handover = {
   'app.handover.keyChangedRestore': 'Open the new backup file',
   'app.handover.problem.tooSoon':
     'These locks were changed less than a day ago, so they can’t be changed again yet. Try again after {time}.',
+  'app.handover.problem.keptCopies':
+    'VeilCore is first putting back some of your records that it couldn’t return at once after the reversal. Your change of locks can finish once that is done: open this page and press Carry on again later. Nothing is lost.',
   'app.handover.problem.onHold':
     'VeilCore is holding these records while it reverses a change of locks someone else made. Contact VeilCore before trying again.',
   'app.handover.problem.onHoldUntil':

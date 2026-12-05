@@ -118,6 +118,10 @@ Say this plainly to anyone who asks.
   them and moves them. Anything you had already sent before the other person's change is kept for
   7 days (staging for one new key never touches another's), but you don't need it: often nothing
   was sent yet, and Carry on sends it all.
+  If VeilCore couldn't put some records back at once (something else had taken their place),
+  your change waits until the operator has put them back or closed them (registry `423
+  kept-copies`). The page says so in plain words, on every visit, and Carry on tries again;
+  nothing is lost meanwhile.
 - **Records still waiting to be sent** (made or changed here before VeilCore had them) stop the
   change until they have gone. Otherwise they'd be left behind under the old key.
 - **An older passkey copy** (from before November 2026) can only be deleted with that passkey. It
