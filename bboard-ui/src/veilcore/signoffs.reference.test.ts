@@ -51,6 +51,9 @@ const rng = (seed: number) => () => (seed = (seed * 1103515245 + 12345) % 214748
 
 const build = (seed: number): HistoryInput => {
   const r = rng(seed);
+  // Half the histories give mal to C, then to D, and list mal as C's admin key in a second
+  // charter, so a backdated confirmation can change whose staff key mal is in the last reading.
+  const twoOwners = r() < 0.5;
   const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length)];
   const subject = {
     format: 'veilcore/charter/v1',
@@ -86,6 +89,37 @@ const build = (seed: number): HistoryInput => {
     return signoffObjectId(o);
   };
   const c1 = add(doc('VeilCoreCharter', 'veilcore/charter/v1', { ...subject, org }, ['A', 'B', 'C']), T - 10 * D);
+  const enrolMal = (person: string, t: number, signers: string[], charter: string) =>
+    add(
+      doc(
+        'VeilCoreStaffEnrolment',
+        'veilcore/staff-enrolment/v1',
+        {
+          charter,
+          personId: PERSON[person],
+          staffKey: KEY.mal,
+          roles: ['made'],
+          validFrom: iso(t),
+          nameCommit: hex(9),
+          identityCheck: 'seen',
+        },
+        ['mal', ...signers],
+      ),
+      t,
+    );
+  let cur = c1;
+  let curSubject: Record<string, unknown> = subject;
+  if (twoOwners) {
+    enrolMal('C', T - 9 * D, ['A', 'B'], c1);
+    enrolMal('D', T - 8 * D, ['B', 'C'], c1);
+    curSubject = {
+      ...subject,
+      version: 2,
+      previous: c1,
+      admins: [...subject.admins, { personId: PERSON.C, key: KEY.mal }].sort((a, b) => (a.key < b.key ? -1 : 1)),
+    };
+    cur = add(doc('VeilCoreCharter', 'veilcore/charter/v1', { ...curSubject, org }, ['A', 'B', 'C']), T - 7 * D);
+  }
   const staff: Record<string, string> = { jane: 'jane', ken: 'ken', sam: 'B', lee: 'C' };
   for (const [key, person] of Object.entries(staff))
     add(
@@ -120,8 +154,8 @@ const build = (seed: number): HistoryInput => {
     T + 2 * W + 1,
   ];
   const time = () => pick(times) + (r() < 0.2 ? Math.floor(r() * 3) : 0);
-  const admins = ['A', 'B', 'E', 'C'];
-  const personOf = (k: string) => (k === 'E' ? 'B' : (staff[k] ?? k));
+  const admins = twoOwners ? ['A', 'B', 'E', 'C', 'mal'] : ['A', 'B', 'E', 'C'];
+  const personOf = (k: string) => (k === 'E' ? 'B' : k === 'mal' ? 'C' : (staff[k] ?? k));
   const targets = ['A', 'B', 'E', 'C', 'jane', 'ken', 'sam', 'lee'];
   const suspends: { id: string; key: string }[] = [];
   const acts: string[] = [];
@@ -130,7 +164,7 @@ const build = (seed: number): HistoryInput => {
       doc(
         'VeilCoreKeyChange',
         'veilcore/key-change/v1',
-        { charter: c1, reason: 'r', signedAt: iso(t), timeZone: 'UTC', ...cs },
+        { charter: cur, reason: 'r', signedAt: iso(t), timeZone: 'UTC', ...cs },
         signers,
       ),
       t,
@@ -139,8 +173,9 @@ const build = (seed: number): HistoryInput => {
   for (let i = 0; i < n; i++) {
     const t = time();
     const x = r();
-    const back = r() < 0.3 ? { compromisedFrom: iso(t - pick([60, D, 3 * D])) } : {};
-    if (x < 0.15) {
+    // Backdated often, and sometimes from before every enrolment, to take back their signatures.
+    const back = r() < 0.45 ? { compromisedFrom: iso(t - pick([60, D, 3 * D, 12 * D])) } : {};
+    if (x < 0.12) {
       const key = pick(targets);
       const signers = r() < 0.8 ? [pick(admins)] : [pick([...admins, 'sam', 'lee'])];
       suspends.push({
@@ -152,7 +187,7 @@ const build = (seed: number): HistoryInput => {
         key,
       });
     } else if (x < 0.3) {
-      const key = pick(targets);
+      const key = pick(targets.filter((k) => k !== 'mal'));
       const a = pick(admins);
       const b = pick(admins.filter((y) => y !== a));
       suspends.push({
@@ -163,7 +198,7 @@ const build = (seed: number): HistoryInput => {
         ),
         key,
       });
-    } else if (x < 0.45) {
+    } else if (x < 0.4) {
       const key = pick(targets);
       const id = kc(
         { personId: PERSON[personOf(key)], staffKey: KEY[key], change: 'suspend', reason: `r${i}`, ...back },
@@ -172,25 +207,27 @@ const build = (seed: number): HistoryInput => {
       );
       suspends.push({ id, key });
       acts.push(id);
-    } else if (x < 0.55 && suspends.length) {
+    } else if (x < 0.58 && suspends.length) {
       const s = pick(suspends);
       const a = pick(admins);
+      const b = pick(admins.filter((y) => y !== a));
+      const y = r();
       kc(
         { personId: PERSON[personOf(s.key)], staffKey: KEY[s.key], change: 'reinstate', lifts: s.id, reason: `l${i}` },
-        r() < 0.8 ? [a, pick(admins.filter((y) => y !== a))] : [a],
+        y < 0.75 ? [a, b] : y < 0.9 ? [a, b, pick(admins)] : [a],
         t,
       );
-    } else if (x < 0.6 && acts.length) {
+    } else if (x < 0.62 && acts.length) {
       const a = pick(admins);
       kc({ change: 'cancel', cancels: pick(acts), reason: `x${i}` }, [a, pick(admins.filter((y) => y !== a))], t);
-    } else if (x < 0.66) {
+    } else if (x < 0.67) {
       const restart = r() < 0.4;
-      const keep = pick(admins.filter((k) => k !== 'E'));
+      const keep = pick(admins.filter((k) => k !== 'E' && k !== 'mal'));
       const cs = {
         ...subject,
         org,
-        version: 2,
-        ...(restart ? { restartOf: c1 } : { previous: c1 }),
+        version: (curSubject.version as number) + 1,
+        ...(restart ? { restartOf: cur } : { previous: cur }),
         admins: [
           { personId: PERSON[personOf(keep)], key: KEY[keep] },
           { personId: PERSON.F, key: KEY.F },
@@ -207,7 +244,7 @@ const build = (seed: number): HistoryInput => {
         doc(
           'VeilCoreCheckpoint',
           'veilcore/checkpoint/v1',
-          { charter: c1, keys: [], previous: [], signedAt: iso(t), timeZone: 'UTC' },
+          { charter: cur, keys: [], previous: [], signedAt: iso(t), timeZone: 'UTC' },
           [pick(admins)],
         ),
         t,
@@ -219,7 +256,7 @@ const build = (seed: number): HistoryInput => {
           'VeilCoreSignoff',
           'veilcore/signoff/v1',
           {
-            charter: c1,
+            charter: cur,
             personId: PERSON[personOf(key)],
             subject: hex(1000 + i),
             meaning: 'made',
@@ -232,25 +269,8 @@ const build = (seed: number): HistoryInput => {
         t,
       );
     } else {
-      const who = pick(['jane', 'B', 'D']);
-      const a = pick(admins);
-      add(
-        doc(
-          'VeilCoreStaffEnrolment',
-          'veilcore/staff-enrolment/v1',
-          {
-            charter: c1,
-            personId: PERSON[who],
-            staffKey: KEY.mal,
-            roles: ['made'],
-            validFrom: iso(t),
-            nameCommit: hex(9),
-            identityCheck: 'seen',
-          },
-          ['mal', a, pick(admins.filter((y) => y !== a))],
-        ),
-        t,
-      );
+      const a = pick(admins.filter((k) => k !== 'mal'));
+      enrolMal(pick(['jane', 'B', 'D']), t, [a, pick(admins.filter((y) => y !== a && y !== 'mal'))], cur);
     }
   }
   const input: HistoryInput = { org, objects, dates };
@@ -318,6 +338,13 @@ describe(`readHistory against the slow reference, on ${TRIALS} random histories`
       expect(once.reported, `seed ${seed}`).toBe(once.given);
       for (const k of rep.keyChanges)
         count(k.valid ? `key change valid ${k.findings.join(',') || 'plain'}` : `key change ${k.findings[0]}`);
+      // A reinstatement valid when read that later fell: two or more signers, too few votes.
+      const byId = new Map(input.objects.map((o) => [signoffObjectId(o), o as Record<string, unknown>]));
+      for (const k of rep.keyChanges) {
+        const o = byId.get(k.id)!;
+        if ((o.credentialSubject as { change: string }).change === 'reinstate' && !k.valid)
+          if (k.findings[0] === 'too-few-admins' && verify(o).length >= 2) count('reinstatement fell');
+      }
       for (const c of rep.charters.slice(1))
         count(c.valid ? 'charter change valid' : `charter change ${c.findings[0]}`);
       for (const e of rep.enrolments) count(e.valid ? 'enrolment valid' : `enrolment ${e.findings[0]}`);
@@ -325,13 +352,6 @@ describe(`readHistory against the slow reference, on ${TRIALS} random histories`
       for (const o of rep.signoffs) count(o.counts ? 'sign-off counts' : `sign-off ${o.findings[0]}`);
       tried++;
     }
-    console.log(
-      JSON.stringify(
-        Object.entries(seen).sort((x, y) => y[1] - x[1]),
-        null,
-        0,
-      ).replaceAll('],[', '],\n['),
-    );
     expect(tried).toBe(TRIALS);
     const atLeast = (re: RegExp) =>
       Object.entries(seen)
@@ -349,6 +369,8 @@ describe(`readHistory against the slow reference, on ${TRIALS} random histories`
       /^sign-off counts/,
       /^sign-off (?!counts)/,
       /^checkpoint valid/,
+      /^reinstatement fell/,
+      /^charter change valid/,
     ])
       expect(atLeast(re), String(re)).toBeGreaterThan(TRIALS / 50);
   }, 600_000);

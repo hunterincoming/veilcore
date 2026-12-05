@@ -859,7 +859,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
    * A suspend: who may sign it, and what it is: confirmed (the threshold), a recovery act (the
    * recovery key without the threshold), or a pause, which needs one signer not paused before its second.
    */
-  const readSuspend = (k: Item): SuspendRead => {
+  const readSuspend = (k: Item, lastReading = false): SuspendRead => {
     const { c, why } = keyChangeBase(k);
     if (!c) return { why: why! };
     const keys = adminKeys(c);
@@ -868,9 +868,9 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     const own = (s: string) => keys.get(s) === person || enrolledBefore(s, person, t);
     const signers = k.signers!;
     if (signers.some((s) => !keys.has(s) && s !== c.cs.recovery && !own(s))) return { why: 'not-allowed' };
-    if (votes(keys, signers, t) >= (c.cs.threshold as number))
+    if (!lastReading && votes(keys, signers, t) >= (c.cs.threshold as number))
       return { why: null, as: 'confirmed', dropped: signers.some((s) => keys.has(s) && confirmedAt(s, t)) };
-    if (signers.includes(str(c.cs.recovery))) return { why: null, as: 'recovery' };
+    if (!lastReading && signers.includes(str(c.cs.recovery))) return { why: null, as: 'recovery' };
     const standing = signers.filter((s) => !confirmedAt(s, t) && !pausedAt(s, t, true));
     if (standing.length === 0) return { why: 'signer-suspended' };
     return { why: null, as: 'pause', dropped: signers.some((s) => keys.has(s) && !standing.includes(s)) };
@@ -1176,12 +1176,13 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
   };
   /**
    * Reinstatements again, to a fixed point, whenever keys are newly stopped (a confirmed
-   * suspension read, a recovery act taking effect): only those the stopped keys signed can lose a
-   * vote, and one that falls stops the key it had lifted, whose own reinstatement votes are then
-   * checked in turn. So at every step of the reading a reinstatement the report shows as fallen
-   * decides nothing. With no keys given, every reinstatement is checked.
+   * suspension read, a recovery act taking effect), each from a time: only reinstatements those
+   * keys signed at or after that time can lose a vote, and one that falls stops the key it had
+   * lifted from its own time, whose reinstatement votes are then checked in turn. So at every
+   * step of the reading a reinstatement the report shows as fallen decides nothing read after it
+   * falls. With no keys given, every reinstatement is checked.
    */
-  const settleReinstates = (stopped?: readonly string[]) => {
+  const settleReinstates = (stopped?: readonly (readonly [key: string, from: number, id?: string])[]) => {
     if (stopped === undefined) {
       for (let changed = true; changed; ) {
         changed = false;
@@ -1189,9 +1190,33 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       }
       return;
     }
-    const queue = [...stopped];
-    while (queue.length > 0)
-      for (const r of reinstatesBySigner.get(queue.pop()!) ?? []) if (falls(r)) queue.push(str(r.k.cs.staffKey));
+    // One entry per key, from its earliest newly stopped time. A key that an earlier confirmed
+    // suspension, never lifted, already stopped from that time loses no vote it still had.
+    const fresh = new Set(stopped.map(([, , id]) => id));
+    const stoppedFor = (key: string, from: number) =>
+      (confirmedOf.get(key) ?? []).some(
+        (s) => !fresh.has(s.id) && s.from <= from && !(liftedBy.get(s.id) ?? []).some((d) => d > s.dated),
+      );
+    const earliest = new Map<string, number>();
+    const add = (key: string, from: number) => {
+      const was = earliest.get(key);
+      if (was === undefined || from < was) earliest.set(key, from);
+    };
+    for (const [key, from] of stopped) if (!stoppedFor(key, from)) add(key, from);
+    while (earliest.size > 0) {
+      const [key, from] = earliest.entries().next().value!;
+      earliest.delete(key);
+      // Each key's list is in time order (the first reading reads in time order).
+      const list = reinstatesBySigner.get(key) ?? [];
+      let lo = 0;
+      let hi = list.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (list[mid].k.t! < from) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let i = lo; i < list.length; i++) if (falls(list[i])) add(str(list[i].k.cs.staffKey), list[i].k.t!);
+    }
   };
   for (let i = 0; i < timeline.length; i++) {
     const ev = timeline[i];
@@ -1217,7 +1242,7 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
       settleReinstates(
         read
           .filter(([y]) => y.kind === 'keyChange' && confirmedOf.get(str(y.cs.staffKey))?.some((s) => s.id === y.id))
-          .map(([y]) => str(y.cs.staffKey)),
+          .map(([y]) => [str(y.cs.staffKey), y.t!, y.id] as const),
       );
     } else if (ev.rank === 0) {
       const group = [ev];
@@ -1228,7 +1253,11 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
         commitSuspend(g.item, r);
         if (r.as === 'confirmed' || r.as === 'recovery') decided.add(g.item.id);
       }
-      settleReinstates(read.filter(([, r]) => r.as === 'confirmed').map(([g]) => str(g.item.cs.staffKey)));
+      settleReinstates(
+        read
+          .filter(([, r]) => r.as === 'confirmed')
+          .map(([g]) => [str(g.item.cs.staffKey), startOf(g.item), g.item.id] as const),
+      );
     } else if (x.kind === 'enrolment') readEnrolment(x, (t) => inForceAmong(t, false));
     else if (x.kind === 'charter') {
       if (isRecoveryCharter(x)) {
@@ -1246,20 +1275,6 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     } else if (x.cs.change === 'cancel') readCancel(x);
     else readReinstate(x);
   }
-  // Reinstatements again, all of them, to a fixed point: one that falls lets the suspension it
-  // lifted apply again, which can make another fall. They only fall, so this ends within as many
-  // rounds as there are reinstatements, in any order. The reading has kept them settled as each
-  // key was stopped; this pass, once everything is read, is the safety net.
-  settleReinstates();
-  // The last reading: pauses and enrolments again, in time order, with the confirmed suspensions
-  // and the reinstatements that stand. A confirmed suspension takes back the pauses and enrolment
-  // signatures its key made from E; a pause takes back nothing.
-  pausesOf = new Map();
-  suspTick++;
-  enrolled = new Map();
-  enrolOwner = new Map();
-  staffOwners = new Map();
-  enrolDropped.clear();
   // The charter in force at t, now that every charter is read: a step function over time.
   const steps: { t: number; c: Item }[] = [];
   {
@@ -1288,14 +1303,33 @@ export const readHistory = (input: HistoryInput, options: ReadOptions = {}): His
     }
     return found;
   };
-  for (const x of [
+  // The last reading: pauses and enrolments again, in time order, with the confirmed suspensions
+  // and the reinstatements that stand. A confirmed suspension takes back the pauses and enrolment
+  // signatures its key made from E; a pause takes back nothing. A suspension not confirmed when
+  // first read is never confirmed now.
+  const lastOrder = [
     ...of('keyChange')
       .filter((k) => k.cs.change === 'suspend' && !decided.has(k.id))
       .map(event),
     ...of('enrolment').map(event),
-  ].sort(inTimeOrder)) {
-    if (x.item.kind === 'keyChange') commitSuspend(x.item, readSuspend(x.item));
-    else readEnrolment(x.item, inForce);
+  ].sort(inTimeOrder);
+  const fallen = () => reinstates.filter(({ k }) => changeWhy.get(k.id) !== null).length;
+  // Then every reinstatement again, with whose staff key each key is as this reading finds it: one
+  // that no longer has the threshold falls, the suspension it lifted applies again, and that can
+  // change this reading, so it is read again. Reinstatements only fall, so this ends.
+  for (let before = -1; before !== fallen(); ) {
+    before = fallen();
+    pausesOf = new Map();
+    suspTick++;
+    enrolled = new Map();
+    enrolOwner = new Map();
+    staffOwners = new Map();
+    enrolDropped.clear();
+    for (const x of lastOrder) {
+      if (x.item.kind === 'keyChange') commitSuspend(x.item, readSuspend(x.item, true));
+      else readEnrolment(x.item, inForce);
+    }
+    settleReinstates();
   }
 
   let suspensionFindings: (key: string, t: number) => string[] = () => [];

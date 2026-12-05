@@ -427,8 +427,8 @@ export const referenceRead = (input: {
   fixedPoint();
 
   // ---- the last reading: pauses and enrolments again, in time order ----
-  pauses = [];
-  enrolValid = [];
+  // Then the fixed point again, with whose staff key each key is as this reading finds it; if a
+  // reinstatement fell, the whole last reading is done again, until none falls.
   const last = all
     .filter(
       (x) =>
@@ -441,15 +441,22 @@ export const referenceRead = (input: {
       (a, b) =>
         a.dated! - b.dated! || (a.kind === 'keyChange' ? 0 : 1) - (b.kind === 'keyChange' ? 0 : 1) || byId(a, b),
     );
-  for (const x of last) {
-    if (x.kind === 'enrolment') {
-      const why = evalEnrolment(x, true);
-      enrolWhy.set(x.id, why);
-      if (why === null) enrolValid.push(x);
-    } else {
-      kcAs.delete(x.id);
-      commitSuspend(x, readSuspend(x, true));
+  const fallenCount = () => reinsts.filter((r) => r.fallen).length;
+  for (let before = -1; before !== fallenCount(); ) {
+    before = fallenCount();
+    pauses = [];
+    enrolValid = [];
+    for (const x of last) {
+      if (x.kind === 'enrolment') {
+        const why = evalEnrolment(x, true);
+        enrolWhy.set(x.id, why);
+        if (why === null) enrolValid.push(x);
+      } else {
+        kcAs.delete(x.id);
+        commitSuspend(x, readSuspend(x, true));
+      }
     }
+    fixedPoint();
   }
   // An enrolment that held when made, until a confirmed suspension that took effect later took
   // back an admin signature it needed: taken back.
