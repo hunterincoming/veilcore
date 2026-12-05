@@ -161,7 +161,14 @@ Console output is start-up and error messages. The per-record timestamp quota ke
 key digest, TSA and request time for a day (`record_timestamp_usage`, `lineage/record-stamps.mjs`). The fee sponsor logs counters and outcomes only,
 never a body, transaction, ticket or address (`sponsor/src/log.ts`); its per-address buckets
 (/24, /48) and per-ticket quotas are in memory and dropped when their window passes
-(`sponsor/src/limits.ts`). Vercel and Railway keep their own request logs.
+(`sponsor/src/limits.ts`). Vercel and Railway keep their own request logs. Railway logs every
+request to the registry, sponsor and relay (client IP, path, user agent, time, status) and keeps
+it 90 days on every plan; it can't be turned off, redacted or deleted early, and our plan sets
+only how much of it we can see (Hobby 7 days, Pro 30)
+([Railway docs](https://docs.railway.com/observability/logs),
+[Railway staff answer](https://station.railway.com/questions/can-http-request-logging-be-disabled-or-30c1f581)).
+So a check of a record, which names its ID in the path, sits beside the asker's IP address in
+Railway's logs for 90 days.
 
 **Before sealing.** Text saved before records were locked was removed on 18 October 2026, and
 the key to the backups made before then was destroyed the same day.
@@ -294,7 +301,7 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
   - **Holder keys.** The registry stores a digest of each (`h1:` + SHA-256), with every proof
     code the key has held and when. It is a stable identifier for one person's records.
   - **IP addresses.** Seen by the registry, the fee sponsor and the relay (rate limits in memory
-    only), and kept in Vercel's and Railway's request logs for their periods.
+    only), and kept in Vercel's request logs for its period and in Railway's for 90 days.
   - **Names typed into records** (breeder, witness, recipient, the other party to a licence), the
     asker's name on a prove request, lab contact names and a licence invite's label (question 4).
     Most of these are locked; the ones the registry can read are listed above.
@@ -340,8 +347,9 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
 7. **Where the servers are.** Railway (US, California) and Backblaze B2 (us-east-005) are
    confirmed. Which regions do Vercel and Blockfrost use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
    contractual clauses or similar)? Do we have each provider's data processing terms?
-8. **Provider logs.** Vercel and Railway log addresses and requests. For how long, and must
-   we name that period on the page?
+8. **Provider logs.** Vercel and Railway log addresses and requests. Railway keeps them 90 days
+   and can't turn them off or delete them early; Vercel's period depends on its plan. Must we
+   name these periods on the privacy page (it says only that the hosts keep request logs)?
 9. **The record's name** is locked and travels in the holder's check links (after the #) and,
    if ticked, on a QR label; showing it on the public check page is opt-in. A forwarded link or
    a label carries the name too. Is that clear enough?

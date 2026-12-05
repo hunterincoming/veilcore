@@ -54,14 +54,16 @@ page.
 **Request logs.** The registry has no request logger (`test/no-request-logging.test.mjs`).
 The hosts keep their own:
 
-| Host | What its logs show | How long (by plan, from the host's docs) |
+| Host | What its logs show | How long |
 |---|---|---|
-| Railway (registry, sponsor, relay) | Client IP (`@srcIp`), path, time, status | Hobby 7 days, Pro 30 days, Enterprise up to 90 ([Railway docs](https://docs.railway.com/observability/logs)) |
+| Railway (registry, sponsor, relay) | Every request to a public domain: client IP (`@srcIp`), method, host, path, user agent (`@clientUa`), request ID, time, status, sizes, edge region ([Railway docs](https://docs.railway.com/observability/logs)). Whether the query string is part of `@path` isn't stated; treat it as logged | **Kept 90 days, on every plan**, then deleted by Railway. They can't be turned off, redacted or deleted early, by us or on request ([Railway staff answer](https://station.railway.com/questions/can-http-request-logging-be-disabled-or-30c1f581)). The plan sets only how far back we can *see* them: Hobby 7 days, Pro 30 days, Enterprise up to 90; upgrading shows older ones again |
 | Vercel (site) | Request path, time, user agent, region; per-request runtime logs. Vercel matches requests by IP address but doesn't show the IP as a log field | Hobby 1 hour, Pro 1 day, longer with paid add-ons ([Vercel docs](https://vercel.com/docs/logs/runtime)) |
 
-Which plan each account is on, and so the real period, is to be confirmed (privacy terms,
-question 8). Those logs are the host's records; VeilCore can read and export them only within
-that period.
+For Railway, the plan doesn't change how long the logs exist (90 days), only how much of that
+VeilCore can read and export. For Vercel, which plan the account is on, and so the real period,
+is to be confirmed (privacy terms, question 8). Those logs are the host's records: Railway or
+Vercel can be asked for them directly, and Railway still holds them after VeilCore can no longer
+see them.
 
 ## 3. What VeilCore can't hand over
 
@@ -137,8 +139,9 @@ records is reasonably likely:
 2. **Stop routine deletion for what it covers.** Export the matching rows (fingerprint lists,
    tombstones, lab-code rows, obligations, and any of the short-lived rows above) to an
    encrypted file kept outside the registry, before their period runs out.
-3. **Export the host logs** that cover the period from Railway and Vercel at once, because they
-   go in hours or days.
+3. **Export the host logs** that cover the period from Railway and Vercel at once. Vercel's go
+   in hours or days. Railway keeps its own 90 days, but VeilCore can see only its plan's window
+   (7 or 30 days); older ones are reachable only by upgrading the plan or asking Railway.
 4. **Keep the backups** that cover the period beyond their 30-day lock.
 5. **Holder deletions still go ahead** for the live service, but the held copy is kept, and the
    holder is told under section 5.
