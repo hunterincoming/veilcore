@@ -76,7 +76,7 @@ export const handover = {
   'app.handover.problem.tooSoon':
     'Diese Schlösser wurden vor weniger als einem Tag gewechselt und können noch nicht erneut gewechselt werden. Versuchen Sie es nach {time} wieder.',
   'app.handover.problem.keptCopies':
-    'VeilCore legt zuerst einige Ihrer Datensätze zurück, die es nach der Rückgängigmachung oder ihrer Rücknahme nicht sofort zurückgeben konnte. Ihr Schlosswechsel kann abgeschlossen werden, sobald das erledigt ist: Öffnen Sie diese Seite später erneut und tippen Sie auf „Weitermachen“. Wenn Sie glauben, dass jemand anderes Ihren Schlüssel hat, wenden Sie sich jetzt an VeilCore.',
+    'VeilCore legt zuerst einige Ihrer Datensätze zurück oder klärt sie, die es nach der Rückgängigmachung oder ihrer Rücknahme nicht sofort zurückgeben konnte. Ihr Schlosswechsel kann abgeschlossen werden, sobald das erledigt ist: Öffnen Sie diese Seite später erneut und tippen Sie auf „Weitermachen“. Wenn Sie glauben, dass jemand anderes Ihren Schlüssel hat, wenden Sie sich jetzt an VeilCore.',
   'app.handover.problem.onHold':
     'VeilCore hält diese Datensätze fest, während es einen Schlosswechsel rückgängig macht, den jemand anderes vorgenommen hat. Wenden Sie sich an VeilCore, bevor Sie es erneut versuchen.',
   'app.handover.problem.onHoldUntil':

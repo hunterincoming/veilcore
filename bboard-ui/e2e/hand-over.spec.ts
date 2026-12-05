@@ -389,7 +389,7 @@ test('the leaver changes the locks first: the holder starts here, gives VeilCore
   page.once('dialog', (d) => void d.accept());
   await page.locator('[data-handover-run]').click();
   const wait = page.locator('[data-handover-wait]');
-  await expect(wait).toContainText('VeilCore is first putting back some of your records');
+  await expect(wait).toContainText('VeilCore is first putting back or sorting out some of your records');
   await expect(wait).toContainText('contact VeilCore now');
   await page.reload();
   await expect(page.locator('[data-handover-wait]')).toBeVisible();

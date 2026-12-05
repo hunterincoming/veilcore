@@ -75,7 +75,7 @@ export const handover = {
   'app.handover.problem.tooSoon':
     'Ces serrures ont été changées il y a moins d’un jour et ne peuvent pas encore être changées à nouveau. Réessayez après {time}.',
   'app.handover.problem.keptCopies':
-    'VeilCore remet d’abord en place certains de vos enregistrements qu’il n’a pas pu rendre tout de suite après l’annulation ou son retour en arrière. Votre changement de serrures pourra se terminer ensuite : rouvrez cette page plus tard et appuyez à nouveau sur « Continuer ». Si vous pensez que quelqu’un d’autre a votre clé, contactez VeilCore maintenant.',
+    'VeilCore remet d’abord en place ou règle certains de vos enregistrements qu’il n’a pas pu rendre tout de suite après l’annulation ou son retour en arrière. Votre changement de serrures pourra se terminer ensuite : rouvrez cette page plus tard et appuyez à nouveau sur « Continuer ». Si vous pensez que quelqu’un d’autre a votre clé, contactez VeilCore maintenant.',
   'app.handover.problem.onHold':
     'VeilCore bloque ces enregistrements pendant qu’il annule un changement de serrures fait par quelqu’un d’autre. Contactez VeilCore avant de réessayer.',
   'app.handover.problem.onHoldUntil':

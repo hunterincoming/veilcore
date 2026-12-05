@@ -28,6 +28,8 @@ const standIn = () => {
   const snapshots = new Map<string, { records: Row[]; licenses: Row[] }>();
   /** Copies the operator still has to put back for a key: its move waits (423 kept-copies). */
   const kept = new Map<string, number>();
+  /** The next move answers 503 (the registry down for a moment). */
+  let down = 0;
   /** An older registry, from before changing keys: no such route. */
   let older = false;
   let offlineAfterPuts = Infinity;
@@ -58,6 +60,10 @@ const standIn = () => {
     }
     if (method === 'POST' && url.pathname === '/api/holder/move') {
       const to = String(body.to);
+      if (down > 0) {
+        down--;
+        return reply(503, { error: 'unavailable' });
+      }
       if ((kept.get(holder) ?? 0) > 0) return reply(423, { code: 'kept-copies', kept: kept.get(holder) });
       if (retired.has(holder))
         return retired.get(holder) === to
@@ -86,6 +92,8 @@ const standIn = () => {
     fetchImpl,
     /** The operator has copies to put back for `from` (or none, with 0). */
     keepCopies: (from: string, n: number) => void kept.set(from, n),
+    /** The next `n` moves answer 503. */
+    downFor: (n: number) => void (down = n),
     /** Someone else holding the old key moved everything to their own key first. */
     leaverMoves: (from: string, to: string) => {
       const rows = held.get(from) ?? { records: [], licenses: [] };
@@ -469,14 +477,39 @@ describe('changing the locks', () => {
     expect(h.pendingHandOver()).toMatchObject({ keptCopies: true });
     expect(h.canStop(h.pendingHandOver())).toBe(false);
     expect(holder.holderKeyIfAny()).toBe(OLD_HOLDER);
-    // The operator puts the copy back: any answer but the wait clears the note, even before the
-    // move goes through (here the app's own finish finds rows not staged for it yet).
-    registry.keepCopies(OLD_HOLDER, 0);
+    // A 503 says nothing about the copies: the note stays (twelfth review), on opening and on Carry on.
+    registry.downFor(2);
     expect(await h.finishIfMoved()).toBe(false);
-    expect(h.pendingHandOver()?.keptCopies).toBeUndefined();
-    await h.runHandOver();
+    expect(h.pendingHandOver()?.keptCopies).toBe(true);
+    await expect(h.runHandOver()).rejects.toBeDefined();
+    expect(h.pendingHandOver()?.keptCopies).toBe(true);
+    // The operator puts the copy back. Everything was staged by the Carry on that met the 503, so
+    // the app's own finish on opening now goes through, and the note goes with the change.
+    registry.keepCopies(OLD_HOLDER, 0);
+    expect(await h.finishIfMoved()).toBe(true);
     expect(holder.holderKeyIfAny()).toBe(started.pending.to);
     expect(h.pendingHandOver()).toBeUndefined();
+  });
+
+  it('the wait note clears only on an answer given after the registry’s kept-copies check (409 not-staged here)', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    const started = await h.startHandOver();
+    markBackedUp();
+    h.confirmHandOver();
+    registry.leaverMoves(OLD_HOLDER, 'ef'.repeat(32));
+    registry.reverse(OLD_HOLDER, started.pending.to);
+    registry.keepCopies(OLD_HOLDER, 1);
+    expect(await h.finishIfMoved()).toBe(false);
+    expect(h.pendingHandOver()?.keptCopies).toBe(true);
+    registry.downFor(1);
+    expect(await h.finishIfMoved()).toBe(false);
+    expect(h.pendingHandOver()?.keptCopies).toBe(true);
+    registry.keepCopies(OLD_HOLDER, 0);
+    // Nothing staged yet: 409 not-staged, which the registry answers only past that check.
+    expect(await h.finishIfMoved()).toBe(false);
+    expect(h.pendingHandOver()?.keptCopies).toBeUndefined();
   });
 
   it('the words for that, in every language, plain', async () => {

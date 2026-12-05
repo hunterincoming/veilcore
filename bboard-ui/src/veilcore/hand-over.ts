@@ -397,8 +397,9 @@ const stageAll = async (p: Pending, staged: Record<RowKind, Staged[]>, onStep: (
 /** The move itself. 'done' (now or before), 'waiting' (rows to stage again), or a problem. */
 const commit = async (p: Pending): Promise<'done' | 'waiting'> => {
   const a = await call('POST', '/api/holder/move', p.from, { to: p.to });
-  // Any answer but the wait: no copies remain for the old key (call throws on the wait).
-  clearKeptCopies();
+  // Only answers the registry gives after its kept-copies check say no copies remain (twelfth
+  // review: a 503 cleared the note).
+  if (pastKeptCheck(a)) clearKeptCopies();
   if (a.status === 200 && isObject(a.body) && a.body.moved === true) return 'done';
   if (a.status === 409 && isObject(a.body) && a.body.code === 'not-staged') return 'waiting';
   if (a.status === 409 && isObject(a.body) && a.body.code === 'moved-elsewhere') throw new HandOverProblem('elsewhere');
@@ -485,7 +486,15 @@ const markKeptCopies = (): void => {
   const p = pendingHandOver();
   if (p && !p.keptCopies) keep({ ...p, keptCopies: true });
 };
-/** VeilCore answered the move with anything but the wait: no copies remain for the old key. */
+/**
+ * Whether the registry answered the move after its kept-copies check (veilcore-api holder-move.js
+ * commit): moved, or rows not staged. Nothing else says no copies remain: not a network error, a
+ * 5xx, a 400, a 410 or a 409 moved-elsewhere.
+ */
+const pastKeptCheck = (a: Answer): boolean =>
+  (a.status === 200 && isObject(a.body) && a.body.moved === true) ||
+  (a.status === 409 && isObject(a.body) && a.body.code === 'not-staged');
+/** VeilCore answered the move after its kept-copies check: no copies remain for the old key. */
 const clearKeptCopies = (): void => {
   const p = pendingHandOver();
   if (p?.keptCopies) {
@@ -554,7 +563,7 @@ export const finishIfMoved = async (): Promise<boolean> => {
   if (holderKeyIfAny()?.toLowerCase() !== p.from) return false;
   try {
     const a = await call('POST', '/api/holder/move', p.from, { to: p.to });
-    clearKeptCopies();
+    if (pastKeptCheck(a)) clearKeptCopies();
     if (a.status === 200 && isObject(a.body) && a.body.moved === true) {
       await switchHere(p);
       return true;

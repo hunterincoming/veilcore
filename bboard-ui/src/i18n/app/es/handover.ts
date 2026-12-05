@@ -73,7 +73,7 @@ export const handover = {
   'app.handover.problem.tooSoon':
     'Estas cerraduras se cambiaron hace menos de un día, así que todavía no se pueden volver a cambiar. Vuelva a intentarlo después de {time}.',
   'app.handover.problem.keptCopies':
-    'VeilCore está devolviendo primero algunos de sus registros que no pudo devolver enseguida tras la reversión o al deshacerla. Su cambio de cerraduras podrá terminar cuando eso esté hecho: abra esta página más tarde y pulse «Seguir» otra vez. Si cree que otra persona tiene su clave, contacte a VeilCore ahora.',
+    'VeilCore está devolviendo o resolviendo primero algunos de sus registros que no pudo devolver enseguida tras la reversión o al deshacerla. Su cambio de cerraduras podrá terminar cuando eso esté hecho: abra esta página más tarde y pulse «Seguir» otra vez. Si cree que otra persona tiene su clave, contacte a VeilCore ahora.',
   'app.handover.problem.onHold':
     'VeilCore mantiene retenidos estos registros mientras revierte un cambio de cerraduras que hizo otra persona. Contacte a VeilCore antes de volver a intentarlo.',
   'app.handover.problem.onHoldUntil':

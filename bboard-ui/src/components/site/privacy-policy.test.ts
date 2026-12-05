@@ -183,6 +183,14 @@ describe('what the English says', () => {
     expect(TRANSLATIONS.es['m.pp.rights.keep.p']).toContain('Después de eliminar un acuerdo');
     expect(TRANSLATIONS.fr['m.pp.rights.keep.p']).toContain('Après la suppression d’un accord');
     expect(TRANSLATIONS.ja['m.pp.rights.keep.p']).toContain('契約を削除した後も');
+    // The log names the record put back or closed (veilcore-api, eleventh review), in every language.
+    expect(EN['m.pp.server.keychange.t']).toContain('and, for a record we put back or closed, its ID');
+    expect(TRANSLATIONS.de['m.pp.server.keychange.t']).toContain(
+      'den wir zurückgelegt oder abgeschlossen haben, seiner ID',
+    );
+    expect(TRANSLATIONS.es['m.pp.server.keychange.t']).toContain('para un registro que devolvimos o cerramos, su ID');
+    expect(TRANSLATIONS.fr['m.pp.server.keychange.t']).toContain('remis en place ou clôturé, son identifiant');
+    expect(TRANSLATIONS.ja['m.pp.server.keychange.t']).toContain('戻したり閉じたりした記録についてはそのID');
     // A lab's upload count moves with the key (veilcore-api lab_results.receiver).
     expect(EN['m.pp.server.keychange.t']).toContain('a lab’s count of uploads, move to the new key but aren’t copied');
     // Every language says it, with the same numbers.

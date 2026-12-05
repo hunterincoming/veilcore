@@ -47,7 +47,7 @@ describe('the wait while VeilCore puts records back', () => {
   it('is said when the codes show too (blocked on hold, and waiting)', async () => {
     const html = await render({ ...base(), blocked: 'onHold', keptCopies: true });
     expect(html).toContain('data-handover-wait');
-    expect(html).toContain('VeilCore is first putting back some of your records');
+    expect(html).toContain('VeilCore is first putting back or sorting out some of your records');
   });
   it('is said without the codes', async () => {
     expect(await render({ ...base(), keptCopies: true })).toContain('data-handover-wait');
