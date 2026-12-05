@@ -1519,15 +1519,61 @@ export const checkScriptFor = (ev: Evidence): string | null => {
     '// In this folder:',
     '//',
     '//   npm install --save-exact ' + CONTRACTS_PACKAGE,
-    '//   node check-on-midnight.mjs YOUR_BLOCKFROST_PROJECT_ID',
+    '//   node check-on-midnight.mjs',
+    '//',
+    '// It asks for your project id and hides what you type or paste. Never put the id after the',
+    '// command: your shell would keep it in its history file. To give it without the question',
+    '// (macOS or Linux), set it hidden first: read -s BLOCKFROST_PROJECT_ID, paste, press Enter,',
+    '// then export BLOCKFROST_PROJECT_ID, run the command, then unset BLOCKFROST_PROJECT_ID.',
     '//',
     '// It prints "accepted": true with the block and its time when that transaction wrote this',
     "// root (exit 0), and false with the reason when it didn't (exit 1).",
     "import { checkBatchAnchor } from '@veilcore/contracts';",
     '',
-    'const blockfrostProjectId = process.argv[2];',
+    'if (process.argv.length > 2) {',
+    "  console.error('Not run: give the project id when asked, or in BLOCKFROST_PROJECT_ID, never after the');",
+    "  console.error('command (your shell keeps commands in its history). If you typed it there, change it at');",
+    "  console.error('blockfrost.io and clear that line from your shell history.');",
+    '  process.exit(2);',
+    '}',
+    '// Asks without showing what is typed or pasted (Enter ends it, Ctrl+C stops).',
+    'const askHidden = (question) =>',
+    '  new Promise((resolve) => {',
+    '    const input = process.stdin;',
+    '    process.stderr.write(question);',
+    '    input.setRawMode(true);',
+    "    input.setEncoding('utf8');",
+    "    let typed = '';",
+    '    const end = (value) => {',
+    "      input.removeListener('data', onData);",
+    '      input.setRawMode(false);',
+    '      input.pause();',
+    "      process.stderr.write('\\n');",
+    '      resolve(value);',
+    '    };',
+    '    const onData = (chunk) => {',
+    '      for (const ch of chunk) {',
+    "        if (ch === '\\r' || ch === '\\n' || ch === '\\u0004') return end(typed);",
+    "        if (ch === '\\u0003') {",
+    "          process.stderr.write('\\n');",
+    '          process.exit(130);',
+    '        }',
+    "        if (ch === '\\u007f' || ch === '\\b') typed = typed.slice(0, -1);",
+    '        else typed += ch;',
+    '      }',
+    '    };',
+    "    input.on('data', onData);",
+    '    input.resume();',
+    '  });',
+    'const blockfrostProjectId = (',
+    '  process.env.BLOCKFROST_PROJECT_ID ||',
+    '  (process.stdin.isTTY ? await askHidden(' +
+      s('Blockfrost project id for Midnight ' + network + ' (hidden): ') +
+      ") : '')",
+    ').trim();',
     'if (!blockfrostProjectId) {',
-    "  console.error('Give your Blockfrost project id: node check-on-midnight.mjs YOUR_BLOCKFROST_PROJECT_ID');",
+    "  console.error('No Blockfrost project id. Run node check-on-midnight.mjs in a terminal and paste it when');",
+    "  console.error('asked, or set BLOCKFROST_PROJECT_ID first (read -s, then export).');",
     '  process.exit(2);',
     '}',
     'const verdict = await checkBatchAnchor({',
@@ -2021,7 +2067,7 @@ export const readmeText = (
     );
   if (tx && checkScriptFor(ev))
     L.push(
-      `- Reading the batch root from Midnight with one command, no VeilCore server: in the proof folder, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs followed by your Blockfrost project id (free from blockfrost.io, for Midnight ${anchor && isString(anchor.network) ? anchor.network : ''}). It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
+      `- Reading the batch root from Midnight with one command, no VeilCore server: in the proof folder, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste your Blockfrost project id when it asks (free from blockfrost.io, for Midnight ${anchor && isString(anchor.network) ? anchor.network : ''}); it hides what you paste. Never type the id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
     );
   if (bitcoin)
     L.push(
@@ -2031,7 +2077,7 @@ export const readmeText = (
     const a = fileRootAnchor(c);
     if (a && c.files.includes(`${c.folder}/check-on-midnight.mjs`) && anchorLookup(a, c.root)?.onList !== false)
       L.push(
-        `- Reading the batch root from Midnight with one command, no VeilCore server: in ${c.folder}, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs followed by your Blockfrost project id (free from blockfrost.io, for Midnight ${String(a.network)}). It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
+        `- Reading the batch root from Midnight with one command, no VeilCore server: in ${c.folder}, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste your Blockfrost project id when it asks (free from blockfrost.io, for Midnight ${String(a.network)}); it hides what you paste. Never type the id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
       );
     if (c.opentimestamps.available)
       L.push(
