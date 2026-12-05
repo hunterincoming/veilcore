@@ -163,6 +163,8 @@ export const sealed = {
   'app.sealed.recv.noAnswer':
     'VeilCore no respondió ({error}). El código se guarda en este navegador. Si se recibió, aparece en sus registros con «Terminar de recibir»; si no, inténtelo de nuevo.',
   'app.sealed.refuse.backupFirstNew': 'todavía no se guardó nada. Guarde una copia de seguridad y compruébela primero',
+  'app.sealed.refuse.reserved':
+    'VeilCore está apartando este ID por ahora, mientras se resuelve un cambio de cerraduras, así que no se guardó. Aquí no se perdió nada; se podrá guardar cuando eso se resuelva',
   'app.sealed.refuse.olderCopy':
     'VeilCore ya tiene una copia más reciente, guardada desde otra pestaña u otro dispositivo, así que este cambio no se guardó. Ahora se muestra la copia más reciente; vuelva a hacer el cambio si todavía lo quiere',
   'app.sealed.refuse.supersededByLocked':

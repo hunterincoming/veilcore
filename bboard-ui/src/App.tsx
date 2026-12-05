@@ -108,6 +108,7 @@ const RestorePage = page(() => import('./components/flow/RestorePage'), 'Restore
 const BackupPage = page(() => import('./components/flow/BackupPage'), 'BackupPage');
 // Records saved with VeilCore and the downloaded copy (easy mode step 2).
 const SettingsPage = page(() => import('./components/flow/SettingsPage'), 'SettingsPage');
+const HandOverPage = page(() => import('./components/flow/HandOverPage'), 'HandOverPage');
 // The done screen after "Remove VeilCore from this device" (security review B2).
 const RemovedPage = page(() => import('./components/flow/RemovedPage'), 'RemovedPage');
 const IntakePage = page(() => import('./components/flow/IntakePage'), 'IntakePage');
@@ -184,6 +185,20 @@ const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
     // prove page, the same rule as the stamps (ask-job/start.ts). Nothing runs that the person
     // hasn't approved.
     void import('./ask-job/start').then((m) => m.startJobRunner());
+  }, [pathname]);
+  // A change of locks whose tab closed after everything was sent (veilcore/hand-over.ts): finished
+  // on the next app page, once, so this browser doesn't keep asking with locks that are refused.
+  // Never on a check or prove page (no holder key there).
+  const finishing = useRef(false);
+  useEffect(() => {
+    if (finishing.current) return;
+    void import('./veilcore/holder-guard').then(({ holderRequestsPaused }) => {
+      if (holderRequestsPaused() || finishing.current) return;
+      finishing.current = true;
+      void import('./veilcore/hand-over').then(async (m) => {
+        if (await m.finishIfMoved()) window.location.reload();
+      });
+    });
   }, [pathname]);
   return (
     <Box
@@ -542,6 +557,7 @@ const routes = (
     <Route path="/restore" element={withLayout(<RestorePage />)} />
     <Route path="/backup" element={withLayout(<BackupPage />)} />
     <Route path="/settings" element={withLayout(<SettingsPage />)} />
+    <Route path="/settings/hand-over" element={withLayout(<HandOverPage />)} />
     {/* Documents read here rather than in a code repository. */}
     <Route path="/docs/:doc" element={<DocRoute />} />
     <Route path="/implementations" element={withLayout(<Implementations />)} />

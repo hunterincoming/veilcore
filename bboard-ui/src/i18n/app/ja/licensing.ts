@@ -47,6 +47,7 @@ export const licensing = {
   'app.lic.yes': 'はい',
   'app.lic.no': 'いいえ',
   'app.lic.none': 'なし',
+  'app.lic.deletedGone': 'この契約は保有者が別のタブまたは別の端末で削除したため、ここからも取り除かれました。',
   'app.lic.exclusive': '独占',
   'app.lic.nonExclusive': '非独占',
   'app.lic.allowed': '可',

@@ -32,6 +32,7 @@ export const SERVER_ROWS = [
   'facts',
   'shown',
   'holder',
+  'keychange',
   'copy',
   'delivery',
   'labs',

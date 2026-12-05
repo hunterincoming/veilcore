@@ -119,6 +119,89 @@ describe('the privacy policy in every language', () => {
 });
 
 describe('what the English says', () => {
+  it('says what changing the locks keeps, why, and for how long (veilcore-api holder-move.js)', () => {
+    const row = ['t', 'read', 'keep'].map((k) => EN[`m.pp.server.keychange.${k}`]).join(' ');
+    // The log: linking old key to new, with times and our notes, for good, in backups.
+    expect(row).toMatch(
+      /log linking the one-way digest of each old holder key to the new one, with the times and our notes/,
+    );
+    expect(row).toMatch(
+      /The log: for good, because it shows which key held your records when, and it is in our backups\./,
+    );
+    // The copy of each change: 14 days, and a deleted record stays in it until then.
+    expect(row).toMatch(/The copy of each change: 14 days, so that a change someone else made can be reversed/);
+    expect(row).toMatch(
+      /A record you delete in those 14 days stays in it until they end: its locked copy, and its unlocked parts/,
+    );
+    // Everything the copy holds, by name (veilcore-api holder-move.js MOVE_COLUMNS; fourth review).
+    for (const part of [
+      'sharing choices and license lines',
+      'deliveries and royalty obligations',
+      'billing IDs, plan and counts',
+      'records you deleted (ID, proof code, when) and agreements you deleted (ID, when)',
+    ])
+      expect(EN['m.pp.server.keychange.t'], part).toContain(part);
+    // Moved with the key, never copied (veilcore-api holder-move-restore.js 'follow'; eighth review).
+    expect(EN['m.pp.server.keychange.t']).toContain(
+      'the timestamps asked for your records, and our counts of them, and a lab’s count of uploads, move to the new key but aren’t copied',
+    );
+    // The IDs a reversal set aside (veilcore-api holder_move_reserved; eighth review).
+    expect(EN['m.pp.server.keychange.t']).toContain(
+      'the IDs of records and agreements a reversal or an undo set aside, so nobody else can use them meanwhile',
+    );
+    // Quarantine and staged rows.
+    expect(row).toMatch(/What a reversal or an undo took, and the IDs it set aside: 30 days\./);
+    // An undo (veilcore-api holder-move.js confirmUndo, sixth review): its copies and our records.
+    expect(row).toContain(
+      'if we undo a reversal made by mistake, a copy of what the old key held then, and a new copy of the change',
+    );
+    expect(row).toContain(
+      'our records of each reversal, undo and hold (the keys’ one-way digests, times and our notes)',
+    );
+    expect(row).toMatch(/The new copy an undo makes: 14 days, like any change\./);
+    expect(row).toMatch(/Our records of reversals, undos and holds: for good, like the log\./);
+    // A copy that couldn't go back (veilcore-api holder_move_unrestored, seventh review).
+    expect(row).toContain(
+      'A copy that couldn’t be put back (because something else took its place): kept until we put it back or close it',
+    );
+    // Closed copies: 30 days, then the sweep (veilcore-api closeUnrestored; tenth review).
+    expect(row).toContain('once closed, 30 more days, then deleted');
+    expect(row).toMatch(/Waiting to move: 7 days\./);
+    // Deleting a record says the exception, and what stays says the log.
+    expect(EN['m.pp.rights.delete.p']).toMatch(
+      /changed the locks in the last 14 days, a locked copy of a deleted record stays/,
+    );
+    expect(EN['m.pp.rights.keep.p']).toMatch(/The log of changed locks stays too\./);
+    // A deleted agreement's id, when and the key digest, for good (veilcore-api license_tombstones;
+    // ninth review), in every language.
+    expect(EN['m.pp.rights.keep.p']).toContain(
+      'After an agreement is deleted, it keeps the agreement’s ID, when it was deleted and that digest, for good',
+    );
+    for (const [lang, dict] of Object.entries(TRANSLATIONS))
+      expect(dict['m.pp.rights.keep.p'], lang).not.toBe(EN['m.pp.rights.keep.p']);
+    expect(TRANSLATIONS.de['m.pp.rights.keep.p']).toContain('Nach dem Löschen einer Vereinbarung');
+    expect(TRANSLATIONS.es['m.pp.rights.keep.p']).toContain('Después de eliminar un acuerdo');
+    expect(TRANSLATIONS.fr['m.pp.rights.keep.p']).toContain('Après la suppression d’un accord');
+    expect(TRANSLATIONS.ja['m.pp.rights.keep.p']).toContain('契約を削除した後も');
+    // The log names the record put back or closed (veilcore-api, eleventh review), in every language.
+    expect(EN['m.pp.server.keychange.t']).toContain('and, for a record we put back or closed, its ID');
+    expect(TRANSLATIONS.de['m.pp.server.keychange.t']).toContain(
+      'den wir zurückgelegt oder abgeschlossen haben, seiner ID',
+    );
+    expect(TRANSLATIONS.es['m.pp.server.keychange.t']).toContain('para un registro que devolvimos o cerramos, su ID');
+    expect(TRANSLATIONS.fr['m.pp.server.keychange.t']).toContain('remis en place ou clôturé, son identifiant');
+    expect(TRANSLATIONS.ja['m.pp.server.keychange.t']).toContain('戻したり閉じたりした記録についてはそのID');
+    // A lab's upload count moves with the key (veilcore-api lab_results.receiver).
+    expect(EN['m.pp.server.keychange.t']).toContain('a lab’s count of uploads, move to the new key but aren’t copied');
+    // Every language says it, with the same numbers.
+    for (const [lang, dict] of Object.entries(TRANSLATIONS)) {
+      const said = ['keep', 'read', 't'].map((k) => dict[`m.pp.server.keychange.${k}`]).join(' ');
+      for (const n of ['7', '14', '30']) expect(said, `${lang} ${n}`).toContain(n);
+      expect(dict['m.pp.rights.delete.p'], lang).toContain('14');
+      expect(said, lang).not.toBe(row);
+    }
+  });
+
   it('lists what a spreadsheet import keeps in the browser, and for how long, in every language', () => {
     // The import's own keys (import-layouts.ts, bulk-import.ts, bulk-import-ledger.ts) by the
     // names the code uses: the remembered columns, the last import's rows, and its ledger.
@@ -311,6 +394,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore:license-code:v1': 'a hashing label',
   'veilcore:offer-id:v1:': 'a hashing label',
   'veilcore:party:': 'a hashing label',
+  'veilcore:holder-key:v1:': 'a hashing label (a key’s stored form at the registry, hand-over.ts)',
   'veilcore:v1:dnapair': 'a hashing label',
   'veilcore:v1:lab-results:x25519': 'a hashing label',
   'veilcore:vault-id:v1:': 'a hashing label',

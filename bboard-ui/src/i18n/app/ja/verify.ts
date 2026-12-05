@@ -165,7 +165,7 @@ export const verify = {
   'app.verify.deleted.datedReportedAfter':
     'VeilCoreのレジストリは、削除の後にMidnight で日付が記録されたと報告しています。証明コードを含むリンクなら、このページが直接確認できます。',
   'app.verify.deleted.datedCheckedPlain':
-    'Midnightで日付が記録されました：ブロック {block}、{date}。このページが日付をMidnight で直接確認しました。削除の前か後かは分単位では判断できません。',
+    'Midnightで日付が記録されました：ブロック {block}、{date}。このページが日付をMidnight で直接確認しました。削除は日付単位でしか示されないため、削除の前か後かは判断できません。',
   'app.verify.deleted.datedCheckedAfter':
     '削除の後にMidnight で日付が記録されました：ブロック {block}、{date}。このページが日付をMidnight で直接確認しました。',
   'app.verify.mismatch.title': 'このリンクの証明コードは記録と一致しません：何も確認していません',

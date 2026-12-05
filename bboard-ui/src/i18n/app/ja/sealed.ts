@@ -146,6 +146,8 @@ export const sealed = {
   'app.sealed.recv.noAnswer':
     'VeilCoreから応答がありませんでした（{error}）。コードはこのブラウザに残しています。受け取れていれば、記録に「受け取りを完了」が表示されます。表示されなければ、もう一度お試しください。',
   'app.sealed.refuse.backupFirstNew': 'まだ何も保存していません。先にバックアップを保存して確認してください',
+  'app.sealed.refuse.reserved':
+    '鍵の付け替えの確認が終わるまで、VeilCoreはこのIDを取り置いているため、保存されませんでした。ここで失われたものはありません。確認が終われば保存できます',
   'app.sealed.refuse.olderCopy':
     'VeilCoreには別のタブや端末で保存された新しいコピーがすでにあるため、この変更は保存されませんでした。新しいコピーを表示しています。必要なら、もう一度変更してください',
   'app.sealed.refuse.supersededByLocked':

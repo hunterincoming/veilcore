@@ -19,11 +19,18 @@
 // still comes with the record's batch.
 //
 // An older registry has no such route (404): nothing is shown, and nothing else changes.
+//
+// The token's time is to the second, so since 3 Dec 2026 (security review S1) the registry
+// gives it to the record's holder (x-holder-key, sent here on the holder's own pages) or, when the
+// holder shows when it was sealed, to anyone. Never sent on a check or prove page (holder-guard.ts):
+// there a stranger's answer, "none", is the answer.
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from 'react';
 import { timestampTokenBytes, verifyTimestampToken } from 'veilcore-records';
 import { isObject, isString } from './json';
+import { holderKeyIfAny } from './holder';
+import { holderRequestsPaused } from './holder-guard';
 import { isPinFile, pinOf, stripCertificates, type TsaPin } from '../../../scripts/tsa-signer.mjs';
 import pinFile from '../config/tsa-pins.json';
 
@@ -128,7 +135,11 @@ export const instantStampFor = async (
   if (!commitment || !HEX64.test(commitment) || pins.length === 0) return { status: 'none' };
   let res: Response;
   try {
-    res = await fetchImpl(`${BASE}/proof/${commitment}/instant`, { cache: 'no-store' });
+    const holder = holderRequestsPaused() ? null : holderKeyIfAny();
+    res = await fetchImpl(`${BASE}/proof/${commitment}/instant`, {
+      cache: 'no-store',
+      ...(holder ? { headers: { 'x-holder-key': holder } } : {}),
+    });
   } catch {
     return { status: 'none' };
   }

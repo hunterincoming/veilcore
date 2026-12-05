@@ -170,6 +170,8 @@ export const sealed = {
   'app.sealed.recv.noAnswer':
     'VeilCore didn’t answer ({error}). The code is kept in this browser. If it was received, it shows in your records with “Finish receiving”; if not, try again.',
   'app.sealed.refuse.backupFirstNew': 'nothing was saved yet. Save a backup and check it first',
+  'app.sealed.refuse.reserved':
+    'VeilCore is keeping this ID aside for now, while a change of locks is being sorted out, so it wasn’t saved. Nothing here was lost; it can be saved once that is settled',
   'app.sealed.refuse.olderCopy':
     'VeilCore already has a newer copy of it, saved from another tab or device, so this change wasn’t saved. The newer copy is shown now; make the change again if you still want it',
   'app.sealed.refuse.supersededByLocked':

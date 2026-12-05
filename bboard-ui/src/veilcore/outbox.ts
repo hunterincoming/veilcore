@@ -50,6 +50,49 @@ const writeAll = <T>(storageKey: string, all: PerHolder<T>): void => {
   }
 };
 
+/** The per-holder stores of this module, by storage name (all keyed by holder key, lower case). */
+const DEVICE_ONLY_NAME = 'veilcore.device-only.v1';
+const DEVICE_ONLY_BACKED_NAME = 'veilcore.device-only-backup.v1';
+/** Corrections being checked (records.ts UNSURE_KEY): kept per holder key too, in localStorage only. */
+const UNSURE_NAME = 'veilcore.unsure.v1';
+
+/**
+ * Everything this browser keeps per holder key, moved from one key to another: documents kept on
+ * this device only and their backup marks, records waiting to be sent with the names and delivery
+ * keys beside them, and corrections still being checked. Used when the locks were changed
+ * (hand-over.ts) and when a device on the old key opens the new backup (backup.ts restoreAny).
+ * In a browser that keeps nothing (storage full or blocked), this page's memory copy moves too.
+ * Another key's entries are left as they are; an entry already under the new key is kept and the
+ * old one merged under it.
+ */
+export const moveHolderStores = (from: string, to: string): void => {
+  const f = from.toLowerCase();
+  const t = to.toLowerCase();
+  if (f === t) return;
+  for (const name of [DEVICE_ONLY_NAME, DEVICE_ONLY_BACKED_NAME, OUTBOX, NAMES, OFFER_KEYS]) {
+    const all = readAll<unknown>(name);
+    if (!(f in all)) continue;
+    const moved = { ...(isObject(all[f]) ? all[f] : {}), ...(isObject(all[t]) ? all[t] : {}) };
+    delete all[f];
+    all[t] = moved;
+    writeAll(name, all);
+  }
+  try {
+    const raw = localStorage.getItem(UNSURE_NAME);
+    const all: unknown = raw ? JSON.parse(raw) : null;
+    if (isObject(all) && f in all) {
+      const next: Record<string, unknown> = {
+        ...all,
+        [t]: { ...(isObject(all[f]) ? all[f] : {}), ...(isObject(all[t]) ? all[t] : {}) },
+      };
+      delete next[f];
+      localStorage.setItem(UNSURE_NAME, JSON.stringify(next));
+    }
+  } catch {
+    /* unreadable or blocked: left as it is */
+  }
+};
+
 const mine = <T>(storageKey: string): Record<string, T> => {
   const h = holderKeyIfAny();
   if (!h) return {};

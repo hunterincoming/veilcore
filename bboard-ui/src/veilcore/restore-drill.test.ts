@@ -2912,6 +2912,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.records.arrived.v1': 'which records arrived by restore, so none is listed as in progress',
   'veilcore.unsure.v1': 'when this browser found its holder key no longer used here',
   'veilcore.vault.made.v1': 'when this browser made a vault key, for the words on a locked record',
+  'veilcore.handover.v1': 'a change of locks under way; its new keys go in the new backup file it makes',
   // The account copy (passkey) is a way back of its own, set up again on each device.
   'veilcore.account-copy.v1': 'the account copy, its own way back',
   'veilcore.account.v1': 'the account copy, its own way back',
@@ -2994,6 +2995,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore:change-role': 'a page event',
   'veilcore:lab-changed': 'a page event',
   'veilcore:party:': 'a hashing label',
+  'veilcore:holder-key:v1:': 'a hashing label (a key’s stored form at the registry, hand-over.ts)',
   'veilcore:license-code:v1': 'a hashing label',
   'veilcore:v1:lab-results:x25519': 'a hashing label',
   'veilcore:v1:dnapair': 'a hashing label',

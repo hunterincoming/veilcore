@@ -58,7 +58,7 @@ test('delete a record from its page: gone from the list and the registry, its ch
         found: false,
         deleted: true,
         deletedBy: 'record-holder',
-        deletedAt: '2026-11-17T20:00:00.000Z',
+        deletedOn: '2026-11-17',
         ...(fp ? { recordFingerprint: fp } : {}),
         anchored: false,
       });
@@ -108,6 +108,9 @@ test('delete a record from its page: gone from the list and the registry, its ch
   const gone = page.locator('[data-deleted-record]');
   await expect(gone).toContainText('was deleted by its holder');
   await expect(gone).toContainText('Its details are no longer shown.');
+  // The day it was deleted, never a time of day (the registry gives only the day).
+  await expect(gone).toContainText('Deleted on 2026-11-17 (UTC).');
+  await expect(gone).not.toContainText('00:00');
   await expect(gone).toContainText('VeilCore’s registry has no date on Midnight for it.');
   await expect(page.locator('body')).not.toContainText('doesn’t match any record');
   expectNoErrors(errors);

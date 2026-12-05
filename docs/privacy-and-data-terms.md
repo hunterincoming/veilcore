@@ -8,7 +8,9 @@
 > code is right and both texts change. Nothing here has been checked against the law of any
 > country: the questions for the lawyer are at the end.
 >
-> Last updated 26 November 2026 (site #233: `veilcore.stamps.v1`, the proofs and the Bitcoin and
+> Last updated 4 December 2026 (changing the locks: which tables a change copies and which only
+> move with the key, deleted agreements kept like deleted records, and the ids a reversal sets
+> aside). Before that, 26 November 2026 (site #233: `veilcore.stamps.v1`, the proofs and the Bitcoin and
 > timestamp-authority files kept for the holder's backups; 27 November, the same change: only what
 > the registry gave is kept, and a bundle can be made from a backup file without storing it; and,
 > separately, the short version says the locking promise holds for the published website code,
@@ -143,6 +145,8 @@ The registry (`veilcore-api`), hosted on Railway.
 | What the holder chooses to show on the check page | Yes (public by ID) | Until turned off or deleted | `disclosure_grants` |
 | The holder key | Only `h1:` + SHA-256 | As long as the records; afterwards in each tombstone and in `fingerprint_holders` | `holder-key.js` |
 | Every proof code a holder key has held, with that key's digest and when first held | Yes | Never deleted (stops another key taking over an old proof code) | `fingerprint-holders.js` |
+| A deleted agreement's tombstone: its ID, the holder key's digest and when it was deleted (since 4 Dec 2026) | Yes (the operator) | Never deleted (stops anyone saving the same ID again, a second key of a leaver included) | `tombstones.js` (`license_tombstones`) |
+| Changing the locks: rows sealed again under the new vault key, staged until the move (`holder_move_rows`); a snapshot of every row each move moved, in every table that names a holder (`holder_move_snapshot`): records (sealed body, with ID, proof code, first seen, kind) and licences (sealed), sharing choices (`disclosure_grants`), licence lines (`license_notices`), deliveries (`transfers`), royalty obligations (`obligations_v2`), first holders (`fingerprint_holders`), billing ids, plans and counts (`billing_ids`, `billing_plans`, `billing_counted`, `billing_free_corrections`, copied only to tell what was there before the move from what the key that took over bought or used after it) and tombstones (`record_tombstones`, `license_tombstones`). Moved to the new key but not copied: a holder's grandfathered limit (`billing_grandfathered`), the per-record timestamp queue and its daily count (`record_timestamps`, `record_timestamp_usage`) and a lab's uploads (`lab_results`); what a reversal took from the receiving key (`holder_move_quarantine`); an append-only log of moves, reversal requests, reversals and hold changes, by key digest, with times and the operator's note (`holder_move_log`); for an undo of a mistaken reversal, what the old key held then (quarantined under the undo) and a new snapshot of the change; the records of each reversal, undo and hold, and the rows a reversal kept for others (`holder_move_reversals`, `holder_move_undos`, `holder_move_holds`: key digests, times, operator notes); every row as it was before a reversal, for an undo (`holder_move_before`); a copy a reversal or undo couldn't put back because its key was taken (`holder_move_unrestored`); the ids of records and licences a reversal or undo set aside, reserved so nobody else can save them meanwhile (`holder_move_reserved`: table, id, until) | Sealed rows stay sealed; the log and the unsealed columns of the snapshot (proof codes, first-seen dates, grants, deliveries, tombstones) are readable | Staged 7 days; snapshot 14 days (the reversal window), or until a reversal asked for in that window is confirmed, cancelled or expires (72 hours at most), including a record deleted after the move, both its sealed body and its unsealed fields, so a leaver can't put a deletion beyond reversal; quarantine 30 days after the reversal; all removed hourly (`sweep`). The log is never deleted (triggers refuse it) and is in every backup. An undo's quarantine 30 days, its new snapshot 14 days. The before-copies 30 days, like the quarantine. The reversal, undo and hold records are kept for good, like the log, and are in every backup. An unrestored copy stays, with an `/alerts` entry and its id reserved, until the operator puts it back or closes it (`/close`, logged); a closed copy is kept 30 more days, then the hourly sweep deletes it. While a copy is open its id stays reserved for it; once closed the id is free (to anyone), so the record is re-made as a new record with a new id. A close shows on `/alerts` as a warning for 24 hours and is logged with the record's id. A reserved id 30 days, like the quarantine | `holder-move.js` (veilcore-api), `docs/reverse-a-key-change.md` |
 | The account copy (the backup file's contents except the records and codes still being received: keys, lab codes, licence and deal keys) and its slots (passkey, recovery sheet) | No: AES-256-GCM, padded; SHA-256 of tokens only. The registry sees which slots open which copy and their kind, the size bucket, when saved or checked, and each slot's `wrap` fingerprint (API #10); timing and address could let it guess the holder (`account-copy.mjs` header) | Until "Stop saving with VeilCore" | `lineage/account-copy.mjs` |
 | Lab codes: source record, receiving account and time, a tag for the recipient; quantity, note and sample details locked with a key in the lab code | Partly | No set period | `lineage/transfer.mjs` |
 | Labs: public key, name, role, website, the operator's name-check record and note, signatures; receipts and reports private to holder, lab and sender unless shown | Yes | No set period | `lineage/attesters.mjs` |
@@ -240,9 +244,13 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
   Settings) holds the keys.
 - **Delete**: "Delete this record" (`DELETE /api/records`, registry 17 Nov 2026) removes the
   record's body, locked copy, sharing choices and license lines; "Stop saving with VeilCore"
-  deletes the account copy and every slot. Anything else by email with the IDs.
+  deletes the account copy and every slot. Anything else by email with the IDs. Exception: within
+  14 days of a change of locks, the record stays, sealed, in that change's snapshot until the 14
+  days end. Deleting it from the snapshot too was considered and not done: a leaver who changed
+  the locks first could then delete records beyond the operator's reversal.
 - **What stays**: anything on Midnight or Bitcoin; the record's tombstone (ID, holder key digest,
-  proof code, deletion time: `tombstones.js`); `fingerprint_holders`; parent links and obligations already recorded; lab
+  proof code, deletion time: `tombstones.js`); a deleted agreement's tombstone (ID, holder key
+  digest, deletion time: `license_tombstones`); `fingerprint_holders`; the log of changed locks (`holder_move_log`); parent links and obligations already recorded; lab
   signatures; earlier backups until removed; copies others hold.
 - **Correct**: a sealed record can't change; a correction is a new record pointing to it
   (`docs/corrections.md`).
@@ -379,7 +387,7 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
 17. **Payment partners.** Their receipts (amount, currency, account paid) are readable by anyone
     holding the statement's fingerprint. Is that the right default, and what must the page say
     before a payment feature of VeilCore's own is turned on?
-18. **What a deletion keeps.** Each deleted record leaves a tombstone with the holder key's
+18. **What a deletion keeps.** Each deleted record or agreement leaves a tombstone with the holder key's
     digest, and every proof code a holder key held stays tied to it for good, to stop takeovers.
     Is that a legitimate interest that survives an erasure request?
 19. **Backblaze Object Lock.** The page says the bucket locks each copy for 30 days. Confirm the

@@ -183,7 +183,7 @@ export const verify = {
   'app.verify.deleted.datedReportedAfter':
     'Das Register von VeilCore meldet, dass er nach dem Löschen auf Midnight datiert wurde. Mit einem Link, der seinen Prüfcode enthält, kann diese Seite das selbst prüfen.',
   'app.verify.deleted.datedCheckedPlain':
-    'Er wurde auf Midnight datiert: Block {block}, {date}. Diese Seite hat das Datum selbst auf Midnight geprüft; ob vor oder nach dem Löschen, lässt sich nicht auf die Minute sagen.',
+    'Er wurde auf Midnight datiert: Block {block}, {date}. Diese Seite hat das Datum selbst auf Midnight geprüft; ob vor oder nach dem Löschen, lässt sich nicht sagen, weil das Löschen nur auf den Tag genau angegeben wird.',
   'app.verify.deleted.datedCheckedAfter':
     'Er wurde nach dem Löschen auf Midnight datiert: Block {block}, {date}. Diese Seite hat das Datum selbst auf Midnight geprüft.',
   'app.verify.mismatch.title': 'Der Prüfcode dieses Links passt nicht zum Datensatz: nichts geprüft',

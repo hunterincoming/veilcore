@@ -33,7 +33,9 @@
 // lab key: only writing a new one is refused. The password is never stored or sent anywhere.
 // SPDX-License-Identifier: Apache-2.0
 
-import { holderKeyIfAny, setHolderKey } from './holder';
+import { forgetHolderKey, holderKeyIfAny, setHolderKey } from './holder';
+import { clearKeyChanged, clearOnHold, handedOverTo } from './key-changed';
+import { cancelHandOver, pendingHandOver } from './hand-over';
 import {
   allKeys,
   clearCopyBackedUp,
@@ -116,7 +118,7 @@ import {
   unreadableMissingFrom,
   type ImportResult,
 } from './records';
-import { deviceOnlyInBackup, deviceOnlyRecords } from './outbox';
+import { deviceOnlyInBackup, deviceOnlyRecords, moveHolderStores } from './outbox';
 import { noteArrived } from './arrived';
 import { proofFor } from './proofs';
 import { dealRecordsForBackup } from './deal-backup';
@@ -387,8 +389,9 @@ export const backupFileText = async (
   password?: string,
   now = Date.now(),
   iterations: number = BACKUP_PBKDF2_ITERATIONS,
+  keys?: KeysOverride,
 ): Promise<string> => {
-  const contents = await withRecordsAndProofs(backupContents(now));
+  const contents = await withRecordsAndProofs(backupContents(now, keys));
   if (!password && contents.labSignature !== undefined) throw new Error(LAB_KEY_NEEDS_PASSWORD);
   return JSON.stringify(password ? await lockBackup(contents, password, iterations) : contents, null, 2);
 };
@@ -457,10 +460,16 @@ export const withRecordsAndProofs = async (contents: BackupContents): Promise<Ba
   };
 };
 
+/**
+ * The holder key and vault key a file is made (or checked) with instead of this browser's: a
+ * change of keys (hand-over.ts) saves and checks the new keys' file before they replace these.
+ */
+export type KeysOverride = { readonly holderKey: string; readonly vaultKey: string };
+
 /** What goes in the file now. */
-export const backupContents = (now = Date.now()): BackupContents => {
-  const holderKey = holderKeyIfAny() ?? undefined;
-  const vaultKey = vaultKeyIfAny() ?? undefined;
+export const backupContents = (now = Date.now(), keys?: KeysOverride): BackupContents => {
+  const holderKey = keys?.holderKey ?? holderKeyIfAny() ?? undefined;
+  const vaultKey = keys?.vaultKey ?? vaultKeyIfAny() ?? undefined;
   const lab = loadAttester();
   const deliveries = allDeliveries();
   const codes = allSentCodes();
@@ -670,7 +679,7 @@ export const checkBackup = async (
    * copy as the source (security review S1), and never a document kept on this device only
    * (B3): those aren't in it, and still need the file.
    */
-  opts: { mark?: boolean | 'copy'; exclude?: ReadonlySet<string> } = {},
+  opts: { mark?: boolean | 'copy'; exclude?: ReadonlySet<string>; keys?: KeysOverride } = {},
 ): Promise<CheckResult> => {
   const copyMode = opts.mark === 'copy';
   let v: Record<string, unknown>;
@@ -683,12 +692,12 @@ export const checkBackup = async (
   if (v.format !== BACKUP_FORMAT) {
     return { ok: false, reason: "That's an older or different file. Pick the backup you just saved." };
   }
-  const current = holderKeyIfAny();
+  const current = opts.keys?.holderKey ?? holderKeyIfAny();
   if (current && str(v.holderKey).toLowerCase() !== current.toLowerCase()) {
     return { ok: false, reason: 'That backup belongs to a different set of records. Pick the one you just saved.' };
   }
   // Without the vault key, a backup can't open the records on another device.
-  const vault = vaultKeyIfAny();
+  const vault = opts.keys?.vaultKey ?? vaultKeyIfAny();
   if (vault && v.vaultKey !== vault) {
     return { ok: false, reason: NO_VAULT_KEY };
   }
@@ -883,7 +892,8 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
     const fileVault = vaultLine && isVaultKey(vaultLine) ? vaultLine : undefined;
     const current = holderKeyIfAny();
     if (current && current.toLowerCase() !== keyLine.trim().toLowerCase()) {
-      throw new Error('This browser is already using a different set of records. Nothing was changed.');
+      await mustHaveGoneTo(current, keyLine.trim());
+      switchFromChangedKey(current, keyLine.trim());
     }
     if (fileVault) await checkVaultFits(fileVault, keyLine.trim());
     const holder = adoptHolderKey(keyLine.trim());
@@ -916,14 +926,16 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
   }
   const current = holderKeyIfAny();
   const fileKey = typeof v.holderKey === 'string' ? v.holderKey : undefined;
-  if (fileKey && current && current.toLowerCase() !== fileKey.toLowerCase()) {
-    throw new Error('This browser is already using a different set of records. Nothing was changed.');
-  }
+  // A device still on keys that were changed elsewhere (hand-over.ts) takes the new backup: only
+  // when the registry itself says this key was handed over to this file's key.
+  const switching = !!fileKey && !!current && current.toLowerCase() !== fileKey.toLowerCase();
+  if (switching && current && fileKey) await mustHaveGoneTo(current, fileKey);
   const lab = v.labSignature;
   const currentLab = loadAttester();
   if (lab && currentLab && !same((lab as { keypair?: unknown }).keypair, currentLab.keypair)) {
     throw new Error('This browser already has a different lab signature. Nothing was changed.');
   }
+  if (switching && current && fileKey) switchFromChangedKey(current, fileKey);
   // A version 2 file has no vault key: it restores the rest, and records sealed since stay
   // locked until a newer backup is opened.
   const fileVault = isVaultKey(v.vaultKey) ? v.vaultKey : undefined;
@@ -999,6 +1011,35 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
     ...(licenses ? { licenses } : {}),
     ...(evidence ? { evidence } : {}),
   };
+};
+
+/**
+ * This device's key was handed over to `to` on another device: what this browser keeps per holder
+ * key (documents kept on this device only, records waiting to be sent, corrections being checked)
+ * moves to the new key, and the old key is let go, so the new backup's key is taken as on a new
+ * device. Nothing is lost here: the registry holds everything under the new key already.
+ */
+/**
+ * Refuses, with nothing changed, unless the registry says this device's key was handed over to the
+ * file's key. Handed over to another key: said plainly (third review, 4 Dec 2026). Anything else
+ * (not handed over, offline): the refusal this always gave.
+ */
+const mustHaveGoneTo = async (current: string, fileKey: string): Promise<void> => {
+  const where = await handedOverTo(current, fileKey);
+  if (where === 'to-file') return;
+  if (where === 'elsewhere') throw new Error(enT.t('app.handover.restoreElsewhere'));
+  throw new Error('This browser is already using a different set of records. Nothing was changed.');
+};
+
+const switchFromChangedKey = (from: string, to: string): void => {
+  moveHolderStores(from, to);
+  forgetHolderKey();
+  clearKeyChanged();
+  clearOnHold();
+  // A change of locks this device had under way from the old key is over: the old key went to
+  // this file's key (the registry said so). Its new keys and codes would only be stale, so they go
+  // (fifth review).
+  if (pendingHandOver()?.from === from.toLowerCase()) cancelHandOver();
 };
 
 const adoptHolderKey = (key: string): 'restored' | 'already' => {

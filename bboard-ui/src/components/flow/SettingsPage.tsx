@@ -6,6 +6,7 @@
 // any the registry has that this person didn't add; the devices and when each last saved (S17).
 // "Saved with VeilCore" says plainly that it depends on VeilCore's server (S14). The recovery sheet
 // (step 3) is made, made again and checked here, and a device brought back with it adds Face ID.
+// "Change the locks" (HandOverPage.tsx) is reached from here.
 // "Remove VeilCore from this device" is the last card (security review B2): before a phone is
 // handed on, or if it may be taken.
 // SPDX-License-Identifier: Apache-2.0
@@ -286,6 +287,19 @@ export const SettingsPage: React.FC = () => {
             </Button>
           </Paper>
 
+          {/* Change the locks (veilcore/hand-over.ts): for when someone who had the file, the
+              sheet or a passkey leaves. Its own page, with a way in here that is always shown. */}
+          <Paper variant="outlined" sx={{ p: 2 }} data-settings-handover="">
+            <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+              {t('app.handover.settings.title')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              {t('app.handover.settings.text')}
+            </Typography>
+            <Button variant="outlined" onClick={() => void navigate('/settings/hand-over')} sx={{ minHeight: 48 }}>
+              {t('app.handover.settings.button')}
+            </Button>
+          </Paper>
           <Paper variant="outlined" sx={{ p: 2 }} data-settings-remove="">
             <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
               {t('app.wipe.remove.title')}

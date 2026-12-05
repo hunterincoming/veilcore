@@ -49,6 +49,8 @@ import { anchorFormOk } from './anchor-form';
 import { isNumber, isObject, isString } from './json';
 import { wasForgotten } from './record-keys';
 import { TSA_PINS, pinnedToken } from './instant-stamp';
+import { holderKeyIfAny } from './holder';
+import { holderRequestsPaused } from './holder-guard';
 import type { TsaPin } from '../../../scripts/tsa-signer.mjs';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
@@ -362,7 +364,12 @@ const getBytes = async (url: string): Promise<Uint8Array | null> => {
 
 const getInstant = async (fp: string): Promise<{ status: number; body: unknown } | null> => {
   try {
-    const res = await fetch(`${BASE}/proof/${fp}/instant`, { cache: 'no-store' });
+    // The holder's own timestamp (instant-stamp.ts): asked with their key, never on a check page.
+    const holder = holderRequestsPaused() ? null : holderKeyIfAny();
+    const res = await fetch(`${BASE}/proof/${fp}/instant`, {
+      cache: 'no-store',
+      ...(holder ? { headers: { 'x-holder-key': holder } } : {}),
+    });
     let body: unknown = null;
     try {
       body = await res.json();
