@@ -186,7 +186,7 @@ Do these on the Mac, in Terminal, in order. Each says what you should see.
    evening starts:
 
    ```
-   for i in midnightntwrk/midnight-node:1.0.400 midnightntwrk/midnight-node:2.1.101 midnightntwrk/indexer-standalone:4.4.101 midnightntwrk/midnight-node-toolkit:2.1.101 midnightntwrk/proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c midnightntwrk/proof-server:9.0.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37; do docker pull -q $i && docker image inspect --format "{{.Architecture}} $i" $i; done
+   for i in midnightntwrk/midnight-node:1.0.400 midnightntwrk/midnight-node:2.1.101 midnightntwrk/indexer-standalone:4.4.101 midnightntwrk/midnight-node-toolkit:2.1.101 midnightntwrk/proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64; do docker pull -q $i && docker image inspect --format "{{.Architecture}} $i" $i; done
    ```
 
    **Pass:** six lines, each starting `arm64`. A line starting `amd64` still works, but slowly,
@@ -218,8 +218,8 @@ Three things are known to be uncertain. Each is checked by a step, and any one f
 stop:
 
 - whether every image runs on an Apple Silicon Mac. Docker Hub lists arm64 builds of node
-  1.0.400, the toolkit 2.1.101 and proof server 9.0.1; for node 2.1.101 and indexer 4.4.101 it
-  could not be checked from here. "Before you start", step 6, shows it on your Mac.
+  1.0.400, the toolkit 2.1.101 and proof server 9.0.1; for proof server 9.0.2 (the one the CLI
+  now starts), node 2.1.101 and indexer 4.4.101 it could not be checked from here. "Before you start", step 6, shows it on your Mac.
 - whether today's wallet (Midnight's November 2026 tools) still pays for a deploy on a Ledger 8
   chain (step 4). Midnight's own fork test (testkit-js 5.0.1) deploys before the fork with
   these tools and a Ledger 8 proof server, so it should, but it has not been tried here.
@@ -386,12 +386,12 @@ pinned image as `proof-server-local.yml`); the end of this step puts it back:
 
 ```
 cd ~/Desktop/veilcore/bboard-cli
-sed -i '' 's#proof-server:9\.0\.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' ~/Desktop/veilcore/bboard-cli/proof-server.yml
+sed -i '' 's#proof-server:9\.0\.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64#proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c#' ~/Desktop/veilcore/bboard-cli/proof-server.yml
 grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
 ```
 
 **Pass:** it prints `image: midnightntwrk/proof-server:8.1.3@sha256:0f4ab071...`. If it still
-says `9.0.1`, the file is not the one this was written for: stop. (Only this file changes. The
+says `9.0.2`, the file is not the one this was written for: stop. (Only this file changes. The
 committee tool in steps 6 to 10 starts its own Ledger 9 proof server from
 `proof-server-mainnet.yml`, which is not touched.)
 
@@ -435,7 +435,7 @@ grep 'image:' ~/Desktop/veilcore/bboard-cli/proof-server.yml
 git -C ~/Desktop/veilcore diff --stat -- bboard-cli/proof-server.yml
 ```
 
-**Pass:** it prints `image: midnightntwrk/proof-server:9.0.1@sha256:90e36a14...`, and the
+**Pass:** it prints `image: midnightntwrk/proof-server:9.0.2@sha256:787ef99d...`, and the
 last line prints nothing. Then save the two addresses. Run `read A1`, paste the first
 address, press Enter, then run `export A1`. Do the same with `read A2` and `export A2` for
 the second. Then:

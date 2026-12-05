@@ -261,7 +261,7 @@ every file. Anyone can open the run and see the result. It uses no secret and ca
    `midnight-proof-server-public.asc`. The manifest names the image's digest, and the signature
    shows Midnight's signing key vouches for it. The key comes from the same release page, so the
    check is only worth something together with the key's fingerprint below. The same key signed
-   the 9.0.1 manifest, whose digest is the 9.0.1 pin already in this repository. It needs GnuPG
+   the 9.0.1 manifest, whose digest was the CLI's pin before 9.0.2 (the fee sponsor's still is). It needs GnuPG
    (`brew install gnupg` once), and uses a throwaway keyring, so nothing is added to yours:
 
    ```sh

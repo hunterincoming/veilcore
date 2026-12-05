@@ -519,7 +519,7 @@ export const openWallet = async (
   }
   // This tool sends only on a Ledger 9 network (assertLedger9Network), and a proof server
   // serves one ledger: the Ledger 9 one, on every network. v1's contracts use
-  // proof-server-mainnet.yml (9.0.1); contract v2's tools pass proof-server-v2.yml (9.0.2, V2_WALLET).
+  // proof-server-mainnet.yml (9.0.2, the same image); contract v2's tools pass proof-server-v2.yml (V2_WALLET).
   const testEnv: TestEnvironment = config.getEnvironment(logger);
   // Set after getEnvironment, which sets the mainnet file for mainnet.
   if (options.proofServerFile !== undefined) useProofServerFile(options.proofServerFile);

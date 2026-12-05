@@ -1,11 +1,13 @@
 # The proof server the CLI starts for MAINNET (config.ts, MainnetConfig). Mainnet moved to
-# Midnight Ledger 9 on 6 November 2026, and a proof server serves one ledger: 9.0.1 here
-# (9.0.0 was never published on Docker Hub); proof-server.yml (preprod, preview) carries the same
-# image. Pinned by the digest in Midnight's release notes (midnight-ledger, tag
-# proof-server-9.0.1), as 8.1.3's was. scripts/ledger9-client.test.mjs checks every file agrees.
+# Midnight Ledger 9 on 6 November 2026, and a proof server serves one ledger: 9.0.2 here, the
+# version Midnight's support matrix lists for mainnet and preprod (9.0.0 and 9.0.1 can crash on
+# some Jubjub circuits). proof-server.yml (preprod, preview) carries the same image. Pinned by the
+# same digest as proof-server-v2.yml, which Midnight's GitHub release (midnight-ledger, tag
+# proof-server-9.0.2) names and CI re-checks (proof-server-pin.yaml).
+# scripts/ledger9-client.test.mjs checks every file agrees.
 services:
   proof-server:
-    image: midnightntwrk/proof-server:9.0.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37
+    image: midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64
     command: ['midnight-proof-server', '-v']
     container_name: "proof-server_$TESTCONTAINERS_UID"
     ports:

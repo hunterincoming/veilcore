@@ -173,7 +173,7 @@ operating.
   Screen lock on. Not shared.
 - Node 24, Docker, this repository at a tagged commit. The proof server runs **on this machine**
   (mainnet, Midnight Ledger 9 since 6 November 2026:
-  `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37 midnight-proof-server -v`;
+  `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64 midnight-proof-server -v`;
   preprod (Ledger 9 since 9 November 2026) and preview (relaunched on Ledger 9 on 7 November) take the same image; only a local Ledger 8 chain takes 8.1.3: `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c midnight-proof-server -v`);
   VeilCore-run refuses any other, because every proof sends it partners' secrets.
 - Keep `~/.veilcore/managed/` out of Time Machine and cloud sync; back it up only as in Backups.
