@@ -21,7 +21,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pinnedNodeVersion, stageLockfile } from './lockfile.mjs';
+import { stageLockfile } from './lockfile.mjs';
 
 const sponsorDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = resolve(sponsorDir, '..');
@@ -101,8 +101,7 @@ async function stage() {
         private: true,
         type: 'module',
         license: own.license,
-        // Exact, from .nvmrc: Railway reads engines.node first (lockfile.mjs pinnedNodeVersion).
-        engines: { node: pinnedNodeVersion(readFileSync(join(repo, '.nvmrc'), 'utf8')) },
+        engines: { node: '24.x' },
         scripts: { start: 'node dist/main.js' },
         dependencies: own.dependencies,
         overrides: root.overrides ?? {},

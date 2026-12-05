@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { NOT_IN_PRODUCTION, lockDrift, pinnedNodeVersion, seedFromRepoLock, stageLockfile, testOnlyPackages } from './lockfile.mjs';
+import { NOT_IN_PRODUCTION, lockDrift, seedFromRepoLock, stageLockfile, testOnlyPackages } from './lockfile.mjs';
 
 const sponsorDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = resolve(sponsorDir, '..');
@@ -18,26 +18,6 @@ const entry = (version) => ({
   version,
   resolved: `https://registry.npmjs.org/x/-/x-${version}.tgz`,
   integrity: `sha512-${version}`,
-});
-
-describe('pinnedNodeVersion (the staged engines.node)', () => {
-  it('is the exact version in the repository .nvmrc', () => {
-    const nvmrc = readFileSync(join(repo, '.nvmrc'), 'utf8');
-    expect(pinnedNodeVersion(nvmrc)).toBe(nvmrc.trim().replace(/^v/, ''));
-    expect(pinnedNodeVersion(nvmrc)).toMatch(/^\d+\.\d+\.\d+$/);
-  });
-  it('accepts a leading v and a trailing newline', () => {
-    expect(pinnedNodeVersion('v24.11.1\n')).toBe('24.11.1');
-  });
-  it('refuses a range or a bare major, so Railway never picks its own', () => {
-    for (const bad of ['24.x', '24', '>=24', '^24.11.1', 'lts/*', ''])
-      expect(() => pinnedNodeVersion(bad)).toThrow(/exact Node version/);
-  });
-  it('stage.mjs writes it, not a range', () => {
-    const stage = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'stage.mjs'), 'utf8');
-    expect(stage).toContain("engines: { node: pinnedNodeVersion(readFileSync(join(repo, '.nvmrc'), 'utf8')) }");
-    expect(stage).not.toMatch(/node: '\d+\.x'/);
-  });
 });
 
 describe('seedFromRepoLock', () => {
@@ -108,7 +88,7 @@ describe('stageLockfile on the committed root lock', () => {
             private: true,
             type: 'module',
             license: own.license,
-            engines: { node: pinnedNodeVersion(readFileSync(join(repo, '.nvmrc'), 'utf8')) },
+            engines: { node: '24.x' },
             scripts: { start: 'node dist/main.js' },
             dependencies: own.dependencies,
             overrides: root.overrides ?? {},
