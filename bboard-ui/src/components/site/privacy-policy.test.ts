@@ -138,12 +138,19 @@ describe('what the English says', () => {
       'sharing choices and license lines',
       'deliveries and royalty obligations',
       'billing IDs and plan',
-      'the timestamps asked for your records',
-      'records you deleted (ID, proof code, when)',
+      'records you deleted (ID, proof code, when) and agreements you deleted (ID, when)',
     ])
       expect(EN['m.pp.server.keychange.t'], part).toContain(part);
+    // Moved with the key, never copied (veilcore-api holder-move-restore.js 'follow'; eighth review).
+    expect(EN['m.pp.server.keychange.t']).toContain(
+      'the timestamps asked for your records, and our counts of them, move to the new key but aren’t copied',
+    );
+    // The IDs a reversal set aside (veilcore-api holder_move_reserved; eighth review).
+    expect(EN['m.pp.server.keychange.t']).toContain(
+      'the IDs of records and agreements a reversal or an undo set aside, so nobody else can use them meanwhile',
+    );
     // Quarantine and staged rows.
-    expect(row).toMatch(/What a reversal or an undo took: 30 days\./);
+    expect(row).toMatch(/What a reversal or an undo took, and the IDs it set aside: 30 days\./);
     // An undo (veilcore-api holder-move.js confirmUndo, sixth review): its copies and our records.
     expect(row).toContain(
       'if we undo a reversal made by mistake, a copy of what the old key held then, and a new copy of the change',

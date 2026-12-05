@@ -69,6 +69,8 @@ Before step 2 is confirmed, and while VeilCore hasn't refused the old key, **Sto
 change: one plain question first, then the change and its new keys are removed from this browser.
 Nothing was sent to VeilCore then. Once step 2 is confirmed, or once the page has shown the codes,
 there is no Stop: VeilCore may name the new key in a reversal, and dropping it would strand that.
+Stop and Carry on act only on the change the page shows. If another tab has stopped it and started
+a different one since, they do nothing and the page reloads to show that one.
 
 When this device opens the newest backup file instead (the change finished on another device),
 any change it had under way from the old key is dropped, so no stale keys or codes are left.

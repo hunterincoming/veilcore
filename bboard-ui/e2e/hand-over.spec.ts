@@ -623,6 +623,41 @@ test('Stop, before anything was sent: one plain question, then the change and it
   await page.evaluate((v) => localStorage.setItem('veilcore.handover.v1', v ?? ''), kept);
   await page.reload();
   await expect(page.locator('[data-handover-stop]')).toBeVisible();
+  // A second tab stops this change and starts another meanwhile: this tab's Stop asks nothing,
+  // leaves the other change alone, and reloads to show it.
+  const otherTo = 'b'.repeat(64);
+  await page.evaluate((to) => {
+    const p = JSON.parse(localStorage.getItem('veilcore.handover.v1') ?? '{}') as Record<string, unknown>;
+    localStorage.setItem('veilcore.handover.v1', JSON.stringify({ ...p, to }));
+  }, otherTo);
+  askedStale = false;
+  page.on('dialog', stale);
+  const reloaded = page.waitForEvent('load');
+  await page.locator('[data-handover-stop]').click();
+  await reloaded;
+  page.off('dialog', stale);
+  expect(askedStale).toBe(false);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('veilcore.handover.v1'))) ?? '{}')).toMatchObject({
+    to: otherTo,
+  });
+  // The same for Carry on: nothing asked, nothing sent, and the page shows the change kept now.
+  await page.evaluate((v) => localStorage.setItem('veilcore.handover.v1', v ?? ''), kept);
+  await page.reload();
+  await expect(page.locator('[data-handover-run]')).toBeVisible();
+  await page.evaluate((to) => {
+    const p = JSON.parse(localStorage.getItem('veilcore.handover.v1') ?? '{}') as Record<string, unknown>;
+    localStorage.setItem('veilcore.handover.v1', JSON.stringify({ ...p, to }));
+  }, otherTo);
+  page.on('dialog', stale);
+  const reloadedRun = page.waitForEvent('load');
+  await page.locator('[data-handover-run]').click();
+  await reloadedRun;
+  page.off('dialog', stale);
+  expect(askedStale).toBe(false);
+  expect(moves).toBe(0);
+  await page.evaluate((v) => localStorage.setItem('veilcore.handover.v1', v ?? ''), kept);
+  await page.reload();
+  await expect(page.locator('[data-handover-stop]')).toBeVisible();
   // Said no to the question: nothing changes.
   page.once('dialog', (d) => void d.dismiss());
   await page.locator('[data-handover-stop]').click();

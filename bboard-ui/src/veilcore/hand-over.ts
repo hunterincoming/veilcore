@@ -226,11 +226,19 @@ export const cancelHandOver = (): void => keep(undefined);
 export const canStop = (p: Pending | undefined): boolean => !!p && !p.blocked && p.confirmedAt === undefined;
 
 /**
+ * Whether the change a page shows is still the one this browser keeps: the same new key. Another
+ * tab may have stopped it and started another since the page read it (eighth review): Stop and
+ * Carry on then do nothing, and the page reloads to show the change kept now.
+ */
+export const isShownChange = (shown: Pending | undefined): boolean => !!shown && pendingHandOver()?.to === shown.to;
+
+/**
  * Stop, as the page's button does it: decided on what this browser keeps now, not on what the page
  * read when it opened (seventh review: a second tab still showing Stop could delete keys another
  * tab had confirmed, and whose code may have gone to VeilCore). True when the change was removed.
  */
-export const stopHandOver = (): boolean => {
+export const stopHandOver = (shown?: Pending): boolean => {
+  if (shown && !isShownChange(shown)) return false;
   if (!canStop(pendingHandOver())) return false;
   keep(undefined);
   return true;

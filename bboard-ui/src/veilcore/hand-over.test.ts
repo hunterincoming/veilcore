@@ -549,6 +549,29 @@ describe('changing the locks', () => {
     expect(h.pendingHandOver()).toBeUndefined();
   });
 
+  it('Stop and Carry on act only on the change the page shows: another tab started a different one', async () => {
+    const registry = standIn();
+    await holderWith(registry, 1);
+    const h = await import('./hand-over');
+    const p = h.beginHandOver();
+    markBackedUp(false);
+    const seenHere = h.pendingHandOver();
+    expect(h.isShownChange(seenHere)).toBe(true);
+    expect(h.isShownChange(undefined)).toBe(false);
+    // Another tab stops it and starts another change, to another new key.
+    const other = { ...p, to: 'b'.repeat(64), backedUpAt: 1 };
+    local.set('veilcore.handover.v1', JSON.stringify(other));
+    expect(h.isShownChange(seenHere)).toBe(false);
+    // This tab's Stop leaves the other tab's change alone.
+    expect(h.stopHandOver(seenHere)).toBe(false);
+    expect(h.pendingHandOver()).toMatchObject({ to: other.to });
+    // The tab showing it can stop it.
+    expect(h.stopHandOver(h.pendingHandOver())).toBe(true);
+    expect(h.pendingHandOver()).toBeUndefined();
+    // Nothing kept: nothing is the shown change.
+    expect(h.isShownChange(seenHere)).toBe(false);
+  });
+
   it('finishing the change clears Home’s “on hold” notice without a reload', async () => {
     const registry = standIn();
     await holderWith(registry, 1);

@@ -20,6 +20,7 @@ import { downloadBackupAll } from '../../veilcore/backup';
 import {
   HandOverProblem,
   canStop,
+  isShownChange,
   stopHandOver,
   checkNewKeysBackup,
   confirmHandOver,
@@ -104,8 +105,18 @@ export const HandOverPage: React.FC = () => {
     else setCheckProblem(r.reason);
   };
 
+  /** Another tab changed which change this browser keeps: show that one instead (eighth review). */
+  const notShownAnyMore = (): boolean => {
+    if (isShownChange(pending)) return false;
+    window.location.reload();
+    return true;
+  };
+
   const run = async () => {
+    if (notShownAnyMore()) return;
     if (!window.confirm(t('app.handover.confirm'))) return;
+    // Again after the question, which can sit open for a while.
+    if (notShownAnyMore()) return;
     setProblem(undefined);
     // While VeilCore refuses the old key, the codes stay up (fifth review).
     if (!pendingHandOver()?.blocked) setCodes(undefined);
@@ -126,6 +137,7 @@ export const HandOverPage: React.FC = () => {
   };
 
   const stop = () => {
+    if (notShownAnyMore()) return;
     // Read again: another tab may have confirmed the change, or been refused, since this one
     // opened (then there is no Stop; seventh review).
     if (!canStop(pendingHandOver())) {
@@ -135,7 +147,8 @@ export const HandOverPage: React.FC = () => {
     // One plain question first (sixth review): the saved file won't open anything after this.
     if (!window.confirm(t('app.handover.stopConfirm'))) return;
     // And again after the question, which can sit open for a while.
-    if (!stopHandOver()) {
+    if (notShownAnyMore()) return;
+    if (!stopHandOver(pending)) {
       setPending(pendingHandOver());
       return;
     }
