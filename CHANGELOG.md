@@ -17,6 +17,15 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 9 Dec 2026: veilcore.org release `72797f8`
+
+- Privacy policy: it now says how long backups keep a record you delete. VeilCore's encrypted
+  backups are removed about 181 days after they are made, so a deleted record is gone from them
+  within 181 days. Each backup is locked against change for its first 30 days. Where the servers
+  and backups are was checked on the hosts' own dashboards on 9 Dec 2026. All five languages
+  (docs/privacy-and-data-terms.md) (#341).
+- No other change to what you see or do on veilcore.org in this release.
+
 ## 5 Dec 2026: veilcore.org release `72778f2`
 
 - Change the locks: when someone who had your backup file, recovery sheet or passkey leaves, a
