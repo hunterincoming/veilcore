@@ -36,7 +36,7 @@ keeps" and "Who else handles data". Registry code is the `veilcore-api` reposito
 | Royalty obligations (which record, since when), licence lines, licence invites (30 days), prove requests (7 days), payment-partner receipts | Yes | As stated | privacy terms table |
 | Deal messages, lab reports sent back (180 days), the account copy, and older passkey copies of a backup | No: locked to the parties or to the holder | As stated; an older passkey copy until the site moves it into an account copy and deletes it | `lineage/deals.mjs`, `lineage/lab-results.mjs`, `lineage/account-copy.mjs`, `lineage/passkey-vault.mjs` |
 | Per-record timestamp quota: holder key digest, timestamp service, request time | Yes | One day | `lineage/record-stamps.mjs` |
-| **Backups**: the whole database, encrypted to the operator's key, daily | Only with the operator's key | Locked 30 days; after that not yet set | `backup.mjs`, privacy terms "Backups" |
+| **Backups**: the whole database, encrypted to the operator's key, daily | Only with the operator's key | Locked 30 days; removed about 91 days after upload (the bucket's lifecycle rule, confirmed 9 December 2026) | `backup.mjs`, privacy terms "Backups" |
 
 **The sponsor's IP-to-transaction link.** The fee sponsor sees each visitor's IP address and the
 transaction it pays for, at the moment it pays. It writes neither down: its log is counters and
@@ -75,7 +75,7 @@ see them.
 - **DNA files, lab report files or photos.** They never leave the holder's device; the browser
   sends only a SHA-256 of each.
 - **Anything already removed** by its set period or a holder's deletion, except what earlier
-  backups still hold.
+  backups still hold, which is for up to 91 days.
 
 Anything on Midnight or Bitcoin is public already and VeilCore can't remove it.
 
@@ -142,7 +142,9 @@ records is reasonably likely:
 3. **Export the host logs** that cover the period from Railway and Vercel at once. Vercel's go
    in hours or days. Railway keeps its own 90 days, but VeilCore can see only its plan's window
    (7 or 30 days); older ones are reachable only by upgrading the plan or asking Railway.
-4. **Keep the backups** that cover the period beyond their 30-day lock.
+4. **Keep the backups** that cover the period. The bucket removes each one about 91 days after
+   upload, so download the ones the hold covers and keep them with the export in step 2 before
+   they reach that age.
 5. **Holder deletions still go ahead** for the live service, but the held copy is kept, and the
    holder is told under section 5.
 6. **Release the hold** in writing when counsel says the matter is over, and delete the held

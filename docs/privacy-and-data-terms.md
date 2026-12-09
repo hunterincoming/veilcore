@@ -8,7 +8,9 @@
 > code is right and both texts change. Nothing here has been checked against the law of any
 > country: the questions for the lawyer are at the end.
 >
-> Last updated 4 December 2026 (changing the locks: which tables a change copies and which only
+> Last updated 9 December 2026 (backups: each copy is removed 91 days after it is made, so a
+> deleted record leaves the backups within 91 days; the region, Object Lock and lifecycle rule
+> were read off the Railway and Backblaze dashboards that day). Before that, 4 December 2026 (changing the locks: which tables a change copies and which only
 > move with the key, deleted agreements kept like deleted records, and the ids a reversal sets
 > aside). Before that, 26 November 2026 (site #233: `veilcore.stamps.v1`, the proofs and the Bitcoin and
 > timestamp-authority files kept for the holder's backups; 27 November, the same change: only what
@@ -150,7 +152,7 @@ The registry (`veilcore-api`), hosted on Railway.
 | The account copy (the backup file's contents except the records and codes still being received: keys, lab codes, licence and deal keys) and its slots (passkey, recovery sheet) | No: AES-256-GCM, padded; SHA-256 of tokens only. The registry sees which slots open which copy and their kind, the size bucket, when saved or checked, and each slot's `wrap` fingerprint (API #10); timing and address could let it guess the holder (`account-copy.mjs` header) | Until "Stop saving with VeilCore" | `lineage/account-copy.mjs` |
 | Lab codes: source record, receiving account and time, a tag for the recipient; quantity, note and sample details locked with a key in the lab code | Partly | No set period | `lineage/transfer.mjs` |
 | Labs: public key, name, role, website, the operator's name-check record and note, signatures; receipts and reports private to holder, lab and sender unless shown | Yes | No set period | `lineage/attesters.mjs` |
-| Lab reports sent back | No: `age` to the record's key | 180 days; copies in backups until removed | `lineage/lab-results.mjs` `keepMs`, `backup.mjs` |
+| Lab reports sent back | No: `age` to the record's key | 180 days; each backup copy is removed 91 days after it was uploaded | `lineage/lab-results.mjs` `keepMs`, `backup.mjs` |
 | Prove requests (asker's typed name, answers; the on-chain key named) | Yes, and anyone with the request's link | 7 days | `lineage/prove-requests.mjs` `ttlMs` |
 | License invites (the issuer's label for the licensee, the record's on-chain identity, the licence commitment, both sides' nonces, transaction IDs) | Yes, and anyone with the invite's link | 30 days | `lineage/license-invites.mjs` `ttlMs` |
 | Deal messages (terms, reports, answers, "I paid", "received", payout and business details) | No: locked to the two parties; the registry sees the license, count and arrival times | Until a party asks; empty deals 7 days | `lineage/deals.mjs` |
@@ -188,9 +190,17 @@ the key to the backups made before then was destroyed the same day.
 
 **Backups.** Daily, the database is gzipped, encrypted with `age` to the operator's public key
 and uploaded to Backblaze B2 under a new name; lab report files (already locked) go too
-(`backup.mjs`). The bucket is set up with Object Lock, 30 days, compliance mode (README "Off-site
-backups"). How long copies are kept after the lock is not set (question 5). A deleted record
-stays in earlier backups until they are removed.
+(`backup.mjs`). The bucket has encryption on and Object Lock with a default of 30 days (README
+"Off-site backups"), so no copy can be deleted sooner. Its lifecycle rule hides a file 90 days
+after upload and deletes it 1 day after hiding, so each daily backup is removed about 91 days
+after it was made. A deleted record therefore stays in earlier backups for up to 91 days and is
+then gone from them too. Until 9 December 2026 the bucket was set to keep all versions, so
+copies were kept without limit; the rule set that day also removes the older ones as they pass
+90 days. The registry, sponsor and relay run on Railway in US West (California), and Railway
+keeps no volume backups: the Backblaze bucket (endpoint `s3.us-east-005.backblazeb2.com`) is
+the only backup. Only the maintainer has logins to Railway and Backblaze. The region, the
+Object Lock default and the lifecycle rule were confirmed by the maintainer on the live
+dashboards on 9 December 2026 (questions 5, 7 and 19).
 
 ### What is public, for good
 
@@ -251,7 +261,7 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
 - **What stays**: anything on Midnight or Bitcoin; the record's tombstone (ID, holder key digest,
   proof code, deletion time: `tombstones.js`); a deleted agreement's tombstone (ID, holder key
   digest, deletion time: `license_tombstones`); `fingerprint_holders`; the log of changed locks (`holder_move_log`); parent links and obligations already recorded; lab
-  signatures; earlier backups until removed; copies others hold.
+  signatures; earlier backups for up to 91 days; copies others hold.
 - **Correct**: a sealed record can't change; a correction is a new record pointing to it
   (`docs/corrections.md`).
 - **Ask us**: hunter@veilcore.org, with record IDs (the registry finds records by ID or holder
@@ -275,7 +285,8 @@ read on their own).
 - **Abroad** (art. 12): names only what the code uses on veilcore.org. Railway (registry,
   sponsor, relay; the services run in the US, California) and Backblaze B2 (backups, `backup.mjs`;
   bucket region us-east-005) "store it in the United States", as the founders confirmed on
-  3 Dec 2026. Vercel (site and `keys.veilcore.org`) and DigiCert (a timestamp authority,
+  3 Dec 2026 and the maintainer read off the Railway (US West, California) and Backblaze
+  dashboards on 9 Dec 2026. Vercel (site and `keys.veilcore.org`) and DigiCert (a timestamp authority,
   `config/tsa-pins.json`) are named as US companies only: Vercel's region is not confirmed.
   Email to hunter@veilcore.org is held by Google (Google Workspace), also a US company, now a
   row in "Who else handles data". FreeTSA, mempool.space and blockstream.info are in the table
@@ -288,7 +299,8 @@ read on their own).
   25 Nov 2026). Question 22.
 - **Rights and answer times**: access within 10 calendar days (art. 14 inc. 2), correction or
   deletion within 5 working days (art. 16 inc. 2); access free of charge; what is already in the
-  encrypted backups from before a request stays until those backups are removed. "What data"
+  encrypted backups from before a request stays for up to 91 days, until those backups are
+  removed. "What data"
   also says that wrong data makes a wrong dated record, corrected by sealing a new one (art. 4,
   accuracy).
 - **The AAIP notice**: Res. AAIP 14/2018 art. 3, word for word in Spanish
@@ -355,14 +367,18 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
    users. Lawful basis? Notice to them?
 5. **Retention.** Lab reports (180 days), prove requests (7 days), license invites (30 days)
    and empty deals (7 days) have set periods. What periods should we set for records of people
-   who stop using VeilCore, lab codes and sample details, deal messages, and backups after
-   their 30-day lock? Can a backup lock period override a deletion request?
+   who stop using VeilCore, lab codes and sample details, and deal messages? Can a backup lock
+   period override a deletion request? **Answered in part, 9 December 2026:** backups now have
+   a set period. Each copy is removed about 91 days after it was made (30-day lock, then the
+   bucket's lifecycle rule), so a deleted record leaves the backups within 91 days. Still open:
+   is 91 days acceptable, and the other periods above.
 6. **Deletion limits.** Is our answer to a deletion request (server copy deleted; a tombstone
    with ID, proof code and time kept; anchors, proofs, published signatures and locked backups
    kept) acceptable under GDPR Article 17, the CCPA, Japan's APPI and Switzerland's FADP, and how
    must we say it?
-7. **Where the servers are.** Railway (US, California) and Backblaze B2 (us-east-005) are
-   confirmed. Which regions do Vercel and Blockfrost use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
+7. **Where the servers are.** **Answered for Railway and Backblaze, 9 December 2026:** Railway
+   runs the registry, sponsor and relay in US West (California), and the Backblaze B2 bucket's
+   endpoint is `s3.us-east-005.backblazeb2.com`; both read off the live dashboards. Still open: Which regions do Vercel and Blockfrost use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
    contractual clauses or similar)? Do we have each provider's data processing terms?
 8. **Provider logs.** Vercel and Railway log addresses and requests. Railway keeps them 90 days
    and can't turn them off or delete them early; Vercel's period depends on its plan. Must we
@@ -390,8 +406,10 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
 18. **What a deletion keeps.** Each deleted record or agreement leaves a tombstone with the holder key's
     digest, and every proof code a holder key held stays tied to it for good, to stop takeovers.
     Is that a legitimate interest that survives an erasure request?
-19. **Backblaze Object Lock.** The page says the bucket locks each copy for 30 days. Confirm the
-    real bucket's setting before publishing.
+19. **Backblaze Object Lock.** **Answered, 9 December 2026:** the real bucket has Object Lock on
+    with a default of 30 days and encryption enabled, as the page says (read off the Backblaze
+    dashboard). The page now also gives the lifecycle rule: each copy removed 91 days after
+    upload.
 20. **Rights wording.** The page says how to ask for access, deletion and correction by email.
     Must it name a supervisory authority, a response deadline, or the right to object and to
     portability in those words?

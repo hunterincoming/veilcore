@@ -112,9 +112,9 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('4 December 2026');
-    expect(policyDate('ja')).toBe('2026年12月4日');
-    expect(policyDate('de')).toBe('4. Dezember 2026');
+    expect(policyDate('en')).toBe('9 December 2026');
+    expect(policyDate('ja')).toBe('2026年12月9日');
+    expect(policyDate('de')).toBe('9. Dezember 2026');
   });
 });
 

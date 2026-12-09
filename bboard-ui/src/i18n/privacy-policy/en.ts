@@ -132,7 +132,8 @@ export const policyEn = {
   'm.pp.server.labs.keep': 'No set period',
   'm.pp.server.results.t': 'Lab reports a lab sends you',
   'm.pp.server.results.read': 'No. Locked to your record’s key.',
-  'm.pp.server.results.keep': 'Deleted 180 days after they arrive. Copies in our backups stay until those are removed.',
+  'm.pp.server.results.keep':
+    'Deleted 180 days after they arrive. Each copy in our backups is removed 91 days after it was made.',
   'm.pp.server.prove.t':
     'Requests to prove a record’s key: the name the asker typed, and the answers. Our server learns which on-chain key each request names.',
   'm.pp.server.prove.read': 'Yes, and so can anyone with the request’s link',
@@ -168,7 +169,7 @@ export const policyEn = {
   'm.pp.server.purge':
     'Text saved before records were locked was removed from our server on 18 October 2026, and the backups made before then can no longer be opened: we destroyed their key the same day.',
   'm.pp.server.backup':
-    'Backups: once a day, our registry’s data, and the locked lab report files, are encrypted to a key our server never holds and stored with Backblaze B2. The storage is set to lock each copy for 30 days, so nobody can delete it sooner; how long copies are kept after that is not set yet. A record you delete stays in the backups made before, until those are removed.',
+    'Backups: once a day, our registry’s data, and the locked lab report files, are encrypted to a key our server never holds and stored with Backblaze B2. The storage is set to lock each copy for 30 days, so nobody can delete it sooner, and to remove each copy 91 days after it was made. A record you delete stays in the backups made before for up to 91 days, then it is gone from them too.',
 
   'm.pp.chain.t': 'What is public, for good',
   'm.pp.chain.p1':
@@ -255,7 +256,7 @@ export const policyEn = {
     '“Delete this record” on a record’s page removes its details, its locked copy and anything you shared from our server for good. “Stop saving with VeilCore” in Settings deletes your saved copy and every way in to it. For anything else, such as agreement messages, deliveries or everything at once, email hunter@veilcore.org with the IDs. If you changed the locks in the last 14 days, a locked copy of a deleted record stays in that change’s copy until the 14 days end.',
   'm.pp.rights.keep.t': 'What can’t be deleted',
   'm.pp.rights.keep.p':
-    'Anything on Midnight or Bitcoin. After a record is deleted, our server keeps its ID, its proof code, when it was deleted and a one-way digest of your holder key, so its check links can say it was deleted by its holder and nobody can reuse it. After an agreement is deleted, it keeps the agreement’s ID, when it was deleted and that digest, for good, so nobody can reuse the ID. It also keeps, for good, each proof code a holder key has held, with that digest and when it was first held. Parent links and obligations already recorded stay, and so do signatures a lab already made. Backups made before the deletion keep their copy until they are removed. Copies other people already have, such as a check link you sent, stay with them. The log of changed locks stays too.',
+    'Anything on Midnight or Bitcoin. After a record is deleted, our server keeps its ID, its proof code, when it was deleted and a one-way digest of your holder key, so its check links can say it was deleted by its holder and nobody can reuse it. After an agreement is deleted, it keeps the agreement’s ID, when it was deleted and that digest, for good, so nobody can reuse the ID. It also keeps, for good, each proof code a holder key has held, with that digest and when it was first held. Parent links and obligations already recorded stay, and so do signatures a lab already made. Encrypted backups made before the deletion keep their copy for up to 91 days, then it is gone from them too. Copies other people already have, such as a check link you sent, stay with them. The log of changed locks stays too.',
   'm.pp.rights.fix.t': 'Correct',
   'm.pp.rights.fix.p':
     'A sealed record can’t change. To correct one, you seal a new record that points to the old one.',
@@ -277,7 +278,7 @@ export const policyEn = {
   'm.pp.ar.basis':
     'The AAIP, Argentina’s data protection authority, does not list the United States among the countries with adequate protection. The basis for sending your data there is your consent: use VeilCore only if you agree to it. An organisation in Argentina that is responsible for data it keeps in VeilCore can ask us for a written agreement with the model clauses approved by Res. AAIP 188/2026.',
   'm.pp.ar.rights':
-    'You can ask us for access to your personal data, and to correct or delete it (Law 25.326, arts. 14 and 16). Write to hunter@veilcore.org with the IDs of your records. We answer a request for access within 10 calendar days, and a request to correct or delete within 5 working days. Access is free of charge. A sealed record is corrected by sealing a new one, and what is on Midnight or Bitcoin can’t be deleted (above). What is already in our encrypted backups from before your request stays there until those backups are removed (above).',
+    'You can ask us for access to your personal data, and to correct or delete it (Law 25.326, arts. 14 and 16). Write to hunter@veilcore.org with the IDs of your records. We answer a request for access within 10 calendar days, and a request to correct or delete within 5 working days. Access is free of charge. A sealed record is corrected by sealing a new one, and what is on Midnight or Bitcoin can’t be deleted (above). What is already in our encrypted backups from before your request stays there for up to 91 days, until those backups are removed (above).',
   'm.pp.ar.legend':
     'Argentine law (Res. AAIP 14/2018) requires the notice below, in Spanish. It says that the Agency for Access to Public Information (AAIP), which oversees Law 25.326, handles complaints from anyone whose personal data rights have been breached.',
 
@@ -304,5 +305,5 @@ export const policyEn = {
   'm.pp.tech.logs':
     'Logs. The registry has no request logger, and its test test/no-request-logging.test.mjs fails if one is added; its console shows start-up and error messages. Its rate limits count requests per address block (an IPv4 address, or an IPv6 /64 or /48) in memory. The fee sponsor counts per address block (/24 or /48) and per ticket in memory, forgets an address when its window passes, and logs one line per event with counters and outcomes only.',
   'm.pp.tech.backups':
-    'Backups. Every day the registry’s database is compressed, encrypted with age to the operator’s public key and uploaded to a Backblaze B2 bucket under a new name each time; the locked lab report files go too. The bucket locks each copy for 30 days (Object Lock).',
+    'Backups. Every day the registry’s database is compressed, encrypted with age to the operator’s public key and uploaded to a Backblaze B2 bucket under a new name each time; the locked lab report files go too. The bucket locks each copy for 30 days (Object Lock) and removes it 91 days after upload (its lifecycle rule hides a file after 90 days and deletes it 1 day later).',
 } as const;
