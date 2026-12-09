@@ -33,8 +33,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 - When the site looks up a record at our registry, the record's ID and proof code now go inside
   the request, not in the web address, so our host's request log (kept 90 days) no longer
   holds them for those lookups. Still in an address: check links opened on veilcore.org, lab
-  report uploads, the batch files and lookups made with the SDK
-  (docs/privacy-and-data-terms.md) (#338, #340).
+  report uploads, saves of your saved copy, a lab's public-key page, the embed frame, the batch
+  files when opened as links, and lookups made with the SDK (the full list is in
+  docs/privacy-and-data-terms.md) (#338, #340).
 - Privacy wording, all five languages: every page that names Railway, our server host, now says
   it logs IP addresses and requests, not only requests (#339). The legal notes say Railway keeps
   those logs 90 days on every plan, not 7 or 30 (#334).
