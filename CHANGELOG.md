@@ -17,13 +17,40 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 5 Dec 2026: veilcore.org release `72778f2`
+
+- Change the locks: when someone who had your backup file, recovery sheet or passkey leaves, a
+  new page under Settings makes new keys, saves and checks a new backup file first, then locks
+  every record and license again in your browser and moves them to the new keys in one step.
+  The old keys stop opening your records at VeilCore. It can be picked up again if the page
+  closes or loses signal. Other devices say the locks were changed and switch over when you
+  open the new backup file on them. The page says what a change does not shut off: anything
+  already copied, license deal channels, a lab's signing key, a lender's claim keys, and proving
+  a record already stamped on Midnight. If someone with an old copy changes the locks first,
+  VeilCore can reverse that change; it keeps a locked copy of each change for 14 days for this.
+  The privacy policy says what a change keeps and for how long. All five languages
+  (docs/change-keys.md). On veilcore.org, not yet run on mainnet (#324).
+- When the site looks up a record at our registry, the record's ID and proof code now go inside
+  the request, not in the web address, so our host's request log (kept 90 days) no longer
+  holds them for those lookups. Still in an address: check links opened on veilcore.org, lab
+  report uploads, saves of your saved copy, a lab's public-key page, the embed frame, the batch
+  files when opened as links, and lookups made with the SDK (the full list is in
+  docs/privacy-and-data-terms.md) (#338, #340).
+- Privacy wording, all five languages: every page that names Railway, our server host, now says
+  it logs IP addresses and requests, not only requests (#339). The legal notes say Railway keeps
+  those logs 90 days on every plan, not 7 or 30 (#334).
+- Evidence bundle: the script that checks a record's date on Midnight
+  (`proof/check-on-midnight.mjs`) now asks for your Blockfrost project id in a hidden question,
+  or reads it from a variable, and refuses one typed after the command, so it is not left in
+  your computer's command history. Bundles made before this release keep the old script;
+  docs/PARTNERS.md says how to run it safely (#337).
 - The passkey check (`/tools/passkey-check.html`) also says whether this browser can sign with
   an Ed25519 key it keeps locked in (a WebCrypto key it won't export), with no prompt, and adds
   `ed25519=yes|no` to the line to share. Named sign-offs will need it: a browser without it won't
   be used to sign. All five languages. `docs/passkey-support.md` lists the versions that have it.
-  Nothing else on the site changed: the sign-off checker this release also carries
-  (`bboard-ui/src/veilcore/signoffs.ts`, SDK SPEC 11.13, a draft) is not on any page yet.
-
+  The checker for named sign-offs was merged in this release
+  (`bboard-ui/src/veilcore/signoffs.ts`, SDK SPEC 11.13, a draft) and is not on any page yet:
+  nobody can make or check a sign-off on veilcore.org (#326).
 - The pack for an authority in Argentina can be signed and sent for an association. What is
   missing (a lot with no report, a variety with no number, an unsealed record) shows only on
   screen, never on paper. Each record has two dates, never one word for both: the document date
@@ -35,6 +62,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   The privacy policy lists its new browser storage key. All five languages (#320).
 - Tests: the sponsor's raised proof-of-work test uses an easier puzzle so it can't time out on CI.
   Nothing the sponsor does changes (#331).
+- Maintenance, nothing on veilcore.org changes: `cross-spawn` 7.1.1 in the lockfile
+  (GHSA-w3gc-668g-rf8f) (#333); the command-line tool starts proof server 9.0.2, pinned by tag
+  and digest (#335); the scan job's runner is pinned (#336).
 
 ## 4 Dec 2026: veilcore.org release `ecd52d3`
 
