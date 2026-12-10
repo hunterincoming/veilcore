@@ -21,8 +21,11 @@ screens: `components/document/FirmaParts.tsx`.
    The message digest must be the only value of its attribute (as must the content type and
    signing time): with two, which one was meant is a guess, and the signature isn't read.
    The `/ByteRange` that says which bytes are signed must itself be signed (its text inside the
-   signed bytes), and must sit at the top level of the one dictionary whose `/Contents` is exactly
-   the gap, a dictionary that is signed but for the gap. Otherwise someone could move the gap's
+   signed bytes), and must sit at the top level (not in a nested dictionary or an array) of the
+   one dictionary whose `/Contents` is exactly the gap, a dictionary that is signed but for the
+   gap and lies within 64 KB of both. Looking for that dictionary reads at most four times the
+   file's size (32 MB at most) in all; a file that needs more shows no signature, so a crafted
+   file can't freeze the page or come out green. Otherwise someone could move the gap's
    hex inside the signed bytes (into a page's content, hiding part of it) and write a new
    `/ByteRange` after the file describing that rearrangement: the digest would still match
    (signature wrapping, Mladenov et al., CCS 2019). Such a file shows no signature at all.
@@ -245,7 +248,11 @@ object stream, untyped annotations pulled into an appearance, a 300,000-entry ta
 `/DSS` that loses entries. `review-329d-attacks.test.ts` keeps the fourth review: signature
 wrapping, with the gap moved into the page content, as the page's `/Contents`, or before the table
 with a fake `/ByteRange` in a later stream, and a `/ByteRange` in another dictionary than the gap's;
-none is read as a signature. `review-329c-attacks.test.ts` keeps the third review: a page in no
+none is read as a signature. `review-329e.test.ts` keeps the fifth review: real signers'
+dictionary layouts still read, odd ones (a second `/ByteRange` or `/Contents`, either nested or
+in an array or a string) give no signature, wrapping and appended copies are never green, and
+files with thousands of `/ByteRange` texts and strings never closed are refused in under two
+seconds. `review-329c-attacks.test.ts` keeps the third review: a page in no
 table, two entries at one offset, a page written inside a `/DSS` stream, a reference to a missing
 object on a page or on `/Pages`, object 0 in use, an inline image naming a colour space by a
 missing number; each stays amber, and the version that was signed is the signed file, byte for
