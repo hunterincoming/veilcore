@@ -184,7 +184,7 @@ veilcore.org (`/verify/<id>?fp=<proof code>`, logged by Vercel), lab result uplo
 `PUT /account-copy/<id>`), a lab's public-key page (`/attesters/<key>`), the embed frame
 (`/embed/<id>`), the batch files `root.bin` and `root.bin.ots` when opened as links rather than
 fetched by the site, and lookups made with VeilCore SDK (`veilcore-records` on npm) versions
-before 0.19.0 (0.19.0, published 10 December 2026, sends them through `/call`). The partner
+before 0.19.0; 0.19.0 (published 10 December 2026) sends them through `/call`. The partner
 kit's check (the `partner-kit check` command, the record field partners copy onto their forms,
 and the MCP server) sends its lookups through `/call` too; a copy built before that change still
 asks by address. Railway still sees the IP address, time and size of each `/call`.
