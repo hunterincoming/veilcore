@@ -45,8 +45,9 @@ screens: `components/document/FirmaParts.tsx`.
    signing. If a list in the file signed by its certifier has it revoked, at any date, the
    timestamp is not used, and the details say why: a revoked authority's key may have written
    any time at all.
-4. **Revocation, only from the file.** If the signature carries a CRL from the signer's
-   certifier (in the CMS or Adobe's revocation archive), its signature is checked and the
+4. **Revocation, only from the file.** If the file carries a CRL from the signer's certifier
+   (in the CMS, in Adobe's revocation archive, or in the file's `/DSS` added for long-term
+   validation), its signature is checked and the
    certificate looked up: revoked before the signing time means not firma digital. Any list the
    certifier signed that has the certificate revoked counts: a delta or partial list, an older
    list than one that leaves it out, or one from a certifier whose key usage leaves out list
@@ -54,6 +55,11 @@ screens: `components/document/FirmaParts.tsx`.
    whole list (not a delta or partial one), from a certifier allowed to sign lists, and one older
    than the signing time is reported as such, never as "not revoked". Without a CRL in the file,
    revocation is **not checked**, and the page says so. An OCSP answer is noted, not read.
+   A list in the `/DSS` counts like one in the signature: whoever added it, it is used only
+   once its signature checks with the certifier's key. The `/DSS` is read only from a file whose
+   every section is a classic cross-reference table, and only a stream that is uncompressed or
+   FlateDecode without parameters (at most 4 MB decoded); anything else in it is skipped. The
+   same lists are checked for the timestamp authority's certificate.
 
 The line is green only for a firma digital that covers the whole file, from a certifier on
 today's licensed list. If anything was added to the file after signing, or the certifier is no
@@ -138,7 +144,8 @@ length, a backdated clock with an expired or revoked certificate, an old CRL, re
 /ByteRange entries); `review-325-attacks.test.ts` and `review-325-attacks-2.test.ts` are the
 reviewer's two rounds of attacks as they were run. `review-325-followup.test.ts` covers two
 message digests, a certificate revoked on a delta, partial or older list, the time stamp
-authority's certificate, and files signed again: long-term validation with a document timestamp
+authority's certificate, lists in the `/DSS` (revoked, compressed, not revoked, forged, an
+OCSP answer, a revoked time stamp authority), and files signed again: long-term validation with a document timestamp
 and a second signer with the test certifier (both green), and a visible second signature, a note
 over the text, replaced content, a changed form and broken updates (all keep the warning).
 `ac-raiz.test.ts` checks each pin against its bytes and that every pinned

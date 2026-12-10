@@ -48,7 +48,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   added after signing": the check proves the later saves added only signatures, time stamps or
   revocation data, and keeps the warning when it can't. A certificate listed as revoked on any
   list its certifier signed counts as revoked, a time stamp's own certificate is checked too,
-  and a signature with two message digests is not read. All five languages (#329).
+  and a signature with two message digests is not read. Revocation lists in the file's long-term
+  validation data (`/DSS`) are now checked like lists in the signature. All five languages (#329).
 
 ## 9 Dec 2026: veilcore.org release `72797f8`
 

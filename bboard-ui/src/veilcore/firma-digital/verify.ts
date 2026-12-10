@@ -18,7 +18,7 @@
 // (art. 5): the name is then only what its certificate says.
 // SPDX-License-Identifier: Apache-2.0
 
-import { DerError, eq, hex } from './der';
+import { DerError, eq, hex, top } from './der';
 import { CMS_OIDS, parseSignedData, readTstInfo, type SignedData } from './cms';
 import { findSignatures, isPdf, type PdfSignature } from './pdf';
 import {
@@ -32,8 +32,9 @@ import {
   verifyWith,
   type Certificate,
   type Crl,
+  parseCrlNode,
 } from './x509';
-import { onlyLaterSignaturesOrRevocation } from './updates';
+import { dssRevocationData, onlyLaterSignaturesOrRevocation } from './updates';
 import { AC_RAIZ_ROOTS, LICENSED_INTERMEDIATES, type PinnedCert } from './ac-raiz';
 import { FORMER_CERTIFIERS, LICENSED_CERTIFIERS } from './certifiers';
 
@@ -390,27 +391,45 @@ const revokedOn = async (
  * partial list). A list older than `at` (the signing time) says nothing about then: 'stale'.
  */
 const revocationOf = async (
-  sd: SignedData,
+  { crls, ocsp }: RevocationData,
   leaf: Certificate,
   issuer: Certificate,
   at: string,
 ): Promise<Revocation> => {
-  const revoked = await revokedOn(sd.crls, leaf, issuer);
+  const revoked = await revokedOn(crls, leaf, issuer);
   if (revoked) return { kind: 'revoked', ...revoked };
   let best: { date: string } | undefined;
-  if (issuer.keyUsage !== undefined && !(issuer.keyUsage & KU.cRLSign))
-    return { kind: 'not-checked', ocsp: sd.ocspCount > 0 };
-  for (const crl of sd.crls) {
+  if (issuer.keyUsage !== undefined && !(issuer.keyUsage & KU.cRLSign)) return { kind: 'not-checked', ocsp };
+  for (const crl of crls) {
     if (!eq(crl.issuerDer, leaf.issuerDer) || crl.unusable) continue;
     if (best && Date.parse(best.date) >= Date.parse(crl.thisUpdate)) continue;
     if (await signedBy(crl, issuer)) best = { date: crl.thisUpdate };
   }
-  if (!best) return { kind: 'not-checked', ocsp: sd.ocspCount > 0 };
+  if (!best) return { kind: 'not-checked', ocsp };
   if (Date.parse(best.date) < Date.parse(at)) return { kind: 'stale', crlDate: best.date };
   return { kind: 'good', crlDate: best.date };
 };
 
-const checkOne = async (pdf: Uint8Array, sig: PdfSignature, trust: Trust, now: string): Promise<FirmaResult> => {
+/** Revocation data for one signature: lists (in the signature and in the file's /DSS) and whether an OCSP answer is there. */
+type RevocationData = { readonly crls: readonly Crl[]; readonly ocsp: boolean };
+
+/** Lists in DER this reader can parse; any other is skipped, as in the signature (cms.ts). */
+const crlsOfDer = (ders: readonly Uint8Array[]): Crl[] =>
+  ders.flatMap((d) => {
+    try {
+      return [parseCrlNode(top(d))];
+    } catch {
+      return [];
+    }
+  });
+
+const checkOne = async (
+  pdf: Uint8Array,
+  sig: PdfSignature,
+  trust: Trust,
+  now: string,
+  dss: { readonly crls: readonly Crl[]; readonly ocsp: number },
+): Promise<FirmaResult> => {
   const base = {
     whole: sig.whole,
     ...(!sig.whole && onlyLaterSignaturesOrRevocation(pdf, sig.ranges[1][0] + sig.ranges[1][1])
@@ -444,9 +463,12 @@ const checkOne = async (pdf: Uint8Array, sig: PdfSignature, trust: Trust, now: s
   // The time validity is judged at: a trusted timestamp's, else the signer's clock, else now.
   let timestamp: FirmaResult['timestamp'];
   for (const t of sd.signer.timestamps) {
-    timestamp = await checkTimestamp(t, sd.signer.signature, trust, sd.certs, sd.crls);
+    timestamp = await checkTimestamp(t, sd.signer.signature, trust, sd.certs, [...sd.crls, ...dss.crls]);
     if (timestamp) break;
   }
+  // Lists in the signature and in the file's /DSS (long-term validation) count alike: each is
+  // only used once its signature checks with the certifier's key, wherever it sits in the file.
+  const revData: RevocationData = { crls: [...sd.crls, ...dss.crls], ocsp: sd.ocspCount > 0 || dss.ocsp > 0 };
   const checkedAt: NonNullable<FirmaResult['checkedAt']> = timestamp?.traced
     ? { time: timestamp.time, from: 'timestamp' }
     : signingTime
@@ -468,11 +490,11 @@ const checkOne = async (pdf: Uint8Array, sig: PdfSignature, trust: Trust, now: s
       status: 'electronic',
       reason: 'no-chain',
       issuer: attr(cert.issuer, OIDS.cn) ?? attr(cert.issuer, OIDS.o) ?? '?',
-      revocation: { kind: 'not-checked', ocsp: sd.ocspCount > 0 },
+      revocation: { kind: 'not-checked', ocsp: revData.ocsp },
     };
   }
   const certifier = certifierOf(found.path[0].cert, trust.listed);
-  const revocation = await revocationOf(sd, cert, found.path[0].cert, checkedAt.time);
+  const revocation = await revocationOf(revData, cert, found.path[0].cert, checkedAt.time);
   const chained = {
     ...common,
     issuer: certifier.name,
@@ -523,7 +545,10 @@ export const checkPdfWith = async (
 ): Promise<PdfCheck> => {
   if (!isPdf(pdf)) return { pdf: false, signatures: [] };
   const out: FirmaResult[] = [];
-  for (const sig of findSignatures(pdf)) out.push(await checkOne(pdf, sig, trust, now));
+  const sigs = findSignatures(pdf);
+  const dssData = sigs.length ? await dssRevocationData(pdf) : { crls: [], ocsp: 0 };
+  const dss = { crls: crlsOfDer(dssData.crls), ocsp: dssData.ocsp };
+  for (const sig of sigs) out.push(await checkOne(pdf, sig, trust, now, dss));
   return { pdf: true, signatures: out };
 };
 

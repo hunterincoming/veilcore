@@ -237,6 +237,8 @@ type Obj = {
   readonly at: number;
   readonly value: Val;
   readonly stream: boolean;
+  /** A stream's bytes, as written (still encoded): where they start and how many. */
+  readonly data?: readonly [number, number];
 };
 
 /** `n g obj <value> [stream … endstream] endobj` at `at`. A stream's /Length must be written out. */
@@ -248,6 +250,7 @@ const readObject = (b: Uint8Array, at: number, end: number): { obj: Obj; next: n
   const value = r.value();
   r.ws();
   let stream = false;
+  let data: readonly [number, number] | undefined;
   if (r.peekWord() === 'stream') {
     if (value.t !== 'dict') no('a stream without a dictionary');
     const len = (value as { v: ReadonlyMap<string, Val> }).v.get('Length');
@@ -257,13 +260,14 @@ const readObject = (b: Uint8Array, at: number, end: number): { obj: Obj; next: n
     if (b[r.p] === 0x0d && b[r.p + 1] === 0x0a) r.p += 2;
     else if (b[r.p] === 0x0a) r.p += 1;
     else no('stream not followed by an end of line');
+    data = [r.p, (len as { v: number }).v];
     r.p += (len as { v: number }).v;
     if (r.p > end) no('a stream runs past the end');
     r.keyword('endstream');
     stream = true;
   }
   r.keyword('endobj');
-  return { obj: { n, g, at, value, stream }, next: r.p };
+  return { obj: { n, g, at, value, stream, ...(data ? { data } : {}) }, next: r.p };
 };
 
 // ---- cross-reference sections --------------------------------------------------------------------
@@ -773,3 +777,98 @@ export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | un
  */
 export const onlyLaterSignaturesOrRevocation = (pdf: Uint8Array, signedEnd: number): boolean =>
   whyNotOnlyLater(pdf, signedEnd) === undefined;
+
+// ---- the revocation data a /DSS carries ---------------------------------------------------------
+
+/** The most a /DSS stream may hold once decoded; a list or answer is far smaller. */
+const MAX_DATA = 4 * 1024 * 1024;
+const MAX_ITEMS = 256;
+
+/** A FlateDecode stream decoded, or undefined when it can't be or is too big. */
+const inflate = async (b: Uint8Array): Promise<Uint8Array | undefined> => {
+  try {
+    const reader = new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_DATA) {
+        await reader.cancel();
+        return undefined;
+      }
+      parts.push(value);
+    }
+    const out = new Uint8Array(size);
+    let at = 0;
+    for (const p of parts) {
+      out.set(p, at);
+      at += p.length;
+    }
+    return out;
+  } catch {
+    return undefined;
+  }
+};
+
+/** A /DSS data stream's bytes: unencoded or FlateDecode with no parameters; anything else is skipped. */
+const decoded = async (pdf: Uint8Array, o: Obj | undefined): Promise<Uint8Array | undefined> => {
+  if (!o?.stream || !o.data || o.value.t !== 'dict') return undefined;
+  const d = o.value.v;
+  if (d.has('DecodeParms')) return undefined;
+  const raw = pdf.subarray(o.data[0], o.data[0] + o.data[1]);
+  const f = d.get('Filter');
+  const filters = f === undefined ? [] : f.t === 'name' ? [f.v] : f.t === 'arr' ? f.v.map(name) : [undefined];
+  if (filters.length === 0) return raw.length <= MAX_DATA ? raw : undefined;
+  if (filters.length === 1 && filters[0] === 'FlateDecode') return inflate(raw);
+  return undefined;
+};
+
+/**
+ * The revocation lists (DER) and how many OCSP answers the file's /DSS carries, as the file ends:
+ * the /DSS's /CRLs and /OCSPs and each /VRI entry's /CRL and /OCSP. Only a file whose every
+ * section is a classic table is read; anything else gives none. What a list says is not trusted
+ * here: the caller checks each list's signature against the certifier, as for a list in the
+ * signature itself.
+ */
+export const dssRevocationData = async (pdf: Uint8Array): Promise<{ crls: Uint8Array[]; ocsp: number }> => {
+  const none = { crls: [], ocsp: 0 };
+  try {
+    const rev = new Revision(pdf, pdf.length, lastStartxref(pdf, pdf.length));
+    const root = rev.trailer.get('Root');
+    if (root?.t !== 'ref') return none;
+    const catalog = rev.get(root.n)?.value;
+    const dss = catalog?.t === 'dict' ? rev.resolve(catalog.v.get('DSS')) : undefined;
+    if (dss?.t !== 'dict') return none;
+    const crlRefs = new Map<number, Ref>();
+    const ocspRefs = new Set<number>();
+    const take = (v: Val | undefined, into: (r: Ref) => void) => {
+      const a = rev.resolve(v);
+      if (a?.t === 'arr') for (const x of a.v) if (x.t === 'ref') into(x);
+    };
+    take(dss.v.get('CRLs'), (r) => crlRefs.set(r.n, r));
+    take(dss.v.get('OCSPs'), (r) => ocspRefs.add(r.n));
+    const vri = rev.resolve(dss.v.get('VRI'));
+    if (vri?.t === 'dict')
+      for (const [k, e] of vri.v) {
+        if (k === 'Type') continue;
+        const entry = rev.resolve(e);
+        if (entry?.t !== 'dict') continue;
+        take(entry.v.get('CRL'), (r) => crlRefs.set(r.n, r));
+        take(entry.v.get('OCSP'), (r) => ocspRefs.add(r.n));
+      }
+    const crls: Uint8Array[] = [];
+    for (const r of [...crlRefs.values()].slice(0, MAX_ITEMS)) {
+      try {
+        const b = await decoded(pdf, rev.get(r.n));
+        if (b) crls.push(b);
+      } catch {
+        // One list this reader can't follow is skipped, as a list in the signature would be.
+      }
+    }
+    return { crls, ocsp: ocspRefs.size };
+  } catch {
+    return none;
+  }
+};

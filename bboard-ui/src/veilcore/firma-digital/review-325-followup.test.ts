@@ -3,6 +3,7 @@
 // again or given long-term validation data after a signature (updates.ts), which must not read as
 // "something was added after signing" when only signatures and revocation data were.
 // SPDX-License-Identifier: Apache-2.0
+import zlib from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkPdfWith, type FirmaResult, type Trust } from './verify';
 import { whyNotOnlyLater } from './updates';
@@ -538,6 +539,80 @@ describe('signatures, time stamps and revocation data added after a signature', 
       personCms(juan, { signingTime: SIGNED, certs: [juan.cert, pki.ca.cert] }),
     );
     expect(tones(await check(twice))).toEqual(['digital-not-whole', 'digital']);
+  });
+});
+
+describe('revocation data in the file’s /DSS (long-term validation) counts like a list in the signature', () => {
+  const REV = (p: Party): [number, Date][] => [[p.serial, new Date('2026-06-01Z')]];
+  const person = async () => issuedBy(await makeParty(NAMES.person, pki.ca), pki.ca);
+  const signedBy = (p: Party) => signedClassicPdf(p, { signingTime: SIGNED, certs: [p.cert, pki.ca.cert] });
+  /** A /DSS added after the signature, holding `crls` (stream bodies) and `ocsps` in a /VRI entry. */
+  const withDss = (base: Uint8Array, crls: string[], ocsps: string[] = []) => {
+    const objs: Record<number, string> = {
+      1: '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] /SigFlags 3 >> /DSS 7 0 R >>',
+    };
+    const crlRefs = crls.map((body, i) => {
+      objs[10 + i] = body;
+      return `${10 + i} 0 R`;
+    });
+    const ocspRefs = ocsps.map((body, i) => {
+      objs[30 + i] = body;
+      return `${30 + i} 0 R`;
+    });
+    objs[7] = `<< /Type /DSS /CRLs [${crlRefs.join(' ')}] /VRI 8 0 R >>`;
+    objs[8] = `<< /${'AB'.repeat(20)} << /CRL [${crlRefs.join(' ')}] /OCSP [${ocspRefs.join(' ')}] >> >>`;
+    return appendUpdate(base, objs);
+  };
+
+  it('a list in the /DSS that has the signer revoked: firma electrónica, revoked', async () => {
+    const p = await person();
+    const pdf = withDss(await signedBy(p), [dataObj(await makeCrl(pki.ca, new Date('2026-12-01Z'), REV(p)))]);
+    const r = await check(pdf);
+    expect(r[0]).toMatchObject({ laterOnly: true, status: 'electronic', reason: 'revoked' });
+    expect(r[0].revocation).toEqual({ kind: 'revoked', at: '2026-06-01T00:00:00Z', crlDate: '2026-12-01T00:00:00Z' });
+  });
+
+  it('compressed (FlateDecode), as Acrobat and most signing tools write it: read the same', async () => {
+    const p = await person();
+    const crl = await makeCrl(pki.ca, new Date('2026-12-01Z'), REV(p));
+    const pdf = withDss(await signedBy(p), [streamObj(bin(zlib.deflateSync(crl)), '/Filter /FlateDecode')]);
+    expect((await check(pdf))[0]).toMatchObject({ status: 'electronic', reason: 'revoked' });
+  });
+
+  it('a whole list in the /DSS, from after signing, that leaves it out: not revoked, and green', async () => {
+    const p = await person();
+    const r = await check(withDss(await signedBy(p), [dataObj(await makeCrl(pki.ca, new Date('2026-12-01Z')))]));
+    expect(r[0]).toMatchObject({ status: 'digital', laterOnly: true });
+    expect(r[0].revocation).toEqual({ kind: 'good', crlDate: '2026-12-01T00:00:00Z' });
+    expect(tones(r)).toEqual(['digital']);
+  });
+
+  it('a /DSS list not signed by the certifier, or one this reader can’t decode, is not used', async () => {
+    const p = await person();
+    const other = issuedBy(await makeParty(NAMES.ca, pki.root, { ca: true }), pki.root);
+    const forged = await crlWith(other, pki.ca.name, new Date('2026-12-01Z'), REV(p), []);
+    const odd = streamObj('xx', '/Filter /LZWDecode');
+    const r = await check(withDss(await signedBy(p), [dataObj(forged), odd]));
+    expect(r[0]).toMatchObject({ status: 'digital', revocation: { kind: 'not-checked', ocsp: false } });
+  });
+
+  it('an OCSP answer in the /DSS is noted, not read', async () => {
+    const p = await person();
+    const r = await check(withDss(await signedBy(p), [], [dataObj(Uint8Array.of(0x30, 0))]));
+    expect(r[0].revocation).toEqual({ kind: 'not-checked', ocsp: true });
+  });
+
+  it('the time stamp authority revoked on a /DSS list: its time stamp is not used', async () => {
+    const tsa = issuedBy(await makeParty(NAMES.tsa, pki.ca, { timeStamping: true }), pki.ca);
+    const p = await person();
+    const base = await signedClassicPdf(p, {
+      signingTime: SIGNED,
+      certs: [p.cert, pki.ca.cert],
+      tsa: { party: tsa, time: new Date('2026-11-30T14:05:00Z') },
+    });
+    expect((await check(base))[0].timestamp).toMatchObject({ traced: true });
+    const r = await check(withDss(base, [dataObj(await makeCrl(pki.ca, new Date('2026-12-01Z'), REV(tsa)))]));
+    expect(r[0].timestamp).toMatchObject({ traced: false, revoked: true });
   });
 });
 
