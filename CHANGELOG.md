@@ -30,6 +30,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   `--blockfrost-project-id` and an indexer address with an id in it, and never prints the id
   back, in an answer or an error. docs/partners/require-a-record.md says how. Nothing on
   veilcore.org changes.
+- Partner kit: `partner-kit check` also refuses an indexer address with anything before "@"
+  (`https://KEY@host`), a parameter spelled with hyphens (`project-id`, `x-api-key`), or a key in
+  an address with no `https://`, and checks the link before asking for the project id. The
+  kit's terminal hiding (`scrubTerminal`, `urlSecrets`) uses the same rule, so it now hides
+  those too. Nothing on veilcore.org changes.
 
 ## 9 Dec 2026: veilcore.org release `72797f8`
 

@@ -4,8 +4,11 @@
 // connection: SeedWallet.create and connect() keep it off the terminal.
 // SPDX-License-Identifier: Apache-2.0
 import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { build } from 'esbuild';
 import { WebSocketServer } from 'ws';
 import { SeedWallet } from '../src/wallet';
 import { blockfrostMainnet, endpointsFor } from '../src/network';
@@ -31,7 +34,12 @@ describe('credentials in endpoint URLs', () => {
   it('are found in Blockfrost URLs (and in user:password parts)', () => {
     const e = blockfrostMainnet(FAKE_ID);
     expect(urlSecrets(Object.values(e))).toEqual([FAKE_ID]);
-    expect(urlSecrets(['https://u:hunter2secret@host/x', 'not a url', undefined])).toEqual(['hunter2secret']);
+    // The user name too: it can be the key itself (record-check/src/credentials.ts).
+    expect(urlSecrets(['https://u:hunter2secret@host/x', 'not a url', undefined])).toEqual(['u', 'hunter2secret']);
+    expect(urlSecrets(['https://keyBeforeTheAt0123@host/x', 'wss://host/ws?x-api-key=hyphenKey0123'])).toEqual([
+      'keyBeforeTheAt0123',
+      'hyphenKey0123',
+    ]);
     expect(urlSecrets(Object.values(endpointsFor('preview')))).toEqual([]);
     expect(urlSecrets(Object.values(endpointsFor('preprod', {}, { blockfrostProjectId: FAKE_ID })))).toEqual([FAKE_ID]);
   });
@@ -54,7 +62,19 @@ describe('credentials in endpoint URLs', () => {
     wss.on('connection', (s) => setTimeout(() => s.close(1011, 'bye'), 50));
     const { port } = wss.address() as { port: number };
     const url = `ws://127.0.0.1:${port}/?project_id=${FAKE_ID}`;
-    const terminal = new URL('../src/terminal.ts', import.meta.url).pathname;
+    // terminal.ts imports the shared credential rule (record-check/src/credentials.ts), so the
+    // child loads it bundled, as the published package ships it, not as raw TypeScript.
+    const source = new URL('../src/terminal.ts', import.meta.url).pathname;
+    const dir = mkdtempSync(path.join(tmpdir(), 'vc-terminal-'));
+    const terminal = path.join(dir, 'terminal.mjs');
+    await build({
+      entryPoints: [source],
+      bundle: true,
+      format: 'esm',
+      platform: 'node',
+      outfile: terminal,
+      logLevel: 'error',
+    });
     const script = `
       const { scrubTerminal, urlSecrets } = await import(${JSON.stringify(terminal)});
       const { WsProvider } = await import('@polkadot/rpc-provider');
@@ -65,11 +85,9 @@ describe('credentials in endpoint URLs', () => {
       process.exit(0);`;
     const run = (mode: string) =>
       new Promise<string>((resolve) => {
-        const child = spawn(
-          process.execPath,
-          ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', script, mode],
-          { cwd: path.dirname(terminal) },
-        );
+        const child = spawn(process.execPath, ['--no-warnings', '--input-type=module', '-e', script, mode], {
+          cwd: path.dirname(source),
+        });
         let err = '';
         child.stderr.on('data', (d: Buffer) => (err += d.toString('utf8')));
         child.stdout.on('data', (d: Buffer) => (err += d.toString('utf8')));
@@ -82,6 +100,7 @@ describe('credentials in endpoint URLs', () => {
       expect(scrubbed).not.toContain(FAKE_ID);
     } finally {
       await new Promise((r) => wss.close(r));
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 

@@ -44,7 +44,7 @@ import {
   type RecordCheck,
 } from '../src/index';
 import { checkRecord, onChainChecker } from '../src/node';
-import { askHidden, asText, exitCodeOf, main, type HiddenInput } from '../src/cli';
+import { askHidden, asText, exitCodeOf, hideId, main, type HiddenInput } from '../src/cli';
 
 const NOW = Date.parse('2026-10-15T12:00:00Z');
 const REG = 'http://registry.test';
@@ -1328,6 +1328,11 @@ describe('the CLI', () => {
           `https://midnight-preprod.blockfrost.io/api/v0?project_id=${PROJECT}`,
         ],
         ['check', LINK, '--registry', REG, '--second-indexer', `https://x.example/graphql?project_id=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `https://${PROJECT}@indexer.example/g`],
+        ['check', LINK, '--registry', REG, '--indexer', `https://indexer.example/g?project-id=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `https://indexer.example/g?x-api-key=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `indexer.example/g?apikey=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `${PROJECT}@indexer.example/g`],
       ]) {
         const r = await run(args, neverAsked);
         expect(r.code).toBe(2);
@@ -1384,6 +1389,50 @@ describe('the CLI', () => {
       expect(noTerminal.err).toMatch(/BLOCKFROST_PROJECT_ID first \(read -s, then export\)/);
       expect(noTerminal.code).toBe(1);
       expect(JSON.parse(noTerminal.out)).toMatchObject({ recordExists: true });
+    });
+
+    it('a link that cannot be checked stops before the id is asked for', async () => {
+      const r = await run(['check', 'not a link', '--registry', REG, '--on-chain'], neverAsked);
+      expect(r.code).toBe(2);
+      expect(r.err).toMatch(/not a check link/);
+      expect([...r.registryAsked, ...r.chainAsked]).toEqual([]);
+    });
+
+    it('the command hides the id in what it writes, on its own (not only in look-up reasons)', async () => {
+      expect(hideId(PROJECT, `a ${PROJECT} b ${encodeURIComponent('x+/y')}`)).toBe(`a [hidden] b x%2B%2Fy`);
+      expect(hideId('x+/y', `a x+/y b ${encodeURIComponent('x+/y')}`)).toBe('a [hidden] b [hidden]');
+      expect(hideId('', 'unchanged')).toBe('unchanged');
+      // The registry names the id in a field the answer prints; no look-up on Midnight runs,
+      // so only the command's own hiding stands between it and the terminal.
+      const o = capture();
+      const e = capture();
+      const named = registry({
+        verify: {
+          found: true,
+          id: ID,
+          cultivar: 'Practice record',
+          recordFingerprint: FP,
+          keyBound: true,
+          registryFirstSeen: '2026-10-10T08:00:00.000Z',
+          disclosed: [],
+        },
+      });
+      vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) => {
+        const res = await named.fetch(url, init);
+        const body = (await res.json()) as unknown;
+        const text = JSON.stringify(body).replace('Practice record', PROJECT);
+        return { status: res.status, ok: res.ok, json: async () => JSON.parse(text) as unknown } as unknown as Response;
+      });
+      try {
+        await main(['check', LINK, '--registry', REG, '--allow-test-network'], o.stream, e.stream, {
+          env: { BLOCKFROST_PROJECT_ID: PROJECT },
+          ask: () => Promise.reject(new Error('asked')),
+        });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect(o.text() + e.text()).toContain('[hidden]');
+      expect(o.text() + e.text()).not.toContain(PROJECT);
     });
 
     it('the hidden question shows nothing that is typed or pasted', async () => {

@@ -21,6 +21,8 @@
 // exactly that, so a pino logger given these URLs prints them unredacted: give such a
 // logger its own redaction, or a destination that writes through process.stdout.
 
+import { addressSecrets } from '../record-check/src/credentials.js';
+
 const secrets = new Set<string>();
 let installed = false;
 
@@ -36,23 +38,14 @@ export const scrubText = (text: string): string => {
   return out;
 };
 
-/** Query parameters that carry a credential in a provider's URL (Blockfrost: project_id). */
-const SECRET_PARAMS = /^(project_?id|api_?key|apikey|key|token|access_?token|auth|secret)$/i;
-
-/** The credential values carried in these URLs' query strings (and user:password parts). */
+/**
+ * The credential values carried in these URLs: what is before "@", and the parameters that
+ * name a credential (project_id, project-id, api-key, x-api-key and the others in
+ * record-check/src/credentials.ts, the one rule the `partner-kit check` command uses too).
+ */
 export const urlSecrets = (urls: readonly (string | undefined)[]): string[] => {
   const found = new Set<string>();
-  for (const u of urls) {
-    if (u === undefined) continue;
-    let url: URL;
-    try {
-      url = new URL(u);
-    } catch {
-      continue;
-    }
-    for (const [k, v] of url.searchParams) if (SECRET_PARAMS.test(k) && v !== '') found.add(v);
-    if (url.password !== '') found.add(decodeURIComponent(url.password));
-  }
+  for (const u of urls) if (u !== undefined) for (const v of addressSecrets(u)) found.add(v);
   return [...found];
 };
 

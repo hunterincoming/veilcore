@@ -15,7 +15,8 @@
 
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { acceptable, checkRecord, LinkError, RegistryError, type RecordCheck } from './node.js';
+import { carriesCredential } from './credentials.js';
+import { acceptable, checkRecord, LinkError, parseCheckLink, RegistryError, type RecordCheck } from './node.js';
 
 const USAGE = `Check a VeilCore record from its check link. Free, no account, no key.
 
@@ -62,19 +63,6 @@ const ID_AFTER_COMMAND =
 /** True for --blockfrost-project-id in any spelling parseArgs would take, value or not. */
 const isIdFlag = (arg: string): boolean => /^--?blockfrost[-_]?project[-_]?id(=|$)/i.test(arg);
 
-/** Query parameters that carry a credential in a provider's address (Blockfrost: project_id). */
-const SECRET_PARAMS = /^(project_?id|api_?key|apikey|key|token|access_?token|auth|secret)$/i;
-
-/** True when an indexer address carries a credential: a project id, a key, or user:password. */
-const carriesCredential = (address: string): boolean => {
-  try {
-    const u = new URL(address);
-    return u.password !== '' || [...u.searchParams.keys()].some((k) => SECRET_PARAMS.test(k));
-  } catch {
-    return /project_?id=/i.test(address);
-  }
-};
-
 /** The terminal a hidden question is asked in: stdin with raw mode, and where the question goes. */
 export type HiddenInput = {
   setRawMode(on: boolean): unknown;
@@ -115,7 +103,7 @@ export const askHidden = (question: string, input: HiddenInput, shown: Out): Pro
   });
 
 /** `text` with the project id, as it is and as an address carries it, replaced. */
-const without = (id: string, text: string): string =>
+export const hideId = (id: string, text: string): string =>
   id.length === 0 ? text : text.split(id).join('[hidden]').split(encodeURIComponent(id)).join('[hidden]');
 
 /** What main reads besides its arguments. Tests give their own. */
@@ -216,11 +204,19 @@ export const main = async (
   // A project id inside an indexer's address is the id after the command all the same.
   if ([v.indexer, v['second-indexer']].some((a) => a !== undefined && carriesCredential(a))) {
     err.write(
-      'Not run: that indexer address carries a project id or key, and your shell keeps commands in its\n' +
-        'history. For Blockfrost, leave --indexer out and give the project id when asked, or in\n' +
-        'BLOCKFROST_PROJECT_ID. If you typed an id there, change it at blockfrost.io and clear that line\n' +
-        'from your shell history.\n',
+      'Not run: that indexer address carries a project id, a key, or something before "@", and\n' +
+        'your shell keeps commands in its history. For Blockfrost, leave --indexer out and give the\n' +
+        'project id when asked, or in BLOCKFROST_PROJECT_ID. If you typed an id there, change it at\n' +
+        'blockfrost.io and clear that line from your shell history.\n',
     );
+    return 2;
+  }
+  // A link that can't be checked stops here, before anyone is asked for an id.
+  try {
+    parseCheckLink(link);
+  } catch (e) {
+    if (!(e instanceof LinkError)) throw e;
+    err.write(`${e.message}\n`);
     return 2;
   }
   const onChain = v['on-chain'] === true || v.indexer !== undefined || v['second-indexer'] !== undefined;
@@ -243,7 +239,7 @@ export const main = async (
   }
   // Nothing written from here on carries the id, whatever a library puts in a reason or an error.
   const id = blockfrostProjectId;
-  const write = (to: Out, text: string): unknown => to.write(without(id, text));
+  const write = (to: Out, text: string): unknown => to.write(hideId(id, text));
   try {
     const c = await checkRecord(link, {
       registry: v.registry,
