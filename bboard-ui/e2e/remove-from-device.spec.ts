@@ -271,8 +271,12 @@ const wipeWithAnotherTabOpen = async (context: BrowserContext, late: boolean) =>
 
   await seed(a, { holder, vault, backedUp: true });
   await a.goto('/records');
-  await b.goto('/records');
   await expect(a.getByText('Blue Window').first()).toBeVisible();
+  // A's load saves the record once more (the name salt, below) before B opens: opened at the same
+  // moment, B would add the salt and save it too, before anything was pressed.
+  await expect.poll(() => sent.some((r) => r.tab === 'A' && r.method === 'PUT')).toBe(true);
+  await a.waitForLoadState('networkidle');
+  await b.goto('/records');
   // B has the old set loaded too. (It may show the record as locked: A's load saved it again
   // with a newer revision, which the stand-in registry doesn't keep.)
   await b.waitForLoadState('networkidle');
