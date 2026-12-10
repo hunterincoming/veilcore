@@ -18,13 +18,20 @@
 //   - the form (/AcroForm) again, the same but for new entries at the end of /Fields and /SigFlags;
 //   - an /Annots or /Fields array again, the same but for new entries at its end;
 //   - the /DSS or its /VRI again, or a new one, holding only revocation data;
-//   - a new signature field (a widget with /FT /Sig) that can't be seen: no area, or hidden;
-//     its appearance, which then can't be seen either; and its value, a signature or document
-//     timestamp dictionary with nothing it points to;
+//   - a new signature field (a widget with /FT /Sig) that can't be seen or printed: a /Rect with
+//     no area, or the Hidden flag (ISO 32000-1 12.5.3). NoView is not enough (it still prints
+//     with Print, and ToggleNoView shows it), nor is Invisible (it only applies to annotation
+//     types a viewer doesn't know, never to a widget). Its appearance must be a form XObject,
+//     and its value a signature or document timestamp dictionary with nothing it points to;
 //   - a new stream of revocation data (a certificate, CRL or OCSP answer the /DSS lists).
 // New entries in /Annots and /Fields must be new signature fields written in the same update.
-// Objects numbered below the previous /Size are either the ones above, written again, or the
-// update is refused: a number the previous file left free could be one an old page points to.
+//
+// A "new" object is one the file before never mentions: its number is above every number any
+// earlier table lists (not only /Size), and no earlier version refers to it ("n g R") or writes
+// it ("n g obj"), even where that reference was dangling. Otherwise an attacker could prepare a
+// document whose page already points at a missing object, have it signed, and fill the object
+// in later as "revocation data" or "an appearance" (the shadow hide-and-replace attacks of
+// Mainka, Mladenov and Rohlmann, NDSS 2021). Any other object written again is refused.
 // SPDX-License-Identifier: Apache-2.0
 
 // ---- a small reader of PDF objects ----------------------------------------------------------------
@@ -59,6 +66,7 @@ const isDelim = (c: number) =>
   c === 0x25;
 const isDigit = (c: number) => c >= 0x30 && c <= 0x39;
 const MAX_DEPTH = 32;
+const MAX_TOKEN = 256;
 
 class Reader {
   constructor(
@@ -80,7 +88,11 @@ class Reader {
   /** A run of regular characters (a keyword or a number), without moving. */
   peekWord(): string {
     let q = this.p;
-    while (q < this.end && !isWs(this.b[q]) && !isDelim(this.b[q])) q++;
+    while (q < this.end && !isWs(this.b[q]) && !isDelim(this.b[q])) {
+      // A name is at most 127 bytes (ISO 32000-1 C.2) and a number far shorter: longer is refused,
+      // which also keeps every pattern below fast.
+      if (++q - this.p > MAX_TOKEN) no('a token too long');
+    }
     return String.fromCharCode(...this.b.subarray(this.p, q));
   }
 
@@ -270,6 +282,46 @@ const readObject = (b: Uint8Array, at: number, end: number): { obj: Obj; next: n
   return { obj: { n, g, at, value, stream, ...(data ? { data } : {}) }, next: r.p };
 };
 
+// ---- numbers an earlier version mentions ----------------------------------------------------------
+
+const isRegular = (c: number | undefined) => c !== undefined && !isWs(c) && !isDelim(c);
+
+/**
+ * Adds to `into` every object number that `b[from..to)` refers to ("n g R") or writes ("n g obj"),
+ * read from the bytes as they are, so a reference no table resolves (dangling) counts too. A
+ * reference that only looks like one (in a string or stream data) counts as well: that can only
+ * refuse more. One pass, walking back from each R or obj over at most a few short tokens.
+ */
+const mentionedIn = (b: Uint8Array, from: number, to: number, into: Set<number>): void => {
+  const digitsBack = (end: number): [number, number] | undefined => {
+    let q = end;
+    while (q > from && isDigit(b[q - 1]) && end - q < 11) q--;
+    if (q === end || end - q > 10) return undefined;
+    return [q, Number(String.fromCharCode(...b.subarray(q, end)))];
+  };
+  const wsBack = (end: number): number => {
+    let q = end;
+    while (q > from && isWs(b[q - 1])) q--;
+    return q;
+  };
+  for (let i = from; i < to; i++) {
+    const c = b[i];
+    let kw = 0;
+    if (c === 0x52)
+      kw = 1; // R
+    else if (c === 0x6f && b[i + 1] === 0x62 && b[i + 2] === 0x6a && i + 3 <= to) kw = 3; // obj
+    if (!kw || isRegular(b[i + kw]) || !isWs(b[i - 1])) continue;
+    const g = digitsBack(wsBack(i));
+    if (!g || !isWs(b[g[0] - 1])) continue;
+    const n = digitsBack(wsBack(g[0]));
+    if (!n || isRegular(b[n[0] - 1])) continue;
+    into.add(n[1]);
+  }
+};
+
+/** What the versions so far mention: numbers referred to or written, and the lowest number no table lists. */
+type Known = { readonly mentioned: Set<number>; floor: number };
+
 // ---- cross-reference sections --------------------------------------------------------------------
 
 type Section = {
@@ -345,6 +397,13 @@ class Revision {
     this.trailer = this.sections[0].trailer;
   }
 
+  /** One more than the highest object number any of its tables lists, used or free. */
+  get listedFloor(): number {
+    let m = 0;
+    for (const s of this.sections) for (const n of [...s.used.keys(), ...s.free]) m = Math.max(m, n + 1);
+    return m;
+  }
+
   get size(): number {
     const s = this.trailer.get('Size');
     return s?.t === 'num' ? s.v : no('no /Size');
@@ -418,7 +477,7 @@ const appended = (before: Val | undefined, now: Val, what: string): Ref[] => {
 
 // ---- one update ------------------------------------------------------------------------------------
 
-type Role = 'widget' | 'sig' | 'appearance' | 'dss' | 'vri' | 'vri-entry' | 'data' | 'acroform';
+type Role = 'widget' | 'sig' | 'appearance' | 'appearance-part' | 'dss' | 'vri' | 'vri-entry' | 'data' | 'acroform';
 
 const SIG_KEYS = new Set([
   'Type',
@@ -441,7 +500,7 @@ const WIDGET_KEYS = new Set(['Type', 'Subtype', 'FT', 'T', 'TU', 'TM', 'V', 'Rec
 const DATA_KEYS = new Set(['Length', 'Filter', 'DecodeParms']);
 
 /** Checks one update (one classic section and the objects before it) against the revision before it. */
-const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Section): void => {
+const checkUpdate = (prev: Revision, known: Known, objs: ReadonlyMap<number, Obj>, section: Section): void => {
   const prevSize = prev.size;
   const t = section.trailer;
   for (const k of t.keys()) if (!['Size', 'Root', 'Prev', 'Info', 'ID'].includes(k)) no(`the trailer has /${k}`);
@@ -461,7 +520,9 @@ const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Se
     if (n >= (size as { v: number }).v) no(`object ${n} is past /Size`);
   }
 
-  const isNew = (n: number) => n >= prevSize;
+  // New: above every number an earlier table lists or /Size allows, and never mentioned before.
+  const floor = Math.max(prevSize, known.floor);
+  const isNew = (n: number) => n >= floor && !known.mentioned.has(n);
   const root = t.get('Root');
   if (root?.t !== 'ref') return no('/Root is not a reference');
   const oldCatalog = dictOf(prev.get(root.n)?.value, 'the catalog');
@@ -535,7 +596,7 @@ const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Se
 
   const check = (o: Obj, role: Role, r: Ref): void => {
     const v = o.value;
-    if (o.stream && role !== 'data' && role !== 'appearance') no(`a stream as ${role}`);
+    if (o.stream && role !== 'data' && role !== 'appearance' && role !== 'appearance-part') no(`a stream as ${role}`);
     switch (role) {
       case 'acroform': {
         const before = sameRef(oldAcroRef, r.n) && oldAcro?.t === 'dict' ? oldAcro.v : undefined;
@@ -555,9 +616,11 @@ const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Se
             : no('a new field without a /Rect');
         const flags = d.get('F');
         const f = flags === undefined ? 0 : flags.t === 'num' ? flags.v : no('/F is not a number');
-        // Seen or not: no area, or hidden (bit 2) or not shown (bit 6). A seen one could draw anything.
-        const unseen = nums[0] === nums[2] || nums[1] === nums[3] || (f & 2) !== 0 || (f & 32) !== 0;
-        if (!unseen) no('a new signature field that can be seen');
+        if (!Number.isInteger(f) || f < 0) no('/F is not a set of flags');
+        // Neither shown nor printed: no area, or Hidden (bit 2). NoView (bit 6) still prints with
+        // Print and shows with ToggleNoView; Invisible (bit 1) never applies to a widget.
+        const unseen = nums[0] === nums[2] || nums[1] === nums[3] || (f & 2) !== 0;
+        if (!unseen) no('a new signature field that can be seen or printed');
         for (const k of ['T', 'TU', 'TM']) if (d.has(k) && d.get(k)?.t !== 'str') no(`/${k} is not a string`);
         if (d.has('Ff') && d.get('Ff')?.t !== 'num') no('/Ff is not a number');
         const p = d.get('P');
@@ -565,7 +628,14 @@ const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Se
         const value = d.get('V');
         if (value !== undefined) visit(value.t === 'ref' ? value : no('/V is not a reference'), 'sig');
         const ap = d.get('AP');
-        if (ap !== undefined) for (const x of refsIn(ap)) visit(x, 'appearance');
+        if (ap !== undefined) {
+          // /N, /R, /D: each an appearance stream, or a dictionary of them by state (12.5.5).
+          for (const [k, x] of dictOf(ap, '/AP')) {
+            if (k !== 'N' && k !== 'R' && k !== 'D') no(`/AP has /${k}`);
+            const streams = x.t === 'ref' ? [x] : [...dictOf(x, `/AP /${k}`).values()];
+            for (const s of streams) visit(s.t === 'ref' ? s : no('an appearance that is not a stream'), 'appearance');
+          }
+        }
         return;
       }
       case 'sig': {
@@ -581,12 +651,30 @@ const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Se
         }
         return;
       }
-      case 'appearance':
-        // The appearance of a field nobody can see: what it draws can't be seen either. Anything it
-        // points at that is written here must be new, and is checked the same way.
+      case 'appearance': {
+        // The appearance of a field nobody can see: what it draws can't be seen either. It must be
+        // a form XObject; anything it points at that is written here must be new, and is checked
+        // as part of it.
         if (!isNew(r.n)) no('an appearance written over an old object');
-        for (const x of refsIn(v)) if (here(x)) visit(x, 'appearance');
+        const d = dictOf(v, 'an appearance');
+        if (!o.stream || name(d.get('Subtype')) !== 'Form' || (d.has('Type') && name(d.get('Type')) !== 'XObject'))
+          no('an appearance that is not a form XObject');
+        for (const x of refsIn(v)) if (here(x)) visit(x, 'appearance-part');
         return;
+      }
+      case 'appearance-part': {
+        // A font, image or form an unseen appearance uses. Never something a page or the form
+        // reads by itself: an annotation, a page, a field or a signature.
+        if (!isNew(r.n)) no('part of an appearance written over an old object');
+        const d = v.t === 'dict' ? v.v : undefined;
+        const type = name(d?.get('Type'));
+        if (type && ['Annot', 'Page', 'Pages', 'Catalog', 'Sig', 'DocTimeStamp', 'DSS'].includes(type))
+          no(`part of an appearance is a /${type}`);
+        if (d?.has('FT') || (d?.has('Subtype') && name(d.get('Subtype')) === 'Widget'))
+          no('part of an appearance is a field');
+        for (const x of refsIn(v)) if (here(x)) visit(x, 'appearance-part');
+        return;
+      }
       case 'dss': {
         const d = dictOf(v, '/DSS');
         for (const [k, x] of d) {
@@ -610,7 +698,10 @@ const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Se
         vriEntry(dictOf(v, 'a /VRI entry'));
         return;
       case 'data': {
+        // A certificate, CRL or OCSP answer: plain bytes, never a content stream or form (no
+        // /Type or /Subtype is allowed), and new, so nothing from before draws it.
         if (!o.stream) no('revocation data that is not a stream');
+        if (!isNew(r.n)) no('revocation data written over an old object');
         for (const [k, x] of dictOf(v, 'revocation data')) {
           if (!DATA_KEYS.has(k)) no(`revocation data has /${k}`);
           if (refsIn(x).length) no('revocation data points at another object');
@@ -682,7 +773,7 @@ const checkUpdate = (prev: Revision, objs: ReadonlyMap<number, Obj>, section: Se
   for (const [n, o] of objs) {
     if (handled.has(n) || isNew(n)) continue;
     const before = prev.get(n);
-    if (!before) return no(`object ${n} is new under the old /Size`);
+    if (!before) return no(`object ${n} was listed or referred to before it was written`);
     if (before.stream || o.stream) no(`object ${n}, from before, written again (a stream)`);
     const b = before.value;
     if (b.t === 'dict' && name(b.v.get('Type')) === 'Page') {
@@ -755,6 +846,8 @@ export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | un
   try {
     if (signedEnd >= pdf.length) return 'nothing was added';
     let prev = new Revision(pdf, signedEnd, lastStartxref(pdf, signedEnd));
+    const known: Known = { mentioned: new Set(), floor: prev.listedFloor };
+    mentionedIn(pdf, 0, signedEnd, known.mentioned);
     let p = signedEnd;
     let updates = 0;
     for (;;) {
@@ -762,9 +855,11 @@ export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | un
       if (p >= pdf.length) return updates > 0 ? undefined : 'only blank space was added';
       if (++updates > 32) return 'too many updates';
       const u = readUpdate(pdf, p);
-      checkUpdate(prev, u.objs, u.section);
+      checkUpdate(prev, known, u.objs, u.section);
+      mentionedIn(pdf, p, u.next, known.mentioned);
       p = u.next;
       prev = new Revision(pdf, p, u.section.at);
+      known.floor = Math.max(known.floor, prev.listedFloor);
     }
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
@@ -782,10 +877,12 @@ export const onlyLaterSignaturesOrRevocation = (pdf: Uint8Array, signedEnd: numb
 
 /** The most a /DSS stream may hold once decoded; a list or answer is far smaller. */
 const MAX_DATA = 4 * 1024 * 1024;
-const MAX_ITEMS = 256;
+/** The most all the /DSS's lists may hold together once decoded, and how many are read. */
+const MAX_TOTAL = 16 * 1024 * 1024;
+const MAX_ITEMS = 64;
 
 /** A FlateDecode stream decoded, or undefined when it can't be or is too big. */
-const inflate = async (b: Uint8Array): Promise<Uint8Array | undefined> => {
+const inflate = async (b: Uint8Array, limit: number): Promise<Uint8Array | undefined> => {
   try {
     const reader = new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
     const parts: Uint8Array[] = [];
@@ -794,7 +891,7 @@ const inflate = async (b: Uint8Array): Promise<Uint8Array | undefined> => {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > MAX_DATA) {
+      if (size > limit) {
         await reader.cancel();
         return undefined;
       }
@@ -813,15 +910,15 @@ const inflate = async (b: Uint8Array): Promise<Uint8Array | undefined> => {
 };
 
 /** A /DSS data stream's bytes: unencoded or FlateDecode with no parameters; anything else is skipped. */
-const decoded = async (pdf: Uint8Array, o: Obj | undefined): Promise<Uint8Array | undefined> => {
+const decoded = async (pdf: Uint8Array, o: Obj | undefined, limit: number): Promise<Uint8Array | undefined> => {
   if (!o?.stream || !o.data || o.value.t !== 'dict') return undefined;
   const d = o.value.v;
   if (d.has('DecodeParms')) return undefined;
   const raw = pdf.subarray(o.data[0], o.data[0] + o.data[1]);
   const f = d.get('Filter');
   const filters = f === undefined ? [] : f.t === 'name' ? [f.v] : f.t === 'arr' ? f.v.map(name) : [undefined];
-  if (filters.length === 0) return raw.length <= MAX_DATA ? raw : undefined;
-  if (filters.length === 1 && filters[0] === 'FlateDecode') return inflate(raw);
+  if (filters.length === 0) return raw.length <= limit ? raw : undefined;
+  if (filters.length === 1 && filters[0] === 'FlateDecode') return inflate(raw, limit);
   return undefined;
 };
 
@@ -859,10 +956,15 @@ export const dssRevocationData = async (pdf: Uint8Array): Promise<{ crls: Uint8A
         take(entry.v.get('OCSP'), (r) => ocspRefs.add(r.n));
       }
     const crls: Uint8Array[] = [];
+    let left = MAX_TOTAL;
     for (const r of [...crlRefs.values()].slice(0, MAX_ITEMS)) {
+      if (left <= 0) break;
       try {
-        const b = await decoded(pdf, rev.get(r.n));
-        if (b) crls.push(b);
+        const b = await decoded(pdf, rev.get(r.n), Math.min(MAX_DATA, left));
+        if (b) {
+          crls.push(b);
+          left -= b.length;
+        }
       } catch {
         // One list this reader can't follow is skipped, as a list in the signature would be.
       }

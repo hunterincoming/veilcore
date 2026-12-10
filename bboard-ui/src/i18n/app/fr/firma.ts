@@ -69,7 +69,7 @@ export const firma = {
   'app.doc.firma.recordedPickOwn':
     'Pour la vérifier, choisissez le fichier plus bas, sous « Est-ce le même fichier ? ».',
   'app.doc.firma.d.laterOnly':
-    'Après cette signature, le fichier n’a reçu que d’autres signatures, des horodatages ou des listes de certificats révoqués. Rien n’a changé sur ses pages ni dans ses champs de formulaire.',
+    'Après cette signature, le fichier n’a reçu que d’autres signatures, des horodatages ou des listes de certificats révoqués.',
   'app.doc.firma.d.tsRevoked':
     'Horodatage : {time}, par {tsa}. Selon la liste du certificateur que le fichier contient, son certificat est révoqué, il n’a donc pas été utilisé.',
 } satisfies Partial<AppTranslation>;

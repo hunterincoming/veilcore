@@ -63,7 +63,7 @@ export const firma = {
     'The sealer says their browser found a signature by {who} ({kind}, certificate from {issuer}). Nothing here has checked it.',
   'app.doc.firma.recordedPickOwn': 'To check it, pick the file under “Is this the same file?” below.',
   'app.doc.firma.d.laterOnly':
-    'After this signature, the file only gained other signatures, time stamps or lists of revoked certificates. Nothing on its pages or in its form fields changed.',
+    'After this signature, the file only gained other signatures, time stamps or lists of revoked certificates.',
   'app.doc.firma.d.tsRevoked':
     'Time stamp: {time}, from {tsa}. The certifier’s list in the file has its certificate revoked, so it wasn’t used.',
 };

@@ -67,7 +67,7 @@ export const firma = {
     'Die Person, die versiegelt hat, sagt, ihr Browser habe eine Signatur von {who} gefunden ({kind}, Zertifikat von {issuer}). Hier hat das niemand geprüft.',
   'app.doc.firma.recordedPickOwn': 'Zum Prüfen wählen Sie die Datei unten unter „Ist das dieselbe Datei?“.',
   'app.doc.firma.d.laterOnly':
-    'Nach dieser Signatur kamen nur weitere Signaturen, Zeitstempel oder Listen widerrufener Zertifikate zur Datei hinzu. An den Seiten und Formularfeldern hat sich nichts geändert.',
+    'Nach dieser Signatur kamen nur weitere Signaturen, Zeitstempel oder Listen widerrufener Zertifikate zur Datei hinzu.',
   'app.doc.firma.d.tsRevoked':
     'Zeitstempel: {time}, von {tsa}. Laut der Liste des Zertifizierers in der Datei ist sein Zertifikat widerrufen, daher wurde er nicht verwendet.',
 } satisfies Partial<AppTranslation>;

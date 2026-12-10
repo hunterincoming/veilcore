@@ -78,17 +78,30 @@ anyone sees, so it doesn't make the line say "something was added", but only whe
 - the catalog may only gain or change `/DSS`, `/AcroForm` and `/Extensions`; a page only new
   entries at the end of `/Annots`; the form only new entries at the end of `/Fields` and
   `/SigFlags`;
-- every new entry is a new signature field nobody can see (no area, or hidden), whose value is a
-  signature or document timestamp dictionary, and the `/DSS` holds only data streams; on a
+- every new entry is a new signature field that is neither shown nor printed: a `/Rect` with no
+  area, or the Hidden flag (ISO 32000-1 12.5.3). NoView is not enough, since with Print it still
+  prints and ToggleNoView shows it on hover; nor is Invisible, which never applies to a widget.
+  Its appearance must be a form XObject, and its value a signature or document timestamp
+  dictionary. The `/DSS` holds only plain data streams (no `/Type` or `/Subtype`). On a
   certified document (`/Perms`), only a document timestamp, since certification may forbid
   further signatures;
-- nothing else is written: no other object from before is written again, and no new object
-  takes a number the file before left free.
+- nothing else is written, and every object written as new really is new: its number is above
+  every number any earlier cross-reference table lists (used or free), not only above `/Size`,
+  and no earlier version mentions it, as a reference (`n g R`) or as an object (`n g obj`), even
+  a reference nothing resolves. Otherwise an attacker could prepare a document whose page already
+  points at a missing object, have it signed, and fill that object in later as "revocation data"
+  or "an appearance" (the shadow hide-and-replace attacks, Mainka, Mladenov and Rohlmann, NDSS
+  2021). The earlier rule, "no new object takes a number the file before left free", missed
+  exactly that: it only compared with `/Size`.
 
 Anything else, or anything this reader can't follow (a cross-reference stream, compressed object
 streams, a signature field that can be seen, an empty field from before now signed), keeps the
 warning. The details then say both: something was added, and, when proved, that it was only
-signatures, time stamps or revocation data.
+signatures, time stamps or revocation data. That is all the line says: it doesn't vouch for the
+signed part itself beyond what the signature covers (a script in it, say, is not read).
+
+The reader refuses any token longer than 256 bytes, and reads at most 64 lists from the `/DSS`,
+16 MB in all once decoded, so a small file can't make it slow or large.
 
 A signature that matches but doesn't chain (or whose certificate was expired, revoked or not for
 signing at the time) is shown as **firma electrónica, no firma digital** (Ley 25.506 art. 5).
@@ -148,6 +161,10 @@ authority's certificate, lists in the `/DSS` (revoked, compressed, not revoked, 
 OCSP answer, a revoked time stamp authority), and files signed again: long-term validation with a document timestamp
 and a second signer with the test certifier (both green), and a visible second signature, a note
 over the text, replaced content, a changed form and broken updates (all keep the warning).
+`review-329-attacks.test.ts` keeps the security review of #329: objects the signed version already
+refers to or lists, filled in later (shadow attacks), a second field that prints (NoView with
+Print, ToggleNoView, Invisible), appearances that aren't form XObjects or pull in an
+annotation, revocation data that is a form, a very long token, and the `/DSS` size limit.
 `ac-raiz.test.ts` checks each pin against its bytes and that every pinned
 certifier certificate really chains to AC Raíz 2007 or 2016 with this code.
 
