@@ -73,7 +73,7 @@ export const document = {
   'app.doc.k.material': 'Material de propagación',
   'app.doc.k.materialFrom': 'Origen del material de propagación',
   'app.doc.k.materialLot': 'Lote o estampilla del material de propagación',
-  'app.doc.k.licence': 'Número de licencia',
+  'app.doc.k.license': 'Número de licencia',
   'app.doc.fileSize': '{size} bytes',
   'app.doc.share.title': 'Demostrar que tenía este archivo',
   'app.doc.share.text':
@@ -351,8 +351,8 @@ export const document = {
   'app.doc.chain.prop.other': 'Otro',
   'app.doc.chain.need.planted':
     'La fecha de siembra o plantación no puede ser posterior a hoy, el día en que se sella este registro.',
-  'app.doc.chain.f.licence': 'Número de licencia',
-  'app.doc.chain.f.licenceHelp':
+  'app.doc.chain.f.license': 'Número de licencia',
+  'app.doc.chain.f.licenseHelp':
     'La licencia o el permiso bajo el que se cultiva este lote, tal como figura en ella. Va en las notas.',
   'app.doc.chain.f.lotIdHint':
     'Como lo escribe en sus propios registros. Cada lote lleva su propio identificador, que no se reutiliza. La Res. ARICCAME 69/2026 (Anexo V, art. 5) recomienda la licencia, la fecha de conformación del lote y un número correlativo suyo, como en su ejemplo LCH-000123-2026-0008.',
@@ -363,7 +363,7 @@ export const document = {
   'app.doc.chain.next.transfer': 'Sellar un documento de traslado o venta de este lote',
   'app.doc.transfer.title': 'Documento de traslado o venta del lote {id}',
   'app.doc.transfer.text':
-    'Agregue el remito, la factura o la guía de traslado con que se movió o vendió este lote. Recibe su propia fecha y queda vinculado al lote en «Sobre qué es». Revise que el documento mismo indique el identificador del lote {id}: la documentación de transferencias y comercialización debe incluir la identificación del lote (Res. ARICCAME 69/2026, art. 53).',
+    'Agregue el remito, la factura o la guía de traslado con que se movió o vendió este lote. Recibe su propia fecha y queda vinculado al lote en «Sobre qué es». Revise que el documento mismo indique el identificador del lote {id}: la documentación de transferencias y comercialización debe incluir la identificación del lote (Res. ARICCAME 69/2026, Anexo I, art. 53).',
   'app.doc.transfer.not':
     'VeilCore le pone fecha al archivo que usted tiene. No reemplaza la guía de traslado ni ningún documento que emitan las autoridades, y no les informa nada.',
   'app.doc.chain.need.harvested':

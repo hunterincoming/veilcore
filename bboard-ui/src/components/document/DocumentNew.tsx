@@ -111,15 +111,15 @@ export const DocumentNew: React.FC = () => {
   const [formChoice, setFormChoice] = useState('');
   const [formOther, setFormOther] = useState('');
   const [planVersion, setPlanVersion] = useState('');
-  // What a batch was planted from (chain-details.ts): Res. ARICCAME 69/2026 art. 78, Anexo V.
+  // What a batch was planted from (chain-details.ts): Res. ARICCAME 69/2026 Anexo I art. 78, Anexo V.
   const [planted, setPlanted] = useState('');
   const [materialChoice, setMaterialChoice] = useState('');
   const [materialOther, setMaterialOther] = useState('');
   const [materialFrom, setMaterialFrom] = useState('');
   const [materialLot, setMaterialLot] = useState('');
-  // The licence a batch or lot is grown under (chain-details.ts): Res. ARICCAME 69/2026 Anexo V arts. 6, 12.
-  const [licence, setLicence] = useState('');
-  // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (Res. 69/2026 art. 53).
+  // The license a batch or lot is grown under (chain-details.ts): Res. ARICCAME 69/2026 Anexo V arts. 6, 12.
+  const [license, setLicense] = useState('');
+  // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (Res. 69/2026 Anexo I art. 53).
   const [transferFor, setTransferFor] = useState<{ readonly id: string; readonly lotId: string }>();
   const [sheet, setSheet] = useState<string>();
   // The numbers on it (field-set.ts): a published schema and what was typed into its slots.
@@ -343,14 +343,14 @@ export const DocumentNew: React.FC = () => {
             ? chainDetailNotes(
                 kind,
                 kind === 'harvest-lot'
-                  ? { harvested, productForm: productFormValue(formChoice, formOther), licence }
+                  ? { harvested, productForm: productFormValue(formChoice, formOther), license }
                   : {
                       planVersion,
                       planted,
                       material: plantingMaterialValue(materialChoice, materialOther),
                       materialFrom,
                       materialLot,
-                      licence,
+                      license,
                     },
                 chainNotes(
                   { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
@@ -762,11 +762,11 @@ export const DocumentNew: React.FC = () => {
                     </>
                   )}
                   <TextField
-                    label={t('app.doc.chain.f.licence')}
-                    helperText={t('app.doc.chain.f.licenceHelp')}
-                    value={licence}
-                    onChange={(e) => setLicence(e.target.value)}
-                    slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-licence': '' } }}
+                    label={t('app.doc.chain.f.license')}
+                    helperText={t('app.doc.chain.f.licenseHelp')}
+                    value={license}
+                    onChange={(e) => setLicense(e.target.value)}
+                    slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-license': '' } }}
                     fullWidth
                   />
                 </Stack>
@@ -902,7 +902,7 @@ export const DocumentNew: React.FC = () => {
               materialOther,
               materialFrom,
               materialLot,
-              licence,
+              license,
               ...aboutNames,
             ]}
           />

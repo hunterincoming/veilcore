@@ -36,11 +36,13 @@ describe('a lot ID used twice', () => {
     expect(lotIdUsedBy('harvest-lot', 'B-1', held).map((r) => r.id)).toEqual(['l']);
   });
 
-  it('other documents, plants and corrected records are left out; an empty ID matches nothing', () => {
+  it('other documents, plants, corrected records, received records and lab copies are left out; an empty ID matches nothing', () => {
     const held = [
       { id: 'plain', refId: 'L-1' },
       { id: 'other', refId: 'L-1', fieldSchema: 'a'.repeat(64) },
       lot('old', 'L-1', { supersededBy: 'new' }),
+      lot('received', 'L-1', { receivedFrom: 'VEIL-SENDER' }),
+      { ...lot('lab copy', 'L-1'), copy: true as const },
       lot('blank', ''),
     ];
     expect(lotIdUsedBy('harvest-lot', 'L-1', held)).toEqual([]);

@@ -179,9 +179,9 @@ export const DocumentFacts: React.FC<{
           <Fact label={t('app.doc.k.planVersion')}>{seen(details.planVersion)}</Fact>
         </Box>
       )}
-      {details.licence && (
-        <Box data-chain-fact="licence">
-          <Fact label={t('app.doc.k.licence')}>{seen(details.licence)}</Fact>
+      {details.license && (
+        <Box data-chain-fact="license">
+          <Fact label={t('app.doc.k.license')}>{seen(details.license)}</Fact>
         </Box>
       )}
       <Fact label={t('app.doc.k.files')}>

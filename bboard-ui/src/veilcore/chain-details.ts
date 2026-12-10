@@ -6,13 +6,13 @@
 // And what a grow batch was planted from (docs/document-chain.md, "What a batch was planted
 // from"): the planting date, the kind of planting material (seeds, cuttings, seedlings), where
 // it came from and its lot or label. Argentina's hemp rules ask a licensee to identify "el
-// origen de los Órganos de Propagación utilizados" (ARICCAME Res. 69/2026 art. 78; art. 48:
+// origen de los Órganos de Propagación utilizados" (ARICCAME Res. 69/2026 Anexo I art. 78; Anexo I art. 48:
 // traceability runs from the propagation material used) and to keep, with each lot, the
 // propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12).
 // The batch's source record says which genetics; these lines say which seeds or cuttings.
 //
-// And the licence number a batch or lot is grown under (docs/document-chain.md, "Licence
-// number"): the same rules list the licence number first among the data kept with each lot
+// And the license number a batch or lot is grown under (docs/document-chain.md, "License
+// number"): the same rules list the license number first among the data kept with each lot
 // (Anexo V art. 6) and on the lot sheet (art. 12). One line on either kind, as the holder writes it.
 //
 // Why the notes, not new numbers. A batch's and a lot's numbers are sealed under a published
@@ -60,7 +60,7 @@ export const PRODUCT_FORM_OTHER = 'Other';
 
 /**
  * What a grow batch was planted from, as sealed (always this English), then "Other": the three
- * kinds of "Órganos de Propagación" in Res. ARICCAME 69/2026 art. 3.12 and 41/2026 Anexo I
+ * kinds of "Órganos de Propagación" in Res. ARICCAME 69/2026 Anexo I art. 3.12 and 41/2026 Anexo I
  * art. 1 (semillas, plantines y esquejes).
  */
 export const PLANTING_MATERIALS = ['Seeds', 'Cuttings', 'Seedlings'] as const;
@@ -87,8 +87,8 @@ export type ChainDetails = {
   readonly materialFrom?: string;
   /** The planting material's lot number or label, as the supplier's packet, tag or delivery note shows it. */
   readonly materialLot?: string;
-  /** The licence or permit number a batch or lot is grown under, as the holder wrote it. */
-  readonly licence?: string;
+  /** The license or permit number a batch or lot is grown under, as the holder wrote it. */
+  readonly license?: string;
 };
 export type ChainDetailField = keyof ChainDetails;
 
@@ -105,8 +105,8 @@ export const CHAIN_DETAIL_LABELS: readonly (readonly [ChainDetailField, string, 
   ['materialFrom', 'Propagation material from: ', 'grow-batch'],
   ['materialLot', 'Propagation material lot: ', 'grow-batch'],
   // Added 10 Dec 2026, last on each kind, for the same reason: Anexo V arts. 6 and 12.
-  ['licence', 'Licence number: ', 'grow-batch'],
-  ['licence', 'Licence number: ', 'harvest-lot'],
+  ['license', 'License number: ', 'grow-batch'],
+  ['license', 'License number: ', 'harvest-lot'],
 ];
 
 /** The details that are dates: sealed and read only as a real calendar day. */

@@ -105,7 +105,7 @@ export const pack = {
   'app.pack.doc.material': 'Planted from: {material}',
   'app.pack.doc.materialFrom': 'Planting material from: {from}',
   'app.pack.doc.materialLot': 'Planting material lot or label: {lot}',
-  'app.pack.doc.licence': 'Licence number: {licence}',
+  'app.pack.doc.license': 'License number: {license}',
   'app.pack.doc.chromatography': '5. Chromatography report per harvest lot',
   'app.pack.doc.chromatographyHelp':
     'A lab report or certificate of analysis sealed as a VeilCore record about the lot. Its numbers are shown only when a laboratory’s signature on them checks and the lab is identified.',

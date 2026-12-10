@@ -125,8 +125,8 @@ Status: built with unit tests and a browser test against the stand-in registry. 
 veilcore.org until the next deploy, and not run on the main network.
 
 Argentina's rules for hemp licensees (ARICCAME Res. 69/2026) ask a licensee to identify "el
-origen de los Órganos de Propagación utilizados" (art. 78), say traceability runs from the
-propagation material used (art. 48), and list, among the data kept with each lot, the
+origen de los Órganos de Propagación utilizados" (Anexo I art. 78), say traceability runs from the
+propagation material used (Anexo I art. 48), and list, among the data kept with each lot, the
 propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12). Res.
 41/2026 (Anexo I art. 12.5) asks a propagation-material licensee for records that show origin.
 The grow batch's source record already says which genetics; these say which seeds, cuttings
@@ -152,29 +152,32 @@ in the State's systems. It lets a grower show what they recorded about the mater
 came from, with a date on Midnight. It is the grower's own statement, not proof that the
 material came from there.
 
-### Licence number, lot IDs used twice, and transfer documents (10 Dec 2026)
+### License number, lot IDs used twice, and transfer documents (10 Dec 2026)
 
 Status: built with unit tests and browser tests against the stand-in registry. Not on
 veilcore.org until the next deploy, and not run on the main network.
 
-From the same Argentine rules (ARICCAME Res. 69/2026):
+From the same Argentine rules (ARICCAME Res. 69/2026; the numbered articles are in its Anexo I,
+the licensing rules, unless an annex is named):
 
-- **Licence number.** Anexo V lists the licence number first among the data kept with each lot
-  (art. 6) and on the lot sheet (art. 12). Both kinds get an optional "Licence number" box under
-  their fold, sealed last in the block as `Licence number: …`, read back like the others, shown on
+- **License number.** Anexo V lists the license number first among the data kept with each lot
+  (art. 6) and on the lot sheet (art. 12). Both kinds get an optional "License number" box under
+  their fold, sealed last in the block as `License number: …`, read back like the others, shown on
   the record's page, a check page and in the pack. A record sealed before reads exactly as it
   did; an app from before this change shows the block as the holder's notes.
 - **A lot ID used twice.** Anexo V art. 5 wants each lot's ID unique, permanent and never reused
-  for another lot of the same licensee, and recommends an ID made of the licence, the date the
+  for another lot of the same licensee, and recommends an ID made of the license, the date the
   lot was formed and the licensee's running number (its example: `LCH-000123-2026-0008`), "or any
   other equivalent structure". The lot ID box says so as a hint, never as a rule. When the ID
   typed is already on another record of the same kind in this browser (`veilcore/lot-id.ts`:
-  spaces collapsed, case ignored, corrected records left out), a warning names that record. It is
-  a warning, not a refusal, and nothing is sent: VeilCore only knows the records on this device,
-  not every ID a licensee has used. A part of a split lot (`…-0008-A`, art. 8) is a different ID.
-- **A transfer document for a lot.** Art. 53 says transfer and sale documents must identify the
-  lot. A harvest lot's page now offers "Seal a transfer document for this lot" under "Next in its
-  chain". It opens the ordinary document form (`/documents/new?for=transfer&about=<lot>`) with
+  spaces collapsed, case ignored; corrected records, records received from someone else and lab
+  copies left out), a warning names that record. It is a warning, not a refusal, and nothing is
+  sent: VeilCore only knows the records on this device, not every ID a licensee has used. A part
+  of a split lot (`…-0008-A`, Anexo V art. 8) is a different ID.
+- **A transfer document for a lot.** Anexo I art. 53 says transfer and sale documents must
+  identify the lot. A harvest lot's page now offers "Seal a transfer document for this lot" under
+  "Next in its chain". It opens the ordinary document form
+  (`/documents/new?for=transfer&about=<lot>`) with
   the lot already under "What it's about" and the type set to a transport document (the holder can
   pick invoice instead), and a note: add the delivery note, invoice or transport guide, and check
   the document itself shows the lot ID. Nothing new is sealed: it is a document record about the

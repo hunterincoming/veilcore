@@ -101,7 +101,7 @@ export const ChainView: React.FC<{ record: StrainRecord }> = ({ record }) => {
           <Button component={RouterLink} to={chainNextHref(next, record.id)} variant="outlined">
             {t(`app.doc.chain.next.${next}`)}
           </Button>
-          {/* A harvest lot's transfer or sale document (Res. ARICCAME 69/2026 art. 53): a quieter
+          {/* A harvest lot's transfer or sale document (Res. ARICCAME 69/2026 Anexo I art. 53): a quieter
               second way on, only on a lot's own page. */}
           {documentKindOf(record) === 'harvest-lot' && (
             <Box sx={{ mt: 1 }}>

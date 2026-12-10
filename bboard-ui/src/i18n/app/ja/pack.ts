@@ -96,7 +96,7 @@ export const pack = {
   'app.pack.doc.material': '植えたもの：{material}',
   'app.pack.doc.materialFrom': '繁殖材料の入手元：{from}',
   'app.pack.doc.materialLot': '繁殖材料のロットまたはラベル：{lot}',
-  'app.pack.doc.licence': '免許・許可番号：{licence}',
+  'app.pack.doc.license': '免許番号：{license}',
   'app.pack.doc.chromatography': '5. 収穫ロットごとのクロマトグラフィー報告',
   'app.pack.doc.chromatographyHelp':
     'ロットを対象とするVeilCoreの記録として封印された検査報告書または分析証明書です。数値は、ラボの署名が確認でき、そのラボが特定できる場合にだけ表示します。',

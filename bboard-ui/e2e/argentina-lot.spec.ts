@@ -1,12 +1,12 @@
 // A harvest lot the way an Argentine hemp licensee keeps one (ARICCAME Res. 69/2026), in Spanish
-// on a phone, against the stand-in registry (docs/document-chain.md, "Licence number, lot IDs used
+// on a phone, against the stand-in registry (docs/document-chain.md, "License number, lot IDs used
 // twice, and transfer documents"):
-//   - the lot ID box shows the shape Anexo V art. 5 recommends, and the licence number (arts. 6
+//   - the lot ID box shows the shape Anexo V art. 5 recommends, and the license number (arts. 6
 //     and 12) is sealed under the fold and read back on the lot's page;
 //   - a second lot typed with the same ID (spaces and case aside) brings a warning naming the
 //     first one; a different ID, or a part of a split lot (-A), does not; sealing is never stopped;
 //   - from the lot's page, "Sellar un documento de traslado o venta de este lote" opens the
-//     document form about the lot, typed as transport, with the art. 53 note; the document sealed
+//     document form about the lot, typed as transport, with the Anexo I art. 53 note; the document sealed
 //     shows in the lot's chain.
 // The records are kept on this device only, so the registry gets dating rows and nothing typed.
 // All data is test data.
@@ -81,7 +81,7 @@ const startLot = async (page: Page, id: string, file: string) => {
   await page.locator('input[data-chain-reference]').fill(id);
 };
 
-test('a lot with its licence number, a lot ID used twice, and a transfer document for the lot', async ({ page }) => {
+test('a lot with its license number, a lot ID used twice, and a transfer document for the lot', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watch(page);
   const seen = await standIn(page);
@@ -89,7 +89,7 @@ test('a lot with its licence number, a lot ID used twice, and a transfer documen
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
   };
 
-  // 1. The first lot: the ID box says what shape Argentina recommends; the licence goes under the fold.
+  // 1. The first lot: the ID box says what shape Argentina recommends; the license goes under the fold.
   await startLot(page, LOT_ID, 'ficha lote 0008.txt');
   const idBox = page.locator('[data-document-new] .MuiFormControl-root', {
     has: page.locator('input[data-chain-reference]'),
@@ -97,12 +97,12 @@ test('a lot with its licence number, a lot ID used twice, and a transfer documen
   await expect(idBox).toContainText('Res. ARICCAME 69/2026 (Anexo V, art. 5)');
   await expect(idBox).toContainText('LCH-000123-2026-0008');
   await expect(page.locator('[data-lot-id-reused]')).toHaveCount(0);
-  await expect(page.locator('input[data-chain-licence]')).toHaveCount(0);
+  await expect(page.locator('input[data-chain-license]')).toHaveCount(0);
   await expect(page.locator('[data-chain-more-toggle]')).toHaveText(
     'Fecha de cosecha, forma del producto y número de licencia (opcional)',
   );
   await page.locator('[data-chain-more-toggle]').click();
-  await page.locator('input[data-chain-licence]').fill(LICENCE);
+  await page.locator('input[data-chain-license]').fill(LICENCE);
   await page.getByLabel('En poder de').fill(HELD_BY);
   await keepHere(page);
   await shot('1-lot-form');
@@ -110,8 +110,8 @@ test('a lot with its licence number, a lot ID used twice, and a transfer documen
 
   await page.goto(`/record/${lotId}?lang=es`);
   await expect(page.getByRole('heading', { name: `Lote de cosecha ${LOT_ID}` })).toBeVisible();
-  await expect(page.locator('[data-chain-fact="licence"]')).toHaveText(`Número de licencia${LICENCE}`);
-  await expect(page.locator('[data-document-facts]')).not.toContainText('Licence number:');
+  await expect(page.locator('[data-chain-fact="license"]')).toHaveText(`Número de licencia${LICENCE}`);
+  await expect(page.locator('[data-document-facts]')).not.toContainText('License number:');
   await shot('2-lot-page');
 
   // 2. A second lot typed with the same ID: a warning that names the first; never a refusal.
@@ -144,7 +144,7 @@ test('a lot with its licence number, a lot ID used twice, and a transfer documen
   const guide = page.locator('[data-transfer-guide]');
   await expect(guide).toContainText(`Documento de traslado o venta del lote ${LOT_ID}`);
   await expect(guide).toContainText(`Revise que el documento mismo indique el identificador del lote ${LOT_ID}`);
-  await expect(guide).toContainText('Res. ARICCAME 69/2026, art. 53');
+  await expect(guide).toContainText('Res. ARICCAME 69/2026, Anexo I, art. 53');
   await expect(guide).toContainText('No reemplaza la guía de traslado');
   await expect(guide).not.toContainText('tiempo real');
   // Typed as a transport document, about the lot, and kept here like the lot it names.

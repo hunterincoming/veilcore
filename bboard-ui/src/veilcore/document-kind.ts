@@ -56,7 +56,7 @@ export const kindFromQuery = (v: string | null): DocumentKind | undefined => DOC
  * A transfer document for a harvest lot (docs/document-chain.md, "A transfer document for a
  * lot"): a delivery note, invoice or transport guide sealed as a plain document about the lot.
  * Argentina's hemp rules want transfer and sale documents to identify the lot (Res. ARICCAME
- * 69/2026 art. 53). The document form reads `for=transfer` only with a harvest lot as `about`.
+ * 69/2026 Anexo I art. 53). The document form reads `for=transfer` only with a harvest lot as `about`.
  */
 export const TRANSFER_QUERY = 'transfer';
 

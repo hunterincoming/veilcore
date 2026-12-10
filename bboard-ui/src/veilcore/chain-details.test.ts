@@ -96,7 +96,7 @@ describe('a product form', () => {
   });
 });
 
-// Res. ARICCAME 69/2026 art. 78: "el origen de los Órganos de Propagación utilizados"; Anexo V
+// Res. ARICCAME 69/2026 Anexo I art. 78: "el origen de los Órganos de Propagación utilizados"; Anexo V
 // arts. 4, 6 and 12: the propagation material and variety used, and the planting date.
 describe('what a grow batch was planted from', () => {
   it('the three kinds of propagation material, sealed in fixed English, then "Other"', () => {
@@ -176,23 +176,23 @@ describe('what a grow batch was planted from', () => {
   });
 });
 
-describe('the licence number a batch or lot is grown under', () => {
+describe('the license number a batch or lot is grown under', () => {
   it('sealed last on either kind, read back; a lot sealed before reads as it did', () => {
     const lotNotes = chainDetailNotes(
       'harvest-lot',
-      { harvested: '2026-11-20', productForm: 'Dried flower', licence: ' LCH-000123\n' },
+      { harvested: '2026-11-20', productForm: 'Dried flower', license: ' LCH-000123\n' },
       'Site: Room 2',
     );
     expect(lotNotes).toBe(
-      'Harvest date: 2026-11-20\nProduct form: Dried flower\nLicence number: LCH-000123\n\nSite: Room 2',
+      'Harvest date: 2026-11-20\nProduct form: Dried flower\nLicense number: LCH-000123\n\nSite: Room 2',
     );
     expect(parseChainDetails('harvest-lot', lotNotes)).toEqual({
-      details: { harvested: '2026-11-20', productForm: 'Dried flower', licence: 'LCH-000123' },
+      details: { harvested: '2026-11-20', productForm: 'Dried flower', license: 'LCH-000123' },
       rest: 'Site: Room 2',
     });
-    const batchNotes = chainDetailNotes('grow-batch', { planVersion: 'v3', licence: 'LCH-000123' }, '');
-    expect(batchNotes).toBe('Cultivation plan version: v3\nLicence number: LCH-000123');
-    expect(parseChainDetails('grow-batch', batchNotes).details).toEqual({ planVersion: 'v3', licence: 'LCH-000123' });
+    const batchNotes = chainDetailNotes('grow-batch', { planVersion: 'v3', license: 'LCH-000123' }, '');
+    expect(batchNotes).toBe('Cultivation plan version: v3\nLicense number: LCH-000123');
+    expect(parseChainDetails('grow-batch', batchNotes).details).toEqual({ planVersion: 'v3', license: 'LCH-000123' });
     const before = 'Harvest date: 2026-11-20\n\nSite: Room 2';
     expect(parseChainDetails('harvest-lot', before)).toEqual({
       details: { harvested: '2026-11-20' },
@@ -201,18 +201,18 @@ describe('the licence number a batch or lot is grown under', () => {
   });
 
   it('the holder’s own notes can’t pose as it', () => {
-    const own = 'Licence number: one I made up';
+    const own = 'License number: one I made up';
     expect(chainDetailNotes('harvest-lot', {}, own)).toBe(`Notes:\n${own}`);
     expect(parseChainDetails('harvest-lot', `Notes:\n${own}`).details).toEqual({});
   });
 
   it('in the pack, in each language', () => {
     for (const [lang, tr] of Object.entries(LANGS)) {
-      const line = tr.t('app.pack.doc.licence', { licence: 'LCH-000123' });
+      const line = tr.t('app.pack.doc.license', { license: 'LCH-000123' });
       expect(line, lang).toContain('LCH-000123');
       expect(line, lang).not.toContain('{');
     }
-    expect(LANGS.es.t('app.pack.doc.licence', { licence: 'LCH-000123' })).toBe('Número de licencia: LCH-000123');
+    expect(LANGS.es.t('app.pack.doc.license', { license: 'LCH-000123' })).toBe('Número de licencia: LCH-000123');
   });
 });
 
@@ -278,8 +278,8 @@ describe('sealed into the notes, and read back', () => {
       'grow-batch:Propagation material: ',
       'grow-batch:Propagation material from: ',
       'grow-batch:Propagation material lot: ',
-      'grow-batch:Licence number: ',
-      'harvest-lot:Licence number: ',
+      'grow-batch:License number: ',
+      'harvest-lot:License number: ',
     ]);
   });
 });
@@ -365,17 +365,17 @@ describe('in the pack for the authority', () => {
     expect(detailLinesOf(planted, LANGS.es)[1]).toBe('Material de propagación: Semillas');
   });
 
-  it('a lot’s licence number, after its other details', () => {
+  it('a lot’s license number, after its other details', () => {
     const licensed = rec(
       'L-3',
       'harvest-lot',
-      chainDetailNotes('harvest-lot', { harvested: '2026-09-08', licence: 'LCH-000123' }, ''),
+      chainDetailNotes('harvest-lot', { harvested: '2026-09-08', license: 'LCH-000123' }, ''),
       [],
     );
     for (const [lang, tr] of Object.entries(LANGS))
       expect(detailLinesOf(licensed, tr), lang).toEqual([
         tr.t('app.pack.doc.harvested', { date: lang === 'es' ? '08/09/2026' : '2026-09-08' }),
-        tr.t('app.pack.doc.licence', { licence: 'LCH-000123' }),
+        tr.t('app.pack.doc.license', { license: 'LCH-000123' }),
       ]);
   });
 

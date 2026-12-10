@@ -374,7 +374,7 @@ const figuresOf = (r: StrainRecord, tr: Translator): React.ReactNode => {
 /**
  * A batch's or lot's details that are not counts, sealed at the start of its notes
  * (chain-details.ts): the cultivation plan version, what a batch was planted from and when, the
- * harvest date, the product form and the licence number. Each the holder's statement; a harvest or planting date is
+ * harvest date, the product form and the license number. Each the holder's statement; a harvest or planting date is
  * not the record's date.
  */
 export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
@@ -389,7 +389,7 @@ export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
     ...(d.materialLot ? [tr.t('app.pack.doc.materialLot', { lot: seen(d.materialLot) })] : []),
     ...(d.harvested ? [tr.t('app.pack.doc.harvested', { date: packDay(d.harvested, tr.lang) })] : []),
     ...(d.productForm ? [tr.t('app.pack.doc.form', { form: productFormWords(d.productForm, tr) })] : []),
-    ...(d.licence ? [tr.t('app.pack.doc.licence', { licence: seen(d.licence) })] : []),
+    ...(d.license ? [tr.t('app.pack.doc.license', { license: seen(d.license) })] : []),
   ];
 };
 

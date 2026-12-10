@@ -71,7 +71,7 @@ export const document = {
   'app.doc.k.material': '植えたもの',
   'app.doc.k.materialFrom': '繁殖材料の入手元',
   'app.doc.k.materialLot': '繁殖材料のロットまたはラベル',
-  'app.doc.k.licence': '免許・許可番号',
+  'app.doc.k.license': '免許番号',
   'app.doc.fileSize': '{size}バイト',
   'app.doc.share.title': 'このファイルを保有していたことを証明する',
   'app.doc.share.text':
@@ -348,8 +348,8 @@ export const document = {
   'app.doc.chain.prop.seedlings': '苗',
   'app.doc.chain.prop.other': 'その他',
   'app.doc.chain.need.planted': '植え付け日は、今日（この記録を封印する日）より後にはできません。',
-  'app.doc.chain.f.licence': '免許・許可番号',
-  'app.doc.chain.f.licenceHelp':
+  'app.doc.chain.f.license': '免許番号',
+  'app.doc.chain.f.licenseHelp':
     'このバッチまたはロットを栽培している免許・許可の番号を、記載どおりに。メモに入ります。',
   'app.doc.chain.f.lotIdHint':
     'ご自身の記録での書き方のとおりに。ロットごとに別のIDを付け、使い回さないでください。アルゼンチンの規則は、免許、ロットを作った日付、ご自身の通し番号の組み合わせを勧めています（規則の例：LCH-000123-2026-0008）。',
@@ -360,7 +360,7 @@ export const document = {
   'app.doc.chain.next.transfer': 'このロットの譲渡書類を封印する',
   'app.doc.transfer.title': 'ロット{id}の譲渡書類',
   'app.doc.transfer.text':
-    'このロットを移動または販売したときの納品書、請求書、輸送書類を追加します。独自の日付が付き、「対象」でロットとつながります。書類そのものにロットID {id} が書かれているか確認してください。アルゼンチンでは、譲渡・販売の書類にロットを明記する必要があります（Res. ARICCAME 69/2026 art. 53）。',
+    'このロットを移動または販売したときの納品書、請求書、輸送書類を追加します。独自の日付が付き、「対象」でロットとつながります。書類そのものにロットID {id} が書かれているか確認してください。アルゼンチンでは、譲渡・販売の書類にロットを明記する必要があります（Res. ARICCAME 69/2026, Anexo I, art. 53）。',
   'app.doc.transfer.not':
     'VeilCoreは、お手元のファイルに日付を付けます。輸送書類や当局が発行する書類の代わりにはならず、当局に何かを報告することもありません。',
   'app.doc.chain.need.harvested': '収穫日は、今日（この記録を封印する日）より後にはできません。',

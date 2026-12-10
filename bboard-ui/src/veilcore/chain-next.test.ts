@@ -47,7 +47,7 @@ describe('the kind the form takes from its address', () => {
   });
 });
 
-describe('a transfer document for a lot (Res. ARICCAME 69/2026 art. 53)', () => {
+describe('a transfer document for a lot (Res. ARICCAME 69/2026 Anexo I art. 53)', () => {
   it('opens the document form about the lot, asking for a transfer document', () => {
     expect(transferHref('abc 1')).toBe(`/documents/new?for=${TRANSFER_QUERY}&about=abc%201`);
     expect(TRANSFER_QUERY).toBe('transfer');
