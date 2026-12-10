@@ -148,8 +148,9 @@ fields in the link, and under the batch in the pack for the authority. The "Wher
 box is checked for what looks like a person's details, like the other typed fields.
 
 This is not the movement record: transport guides (TAD) and plant health documents (DTV-e) stay
-in the State's systems. It lets a grower show, with a date on Midnight, which material a batch
-came from.
+in the State's systems. It lets a grower show what they recorded about the material a batch
+came from, with a date on Midnight. It is the grower's own statement, not proof that the
+material came from there.
 
 ### The file
 
