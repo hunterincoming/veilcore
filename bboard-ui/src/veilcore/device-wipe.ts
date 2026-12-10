@@ -24,6 +24,9 @@
 // timers cleared, nothing more sent, stored or opened) and reloads when the wipe is done. A
 // browser without BroadcastChannel still tells them, by the holder key's entry going (the
 // `storage` event). The wiping tab stops its own timers the same way, after its own reset.
+// Session storage is each tab's own and outlives a reload, so a stopped tab removes its own
+// VeilCore entries (record-watch findings, an intake request, the backup return page) just before
+// it reloads (clearOwnSession).
 //
 // The wiping tab deletes nothing until the others have stopped. The message and the emptied
 // storage reach another tab by separate ways, in no set order: a tab could see its holder key
@@ -279,7 +282,52 @@ export const announceWipe = (type: WipeMessage['type'], mode: WipeMode): void =>
   }
 };
 
-const leave = (w: Window, mode: WipeMode): void => {
+/**
+ * What this tab alone keeps in sessionStorage for VeilCore (privacy-and-data-terms.md: record-watch
+ * findings, an intake request, the page to go back to after a backup, notices closed): every entry
+ * whose name starts with this. The wipe clears only the wiping tab's own session storage, and a
+ * tab's session storage outlives its reload, so a stopped tab clears its own before it reloads.
+ */
+export const OWN_PREFIX = 'veilcore';
+
+/**
+ * Remove this tab's VeilCore entries from sessionStorage, and nothing else of the site's. Runs in a
+ * stopped tab whose key went, so the guards above let it through (`allow`). Never throws.
+ */
+export const clearOwnSession = (w: Window & typeof globalThis): void => {
+  let s: Storage | undefined;
+  try {
+    s = w.sessionStorage;
+  } catch {
+    return; // no session storage: nothing kept
+  }
+  if (!s) return;
+  allow = true;
+  try {
+    const names: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k !== null && k.startsWith(OWN_PREFIX)) names.push(k);
+    }
+    for (const k of names)
+      try {
+        s.removeItem(k);
+      } catch {
+        /* the next one still goes */
+      }
+  } catch {
+    /* can't be listed: kept until the tab closes, as before */
+  } finally {
+    allow = false;
+  }
+};
+
+const leave = (w: Window & typeof globalThis, mode: WipeMode): void => {
+  // Whatever stopped this tab (a wipe, or its key replaced by a restore or a change of the locks
+  // in another tab), the set this tab's session entries were about is no longer the one here. A
+  // tab can't tell a wipe followed by a new first record from a restore (the stored key is a new
+  // one either way), so it clears on every stop, not only on the wipe's message.
+  clearOwnSession(w);
   try {
     // After Remove there is nothing of VeilCore to show: the home page. After Start over, this
     // page again, read afresh from the new, empty set.
@@ -400,7 +448,8 @@ const guardHolderUse = (w: Window & typeof globalThis): void => {
     };
     /** Refused (and the tab stops) when it would touch this page's VeilCore entries after the key went. */
     const refuse = (s: Storage, k: string | null): boolean => {
-      if (!isLocal(s) || (k !== null && !String(k).startsWith('veilcore')) || !holderGone(w)) return false;
+      // `allow`: the stop's own cleanup (clearOwnSession) and the wipe's own marks go through.
+      if (allow || !isLocal(s) || (k !== null && !String(k).startsWith(OWN_PREFIX)) || !holderGone(w)) return false;
       holderLost();
       return true;
     };
