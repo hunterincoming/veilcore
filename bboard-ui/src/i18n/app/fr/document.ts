@@ -74,6 +74,7 @@ export const document = {
   'app.doc.k.material': 'Planté à partir de',
   'app.doc.k.materialFrom': 'Origine du matériel de multiplication',
   'app.doc.k.materialLot': 'Lot ou étiquette du matériel de multiplication',
+  'app.doc.k.license': 'Numéro de licence',
   'app.doc.fileSize': '{size} octets',
   'app.doc.share.title': 'Prouver que vous aviez ce fichier',
   'app.doc.share.text':
@@ -322,8 +323,8 @@ export const document = {
     'Les comptes et les poids vont ici et nulle part ailleurs : ne les répétez ni dans le titre ni dans les notes. Ils sont scellés tels que vous les saisissez, non tels que quelqu’un les a mesurés, pour que vous puissiez plus tard en prouver un, comme « au plus 100 plantes », sans montrer les autres.',
   'app.doc.chain.note.site': 'Site',
   'app.doc.chain.note.variety': 'Variété',
-  'app.doc.chain.more.harvest-lot': 'Date de récolte et forme du produit (facultatif)',
-  'app.doc.chain.more.grow-batch': 'Ce qui a été planté, quand, et la version du plan (facultatif)',
+  'app.doc.chain.more.harvest-lot': 'Date de récolte, forme du produit et numéro de licence (facultatif)',
+  'app.doc.chain.more.grow-batch': 'Ce qui a été planté, quand, version du plan et numéro de licence (facultatif)',
   'app.doc.chain.f.harvested': 'Date de récolte',
   'app.doc.chain.f.harvestedHelp':
     'Le jour de la récolte, selon votre déclaration. Elle va dans les notes. Elle ne peut pas être postérieure à aujourd’hui : la date de l’enregistrement est le jour où vous le scellez.',
@@ -358,6 +359,21 @@ export const document = {
   'app.doc.chain.prop.other': 'Autre',
   'app.doc.chain.need.planted':
     'La date de plantation ne peut pas être postérieure à aujourd’hui, le jour où cet enregistrement est scellé.',
+  'app.doc.chain.f.license': 'Numéro de licence',
+  'app.doc.chain.f.licenseHelp':
+    'La licence ou l’autorisation sous laquelle ce lot est cultivé, telle qu’elle y figure. Cela va dans les notes.',
+  'app.doc.chain.f.lotIdHint':
+    'Tel que vous l’écrivez dans vos propres registres. Chaque lot a son propre identifiant, jamais réutilisé. Les règles argentines suggèrent la licence, la date de constitution du lot et votre propre numéro d’ordre, comme dans leur exemple LCH-000123-2026-0008.',
+  'app.doc.chain.idReused.harvest-lot':
+    'Cet identifiant de lot figure déjà sur {name} sur cet appareil. Un identifiant de lot ne sert qu’à un seul lot (en Argentine : Res. ARICCAME 69/2026, Anexo V art. 5). Vérifiez-le avant de sceller ; vous pouvez quand même sceller.',
+  'app.doc.chain.idReused.grow-batch':
+    'Cet identifiant figure déjà sur {name} sur cet appareil. Vérifiez qu’il ne s’agit pas d’un autre lot de culture avant de sceller ; vous pouvez quand même sceller.',
+  'app.doc.chain.next.transfer': 'Sceller un document de transfert pour ce lot',
+  'app.doc.transfer.title': 'Un document de transfert pour le lot {id}',
+  'app.doc.transfer.text':
+    'Ajoutez le bon de livraison, la facture ou le document de transport avec lequel ce lot a été déplacé ou vendu. Il reçoit sa propre date et est relié au lot sous « Ce qu’il concerne ». Vérifiez que le document lui-même indique l’identifiant du lot {id} : en Argentine, les documents de transfert et de vente doivent identifier le lot (Res. ARICCAME 69/2026, Anexo I, art. 53).',
+  'app.doc.transfer.not':
+    'VeilCore date le fichier que vous détenez. Il ne remplace ni un document de transport ni aucun document émis par les autorités, et ne leur transmet rien.',
   'app.doc.chain.need.harvested':
     'La date de récolte ne peut pas être postérieure à aujourd’hui, le jour où cet enregistrement est scellé.',
   'app.doc.chain.titleFor.grow-batch': 'Lot de culture {id}',

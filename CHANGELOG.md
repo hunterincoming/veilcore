@@ -21,9 +21,18 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   seedlings, where they came from (your own mother plants, or the supplier and their
   registration number) and their lot number or label. All optional, under the batch's "more"
   fold, sealed in the notes like the plan version, and shown on the record's page, a check page
-  and the pack. For Argentina's hemp rules (ARICCAME Res. 69/2026 art. 78 and Anexo V), which
+  and the pack. For Argentina's hemp rules (ARICCAME Res. 69/2026 Anexo I art. 78 and Anexo V), which
   ask for the origin of the propagation material used. All five languages. Not yet run on
   mainnet (docs/document-chain.md).
+- A grow batch or harvest lot can carry its license number (optional, under the same "more"
+  fold, sealed in the notes, shown on the record's page, a check page and the pack). The lot ID
+  box now suggests the shape Argentina recommends (license, date the lot was formed, running
+  number, as in its example LCH-000123-2026-0008) and warns when the same ID is already on
+  another lot or batch on this device; it is a warning, nothing is sent and sealing still works.
+  A harvest lot's page offers "Seal a transfer document for this lot": the usual document form,
+  about the lot, typed as transport, with a note to check the document shows the lot ID. For
+  ARICCAME Res. 69/2026 Anexo I art. 53 and Anexo V arts. 5, 6 and 12. All five languages. Not yet run
+  on mainnet (docs/document-chain.md).
 - Spanish: three places still said "ordenador" or "rellenar" (the warning after an unknown
   sign-in, and two lines on a lab's bulk signing screen); they now say "computadora" and
   "completar", as the glossary says. The wording test now refuses "ordenador", "móvil" and

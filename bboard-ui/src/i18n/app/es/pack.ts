@@ -108,6 +108,7 @@ export const pack = {
   'app.pack.doc.material': 'Material de propagación: {material}',
   'app.pack.doc.materialFrom': 'Origen del material de propagación: {from}',
   'app.pack.doc.materialLot': 'Lote o estampilla del material de propagación: {lot}',
+  'app.pack.doc.license': 'Número de licencia: {license}',
   'app.pack.doc.chromatography': '5. Informe cromatográfico por lote de cosecha',
   'app.pack.doc.chromatographyHelp':
     'Un informe de laboratorio o certificado de análisis sellado como registro VeilCore sobre el lote. Sus cifras se muestran solo cuando la firma de un laboratorio sobre ellas se comprueba y el laboratorio está identificado.',

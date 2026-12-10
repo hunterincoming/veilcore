@@ -39,7 +39,7 @@ const HELD_BY = 'E2E grower (chain test)';
 const SITE_LABEL = 'Room 2 (chain test)';
 const VARIETY = 'Line 7 selection (chain test)';
 const PLAN = 'Plan 2026-A v3 (chain test)';
-// What the batch was planted from (Res. ARICCAME 69/2026 art. 78; Anexo V arts. 4, 6, 12).
+// What the batch was planted from (Res. ARICCAME 69/2026 Anexo I art. 78; Anexo V arts. 4, 6, 12).
 const PLANTED = '2026-08-01';
 const MATERIAL_FROM = 'Own mother plants, room 1 (chain test)';
 const MATERIAL_LOT = 'M-07 (chain test)';

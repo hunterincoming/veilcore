@@ -75,6 +75,7 @@ export const document = {
   'app.doc.k.material': 'Planted from',
   'app.doc.k.materialFrom': 'Planting material from',
   'app.doc.k.materialLot': 'Planting material lot or label',
+  'app.doc.k.license': 'License number',
   'app.doc.fileSize': '{size} bytes',
   'app.doc.share.title': 'Prove you had this file',
   'app.doc.share.text':
@@ -315,8 +316,8 @@ export const document = {
     'Counts and weights go here and nowhere else: don’t repeat them in the title or the notes. They are sealed as you type them, not as anyone measured them, so you can later prove one, like “at most 100 plants”, without showing the others.',
   'app.doc.chain.note.site': 'Site',
   'app.doc.chain.note.variety': 'Variety',
-  'app.doc.chain.more.harvest-lot': 'Harvest date and product form (optional)',
-  'app.doc.chain.more.grow-batch': 'What was planted, when, and the plan version (optional)',
+  'app.doc.chain.more.harvest-lot': 'Harvest date, product form and license number (optional)',
+  'app.doc.chain.more.grow-batch': 'What was planted, when, plan version and license number (optional)',
   'app.doc.chain.f.harvested': 'Harvest date',
   'app.doc.chain.f.harvestedHelp':
     'The day it was harvested, as you state it. It goes in the notes. It can’t be after today: the record’s own date is the day you seal it.',
@@ -349,6 +350,21 @@ export const document = {
   'app.doc.chain.prop.seedlings': 'Seedlings',
   'app.doc.chain.prop.other': 'Other',
   'app.doc.chain.need.planted': 'The planting date can’t be after today, the day this record is sealed.',
+  'app.doc.chain.f.license': 'License number',
+  'app.doc.chain.f.licenseHelp':
+    'The license or permit this batch or lot is grown under, as written on it. It goes in the notes.',
+  'app.doc.chain.f.lotIdHint':
+    'As you write it in your own records. Give each lot its own ID and never reuse it. Argentina’s rules suggest the license, the date the lot was formed and your own running number, as in their example LCH-000123-2026-0008.',
+  'app.doc.chain.idReused.harvest-lot':
+    'This lot ID is already on {name} on this device. A lot ID is meant for one lot only (in Argentina: Res. ARICCAME 69/2026, Anexo V art. 5). Check it before you seal; you can still seal it.',
+  'app.doc.chain.idReused.grow-batch':
+    'This batch ID is already on {name} on this device. Check it isn’t a different batch before you seal; you can still seal it.',
+  'app.doc.chain.next.transfer': 'Seal a transfer document for this lot',
+  'app.doc.transfer.title': 'A transfer document for lot {id}',
+  'app.doc.transfer.text':
+    'Add the delivery note, invoice or transport guide that moved or sold this lot. It gets its own date and is linked to the lot under “What it’s about”. Check the document itself shows the lot ID {id}: in Argentina, transfer and sale documents must identify the lot (Res. ARICCAME 69/2026, Anexo I, art. 53).',
+  'app.doc.transfer.not':
+    'This puts a date on your copy of the file. It doesn’t replace a transport guide or any document the authorities issue, and it doesn’t report anything to them.',
   'app.doc.chain.need.harvested': 'The harvest date can’t be after today, the day this record is sealed.',
   'app.doc.chain.titleFor.grow-batch': 'Grow batch {id}',
   'app.doc.chain.titleFor.harvest-lot': 'Harvest lot {id}',

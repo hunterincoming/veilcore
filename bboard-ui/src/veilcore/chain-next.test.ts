@@ -2,7 +2,14 @@
 // document form accepts from its address (docs/document-chain.md).
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { KIND_SCHEMA_ID, chainNextHref, chainNextOf, kindFromQuery } from './document-kind';
+import {
+  KIND_SCHEMA_ID,
+  TRANSFER_QUERY,
+  chainNextHref,
+  chainNextOf,
+  kindFromQuery,
+  transferHref,
+} from './document-kind';
 
 describe('the next step of a chain, from a record', () => {
   it('a plant or a strain starts a grow batch', () => {
@@ -37,5 +44,12 @@ describe('the kind the form takes from its address', () => {
     for (const v of [null, '', 'report', 'coa', 'Grow-Batch', '__proto__', 'grow-batch ']) {
       expect(kindFromQuery(v)).toBeUndefined();
     }
+  });
+});
+
+describe('a transfer document for a lot (Res. ARICCAME 69/2026 Anexo I art. 53)', () => {
+  it('opens the document form about the lot, asking for a transfer document', () => {
+    expect(transferHref('abc 1')).toBe(`/documents/new?for=${TRANSFER_QUERY}&about=abc%201`);
+    expect(TRANSFER_QUERY).toBe('transfer');
   });
 });
