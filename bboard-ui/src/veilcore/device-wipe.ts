@@ -37,8 +37,8 @@
 //
 // A tab that hangs, or sleeps in the background (a phone), may wake after the wipe and run its
 // due timers before it hears of it. So the holder key is checked at the moment of use (holder.ts,
-// and the guards below): before this page reads it, stores anything of VeilCore's, or sends a
-// request carrying a holder key, it looks again at the stored key. Missing, or not the key this
+// and the guards below): before this page reads it, stores anything of VeilCore's, opens a
+// database or sends any request, it looks again at the stored key. Missing, or not the key this
 // page has in hand, means the set was wiped or replaced elsewhere: the tab stops and reloads, and
 // what it was doing is not done, whatever order the browser tells it things in.
 //
@@ -336,18 +336,9 @@ export const holderStillOurs = (): boolean => {
 /** What holder.ts says when it won't hand out a key: the tab has stopped and reloads. */
 export const WIPE_STOPPED = STOPPED;
 
-const carriesHolderKey = (input: RequestInfo | URL, init?: RequestInit): boolean => {
-  try {
-    if (init?.headers && new Headers(init.headers).has('x-holder-key')) return true;
-    return typeof Request !== 'undefined' && input instanceof Request && input.headers.has('x-holder-key');
-  } catch {
-    return false;
-  }
-};
-
 /**
  * The same check where the old set could leave this page by another way than holder.ts: nothing
- * of VeilCore's is stored in localStorage, and no request carrying a holder key is sent, once the
+ * of VeilCore's is stored in localStorage, no database is opened and no request is sent, once the
  * stored key is gone or replaced under this page. Never throws.
  */
 const guardHolderUse = (w: Window & typeof globalThis): void => {
@@ -406,7 +397,9 @@ const guardHolderUse = (w: Window & typeof globalThis): void => {
   try {
     const send = w.fetch.bind(w);
     w.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-      if (carriesHolderKey(input, init) && holderGone(w)) {
+      // Every request, not only those carrying the key: one through /call names the old set in
+      // its body (the account copy, deals, the vault). A page with no key in hand is never held.
+      if (holderGone(w)) {
         holderLost();
         return Promise.reject(new TypeError(STOPPED));
       }

@@ -546,6 +546,68 @@ describe('other tabs (review of PR 319)', () => {
     stop();
   });
 
+  it('a tab that wakes mid change-the-locks can’t store the new keys after a wipe elsewhere', async () => {
+    // hand-over.ts switchHere (and backup.ts switchFromChangedKey): forgetHolderKey, then
+    // setHolderKey with the new key. Run after another tab's Remove, forgetting must not turn the
+    // check off, or the old set would come back under the new key.
+    const old = 'ab'.repeat(32);
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', old);
+    const stop = b.watchForWipe(fb.w);
+    vi.stubGlobal('localStorage', fb.local);
+    const { forgetHolderKey, setHolderKey } = await import('./holder');
+    fb.local.map.clear(); // Remove in another tab; nothing has reached this one yet
+    expect(() => forgetHolderKey()).not.toThrow();
+    expect(() => setHolderKey('cd'.repeat(32))).toThrow();
+    expect(fb.local.map.size).toBe(0);
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('the wiping tab’s own Start over forgets its key without stopping, and the wipe goes on', async () => {
+    const old = 'ab'.repeat(32);
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(fakeLocks());
+    fa.local.setItem('veilcore.holder.v1', old);
+    const stop = a.watchForWipe(fa.w);
+    vi.stubGlobal('localStorage', fa.local);
+    const { forgetHolderKey } = await import('./holder');
+    await a.beginWipe('start-over', fa.w);
+    forgetHolderKey(); // startOver(), in WipeDialog
+    expect(a.isFrozen()).toBe(false);
+    expect(fa.local.map.has('veilcore.holder.v1')).toBe(false);
+    a.freezeTab(fa.w);
+    const done = await a.wipeAndMark('start-over', { local: memoryStorage(), session: memoryStorage() });
+    expect(done.complete).toBe(true);
+    a.endWipe();
+    stop();
+  });
+
+  it('no request at all leaves a tab whose key went, with the key or without (a /call names the set in its body)', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.clear();
+    await expect(
+      fb.w.fetch('https://registry.invalid/call', { method: 'POST', body: '{"path":"/account-copy"}' }),
+    ).rejects.toThrow();
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('a first visit with no key sends as ever', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    const stop = b.watchForWipe(fb.w);
+    await expect(fb.w.fetch('https://registry.invalid/call', { method: 'POST' })).resolves.toBe('sent');
+    fb.local.setItem('veilcore.lang', 'de');
+    expect(fb.local.map.get('veilcore.lang')).toBe('de');
+    expect(b.isFrozen()).toBe(false);
+    stop();
+  });
+
   it('a tab whose own holder key changes in this tab keeps going', async () => {
     const b = await import('./device-wipe');
     const fb = fakeWindow();
