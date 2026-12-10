@@ -11,7 +11,7 @@ import { appDe } from '../../i18n/app/de';
 import { appEs } from '../../i18n/app/es';
 import { appFr } from '../../i18n/app/fr';
 import { appJa } from '../../i18n/app/ja';
-import { FirmaDetails, FirmaLine, type FirmaView } from './FirmaParts';
+import { FirmaDetails, FirmaLine, signedFileName, type FirmaView } from './FirmaParts';
 
 const LANGS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as const;
 type Lang = keyof typeof LANGS;
@@ -75,6 +75,105 @@ describe('the firma digital line', () => {
       'es',
     );
     expect(es).toContain('se le agregó algo después de la firma');
+  });
+
+  it('only signatures, time stamps or revocation data came after: blue, never green, for the signed version', async () => {
+    for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const) {
+      const v = {
+        ...digital,
+        certifierListed: true,
+        whole: false,
+        laterOnly: true,
+        added: ['signature', 'validation'] as const,
+      };
+      const html = await render(React.createElement(FirmaLine, { v, onSaveSigned: () => undefined }), lang);
+      expect(html).toContain('data-firma="digital-later"');
+      expect(html).toContain('MuiAlert-colorInfo');
+      expect(html).not.toContain('MuiAlert-colorSuccess');
+      expect(html).toContain('data-firma-added="known"');
+      expect(html).toContain('data-firma-save=""');
+      const T = (k: string) => (LANGS[lang] as Record<string, string>)[k] ?? (appEn as Record<string, string>)[k];
+      expect(html).toContain(T('app.doc.firma.saveSigned'));
+      expect(html).toContain(T('app.doc.firma.added.signature'));
+      const details = await render(React.createElement(FirmaDetails, { v }), lang);
+      expect(details).toContain(LANGS[lang]['app.doc.firma.d.laterOnly'] ?? appEn['app.doc.firma.d.laterOnly']);
+    }
+    const es = await render(
+      React.createElement(FirmaDetails, { v: { ...digital, whole: false, laterOnly: true } }),
+      'es',
+    );
+    expect(es).toContain('solo se le agregaron otras firmas, sellos de tiempo o listas de certificados revocados');
+    const esLine = await render(
+      React.createElement(FirmaLine, {
+        v: { ...digital, certifierListed: true, whole: false, laterOnly: true, added: ['signature', 'validation'] },
+      }),
+      'es',
+    );
+    expect(esLine).toContain('Esta comprobación es de la versión que se firmó.');
+    expect(esLine).toContain(
+      'Agregado después de la firma: otra firma y datos para comprobar los certificados más adelante.',
+    );
+    // No file at hand (the record's own page): no save button.
+    expect(esLine).not.toContain('data-firma-save');
+  });
+
+  it('anything else added: amber, says so, and offers the signed version; whole: no save button', async () => {
+    const notWhole = await render(
+      React.createElement(FirmaLine, {
+        v: { ...digital, certifierListed: true, whole: false },
+        onSaveSigned: () => undefined,
+      }),
+      'en',
+    );
+    expect(notWhole).toContain('data-firma="digital-not-whole"');
+    expect(notWhole).toContain('MuiAlert-colorWarning');
+    expect(notWhole).toContain('Save the signed version');
+    // The headline already says something was added: no second line repeating it.
+    expect(notWhole).not.toContain('data-firma-added');
+    const electronic = await render(
+      React.createElement(FirmaLine, {
+        v: { ...digital, digital: false, whole: false },
+        onSaveSigned: () => undefined,
+      }),
+      'en',
+    );
+    expect(electronic).toContain('data-firma-added="unknown"');
+    expect(electronic).toContain('Something was added after signing that this site can’t identify.');
+    const whole = await render(
+      React.createElement(FirmaLine, { v: { ...digital, certifierListed: true }, onSaveSigned: () => undefined }),
+      'en',
+    );
+    expect(whole).toContain('data-firma="digital"');
+    expect(whole).not.toContain('data-firma-save');
+  });
+
+  it('the saved file is named in the page’s language', () => {
+    const tr = (lang: 'en' | 'es' | 'ja') => makeTranslator(lang, LANGS[lang]);
+    expect(signedFileName('informe.PDF', tr('en'))).toBe('informe (signed version).pdf');
+    expect(signedFileName('informe.pdf', tr('es'))).toBe('informe (version firmada).pdf');
+    expect(signedFileName('informe.pdf', tr('ja'))).toBe('informe (signed version).pdf');
+    expect(signedFileName('análisis ñ.pdf', tr('es'))).toBe('analisis_n (version firmada).pdf');
+    expect(signedFileName('報告.pdf', tr('en'))).toBe('document (signed version).pdf');
+    // Nothing that could be a path or a hidden trick, and never too long.
+    for (const n of [
+      '../../etc/passwd.pdf',
+      'a/b\\c.pdf',
+      'a:b*?"<>|.pdf',
+      '\u202ecod.exe.pdf',
+      'x'.repeat(400) + '.pdf',
+    ]) {
+      const out = signedFileName(n, tr('es'));
+      expect(out).toMatch(/^[A-Za-z0-9._-]+ \(version firmada\)\.pdf$/);
+      expect(out.length).toBeLessThanOrEqual(90);
+    }
+    expect(signedFileName('../../etc/passwd.pdf', tr('en'))).toBe('etc_passwd (signed version).pdf');
+  });
+
+  it('a time stamp whose certificate is revoked says so, not that it leads nowhere', async () => {
+    const v = { ...digital, timestamp: { ...digital.timestamp!, revoked: true } };
+    const en = await render(React.createElement(FirmaDetails, { v }), 'en');
+    expect(en).toContain('has its certificate revoked, so it wasn’t used');
+    expect(en).not.toContain('doesn’t lead to AC Raíz, so it wasn’t used');
   });
 
   it('firma electrónica that leads nowhere: a certificate nobody checked', async () => {
