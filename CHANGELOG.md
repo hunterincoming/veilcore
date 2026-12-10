@@ -17,6 +17,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Spanish: three places still said "ordenador" or "rellenar" (the warning after an unknown
+  sign-in, and two lines on a lab's bulk signing screen); they now say "computadora" and
+  "completar", as the glossary says. The wording test now refuses "ordenador", "móvil" and
+  "rellenar" in Spanish so they can't come back.
 - docs/device-only-records.md, "What is sent": the site's reads of a record's evidence and proof
   have gone in the body of `POST /call` since the 5 December release, not in the address; and the
   registry's host does log each request for 90 days, though the registry keeps no log of its

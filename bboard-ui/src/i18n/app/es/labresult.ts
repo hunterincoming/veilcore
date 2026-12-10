@@ -108,7 +108,7 @@ export const labresult = {
   'app.lr.form.subjectHelp':
     'Escanee el código QR junto al código de prueba en el registro de la muestra o en su etiqueta, o pegue el código (64 caracteres). También sirve un lector de códigos de barras USB: haga clic en este campo y escanee.',
   'app.lr.form.subjectBadCheck':
-    'Ese código no se leyó bien. Escanéelo de nuevo. Si un lector USB lo repite, configure el lector con la misma distribución de teclado que este ordenador.',
+    'Ese código no se leyó bien. Escanéelo de nuevo. Si un lector USB lo repite, configure el lector con la misma distribución de teclado que esta computadora.',
   'app.lr.form.subjectNotCode':
     'Eso no es un código de prueba. Escanee el código QR junto al código de prueba en el registro de la muestra o en su etiqueta, o pegue el código de 64 caracteres.',
   'app.lr.form.sampleId': 'ID de la muestra (el del remitente)',
@@ -157,7 +157,7 @@ export const labresult = {
   'app.lr.csv.template': 'Descargar una plantilla',
   'app.lr.csv.choose': 'Elegir el archivo CSV',
   'app.lr.csv.intro':
-    'Una fila por muestra y blanco. Cada fila se convierte en su propio resultado firmado. Un lector de códigos de barras USB puede rellenar la columna subject: haga clic en una celda de ella y escanee el código QR de cada muestra.',
+    'Una fila por muestra y blanco. Cada fila se convierte en su propio resultado firmado. Un lector de códigos de barras USB puede completar la columna subject: haga clic en una celda de ella y escanee el código QR de cada muestra.',
   'app.lr.csv.ready': '{ok} listos para firmar. {bad} no se firmarán: corríjalos y fírmelos de nuevo.',
   'app.lr.csv.empty': 'El archivo no tiene filas bajo su encabezado.',
   'app.lr.csv.columns':

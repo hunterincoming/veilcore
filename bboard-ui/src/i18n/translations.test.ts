@@ -381,6 +381,10 @@ describe('the glossary terms stay settled', () => {
       [/\bregistro p[uú]blico\b/i, 'an official registry in Argentina: say "listado público"'],
       [/atestaci|atestigu/i, 'attestation: "declaración firmada"'],
       [/\bañad/i, 'Argentina says "agregar"'],
+      // docs/i18n-glossary.md: computadora and celular, never ordenador or móvil; completar, not rellenar.
+      [/\bordenador(es)?\b/i, 'Argentina says "computadora"'],
+      [/\bm[oó]vil(es)?\b/i, 'Argentina says "celular" or "teléfono"'],
+      [/\brellenar\b/i, 'Argentina says "completar"'],
     ],
     de: [
       [/Inhaberschaft|Erfindungsbesitz/i, 'prior possession is "Früheres Vorliegen"'],
