@@ -70,6 +70,10 @@ export const document = {
     'Déclaration du détenteur. La date de l’enregistrement est le jour où il a été scellé, pas celle-ci.',
   'app.doc.k.productForm': 'Forme du produit',
   'app.doc.k.planVersion': 'Version du plan de culture',
+  'app.doc.k.planted': 'Date de plantation',
+  'app.doc.k.material': 'Planté à partir de',
+  'app.doc.k.materialFrom': 'Origine du matériel de multiplication',
+  'app.doc.k.materialLot': 'Lot ou étiquette du matériel de multiplication',
   'app.doc.fileSize': '{size} octets',
   'app.doc.share.title': 'Prouver que vous aviez ce fichier',
   'app.doc.share.text':
@@ -319,7 +323,7 @@ export const document = {
   'app.doc.chain.note.site': 'Site',
   'app.doc.chain.note.variety': 'Variété',
   'app.doc.chain.more.harvest-lot': 'Date de récolte et forme du produit (facultatif)',
-  'app.doc.chain.more.grow-batch': 'Version du plan de culture (facultatif)',
+  'app.doc.chain.more.grow-batch': 'Ce qui a été planté, quand, et la version du plan (facultatif)',
   'app.doc.chain.f.harvested': 'Date de récolte',
   'app.doc.chain.f.harvestedHelp':
     'Le jour de la récolte, selon votre déclaration. Elle va dans les notes. Elle ne peut pas être postérieure à aujourd’hui : la date de l’enregistrement est le jour où vous le scellez.',
@@ -336,6 +340,24 @@ export const document = {
   'app.doc.chain.form.extract': 'Extrait',
   'app.doc.chain.form.seed': 'Graines',
   'app.doc.chain.form.other': 'Autre',
+  'app.doc.chain.f.planted': 'Date de plantation',
+  'app.doc.chain.f.plantedHelp':
+    'Le jour où les graines, boutures ou plants ont été mis en terre. Votre propre déclaration ; elle va dans les notes.',
+  'app.doc.chain.f.material': 'Planté à partir de',
+  'app.doc.chain.f.materialHelp': 'Graines, boutures ou plants. Cela va dans les notes.',
+  'app.doc.chain.f.materialOther': 'Ce que c’était',
+  'app.doc.chain.f.materialFrom': 'D’où il provient',
+  'app.doc.chain.f.materialFromHelp':
+    'Vos propres plantes mères, ou qui l’a fourni et son numéro d’enregistrement, tel qu’indiqué sur ses documents. Cela va dans les notes.',
+  'app.doc.chain.f.materialLot': 'Numéro de lot ou étiquette',
+  'app.doc.chain.f.materialLotHelp':
+    'Tel qu’imprimé sur le sachet, l’étiquette ou le bon de livraison, pour pouvoir relier ce lot de culture à lui. Cela va dans les notes.',
+  'app.doc.chain.prop.seeds': 'Graines',
+  'app.doc.chain.prop.cuttings': 'Boutures',
+  'app.doc.chain.prop.seedlings': 'Plants',
+  'app.doc.chain.prop.other': 'Autre',
+  'app.doc.chain.need.planted':
+    'La date de plantation ne peut pas être postérieure à aujourd’hui, le jour où cet enregistrement est scellé.',
   'app.doc.chain.need.harvested':
     'La date de récolte ne peut pas être postérieure à aujourd’hui, le jour où cet enregistrement est scellé.',
   'app.doc.chain.titleFor.grow-batch': 'Lot de culture {id}',

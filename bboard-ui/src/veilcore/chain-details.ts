@@ -3,6 +3,14 @@
 // the cultivation plan version of a grow batch. Asked for by a cultivator working toward
 // EU GACP, which wants each lot's harvest date and form and the plan a batch was grown under.
 //
+// And what a grow batch was planted from (docs/document-chain.md, "What a batch was planted
+// from"): the planting date, the kind of planting material (seeds, cuttings, seedlings), where
+// it came from and its lot or label. Argentina's hemp rules ask a licensee to identify "el
+// origen de los Órganos de Propagación utilizados" (ARICCAME Res. 69/2026 art. 78; art. 48:
+// traceability runs from the propagation material used) and to keep, with each lot, the
+// propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12).
+// The batch's source record says which genetics; these lines say which seeds or cuttings.
+//
 // Why the notes, not new numbers. A batch's and a lot's numbers are sealed under a published
 // form (public/schemas/grow-batch-v1.json, harvest-lot-v1.json) whose id is the hash of the
 // file: a form is permanent once a record is sealed under it, and a new slot would be a new
@@ -46,6 +54,20 @@ export const PRODUCT_FORM_KEY: Readonly<Record<ProductForm, string>> = {
 /** "Other" as sealed: alone, or followed by ": " and what the holder typed. */
 export const PRODUCT_FORM_OTHER = 'Other';
 
+/**
+ * What a grow batch was planted from, as sealed (always this English), then "Other": the three
+ * kinds of "Órganos de Propagación" in Res. ARICCAME 69/2026 art. 3.12 and 41/2026 Anexo I
+ * art. 1 (semillas, plantines y esquejes).
+ */
+export const PLANTING_MATERIALS = ['Seeds', 'Cuttings', 'Seedlings'] as const;
+export type PlantingMaterial = (typeof PLANTING_MATERIALS)[number];
+/** The key each listed material's words are under on the screens (app.doc.chain.prop.<key>). */
+export const PLANTING_MATERIAL_KEY: Readonly<Record<PlantingMaterial, string>> = {
+  Seeds: 'seeds',
+  Cuttings: 'cuttings',
+  Seedlings: 'seedlings',
+};
+
 export type ChainDetails = {
   /** A harvest lot's harvest date, YYYY-MM-DD. */
   readonly harvested?: string;
@@ -53,6 +75,14 @@ export type ChainDetails = {
   readonly productForm?: string;
   /** A grow batch's cultivation plan version, as the holder wrote it. */
   readonly planVersion?: string;
+  /** A grow batch's planting date, YYYY-MM-DD: when the seeds, cuttings or seedlings went in. */
+  readonly planted?: string;
+  /** What a grow batch was planted from, as sealed: a listed material, "Other", or "Other: <typed>". */
+  readonly material?: string;
+  /** Where the planting material came from: the holder's own mother plants, or a supplier and their number. */
+  readonly materialFrom?: string;
+  /** The planting material's lot number or label, as the supplier's packet, tag or delivery note shows it. */
+  readonly materialLot?: string;
 };
 export type ChainDetailField = keyof ChainDetails;
 
@@ -61,7 +91,17 @@ export const CHAIN_DETAIL_LABELS: readonly (readonly [ChainDetailField, string, 
   ['harvested', 'Harvest date: ', 'harvest-lot'],
   ['productForm', 'Product form: ', 'harvest-lot'],
   ['planVersion', 'Cultivation plan version: ', 'grow-batch'],
+  // Added 10 Dec 2026, after the plan version, so a batch sealed before reads exactly as it did.
+  // An app from before then stops at the first of these, and shows the block as the holder's
+  // own notes: nothing is misread, by any version.
+  ['planted', 'Planting date: ', 'grow-batch'],
+  ['material', 'Propagation material: ', 'grow-batch'],
+  ['materialFrom', 'Propagation material from: ', 'grow-batch'],
+  ['materialLot', 'Propagation material lot: ', 'grow-batch'],
 ];
+
+/** The details that are dates: sealed and read only as a real calendar day. */
+const DATE_FIELDS: readonly ChainDetailField[] = ['harvested', 'planted'];
 
 /** The most characters kept per value. */
 export const CHAIN_DETAIL_MAX = 200;
@@ -80,6 +120,8 @@ export const localDay = (now: Date = new Date()): string =>
 
 /** Whether a harvest date can be sealed on `today`: a real day, and not after the day it is sealed. */
 export const harvestDateOk = (day: string, today: string = localDay()): boolean => isCalendarDay(day) && day <= today;
+/** Whether a planting date can be sealed on `today`: the same rule as a harvest date. */
+export const plantedDateOk = harvestDateOk;
 
 /** A product form as sealed, from the choice and, for "Other", what was typed. '' for no choice. */
 export const productFormValue = (choice: string, other: string): string => {
@@ -87,6 +129,25 @@ export const productFormValue = (choice: string, other: string): string => {
   if (choice !== PRODUCT_FORM_OTHER) return '';
   const typed = flattenAnswer(other).slice(0, CHAIN_DETAIL_MAX - PRODUCT_FORM_OTHER.length - 2);
   return typed ? `${PRODUCT_FORM_OTHER}: ${typed}` : PRODUCT_FORM_OTHER;
+};
+
+/** What a batch was planted from, as sealed, from the choice and, for "Other", what was typed. '' for no choice. */
+export const plantingMaterialValue = (choice: string, other: string): string => {
+  if ((PLANTING_MATERIALS as readonly string[]).includes(choice)) return choice;
+  if (choice !== PRODUCT_FORM_OTHER) return '';
+  const typed = flattenAnswer(other).slice(0, CHAIN_DETAIL_MAX - PRODUCT_FORM_OTHER.length - 2);
+  return typed ? `${PRODUCT_FORM_OTHER}: ${typed}` : PRODUCT_FORM_OTHER;
+};
+
+/** A sealed planting material read back: a listed one (to show in the visitor's language), "Other" with what was typed, or text as written. */
+export const readPlantingMaterial = (
+  v: string,
+): { readonly listed: PlantingMaterial } | { readonly other: string } | { readonly text: string } => {
+  const listed = PLANTING_MATERIALS.find((f) => f === v);
+  if (listed) return { listed };
+  if (v === PRODUCT_FORM_OTHER) return { other: '' };
+  if (v.startsWith(`${PRODUCT_FORM_OTHER}: `)) return { other: v.slice(PRODUCT_FORM_OTHER.length + 2).trim() };
+  return { text: v };
 };
 
 /** A sealed product form read back: a listed form (to show in the visitor's language), "Other" with what was typed, or text as written. */
@@ -106,7 +167,7 @@ export const chainDetailLines = (kind: DocumentKind, d: ChainDetails | undefined
     ? CHAIN_DETAIL_LABELS.flatMap(([k, label, of]) => {
         if (of !== kind) return [];
         const v = flattenAnswer(d[k]).slice(0, CHAIN_DETAIL_MAX);
-        if (!v || (k === 'harvested' && !isCalendarDay(v))) return [];
+        if (!v || (DATE_FIELDS.includes(k) && !isCalendarDay(v))) return [];
         return [`${label}${v}`];
       })
     : [];
@@ -148,7 +209,7 @@ export const parseChainDetails = (
     const hit = CHAIN_DETAIL_LABELS.find(([, label, of]) => of === kind && lines[i].startsWith(label));
     if (!hit || out[hit[0]] !== undefined) break;
     const v = lines[i].slice(hit[1].length).trim();
-    if (!v || (hit[0] === 'harvested' && !isCalendarDay(v))) break;
+    if (!v || (DATE_FIELDS.includes(hit[0]) && !isCalendarDay(v))) break;
     out[hit[0]] = v;
   }
   const ended = i === lines.length || lines[i] === '';
@@ -163,4 +224,4 @@ export const parseChainDetails = (
 };
 
 /** Whether any detail was read. */
-export const hasChainDetails = (d: ChainDetails): boolean => !!(d.harvested || d.productForm || d.planVersion);
+export const hasChainDetails = (d: ChainDetails): boolean => CHAIN_DETAIL_LABELS.some(([k]) => !!d[k]);

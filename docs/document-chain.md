@@ -119,6 +119,39 @@ it, that it is the holder's statement and not the record's date.
 - The sheet made in the browser (below) is unchanged: it stays "version 1", the same bytes for the
   same details, and doesn't carry these. The sealed notes do.
 
+### What a batch was planted from (10 Dec 2026)
+
+Status: built with unit tests and a browser test against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+Argentina's rules for hemp licensees (ARICCAME Res. 69/2026) ask a licensee to identify "el
+origen de los Órganos de Propagación utilizados" (art. 78), say traceability runs from the
+propagation material used (art. 48), and list, among the data kept with each lot, the
+propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12). Res.
+41/2026 (Anexo I art. 12.5) asks a propagation-material licensee for records that show origin.
+The grow batch's source record already says which genetics; these say which seeds, cuttings
+or seedlings, from where.
+
+| Detail | On | How it is typed | Sealed in the notes as |
+|---|---|---|---|
+| Planting date | grow batch | a date picker; refused when later than today | `Planting date: 2026-08-01` |
+| Planted from | grow batch | seeds, cuttings, seedlings, or other (then typed) | `Propagation material: Cuttings`, or `Propagation material: Other: tissue culture` |
+| Where it came from | grow batch | free text, one line: own mother plants, or the supplier and their registration number | `Propagation material from: …` |
+| Its lot number or label | grow batch | free text, one line, as on the packet, tag or delivery note | `Propagation material lot: …` |
+
+Same rules as the details above: optional, under the same fold (its button now names them),
+the holder's own statement, fixed English labels shown in the reader's language, sealed after
+"Cultivation plan version" so a batch sealed before reads exactly as it did. An app from before
+this change stops at the first new label and shows the block as the holder's notes, so nothing
+is misread. They show on the record's page, on a document check page when the holder put the
+fields in the link, and under the batch in the pack for the authority. The "Where it came from"
+box is checked for what looks like a person's details, like the other typed fields.
+
+This is not the movement record: transport guides (TAD) and plant health documents (DTV-e) stay
+in the State's systems. It lets a grower show what they recorded about the material a batch
+came from, with a date on Midnight. It is the grower's own statement, not proof that the
+material came from there.
+
 ### The file
 
 A document record needs at least one file. That rule is not weakened. Two ways to meet it:

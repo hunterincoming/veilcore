@@ -69,6 +69,10 @@ export const document = {
     'Declaración de quien lo selló. La fecha del registro es el día en que se selló, no esta.',
   'app.doc.k.productForm': 'Forma del producto',
   'app.doc.k.planVersion': 'Versión del plan de cultivo',
+  'app.doc.k.planted': 'Fecha de siembra o plantación',
+  'app.doc.k.material': 'Material de propagación',
+  'app.doc.k.materialFrom': 'Origen del material de propagación',
+  'app.doc.k.materialLot': 'Lote o estampilla del material de propagación',
   'app.doc.fileSize': '{size} bytes',
   'app.doc.share.title': 'Demostrar que tenía este archivo',
   'app.doc.share.text':
@@ -312,7 +316,7 @@ export const document = {
   'app.doc.chain.note.site': 'Sitio',
   'app.doc.chain.note.variety': 'Variedad',
   'app.doc.chain.more.harvest-lot': 'Fecha de cosecha y forma del producto (opcional)',
-  'app.doc.chain.more.grow-batch': 'Versión del plan de cultivo (opcional)',
+  'app.doc.chain.more.grow-batch': 'Qué se plantó, cuándo y versión del plan (opcional)',
   'app.doc.chain.f.harvested': 'Fecha de cosecha',
   'app.doc.chain.f.harvestedHelp':
     'El día de la cosecha, según lo declara usted. Va en las notas. No puede ser posterior a hoy: la fecha del registro es el día en que lo sella.',
@@ -328,6 +332,24 @@ export const document = {
   'app.doc.chain.form.extract': 'Extracto',
   'app.doc.chain.form.seed': 'Semilla',
   'app.doc.chain.form.other': 'Otra',
+  'app.doc.chain.f.planted': 'Fecha de siembra o plantación',
+  'app.doc.chain.f.plantedHelp':
+    'El día en que se sembraron las semillas o se plantaron los esquejes o plantines. Es su propia declaración; va en las notas.',
+  'app.doc.chain.f.material': 'Material de propagación',
+  'app.doc.chain.f.materialHelp': 'Semillas, esquejes o plantines. Va en las notas.',
+  'app.doc.chain.f.materialOther': 'Qué fue',
+  'app.doc.chain.f.materialFrom': 'De dónde vino',
+  'app.doc.chain.f.materialFromHelp':
+    'De sus propias plantas madre, o quién se lo proveyó y su número de inscripción (por ejemplo, en el RNCyFS), como figura en su documentación. Va en las notas.',
+  'app.doc.chain.f.materialLot': 'Número de lote o estampilla',
+  'app.doc.chain.f.materialLotHelp':
+    'Como figura en el envase, el rótulo o el remito, para poder vincular este lote de cultivo con él. Va en las notas.',
+  'app.doc.chain.prop.seeds': 'Semillas',
+  'app.doc.chain.prop.cuttings': 'Esquejes',
+  'app.doc.chain.prop.seedlings': 'Plantines',
+  'app.doc.chain.prop.other': 'Otro',
+  'app.doc.chain.need.planted':
+    'La fecha de siembra o plantación no puede ser posterior a hoy, el día en que se sella este registro.',
   'app.doc.chain.need.harvested':
     'La fecha de cosecha no puede ser posterior a hoy, el día en que se sella este registro.',
   'app.doc.chain.titleFor.grow-batch': 'Lote de cultivo {id}',

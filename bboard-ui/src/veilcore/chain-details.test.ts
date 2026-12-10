@@ -8,15 +8,21 @@ import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   CHAIN_DETAIL_LABELS,
+  PLANTING_MATERIALS,
+  PLANTING_MATERIAL_KEY,
   PRODUCT_FORMS,
   PRODUCT_FORM_KEY,
   chainDetailNotes,
   guardChainNotes,
   harvestDateOk,
+  hasChainDetails,
   isCalendarDay,
   localDay,
   parseChainDetails,
+  plantedDateOk,
+  plantingMaterialValue,
   productFormValue,
+  readPlantingMaterial,
   readProductForm,
 } from './chain-details';
 import { chainNotes } from './document-chain';
@@ -30,7 +36,7 @@ import { appEs } from '../i18n/app/es';
 import { appFr } from '../i18n/app/fr';
 import { appJa } from '../i18n/app/ja';
 import { PackDocument, detailLinesOf } from '../components/authority-pack/PackDocument';
-import { productFormWords } from '../components/document/DocumentParts';
+import { plantingMaterialWords, productFormWords } from '../components/document/DocumentParts';
 
 const LANGS = {
   en: enT,
@@ -87,6 +93,86 @@ describe('a product form', () => {
       expect(productFormWords('Kief', tr), lang).toBe('Kief');
     }
     expect(Object.keys(PRODUCT_FORM_KEY)).toEqual([...PRODUCT_FORMS]);
+  });
+});
+
+// Res. ARICCAME 69/2026 art. 78: "el origen de los Órganos de Propagación utilizados"; Anexo V
+// arts. 4, 6 and 12: the propagation material and variety used, and the planting date.
+describe('what a grow batch was planted from', () => {
+  it('the three kinds of propagation material, sealed in fixed English, then "Other"', () => {
+    expect([...PLANTING_MATERIALS]).toEqual(['Seeds', 'Cuttings', 'Seedlings']);
+    expect(plantingMaterialValue('Cuttings', 'ignored')).toBe('Cuttings');
+    expect(plantingMaterialValue('Other', ' tissue\nculture ')).toBe('Other: tissue culture');
+    expect(plantingMaterialValue('Other', '')).toBe('Other');
+    expect(plantingMaterialValue('', 'anything')).toBe('');
+    expect(plantingMaterialValue('Dried flower', '')).toBe('');
+    expect(readPlantingMaterial('Seedlings')).toEqual({ listed: 'Seedlings' });
+    expect(readPlantingMaterial('Other: tissue culture')).toEqual({ other: 'tissue culture' });
+    expect(readPlantingMaterial('Clones')).toEqual({ text: 'Clones' });
+    expect(Object.keys(PLANTING_MATERIAL_KEY)).toEqual([...PLANTING_MATERIALS]);
+  });
+
+  it('each kind has words in all five languages, distinct; Spanish says semillas, esquejes, plantines', () => {
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      const words = PLANTING_MATERIALS.map((m) => plantingMaterialWords(m, tr));
+      expect(new Set(words).size, lang).toBe(PLANTING_MATERIALS.length);
+      for (const w of words) expect(w, lang).not.toMatch(/app\.doc/);
+      expect(plantingMaterialWords('Other: tissue culture', tr), lang).toBe(
+        `${tr.t('app.doc.chain.prop.other')}: tissue culture`,
+      );
+    }
+    expect(PLANTING_MATERIALS.map((m) => plantingMaterialWords(m, LANGS.es))).toEqual([
+      'Semillas',
+      'Esquejes',
+      'Plantines',
+    ]);
+  });
+
+  it('a planting date: a real day, not after the day the record is sealed', () => {
+    expect(plantedDateOk('2026-12-10', '2026-12-10')).toBe(true);
+    expect(plantedDateOk('2026-12-11', '2026-12-10')).toBe(false);
+    expect(plantedDateOk('2026-02-30', '2026-12-10')).toBe(false);
+  });
+
+  it('sealed after the plan version, read back whole', () => {
+    const d = {
+      planVersion: 'v3',
+      planted: '2026-08-01',
+      material: 'Cuttings',
+      materialFrom: 'Own mother plants,\nroom 1',
+      materialLot: 'M-07',
+    };
+    const notes = chainDetailNotes('grow-batch', d, 'Site: Room 2');
+    expect(notes).toBe(
+      'Cultivation plan version: v3\nPlanting date: 2026-08-01\nPropagation material: Cuttings\n' +
+        'Propagation material from: Own mother plants, room 1\nPropagation material lot: M-07\n\nSite: Room 2',
+    );
+    expect(parseChainDetails('grow-batch', notes)).toEqual({
+      details: { ...d, materialFrom: 'Own mother plants, room 1' },
+      rest: 'Site: Room 2',
+    });
+    expect(hasChainDetails(parseChainDetails('grow-batch', notes).details)).toBe(true);
+    // Never on a harvest lot.
+    expect(chainDetailNotes('harvest-lot', { material: 'Seeds', planted: '2026-08-01' }, '')).toBe('');
+  });
+
+  it('only some given: only those lines; a planting date that is not a real day is left out', () => {
+    expect(chainDetailNotes('grow-batch', { materialLot: 'INASE-0042', planted: '2026-02-30' }, '')).toBe(
+      'Propagation material lot: INASE-0042',
+    );
+    const forged = 'Planting date: last spring\n\nNotes.';
+    expect(parseChainDetails('grow-batch', forged)).toEqual({ details: {}, rest: forged });
+  });
+
+  it('a batch sealed before keeps reading exactly as it did', () => {
+    const before = 'Cultivation plan version: v3\n\nSite: Room 2';
+    expect(parseChainDetails('grow-batch', before)).toEqual({ details: { planVersion: 'v3' }, rest: 'Site: Room 2' });
+  });
+
+  it('the holder’s own notes can’t pose as one of these lines', () => {
+    const own = 'Propagation material from: someone I made up';
+    expect(chainDetailNotes('grow-batch', {}, own)).toBe(`Notes:\n${own}`);
+    expect(parseChainDetails('grow-batch', `Notes:\n${own}`).details).toEqual({});
   });
 });
 
@@ -148,6 +234,10 @@ describe('sealed into the notes, and read back', () => {
       'harvest-lot:Harvest date: ',
       'harvest-lot:Product form: ',
       'grow-batch:Cultivation plan version: ',
+      'grow-batch:Planting date: ',
+      'grow-batch:Propagation material: ',
+      'grow-batch:Propagation material from: ',
+      'grow-batch:Propagation material lot: ',
     ]);
   });
 });
@@ -210,6 +300,27 @@ describe('in the pack for the authority', () => {
       expect(html.match(/data-pack-detail=""/g), lang).toHaveLength(3);
       expect(html, lang).toContain(lang === 'es' ? '08/09/2026' : '2026-09-08');
     }
+  });
+
+  it('what a batch was planted from, in the pack’s language', () => {
+    const planted = rec(
+      'B-2',
+      'grow-batch',
+      chainDetailNotes(
+        'grow-batch',
+        { planted: '2026-08-01', material: 'Seeds', materialFrom: 'Semillería (RNCyFS 1234)', materialLot: 'L-77' },
+        '',
+      ),
+      [],
+    );
+    for (const [lang, tr] of Object.entries(LANGS))
+      expect(detailLinesOf(planted, tr), lang).toEqual([
+        tr.t('app.pack.doc.planted', { date: lang === 'es' ? '01/08/2026' : '2026-08-01' }),
+        tr.t('app.pack.doc.material', { material: plantingMaterialWords('Seeds', tr) }),
+        tr.t('app.pack.doc.materialFrom', { from: 'Semillería (RNCyFS 1234)' }),
+        tr.t('app.pack.doc.materialLot', { lot: 'L-77' }),
+      ]);
+    expect(detailLinesOf(planted, LANGS.es)[1]).toBe('Material de propagación: Semillas');
   });
 
   it('a record with none, or another document: no lines', () => {

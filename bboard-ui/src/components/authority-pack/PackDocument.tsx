@@ -29,7 +29,7 @@ import {
 import { isKeptOnDeviceOnly, type StrainRecord } from '../../veilcore/records';
 import { documentKindOf } from '../../veilcore/document-kind';
 import { parseChainDetails } from '../../veilcore/chain-details';
-import { productFormWords, seen } from '../document/DocumentParts';
+import { plantingMaterialWords, productFormWords, seen } from '../document/DocumentParts';
 import { CODE_FONT } from '../../config/theme';
 
 /** A string as a CSS string literal: quotes, backslashes, line breaks and "<" escaped. */
@@ -373,8 +373,9 @@ const figuresOf = (r: StrainRecord, tr: Translator): React.ReactNode => {
 
 /**
  * A batch's or lot's details that are not counts, sealed at the start of its notes
- * (chain-details.ts): the cultivation plan version, the harvest date and the product form. Each
- * the holder's statement; a harvest date is not the record's date.
+ * (chain-details.ts): the cultivation plan version, what a batch was planted from and when, the
+ * harvest date and the product form. Each the holder's statement; a harvest or planting date is
+ * not the record's date.
  */
 export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
   const kind = documentKindOf(r);
@@ -382,6 +383,10 @@ export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
   const { details: d } = parseChainDetails(kind, r.notes);
   return [
     ...(d.planVersion ? [tr.t('app.pack.doc.plan', { plan: seen(d.planVersion) })] : []),
+    ...(d.planted ? [tr.t('app.pack.doc.planted', { date: packDay(d.planted, tr.lang) })] : []),
+    ...(d.material ? [tr.t('app.pack.doc.material', { material: plantingMaterialWords(d.material, tr) })] : []),
+    ...(d.materialFrom ? [tr.t('app.pack.doc.materialFrom', { from: seen(d.materialFrom) })] : []),
+    ...(d.materialLot ? [tr.t('app.pack.doc.materialLot', { lot: seen(d.materialLot) })] : []),
     ...(d.harvested ? [tr.t('app.pack.doc.harvested', { date: packDay(d.harvested, tr.lang) })] : []),
     ...(d.productForm ? [tr.t('app.pack.doc.form', { form: productFormWords(d.productForm, tr) })] : []),
   ];
