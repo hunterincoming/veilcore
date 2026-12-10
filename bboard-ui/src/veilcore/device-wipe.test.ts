@@ -364,6 +364,7 @@ const fakeWindow = (locks?: ReturnType<typeof fakeLocks>) => {
     }
   }
   const local = new FakeStorage();
+  const session = new FakeStorage();
   const listeners = new Map<string, (e: unknown) => void>();
   const location = { replaced: [] as string[], reloads: 0 };
   const w = {
@@ -381,6 +382,7 @@ const fakeWindow = (locks?: ReturnType<typeof fakeLocks>) => {
     navigator: { sendBeacon: () => true, ...(locks ? { locks } : {}) },
     Storage: FakeStorage,
     localStorage: local,
+    sessionStorage: session,
     indexedDB: { open: () => ({}), deleteDatabase: (name: string) => ({ deleted: name }) },
     addEventListener: (t: string, f: (e: unknown) => void) => void listeners.set(t, f),
     removeEventListener: (t: string) => void listeners.delete(t),
@@ -389,7 +391,30 @@ const fakeWindow = (locks?: ReturnType<typeof fakeLocks>) => {
       reload: () => void location.reloads++,
     },
   };
-  return { w: w as unknown as Window & typeof globalThis, timers, local, listeners, location };
+  return { w: w as unknown as Window & typeof globalThis, timers, local, session, listeners, location };
+};
+
+/** What one tab keeps in its own session storage while it has the old set open. */
+const tabSession = (f: ReturnType<typeof fakeWindow>) => {
+  for (const [k, v] of [
+    ['veilcore.record-watch.v1', '{"found":{"VEIL-OLD":{}}}'],
+    ['veilcore:intake', '{"allowed":["VEIL-OLD"]}'],
+    ['veilcore:backup-return', '/record/VEIL-OLD'],
+    ['veilcore.verifier-challenges.v1', 'x'],
+    ['veilcore.in-app-notice.closed', '1'],
+    ['another-site-thing', 'kept'],
+  ])
+    f.session.map.set(k, v);
+};
+/** What is left in that tab's session storage at the moment it leaves. */
+const atLeave = (f: ReturnType<typeof fakeWindow>) => {
+  const seen: string[][] = [];
+  const keys = () => seen.push([...f.session.map.keys()]);
+  const l = f.w.location as unknown as { replace: (u: string) => void; reload: () => void };
+  const [replace, reload] = [l.replace, l.reload];
+  l.replace = (u) => (keys(), replace(u));
+  l.reload = () => (keys(), reload());
+  return seen;
 };
 
 describe('other tabs (review of PR 319)', () => {
@@ -692,6 +717,100 @@ describe('other tabs (review of PR 319)', () => {
     expect([...fr.local.map.keys()]).toEqual(['veilcore.lang']);
     expect(r.isFrozen()).toBe(false);
     stopR();
+  });
+
+  it('a tab that stops for a wipe removes its own VeilCore session entries before it leaves', async () => {
+    // The wipe clears only the wiping tab's session storage; this tab's own outlives its reload.
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    tabSession(fb);
+    const seen = atLeave(fb);
+    const stop = b.watchForWipe(fb.w);
+    vi.resetModules();
+    const other = await import('./device-wipe');
+    other.announceWipe('wipe', 'remove');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(b.isFrozen()).toBe(true);
+    fb.local.map.clear(); // the wipe, while this tab waits: its key went, and the guards are on
+    other.announceWipe('wiped', 'remove');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fb.location.replaced).toEqual(['/']);
+    // Gone before the page moved on; another site's entry in the same tab stays.
+    expect(seen).toEqual([['another-site-thing']]);
+    stop();
+  });
+
+  it('a tab that only sees its holder key go clears them too, before its reload', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    tabSession(fb);
+    const seen = atLeave(fb);
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.clear();
+    fb.listeners.get('storage')!({
+      key: b.HOLDER_ENTRY,
+      oldValue: 'ab'.repeat(32),
+      newValue: null,
+      storageArea: fb.local,
+    });
+    for (const run of fb.timers.values()) run();
+    expect(seen).toEqual([['another-site-thing']]);
+    stop();
+  });
+
+  it('a tab whose key was replaced elsewhere (a restore, a change of the locks, a new set) clears them too', async () => {
+    // A wipe then a first record, and a restore, leave the same thing behind: another key than
+    // the one in hand. The tab can't tell them apart, and its entries are the old set's either way.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    tabSession(fb);
+    const seen = atLeave(fb);
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.set('veilcore.holder.v1', 'cd'.repeat(32));
+    await expect(fb.w.fetch('https://registry.invalid/api/records')).rejects.toThrow();
+    expect(b.isFrozen()).toBe(true);
+    for (const run of fb.timers.values()) run();
+    expect(seen).toEqual([['another-site-thing']]);
+    // The new set's key is left where it is.
+    expect(fb.local.map.get('veilcore.holder.v1')).toBe('cd'.repeat(32));
+    stop();
+  });
+
+  it('a tab opened mid-wipe clears what it was opened with, before it reloads', async () => {
+    // A duplicated tab starts with a copy of the other tab's session storage.
+    const locks = fakeLocks();
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    const stopA = a.watchForWipe(fa.w);
+    await a.beginWipe('start-over', fa.w);
+    vi.resetModules();
+    const c = await import('./device-wipe');
+    const fc = fakeWindow(locks);
+    tabSession(fc);
+    const seen = atLeave(fc);
+    const stopC = c.watchForWipe(fc.w);
+    await c.wipeChecked();
+    a.endWipe();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(seen).toEqual([['another-site-thing']]);
+    stopA();
+    stopC();
+  });
+
+  it('a tab that is still running keeps its session entries', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    tabSession(fb);
+    const stop = b.watchForWipe(fb.w);
+    fb.listeners.get('storage')!({ key: 'veilcore.role.v1', oldValue: 'a', newValue: null, storageArea: fb.local });
+    expect(b.isFrozen()).toBe(false);
+    expect(fb.session.map.size).toBe(6);
+    stop();
   });
 
   it('a tab whose own holder key changes in this tab keeps going', async () => {

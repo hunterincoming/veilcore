@@ -14,7 +14,7 @@ export const watch = {
   'app.watch.step.you':
     'Si lo hizo usted, en otro dispositivo o con la herramienta de línea de comandos de VeilCore, no pasa nada.',
   'app.watch.step.copy':
-    'Si no fue usted, puede que alguien tenga una copia de las claves de este navegador o de un archivo de copia de seguridad. Deje de usar este ordenador para VeilCore hasta que lo hayan revisado, y no escriba en él su hoja de recuperación.',
+    'Si no fue usted, puede que alguien tenga una copia de las claves de este navegador o de un archivo de copia de seguridad. Deje de usar esta computadora para VeilCore hasta que la hayan revisado, y no escriba en ella su hoja de recuperación.',
   'app.watch.step.files': 'Guarde sus archivos de copia de seguridad sin conexión y póngale una contraseña a cada uno.',
   'app.watch.step.date': 'La fecha en que se selló por primera vez su registro sigue en la red. Nadie puede cambiarla.',
   'app.watch.step.help':
