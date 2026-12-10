@@ -233,10 +233,8 @@ describe('the review of #325: none of these is a green firma digital', () => {
     const total = pdf.length + tail.length;
     const forged = cat(pdf, enc.encode(tail.replace('XXXXXXXXXX', String(total - c).padEnd(10, ' '))));
     const r = await one(forged);
-    expect(r.map((x) => [x.status, x.whole])).toEqual([
-      ['digital', false],
-      ['broken', true],
-    ]);
+    expect(r.map((x) => [x.status, x.whole])).toEqual([['digital', false]]);
+    // A /ByteRange whose dictionary's /Contents isn't its gap is no signature (#329): not read.
   });
 
   it('a CRL from a certifier not allowed to sign lists never says "not revoked", but its "revoked" counts', async () => {

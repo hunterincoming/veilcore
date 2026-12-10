@@ -152,8 +152,21 @@ describe('the firma digital line', () => {
     expect(signedFileName('informe.PDF', tr('en'))).toBe('informe (signed version).pdf');
     expect(signedFileName('informe.pdf', tr('es'))).toBe('informe (version firmada).pdf');
     expect(signedFileName('informe.pdf', tr('ja'))).toBe('informe (signed version).pdf');
-    expect(signedFileName('análisis ñ.pdf', tr('es'))).toBe('analisis n (version firmada).pdf');
+    expect(signedFileName('análisis ñ.pdf', tr('es'))).toBe('analisis_n (version firmada).pdf');
     expect(signedFileName('報告.pdf', tr('en'))).toBe('document (signed version).pdf');
+    // Nothing that could be a path or a hidden trick, and never too long.
+    for (const n of [
+      '../../etc/passwd.pdf',
+      'a/b\\c.pdf',
+      'a:b*?"<>|.pdf',
+      '\u202ecod.exe.pdf',
+      'x'.repeat(400) + '.pdf',
+    ]) {
+      const out = signedFileName(n, tr('es'));
+      expect(out).toMatch(/^[A-Za-z0-9._-]+ \(version firmada\)\.pdf$/);
+      expect(out.length).toBeLessThanOrEqual(90);
+    }
+    expect(signedFileName('../../etc/passwd.pdf', tr('en'))).toBe('etc_passwd (signed version).pdf');
   });
 
   it('a time stamp whose certificate is revoked says so, not that it leads nowhere', async () => {

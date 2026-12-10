@@ -20,6 +20,12 @@ screens: `components/document/FirmaParts.tsx`.
    P-256/P-384; SHA-256/384/512). So the signed document has not changed since it was signed.
    The message digest must be the only value of its attribute (as must the content type and
    signing time): with two, which one was meant is a guess, and the signature isn't read.
+   The `/ByteRange` that says which bytes are signed must itself be signed (its text inside the
+   signed bytes), and must sit at the top level of the one dictionary whose `/Contents` is exactly
+   the gap, a dictionary that is signed but for the gap. Otherwise someone could move the gap's
+   hex inside the signed bytes (into a page's content, hiding part of it) and write a new
+   `/ByteRange` after the file describing that rearrangement: the digest would still match
+   (signature wrapping, Mladenov et al., CCS 2019). Such a file shows no signature at all.
    If bytes were added after signing (an incremental save), that is said: the signed part is
    unchanged, the whole file is not what was signed. Unless what was added is only further
    signatures, document timestamps or long-term validation data: see "Signed again, or given
@@ -236,7 +242,10 @@ annotation, revocation data that is a form, a very long token, and the `/DSS` si
 the second review: references with comments inside, leading zeros, `+99 0 R`, `99 0R` and a
 stray `R`, a resource the content stream draws filled in later, a reference in a trailer, an
 object stream, untyped annotations pulled into an appearance, a 300,000-entry table, and a
-`/DSS` that loses entries. `review-329c-attacks.test.ts` keeps the third review: a page in no
+`/DSS` that loses entries. `review-329d-attacks.test.ts` keeps the fourth review: signature
+wrapping, with the gap moved into the page content, as the page's `/Contents`, or before the table
+with a fake `/ByteRange` in a later stream, and a `/ByteRange` in another dictionary than the gap's;
+none is read as a signature. `review-329c-attacks.test.ts` keeps the third review: a page in no
 table, two entries at one offset, a page written inside a `/DSS` stream, a reference to a missing
 object on a page or on `/Pages`, object 0 in use, an inline image naming a colour space by a
 missing number; each stays amber, and the version that was signed is the signed file, byte for

@@ -15,7 +15,7 @@ import type { AppKey } from '../../i18n/app/en';
 import type { FirmaResult, NotDigitalReason, PdfCheck, Revocation } from '../../veilcore/firma-digital/verify';
 import { LICENSED_LIST_DATE, isLicensedName } from '../../veilcore/firma-digital/certifiers';
 import { oneLine } from '../../veilcore/evidence/words';
-import { download } from '../lab/download';
+import { download, fileSafe } from '../lab/download';
 
 /** What a line shows: always from a check of the file in this browser, never from sealed notes. */
 export type FirmaView = {
@@ -257,7 +257,8 @@ const ascii = (s: string) =>
  * English words.
  */
 export const signedFileName = (name: string, tr: Translator): string => {
-  const plain = ascii(name.replace(/\.pdf$/i, '')).trim();
+  // Only letters, digits, . _ -: no path, no / \ : * ? " < > |, no control or direction marks.
+  const plain = fileSafe(ascii(name.replace(/\.pdf$/i, '')).trim()).replace(/^[._]+/, '');
   const stem = /[A-Za-z0-9]/.test(plain) ? plain : 'document';
   const mine = ascii(tr.t('app.doc.firma.signedFile', { name: 'NAMEHERE' }));
   return `${mine.includes('_') ? `${stem} (signed version)` : mine.replace('NAMEHERE', stem)}.pdf`;

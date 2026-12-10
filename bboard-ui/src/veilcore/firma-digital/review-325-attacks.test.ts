@@ -238,10 +238,8 @@ describe('attacks', () => {
       'A10 wrap:',
       r.map((x) => x.status + '/whole=' + x.whole),
     );
-    expect(r.map((x) => [x.status, x.whole])).toEqual([
-      ['digital', false],
-      ['broken', true],
-    ]);
+    expect(r.map((x) => [x.status, x.whole])).toEqual([['digital', false]]);
+    // A /ByteRange whose dictionary's /Contents isn't its gap is no signature (#329): not read.
     expect(r[0].laterOnly).toBeUndefined();
   });
 });

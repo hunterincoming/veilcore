@@ -154,7 +154,7 @@ test('firma digital (a test root, put in this browser by the test build only): g
   context,
 }) => {
   const errors = watch(page);
-  await standIn(page);
+  const held = await standIn(page);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const pki = await testPki();
   // The e2e build reads a test root from here (verify.ts e2eTrust); no other build has that code.
@@ -259,5 +259,10 @@ test('firma digital (a test root, put in this browser by the test build only): g
   expect(Buffer.compare(savedEs.bytes, signedClassic)).toBe(0);
   if (process.env.E2E_SHOTS)
     await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-later-check-es-390.png'), fullPage: true });
+  // No request carried any of the PDFs: each file's signature is nowhere in what was sent.
+  for (const pdf of [report, added, later]) {
+    const hex = pdf.toString('latin1').match(/\/Contents <([0-9a-f]{64})/)![1];
+    expect(held.bodies.some((b) => b.includes(hex))).toBe(false);
+  }
   expectNoErrors(errors);
 });

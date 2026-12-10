@@ -56,7 +56,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   of the version that was signed, and a new button, "Save the signed version", saves exactly that
   file to open and read. When only signatures, time stamps or certificate data were added (proved,
   with safety nets against how PDF viewers repair files), the line is blue and says what was
-  added; otherwise it stays amber. All five languages (#329).
+  added; otherwise it stays amber. This also fixes a case on veilcore.org since the firma digital
+  check went live: a signed file whose signature had been rearranged (signature wrapping) could
+  show as signed over the whole file while part of its content was hidden; it could hide content,
+  never add any. Such a file now shows no signature. All five languages (#329).
 
 ## 9 Dec 2026: veilcore.org release `72797f8`
 
