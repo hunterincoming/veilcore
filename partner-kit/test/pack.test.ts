@@ -34,6 +34,8 @@ const ALLOWED = [
   /^dist\/veilcore-keys\.js$/,
   /^dist\/managed\/(veilcore|veilcore-claims)\/contract\/index\.(js|js\.map|d\.ts)$/,
   /^dist\/types\/(partner-kit|api|contract|bboard-cli)\/src\/[A-Za-z0-9/_-]+\.d\.ts$/,
+  // The one credential rule src/terminal.ts shares with the `partner-kit check` command.
+  /^dist\/types\/partner-kit\/record-check\/src\/credentials\.d\.ts$/,
 ];
 
 describe('npm pack', () => {

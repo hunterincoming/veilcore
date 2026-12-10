@@ -344,7 +344,8 @@ read the answer.
 blockfrost.io), unless you give `--indexer`. The command asks for it and hides what you type or
 paste. Never put the id after the command: your shell would keep it in its history file. The
 command refuses `--blockfrost-project-id`, and an `--indexer` address with a project id or key
-in it, without repeating what you typed; if you typed an id there, change it at blockfrost.io
+in it (as `project_id=`, `project-id=`, `api-key=`, `x-api-key=` and the like, or before an
+`@`), without repeating what you typed; if you typed an id there, change it at blockfrost.io
 and clear that line from your shell history. To give it without the question (macOS or Linux),
 set it hidden first:
 
