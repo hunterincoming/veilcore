@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Partner kit: the `partner-kit check` command no longer takes a Blockfrost project id after the
+  command, where your computer's command history would keep it. It asks for the id in a hidden
+  question, or reads it from a variable (`BLOCKFROST_PROJECT_ID`), refuses
+  `--blockfrost-project-id` and an indexer address with an id in it, and never prints the id
+  back, in an answer or an error. docs/partners/require-a-record.md says how. Nothing on
+  veilcore.org changes.
+
 ## 9 Dec 2026: veilcore.org release `72797f8`
 
 - Privacy policy: it now says how long backups keep a record you delete. VeilCore's encrypted

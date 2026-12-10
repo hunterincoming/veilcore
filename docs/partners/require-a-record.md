@@ -338,8 +338,25 @@ read the answer.
 | 1 | The check ran and something does not hold: no such record; the link doesn't match or looks cut off; the sealed fields or the key in the link don't match; the registry's inclusion proof doesn't check out; the date stamp was not confirmed on Midnight; or the date is on a test network (add `--allow-test-network` to accept test data). |
 | 2 | Nothing could be checked: a bad link, the registry unreachable, wrong options. |
 
-`--indexer`, `--second-indexer`, `--blockfrost-project-id` (or
-`VEILCORE_BLOCKFROST_PROJECT_ID`) and `--registry` as in the library.
+`--indexer`, `--second-indexer` and `--registry` as in the library.
+
+**The Blockfrost project id.** `--on-chain` on mainnet or preprod needs one (free from
+blockfrost.io), unless you give `--indexer`. The command asks for it and hides what you type or
+paste. Never put the id after the command: your shell would keep it in its history file. The
+command refuses `--blockfrost-project-id`, and an `--indexer` address with a project id or key
+in it, without repeating what you typed; if you typed an id there, change it at blockfrost.io
+and clear that line from your shell history. To give it without the question (macOS or Linux),
+set it hidden first:
+
+```sh
+read -s BLOCKFROST_PROJECT_ID        # paste, press Enter: nothing is shown
+export BLOCKFROST_PROJECT_ID
+npx @veilcore/partner-kit check '<link>' --on-chain
+unset BLOCKFROST_PROJECT_ID
+```
+
+`VEILCORE_BLOCKFROST_PROJECT_ID` is read too. The id is never printed: not in the answer, an
+error, or an address.
 
 ### The registry's public routes
 

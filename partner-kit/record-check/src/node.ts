@@ -40,6 +40,14 @@ const loadContracts = async (): Promise<{ checkBatchAnchor?: BatchAnchorCheck }>
 const REFUSALS =
   /^(No such transaction|That transaction|The two indexers disagree|The second indexer does not confirm)/;
 
+/**
+ * `text` without the project id, as it is and as an address carries it. A failed request can
+ * name the address it was sent to, and Blockfrost's carries the id: a reason is shown to
+ * people, written to logs and handed to assistants, and the id belongs in none of them.
+ */
+const withoutId = (id: string | undefined, text: string): string =>
+  id ? text.split(id).join('[hidden]').split(encodeURIComponent(id)).join('[hidden]') : text;
+
 /** A date stamp look-up on Midnight, for checkRecord's `checkAnchor`. */
 export const onChainChecker =
   (o: ChainOptions = {}, load: () => Promise<{ checkBatchAnchor?: BatchAnchorCheck }> = loadContracts): AnchorChecker =>
@@ -71,13 +79,13 @@ export const onChainChecker =
         txId,
         root: Uint8Array.from(Buffer.from(root, 'hex')),
       });
-      if (!v.accepted) return { status: 'not-confirmed', reason: v.reason };
+      if (!v.accepted) return { status: 'not-confirmed', reason: withoutId(o.blockfrostProjectId, v.reason) };
       // A date stamp with no block time dates nothing.
       if (typeof v.blockTime !== 'number' || !Number.isFinite(v.blockTime))
         return { status: 'not-confirmed', reason: 'the indexer gave no block time for that transaction' };
       return { status: 'checked', blockHeight: v.blockHeight, blockTime: v.blockTime };
     } catch (e) {
-      const reason = e instanceof Error ? e.message : String(e);
+      const reason = withoutId(o.blockfrostProjectId, e instanceof Error ? e.message : String(e));
       // The indexer answered and the answer refuses the registry's report: not confirmed.
       if (REFUSALS.test(reason)) return { status: 'not-confirmed', reason };
       // The network, indexer and contract named don't agree: nothing was read.

@@ -191,6 +191,28 @@ describe('partner-kit check, against a local registry', () => {
     assert.match(down.stderr, /registry did not answer/);
   });
 
+  it('a Blockfrost project id after the command is refused and never printed back', async () => {
+    const id = 'preprodTestProjectId0123456789abcd';
+    for (const args of [
+      ['--on-chain', '--blockfrost-project-id', id],
+      [`--blockfrost-project-id=${id}`],
+      ['--indexer', `https://midnight-preprod.blockfrost.io/api/v0?project_id=${id}`],
+    ]) {
+      const r = await cli('check', reg.links.bound, '--registry', reg.base, ...args);
+      assert.equal(r.code, 2);
+      assert.match(r.stderr, /^Not run: /);
+      assert.match(r.stderr, /your shell keeps commands in its\s+history/);
+      assert.equal(r.stdout, '');
+      assert.ok(!(r.stdout + r.stderr).includes(id), 'the id is not printed back');
+    }
+  });
+
+  it('--on-chain with no terminal and no id: says how to give it hidden, and still checks', async () => {
+    const r = await cli('check', reg.links.bound, '--registry', reg.base, '--on-chain');
+    assert.match(r.stderr, /No Blockfrost project id\. Run this in a terminal and paste it when asked/);
+    assert.equal(JSON.parse(r.stdout).recordExists, true);
+  });
+
   it('--indexer: the date stamp is looked up through @veilcore/contracts, and not confirmed here', async () => {
     const r = await cli(
       'check',
