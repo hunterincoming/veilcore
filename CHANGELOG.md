@@ -50,8 +50,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   list its certifier signed counts as revoked, a time stamp's own certificate is checked too,
   and a signature with two message digests is not read. Revocation lists in the file's long-term
   validation data (`/DSS`) are now checked like lists in the signature. A later field that would
-  still print, or an object the signed file already pointed at filled in later, keeps the
-  warning. All five languages (#329).
+  still print keeps the warning, and so does an object the signed file already referred to (by
+  any reference the check can read) filled in later; a signed file it can't read in full isn't
+  proved at all. All five languages (#329).
 
 ## 9 Dec 2026: veilcore.org release `72797f8`
 

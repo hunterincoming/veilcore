@@ -17,7 +17,8 @@
 //   - a page again, the same but for new entries at the end of /Annots;
 //   - the form (/AcroForm) again, the same but for new entries at the end of /Fields and /SigFlags;
 //   - an /Annots or /Fields array again, the same but for new entries at its end;
-//   - the /DSS or its /VRI again, or a new one, holding only revocation data;
+//   - the /DSS or its /VRI again, or a new one, holding only revocation data and keeping, first
+//     and unchanged, every entry the one before held;
 //   - a new signature field (a widget with /FT /Sig) that can't be seen or printed: a /Rect with
 //     no area, or the Hidden flag (ISO 32000-1 12.5.3). NoView is not enough (it still prints
 //     with Print, and ToggleNoView shows it), nor is Invisible (it only applies to annotation
@@ -26,12 +27,21 @@
 //   - a new stream of revocation data (a certificate, CRL or OCSP answer the /DSS lists).
 // New entries in /Annots and /Fields must be new signature fields written in the same update.
 //
-// A "new" object is one the file before never mentions: its number is above every number any
-// earlier table lists (not only /Size), and no earlier version refers to it ("n g R") or writes
-// it ("n g obj"), even where that reference was dangling. Otherwise an attacker could prepare a
-// document whose page already points at a missing object, have it signed, and fill the object
-// in later as "revocation data" or "an appearance" (the shadow hide-and-replace attacks of
-// Mainka, Mladenov and Rohlmann, NDSS 2021). Any other object written again is refused.
+// A "new" object is one the file before never refers to: its number is above every number any
+// earlier table lists (not only /Size), and no object any earlier table lists, nor any earlier
+// trailer, holds a reference to it, even one nothing resolves (dangling). Otherwise an attacker
+// could prepare a document whose page already points at a missing object, have it signed, and
+// fill the object in later as "revocation data" or "an appearance" (the shadow hide-and-replace
+// attacks of Mainka, Mladenov and Rohlmann, NDSS 2021). Any other object written again is
+// refused.
+//
+// The references are found by reading every object every earlier table lists with the same
+// reader as the rest (which treats a comment as white space and reads leading zeros), never by
+// matching bytes. If any of them can't be read exactly (a stray R, "+99 0 R", "99 0R", anything
+// this reader doesn't know), or is an object stream or cross-reference stream, the update isn't
+// proved and the warning stays. A content stream can't refer to an object by number, only to a
+// resource by name (ISO 32000-1 7.8.2, 7.8.3), and object streams are refused, so a reference can
+// only sit in an object's dictionary or array, which is exactly what is read.
 // SPDX-License-Identifier: Apache-2.0
 
 // ---- a small reader of PDF objects ----------------------------------------------------------------
@@ -67,6 +77,8 @@ const isDelim = (c: number) =>
 const isDigit = (c: number) => c >= 0x30 && c <= 0x39;
 const MAX_DEPTH = 32;
 const MAX_TOKEN = 256;
+/** The most entries all the cross-reference tables may hold together. */
+const MAX_ENTRIES = 200_000;
 
 class Reader {
   constructor(
@@ -253,8 +265,16 @@ type Obj = {
   readonly data?: readonly [number, number];
 };
 
-/** `n g obj <value> [stream … endstream] endobj` at `at`. A stream's /Length must be written out. */
-const readObject = (b: Uint8Array, at: number, end: number): { obj: Obj; next: number } => {
+/**
+ * `n g obj <value> [stream … endstream] endobj` at `at`. A stream's /Length is written out, or,
+ * when `lengthOf` is given, a reference it resolves to a number.
+ */
+const readObject = (
+  b: Uint8Array,
+  at: number,
+  end: number,
+  lengthOf?: (r: Ref) => number | undefined,
+): { obj: Obj; next: number } => {
   const r = new Reader(b, at, end);
   const n = r.uint();
   const g = r.uint();
@@ -265,15 +285,15 @@ const readObject = (b: Uint8Array, at: number, end: number): { obj: Obj; next: n
   let data: readonly [number, number] | undefined;
   if (r.peekWord() === 'stream') {
     if (value.t !== 'dict') no('a stream without a dictionary');
-    const len = (value as { v: ReadonlyMap<string, Val> }).v.get('Length');
-    if (!len || len.t !== 'num' || !Number.isInteger(len.v) || len.v < 0)
-      no('a stream whose length is not written out');
+    const lv = (value as { v: ReadonlyMap<string, Val> }).v.get('Length');
+    const len = lv?.t === 'num' ? lv.v : lv?.t === 'ref' && lengthOf ? lengthOf(lv) : undefined;
+    if (len === undefined || !Number.isInteger(len) || len < 0) no('a stream whose length is not known');
     r.p += 6;
     if (b[r.p] === 0x0d && b[r.p + 1] === 0x0a) r.p += 2;
     else if (b[r.p] === 0x0a) r.p += 1;
     else no('stream not followed by an end of line');
-    data = [r.p, (len as { v: number }).v];
-    r.p += (len as { v: number }).v;
+    data = [r.p, len as number];
+    r.p += len as number;
     if (r.p > end) no('a stream runs past the end');
     r.keyword('endstream');
     stream = true;
@@ -282,44 +302,7 @@ const readObject = (b: Uint8Array, at: number, end: number): { obj: Obj; next: n
   return { obj: { n, g, at, value, stream, ...(data ? { data } : {}) }, next: r.p };
 };
 
-// ---- numbers an earlier version mentions ----------------------------------------------------------
-
-const isRegular = (c: number | undefined) => c !== undefined && !isWs(c) && !isDelim(c);
-
-/**
- * Adds to `into` every object number that `b[from..to)` refers to ("n g R") or writes ("n g obj"),
- * read from the bytes as they are, so a reference no table resolves (dangling) counts too. A
- * reference that only looks like one (in a string or stream data) counts as well: that can only
- * refuse more. One pass, walking back from each R or obj over at most a few short tokens.
- */
-const mentionedIn = (b: Uint8Array, from: number, to: number, into: Set<number>): void => {
-  const digitsBack = (end: number): [number, number] | undefined => {
-    let q = end;
-    while (q > from && isDigit(b[q - 1]) && end - q < 11) q--;
-    if (q === end || end - q > 10) return undefined;
-    return [q, Number(String.fromCharCode(...b.subarray(q, end)))];
-  };
-  const wsBack = (end: number): number => {
-    let q = end;
-    while (q > from && isWs(b[q - 1])) q--;
-    return q;
-  };
-  for (let i = from; i < to; i++) {
-    const c = b[i];
-    let kw = 0;
-    if (c === 0x52)
-      kw = 1; // R
-    else if (c === 0x6f && b[i + 1] === 0x62 && b[i + 2] === 0x6a && i + 3 <= to) kw = 3; // obj
-    if (!kw || isRegular(b[i + kw]) || !isWs(b[i - 1])) continue;
-    const g = digitsBack(wsBack(i));
-    if (!g || !isWs(b[g[0] - 1])) continue;
-    const n = digitsBack(wsBack(g[0]));
-    if (!n || isRegular(b[n[0] - 1])) continue;
-    into.add(n[1]);
-  }
-};
-
-/** What the versions so far mention: numbers referred to or written, and the lowest number no table lists. */
+/** What the versions so far refer to, and the lowest number no table lists or /Size allows. */
 type Known = { readonly mentioned: Set<number>; floor: number };
 
 // ---- cross-reference sections --------------------------------------------------------------------
@@ -337,7 +320,7 @@ type Section = {
 };
 
 /** A classic `xref` table and its trailer at `at`; anything else (a cross-reference stream) is refused. */
-const readSection = (b: Uint8Array, at: number, end: number): Section => {
+const readSection = (b: Uint8Array, at: number, end: number, budget: { left: number }): Section => {
   const r = new Reader(b, at, end);
   if (r.word() !== 'xref') no('not a classic cross-reference table');
   const used = new Map<number, readonly [number, number]>();
@@ -353,6 +336,7 @@ const readSection = (b: Uint8Array, at: number, end: number): Section => {
       const gen = r.uint();
       r.ws();
       const kind = r.word();
+      if (--budget.left < 0) no('too many table entries');
       const num = first + i;
       if (used.has(num) || free.has(num)) no('an object listed twice');
       if (kind === 'n') used.set(num, [off, gen]);
@@ -374,21 +358,31 @@ const lastStartxref = (b: Uint8Array, end: number): number => {
   return Number(m[1]);
 };
 
+/** Sections already read, by where they start, and how many more table entries may be read. */
+type Tables = { readonly byAt: Map<number, Section>; readonly budget: { left: number } };
+const newTables = (): Tables => ({ byAt: new Map(), budget: { left: MAX_ENTRIES } });
+
 /** The file as it was: object lookups through its chain of classic sections. */
 class Revision {
-  private readonly sections: Section[] = [];
+  readonly sections: Section[] = [];
   readonly trailer: ReadonlyMap<string, Val>;
   constructor(
     readonly b: Uint8Array,
     readonly end: number,
     readonly xrefAt: number,
+    tables: Tables = newTables(),
   ) {
     let at: number | undefined = xrefAt;
     const seen = new Set<number>();
     while (at !== undefined) {
       if (seen.has(at) || seen.size > 64 || at >= end) no('a broken chain of sections');
       seen.add(at);
-      const s = readSection(b, at, end);
+      let s = tables.byAt.get(at);
+      if (!s) {
+        s = readSection(b, at, end, tables.budget);
+        tables.byAt.set(at, s);
+      }
+      if (s.end > end) no('a section runs past the end');
       if (s.trailer.has('XRefStm') || s.trailer.has('Encrypt')) no('a hybrid or encrypted file');
       this.sections.push(s);
       const prev = s.trailer.get('Prev');
@@ -415,11 +409,50 @@ class Revision {
       if (s.free.has(n)) return undefined;
       const e = s.used.get(n);
       if (!e) continue;
-      const { obj } = readObject(this.b, e[0], this.end);
-      if (obj.n !== n || obj.g !== e[1]) no('a table entry that points at another object');
-      return obj;
+      return this.at(n, e);
     }
     return undefined;
+  }
+
+  /** The object a table entry points at, which must be that object. */
+  private at(n: number, e: readonly [number, number]): Obj {
+    const { obj } = readObject(this.b, e[0], this.end, (r) => this.lengthOf(r));
+    if (obj.n !== n || obj.g !== e[1]) no('a table entry that points at another object');
+    return obj;
+  }
+
+  /** An indirect /Length: an object holding just a number. */
+  private lengthOf(r: Ref): number | undefined {
+    for (const s of this.sections) {
+      if (s.free.has(r.n)) return undefined;
+      const e = s.used.get(r.n);
+      if (!e) continue;
+      const { obj } = readObject(this.b, e[0], this.end);
+      if (obj.n !== r.n || obj.g !== e[1] || obj.g !== r.g || obj.stream || obj.value.t !== 'num') return undefined;
+      return obj.value.v;
+    }
+    return undefined;
+  }
+
+  /**
+   * Every object number this revision refers to: the references in every object every one of its
+   * tables lists (old versions too) and in every trailer, each object read in full. Refused when
+   * any listed object can't be read exactly, or is an object or cross-reference stream.
+   */
+  references(into: Set<number>): void {
+    const done = new Set<number>();
+    for (const s of this.sections) {
+      for (const x of refsIn({ t: 'dict', v: s.trailer })) into.add(x.n);
+      for (const [n, e] of s.used) {
+        if (n === 0 || done.has(e[0])) continue;
+        done.add(e[0]);
+        const o = this.at(n, e);
+        const type = o.value.t === 'dict' ? o.value.v.get('Type') : undefined;
+        if (type?.t === 'name' && (type.v === 'ObjStm' || type.v === 'XRef'))
+          no(`object ${n} is an object or cross-reference stream`);
+        for (const x of refsIn(o.value)) into.add(x.n);
+      }
+    }
   }
 
   resolve(v: Val | undefined): Val | undefined {
@@ -498,6 +531,23 @@ const SIG_KEYS = new Set([
 ]);
 const WIDGET_KEYS = new Set(['Type', 'Subtype', 'FT', 'T', 'TU', 'TM', 'V', 'Rect', 'F', 'P', 'AP', 'Ff']);
 const DATA_KEYS = new Set(['Length', 'Filter', 'DecodeParms']);
+/** What an unseen appearance may pull in (allow lists), and keys that make something more than that. */
+const PART_TYPES = new Set(['Font', 'FontDescriptor', 'Encoding', 'ExtGState', 'XObject', 'Pattern', 'Group', 'Mask']);
+const PART_SUBTYPES = new Set([
+  'Form',
+  'Image',
+  'Type1',
+  'Type1C',
+  'MMType1',
+  'TrueType',
+  'Type0',
+  'Type3',
+  'CIDFontType0',
+  'CIDFontType2',
+  'CIDFontType0C',
+  'OpenType',
+]);
+const PART_DENY = ['Rect', 'FT', 'Parent', 'Kids', 'P', 'AP', 'Annots', 'V', 'Contents', 'QuadPoints'];
 
 /** Checks one update (one classic section and the objects before it) against the revision before it. */
 const checkUpdate = (prev: Revision, known: Known, objs: ReadonlyMap<number, Obj>, section: Section): void => {
@@ -663,20 +713,45 @@ const checkUpdate = (prev: Revision, known: Known, objs: ReadonlyMap<number, Obj
         return;
       }
       case 'appearance-part': {
-        // A font, image or form an unseen appearance uses. Never something a page or the form
-        // reads by itself: an annotation, a page, a field or a signature.
+        // Only what an appearance draws with: a font and its descriptor, encoding and font file,
+        // graphics state, a form or image XObject, a pattern, shading or colour space, a
+        // resources dictionary, plain data. Never anything that could be an annotation, page or
+        // field (anything with /Rect, /FT, /Parent, /Kids, /P, /AP or an annotation /Subtype).
         if (!isNew(r.n)) no('part of an appearance written over an old object');
-        const d = v.t === 'dict' ? v.v : undefined;
-        const type = name(d?.get('Type'));
-        if (type && ['Annot', 'Page', 'Pages', 'Catalog', 'Sig', 'DocTimeStamp', 'DSS'].includes(type))
-          no(`part of an appearance is a /${type}`);
-        if (d?.has('FT') || (d?.has('Subtype') && name(d.get('Subtype')) === 'Widget'))
-          no('part of an appearance is a field');
+        if (v.t === 'dict') {
+          const d = v.v;
+          for (const k of PART_DENY) if (d.has(k)) no(`part of an appearance has /${k}`);
+          const type = d.get('Type');
+          if (type !== undefined && !PART_TYPES.has(name(type) ?? ''))
+            no('part of an appearance has a /Type not allowed');
+          const sub = d.get('Subtype');
+          if (sub !== undefined && !PART_SUBTYPES.has(name(sub) ?? ''))
+            no('part of an appearance has a /Subtype not allowed');
+        } else if (v.t !== 'arr' && v.t !== 'num' && v.t !== 'name' && v.t !== 'str')
+          no('part of an appearance is not a dictionary, stream, array, number, name or string');
         for (const x of refsIn(v)) if (here(x)) visit(x, 'appearance-part');
         return;
       }
       case 'dss': {
         const d = dictOf(v, '/DSS');
+        // Revocation data is only added: whatever the /DSS before held stays, entries first.
+        if (oldDss?.t === 'dict') {
+          for (const k of ['Certs', 'CRLs', 'OCSPs']) {
+            const was = oldDss.v.get(k);
+            if (was === undefined) continue;
+            const now = d.get(k);
+            if (now === undefined) no(`/DSS /${k} removed`);
+            appended(was, now as Val, `/DSS /${k}`);
+          }
+          const oldVri = prev.resolve(oldDss.v.get('VRI'));
+          if (oldVri?.t === 'dict') {
+            const nv = d.get('VRI');
+            const now = nv?.t === 'ref' ? (here(nv)?.value ?? prev.get(nv.n)?.value) : nv;
+            if (now?.t !== 'dict') no('/DSS /VRI removed');
+            for (const [k, x] of oldVri.v)
+              if (!same(x, (now as { v: ReadonlyMap<string, Val> }).v.get(k))) no(`/VRI lost or changed /${k}`);
+          }
+        }
         for (const [k, x] of d) {
           if (k === 'Type') {
             if (name(x) !== 'DSS') no('/DSS has another /Type');
@@ -812,7 +887,11 @@ const checkUpdate = (prev: Revision, known: Known, objs: ReadonlyMap<number, Obj
 };
 
 /** The objects, table and trailer of one update starting at `p`, up to and including its %%EOF. */
-const readUpdate = (b: Uint8Array, p: number): { objs: Map<number, Obj>; section: Section; next: number } => {
+const readUpdate = (
+  b: Uint8Array,
+  p: number,
+  budget: { left: number },
+): { objs: Map<number, Obj>; section: Section; next: number } => {
   const objs = new Map<number, Obj>();
   const r = new Reader(b, p);
   for (;;) {
@@ -827,7 +906,7 @@ const readUpdate = (b: Uint8Array, p: number): { objs: Map<number, Obj>; section
     r.p = next;
     if (objs.size > 10_000) no('too many objects');
   }
-  const section = readSection(b, r.p, b.length);
+  const section = readSection(b, r.p, b.length, budget);
   const r2 = new Reader(b, section.end);
   r2.keyword('startxref');
   if (r2.uint() !== section.at) no('startxref does not point at the table');
@@ -845,21 +924,25 @@ const readUpdate = (b: Uint8Array, p: number): { objs: Map<number, Obj>; section
 export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | undefined => {
   try {
     if (signedEnd >= pdf.length) return 'nothing was added';
-    let prev = new Revision(pdf, signedEnd, lastStartxref(pdf, signedEnd));
+    const tables = newTables();
+    let prev = new Revision(pdf, signedEnd, lastStartxref(pdf, signedEnd), tables);
     const known: Known = { mentioned: new Set(), floor: prev.listedFloor };
-    mentionedIn(pdf, 0, signedEnd, known.mentioned);
+    prev.references(known.mentioned);
     let p = signedEnd;
     let updates = 0;
     for (;;) {
       while (p < pdf.length && isWs(pdf[p])) p++;
       if (p >= pdf.length) return updates > 0 ? undefined : 'only blank space was added';
       if (++updates > 32) return 'too many updates';
-      const u = readUpdate(pdf, p);
+      const u = readUpdate(pdf, p, tables.budget);
       checkUpdate(prev, known, u.objs, u.section);
-      mentionedIn(pdf, p, u.next, known.mentioned);
+      // What this update refers to counts for the next: its objects (all read in full) and trailer.
+      for (const o of u.objs.values()) for (const x of refsIn(o.value)) known.mentioned.add(x.n);
+      for (const x of refsIn({ t: 'dict', v: u.section.trailer })) known.mentioned.add(x.n);
+      for (const n of [...u.section.used.keys(), ...u.section.free]) known.floor = Math.max(known.floor, n + 1);
+      tables.byAt.set(u.section.at, u.section);
       p = u.next;
-      prev = new Revision(pdf, p, u.section.at);
-      known.floor = Math.max(known.floor, prev.listedFloor);
+      prev = new Revision(pdf, p, u.section.at, tables);
     }
   } catch (e) {
     return e instanceof Error ? e.message : String(e);

@@ -87,12 +87,27 @@ anyone sees, so it doesn't make the line say "something was added", but only whe
   further signatures;
 - nothing else is written, and every object written as new really is new: its number is above
   every number any earlier cross-reference table lists (used or free), not only above `/Size`,
-  and no earlier version mentions it, as a reference (`n g R`) or as an object (`n g obj`), even
-  a reference nothing resolves. Otherwise an attacker could prepare a document whose page already
-  points at a missing object, have it signed, and fill that object in later as "revocation data"
-  or "an appearance" (the shadow hide-and-replace attacks, Mainka, Mladenov and Rohlmann, NDSS
-  2021). The earlier rule, "no new object takes a number the file before left free", missed
-  exactly that: it only compared with `/Size`.
+  and nothing earlier refers to it, even with a reference nothing resolves. Otherwise an
+  attacker could prepare a document whose page already points at a missing object, have it
+  signed, and fill that object in later as "revocation data" or "an appearance" (the shadow
+  hide-and-replace attacks, Mainka, Mladenov and Rohlmann, NDSS 2021).
+- "Nothing earlier refers to it" is found by reading, with the same reader, every object every
+  earlier table lists (old versions too) and every trailer, in full, and collecting their
+  references; never by matching bytes, which misses a reference written with a comment inside
+  (`99 0 %c` then `R` on the next line), with leading zeros, and other valid spellings. If any of
+  those objects can't be read exactly (`+99 0 R`, `99 0R`, a stray `R`, anything this reader
+  doesn't know) or is an object or cross-reference stream, nothing is proved and the warning
+  stays. A content stream can't refer to an object by number, only to a resource by name, so a
+  reference can only be in an object's dictionary or array, which is what is read.
+- the `/DSS` only grows: what it held (its `/Certs`, `/CRLs`, `/OCSPs` and `/VRI` entries) stays,
+  first and unchanged.
+- whatever a new appearance pulls in must be something that draws: a font and its descriptor,
+  encoding or font file, a graphics state, a form or image XObject, a pattern, a colour space, a
+  resources dictionary, plain data (an allow list). Anything with `/Rect`, `/FT`, `/Parent`,
+  `/Kids`, `/P`, `/AP` or an annotation's `/Subtype` keeps the warning.
+
+Before this review, the rule was "no new object takes a number the file before left free", which
+only compared with `/Size`; then a scan of the bytes for `n g R`, which missed the spellings above.
 
 Anything else, or anything this reader can't follow (a cross-reference stream, compressed object
 streams, a signature field that can be seen, an empty field from before now signed), keeps the
@@ -100,8 +115,9 @@ warning. The details then say both: something was added, and, when proved, that 
 signatures, time stamps or revocation data. That is all the line says: it doesn't vouch for the
 signed part itself beyond what the signature covers (a script in it, say, is not read).
 
-The reader refuses any token longer than 256 bytes, and reads at most 64 lists from the `/DSS`,
-16 MB in all once decoded, so a small file can't make it slow or large.
+The reader refuses any token longer than 256 bytes and more than 200,000 cross-reference entries
+in all, reads each table once, and reads at most 64 lists from the `/DSS`, 16 MB in all once
+decoded, so a small file can't make it slow or large.
 
 A signature that matches but doesn't chain (or whose certificate was expired, revoked or not for
 signing at the time) is shown as **firma electrónica, no firma digital** (Ley 25.506 art. 5).
@@ -164,7 +180,11 @@ over the text, replaced content, a changed form and broken updates (all keep the
 `review-329-attacks.test.ts` keeps the security review of #329: objects the signed version already
 refers to or lists, filled in later (shadow attacks), a second field that prints (NoView with
 Print, ToggleNoView, Invisible), appearances that aren't form XObjects or pull in an
-annotation, revocation data that is a form, a very long token, and the `/DSS` size limit.
+annotation, revocation data that is a form, a very long token, and the `/DSS` size limit; and
+the second review: references with comments inside, leading zeros, `+99 0 R`, `99 0R` and a
+stray `R`, a resource the content stream draws filled in later, a reference in a trailer, an
+object stream, untyped annotations pulled into an appearance, a 300,000-entry table, and a
+`/DSS` that loses entries.
 `ac-raiz.test.ts` checks each pin against its bytes and that every pinned
 certifier certificate really chains to AC Raíz 2007 or 2016 with this code.
 
