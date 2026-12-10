@@ -17,18 +17,157 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
-- A PDF sealed as a document that carries an Argentine firma digital (Ley 25.506) is checked in
-  the browser, against the two pinned AC Raíz certificates and nothing else: the page says who
-  signed it and which certifier issued the certificate, or that it is only firma electrónica,
-  and under "Details and limits" what was and wasn't checked (revocation only when the file
-  carries a revocation list; never whether the person speaks for the lab). What was found is
-  sealed with the record, and the check page checks the file again (docs/firma-digital.md).
+- docs/device-only-records.md, "What is sent": the site's reads of a record's evidence and proof
+  have gone in the body of `POST /call` since the 5 December release, not in the address; and the
+  registry's host does log each request for 90 days, though the registry keeps no log of its
+  own. Nothing on veilcore.org changes.
+- docs/privacy-and-data-terms.md: the VeilCore SDK sends its lookups through `/call` from
+  version 0.19.0 (published 10 December 2026), so only older versions are still listed as putting
+  an ID in the address. The line saying the site would switch "from its next deploy" now says it
+  has since its 5 December release. Nothing on veilcore.org changes.
+- Partner kit: checking a record (the `partner-kit check` command, the record field partners put
+  on their forms, and the MCP server) no longer puts the record ID or proof code in the web
+  address the registry's host logs beside the asker's IP address. Each lookup goes in the body
+  of `POST /call`, with the same rules as the VeilCore SDK: by address only to a registry that
+  has no `/call`, and never after a refusal or a failed request. The answer is unchanged.
+  docs/privacy-and-data-terms.md and docs/partners/require-a-record.md say so. Nothing on
+  veilcore.org changes.
+- Partner kit: the `partner-kit check` command no longer takes a Blockfrost project id after the
+  command, where your computer's command history would keep it. It asks for the id in a hidden
+  question, or reads it from a variable (`BLOCKFROST_PROJECT_ID`), refuses
+  `--blockfrost-project-id` and an indexer address with an id in it, and never prints the id
+  back, in an answer or an error. docs/partners/require-a-record.md says how. Nothing on
+  veilcore.org changes.
+- Partner kit: `partner-kit check` also refuses an indexer address with anything before "@"
+  (`https://KEY@host`), a parameter spelled with hyphens (`project-id`, `x-api-key`), or a key in
+  an address with no `https://`, and checks the link before asking for the project id. The
+  kit's terminal hiding (`scrubTerminal`, `urlSecrets`) uses the same rule, so it now hides
+  those too. Nothing on veilcore.org changes.
 - A firma digital that was signed again by someone else, or given long-term validation data
   (revocation lists, a document time stamp) after signing, no longer reads as "something was
   added after signing": the check proves the later saves added only signatures, time stamps or
   revocation data, and keeps the warning when it can't. A certificate listed as revoked on any
   list its certifier signed counts as revoked, a time stamp's own certificate is checked too,
-  and a signature with two message digests is not read.
+  and a signature with two message digests is not read. All five languages (#329).
+
+## 9 Dec 2026: veilcore.org release `72797f8`
+
+- Privacy policy: it now says how long backups keep a record you delete. VeilCore's encrypted
+  backups are removed about 181 days after they are made, so a deleted record is gone from them
+  within 181 days. Each backup is locked against change for its first 30 days. Where the servers
+  and backups are was checked on the hosts' own dashboards on 9 Dec 2026. All five languages
+  (docs/privacy-and-data-terms.md) (#341).
+- No other change to what you see or do on veilcore.org in this release.
+
+## 5 Dec 2026: veilcore.org release `72778f2`
+
+- Change the locks: when someone who had your backup file, recovery sheet or passkey leaves, a
+  new page under Settings makes new keys, saves and checks a new backup file first, then locks
+  every record and license again in your browser and moves them to the new keys in one step.
+  The old keys stop opening your records at VeilCore. It can be picked up again if the page
+  closes or loses signal. Other devices say the locks were changed and switch over when you
+  open the new backup file on them. The page says what a change does not shut off: anything
+  already copied, license deal channels, a lab's signing key, a lender's claim keys, and proving
+  a record already stamped on Midnight. If someone with an old copy changes the locks first,
+  VeilCore can reverse that change; it keeps a locked copy of each change for 14 days for this.
+  The privacy policy says what a change keeps and for how long. All five languages
+  (docs/change-keys.md). On veilcore.org, not yet run on mainnet (#324).
+- When the site looks up a record at our registry, the record's ID and proof code now go inside
+  the request, not in the web address, so our host's request log (kept 90 days) no longer
+  holds them for those lookups. Still in an address: check links opened on veilcore.org, lab
+  report uploads, saves of your saved copy, a lab's public-key page, the embed frame, the batch
+  files when opened as links, and lookups made with the SDK (the full list is in
+  docs/privacy-and-data-terms.md) (#338, #340).
+- Privacy wording, all five languages: every page that names Railway, our server host, now says
+  it logs IP addresses and requests, not only requests (#339). The legal notes say Railway keeps
+  those logs 90 days on every plan, not 7 or 30 (#334).
+- Evidence bundle: the script that checks a record's date on Midnight
+  (`proof/check-on-midnight.mjs`) now asks for your Blockfrost project id in a hidden question,
+  or reads it from a variable, and refuses one typed after the command, so it is not left in
+  your computer's command history. Bundles made before this release keep the old script;
+  docs/PARTNERS.md says how to run it safely (#337).
+- The passkey check (`/tools/passkey-check.html`) also says whether this browser can sign with
+  an Ed25519 key it keeps locked in (a WebCrypto key it won't export), with no prompt, and adds
+  `ed25519=yes|no` to the line to share. Named sign-offs will need it: a browser without it won't
+  be used to sign. All five languages. `docs/passkey-support.md` lists the versions that have it.
+  The checker for named sign-offs was merged in this release
+  (`bboard-ui/src/veilcore/signoffs.ts`, SDK SPEC 11.13, a draft) and is not on any page yet:
+  nobody can make or check a sign-off on veilcore.org (#326).
+- The pack for an authority in Argentina can be signed and sent for an association. What is
+  missing (a lot with no report, a variety with no number, an unsealed record) shows only on
+  screen, never on paper. Each record has two dates, never one word for both: the document date
+  and the date on Midnight, with a plain line when the second is more than a week later. Check
+  links carry only the record ID and proof code unless the association chooses to add the sealed
+  details, and print whole with a QR code. A lab's numbers print only when VeilCore could check
+  its key. Once there is a grow batch or harvest lot, Home offers the pack in Spanish on a device
+  set to Argentina, or after a pack was made in this browser; anyone else finds it under More.
+  The privacy policy lists its new browser storage key. All five languages (#320).
+- Tests: the sponsor's raised proof-of-work test uses an easier puzzle so it can't time out on CI.
+  Nothing the sponsor does changes (#331).
+- Maintenance, nothing on veilcore.org changes: `cross-spawn` 7.1.1 in the lockfile
+  (GHSA-w3gc-668g-rf8f) (#333); the command-line tool starts proof server 9.0.2, pinned by tag
+  and digest (#335); the scan job's runner is pinned (#336).
+
+## 4 Dec 2026: veilcore.org release `ecd52d3`
+
+- The terms of use are now in all five languages. For users in Argentina the Spanish text
+  governs; for everyone else, the English. A new section for Argentina keeps the rights of
+  Argentina's consumer protection law. The privacy policy has a new section, "If you are in
+  Argentina", in every language: who is responsible for the data, what it is used for, that
+  it goes to companies in the United States and on what basis, the rights to see, correct and
+  delete it with the times we answer in, and the data protection authority's notice in its
+  official Spanish (#321).
+- A PDF sealed as a document that carries an Argentine firma digital (Ley 25.506) is checked in
+  the browser, against the two pinned AC Raíz certificates and nothing else: the page says who
+  signed it and which certifier issued the certificate, or that it is only firma electrónica,
+  and under "Details and limits" what was and wasn't checked (revocation only when the file
+  carries a revocation list; never whether the person speaks for the lab). What was found is
+  sealed with the record, and the check page checks the file again (docs/firma-digital.md). On
+  veilcore.org, not yet run on mainnet (#325).
+- Argentina record fields: a variety registration that is applied for and not yet granted is
+  sealed on its own line as pending, with its file number, and never shows as a registration
+  number; only a value shaped like one granted number reads as one. Numbers typed the Argentine
+  way (51.200, 12,5) are read as meant, or refused with the reason. A plain warning shows when
+  typed text looks like a person's details, and a cannabis caution in Spanish sits under More.
+  The licence warnings have a line for Argentina, and a line on Home no longer says registering
+  means handing your material over. On veilcore.org, not yet run on mainnet. All five languages
+  (#316).
+- The field's hints and help read right in every language: example numbers pass the
+  registration-number rule, short pending words from a receipt ("Exp. 1234", "en proceso") are
+  saved as pending, and the help says a number on its own should be the registration number, not
+  the application's (#328).
+- A plant of your own can be kept on this device and in your backup only, like a document. Only
+  its ID, proof code and key binding are sent to date it. Its page lists what still works without
+  VeilCore's copy and what doesn't, and why. A plant grown from one kept here is kept here too,
+  even if its parent is taken off the form later; only unticking the box, after a question, turns
+  it off. The backup check now counts these plants. On veilcore.org, not yet run on mainnet. All
+  five languages (#323, #327).
+- Settings has a new last card, "Remove VeilCore from this device", for before a phone is handed
+  on: it deletes everything VeilCore keeps in the browser and ends on a screen that says what is
+  still kept elsewhere. Start over now makes a clean break: it keeps only the language and the
+  offline copy, reuses no old key, and no longer downloads an unlocked file with both keys (the
+  normal backup, password on, is offered instead). Both ask one question first, saying what would
+  be lost and whether a checked backup holds it. Other open VeilCore tabs stop at once. The
+  empty Home shows a link to Settings once the browser holds anything. The privacy policy is
+  updated. All five languages (#319).
+- Lighter and faster on prepaid mobile data: your records are re-read only while the page is on
+  screen and online, less often while nothing changes, and an unchanged set comes back with no
+  body. Once the first page is up and the phone is idle, the code behind "Make a record" and
+  "Your records" starts loading (never with Data Saver or on 2G). A bar shows while a page
+  loads, and a dropped download of the proving files picks up where it stopped, still checked
+  against its pinned hash (#317).
+- The fee sponsor makes room for a group on one network, such as a training session or a farm:
+  a busy network gets a harder puzzle before it is refused. When it turns a request down for
+  now, the page says exactly how long to wait, in all five languages, never just "try again
+  tomorrow". The mainnet sponsor runs this code (#318).
+- The help pages' HTML cleaner, DOMPurify, to 3.5.0 (via 3.4.18), which closes two advisories
+  about an option VeilCore does not use. Nothing changes for a visitor (#315, #322).
+- veilcore.org, the test site and the proof files are now put on Vercel only through Vercel's
+  web API; the command-line tool and the switch for it are gone. Nothing about how the site works
+  changed (#311).
+- Tests: the browser tests wait for Technical details to open before clicking the evidence bundle
+  button, and the Spanish wording test leaves out the firma digital check's own strings, which
+  name a lab's signature on purpose (#309, #330).
 
 ## 3 Dec 2026: veilcore.org release `79951a6`
 

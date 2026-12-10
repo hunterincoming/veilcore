@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04   # pinned: what ubuntu-latest gave on 4 Dec 2026 (image 20261111)
     permissions:
       actions: read
       contents: read

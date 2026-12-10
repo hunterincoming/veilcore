@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Strings } from './en';
 import { policyEs } from './privacy-policy/es';
+import { termsEs } from './terms/es';
 
 export const es: Strings = {
   // Header and footer
@@ -323,7 +324,6 @@ export const es: Strings = {
   'm.foot.verify': 'Comprobar un registro',
   'm.foot.fine': 'Prueba de que usted ya tenía un registro a una fecha dada. No es un título sobre lo que describe.',
   'm.foot.terms': 'Términos de uso',
-  'm.terms.inEnglish': 'Estos términos están en inglés y rige el texto en inglés.',
   'm.verify.label': 'Comprobar',
   'm.verify.title': 'Compruebe un registro',
   'm.verify.lede':
@@ -409,7 +409,7 @@ export const es: Strings = {
     '«Preguntar», el asistente de la aplicación, donde este sitio lo ofrece, funciona en su dispositivo. Nada de lo que escriba en él se envía a ninguna parte; solo el botón Guardar de la aplicación envía algo, y eso va cifrado a nuestro servidor, como se explica arriba. Donde este sitio ofrece el modelo de lenguaje opcional, se descarga una vez desde Hugging Face, una empresa aparte: Hugging Face ve su dirección IP, la hora, qué archivos del modelo y que la petición viene de este sitio; nosotros vemos que empezó una descarga. El modelo se ejecuta en su dispositivo, en una parte de la página que no puede acceder a la red, así que nada de lo que escriba llega a Hugging Face ni a nosotros, ni entonces ni después. Puede borrar el modelo desde el panel del asistente. Su «Hágalo por mí» guarda un registro de cada trabajo solo en su dispositivo, nunca en una copia de seguridad: los pasos y hasta dónde llegaron, referencias a los registros y acuerdos implicados, y las cifras que escribe para un informe hasta que se envía; nunca lo que escribió para pedirlo. Se borra 7 días después de que termine el trabajo. Mientras un trabajo espera su aprobación, sus registros nuevos se guardan cifrados en su navegador, con sus claves; una copia de seguridad hecha mientras tanto también tiene esas claves. Preparar los informes lee los mensajes de cada uno de sus acuerdos desde nuestro servidor, uno tras otro, así que nuestro servidor puede ver que esos acuerdos se leyeron juntos; no se envía nada hasta que usted lo apruebe.',
   'm.privacy.hosts.title': 'Alojamiento',
   'm.privacy.hosts.text':
-    'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registro funciona en Railway, que registra solicitudes.',
+    'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registro funciona en Railway, que registra direcciones IP y solicitudes.',
   'm.privacy.who.title': 'Quién lo guarda y durante cuánto tiempo',
   'm.privacy.who.text':
     'VeilCore aún no está constituida como empresa; sus fundadores gestionan este sitio y el servidor de registros. Los informes de laboratorio cifrados se borran 180 días después de llegar. Las solicitudes de demostrar la clave de un registro se borran a los 7 días. Nada más tiene un plazo de conservación fijado: se queda hasta que nos pida que lo eliminemos. Contacto: hunter@veilcore.org.',
@@ -889,6 +889,7 @@ export const es: Strings = {
     'Esta versión se hizo con código con cambios aún sin confirmar, así que sus archivos no son exactamente el código publicado en ese commit.',
   // The privacy policy veilcore.org shows at /privacy (components/site/PrivacyPolicy.tsx).
   ...policyEs,
+  ...termsEs,
 };
 
 /** The public test site (en-testchain.ts), in this language. Draft, like the rest of this file. */
@@ -911,7 +912,7 @@ export const esTestchain: Strings = {
   'm.privacy.test.text':
     'Este sitio usa la red de pruebas preprod de Midnight, no la principal. Su navegador envía cada sello de fecha a esa red a través del servicio de tarifas de VeilCore; lo que usted escribió y sus archivos nunca se envían allí. Una red de pruebas puede reiniciarse, y los datos de prueba pueden borrarse.',
   'm.privacy.hosts.text':
-    'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registros, y el servicio que paga las tarifas de la red de pruebas y transmite las lecturas de la red de esta página, funcionan en Railway, que registra solicitudes. Ese servicio lee la red a través de Blockfrost.',
+    'Este sitio web está alojado en Vercel, que registra direcciones IP y solicitudes. Nuestro servidor de registros, y el servicio que paga las tarifas de la red de pruebas y transmite las lecturas de la red de esta página, funcionan en Railway, que registra direcciones IP y solicitudes. Ese servicio lee la red a través de Blockfrost.',
   'm.tech.check.p':
     'Recalcular el código de prueba de un registro solo requiere SHA-256 y la especificación abierta. Su prueba de inclusión une ese código de prueba con la raíz de un lote anclado en Midnight, y la transacción que lo ancló da la fecha del lote. El verify.html del paquete de evidencia rehace ese cálculo sin conexión y nombra la transacción y la raíz del lote que hay que buscar. La página de comprobación consulta esa transacción en Midnight por sí misma cuando puede llegar a Midnight. Los registros sellados desde el 14 de octubre nombran su propia clave, así que comprobarlos también requiere la sección 3.6.1, en la especificación de este sitio y en el SDK 0.16.0 y posteriores. Buscar un registro por su identificador en este sitio usa nuestro servidor.',
   // Agreements are real on the test site: every type, on Midnight's test network.

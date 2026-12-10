@@ -177,7 +177,7 @@ export const verify = {
   'app.verify.deleted.datedReportedAfter':
     'VeilCore’s registry reports it was dated on Midnight after the deletion. A link that carries its proof code lets this page check that itself.',
   'app.verify.deleted.datedCheckedPlain':
-    'It was dated on Midnight: block {block}, {date}. This page checked the date on Midnight itself; whether that was before or after the deletion can’t be told to the minute.',
+    'It was dated on Midnight: block {block}, {date}. This page checked the date on Midnight itself; whether that was before or after the deletion can’t be told, because the deletion is only given to the day.',
   'app.verify.deleted.datedCheckedAfter':
     'It was dated on Midnight after the deletion: block {block}, {date}. This page checked the date on Midnight itself.',
   'app.verify.mismatch.title': "This link's proof code doesn't match the record: nothing checked",
@@ -427,4 +427,10 @@ export const verify = {
   'app.verify.checkYourself':
     'Check it yourself: open {site}/verify and enter the record identifier, or use a checker you installed. Don’t rely only on a page someone sent you.',
   'app.verify.addressBar': 'Make sure the address bar says {site}.',
+  'app.verify.doc.title': 'This record is a document',
+  'app.verify.doc.what':
+    'A grow batch, a harvest lot, a lab report or another document. What it says is not published here: this page checks only its date.',
+  'app.verify.doc.how':
+    'To see what it says and check its file, open the document link that whoever sealed it gave you, or ask them for it.',
+  'app.verify.doc.open': 'Check a document',
 };

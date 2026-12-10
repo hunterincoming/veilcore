@@ -6,6 +6,9 @@
 //   - a real passkey, asked twice: does it give PRF output at all, and the same output both
 //     times (the thing a passkey-locked copy depends on);
 //   - whether the passkey is synced (the authenticator data's BE and BS flags);
+//   - whether the browser can sign with an Ed25519 key it won't let anyone copy out (a
+//     non-extractable WebCrypto key), which named sign-offs need (SDK SPEC 11.13.1: a browser
+//     without it is not used to sign);
 // and shows one result line to share, with no secret in it: no key, no credential ID, no PRF
 // output. The "check code" in it is 4 bytes of SHA-256 over the PRF output for a TEST-ONLY input
 // (below), so the same passkey on another device must show the same code, and it says nothing
@@ -35,6 +38,7 @@ var PasskeyCheck = (function () {
       capPlatform: 'A passkey on this device (Face ID, Touch ID, Windows Hello, screen lock)',
       capPrf: 'Passkey encryption (PRF), as the browser reports it',
       capHybrid: 'Using a phone’s passkey from here (QR code)',
+      capEd25519: 'Signing with a key that can’t be copied out of this browser (Ed25519)',
       yes: 'Yes',
       no: 'No',
       unknown: 'Not reported',
@@ -87,6 +91,7 @@ var PasskeyCheck = (function () {
       capPlatform: 'Ein Passkey auf diesem Gerät (Face ID, Touch ID, Windows Hello, Bildschirmsperre)',
       capPrf: 'Verschlüsselung mit Passkey (PRF), laut Browser',
       capHybrid: 'Den Passkey eines Handys von hier aus nutzen (QR-Code)',
+      capEd25519: 'Signieren mit einem Schlüssel, der sich nicht aus diesem Browser kopieren lässt (Ed25519)',
       yes: 'Ja',
       no: 'Nein',
       unknown: 'Keine Angabe',
@@ -139,6 +144,7 @@ var PasskeyCheck = (function () {
       capPlatform: 'Una llave de acceso en este dispositivo (Face ID, Touch ID, Windows Hello, bloqueo de pantalla)',
       capPrf: 'Cifrado con llave de acceso (PRF), según el navegador',
       capHybrid: 'Usar desde aquí la llave de acceso de un celular (código QR)',
+      capEd25519: 'Firmar con una clave que no se puede copiar fuera de este navegador (Ed25519)',
       yes: 'Sí',
       no: 'No',
       unknown: 'Sin dato',
@@ -191,6 +197,7 @@ var PasskeyCheck = (function () {
       capPlatform: 'Une clé d’accès sur cet appareil (Face ID, Touch ID, Windows Hello, verrouillage de l’écran)',
       capPrf: 'Chiffrement par clé d’accès (PRF), selon le navigateur',
       capHybrid: 'Utiliser d’ici la clé d’accès d’un téléphone (code QR)',
+      capEd25519: 'Signer avec une clé impossible à copier hors de ce navigateur (Ed25519)',
       yes: 'Oui',
       no: 'Non',
       unknown: 'Non indiqué',
@@ -243,6 +250,7 @@ var PasskeyCheck = (function () {
       capPlatform: 'この端末のパスキー（Face ID、Touch ID、Windows Hello、画面ロック）',
       capPrf: 'パスキーによる暗号化（PRF）、ブラウザの報告',
       capHybrid: 'ここからスマートフォンのパスキーを使う（QRコード）',
+      capEd25519: 'このブラウザから書き出せない鍵で署名する（Ed25519）',
       yes: 'はい',
       no: 'いいえ',
       unknown: '報告なし',
@@ -351,6 +359,7 @@ var PasskeyCheck = (function () {
       'webauthn=' + yn(r.caps.webauthn),
       'platform=' + yn(r.caps.platform),
       'prf-reported=' + yn(r.caps.prf),
+      'ed25519=' + yn(r.caps.ed25519),
     ];
     if (r.test) {
       parts.push('test=' + r.test.kind);
@@ -402,11 +411,50 @@ var PasskeyCheck = (function () {
     return b;
   }
 
+  /**
+   * Can this browser sign with an Ed25519 key that it keeps locked in (non-extractable)? Makes a
+   * throwaway key, signs a test message, checks the signature, and checks that the browser
+   * refuses to hand the private key out. Nothing is kept, shown or sent. `subtle` is
+   * crypto.subtle (a stand-in in the tests).
+   */
+  function ed25519Check(subtle) {
+    subtle = subtle || (typeof crypto !== 'undefined' ? crypto.subtle : undefined);
+    if (!subtle) return Promise.resolve(false);
+    var msg = enc.encode('veilcore/passkey-check/v1/ed25519');
+    var pair;
+    return Promise.resolve()
+      .then(function () {
+        return subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']);
+      })
+      .then(function (p) {
+        pair = p;
+        return subtle.sign({ name: 'Ed25519' }, pair.privateKey, msg);
+      })
+      .then(function (sig) {
+        if (!sig || sig.byteLength !== 64) return false;
+        return subtle.verify({ name: 'Ed25519' }, pair.publicKey, sig, msg).then(function (ok) {
+          if (!ok) return false;
+          return subtle.exportKey('pkcs8', pair.privateKey).then(
+            function () {
+              return false;
+            },
+            function () {
+              return true;
+            },
+          );
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
   /** What the browser reports, with no prompt. */
   function capabilities() {
-    var out = { webauthn: false, platform: null, prf: null, hybrid: null };
+    var out = { webauthn: false, platform: null, prf: null, hybrid: null, ed25519: null };
     var P = typeof window !== 'undefined' ? window.PublicKeyCredential : undefined;
-    if (!P || !navigator.credentials) return Promise.resolve(out);
+    var signing = ed25519Check().then(function (v) { out.ed25519 = v; });
+    if (!P || !navigator.credentials) return signing.then(function () { return out; });
     out.webauthn = true;
     var asks = [];
     if (typeof P.isUserVerifyingPlatformAuthenticatorAvailable === 'function')
@@ -416,6 +464,7 @@ var PasskeyCheck = (function () {
         if (c && typeof c['extension:prf'] === 'boolean') out.prf = c['extension:prf'];
         if (c && typeof c.hybridTransport === 'boolean') out.hybrid = c.hybridTransport;
       }, function () {}));
+    asks.push(signing);
     return Promise.all(asks).then(function () { return out; });
   }
 
@@ -570,6 +619,7 @@ var PasskeyCheck = (function () {
       row(list, S.capPlatform, ynWords(state.caps.platform));
       row(list, S.capPrf, ynWords(state.caps.prf));
       row(list, S.capHybrid, ynWords(state.caps.hybrid));
+      row(list, S.capEd25519, ynWords(state.caps.ed25519));
     }
     function showTest(t) {
       var box = el('pk-result');
@@ -650,6 +700,7 @@ var PasskeyCheck = (function () {
     clientOf: clientOf,
     resultLine: resultLine,
     checkCode: checkCode,
+    ed25519Check: ed25519Check,
     runTest: runTest,
   };
 })();

@@ -32,6 +32,8 @@ export const ROUTE_TIERS: Record<string, RouteTier> = {
   '/restore': { tier: 'core' },
   '/backup': { tier: 'core' },
   '/settings': { tier: 'core' },
+  // Change the locks: its way in is a section of Settings, always shown.
+  '/settings/hand-over': { tier: 'advanced' },
   '/help': { tier: 'core' },
 
   // ---- role: a lab ----
@@ -74,6 +76,8 @@ export const ROUTE_TIERS: Record<string, RouteTier> = {
   '/faq': { tier: 'advanced' },
   '/contact': { tier: 'advanced' },
   '/check-this-site': { tier: 'advanced' },
+  // The done screen after "Remove VeilCore from this device" (Settings): reached only from there.
+  '/removed': { tier: 'advanced' },
   '/partners': { tier: 'advanced' },
   // The browser tests' own page; not in a real build (VITE_E2E_FIXTURES).
   '/e2e/royalty-pay': { tier: 'advanced' },

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { NotSentError, Sponsor, type PayingWallet } from './sponsor.js';
-import { ProofOfWork, solve } from './pow.js';
+import { leadingZeroBits, powDigest, ProofOfWork, sha256hex, solve } from './pow.js';
 import { DailyBudget, DEFAULT_LIMITS, Limits, SingleFlight } from './limits.js';
+
+/** The tight limits these tests were written against (the defaults until 3 Dec 2026). */
+const TIGHT = {
+  ...DEFAULT_LIMITS,
+  perIpHour: 3,
+  perIpDay: 10,
+  perTicketDay: { ...DEFAULT_LIMITS.perTicketDay, anchor: 3 },
+};
 import { PHASE1_PUBLIC_CIRCUITS, type SealedTx } from './policy.js';
 import { hostile, sealedCall, VC } from './test-tx.js';
 
@@ -38,8 +46,8 @@ const setup = (over: { budget?: bigint; maxFee?: bigint; depth?: number } = {}) 
   let t = Date.now();
   const now = () => t;
   const wallet = new MockWallet();
-  const pow = new ProofOfWork(new Uint8Array(32).fill(3), 6, 600_000, now);
-  const limits = new Limits(DEFAULT_LIMITS, now);
+  const pow = new ProofOfWork(new Uint8Array(32).fill(3), 6, 600_000, now, 10);
+  const limits = new Limits(TIGHT, now);
   const budget = new DailyBudget(over.budget ?? 10_000n, now);
   const sponsor = new Sponsor(
     {
@@ -63,7 +71,7 @@ const setup = (over: { budget?: bigint; maxFee?: bigint; depth?: number } = {}) 
       body: { tx: Buffer.from(bytes).toString('base64'), ticket, challenge, nonce: solve(challenge, bytes, 6) },
     });
   };
-  return { sponsor, wallet, budget, request, advance: (ms: number) => (t += ms) };
+  return { sponsor, wallet, budget, pow, request, advance: (ms: number) => (t += ms) };
 };
 
 describe('sponsor service with a mocked wallet', () => {
@@ -134,6 +142,37 @@ describe('sponsor service with a mocked wallet', () => {
     const out = await s.request(await sealedCall('proveOwnership'));
     expect(out.status).toBe(503);
     expect(out.body.code).toBe('budget');
+  });
+
+  it('when the day’s budget is spent, says exactly when it starts again (00:00 UTC)', async () => {
+    const s = setup({ budget: 1_500n });
+    expect((await s.request(await sealedCall('proveOwnership'))).status).toBe(200);
+    const out = await s.request(await sealedCall('proveOwnership'));
+    expect(out.body.code).toBe('budget');
+    const t = s.advance(0);
+    const d = new Date(t);
+    const midnight = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+    expect(out.retryAfterSeconds).toBe(Math.max(60, Math.ceil((midnight - t) / 1000)));
+  });
+
+  it('a raised challenge needs the raised work; the normal amount is refused', async () => {
+    const s = setup();
+    const bytes = await sealedCall('proveOwnership');
+    const { challenge, difficulty } = s.pow.issue(4);
+    expect(difficulty).toBe(10);
+    const body = (nonce: string) => ({ tx: Buffer.from(bytes).toString('base64'), ticket: TICKET, challenge, nonce });
+    // Find a nonce good for 6 bits that is not good for 10 (most are).
+    let weak = 0;
+    while (true) {
+      const n = weak.toString(16);
+      const z = leadingZeroBits(powDigest(challenge, sha256hex(bytes), n));
+      if (z >= 6 && z < 10) break;
+      weak++;
+    }
+    const refused = await s.sponsor.handle({ ip: '198.51.100.4', body: body(weak.toString(16)) });
+    expect(refused).toMatchObject({ status: 403, body: { code: 'pow' } });
+    const ok = await s.sponsor.handle({ ip: '198.51.100.4', body: body(solve(challenge, bytes, 10)) });
+    expect(ok.status).toBe(200);
   });
 
   it('applies the per-ticket quota (anchor: 3 a day)', async () => {

@@ -9,7 +9,7 @@
 // certificate's QR code, got a persistent identifier sent to the API every 20 seconds.
 // SPDX-License-Identifier: Apache-2.0
 
-import { vaultKeyIfAny } from './vault';
+import { holderStillOurs, noteHolder, WIPE_STOPPED } from './device-wipe';
 
 const KEY = 'veilcore.holder.v1';
 // Case-insensitive: restores accepted upper case before, and the stored key is sent as
@@ -22,11 +22,20 @@ const generate = (): string =>
 /** Session-only key for a browser that cannot store one (private browsing). */
 let sessionKey: string | null = null;
 
-/** The key this browser already has, or null. Never creates one. */
+/**
+ * The key this browser already has, or null. Never creates one. Null too once the stored key went
+ * or changed under this page (Start over or Remove in another tab, device-wipe.ts): this tab then
+ * stops and reloads, and nothing is sent or kept under the old key or a new one.
+ */
 export const holderKeyIfAny = (): string | null => {
+  if (!holderStillOurs()) return null;
   try {
     const k = localStorage.getItem(KEY);
-    return k && HEX64.test(k) ? k : sessionKey;
+    if (k && HEX64.test(k)) {
+      noteHolder(k);
+      return k;
+    }
+    return sessionKey;
   } catch {
     return sessionKey;
   }
@@ -36,9 +45,12 @@ export const holderKeyIfAny = (): string | null => {
 export const holderKey = (): string => {
   const existing = holderKeyIfAny();
   if (existing) return existing;
+  // Not a new key for a set wiped in another tab: this tab is stopping (device-wipe.ts).
+  if (!holderStillOurs()) throw new Error(WIPE_STOPPED);
   const k = generate();
   try {
     localStorage.setItem(KEY, k);
+    noteHolder(k);
   } catch {
     sessionKey = k; // private browsing — session-only, records will not persist
   }
@@ -53,8 +65,10 @@ export const holderKey = (): string => {
 export const setHolderKey = (k: string): void => {
   const v = k.trim();
   if (!HEX64.test(v)) throw new Error('A holder key is 64 hexadecimal characters.');
+  if (!holderStillOurs()) throw new Error(WIPE_STOPPED);
   try {
     localStorage.setItem(KEY, v.toLowerCase());
+    noteHolder(v.toLowerCase());
   } catch {
     // Full, or blocked (round 3, L13): said plainly, not as the browser's own error name.
     throw new Error(STORAGE_REFUSED);
@@ -74,6 +88,13 @@ export const STORAGE_REFUSED =
  */
 export const forgetHolderKey = (): void => {
   sessionKey = null;
+  // Only a key this page still has. One wiped or replaced in another tab: forgetting it would turn
+  // the check off, so the next setHolderKey would put a set back after Remove, and deleting the
+  // entry would delete the key stored there now, another set's (device-wipe.ts). Then the tab
+  // stops instead, and leaves storage as it is. Never throws: the wiping tab's own Start over
+  // calls this on its way to the done page.
+  if (!holderStillOurs()) return;
+  noteHolder(null);
   try {
     localStorage.removeItem(KEY);
   } catch {
@@ -88,42 +109,10 @@ export const forgetHolderKey = (): void => {
   }
 };
 
-/**
- * Save the key as a text file, so it can be restored on another device. With a vault key
- * (vault.ts), the file has it too, on a `vault key:` line (backup.ts restoreAny reads it):
- * without it the records come back locked.
- */
-export const downloadHolderKey = (key: string): void => {
-  const vault = vaultKeyIfAny();
-  const blob = new Blob(
-    [
-      'VeilCore holder key\n\n',
-      `${key}\n\n`,
-      ...(vault ? [`vault key: ${vault}\n\n`] : []),
-      ...(vault
-        ? [
-            "This file is how you get back to your records. VeilCore's server receives the\n",
-            'holder key with every save and stores it to find your records. The vault key\n',
-            'opens them; it is never sent to VeilCore. Anyone with this file can read and\n',
-            'change your records. We cannot recover either key\n',
-            'for you, so store this file somewhere safe.\n',
-          ]
-        : [
-            "This key is how you get back to your records. VeilCore's server receives it\n",
-            'with every save and stores it to find your records. Anyone with this key can\n',
-            'read and change your records. We cannot recover it for you, so store it\n',
-            'somewhere safe.\n',
-          ]),
-    ],
-    { type: 'text/plain' },
-  );
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'veilcore-holder-key.txt';
-  a.click();
-  URL.revokeObjectURL(url);
-};
+// No unlocked key file (security review B2). "Start over" used to download the holder key and the
+// vault key in a plain text file, outside the password-locked backup. The only file with keys is
+// the backup (backup.ts), password on by default. backup.ts restoreAny still reads the old text
+// files people already have.
 
 /**
  * How this holder is named to anyone else: a one-way hash of the key, the same

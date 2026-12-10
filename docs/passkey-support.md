@@ -22,6 +22,9 @@ from the passkey step's error when setting up "Saved with VeilCore". In all five
 
 - **What the browser reports**, with no prompt: WebAuthn, a platform authenticator,
   `getClientCapabilities()`'s `extension:prf` and `hybridTransport`.
+- **Ed25519 signing with a locked-in key**, with no prompt: the page makes a throwaway
+  non-extractable Ed25519 key in WebCrypto, signs a test message, checks the signature, and
+  checks that the browser refuses to export the private key. Named sign-offs need this (below).
 - **A real test**: ask a passkey twice (one already made for the site, or a new test passkey
   named "Passkey check (test only)"), each time with a PRF input that is **only for this test**
   (`SHA-256("veilcore/passkey-check/v1/prf-input")`, not the input that locks records, so its
@@ -32,7 +35,7 @@ from the passkey step's error when setting up "Saved with VeilCore". In all five
   the cross-device stability check, without showing any secret.
 - **One line to share**, language-neutral, e.g.
   `passkey-check v1 · 2026-11-20 · Safari 18.4 on iOS 18.4 · webauthn=yes · platform=yes ·
-  prf-reported=yes · test=existing · prf=yes · stable=yes · be=1 bs=1 · attach=platform ·
+  prf-reported=yes · ed25519=yes · test=existing · prf=yes · stable=yes · be=1 bs=1 · attach=platform ·
   code=1a2b3c4d`. No key, no credential ID, no PRF output, no address.
 
 Nothing is sent anywhere. The page is plain HTML and one script; another project can copy both
@@ -77,6 +80,25 @@ below is for that.
 | Dashlane, NordPass | No PRF for other sites | | | 2 |
 | Microsoft Password Manager | Creation yes; every sign-in with PRF fails | | | 2 |
 
+### Signing named sign-offs: Ed25519 in WebCrypto
+
+Named sign-offs (SDK SPEC 11.13, a draft) keep each person's signing
+key only on their own device, as a non-extractable WebCrypto Ed25519 key while it is unlocked.
+A browser without it is **not used to sign** (SPEC 11.13.1), rather than keeping the
+key in page memory, where any script on the page could copy it. Nothing signs yet; the passkey
+check's `ed25519=` says now whether a device will be able to.
+
+| Browser | WebCrypto Ed25519 (`generateKey`, `sign`) from | Source |
+| --- | --- | --- |
+| Chrome, Edge (desktop) | 137 (May 2025) | 4, 5 |
+| Firefox (desktop) | 129 (August 2024) | 4, 5 |
+| Safari, macOS and iOS / iPadOS (and every iOS browser, which use WebKit) | 17.0 | 4, 5 |
+| Samsung Internet | 30 | 4 |
+| Opera | 121 | 4 |
+| Chrome and Firefox on Android | Supported in current versions; the table lists no earlier version | 4 |
+
+These are what the sources say, not measurements; the passkey check's line is the measurement.
+
 ## What VeilCore does about the gaps
 
 - **No PRF** (Android WebView, Windows without the update, Dashlane, NordPass): the passkey step
@@ -114,3 +136,7 @@ been filed yet.
    and community measurements labelled August 2026): https://www.corbado.com/blog/passkeys-prf-webauthn
 3. W3C, Web Authentication Level 3: the `prf` extension and the authenticator data flags (BE,
    bit 3; BS, bit 4): https://www.w3.org/TR/webauthn-3/
+4. caniuse.com, "SubtleCrypto API: sign: `Ed25519` algorithm" (MDN browser-compat-data), read
+   3 December 2026: https://caniuse.com/mdn-api_subtlecrypto_sign_ed25519
+5. IPFS blog, "Ed25519 Support in Chrome: Making the Web Faster and Safer" (August 2025):
+   https://blog.ipfs.tech/2025-08-ed25519/

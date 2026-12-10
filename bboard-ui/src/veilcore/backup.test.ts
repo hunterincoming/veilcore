@@ -276,24 +276,13 @@ describe('the vault key in the backup (version 3, CONTRACT.md #9)', () => {
     expect(vault.vaultKeyIfAny()).toBe(theirs);
   });
 
-  it('the holder key text file has a `vault key:` line, and restoring it reads the line', async () => {
+  it('an old holder key text file (no longer made, security review B2) still restores, `vault key:` line and all', async () => {
     const { keys, holder, backup, h } = await setup();
     const vault = await import('./vault');
     const key = vault.mintVault();
-    let text = '';
-    vi.stubGlobal(
-      'Blob',
-      class {
-        constructor(parts: string[]) {
-          text = parts.join('');
-        }
-      },
-    );
-    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined });
-    vi.stubGlobal('document', { createElement: () => ({ click: () => undefined }) });
-    holder.downloadHolderKey(h);
-    expect(text).toContain(`\n${h}\n`);
-    expect(text).toContain(`vault key: ${key}\n`);
+    // As the old Start over wrote it (holder.ts downloadHolderKey, removed).
+    const text = `VeilCore holder key\n\n${h}\n\nvault key: ${key}\n\nThis file is how you get back to your records.\n`;
+    expect('downloadHolderKey' in holder).toBe(false);
     local.clear();
     keys.__resetRecordKeysForTests();
     expect(await backup.restoreAny(fileOf(text))).toMatchObject({ holderKey: 'restored', vaultKey: 'restored' });

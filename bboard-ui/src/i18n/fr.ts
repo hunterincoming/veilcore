@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Strings } from './en';
 import { policyFr } from './privacy-policy/fr';
+import { termsFr } from './terms/fr';
 export const fr: Strings = {
   // Header and footer
   'nav.language': 'Langue',
@@ -328,7 +329,6 @@ export const fr: Strings = {
   'm.foot.fine':
     'La preuve que vous déteniez déjà un enregistrement à une date donnée. Pas un titre sur ce qu’il décrit.',
   'm.foot.terms': 'Conditions d’utilisation',
-  'm.terms.inEnglish': 'Ces conditions sont en anglais, et le texte anglais fait foi.',
   'm.verify.label': 'Vérifier',
   'm.verify.title': 'Vérifier un enregistrement',
   'm.verify.lede':
@@ -415,7 +415,7 @@ export const fr: Strings = {
     '« Demander », l’assistant de l’application, là où ce site le propose, fonctionne sur votre appareil. Rien de ce que vous y tapez n’est envoyé nulle part ; seul le bouton Enregistrer de l’application envoie quelque chose, et cela part verrouillé vers notre serveur, comme décrit plus haut. Là où ce site propose le modèle de langue facultatif, il est téléchargé une fois depuis Hugging Face, une société distincte : Hugging Face voit votre adresse IP, l’heure, quels fichiers du modèle et que la demande vient de ce site ; nous voyons qu’un téléchargement a commencé. Le modèle tourne sur votre appareil, dans une partie de la page qui ne peut pas atteindre le réseau ; rien de ce que vous tapez n’atteint Hugging Face ni nous, ni à ce moment ni plus tard. Vous pouvez supprimer le modèle depuis le panneau de l’assistant. Son « Faites-le pour moi » garde une trace de chaque tâche sur votre appareil seulement, jamais dans une sauvegarde : les étapes et leur avancement, des références aux enregistrements et accords concernés, et les chiffres que vous saisissez pour un rapport jusqu’à son envoi ; jamais ce que vous avez écrit pour demander. Elle est supprimée 7 jours après la fin de la tâche. Tant qu’une tâche attend votre accord, ses nouveaux enregistrements restent verrouillés dans votre navigateur, avec leurs clés ; une sauvegarde faite entre-temps contient aussi ces clés. Préparer les rapports lit les messages de chacun de vos accords sur notre serveur, l’un après l’autre : notre serveur peut donc voir que ces accords ont été lus ensemble ; rien n’est envoyé avant que vous validiez.',
   'm.privacy.hosts.title': 'Hébergement',
   'm.privacy.hosts.text':
-    'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre fonctionne chez Railway, qui enregistre les requêtes.',
+    'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre fonctionne chez Railway, qui enregistre les adresses IP et les requêtes.',
   'm.privacy.who.title': 'Qui les conserve, et combien de temps',
   'm.privacy.who.text':
     'VeilCore n’est pas encore constituée en société ; les fondateurs de VeilCore exploitent ce site et le registre. Les rapports de laboratoire verrouillés sont supprimés 180 jours après leur arrivée. Les demandes de prouver la clé d’un enregistrement sont supprimées après 7 jours. Rien d’autre n’a de durée de conservation fixée : tout reste jusqu’à ce que vous nous demandiez de le supprimer. Contact : hunter@veilcore.org.',
@@ -896,6 +896,7 @@ export const fr: Strings = {
     'Cette version a été faite à partir de code avec des modifications non encore validées : ses fichiers ne sont donc pas exactement le code publié à ce commit.',
   // The privacy policy veilcore.org shows at /privacy (components/site/PrivacyPolicy.tsx).
   ...policyFr,
+  ...termsFr,
 };
 
 /** The public test site (en-testchain.ts), in this language. Draft, like the rest of this file. */
@@ -918,7 +919,7 @@ export const frTestchain: Strings = {
   'm.privacy.test.text':
     'Ce site utilise le réseau de test preprod de Midnight, pas le réseau principal. Votre navigateur envoie chaque horodatage à ce réseau via le service de frais de VeilCore ; ce que vous avez saisi et vos fichiers n’y sont jamais envoyés. Un réseau de test peut être réinitialisé, et les données de test peuvent être supprimées.',
   'm.privacy.hosts.text':
-    'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre, et le service qui paie les frais du réseau de test et relaie les lectures du réseau faites par cette page, fonctionnent chez Railway, qui enregistre les requêtes. Ce service lit le réseau via Blockfrost.',
+    'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre, et le service qui paie les frais du réseau de test et relaie les lectures du réseau faites par cette page, fonctionnent chez Railway, qui enregistre les adresses IP et les requêtes. Ce service lit le réseau via Blockfrost.',
   'm.tech.check.p':
     'Recalculer le code de preuve d’un enregistrement ne demande que SHA-256 et la spécification ouverte. Sa preuve d’inclusion relie ce code de preuve à un code de preuve de lot ancré sur Midnight, et la transaction qui l’a ancré donne la date du lot. Le verify.html du dossier de preuve refait ce calcul hors ligne et nomme la transaction et le code de preuve de lot à consulter. La page de vérification consulte elle-même cette transaction sur Midnight quand elle peut joindre Midnight. Les enregistrements scellés depuis le 14 octobre nomment leur propre clé ; les vérifier demande donc aussi la section 3.6.1, dans la spécification sur ce site et dans le SDK 0.16.0 et suivants. Rechercher un enregistrement par son identifiant sur ce site passe par notre serveur.',
   // Agreements are real on the test site: every type, on Midnight's test network.

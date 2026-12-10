@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { buildBatch } from 'veilcore-records';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { viaCall } from './via-call';
 
 class StubNode {
   children: any[] = [];
@@ -114,9 +115,9 @@ beforeAll(async () => {
     [FP]: { ...batch.proofs[FP], anchor: { network: 'preprod', txHash: 'd'.repeat(64), anchoredAt: '2026-10-11' } },
     [FP2]: { ...batch.proofs[FP2], anchor: { network: 'mainnet', txHash: 'e'.repeat(64), anchoredAt: '2026-10-11' } },
   };
-  g.fetch = async (url: string) => {
+  g.fetch = viaCall(async (url: string | URL) => {
     if (down) throw new TypeError('fetch failed');
-    const u = new URL(url);
+    const u = new URL(String(url));
     const reply = (status: number, body: unknown) => ({ status, json: async () => body });
     const m = /^\/verify\/(.+)$/.exec(u.pathname);
     if (m) {
@@ -128,7 +129,7 @@ beforeAll(async () => {
     const p = /^\/proof\/(.+)$/.exec(u.pathname);
     if (p) return proofFor[p[1]] ? reply(200, proofFor[p[1]]) : reply(404, {});
     return reply(200, { attestations: [], total: 0 });
-  };
+  });
   ({ VeilcoreRecordCheck: Field } = await import('../src/element'));
 });
 

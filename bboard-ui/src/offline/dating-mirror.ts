@@ -12,6 +12,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { OFFLINE_ON, askForBackgroundSend } from './register';
+import { holderKeyIfAny } from '../veilcore/holder';
 
 const DB_NAME = 'veilcore-offline';
 const DB_STORE = 'kv';
@@ -25,16 +26,17 @@ const hasBackgroundSync = (): boolean =>
   'SyncManager' in window &&
   typeof indexedDB !== 'undefined';
 
-const write = (value: unknown): Promise<void> =>
+/** Store the copy; true once it is stored. */
+const write = (value: unknown): Promise<boolean> =>
   new Promise((resolve) => {
     let req: IDBOpenDBRequest;
     try {
       req = indexedDB.open(DB_NAME, 1);
     } catch {
-      return resolve();
+      return resolve(false);
     }
     req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
-    req.onerror = () => resolve();
+    req.onerror = () => resolve(false);
     req.onsuccess = () => {
       const db = req.result;
       try {
@@ -42,16 +44,17 @@ const write = (value: unknown): Promise<void> =>
         const s = tx.objectStore(DB_STORE);
         if (value === undefined) s.delete(DB_KEY);
         else s.put(value, DB_KEY);
-        tx.oncomplete =
-          tx.onerror =
-          tx.onabort =
-            () => {
-              db.close();
-              resolve();
-            };
+        tx.oncomplete = () => {
+          db.close();
+          resolve(true);
+        };
+        tx.onerror = tx.onabort = () => {
+          db.close();
+          resolve(false);
+        };
       } catch {
         db.close();
-        resolve();
+        resolve(false);
       }
     };
   });
@@ -68,10 +71,13 @@ export const mirrorDatingQueue = (holderKey: string | null, rows: readonly Datin
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = undefined;
+    // The key again, now: Start over or Remove in another tab may have taken it away since (then
+    // this tab is stopping, device-wipe.ts). Never a copy under a key that is no longer stored.
+    if (holderKey && holderKeyIfAny() !== holderKey) return;
     const value = holderKey && rows.length ? { holderKey, rows: rows.slice(0, 100) } : undefined;
     const key = JSON.stringify(value ?? null);
     if (key === last) return;
     last = key;
-    void write(value).then(() => (value ? askForBackgroundSend() : false));
+    void write(value).then((stored) => (stored && value ? askForBackgroundSend() : false));
   }, 400);
 };

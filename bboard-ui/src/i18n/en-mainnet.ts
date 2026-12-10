@@ -160,7 +160,7 @@ const chainStrings = (chainReads: boolean): Overlay =>
         'm.tech.check.p': `${TECH_HEAD} The check page looks that transaction up on Midnight itself.${TECH_TAIL}`,
         'm.live.chain.main': 'Yes.',
         'm.privacy.hosts.text':
-          "This website is hosted on Vercel, which logs IP addresses and requests. Our registry server, and the read-only service that passes this page's reads of the network, run on Railway, which logs requests. That service reads the network through Blockfrost.",
+          "This website is hosted on Vercel, which logs IP addresses and requests. Our registry server, and the read-only service that passes this page's reads of the network, run on Railway, which logs IP addresses and requests. That service reads the network through Blockfrost.",
       }
     : {
         'm.tech.check.p': `${TECH_HEAD}${RELAY_PENDING.replace(/\.$/, ' on a Midnight explorer.')}${TECH_TAIL}`,
@@ -205,7 +205,7 @@ const sendsStrings = (o: Overlay): Overlay => ({
   'm.privacy.test.text':
     "Your record's proof code goes into a batch, and the batch is anchored on Midnight's main network automatically. When you date your record's own key, prove a record by link or date a DNA report pairing, your browser sends that transaction itself, through VeilCore's fee service, which pays the fee. What you typed and your files are never sent to the network; what is, is listed under “What goes on Midnight”. Once on the network, it is permanent: nobody, including us, can delete it.",
   'm.privacy.hosts.text':
-    "This website is hosted on Vercel, which logs IP addresses and requests. Our registry server, and the service that pays the network fee and passes this page's reads of the network, run on Railway, which logs requests. That service reads the network through Blockfrost.",
+    "This website is hosted on Vercel, which logs IP addresses and requests. Our registry server, and the service that pays the network fee and passes this page's reads of the network, run on Railway, which logs IP addresses and requests. That service reads the network through Blockfrost.",
   'm.stat2.s': swapIn(o['m.stat2.s'], 'that are dated there.', 'that are anchored there automatically.'),
   'm.for.1p': swapIn(
     o['m.for.1p'],

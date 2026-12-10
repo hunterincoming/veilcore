@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { encumberWithAnswer, discharge as dischargeRecord } from './lineage';
 import { getRecord } from './records';
 import { keptOnDeviceOnly } from './outbox';
-import { store } from './store';
+import { store, type SaveResult } from './store';
 import { reportSave } from './save-status';
 import { holderPartyId, holderRequestsPaused } from './holder';
 import { canonicalise, newNonce } from './commitment';
@@ -392,11 +392,38 @@ export const startLicenseSync = (): void => {
   void hydrate();
 };
 
+/**
+ * Agreements the registry refused because their holder deleted them (code "deleted", another
+ * tab or device): removed from this browser too, as the words say (ninth review KH9-7: the words
+ * said "removed here too" while the agreement stayed, and every later save sent it again). The
+ * refusal is still said, in an agreement's words.
+ */
+export const withoutDeleted = (
+  list: readonly License[],
+  result: SaveResult,
+): { readonly list: License[]; readonly result: SaveResult } => {
+  const gone = new Set(result.refused.filter((r) => r.deleted).map((r) => r.id));
+  if (!gone.size) return { list: [...list], result };
+  return {
+    list: list.filter((l) => !gone.has(l.id)),
+    result: {
+      ...result,
+      refused: result.refused.map((r) => (r.deleted ? { ...r, words: 'app.lic.deletedGone' as const } : r)),
+    },
+  };
+};
+
 const persist = () => {
   // A refusal is reported and the set reloaded from the registry, rather than left
   // looking saved (attack round 11). Rows held for the backup are refused the same way
   // (round 3, L3): the pages don't offer a change before the backup is checked.
-  void store.save(KEY, licenses).then((result) => {
+  void store.save(KEY, licenses).then((saved) => {
+    const dropped = withoutDeleted(licenses, saved);
+    if (dropped.list.length !== licenses.length) {
+      licenses = dropped.list;
+      notify();
+    }
+    const result = dropped.result;
     const held = result.held ?? [];
     const out = held.length
       ? {
@@ -1017,6 +1044,19 @@ export const clearIssuerDealsCopyMarks = (): void => {
   } catch {
     /* nothing kept */
   }
+};
+
+/**
+ * Licenses given whose deal keys (issuerDealsForBackup: kept here, or loaded) no checked backup
+ * holds, by license id. Read from storage as well as memory, so a page that never loaded the
+ * licenses still counts them.
+ */
+export const issuerDealsNotBackedUp = (): string[] => {
+  const file = backedUpDeals();
+  const copy = backedUpDeals(DEALS_BACKED_UP_COPY);
+  return Object.entries(issuerDealsForBackup())
+    .filter(([id, d]) => !!d.partySecret && file[id] !== d.partySecret && copy[id] !== d.partySecret)
+    .map(([id]) => id);
 };
 
 /** Whether a checked backup (a file or the account copy) holds this license's current deal key. */

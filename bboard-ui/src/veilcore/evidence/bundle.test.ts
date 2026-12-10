@@ -508,6 +508,69 @@ describe('the bundle', () => {
     expect(checkScriptFor(ev('mainnet', v1))).toContain(`  address: "${v1}",\n`);
   });
 
+  // Security audit, 4 Dec 2026: a project id after the command stays in the shell's history file.
+  it('the check script never takes the Blockfrost id on the command line: hidden question or environment', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const { spawnSync } = await import('node:child_process');
+    const v1 = MAINNET_PINNED.find((e) => e.kind === 'veilcore')?.address ?? '';
+    const script =
+      checkScriptFor({
+        batch: { root: 'aa'.repeat(32), anchor: { network: 'mainnet', txHash: TX, contractAddress: v1 } },
+      } as unknown as Evidence) ?? '';
+    expect(script).not.toMatch(/process\.argv\[/);
+    expect(script).not.toContain('YOUR_BLOCKFROST_PROJECT_ID');
+    expect(script).toContain('//   node check-on-midnight.mjs\n');
+    expect(script).toContain('read -s BLOCKFROST_PROJECT_ID');
+    expect(script).toContain('process.env.BLOCKFROST_PROJECT_ID');
+    expect(script).toContain('input.setRawMode(true);');
+    // Run it against a stand-in @veilcore/contracts that says only whether it got the id.
+    const dir = mkdtempSync(join(tmpdir(), 'vc-check-id-'));
+    const kit = join(dir, 'node_modules', '@veilcore', 'contracts');
+    mkdirSync(kit, { recursive: true });
+    writeFileSync(
+      join(kit, 'package.json'),
+      JSON.stringify({ name: '@veilcore/contracts', type: 'module', exports: './index.js' }),
+    );
+    writeFileSync(
+      join(kit, 'index.js'),
+      "export const checkBatchAnchor = async (o) => ({ accepted: true, gotId: o.blockfrostProjectId === 'test-project-id', network: o.network });\n",
+    );
+    const file = join(dir, 'check-on-midnight.mjs');
+    writeFileSync(file, script);
+    const ID = 'test-project-id';
+    const env = { ...process.env };
+    delete env.BLOCKFROST_PROJECT_ID;
+    const run = (args: string[], extra: Record<string, string> = {}) =>
+      spawnSync(process.execPath, [file, ...args], {
+        cwd: dir,
+        env: { ...env, ...extra },
+        encoding: 'utf8',
+        stdio: 'pipe',
+      });
+    // 1. After the command: refused, and the id is not printed back.
+    const argv = run([ID]);
+    expect(argv.status).toBe(2);
+    expect(argv.stderr).toMatch(/never after the/);
+    expect(argv.stdout + argv.stderr).not.toContain(ID);
+    // 2. From the environment (set with read -s, then export): used, and not printed.
+    const fromEnv = run([], { BLOCKFROST_PROJECT_ID: ` ${ID}\n` });
+    expect(fromEnv.status).toBe(0);
+    expect(JSON.parse(fromEnv.stdout)).toMatchObject({ accepted: true, gotId: true, network: 'mainnet' });
+    expect(fromEnv.stdout + fromEnv.stderr).not.toContain(ID);
+    // 3. Neither, and no terminal to ask in: stops and says how.
+    const none = run([]);
+    expect(none.status).toBe(2);
+    expect(none.stderr).toMatch(/No Blockfrost project id/);
+    // The README says the same: paste it when asked, never after the command.
+    const { s, files } = await make({ key: true, lab: true });
+    const readme = strFromU8(files[`${s.record.id}-evidence/README.txt`]).replace(/\s+/g, ' ');
+    expect(readme).toMatch(/node check-on-midnight\.mjs, and paste your Blockfrost project id when it asks/);
+    expect(readme).toMatch(/Never type the id after the command: your shell keeps it in its history/);
+    expect(readme).not.toMatch(/followed by your Blockfrost project id/);
+  });
+
   it('README: formulas only under “For technical readers”, at the end', async () => {
     const { s, files } = await make({ key: true, lab: true });
     const raw = strFromU8(files[`${s.record.id}-evidence/README.txt`]);

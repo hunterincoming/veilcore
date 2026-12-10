@@ -28,6 +28,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Contract } from '../../../contract/src/managed/veilcore/contract/index.js';
 import { PREPROD_ADDRESSES } from '../../src/network';
 import {
+  callAccepts,
+  forgetRegistries,
+  NO_CALL_MEMORY_MS,
+  registryGet,
+  VIA_BODY_GET_ROUTES,
+} from '../src/registry-call';
+import { viaCall } from './via-call';
+import {
   checkRecord as checkCore,
   CUT,
   LinkError,
@@ -36,7 +44,7 @@ import {
   type RecordCheck,
 } from '../src/index';
 import { checkRecord, onChainChecker } from '../src/node';
-import { asText, exitCodeOf, main } from '../src/cli';
+import { askHidden, asText, exitCodeOf, hideId, main, type HiddenInput } from '../src/cli';
 
 const NOW = Date.parse('2026-10-15T12:00:00Z');
 const REG = 'http://registry.test';
@@ -147,10 +155,15 @@ type Answers = {
   attestations?: unknown[];
 };
 
-/** A stand-in registry: the three public routes, and the URLs it was asked. */
+/**
+ * A stand-in registry: the three public routes, behind POST /call as the real registry has
+ * them (test/via-call.ts). `asked` is the routes asked (through /call or not); `requests` is
+ * every address actually requested.
+ */
 const registry = (a: Answers = {}) => {
   const asked: string[] = [];
-  const fetch = (async (url: string | URL) => {
+  const requests: string[] = [];
+  const byAddress = (async (url: string | URL) => {
     const u = new URL(String(url));
     asked.push(u.pathname + u.search);
     const reply = (status: number, body: unknown) =>
@@ -175,7 +188,7 @@ const registry = (a: Answers = {}) => {
     }
     return reply(404, { error: 'not found' });
   }) as typeof globalThis.fetch;
-  return { fetch, asked };
+  return { fetch: viaCall(byAddress, requests), asked, requests, byAddress };
 };
 
 const run = (link: string, a: Answers = {}, extra: Parameters<typeof checkCore>[1] = {}) => {
@@ -1024,6 +1037,22 @@ describe('onChainChecker (wired to @veilcore/contracts checkBatchAnchor)', () =>
         throwing('Refusing: the network is mainnet but the indexer x is not. Nothing was read.'),
       )(at),
     ).toMatchObject({ status: 'not-checked' });
+    // A reason never carries the project id, whatever the look-up or a failed request says.
+    const SECRET_ID = 'mainnetTestProjectId+/0123456789';
+    for (const said of [
+      `request to https://x.test/?project_id=${encodeURIComponent(SECRET_ID)} failed`,
+      `bad id ${SECRET_ID}`,
+    ]) {
+      const hidden = await onChainChecker({ blockfrostProjectId: SECRET_ID }, throwing(said))(at);
+      expect(hidden.status).toBe('unreachable');
+      expect(JSON.stringify(hidden)).not.toContain('mainnetTestProjectId');
+      expect(JSON.stringify(hidden)).toContain('[hidden]');
+      const refused = await onChainChecker(
+        { blockfrostProjectId: SECRET_ID },
+        fake({ accepted: false, reason: said }),
+      )(at);
+      expect(JSON.stringify(refused)).not.toContain('mainnetTestProjectId');
+    }
     expect(await onChainChecker({}, async () => Promise.reject(new Error('not installed')))(at)).toMatchObject({
       status: 'not-checked',
       reason: /@veilcore\/contracts/,
@@ -1031,6 +1060,192 @@ describe('onChainChecker (wired to @veilcore/contracts checkBatchAnchor)', () =>
     expect(await onChainChecker({}, fake({ accepted: true }))({ ...at, network: 'preview' })).toMatchObject({
       status: 'not-checked',
     });
+  });
+});
+
+// Security audit, 4 Dec 2026: the registry's host logs each address beside the asker's IP for
+// 90 days. The check asks through POST /call (src/registry-call.ts) with the SDK's rules.
+describe('lookups go through POST /call: the record ID and proof code stay out of addresses', () => {
+  afterEach(() => {
+    forgetRegistries();
+    vi.useRealTimers();
+  });
+  const namesRecord = (requests: string[]) =>
+    requests.some((u) => u.includes(ID) || u.includes(FP) || u.toLowerCase().includes(FP.toLowerCase()));
+
+  /** The registry, with POST /call answering as `call` says: 'yes', or { status, marked }. */
+  const withCall = (call: 'yes' | { status: number; marked: boolean } | 'down', a: Answers = {}) => {
+    const r = registry(a);
+    const requests: string[] = [];
+    const fetch = (async (url: string | URL, init?: RequestInit) => {
+      const u = new URL(String(url));
+      requests.push(`${init?.method ?? 'GET'} ${u.pathname}${u.search}`);
+      if (u.pathname === '/call') {
+        if (call === 'yes') return r.fetch(url, init);
+        if (call === 'down') throw new TypeError('fetch failed');
+        return new Response('{}', { status: call.status, headers: call.marked ? { 'x-veilcore-via-body': '1' } : {} });
+      }
+      return r.byAddress(url, init);
+    }) as typeof globalThis.fetch;
+    return { fetch, requests, asked: r.asked, set: (c: typeof call) => (call = c) };
+  };
+  const check = (fetch: typeof globalThis.fetch) =>
+    checkCore(LINK, { registry: REG, fetch, now: NOW }).then(
+      (c) => c,
+      (e: unknown) => e,
+    );
+
+  it('with /call, every lookup goes through it, and the answer is the same as by address', async () => {
+    const via = withCall('yes');
+    const c = await check(via.fetch);
+    expect(via.requests).toEqual(['POST /call', 'POST /call', 'POST /call']);
+    expect(namesRecord(via.requests)).toBe(false);
+    expect(via.asked.map((p) => p.split('?')[0])).toEqual([
+      `/verify/${ID}`,
+      `/proof/${FP}`,
+      `/attestations/subject/${FP}`,
+    ]);
+    forgetRegistries();
+    const old = withCall({ status: 404, marked: false });
+    const same = (x: unknown) => ({ ...(x as RecordCheck), checkedAt: '' });
+    expect(same(await check(old.fetch))).toEqual(same(c));
+  });
+
+  it('sends only what a browser sends without a pre-flight, and nothing that identifies the asker', async () => {
+    const seen: RequestInit[] = [];
+    const r = registry();
+    await checkCore(LINK, {
+      registry: REG,
+      now: NOW,
+      fetch: (async (url: string | URL, init?: RequestInit) => (
+        seen.push(init ?? {}),
+        r.fetch(url, init)
+      )) as typeof fetch,
+    });
+    for (const init of seen) {
+      expect(init.method).toBe('POST');
+      expect(init.headers).toEqual({ accept: 'application/json', 'content-type': 'text/plain' });
+      expect(init.credentials).toBe('omit');
+      expect(init.referrerPolicy).toBe('no-referrer');
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+    expect(JSON.parse(seen[0].body as string)).toEqual({ method: 'GET', path: `/verify/${ID}` });
+  });
+
+  for (const status of [404, 405, 501]) {
+    it(`an unmarked ${status} from /call is a registry without /call: asked by address, and remembered`, async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const old = withCall({ status, marked: false });
+      const c = await check(old.fetch);
+      expect((c as RecordCheck).recordExists).toBe(true);
+      expect(old.requests).toEqual([
+        'POST /call',
+        `GET /verify/${ID}`,
+        `GET /proof/${FP}`,
+        `GET /attestations/subject/${FP}?limit=100`,
+      ]);
+      // The next check goes straight by address; after ten minutes /call is tried again.
+      old.requests.length = 0;
+      old.set('yes');
+      await check(old.fetch);
+      expect(old.requests[0]).toBe(`GET /verify/${ID}`);
+      vi.advanceTimersByTime(NO_CALL_MEMORY_MS);
+      old.requests.length = 0;
+      await check(old.fetch);
+      expect(old.requests).toEqual(['POST /call', 'POST /call', 'POST /call']);
+    });
+  }
+
+  for (const [status, marked] of [
+    [404, true],
+    [405, true],
+    [501, true],
+    [429, true],
+    [429, false],
+    [413, true],
+    [500, false],
+    [502, false],
+    [503, false],
+    [400, true],
+    [403, false],
+  ] as const) {
+    it(`${status} from /call (${marked ? 'marked' : 'unmarked'}) is the answer: never re-sent by address`, async () => {
+      const via = withCall({ status, marked });
+      const c = await check(via.fetch);
+      if (status === 404) expect((c as RecordCheck).recordExists).toBe(false);
+      else expect(c).toBeInstanceOf(RegistryError);
+      if (status === 429) expect((c as Error).message).toMatch(/limiting requests/);
+      expect(namesRecord(via.requests)).toBe(false);
+      expect(via.requests).toEqual(['POST /call']);
+      // /call stays on for the next check.
+      via.set('yes');
+      via.requests.length = 0;
+      expect((await check(via.fetch)) as RecordCheck).toMatchObject({ recordExists: true });
+      expect(via.requests[0]).toBe('POST /call');
+    });
+  }
+
+  it('a network error on /call (in a browser, also a 404 with no CORS headers) is not re-sent by address', async () => {
+    const via = withCall('down');
+    const c = await check(via.fetch);
+    expect(c).toBeInstanceOf(RegistryError);
+    expect((c as Error).message).toMatch(/did not answer/);
+    expect(via.requests).toEqual(['POST /call']);
+    via.set('yes');
+    via.requests.length = 0;
+    await check(via.fetch);
+    expect(via.requests[0]).toBe('POST /call');
+  });
+
+  it('a failed proof or signature lookup through /call is not re-sent by address either', async () => {
+    const r = registry();
+    const requests: string[] = [];
+    const fetch = (async (url: string | URL, init?: RequestInit) => {
+      const u = new URL(String(url));
+      requests.push(`${init?.method ?? 'GET'} ${u.pathname}`);
+      if (u.pathname !== '/call') return r.byAddress(url, init);
+      const { path } = JSON.parse(init?.body as string) as { path: string };
+      if (path.startsWith('/proof/')) return new Response('', { status: 502 });
+      if (path.startsWith('/attestations/')) throw new TypeError('fetch failed');
+      return r.fetch(url, init);
+    }) as typeof globalThis.fetch;
+    const c = await checkCore(LINK, { registry: REG, fetch, now: NOW });
+    expect(c.recordExists).toBe(true);
+    expect(requests).toEqual(['POST /call', 'POST /call', 'POST /call']);
+  });
+
+  it('only what /call takes is sent to it: the registry’s own list and test', () => {
+    // veilcore-api via-body.js VIA_BODY_ROUTES (GET) and viaBodyTarget, copied.
+    expect(VIA_BODY_GET_ROUTES).toHaveLength(22);
+    for (const p of [
+      `/verify/${ID}`,
+      `/verify/${ID}?show=lab`,
+      `/proof/${FP}`,
+      `/attestations/subject/${FP}?limit=100`,
+    ])
+      expect(callAccepts(p), p).toBe(true);
+    for (const p of [
+      '/verify/a%2Fb',
+      '/verify/..',
+      '/verify/a/b',
+      '/verify/a#b',
+      'verify/a',
+      '//verify/a',
+      '/health',
+      '',
+    ])
+      expect(callAccepts(p), p).toBe(false);
+  });
+
+  it('a lookup /call would refuse goes by address, as before, and never to /call', async () => {
+    const sent: string[] = [];
+    const fetch = (async (url: string | URL) => (
+      sent.push(String(url)),
+      new Response('{}')
+    )) as typeof globalThis.fetch;
+    await registryGet(fetch, REG, '/verify/a%2Fb');
+    await registryGet(fetch, REG, '/health');
+    expect(sent).toEqual([`${REG}/verify/a%2Fb`, `${REG}/health`]);
   });
 });
 
@@ -1066,6 +1281,198 @@ describe('the CLI', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  // Security audit, 4 Dec 2026: a project id after the command stays in the shell's history file.
+  describe('the Blockfrost project id: hidden question or environment, never after the command', () => {
+    const PROJECT = 'preprodTestProjectId0123456789abcd';
+    /** The registry stand-in, and a Blockfrost that fails with its own address in the error. */
+    const world = () => {
+      const r = registry();
+      const chainAsked: string[] = [];
+      const fetch = async (url: string | URL, init?: RequestInit) => {
+        const u = String(url);
+        if (u.startsWith(REG)) return r.fetch(u, init);
+        chainAsked.push(u);
+        throw new Error(`request to ${u} failed`);
+      };
+      return { fetch, chainAsked, registryAsked: r.asked };
+    };
+    const run = async (args: string[], io: Parameters<typeof main>[3]) => {
+      const o = capture();
+      const e = capture();
+      const w = world();
+      vi.stubGlobal('fetch', w.fetch);
+      try {
+        const code = await main(args, o.stream, e.stream, io);
+        return { code, out: o.text(), err: e.text(), all: o.text() + e.text(), ...w };
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    const usedId = (asked: string[]) => asked.some((u) => u.includes(`project_id=${PROJECT}`));
+    const neverAsked = { env: {}, ask: () => Promise.reject(new Error('asked')) };
+
+    it('after the command: refused before anything is asked, and never printed back', async () => {
+      for (const args of [
+        ['check', LINK, '--registry', REG, '--on-chain', '--blockfrost-project-id', PROJECT],
+        ['check', LINK, '--registry', REG, `--blockfrost-project-id=${PROJECT}`],
+        ['--blockfrost-project-id', PROJECT, 'check', LINK],
+        ['check', LINK, '--blockfrost-project-id'],
+        [
+          'check',
+          LINK,
+          '--registry',
+          REG,
+          '--indexer',
+          `https://midnight-preprod.blockfrost.io/api/v0?project_id=${PROJECT}`,
+        ],
+        ['check', LINK, '--registry', REG, '--second-indexer', `https://x.example/graphql?project_id=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `https://${PROJECT}@indexer.example/g`],
+        ['check', LINK, '--registry', REG, '--indexer', `https://indexer.example/g?project-id=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `https://indexer.example/g?x-api-key=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `indexer.example/g?apikey=${PROJECT}`],
+        ['check', LINK, '--registry', REG, '--indexer', `${PROJECT}@indexer.example/g`],
+      ]) {
+        const r = await run(args, neverAsked);
+        expect(r.code).toBe(2);
+        expect(r.err).toMatch(/^Not run: /);
+        expect(r.err).toMatch(/your shell keeps commands in its\s+history/);
+        expect(r.err).toMatch(/change it at\s+blockfrost\.io and clear that line\s+from your shell history/);
+        expect(r.all).not.toContain(PROJECT);
+        expect(r.out).toBe('');
+        expect([...r.registryAsked, ...r.chainAsked]).toEqual([]);
+      }
+      const flag = await run(['check', LINK, '--blockfrost-project-id', PROJECT], neverAsked);
+      expect(flag.err).toMatch(/give the project id when asked, or in BLOCKFROST_PROJECT_ID, never after the/);
+    });
+
+    it('from the environment (set with read -s, then export): used, never asked for, never printed', async () => {
+      for (const env of [{ BLOCKFROST_PROJECT_ID: ` ${PROJECT}\n` }, { VEILCORE_BLOCKFROST_PROJECT_ID: PROJECT }]) {
+        const r = await run(['check', LINK, '--registry', REG, '--on-chain'], { ...neverAsked, env });
+        expect(usedId(r.chainAsked)).toBe(true);
+        expect(r.code).toBe(1);
+        expect((JSON.parse(r.out) as RecordCheck).dated.checkedOnChain).toBe(false);
+        // Blockfrost's address, with the id in it, came back in the failure: it is not shown.
+        expect(r.all).not.toContain(PROJECT);
+        expect(r.all).not.toMatch(/project_id=(?!\[hidden\])/);
+      }
+    });
+
+    it('asked with a hidden question when the look-up needs it; Enter alone goes on without', async () => {
+      const questions: string[] = [];
+      const ask = (answer: string | null) => async (q: string) => (questions.push(q), answer);
+      const r = await run(['check', LINK, '--registry', REG, '--on-chain', '--text'], {
+        env: {},
+        ask: ask(`${PROJECT}\n`),
+      });
+      expect(questions).toEqual(['Blockfrost project id for Midnight (hidden; Enter alone to go on without one): ']);
+      expect(usedId(r.chainAsked)).toBe(true);
+      expect(r.all).not.toContain(PROJECT);
+      const none = await run(['check', LINK, '--registry', REG, '--on-chain'], { env: {}, ask: ask('') });
+      expect(none.code).toBe(1);
+      expect(none.chainAsked.some((u) => u.includes('project_id='))).toBe(false);
+      // Ctrl+C at the question stops, with nothing asked of anyone.
+      const stopped = await run(['check', LINK, '--registry', REG, '--on-chain'], { env: {}, ask: ask(null) });
+      expect(stopped.code).toBe(130);
+      expect([...stopped.registryAsked, ...stopped.chainAsked]).toEqual([]);
+    });
+
+    it('not asked when the look-up does not need it; with no terminal it says how and goes on', async () => {
+      expect((await run(['check', LINK, '--registry', REG], neverAsked)).code).toBe(1);
+      const own = await run(['check', LINK, '--registry', REG, '--indexer', 'http://indexer.test/'], neverAsked);
+      expect(own.chainAsked).toEqual(['http://indexer.test/']);
+      const noTerminal = await run(['check', LINK, '--registry', REG, '--on-chain'], { env: {}, ask: undefined });
+      expect(noTerminal.err).toMatch(
+        /No Blockfrost project id\. Run this in a terminal and paste it when asked, or set/,
+      );
+      expect(noTerminal.err).toMatch(/BLOCKFROST_PROJECT_ID first \(read -s, then export\)/);
+      expect(noTerminal.code).toBe(1);
+      expect(JSON.parse(noTerminal.out)).toMatchObject({ recordExists: true });
+    });
+
+    it('a link that cannot be checked stops before the id is asked for', async () => {
+      const r = await run(['check', 'not a link', '--registry', REG, '--on-chain'], neverAsked);
+      expect(r.code).toBe(2);
+      expect(r.err).toMatch(/not a check link/);
+      expect([...r.registryAsked, ...r.chainAsked]).toEqual([]);
+    });
+
+    it('the command hides the id in what it writes, on its own (not only in look-up reasons)', async () => {
+      expect(hideId(PROJECT, `a ${PROJECT} b ${encodeURIComponent('x+/y')}`)).toBe(`a [hidden] b x%2B%2Fy`);
+      expect(hideId('x+/y', `a x+/y b ${encodeURIComponent('x+/y')}`)).toBe('a [hidden] b [hidden]');
+      expect(hideId('', 'unchanged')).toBe('unchanged');
+      // The registry names the id in a field the answer prints; no look-up on Midnight runs,
+      // so only the command's own hiding stands between it and the terminal.
+      const o = capture();
+      const e = capture();
+      const named = registry({
+        verify: {
+          found: true,
+          id: ID,
+          cultivar: 'Practice record',
+          recordFingerprint: FP,
+          keyBound: true,
+          registryFirstSeen: '2026-10-10T08:00:00.000Z',
+          disclosed: [],
+        },
+      });
+      vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) => {
+        const res = await named.fetch(url, init);
+        const body = (await res.json()) as unknown;
+        const text = JSON.stringify(body).replace('Practice record', PROJECT);
+        return { status: res.status, ok: res.ok, json: async () => JSON.parse(text) as unknown } as unknown as Response;
+      });
+      try {
+        await main(['check', LINK, '--registry', REG, '--allow-test-network'], o.stream, e.stream, {
+          env: { BLOCKFROST_PROJECT_ID: PROJECT },
+          ask: () => Promise.reject(new Error('asked')),
+        });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect(o.text() + e.text()).toContain('[hidden]');
+      expect(o.text() + e.text()).not.toContain(PROJECT);
+    });
+
+    it('the hidden question shows nothing that is typed or pasted', async () => {
+      const terminal = () => {
+        let onData: ((chunk: string) => void) | undefined;
+        const raw: boolean[] = [];
+        const input: HiddenInput = {
+          setRawMode: (on) => raw.push(on),
+          setEncoding: () => undefined,
+          on: (_e, f) => (onData = f),
+          removeListener: () => (onData = undefined),
+          resume: () => undefined,
+          pause: () => undefined,
+        };
+        return { input, raw, type: (chunk: string) => onData?.(chunk), listening: () => onData !== undefined };
+      };
+      const t = terminal();
+      const shown = capture();
+      const answer = askHidden('Id (hidden): ', t.input, shown.stream);
+      t.type(PROJECT.slice(0, 5));
+      t.type('xy\u007f\b');
+      t.type(`${PROJECT.slice(5)}\rignored`);
+      expect(await answer).toBe(PROJECT);
+      expect(shown.text()).toBe('Id (hidden): \n');
+      expect(t.raw).toEqual([true, false]);
+      expect(t.listening()).toBe(false);
+      const c = terminal();
+      const stopped = askHidden('Id (hidden): ', c.input, capture().stream);
+      c.type('abc\u0003');
+      expect(await stopped).toBeNull();
+      expect(c.raw).toEqual([true, false]);
+    });
+
+    it('the help says how, and no longer offers the option', async () => {
+      const r = await run(['--help'], neverAsked);
+      expect(r.out).not.toMatch(/--blockfrost-project-id/);
+      expect(r.out).toMatch(/never put it after the command, your shell would keep it in its\s+history file/);
+      expect(r.out).toMatch(/read -s BLOCKFROST_PROJECT_ID, paste, press Enter, then export BLOCKFROST_PROJECT_ID/);
+      expect(r.out).toMatch(/then unset BLOCKFROST_PROJECT_ID/);
+    });
   });
 });
 

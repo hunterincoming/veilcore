@@ -168,6 +168,8 @@ export const sealed = {
     'VeilCore n’a pas répondu ({error}). Le code est gardé dans ce navigateur. Si la livraison a été reçue, elle apparaît dans vos enregistrements avec « Terminer la réception » ; sinon, réessayez.',
   'app.sealed.refuse.backupFirstNew':
     'rien n’a encore été enregistré. Enregistrez d’abord une sauvegarde et vérifiez-la',
+  'app.sealed.refuse.reserved':
+    'VeilCore met cet identifiant de côté pour l’instant, le temps de régler un changement de serrures, donc il n’a pas été enregistré. Rien n’a été perdu ici ; il pourra être enregistré une fois cela réglé',
   'app.sealed.refuse.olderCopy':
     'VeilCore a déjà une copie plus récente, enregistrée depuis un autre onglet ou un autre appareil, donc cette modification n’a pas été enregistrée. La copie plus récente est affichée maintenant ; refaites la modification si vous la voulez toujours',
   'app.sealed.refuse.supersededByLocked':

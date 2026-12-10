@@ -62,6 +62,24 @@ class EventLog {
     this.events.set(key, list);
   }
 
+  /**
+   * Seconds until `key` has fewer than `cap` events in the window again: when the event that
+   * must leave the window does. Events are added in time order, so the list is sorted.
+   */
+  secondsUntilBelow(
+    key: string,
+    windowMs: number,
+    cap: number,
+    now: number,
+  ): number {
+    const inWindow = (this.events.get(key) ?? []).filter(
+      (t) => t > now - windowMs,
+    );
+    if (inWindow.length < cap) return 0;
+    const leaving = inWindow[Math.max(0, inWindow.length - cap)];
+    return Math.max(1, Math.ceil((leaving + windowMs - now) / 1000));
+  }
+
   /** Take back one event recorded at `at` (the undo of one add). */
   remove(key: string, at: number): void {
     const list = this.events.get(key);
@@ -88,25 +106,45 @@ class EventLog {
 export type LimitConfig = {
   /** Requests of any kind per address bucket per minute (the cheap first line). */
   readonly requestsPerMinute: number;
-  /** Sponsored transactions per address bucket. */
+  /**
+   * Sponsored transactions per address bucket per hour and per 24 hours. These are hard
+   * ceilings: one network (an office Wi-Fi, or a carrier's shared addresses) can never take
+   * more than this, however much work it does.
+   */
   readonly perIpHour: number;
   readonly perIpDay: number;
-  /** Sponsored transactions per ticket per day, by circuit. */
+  /** Sponsored transactions per ticket per 24 hours, by circuit (LIMIT_PER_BROWSER_DAY). */
   readonly perTicketDay: Readonly<Record<string, number>>;
+  /**
+   * Proof-of-work challenges a network gets at the normal difficulty each hour
+   * (POW_EASY_PER_NETWORK_HOUR). Past that, every further this-many challenges in the hour
+   * need one more bit of work (twice the hashing), up to the most the proof of work allows.
+   * A busy network (a training session on one Wi-Fi, many phones behind one carrier address)
+   * is slowed down a little instead of refused; a script asking over and over pays more and
+   * more. 0 turns this off (every challenge at the normal difficulty).
+   */
+  readonly powEasyPerNetworkHour: number;
 };
 
 /**
  * Every circuit the sponsor pays for needs its own per-browser allowance here: a circuit
- * missing from perTicketDay gets 0, so its very first call is refused ("used today's free
- * … calls"). That is how the agreement calls were refused on the test site in the 27 October
+ * missing from perTicketDay gets 0, so its very first call is refused ("used its free
+ * calls"). That is how the agreement calls were refused on the test site in the 27 October
  * test run; limits.test.ts now checks every paid circuit has one.
+ *
+ * The ticket is made by the browser, so a script can make a new one for every request: the
+ * per-browser allowance only paces an honest visitor (and a browser stuck retrying). The
+ * per-network ceilings, the rising proof of work and the daily budget are what limit abuse.
  */
 export const DEFAULT_LIMITS: LimitConfig = {
   requestsPerMinute: 30,
-  perIpHour: 3,
-  perIpDay: 10,
+  // Ten people on one Wi-Fi, three calls each, in one hour. Was 3 and 10 until 3 Dec 2026,
+  // which refused a training session on one network within minutes.
+  perIpHour: 30,
+  perIpDay: 60,
   perTicketDay: {
-    anchor: 3,
+    // Key date stamps: a breeder sealing a day's plants. Was 3 (hard-coded until 3 Dec 2026).
+    anchor: 20,
     pairDna: 5,
     proveOwnership: 20,
     // Agreements (policy.ts AGREEMENT_CIRCUITS): a license, its hand-on, parentage and
@@ -135,7 +173,33 @@ export const DEFAULT_LIMITS: LimitConfig = {
     proveDistinct: 10,
     proveUnchanged: 10,
   },
+  powEasyPerNetworkHour: 10,
 };
+
+/**
+ * The limit refusals a visitor can see, word for word. Each is also an app key in the site's
+ * five languages (bboard-ui/src/i18n/app/en/errors.ts, app.err.sponsor.*), so the site says it
+ * in the visitor's language; change both together (limits.test.ts checks). None says "today"
+ * or "this hour": the wait that goes with each is exact (retryAfterSeconds), the site shows
+ * it in minutes, and its key stamp retries after it (key-stamp.ts stampVerdict).
+ */
+export const REFUSAL = {
+  rate: "Too many requests from your network. Wait a minute.",
+  networkHour:
+    "Many people on your network are using the free fee service right now.",
+  networkDay:
+    "Your network has used its free transactions for the last 24 hours.",
+  browserDay:
+    "This browser has used its free calls of this kind for the last 24 hours.",
+} as const;
+
+/** The other refusals a visitor can see when it is busy or the day is spent (also app keys). */
+export const BUSY = {
+  holds:
+    "Many people are using the free fee service right now. Try again in a minute.",
+  budget: "The free transactions for this day are used up.",
+  queue: "The network is busy. Try again in a few minutes.",
+} as const;
 
 export type LimitCheck =
   | { ok: true }
@@ -153,6 +217,7 @@ export const isTicket = (t: unknown): t is string =>
 
 export class Limits {
   private readonly requests = new EventLog(MINUTE);
+  private readonly challenges = new EventLog(HOUR);
   private readonly sponsoredByIp = new EventLog(DAY);
   private readonly sponsoredByTicket = new EventLog(DAY);
 
@@ -169,12 +234,32 @@ export class Limits {
     ) {
       return {
         ok: false,
-        reason: "Too many requests from your network. Wait a minute.",
-        retryAfterSeconds: 60,
+        reason: REFUSAL.rate,
+        retryAfterSeconds: this.requests.secondsUntilBelow(
+          bucket,
+          MINUTE,
+          this.config.requestsPerMinute,
+          t,
+        ),
       };
     }
     this.requests.add(bucket, t);
     return { ok: true };
+  }
+
+  /**
+   * A proof-of-work challenge is being given to this network: count it, and return how many
+   * bits of work to add to the normal difficulty (0 while the network is inside its easy
+   * share for the hour). Counted when the challenge is given, not when it is used, so asking
+   * for many challenges in advance only makes the later ones harder.
+   */
+  challenge(bucket: string): number {
+    const t = this.now();
+    const easy = this.config.powEasyPerNetworkHour;
+    const before = this.challenges.count(bucket, HOUR, t);
+    this.challenges.add(bucket, t);
+    if (easy <= 0 || before < easy) return 0;
+    return Math.floor((before - easy) / easy) + 1;
   }
 
   /**
@@ -184,28 +269,42 @@ export class Limits {
    */
   canSponsor(bucket: string, ticket: string, circuit: string): LimitCheck {
     const t = this.now();
-    if (this.sponsoredByIp.count(bucket, HOUR, t) >= this.config.perIpHour) {
+    const { perIpHour, perIpDay } = this.config;
+    if (this.sponsoredByIp.count(bucket, HOUR, t) >= perIpHour) {
       return {
         ok: false,
-        reason:
-          "Your network has used this hour’s free transactions. Try later.",
-        retryAfterSeconds: 3600,
+        reason: REFUSAL.networkHour,
+        retryAfterSeconds: this.sponsoredByIp.secondsUntilBelow(
+          bucket,
+          HOUR,
+          perIpHour,
+          t,
+        ),
       };
     }
-    if (this.sponsoredByIp.count(bucket, DAY, t) >= this.config.perIpDay) {
+    if (this.sponsoredByIp.count(bucket, DAY, t) >= perIpDay) {
       return {
         ok: false,
-        reason:
-          "Your network has used today’s free transactions. Try tomorrow.",
-        retryAfterSeconds: 86400,
+        reason: REFUSAL.networkDay,
+        retryAfterSeconds: this.sponsoredByIp.secondsUntilBelow(
+          bucket,
+          DAY,
+          perIpDay,
+          t,
+        ),
       };
     }
     const cap = this.config.perTicketDay[circuit] ?? 0;
-    if (this.sponsoredByTicket.count(`${ticket}:${circuit}`, DAY, t) >= cap) {
+    const key = `${ticket}:${circuit}`;
+    if (this.sponsoredByTicket.count(key, DAY, t) >= cap) {
       return {
         ok: false,
-        reason: `This browser has used today’s free ${circuit} calls. Try tomorrow.`,
-        retryAfterSeconds: 86400,
+        reason: REFUSAL.browserDay,
+        // A circuit with no allowance never frees up: say a day, as before.
+        retryAfterSeconds:
+          cap > 0
+            ? this.sponsoredByTicket.secondsUntilBelow(key, DAY, cap, t)
+            : 86400,
       };
     }
     return { ok: true };
@@ -230,13 +329,14 @@ export class Limits {
   sweep(): void {
     const t = this.now();
     this.requests.sweep(t);
+    this.challenges.sweep(t);
     this.sponsoredByIp.sweep(t);
     this.sponsoredByTicket.sweep(t);
   }
 
   /** For tests: how many address buckets are remembered. */
   get trackedBuckets(): number {
-    return this.requests.size + this.sponsoredByIp.size;
+    return this.requests.size + this.challenges.size + this.sponsoredByIp.size;
   }
 }
 
@@ -469,7 +569,7 @@ export class DailyBudget implements FeeBudget {
 
 export class QueueFullError extends Error {
   constructor() {
-    super("The network is busy. Try again in a few minutes.");
+    super(BUSY.queue);
     this.name = "QueueFullError";
   }
 }

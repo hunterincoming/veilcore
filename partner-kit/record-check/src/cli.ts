@@ -6,11 +6,17 @@
 // on a test network (unless --allow-test-network); 1 when the check ran and any of that is
 // not so; 2 when nothing could be checked (a bad link, the registry unreachable, wrong
 // options). Exit 0 is not a verdict about the material: read the answer.
+//
+// The Blockfrost project id is never taken after the command (security audit, 4 Dec 2026): a
+// shell keeps every command in its history file. It is asked for with a hidden question, or
+// read from BLOCKFROST_PROJECT_ID, as the evidence bundle's check-on-midnight.mjs does, and
+// it is never written back: not in the answer, an error, or an address.
 // SPDX-License-Identifier: Apache-2.0
 
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { acceptable, checkRecord, LinkError, RegistryError, type RecordCheck } from './node.js';
+import { carriesCredential } from './credentials.js';
+import { acceptable, checkRecord, LinkError, parseCheckLink, RegistryError, type RecordCheck } from './node.js';
 
 const USAGE = `Check a VeilCore record from its check link. Free, no account, no key.
 
@@ -24,10 +30,10 @@ Options:
                                  they must hash to the record's proof code.
   --on-chain                     look the date stamp up on Midnight (needs @veilcore/contracts
                                  installed, and a Blockfrost project id on mainnet/preprod
-                                 unless --indexer is given).
+                                 unless --indexer is given). It asks for the id and hides
+                                 what you type or paste.
   --indexer <url>                the Midnight indexer to ask (implies --on-chain).
   --second-indexer <url>         a second indexer; both must agree.
-  --blockfrost-project-id <id>   or VEILCORE_BLOCKFROST_PROJECT_ID.
   --allow-test-network           exit 0 even when the date is on a test network (for
                                  trying the kit out; test dates carry no evidential weight).
   --text                         plain words instead of JSON.
@@ -40,7 +46,73 @@ Exit status:
      inclusion proof doesn't check out, the date stamp was not confirmed on chain, or the
      date is on a test network (unless --allow-test-network).
   2  nothing could be checked: a bad link, the registry unreachable, wrong options.
+
+The Blockfrost project id: never put it after the command, your shell would keep it in its
+history file. To give it without the question (macOS or Linux), set it hidden first:
+read -s BLOCKFROST_PROJECT_ID, paste, press Enter, then export BLOCKFROST_PROJECT_ID, run the
+command, then unset BLOCKFROST_PROJECT_ID.
+
 VeilCore never vouches: the answer says what was checked and what is someone's word.`;
+
+/** What is said when the project id is given after the command. The id is never repeated. */
+const ID_AFTER_COMMAND =
+  'Not run: give the project id when asked, or in BLOCKFROST_PROJECT_ID, never after the\n' +
+  'command (your shell keeps commands in its history). If you typed it there, change it at\n' +
+  'blockfrost.io and clear that line from your shell history.\n';
+
+/** True for --blockfrost-project-id in any spelling parseArgs would take, value or not. */
+const isIdFlag = (arg: string): boolean => /^--?blockfrost[-_]?project[-_]?id(=|$)/i.test(arg);
+
+/** The terminal a hidden question is asked in: stdin with raw mode, and where the question goes. */
+export type HiddenInput = {
+  setRawMode(on: boolean): unknown;
+  setEncoding(e: 'utf8'): unknown;
+  on(event: 'data', f: (chunk: string) => void): unknown;
+  removeListener(event: 'data', f: (chunk: string) => void): unknown;
+  resume(): unknown;
+  pause(): unknown;
+};
+
+/**
+ * Asks without showing what is typed or pasted (Enter ends it, Ctrl+C stops: null). The same
+ * question the evidence bundle's check-on-midnight.mjs asks.
+ */
+export const askHidden = (question: string, input: HiddenInput, shown: Out): Promise<string | null> =>
+  new Promise((resolve) => {
+    shown.write(question);
+    input.setRawMode(true);
+    input.setEncoding('utf8');
+    let typed = '';
+    const end = (value: string | null): void => {
+      input.removeListener('data', onData);
+      input.setRawMode(false);
+      input.pause();
+      shown.write('\n');
+      resolve(value);
+    };
+    const onData = (chunk: string): void => {
+      for (const ch of chunk) {
+        if (ch === '\r' || ch === '\n' || ch === '\u0004') return end(typed);
+        if (ch === '\u0003') return end(null);
+        if (ch === '\u007f' || ch === '\b') typed = typed.slice(0, -1);
+        else typed += ch;
+      }
+    };
+    input.on('data', onData);
+    input.resume();
+  });
+
+/** `text` with the project id, as it is and as an address carries it, replaced. */
+export const hideId = (id: string, text: string): string =>
+  id.length === 0 ? text : text.split(id).join('[hidden]').split(encodeURIComponent(id)).join('[hidden]');
+
+/** What main reads besides its arguments. Tests give their own. */
+export type CliEnvironment = {
+  /** Default: process.env. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  /** Asks the hidden question; undefined when there is no terminal to ask in. Default: stdin, when it is one. */
+  readonly ask?: (question: string) => Promise<string | null>;
+};
 
 /**
  * Exit 0 only when nothing in the answer contradicts the link, and the date is not on a
@@ -77,7 +149,13 @@ export const main = async (
   argv: readonly string[],
   out: Out = process.stdout,
   err: Out = process.stderr,
+  io: CliEnvironment = {},
 ): Promise<number> => {
+  // Before anything reads the arguments: nothing below may repeat one of them.
+  if (argv.some(isIdFlag)) {
+    err.write(ID_AFTER_COMMAND);
+    return 2;
+  }
   let parsed;
   try {
     parsed = parseArgs({
@@ -89,7 +167,6 @@ export const main = async (
         'on-chain': { type: 'boolean' },
         indexer: { type: 'string' },
         'second-indexer': { type: 'string' },
-        'blockfrost-project-id': { type: 'string' },
         text: { type: 'boolean' },
         'allow-test-network': { type: 'boolean' },
         timeout: { type: 'string' },
@@ -124,8 +201,45 @@ export const main = async (
     err.write('--timeout is a number of seconds, at most 300.\n');
     return 2;
   }
-  const blockfrostProjectId = v['blockfrost-project-id'] ?? process.env.VEILCORE_BLOCKFROST_PROJECT_ID;
+  // A project id inside an indexer's address is the id after the command all the same.
+  if ([v.indexer, v['second-indexer']].some((a) => a !== undefined && carriesCredential(a))) {
+    err.write(
+      'Not run: that indexer address carries a project id, a key, or something before "@", and\n' +
+        'your shell keeps commands in its history. For Blockfrost, leave --indexer out and give the\n' +
+        'project id when asked, or in BLOCKFROST_PROJECT_ID. If you typed an id there, change it at\n' +
+        'blockfrost.io and clear that line from your shell history.\n',
+    );
+    return 2;
+  }
+  // A link that can't be checked stops here, before anyone is asked for an id.
+  try {
+    parseCheckLink(link);
+  } catch (e) {
+    if (!(e instanceof LinkError)) throw e;
+    err.write(`${e.message}\n`);
+    return 2;
+  }
   const onChain = v['on-chain'] === true || v.indexer !== undefined || v['second-indexer'] !== undefined;
+  const env = io.env ?? process.env;
+  const ask =
+    'ask' in io ? io.ask : process.stdin.isTTY ? (q: string) => askHidden(q, process.stdin, process.stderr) : undefined;
+  let blockfrostProjectId = (env.BLOCKFROST_PROJECT_ID || env.VEILCORE_BLOCKFROST_PROJECT_ID || '').trim();
+  // Asked only when the look-up will need it: on Midnight, through Blockfrost.
+  if (onChain && v.indexer === undefined && blockfrostProjectId === '') {
+    if (ask) {
+      const typed = await ask('Blockfrost project id for Midnight (hidden; Enter alone to go on without one): ');
+      if (typed === null) return 130;
+      blockfrostProjectId = typed.trim();
+    } else {
+      err.write(
+        'No Blockfrost project id. Run this in a terminal and paste it when asked, or set\n' +
+          'BLOCKFROST_PROJECT_ID first (read -s, then export). Going on without one.\n',
+      );
+    }
+  }
+  // Nothing written from here on carries the id, whatever a library puts in a reason or an error.
+  const id = blockfrostProjectId;
+  const write = (to: Out, text: string): unknown => to.write(hideId(id, text));
   try {
     const c = await checkRecord(link, {
       registry: v.registry,
@@ -135,19 +249,19 @@ export const main = async (
         ? {
             indexer: v.indexer,
             secondIndexer: v['second-indexer'],
-            blockfrostProjectId,
+            ...(id === '' ? {} : { blockfrostProjectId: id }),
             timeoutMs: timeout * 1000,
           }
         : undefined,
     });
-    out.write(v.text ? `${asText(c)}\n` : `${JSON.stringify(c, null, 2)}\n`);
+    write(out, v.text ? `${asText(c)}\n` : `${JSON.stringify(c, null, 2)}\n`);
     return exitCodeOf(c, { allowTestNetwork: v['allow-test-network'] === true });
   } catch (e) {
     if (e instanceof LinkError || e instanceof RegistryError) {
-      err.write(`${e.message}\n`);
+      write(err, `${e.message}\n`);
       return 2;
     }
-    err.write(`The check failed: ${e instanceof Error ? e.message : String(e)}\n`);
+    write(err, `The check failed: ${e instanceof Error ? e.message : String(e)}\n`);
     return 2;
   }
 };

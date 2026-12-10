@@ -931,6 +931,33 @@ describe('a whole save refused, or maybe stored (PR 249 review round 3)', () => 
   });
 });
 
+describe('held after a reversal (423 on-hold): Home hears it, and a later save that goes through clears it', () => {
+  const RECORDS = 'veilcore.records.v1';
+  const one = async (id: string) => ({ id, ...(await plantInput({ nonce: randomBytes(16).toString('hex') })) });
+  it('a refused save notes the hold and says it in the app’s words; the next good save clears it', async () => {
+    let refuse = true;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      if (method === 'PUT' && new URL(url).pathname === '/api/records' && refuse)
+        return new Response(JSON.stringify({ code: 'on-hold', error: 'held' }), {
+          status: 423,
+          headers: { 'content-type': 'application/json' },
+        });
+      return registry(input, init);
+    });
+    const { api } = await modules();
+    const held = await import('./key-changed');
+    const { enT } = await import('../i18n/translate');
+    const a = await api.apiStore.save(RECORDS, [await one('VEIL-423')]);
+    expect(a.refused).toEqual([{ id: '*', reason: enT.t('app.handover.heldHome'), words: 'app.handover.heldHome' }]);
+    expect(held.onHoldHere()).toBe(true);
+    refuse = false;
+    await api.apiStore.save(RECORDS, [await one('VEIL-OK')]);
+    expect(held.onHoldHere()).toBe(false);
+  });
+});
+
 describe('a change made back before the first save is answered', () => {
   const RECORDS = 'veilcore.records.v1';
   const putsOf = () =>
@@ -1050,5 +1077,39 @@ describe('a change made back before the first save is answered', () => {
     // The copy this page last saved, again: unchanged here, not sent (the next load shows the registry's).
     expect(await api.apiStore.save(RECORDS, [orig])).toMatchObject({ ok: true, accepted: [] });
     expect(putsOf()).toHaveLength(2);
+  });
+});
+
+describe('an id the registry keeps aside while a change of keys is reversed (ninth review)', () => {
+  it('is said in the page’s words, in every language, not only in the registry’s English', async () => {
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if ((init?.method ?? 'GET').toUpperCase() !== 'PUT' || new URL(url).pathname !== '/api/records')
+        return registry(input, init);
+      const ids = (JSON.parse(init!.body as string) as Row[]).map((r) => r.id);
+      return json({
+        ok: false,
+        count: 0,
+        rejected: ids.map((id) => ({ id, reason: 'reserved in English', code: 'reserved' })),
+      });
+    });
+    const { api } = await modules();
+    const result = await api.apiStore.save('veilcore.records.v1', [{ id: 'VEIL-RSV', ...(await plantInput()) }]);
+    expect(result.ok).toBe(false);
+    expect(result.refused).toEqual([
+      { id: 'VEIL-RSV', reason: 'reserved in English', words: 'app.sealed.refuse.reserved' },
+    ]);
+    const dicts = {
+      en: (await import('../i18n/app/en')).appEn,
+      de: (await import('../i18n/app/de')).appDe,
+      es: (await import('../i18n/app/es')).appEs,
+      fr: (await import('../i18n/app/fr')).appFr,
+      ja: (await import('../i18n/app/ja')).appJa,
+    };
+    for (const [lang, dict] of Object.entries(dicts)) {
+      const said = (dict as Record<string, string>)['app.sealed.refuse.reserved'];
+      expect(said, lang).toBeTruthy();
+      expect(said, lang).not.toMatch(/reserv|holder_move|tombstone|key digest/i);
+    }
   });
 });

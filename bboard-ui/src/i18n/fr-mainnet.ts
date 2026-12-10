@@ -19,7 +19,7 @@ const sendsCommon: Strings = {
   'm.privacy.test.text':
     'Le code de preuve de votre enregistrement va dans un lot, et le lot est ancré automatiquement sur le réseau principal de Midnight. Quand vous datez la clé propre à votre enregistrement, prouvez un enregistrement par un lien ou datez l’association d’un rapport ADN, votre navigateur envoie lui-même cette transaction, via le service de frais de VeilCore, qui paie les frais. Ce que vous avez saisi et vos fichiers ne sont jamais envoyés au réseau ; ce qui y va est listé sous « Ce qui va sur Midnight ». Une fois sur le réseau, c’est permanent : personne, pas même nous, ne peut le supprimer.',
   'm.privacy.hosts.text':
-    'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre et le service qui paie les frais du réseau et relaie les lectures du réseau de cette page fonctionnent chez Railway, qui enregistre les requêtes. Ce service lit le réseau via Blockfrost.',
+    'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre et le service qui paie les frais du réseau et relaie les lectures du réseau de cette page fonctionnent chez Railway, qui enregistre les adresses IP et les requêtes. Ce service lit le réseau via Blockfrost.',
   'm.for.1p':
     'Scellez un enregistrement et associez-y son rapport ADN. Si la plante réapparaît sous un autre nom, un laboratoire peut comparer un nouveau test avec votre rapport. Sur ce site, vous pouvez dater l’association depuis votre navigateur, et personne ne peut la copier sur son propre enregistrement. VeilCore ne fait pas de tests ADN.',
   'm.for.6p':
@@ -116,7 +116,7 @@ export const frMainnet = buildMainnet({
       'Recalculer le code de preuve d’un enregistrement ne demande que SHA-256 et la spécification ouverte. Sa preuve d’inclusion relie ce code de preuve à un code de preuve de lot ancré sur Midnight, et la transaction qui l’a ancré donne la date du lot. Le verify.html du dossier de preuve refait ce calcul hors ligne et nomme la transaction et le code de preuve de lot à consulter. La page de vérification consulte elle-même cette transaction sur Midnight. Les enregistrements scellés depuis le 14 octobre nomment leur propre clé ; les vérifier demande donc aussi la section 3.6.1, dans la spécification sur ce site et dans le SDK 0.16.0 et suivants. Rechercher un enregistrement par son identifiant sur ce site passe par notre serveur.',
     'm.live.chain.main': 'Oui.',
     'm.privacy.hosts.text':
-      'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre et le service en lecture seule qui relaie les lectures du réseau de cette page fonctionnent chez Railway, qui enregistre les requêtes. Ce service lit le réseau via Blockfrost.',
+      'Ce site est hébergé chez Vercel, qui enregistre les adresses IP et les requêtes. Notre serveur de registre et le service en lecture seule qui relaie les lectures du réseau de cette page fonctionnent chez Railway, qui enregistre les adresses IP et les requêtes. Ce service lit le réseau via Blockfrost.',
   },
   notReads: {
     'm.tech.check.p':

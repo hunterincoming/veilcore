@@ -49,3 +49,11 @@ paths = ['''^bboard-ui/src/veilcore/custody-vectors\.ts$''']
 description = "proof file pins: public SHA-256 hashes"
 targetRules = ["generic-api-key"]
 paths = ['''^bboard-ui/src/veilcore/chain/proof-files\.json$''']
+
+[[allowlists]]
+# Public: named sign-off conformance vectors (SDK SPEC 11.13), copied unchanged from veilcore-sdk.
+# Only public did:keys, signatures and SHA-256 ids; the test keys come from fixed labels and no
+# private key is in the file.
+description = "named sign-off conformance vectors: public test keys, signatures and ids"
+targetRules = ["generic-api-key"]
+paths = ['''^bboard-ui/src/veilcore/fixtures/signoffs-v1\.json$''']

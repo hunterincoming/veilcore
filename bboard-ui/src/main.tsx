@@ -26,7 +26,9 @@
  * @packageDocumentation
  */
 import './globals';
+import { finishWipe, isFrozen, watchForWipe, wipeChecked } from './veilcore/device-wipe';
 import { guardHolderRequests } from './veilcore/holder-guard';
+import { sendIdsInBody } from './veilcore/registry-via-body';
 import { startOffline } from './offline/register';
 import { sweepDealOutboxes } from './veilcore/deal-outbox-store';
 
@@ -50,8 +52,22 @@ import './fonts.css';
 // dialog over it. A file that cannot be fetched now is asked for again as the page draws.
 // The same for the words of a language other than English (i18n/index.tsx), and for the
 // record app's words in it (i18n/app.tsx) on any page but the three that don't use them.
+// Another tab's Start over or Remove: this one stops and reloads before it can write the old
+// set back or send it under the new key (veilcore/device-wipe.ts). Listening from the start, and
+// a wipe already under way in another tab stops this one before the app starts.
+watchForWipe();
+await wipeChecked();
+// Opened while another tab wipes: nothing is drawn (so nothing of the old set, and no message in
+// one language), and the page reloads once the wipe is done.
+if (isFrozen()) await new Promise<never>(() => undefined);
+// "Remove VeilCore from this device" or Start over, asked for on this tab just before this load:
+// its second run, before anything here reads storage (veilcore/device-wipe.ts). Nothing otherwise.
+await finishWipe();
 // The check and prove pages never send the holder key (round 6, CONTRACT.md #36).
 guardHolderRequests(window);
+// Proof codes and record IDs go to the registry in the request body, not its address, which
+// the host logs with the visitor's IP for 90 days (veilcore/registry-via-body.ts).
+sendIdsInBody(import.meta.env.VITE_API_BASE ?? '', window);
 // The offline worker (docs/offline.md), so the app opens with no signal. Its download (about
 // 13 MB) doesn't start by itself on a page someone was sent a link to, when the browser asks to
 // save data, or on 2G: there it waits to be asked (offline/register.ts offlineHeldBack). A browser that

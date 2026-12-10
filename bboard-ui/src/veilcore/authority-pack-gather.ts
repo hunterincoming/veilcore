@@ -28,8 +28,8 @@ export type GatherDeps = {
   readonly proof: (fingerprint: string) => Promise<ProofState>;
   /** The anchor looked up on Midnight (chain/anchor-lookup.ts lookUpAnchor); undefined: nothing to look up. */
   readonly anchor: (proof: InclusionProof) => Promise<AnchorCheck> | undefined;
-  /** A lab signature's verdict and who signed, for a lab report that has one. */
-  readonly lab: (record: StrainRecord) => Promise<{ verdict: LabVerdict; signer: string }>;
+  /** A lab signature's verdict, who signed, and whether that signer is vetted (authority-pack.ts reportLine). */
+  readonly lab: (record: StrainRecord) => Promise<{ verdict: LabVerdict; signer: string; vetted?: boolean }>;
   /** The record's check link. */
   readonly link: (record: StrainRecord) => string | undefined;
   /** Whether the record is kept on this device only (records.ts isKeptOnDeviceOnly). */
@@ -107,7 +107,7 @@ export const dateFactsOf = async (r: StrainRecord, deps: Pick<GatherDeps, 'proof
 /** Everything the pack looks up, one record at a time. Given the selection only, never the form. */
 export const gatherPackFacts = async (selection: PackSelection, deps: GatherDeps): Promise<PackFacts> => {
   const dates = new Map<string, DateFacts>();
-  const labs = new Map<string, { verdict: LabVerdict; signer: string }>();
+  const labs = new Map<string, { verdict: LabVerdict; signer: string; vetted?: boolean }>();
   const links = new Map<string, string>();
   const reportIds = new Set([...selection.reports.values()].flat().map((r) => r.id));
   for (const r of packRecords(selection)) {

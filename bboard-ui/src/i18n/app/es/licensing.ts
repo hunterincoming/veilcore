@@ -48,6 +48,8 @@ export const licensing = {
   'app.lic.yes': 'Sí',
   'app.lic.no': 'No',
   'app.lic.none': 'Ninguna',
+  'app.lic.deletedGone':
+    'Su titular eliminó este acuerdo, en otra pestaña o en otro dispositivo, así que también se quitó de aquí.',
   'app.lic.exclusive': 'Exclusiva',
   'app.lic.nonExclusive': 'No exclusiva',
   'app.lic.allowed': 'Permitida',

@@ -10,6 +10,10 @@ Checking is free. Support: hunter@veilcore.org (no support agreement). If VeilCo
 the field and the default registry stop working; records still check from their evidence
 bundles.
 
+The check asks the registry in the body of `POST /call`, so the record ID and proof code are
+not in any address the registry's host logs beside the asker's IP address (by address only to
+a registry that has no `/call`). The guide says how.
+
 The guide for program managers and developers, with the answer's full shape, CSP, rate
 limits and sample policy wording: [docs/partners/require-a-record.md](../../docs/partners/require-a-record.md).
 
@@ -34,6 +38,12 @@ SHA-256; one signed before is withheld by the registry (`labReportsWithheld` cou
 ```sh
 npx @veilcore/partner-kit check '<check link>' [--fields sealed-fields.json] [--on-chain] [--text]
 ```
+
+`--on-chain` on mainnet or preprod needs a Blockfrost project id. The command asks for it and
+hides what you type or paste. Never put the id after the command: your shell would keep it in
+its history file, and the command refuses it there. To give it without the question (macOS or
+Linux), set it hidden first: `read -s BLOCKFROST_PROJECT_ID`, paste, press Enter, then
+`export BLOCKFROST_PROJECT_ID`, run the command, then `unset BLOCKFROST_PROJECT_ID`.
 
 ```html
 <script type="module" src="/vendor/veilcore-record-check.js"></script>

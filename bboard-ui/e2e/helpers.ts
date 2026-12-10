@@ -105,6 +105,23 @@ export const expectAskOffered = async (page: Page) => {
 export const standaloneNumber = (n: string): RegExp =>
   new RegExp(`(?<![0-9A-Za-z+/_.-])${n.replace(/\./g, '\\.')}(?![0-9A-Za-z+/_-]|\\.[0-9])`);
 
+/**
+ * A request to the registry as a test should read it: one sent through POST /call
+ * (registry-via-body.ts) counts as the method and path it carries in its body.
+ */
+export const asRegistryRequest = (r: { method(): string; url(): string; postData(): string | null }) => {
+  const url = new URL(r.url());
+  if (r.method() === 'POST' && url.pathname === '/call') {
+    try {
+      const inner = JSON.parse(r.postData() ?? '') as { method?: string; path?: string };
+      if (typeof inner.path === 'string')
+        return { method: (inner.method ?? 'GET').toUpperCase(), path: inner.path.split('?')[0] };
+    } catch {
+      /* not a /call body: as sent */
+    }
+  }
+  return { method: r.method(), path: url.pathname };
+};
 export type Handler = (route: Route, url: URL, body: unknown) => Promise<void> | void;
 export const json = (route: Route, status: number, body: unknown) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });

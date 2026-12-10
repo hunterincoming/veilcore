@@ -180,7 +180,7 @@ export const verify = {
   'app.verify.deleted.datedReportedAfter':
     'El servidor de registros de VeilCore informa que se fechó en Midnight después de eliminarse. Un enlace que lleve su código de prueba permite que esta página lo compruebe por sí misma.',
   'app.verify.deleted.datedCheckedPlain':
-    'Se fechó en Midnight: bloque {block}, {date}. Esta página comprobó la fecha en Midnight por sí misma; si fue antes o después de eliminarse no se puede saber al minuto.',
+    'Se fechó en Midnight: bloque {block}, {date}. Esta página comprobó la fecha en Midnight por sí misma; si fue antes o después de eliminarse no se puede saber, porque la eliminación solo se indica por día.',
   'app.verify.deleted.datedCheckedAfter':
     'Se fechó en Midnight después de eliminarse: bloque {block}, {date}. Esta página comprobó la fecha en Midnight por sí misma.',
   'app.verify.mismatch.title': 'El código de prueba de este enlace no coincide con el registro: no se comprobó nada',
@@ -437,4 +437,10 @@ export const verify = {
   'app.verify.checkYourself':
     'Compruébelo usted mismo: abra {site}/verify e introduzca el identificador de registro, o use un verificador que haya instalado. No se fíe solo de una página que alguien le envió.',
   'app.verify.addressBar': 'Compruebe que la barra de direcciones diga {site}.',
+  'app.verify.doc.title': 'Este registro VeilCore es un documento',
+  'app.verify.doc.what':
+    'Un lote de cultivo, un lote de cosecha, un informe de laboratorio u otro documento. Lo que dice no se publica aquí: esta página solo comprueba su fecha.',
+  'app.verify.doc.how':
+    'Para ver lo que dice y comprobar su archivo, abra el enlace del documento que le dio quien lo selló, o pídaselo.',
+  'app.verify.doc.open': 'Comprobar un documento',
 } satisfies Partial<AppTranslation>;

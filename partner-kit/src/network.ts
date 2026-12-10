@@ -41,15 +41,15 @@ export const DEFAULT_PROOF_SERVER = 'http://127.0.0.1:6300';
 
 /**
  * A proof server is built for one Midnight ledger, and no published image serves both. Mainnet
- * moved to Ledger 9 on 6 November 2026 and needs proof server 9.0.1 (9.0.0 was never published on
- * Docker Hub), pinned by the digest in Midnight's release notes (midnight-ledger, tag
- * proof-server-9.0.1). Preprod moved to Ledger 9 on 9 November 2026 and preview was relaunched on
+ * moved to Ledger 9 on 6 November 2026 and takes proof server 9.0.2, the version Midnight's support
+ * matrix lists (9.0.0 and 9.0.1 can crash on some Jubjub circuits), pinned by the digest in
+ * Midnight's GitHub release (midnight-ledger, tag proof-server-9.0.2). Preprod moved to Ledger 9 on 9 November 2026 and preview was relaunched on
  * it on 7 November, so they take the same image. Only the local chain (partner-kit/local, the
  * 'undeployed' network) still runs Ledger 8, with 8.1.3 (Midnight's 2 October 2026 security
  * patch, by digest).
  */
 export const PROOF_SERVER_IMAGE_LEDGER9 =
-  'midnightntwrk/proof-server:9.0.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37';
+  'midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64';
 export const PROOF_SERVER_IMAGE_LEDGER8 =
   'midnightntwrk/proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c';
 

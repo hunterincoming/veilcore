@@ -33,20 +33,37 @@
 // lab key: only writing a new one is refused. The password is never stored or sent anywhere.
 // SPDX-License-Identifier: Apache-2.0
 
-import { holderKeyIfAny, setHolderKey } from './holder';
+import { forgetHolderKey, holderKeyIfAny, setHolderKey } from './holder';
+import { clearKeyChanged, clearOnHold, handedOverTo } from './key-changed';
+import { cancelHandOver, pendingHandOver } from './hand-over';
 import {
   allKeys,
   clearCopyBackedUp,
   keysEntry,
   keysFor,
   markBackedUp,
+  keysWithoutBackup,
   restoreKeysEntry,
   wasForgotten,
   type RecordKeys,
 } from './record-keys';
-import { adoptAttester, clearLabKeyCopyMark, loadAttester, markLabKeyBackedUp } from './attester-keys';
-import { allDeliveries, deliveriesMissingFrom, mergeDeliveries } from './lab-results';
-import { allSentCodes, markReceivingBackedUp, mergeReceiving, mergeSentCodes, receivingForBackup } from './transfers';
+import { adoptAttester, clearLabKeyCopyMark, labKeyBackedUp, loadAttester, markLabKeyBackedUp } from './attester-keys';
+import {
+  allDeliveries,
+  clearDeliveriesCopyMarks,
+  deliveriesMissingFrom,
+  deliveriesNotBackedUp,
+  markDeliveriesBackedUp,
+  mergeDeliveries,
+} from './lab-results';
+import {
+  allSentCodes,
+  markReceivingBackedUp,
+  mergeReceiving,
+  mergeSentCodes,
+  receivingForBackup,
+  receivingOnlyHere,
+} from './transfers';
 import {
   clearVaultCopyMark,
   isVaultKey,
@@ -55,20 +72,30 @@ import {
   vaultHasSealed,
   vaultKeyIfAny,
   vaultKid,
+  vaultNeedsBackup,
 } from './vault';
 import { raiseRevMarks, registryKids, revMarks } from './api-store';
 import {
   clearHeldCopyMarks,
   heldLicensesForBackup,
   heldMissingFrom,
+  heldNotBackedUp,
   markHeldBackedUp,
   mergeHeldLicenses,
 } from './held-licenses';
-import { clearLenderCopyMark, lenderForBackup, lenderHeldBy, markLenderBackedUp, mergeLender } from './lender';
+import {
+  clearLenderCopyMark,
+  lenderForBackup,
+  lenderHeldBy,
+  lenderNotBackedUp,
+  markLenderBackedUp,
+  mergeLender,
+} from './lender';
 import {
   clearIssuerDealsCopyMarks,
   issuerDealsForBackup,
   issuerDealsMissingFrom,
+  issuerDealsNotBackedUp,
   markIssuerDealsBackedUp,
   mergeIssuerDeals,
 } from './licenses';
@@ -82,6 +109,7 @@ import {
   setLabSignature,
   DEVICE_ONLY_BACKUP_FAILED,
   deviceOnlyMissingFrom,
+  deviceOnlyNeedsBackup,
   importRecordRows,
   markDeviceOnlyBackedUp,
   recordsForBackup,
@@ -90,7 +118,7 @@ import {
   unreadableMissingFrom,
   type ImportResult,
 } from './records';
-import { deviceOnlyRecords } from './outbox';
+import { deviceOnlyInBackup, deviceOnlyRecords, moveHolderStores } from './outbox';
 import { noteArrived } from './arrived';
 import { proofFor } from './proofs';
 import { dealRecordsForBackup } from './deal-backup';
@@ -361,8 +389,9 @@ export const backupFileText = async (
   password?: string,
   now = Date.now(),
   iterations: number = BACKUP_PBKDF2_ITERATIONS,
+  keys?: KeysOverride,
 ): Promise<string> => {
-  const contents = await withRecordsAndProofs(backupContents(now));
+  const contents = await withRecordsAndProofs(backupContents(now, keys));
   if (!password && contents.labSignature !== undefined) throw new Error(LAB_KEY_NEEDS_PASSWORD);
   return JSON.stringify(password ? await lockBackup(contents, password, iterations) : contents, null, 2);
 };
@@ -431,10 +460,16 @@ export const withRecordsAndProofs = async (contents: BackupContents): Promise<Ba
   };
 };
 
+/**
+ * The holder key and vault key a file is made (or checked) with instead of this browser's: a
+ * change of keys (hand-over.ts) saves and checks the new keys' file before they replace these.
+ */
+export type KeysOverride = { readonly holderKey: string; readonly vaultKey: string };
+
 /** What goes in the file now. */
-export const backupContents = (now = Date.now()): BackupContents => {
-  const holderKey = holderKeyIfAny() ?? undefined;
-  const vaultKey = vaultKeyIfAny() ?? undefined;
+export const backupContents = (now = Date.now(), keys?: KeysOverride): BackupContents => {
+  const holderKey = keys?.holderKey ?? holderKeyIfAny() ?? undefined;
+  const vaultKey = keys?.vaultKey ?? vaultKeyIfAny() ?? undefined;
   const lab = loadAttester();
   const deliveries = allDeliveries();
   const codes = allSentCodes();
@@ -487,17 +522,103 @@ export const backupFileName = (now = Date.now(), label = 'VeilCore backup'): str
  */
 export const accountContents = (now = Date.now()): BackupContents => backupContents(now);
 
+/**
+ * Each kind of thing the backup file carries, whether this browser has any, and which of it no
+ * checked backup (the file or the account copy) holds yet. The one list both "is there anything
+ * to back up" and "is it all backed up" are read from (security review B2), so a kind added to
+ * the file can't be counted by one and missed by the other: Start over and "Remove VeilCore from
+ * this device" said a checked backup held the keys while held licenses, deal keys, a lender's
+ * claims and lab deliveries were in none, and deleted them.
+ */
+export type BackupPart =
+  | 'keys'
+  | 'recordKeys'
+  | 'labKey'
+  | 'deliveries'
+  | 'heldLicenses'
+  | 'issuerDeals'
+  | 'receiving'
+  | 'lender'
+  | 'deviceOnly';
+
+export type BackupPartState = {
+  readonly part: BackupPart;
+  /** This browser holds some of it. */
+  readonly present: boolean;
+  /** What of it no checked backup holds: ids, or one marker for a single key. Empty when all is held. */
+  readonly notBackedUp: readonly string[];
+};
+
+export const backupParts = (
+  /**
+   * Records whose keys are only here (components/flow/keys-only-here.ts, which also counts a key
+   * the record's locked copy on VeilCore holds as safe). Without it, every key no checked file
+   * holds is counted.
+   */
+  facts: { readonly recordKeysOnlyHere?: readonly string[] } = {},
+): BackupPartState[] => {
+  const holder = holderKeyIfAny();
+  const vault = vaultKeyIfAny();
+  const lab = loadAttester();
+  const deviceOnly = Object.values(deviceOnlyRecords());
+  return [
+    {
+      part: 'keys',
+      present: holder !== null || vault !== null,
+      // A holder key with no vault key has no mark of its own: safe only while it holds nothing
+      // a backup would bring back.
+      notBackedUp:
+        vault !== null
+          ? vaultNeedsBackup()
+            ? ['vault']
+            : []
+          : holder !== null && allRecords().length > 0
+            ? ['holder']
+            : [],
+    },
+    {
+      part: 'recordKeys',
+      present: allKeys().length > 0,
+      notBackedUp: facts.recordKeysOnlyHere ?? keysWithoutBackup().map((k) => k.recordId),
+    },
+    { part: 'labKey', present: lab !== null, notBackedUp: lab && !labKeyBackedUp() ? ['lab'] : [] },
+    {
+      part: 'deliveries',
+      present: Object.keys(allDeliveries()).length > 0,
+      notBackedUp: deliveriesNotBackedUp(),
+    },
+    { part: 'heldLicenses', present: heldLicensesForBackup().length > 0, notBackedUp: heldNotBackedUp() },
+    {
+      part: 'issuerDeals',
+      present: Object.keys(issuerDealsForBackup()).length > 0,
+      notBackedUp: issuerDealsNotBackedUp(),
+    },
+    {
+      part: 'receiving',
+      present: Object.keys(receivingForBackup()).length > 0,
+      notBackedUp: receivingOnlyHere(),
+    },
+    { part: 'lender', present: lenderForBackup() !== undefined, notBackedUp: lenderNotBackedUp() ? ['lender'] : [] },
+    {
+      part: 'deviceOnly',
+      present: deviceOnly.length > 0,
+      notBackedUp: deviceOnlyNeedsBackup()
+        ? deviceOnly
+            .filter(
+              (r) =>
+                !deviceOnlyInBackup(
+                  r.id as string,
+                  typeof r.recordFingerprint === 'string' ? r.recordFingerprint : undefined,
+                ),
+            )
+            .map((r) => r.id as string)
+        : [],
+    },
+  ];
+};
+
 /** True when there is anything worth backing up. */
-export const hasAnythingToBackUp = (): boolean =>
-  holderKeyIfAny() !== null ||
-  vaultKeyIfAny() !== null ||
-  allKeys().length > 0 ||
-  loadAttester() !== null ||
-  Object.keys(allDeliveries()).length > 0 ||
-  heldLicensesForBackup().length > 0 ||
-  Object.keys(receivingForBackup()).length > 0 ||
-  Object.keys(issuerDealsForBackup()).length > 0 ||
-  lenderForBackup() !== undefined;
+export const hasAnythingToBackUp = (): boolean => backupParts().some((p) => p.present);
 
 /**
  * Save the file. Deliberately does not mark anything as backed up: only checkBackup
@@ -558,7 +679,7 @@ export const checkBackup = async (
    * copy as the source (security review S1), and never a document kept on this device only
    * (B3): those aren't in it, and still need the file.
    */
-  opts: { mark?: boolean | 'copy'; exclude?: ReadonlySet<string> } = {},
+  opts: { mark?: boolean | 'copy'; exclude?: ReadonlySet<string>; keys?: KeysOverride } = {},
 ): Promise<CheckResult> => {
   const copyMode = opts.mark === 'copy';
   let v: Record<string, unknown>;
@@ -571,12 +692,12 @@ export const checkBackup = async (
   if (v.format !== BACKUP_FORMAT) {
     return { ok: false, reason: "That's an older or different file. Pick the backup you just saved." };
   }
-  const current = holderKeyIfAny();
+  const current = opts.keys?.holderKey ?? holderKeyIfAny();
   if (current && str(v.holderKey).toLowerCase() !== current.toLowerCase()) {
     return { ok: false, reason: 'That backup belongs to a different set of records. Pick the one you just saved.' };
   }
   // Without the vault key, a backup can't open the records on another device.
-  const vault = vaultKeyIfAny();
+  const vault = opts.keys?.vaultKey ?? vaultKeyIfAny();
   if (vault && v.vaultKey !== vault) {
     return { ok: false, reason: NO_VAULT_KEY };
   }
@@ -649,6 +770,7 @@ export const checkBackup = async (
     markHeldBackedUp(v.heldLicenses, at, 'copy');
     markIssuerDealsBackedUp(v.issuerDeals, 'copy');
     markLenderBackedUp(v.lender, at, 'copy');
+    markDeliveriesBackedUp(v.labDeliveries, 'copy');
     if (vault) markVaultBackedUp(at, 'copy');
     if (lab) markLabKeyBackedUp(lab.keypair.publicKey, 'copy');
   } else if (opts.mark !== false) {
@@ -658,6 +780,7 @@ export const checkBackup = async (
     markHeldBackedUp(v.heldLicenses);
     markIssuerDealsBackedUp(v.issuerDeals);
     markLenderBackedUp(v.lender);
+    markDeliveriesBackedUp(v.labDeliveries);
     if (vault) markVaultBackedUp();
     // Checked above: the file holds this lab key.
     if (lab) markLabKeyBackedUp(lab.keypair.publicKey);
@@ -677,6 +800,7 @@ export const clearCopyMarks = (): void => {
   clearIssuerDealsCopyMarks();
   clearLenderCopyMark();
   clearLabKeyCopyMark();
+  clearDeliveriesCopyMarks();
 };
 
 export type RestoreResult = {
@@ -768,7 +892,8 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
     const fileVault = vaultLine && isVaultKey(vaultLine) ? vaultLine : undefined;
     const current = holderKeyIfAny();
     if (current && current.toLowerCase() !== keyLine.trim().toLowerCase()) {
-      throw new Error('This browser is already using a different set of records. Nothing was changed.');
+      await mustHaveGoneTo(current, keyLine.trim());
+      switchFromChangedKey(current, keyLine.trim());
     }
     if (fileVault) await checkVaultFits(fileVault, keyLine.trim());
     const holder = adoptHolderKey(keyLine.trim());
@@ -801,14 +926,16 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
   }
   const current = holderKeyIfAny();
   const fileKey = typeof v.holderKey === 'string' ? v.holderKey : undefined;
-  if (fileKey && current && current.toLowerCase() !== fileKey.toLowerCase()) {
-    throw new Error('This browser is already using a different set of records. Nothing was changed.');
-  }
+  // A device still on keys that were changed elsewhere (hand-over.ts) takes the new backup: only
+  // when the registry itself says this key was handed over to this file's key.
+  const switching = !!fileKey && !!current && current.toLowerCase() !== fileKey.toLowerCase();
+  if (switching && current && fileKey) await mustHaveGoneTo(current, fileKey);
   const lab = v.labSignature;
   const currentLab = loadAttester();
   if (lab && currentLab && !same((lab as { keypair?: unknown }).keypair, currentLab.keypair)) {
     throw new Error('This browser already has a different lab signature. Nothing was changed.');
   }
+  if (switching && current && fileKey) switchFromChangedKey(current, fileKey);
   // A version 2 file has no vault key: it restores the rest, and records sealed since stay
   // locked until a newer backup is opened.
   const fileVault = isVaultKey(v.vaultKey) ? v.vaultKey : undefined;
@@ -884,6 +1011,35 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
     ...(licenses ? { licenses } : {}),
     ...(evidence ? { evidence } : {}),
   };
+};
+
+/**
+ * This device's key was handed over to `to` on another device: what this browser keeps per holder
+ * key (documents kept on this device only, records waiting to be sent, corrections being checked)
+ * moves to the new key, and the old key is let go, so the new backup's key is taken as on a new
+ * device. Nothing is lost here: the registry holds everything under the new key already.
+ */
+/**
+ * Refuses, with nothing changed, unless the registry says this device's key was handed over to the
+ * file's key. Handed over to another key: said plainly (third review, 4 Dec 2026). Anything else
+ * (not handed over, offline): the refusal this always gave.
+ */
+const mustHaveGoneTo = async (current: string, fileKey: string): Promise<void> => {
+  const where = await handedOverTo(current, fileKey);
+  if (where === 'to-file') return;
+  if (where === 'elsewhere') throw new Error(enT.t('app.handover.restoreElsewhere'));
+  throw new Error('This browser is already using a different set of records. Nothing was changed.');
+};
+
+const switchFromChangedKey = (from: string, to: string): void => {
+  moveHolderStores(from, to);
+  forgetHolderKey();
+  clearKeyChanged();
+  clearOnHold();
+  // A change of locks this device had under way from the old key is over: the old key went to
+  // this file's key (the registry said so). Its new keys and codes would only be stale, so they go
+  // (fifth review).
+  if (pendingHandOver()?.from === from.toLowerCase()) cancelHandOver();
 };
 
 const adoptHolderKey = (key: string): 'restored' | 'already' => {

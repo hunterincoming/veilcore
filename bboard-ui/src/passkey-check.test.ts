@@ -30,6 +30,7 @@ type Kit = {
   clientOf: (ua: string, uaData?: unknown) => string;
   resultLine: (r: unknown) => string;
   checkCode: (prf: Uint8Array) => Promise<string>;
+  ed25519Check: (subtle?: unknown) => Promise<boolean>;
   runTest: (kind: string, rpId: string | undefined, progress: (k: string) => void, creds: unknown) => Promise<Test>;
 };
 
@@ -146,13 +147,40 @@ describe('the passkey check page', () => {
       client: kit.clientOf(
         'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1',
       ),
-      caps: { webauthn: true, platform: true, prf: true, hybrid: null },
+      caps: { webauthn: true, platform: true, prf: true, hybrid: null, ed25519: true },
       test: t,
     });
     expect(line).toBe(
-      `passkey-check v1 · 2026-11-20 · Safari 18.4 on iOS 18.4 · webauthn=yes · platform=yes · prf-reported=yes · test=existing · prf=yes · stable=yes · be=1 bs=1 · attach=platform · code=${t.code}`,
+      `passkey-check v1 · 2026-11-20 · Safari 18.4 on iOS 18.4 · webauthn=yes · platform=yes · prf-reported=yes · ed25519=yes · test=existing · prf=yes · stable=yes · be=1 bs=1 · attach=platform · code=${t.code}`,
     );
     expect(line).not.toMatch(/[0-9a-f]{9,}/i);
+  });
+
+  it('says whether this browser can sign with an Ed25519 key it keeps locked in (named sign-offs)', async () => {
+    // Node's WebCrypto has Ed25519 and refuses to export a non-extractable key.
+    expect(await kit.ed25519Check(globalThis.crypto.subtle)).toBe(true);
+    const real = globalThis.crypto.subtle;
+    // A browser that would hand the private key out does not count: the key must stay locked in.
+    const leaky = {
+      generateKey: () => real.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']),
+      sign: real.sign.bind(real),
+      verify: real.verify.bind(real),
+      exportKey: real.exportKey.bind(real),
+    };
+    expect(await kit.ed25519Check(leaky)).toBe(false);
+    // No Ed25519 at all (older Chrome, Firefox and Safari: NotSupportedError).
+    const none = {
+      generateKey: () => Promise.reject(Object.assign(new Error('Ed25519'), { name: 'NotSupportedError' })),
+    };
+    expect(await kit.ed25519Check(none)).toBe(false);
+    // A signature that does not check.
+    const wrong = {
+      ...leaky,
+      generateKey: () => real.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']),
+      verify: () => Promise.resolve(false),
+    };
+    expect(await kit.ed25519Check(wrong)).toBe(false);
+    expect(await kit.ed25519Check({})).toBe(false);
   });
 
   it('its PRF input is its own, never the one that locks records', () => {

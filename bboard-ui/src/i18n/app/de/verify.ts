@@ -183,7 +183,7 @@ export const verify = {
   'app.verify.deleted.datedReportedAfter':
     'Das Register von VeilCore meldet, dass er nach dem Löschen auf Midnight datiert wurde. Mit einem Link, der seinen Prüfcode enthält, kann diese Seite das selbst prüfen.',
   'app.verify.deleted.datedCheckedPlain':
-    'Er wurde auf Midnight datiert: Block {block}, {date}. Diese Seite hat das Datum selbst auf Midnight geprüft; ob vor oder nach dem Löschen, lässt sich nicht auf die Minute sagen.',
+    'Er wurde auf Midnight datiert: Block {block}, {date}. Diese Seite hat das Datum selbst auf Midnight geprüft; ob vor oder nach dem Löschen, lässt sich nicht sagen, weil das Löschen nur auf den Tag genau angegeben wird.',
   'app.verify.deleted.datedCheckedAfter':
     'Er wurde nach dem Löschen auf Midnight datiert: Block {block}, {date}. Diese Seite hat das Datum selbst auf Midnight geprüft.',
   'app.verify.mismatch.title': 'Der Prüfcode dieses Links passt nicht zum Datensatz: nichts geprüft',
@@ -448,4 +448,10 @@ export const verify = {
   'app.verify.checkYourself':
     'Prüfen Sie selbst: Öffnen Sie {site}/verify und geben Sie die Datensatzkennung ein, oder nutzen Sie ein Prüfprogramm, das Sie selbst installiert haben. Verlassen Sie sich nicht nur auf eine Seite, die Ihnen jemand geschickt hat.',
   'app.verify.addressBar': 'Achten Sie darauf, dass in der Adressleiste {site} steht.',
+  'app.verify.doc.title': 'Dieser Datensatz ist ein Dokument',
+  'app.verify.doc.what':
+    'Eine Anbaucharge, eine Erntecharge, ein Laborbericht oder ein anderes Dokument. Was darin steht, wird hier nicht veröffentlicht: Diese Seite prüft nur sein Datum.',
+  'app.verify.doc.how':
+    'Um zu sehen, was darin steht, und seine Datei zu prüfen, öffnen Sie den Link des Dokuments, den Ihnen die Person gegeben hat, die es versiegelt hat, oder bitten Sie sie darum.',
+  'app.verify.doc.open': 'Ein Dokument prüfen',
 } satisfies Partial<AppTranslation>;

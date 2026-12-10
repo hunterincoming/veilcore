@@ -180,7 +180,7 @@ export const verify = {
   'app.verify.deleted.datedReportedAfter':
     'Le registre de VeilCore indique qu’il a été daté sur Midnight après la suppression. Un lien qui porte son code de preuve permet à cette page de le vérifier elle-même.',
   'app.verify.deleted.datedCheckedPlain':
-    'Il a été daté sur Midnight : bloc {block}, {date}. Cette page a vérifié la date elle-même sur Midnight ; avant ou après la suppression, on ne peut pas le dire à la minute près.',
+    'Il a été daté sur Midnight : bloc {block}, {date}. Cette page a vérifié la date elle-même sur Midnight ; avant ou après la suppression, on ne peut pas le dire, car la suppression n’est donnée qu’au jour près.',
   'app.verify.deleted.datedCheckedAfter':
     'Il a été daté sur Midnight après la suppression : bloc {block}, {date}. Cette page a vérifié la date elle-même sur Midnight.',
   'app.verify.mismatch.title':
@@ -444,4 +444,10 @@ export const verify = {
   'app.verify.checkYourself':
     'Vérifiez vous-même : ouvrez {site}/verify et saisissez l’identifiant d’enregistrement, ou utilisez un vérificateur que vous avez installé vous-même. Ne vous fiez pas seulement à une page qu’on vous a envoyée.',
   'app.verify.addressBar': 'Vérifiez que la barre d’adresse indique {site}.',
+  'app.verify.doc.title': 'Cet enregistrement est un document',
+  'app.verify.doc.what':
+    'Un lot de culture, un lot de récolte, un rapport de laboratoire ou un autre document. Ce qu’il dit n’est pas publié ici : cette page ne vérifie que sa date.',
+  'app.verify.doc.how':
+    'Pour voir ce qu’il dit et vérifier son fichier, ouvrez le lien du document que vous a donné la personne qui l’a scellé, ou demandez-le-lui.',
+  'app.verify.doc.open': 'Vérifier un document',
 } satisfies Partial<AppTranslation>;

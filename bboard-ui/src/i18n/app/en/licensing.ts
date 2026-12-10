@@ -51,6 +51,8 @@ export const licensing = {
   'app.lic.yes': 'Yes',
   'app.lic.no': 'No',
   'app.lic.none': 'None',
+  'app.lic.deletedGone':
+    'This agreement was deleted by its holder, in another tab or on another device, so it was removed here too.',
   'app.lic.exclusive': 'Exclusive',
   'app.lic.nonExclusive': 'Non-exclusive',
   'app.lic.allowed': 'Allowed',

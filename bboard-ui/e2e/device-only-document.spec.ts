@@ -12,6 +12,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { buildBatch } from 'veilcore-records';
 import {
+  asRegistryRequest,
   API,
   REAL_REGISTRY,
   expectNoErrors,
@@ -59,7 +60,7 @@ const standIn = async (
   page.on('request', (r) => {
     const url = new URL(r.url());
     if (url.origin !== new URL(API).origin) return;
-    seen.push({ method: r.method(), path: url.pathname, text: `${r.url()}\n${r.postData() ?? ''}` });
+    seen.push({ ...asRegistryRequest(r), text: `${r.url()}\n${r.postData() ?? ''}` });
   });
   // A second browser shares the registry's rows and its proofs, never the first one's bookkeeping.
   const handlers: Record<string, Handler> = { ...(shared?.handlers ?? {}) };

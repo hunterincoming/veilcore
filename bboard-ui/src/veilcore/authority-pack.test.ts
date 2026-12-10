@@ -9,6 +9,13 @@ import {
   REGISTRATION_SEALED_FROM,
   batchSums,
   buildPack,
+  byNetDate,
+  hasPaper,
+  netDate,
+  packDay,
+  packMoment,
+  plainCheckLink,
+  printable,
   countsOf,
   dateChecked,
   dateLines,
@@ -44,7 +51,16 @@ import { appJa } from '../i18n/app/ja';
 import React from 'react';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PackDocument } from '../components/authority-pack/PackDocument';
+import {
+  PACK_PRINT_STYLES,
+  PackDocument,
+  filesToAttach,
+  filesToAttachOnPaper,
+} from '../components/authority-pack/PackDocument';
+
+// A pack in any language but Spanish is on this device's clock (authority-pack.ts packOffset): the
+// tests run on UTC, so their expected times don't depend on the machine.
+process.env.TZ = 'UTC';
 
 const es = makeTranslator('es', appEs);
 /** Sealed after, and before, the plant form started writing "Variety registration:" lines. */
@@ -257,7 +273,9 @@ describe('plant counts: typed by the officer, the batches summed as a hint only'
     expect(untyped.gaps).toContainEqual({ kind: 'plants' });
     expect(untyped.gaps).toContainEqual({ kind: 'inFlower' });
     const typed = buildPack(s, noFacts, { plants: 140, inFlower: 90 }, ctx);
-    expect(typed.counts).toMatchObject({ plants: 140, inFlower: 90, sums: { plants: 150, inFlower: 92 } });
+    // VeilCore's sum on paper adds only batches that print: none here, with no date on Midnight.
+    expect(typed.counts).toMatchObject({ plants: 140, inFlower: 90, sums: { batches: 0 } });
+    expect(batchSums(s)).toMatchObject({ plants: 150, inFlower: 92 });
     expect(typed.gaps.map((g) => g.kind)).not.toContain('plants');
     expect(typed.gaps.map((g) => g.kind)).not.toContain('inFlower');
     // Half typed: the other half is a gap of its own.
@@ -337,7 +355,7 @@ describe('a lab’s numbers, only when a lab stands behind them (labStands)', ()
   const bound = { ok: true, lab: { ok: true, signer: { kind: 'bound' } } };
 
   it('shows the numbers, as the lab signed them, for a lab that is identified and hasn’t withdrawn', () => {
-    const line = reportLine(signed(), bound, 'Signed by Example Lab.');
+    const line = reportLine(signed(), bound, 'Signed by Example Lab.', true);
     expect(line.kind).toBe('lab-signed');
     if (line.kind !== 'lab-signed') return;
     expect(line.numbers).toEqual([
@@ -346,6 +364,30 @@ describe('a lab’s numbers, only when a lab stands behind them (labStands)', ()
       { path: 'potency.totalCannabinoids', value: '24.100', unit: '%' },
       { path: 'potency.moisture', value: '9.800', unit: '%' },
     ]);
+  });
+
+  it('a key nobody vetted (it named itself): no numbers, and the pack says so in print (security review S5)', () => {
+    const who = 'Signed by a key named “Laboratorio Central” (name not checked)';
+    const line = reportLine(signed(), bound, who, false);
+    expect(line).toMatchObject({ kind: 'document', labSignature: true, unvetted: who });
+    expect('numbers' in line).toBe(false);
+    const c = chain();
+    const r = signed();
+    const s = selectPack([c.source, c.b1, c.lot1, r], PERIOD);
+    const facts: PackFacts = { ...noFacts, labs: new Map([[r.id, { verdict: bound, signer: who, vetted: false }]]) };
+    const html = renderToStaticMarkup(
+      React.createElement(PackDocument, { pack: buildPack(s, facts, {}, ctx), tr: enT }),
+    );
+    // In the printed part of the pack (nothing around it is data-no-print), with no number.
+    const at = html.indexOf('data-lab-unvetted');
+    expect(at).toBeGreaterThan(html.indexOf('data-pack-section="chromatography"'));
+    expect(html.slice(at, at + 400)).toContain(
+      `${who}. VeilCore has not verified who holds that key, so its numbers are not shown here.`,
+    );
+    expect(html).not.toContain('21.500');
+    // Vetted: the numbers.
+    const vetted: PackFacts = { ...noFacts, labs: new Map([[r.id, { verdict: bound, signer: who, vetted: true }]]) };
+    expect(buildPack(s, vetted, {}, ctx).reports.get('L-0007')?.[0].kind).toBe('lab-signed');
   });
 
   it('shows the sealed document and no numbers for every other verdict', () => {
@@ -370,7 +412,7 @@ describe('a lab’s numbers, only when a lab stands behind them (labStands)', ()
     const s = selectPack([c.source, c.b1, c.lot1, r], PERIOD);
     const facts = (verdict: unknown): PackFacts => ({
       ...noFacts,
-      labs: new Map([[r.id, { verdict: verdict as never, signer: 'Signed by Example Lab.' }]]),
+      labs: new Map([[r.id, { verdict: verdict as never, signer: 'Signed by Example Lab.', vetted: true }]]),
     });
     expect(buildPack(s, facts(bound), {}, ctx).reports.get('L-0007')?.[0].kind).toBe('lab-signed');
     expect(
@@ -457,7 +499,8 @@ describe('what each date rests on', () => {
     for (const [tr, w] of words) {
       const line = dateLines(early, tr).join(' ');
       expect(line).toContain(w);
-      expect(line).toContain('2026-09-21 10:02 UTC');
+      // A Spanish pack is in Argentina's time (UTC−3), dd/mm/aaaa; the others in UTC.
+      expect(line).toContain(tr.lang === 'es' ? '21/09/2026 07:02 (hora de Argentina, UTC−3)' : '2026-09-21 10:02 UTC');
     }
     // Within 24 hours, or later: no line.
     expect(dateLines(withToken('2026-09-20T10:03:00Z'), enT).join(' ')).not.toContain('The dates disagree');
@@ -585,7 +628,9 @@ describe('a date on a contract still in testing, in the pack for the authority',
   /** A pack with no other gap: every record dated on `version`, but one on `other`. */
   const pack = (other: string | undefined, version = 'v1') => {
     const c = chain();
-    const s = selectPack([c.source, c.b1, c.lot1, c.coa], PERIOD);
+    // Each written on the day it was dated on Midnight, so no date is flagged as later.
+    const onTheDay = (r: StrainRecord): StrainRecord => ({ ...r, dateCreated: '2026-11-21' });
+    const s = selectPack([c.source, c.b1, c.lot1, c.coa].map(onTheDay), { from: '2026-05-19', to: '2026-11-30' });
     const dates = new Map(packRecords(s).map((r, i) => [r.id, dated(i === 0 ? other : version)]));
     return buildPack(s, { ...noFacts, dates }, { patients: 1, plants: 120, inFlower: 80 }, ctx);
   };
@@ -597,7 +642,11 @@ describe('a date on a contract still in testing, in the pack for the authority',
       expect(dateChecked(dated(v)), String(v)).toBe(false);
       expect(dateTesting(dated(v)), String(v)).toBe(true);
       const p = pack(v);
-      expect(p.gaps, String(v)).toEqual([{ kind: 'testing', n: 1 }]);
+      // Off paper too (a testing contract's date never prints), so also left out.
+      expect(p.gaps, String(v)).toEqual([
+        { kind: 'testing', n: 1 },
+        { kind: 'leftOut', n: 1 },
+      ]);
     }
     expect(dateChecked(dated('v1'))).toBe(true);
     expect(dateTesting(dated('v1'))).toBe(false);
@@ -758,5 +807,622 @@ describe('the number of linked patients is never in any request', () => {
       deviceOnly: (x) => x.id === r.id,
     });
     expect(lab).not.toHaveBeenCalled();
+  });
+});
+
+// The legal, security and walkthrough reviews for an Argentine association (3 Dec 2026): what
+// prints and what stays on screen, what the signature covers, the two dates, the links.
+describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)', () => {
+  const tx = 'ab'.repeat(32);
+  /** Dated on Midnight's main network at `at`, checked by this browser. */
+  const on = (at: string): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 4242,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version: 'v1', address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const ORIGIN = 'https://veilcore.org';
+  /** The chain, each record with a file, dated on Midnight as given, links as the page makes them. */
+  const made = (when: Record<string, string>, opts: { details?: boolean; lang?: string } = {}) => {
+    const c = chain();
+    const withFile = (r: StrainRecord, name: string): StrainRecord => ({
+      ...r,
+      document: {
+        ...(r.document as NonNullable<StrainRecord['document']>),
+        files: [{ name, sha256: 'ef'.repeat(32), size: 10 }],
+      },
+    });
+    const recs = [
+      c.source,
+      withFile(c.b1, 'grow-batch-B-0042.txt'),
+      withFile(c.lot1, 'harvest-lot-L-0007.txt'),
+      withFile(c.coa, 'coa.pdf'),
+    ];
+    const s = selectPack(recs, PERIOD);
+    const lang = opts.lang ?? 'es';
+    const dates = new Map(packRecords(s).flatMap((r) => (when[r.id] ? [[r.id, on(when[r.id])] as const] : [])));
+    const links = new Map(
+      packRecords(s).map((r) => [
+        r.id,
+        opts.details ? `${ORIGIN}/check-document?lang=${lang}#d=SEALEDFIELDS` : (plainCheckLink(ORIGIN, r, lang) ?? ''),
+      ]),
+    );
+    return buildPack(
+      s,
+      { ...noFacts, dates, links },
+      { patients: 3, plants: 120, inFlower: 80, ...(opts.details ? { linkDetails: true } : {}) },
+      { ...ctx, lang },
+    );
+  };
+  const html = (p: ReturnType<typeof made>, tr: Translator = es) =>
+    renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr }));
+  const ALL = {
+    'VEIL-SRC1': '2026-01-10T12:00:00Z',
+    'B-0042': '2026-06-02T15:00:00Z',
+    'L-0007': '2026-09-10T15:00:00Z',
+    'COA-7': '2026-09-20T15:00:00Z',
+  };
+
+  it('the list of what is missing is on screen only: never printed', () => {
+    const p = made({}); // nothing dated: gaps
+    expect(p.gaps.length).toBeGreaterThan(0);
+    const h = html(p);
+    expect(h).toMatch(/<section class="gaps" data-pack-gaps="some" data-no-print="">/);
+    expect(h).toContain('Lista interna antes de enviar (no se imprime)');
+    // And the print styles hide everything marked so.
+    expect(Object.keys(PACK_PRINT_STYLES['@media print'])[0]).toContain('[data-no-print]');
+  });
+
+  it('the signature covers only what the association declares, and VeilCore is not linked to the authorities', () => {
+    const h = html(made(ALL));
+    const scope = h.indexOf('data-pack-sign-scope');
+    expect(scope).toBeGreaterThan(0);
+    expect(scope).toBeLessThan(h.indexOf('data-pack-sign=""'));
+    expect(h).toContain(
+      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
+    );
+    expect(h).toContain(
+      'VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR, y no presenta nada en nombre de la asociación.',
+    );
+  });
+
+  it('cites the sub-section and the SEDRONAR delegation, and says what it does not cover', () => {
+    const h = html(made(ALL));
+    expect(h).toContain('apartado «Personas jurídicas permitidas», inc. f');
+    expect(h).toContain('Facultades delegadas en la SEDRONAR por la Res. MS 376/2026, art. 17.');
+    expect(h).toContain(
+      'No cubre: la nómina de usuarios, el informe del Director Médico, los movimientos y el almacenamiento del plan de cultivo, los domicilios de cultivo ni la documentación de traslado.',
+    );
+  });
+
+  it('links carry the record ID and proof code only by default, printed whole, with a QR code of that link', () => {
+    const p = made(ALL);
+    for (const i of p.items) {
+      expect(i.link).toMatch(new RegExp(`^${ORIGIN}/verify/${i.record.id}\\?lang=es&fp=[0-9a-f]{64}$`));
+      expect(i.link).not.toContain('#');
+    }
+    const h = html(p);
+    for (const i of p.items) {
+      // The whole link is the visible text: never cut.
+      expect(h).toContain(`data-check-link="">${(i.link ?? '').replace(/&/g, '&amp;')}</a>`);
+      expect(h).toContain(`data-pack-qr="${(i.link ?? '').replace(/&/g, '&amp;')}"`);
+    }
+    expect(h).toContain('data-pack-links-kind="plain"');
+    expect(h).toContain('<svg');
+  });
+
+  it('with the sealed details chosen, the link carries them, but the QR code is still the short link', () => {
+    const p = made(ALL, { details: true });
+    const h = html(p);
+    expect(h).toContain('#d=SEALEDFIELDS</a>');
+    const lot = p.items.find((i) => i.record.id === 'L-0007');
+    expect(h).toContain(`data-pack-qr="${(plainCheckLink(ORIGIN, lot!.record, 'es') ?? '').replace(/&/g, '&amp;')}"`);
+    expect(h).toContain('data-pack-links-kind="details"');
+  });
+
+  it('two dates, never one word for both: the document date and the date on the network, in Argentina’s time', () => {
+    const p = made(ALL);
+    const h = html(p);
+    expect(h).toContain('Fecha del documento: 02/06/2026');
+    expect(h).toContain('Fecha en Midnight: 02/06/2026 12:00 (hora de Argentina, UTC−3)');
+    // A plant's date is the one the association gave.
+    expect(h).toContain('Fecha indicada por la asociación: 10/01/2025');
+    expect(h).toContain('Período: del 19/05/2026 al 18/11/2026');
+    expect(h).not.toMatch(/fechad/i);
+    expect(packDay('2026-06-02', 'es')).toBe('02/06/2026');
+    expect(packDay('2026-06-02', 'en')).toBe('2026-06-02');
+    // 01:30 UTC on the 3rd is still the 2nd in Argentina.
+    expect(packMoment('2026-06-03T01:30:00Z', es)).toBe('02/06/2026 22:30 (hora de Argentina, UTC−3)');
+    expect(packMoment('2026-06-03T01:30:00Z', enT)).toBe('2026-06-03 01:30 UTC');
+  });
+
+  it('sorted by the date on the network, and a later one is flagged in print', () => {
+    // Typed June, but dated on Midnight in November: backdating shows.
+    const p = made({ ...ALL, 'B-0042': '2026-11-30T15:00:00Z', 'L-0007': '2026-07-01T15:00:00Z' });
+    expect(p.items.map((i) => i.record.id)).toEqual(['VEIL-SRC1', 'L-0007', 'COA-7', 'B-0042']);
+    const batch = p.items.find((i) => i.record.id === 'B-0042');
+    expect(batch?.flag).toBe('afterPeriod');
+    // A source plant is never flagged, though dated on Midnight a year after the date the association gave.
+    expect(p.items.find((i) => i.record.id === 'VEIL-SRC1')?.flag).toBeUndefined();
+    // Dated on the day typed (in Argentina): no flag.
+    expect(p.items.find((i) => i.record.id === 'COA-7')?.flag).toBeUndefined();
+    expect(p.gaps).toContainEqual({ kind: 'netLater', n: 1 });
+    const h = html(p);
+    expect(h).toContain(
+      '>La fecha en Midnight es posterior al fin del período: este registro VeilCore solo muestra que ya existía el 30/11/2026 12:00 (hora de Argentina, UTC−3).<',
+    );
+    expect(h).toContain('data-date-flag="afterPeriod"');
+    expect(h).not.toContain('data-date-flag="muchLater"');
+    // And never "fecha del documento" on a line that gives the association's date.
+    expect(h).not.toMatch(/Fecha indicada por la asociación[^<]*<br\/>[^<]*<br\/><span class="flag/);
+    expect(byNetDate).toBeTypeOf('function');
+  });
+
+  it('a date this browser found wrong is no date on the network; the registry’s word is said as such', () => {
+    expect(
+      netDate({ state: 'anchored', midnight: { network: 'mainnet', check: { status: 'failed', reason: 'x' } } }),
+    ).toBe(undefined);
+    expect(
+      netDate({ state: 'anchored', midnight: { network: 'mainnet', reportedAt: '2026-06-02T15:00:00Z' } }),
+    ).toEqual({
+      at: '2026-06-02T15:00:00Z',
+      checked: false,
+    });
+  });
+
+  it('a check link does not show whose record it is; how the association shows it holds it', () => {
+    const h = html(made(ALL));
+    expect(h).toContain('No muestra quién lo tiene');
+    expect(h).toContain('el archivo sellado y los datos sellados de cada registro VeilCore');
+  });
+
+  it('lists the sealed files to attach, in print, and tells the officer on screen', () => {
+    const p = made(ALL);
+    expect(filesToAttach(p).map((f) => f.name)).toEqual(
+      expect.arrayContaining(['grow-batch-B-0042.txt', 'harvest-lot-L-0007.txt', 'coa.pdf']),
+    );
+    const h = html(p);
+    expect(h).toMatch(/\d\. Archivos adjuntos/);
+    expect(h).toContain('data-pack-file="coa.pdf"');
+  });
+
+  it('lab signatures are electronic signatures, never digital ones', () => {
+    expect(html(made(ALL))).toContain('es una firma electrónica (Ley 25.506, art. 5); no es una firma digital');
+  });
+});
+
+// Re-review of PR #320 (3 Dec 2026): nothing about what is missing on paper, a tolerance before a
+// date is flagged, one clock, a failed check said as such, file names only when chosen.
+describe('the printed pack, re-reviewed', () => {
+  const tx = 'ab'.repeat(32);
+  const on = (at: string, failed = false): DateFacts => ({
+    state: 'anchored',
+    midnight: failed
+      ? { network: 'mainnet', check: { status: 'failed', reason: 'x' } }
+      : {
+          network: 'mainnet',
+          txHash: tx,
+          reportedAt: at,
+          check: {
+            status: 'checked',
+            txHash: tx,
+            blockHeight: 1,
+            blockTime: Date.parse(at),
+            indexers: 2,
+            contract: { version: 'v1', address: 'cd'.repeat(32) },
+          } as never,
+        },
+  });
+  /** Every record in the selection dated on Midnight the day after it was written: all print. */
+  const allOn = (sel: ReturnType<typeof selectPack>): PackFacts => ({
+    ...noFacts,
+    dates: new Map(packRecords(sel).map((r) => [r.id, on(`${dayOf(r)}T12:00:00Z`)])),
+  });
+  const withFile = (r: StrainRecord): StrainRecord => ({
+    ...r,
+    document: {
+      ...(r.document as NonNullable<StrainRecord['document']>),
+      files: [{ name: 'Juana Pérez lote.txt', sha256: 'ef'.repeat(32), size: 1 }],
+    },
+  });
+  /** Every element marked data-no-print removed: what reaches paper. */
+  const paper = (html: string): string => {
+    let out = html;
+    for (;;) {
+      const m = /<(\w+)[^>]*data-no-print=""[^>]*>/.exec(out);
+      if (!m) return out;
+      // Remove the element and its contents, counting the same tag nested inside it.
+      const tag = m[1];
+      const re = new RegExp(`<${tag}[\\s>/]|</${tag}>`, 'g');
+      re.lastIndex = m.index + m[0].length;
+      let depth = 1;
+      let end = out.length;
+      for (let t = re.exec(out); t; t = re.exec(out)) {
+        depth += t[0].startsWith('</') ? -1 : 1;
+        if (depth === 0) {
+          end = t.index + t[0].length;
+          break;
+        }
+      }
+      out = out.slice(0, m.index) + out.slice(end);
+    }
+  };
+
+  it('a lot with no report, a variety with no number, a figure not given: none of it on paper', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.bare, c.b1, c.b2, c.lot1, c.lot3, c.coa], PERIOD);
+    const p = buildPack(s, allOn(s), {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    // On screen, it is all there.
+    expect(h).toContain('No hay ningún informe cromatográfico');
+    expect(h).toContain(es.t('app.pack.doc.regNone'));
+    const onPaper = paper(h);
+    for (const w of [
+      'No hay ningún informe cromatográfico',
+      'falta el informe',
+      es.t('app.pack.doc.regNone'),
+      es.t('app.pack.doc.notGiven'),
+      'Lista interna',
+    ])
+      expect(onPaper, w).not.toContain(w);
+    expect(onPaper).not.toContain('data-lot="L-0009"');
+    expect(onPaper).toContain('data-lot="L-0007"');
+    // No red on paper: nothing printed carries the missing style.
+    expect(onPaper).not.toContain('class="missing"');
+  });
+
+  it('within a week of the document date, no flag; a plain line up to a month; boxed past that', () => {
+    const c = chain();
+    const s = selectPack([c.b1], PERIOD);
+    const at = (iso: string) =>
+      buildPack(s, { ...noFacts, dates: new Map([['B-0042', on(iso)]]) }, {}, { ...ctx, lang: 'es' });
+    expect(at('2026-06-08T15:00:00Z').items[0].flag).toBeUndefined();
+    expect(at('2026-06-20T15:00:00Z').items[0].flag).toBe('later');
+    expect(at('2026-08-20T15:00:00Z').items[0].flag).toBe('muchLater');
+    const plain = renderToStaticMarkup(React.createElement(PackDocument, { pack: at('2026-06-20T15:00:00Z'), tr: es }));
+    expect(plain).toContain('class="flag-plain"');
+    expect(plain).not.toContain('class="flag"');
+  });
+
+  it('one clock: Argentina in Spanish, this device’s zone otherwise', () => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      expect(packMoment('2026-06-03T01:30:00Z', enT)).toBe('2026-06-02 21:30 UTC−4');
+      expect(packMoment('2026-06-03T01:30:00Z', es)).toBe('02/06/2026 22:30 (hora de Argentina, UTC−3)');
+    } finally {
+      process.env.TZ = tz;
+    }
+  });
+
+  it('a date this browser found wrong: "not confirmed", never "none yet"', () => {
+    const c = chain();
+    const s = selectPack([c.b1], PERIOD);
+    const p = buildPack(s, { ...noFacts, dates: new Map([['B-0042', on('', true)]]) }, {}, { ...ctx, lang: 'es' });
+    expect(p.items[0].netFailed).toBe(true);
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('Fecha en Midnight: no confirmada');
+    expect(h).not.toContain('Aún sin fecha en Midnight');
+    // On screen it's there, as a must-fix; on paper the record is left out, its "don't rely on it" line too.
+    expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
+    expect(h).toContain('data-left-out=""');
+    expect(paper(h)).not.toContain('No confíe');
+    expect(paper(h)).not.toContain('data-pack-item="B-0042"');
+  });
+
+  it('sealed file names reach paper only when the officer chose the sealed details; codes always', () => {
+    const c = chain();
+    const s = selectPack([c.source, withFile(c.b1)], PERIOD);
+    const draw = (linkDetails: boolean) =>
+      renderToStaticMarkup(
+        React.createElement(PackDocument, {
+          pack: buildPack(s, allOn(s), linkDetails ? { linkDetails } : {}, { ...ctx, lang: 'es' }),
+          tr: es,
+        }),
+      );
+    expect(draw(false)).toContain('Juana Pérez lote.txt');
+    // (The row's data attribute names the file, but an attribute never prints.)
+    expect(paper(draw(false))).not.toContain('<strong>Juana Pérez lote.txt</strong>');
+    expect(paper(draw(false))).toContain('ef'.repeat(32));
+    expect(paper(draw(true))).toContain('<strong>Juana Pérez lote.txt</strong>');
+  });
+
+  it('figures grouped as in Argentina in a Spanish pack', () => {
+    const c = chain();
+    const p = buildPack(selectPack([c.b1], PERIOD), noFacts, { patients: 1379, plants: 12000 }, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('data-pack-patients="">1.379<');
+    expect(h).toContain('data-pack-plants-total="">12.000<');
+  });
+
+  it('an unsealed record is left off the paper entirely', () => {
+    const c = chain();
+    const unsealed = { ...c.lot1, recordFingerprint: '' } as StrainRecord;
+    const s = selectPack([c.source, c.b1, unsealed, c.coa], PERIOD);
+    // The others are sealed, waiting for their date; the unsealed one has nothing to look up.
+    const dates = new Map<string, DateFacts>(
+      packRecords(s).map((r) => [r.id, r === unsealed ? { state: 'unsealed' } : on(`${dayOf(r)}T12:00:00Z`)]),
+    );
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('No está sellado, así que nada lo fecha.');
+    const onPaper = paper(h);
+    for (const w of [
+      'No está sellado',
+      'Código de prueba: <span class="mono">—',
+      'data-production="L-0007"',
+      'data-pack-item="L-0007"',
+    ])
+      expect(onPaper, w).not.toContain(w);
+    // Its lot is not in section 5, and its lab report (about that lot only) is off paper too.
+    expect(onPaper).not.toContain('data-lot="L-0007"');
+    expect(onPaper).not.toContain('data-pack-item="COA-7"');
+  });
+
+  it('section 4 figures grouped, "no counts" and a figure not given never on paper, section 5 gone with no lots', () => {
+    const c = chain();
+    const big = counted(c.b1, ['1379', '1200', null]);
+    const none = counted(c.b2, [null, null, null]);
+    const p = buildPack(selectPack([c.source, c.bare, big, none], PERIOD), noFacts, {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('1.379 plantas, 1.200 en floración');
+    const onPaper = paper(h);
+    expect(onPaper).not.toContain(es.t('app.pack.doc.batchNoFigures'));
+    expect(onPaper).not.toContain(es.t('app.pack.doc.plantsTotal'));
+    expect(onPaper).not.toContain(es.t('app.pack.doc.chromatography'));
+  });
+
+  it('warning boxes and ⚠ print in black', () => {
+    const rule = Object.entries(PACK_PRINT_STYLES['@media print']).find(([k]) => k.includes('.flag'));
+    expect(rule?.[0]).toContain('.warn-line');
+    expect(rule?.[1]).toMatchObject({ color: '#000 !important', borderColor: '#000 !important' });
+  });
+
+  it('selection and the printed day use one clock: a Spanish pack puts a late-evening seal on Argentina’s day', () => {
+    // 22:30 in Argentina on 18 November is 01:30 UTC on the 19th; this machine is on UTC.
+    const evening = Date.parse('2026-11-19T01:30:00Z');
+    const lot = doc('L-EVE', { kind: 'harvest-lot', dateCreated: '', loggedAt: evening });
+    const period = { from: '2026-05-19', to: '2026-11-18' };
+    const s = selectPack([lot], period, 'es');
+    expect(s.lots.map((r) => r.id)).toEqual(['L-EVE']);
+    expect(buildPack(s, noFacts, {}, { ...ctx, lang: 'es' }).items[0].day).toBe('2026-11-18');
+    // On this device's calendar (UTC) it is the 19th: out of the period, the same day either way.
+    expect(selectPack([lot], period, 'en').lots).toEqual([]);
+    expect(selectPack([lot], { ...period, to: '2026-11-19' }, 'en').lots.map((r) => r.id)).toEqual(['L-EVE']);
+  });
+});
+
+// Third review of PR #320: only records with a date on Midnight print; VeilCore's sum adds only
+// what prints; numbering follows what prints; nothing to print is said, not printed.
+describe('the printed pack, third review', () => {
+  const tx = 'ab'.repeat(32);
+  const on = (at: string, version = 'v1'): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 1,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version, address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const strip = (html: string): string => {
+    let out = html;
+    for (;;) {
+      const m = /<(\w+)[^>]*data-no-print=""[^>]*>/.exec(out);
+      if (!m) return out;
+      const re = new RegExp(`<${m[1]}[\\s>/]|</${m[1]}>`, 'g');
+      re.lastIndex = m.index + m[0].length;
+      let depth = 1;
+      let end = out.length;
+      for (let t = re.exec(out); t; t = re.exec(out)) {
+        depth += t[0].startsWith('</') ? -1 : 1;
+        if (depth === 0) {
+          end = t.index + t[0].length;
+          break;
+        }
+      }
+      out = out.slice(0, m.index) + out.slice(end);
+    }
+  };
+  const draw = (p: ReturnType<typeof buildPack>) =>
+    renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+
+  it('waiting, unchecked or testing-contract dates stay off paper, with no instruction or error on it', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1, c.b2, c.lot1, c.coa], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-06-03T12:00:00Z')],
+      [c.b2.id, { state: 'pending' }],
+      [c.lot1.id, { state: 'unchecked' }],
+      [c.coa.id, on('2026-09-21T12:00:00Z', 'v2')],
+    ]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(
+      p.items
+        .filter((i) => printable(i))
+        .map((i) => i.record.id)
+        .sort(),
+    ).toEqual(['B-0042', 'VEIL-SRC1']);
+    const onPaper = strip(draw(p));
+    for (const w of [
+      'No se pudo comprobar la fecha',
+      'Vuelva a armarla',
+      'utilizable para el grupo',
+      'Aún sin fecha en Midnight',
+      'data-v2-caution',
+      'data-pack-item="B-0043"',
+    ])
+      expect(onPaper, w).not.toContain(w);
+    // The header counts what prints.
+    expect(onPaper).toContain('a partir de 2 registros VeilCore');
+  });
+
+  it('VeilCore’s reference sum adds only the batches that print, and says whose arithmetic it is', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.bare, c.b1, c.b2], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-06-03T12:00:00Z')],
+      [c.b2.id, { state: 'pending' }],
+    ]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(p.counts.sums.plants).toBe(120);
+    expect(strip(draw(p))).toContain('Cálculo de VeilCore, solo como referencia: los lotes de cultivo impresos');
+  });
+
+  it('parts are numbered by what prints, with no gaps, and the short flag points to the right one', () => {
+    const c = chain();
+    // No lot: no section about chromatography on paper; no patients given: no part 3 either.
+    const s = selectPack([c.source, c.b1], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-08-03T12:00:00Z')],
+    ]);
+    const onPaper = strip(draw(buildPack(s, { ...noFacts, dates }, { plants: 3 }, { ...ctx, lang: 'es' })));
+    const numbers = [...onPaper.matchAll(/<h2>(\d+)\. /g)].map((m) => Number(m[1]));
+    expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+    expect(onPaper).toContain('3. Registro de producción');
+    expect(onPaper).toContain('4. Códigos de prueba');
+    // The production table says it plainly beside the date: no sign, no box, no cross-reference.
+    expect(onPaper).toContain(
+      'Fecha en Midnight: 03/08/2026</span><span class="flag-plain" data-date-flag="muchLater"> (posterior a la fecha del documento)',
+    );
+    expect(onPaper).not.toContain('⚠');
+  });
+
+  it('nothing to print: no batch or lot with a date on Midnight', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1], PERIOD);
+    expect(hasPaper(buildPack(s, noFacts, {}, { ...ctx, lang: 'es' }))).toBe(false);
+    const dates = new Map<string, DateFacts>([[c.b1.id, on('2026-06-03T12:00:00Z')]]);
+    expect(hasPaper(buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' }))).toBe(true);
+  });
+
+  it('a variety with nothing written prints a blank to complete by hand; pending prints as such', () => {
+    const c = chain();
+    // Sealed before the plant form wrote registration lines: its notes are never read.
+    const old = plant('VEIL-OLD', { notes: 'Variety registration: INASE RNC 9', loggedAt: BEFORE });
+    const b = counted(doc('B-0050', { kind: 'grow-batch', about: [old.id], dateCreated: '2026-06-02' }), [
+      '5',
+      '1',
+      null,
+    ]);
+    const dates = new Map<string, DateFacts>([
+      [old.id, on('2026-06-01T12:00:00Z')],
+      [b.id, on('2026-06-03T12:00:00Z')],
+    ]);
+    const h = draw(buildPack(selectPack([old, b], PERIOD), { ...noFacts, dates }, {}, { ...ctx, lang: 'es' }));
+    expect(h).toContain('class="print-only" data-reg-by-hand="">______________ (completar a mano)');
+    expect(strip(h)).not.toContain(es.t('app.pack.doc.regNone'));
+    void c;
+  });
+
+  it('a lot naming a batch that is not on paper names it by its VeilCore ID', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1, c.lot1], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, { state: 'pending' }],
+      [c.lot1.id, on('2026-09-11T12:00:00Z')],
+    ]);
+    const onPaper = strip(draw(buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' })));
+    expect(onPaper).toMatch(/data-production="L-0007"[\s\S]*?ID VeilCore B-0042/);
+  });
+
+  it('the Bitcoin line has no parentheses inside parentheses', () => {
+    const line = dateLines(
+      { state: 'anchored', bitcoin: { status: 'bitcoin', blockHeight: 9, blockTime: '2026-06-03T12:00:00Z' } },
+      es,
+    ).join(' ');
+    expect(line).not.toMatch(/\([^)]*\(/);
+  });
+
+  it('the list on screen does not count a failed check under the server-date line', () => {
+    const c = chain();
+    const s = selectPack([c.b1], PERIOD);
+    const failed: DateFacts = {
+      state: 'anchored',
+      midnight: { network: 'mainnet', check: { status: 'failed', reason: 'x' } },
+    };
+    const p = buildPack(s, { ...noFacts, dates: new Map([[c.b1.id, failed]]) }, {}, { ...ctx, lang: 'es' });
+    expect(p.gaps.find((g) => g.kind === 'unchecked')).toBeUndefined();
+    expect(p.gaps).toContainEqual({ kind: 'leftOut', n: 1 });
+  });
+});
+
+// Fourth review of PR #320.
+describe('the printed pack, fourth review', () => {
+  const tx = 'ab'.repeat(32);
+  const on = (at: string): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 1,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version: 'v1', address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const withFile = (r: StrainRecord, name: string): StrainRecord => ({
+    ...r,
+    document: {
+      ...(r.document as NonNullable<StrainRecord['document']>),
+      files: [{ name, sha256: 'ef'.repeat(32), size: 1 }],
+    },
+  });
+
+  it('a date on Midnight far after the document date is said plainly: no ⚠, no box, in either part', () => {
+    const c = chain();
+    const s = selectPack([c.source, c.b1], PERIOD);
+    const dates = new Map<string, DateFacts>([
+      [c.source.id, on('2026-06-01T12:00:00Z')],
+      [c.b1.id, on('2026-09-03T12:00:00Z')],
+    ]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(p.items.find((i) => i.record.id === 'B-0042')?.flag).toBe('muchLater');
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).not.toContain('⚠');
+    expect(h).not.toContain('class="flag"');
+    expect(h).toContain('(posterior a la fecha del documento)');
+  });
+
+  it('the files to attach are only those of records that print', () => {
+    const c = chain();
+    const b1 = withFile(c.b1, 'hoja-B-0042.txt');
+    const b2 = withFile(c.b2, 'hoja-B-0043.txt');
+    const s = selectPack([c.source, c.bare, b1, b2], PERIOD);
+    const dates = new Map<string, DateFacts>([[b1.id, on('2026-06-03T12:00:00Z')]]);
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    expect(filesToAttachOnPaper(p).map((f) => f.name)).toEqual(['hoja-B-0042.txt']);
+  });
+
+  it('the variety help line covers a number completed by hand; the signature names the dates on Midnight', () => {
+    expect(es.t('app.pack.doc.varietyHelp')).toContain('completado a mano en esta hoja');
+    expect(es.t('app.pack.doc.signScope')).toContain('las fechas en Midnight');
   });
 });

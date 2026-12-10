@@ -19,8 +19,8 @@ export const pack = {
   'app.pack.form.from': 'Du',
   'app.pack.form.to': 'Au',
   'app.pack.form.badPeriod': 'Choisissez une date de début antérieure ou égale à la date de fin.',
-  'app.pack.form.association': 'Nom de l’association (imprimé sur le dossier)',
-  'app.pack.form.preparedBy': 'Préparé par (imprimé sur le dossier)',
+  'app.pack.form.association': 'Nom de l’association',
+  'app.pack.form.preparedBy': 'Préparé par',
   'app.pack.form.countsTitle': 'Plantes',
   'app.pack.form.countsHelp':
     'Saisissez les chiffres que vous déclarez. Les sommes ci-dessous ne sont qu’un repère : une somme de lots de culture scellés n’est pas un inventaire.',
@@ -41,7 +41,7 @@ export const pack = {
   'app.pack.form.print': 'Imprimer ou enregistrer en PDF',
   'app.pack.form.printHelp': 'Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » et le papier A4.',
   'app.pack.form.linksWarn':
-    'Chaque lien de vérification du dossier porte, après le #, les données scellées de cet enregistrement VeilCore : quiconque l’ouvre les voit : {list}.',
+    'Ces liens montrent les données scellées de chaque enregistrement à quiconque ouvre le PDF, y compris le lieu de culture si vous l’avez scellé. Si ce n’est pas nécessaire, choisissez « ID et code de preuve seulement ». Enregistrements : {list}.',
   'app.pack.form.linksLocal':
     'Certains sont conservés sur cet appareil uniquement. En envoyant le dossier, leurs données en sortent.',
   'app.pack.form.none': 'Aucun lot de culture ni lot de récolte n’est daté sur cette période dans ce navigateur.',
@@ -50,7 +50,7 @@ export const pack = {
   'app.pack.doc.sub': 'Établies à partir des enregistrements VeilCore de l’association.',
   'app.pack.doc.notFormShort': 'Ce n’est pas un formulaire officiel.',
   'app.pack.doc.rules':
-    'Pour la déclaration semestrielle sous serment et le rapport chromatographique par lot (art. 4 ter, al. f, de la Rés. MS 800/2021, introduit par la Rés. MS 1780/2025), et pour le registre de production du plan de culture (même article, al. h).',
+    'Pour la déclaration semestrielle sous serment et le rapport de chromatographie par lot (Rés. MS 800/2021, art. 4 ter, section « Personas jurídicas permitidas », point f, introduit par la Rés. MS 1780/2025), et pour le registre de production du plan de culture (même section, point h). Compétences déléguées à la SEDRONAR par la Rés. MS 376/2026, art. 17.',
   'app.pack.doc.association': 'Association : {name}',
   'app.pack.doc.preparedBy': 'Préparé par : {name}',
   'app.pack.doc.period': 'Période : du {from} au {to}',
@@ -58,11 +58,11 @@ export const pack = {
   'app.pack.doc.records.one': 'un enregistrement VeilCore',
   'app.pack.doc.records.other': '{count} enregistrements VeilCore',
   'app.pack.doc.pageOf': 'page {page} sur {pages}',
-  'app.pack.doc.gapsTitle': 'Avant l’envoi : ce qui manque',
+  'app.pack.doc.gapsTitle': 'Liste interne avant l’envoi (non imprimée)',
   'app.pack.doc.gapsNone': 'Rien ne manque, d’après ces enregistrements VeilCore.',
   'app.pack.doc.variety': '1. Variété génétique inscrite utilisée',
   'app.pack.doc.varietyHelp':
-    'Les plantes ou souches que nomment les lots de culture. Le numéro d’inscription est celui que le détenteur a saisi et scellé dans l’enregistrement VeilCore ; personne ne l’a comparé au registre officiel.',
+    'Les plantes ou souches que nomment les lots de culture. Le numéro d’inscription est celui qu’a indiqué l’association : scellé dans son enregistrement VeilCore ou complété à la main sur cette feuille ; personne ne l’a comparé au registre officiel.',
   'app.pack.doc.col.variety': 'Variété',
   'app.pack.doc.col.registration': 'Numéro d’inscription de la variété',
   'app.pack.doc.col.record': 'ID VeilCore',
@@ -79,7 +79,7 @@ export const pack = {
   'app.pack.doc.typed':
     'Tel que déclaré par le responsable en établissant ce dossier. Pas tiré d’un enregistrement VeilCore scellé.',
   'app.pack.doc.sums':
-    'À titre indicatif seulement : les lots de culture scellés sur la période totalisent {plants} plantes et {inFlower} en floraison. Une somme de lots scellés n’est pas un inventaire.',
+    'Somme calculée par VeilCore, à titre indicatif : les lots de culture imprimés dans ce dossier totalisent {plants} plantes et {inFlower} en floraison. C’est un calcul sur ces enregistrements, pas un chiffre que déclare l’association, et une somme de lots n’est pas un inventaire.',
   'app.pack.doc.patients': '3. Patients rattachés',
   'app.pack.doc.patientsNote':
     'Un nombre seulement, saisi par le responsable en établissant ce dossier. Il ne figure dans aucun enregistrement VeilCore et n’a pas été envoyé à VeilCore.',
@@ -88,7 +88,7 @@ export const pack = {
     'Chaque étape est un enregistrement VeilCore scellé par l’association, qui nomme le précédent. Ce lien est la déclaration du détenteur lui-même : personne ne le compare à l’enregistrement VeilCore qu’il nomme.',
   'app.pack.doc.col.step': 'Étape',
   'app.pack.doc.col.name': 'Nom et ID VeilCore',
-  'app.pack.doc.col.date': 'Date',
+  'app.pack.doc.col.date': 'Dates',
   'app.pack.doc.col.figures': 'Chiffres (tels que scellés)',
   'app.pack.doc.col.about': 'Concerne',
   'app.pack.doc.outside': 'Daté avant cette période : un lot de récolte de la période le concerne.',
@@ -107,8 +107,7 @@ export const pack = {
     'Document scellé : « {title} ». Le rapport est le fichier du laboratoire ; ce qu’il dit est dans ce fichier, pas dans ce dossier.',
   'app.pack.doc.labUnnamed':
     'Une signature de laboratoire l’accompagne, mais aucun laboratoire n’est identifié derrière elle ici : ses chiffres ne sont donc pas montrés.',
-  'app.pack.doc.missing':
-    'Manquant : aucun rapport chromatographique concernant ce lot dans ces enregistrements VeilCore.',
+  'app.pack.doc.missing': 'Aucun rapport de chromatographie sur ce lot n’est scellé dans VeilCore.',
   'app.pack.doc.proofs': '6. Codes de preuve, liens de vérification et dates',
   'app.pack.doc.proofsHelp':
     'Chacun peut ouvrir chaque lien de vérification gratuitement et sans compte. Un enregistrement VeilCore montre que celui qui l’a scellé détenait déjà son fichier et ses données à sa date. Il ne montre pas que ce qu’il dit est vrai.',
@@ -116,7 +115,7 @@ export const pack = {
   'app.pack.doc.proofCode': 'Code de preuve',
   'app.pack.doc.checkLink': 'Lien de vérification',
   'app.pack.doc.onPaper':
-    'Sur papier : ouvrez {site}/verify et saisissez l’ID VeilCore {id} et le code de preuve ci-dessus.',
+    'Sur papier : scannez le code QR, ou ouvrez {site}/verify et saisissez l’ID VeilCore {id} et le code de preuve ci-dessus.',
   'app.pack.doc.noLink': 'Pas de lien de vérification : cet enregistrement VeilCore n’est pas encore scellé.',
   'app.pack.doc.local': 'Conservé sur l’appareil de l’association uniquement.',
   'app.pack.doc.dateRests': 'Sur quoi repose la date',
@@ -125,7 +124,7 @@ export const pack = {
   'app.pack.role.harvest-lot': 'Lot de récolte',
   'app.pack.role.report': 'Rapport de laboratoire',
   'app.pack.doc.notForm':
-    'Nous ne connaissons aucun formulaire officiel publié pour cette déclaration. VeilCore ne dépose rien pour l’association. L’association relit ce dossier, le signe et l’envoie elle-même.',
+    'Ce document n’est pas un formulaire officiel et ne remplace pas le rapport semestriel fait sous serment : c’est un document d’appui. VeilCore n’est pas lié au Ministerio de Salud, au REPROCANN ni à la SEDRONAR, et ne présente rien au nom de l’association. L’association le vérifie, le signe et l’envoie elle-même.',
   'app.pack.doc.handover':
     'Établi uniquement à partir des enregistrements VeilCore de ce navigateur. Les enregistrements VeilCore scellés sur l’appareil d’un autre responsable n’y figurent qu’une fois restaurés ici depuis la sauvegarde de cette personne.',
   'app.pack.doc.signSign': 'Signature',
@@ -147,7 +146,7 @@ export const pack = {
     'Sur {where} : {date}, selon le registre de VeilCore. Non vérifié par ce navigateur ; le lien de vérification le recherche.{test}',
   'app.pack.date.noTime': 'heure non indiquée',
   'app.pack.date.bitcoin':
-    'Bitcoin : le registre de VeilCore indique la racine du lot dans le bloc Bitcoin {block} ({at}). Vérifiez-le avec le fichier OpenTimestamps du lot.',
+    'Bitcoin : le registre de VeilCore indique la racine du lot dans le bloc Bitcoin {block}, le {at}. Vérifiez-le avec le fichier OpenTimestamps du lot.',
   'app.pack.date.bitcoinPending': 'Bitcoin : horodatage en attente, pas encore dans un bloc Bitcoin.',
   'app.pack.date.tsa':
     'RFC 3161 : la racine du lot porte un horodatage de {tsa}, à {at} selon le jeton. Le jeton a été vérifié contre la racine du lot dans ce navigateur ; la preuve d’inclusion de cet enregistrement VeilCore le relie à cette racine.',
@@ -186,4 +185,59 @@ export const pack = {
     'Un enregistrement VeilCore de ce navigateur est verrouillé (scellé avec une clé qu’il n’a pas) et est laissé de côté.',
   'app.pack.gap.locked.other':
     '{count} enregistrements VeilCore de ce navigateur sont verrouillés (scellés avec une clé qu’il n’a pas) et sont laissés de côté.',
+  'app.pack.form.printedHelp': 'Imprimé sur le dossier.',
+  'app.pack.form.links': 'Liens de vérification',
+  'app.pack.form.linksPlain': 'ID et code de preuve seulement (recommandé)',
+  'app.pack.form.linksDetails': 'Avec les données scellées de chaque enregistrement',
+  'app.pack.form.linksPlainHelp':
+    'Qui ouvre un lien peut vérifier la date de chaque enregistrement VeilCore. Les données que vous avez scellées ne sont pas dans les liens.',
+  'app.pack.form.attach':
+    'En l’envoyant, joignez ces fichiers tels que vous les avez scellés, sans les modifier : {list}. Un inspecteur en a besoin pour voir ce que dit chaque lot et chaque rapport.',
+  'app.pack.doc.notCovered':
+    'Non couverts : la liste des usagers, le rapport du directeur médical, les mouvements et le stockage du plan de culture, les lieux de culture et les documents de transport. Ils sont présentés séparément.',
+  'app.pack.doc.dateWritten': 'Date du document : {date}',
+  'app.pack.doc.dateNet': 'Date sur Midnight : {date}',
+  'app.pack.doc.dateNetReported': 'Date sur Midnight : {date}, selon le serveur de registres de VeilCore',
+  'app.pack.doc.dateNetNone': 'Date sur Midnight : aucune pour l’instant',
+  'app.pack.doc.netLater':
+    'La date sur Midnight est postérieure à la date du document : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
+  'app.pack.doc.netAfterPeriod':
+    'La date sur Midnight est postérieure à la fin de la période : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
+  'app.pack.doc.at': '{date} {time} {zone}',
+  'app.pack.doc.labUnvetted':
+    '{signer}. VeilCore n’a pas vérifié qui détient cette clé, donc ses chiffres ne sont pas affichés ici.',
+  'app.pack.doc.labSignatureLaw':
+    'La signature d’un laboratoire dans VeilCore est une signature électronique (Argentine, Ley 25.506, art. 5), pas une signature numérique. Le rapport qui fait foi est celui du laboratoire.',
+  'app.pack.doc.qrLabel': 'Code QR : lien de vérification de l’ID VeilCore {id}',
+  'app.pack.doc.linkNoOwner':
+    'Un lien de vérification montre qu’un enregistrement VeilCore existait au plus tard à une date. Il ne montre pas qui le détient : quiconque connaît son ID et son code de preuve peut le citer. Sur demande, l’association montre qu’elle le détient avec ce qu’elle seule conserve : le fichier scellé et les données scellées de chaque enregistrement VeilCore, qui redonnent le même code de preuve. Pour un enregistrement de plante, elle peut aussi répondre, depuis son navigateur, à une demande de preuve sur Midnight.',
+  'app.pack.doc.linksPlain':
+    'Les liens ne portent que l’ID et le code de preuve de chaque enregistrement VeilCore : ils montrent sa date, pas les données scellées.',
+  'app.pack.doc.linksDetails':
+    'Les liens portent les données scellées de chaque enregistrement VeilCore : quiconque les ouvre les voit.',
+  'app.pack.doc.attachTitle': '7. Fichiers joints',
+  'app.pack.doc.attachHelp':
+    'L’association joint ces fichiers tels qu’elle les a scellés, sans modification. Pour vérifier qu’un fichier est celui qui a été scellé, il faut le lien du document avec ses données scellées : demandez-le à l’association. Cette page compare le fichier avec celui qui a été scellé.',
+  'app.pack.doc.attachHelpDetails':
+    'L’association joint ces fichiers tels qu’elle les a scellés, sans modification. Pour vérifier qu’un fichier est celui qui a été scellé, ouvrez le lien de vérification de son enregistrement VeilCore et choisissez le fichier.',
+  'app.pack.doc.col.file': 'Fichier',
+  'app.pack.doc.col.fileOf': 'Enregistrement VeilCore',
+  'app.pack.doc.col.sha': 'Code du fichier (SHA-256)',
+  'app.pack.doc.signScope':
+    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. La somme indicative de VeilCore, les dates sur Midnight, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
+  'app.pack.gap.netLater.one':
+    'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après sa date du document. Le dossier le signale.',
+  'app.pack.gap.netLater.other':
+    '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après leur date du document. Le dossier les signale.',
+  'app.pack.doc.netLaterShort': 'postérieure à la date du document',
+  'app.pack.doc.netAfterPeriodShort': 'postérieure à la période',
+  'app.pack.doc.dateGiven': 'Date indiquée par l’association : {date}',
+  'app.pack.doc.dateNetFailed': 'Date sur Midnight : non confirmée (voir le lien de vérification)',
+  'app.pack.gap.leftOut.one':
+    'Un enregistrement VeilCore n’est pas imprimé : il n’est pas scellé, attend encore sa date sur Midnight, ou sa date n’a pas pu être vérifiée. Refaites le dossier dans quelques minutes ; si cela reste ainsi, corrigez-le avant l’envoi.',
+  'app.pack.gap.leftOut.other':
+    '{count} enregistrements VeilCore ne sont pas imprimés : ils ne sont pas scellés, attendent encore leur date sur Midnight, ou leur date n’a pas pu être vérifiée. Refaites le dossier dans quelques minutes ; si cela reste ainsi, corrigez-les avant l’envoi.',
+  'app.pack.doc.regByHand': '______________ (à compléter à la main)',
+  'app.pack.form.nothingToPrint':
+    'Rien à imprimer pour l’instant : aucun lot de culture ni lot de récolte de cette période n’a de date sur Midnight. Si vous venez de les sceller, refaites le dossier dans quelques minutes.',
 } satisfies Partial<AppTranslation>;

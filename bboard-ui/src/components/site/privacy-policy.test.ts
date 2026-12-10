@@ -25,7 +25,7 @@ import { policyEs } from '../../i18n/privacy-policy/es';
 import { policyFr } from '../../i18n/privacy-policy/fr';
 import { policyJa } from '../../i18n/privacy-policy/ja';
 import { brokenPromises } from '../../i18n/promise-rule';
-import { POLICY_KEYS, POLICY_UPDATED, TECH_STORAGE, policyDate } from './PrivacyPolicy';
+import { AAIP_LEGEND, ARGENTINA, POLICY_KEYS, POLICY_UPDATED, TECH_STORAGE, policyDate } from './PrivacyPolicy';
 import { MODEL_CACHES } from '../../ask-local/manifest';
 import askModelManifest from '../../ask-local/model-manifest.json';
 import { LAYOUTS_KEY, MAX_LAYOUTS } from '../../veilcore/import-layouts';
@@ -112,13 +112,96 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('3 December 2026');
-    expect(policyDate('ja')).toBe('2026年12月3日');
-    expect(policyDate('de')).toBe('3. Dezember 2026');
+    expect(policyDate('en')).toBe('9 December 2026');
+    expect(policyDate('ja')).toBe('2026年12月9日');
+    expect(policyDate('de')).toBe('9. Dezember 2026');
   });
 });
 
 describe('what the English says', () => {
+  it('says what changing the locks keeps, why, and for how long (veilcore-api holder-move.js)', () => {
+    const row = ['t', 'read', 'keep'].map((k) => EN[`m.pp.server.keychange.${k}`]).join(' ');
+    // The log: linking old key to new, with times and our notes, for good, in backups.
+    expect(row).toMatch(
+      /log linking the one-way digest of each old holder key to the new one, with the times and our notes/,
+    );
+    expect(row).toMatch(
+      /The log: for good, because it shows which key held your records when, and it is in our backups\./,
+    );
+    // The copy of each change: 14 days, and a deleted record stays in it until then.
+    expect(row).toMatch(/The copy of each change: 14 days, so that a change someone else made can be reversed/);
+    expect(row).toMatch(
+      /A record you delete in those 14 days stays in it until they end: its locked copy, and its unlocked parts/,
+    );
+    // Everything the copy holds, by name (veilcore-api holder-move.js MOVE_COLUMNS; fourth review).
+    for (const part of [
+      'sharing choices and license lines',
+      'deliveries and royalty obligations',
+      'billing IDs, plan and counts',
+      'records you deleted (ID, proof code, when) and agreements you deleted (ID, when)',
+    ])
+      expect(EN['m.pp.server.keychange.t'], part).toContain(part);
+    // Moved with the key, never copied (veilcore-api holder-move-restore.js 'follow'; eighth review).
+    expect(EN['m.pp.server.keychange.t']).toContain(
+      'the timestamps asked for your records, and our counts of them, and a lab’s count of uploads, move to the new key but aren’t copied',
+    );
+    // The IDs a reversal set aside (veilcore-api holder_move_reserved; eighth review).
+    expect(EN['m.pp.server.keychange.t']).toContain(
+      'the IDs of records and agreements a reversal or an undo set aside, so nobody else can use them meanwhile',
+    );
+    // Quarantine and staged rows.
+    expect(row).toMatch(/What a reversal or an undo took, and the IDs it set aside: 30 days\./);
+    // An undo (veilcore-api holder-move.js confirmUndo, sixth review): its copies and our records.
+    expect(row).toContain(
+      'if we undo a reversal made by mistake, a copy of what the old key held then, and a new copy of the change',
+    );
+    expect(row).toContain(
+      'our records of each reversal, undo and hold (the keys’ one-way digests, times and our notes)',
+    );
+    expect(row).toMatch(/The new copy an undo makes: 14 days, like any change\./);
+    expect(row).toMatch(/Our records of reversals, undos and holds: for good, like the log\./);
+    // A copy that couldn't go back (veilcore-api holder_move_unrestored, seventh review).
+    expect(row).toContain(
+      'A copy that couldn’t be put back (because something else took its place): kept until we put it back or close it',
+    );
+    // Closed copies: 30 days, then the sweep (veilcore-api closeUnrestored; tenth review).
+    expect(row).toContain('once closed, 30 more days, then deleted');
+    expect(row).toMatch(/Waiting to move: 7 days\./);
+    // Deleting a record says the exception, and what stays says the log.
+    expect(EN['m.pp.rights.delete.p']).toMatch(
+      /changed the locks in the last 14 days, a locked copy of a deleted record stays/,
+    );
+    expect(EN['m.pp.rights.keep.p']).toMatch(/The log of changed locks stays too\./);
+    // A deleted agreement's id, when and the key digest, for good (veilcore-api license_tombstones;
+    // ninth review), in every language.
+    expect(EN['m.pp.rights.keep.p']).toContain(
+      'After an agreement is deleted, it keeps the agreement’s ID, when it was deleted and that digest, for good',
+    );
+    for (const [lang, dict] of Object.entries(TRANSLATIONS))
+      expect(dict['m.pp.rights.keep.p'], lang).not.toBe(EN['m.pp.rights.keep.p']);
+    expect(TRANSLATIONS.de['m.pp.rights.keep.p']).toContain('Nach dem Löschen einer Vereinbarung');
+    expect(TRANSLATIONS.es['m.pp.rights.keep.p']).toContain('Después de eliminar un acuerdo');
+    expect(TRANSLATIONS.fr['m.pp.rights.keep.p']).toContain('Après la suppression d’un accord');
+    expect(TRANSLATIONS.ja['m.pp.rights.keep.p']).toContain('契約を削除した後も');
+    // The log names the record put back or closed (veilcore-api, eleventh review), in every language.
+    expect(EN['m.pp.server.keychange.t']).toContain('and, for a record we put back or closed, its ID');
+    expect(TRANSLATIONS.de['m.pp.server.keychange.t']).toContain(
+      'den wir zurückgelegt oder abgeschlossen haben, seiner ID',
+    );
+    expect(TRANSLATIONS.es['m.pp.server.keychange.t']).toContain('para un registro que devolvimos o cerramos, su ID');
+    expect(TRANSLATIONS.fr['m.pp.server.keychange.t']).toContain('remis en place ou clôturé, son identifiant');
+    expect(TRANSLATIONS.ja['m.pp.server.keychange.t']).toContain('戻したり閉じたりした記録についてはそのID');
+    // A lab's upload count moves with the key (veilcore-api lab_results.receiver).
+    expect(EN['m.pp.server.keychange.t']).toContain('a lab’s count of uploads, move to the new key but aren’t copied');
+    // Every language says it, with the same numbers.
+    for (const [lang, dict] of Object.entries(TRANSLATIONS)) {
+      const said = ['keep', 'read', 't'].map((k) => dict[`m.pp.server.keychange.${k}`]).join(' ');
+      for (const n of ['7', '14', '30']) expect(said, `${lang} ${n}`).toContain(n);
+      expect(dict['m.pp.rights.delete.p'], lang).toContain('14');
+      expect(said, lang).not.toBe(row);
+    }
+  });
+
   it('lists what a spreadsheet import keeps in the browser, and for how long, in every language', () => {
     // The import's own keys (import-layouts.ts, bulk-import.ts, bulk-import-ledger.ts) by the
     // names the code uses: the remembered columns, the last import's rows, and its ledger.
@@ -167,6 +250,7 @@ describe('what the English says', () => {
       'mempool.space',
       'blockstream.info',
       'Backblaze B2',
+      'Google (email)',
       'passkey provider',
       'A lab’s own website',
     ])
@@ -227,6 +311,35 @@ describe('what the English says', () => {
     expect(EN['m.pp.who.p']).toContain('hunter@veilcore.org');
   });
 
+  it('tells people in Argentina what Ley 25.326 and Res. AAIP 14/2018 require', () => {
+    // Art. 6: who is responsible and how to reach them, the purpose, that giving data is up to
+    // them, and their rights; art. 12: where it goes and on what basis; arts. 14 and 16: answer
+    // times. Every language says the times and the laws (the facts check above holds them).
+    expect(EN['m.pp.ar.who']).toMatch(/Law 25\.326/);
+    expect(EN['m.pp.ar.who']).toContain('VeilCore’s founders');
+    expect(EN['m.pp.ar.who']).toContain('hunter@veilcore.org');
+    expect(EN['m.pp.ar.what']).toMatch(/Giving it is up to you, but without it we can’t date a record\./);
+    expect(EN['m.pp.ar.abroad']).toMatch(/Railway .*Backblaze B2 .*store it in the United States/);
+    expect(EN['m.pp.ar.abroad']).toMatch(
+      /If you email us, your message is held by Google, our email provider, also a US company\./,
+    );
+    expect(EN['m.pp.ar.rights']).toMatch(/encrypted backups from before your request stays there/);
+    expect(EN['m.pp.ar.basis']).toMatch(/does not list the United States/);
+    expect(EN['m.pp.ar.basis']).toMatch(/Res\. AAIP 188\/2026/);
+    expect(EN['m.pp.ar.rights']).toMatch(/within 10 calendar days/);
+    expect(EN['m.pp.ar.rights']).toMatch(/within 5 working days/);
+    expect(TRANSLATIONS.es['m.pp.ar.rights']).toMatch(/10 días corridos.*5 días hábiles/);
+    // No address, region or company is named that the founders haven't confirmed.
+    for (const lang of [EN, ...Object.values(TRANSLATIONS)])
+      for (const n of [...ARGENTINA, 'legend'])
+        expect(lang[`m.pp.ar.${n}`]).not.toMatch(/domicil|region|región|Région|Region|地域|S\.A\.|S\.R\.L\.|LLC|Inc\./);
+    // The authority's notice, word for word, in Spanish on every language's page.
+    expect(AAIP_LEGEND).toMatch(
+      /^LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25\.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales\.$/,
+    );
+    expect(read('./PrivacyPolicy.tsx')).toMatch(/<p lang="es" data-aaip-legend="">/);
+  });
+
   it('says what stays after a deletion, and the retention the registry sets', () => {
     expect(EN['m.pp.rights.keep.p']).toMatch(/Anything on Midnight or Bitcoin\./);
     expect(EN['m.pp.server.results.keep']).toMatch(/180 days/);
@@ -266,6 +379,8 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore-active': 'a service worker message',
   'veilcore-check': 'a service worker message',
   'veilcore-release': 'a service worker message',
+  'veilcore-wipe': 'a BroadcastChannel name: the tabs told of a wipe (device-wipe.ts)',
+  'veilcore-wipe-open': 'a Web Lock name: each open tab holds it until it has stopped for a wipe (device-wipe.ts)',
   'veilcore-send': 'the Background Sync tag',
   'veilcore-send-now': 'a service worker message',
   'veilcore-sw': 'a Trusted Types policy name',
@@ -275,12 +390,12 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore-record-keys': 'a backup file format name',
   'veilcore-records-': 'a download’s file name',
   'veilcore-deal-record-': 'a download’s file name',
-  'veilcore-holder-key.txt': 'a download’s file name',
   'veilcore:change-role': 'a page event',
   'veilcore:lab-changed': 'a page event',
   'veilcore:license-code:v1': 'a hashing label',
   'veilcore:offer-id:v1:': 'a hashing label',
   'veilcore:party:': 'a hashing label',
+  'veilcore:holder-key:v1:': 'a hashing label (a key’s stored form at the registry, hand-over.ts)',
   'veilcore:v1:dnapair': 'a hashing label',
   'veilcore:v1:lab-results:x25519': 'a hashing label',
   'veilcore:vault-id:v1:': 'a hashing label',

@@ -1,18 +1,26 @@
 // The pack for the authority as a page (veilcore/authority-pack.ts): what prints, laid out for
-// A4. Plain document markup, no app widgets, so the browser's PDF reads like a document: the gaps
-// first, then the six parts in the order the rules list them, then the footer and the signature
-// lines. Everything is in the pack's language (`tr`), which may not be the screen's.
+// A4. Plain document markup, no app widgets, so the browser's PDF reads like a document: the
+// parts in the order the rules list them, then the files to attach, the footer and the signature
+// lines. Nothing about what is missing prints (legal review, 3 Dec 2026, F-B1, and its re-review):
+// the list of gaps, a lot with no report, a variety with no number, a figure not given are all
+// marked data-no-print (`Screen`), shown in the preview and left off the paper: the association
+// signs and sends this, and its own gaps on paper would read as an admission. Everything is in the pack's language (`tr`), which may not be the screen's.
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
 import { Box } from '@mui/material';
+import { QRCodeSVG } from 'qrcode.react';
 import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
 import {
   batchCounts,
   dateLineItems,
-  dayOf,
   gapWords,
+  packDay,
+  packDayOf,
+  packMoment,
+  plainCheckLink,
+  printable,
   registrationStateOf,
   type AuthorityPack,
   type PackItem,
@@ -65,6 +73,15 @@ export const PACK_PRINT_STYLES = {
     'html, body, #root, #root > div, main': { background: '#fff !important' },
     main: { padding: '0 !important', margin: '0 !important', maxWidth: 'none !important' },
     '[data-authority-pack-page]': { maxWidth: 'none !important' },
+    // Check links in black on paper, like the rest of the text.
+    '[data-authority-pack] a': { color: '#000 !important' },
+    // Shown only on paper: a blank to complete by hand.
+    '[data-authority-pack] .print-only': { display: 'inline !important' },
+    // Warnings print in black: a grey or black-and-white printer, and no colour that reads as alarm.
+    '[data-authority-pack] .flag, [data-authority-pack] .warn-line, [data-authority-pack] .warn-line strong': {
+      color: '#000 !important',
+      borderColor: '#000 !important',
+    },
     '[data-authority-pack]': {
       border: '0 !important',
       padding: '0 !important',
@@ -145,9 +162,25 @@ const sx = {
     listStyle: 'none',
     marginLeft: '-1.2em',
   },
+  // A record's proof block: its lines, and its QR code on the right.
+  '& .proof': { display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 1.5, alignItems: 'start' },
+  '& .qr': { background: '#fff', lineHeight: 0, '& svg': { width: '24mm', height: '24mm' } },
+  // A full check link, never cut: it wraps anywhere.
+  '& .link': { fontFamily: CODE_FONT, fontSize: '0.78em', wordBreak: 'break-all' },
+  // A date on the network later than the document date: bold and boxed, so a grey print shows it.
+  '& .flag': {
+    color: WARN,
+    fontWeight: 700,
+    border: `1.5px solid ${WARN}`,
+    borderRadius: '3px',
+    padding: '1px 5px',
+    display: 'inline-block',
+    my: 0.25,
+  },
   '& .lot': { borderLeft: `3px solid ${LINE}`, pl: 1.5, my: 1, breakInside: 'avoid' },
-  '& .lot[data-chromatography="missing"]': { borderLeftColor: WARN },
+  '& .flag-plain': { color: MUTED, fontStyle: 'italic' },
   '& a': { color: '#0b4fa8' },
+  '& .print-only': { display: 'none' },
   '& .sign': {
     display: 'grid',
     gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
@@ -172,16 +205,9 @@ const sx = {
 
 const nameOf = (r: StrainRecord): string => r.strainName || r.id;
 
-/** The link's visible words: its address up to the path, then an ellipsis; the whole link is behind it. */
-const linkText = (href: string): string => {
-  try {
-    const u = new URL(href);
-    const path = u.pathname.length > 32 ? `${u.pathname.slice(0, 32)}…` : u.pathname;
-    return `${u.host}${path}${u.search || u.hash ? '…' : ''}`;
-  } catch {
-    return href.slice(0, 48);
-  }
-};
+/** A figure as the pack prints it: 1.379 in a Spanish pack (Argentina groups thousands from 1.000). */
+export const packNum = (n: number, tr: Translator): string =>
+  tr.lang === 'es' ? new Intl.NumberFormat('es-AR').format(n) : tr.num(n);
 
 /** The site a check link is on, as a person types it: its host (veilcore.org). */
 const siteOf = (href: string): string => {
@@ -192,8 +218,92 @@ const siteOf = (href: string): string => {
   }
 };
 
+/** The origin a check link is on (https://veilcore.org), for the record's QR code. */
+const originOf = (href: string): string | undefined => {
+  try {
+    return new URL(href).origin;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Only on screen: in the preview, never on paper (PACK_PRINT_STYLES hides data-no-print). */
+const Screen: React.FC<{ children: React.ReactNode; as?: 'span' | 'p'; className?: string }> = ({
+  children,
+  as = 'span',
+  className,
+}) => React.createElement(as, { 'data-no-print': '', ...(className ? { className } : {}) }, children);
+
+/** The document date, and the date on Midnight beside it, in the pack's language. */
+export const dateWords = (item: PackItem, tr: Translator): { written: string; net: string; flag?: string } => {
+  const at = item.net ? packMoment(item.net.at, tr) : undefined;
+  return {
+    // A plant or strain record's date is the one the association gave; a batch's or lot's is its document's.
+    written: tr.t(item.role === 'source' ? 'app.pack.doc.dateGiven' : 'app.pack.doc.dateWritten', {
+      date: packDay(item.day, tr.lang),
+    }),
+    net: at
+      ? tr.t(item.net?.checked ? 'app.pack.doc.dateNet' : 'app.pack.doc.dateNetReported', { date: at })
+      : tr.t(item.netFailed ? 'app.pack.doc.dateNetFailed' : 'app.pack.doc.dateNetNone'),
+    ...(item.flag && at
+      ? {
+          flag: tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriod' : 'app.pack.doc.netLater', {
+            date: at,
+          }),
+        }
+      : {}),
+  };
+};
+
+/**
+ * The two dates, one per line, and the flag when there is one. `short`: for the production
+ * table's narrow column: days only, and a short flag that points to section 6.
+ */
+const Dates: React.FC<{
+  item: PackItem | undefined;
+  day: string;
+  tr: Translator;
+  short?: boolean;
+}> = ({ item, day, tr, short = false }) => {
+  const w = item ? dateWords(item, tr) : undefined;
+  const netDay = item?.net ? packDayOf(item.net.at, tr.lang) : undefined;
+  const written = w?.written ?? tr.t('app.pack.doc.dateWritten', { date: packDay(day, tr.lang) });
+  const net = short
+    ? netDay
+      ? tr.t('app.pack.doc.dateNet', { date: packDay(netDay, tr.lang) })
+      : tr.t(item?.netFailed ? 'app.pack.doc.dateNetFailed' : 'app.pack.doc.dateNetNone')
+    : (w?.net ?? tr.t('app.pack.doc.dateNetNone'));
+  // Said plainly, as a fact about the two dates: no warning sign and no box on the signed page.
+  const flag = short
+    ? item?.flag &&
+      tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriodShort' : 'app.pack.doc.netLaterShort')
+    : w?.flag;
+  return (
+    <span data-pack-dates="">
+      <span data-date-written="">{written}</span>
+      <br />
+      <span data-date-net="">{net}</span>
+      {flag &&
+        (short ? (
+          <span className="flag-plain" data-date-flag={item?.flag}>
+            {' '}
+            ({flag})
+          </span>
+        ) : (
+          <>
+            <br />
+            <span className="flag-plain" data-date-flag={item?.flag}>
+              {flag}
+            </span>
+          </>
+        ))}
+    </span>
+  );
+};
+
 const Gaps: React.FC<{ pack: AuthorityPack; tr: Translator }> = ({ pack, tr }) => (
-  <section className="gaps" data-pack-gaps={pack.gaps.length ? 'some' : 'none'}>
+  // On screen only: the association's own shortfalls are for it, not for the authority.
+  <section className="gaps" data-pack-gaps={pack.gaps.length ? 'some' : 'none'} data-no-print="">
     <h2>{tr.t('app.pack.doc.gapsTitle')}</h2>
     {pack.gaps.length ? (
       <ul>
@@ -227,20 +337,32 @@ const Report: React.FC<{ line: ReportLine; tr: Translator }> = ({ line, tr }) =>
   ) : (
     <Box data-report={line.record.id} data-report-kind="document">
       <p>{tr.t('app.pack.doc.document', { title: nameOf(line.record) })}</p>
-      {line.labSignature && <p className="small muted">{tr.t('app.pack.doc.labUnnamed')}</p>}
+      {line.unvetted ? (
+        <p className="small" data-lab-unvetted="">
+          <strong>{tr.t('app.pack.doc.labUnvetted', { signer: line.unvetted })}</strong>
+        </p>
+      ) : (
+        line.labSignature && <p className="small muted">{tr.t('app.pack.doc.labUnnamed')}</p>
+      )}
       <p className="small muted">{tr.t('app.pack.doc.recordId', { id: line.record.id })}</p>
     </Box>
   );
 
-const figuresOf = (r: StrainRecord, tr: Translator): string => {
+const figuresOf = (r: StrainRecord, tr: Translator): React.ReactNode => {
   const kind = documentKindOf(r);
   const vals = r.fieldSet?.values ?? [];
-  const n = (v: string | null | undefined) => (v && /^\d+$/.test(v) ? tr.num(Number(v)) : undefined);
+  const n = (v: string | null | undefined) => (v && /^\d+$/.test(v) ? packNum(Number(v), tr) : undefined);
   if (kind === 'grow-batch') {
     const c = batchCounts(r);
-    return c.plants === undefined
-      ? tr.t('app.pack.doc.batchNoFigures')
-      : tr.t('app.pack.doc.batchFigures', { plants: c.plants, inFlower: c.inFlower ?? '?' });
+    // No counts sealed: said in the preview only, never on paper.
+    return c.plants === undefined ? (
+      <Screen>{tr.t('app.pack.doc.batchNoFigures')}</Screen>
+    ) : (
+      tr.t('app.pack.doc.batchFigures', {
+        plants: packNum(c.plants, tr),
+        inFlower: c.inFlower === undefined ? '?' : packNum(c.inFlower, tr),
+      })
+    );
   }
   if (kind === 'harvest-lot') {
     const p = n(vals[0]);
@@ -260,80 +382,183 @@ export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
   const { details: d } = parseChainDetails(kind, r.notes);
   return [
     ...(d.planVersion ? [tr.t('app.pack.doc.plan', { plan: seen(d.planVersion) })] : []),
-    ...(d.harvested ? [tr.t('app.pack.doc.harvested', { date: d.harvested })] : []),
+    ...(d.harvested ? [tr.t('app.pack.doc.harvested', { date: packDay(d.harvested, tr.lang) })] : []),
     ...(d.productForm ? [tr.t('app.pack.doc.form', { form: productFormWords(d.productForm, tr) })] : []),
   ];
 };
 
-const ProofBlock: React.FC<{ item: PackItem; tr: Translator }> = ({ item, tr }) => {
+const ProofBlock: React.FC<{ item: PackItem; tr: Translator; onPaper?: boolean }> = ({
+  item,
+  tr,
+  onPaper = printable(item),
+}) => {
   const r = item.record;
+  const origin = item.link ? originOf(item.link) : undefined;
+  // The QR code always carries the short link: the record ID and proof code, nothing sealed.
+  const qr = origin ? plainCheckLink(origin, r, tr.lang) : undefined;
   return (
-    <div className="block" data-pack-item={r.id} data-role={item.role}>
-      <p>
-        <strong>{nameOf(r)}</strong>
-        {' · '}
-        {tr.t(`app.pack.role.${item.role}` as AppKey)}
-        {' · '}
-        {item.day}
-      </p>
-      <p className="small muted">
-        {tr.t('app.pack.doc.recordId', { id: r.id })}
-        {isKeptOnDeviceOnly(r) ? ` · ${tr.t('app.pack.doc.local')}` : ''}
-      </p>
-      <p className="small">
-        {tr.t('app.pack.doc.proofCode')}: <span className="mono">{r.recordFingerprint || '—'}</span>
-      </p>
-      <p className="small">
-        {item.link ? (
-          <>
-            {tr.t('app.pack.doc.checkLink')}:{' '}
-            <a href={item.link} target="_blank" rel="noopener noreferrer" data-check-link="">
-              {linkText(item.link)}
-            </a>
-          </>
-        ) : (
-          <span className="missing">{tr.t('app.pack.doc.noLink')}</span>
-        )}
-      </p>
-      {item.link && (
-        // A printed link can't be clicked: say where to type the ID on paper.
-        <p className="small muted" data-on-paper="">
-          {tr.t('app.pack.doc.onPaper', { site: siteOf(item.link), id: r.id })}
+    <div
+      className="block proof"
+      data-pack-item={r.id}
+      data-role={item.role}
+      data-flag={item.flag ?? ''}
+      // Not sealed, or its Midnight date didn't check: in the preview only (authority-pack.ts printable).
+      {...(onPaper ? {} : { 'data-no-print': '', 'data-left-out': '' })}
+    >
+      <div>
+        <p>
+          <strong>{nameOf(r)}</strong>
+          {' · '}
+          {tr.t(`app.pack.role.${item.role}` as AppKey)}
         </p>
-      )}
-      <p className="small muted">{tr.t('app.pack.doc.dateRests')}:</p>
-      <ul className="small" style={{ margin: 0, paddingLeft: '1.2em' }} data-date-lines="">
-        {dateLineItems(item.date, tr).map((l, i) =>
-          l.warn ? (
-            // A date on a contract still in testing (docs/contract-v2.md 7, condition 5): a
-            // warning that reads on a black-and-white printout too: the ⚠ mark, bold, and a box.
-            <li key={i} className="warn-line" data-v2-caution="">
-              <strong>⚠ {l.text}</strong>
-            </li>
+        <p className="small">
+          <Dates item={item} day={item.day} tr={tr} />
+        </p>
+        <p className="small muted">
+          {tr.t('app.pack.doc.recordId', { id: r.id })}
+          {isKeptOnDeviceOnly(r) ? ` · ${tr.t('app.pack.doc.local')}` : ''}
+        </p>
+        <p className="small">
+          {tr.t('app.pack.doc.proofCode')}: <span className="mono">{r.recordFingerprint || '—'}</span>
+        </p>
+        <p className="small">
+          {item.link ? (
+            <>
+              {tr.t('app.pack.doc.checkLink')}:{' '}
+              <a href={item.link} target="_blank" rel="noopener noreferrer" className="link" data-check-link="">
+                {item.link}
+              </a>
+            </>
           ) : (
-            <li key={i}>{l.text}</li>
-          ),
+            <Screen className="missing">{tr.t('app.pack.doc.noLink')}</Screen>
+          )}
+        </p>
+        {item.link && (
+          // A printed link can't be clicked: the QR code, or where to type the ID on paper.
+          <p className="small muted" data-on-paper="">
+            {tr.t('app.pack.doc.onPaper', { site: siteOf(item.link), id: r.id })}
+          </p>
         )}
-      </ul>
+        <p className="small muted">{tr.t('app.pack.doc.dateRests')}:</p>
+        <ul className="small" style={{ margin: 0, paddingLeft: '1.2em' }} data-date-lines="">
+          {dateLineItems(item.date, tr).map((l, i) =>
+            l.warn ? (
+              // A date on a contract still in testing (docs/contract-v2.md 7, condition 5): a
+              // warning that reads on a black-and-white printout too: the ⚠ mark, bold, and a box.
+              <li key={i} className="warn-line" data-v2-caution="">
+                <strong>⚠ {l.text}</strong>
+              </li>
+            ) : (
+              <li key={i}>{l.text}</li>
+            ),
+          )}
+        </ul>
+      </div>
+      {qr && (
+        <div className="qr" data-pack-qr={qr}>
+          <QRCodeSVG
+            value={qr}
+            size={128}
+            level="M"
+            bgColor="#ffffff"
+            fgColor="#000000"
+            marginSize={2}
+            role="img"
+            aria-label={tr.t('app.pack.doc.qrLabel', { id: r.id })}
+          />
+        </div>
+      )}
     </div>
   );
 };
 
+/**
+ * The records left off paper: not printable (authority-pack.ts printable), and a lab report about
+ * lots none of which is on paper.
+ */
+export const offPaperIds = (pack: AuthorityPack): Set<string> => {
+  const off = new Set(pack.items.filter((i) => !printable(i)).map((i) => i.record.id));
+  const lotsOfReport = new Map<string, string[]>();
+  for (const [lotId, lines] of pack.selection.reports)
+    for (const r of lines) lotsOfReport.set(r.id, [...(lotsOfReport.get(r.id) ?? []), lotId]);
+  for (const [reportId, lotIds] of lotsOfReport) if (lotIds.every((l) => off.has(l))) off.add(reportId);
+  return off;
+};
+
+/** The files of the records that go on paper: what the association attaches. */
+export const filesToAttachOnPaper = (pack: AuthorityPack) => {
+  const off = offPaperIds(pack);
+  return filesToAttach(pack).filter((f) => !off.has(f.record.id));
+};
+
+/** The files sealed in the pack's document records, each once, for the association to attach. */
+export const filesToAttach = (pack: AuthorityPack): { record: StrainRecord; name: string; sha256: string }[] =>
+  pack.items.flatMap((i) =>
+    (i.record.document?.files ?? []).map((f) => ({ record: i.record, name: f.name, sha256: f.sha256 })),
+  );
+
 export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = ({ pack, tr }) => {
   const s = pack.selection;
   const { counts, form } = pack;
-  const made = `${pack.madeAt.toISOString().slice(0, 10)} ${pack.madeAt.toISOString().slice(11, 16)} UTC`;
+  const made = packMoment(pack.madeAt, tr) ?? '';
   const byId = new Map(pack.items.map((i) => [i.record.id, i.record]));
+  const itemOf = new Map(pack.items.map((i) => [i.record.id, i]));
+  // Each part of the chain in the order of its date on the network (authority-pack.ts byNetDate).
+  const netOrder = new Map(pack.items.map((i, n) => [i.record.id, n]));
+  const inNetOrder = <T extends { r: StrainRecord }>(xs: T[]): T[] =>
+    [...xs].sort((a, b) => (netOrder.get(a.r.id) ?? 0) - (netOrder.get(b.r.id) ?? 0));
+  const files = filesToAttach(pack);
+  // A record that doesn't go on paper (authority-pack.ts printable): everything about it is screen-only.
+  const offPaper = offPaperIds(pack);
+  const goesOnPaper = (r: StrainRecord): boolean => !offPaper.has(r.id);
+  const off = (r: StrainRecord) => (goesOnPaper(r) ? {} : { 'data-no-print': '' });
+  // A lot is on paper only with a report that is.
+  const reportsOnPaper = (lotId: string) => (pack.reports.get(lotId) ?? []).filter((l) => goesOnPaper(l.record));
+  const lotsOnPaper = s.lots.filter((l) => goesOnPaper(l) && reportsOnPaper(l.id).length > 0);
+  const filesOnPaper = files.filter((f) => goesOnPaper(f.record));
+  const nameCell = form.linkDetails ? {} : { 'data-no-print': '' };
+  // Which parts go on paper, numbered in order with no gaps; a part in the preview only has no number.
+  const no = { variety: 0, plants: 0, patients: 0, production: 0, chromatography: 0, proofs: 0, files: 0 };
+  const parts: [keyof typeof no, boolean][] = [];
+  parts.push(['variety', s.sources.some(goesOnPaper)]);
+  parts.push([
+    'plants',
+    counts.plants !== undefined ||
+      counts.inFlower !== undefined ||
+      counts.sums.plants !== undefined ||
+      counts.sums.inFlower !== undefined,
+  ]);
+  parts.push(['patients', form.patients !== undefined]);
+  parts.push(['production', [...s.sources, ...s.batches.map((b) => b.record), ...s.lots].some(goesOnPaper)]);
+  parts.push(['chromatography', lotsOnPaper.length > 0]);
+  parts.push(['proofs', pack.items.some((i) => goesOnPaper(i.record))]);
+  parts.push(['files', filesOnPaper.length > 0]);
+  let next = 1;
+  for (const [k, on] of parts) if (on) no[k] = next++;
+  const heading = (k: keyof typeof no, key: AppKey) => {
+    const words = tr.t(key).replace(/^\d+\.\s*/, '');
+    return no[k] ? `${no[k]}. ${words}` : words;
+  };
+  const onPaperIf = (k: keyof typeof no) => (no[k] ? {} : { 'data-no-print': '' });
+  const printedCount = pack.items.filter((i) => goesOnPaper(i.record)).length;
+  // A record named here that isn't on paper is named by its VeilCore ID: no row is implied.
   const aboutWords = (r: StrainRecord): string =>
     (r.document?.about ?? [])
-      .map((a) => (a.recordId && byId.get(a.recordId) ? nameOf(byId.get(a.recordId) as StrainRecord) : a.name))
+      .map((a) => {
+        const held = a.recordId ? byId.get(a.recordId) : undefined;
+        if (!held) return a.name;
+        return goesOnPaper(held) ? nameOf(held) : tr.t('app.pack.doc.recordId', { id: held.id });
+      })
       .join(', ');
   const steps: { r: StrainRecord; role: PackItem['role']; outside?: boolean }[] = [
-    ...s.sources.map((r) => ({ r, role: 'source' as const })),
-    ...s.batches.map((b) => ({ r: b.record, role: 'grow-batch' as const, outside: b.outside })),
-    ...s.lots.map((r) => ({ r, role: 'harvest-lot' as const })),
+    ...inNetOrder(s.sources.map((r) => ({ r, role: 'source' as const }))),
+    ...inNetOrder(s.batches.map((b) => ({ r: b.record, role: 'grow-batch' as const, outside: b.outside }))),
+    ...inNetOrder(s.lots.map((r) => ({ r, role: 'harvest-lot' as const }))),
   ];
-  const periodText = tr.t('app.pack.doc.period', { from: s.period.from, to: s.period.to });
+  const periodText = tr.t('app.pack.doc.period', {
+    from: packDay(s.period.from, tr.lang),
+    to: packDay(s.period.to, tr.lang),
+  });
   const running = [form.association, periodText].filter(Boolean).join(' · ');
   const col = {
     step: tr.t('app.pack.doc.col.step'),
@@ -354,19 +579,24 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
         <p className="not-form" data-pack-not-form="">
           {tr.t('app.pack.doc.notFormShort')}
         </p>
-        <p className="small">{tr.t('app.pack.doc.rules')}</p>
+        <p className="small" data-pack-rules="">
+          {tr.t('app.pack.doc.rules')}
+        </p>
+        <p className="small" data-pack-not-covered="">
+          {tr.t('app.pack.doc.notCovered')}
+        </p>
         <div className="meta small">
           {form.association && <span>{tr.t('app.pack.doc.association', { name: form.association })}</span>}
           {form.preparedBy && <span>{tr.t('app.pack.doc.preparedBy', { name: form.preparedBy })}</span>}
-          <span data-pack-doc-period="">{tr.t('app.pack.doc.period', { from: s.period.from, to: s.period.to })}</span>
-          <span>{tr.t('app.pack.doc.made', { at: made, records: tr.tp('app.pack.doc.records', pack.held) })}</span>
+          <span data-pack-doc-period="">{periodText}</span>
+          <span>{tr.t('app.pack.doc.made', { at: made, records: tr.tp('app.pack.doc.records', printedCount) })}</span>
         </div>
       </header>
 
       <Gaps pack={pack} tr={tr} />
 
-      <section data-pack-section="variety">
-        <h2>{tr.t('app.pack.doc.variety')}</h2>
+      <section data-pack-section="variety" {...onPaperIf('variety')}>
+        <h2>{heading('variety', 'app.pack.doc.variety')}</h2>
         <p className="small muted">{tr.t('app.pack.doc.varietyHelp')}</p>
         {s.sources.length ? (
           <table>
@@ -381,22 +611,27 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
               {s.sources.map((r) => {
                 const reg = registrationStateOf(r);
                 return (
-                  <tr key={r.id} data-variety={r.id}>
+                  <tr key={r.id} data-variety={r.id} {...off(r)}>
                     <td>
                       <strong>{nameOf(r)}</strong>
                     </td>
-                    {/* Only the strict granted shape prints as a number (origin-notes.ts registrationState). */}
-                    <td
-                      className={reg.kind === 'none' ? 'missing' : undefined}
-                      data-registration={reg.kind === 'registered' ? reg.number : reg.kind}
-                    >
-                      {reg.kind === 'registered'
-                        ? reg.number
-                        : reg.kind === 'pending'
-                          ? tr.t('app.pack.doc.regPending', { file: reg.file })
-                          : reg.kind === 'stated'
-                            ? tr.t('app.pack.doc.regStated', { text: reg.text })
-                            : tr.t('app.pack.doc.regNone')}
+                    {/* Only the strict granted shape prints as a number (origin-notes.ts registrationState).
+                        Nothing written: on screen it says so; on paper, a blank to complete by hand. */}
+                    <td data-registration={reg.kind === 'registered' ? reg.number : reg.kind}>
+                      {reg.kind === 'registered' ? (
+                        reg.number
+                      ) : reg.kind === 'pending' ? (
+                        tr.t('app.pack.doc.regPending', { file: reg.file })
+                      ) : reg.kind === 'stated' ? (
+                        tr.t('app.pack.doc.regStated', { text: reg.text })
+                      ) : (
+                        <>
+                          <Screen className="missing">{tr.t('app.pack.doc.regNone')}</Screen>
+                          <span className="print-only" data-reg-by-hand="">
+                            {tr.t('app.pack.doc.regByHand')}
+                          </span>
+                        </>
+                      )}
                     </td>
                     <td className="id">{r.id}</td>
                   </tr>
@@ -405,28 +640,39 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
             </tbody>
           </table>
         ) : (
-          <p className="missing">{tr.t('app.pack.doc.varietyNone')}</p>
+          <Screen as="p" className="missing">
+            {tr.t('app.pack.doc.varietyNone')}
+          </Screen>
         )}
         {s.missingSources.map((m) => (
-          <p key={m.id} className="small missing">
+          <Screen key={m.id} as="p" className="small missing">
             {tr.t('app.pack.doc.sourceMissing', { name: m.name, id: m.id })}
-          </p>
+          </Screen>
         ))}
       </section>
 
-      <section data-pack-section="plants">
-        <h2>{tr.t('app.pack.doc.plants')}</h2>
+      <section data-pack-section="plants" {...onPaperIf('plants')}>
+        <h2>{heading('plants', 'app.pack.doc.plants')}</h2>
         <div className="figures">
-          <div>
+          {/* A figure not given: its label and box in the preview only. */}
+          <div {...(counts.plants === undefined ? { 'data-no-print': '' } : {})}>
             <div className="small muted">{tr.t('app.pack.doc.plantsTotal')}</div>
             <div className="figure" data-pack-plants-total="">
-              {counts.plants !== undefined ? tr.num(counts.plants) : tr.t('app.pack.doc.notGiven')}
+              {counts.plants !== undefined ? (
+                packNum(counts.plants, tr)
+              ) : (
+                <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>
+              )}
             </div>
           </div>
-          <div>
+          <div {...(counts.inFlower === undefined ? { 'data-no-print': '' } : {})}>
             <div className="small muted">{tr.t('app.pack.doc.plantsFlower')}</div>
             <div className="figure" data-pack-plants-flower="">
-              {counts.inFlower !== undefined ? tr.num(counts.inFlower) : tr.t('app.pack.doc.notGiven')}
+              {counts.inFlower !== undefined ? (
+                packNum(counts.inFlower, tr)
+              ) : (
+                <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>
+              )}
             </div>
           </div>
         </div>
@@ -434,31 +680,31 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
         {(counts.sums.plants !== undefined || counts.sums.inFlower !== undefined) && (
           <p className="small muted" data-pack-sums="">
             {tr.t('app.pack.doc.sums', {
-              plants: counts.sums.plants !== undefined ? tr.num(counts.sums.plants) : '—',
-              inFlower: counts.sums.inFlower !== undefined ? tr.num(counts.sums.inFlower) : '—',
+              plants: counts.sums.plants !== undefined ? packNum(counts.sums.plants, tr) : '—',
+              inFlower: counts.sums.inFlower !== undefined ? packNum(counts.sums.inFlower, tr) : '—',
             })}
           </p>
         )}
       </section>
 
-      <section data-pack-section="patients">
-        <h2>{tr.t('app.pack.doc.patients')}</h2>
+      <section data-pack-section="patients" {...onPaperIf('patients')}>
+        <h2>{heading('patients', 'app.pack.doc.patients')}</h2>
         <div className="figure" data-pack-patients="">
-          {form.patients !== undefined ? tr.num(form.patients) : tr.t('app.pack.doc.notGiven')}
+          {form.patients !== undefined ? packNum(form.patients, tr) : <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>}
         </div>
         <p className="small muted">{tr.t('app.pack.doc.patientsNote')}</p>
       </section>
 
-      <section data-pack-section="production">
-        <h2>{tr.t('app.pack.doc.production')}</h2>
+      <section data-pack-section="production" {...onPaperIf('production')}>
+        <h2>{heading('production', 'app.pack.doc.production')}</h2>
         <p className="small muted">{tr.t('app.pack.doc.productionHelp')}</p>
         <table className="rows">
           <colgroup>
-            <col style={{ width: '16%' }} />
-            <col style={{ width: '30%' }} />
             <col style={{ width: '14%' }} />
-            <col style={{ width: '20%' }} />
-            <col style={{ width: '20%' }} />
+            <col style={{ width: '27%' }} />
+            <col style={{ width: '23%' }} />
+            <col style={{ width: '18%' }} />
+            <col style={{ width: '18%' }} />
           </colgroup>
           <thead>
             <tr>
@@ -471,7 +717,7 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
           </thead>
           <tbody>
             {steps.map(({ r, role, outside }) => (
-              <tr key={r.id} data-production={r.id} data-role={role}>
+              <tr key={r.id} data-production={r.id} data-role={role} {...off(r)}>
                 <td data-label={col.step}>{tr.t(`app.pack.role.${role}` as AppKey)}</td>
                 <td data-label={col.name}>
                   <strong>{nameOf(r)}</strong>
@@ -492,7 +738,9 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
                     </React.Fragment>
                   ))}
                 </td>
-                <td data-label={col.date}>{dayOf(r)}</td>
+                <td data-label={col.date}>
+                  <Dates item={itemOf.get(r.id)} day={itemOf.get(r.id)?.day ?? ''} tr={tr} short />
+                </td>
                 <td data-label={col.figures}>{figuresOf(r, tr)}</td>
                 <td data-label={col.about}>{role === 'source' ? '' : aboutWords(r)}</td>
               </tr>
@@ -501,46 +749,126 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
         </table>
       </section>
 
-      <section data-pack-section="chromatography">
-        <h2>{tr.t('app.pack.doc.chromatography')}</h2>
-        <p className="small muted">{tr.t('app.pack.doc.chromatographyHelp')}</p>
-        {s.lots.length === 0 && <p className="missing">{tr.t('app.pack.gap.noLots')}</p>}
-        {s.lots.map((lot) => {
-          const lines = pack.reports.get(lot.id) ?? [];
-          const status = lines.some((l) => l.kind === 'lab-signed')
-            ? 'lab-signed'
-            : lines.length
-              ? 'document'
-              : 'missing';
+      {/* No lot with a report on paper: the whole section is in the preview only. Its heading is
+          kept on the same page as its first lot on paper. */}
+      <section data-pack-section="chromatography" {...onPaperIf('chromatography')}>
+        {(() => {
+          const lotEls = s.lots.map((lot) => {
+            const lines = pack.reports.get(lot.id) ?? [];
+            const status = lines.some((l) => l.kind === 'lab-signed')
+              ? 'lab-signed'
+              : lines.length
+                ? 'document'
+                : 'missing';
+            return (
+              // A lot with no report on paper is shown in the preview only.
+              <div
+                key={lot.id}
+                className="lot"
+                data-lot={lot.id}
+                data-chromatography={status}
+                {...(lotsOnPaper.includes(lot) ? {} : { 'data-no-print': '' })}
+              >
+                <h3>{tr.t('app.pack.doc.lot', { lot: lot.refId || nameOf(lot) })}</h3>
+                {lines.length ? (
+                  lines.map((l) => (
+                    <Box key={l.record.id} {...off(l.record)}>
+                      <Report line={l} tr={tr} />
+                    </Box>
+                  ))
+                ) : (
+                  <p className="missing">{tr.t('app.pack.doc.missing')}</p>
+                )}
+              </div>
+            );
+          });
+          const first = s.lots.findIndex((l) => lotsOnPaper.includes(l));
+          const upTo = first < 0 ? 0 : first + 1;
           return (
-            <div key={lot.id} className="lot" data-lot={lot.id} data-chromatography={status}>
-              <h3>{tr.t('app.pack.doc.lot', { lot: lot.refId || nameOf(lot) })}</h3>
-              {lines.length ? (
-                lines.map((l) => <Report key={l.record.id} line={l} tr={tr} />)
-              ) : (
-                <p className="missing">{tr.t('app.pack.doc.missing')}</p>
-              )}
-            </div>
+            <>
+              <div style={{ breakInside: 'avoid' }}>
+                <h2>{heading('chromatography', 'app.pack.doc.chromatography')}</h2>
+                <p className="small muted">{tr.t('app.pack.doc.chromatographyHelp')}</p>
+                <p className="small muted" data-pack-lab-law="">
+                  {tr.t('app.pack.doc.labSignatureLaw')}
+                </p>
+                {s.lots.length === 0 && (
+                  <Screen as="p" className="missing">
+                    {tr.t('app.pack.gap.noLots')}
+                  </Screen>
+                )}
+                {lotEls.slice(0, upTo)}
+              </div>
+              {lotEls.slice(upTo)}
+            </>
           );
-        })}
+        })()}
       </section>
 
-      <section data-pack-section="proofs">
-        <h2>{tr.t('app.pack.doc.proofs')}</h2>
+      <section data-pack-section="proofs" {...onPaperIf('proofs')}>
+        <h2>{heading('proofs', 'app.pack.doc.proofs')}</h2>
         <p className="small muted">{tr.t('app.pack.doc.proofsHelp')}</p>
+        <p className="small" data-pack-no-owner="">
+          {tr.t('app.pack.doc.linkNoOwner')}
+        </p>
+        <p className="small muted" data-pack-links-kind={form.linkDetails ? 'details' : 'plain'}>
+          {tr.t(form.linkDetails ? 'app.pack.doc.linksDetails' : 'app.pack.doc.linksPlain')}
+        </p>
         {pack.items.map((i) => (
-          <ProofBlock key={i.record.id} item={i} tr={tr} />
+          <ProofBlock key={i.record.id} item={i} tr={tr} onPaper={goesOnPaper(i.record)} />
         ))}
       </section>
 
+      {files.length > 0 && (
+        <section data-pack-section="files" {...onPaperIf('files')}>
+          <h2>{heading('files', 'app.pack.doc.attachTitle')}</h2>
+          <p className="small muted">
+            {tr.t(form.linkDetails ? 'app.pack.doc.attachHelpDetails' : 'app.pack.doc.attachHelp')}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                {/* A file's name can carry a person's name: on paper only when the officer chose the sealed details. */}
+                <th scope="col" {...nameCell}>
+                  {tr.t('app.pack.doc.col.file')}
+                </th>
+                <th scope="col">{tr.t('app.pack.doc.col.fileOf')}</th>
+                <th scope="col">{tr.t('app.pack.doc.col.sha')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {files.map((f) => (
+                <tr key={`${f.record.id}:${f.sha256}:${f.name}`} data-pack-file={f.name} {...off(f.record)}>
+                  <td {...nameCell} data-pack-file-name="">
+                    <strong>{f.name}</strong>
+                  </td>
+                  <td>
+                    {nameOf(f.record)}
+                    <br />
+                    <span className="id">{f.record.id}</span>
+                  </td>
+                  <td className="id">{f.sha256}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <footer className="pack-footer" data-pack-footer="">
-        <p>{tr.t('app.pack.doc.notForm')}</p>
+        <p data-pack-not-form-long="">{tr.t('app.pack.doc.notForm')}</p>
         <p className="small muted">{tr.t('app.pack.doc.handover')}</p>
-        <div className="sign" data-pack-sign="">
-          <div>{tr.t('app.pack.doc.signSign')}</div>
-          <div>{tr.t('app.pack.doc.signName')}</div>
-          <div>{tr.t('app.pack.doc.signRole')}</div>
-          <div>{tr.t('app.pack.doc.signDate')}</div>
+        {/* What the signature covers stays on the same page as the signature lines (legal review F-B2). */}
+        <div style={{ breakInside: 'avoid' }}>
+          <p className="small" data-pack-sign-scope="" style={{ marginTop: '1.5em' }}>
+            <strong>{tr.t('app.pack.doc.signScope')}</strong>
+          </p>
+          <div className="sign" data-pack-sign="">
+            <div>{tr.t('app.pack.doc.signSign')}</div>
+            <div>{tr.t('app.pack.doc.signName')}</div>
+            <div>{tr.t('app.pack.doc.signRole')}</div>
+            <div>{tr.t('app.pack.doc.signDate')}</div>
+          </div>
         </div>
       </footer>
     </Box>

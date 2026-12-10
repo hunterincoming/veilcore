@@ -268,6 +268,9 @@ test("every proof server image is pinned by digest, Ledger 9 on the public netwo
     imageIn("bboard-cli/proof-server-v2.yml"),
     /^midnightntwrk\/proof-server:9\.0\.2@sha256:([0-9a-f]{64}|FILL-IN-THE-9\.0\.2-DIGEST)$/,
   );
+  // The v1 CLI, the partner kit and the v2 tools all run the same Ledger 9 image (9.0.2, one
+  // digest): the kit's constant is the v2 file's image, so a re-pin of one is a re-pin of all.
+  assert.equal(ledger9, imageIn("bboard-cli/proof-server-v2.yml"), "partner kit = proof-server-v2.yml");
   // No other compose file in the repository names a proof server without being listed above.
   const listed = new Set([
     "bboard-cli/proof-server-v2.yml",

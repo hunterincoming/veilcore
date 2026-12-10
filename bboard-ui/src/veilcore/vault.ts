@@ -4,8 +4,9 @@
 // 32 random bytes made in this browser and kept beside the holder key, in localStorage and
 // in the one-file backup. It is never sent anywhere: not in a header, a body, a URL or a
 // log. Every record and licence is sealed with it (AES-256-GCM) before a save, and opened
-// with it after a load. The registry keeps the public name, fingerprints and the other
-// public fields of CONTRACT.md #4 in the clear, and the rest only as ciphertext.
+// with it after a load. The registry keeps the fingerprints and the other public fields of
+// CONTRACT.md #4 in the clear (the name has been sealed too since round 5), and the rest only
+// as ciphertext.
 //
 // Each sealed row names the key it was sealed with by `kid`, a one-way id of the key, and
 // is bound to its own row by the AAD: a ciphertext moved to another row id, the other
@@ -14,7 +15,8 @@
 // A browser without the key shows such rows as locked (records.ts lockedRecords). A key
 // is made only when no row this holder has is sealed yet (mayMintVault, api-store.ts
 // makeVaultIfSafe): a second key would leave the first key's rows locked for good, and the
-// registry refuses a holder's rows sealed under two keys. A key that this browser can't
+// registry refuses a holder's rows sealed under two keys. The one way to a new key is a change
+// of keys (hand-over.ts): every row sealed again and moved to a new holder key in one step. A key that this browser can't
 // keep (a private window, blocked storage) is never made: it would die with the tab, and
 // everything sealed with it would be locked for good (CONTRACT.md #23).
 //
@@ -236,16 +238,21 @@ export const markVaultSealed = (at = Date.now()): void => {
 };
 
 /**
- * Start over: forget a vault key no accepted save used. One that sealed something the
- * registry accepted stays: it is the only key that opens those rows.
+ * Start over: forget this browser's vault key, used or not (security review B2, S9). Every
+ * sealed row names its key by `kid`, so a new set sealed under the old key would be linked to
+ * the old one at the registry. The new set mints its own key on its first save. The old key
+ * leaves only inside a checked, password-locked backup or the saved copy: Start over asks for
+ * one first, or for the holder's clear choice to go on without (components/flow/WipeDialog.tsx).
  */
-export const clearUnusedVault = (): boolean => {
-  const s = read();
-  if (!s || s.sealedAt !== undefined) return false;
+export const forgetVault = (): void => {
   write(null);
   keys.clear();
   cache.clear();
-  return true;
+  try {
+    localStorage.removeItem(MADE_KEY);
+  } catch {
+    /* nothing kept */
+  }
 };
 
 /** Whether the last load of this holder's rows found any sealed one (api-store.ts sets it). */
@@ -502,6 +509,31 @@ export const openRow = async (kind: RowKind, id: string, sealed: unknown): Promi
   });
   return { ok: true, value: value as Record<string, unknown> };
 };
+
+/**
+ * A row sealed with `fromKey`, sealed again with `toKey` (change keys, hand-over.ts): the very
+ * same padded plaintext, so the same size, under the new key's kid and AAD. Null when it doesn't
+ * open with `fromKey` (a row locked under a key this browser doesn't have). Leaves this
+ * browser's own key and cache alone: the new key is used only here until the change is done.
+ */
+export const resealWith = async (
+  kind: RowKind,
+  id: string,
+  sealed: unknown,
+  fromKey: string,
+  toKey: string,
+): Promise<SealedBox | null> => {
+  if (!isBox(sealed) || !isVaultKey(fromKey) || !isVaultKey(toKey)) return null;
+  if (sealed.kid !== (await vaultKidOf(fromKey))) return null;
+  const plaintext = await decrypt(await cryptoKey(fromKey), sealed.iv, sealed.ct, rowAad(kind, id, sealed.kid));
+  if (plaintext === null) return null;
+  const kid = await vaultKidOf(toKey);
+  const { iv, ct } = await encrypt(await cryptoKey(toKey), plaintext, rowAad(kind, id, kid));
+  return { v: 1, alg: 'A256GCM', kid, iv, ct };
+};
+
+/** A new vault key's value (32 random bytes, base64url), made without keeping it anywhere. */
+export const newVaultKeyValue = (): string => base64urlnopad.encode(crypto.getRandomValues(new Uint8Array(32)));
 
 // ---- keys derived from the vault key (round 3, P7) -----------------------------------
 

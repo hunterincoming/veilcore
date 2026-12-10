@@ -102,7 +102,7 @@ import {
 } from '../veilcore/verify-link';
 import { DNA_SALT_PARAM, dnaLinkValues } from '../veilcore/dna-link';
 import { displayName } from '../veilcore/display-name';
-import { utcStamp as fmt } from '../veilcore/time';
+import { utcDate, utcStamp as fmt } from '../veilcore/time';
 import { READS_THROUGH_RELAY, REAL_CHAIN } from '../veilcore/chain/config';
 import {
   anchorCheckFailed,
@@ -123,7 +123,7 @@ import { useAnchorCheck, useRecordDate } from '../components/verify/useAnchorChe
 import { useBitcoinCheck } from '../components/verify/useBitcoinCheck';
 import { BitcoinCheckAction } from '../components/verify/BitcoinCheckAction';
 import { evidenceLayers } from '../components/verify/evidence-layers';
-import { deletedDateKey } from '../components/verify/deleted-words';
+import { deletedDateKey, deletedWhen } from '../components/verify/deleted-words';
 import { utcSeconds, utcStamp } from '../veilcore/time';
 import { useInstantStamp } from '../veilcore/instant-stamp';
 import { checkPageLedger, dateRule, showsInstantHeadline } from '../veilcore/date-rule';
@@ -216,7 +216,12 @@ type VerifyResult = {
   found: boolean;
   /** Its holder deleted it (registry tombstones): said so, never "not found". */
   deleted?: boolean;
+  /** From a registry before 4 Dec 2026: when it was deleted, to the minute. */
   deletedAt?: string;
+  /** Unused: a registry that was never deployed sent the day this way. Read as the day. */
+  deletedAtPrecision?: string;
+  /** From a current registry: the day it was deleted (YYYY-MM-DD), instead of deletedAt. */
+  deletedOn?: string;
   /** For a deleted record: whether its anchor landed before or after the deletion. */
   anchoredRelativeToDeletion?: string;
   id?: string;
@@ -251,6 +256,11 @@ type VerifyResult = {
   loggedAtClaimedByHolder?: string | number | null;
   /** When the registry first received the record. The registry's word, not a ledger's. */
   registryFirstSeen?: string | null;
+  /**
+   * How precise registryFirstSeen is (security review S1, 3 Dec 2026): 'day' unless the holder
+   * shows when it was sealed. Absent from an older registry: the exact time, shown as before.
+   */
+  registryFirstSeenPrecision?: 'day' | 'minute';
   /** The facts the holder granted, in the registry's older names. Always sent by a current registry. */
   disclosed?: string[];
   /** Keys the link asked for that the holder has not granted (older names). */
@@ -385,6 +395,7 @@ export const CheckPageInvite: React.FC<{
 export const DeletedRecord: React.FC<{
   id: string;
   deletedAt?: string;
+  deletedAtPrecision?: string;
   anchored: boolean;
   relative?: string;
   fp: string | null;
@@ -394,14 +405,20 @@ export const DeletedRecord: React.FC<{
    * the same date this card shows.
    */
   date: DeletedDate;
-}> = ({ id, deletedAt, anchored, relative, fp, storedFp, date }) => {
+}> = ({ id, deletedAt, deletedAtPrecision, anchored, relative, fp, storedFp, date }) => {
   const tr = useT();
   const { t } = tr;
   const bound = deletedBound(fp, storedFp);
   const { anchor, network, reported } = date;
   const checked = bound && anchor !== undefined && anchor !== 'checking' && anchor.status === 'checked' ? anchor : null;
   const deletedMs = deletedAt ? Date.parse(deletedAt) : NaN;
-  const key = deletedDateKey({ checkedBlockTime: checked?.blockTime, anchored, relative, deletedAt });
+  const key = deletedDateKey({
+    checkedBlockTime: checked?.blockTime,
+    anchored,
+    relative,
+    deletedAt,
+    deletedAtPrecision,
+  });
   const dated = checked ? t(key, { block: String(checked.blockHeight), date: utcStamp(checked.blockTime) }) : t(key);
   return (
     <Paper sx={{ p: 4, textAlign: 'center' }} data-deleted-record="" data-deleted-bound={bound ? 'yes' : 'no'}>
@@ -410,7 +427,10 @@ export const DeletedRecord: React.FC<{
       </Typography>
       {deletedAt && !Number.isNaN(deletedMs) && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {t('app.verify.deleted.when', { date: utcStamp(deletedAt) })}
+          {/* The day only, as the registry now gives it; an older registry's minute as before. */}
+          {t('app.verify.deleted.when', {
+            date: deletedAtPrecision === 'day' ? utcDate(deletedAt) : utcStamp(deletedAt),
+          })}
         </Typography>
       )}
       <Typography variant="body2" color="text.secondary">
@@ -428,6 +448,14 @@ export const DeletedRecord: React.FC<{
     </Paper>
   );
 };
+
+/** The registry's first-seen date as precise as it was given: a day is never printed as midnight. */
+const firstSeenDate = (r: VerifyResult): string =>
+  r.registryFirstSeen
+    ? r.registryFirstSeenPrecision === 'day'
+      ? utcDate(r.registryFirstSeen)
+      : fmt(r.registryFirstSeen)
+    : '';
 
 /**
  * The fields this page reads. Anything absent renders as not disclosed, which is
@@ -457,6 +485,9 @@ const isVerifyResult = (v: unknown): v is VerifyResult => {
     // said "No record found" for a record that exists.
     (str(r.loggedAtClaimedByHolder) || num(r.loggedAtClaimedByHolder)) &&
     str(r.registryFirstSeen) &&
+    (r.registryFirstSeenPrecision === undefined ||
+      r.registryFirstSeenPrecision === 'day' ||
+      r.registryFirstSeenPrecision === 'minute') &&
     // null is a valid answer here and means "not checked". Requiring a boolean made
     // the guard reject a well-formed response, and the page then reported no record
     // for a record that exists.
@@ -482,6 +513,8 @@ const isVerifyResult = (v: unknown): v is VerifyResult => {
     isParentLine(r.dam) &&
     bool(r.deleted) &&
     str(r.deletedAt) &&
+    str(r.deletedAtPrecision) &&
+    str(r.deletedOn) &&
     str(r.anchoredRelativeToDeletion)
   );
 };
@@ -877,7 +910,7 @@ export const VerifyPage: React.FC = () => {
         ) : !result?.found && result?.deleted ? (
           <DeletedRecord
             id={idText(id, tr)}
-            deletedAt={result.deletedAt}
+            {...deletedWhen(result)}
             anchored={!!result.anchored}
             relative={result.anchoredRelativeToDeletion}
             fp={fp}
@@ -1130,7 +1163,9 @@ export const VerifyPage: React.FC = () => {
                         }
                       : result.subjectKind === 'strain'
                         ? { subjectKind: 'strain', parentStrains: parentStrainsOf(result.parentStrains) }
-                        : {}),
+                        : result.subjectKind === 'document'
+                          ? { subjectKind: 'document' }
+                          : {}),
                     labReport,
                   }}
                 />
@@ -1297,7 +1332,7 @@ export const VerifyPage: React.FC = () => {
                             t('app.verify.boundFact', {
                               fp,
                               firstSeen: result.registryFirstSeen
-                                ? t('app.verify.firstStored', { date: fmt(result.registryFirstSeen) })
+                                ? t('app.verify.firstStored', { date: firstSeenDate(result) })
                                 : '',
                             }),
                           shortFingerprint(result.recordFingerprint),
@@ -1311,7 +1346,7 @@ export const VerifyPage: React.FC = () => {
                               t('app.verify.unboundFact', {
                                 fp,
                                 firstSeen: result.registryFirstSeen
-                                  ? t('app.verify.firstStored', { date: fmt(result.registryFirstSeen) })
+                                  ? t('app.verify.firstStored', { date: firstSeenDate(result) })
                                   : '',
                               }),
                             shortFingerprint(result.recordFingerprint),

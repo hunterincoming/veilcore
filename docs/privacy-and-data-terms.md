@@ -8,7 +8,11 @@
 > code is right and both texts change. Nothing here has been checked against the law of any
 > country: the questions for the lawyer are at the end.
 >
-> Last updated 26 November 2026 (site #233: `veilcore.stamps.v1`, the proofs and the Bitcoin and
+> Last updated 9 December 2026 (backups: each copy is removed 181 days after it is made, so a
+> deleted record leaves the backups within 181 days; the region, Object Lock and lifecycle rule
+> were read off the Railway and Backblaze dashboards that day). Before that, 4 December 2026 (changing the locks: which tables a change copies and which only
+> move with the key, deleted agreements kept like deleted records, and the ids a reversal sets
+> aside). Before that, 26 November 2026 (site #233: `veilcore.stamps.v1`, the proofs and the Bitcoin and
 > timestamp-authority files kept for the holder's backups; 27 November, the same change: only what
 > the registry gave is kept, and a bundle can be made from a backup file without storing it; and,
 > separately, the short version says the locking promise holds for the published website code,
@@ -120,11 +124,11 @@ it starts with.
 
 | Group (page words) | Keys | Secret? | How long, what clears it | Sent anywhere? | Source |
 |---|---|---|---|---|---|
-| **Your records and their secrets**: unfinished records, records waiting to be saved or checked, device-only documents, Ask's jobs, the last import and remembered columns; the holder key, the vault key, record keys and a lab's signing key | `veilcore.holder.v1`, `veilcore.vault.v1`, `veilcore.vault.made.v1`, `veilcore.record-keys.v1`, `veilcore.attester.v1`, `veilcore.log-draft.v1`, `veilcore.log-draft.v1.next.<record>`, `veilcore.device-only.v1`, `veilcore.outbox.v1`, `veilcore.stamps.v1`, `veilcore.unsure.v1`, `veilcore.bulk-import.job.v1`, `veilcore.import-layouts.v1`, `veilcore.bulk-import.v1`; IndexedDB `veilcore-offline`, `veilcore.account.v1`, `veilcore.ask.job.v1` | Yes: holder key, vault key, record keys, lab private key; `veilcore-offline` holds a second copy of the holder key; `veilcore.account.v1` holds two non-extractable WebCrypto keys. Not secret but unlocked: drafts, outbox, unsure, device-only and import rows. `veilcore.stamps.v1` is public data, unlocked and compressed: each record's inclusion proof, the Bitcoin stamp file (OpenTimestamps) and RFC 3161 tokens of each batch the records sit in, and each record's own RFC 3161 tokens, as the registry serves them to anyone with the proof code; only what the registry gave this browser, never anything from a backup file | Until clearing site data; the backup file holds the keys and the records (`backup.ts BackupContents`), not the draft; Start over drops the holder key, `veilcore-offline` and the account keys (`records.ts startOver`, `holder.ts forgetHolderKey`); `veilcore-offline` also empties when nothing waits. `veilcore.stamps.v1` holds only what the registry answered (refreshed at each backup; the first root it gave a sealed batch is kept, with any later one beside it, and the first main-network transaction it gave for that root, with any other one beside it; at most 4 later answers per record are kept), and it goes into the backup file (`stamps`, with `proofs`); restoring a backup file adds nothing to it, and an evidence bundle made from a backup file reads the file in memory and stores nothing (`stamps.ts evidenceFromFile`); a record's entries go at the next backup after the record is deleted on this browser (`stamps.ts pruneDeleted`), never because a record is missing from one backup. A `veilcore.unsure.v1` entry goes at the first read of the registry for its holder key (`records.ts settleUnsure`, on start and every sync); one of a key no longer in use here (after Start over) is kept 30 days from when this browser first finds the key gone, then dropped the next time the app is opened (`records.ts UNSURE_KEEP_MS`, `sweepUnsure`, run when the app first reads its records), and the Start over question says so first. The key in use is never dropped by age: its records show as not saved yet | Outbox and `unsure` records go to the registry locked, with the holder key, as any save; record keys go locked with the record; the vault key never unlocked; device-only records never (`outbox.ts neverSend`); `veilcore-offline` rows (id, proof code, key binding) and the holder key go to `PUT /api/records/dating` from the service worker; `veilcore.stamps.v1` never leaves the browser except inside the backup file (to fill it, the backup asks the registry for `/proof/<code>/instant` and `/batches/<id>/root.bin.ots`, with the same proof codes it already asks `/proof/<code>` for) | `holder.ts`, `vault.ts`, `records.ts`, `record-keys.ts`, `attester-keys.ts`, `outbox.ts`, `log-flow-state.ts`, `bulk-import*.ts`, `import-layouts.ts`, `offline/dating-mirror.ts`, `account-key-store.ts`, `ask-job/store.ts`, `stamps.ts` |
+| **Your records and their secrets**: unfinished records, records waiting to be saved or checked, device-only documents, Ask's jobs, the last import and remembered columns; the holder key, the vault key, record keys and a lab's signing key | `veilcore.holder.v1`, `veilcore.vault.v1`, `veilcore.vault.made.v1`, `veilcore.record-keys.v1`, `veilcore.attester.v1`, `veilcore.log-draft.v1`, `veilcore.log-draft.v1.next.<record>`, `veilcore.device-only.v1`, `veilcore.outbox.v1`, `veilcore.stamps.v1`, `veilcore.unsure.v1`, `veilcore.bulk-import.job.v1`, `veilcore.import-layouts.v1`, `veilcore.bulk-import.v1`; IndexedDB `veilcore-offline`, `veilcore.account.v1`, `veilcore.ask.job.v1` | Yes: holder key, vault key, record keys, lab private key; `veilcore-offline` holds a second copy of the holder key; `veilcore.account.v1` holds two non-extractable WebCrypto keys. Not secret but unlocked: drafts, outbox, unsure, device-only and import rows. `veilcore.stamps.v1` is public data, unlocked and compressed: each record's inclusion proof, the Bitcoin stamp file (OpenTimestamps) and RFC 3161 tokens of each batch the records sit in, and each record's own RFC 3161 tokens, as the registry serves them to anyone with the proof code; only what the registry gave this browser, never anything from a backup file | Until clearing site data; the backup file holds the keys and the records (`backup.ts BackupContents`), not the draft; Start over deletes all of it, every key here, every IndexedDB database and session storage, keeping only `veilcore.lang` and the offline copy of the site, and "Remove VeilCore from this device" (Settings) deletes that too, with the offline worker (`device-wipe.ts`; both say first what no checked backup holds, from `backup.ts backupParts`); `veilcore-offline` also empties when nothing waits. `veilcore.stamps.v1` holds only what the registry answered (refreshed at each backup; the first root it gave a sealed batch is kept, with any later one beside it, and the first main-network transaction it gave for that root, with any other one beside it; at most 4 later answers per record are kept), and it goes into the backup file (`stamps`, with `proofs`); restoring a backup file adds nothing to it, and an evidence bundle made from a backup file reads the file in memory and stores nothing (`stamps.ts evidenceFromFile`); a record's entries go at the next backup after the record is deleted on this browser (`stamps.ts pruneDeleted`), never because a record is missing from one backup. A `veilcore.unsure.v1` entry goes at the first read of the registry for its holder key (`records.ts settleUnsure`, on start and every sync); Start over now deletes them with the rest, and its question says so first; one left by an older Start over (a key no longer in use here) is kept 30 days from when this browser first finds the key gone, then dropped the next time the app is opened (`records.ts UNSURE_KEEP_MS`, `sweepUnsure`, run when the app first reads its records). The key in use is never dropped by age: its records show as not saved yet | Outbox and `unsure` records go to the registry locked, with the holder key, as any save; record keys go locked with the record; the vault key never unlocked; device-only records never (`outbox.ts neverSend`); `veilcore-offline` rows (id, proof code, key binding) and the holder key go to `PUT /api/records/dating` from the service worker; `veilcore.stamps.v1` never leaves the browser except inside the backup file (to fill it, the backup asks the registry for `/proof/<code>/instant` and `/batches/<id>/root.bin.ots`, with the same proof codes it already asks `/proof/<code>` for) | `holder.ts`, `vault.ts`, `records.ts`, `record-keys.ts`, `attester-keys.ts`, `outbox.ts`, `log-flow-state.ts`, `bulk-import*.ts`, `import-layouts.ts`, `offline/dating-mirror.ts`, `account-key-store.ts`, `ask-job/store.ts`, `stamps.ts` |
 | **Licenses and deals**: licenses held (with their secrets), the keys of deals given, deal messages not yet delivered, a lender's claims, payment partner keys named | `veilcore.held-licenses.v1`, `veilcore.issuer-deals.v1`, `veilcore.deal-outbox.v1.<deal>`, `veilcore.lender.v1`, `veilcore.partnerKeys.v1` | Yes: each held license's secret and party secret, the issuer's deal keys, a lender's secrets; a lender's claim words are unlocked | Deal messages until delivered (then 10 minutes) or 30 days (`deal-outbox-store.ts KEEP_MS`); expired ones are removed from storage the next time any page of the site is opened (`sweepDealOutboxes`, `main.tsx`), not only when that deal is next opened; the rest until clearing; the backup file holds held licenses, deal keys and the lender's secrets | Held license secrets never, except inside the locked saved copy; deal messages go encrypted with the deal's channel key; partner keys never (`payment-partners.ts`) | `licenses.ts`, `held-licenses.ts`, `deal-client.ts`, `lender.ts`, `payment-partners.ts` |
-| **Things you're receiving or sending**: lab codes, a code being received (with what the sender sent with it), recipient names and delivery keys waiting for their record, opened reports, prove requests, a partner site's request, key stamps and lab report dating still to finish; recipient names and the sender's words are kept unlocked | `veilcore.lab-deliveries.v1`, `veilcore.sent-codes.v1`, `veilcore.opened-results.v1`, `veilcore.receiving.v1`, `veilcore.receiving-claims.v1`, `veilcore.receiving-refused.v1`, `veilcore.outbox-names.v1`, `veilcore.outbox-offer-keys.v1`, `veilcore.prove-asks.v1`, `veilcore.verifier-challenges.lasting.v1`, `veilcore.key-stamp-retry.v1`, `veilcore.lab-report-dating.v1`; session storage `veilcore.verifier-challenges.v1`, `veilcore:intake` | Yes: lab codes and codes being received (claim code and offer key), the breeder's lock on a lab's delivery, delivery (offer) keys waiting, a prove request's answer token | A code being received until its record is sealed and accepted, or the registry refuses it (`transfers.ts forgetReceivingCode`), or Start over, which asks first when no checked backup holds it (`forgetAllReceiving`, `receivingOnlyHere`). The backup file holds it (`backup.ts receiving`, an optional version 3 field; older files restore as before); the account copy does not. Prove requests 7 days; session challenges 24 hours; an intake request 1 hour, this tab only; lab codes made and a lab's deliveries are in the backup file | Names and offer keys go inside the record's locked copy; prove requests post the challenge and identity, and only the token's SHA-256 (`prove-relay.ts`); an intake answer (record ID, proof code, check link) goes to the partner's address only when the breeder sends it | `transfers.ts`, `lab-results.ts`, `outbox.ts`, `prove-relay.ts`, `chain/challenge-book.ts`, `chain/key-stamp.ts`, `stage/lab-report-date.ts`, `intake.ts` |
-| **Settings and "already seen" markers** | `veilcore.lang`, `veilcore.role.v1`, `veilcore.bulk-import.stamps-on.v1`, `veilcore.bulk-import.stamps.v1`, `veilcore.sponsor-ticket.v1`, `veilcore.account-copy.v1`, `veilcore.account.device.v1`, `veilcore.account.last-passkey.v1`, `veilcore:passkey-copy`, `veilcore.rev.v1`, `veilcore.records.arrived.v1`, `veilcore.record-keys.forgotten.v1`, `veilcore.record-keys.forgotten-at.v1`, `veilcore.record-keys.restored.v1`, `veilcore.attester.backed-up.v1`, `veilcore.attester.backed-up.copy.v1`, `veilcore.issuer-deals-backed-up.v1`, `veilcore.issuer-deals-backed-up.copy.v1`, `veilcore.device-only-backup.v1`, `veilcore.receiving-backed-up.v1`, `veilcore.invite-unsure.v1.<license>`, `veilcore.record-watch.seen.v1`, `veilcore.ask.seen.v1`, `veilcore.draft-notice-closed.v1`, `veilcore.install-card.v1`, `veilcore.lab-visibility-seen.v2`, `veilcore.log-kind.v1`, `veilcore.note.old-links.v1`, `veilcore.stamp-pressed.v1`, `veilcore.account.keep-safe-shown.v1`, `veilcore.account.sheet-reminder.v1`, `veilcore.lock.<task>`; session storage `veilcore.record-watch.v1`, `veilcore.homescreen.fresh`, `veilcore.in-app-notice.closed`, `veilcore:backup-return` | No key and nothing typed. IDs (record IDs, a passkey's credential ID, the copy's ID and device list, a public key), times, a random ticket, a SHA-256 of the backup contents (`account-copy.ts sameAsOf`) | Until clearing; leases 30 seconds (`tab-lock.ts`); session ones with the tab | The sponsor ticket to the fee sponsor; the copy's ID to the registry when the copy is saved or checked; this device's ID only inside the sealed copy | `home-screen.ts PREFERENCE_KEYS`, `account-copy.ts`, `api-store.ts`, `record-keys.ts`, `record-watch.ts`, `tab-lock.ts` |
-| **Caches of public files** | Cache Storage `veilcore-shell-<release>`, `veilcore-offline-meta`, `veilcore-zk-<contract>`, `veilcore-zk-claims-<contract>` | No: this site's code, and proving keys, circuits and parameters fetched from this site | The service worker replaces the shell per release; the kill switch, or a build with offline off, clears every `veilcore-` cache (`offline/register.ts`, `offline/sw-kill.js`) | No | `offline/sw.js`, `chain/zk-material.ts` |
+| **Things you're receiving or sending**: lab codes, a code being received (with what the sender sent with it), recipient names and delivery keys waiting for their record, opened reports, prove requests, a partner site's request, key stamps and lab report dating still to finish; recipient names and the sender's words are kept unlocked | `veilcore.lab-deliveries.v1`, `veilcore.sent-codes.v1`, `veilcore.opened-results.v1`, `veilcore.receiving.v1`, `veilcore.receiving-claims.v1`, `veilcore.receiving-refused.v1`, `veilcore.outbox-names.v1`, `veilcore.outbox-offer-keys.v1`, `veilcore.prove-asks.v1`, `veilcore.verifier-challenges.lasting.v1`, `veilcore.key-stamp-retry.v1`, `veilcore.lab-report-dating.v1`; session storage `veilcore.verifier-challenges.v1`, `veilcore:intake` | Yes: lab codes and codes being received (claim code and offer key), the breeder's lock on a lab's delivery, delivery (offer) keys waiting, a prove request's answer token | A code being received until its record is sealed and accepted, or the registry refuses it (`transfers.ts forgetReceivingCode`), or Start over or "Remove VeilCore from this device", which ask first when no checked backup holds it (`forgetAllReceiving`, `receivingOnlyHere`). The backup file holds it (`backup.ts receiving`, an optional version 3 field; older files restore as before); the account copy does not. Prove requests 7 days; session challenges 24 hours; an intake request 1 hour, this tab only; lab codes made and a lab's deliveries are in the backup file | Names and offer keys go inside the record's locked copy; prove requests post the challenge and identity, and only the token's SHA-256 (`prove-relay.ts`); an intake answer (record ID, proof code, check link) goes to the partner's address only when the breeder sends it | `transfers.ts`, `lab-results.ts`, `outbox.ts`, `prove-relay.ts`, `chain/challenge-book.ts`, `chain/key-stamp.ts`, `stage/lab-report-date.ts`, `intake.ts` |
+| **Settings and "already seen" markers** | `veilcore.lang`, `veilcore.role.v1`, `veilcore.bulk-import.stamps-on.v1`, `veilcore.bulk-import.stamps.v1`, `veilcore.sponsor-ticket.v1`, `veilcore.account-copy.v1`, `veilcore.account.device.v1`, `veilcore.account.last-passkey.v1`, `veilcore:passkey-copy`, `veilcore.rev.v1`, `veilcore.records.arrived.v1`, `veilcore.record-keys.forgotten.v1`, `veilcore.record-keys.forgotten-at.v1`, `veilcore.record-keys.restored.v1`, `veilcore.attester.backed-up.v1`, `veilcore.attester.backed-up.copy.v1`, `veilcore.issuer-deals-backed-up.v1`, `veilcore.issuer-deals-backed-up.copy.v1`, `veilcore.lab-deliveries-backed-up.v1`, `veilcore.lab-deliveries-backed-up.copy.v1`, `veilcore.device-only-backup.v1`, `veilcore.receiving-backed-up.v1`, `veilcore.invite-unsure.v1.<license>`, `veilcore.record-watch.seen.v1`, `veilcore.ask.seen.v1`, `veilcore.draft-notice-closed.v1`, `veilcore.install-card.v1`, `veilcore.lab-visibility-seen.v2`, `veilcore.log-kind.v1`, `veilcore.note.old-links.v1`, `veilcore.stamp-pressed.v1`, `veilcore.account.keep-safe-shown.v1`, `veilcore.account.sheet-reminder.v1`, `veilcore.lock.<task>`; session storage `veilcore.record-watch.v1`, `veilcore.homescreen.fresh`, `veilcore.in-app-notice.closed`, `veilcore:backup-return`, `veilcore:wipe`, `veilcore:wipe-done` | No key and nothing typed. IDs (record IDs, a passkey's credential ID, the copy's ID and device list, a public key), times, a random ticket, a SHA-256 of the backup contents (`account-copy.ts sameAsOf`) | Until clearing; leases 30 seconds (`tab-lock.ts`); session ones with the tab | The sponsor ticket to the fee sponsor; the copy's ID to the registry when the copy is saved or checked; this device's ID only inside the sealed copy | `home-screen.ts PREFERENCE_KEYS`, `account-copy.ts`, `api-store.ts`, `record-keys.ts`, `record-watch.ts`, `tab-lock.ts` |
+| **Caches of public files** | Cache Storage `veilcore-shell-<release>`, `veilcore-offline-meta`, `veilcore-zk-<contract>`, `veilcore-zk-claims-<contract>` | No: this site's code, and proving keys, circuits and parameters fetched from this site | The service worker replaces the shell per release; the kill switch, or a build with offline off, clears every `veilcore-` cache (`offline/register.ts`, `offline/sw-kill.js`); "Remove VeilCore from this device" deletes every cache and unregisters the worker (`device-wipe.ts`); Start over keeps them (public code) | No | `offline/sw.js`, `chain/zk-material.ts` |
 
 Ask's on-device model would add WebLLM's caches (`webllm/config`, `webllm/model`, `webllm/wasm`);
 it is not on veilcore.org (above), and the test fails if the model is pinned and the page does
@@ -143,10 +147,12 @@ The registry (`veilcore-api`), hosted on Railway.
 | What the holder chooses to show on the check page | Yes (public by ID) | Until turned off or deleted | `disclosure_grants` |
 | The holder key | Only `h1:` + SHA-256 | As long as the records; afterwards in each tombstone and in `fingerprint_holders` | `holder-key.js` |
 | Every proof code a holder key has held, with that key's digest and when first held | Yes | Never deleted (stops another key taking over an old proof code) | `fingerprint-holders.js` |
+| A deleted agreement's tombstone: its ID, the holder key's digest and when it was deleted (since 4 Dec 2026) | Yes (the operator) | Never deleted (stops anyone saving the same ID again, a second key of a leaver included) | `tombstones.js` (`license_tombstones`) |
+| Changing the locks: rows sealed again under the new vault key, staged until the move (`holder_move_rows`); a snapshot of every row each move moved, in every table that names a holder (`holder_move_snapshot`): records (sealed body, with ID, proof code, first seen, kind) and licences (sealed), sharing choices (`disclosure_grants`), licence lines (`license_notices`), deliveries (`transfers`), royalty obligations (`obligations_v2`), first holders (`fingerprint_holders`), billing ids, plans and counts (`billing_ids`, `billing_plans`, `billing_counted`, `billing_free_corrections`, copied only to tell what was there before the move from what the key that took over bought or used after it) and tombstones (`record_tombstones`, `license_tombstones`). Moved to the new key but not copied: a holder's grandfathered limit (`billing_grandfathered`), the per-record timestamp queue and its daily count (`record_timestamps`, `record_timestamp_usage`) and a lab's uploads (`lab_results`); what a reversal took from the receiving key (`holder_move_quarantine`); an append-only log of moves, reversal requests, reversals and hold changes, by key digest, with times and the operator's note (`holder_move_log`); for an undo of a mistaken reversal, what the old key held then (quarantined under the undo) and a new snapshot of the change; the records of each reversal, undo and hold, and the rows a reversal kept for others (`holder_move_reversals`, `holder_move_undos`, `holder_move_holds`: key digests, times, operator notes); every row as it was before a reversal, for an undo (`holder_move_before`); a copy a reversal or undo couldn't put back because its key was taken (`holder_move_unrestored`); the ids of records and licences a reversal or undo set aside, reserved so nobody else can save them meanwhile (`holder_move_reserved`: table, id, until) | Sealed rows stay sealed; the log and the unsealed columns of the snapshot (proof codes, first-seen dates, grants, deliveries, tombstones) are readable | Staged 7 days; snapshot 14 days (the reversal window), or until a reversal asked for in that window is confirmed, cancelled or expires (72 hours at most), including a record deleted after the move, both its sealed body and its unsealed fields, so a leaver can't put a deletion beyond reversal; quarantine 30 days after the reversal; all removed hourly (`sweep`). The log is never deleted (triggers refuse it) and is in every backup. An undo's quarantine 30 days, its new snapshot 14 days. The before-copies 30 days, like the quarantine. The reversal, undo and hold records are kept for good, like the log, and are in every backup. An unrestored copy stays, with an `/alerts` entry and its id reserved, until the operator puts it back or closes it (`/close`, logged); a closed copy is kept 30 more days, then the hourly sweep deletes it. While a copy is open its id stays reserved for it; once closed the id is free (to anyone), so the record is re-made as a new record with a new id. A close shows on `/alerts` as a warning for 24 hours and is logged with the record's id. A reserved id 30 days, like the quarantine | `holder-move.js` (veilcore-api), `docs/reverse-a-key-change.md` |
 | The account copy (the backup file's contents except the records and codes still being received: keys, lab codes, licence and deal keys) and its slots (passkey, recovery sheet) | No: AES-256-GCM, padded; SHA-256 of tokens only. The registry sees which slots open which copy and their kind, the size bucket, when saved or checked, and each slot's `wrap` fingerprint (API #10); timing and address could let it guess the holder (`account-copy.mjs` header) | Until "Stop saving with VeilCore" | `lineage/account-copy.mjs` |
 | Lab codes: source record, receiving account and time, a tag for the recipient; quantity, note and sample details locked with a key in the lab code | Partly | No set period | `lineage/transfer.mjs` |
 | Labs: public key, name, role, website, the operator's name-check record and note, signatures; receipts and reports private to holder, lab and sender unless shown | Yes | No set period | `lineage/attesters.mjs` |
-| Lab reports sent back | No: `age` to the record's key | 180 days; copies in backups until removed | `lineage/lab-results.mjs` `keepMs`, `backup.mjs` |
+| Lab reports sent back | No: `age` to the record's key | 180 days; each backup copy is removed 181 days after it was uploaded | `lineage/lab-results.mjs` `keepMs`, `backup.mjs` |
 | Prove requests (asker's typed name, answers; the on-chain key named) | Yes, and anyone with the request's link | 7 days | `lineage/prove-requests.mjs` `ttlMs` |
 | License invites (the issuer's label for the licensee, the record's on-chain identity, the licence commitment, both sides' nonces, transaction IDs) | Yes, and anyone with the invite's link | 30 days | `lineage/license-invites.mjs` `ttlMs` |
 | Deal messages (terms, reports, answers, "I paid", "received", payout and business details) | No: locked to the two parties; the registry sees the license, count and arrival times | Until a party asks; empty deals 7 days | `lineage/deals.mjs` |
@@ -161,16 +167,45 @@ Console output is start-up and error messages. The per-record timestamp quota ke
 key digest, TSA and request time for a day (`record_timestamp_usage`, `lineage/record-stamps.mjs`). The fee sponsor logs counters and outcomes only,
 never a body, transaction, ticket or address (`sponsor/src/log.ts`); its per-address buckets
 (/24, /48) and per-ticket quotas are in memory and dropped when their window passes
-(`sponsor/src/limits.ts`). Vercel and Railway keep their own request logs.
+(`sponsor/src/limits.ts`). Vercel and Railway keep their own request logs. Railway logs every
+request to the registry, sponsor and relay (client IP, path, user agent, time, status) and keeps
+it 90 days on every plan; it can't be turned off, redacted or deleted early, and our plan sets
+only how much of it we can see (Hobby 7 days, Pro 30)
+([Railway docs](https://docs.railway.com/observability/logs),
+[Railway staff answer](https://station.railway.com/questions/can-http-request-logging-be-disabled-or-30c1f581)).
+Since 5 December 2026 the registry also takes lookups as `POST /call`, with the record ID or
+proof code in the request body, so Railway's log shows only `/call` for them (registry
+`via-body.js`; site `registry-via-body.ts`). The site has sent its lookups that way since its 5
+December 2026 release (`72778f2`); an older copy of the site still open or cached names a
+record's ID or proof code in the path, and that sits beside the asker's IP address in Railway's
+logs for 90 days. Some requests still carry an ID or code in the address: check links opened on
+veilcore.org (`/verify/<id>?fp=<proof code>`, logged by Vercel), lab result uploads
+(`POST /transfers/<id>/results`), vault and account-copy saves (`PUT /vault/<id>`,
+`PUT /account-copy/<id>`), a lab's public-key page (`/attesters/<key>`), the embed frame
+(`/embed/<id>`), the batch files `root.bin` and `root.bin.ots` when opened as links rather than
+fetched by the site, and lookups made with VeilCore SDK (`veilcore-records` on npm) versions
+before 0.19.0; 0.19.0 (published 10 December 2026) sends them through `/call`. The partner
+kit's check (the `partner-kit check` command, the record field partners copy onto their forms,
+and the MCP server) sends its lookups through `/call` too; a copy built before that change still
+asks by address. Railway still sees the IP address, time and size of each `/call`.
 
 **Before sealing.** Text saved before records were locked was removed on 18 October 2026, and
 the key to the backups made before then was destroyed the same day.
 
 **Backups.** Daily, the database is gzipped, encrypted with `age` to the operator's public key
 and uploaded to Backblaze B2 under a new name; lab report files (already locked) go too
-(`backup.mjs`). The bucket is set up with Object Lock, 30 days, compliance mode (README "Off-site
-backups"). How long copies are kept after the lock is not set (question 5). A deleted record
-stays in earlier backups until they are removed.
+(`backup.mjs`). The bucket has encryption on and Object Lock with a default of 30 days (README
+"Off-site backups"), so no copy can be deleted sooner. Its lifecycle rule hides a file 180 days
+after upload and deletes it 1 day after hiding, so each daily backup, and each lab report's
+copy in the bucket, is removed about 181 days after it was uploaded. A deleted record therefore
+stays in earlier backups for up to 181 days and is then gone from them too. A lab report's
+bucket copy lasts as long as the registry keeps the file (180 days). Until 9 December 2026 the
+bucket was set to keep all versions, so copies were kept without limit; the rule set that day
+also removes the older ones as they pass 180 days. The registry, sponsor and relay run on
+Railway in US West (California), and Railway keeps no volume backups: the Backblaze bucket (endpoint `s3.us-east-005.backblazeb2.com`) is
+the only backup. Only the maintainer has logins to Railway and Backblaze. The region, the
+Object Lock default and the lifecycle rule were confirmed by the maintainer on the live
+dashboards on 9 December 2026 (questions 5, 7 and 19).
 
 ### What is public, for good
 
@@ -201,7 +236,7 @@ sponsor. Royalties in NIGHT are not on veilcore.org and not on the page.
 | Service | Does | Gets |
 |---|---|---|
 | Vercel | Hosts the site | IP address, pages and files loaded (a check page's address carries the record ID and proof code); request logs |
-| Railway | Runs the registry, fee sponsor and indexer relay (on mainnet every chain read of the app goes through the relay) | IP address and requests (a check names the record ID); the registry's data at rest; request logs |
+| Railway | Runs the registry, fee sponsor and indexer relay (on mainnet every chain read of the app goes through the relay) | IP address and requests (a check names the record ID, in the request body since the site sends lookups to `POST /call`, so the request log's path shows only `/call`: `bboard-ui/src/veilcore/registry-via-body.ts`); the registry's data at rest; request logs |
 | Blockfrost | Indexer and node for the fee sponsor and relay | Transactions the sponsor sends, the relay's queries; from our service, never the visitor's address (`sponsor/src/indexer-relay.ts` forwards no client headers) |
 | Midnight | The public network | Public transactions |
 | OpenTimestamps calendars | `a.pool.opentimestamps.org`, `b.pool.opentimestamps.org`, `a.pool.eternitywall.com`, `ots.btc.catallaxy.com` | Batch roots, from the registry |
@@ -224,14 +259,58 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
   Settings) holds the keys.
 - **Delete**: "Delete this record" (`DELETE /api/records`, registry 17 Nov 2026) removes the
   record's body, locked copy, sharing choices and license lines; "Stop saving with VeilCore"
-  deletes the account copy and every slot. Anything else by email with the IDs.
+  deletes the account copy and every slot. Anything else by email with the IDs. Exception: within
+  14 days of a change of locks, the record stays, sealed, in that change's snapshot until the 14
+  days end. Deleting it from the snapshot too was considered and not done: a leaver who changed
+  the locks first could then delete records beyond the operator's reversal.
 - **What stays**: anything on Midnight or Bitcoin; the record's tombstone (ID, holder key digest,
-  proof code, deletion time: `tombstones.js`); `fingerprint_holders`; parent links and obligations already recorded; lab
-  signatures; earlier backups until removed; copies others hold.
+  proof code, deletion time: `tombstones.js`); a deleted agreement's tombstone (ID, holder key
+  digest, deletion time: `license_tombstones`); `fingerprint_holders`; the log of changed locks (`holder_move_log`); parent links and obligations already recorded; lab
+  signatures; earlier backups for up to 181 days; copies others hold.
 - **Correct**: a sealed record can't change; a correction is a new record pointing to it
   (`docs/corrections.md`).
 - **Ask us**: hunter@veilcore.org, with record IDs (the registry finds records by ID or holder
   key, not by name).
+
+### If you are in Argentina
+
+Added 4 December 2026 (Ley 25.326 and Res. AAIP 14/2018), in all five languages, `m.pp.ar.*`;
+the terms of use got a matching section (`m.terms.ar.*`) and now say the Spanish text governs
+for users in Argentina (`m.terms.governs`, Ley 24.240 and CCyC art. 985: terms a consumer can
+read on their own).
+
+- **Who is responsible** (art. 6): "VeilCore's founders", as "Who we are" says, with
+  hunter@veilcore.org. Art. 6 also asks for the responsible party's domicile: there is none to
+  give until the company exists (question 21).
+- **What data, what for, voluntary** (art. 6): points to the tables above; use limited to
+  dating, keeping, showing what the holder chooses and limiting abuse (the registry's in-memory
+  rate limits: `m.pp.server.logs`).
+- **No health data**: a plain line. Nothing in the code reads or asks for health data; the
+  authority pack's patient count is never saved or sent (`AuthorityPackPage.tsx`).
+- **Abroad** (art. 12): names only what the code uses on veilcore.org. Railway (registry,
+  sponsor, relay; the services run in the US, California) and Backblaze B2 (backups, `backup.mjs`;
+  bucket region us-east-005) "store it in the United States", as the founders confirmed on
+  3 Dec 2026 and the maintainer read off the Railway (US West, California) and Backblaze
+  dashboards on 9 Dec 2026. Vercel (site and `keys.veilcore.org`) and DigiCert (a timestamp authority,
+  `config/tsa-pins.json`) are named as US companies only: Vercel's region is not confirmed.
+  Email to hunter@veilcore.org is held by Google (Google Workspace), also a US company, now a
+  row in "Who else handles data". FreeTSA, mempool.space and blockstream.info are in the table
+  and "may also be outside Argentina": their country is not stated. Hugging Face is not named:
+  Ask's model download is off on veilcore.org (above).
+- **Basis for the transfer** (art. 12): the US is not on the AAIP's adequacy list (Disp. 60/2016,
+  Res. AAIP 34/2019). The page says the basis is the person's consent ("use VeilCore only if you
+  agree"), and that an Argentine organisation responsible for data it keeps in VeilCore can ask
+  for a written agreement with the Convention 108 model clauses (Res. AAIP 188/2026, B.O.
+  25 Nov 2026). Question 22.
+- **Rights and answer times**: access within 10 calendar days (art. 14 inc. 2), correction or
+  deletion within 5 working days (art. 16 inc. 2); access free of charge; what is already in the
+  encrypted backups from before a request stays for up to 181 days, until those backups are
+  removed. "What data"
+  also says that wrong data makes a wrong dated record, corrected by sealing a new one (art. 4,
+  accuracy).
+- **The AAIP notice**: Res. AAIP 14/2018 art. 3, word for word in Spanish
+  (`PrivacyPolicy.tsx` `AAIP_LEGEND`), on every language's page, with a line in the reader's
+  language saying what it is.
 
 ### Changes to this policy
 
@@ -256,7 +335,7 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
   - **Holder keys.** The registry stores a digest of each (`h1:` + SHA-256), with every proof
     code the key has held and when. It is a stable identifier for one person's records.
   - **IP addresses.** Seen by the registry, the fee sponsor and the relay (rate limits in memory
-    only), and kept in Vercel's and Railway's request logs for their periods.
+    only), and kept in Vercel's request logs for its period and in Railway's for 90 days.
   - **Names typed into records** (breeder, witness, recipient, the other party to a licence), the
     asker's name on a prove request, lab contact names and a licence invite's label (question 4).
     Most of these are locked; the ones the registry can read are listed above.
@@ -293,17 +372,22 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
    users. Lawful basis? Notice to them?
 5. **Retention.** Lab reports (180 days), prove requests (7 days), license invites (30 days)
    and empty deals (7 days) have set periods. What periods should we set for records of people
-   who stop using VeilCore, lab codes and sample details, deal messages, and backups after
-   their 30-day lock? Can a backup lock period override a deletion request?
+   who stop using VeilCore, lab codes and sample details, and deal messages? Can a backup lock
+   period override a deletion request? **Answered in part, 9 December 2026:** backups now have
+   a set period. Each copy is removed about 181 days after it was made (30-day lock, then the
+   bucket's lifecycle rule), so a deleted record leaves the backups within 181 days. Still open:
+   is 181 days acceptable, and the other periods above.
 6. **Deletion limits.** Is our answer to a deletion request (server copy deleted; a tombstone
    with ID, proof code and time kept; anchors, proofs, published signatures and locked backups
    kept) acceptable under GDPR Article 17, the CCPA, Japan's APPI and Switzerland's FADP, and how
    must we say it?
-7. **Where the servers are.** Which regions do Vercel, Railway, Blockfrost and Backblaze use
-   for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
+7. **Where the servers are.** **Answered for Railway and Backblaze, 9 December 2026:** Railway
+   runs the registry, sponsor and relay in US West (California), and the Backblaze B2 bucket's
+   endpoint is `s3.us-east-005.backblazeb2.com`; both read off the live dashboards. Still open: Which regions do Vercel and Blockfrost use for us? Are transfers out of the EU, UK, Japan or Switzerland covered (standard
    contractual clauses or similar)? Do we have each provider's data processing terms?
-8. **Provider logs.** Vercel and Railway log addresses and requests. For how long, and must
-   we name that period on the page?
+8. **Provider logs.** Vercel and Railway log addresses and requests. Railway keeps them 90 days
+   and can't turn them off or delete them early; Vercel's period depends on its plan. Must we
+   name these periods on the privacy page (it says only that the hosts keep request logs)?
 9. **The record's name** is locked and travels in the holder's check links (after the #) and,
    if ticked, on a QR label; showing it on the public check page is opt-in. A forwarded link or
    a label carries the name too. Is that clear enough?
@@ -324,11 +408,23 @@ Not on the published page yet; for the lawyer to confirm before it goes there.
 17. **Payment partners.** Their receipts (amount, currency, account paid) are readable by anyone
     holding the statement's fingerprint. Is that the right default, and what must the page say
     before a payment feature of VeilCore's own is turned on?
-18. **What a deletion keeps.** Each deleted record leaves a tombstone with the holder key's
+18. **What a deletion keeps.** Each deleted record or agreement leaves a tombstone with the holder key's
     digest, and every proof code a holder key held stays tied to it for good, to stop takeovers.
     Is that a legitimate interest that survives an erasure request?
-19. **Backblaze Object Lock.** The page says the bucket locks each copy for 30 days. Confirm the
-    real bucket's setting before publishing.
+19. **Backblaze Object Lock.** **Answered, 9 December 2026:** the real bucket has Object Lock on
+    with a default of 30 days and encryption enabled, as the page says (read off the Backblaze
+    dashboard). The page now also gives the lifecycle rule: each copy removed 181 days after
+    upload.
 20. **Rights wording.** The page says how to ask for access, deletion and correction by email.
     Must it name a supervisory authority, a response deadline, or the right to object and to
     portability in those words?
+21. **Argentina: the responsible party's domicile.** Ley 25.326 art. 6 asks for the identity and
+    domicile of whoever is responsible for the database. The page names VeilCore's founders and
+    an email address only. Once the company exists, add its legal name and address (and decide
+    whether a local representative is needed under any reform then in force).
+22. **Argentina: the basis for sending data to the US.** The page relies on consent ("use
+    VeilCore only if you agree") and offers organisations the Res. AAIP 188/2026 model clauses.
+    Is consent by use "express" enough under Ley 25.326 art. 12 and Decreto 1558/2001, or does
+    VeilCore need a tick box before a first save for people in Argentina (a product change,
+    under the complexity budget)? Which module of the clauses fits an association that is
+    itself responsible for its data?
