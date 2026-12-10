@@ -71,6 +71,10 @@ export const document = {
     'The holder’s own statement. The record’s own date is the day it was sealed, not this one.',
   'app.doc.k.productForm': 'Product form',
   'app.doc.k.planVersion': 'Cultivation plan version',
+  'app.doc.k.planted': 'Planting date',
+  'app.doc.k.material': 'Planted from',
+  'app.doc.k.materialFrom': 'Planting material from',
+  'app.doc.k.materialLot': 'Planting material lot or label',
   'app.doc.fileSize': '{size} bytes',
   'app.doc.share.title': 'Prove you had this file',
   'app.doc.share.text':
@@ -312,7 +316,7 @@ export const document = {
   'app.doc.chain.note.site': 'Site',
   'app.doc.chain.note.variety': 'Variety',
   'app.doc.chain.more.harvest-lot': 'Harvest date and product form (optional)',
-  'app.doc.chain.more.grow-batch': 'Cultivation plan version (optional)',
+  'app.doc.chain.more.grow-batch': 'What was planted, when, and the plan version (optional)',
   'app.doc.chain.f.harvested': 'Harvest date',
   'app.doc.chain.f.harvestedHelp':
     'The day it was harvested, as you state it. It goes in the notes. It can’t be after today: the record’s own date is the day you seal it.',
@@ -328,6 +332,23 @@ export const document = {
   'app.doc.chain.form.extract': 'Extract',
   'app.doc.chain.form.seed': 'Seed',
   'app.doc.chain.form.other': 'Other',
+  'app.doc.chain.f.planted': 'Planting date',
+  'app.doc.chain.f.plantedHelp':
+    'The day the seeds, cuttings or seedlings went in. Your own statement; it goes in the notes.',
+  'app.doc.chain.f.material': 'Planted from',
+  'app.doc.chain.f.materialHelp': 'Seeds, cuttings or seedlings. It goes in the notes.',
+  'app.doc.chain.f.materialOther': 'What it was',
+  'app.doc.chain.f.materialFrom': 'Where it came from',
+  'app.doc.chain.f.materialFromHelp':
+    'Your own mother plants, or who supplied it and their registration number, as their paperwork shows it. It goes in the notes.',
+  'app.doc.chain.f.materialLot': 'Lot number or label',
+  'app.doc.chain.f.materialLotHelp':
+    'As printed on the packet, tag or delivery note, so this batch can be traced back to it. It goes in the notes.',
+  'app.doc.chain.prop.seeds': 'Seeds',
+  'app.doc.chain.prop.cuttings': 'Cuttings',
+  'app.doc.chain.prop.seedlings': 'Seedlings',
+  'app.doc.chain.prop.other': 'Other',
+  'app.doc.chain.need.planted': 'The planting date can’t be after today, the day this record is sealed.',
   'app.doc.chain.need.harvested': 'The harvest date can’t be after today, the day this record is sealed.',
   'app.doc.chain.titleFor.grow-batch': 'Grow batch {id}',
   'app.doc.chain.titleFor.harvest-lot': 'Harvest lot {id}',

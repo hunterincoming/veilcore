@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- A grow batch can say what it was planted from and when: the planting date, seeds, cuttings or
+  seedlings, where they came from (your own mother plants, or the supplier and their
+  registration number) and their lot number or label. All optional, under the batch's "more"
+  fold, sealed in the notes like the plan version, and shown on the record's page, a check page
+  and the pack. For Argentina's hemp rules (ARICCAME Res. 69/2026 art. 78 and Anexo V), which
+  ask for the origin of the propagation material used. All five languages. Not yet run on
+  mainnet (docs/document-chain.md).
 - docs/device-only-records.md, "What is sent": the site's reads of a record's evidence and proof
   have gone in the body of `POST /call` since the 5 December release, not in the address; and the
   registry's host does log each request for 90 days, though the registry keeps no log of its

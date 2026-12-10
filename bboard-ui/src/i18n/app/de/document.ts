@@ -71,6 +71,10 @@ export const document = {
     'Die eigene Angabe des Inhabers. Das Datum des Datensatzes ist der Tag, an dem er versiegelt wurde, nicht dieses.',
   'app.doc.k.productForm': 'Produktform',
   'app.doc.k.planVersion': 'Version des Anbauplans',
+  'app.doc.k.planted': 'Pflanzdatum',
+  'app.doc.k.material': 'Gepflanzt aus',
+  'app.doc.k.materialFrom': 'Herkunft des Pflanzmaterials',
+  'app.doc.k.materialLot': 'Charge oder Etikett des Pflanzmaterials',
   'app.doc.fileSize': '{size} Byte',
   'app.doc.share.title': 'Belegen, dass Sie diese Datei hatten',
   'app.doc.share.text':
@@ -322,7 +326,7 @@ export const document = {
   'app.doc.chain.note.site': 'Standort',
   'app.doc.chain.note.variety': 'Sorte',
   'app.doc.chain.more.harvest-lot': 'Erntedatum und Produktform (optional)',
-  'app.doc.chain.more.grow-batch': 'Version des Anbauplans (optional)',
+  'app.doc.chain.more.grow-batch': 'Was gepflanzt wurde, wann, und die Version des Anbauplans (optional)',
   'app.doc.chain.f.harvested': 'Erntedatum',
   'app.doc.chain.f.harvestedHelp':
     'Der Tag der Ernte, nach Ihrer Angabe. Es kommt in die Notizen. Es darf nicht nach heute liegen: Das Datum des Datensatzes ist der Tag, an dem Sie ihn versiegeln.',
@@ -338,6 +342,24 @@ export const document = {
   'app.doc.chain.form.extract': 'Extrakt',
   'app.doc.chain.form.seed': 'Saatgut',
   'app.doc.chain.form.other': 'Sonstige',
+  'app.doc.chain.f.planted': 'Pflanzdatum',
+  'app.doc.chain.f.plantedHelp':
+    'Der Tag, an dem Samen, Stecklinge oder Jungpflanzen gesetzt wurden. Ihre eigene Angabe; sie kommt in die Notizen.',
+  'app.doc.chain.f.material': 'Gepflanzt aus',
+  'app.doc.chain.f.materialHelp': 'Samen, Stecklinge oder Jungpflanzen. Es kommt in die Notizen.',
+  'app.doc.chain.f.materialOther': 'Was es war',
+  'app.doc.chain.f.materialFrom': 'Woher es kam',
+  'app.doc.chain.f.materialFromHelp':
+    'Von Ihren eigenen Mutterpflanzen, oder wer es geliefert hat und dessen Registriernummer, wie in dessen Unterlagen. Es kommt in die Notizen.',
+  'app.doc.chain.f.materialLot': 'Chargennummer oder Etikett',
+  'app.doc.chain.f.materialLotHelp':
+    'Wie auf Packung, Etikett oder Lieferschein gedruckt, damit sich diese Charge darauf zurückführen lässt. Es kommt in die Notizen.',
+  'app.doc.chain.prop.seeds': 'Samen',
+  'app.doc.chain.prop.cuttings': 'Stecklinge',
+  'app.doc.chain.prop.seedlings': 'Jungpflanzen',
+  'app.doc.chain.prop.other': 'Sonstiges',
+  'app.doc.chain.need.planted':
+    'Das Pflanzdatum darf nicht nach heute liegen, dem Tag, an dem dieser Datensatz versiegelt wird.',
   'app.doc.chain.need.harvested':
     'Das Erntedatum darf nicht nach heute liegen, dem Tag, an dem dieser Datensatz versiegelt wird.',
   'app.doc.chain.titleFor.grow-batch': 'Anbaucharge {id}',

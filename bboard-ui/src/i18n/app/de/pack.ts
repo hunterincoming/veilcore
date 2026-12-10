@@ -96,6 +96,10 @@ export const pack = {
   'app.pack.doc.plan': 'Anbauplan: {plan}',
   'app.pack.doc.harvested': 'Erntedatum laut Angabe: {date}',
   'app.pack.doc.form': 'Produktform: {form}',
+  'app.pack.doc.planted': 'Pflanzdatum laut Angabe: {date}',
+  'app.pack.doc.material': 'Gepflanzt aus: {material}',
+  'app.pack.doc.materialFrom': 'Herkunft des Pflanzmaterials: {from}',
+  'app.pack.doc.materialLot': 'Charge oder Etikett des Pflanzmaterials: {lot}',
   'app.pack.doc.chromatography': '5. Chromatographiebericht je Erntelos',
   'app.pack.doc.chromatographyHelp':
     'Ein Laborbericht oder Analysezertifikat, als VeilCore-Eintrag zum Los versiegelt. Seine Zahlen werden nur gezeigt, wenn die Signatur eines Labors darauf geprüft ist und das Labor benannt ist.',
