@@ -19,7 +19,8 @@
 // Finding that dictionary means reading back from the /ByteRange, which a crafted file can make
 // slow (strings never closed, thousands of /ByteRange texts). So the dictionary must lie within
 // 64 KB of the /ByteRange and the gap on either side, and the bytes read for all of them together
-// share one budget with decoding each gap's hex (once per gap), white space included: four times
+// share one budget with each /ByteRange text found and decoding each gap's hex (once per gap),
+// white space and names included (names compared as bytes, not made into strings): four times
 // the file's size plus 1 MB, at most 32 MB. When it runs out, no signature is found, so nothing is
 // ever shown as signed.
 // SPDX-License-Identifier: Apache-2.0
@@ -57,12 +58,6 @@ const indexOf = (hay: Uint8Array, needle: Uint8Array, from: number): number => {
     return i;
   }
   return -1;
-};
-
-const latin1 = (b: Uint8Array) => {
-  let s = '';
-  for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
-  return s;
 };
 
 const hexValue = (c: number): number =>
@@ -103,6 +98,15 @@ const isDelim = (c: number | undefined) =>
   c === 0x25;
 const NAME_BR = '/ByteRange';
 const NAME_CONTENTS = '/Contents';
+const NAME_SUBFILTER = '/SubFilter';
+/** Whether pdf[start, end) is exactly the name `w`, compared byte by byte. */
+const nameIs = (pdf: Uint8Array, start: number, end: number, w: string): boolean => {
+  if (end - start !== w.length) return false;
+  for (let k = 0; k < w.length; k++) if (pdf[start + k] !== w.charCodeAt(k)) return false;
+  return true;
+};
+/** What each /ByteRange text found costs before anything else is read for it. */
+const MATCH_COST = 128;
 /**
  * How far a signature dictionary may reach before and after its /ByteRange and gap (the gap
  * itself aside), and how many places it may start at.
@@ -200,16 +204,23 @@ const readDict = (
       const start = i;
       i++;
       while (i < limit && !isWs(pdf[i]) && !isDelim(pdf[i])) i++;
-      const nm = String.fromCharCode(...pdf.subarray(start, Math.min(i, start + 130)));
-      if (top && wantSub) subFilter = nm.slice(1);
-      wantSub = top && nm === '/SubFilter';
-      if (top && nm === NAME_BR && last !== '/SubFilter') {
+      charge(from);
+      // Names are compared as bytes; only /SubFilter's value is made into a string.
+      if (top && wantSub) subFilter = String.fromCharCode(...pdf.subarray(start + 1, Math.min(i, start + 66)));
+      const nm = nameIs(pdf, start, i, NAME_BR)
+        ? NAME_BR
+        : nameIs(pdf, start, i, NAME_CONTENTS)
+          ? NAME_CONTENTS
+          : nameIs(pdf, start, i, NAME_SUBFILTER)
+            ? NAME_SUBFILTER
+            : 'name';
+      wantSub = top && nm === NAME_SUBFILTER;
+      if (top && nm === NAME_BR && last !== NAME_SUBFILTER) {
         brCount++;
         byteRange = start;
       }
       if (top && nm === NAME_CONTENTS) contentsCount++;
       last = nm;
-      charge(from);
       continue;
     } else {
       i++;
@@ -254,6 +265,49 @@ export const findSignatures = (pdf: Uint8Array): PdfSignature[] => {
   }
 };
 
+/**
+ * "[a b c d]" right after a /ByteRange, read from the bytes: four integers of at most 12 digits,
+ * white space between (at most 120 bytes in all), and where the "]" ends. Undefined otherwise.
+ */
+const rangeAfter = (pdf: Uint8Array, from: number): [[number, number, number, number], number] | undefined => {
+  const stop = Math.min(pdf.length, from + 120);
+  let i = from;
+  const ws = () => {
+    while (i < stop && isWs(pdf[i])) i++;
+  };
+  ws();
+  if (pdf[i] !== 0x5b) return undefined;
+  i++;
+  const n: number[] = [];
+  for (let k = 0; k < 4; k++) {
+    const start = i;
+    ws();
+    if (k > 0 && i === start) return undefined;
+    const d0 = i;
+    let v = 0;
+    while (i < stop && pdf[i] >= 0x30 && pdf[i] <= 0x39 && i - d0 < 12) v = v * 10 + (pdf[i++] - 0x30);
+    if (i === d0 || (pdf[i] >= 0x30 && pdf[i] <= 0x39)) return undefined;
+    n.push(v);
+  }
+  ws();
+  if (i >= stop || pdf[i] !== 0x5d) return undefined;
+  return [[n[0], n[1], n[2], n[3]], i + 1];
+};
+
+/** The signatures found with a given budget, and what was used; out of budget: `out`. Tests use it. */
+export const signaturesWithin = (
+  pdf: Uint8Array,
+  left: number,
+): { readonly signatures: PdfSignature[]; readonly used: number } | { readonly out: true } => {
+  const budget = { left };
+  try {
+    return { signatures: signaturesIn(pdf, budget), used: left - budget.left };
+  } catch (e) {
+    if (e instanceof OutOfBudget) return { out: true };
+    throw e;
+  }
+};
+
 const signaturesIn = (pdf: Uint8Array, budget: { left: number }): PdfSignature[] => {
   const out: PdfSignature[] = [];
   const seen = new Set<string>();
@@ -263,13 +317,13 @@ const signaturesIn = (pdf: Uint8Array, budget: { left: number }): PdfSignature[]
     at !== -1 && out.length < MAX_SIGNATURES;
     at = indexOf(pdf, BYTE_RANGE, at + 1)
   ) {
-    const after = latin1(pdf.subarray(at + BYTE_RANGE.length, at + BYTE_RANGE.length + 120));
-    const m = /^\s*\[\s*(\d{1,12})\s+(\d{1,12})\s+(\d{1,12})\s+(\d{1,12})\s*\]/.exec(after);
-    if (!m) continue;
-    const [a, b, c, d] = m.slice(1, 5).map(Number);
+    // Every /ByteRange text found is charged, so a file of nothing else runs out quickly.
+    if ((budget.left -= MATCH_COST) < 0) throw new OutOfBudget();
+    const parsed = rangeAfter(pdf, at + BYTE_RANGE.length);
+    if (!parsed) continue;
+    const [[a, b, c, d], end] = parsed;
     if (a !== 0 || b <= 0 || c <= b || d < 0 || c + d > pdf.length) continue;
     // The /ByteRange text itself must be signed: wholly in [0, b) or in [c, c + d).
-    const end = at + BYTE_RANGE.length + m[0].length;
     if (!(end <= b || (at >= c && end <= c + d))) continue;
     const key = `${b}:${c}:${d}`;
     if (seen.has(key)) continue;

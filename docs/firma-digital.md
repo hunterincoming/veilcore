@@ -23,9 +23,9 @@ screens: `components/document/FirmaParts.tsx`.
    The `/ByteRange` that says which bytes are signed must itself be signed (its text inside the
    signed bytes), and must sit at the top level (not in a nested dictionary or an array) of the
    one dictionary whose `/Contents` is exactly the gap, a dictionary that is signed but for the
-   gap and lies within 64 KB of both. Looking for signatures (decoding each gap's hex once, and
-   finding each dictionary, white space included) reads at most four times the file's size plus
-   1 MB, and never more than 32 MB, in all; a file that needs more shows no signature, so a
+   gap and lies within 64 KB of both. Looking for signatures (each `/ByteRange` text found,
+   decoding each gap's hex once, and finding each dictionary, white space and names included)
+   reads at most four times the file's size plus 1 MB, and never more than 32 MB, in all; a file that needs more shows no signature, so a
    crafted file can't freeze the page or come out green. Otherwise someone could move the gap's
    hex inside the signed bytes (into a page's content, hiding part of it) and write a new
    `/ByteRange` after the file describing that rearrangement: the digest would still match

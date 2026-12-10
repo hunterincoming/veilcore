@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { beforeAll, describe, expect, it } from 'vitest';
 import { checkPdfWith, type FirmaResult, type Trust } from './verify';
-import { findSignatures } from './pdf';
+import { findSignatures, signaturesWithin } from './pdf';
 import { signedVersion } from './updates';
 import { firmaTone, viewOfResult } from '../../components/document/FirmaParts';
 import {
@@ -217,24 +217,57 @@ describe('wrapping and ISA against the binding', () => {
     expect(performance.now() - t0).toBeLessThan(2000);
   });
 
-  it('DoS: white space around the gap in an 8 MB file (a 32 MB budget): white space is charged too', () => {
-    // 64 openers, 60 KB of white space, n /ByteRange texts, the gap, 60 KB of white space, then
-    // 8 MB of filler that only makes the budget large. Each try reads ~128 KB, nearly all white
-    // space. With white space free this took about 1 s here (the reviewer saw 4 s on a larger
-    // file); charged, about 0.1 s. The bound sits between, with room for a slower machine.
-    const n = 60;
+  /** The budget findSignatures gives a file of `size` bytes (pdf.ts scanBudget). */
+  const budgetFor = (size: number) => Math.min(32 * 1024 * 1024, 4 * size + 1024 * 1024);
+  const timed = (f: Uint8Array, ms = 2000) => {
+    const t0 = performance.now();
+    expect(findSignatures(f)).toEqual([]);
+    expect(performance.now() - t0).toBeLessThan(ms);
+  };
+  const brFor = (b: number, c: number, d: number) =>
+    `/ByteRange [0 ${String(b).padStart(9, '0')} ${String(c).padStart(9, '0')} ${String(d).padStart(9, '0')}] `;
+
+  it('white space is charged: a dictionary search through 120 KB of it runs out of a 1 MB budget', () => {
+    // 64 openers, 60 KB of white space, one /ByteRange, the gap, 60 KB of white space. Each of the
+    // 64 tries reads ~120 KB, nearly all white space (~7.7 MB in all); everything else is ~20 KB.
     const gapHex = `<${'11'.repeat(32)}>`;
     const ws = ' '.repeat(60_000);
     const head = '%PDF-1.7\n' + '<< '.repeat(64) + ws;
-    const brLen = `/ByteRange [0 ${'0'.repeat(9)} ${'0'.repeat(9)} ${'0'.repeat(9)}] `.length;
-    const b = head.length + n * brLen;
+    const b = head.length + brFor(0, 0, 0).length;
     const c = b + gapHex.length;
-    const tail = ws + 'a'.repeat(8 * 1024 * 1024) + '\n%%EOF\n';
-    const br = `/ByteRange [0 ${String(b).padStart(9, '0')} ${String(c).padStart(9, '0')} ${String(tail.length).padStart(9, '0')}] `;
-    const f = latin1Bytes(head + br.repeat(n) + gapHex + tail);
-    const t0 = performance.now();
-    expect(findSignatures(f)).toEqual([]);
-    expect(performance.now() - t0).toBeLessThan(600);
+    const tail = ws + '\n%%EOF\n';
+    const f = latin1Bytes(head + brFor(b, c, tail.length) + gapHex + tail);
+    expect(signaturesWithin(f, 1_000_000)).toEqual({ out: true });
+    timed(f);
+  });
+
+  it('names cost what they read: a run of bare "/" or "/a" around the gap in an 8.5 MB file', () => {
+    for (const unit of ['/', '/a']) {
+      const gapHex = `<${'11'.repeat(32)}>`;
+      const names = unit.repeat(Math.floor(60_000 / unit.length));
+      const head = '%PDF-1.7\n' + '<< '.repeat(64) + names;
+      const b = head.length + brFor(0, 0, 0).length;
+      const c = b + gapHex.length;
+      const tail = names + 'a'.repeat(8 * 1024 * 1024) + '\n%%EOF\n';
+      // Names made into strings took ~0.8 s here (3.1 s for the reviewer); compared as bytes ~0.08 s.
+      timed(latin1Bytes(head + brFor(b, c, tail.length) + gapHex + tail), 500);
+    }
+  });
+
+  it('every /ByteRange text found is charged: 50 MB of bare /ByteRange runs out of budget at once', () => {
+    const unit = latin1Bytes('/ByteRange');
+    const f = new Uint8Array(50 * 1000 * 1000);
+    f.set(latin1Bytes('%PDF-1.7\n'));
+    for (let p = 9; p + unit.length <= f.length; p += unit.length) f.set(unit, p);
+    expect(signaturesWithin(f, budgetFor(f.length))).toEqual({ out: true });
+    timed(f);
+    // And far-away /ByteRange texts with ranges that can't be theirs, 20 MB of them.
+    const br = latin1Bytes(brFor(10, 20, 5));
+    const g = new Uint8Array(20 * 1000 * 1000);
+    g.set(latin1Bytes('%PDF-1.7\n'));
+    for (let p = 9; p + br.length <= g.length; p += br.length) g.set(br, p);
+    expect(signaturesWithin(g, budgetFor(g.length))).toEqual({ out: true });
+    timed(g);
   });
 
   it('DoS: the same, with the /ByteRange texts right before the gap: the budget runs out, no signature', () => {
