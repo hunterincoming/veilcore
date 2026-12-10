@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { viaCall } from '../../record-check/test/via-call';
 import { PROTOCOL_VERSIONS, handle, handleLine, type Response } from '../src/server';
 import { DOCUMENT_PROFILE, MAX_BATCH, MAX_DOCUMENT_FILES, TOOLS, draftLink } from '../src/tools';
 
@@ -214,13 +215,15 @@ describe('check_record', () => {
   const ID = `VEIL-${'A'.repeat(32)}`;
   it('asks only the registry, only the record’s public routes, and says what it found', async () => {
     const asked: string[] = [];
-    const fetch = (async (url: string | URL) => {
+    const sent: string[] = [];
+    // The registry, with POST /call as the real one has it (record-check/test/via-call.ts).
+    const fetch = viaCall(async (url: string | URL) => {
       asked.push(String(url));
       return new Response(JSON.stringify({ found: false }), {
         status: 404,
         headers: { 'content-type': 'application/json' },
       });
-    }) as typeof globalThis.fetch;
+    }, sent) as typeof globalThis.fetch;
     const r = resultOf(
       await call(
         'check_record',
@@ -238,6 +241,8 @@ describe('check_record', () => {
     expect(r.structuredContent?.missing).toContain('the registry does not have this record');
     expect(asked.length).toBeGreaterThan(0);
     for (const u of asked) expect(u.startsWith('https://registry.test/')).toBe(true);
+    // Asked through /call: the record ID is in no address the registry's host logs.
+    expect(sent).toEqual(['POST /call']);
   });
 
   it('acceptable only when nothing contradicts the record AND its date was checked on Midnight (S2)', async () => {
@@ -255,7 +260,7 @@ describe('check_record', () => {
     };
     const proof = { ...batch.proofs[fp], anchor };
     const registry = (inBatch: boolean) =>
-      (async (url: string | URL) => {
+      viaCall(async (url: string | URL) => {
         const u = new URL(String(url));
         const json = (body: unknown, status = 200) =>
           new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

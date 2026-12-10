@@ -36,6 +36,14 @@ import {
   type RecordCheck,
 } from '../src/index';
 import { checkRecord, onChainChecker } from '../src/node';
+import {
+  callAccepts,
+  forgetRegistries,
+  NO_CALL_MEMORY_MS,
+  registryGet,
+  VIA_BODY_GET_ROUTES,
+} from '../src/registry-call';
+import { viaCall } from './via-call';
 import { askHidden, asText, exitCodeOf, main, type HiddenInput } from '../src/cli';
 
 const NOW = Date.parse('2026-10-15T12:00:00Z');
@@ -147,10 +155,15 @@ type Answers = {
   attestations?: unknown[];
 };
 
-/** A stand-in registry: the three public routes, and the URLs it was asked. */
+/**
+ * A stand-in registry: the three public routes, behind POST /call as the real registry has
+ * them (test/via-call.ts). `asked` is the routes asked (through /call or not); `requests` is
+ * every address actually requested.
+ */
 const registry = (a: Answers = {}) => {
   const asked: string[] = [];
-  const fetch = (async (url: string | URL) => {
+  const requests: string[] = [];
+  const byAddress = (async (url: string | URL) => {
     const u = new URL(String(url));
     asked.push(u.pathname + u.search);
     const reply = (status: number, body: unknown) =>
@@ -175,7 +188,7 @@ const registry = (a: Answers = {}) => {
     }
     return reply(404, { error: 'not found' });
   }) as typeof globalThis.fetch;
-  return { fetch, asked };
+  return { fetch: viaCall(byAddress, requests), asked, requests, byAddress };
 };
 
 const run = (link: string, a: Answers = {}, extra: Parameters<typeof checkCore>[1] = {}) => {
@@ -1047,6 +1060,192 @@ describe('onChainChecker (wired to @veilcore/contracts checkBatchAnchor)', () =>
     expect(await onChainChecker({}, fake({ accepted: true }))({ ...at, network: 'preview' })).toMatchObject({
       status: 'not-checked',
     });
+  });
+});
+
+// Security audit, 4 Dec 2026: the registry's host logs each address beside the asker's IP for
+// 90 days. The check asks through POST /call (src/registry-call.ts) with the SDK's rules.
+describe('lookups go through POST /call: the record ID and proof code stay out of addresses', () => {
+  afterEach(() => {
+    forgetRegistries();
+    vi.useRealTimers();
+  });
+  const namesRecord = (requests: string[]) =>
+    requests.some((u) => u.includes(ID) || u.includes(FP) || u.toLowerCase().includes(FP.toLowerCase()));
+
+  /** The registry, with POST /call answering as `call` says: 'yes', or { status, marked }. */
+  const withCall = (call: 'yes' | { status: number; marked: boolean } | 'down', a: Answers = {}) => {
+    const r = registry(a);
+    const requests: string[] = [];
+    const fetch = (async (url: string | URL, init?: RequestInit) => {
+      const u = new URL(String(url));
+      requests.push(`${init?.method ?? 'GET'} ${u.pathname}${u.search}`);
+      if (u.pathname === '/call') {
+        if (call === 'yes') return r.fetch(url, init);
+        if (call === 'down') throw new TypeError('fetch failed');
+        return new Response('{}', { status: call.status, headers: call.marked ? { 'x-veilcore-via-body': '1' } : {} });
+      }
+      return r.byAddress(url, init);
+    }) as typeof globalThis.fetch;
+    return { fetch, requests, asked: r.asked, set: (c: typeof call) => (call = c) };
+  };
+  const check = (fetch: typeof globalThis.fetch) =>
+    checkCore(LINK, { registry: REG, fetch, now: NOW }).then(
+      (c) => c,
+      (e: unknown) => e,
+    );
+
+  it('with /call, every lookup goes through it, and the answer is the same as by address', async () => {
+    const via = withCall('yes');
+    const c = await check(via.fetch);
+    expect(via.requests).toEqual(['POST /call', 'POST /call', 'POST /call']);
+    expect(namesRecord(via.requests)).toBe(false);
+    expect(via.asked.map((p) => p.split('?')[0])).toEqual([
+      `/verify/${ID}`,
+      `/proof/${FP}`,
+      `/attestations/subject/${FP}`,
+    ]);
+    forgetRegistries();
+    const old = withCall({ status: 404, marked: false });
+    const same = (x: unknown) => ({ ...(x as RecordCheck), checkedAt: '' });
+    expect(same(await check(old.fetch))).toEqual(same(c));
+  });
+
+  it('sends only what a browser sends without a pre-flight, and nothing that identifies the asker', async () => {
+    const seen: RequestInit[] = [];
+    const r = registry();
+    await checkCore(LINK, {
+      registry: REG,
+      now: NOW,
+      fetch: (async (url: string | URL, init?: RequestInit) => (
+        seen.push(init ?? {}),
+        r.fetch(url, init)
+      )) as typeof fetch,
+    });
+    for (const init of seen) {
+      expect(init.method).toBe('POST');
+      expect(init.headers).toEqual({ accept: 'application/json', 'content-type': 'text/plain' });
+      expect(init.credentials).toBe('omit');
+      expect(init.referrerPolicy).toBe('no-referrer');
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+    expect(JSON.parse(seen[0].body as string)).toEqual({ method: 'GET', path: `/verify/${ID}` });
+  });
+
+  for (const status of [404, 405, 501]) {
+    it(`an unmarked ${status} from /call is a registry without /call: asked by address, and remembered`, async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const old = withCall({ status, marked: false });
+      const c = await check(old.fetch);
+      expect((c as RecordCheck).recordExists).toBe(true);
+      expect(old.requests).toEqual([
+        'POST /call',
+        `GET /verify/${ID}`,
+        `GET /proof/${FP}`,
+        `GET /attestations/subject/${FP}?limit=100`,
+      ]);
+      // The next check goes straight by address; after ten minutes /call is tried again.
+      old.requests.length = 0;
+      old.set('yes');
+      await check(old.fetch);
+      expect(old.requests[0]).toBe(`GET /verify/${ID}`);
+      vi.advanceTimersByTime(NO_CALL_MEMORY_MS);
+      old.requests.length = 0;
+      await check(old.fetch);
+      expect(old.requests).toEqual(['POST /call', 'POST /call', 'POST /call']);
+    });
+  }
+
+  for (const [status, marked] of [
+    [404, true],
+    [405, true],
+    [501, true],
+    [429, true],
+    [429, false],
+    [413, true],
+    [500, false],
+    [502, false],
+    [503, false],
+    [400, true],
+    [403, false],
+  ] as const) {
+    it(`${status} from /call (${marked ? 'marked' : 'unmarked'}) is the answer: never re-sent by address`, async () => {
+      const via = withCall({ status, marked });
+      const c = await check(via.fetch);
+      if (status === 404) expect((c as RecordCheck).recordExists).toBe(false);
+      else expect(c).toBeInstanceOf(RegistryError);
+      if (status === 429) expect((c as Error).message).toMatch(/limiting requests/);
+      expect(namesRecord(via.requests)).toBe(false);
+      expect(via.requests).toEqual(['POST /call']);
+      // /call stays on for the next check.
+      via.set('yes');
+      via.requests.length = 0;
+      expect((await check(via.fetch)) as RecordCheck).toMatchObject({ recordExists: true });
+      expect(via.requests[0]).toBe('POST /call');
+    });
+  }
+
+  it('a network error on /call (in a browser, also a 404 with no CORS headers) is not re-sent by address', async () => {
+    const via = withCall('down');
+    const c = await check(via.fetch);
+    expect(c).toBeInstanceOf(RegistryError);
+    expect((c as Error).message).toMatch(/did not answer/);
+    expect(via.requests).toEqual(['POST /call']);
+    via.set('yes');
+    via.requests.length = 0;
+    await check(via.fetch);
+    expect(via.requests[0]).toBe('POST /call');
+  });
+
+  it('a failed proof or signature lookup through /call is not re-sent by address either', async () => {
+    const r = registry();
+    const requests: string[] = [];
+    const fetch = (async (url: string | URL, init?: RequestInit) => {
+      const u = new URL(String(url));
+      requests.push(`${init?.method ?? 'GET'} ${u.pathname}`);
+      if (u.pathname !== '/call') return r.byAddress(url, init);
+      const { path } = JSON.parse(init?.body as string) as { path: string };
+      if (path.startsWith('/proof/')) return new Response('', { status: 502 });
+      if (path.startsWith('/attestations/')) throw new TypeError('fetch failed');
+      return r.fetch(url, init);
+    }) as typeof globalThis.fetch;
+    const c = await checkCore(LINK, { registry: REG, fetch, now: NOW });
+    expect(c.recordExists).toBe(true);
+    expect(requests).toEqual(['POST /call', 'POST /call', 'POST /call']);
+  });
+
+  it('only what /call takes is sent to it: the registry’s own list and test', () => {
+    // veilcore-api via-body.js VIA_BODY_ROUTES (GET) and viaBodyTarget, copied.
+    expect(VIA_BODY_GET_ROUTES).toHaveLength(22);
+    for (const p of [
+      `/verify/${ID}`,
+      `/verify/${ID}?show=lab`,
+      `/proof/${FP}`,
+      `/attestations/subject/${FP}?limit=100`,
+    ])
+      expect(callAccepts(p), p).toBe(true);
+    for (const p of [
+      '/verify/a%2Fb',
+      '/verify/..',
+      '/verify/a/b',
+      '/verify/a#b',
+      'verify/a',
+      '//verify/a',
+      '/health',
+      '',
+    ])
+      expect(callAccepts(p), p).toBe(false);
+  });
+
+  it('a lookup /call would refuse goes by address, as before, and never to /call', async () => {
+    const sent: string[] = [];
+    const fetch = (async (url: string | URL) => (
+      sent.push(String(url)),
+      new Response('{}')
+    )) as typeof globalThis.fetch;
+    await registryGet(fetch, REG, '/verify/a%2Fb');
+    await registryGet(fetch, REG, '/health');
+    expect(sent).toEqual([`${REG}/verify/a%2Fb`, `${REG}/health`]);
   });
 });
 

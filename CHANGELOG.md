@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Partner kit: checking a record (the `partner-kit check` command, the record field partners put
+  on their forms, and the MCP server) no longer puts the record ID or proof code in the web
+  address the registry's host logs beside the asker's IP address. Each lookup goes in the body
+  of `POST /call`, with the same rules as the VeilCore SDK: by address only to a registry that
+  has no `/call`, and never after a refusal or a failed request. The answer is unchanged.
+  docs/privacy-and-data-terms.md and docs/partners/require-a-record.md say so. Nothing on
+  veilcore.org changes.
 - Partner kit: the `partner-kit check` command no longer takes a Blockfrost project id after the
   command, where your computer's command history would keep it. It asks for the id in a hidden
   question, or reads it from a variable (`BLOCKFROST_PROJECT_ID`), refuses

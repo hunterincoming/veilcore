@@ -371,6 +371,17 @@ All are free, need no key, and allow any origin (CORS).
 | `GET /batches`, `/batches/:id/root.bin`, `/batches/:id/root.bin.ots` | Batches, and each batch root's Bitcoin stamp file (OpenTimestamps). |
 | `GET /.well-known/veilcore-registry` | Which network and contract this registry anchors to. |
 
+**The check doesn't put the record in an address.** The registry's host logs every request's
+address beside the asker's IP address (90 days for VeilCore's). So the kit sends its three
+lookups (`/verify`, `/proof`, `/attestations/subject`) in the body of `POST /call`, as `{"method": "GET", "path": "/verify/<id>"}`, and the
+host's log shows only `/call`. The registry answers it exactly as it would the address, and marks
+every answer with the header `X-VeilCore-Via-Body: 1`. A registry with no `/call` (a 404, 405 or
+501 without that header) is asked by address, and for ten minutes after. Any other failure (a
+429, a 502, no answer) is reported as it is and never sent again by address. If you run your own
+registry for `--registry`, either take `/call` the same way or answer it with a plain 404; in a
+browser that 404 needs your usual CORS headers. The host still sees your IP address and the time
+of each request.
+
 Rate limits: 600 reads a minute per client address (per /64 for IPv6); over that, `429`
 for the rest of the minute. One check is three reads.
 

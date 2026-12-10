@@ -183,7 +183,10 @@ Some requests still carry an ID or code in the address: check links opened on ve
 (`POST /transfers/<id>/results`), vault and account-copy saves (`PUT /vault/<id>`,
 `PUT /account-copy/<id>`), a lab's public-key page (`/attesters/<key>`), the embed frame
 (`/embed/<id>`), the batch files `root.bin` and `root.bin.ots` when opened as links rather than
-fetched by the site, and lookups made with the VeilCore SDK. Railway still sees the IP address, time and size of each `/call`.
+fetched by the site, and lookups made with the VeilCore SDK. The partner kit's check (the
+`partner-kit check` command, the record field partners copy onto their forms, and the MCP
+server) sends its lookups through `/call` too; a copy built before that change still asks by
+address. Railway still sees the IP address, time and size of each `/call`.
 
 **Before sealing.** Text saved before records were locked was removed on 18 October 2026, and
 the key to the backups made before then was destroyed the same day.
