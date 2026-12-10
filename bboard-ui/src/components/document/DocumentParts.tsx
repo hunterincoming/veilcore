@@ -15,7 +15,13 @@ import {
   type DocumentType,
 } from '../../veilcore/document-profile';
 import { documentKindOf, type DocumentKind } from '../../veilcore/document-kind';
-import { PRODUCT_FORM_KEY, parseChainDetails, readProductForm } from '../../veilcore/chain-details';
+import {
+  PLANTING_MATERIAL_KEY,
+  PRODUCT_FORM_KEY,
+  parseChainDetails,
+  readPlantingMaterial,
+  readProductForm,
+} from '../../veilcore/chain-details';
 import type { AboutTarget } from '../../veilcore/document-link';
 import { DOCUMENT_CHAIN_ENABLED } from '../../config/network';
 import { recordDateRow } from '../flow/plant-status-words';
@@ -83,6 +89,15 @@ export const productFormWords = (v: string, tr: Translator): string => {
   return seen(r.text);
 };
 
+/** What a grow batch was planted from, in the reader's language: a listed material, "Other" with what was typed, or as written. */
+export const plantingMaterialWords = (v: string, tr: Translator): string => {
+  const r = readPlantingMaterial(v);
+  if ('listed' in r) return tr.t(`app.doc.chain.prop.${PLANTING_MATERIAL_KEY[r.listed]}` as AppKey);
+  if ('other' in r)
+    return r.other ? `${tr.t('app.doc.chain.prop.other')}: ${seen(r.other)}` : tr.t('app.doc.chain.prop.other');
+  return seen(r.text);
+};
+
 /** The document's facts as sealed. Empty ones are left out. */
 export const DocumentFacts: React.FC<{
   /** Shown to a checker: "Issued by" is then the holder's statement, not "your" statement. */
@@ -136,9 +151,37 @@ export const DocumentFacts: React.FC<{
           <Fact label={t('app.doc.k.productForm')}>{productFormWords(details.productForm, tr)}</Fact>
         </Box>
       )}
+      {details.planted && (
+        <Box data-chain-fact="planted">
+          <Fact label={t('app.doc.k.planted')}>{details.planted}</Fact>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+            {t(checker ? 'app.doc.k.harvestedNoteHolder' : 'app.doc.k.harvestedNote')}
+          </Typography>
+        </Box>
+      )}
+      {details.material && (
+        <Box data-chain-fact="material">
+          <Fact label={t('app.doc.k.material')}>{plantingMaterialWords(details.material, tr)}</Fact>
+        </Box>
+      )}
+      {details.materialFrom && (
+        <Box data-chain-fact="materialFrom">
+          <Fact label={t('app.doc.k.materialFrom')}>{seen(details.materialFrom)}</Fact>
+        </Box>
+      )}
+      {details.materialLot && (
+        <Box data-chain-fact="materialLot">
+          <Fact label={t('app.doc.k.materialLot')}>{seen(details.materialLot)}</Fact>
+        </Box>
+      )}
       {details.planVersion && (
         <Box data-chain-fact="planVersion">
           <Fact label={t('app.doc.k.planVersion')}>{seen(details.planVersion)}</Fact>
+        </Box>
+      )}
+      {details.license && (
+        <Box data-chain-fact="license">
+          <Fact label={t('app.doc.k.license')}>{seen(details.license)}</Fact>
         </Box>
       )}
       <Fact label={t('app.doc.k.files')}>

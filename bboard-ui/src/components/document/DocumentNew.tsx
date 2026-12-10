@@ -49,16 +49,28 @@ import { AppHeader } from '../AppHeader';
 import { useT } from '../../i18n/app';
 import type { AppKey } from '../../i18n/app/en';
 import { kindOrTypeWords, typeWords } from './DocumentParts';
-import { DOCUMENT_KINDS, KIND_SCHEMA, kindFromQuery, type DocumentKind } from '../../veilcore/document-kind';
+import {
+  DOCUMENT_KINDS,
+  KIND_SCHEMA,
+  TRANSFER_QUERY,
+  documentKindOf,
+  kindFromQuery,
+  type DocumentKind,
+} from '../../veilcore/document-kind';
+import { lotIdUsedBy } from '../../veilcore/lot-id';
 import { batchSheetFile, batchSheetText, chainNotes } from '../../veilcore/document-chain';
 import {
   CHAIN_DETAIL_MAX,
   PRODUCT_FORMS,
   PRODUCT_FORM_KEY,
   PRODUCT_FORM_OTHER,
+  PLANTING_MATERIALS,
+  PLANTING_MATERIAL_KEY,
   chainDetailNotes,
   harvestDateOk,
   localDay,
+  plantedDateOk,
+  plantingMaterialValue,
   productFormValue,
 } from '../../veilcore/chain-details';
 import { NumbersFields, slotWords } from './NumbersFields';
@@ -101,6 +113,16 @@ export const DocumentNew: React.FC = () => {
   const [formChoice, setFormChoice] = useState('');
   const [formOther, setFormOther] = useState('');
   const [planVersion, setPlanVersion] = useState('');
+  // What a batch was planted from (chain-details.ts): Res. ARICCAME 69/2026 Anexo I art. 78, Anexo V.
+  const [planted, setPlanted] = useState('');
+  const [materialChoice, setMaterialChoice] = useState('');
+  const [materialOther, setMaterialOther] = useState('');
+  const [materialFrom, setMaterialFrom] = useState('');
+  const [materialLot, setMaterialLot] = useState('');
+  // The license a batch or lot is grown under (chain-details.ts): Res. ARICCAME 69/2026 Anexo V arts. 6, 12.
+  const [license, setLicense] = useState('');
+  // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (Res. 69/2026 Anexo I art. 53).
+  const [transferFor, setTransferFor] = useState<{ readonly id: string; readonly lotId: string }>();
   const [sheet, setSheet] = useState<string>();
   // The numbers on it (field-set.ts): a published schema and what was typed into its slots.
   const [schema, setSchema] = useState('');
@@ -133,6 +155,7 @@ export const DocumentNew: React.FC = () => {
   const fromLink = useRef(false);
   const linkKind = kindFromQuery(query.get('kind'));
   const linkAbout = query.get('about');
+  const linkTransfer = query.get('for') === TRANSFER_QUERY;
   useEffect(() => {
     if (fromLink.current || !DOCUMENT_RECORDS_ENABLED || !DOCUMENT_CHAIN_ENABLED) return;
     if (linkAbout && records.length === 0) return; // the records are still loading
@@ -151,7 +174,13 @@ export const DocumentNew: React.FC = () => {
       setDeviceOnly(true);
     }
     setAbout([target.id]);
-  }, [records, linkKind, linkAbout]);
+    // A transfer document for a harvest lot: a plain document, about the lot, typed as transport
+    // (a delivery note or guide; the holder can pick invoice instead). Only for a harvest lot.
+    if (linkTransfer && !linkKind && documentKindOf(target) === 'harvest-lot') {
+      setType('transport');
+      setTransferFor({ id: target.id, lotId: line(target.refId ?? '') || line(target.strainName) || target.id });
+    }
+  }, [records, linkKind, linkAbout, linkTransfer]);
 
   if (!DOCUMENT_RECORDS_ENABLED) return <Navigate to="/new" replace />;
 
@@ -254,8 +283,11 @@ export const DocumentNew: React.FC = () => {
   const numbers = schema ? numbersOf(schema, typed, tr.lang) : undefined;
   // A harvest date can't be later than today, the day the record is sealed (chain-details.ts).
   const today = localDay();
+  // The same ID on another of this kind here (lot-id.ts): a warning, never a refusal. Nothing is sent.
+  const idUsedBy = kind ? lotIdUsedBy(kind, reference, records) : [];
   const harvestBad = kind === 'harvest-lot' && harvested !== '' && !harvestDateOk(harvested, today);
-  const moreShown = moreOpen || (tried && harvestBad);
+  const plantedBad = kind === 'grow-batch' && planted !== '' && !plantedDateOk(planted, today);
+  const moreShown = moreOpen || (tried && (harvestBad || plantedBad));
   // Everything still needed before sealing, in the order the form asks for it. It shows above the Seal button from
   // the start, so nobody has to press Seal to find out what is missing.
   const needs: string[] = [];
@@ -265,6 +297,7 @@ export const DocumentNew: React.FC = () => {
   else if (!sealedTitle()) needs.push(t('app.doc.need.title'));
   if (!line(holder)) needs.push(t('app.doc.need.holder'));
   if (harvestBad) needs.push(t('app.doc.chain.need.harvested'));
+  if (plantedBad) needs.push(t('app.doc.chain.need.planted'));
   if (numbers?.bad.length)
     needs.push(
       t('app.doc.need.numbers', {
@@ -315,8 +348,15 @@ export const DocumentNew: React.FC = () => {
             ? chainDetailNotes(
                 kind,
                 kind === 'harvest-lot'
-                  ? { harvested, productForm: productFormValue(formChoice, formOther) }
-                  : { planVersion },
+                  ? { harvested, productForm: productFormValue(formChoice, formOther), license }
+                  : {
+                      planVersion,
+                      planted,
+                      material: plantingMaterialValue(materialChoice, materialOther),
+                      materialFrom,
+                      materialLot,
+                      license,
+                    },
                 chainNotes(
                   { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
                   site,
@@ -394,6 +434,17 @@ export const DocumentNew: React.FC = () => {
       </Typography>
       <Paper sx={{ p: { xs: 2.5, md: 3 } }} ref={formRef}>
         <Stack spacing={2.5}>
+          {transferFor && !kind && (
+            <Alert severity="info" variant="outlined" data-transfer-guide={transferFor.id}>
+              <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                {t('app.doc.transfer.title', { id: transferFor.lotId })}
+              </Typography>
+              <Typography variant="body2" sx={{ mb: 0.5 }}>
+                {t('app.doc.transfer.text', { id: transferFor.lotId })}
+              </Typography>
+              <Typography variant="body2">{t('app.doc.transfer.not')}</Typography>
+            </Alert>
+          )}
           <Box>
             <Typography variant="overline" sx={{ display: 'block' }}>
               {t('app.doc.f.files')}
@@ -536,10 +587,16 @@ export const DocumentNew: React.FC = () => {
               label={t(kind ? `app.doc.chain.f.reference.${kind}` : 'app.doc.f.reference')}
               required={!!kind}
               error={tried && !!kind && !line(reference)}
-              helperText={t(kind ? 'app.doc.chain.f.referenceHelp' : 'app.doc.f.referenceHelp')}
+              helperText={t(
+                kind === 'harvest-lot'
+                  ? 'app.doc.chain.f.lotIdHint'
+                  : kind
+                    ? 'app.doc.chain.f.referenceHelp'
+                    : 'app.doc.f.referenceHelp',
+              )}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              slotProps={{ htmlInput: { maxLength: 200 } }}
+              slotProps={{ htmlInput: { maxLength: 200, 'data-chain-reference': '' } }}
               fullWidth
             />
             <TextField
@@ -551,6 +608,13 @@ export const DocumentNew: React.FC = () => {
               fullWidth
             />
           </Stack>
+          {kind && idUsedBy.length > 0 && (
+            <Alert severity="warning" variant="outlined" data-lot-id-reused={idUsedBy.length}>
+              {t(`app.doc.chain.idReused.${kind}`, {
+                name: idUsedBy.map((r) => line(r.strainName) || r.id).join(t('app.pii.sep')),
+              })}
+            </Alert>
+          )}
           {kind && (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
@@ -632,15 +696,84 @@ export const DocumentNew: React.FC = () => {
                     </>
                   )}
                   {kind === 'grow-batch' && (
-                    <TextField
-                      label={t('app.doc.chain.f.plan')}
-                      helperText={t('app.doc.chain.f.planHelp')}
-                      value={planVersion}
-                      onChange={(e) => setPlanVersion(e.target.value)}
-                      slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-plan': '' } }}
-                      fullWidth
-                    />
+                    <>
+                      <TextField
+                        label={t('app.doc.chain.f.planted')}
+                        type="date"
+                        value={planted}
+                        onChange={(e) => setPlanted(e.target.value)}
+                        error={plantedBad}
+                        helperText={t(plantedBad ? 'app.doc.chain.need.planted' : 'app.doc.chain.f.plantedHelp')}
+                        slotProps={{
+                          inputLabel: { shrink: true },
+                          htmlInput: { max: today, 'data-chain-planted': '' },
+                        }}
+                        fullWidth
+                      />
+                      <TextField
+                        select
+                        label={t('app.doc.chain.f.material')}
+                        helperText={t('app.doc.chain.f.materialHelp')}
+                        value={materialChoice}
+                        onChange={(e) => setMaterialChoice(e.target.value)}
+                        fullWidth
+                        data-chain-material=""
+                      >
+                        <MenuItem value="">{t('app.doc.chain.form.none')}</MenuItem>
+                        {PLANTING_MATERIALS.map((m) => (
+                          <MenuItem key={m} value={m} data-chain-material-option={m}>
+                            {t(`app.doc.chain.prop.${PLANTING_MATERIAL_KEY[m]}` as AppKey)}
+                          </MenuItem>
+                        ))}
+                        <MenuItem value={PRODUCT_FORM_OTHER} data-chain-material-option={PRODUCT_FORM_OTHER}>
+                          {t('app.doc.chain.prop.other')}
+                        </MenuItem>
+                      </TextField>
+                      {materialChoice === PRODUCT_FORM_OTHER && (
+                        <TextField
+                          label={t('app.doc.chain.f.materialOther')}
+                          value={materialOther}
+                          onChange={(e) => setMaterialOther(e.target.value)}
+                          slotProps={{
+                            htmlInput: { maxLength: CHAIN_DETAIL_MAX - 10, 'data-chain-material-other': '' },
+                          }}
+                          fullWidth
+                        />
+                      )}
+                      <TextField
+                        label={t('app.doc.chain.f.materialFrom')}
+                        helperText={t('app.doc.chain.f.materialFromHelp')}
+                        value={materialFrom}
+                        onChange={(e) => setMaterialFrom(e.target.value)}
+                        slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-material-from': '' } }}
+                        fullWidth
+                      />
+                      <TextField
+                        label={t('app.doc.chain.f.materialLot')}
+                        helperText={t('app.doc.chain.f.materialLotHelp')}
+                        value={materialLot}
+                        onChange={(e) => setMaterialLot(e.target.value)}
+                        slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-material-lot': '' } }}
+                        fullWidth
+                      />
+                      <TextField
+                        label={t('app.doc.chain.f.plan')}
+                        helperText={t('app.doc.chain.f.planHelp')}
+                        value={planVersion}
+                        onChange={(e) => setPlanVersion(e.target.value)}
+                        slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-plan': '' } }}
+                        fullWidth
+                      />
+                    </>
                   )}
+                  <TextField
+                    label={t('app.doc.chain.f.license')}
+                    helperText={t('app.doc.chain.f.licenseHelp')}
+                    value={license}
+                    onChange={(e) => setLicense(e.target.value)}
+                    slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX, 'data-chain-license': '' } }}
+                    fullWidth
+                  />
                 </Stack>
               )}
             </Box>
@@ -761,7 +894,22 @@ export const DocumentNew: React.FC = () => {
           )}
           {/* What travels in the check link, read for a person's details: a warning, never a refusal. */}
           <PersonalDataWarning
-            texts={[title, issuer, reference, holder, notes, site, variety, formOther, planVersion, ...aboutNames]}
+            texts={[
+              title,
+              issuer,
+              reference,
+              holder,
+              notes,
+              site,
+              variety,
+              formOther,
+              planVersion,
+              materialOther,
+              materialFrom,
+              materialLot,
+              license,
+              ...aboutNames,
+            ]}
           />
           {needs.length > 0 && (
             <Alert

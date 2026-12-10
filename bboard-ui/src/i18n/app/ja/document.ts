@@ -67,6 +67,11 @@ export const document = {
   'app.doc.k.harvestedNoteHolder': '保有者自身の申告です。記録の日付は封印された日で、この日付ではありません。',
   'app.doc.k.productForm': '製品の形態',
   'app.doc.k.planVersion': '栽培計画のバージョン',
+  'app.doc.k.planted': '植え付け日',
+  'app.doc.k.material': '植えたもの',
+  'app.doc.k.materialFrom': '繁殖材料の入手元',
+  'app.doc.k.materialLot': '繁殖材料のロットまたはラベル',
+  'app.doc.k.license': '免許番号',
   'app.doc.fileSize': '{size}バイト',
   'app.doc.share.title': 'このファイルを保有していたことを証明する',
   'app.doc.share.text':
@@ -310,8 +315,8 @@ export const document = {
     '株数と重量はここだけに入力し、タイトルやメモには書かないでください。入力したとおりに封印されます。誰かが測定した値ではありません。あとで「100株以下」のように1つだけを、ほかを見せずに証明できます。',
   'app.doc.chain.note.site': '場所',
   'app.doc.chain.note.variety': '品種',
-  'app.doc.chain.more.harvest-lot': '収穫日と製品の形態（任意）',
-  'app.doc.chain.more.grow-batch': '栽培計画のバージョン（任意）',
+  'app.doc.chain.more.harvest-lot': '収穫日・製品の形態・免許番号（任意）',
+  'app.doc.chain.more.grow-batch': '植えたもの・植えた日・計画のバージョン・免許番号（任意）',
   'app.doc.chain.f.harvested': '収穫日',
   'app.doc.chain.f.harvestedHelp':
     '収穫した日を、ご自身の申告として入力します。メモに入ります。今日より後の日付にはできません。記録の日付は封印した日です。',
@@ -327,6 +332,37 @@ export const document = {
   'app.doc.chain.form.extract': '抽出物',
   'app.doc.chain.form.seed': '種子',
   'app.doc.chain.form.other': 'その他',
+  'app.doc.chain.f.planted': '植え付け日',
+  'app.doc.chain.f.plantedHelp': '種子・挿し木・苗を植えた日。ご自身の申告で、メモに入ります。',
+  'app.doc.chain.f.material': '植えたもの',
+  'app.doc.chain.f.materialHelp': '種子・挿し木・苗のいずれか。メモに入ります。',
+  'app.doc.chain.f.materialOther': '何だったか',
+  'app.doc.chain.f.materialFrom': '入手元',
+  'app.doc.chain.f.materialFromHelp':
+    'ご自身の母株、または供給者とその登録番号（相手の書類のとおり）。メモに入ります。',
+  'app.doc.chain.f.materialLot': 'ロット番号またはラベル',
+  'app.doc.chain.f.materialLotHelp':
+    '袋・タグ・納品書に印刷されているとおりに。このロットをそこまでたどれるようにします。メモに入ります。',
+  'app.doc.chain.prop.seeds': '種子',
+  'app.doc.chain.prop.cuttings': '挿し木',
+  'app.doc.chain.prop.seedlings': '苗',
+  'app.doc.chain.prop.other': 'その他',
+  'app.doc.chain.need.planted': '植え付け日は、今日（この記録を封印する日）より後にはできません。',
+  'app.doc.chain.f.license': '免許番号',
+  'app.doc.chain.f.licenseHelp':
+    'このバッチまたはロットを栽培している免許・許可の番号を、記載どおりに。メモに入ります。',
+  'app.doc.chain.f.lotIdHint':
+    'ご自身の記録での書き方のとおりに。ロットごとに別のIDを付け、使い回さないでください。アルゼンチンの規則は、免許、ロットを作った日付、ご自身の通し番号の組み合わせを勧めています（規則の例：LCH-000123-2026-0008）。',
+  'app.doc.chain.idReused.harvest-lot':
+    'このロットIDは、この端末の{name}ですでに使われています。ロットIDは1つのロットにだけ使うものです（アルゼンチン：Res. ARICCAME 69/2026, Anexo V art. 5）。封印する前に確認してください。このまま封印することもできます。',
+  'app.doc.chain.idReused.grow-batch':
+    'このIDは、この端末の{name}ですでに使われています。別のバッチでないか、封印する前に確認してください。このまま封印することもできます。',
+  'app.doc.chain.next.transfer': 'このロットの譲渡書類を封印する',
+  'app.doc.transfer.title': 'ロット{id}の譲渡書類',
+  'app.doc.transfer.text':
+    'このロットを移動または販売したときの納品書、請求書、輸送書類を追加します。独自の日付が付き、「対象」でロットとつながります。書類そのものにロットID {id} が書かれているか確認してください。アルゼンチンでは、譲渡・販売の書類にロットを明記する必要があります（Res. ARICCAME 69/2026, Anexo I, art. 53）。',
+  'app.doc.transfer.not':
+    'VeilCoreは、お手元のファイルに日付を付けます。輸送書類や当局が発行する書類の代わりにはならず、当局に何かを報告することもありません。',
   'app.doc.chain.need.harvested': '収穫日は、今日（この記録を封印する日）より後にはできません。',
   'app.doc.chain.titleFor.grow-batch': '栽培バッチ {id}',
   'app.doc.chain.titleFor.harvest-lot': '収穫ロット {id}',

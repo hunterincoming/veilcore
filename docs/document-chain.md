@@ -119,6 +119,75 @@ it, that it is the holder's statement and not the record's date.
 - The sheet made in the browser (below) is unchanged: it stays "version 1", the same bytes for the
   same details, and doesn't carry these. The sealed notes do.
 
+### What a batch was planted from (10 Dec 2026)
+
+Status: built with unit tests and a browser test against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+Argentina's rules for hemp licensees (ARICCAME Res. 69/2026) ask a licensee to identify "el
+origen de los Órganos de Propagación utilizados" (Anexo I art. 78), say traceability runs from the
+propagation material used (Anexo I art. 48), and list, among the data kept with each lot, the
+propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12). Res.
+41/2026 (Anexo I art. 12.5) asks a propagation-material licensee for records that show origin.
+The grow batch's source record already says which genetics; these say which seeds, cuttings
+or seedlings, from where.
+
+| Detail | On | How it is typed | Sealed in the notes as |
+|---|---|---|---|
+| Planting date | grow batch | a date picker; refused when later than today | `Planting date: 2026-08-01` |
+| Planted from | grow batch | seeds, cuttings, seedlings, or other (then typed) | `Propagation material: Cuttings`, or `Propagation material: Other: tissue culture` |
+| Where it came from | grow batch | free text, one line: own mother plants, or the supplier and their registration number | `Propagation material from: …` |
+| Its lot number or label | grow batch | free text, one line, as on the packet, tag or delivery note | `Propagation material lot: …` |
+
+Same rules as the details above: optional, under the same fold (its button now names them),
+the holder's own statement, fixed English labels shown in the reader's language, sealed after
+"Cultivation plan version" so a batch sealed before reads exactly as it did. An app from before
+this change stops at the first new label and shows the block as the holder's notes, so nothing
+is misread. They show on the record's page, on a document check page when the holder put the
+fields in the link, and under the batch in the pack for the authority. The "Where it came from"
+box is checked for what looks like a person's details, like the other typed fields.
+
+This is not the movement record: transport guides (TAD) and plant health documents (DTV-e) stay
+in the State's systems. It lets a grower show what they recorded about the material a batch
+came from, with a date on Midnight. It is the grower's own statement, not proof that the
+material came from there.
+
+### License number, lot IDs used twice, and transfer documents (10 Dec 2026)
+
+Status: built with unit tests and browser tests against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+From the same Argentine rules (ARICCAME Res. 69/2026; the numbered articles are in its Anexo I,
+the licensing rules, unless an annex is named):
+
+- **License number.** Anexo V lists the license number first among the data kept with each lot
+  (art. 6) and on the lot sheet (art. 12). Both kinds get an optional "License number" box under
+  their fold, sealed last in the block as `License number: …`, read back like the others, shown on
+  the record's page, a check page and in the pack. A record sealed before reads exactly as it
+  did; an app from before this change shows the block as the holder's notes.
+- **A lot ID used twice.** Anexo V art. 5 wants each lot's ID unique, permanent and never reused
+  for another lot of the same licensee, and recommends an ID made of the license, the date the
+  lot was formed and the licensee's running number (its example: `LCH-000123-2026-0008`), "or any
+  other equivalent structure". The lot ID box says so as a hint, never as a rule. When the ID
+  typed is already on another record of the same kind in this browser (`veilcore/lot-id.ts`:
+  spaces collapsed, case ignored; corrected records, records received from someone else and lab
+  copies left out), a warning names that record. It is a warning, not a refusal, and nothing is
+  sent: VeilCore only knows the records on this device, not every ID a licensee has used. A part
+  of a split lot (`…-0008-A`, Anexo V art. 8) is a different ID.
+- **A transfer document for a lot.** Anexo I art. 53 says transfer and sale documents must
+  identify the lot. A harvest lot's page now offers "Seal a transfer document for this lot" under
+  "Next in its chain". It opens the ordinary document form
+  (`/documents/new?for=transfer&about=<lot>`) with
+  the lot already under "What it's about" and the type set to a transport document (the holder can
+  pick invoice instead), and a note: add the delivery note, invoice or transport guide, and check
+  the document itself shows the lot ID. Nothing new is sealed: it is a document record about the
+  lot, and shows in the lot's chain.
+
+None of this is the movement record or a report to anyone. Transport guides (TAD) and plant
+health documents (DTV-e) stay in the State's systems, and what a licensee must keep up to date
+for ARICCAME stays theirs to report. VeilCore dates the file the holder has; every line is the
+holder's own statement, not proof of the facts in it.
+
 ### The file
 
 A document record needs at least one file. That rule is not weakened. Two ways to meet it:

@@ -92,6 +92,11 @@ export const pack = {
   'app.pack.doc.plan': '栽培計画：{plan}',
   'app.pack.doc.harvested': '申告された収穫日：{date}',
   'app.pack.doc.form': '製品の形態：{form}',
+  'app.pack.doc.planted': '申告された植え付け日：{date}',
+  'app.pack.doc.material': '植えたもの：{material}',
+  'app.pack.doc.materialFrom': '繁殖材料の入手元：{from}',
+  'app.pack.doc.materialLot': '繁殖材料のロットまたはラベル：{lot}',
+  'app.pack.doc.license': '免許番号：{license}',
   'app.pack.doc.chromatography': '5. 収穫ロットごとのクロマトグラフィー報告',
   'app.pack.doc.chromatographyHelp':
     'ロットを対象とするVeilCoreの記録として封印された検査報告書または分析証明書です。数値は、ラボの署名が確認でき、そのラボが特定できる場合にだけ表示します。',
