@@ -19,8 +19,9 @@
 // Finding that dictionary means reading back from the /ByteRange, which a crafted file can make
 // slow (strings never closed, thousands of /ByteRange texts). So the dictionary must lie within
 // 64 KB of the /ByteRange and the gap on either side, and the bytes read for all of them together
-// have a budget (four times the file, at most 32 MB): when it runs out, no signature is found, so
-// nothing is ever shown as signed.
+// share one budget with decoding each gap's hex (once per gap), white space included: four times
+// the file's size plus 1 MB, at most 32 MB. When it runs out, no signature is found, so nothing is
+// ever shown as signed.
 // SPDX-License-Identifier: Apache-2.0
 
 export type PdfSignature = {
@@ -108,7 +109,7 @@ const NAME_CONTENTS = '/Contents';
  */
 const DICT_SPAN = 65_536;
 const DICT_TRIES = 64;
-/** Bytes read looking for signature dictionaries, per file: four times its size, at most 32 MB. */
+/** Bytes read looking for signatures, per file: four times its size plus 1 MB, at most 32 MB. */
 const scanBudget = (size: number) => ({ left: Math.min(32 * 1024 * 1024, 4 * size + 1024 * 1024) });
 class OutOfBudget extends Error {}
 
@@ -142,11 +143,13 @@ const readDict = (
   };
   while (i < limit) {
     const c = pdf[i];
+    const from = i;
     if (isWs(c)) {
-      i++;
+      // White space is read too, and charged: every byte looked at counts.
+      while (i < limit && isWs(pdf[i])) i++;
+      charge(from);
       continue;
     }
-    const from = i;
     const top = open.length === 1 && open[0] === '<';
     if (c === 0x25) {
       while (i < limit && pdf[i] !== 0x0a && pdf[i] !== 0x0d) i++;
@@ -254,6 +257,7 @@ export const findSignatures = (pdf: Uint8Array): PdfSignature[] => {
 const signaturesIn = (pdf: Uint8Array, budget: { left: number }): PdfSignature[] => {
   const out: PdfSignature[] = [];
   const seen = new Set<string>();
+  const gaps = new Map<string, Uint8Array | null>();
   for (
     let at = indexOf(pdf, BYTE_RANGE, 0);
     at !== -1 && out.length < MAX_SIGNATURES;
@@ -269,7 +273,15 @@ const signaturesIn = (pdf: Uint8Array, budget: { left: number }): PdfSignature[]
     if (!(end <= b || (at >= c && end <= c + d))) continue;
     const key = `${b}:${c}:${d}`;
     if (seen.has(key)) continue;
-    const cms = gapHex(pdf.subarray(b, c));
+    // The /ByteRange and the gap must be close (signatureDict): checked before the gap is read.
+    if (at < b ? b - at > DICT_SPAN : at - c > DICT_SPAN) continue;
+    // Each gap is decoded once, its bytes charged to the budget; a gap seen before is not re-read.
+    let cms = gaps.get(`${b}:${c}`);
+    if (cms === undefined) {
+      if ((budget.left -= c - b) < 0) throw new OutOfBudget();
+      cms = gapHex(pdf.subarray(b, c)) ?? null;
+      gaps.set(`${b}:${c}`, cms);
+    }
     if (!cms || cms.length < 16) continue;
     // The one dictionary that holds this /ByteRange and whose /Contents is the gap, signed but for
     // the gap: it starts before the gap and closes inside the second signed range.

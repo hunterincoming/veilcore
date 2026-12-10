@@ -61,8 +61,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   show as signed over the whole file while part of its content was hidden; it could hide content,
   never add any. Such a file now shows no signature. All five languages (#329).
 - Firma digital: a PDF made to slow the signature search down (thousands of signature ranges,
-  text never closed) is now refused in under two seconds instead of freezing the page; it shows
-  no signature. A signature range inside a list in the signature's details no longer counts as
+  text never closed, a huge signature block read again and again) is now refused in under two
+  seconds instead of freezing the page; it shows no signature. The search reads at most four
+  times the file's size plus 1 MB, never more than 32 MB. A signature range inside a list in the signature's details no longer counts as
   the signature's own. Nothing else changes on veilcore.org.
 
 ## 9 Dec 2026: veilcore.org release `72797f8`

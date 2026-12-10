@@ -201,6 +201,42 @@ describe('wrapping and ISA against the binding', () => {
     }
   });
 
+  it('DoS: one 2 MB hex gap, then 3,000 /ByteRange texts far after it: each gap read once, within budget', () => {
+    const gapHex = `<${'11'.repeat(1024 * 1024)}>`;
+    const head = '%PDF-1.7\n';
+    const b = head.length;
+    const c = b + gapHex.length;
+    const pad = ' '.repeat(70_000);
+    const n = 3000;
+    const brLen = `/ByteRange [0 ${'0'.repeat(9)} ${'0'.repeat(9)} ${'0'.repeat(9)}] `.length;
+    const d = pad.length + n * brLen + 7;
+    const br = `/ByteRange [0 ${String(b).padStart(9, '0')} ${String(c).padStart(9, '0')} ${String(d).padStart(9, '0')}] `;
+    const f = latin1Bytes(head + gapHex + pad + br.repeat(n) + '\n%%EOF\n');
+    const t0 = performance.now();
+    expect(findSignatures(f)).toEqual([]);
+    expect(performance.now() - t0).toBeLessThan(2000);
+  });
+
+  it('DoS: white space around the gap in an 8 MB file (a 32 MB budget): white space is charged too', () => {
+    // 64 openers, 60 KB of white space, n /ByteRange texts, the gap, 60 KB of white space, then
+    // 8 MB of filler that only makes the budget large. Each try reads ~128 KB, nearly all white
+    // space. With white space free this took about 1 s here (the reviewer saw 4 s on a larger
+    // file); charged, about 0.1 s. The bound sits between, with room for a slower machine.
+    const n = 60;
+    const gapHex = `<${'11'.repeat(32)}>`;
+    const ws = ' '.repeat(60_000);
+    const head = '%PDF-1.7\n' + '<< '.repeat(64) + ws;
+    const brLen = `/ByteRange [0 ${'0'.repeat(9)} ${'0'.repeat(9)} ${'0'.repeat(9)}] `.length;
+    const b = head.length + n * brLen;
+    const c = b + gapHex.length;
+    const tail = ws + 'a'.repeat(8 * 1024 * 1024) + '\n%%EOF\n';
+    const br = `/ByteRange [0 ${String(b).padStart(9, '0')} ${String(c).padStart(9, '0')} ${String(tail.length).padStart(9, '0')}] `;
+    const f = latin1Bytes(head + br.repeat(n) + gapHex + tail);
+    const t0 = performance.now();
+    expect(findSignatures(f)).toEqual([]);
+    expect(performance.now() - t0).toBeLessThan(600);
+  });
+
   it('DoS: the same, with the /ByteRange texts right before the gap: the budget runs out, no signature', () => {
     // Each /ByteRange is near the gap, so its dictionary is searched for in full every time.
     const n = 2000;
