@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 10 Dec 2026: veilcore.org release `6417fec`
+
 - A grow batch can say what it was planted from and when: the planting date, seeds, cuttings or
   seedlings, where they came from (your own mother plants, or the supplier and their
   registration number) and their lot number or label. All optional, under the batch's "more"
