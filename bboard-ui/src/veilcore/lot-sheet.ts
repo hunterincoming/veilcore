@@ -6,7 +6,8 @@
 //
 // Everything on it is what the holder recorded, read from the records this browser holds:
 //   12.6  license number   the lot's own line (chain-details.ts), else its grow batch's
-//   12.7  lot ID           the lot's reference
+//   12.7  lot ID           the lot's reference, and the lots it was combined or split from
+//                          (Anexo V arts. 8, 9; Anexo I art. 83)
 //   12.8  establishment    the "Site" line the form writes at the start of the notes
 //   12.10 variety          the lot's "Variety" line, else its grow batch's, else the name of the
 //                          genetics record the batch is about
@@ -81,7 +82,9 @@ export type LotSheet = {
   readonly lotId: string;
   readonly facts: ReturnType<typeof lotFactsOf>;
   readonly numbers: ReturnType<typeof lotNumbersOf>;
-  /** The grow batches the lot is about, held here, with their own details. */
+  /** The harvest lots it was combined or split from: the harvest lots it is about, held here. */
+  readonly originLots: readonly StrainRecord[];
+  /** The grow batches the lot is about, or its lots of origin are about, held here, with their own details. */
   readonly batches: readonly { readonly record: StrainRecord; readonly facts: ReturnType<typeof lotFactsOf> }[];
   /** The genetics the batches are about: plant or strain records, never documents. */
   readonly sources: readonly StrainRecord[];
@@ -114,11 +117,19 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
   const missing = new Map<string, string>();
   const nameIn = (r: StrainRecord, id: string) => r.document?.about.find((a) => a.recordId === id)?.name || id;
   const batches: StrainRecord[] = [];
+  const originLots: StrainRecord[] = [];
   for (const id of aboutIdsOf(lot)) {
     const b = byId.get(id);
     if (!b) missing.set(id, nameIn(lot, id));
     else if (documentKindOf(b) === 'grow-batch') batches.push(b);
+    else if (documentKindOf(b) === 'harvest-lot') originLots.push(b);
   }
+  // A combined or split lot: the grow batches its lots of origin came from (one step up, Anexo V art. 7).
+  for (const o of originLots)
+    for (const id of aboutIdsOf(o)) {
+      const b = byId.get(id);
+      if (b && documentKindOf(b) === 'grow-batch' && !batches.includes(b)) batches.push(b);
+    }
   const sources = new Map<string, StrainRecord>();
   for (const b of batches)
     for (const id of aboutIdsOf(b)) {
@@ -137,6 +148,7 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     lotId: lot.refId?.trim() || lot.strainName || lot.id,
     facts,
     numbers: lotNumbersOf(lot),
+    originLots,
     batches: batchFacts,
     sources: [...sources.values()],
     missing: [...missing].map(([id, name]) => ({ id, name })),
@@ -157,10 +169,17 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
   };
 };
 
-/** Every record whose check link and date the sheet shows, each once: the lot first, then up its chain, then about it. */
+/** Every record whose check link and date the sheet shows, each once: the lot first, its lots of origin, up its chain, then about it. */
 export const sheetRecords = (s: LotSheet): StrainRecord[] => {
   const seen = new Map<string, StrainRecord>();
-  for (const r of [s.lot, ...s.batches.map((b) => b.record), ...s.sources, ...s.reports, ...s.transfers])
+  for (const r of [
+    s.lot,
+    ...s.originLots,
+    ...s.batches.map((b) => b.record),
+    ...s.sources,
+    ...s.reports,
+    ...s.transfers,
+  ])
     seen.set(r.id, r);
   return [...seen.values()];
 };
@@ -174,13 +193,15 @@ export const sheetItems = (s: LotSheet, facts: Pick<PackFacts, 'dates' | 'links'
     const role: PackItem['role'] =
       r.id === s.lot.id
         ? 'harvest-lot'
-        : documentKindOf(r) === 'grow-batch'
-          ? 'grow-batch'
-          : s.sources.includes(r)
-            ? 'source'
-            : s.reports.includes(r)
-              ? 'report'
-              : 'document';
+        : s.originLots.includes(r)
+          ? 'origin-lot'
+          : documentKindOf(r) === 'grow-batch'
+            ? 'grow-batch'
+            : s.sources.includes(r)
+              ? 'source'
+              : s.reports.includes(r)
+                ? 'report'
+                : 'document';
     const link = facts.links.get(r.id);
     return {
       record: r,

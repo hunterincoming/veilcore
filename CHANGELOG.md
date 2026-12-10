@@ -33,6 +33,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   about the lot, typed as transport, with a note to check the document shows the lot ID. For
   ARICCAME Res. 69/2026 Anexo I art. 53 and Anexo V arts. 5, 6 and 12. All five languages. Not yet run
   on mainnet (docs/document-chain.md).
+- A harvest lot can say it was combined from other lots, or is a part of a split lot (optional,
+  under its "more" fold). The lots are the ones picked under "What it's about": a combined lot
+  needs at least two, a part exactly one, and a part is offered its lot's ID with the next free
+  suffix (-A, -B). Their lot IDs are sealed in the notes and shown on the record's page, a check
+  page, the pack and the lot sheet. For ARICCAME Res. 69/2026 Anexo I art. 83 and Anexo V
+  arts. 8 and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
 - A harvest lot's page offers "Print a lot sheet": one A4 page for the lot, laid out after the
   model lot sheet in Argentina's hemp rules (ARICCAME Res. 69/2026, Anexo V art. 12, with the data
   art. 6 lists). It lists what the grower recorded (lot ID, license number, site, variety, what

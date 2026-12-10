@@ -560,8 +560,11 @@ export type PackCounts = {
 
 export type PackItem = {
   readonly record: StrainRecord;
-  /** `document`: another document about a lot, on a lot sheet only (lot-sheet.ts): a transfer document. */
-  readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report' | 'document';
+  /**
+   * On a lot sheet only (lot-sheet.ts): `document`, another document about the lot (a transfer
+   * document); `origin-lot`, a lot it was combined or split from.
+   */
+  readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report' | 'document' | 'origin-lot';
   /** The document date: the date the holder wrote on the record (dayOf). */
   readonly day: string;
   readonly link?: string;

@@ -326,7 +326,7 @@ export const document = {
     'Stückzahlen und Gewichte gehören hierher und nirgendwo sonst: Wiederholen Sie sie nicht im Titel oder in den Notizen. Sie werden so versiegelt, wie Sie sie eingeben, nicht wie jemand sie gemessen hat. So können Sie später eine davon belegen, etwa „höchstens 100 Pflanzen“, ohne die anderen zu zeigen.',
   'app.doc.chain.note.site': 'Standort',
   'app.doc.chain.note.variety': 'Sorte',
-  'app.doc.chain.more.harvest-lot': 'Erntedatum, Produktform und Lizenznummer (optional)',
+  'app.doc.chain.more.harvest-lot': 'Erntedatum, Produktform, Lizenznummer, zusammengeführt oder geteilt (optional)',
   'app.doc.chain.more.grow-batch': 'Was gepflanzt wurde, wann, Planversion und Lizenznummer (optional)',
   'app.doc.chain.f.harvested': 'Erntedatum',
   'app.doc.chain.f.harvestedHelp':
@@ -467,4 +467,24 @@ export const document = {
     'Dies ist Ihre Kopie eines Ergebnisses, das das Labor aufbewahrt: Beim Löschen wird nur Ihre Kopie entfernt. Der Datensatz des Labors und sein Datum bleiben.',
   'app.doc.copy.made':
     '„{name}“ wird als Kopie des Ergebnisses von {lab} aufbewahrt: Sie kann nicht für Sie datiert werden.',
+  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I art. 83, Anexo V arts. 8, 9.
+  'app.doc.chain.f.formed': 'Zusammengeführt oder geteilt',
+  'app.doc.chain.formed.none': 'Keines von beiden: direkt aus einer Ernte',
+  'app.doc.chain.formed.combined': 'Aus anderen Losen zusammengeführt',
+  'app.doc.chain.formed.split': 'Teil eines geteilten Loses',
+  'app.doc.chain.formed.help.none':
+    'Nur für ein Los, das aus Losen zusammengeführt wurde, oder einen Teil eines geteilten Loses.',
+  'app.doc.chain.formed.help.combined':
+    'Wählen Sie unten unter „Worum es geht“ jedes Los, aus dem es zusammengeführt wurde, und geben Sie diesem Los eine eigene ID. In Argentinien dürfen Lose nur zusammengeführt werden, wenn jedes Ausgangslos rückverfolgbar bleibt und das neue Los eine eigene ID hat (Res. ARICCAME 69/2026, Anexo I Art. 83; Anexo V Art. 9).',
+  'app.doc.chain.formed.help.split':
+    'Wählen Sie unten unter „Worum es geht“ das Los, aus dem es geteilt wurde. Ein Teil behält meist die ID dieses Loses mit einem Zusatz wie -A oder -B (in Argentinien: Res. ARICCAME 69/2026, Anexo V Art. 8).',
+  'app.doc.chain.formed.sealedCombined': 'Wird in den Notizen so versiegelt: Zusammengeführt aus den Losen {lots}.',
+  'app.doc.chain.formed.sealedSplit': 'Wird in den Notizen so versiegelt: Geteilt aus Los {lot}.',
+  'app.doc.chain.formed.useId': '{id} als ID dieses Loses verwenden',
+  'app.doc.chain.need.combined':
+    'Ein zusammengeführtes Los braucht mindestens zwei Ausgangslose, gewählt unter „Worum es geht“.',
+  'app.doc.chain.need.split':
+    'Ein Teil eines geteilten Loses braucht das eine Los, aus dem er stammt, gewählt unter „Worum es geht“.',
+  'app.doc.k.combinedFrom': 'Zusammengeführt aus den Losen',
+  'app.doc.k.splitFrom': 'Geteilt aus Los',
 } satisfies Partial<AppTranslation>;

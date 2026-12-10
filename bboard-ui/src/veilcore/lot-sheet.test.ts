@@ -150,6 +150,42 @@ describe('a lot sheet, from the records held here', () => {
   });
 });
 
+describe('a lot split from another, or combined from several (Anexo V arts. 8, 9)', () => {
+  it('names its lots of origin, follows them to their grow batch, and lists them with their links', () => {
+    const part = chain(
+      'LCH-000123-2026-0008-A',
+      'harvest-lot',
+      chainDetailNotes('harvest-lot', { splitFrom: 'LCH-000123-2026-0008' }, ''),
+      [lot.id],
+      ['40'],
+    );
+    const s = lotSheetOf(part, [...held, part])!;
+    expect(s.originLots.map((r) => r.id)).toEqual([lot.id]);
+    expect(s.batches.map((b) => b.record.id)).toEqual(['B-1']);
+    expect(
+      new Map(sheetLines(s, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
+    ).toEqual(['LCH-000123-2026-0008-A', 'Fracción del lote LCH-000123-2026-0008 (Anexo V, art. 8)']);
+    const items = sheetItems(s, { dates: new Map(), links: new Map() }, 'es');
+    expect(items.map((i) => [i.record.id, i.role])).toEqual([
+      ['LCH-000123-2026-0008-A', 'harvest-lot'],
+      [lot.id, 'origin-lot'],
+      ['B-1', 'grow-batch'],
+      ['P-1', 'source'],
+    ]);
+    const combined = chain(
+      'L-NEW',
+      'harvest-lot',
+      chainDetailNotes('harvest-lot', { combinedFrom: `${lot.id}, ${part.id}` }, ''),
+      [lot.id, part.id],
+      [],
+    );
+    const c = lotSheetOf(combined, [...held, part, combined])!;
+    expect(
+      new Map(sheetLines(c, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
+    ).toEqual(['L-NEW', `Integrado a partir de los lotes ${lot.id}, ${part.id} (Anexo V, art. 9)`]);
+  });
+});
+
 describe('the sheet’s lines and page', () => {
   const s = lotSheetOf(lot, held)!;
   const who = { company: 'Cáñamo Test SRL', taxId: '', legal: '', technical: 'Ing. Test', contact: '' };

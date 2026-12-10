@@ -316,4 +316,10 @@ export const pack = {
   'app.lotsheet.i.19': 'Movimientos registrados',
   'app.lotsheet.i.20': 'Destino',
   'app.lotsheet.i.21': 'Observaciones',
+  // Combined and split lots, in the pack and on the lot sheet.
+  'app.pack.doc.combinedFrom': 'Integrado a partir de los lotes: {lots}',
+  'app.pack.doc.splitFrom': 'Fracción del lote: {lot}',
+  'app.lotsheet.doc.combinedFrom': 'Integrado a partir de los lotes {lots} (Anexo V, art. 9)',
+  'app.lotsheet.doc.splitFrom': 'Fracción del lote {lot} (Anexo V, art. 8)',
+  'app.lotsheet.role.origin-lot': 'Lote de origen',
 } satisfies Partial<AppTranslation>;

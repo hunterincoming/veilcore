@@ -307,4 +307,10 @@ export const pack = {
   'app.lotsheet.i.19': 'Erfasste Bewegungen',
   'app.lotsheet.i.20': 'Bestimmung',
   'app.lotsheet.i.21': 'Bemerkungen',
+  // Combined and split lots, in the pack and on the lot sheet.
+  'app.pack.doc.combinedFrom': 'Zusammengeführt aus den Losen: {lots}',
+  'app.pack.doc.splitFrom': 'Geteilt aus Los: {lot}',
+  'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots} (Anexo V Art. 9)',
+  'app.lotsheet.doc.splitFrom': 'Teil von Los {lot} (Anexo V Art. 8)',
+  'app.lotsheet.role.origin-lot': 'Ausgangslos',
 } satisfies Partial<AppTranslation>;

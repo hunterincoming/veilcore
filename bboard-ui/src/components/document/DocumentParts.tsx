@@ -184,6 +184,17 @@ export const DocumentFacts: React.FC<{
           <Fact label={t('app.doc.k.license')}>{seen(details.license)}</Fact>
         </Box>
       )}
+      {/* A lot combined from other lots or split from one (chain-details.ts): its lots of origin by lot ID. */}
+      {details.combinedFrom && (
+        <Box data-chain-fact="combinedFrom">
+          <Fact label={t('app.doc.k.combinedFrom')}>{seen(details.combinedFrom)}</Fact>
+        </Box>
+      )}
+      {details.splitFrom && (
+        <Box data-chain-fact="splitFrom">
+          <Fact label={t('app.doc.k.splitFrom')}>{seen(details.splitFrom)}</Fact>
+        </Box>
+      )}
       <Fact label={t('app.doc.k.files')}>
         {f.files.map((file) => (
           <Box component="span" key={file.sha256} sx={{ display: 'block', mb: 0.75 }} data-document-file="">

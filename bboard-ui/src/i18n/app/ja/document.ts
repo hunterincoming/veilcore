@@ -315,7 +315,7 @@ export const document = {
     '株数と重量はここだけに入力し、タイトルやメモには書かないでください。入力したとおりに封印されます。誰かが測定した値ではありません。あとで「100株以下」のように1つだけを、ほかを見せずに証明できます。',
   'app.doc.chain.note.site': '場所',
   'app.doc.chain.note.variety': '品種',
-  'app.doc.chain.more.harvest-lot': '収穫日・製品の形態・免許番号（任意）',
+  'app.doc.chain.more.harvest-lot': '収穫日・製品の形態・免許番号・統合または分割（任意）',
   'app.doc.chain.more.grow-batch': '植えたもの・植えた日・計画のバージョン・免許番号（任意）',
   'app.doc.chain.f.harvested': '収穫日',
   'app.doc.chain.f.harvestedHelp':
@@ -451,4 +451,21 @@ export const document = {
     'これはラボが保管している結果のあなたのコピーです。削除しても消えるのはあなたのコピーだけです。ラボの記録とその日付は残ります。',
   'app.doc.copy.made':
     '「{name}」は{lab}の結果のコピーとして保管されます。あなたのために日付を記録することはできません。',
+  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I art. 83, Anexo V arts. 8, 9.
+  'app.doc.chain.f.formed': '統合または分割',
+  'app.doc.chain.formed.none': 'どちらでもない（収穫からそのまま）',
+  'app.doc.chain.formed.combined': 'ほかのロットを統合したもの',
+  'app.doc.chain.formed.split': '分割したロットの一部',
+  'app.doc.chain.formed.help.none': 'ロットを統合してできたロット、または分割したロットの一部のときだけ選びます。',
+  'app.doc.chain.formed.help.combined':
+    '下の「対象」で、統合したロットをすべて選び、このロットには独自のIDを付けてください。アルゼンチンでは、元の各ロットの追跡ができ、新しいロットに固有のIDがある場合にだけ統合できます（Res. ARICCAME 69/2026, Anexo I art. 83; Anexo V art. 9）。',
+  'app.doc.chain.formed.help.split':
+    '下の「対象」で、分割元のロットを選んでください。分割した一部は、ふつう元のロットのIDに -A や -B などの記号を付けたものを使います（アルゼンチン：Res. ARICCAME 69/2026, Anexo V art. 8）。',
+  'app.doc.chain.formed.sealedCombined': 'メモに次のように封印されます：統合元のロット {lots}。',
+  'app.doc.chain.formed.sealedSplit': 'メモに次のように封印されます：分割元のロット {lot}。',
+  'app.doc.chain.formed.useId': '{id} をこのロットのIDにする',
+  'app.doc.chain.need.combined': '統合したロットには、「対象」で選んだ元のロットが2つ以上必要です。',
+  'app.doc.chain.need.split': '分割したロットの一部には、「対象」で選んだ分割元のロットが1つ必要です。',
+  'app.doc.k.combinedFrom': '統合元のロット',
+  'app.doc.k.splitFrom': '分割元のロット',
 } satisfies Partial<AppTranslation>;

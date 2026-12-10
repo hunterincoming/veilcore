@@ -323,7 +323,8 @@ export const document = {
     'Les comptes et les poids vont ici et nulle part ailleurs : ne les répétez ni dans le titre ni dans les notes. Ils sont scellés tels que vous les saisissez, non tels que quelqu’un les a mesurés, pour que vous puissiez plus tard en prouver un, comme « au plus 100 plantes », sans montrer les autres.',
   'app.doc.chain.note.site': 'Site',
   'app.doc.chain.note.variety': 'Variété',
-  'app.doc.chain.more.harvest-lot': 'Date de récolte, forme du produit et numéro de licence (facultatif)',
+  'app.doc.chain.more.harvest-lot':
+    'Date de récolte, forme du produit, numéro de licence, regroupé ou fractionné (facultatif)',
   'app.doc.chain.more.grow-batch': 'Ce qui a été planté, quand, version du plan et numéro de licence (facultatif)',
   'app.doc.chain.f.harvested': 'Date de récolte',
   'app.doc.chain.f.harvestedHelp':
@@ -464,4 +465,23 @@ export const document = {
   'app.doc.copy.delete':
     'Ceci est votre copie d’un résultat que le laboratoire conserve : la supprimer ne retire que votre copie. L’enregistrement du laboratoire et sa date restent.',
   'app.doc.copy.made': '« {name} » est conservé comme copie du résultat de {lab} : il ne peut pas être daté pour vous.',
+  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I art. 83, Anexo V arts. 8, 9.
+  'app.doc.chain.f.formed': 'Regroupé ou fractionné',
+  'app.doc.chain.formed.none': 'Ni l’un ni l’autre : directement issu d’une récolte',
+  'app.doc.chain.formed.combined': 'Regroupé à partir d’autres lots',
+  'app.doc.chain.formed.split': 'Une fraction d’un lot divisé',
+  'app.doc.chain.formed.help.none':
+    'Seulement pour un lot issu du regroupement de lots, ou une fraction d’un lot divisé.',
+  'app.doc.chain.formed.help.combined':
+    'Choisissez ci-dessous, sous « Ce qu’il concerne », chaque lot regroupé, et donnez à ce lot son propre identifiant. En Argentine, des lots ne peuvent être regroupés que si chaque lot d’origine reste traçable et que le nouveau lot a son propre identifiant (Res. ARICCAME 69/2026, Anexo I art. 83 ; Anexo V art. 9).',
+  'app.doc.chain.formed.help.split':
+    'Choisissez ci-dessous, sous « Ce qu’il concerne », le lot dont il est une fraction. Une fraction garde en général l’identifiant de ce lot avec un suffixe, comme -A ou -B (en Argentine : Res. ARICCAME 69/2026, Anexo V art. 8).',
+  'app.doc.chain.formed.sealedCombined': 'Scellé dans les notes ainsi : regroupé à partir des lots {lots}.',
+  'app.doc.chain.formed.sealedSplit': 'Scellé dans les notes ainsi : fraction du lot {lot}.',
+  'app.doc.chain.formed.useId': 'Utiliser {id} comme identifiant de ce lot',
+  'app.doc.chain.need.combined':
+    'Un lot regroupé a besoin d’au moins deux lots d’origine, choisis sous « Ce qu’il concerne ».',
+  'app.doc.chain.need.split': 'Une fraction a besoin du lot dont elle provient, choisi sous « Ce qu’il concerne ».',
+  'app.doc.k.combinedFrom': 'Regroupé à partir des lots',
+  'app.doc.k.splitFrom': 'Fraction du lot',
 } satisfies Partial<AppTranslation>;
