@@ -72,6 +72,23 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   an address with no `https://`, and checks the link before asking for the project id. The
   kit's terminal hiding (`scrubTerminal`, `urlSecrets`) uses the same rule, so it now hides
   those too. Nothing on veilcore.org changes.
+- A firma digital that was signed again by someone else, or given long-term validation data
+  (revocation lists, a document time stamp) after signing, no longer reads as "something was
+  added after signing": the check proves the later saves added only signatures, time stamps or
+  revocation data, and keeps the warning when it can't. A certificate listed as revoked on any
+  list its certifier signed counts as revoked, a time stamp's own certificate is checked too,
+  and a signature with two message digests is not read. Revocation lists in the file's long-term
+  validation data (`/DSS`) are now checked like lists in the signature. A later field that would
+  still print keeps the warning, and so does an object the signed file already referred to (by
+  any reference the check can read) filled in later; a signed file it can't read in full isn't
+  proved at all. A signature followed by anything at all is never green any more: the check is
+  of the version that was signed, and a new button, "Save the signed version", saves exactly that
+  file to open and read. When only signatures, time stamps or certificate data were added (proved,
+  with safety nets against how PDF viewers repair files), the line is blue and says what was
+  added; otherwise it stays amber. This also fixes a case on veilcore.org since the firma digital
+  check went live: a signed file whose signature had been rearranged (signature wrapping) could
+  show as signed over the whole file while part of its content was hidden; it could hide content,
+  never add any. Such a file now shows no signature. All five languages (#329).
 
 ## 9 Dec 2026: veilcore.org release `72797f8`
 
