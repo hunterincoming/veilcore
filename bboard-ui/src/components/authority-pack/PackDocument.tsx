@@ -100,7 +100,8 @@ const LINE = '#c9ccd2';
 const WARN = '#8a3b00';
 const WARN_BG = '#fff4e5';
 
-const sx = {
+/** The pack's look; a lot sheet (LotSheetPage.tsx) uses it too. */
+export const PACK_SX = {
   color: INK,
   bgcolor: '#fff',
   border: `1px solid ${LINE}`,
@@ -202,6 +203,7 @@ const sx = {
     '& table.rows td::before': { content: 'attr(data-label)', display: 'block', color: MUTED, fontSize: '0.8em' },
   },
 } as const;
+const sx = PACK_SX;
 
 const nameOf = (r: StrainRecord): string => r.strainName || r.id;
 
@@ -234,12 +236,20 @@ const Screen: React.FC<{ children: React.ReactNode; as?: 'span' | 'p'; className
   className,
 }) => React.createElement(as, { 'data-no-print': '', ...(className ? { className } : {}) }, children);
 
-/** The document date, and the date on Midnight beside it, in the pack's language. */
-export const dateWords = (item: PackItem, tr: Translator): { written: string; net: string; flag?: string } => {
+/**
+ * The document date, and the date on Midnight beside it, in the pack's language. `sheet`: on a
+ * lot sheet (LotSheetPage.tsx), where the holder, not an association, gave a plant's date.
+ */
+export const dateWords = (
+  item: PackItem,
+  tr: Translator,
+  sheet = false,
+): { written: string; net: string; flag?: string } => {
   const at = item.net ? packMoment(item.net.at, tr) : undefined;
+  const given = sheet ? 'app.lotsheet.doc.dateGiven' : 'app.pack.doc.dateGiven';
   return {
     // A plant or strain record's date is the one the association gave; a batch's or lot's is its document's.
-    written: tr.t(item.role === 'source' ? 'app.pack.doc.dateGiven' : 'app.pack.doc.dateWritten', {
+    written: tr.t(item.role === 'source' ? given : 'app.pack.doc.dateWritten', {
       date: packDay(item.day, tr.lang),
     }),
     net: at
@@ -264,8 +274,9 @@ const Dates: React.FC<{
   day: string;
   tr: Translator;
   short?: boolean;
-}> = ({ item, day, tr, short = false }) => {
-  const w = item ? dateWords(item, tr) : undefined;
+  sheet?: boolean;
+}> = ({ item, day, tr, short = false, sheet = false }) => {
+  const w = item ? dateWords(item, tr, sheet) : undefined;
   const netDay = item?.net ? packDayOf(item.net.at, tr.lang) : undefined;
   const written = w?.written ?? tr.t('app.pack.doc.dateWritten', { date: packDay(day, tr.lang) });
   const net = short
@@ -393,10 +404,15 @@ export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
   ];
 };
 
-const ProofBlock: React.FC<{ item: PackItem; tr: Translator; onPaper?: boolean }> = ({
+/**
+ * One record's proof: its dates, ID, proof code, check link and QR code. `sheet`: on a lot sheet
+ * (LotSheetPage.tsx), worded for the holder rather than an association.
+ */
+export const ProofBlock: React.FC<{ item: PackItem; tr: Translator; onPaper?: boolean; sheet?: boolean }> = ({
   item,
   tr,
   onPaper = printable(item),
+  sheet = false,
 }) => {
   const r = item.record;
   const origin = item.link ? originOf(item.link) : undefined;
@@ -415,14 +431,14 @@ const ProofBlock: React.FC<{ item: PackItem; tr: Translator; onPaper?: boolean }
         <p>
           <strong>{nameOf(r)}</strong>
           {' · '}
-          {tr.t(`app.pack.role.${item.role}` as AppKey)}
+          {tr.t(`${sheet ? 'app.lotsheet.role' : 'app.pack.role'}.${item.role}` as AppKey)}
         </p>
         <p className="small">
-          <Dates item={item} day={item.day} tr={tr} />
+          <Dates item={item} day={item.day} tr={tr} sheet={sheet} />
         </p>
         <p className="small muted">
           {tr.t('app.pack.doc.recordId', { id: r.id })}
-          {isKeptOnDeviceOnly(r) ? ` · ${tr.t('app.pack.doc.local')}` : ''}
+          {isKeptOnDeviceOnly(r) ? ` · ${tr.t(sheet ? 'app.lotsheet.doc.local' : 'app.pack.doc.local')}` : ''}
         </p>
         <p className="small">
           {tr.t('app.pack.doc.proofCode')}: <span className="mono">{r.recordFingerprint || '—'}</span>

@@ -55,6 +55,8 @@ export const ROUTE_TIERS: Record<string, RouteTier> = {
   // ---- role: collections and compliance ----
   '/records/import': { tier: 'role', role: 'collections' },
   '/records/authority-pack': { tier: 'role', role: 'collections' },
+  // A harvest lot's lot sheet: its way in is the lot's own page (ChainView.tsx).
+  '/record/:id/lot-sheet': { tier: 'role', role: 'collections' },
   '/records/labels': { tier: 'role', role: 'collections' },
   '/intake': { tier: 'role', role: 'collections' },
   '/intake/send': { tier: 'role', role: 'collections' },

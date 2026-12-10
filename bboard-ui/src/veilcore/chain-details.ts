@@ -13,7 +13,7 @@
 //
 // And the license number a batch or lot is grown under (docs/document-chain.md, "License
 // number"): the same rules list the license number first among the data kept with each lot
-// (Anexo V art. 6) and on the lot sheet (art. 12). One line on either kind, as the holder writes it.
+// (Anexo V art. 6), and on the lot sheet (art. 12). One line on either kind, as the holder writes it.
 //
 // Why the notes, not new numbers. A batch's and a lot's numbers are sealed under a published
 // form (public/schemas/grow-batch-v1.json, harvest-lot-v1.json) whose id is the hash of the

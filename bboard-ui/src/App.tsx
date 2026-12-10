@@ -102,6 +102,8 @@ const LabResultsPage = page(() => import('./components/lab/LabResultsPage'), 'La
 const LabResultCheck = page(() => import('./components/lab/LabResultCheck'), 'LabResultCheck');
 const BulkImportPage = page(() => import('./components/lab-import/BulkImportPage'), 'BulkImportPage');
 const AuthorityPackPage = page(() => import('./components/authority-pack/AuthorityPackPage'), 'AuthorityPackPage');
+// A harvest lot's lot sheet (ficha de lote), printed on this device (veilcore/lot-sheet.ts).
+const LotSheetPage = page(() => import('./components/authority-pack/LotSheetPage'), 'LotSheetPage');
 // QR labels that open a record's check page, drawn and printed on this device (docs/scan-and-labels.md).
 const LabelsPage = page(() => import('./components/labels/LabelsPage'), 'LabelsPage');
 const RestorePage = page(() => import('./components/flow/RestorePage'), 'RestorePage');
@@ -621,6 +623,7 @@ const routes = (
     <Route path="/prove/:id" element={withLayout(<ProvePage />)} />
     <Route path="/record/:id" element={withLayout(<RecordDetail />)} />
     <Route path="/record/:id/license" element={withLayout(<TermsBuilder />)} />
+    <Route path="/record/:id/lot-sheet" element={withLayout(<LotSheetPage />)} />
     <Route path="/licenses" element={withLayout(<LicensingHub />)} />
     {/* Ask's "Do it for me": one job's result to check, then its progress (components/ask/JobPage.tsx). */}
     <Route path="/ask/job/:id" element={withLayout(<JobPage />)} />

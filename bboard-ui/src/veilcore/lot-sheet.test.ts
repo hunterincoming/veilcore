@@ -1,0 +1,216 @@
+// A harvest lot's lot sheet (lot-sheet.ts, LotSheetPage.tsx): what it reads from the records this
+// browser holds, item by item after Res. ARICCAME 69/2026 Anexo V art. 12, and what it prints.
+// All data is test data.
+// SPDX-License-Identifier: Apache-2.0
+
+import { describe, expect, it } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { chainDetailNotes } from './chain-details';
+import { chainNotes } from './document-chain';
+import { KIND_SCHEMA_ID } from './document-kind';
+import { DOCUMENT_PROFILE } from './document-profile';
+import type { StrainRecord } from './records';
+import type { DateFacts } from './authority-pack';
+import { lotNumbersOf, lotSheetOf, sheetItems, sheetRecords, siteAndVarietyOf } from './lot-sheet';
+import { enT, makeTranslator } from '../i18n/translate';
+import { appDe } from '../i18n/app/de';
+import { appEs } from '../i18n/app/es';
+import { appFr } from '../i18n/app/fr';
+import { appJa } from '../i18n/app/ja';
+import { LotSheetDocument, sheetLines } from '../components/authority-pack/LotSheetPage';
+
+const LANGS = {
+  en: enT,
+  de: makeTranslator('de', appDe),
+  es: makeTranslator('es', appEs),
+  fr: makeTranslator('fr', appFr),
+  ja: makeTranslator('ja', appJa),
+};
+const es = LANGS.es;
+
+const base = (id: string, extra: Record<string, unknown>): StrainRecord => ({
+  id,
+  strainName: `Doc ${id}`,
+  bredBy: 'Grower (test data)',
+  dateCreated: '2026-09-10',
+  notes: '',
+  loggedAt: Date.parse('2026-09-10T12:00:00Z'),
+  recordFingerprint: 'ab'.repeat(32),
+  ...extra,
+});
+
+const doc = (id: string, type: string, about: string[], extra: Record<string, unknown> = {}) =>
+  base(id, {
+    profile: DOCUMENT_PROFILE,
+    document: { type, issuer: '', files: [], about: about.map((a) => ({ name: `named ${a}`, recordId: a })) },
+    ...extra,
+  });
+
+const chain = (id: string, kind: 'grow-batch' | 'harvest-lot', notes: string, about: string[], values: unknown[]) =>
+  doc(id, 'other', about, {
+    refId: id,
+    notes,
+    fieldSchema: KIND_SCHEMA_ID[kind],
+    fieldSetRoot: 'cd'.repeat(32),
+    fieldSet: { schema: `veilcore/schema/${kind}/v1`, values, fieldSecret: '' },
+  });
+
+const plant = base('P-1', { strainName: 'Línea 7 (test)' });
+const batch = chain(
+  'B-1',
+  'grow-batch',
+  chainDetailNotes(
+    'grow-batch',
+    {
+      planted: '2026-06-01',
+      material: 'Cuttings',
+      materialFrom: 'Own mother plants',
+      materialLot: 'M-07',
+      license: 'LCH-000123',
+    },
+    chainNotes({ site: 'Sitio', variety: 'Variedad' }, 'Sala 2', 'Línea 7', ''),
+  ),
+  ['P-1'],
+  ['120', '118'],
+);
+const lot = chain(
+  'LCH-000123-2026-0008',
+  'harvest-lot',
+  chainDetailNotes(
+    'harvest-lot',
+    { harvested: '2026-09-08', productForm: 'Dried flower' },
+    chainNotes({ site: 'Sitio', variety: 'Variedad' }, 'Campo Norte', '', 'Cortado a mano.'),
+  ),
+  ['B-1'],
+  ['118', '51200', '12500'],
+);
+const report = doc('R-1', 'certificate-of-analysis', [lot.id]);
+const remito = doc('T-1', 'transport', [lot.id]);
+const unrelated = doc('X-1', 'contract', [lot.id]);
+const held = [plant, batch, lot, report, remito, unrelated];
+
+describe('the site and variety lines', () => {
+  it('read in any of the five languages, only at the start', () => {
+    expect(siteAndVarietyOf('Sitio: Sala 2\nVariedad: Línea 7\nnotes')).toEqual({ site: 'Sala 2', variety: 'Línea 7' });
+    expect(siteAndVarietyOf('場所: 温室1\n品種: L7')).toEqual({ site: '温室1', variety: 'L7' });
+    expect(siteAndVarietyOf('Sorte: L7')).toEqual({ variety: 'L7' });
+    expect(siteAndVarietyOf('Some note\nSite: later')).toEqual({});
+    expect(siteAndVarietyOf('Variety: L7\nSite: after')).toEqual({ variety: 'L7' });
+  });
+});
+
+describe('a lot sheet, from the records held here', () => {
+  it('is only for a harvest lot', () => {
+    expect(lotSheetOf(batch, held)).toBeUndefined();
+    expect(lotSheetOf(plant, held)).toBeUndefined();
+  });
+
+  it('reads the lot, its grow batch, the genetics, its lab reports and its transfer documents', () => {
+    const s = lotSheetOf(lot, held)!;
+    expect(s.lotId).toBe('LCH-000123-2026-0008');
+    expect(s.facts).toMatchObject({ harvested: '2026-09-08', productForm: 'Dried flower', site: 'Campo Norte' });
+    expect(s.numbers).toEqual({ plants: 118, wetGrams: 51200, dryGrams: 12500 });
+    expect(s.batches.map((b) => b.record.id)).toEqual(['B-1']);
+    expect(s.sources.map((r) => r.id)).toEqual(['P-1']);
+    expect(s.reports.map((r) => r.id)).toEqual(['R-1']);
+    expect(s.transfers.map((r) => r.id)).toEqual(['T-1']);
+    // The lot has no license line: the batch's, said as the batch's.
+    expect(s.license).toEqual({ value: 'LCH-000123', batch });
+    expect(s.variety).toEqual({ value: 'Línea 7', from: 'batch' });
+    expect(sheetRecords(s).map((r) => r.id)).toEqual(['LCH-000123-2026-0008', 'B-1', 'P-1', 'R-1', 'T-1']);
+  });
+
+  it('the lot’s own license and variety come first; a record not held is named, a corrected one left out', () => {
+    const own = chain(
+      'L-2',
+      'harvest-lot',
+      chainDetailNotes('harvest-lot', { license: 'LCH-999' }, 'Variety: Own line'),
+      ['B-1', 'GONE'],
+      [],
+    );
+    const old = doc('R-old', 'lab-report', ['L-2'], { supersededBy: 'R-new' });
+    const s = lotSheetOf(own, [...held, own, old])!;
+    expect(s.license).toEqual({ value: 'LCH-999' });
+    expect(s.variety).toEqual({ value: 'Own line', from: 'lot' });
+    expect(s.missing).toEqual([{ id: 'GONE', name: 'named GONE' }]);
+    expect(s.reports).toEqual([]);
+    expect(s.numbers).toEqual({});
+  });
+
+  it('with no variety line anywhere, the genetics record’s name, said as such', () => {
+    const bare = chain('B-2', 'grow-batch', '', ['P-1'], []);
+    const l = chain('L-3', 'harvest-lot', '', ['B-2'], []);
+    expect(lotSheetOf(l, [plant, bare, l])!.variety).toEqual({ value: 'Línea 7 (test)', from: 'source' });
+  });
+
+  it('numbers only from a harvest lot’s own form, whole and safe', () => {
+    expect(lotNumbersOf({ ...lot, fieldSet: { ...lot.fieldSet!, values: ['1e3', '-4', null] } })).toEqual({});
+    expect(lotNumbersOf(batch)).toEqual({});
+  });
+});
+
+describe('the sheet’s lines and page', () => {
+  const s = lotSheetOf(lot, held)!;
+  const who = { company: 'Cáñamo Test SRL', taxId: '', legal: '', technical: 'Ing. Test', contact: '' };
+
+  it('item by item, in Spanish, after Anexo V art. 12', () => {
+    const lines = new Map(sheetLines(s, who, es));
+    expect([...lines.keys()]).toEqual(Array.from({ length: 21 }, (_, i) => i + 1));
+    expect(lines.get(1)).toEqual(['Cáñamo Test SRL']);
+    expect(lines.get(2)).toEqual([]);
+    expect(lines.get(4)).toEqual(['Ing. Test']);
+    expect(lines.get(6)).toEqual(['LCH-000123 (según Lote de cultivo B-1)']);
+    expect(lines.get(7)).toEqual(['LCH-000123-2026-0008']);
+    expect(lines.get(8)).toEqual(['Campo Norte']);
+    expect(lines.get(10)).toEqual(['Línea 7 (según Lote de cultivo B-1)']);
+    expect(lines.get(11)).toEqual([
+      'Material de propagación: Esquejes',
+      'Origen del material de propagación: Own mother plants',
+      'Lote o estampilla del material de propagación: M-07',
+    ]);
+    expect(lines.get(12)).toEqual(['01/06/2026']);
+    expect(lines.get(13)).toEqual(['08/09/2026']);
+    expect(lines.get(14)).toEqual(['118']);
+    expect(lines.get(16)).toEqual([
+      'Peso fresco a la cosecha, plantas enteras cortadas: 51.200 g',
+      'Peso seco, tal como se guarda: 12.500 g',
+    ]);
+    expect(lines.get(18)).toEqual(['Doc R-1 (ID VeilCore R-1)']);
+    expect(lines.get(19)).toEqual(['Doc T-1 (ID VeilCore T-1)']);
+    for (const n of [9, 15, 17, 20]) expect(lines.get(n), String(n)).toEqual([]);
+    expect(lines.get(21)).toEqual(['Forma del producto: Flor seca']);
+  });
+
+  it('every key in each language, and no claim it replaces the authorities’ documents or reports to them', () => {
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      for (const [n] of sheetLines(s, who, tr))
+        expect(tr.t(`app.lotsheet.i.${n}` as never), lang).not.toMatch(/^app\./);
+      const dates = new Map<string, DateFacts>([[lot.id, { state: 'pending' }]]);
+      const items = sheetItems(s, { dates, links: new Map() }, lang);
+      expect(items.map((i) => i.role)).toEqual(['harvest-lot', 'grow-batch', 'source', 'report', 'document']);
+      const html = renderToStaticMarkup(
+        React.createElement(LotSheetDocument, { sheet: s, items, who, madeAt: new Date('2026-12-10T15:00:00Z'), tr }),
+      );
+      expect(html, lang).not.toContain('app.');
+      expect(html, lang).not.toMatch(/tiempo real|ownership|propiedad|dueño/i);
+      expect(html, lang).toContain('Anexo V');
+      expect(html, lang).toContain('LCH-000123-2026-0008');
+    }
+    const html = renderToStaticMarkup(
+      React.createElement(LotSheetDocument, {
+        sheet: s,
+        items: sheetItems(s, { dates: new Map(), links: new Map() }, 'es'),
+        who,
+        madeAt: new Date('2026-12-10T15:00:00Z'),
+        tr: es,
+      }),
+    );
+    expect(html).toContain('No reemplaza los registros del lote, las guías de traslado');
+    expect(html).toContain('nadie comprobó lo que dice');
+    // A line with nothing recorded: blank on paper, said plainly on screen.
+    expect(html).toContain('data-sheet-item="12.15" data-sheet-empty=""');
+    // Nothing the pack says about an association.
+    expect(html).not.toMatch(/asociación/);
+  });
+});

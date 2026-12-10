@@ -105,16 +105,27 @@ export const dateFactsOf = async (r: StrainRecord, deps: Pick<GatherDeps, 'proof
 };
 
 /** Everything the pack looks up, one record at a time. Given the selection only, never the form. */
-export const gatherPackFacts = async (selection: PackSelection, deps: GatherDeps): Promise<PackFacts> => {
+export const gatherPackFacts = async (selection: PackSelection, deps: GatherDeps): Promise<PackFacts> =>
+  gatherFacts(packRecords(selection), new Set([...selection.reports.values()].flat().map((r) => r.id)), deps);
+
+/**
+ * Each record's date and check link, one record at a time, and a lab signature's verdict for the
+ * records in `labIds` (none on a lot sheet, lot-sheet.ts: it lists its lab reports by name).
+ * Given the records only, never anything typed on the page.
+ */
+export const gatherFacts = async (
+  records: readonly StrainRecord[],
+  labIds: ReadonlySet<string>,
+  deps: Omit<GatherDeps, 'lab'> & Partial<Pick<GatherDeps, 'lab'>>,
+): Promise<PackFacts> => {
   const dates = new Map<string, DateFacts>();
   const labs = new Map<string, { verdict: LabVerdict; signer: string; vetted?: boolean }>();
   const links = new Map<string, string>();
-  const reportIds = new Set([...selection.reports.values()].flat().map((r) => r.id));
-  for (const r of packRecords(selection)) {
+  for (const r of records) {
     dates.set(r.id, await dateFactsOf(r, deps));
     const link = deps.link(r);
     if (link) links.set(r.id, link);
-    if (reportIds.has(r.id) && r.labSignature && !deps.deviceOnly(r)) {
+    if (deps.lab && labIds.has(r.id) && r.labSignature && !deps.deviceOnly(r)) {
       try {
         labs.set(r.id, await deps.lab(r));
       } catch {

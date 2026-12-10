@@ -250,4 +250,70 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (completar a mano)',
   'app.pack.form.nothingToPrint':
     'Todavía no hay nada para imprimir: ningún lote de cultivo ni lote de cosecha de este período tiene fecha en Midnight. Si los selló hace un momento, vuelva a armar la documentación en unos minutos.',
+  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V art. 12.
+  'app.lotsheet.open': 'Imprimir la ficha de este lote',
+  'app.lotsheet.title': 'Ficha de lote',
+  'app.lotsheet.intro':
+    'Una página para este lote de cosecha, armada como la ficha de lote orientativa de la Res. ARICCAME 69/2026 (Anexo V, art. 12). Reúne lo que usted registró sobre el lote y los registros VeilCore con los que está vinculado, cada uno con su enlace de comprobación y su fecha en Midnight. Se arma en este navegador.',
+  'app.lotsheet.notLot':
+    'Esta página es para un lote de cosecha guardado en este dispositivo. Este registro no es uno, o no está aquí.',
+  'app.lotsheet.back': 'Volver al lote',
+  'app.lotsheet.form.who': 'Se imprime arriba (opcional)',
+  'app.lotsheet.form.whoHelp':
+    'Solo para esta impresión: no se guarda ni se envía. Si lo deja vacío, se imprime una línea para completar a mano.',
+  'app.lotsheet.form.lang': 'Idioma de la ficha',
+  'app.lotsheet.form.make': 'Armar la ficha de lote',
+  'app.lotsheet.form.failed': 'No se pudo armar la ficha de lote: {reason}',
+  'app.lotsheet.doc.title': 'Ficha de lote',
+  'app.lotsheet.doc.lot': 'Lote {id}',
+  'app.lotsheet.doc.statement':
+    'Los datos del lote tal como quien lo selló los registró en VeilCore. VeilCore le pone fecha a lo que declara quien lo selló: nadie comprobó lo que dice.',
+  'app.lotsheet.doc.rule':
+    'Armada según la ficha de lote orientativa de la Res. ARICCAME 69/2026, Anexo V, art. 12 (ítems 12.1 a 12.21); el Anexo V, art. 6 enumera los mismos datos para cada lote. Una línea sin nada registrado queda para completar a mano.',
+  'app.lotsheet.doc.made':
+    'Armada el {at} en este navegador, con los registros VeilCore que guarda. Solo se usó el código de prueba de cada registro, para buscar su fecha.',
+  'app.lotsheet.doc.who': 'Licenciataria',
+  'app.lotsheet.doc.data': 'Datos del lote',
+  'app.lotsheet.doc.dataHelp':
+    'Tal como lo registró quien lo selló, en el lote o en el lote de cultivo del que proviene. Las cantidades y los pesos son los que escribió; nadie los midió.',
+  'app.lotsheet.doc.byHand': 'No figura en sus registros: queda en blanco para completar a mano.',
+  'app.lotsheet.doc.onBatch': 'según {batch}',
+  'app.lotsheet.doc.fromSource': 'el registro de la genética sobre la que es el lote de cultivo',
+  'app.lotsheet.doc.wet': 'Peso fresco a la cosecha, plantas enteras cortadas: {g} g',
+  'app.lotsheet.doc.dry': 'Peso seco, tal como se guarda: {g} g',
+  'app.lotsheet.doc.recordLine': '{name} (ID VeilCore {id})',
+  'app.lotsheet.doc.missing':
+    'Lo nombra este lote o su lote de cultivo, pero no está en este dispositivo: {name} (ID VeilCore {id}).',
+  'app.lotsheet.doc.records': 'Registros VeilCore: enlaces de comprobación y fechas',
+  'app.lotsheet.doc.not':
+    'Esta ficha no es un formulario oficial. No reemplaza los registros del lote, las guías de traslado ni ningún otro documento que emitan o pidan las autoridades, y VeilCore no les informa nada.',
+  'app.lotsheet.doc.dateGiven': 'Fecha indicada por quien lo selló: {date}',
+  'app.lotsheet.doc.local': 'Se guarda solo en el dispositivo de quien lo selló.',
+  'app.lotsheet.role.source': 'Genética de origen',
+  'app.lotsheet.role.grow-batch': 'Lote de cultivo',
+  'app.lotsheet.role.harvest-lot': 'Este lote',
+  'app.lotsheet.role.report': 'Informe de laboratorio',
+  'app.lotsheet.role.document': 'Documento de traslado o venta',
+  'app.lotsheet.i.1': 'Razón social',
+  'app.lotsheet.i.2': 'CUIT',
+  'app.lotsheet.i.3': 'Responsable legal',
+  'app.lotsheet.i.4': 'Responsable Técnico',
+  'app.lotsheet.i.5': 'Datos de contacto',
+  'app.lotsheet.i.6': 'Número de Licencia',
+  'app.lotsheet.i.7': 'Identificación de Lote',
+  'app.lotsheet.i.8': 'Establecimiento',
+  'app.lotsheet.i.9': 'Sector o unidad productiva',
+  'app.lotsheet.i.10': 'Variedad',
+  'app.lotsheet.i.11': 'Órganos de Propagación',
+  'app.lotsheet.i.12': 'Fecha de siembra/implantación del Lote',
+  'app.lotsheet.i.13': 'Fecha de cosecha',
+  'app.lotsheet.i.14': 'Cantidad de plantas cosechadas',
+  'app.lotsheet.i.15': 'Cantidad de plantas descartadas',
+  'app.lotsheet.i.16': 'Cantidad de Biomasa obtenida (peso fresco post-cosecha y peso seco post-acondicionamiento)',
+  'app.lotsheet.i.17':
+    'Cantidad de Inflorescencias obtenidas (peso fresco post-cosecha y peso seco post-acondicionamiento)',
+  'app.lotsheet.i.18': 'Resultados analíticos (Certificados de Análisis)',
+  'app.lotsheet.i.19': 'Movimientos registrados',
+  'app.lotsheet.i.20': 'Destino',
+  'app.lotsheet.i.21': 'Observaciones',
 } satisfies Partial<AppTranslation>;
