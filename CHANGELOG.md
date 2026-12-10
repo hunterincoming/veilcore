@@ -17,6 +17,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- docs/device-only-records.md, "What is sent": the site's reads of a record's evidence and proof
+  have gone in the body of `POST /call` since the 5 December release, not in the address; and the
+  registry's host does log each request for 90 days, though the registry keeps no log of its
+  own. Nothing on veilcore.org changes.
 - docs/privacy-and-data-terms.md: the VeilCore SDK sends its lookups through `/call` from
   version 0.19.0 (published 10 December 2026), so only older versions are still listed as putting
   an ID in the address. The line saying the site would switch "from its next deploy" now says it

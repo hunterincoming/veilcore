@@ -175,20 +175,19 @@ only how much of it we can see (Hobby 7 days, Pro 30)
 [Railway staff answer](https://station.railway.com/questions/can-http-request-logging-be-disabled-or-30c1f581)).
 Since 5 December 2026 the registry also takes lookups as `POST /call`, with the record ID or
 proof code in the request body, so Railway's log shows only `/call` for them (registry
-`via-body.js`; site `registry-via-body.ts`). The site has sent its lookups that way since its
-5 December 2026 release (`72778f2`); an older copy of the site still open or cached names a
-record's ID in the path, and that sits beside the asker's IP address in Railway's logs for 90
-days.
-Some requests still carry an ID or code in the address: check links opened on veilcore.org
-(`/verify/<id>?fp=<proof code>`, logged by Vercel), lab result uploads
+`via-body.js`; site `registry-via-body.ts`). The site has sent its lookups that way since its 5
+December 2026 release (`72778f2`); an older copy of the site still open or cached names a
+record's ID or proof code in the path, and that sits beside the asker's IP address in Railway's
+logs for 90 days. Some requests still carry an ID or code in the address: check links opened on
+veilcore.org (`/verify/<id>?fp=<proof code>`, logged by Vercel), lab result uploads
 (`POST /transfers/<id>/results`), vault and account-copy saves (`PUT /vault/<id>`,
 `PUT /account-copy/<id>`), a lab's public-key page (`/attesters/<key>`), the embed frame
 (`/embed/<id>`), the batch files `root.bin` and `root.bin.ots` when opened as links rather than
-fetched by the site, and lookups made with VeilCore SDK versions before 0.19.0. The SDK
-(`veilcore-records` on npm) sends its lookups through `/call` from 0.19.0, published 10 December
-2026. The partner kit's check (the `partner-kit check` command, the record field partners copy
-onto their forms, and the MCP server) sends its lookups through `/call` too; a copy built before
-that change still asks by address. Railway still sees the IP address, time and size of each `/call`.
+fetched by the site, and lookups made with VeilCore SDK (`veilcore-records` on npm) versions
+before 0.19.0 (0.19.0, published 10 December 2026, sends them through `/call`). The partner
+kit's check (the `partner-kit check` command, the record field partners copy onto their forms,
+and the MCP server) sends its lookups through `/call` too; a copy built before that change still
+asks by address. Railway still sees the IP address, time and size of each `/call`.
 
 **Before sealing.** Text saved before records were locked was removed on 18 October 2026, and
 the key to the backups made before then was destroyed the same day.
