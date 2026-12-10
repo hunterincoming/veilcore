@@ -17,6 +17,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- docs/privacy-and-data-terms.md: the VeilCore SDK sends its lookups through `/call` from
+  version 0.19.0 (published 10 December 2026), so only older versions are still listed as putting
+  an ID in the address. The line saying the site would switch "from its next deploy" now says it
+  has since its 5 December release. Nothing on veilcore.org changes.
 - Partner kit: checking a record (the `partner-kit check` command, the record field partners put
   on their forms, and the MCP server) no longer puts the record ID or proof code in the web
   address the registry's host logs beside the asker's IP address. Each lookup goes in the body
