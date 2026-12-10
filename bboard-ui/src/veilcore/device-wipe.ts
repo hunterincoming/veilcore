@@ -25,6 +25,23 @@
 // browser without BroadcastChannel still tells them, by the holder key's entry going (the
 // `storage` event). The wiping tab stops its own timers the same way, after its own reset.
 //
+// The wiping tab deletes nothing until the others have stopped. The message and the emptied
+// storage reach another tab by separate ways, in no set order: a tab could see its holder key
+// gone before it heard of the wipe, and a timer of its own could run in between, writing the old
+// key back and sending the old record under it (CI run 48536777219). So every tab holds a shared
+// Web Lock while it runs and lets go only once it has stopped (freezeTab); the wiping tab asks
+// for that lock alone and goes on once it has it, or after OTHERS_WAIT_MS for a tab that hangs.
+// It keeps that lock until the wipe is done, and a tab opened meanwhile sees it (Web Locks
+// query) and stops before the app starts (wipeChecked). From its first step the wiping tab sends
+// nothing itself: its requests are held, never answered, so no message about them reaches anyone.
+//
+// A tab that hangs, or sleeps in the background (a phone), may wake after the wipe and run its
+// due timers before it hears of it. So the holder key is checked at the moment of use (holder.ts,
+// and the guards below): before this page reads it, stores anything of VeilCore's, opens a
+// database or sends any request, it looks again at the stored key. Missing, or not the key this
+// page has in hand, means the set was wiped or replaced elsewhere: the tab stops and reloads, and
+// what it was doing is not done, whatever order the browser tells it things in.
+//
 // Kept small and with no imports: main.tsx loads it on every page.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -39,6 +56,8 @@ let saved: Saved | undefined;
 let frozen = false;
 /** While true, a frozen tab may still store (the wipe's own marks). */
 let allow = false;
+/** This is the wiping tab: its requests are held, never answered (stopSending). */
+let holdOwn = false;
 
 /** A timer that still runs once this tab is frozen (the wipe's own waits, and the reload). */
 const later = (f: () => void, ms: number): ReturnType<typeof setTimeout> => (saved?.setTimeout ?? setTimeout)(f, ms);
@@ -80,17 +99,7 @@ export const freezeTab = (w: Window & typeof globalThis = window): void => {
   } catch {
     /* timers stay: what they try below is refused */
   }
-  try {
-    w.fetch = () => Promise.reject(new TypeError(STOPPED));
-  } catch {
-    /* nothing to refuse */
-  }
-  try {
-    if (w.navigator && 'sendBeacon' in w.navigator)
-      Object.defineProperty(w.navigator, 'sendBeacon', { value: () => false, configurable: true });
-  } catch {
-    /* no beacon */
-  }
+  stopSending(w);
   try {
     const proto = w.Storage.prototype;
     const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as
@@ -112,6 +121,134 @@ export const freezeTab = (w: Window & typeof globalThis = window): void => {
       });
   } catch {
     /* no databases */
+  }
+  // Stopped: a tab wiping may go on now (othersStopped).
+  letGoOfOpenLock();
+};
+
+/**
+ * No request leaves this page from now on, and no beacon. A stopped tab's requests are refused
+ * (it reloads); the wiping tab's own are held, never answered, so nothing on it says anything
+ * about them before it moves on (WipeDialog). Never throws.
+ */
+const stopSending = (w: Window & typeof globalThis, own = false): void => {
+  // Once the wiping tab holds its requests, its freeze later keeps holding them.
+  if (own) holdOwn = true;
+  try {
+    w.fetch = holdOwn ? () => new Promise<Response>(() => undefined) : () => Promise.reject(new TypeError(STOPPED));
+  } catch {
+    /* nothing to refuse */
+  }
+  try {
+    if (w.navigator && 'sendBeacon' in w.navigator)
+      Object.defineProperty(w.navigator, 'sendBeacon', { value: () => false, configurable: true });
+  } catch {
+    /* no beacon */
+  }
+};
+
+// ---- the wiping tab waits for the others (othersStopped) --------------------------------------
+
+/** The Web Lock every running VeilCore tab holds, shared, until it has stopped for a wipe. */
+export const OPEN_LOCK = 'veilcore-wipe-open';
+/** How long the wiping tab waits for every other tab to stop before it goes on anyway. */
+export const OTHERS_WAIT_MS = 3_000;
+/** A browser without Web Locks: how long the wiping tab gives the others to hear of the wipe. */
+export const NO_LOCKS_WAIT_MS = 300;
+
+type LockMode = 'shared' | 'exclusive';
+type LockInfo = { readonly name?: string; readonly mode?: LockMode };
+type Locks = {
+  request: (name: string, options: { mode: LockMode; signal?: AbortSignal }, fn: () => unknown) => Promise<unknown>;
+  query?: () => Promise<{ readonly held?: readonly LockInfo[]; readonly pending?: readonly LockInfo[] }>;
+};
+
+const locksOf = (w: Window & typeof globalThis): Locks | undefined => {
+  try {
+    const l = (w.navigator as unknown as { locks?: Locks } | undefined)?.locks;
+    return l && typeof l.request === 'function' ? l : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Lets go of this tab's share of OPEN_LOCK; set while it holds one. */
+let letGo: (() => void) | undefined;
+let tookOpenLock = false;
+
+/** This tab is running: take a share of OPEN_LOCK, kept until it stops. Never throws. */
+const holdOpenLock = (w: Window & typeof globalThis): void => {
+  if (tookOpenLock || frozen) return;
+  const locks = locksOf(w);
+  if (!locks) return;
+  tookOpenLock = true;
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  try {
+    locks.request(OPEN_LOCK, { mode: 'shared' }, () => held).catch(() => undefined);
+  } catch {
+    /* no lock: the wiping tab waits for nobody here */
+  }
+};
+
+const letGoOfOpenLock = (): void => {
+  letGo?.();
+  letGo = undefined;
+};
+
+/** Lets go of OPEN_LOCK held alone by the wiping tab; set while it holds it. */
+let endWipeLock: (() => void) | undefined;
+/** Withdraws the wiping tab's request for OPEN_LOCK while it still waits (a tab that hangs). */
+let withdrawWipeLock: (() => void) | undefined;
+let wipeOver = false;
+
+/** The wipe is done: tabs opened from now on may run. */
+const releaseWipeLock = (): void => {
+  wipeOver = true;
+  endWipeLock?.();
+  endWipeLock = undefined;
+  withdrawWipeLock?.();
+  withdrawWipeLock = undefined;
+};
+
+/**
+ * Resolves once every other VeilCore tab has stopped (each let go of its share of OPEN_LOCK), or
+ * after OTHERS_WAIT_MS for one that hangs: it was told, and the holder key going stops it too.
+ * Never throws.
+ */
+const othersStopped = async (w: Window & typeof globalThis): Promise<void> => {
+  const locks = locksOf(w);
+  if (!locks) {
+    await new Promise<void>((resolve) => later(resolve, NO_LOCKS_WAIT_MS));
+    return;
+  }
+  // This tab's own share first, or it would wait for itself.
+  letGoOfOpenLock();
+  const ac = typeof AbortController === 'function' ? new AbortController() : undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let gotIt: () => void = () => undefined;
+  const got = new Promise<void>((resolve) => (gotIt = resolve));
+  withdrawWipeLock = () => ac?.abort();
+  try {
+    await Promise.race([
+      got,
+      // Held, or still asked for, until the wipe is done (wipeAndMark): either way a tab opened
+      // meanwhile sees it (wipeChecked). Withdrawn then if never given: that refusal is nothing
+      // to report.
+      locks
+        .request(OPEN_LOCK, { mode: 'exclusive', ...(ac ? { signal: ac.signal } : {}) }, () => {
+          if (wipeOver) return undefined;
+          gotIt();
+          return new Promise<void>((resolve) => (endWipeLock = resolve));
+        })
+        .catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = later(resolve, OTHERS_WAIT_MS);
+      }),
+    ]);
+  } catch {
+    /* refused or given up: the wipe goes on */
+  } finally {
+    if (timer !== undefined) (saved?.clearTimeout ?? clearTimeout)(timer);
   }
 };
 
@@ -153,11 +290,175 @@ const leave = (w: Window, mode: WipeMode): void => {
   }
 };
 
+// ---- the holder key, checked at the moment of use (holderStillOurs) ---------------------------
+
+/** The holder key this page has in hand: the last one holder.ts read or stored here. */
+let inHand: string | null = null;
+/** The window watchForWipe guards; none in unit tests of other modules (then nothing is checked). */
+let guarded: (Window & typeof globalThis) | undefined;
+/** Stop and reload this tab (watchForWipe). */
+let stopHere: ((mode: WipeMode, after: number) => void) | undefined;
+
+/** holder.ts: the key this page now has in hand (null once it forgets it). */
+export const noteHolder = (k: string | null): void => {
+  inHand = k;
+};
+
+/** The key this page has in hand is no longer the one stored: wiped or replaced in another tab. */
+const holderGone = (w: Window & typeof globalThis): boolean => {
+  if (inHand === null) return false;
+  try {
+    return w.localStorage.getItem(HOLDER_ENTRY) !== inHand;
+  } catch {
+    return false; // storage can't be read: holder.ts keeps a session-only key, nothing to compare
+  }
+};
+
+/** The set was wiped or replaced elsewhere: this tab stops now and reloads onto what is left. */
+const holderLost = (): void => {
+  if (stopHere) stopHere('start-over', STORAGE_WAIT_MS);
+  else if (guarded) freezeTab(guarded);
+};
+
 /**
- * On every page (main.tsx): stop and reload this tab when another tab wipes. Returns a function
- * that stops listening (tests).
+ * Before this page uses the holder key (holder.ts): whether it may. Not when this tab has stopped
+ * for a wipe, nor when the stored key is gone or another than the one this page has in hand: then
+ * the tab stops and reloads. Always true where watchForWipe isn't running (unit tests).
+ */
+export const holderStillOurs = (): boolean => {
+  if (!guarded) return true;
+  if (frozen) return false;
+  if (!holderGone(guarded)) return true;
+  holderLost();
+  return false;
+};
+
+/** What holder.ts says when it won't hand out a key: the tab has stopped and reloads. */
+export const WIPE_STOPPED = STOPPED;
+
+/**
+ * The same check where the old set could leave this page by another way than holder.ts: nothing
+ * of VeilCore's is stored in localStorage, no database is opened and no request is sent, once the
+ * stored key is gone or replaced under this page. Never throws.
+ */
+const guardHolderUse = (w: Window & typeof globalThis): void => {
+  guarded = w;
+  // A page that opens with a set has it in hand from the start, read through holder.ts or not
+  // (the Ask job runner, the offline copy): a wipe elsewhere stops it as soon as it uses either.
+  if (inHand === null)
+    try {
+      inHand = w.localStorage.getItem(HOLDER_ENTRY);
+    } catch {
+      /* storage can't be read: nothing to compare */
+    }
+  // Nor is a database opened: one could be made afresh with the old key or records in it (the
+  // offline worker's copy, offline/dating-mirror.ts; Ask's jobs), which nothing would delete.
+  try {
+    const idb = w.indexedDB as IDBFactory | undefined;
+    if (idb) {
+      const open = idb.open.bind(idb);
+      Object.defineProperty(idb, 'open', {
+        value: (name: string, version?: number) => {
+          if (holderGone(w)) {
+            holderLost();
+            throw new DOMException(STOPPED, 'InvalidStateError');
+          }
+          return open(name, version);
+        },
+        configurable: true,
+        writable: true,
+      });
+      // Nor deleted: by then it may be the next set's.
+      const drop = typeof idb.deleteDatabase === 'function' ? idb.deleteDatabase.bind(idb) : undefined;
+      if (drop)
+        Object.defineProperty(idb, 'deleteDatabase', {
+          value: (name: string) => {
+            if (holderGone(w)) {
+              holderLost();
+              throw new DOMException(STOPPED, 'InvalidStateError');
+            }
+            return drop(name);
+          },
+          configurable: true,
+          writable: true,
+        });
+    }
+  } catch {
+    /* no databases */
+  }
+  // Nothing of VeilCore's is stored, removed or cleared in localStorage: what is there by then may
+  // be the next set's (its key, its account copy's entries). The wipe itself still clears: the
+  // wiping tab has let go of its key first (startOver), and its reload's second run has none.
+  try {
+    const proto = w.Storage.prototype;
+    const isLocal = (s: Storage): boolean => {
+      try {
+        return s === w.localStorage;
+      } catch {
+        return false;
+      }
+    };
+    /** Refused (and the tab stops) when it would touch this page's VeilCore entries after the key went. */
+    const refuse = (s: Storage, k: string | null): boolean => {
+      if (!isLocal(s) || (k !== null && !String(k).startsWith('veilcore')) || !holderGone(w)) return false;
+      holderLost();
+      return true;
+    };
+    const own = <T>(name: string) => Object.getOwnPropertyDescriptor(proto, name)?.value as T | undefined;
+    const set = own<(this: Storage, k: string, v: string) => void>('setItem');
+    const remove = own<(this: Storage, k: string) => void>('removeItem');
+    const clear = own<(this: Storage) => void>('clear');
+    if (set)
+      proto.setItem = function (this: Storage, k: string, v: string) {
+        if (!refuse(this, k)) set.call(this, k, v);
+      };
+    if (remove)
+      proto.removeItem = function (this: Storage, k: string) {
+        if (!refuse(this, k)) remove.call(this, k);
+      };
+    if (clear)
+      proto.clear = function (this: Storage) {
+        if (!refuse(this, null)) clear.call(this);
+      };
+  } catch {
+    /* no storage */
+  }
+  try {
+    const send = w.fetch.bind(w);
+    w.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      // Every request, not only those carrying the key: one through /call names the old set in
+      // its body (the account copy, deals, the vault). A page with no key in hand is never held.
+      if (holderGone(w)) {
+        holderLost();
+        return Promise.reject(new TypeError(STOPPED));
+      }
+      return send(input, init);
+    };
+  } catch {
+    /* nothing to guard */
+  }
+};
+
+// ---- watchForWipe ------------------------------------------------------------------------------
+
+let checked: Promise<void> = Promise.resolve();
+/** How long a page waits for the browser to say whether a wipe is under way before it goes on. */
+export const CHECK_WAIT_MS = 500;
+
+/**
+ * main.tsx, before the app starts: resolves once this tab has looked for a wipe already under way
+ * in another tab (its lock held or asked for alone), and stopped if there is one.
+ */
+export const wipeChecked = (): Promise<void> => checked;
+
+/**
+ * On every page (main.tsx): stop and reload this tab when another tab wipes, or when the holder
+ * key goes or changes under it. Returns a function that stops listening (tests).
  */
 export const watchForWipe = (w: Window & typeof globalThis = window): (() => void) => {
+  // Held while this tab runs: a tab wiping waits until it has stopped (othersStopped).
+  holdOpenLock(w);
+  guardHolderUse(w);
   let ch: BroadcastChannel | undefined;
   let left = false;
   const go = (mode: WipeMode, after: number) => {
@@ -195,6 +496,38 @@ export const watchForWipe = (w: Window & typeof globalThis = window): (() => voi
     if (cleared || holderGone) go('start-over', STORAGE_WAIT_MS);
   };
   w.addEventListener('storage', onStorage);
+  stopHere = go;
+  // A wipe already under way in another tab (opened while it waits or deletes): stop now, before
+  // the app reads the old set, and reload once it is done.
+  // It waits on the lock, not on a clock: it reloads the moment the wipe lets go (or its tab
+  // closes), once. CHECK_WAIT_MS at most for an answer, so a browser that never gives one can't
+  // leave the page blank.
+  checked = (async () => {
+    const locks = locksOf(w);
+    try {
+      const q = await Promise.race([
+        locks?.query?.(),
+        new Promise<undefined>((resolve) => later(() => resolve(undefined), CHECK_WAIT_MS)),
+      ]);
+      const wiping = [...(q?.held ?? []), ...(q?.pending ?? [])].some(
+        (l) => l.name === OPEN_LOCK && l.mode === 'exclusive',
+      );
+      if (!wiping || !locks) return;
+      freezeTab(w);
+      void locks
+        .request(OPEN_LOCK, { mode: 'shared' }, () => undefined)
+        .then(
+          () => {
+            if (left) return;
+            left = true;
+            leave(w, 'start-over');
+          },
+          () => go('start-over', STORAGE_WAIT_MS),
+        );
+    } catch {
+      /* can't tell: the message, the storage event and the holder check still stop it */
+    }
+  })();
   return () => {
     w.removeEventListener('storage', onStorage);
     ch?.close();
@@ -354,10 +687,22 @@ export const wipeDevice = async (mode: WipeMode, env: WipeEnv = browserEnv()): P
 };
 
 /**
- * The first step of a wipe, before this page resets its memory: every other VeilCore tab stops
- * now (watchForWipe), so none writes the old set back or sends it under a new key.
+ * The first step of a wipe, before this page resets its memory: every other VeilCore tab is told
+ * to stop (watchForWipe), this page sends nothing more, and it resolves once the others have
+ * stopped (othersStopped), so none writes the old set back or sends it under any key once
+ * deleting begins. Never throws.
  */
-export const beginWipe = (mode: WipeMode): void => announceWipe('wipe', mode);
+export const beginWipe = async (mode: WipeMode, w: Window & typeof globalThis = window): Promise<void> => {
+  announceWipe('wipe', mode);
+  stopSending(w, true);
+  await othersStopped(w);
+};
+
+/**
+ * The wipe is over, done or not (WipeDialog, in a finally): tabs opened meanwhile, waiting on the
+ * lock, go on. Never throws.
+ */
+export const endWipe = (): void => releaseWipeLock();
 
 /**
  * Wipe, ask for the second run on the next load, and tell the other tabs it is done. The caller
@@ -371,8 +716,10 @@ export const wipeAndMark = async (mode: WipeMode, env: WipeEnv = browserEnv()): 
   } catch {
     /* no second run: the first one stands */
   }
-  // The other tabs, stopped since the wipe began, reload now: onto what is left.
+  // The other tabs, stopped since the wipe began, reload now: onto what is left. Tabs opened
+  // meanwhile, waiting on the lock, may run too.
   announceWipe('wiped', mode);
+  releaseWipeLock();
   return result;
 };
 
@@ -383,6 +730,8 @@ export const wipeAndMark = async (mode: WipeMode, env: WipeEnv = browserEnv()): 
 export const finishWipe = async (env: WipeEnv = browserEnv()): Promise<void> => {
   const mode = get(() => env.session?.getItem(WIPE_MARK));
   if (!isMode(mode)) return;
+  // Whatever the old set left goes now: this page has none of it in hand.
+  inHand = null;
   const result = await wipeDevice(mode, env);
   try {
     storeAnyway(env.session, WIPE_DONE, JSON.stringify({ mode, complete: result.complete }));

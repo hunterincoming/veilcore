@@ -289,17 +289,78 @@ describe('no unlocked key file', () => {
   });
 });
 
+/** Web Locks for one lock name, shared and exclusive, granted in the order asked, as browsers do. */
+const fakeLocks = () => {
+  type Mode = 'shared' | 'exclusive';
+  type Ask = {
+    name: string;
+    mode: Mode;
+    fn: () => unknown;
+    resolve: (v: unknown) => void;
+    reject: (e: unknown) => void;
+  };
+  const held: { mode: Mode; name: string }[] = [];
+  const queue: Ask[] = [];
+  const pump = () => {
+    while (queue.length) {
+      const a = queue[0];
+      if (a.mode === 'shared' ? held.some((h) => h.mode === 'exclusive') : held.length > 0) return;
+      queue.shift();
+      const h = { mode: a.mode, name: a.name };
+      held.push(h);
+      void Promise.resolve()
+        .then(a.fn)
+        .then(a.resolve, a.reject)
+        .finally(() => {
+          held.splice(held.indexOf(h), 1);
+          pump();
+        });
+    }
+  };
+  const request = (name: string, opts: { mode: Mode; signal?: AbortSignal }, fn: () => unknown) =>
+    new Promise((resolve, reject) => {
+      const a: Ask = { name, mode: opts.mode, fn, resolve, reject };
+      queue.push(a);
+      opts.signal?.addEventListener('abort', () => {
+        const i = queue.indexOf(a);
+        if (i >= 0) {
+          queue.splice(i, 1);
+          reject(new DOMException('given up', 'AbortError'));
+        }
+      });
+      pump();
+    });
+  const query = () =>
+    Promise.resolve({
+      held: held.map((h) => ({ ...h })),
+      pending: queue.map((a) => ({ name: a.name, mode: a.mode })),
+    });
+  return { request, query, held };
+};
+
 /** A window just big enough for freezeTab and watchForWipe: timers, fetch, storage, a database. */
-const fakeWindow = () => {
+const fakeWindow = (locks?: ReturnType<typeof fakeLocks>) => {
   const timers = new Map<number, () => void>();
   let next = 1;
   class FakeStorage {
     map = new Map<string, string>();
+    getItem(k: string) {
+      return this.map.get(k) ?? null;
+    }
     setItem(k: string, v: string) {
       this.map.set(k, v);
     }
     removeItem(k: string) {
       this.map.delete(k);
+    }
+    clear() {
+      this.map.clear();
+    }
+    key(i: number) {
+      return [...this.map.keys()][i] ?? null;
+    }
+    get length() {
+      return this.map.size;
     }
   }
   const local = new FakeStorage();
@@ -317,10 +378,10 @@ const fakeWindow = () => {
     clearTimeout: (id: number) => void timers.delete(id),
     clearInterval: (id: number) => void timers.delete(id),
     fetch: () => Promise.resolve('sent'),
-    navigator: { sendBeacon: () => true },
+    navigator: { sendBeacon: () => true, ...(locks ? { locks } : {}) },
     Storage: FakeStorage,
     localStorage: local,
-    indexedDB: { open: () => ({}) },
+    indexedDB: { open: () => ({}), deleteDatabase: (name: string) => ({ deleted: name }) },
     addEventListener: (t: string, f: (e: unknown) => void) => void listeners.set(t, f),
     removeEventListener: (t: string) => void listeners.delete(t),
     location: {
@@ -394,17 +455,382 @@ describe('other tabs (review of PR 319)', () => {
     stop();
   });
 
+  it('the wiping tab deletes nothing until every other tab has stopped (CI run 48536777219)', async () => {
+    // The message and the emptied storage reach the other tab by separate ways, in no set order:
+    // if the wipe went on at once, a timer there could see its holder key gone before it heard
+    // of the wipe, write the old key back and send the old record under it.
+    const locks = fakeLocks();
+    const b = await import('./device-wipe');
+    const fb = fakeWindow(locks);
+    const stopB = b.watchForWipe(fb.w);
+    vi.resetModules();
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    const stopA = a.watchForWipe(fa.w);
+    await a.beginWipe('start-over', fa.w);
+    // By the time the wiping tab may delete anything, the other one has stopped.
+    expect(b.isFrozen()).toBe(true);
+    await expect(fb.w.fetch('https://registry.invalid/api/records', { method: 'PUT' })).rejects.toThrow(/another tab/);
+    fb.local.setItem('veilcore.holder.v1', 'old');
+    expect(fb.local.map.size).toBe(0);
+    // And the wiping tab itself sends nothing from its first step: held, never answered, so no
+    // message about it reaches the person before the page moves on.
+    const own = await Promise.race([
+      fa.w.fetch('https://registry.invalid/api/records', { method: 'PUT' }).then(
+        () => 'sent',
+        () => 'refused',
+      ),
+      new Promise((r) => setTimeout(() => r('held'), 30)),
+    ]);
+    expect(own).toBe('held');
+    expect(a.isFrozen()).toBe(false); // its own reset still to do, then it freezes
+    stopA();
+    stopB();
+  });
+
+  it('a tab opened while a wipe waits for or holds the lock stops before the app starts', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const locks = fakeLocks();
+    // A tab that hangs: it holds its share and never hears of the wipe, so the wipe waits.
+    void locks.request('veilcore-wipe-open', { mode: 'shared' }, () => new Promise(() => undefined));
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    const stopA = a.watchForWipe(fa.w);
+    let begun = false;
+    void a.beginWipe('start-over', fa.w).then(() => (begun = true));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(begun).toBe(false);
+    // Tab C opens now, while the wipe waits for the lock alone.
+    vi.resetModules();
+    const c = await import('./device-wipe');
+    const fc = fakeWindow(locks);
+    const stopC = c.watchForWipe(fc.w);
+    await c.wipeChecked();
+    expect(c.isFrozen()).toBe(true);
+    // The wipe goes on after the hung tab's wait, and holds the lock while it deletes.
+    await vi.advanceTimersByTimeAsync(a.OTHERS_WAIT_MS);
+    expect(begun).toBe(true);
+    vi.resetModules();
+    const d = await import('./device-wipe');
+    const stopD = d.watchForWipe(fakeWindow(locks).w);
+    await d.wipeChecked();
+    expect(d.isFrozen()).toBe(true);
+    // Done: a tab opened after runs.
+    await a.wipeAndMark('start-over', { local: memoryStorage(), session: memoryStorage() });
+    vi.resetModules();
+    const e = await import('./device-wipe');
+    const stopE = e.watchForWipe(fakeWindow(locks).w);
+    await e.wipeChecked();
+    expect(e.isFrozen()).toBe(false);
+    for (const stop of [stopA, stopC, stopD, stopE]) stop();
+  });
+
+  it('a tab whose timer runs after the wipe, before it hears of it, writes nothing back and sends nothing', async () => {
+    // A phone wakes a background tab: its due timers may run before the message or the storage
+    // event about the wipe. The stored key is checked at the moment of use, whatever the order.
+    const old = 'ab'.repeat(32);
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    const stop = b.watchForWipe(fb.w);
+    vi.stubGlobal('localStorage', fb.local);
+    const { holderKey, holderKeyIfAny } = await import('./holder');
+    fb.local.setItem('veilcore.holder.v1', old);
+    expect(holderKeyIfAny()).toBe(old); // the page has the old set in hand
+    // Another tab wipes: the entry goes, and no event has reached this tab yet.
+    fb.local.map.clear();
+    expect(b.isFrozen()).toBe(false);
+    // Its timer writes the old key back and sends the old record under it.
+    fb.local.setItem('veilcore.holder.v1', old);
+    fb.local.setItem('veilcore.records.v1', '[{"id":"VEIL-OLD"}]');
+    expect(fb.local.map.size).toBe(0);
+    await expect(
+      fb.w.fetch('https://registry.invalid/api/records', { method: 'PUT', headers: { 'x-holder-key': old } }),
+    ).rejects.toThrow();
+    // Nor under a new key: none is handed out or made.
+    expect(holderKeyIfAny()).toBeNull();
+    expect(() => holderKey()).toThrow();
+    expect(fb.local.map.size).toBe(0);
+    // And the tab has stopped, to reload onto what is left.
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('a tab that wakes mid change-the-locks can’t store the new keys after a wipe elsewhere', async () => {
+    // hand-over.ts switchHere (and backup.ts switchFromChangedKey): forgetHolderKey, then
+    // setHolderKey with the new key. Run after another tab's Remove, forgetting must not turn the
+    // check off, or the old set would come back under the new key.
+    const old = 'ab'.repeat(32);
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', old);
+    const stop = b.watchForWipe(fb.w);
+    vi.stubGlobal('localStorage', fb.local);
+    const { forgetHolderKey, setHolderKey } = await import('./holder');
+    fb.local.map.clear(); // Remove in another tab; nothing has reached this one yet
+    expect(() => forgetHolderKey()).not.toThrow();
+    expect(() => setHolderKey('cd'.repeat(32))).toThrow();
+    expect(fb.local.map.size).toBe(0);
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('the wiping tab’s own Start over forgets its key without stopping, and the wipe goes on', async () => {
+    const old = 'ab'.repeat(32);
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(fakeLocks());
+    fa.local.setItem('veilcore.holder.v1', old);
+    const stop = a.watchForWipe(fa.w);
+    vi.stubGlobal('localStorage', fa.local);
+    const { forgetHolderKey } = await import('./holder');
+    await a.beginWipe('start-over', fa.w);
+    forgetHolderKey(); // startOver(), in WipeDialog
+    expect(a.isFrozen()).toBe(false);
+    expect(fa.local.map.has('veilcore.holder.v1')).toBe(false);
+    a.freezeTab(fa.w);
+    const done = await a.wipeAndMark('start-over', { local: memoryStorage(), session: memoryStorage() });
+    expect(done.complete).toBe(true);
+    a.endWipe();
+    stop();
+  });
+
+  it('no request at all leaves a tab whose key went, with the key or without (a /call names the set in its body)', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.clear();
+    await expect(
+      fb.w.fetch('https://registry.invalid/call', { method: 'POST', body: '{"path":"/account-copy"}' }),
+    ).rejects.toThrow();
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('a first visit with no key sends as ever', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    const stop = b.watchForWipe(fb.w);
+    await expect(fb.w.fetch('https://registry.invalid/call', { method: 'POST' })).resolves.toBe('sent');
+    fb.local.setItem('veilcore.lang', 'de');
+    expect(fb.local.map.get('veilcore.lang')).toBe('de');
+    expect(b.isFrozen()).toBe(false);
+    stop();
+  });
+
+  it('a tab that wakes after a wipe and a new first record leaves the new key where it is', async () => {
+    // Change the locks asleep in this tab; Start over in another, then a first record there makes
+    // a new key. This tab's forgetHolderKey must not delete it: a new set has no backup yet.
+    const old = 'ab'.repeat(32);
+    const next = 'cd'.repeat(32);
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', old);
+    const stop = b.watchForWipe(fb.w);
+    vi.stubGlobal('localStorage', fb.local);
+    const { forgetHolderKey } = await import('./holder');
+    fb.local.map.clear(); // the wipe
+    fb.local.map.set('veilcore.holder.v1', next); // the next set's first record
+    forgetHolderKey();
+    expect(fb.local.map.get('veilcore.holder.v1')).toBe(next);
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('a tab whose key went removes or clears nothing of VeilCore’s, and deletes no database', async () => {
+    // forgetAccountOnThisDevice and the like, run late in the same change of locks.
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.clear();
+    const now = new Map([
+      ['veilcore.holder.v1', 'cd'.repeat(32)],
+      ['veilcore.account.v1', 'the next set’s copy'],
+      ['veilcore:passkey-copy', 'its passkey'],
+    ]);
+    for (const [k, v] of now) fb.local.map.set(k, v);
+    fb.local.removeItem('veilcore.account.v1');
+    fb.local.removeItem('veilcore:passkey-copy');
+    fb.local.clear();
+    expect(() => fb.w.indexedDB.deleteDatabase('veilcore.account.v1')).toThrow();
+    expect(fb.local.map).toEqual(now);
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('the wipe itself still removes everything: the wiping tab, and its reload’s second run', async () => {
+    const old = 'ab'.repeat(32);
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(fakeLocks());
+    for (const [k, v] of [
+      ['veilcore.holder.v1', old],
+      ['veilcore.vault.v1', 'v'],
+      ['veilcore.lang', 'de'],
+    ])
+      fa.local.setItem(k, v);
+    const stop = a.watchForWipe(fa.w);
+    vi.stubGlobal('localStorage', fa.local);
+    const { forgetHolderKey } = await import('./holder');
+    await a.beginWipe('start-over', fa.w);
+    forgetHolderKey(); // startOver()
+    a.freezeTab(fa.w);
+    const session = memoryStorage();
+    const done = await a.wipeAndMark('start-over', { local: fa.local as unknown as Storage, session });
+    expect(done.complete).toBe(true);
+    expect([...fa.local.map.keys()]).toEqual(['veilcore.lang']);
+    expect(fa.w.indexedDB.deleteDatabase('veilcore-offline')).toEqual({ deleted: 'veilcore-offline' });
+    a.endWipe();
+    stop();
+    // The reload: a key a late tab wrote back is there when the page opens; the second run clears it.
+    vi.resetModules();
+    const r = await import('./device-wipe');
+    const fr = fakeWindow(fakeLocks());
+    fr.local.setItem('veilcore.holder.v1', old);
+    fr.local.setItem('veilcore.lang', 'de');
+    const stopR = r.watchForWipe(fr.w);
+    await r.finishWipe({ local: fr.local as unknown as Storage, session });
+    expect([...fr.local.map.keys()]).toEqual(['veilcore.lang']);
+    expect(r.isFrozen()).toBe(false);
+    stopR();
+  });
+
+  it('a tab whose own holder key changes in this tab keeps going', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    const stop = b.watchForWipe(fb.w);
+    vi.stubGlobal('localStorage', fb.local);
+    const { holderKey, setHolderKey, forgetHolderKey, holderKeyIfAny } = await import('./holder');
+    const first = holderKey();
+    setHolderKey('cd'.repeat(32)); // a backup restored here
+    expect(holderKeyIfAny()).toBe('cd'.repeat(32));
+    forgetHolderKey(); // Start over here
+    expect(holderKey()).not.toBe(first);
+    expect(b.isFrozen()).toBe(false);
+    stop();
+  });
+
+  it('a tab that never stops holds the wipe up for OTHERS_WAIT_MS, no longer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const locks = fakeLocks();
+    // A tab that holds its share and never hears of the wipe (hung).
+    void locks.request('veilcore-wipe-open', { mode: 'shared' }, () => new Promise(() => undefined));
+    const { beginWipe, OTHERS_WAIT_MS } = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    let done = false;
+    void beginWipe('remove', fa.w).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(OTHERS_WAIT_MS - 100);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toBe(true);
+    expect(OTHERS_WAIT_MS).toBeLessThanOrEqual(5_000);
+  });
+
   it('every page listens from the start (main.tsx), and the dialog announces, resets, then freezes', () => {
     const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
     expect(main.indexOf('watchForWipe();')).toBeGreaterThan(0);
     expect(main.indexOf('watchForWipe();')).toBeLessThan(main.indexOf('await finishWipe();'));
     const dialog = readFileSync(new URL('../components/flow/WipeDialog.tsx', import.meta.url), 'utf8');
     const go = dialog.slice(dialog.indexOf('const go = async'));
-    const order = ['beginWipe(mode)', 'startOver()', 'freezeTab()', 'await wipeAndMark(mode)', 'location.replace'].map(
-      (s) => go.indexOf(s),
-    );
+    const order = [
+      'await beginWipe(mode)',
+      'startOver()',
+      'freezeTab()',
+      'await wipeAndMark(mode)',
+      '} finally {',
+      'endWipe();',
+      'location.replace',
+    ].map((s) => go.indexOf(s));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The lock is let go in a finally around every step, so a failed step can't keep it.
+    expect(go.indexOf('try {')).toBeLessThan(go.indexOf('await beginWipe(mode)'));
+  });
+
+  it('a page opened while another tab wipes draws nothing (main.tsx)', () => {
+    const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
+    const at = main.indexOf('if (isFrozen()) await new Promise<never>(() => undefined);');
+    expect(at).toBeGreaterThan(main.indexOf('await wipeChecked();'));
+    expect(at).toBeLessThan(main.indexOf('ReactDOM.createRoot('));
+  });
+
+  it('the wiping tab’s requests stay held after it freezes, never refused in words', async () => {
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(fakeLocks());
+    const stop = a.watchForWipe(fa.w);
+    await a.beginWipe('start-over', fa.w);
+    a.freezeTab(fa.w);
+    const own = await Promise.race([
+      fa.w.fetch('https://registry.invalid/api/records').then(
+        () => 'sent',
+        () => 'refused',
+      ),
+      new Promise((r) => setTimeout(() => r('held'), 30)),
+    ]);
+    expect(own).toBe('held');
+    a.endWipe();
+    stop();
+  });
+
+  it('a timer that runs after the wipe can’t open a database: no fresh copy of the old key or records', async () => {
+    // The offline worker's copy (dating-mirror.ts) and Ask's jobs are written to IndexedDB, not
+    // through holder.ts. A database made afresh after the wipe would keep the old key, and the
+    // wipe's second run is only on the wiping tab.
+    const old = 'ab'.repeat(32);
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', old); // the page opens with the set
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.clear(); // wiped in another tab; nothing has reached this one yet
+    expect(() => fb.w.indexedDB.open('veilcore-offline')).toThrow();
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('a database opens as ever while the stored key is the one in hand', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    const stop = b.watchForWipe(fb.w);
+    expect(fb.w.indexedDB.open('veilcore-offline')).toEqual({});
+    expect(b.isFrozen()).toBe(false);
+    stop();
+  });
+
+  it('a tab opened mid-wipe waits on the lock, and reloads once, when the wipe lets go', async () => {
+    const locks = fakeLocks();
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    const stopA = a.watchForWipe(fa.w);
+    await a.beginWipe('start-over', fa.w);
+    vi.resetModules();
+    const c = await import('./device-wipe');
+    const fc = fakeWindow(locks);
+    const stopC = c.watchForWipe(fc.w);
+    await c.wipeChecked();
+    expect(c.isFrozen()).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    // No clock: nothing set to reload it every few seconds while the wipe runs.
+    expect(fc.timers.size).toBe(0);
+    expect(fc.location.reloads).toBe(0);
+    a.endWipe();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fc.location.reloads).toBe(1);
+    stopA();
+    stopC();
+  });
+
+  it('a browser that never says whether a wipe is under way doesn’t hold the page up', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const locks = { ...fakeLocks(), query: () => new Promise<never>(() => undefined) };
+    const c = await import('./device-wipe');
+    const fc = fakeWindow(locks);
+    const stop = c.watchForWipe(fc.w);
+    let done = false;
+    void c.wipeChecked().then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(c.CHECK_WAIT_MS + 10);
+    expect(done).toBe(true);
+    expect(c.isFrozen()).toBe(false);
+    stop();
   });
 
   it('Ask’s job store lets go of its database when another tab deletes it', async () => {
