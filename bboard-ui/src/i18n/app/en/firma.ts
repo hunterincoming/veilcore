@@ -66,4 +66,17 @@ export const firma = {
     'After this signature, the file only gained other signatures, time stamps or lists of revoked certificates.',
   'app.doc.firma.d.tsRevoked':
     'Time stamp: {time}, from {tsa}. The certifier’s list in the file has its certificate revoked, so it wasn’t used.',
+  'app.doc.firma.digitalSigned':
+    'Signed (firma digital) by {who}, certificate issued by {issuer}. This check is of the version that was signed.',
+  'app.doc.firma.addedKnown':
+    'Added after signing: {what}. A PDF viewer shows the whole file, which can look different from the version that was signed.',
+  'app.doc.firma.addedUnknown':
+    'Something was added after signing that this site can’t identify. A PDF viewer shows the whole file, which can look different from the version that was signed.',
+  'app.doc.firma.added.signature': 'another signature',
+  'app.doc.firma.added.timestamp': 'a time stamp',
+  'app.doc.firma.added.validation': 'data for checking the certificates later',
+  'app.doc.firma.saveSigned': 'Save the signed version',
+  'app.doc.firma.saveSignedHint':
+    'The file exactly as it was when signed, without what was added after. Open it to read what was signed.',
+  'app.doc.firma.signedFile': '{name} (signed version)',
 };

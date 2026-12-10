@@ -18,7 +18,8 @@ import {
   plainRowRefusal,
   watch,
 } from './helpers';
-import { signedPdf, testPki } from '../src/veilcore/fixtures/firma-test-pki';
+import { readFile } from 'node:fs/promises';
+import { appendUpdate, signedClassicPdf, signedPdf, streamObj, testPki } from '../src/veilcore/fixtures/firma-test-pki';
 
 test.skip(REAL_REGISTRY, 'this uses the stand-in registry');
 
@@ -142,6 +143,12 @@ test('firma electrónica: checked when picked, never shown from the notes, check
   expectNoErrors(errors);
 });
 
+/** Clicks the save button in `line` and returns the bytes the browser saved. */
+const saveSigned = async (page: Page, line: ReturnType<Page['locator']>) => {
+  const [dl] = await Promise.all([page.waitForEvent('download'), line.locator('[data-firma-save] button').click()]);
+  return { name: dl.suggestedFilename(), bytes: await readFile(await dl.path()) };
+};
+
 test('firma digital (a test root, put in this browser by the test build only): green only when whole', async ({
   page,
   context,
@@ -165,6 +172,21 @@ test('firma digital (a test root, put in this browser by the test build only): g
     }),
   );
   const added = Buffer.concat([report, Buffer.from('3 0 obj\n<< >>\nendobj\n%%EOF\n')]);
+  // Signed, then given validation data (a /DSS with the certifier's certificate) in a proper update.
+  const signedClassic = Buffer.from(
+    await signedClassicPdf(pki.person, {
+      signingTime: new Date(Date.now() - 3600_000),
+      certs: [pki.person.cert, pki.ca.cert],
+      body: 'Informe validado.',
+    }),
+  );
+  const later = Buffer.from(
+    appendUpdate(signedClassic, {
+      1: '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R] /SigFlags 3 >> /DSS 7 0 R >>',
+      7: '<< /Type /DSS /Certs [8 0 R] >>',
+      8: streamObj(Buffer.from(pki.ca.cert).toString('latin1')),
+    }),
+  );
 
   await page.goto('/documents/new');
   await page
@@ -173,6 +195,7 @@ test('firma digital (a test root, put in this browser by the test build only): g
     .setInputFiles([
       { name: 'informe.pdf', mimeType: 'application/pdf', buffer: report },
       { name: 'informe-agregado.pdf', mimeType: 'application/pdf', buffer: added },
+      { name: 'informe-validado.pdf', mimeType: 'application/pdf', buffer: later },
     ]);
   const green = page.locator('[data-firma-picked] [data-firma="digital"]');
   await expect(green).toHaveCount(1);
@@ -184,10 +207,24 @@ test('firma digital (a test root, put in this browser by the test build only): g
   const notWhole = page.locator('[data-firma-picked] [data-firma="digital-not-whole"]');
   await expect(notWhole).toContainText('something was added to this file after it was signed');
   await expect(notWhole).not.toHaveClass(/MuiAlert-colorSuccess/);
+  // The version that was signed, saved from the line: exactly the signed bytes.
+  await expect(green.locator('[data-firma-save]')).toHaveCount(0);
+  const saved = await saveSigned(page, notWhole);
+  expect(saved.name).toBe('informe-agregado (signed version).pdf');
+  expect(Buffer.compare(saved.bytes, report)).toBe(0);
+  // Only validation data added, proved: blue, for the signed version, says what was added.
+  const laterLine = page.locator('[data-firma-picked] [data-firma="digital-later"]');
+  await expect(laterLine).toContainText('This check is of the version that was signed.');
+  await expect(laterLine).toContainText('Added after signing: data for checking the certificates later.');
+  await expect(laterLine).toHaveClass(/MuiAlert-colorInfo/);
+  expect(Buffer.compare((await saveSigned(page, laterLine)).bytes, signedClassic)).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (process.env.E2E_SHOTS)
+    await laterLine.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-later-en-390.png') });
   await seal(page, 'Informe firmado (test data)');
 
-  // The record's page: two claims, neither drawn as a signature.
-  await expect(page.locator('[data-firma-says]')).toHaveCount(2);
+  // The record's page: three claims, none drawn as a signature.
+  await expect(page.locator('[data-firma-says]')).toHaveCount(3);
   await expect(page.locator('[data-firma-sealed] [data-firma-line]')).toHaveCount(0);
 
   // The check page in Spanish: the claim, then the file checked again, green.
@@ -204,7 +241,23 @@ test('firma digital (a test root, put in this browser by the test build only): g
   await expect(again.locator('[data-firma="digital"]')).toContainText(
     'Firmado digitalmente por: María Test Pérez, certificado emitido por TEST AC (e2e only)',
   );
+  await expect(again.locator('[data-firma-save]')).toHaveCount(0);
   if (process.env.E2E_SHOTS)
     await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-digital-check-es-390.png'), fullPage: true });
+  // The file with validation data added, checked again on the check page in Spanish.
+  await page
+    .locator('[data-document-check] input[type=file]')
+    .first()
+    .setInputFiles({ name: 'validado.pdf', mimeType: 'application/pdf', buffer: later });
+  const laterEs = page.locator('[data-firma-again] [data-firma="digital-later"]');
+  await expect(laterEs).toContainText('Esta comprobación es de la versión que se firmó.');
+  await expect(laterEs).toContainText(
+    'Agregado después de la firma: datos para comprobar los certificados más adelante.',
+  );
+  const savedEs = await saveSigned(page, laterEs);
+  expect(savedEs.name).toBe('validado (version firmada).pdf');
+  expect(Buffer.compare(savedEs.bytes, signedClassic)).toBe(0);
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-later-check-es-390.png'), fullPage: true });
   expectNoErrors(errors);
 });

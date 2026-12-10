@@ -52,7 +52,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   validation data (`/DSS`) are now checked like lists in the signature. A later field that would
   still print keeps the warning, and so does an object the signed file already referred to (by
   any reference the check can read) filled in later; a signed file it can't read in full isn't
-  proved at all. All five languages (#329).
+  proved at all. A signature followed by anything at all is never green any more: the check is
+  of the version that was signed, and a new button, "Save the signed version", saves exactly that
+  file to open and read. When only signatures, time stamps or certificate data were added (proved,
+  with safety nets against how PDF viewers repair files), the line is blue and says what was
+  added; otherwise it stays amber. All five languages (#329).
 
 ## 9 Dec 2026: veilcore.org release `72797f8`
 

@@ -62,16 +62,51 @@ screens: `components/document/FirmaParts.tsx`.
    same lists are checked for the timestamp authority's certificate.
 
 The line is green only for a firma digital that covers the whole file, from a certifier on
-today's licensed list. If anything was added to the file after signing, or the certifier is no
-longer licensed, the line says so and is not green.
+today's licensed list: then the file is exactly what was signed. If anything was added to the
+file after signing, or the certifier is no longer licensed, the line is never green.
 
-### Signed again, or given revocation data, after signing
+### What was signed, and what was added after
 
-A second signer, a document timestamp (`/DocTimeStamp`) or long-term validation data (a `/DSS`
-dictionary with `/VRI`: certificates, CRLs and OCSP answers) is added to a signed PDF as an
-incremental update, so the first signature no longer covers the whole file. That changes nothing
-anyone sees, so it doesn't make the line say "something was added", but only when
-`updates.ts` proves it, update by update:
+A signature covers the file as it was when signed: its signed bytes run from the start of the
+file to the end of its `/ByteRange`, which is the version that was signed. A second signer, a
+document timestamp (`/DocTimeStamp`) or long-term validation data (a `/DSS` with `/VRI`:
+certificates, CRLs, OCSP answers) is added as an incremental update after those bytes, and so is
+anything else a later save writes. A PDF viewer shows the whole file, updates included.
+
+So the check is always of **the version that was signed**, and when anything was added after
+signing:
+
+- the line says so, and is never green. It is **blue** ("Signed (firma digital) by …. This check
+  is of the version that was signed.", then "Added after signing: another signature, a time
+  stamp, data for checking the certificates later") only when what was added is proved to be
+  just those, by the proof below *and* every safety net after it. Otherwise it is **amber**, as
+  before ("something was added to this file after it was signed: what you see may not be what was
+  signed");
+- a button, **Save the signed version**, saves the file's bytes up to the end of the signature's
+  signed range, exactly, on this device (nothing is sent). That file opens in any PDF viewer and
+  shows what was signed. It is shown wherever the picked file is at hand (when sealing, and when
+  checking a file again); the saved name is kept to plain ASCII, since a browser saves any other
+  name as just "download".
+
+This is what established validators do: Adobe Acrobat offers "View Signed Version" and "Compare
+Signed Version" for a signature followed by later changes; the EU's DSS library extracts "the
+original document from a signature" (its documentation, 4.9); and the research on attacks against
+PDF signatures (Mladenov et al., CCS 2019; Mainka, Mladenov and Rohlmann, "Shadow Attacks",
+NDSS 2021) recommends warning about content outside the signature's scope and comparing with the
+version that was signed, made by removing everything after it.
+
+Why the change: three security reviews of this check (#329) each found a file where the proof
+below passed and the line would have said the whole file was as signed, while poppler and pdf.js
+showed something else. The last ones worked through the repairs viewers make to a file they find
+broken (a reference that leads nowhere, two objects at one offset, a table entry pointing at the
+wrong object): they rebuild the table by scanning the bytes for `n g obj`, even inside stream
+data, and draw what they find. Every viewer repairs differently, so a proof that "nothing a viewer
+shows changed" can't be complete. What the signature covers can be: the signed version.
+
+#### When the blue line is shown
+
+`updates.ts` must prove, update by update, that only signatures, time stamps or revocation data
+were added:
 
 - each update is a classic cross-reference table that lists exactly the objects written, at
   their offsets, with a trailer that chains to the one before and keeps the same catalog;
@@ -106,14 +141,31 @@ anyone sees, so it doesn't make the line say "something was added", but only whe
   resources dictionary, plain data (an allow list). Anything with `/Rect`, `/FT`, `/Parent`,
   `/Kids`, `/P`, `/AP` or an annotation's `/Subtype` keeps the warning.
 
-Before this review, the rule was "no new object takes a number the file before left free", which
-only compared with `/Size`; then a scan of the bytes for `n g R`, which missed the spellings above.
+Before the second review, the rule was "no new object takes a number the file before left free",
+which only compared with `/Size`; then a scan of the bytes for `n g R`, which missed the spellings
+above.
+
+Then the safety nets (`laterAdditions`), each of which can only keep the amber line, never lift
+it:
+
+- every cross-reference entry is read, even where offsets repeat; two objects listed at one
+  offset, or object 0 listed as in use, is refused;
+- every reference, in the version that was signed and in the file as it ends, must lead to an
+  object that version has in use: in its objects (old versions too), its trailers, and its
+  content streams (pages' `/Contents`, appearances, form XObjects, tiling patterns, Type 3 glyphs;
+  uncompressed or FlateDecode only, else refused), where an inline image's dictionary can name a
+  colour space by reference (`BI /CS 99 0 R … ID … EI`). A content stream with an `R` that isn't
+  two integers and `R` is refused. At most 64 MB of content is read;
+- anything in the bytes a scanning viewer would take for structure (`n g obj`, `xref`, `trailer`,
+  `startxref`), anywhere, even inside stream data, a string or a comment, must be where the tables
+  say: an object an entry points at, a table, its trailer, a `startxref` that points at a table.
 
 Anything else, or anything this reader can't follow (a cross-reference stream, compressed object
 streams, a signature field that can be seen, an empty field from before now signed), keeps the
 warning. The details then say both: something was added, and, when proved, that it was only
-signatures, time stamps or revocation data. That is all the line says: it doesn't vouch for the
-signed part itself beyond what the signature covers (a script in it, say, is not read).
+signatures, time stamps or revocation data. Even blue, the line is about the version that was
+signed: it doesn't say the whole file looks the same in every viewer, and it doesn't vouch for the
+signed part beyond what the signature covers (a script in it, say, is not read).
 
 The reader refuses any token longer than 256 bytes and more than 200,000 cross-reference entries
 in all, reads each table once, and reads at most 64 lists from the `/DSS`, 16 MB in all once
@@ -184,7 +236,11 @@ annotation, revocation data that is a form, a very long token, and the `/DSS` si
 the second review: references with comments inside, leading zeros, `+99 0 R`, `99 0R` and a
 stray `R`, a resource the content stream draws filled in later, a reference in a trailer, an
 object stream, untyped annotations pulled into an appearance, a 300,000-entry table, and a
-`/DSS` that loses entries.
+`/DSS` that loses entries. `review-329c-attacks.test.ts` keeps the third review: a page in no
+table, two entries at one offset, a page written inside a `/DSS` stream, a reference to a missing
+object on a page or on `/Pages`, object 0 in use, an inline image naming a colour space by a
+missing number; each stays amber, and the version that was signed is the signed file, byte for
+byte (NEGATIVO). With the content-stream and layout nets checked on their own.
 `ac-raiz.test.ts` checks each pin against its bytes and that every pinned
 certifier certificate really chains to AC Raíz 2007 or 2016 with this code.
 

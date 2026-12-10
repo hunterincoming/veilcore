@@ -70,4 +70,17 @@ export const firma = {
     'Nach dieser Signatur kamen nur weitere Signaturen, Zeitstempel oder Listen widerrufener Zertifikate zur Datei hinzu.',
   'app.doc.firma.d.tsRevoked':
     'Zeitstempel: {time}, von {tsa}. Laut der Liste des Zertifizierers in der Datei ist sein Zertifikat widerrufen, daher wurde er nicht verwendet.',
+  'app.doc.firma.digitalSigned':
+    'Signiert (firma digital) von {who}, Zertifikat ausgestellt von {issuer}. Diese Prüfung gilt der Fassung, die signiert wurde.',
+  'app.doc.firma.addedKnown':
+    'Nach dem Signieren hinzugefügt: {what}. Ein PDF-Programm zeigt die ganze Datei, und die kann anders aussehen als die signierte Fassung.',
+  'app.doc.firma.addedUnknown':
+    'Nach dem Signieren wurde etwas hinzugefügt, das diese Seite nicht erkennen kann. Ein PDF-Programm zeigt die ganze Datei, und die kann anders aussehen als die signierte Fassung.',
+  'app.doc.firma.added.signature': 'eine weitere Signatur',
+  'app.doc.firma.added.timestamp': 'ein Zeitstempel',
+  'app.doc.firma.added.validation': 'Daten, um die Zertifikate später zu prüfen',
+  'app.doc.firma.saveSigned': 'Signierte Fassung speichern',
+  'app.doc.firma.saveSignedHint':
+    'Die Datei genau so, wie sie signiert wurde, ohne das später Hinzugefügte. Öffnen Sie sie, um zu lesen, was signiert wurde.',
+  'app.doc.firma.signedFile': '{name} (signierte Fassung)',
 } satisfies Partial<AppTranslation>;

@@ -67,4 +67,17 @@ export const firma = {
     'Después de esta firma, al archivo solo se le agregaron otras firmas, sellos de tiempo o listas de certificados revocados.',
   'app.doc.firma.d.tsRevoked':
     'Sello de tiempo: {time}, de {tsa}. La lista del certificador que trae el archivo tiene su certificado revocado, así que no se usó.',
+  'app.doc.firma.digitalSigned':
+    'Firmado digitalmente por {who}, certificado emitido por {issuer}. Esta comprobación es de la versión que se firmó.',
+  'app.doc.firma.addedKnown':
+    'Agregado después de la firma: {what}. Un visor de PDF muestra el archivo completo, que puede verse distinto de la versión que se firmó.',
+  'app.doc.firma.addedUnknown':
+    'Después de la firma se agregó algo que este sitio no puede identificar. Un visor de PDF muestra el archivo completo, que puede verse distinto de la versión que se firmó.',
+  'app.doc.firma.added.signature': 'otra firma',
+  'app.doc.firma.added.timestamp': 'un sello de tiempo',
+  'app.doc.firma.added.validation': 'datos para comprobar los certificados más adelante',
+  'app.doc.firma.saveSigned': 'Guardar la versión firmada',
+  'app.doc.firma.saveSignedHint':
+    'El archivo tal como estaba al firmarse, sin lo que se agregó después. Ábralo para leer lo que se firmó.',
+  'app.doc.firma.signedFile': '{name} (versión firmada)',
 } satisfies Partial<AppTranslation>;

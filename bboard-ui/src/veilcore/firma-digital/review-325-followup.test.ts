@@ -359,20 +359,20 @@ describe('signatures, time stamps and revocation data added after a signature', 
     const r = await check(pdf);
     expect(r.map((x) => x.status)).toEqual(['digital', 'doc-timestamp']);
     expect(r[0]).toMatchObject({ whole: false, laterOnly: true });
-    expect(tones(r)).toEqual(['digital', 'doc-timestamp']);
+    expect(tones(r)).toEqual(['digital-later', 'doc-timestamp']);
   });
 
   it('a second signer with a certificate from the test certifier: both green, each named', async () => {
     const juan = issuedBy(await makeParty(NAMES.employee, pki.ca), pki.ca);
     const pdf = await secondSigner(base, juan);
     const r = await check(pdf);
-    expect(tones(r)).toEqual(['digital', 'digital']);
+    expect(tones(r)).toEqual(['digital-later', 'digital']);
     expect(r.map((x) => x.signer?.name)).toEqual(['María Test Pérez', 'Juan Test Gómez']);
     expect(r[0].laterOnly).toBe(true);
     expect(r[1].whole).toBe(true);
     // ...and long-term validation after both.
     const later = await check(ltvAfter(pdf));
-    expect(tones(later)).toEqual(['digital', 'digital']);
+    expect(tones(later)).toEqual(['digital-later', 'digital-later']);
     expect(later.map((x) => x.laterOnly)).toEqual([true, true]);
   });
 
@@ -584,7 +584,7 @@ describe('revocation data in the file’s /DSS (long-term validation) counts lik
     const r = await check(withDss(await signedBy(p), [dataObj(await makeCrl(pki.ca, new Date('2026-12-01Z')))]));
     expect(r[0]).toMatchObject({ status: 'digital', laterOnly: true });
     expect(r[0].revocation).toEqual({ kind: 'good', crlDate: '2026-12-01T00:00:00Z' });
-    expect(tones(r)).toEqual(['digital']);
+    expect(tones(r)).toEqual(['digital-later']);
   });
 
   it('a /DSS list not signed by the certifier, or one this reader can’t decode, is not used', async () => {

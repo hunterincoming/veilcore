@@ -86,6 +86,8 @@ export const DocumentNew: React.FC = () => {
   const [fileProblem, setFileProblem] = useState<string>();
   // A PDF's signatures, checked in this browser when it is picked (veilcore/firma-digital/), by the file's SHA-256.
   const [firma, setFirma] = useState<Readonly<Record<string, PdfCheck>>>({});
+  /** The picked signed PDFs themselves, kept here so their signed version can be saved. */
+  const [firmaFiles, setFirmaFiles] = useState<Readonly<Record<string, Blob>>>({});
   const [checkingFirma, setCheckingFirma] = useState<string>();
   const [title, setTitle] = useState('');
   const [type, setType] = useState<DocumentType>('other');
@@ -234,7 +236,10 @@ export const DocumentNew: React.FC = () => {
           setCheckingFirma(f.name);
           const found = await checkPickedFile(file).catch(() => undefined);
           setCheckingFirma(undefined);
-          if (found?.signatures.length) setFirma((was) => ({ ...was, [f.sha256]: found }));
+          if (found?.signatures.length) {
+            setFirma((was) => ({ ...was, [f.sha256]: found }));
+            setFirmaFiles((was) => ({ ...was, [f.sha256]: file }));
+          }
         }
       } catch {
         setFileProblem(t('app.doc.f.tooLarge', { name: file.name, mb: String(MB) }));
@@ -431,7 +436,7 @@ export const DocumentNew: React.FC = () => {
             {files.map((f) =>
               firma[f.sha256] ? (
                 <Stack key={f.sha256} spacing={1} sx={{ mb: 1 }} data-firma-picked="">
-                  <FirmaFound check={firma[f.sha256]} name={f.name} />
+                  <FirmaFound check={firma[f.sha256]} name={f.name} file={firmaFiles[f.sha256]} />
                   {firma[f.sha256].signatures.some((r) => r.status === 'digital' || r.status === 'electronic') && (
                     <Typography variant="caption" color="text.secondary">
                       {t('app.doc.firma.sealedWith')}

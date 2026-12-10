@@ -34,7 +34,7 @@ import {
   type Crl,
   parseCrlNode,
 } from './x509';
-import { dssRevocationData, onlyLaterSignaturesOrRevocation } from './updates';
+import { dssRevocationData, laterAdditions, type Added } from './updates';
 import { AC_RAIZ_ROOTS, LICENSED_INTERMEDIATES, type PinnedCert } from './ac-raiz';
 import { FORMER_CERTIFIERS, LICENSED_CERTIFIERS } from './certifiers';
 
@@ -97,6 +97,13 @@ export type FirmaResult = {
    * annotations or form values (updates.ts). Undefined when that couldn't be proved.
    */
   readonly laterOnly?: true;
+  /**
+   * Where the signed bytes end: the version that was signed is the file up to here
+   * (updates.ts signedVersion). The signature's check is of that version.
+   */
+  readonly signedEnd?: number;
+  /** When not whole and `laterOnly`: what the later updates were proved to add. */
+  readonly added?: readonly Added[];
   /** The signer as its certificate names them. */
   readonly signer?: {
     readonly name?: string;
@@ -430,11 +437,12 @@ const checkOne = async (
   now: string,
   dss: { readonly crls: readonly Crl[]; readonly ocsp: number },
 ): Promise<FirmaResult> => {
+  const signedEnd = sig.ranges[1][0] + sig.ranges[1][1];
+  const later = sig.whole ? undefined : laterAdditions(pdf, signedEnd);
   const base = {
     whole: sig.whole,
-    ...(!sig.whole && onlyLaterSignaturesOrRevocation(pdf, sig.ranges[1][0] + sig.ranges[1][1])
-      ? { laterOnly: true as const }
-      : {}),
+    signedEnd,
+    ...(later?.proved ? { laterOnly: true as const, added: later.added } : {}),
   };
   let sd: SignedData;
   try {

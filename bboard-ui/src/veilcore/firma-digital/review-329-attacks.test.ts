@@ -176,7 +176,7 @@ describe('a new signature field must be neither shown nor printed (ISO 32000-1 1
     ] as const) {
       const pdf = newField(base, f, rect);
       expect(whyNotOnlyLater(pdf, base.length)).toBeUndefined();
-      expect(tones(await check(pdf))).toEqual(['digital']);
+      expect(tones(await check(pdf))).toEqual(['digital-later']);
     }
   });
 
@@ -310,7 +310,7 @@ describe('second review: every earlier object is read in full, never matched as 
     });
     const pdf = newField(base, 2, '[0 0 0 0]');
     expect(whyNotOnlyLater(pdf, base.length)).toBeUndefined();
-    expect(tones(await check(pdf))).toEqual(['digital']);
+    expect(tones(await check(pdf))).toEqual(['digital-later']);
   });
 });
 
@@ -346,7 +346,7 @@ describe('second review: an appearance pulls in only what draws it (an allow lis
     ]) {
       const pdf = withPart(base, part);
       expect(whyNotOnlyLater(pdf, base.length)).toBeUndefined();
-      expect(tones(await check(pdf))).toEqual(['digital']);
+      expect(tones(await check(pdf))).toEqual(['digital-later']);
     }
   });
 });

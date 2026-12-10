@@ -42,7 +42,17 @@
 // proved and the warning stays. A content stream can't refer to an object by number, only to a
 // resource by name (ISO 32000-1 7.8.2, 7.8.3), and object streams are refused, so a reference can
 // only sit in an object's dictionary or array, which is exactly what is read.
+//
+// What this proves is only ever used to soften how "something was added after signing" reads
+// (FirmaParts.tsx): never to show the whole file as signed. Three security reviews of #329 found
+// ways to make a viewer show something else while this proof passed, through the repairs viewers
+// make to a broken file (rebuilding the cross-reference table by scanning for "n g obj", even
+// inside stream data). So the check is of the version that was signed, which the person can save
+// (signedVersion), and `laterAdditions` adds refuse-only safety nets on top of the proof: each can
+// only keep the warning, never lift it.
 // SPDX-License-Identifier: Apache-2.0
+
+import { Unzlib } from 'fflate';
 
 // ---- a small reader of PDF objects ----------------------------------------------------------------
 
@@ -315,6 +325,8 @@ type Section = {
   /** Free entries' object numbers. */
   readonly free: ReadonlySet<number>;
   readonly trailer: ReadonlyMap<string, Val>;
+  /** Where the `trailer` keyword is. */
+  readonly trailerAt: number;
   /** Where the trailer dictionary ends. */
   readonly end: number;
 };
@@ -344,10 +356,12 @@ const readSection = (b: Uint8Array, at: number, end: number, budget: { left: num
       else no('an entry that is neither n nor f');
     }
   }
+  r.ws();
+  const trailerAt = r.p;
   r.keyword('trailer');
   const t = r.value();
   if (t.t !== 'dict') no('a trailer that is not a dictionary');
-  return { at, used, free, trailer: (t as { v: ReadonlyMap<string, Val> }).v, end: r.p };
+  return { at, used, free, trailer: (t as { v: ReadonlyMap<string, Val> }).v, trailerAt, end: r.p };
 };
 
 /** The offset `startxref` gives at the end of `b[0..end)`, which must end with %%EOF. */
@@ -440,12 +454,16 @@ class Revision {
    * any listed object can't be read exactly, or is an object or cross-reference stream.
    */
   references(into: Set<number>): void {
-    const done = new Set<number>();
+    // Every entry is read, even where offsets repeat: two numbers at one offset is refused (a
+    // viewer that finds the wrong object there rebuilds the table by scanning the file).
+    const byOffset = new Map<number, number>();
     for (const s of this.sections) {
       for (const x of refsIn({ t: 'dict', v: s.trailer })) into.add(x.n);
       for (const [n, e] of s.used) {
-        if (n === 0 || done.has(e[0])) continue;
-        done.add(e[0]);
+        if (n === 0) no('object 0 is listed as in use');
+        const other = byOffset.get(e[0]);
+        if (other !== undefined && other !== n) no(`objects ${other} and ${n} are listed at one offset`);
+        byOffset.set(e[0], n);
         const o = this.at(n, e);
         const type = o.value.t === 'dict' ? o.value.v.get('Type') : undefined;
         if (type?.t === 'name' && (type.v === 'ObjStm' || type.v === 'XRef'))
@@ -457,6 +475,28 @@ class Revision {
 
   resolve(v: Val | undefined): Val | undefined {
     return v?.t === 'ref' ? this.get(v.n)?.value : v;
+  }
+
+  /** The numbers in use, each as its newest table has it. */
+  inUse(): Set<number> {
+    const seen = new Set<number>();
+    const out = new Set<number>();
+    for (const s of this.sections) {
+      for (const n of s.free) seen.add(n);
+      for (const n of s.used.keys()) {
+        if (!seen.has(n)) out.add(n);
+        seen.add(n);
+      }
+    }
+    return out;
+  }
+
+  /** Each object in use, as this revision has it. */
+  *current(): Generator<Obj> {
+    for (const n of this.inUse()) {
+      const o = this.get(n);
+      if (o) yield o;
+    }
   }
 }
 
@@ -550,7 +590,16 @@ const PART_SUBTYPES = new Set([
 const PART_DENY = ['Rect', 'FT', 'Parent', 'Kids', 'P', 'AP', 'Annots', 'V', 'Contents', 'QuadPoints'];
 
 /** Checks one update (one classic section and the objects before it) against the revision before it. */
-const checkUpdate = (prev: Revision, known: Known, objs: ReadonlyMap<number, Obj>, section: Section): void => {
+/** What an update can be proved to add. */
+export type Added = 'signature' | 'timestamp' | 'validation';
+
+const checkUpdate = (
+  prev: Revision,
+  known: Known,
+  objs: ReadonlyMap<number, Obj>,
+  section: Section,
+  added: Set<Added>,
+): void => {
   const prevSize = prev.size;
   const t = section.trailer;
   for (const k of t.keys()) if (!['Size', 'Root', 'Prev', 'Info', 'ID'].includes(k)) no(`the trailer has /${k}`);
@@ -692,6 +741,7 @@ const checkUpdate = (prev: Revision, known: Known, objs: ReadonlyMap<number, Obj
         const d = dictOf(v, 'a signature');
         const type = name(d.get('Type'));
         if (type !== 'Sig' && type !== 'DocTimeStamp') no('a signature value that is not /Sig or /DocTimeStamp');
+        added.add(type === 'Sig' ? 'signature' : 'timestamp');
         // A certified document (/Perms, DocMDP) may forbid further signatures; time stamps and
         // revocation data are always allowed (ETSI EN 319 142-1 5.4). Not read: refused.
         if (type === 'Sig' && oldCatalog.has('Perms')) no('a signature added to a certified document');
@@ -734,6 +784,7 @@ const checkUpdate = (prev: Revision, known: Known, objs: ReadonlyMap<number, Obj
       }
       case 'dss': {
         const d = dictOf(v, '/DSS');
+        added.add('validation');
         // Revocation data is only added: whatever the /DSS before held stays, entries first.
         if (oldDss?.t === 'dict') {
           for (const k of ['Certs', 'CRLs', 'OCSPs']) {
@@ -917,25 +968,32 @@ const readUpdate = (
   return { objs, section, next: r2.p };
 };
 
-/**
- * Why what follows `signedEnd` (the end of a signature's signed bytes) is not only incremental
- * updates that add signatures, document timestamps or revocation data; undefined when it is.
- */
-export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | undefined => {
+type Analysis = {
+  readonly why?: string;
+  readonly added: Set<Added>;
+  /** The version that was signed, and the file as it ends: set when the proof went through. */
+  readonly signed?: Revision;
+  readonly final?: Revision;
+};
+
+const analyse = (pdf: Uint8Array, signedEnd: number): Analysis => {
+  const added = new Set<Added>();
   try {
-    if (signedEnd >= pdf.length) return 'nothing was added';
+    if (signedEnd >= pdf.length) return { why: 'nothing was added', added };
     const tables = newTables();
-    let prev = new Revision(pdf, signedEnd, lastStartxref(pdf, signedEnd), tables);
+    const signed = new Revision(pdf, signedEnd, lastStartxref(pdf, signedEnd), tables);
+    let prev = signed;
     const known: Known = { mentioned: new Set(), floor: prev.listedFloor };
     prev.references(known.mentioned);
     let p = signedEnd;
     let updates = 0;
     for (;;) {
       while (p < pdf.length && isWs(pdf[p])) p++;
-      if (p >= pdf.length) return updates > 0 ? undefined : 'only blank space was added';
-      if (++updates > 32) return 'too many updates';
+      if (p >= pdf.length)
+        return updates > 0 ? { added, signed, final: prev } : { why: 'only blank space was added', added };
+      if (++updates > 32) return { why: 'too many updates', added };
       const u = readUpdate(pdf, p, tables.budget);
-      checkUpdate(prev, known, u.objs, u.section);
+      checkUpdate(prev, known, u.objs, u.section, added);
       // What this update refers to counts for the next: its objects (all read in full) and trailer.
       for (const o of u.objs.values()) for (const x of refsIn(o.value)) known.mentioned.add(x.n);
       for (const x of refsIn({ t: 'dict', v: u.section.trailer })) known.mentioned.add(x.n);
@@ -945,16 +1003,227 @@ export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | un
       prev = new Revision(pdf, p, u.section.at, tables);
     }
   } catch (e) {
-    return e instanceof Error ? e.message : String(e);
+    return { why: e instanceof Error ? e.message : String(e), added };
   }
 };
 
 /**
- * Whether everything after `signedEnd` is one or more incremental updates that only add
- * signatures, document timestamps or revocation data. False whenever that can't be shown.
+ * Why what follows `signedEnd` (the end of a signature's signed bytes) is not only incremental
+ * updates that add signatures, document timestamps or revocation data; undefined when it is.
+ * The proof alone: `laterAdditions` adds the safety nets.
  */
-export const onlyLaterSignaturesOrRevocation = (pdf: Uint8Array, signedEnd: number): boolean =>
-  whyNotOnlyLater(pdf, signedEnd) === undefined;
+export const whyNotOnlyLater = (pdf: Uint8Array, signedEnd: number): string | undefined => analyse(pdf, signedEnd).why;
+
+// ---- safety nets: each can only keep the warning ------------------------------------------------
+
+/** The most content-stream bytes read, once decoded, across the file. */
+const MAX_CONTENT = 64 * 1024 * 1024;
+
+/** A stream's bytes: unencoded or FlateDecode with no parameters, else refused. */
+const contentBytes = (pdf: Uint8Array, o: Obj, budget: { left: number }): Uint8Array => {
+  if (!o.data || o.value.t !== 'dict') return no(`object ${o.n} is not a stream`);
+  const d = o.value.v;
+  const raw = pdf.subarray(o.data[0], o.data[0] + o.data[1]);
+  const f = d.get('Filter');
+  const filters = f === undefined ? [] : f.t === 'name' ? [f.v] : f.t === 'arr' ? f.v.map(name) : [undefined];
+  if (filters.length === 0) {
+    if ((budget.left -= raw.length) < 0) no('too much content to read');
+    return raw;
+  }
+  if (filters.length !== 1 || filters[0] !== 'FlateDecode' || d.has('DecodeParms'))
+    return no(`content stream ${o.n} is encoded in a way this check doesn't read`);
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  const u = new Unzlib((chunk) => {
+    size += chunk.length;
+    if ((budget.left -= chunk.length) < 0) no('too much content to read');
+    parts.push(chunk);
+  });
+  if (raw.length === 0) u.push(raw, true);
+  for (let i = 0; i < raw.length; i += 65536) u.push(raw.subarray(i, i + 65536), i + 65536 >= raw.length);
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const x of parts) {
+    out.set(x, at);
+    at += x.length;
+  }
+  return out;
+};
+
+/**
+ * Every "n g R" in a content stream (ISO 32000-1 7.8.2): operators never take one, but an inline
+ * image's dictionary can (a colour space by reference), and lenient viewers read it. Any R that
+ * isn't plainly two integers and R ("0R", a lone R) is refused. Inline image data is skipped.
+ */
+const contentRefs = (b: Uint8Array, into: Set<number>): void => {
+  const last: string[] = [];
+  const push = (t: string) => {
+    last.push(t);
+    if (last.length > 2) last.shift();
+  };
+  let i = 0;
+  while (i < b.length) {
+    const c = b[i];
+    if (isWs(c)) {
+      i++;
+    } else if (c === 0x25) {
+      while (i < b.length && b[i] !== 0x0a && b[i] !== 0x0d) i++;
+    } else if (c === 0x28) {
+      let depth = 0;
+      for (; i < b.length; i++) {
+        if (b[i] === 0x5c) i++;
+        else if (b[i] === 0x28) depth++;
+        else if (b[i] === 0x29 && --depth === 0) break;
+      }
+      i++;
+      push('()');
+    } else if (c === 0x3c && b[i + 1] !== 0x3c) {
+      while (i < b.length && b[i] !== 0x3e) i++;
+      i++;
+      push('<>');
+    } else if (isDelim(c)) {
+      i += (c === 0x3c || c === 0x3e) && b[i + 1] === c ? 2 : 1;
+      if (c === 0x2f) while (i < b.length && !isWs(b[i]) && !isDelim(b[i])) i++;
+      push(String.fromCharCode(c));
+    } else {
+      const start = i;
+      while (i < b.length && !isWs(b[i]) && !isDelim(b[i])) i++;
+      if (i - start > MAX_TOKEN) no('a content stream has a token too long');
+      const w = String.fromCharCode(...b.subarray(start, i));
+      if (w === 'R') {
+        if (last.length < 2 || !last.every((x) => /^[+-]?\d{1,20}$/.test(x))) no('a stray R in a content stream');
+        into.add(Number(last[0]));
+      } else if (/\dR$/.test(w)) no(`"${w}" in a content stream`);
+      if (w === 'ID') {
+        // Inline image data, to the EI that ends it (white space before, a delimiter after).
+        i++;
+        while (i < b.length && !(b[i] === 0x45 && b[i + 1] === 0x49 && isWs(b[i - 1]) && !isRegular(b[i + 2]))) i++;
+        i += 2;
+      }
+      push(w);
+    }
+  }
+};
+const isRegular = (c: number | undefined) => c !== undefined && !isWs(c) && !isDelim(c);
+
+/**
+ * Every reference in a revision (its objects, old versions too, its trailers and its content
+ * streams) must lead to an object it has in use. A reference to nothing makes a viewer repair
+ * the file, by scanning it for objects, and then what it shows isn't what the tables say.
+ */
+const allResolve = (pdf: Uint8Array, rev: Revision, budget: { left: number }): void => {
+  const refs = new Set<number>();
+  rev.references(refs);
+  // Content streams: a page's /Contents, appearances, form XObjects, tiling patterns, Type 3 glyphs.
+  const content = new Set<number>();
+  const refsOf = (v: Val | undefined) => (v ? refsIn(v).map((x) => x.n) : []);
+  for (const o of rev.current()) {
+    if (o.value.t !== 'dict') continue;
+    const d = o.value.v;
+    if (name(d.get('Type')) === 'Page') for (const n of refsOf(d.get('Contents'))) content.add(n);
+    const ap = rev.resolve(d.get('AP'));
+    if (ap?.t === 'dict')
+      for (const k of ['N', 'R', 'D']) {
+        const x = ap.v.get(k);
+        // A stream, or a dictionary of streams by state (written here, or by reference).
+        const states = x?.t === 'ref' ? rev.get(x.n) : undefined;
+        const v = states && !states.stream && states.value.t === 'dict' ? states.value : x;
+        for (const n of refsOf(v?.t === 'dict' ? { t: 'arr', v: [...v.v.values()] } : v)) content.add(n);
+      }
+    const procs = rev.resolve(d.get('CharProcs'));
+    if (procs?.t === 'dict') for (const n of refsOf({ t: 'arr', v: [...procs.v.values()] })) content.add(n);
+    if (o.stream && (name(d.get('Subtype')) === 'Form' || d.get('PatternType')?.t === 'num')) content.add(o.n);
+  }
+  for (const n of content) {
+    const o = rev.get(n);
+    if (o?.stream) contentRefs(contentBytes(pdf, o, budget), refs);
+  }
+  const inUse = rev.inUse();
+  for (const n of refs) if (!inUse.has(n)) no(`a reference to object ${n}, which isn't there`);
+};
+
+/**
+ * Anything in the bytes that a viewer rebuilding the table would take for structure ("n g obj",
+ * xref, trailer, startxref), anywhere, even inside stream data or a string, must be where the
+ * tables say: an object an entry points at, a table, its trailer, a startxref that points at a
+ * table and ends the file's version with %%EOF.
+ */
+const layoutMatches = (pdf: Uint8Array, rev: Revision): void => {
+  const starts = new Set<number>();
+  const tables = new Set<number>();
+  const trailers = new Set<number>();
+  for (const s of rev.sections) {
+    tables.add(s.at);
+    trailers.add(s.trailerAt);
+    for (const e of s.used.values()) {
+      const r = new Reader(pdf, e[0]);
+      r.ws();
+      starts.add(r.p);
+    }
+  }
+  const at = (i: number, w: string) => {
+    for (let k = 0; k < w.length; k++) if (pdf[i + k] !== w.charCodeAt(k)) return false;
+    return true;
+  };
+  const back = (q: number, test: (c: number) => boolean) => {
+    while (q > 0 && test(pdf[q - 1])) q--;
+    return q;
+  };
+  for (let i = 0; i < pdf.length; i++) {
+    const c = pdf[i];
+    if (c === 0x6f && at(i, 'obj') && !isRegular(pdf[i + 3])) {
+      // "n g obj", as a scanning viewer reads it (no comments, any run of digits).
+      const w1 = back(i, isWs);
+      if (w1 === i) continue;
+      const g = back(w1, isDigit);
+      if (g === w1) continue;
+      const w2 = back(g, isWs);
+      if (w2 === g) continue;
+      const n = back(w2, isDigit);
+      if (n === w2 || isRegular(pdf[n - 1])) continue;
+      if (!starts.has(n)) no(`an object at byte ${n} that no table lists`);
+    } else if (c === 0x78 && at(i, 'xref') && !isRegular(pdf[i + 4])) {
+      if (i >= 5 && at(i - 5, 'start')) {
+        // startxref: must point at a table and be followed by %%EOF.
+        if (isRegular(pdf[i - 6])) continue;
+        const r = new Reader(pdf, i + 4);
+        r.ws();
+        const d = r.peekWord();
+        if (!/^\d{1,12}$/.test(d) || !tables.has(Number(d))) no(`a startxref at byte ${i - 5} that points at no table`);
+      } else if (!isRegular(pdf[i - 1]) && !tables.has(i)) no(`a cross-reference table at byte ${i} that isn't one`);
+    } else if (c === 0x74 && at(i, 'trailer') && !isRegular(pdf[i - 1]) && !isRegular(pdf[i + 7])) {
+      if (!trailers.has(i)) no(`a trailer at byte ${i} that isn't one`);
+    }
+  }
+};
+
+/**
+ * What was added after a signature that ends at `signedEnd`, and whether it is proved to be only
+ * other signatures, time stamps or revocation data: the proof (`whyNotOnlyLater`) and every
+ * safety net (references that lead nowhere, in objects or in content streams; structure in the
+ * bytes that isn't where the tables say). `proved` only ever softens how the addition reads; the
+ * check of the signature is of the version that was signed, whatever this says.
+ */
+export const laterAdditions = (
+  pdf: Uint8Array,
+  signedEnd: number,
+): { readonly proved: boolean; readonly why?: string; readonly added: readonly Added[] } => {
+  const a = analyse(pdf, signedEnd);
+  if (a.why || !a.signed || !a.final) return { proved: false, why: a.why ?? 'not read', added: [] };
+  try {
+    const budget = { left: MAX_CONTENT };
+    allResolve(pdf, a.signed, budget);
+    allResolve(pdf, a.final, budget);
+    layoutMatches(pdf, a.final);
+  } catch (e) {
+    return { proved: false, why: e instanceof Error ? e.message : String(e), added: [] };
+  }
+  const order: Added[] = ['signature', 'timestamp', 'validation'];
+  return { proved: true, added: order.filter((k) => a.added.has(k)) };
+};
+
+/** The version a signature signed: the file up to the end of its signed bytes, exactly. */
+export const signedVersion = (pdf: Uint8Array, signedEnd: number): Uint8Array => pdf.slice(0, signedEnd);
 
 // ---- the revocation data a /DSS carries ---------------------------------------------------------
 

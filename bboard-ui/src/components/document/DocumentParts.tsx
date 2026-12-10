@@ -313,10 +313,11 @@ const SealedFirmaLines: React.FC<{ blocks: readonly SealedFirma[]; checker?: boo
 };
 
 /** A matched PDF, checked again from its bytes, and whether that agrees with what was sealed for it. */
-const FirmaAgain: React.FC<{ check: PdfCheck; name: string; sealed: readonly SealedFirma[] }> = ({
+const FirmaAgain: React.FC<{ check: PdfCheck; name: string; sealed: readonly SealedFirma[]; file?: Blob }> = ({
   check,
   name,
   sealed,
+  file,
 }) => {
   const { t } = useT();
   const found = check.signatures.filter((r) => r.status === 'digital' || r.status === 'electronic');
@@ -327,7 +328,7 @@ const FirmaAgain: React.FC<{ check: PdfCheck; name: string; sealed: readonly Sea
       <Typography variant="body2" color="text.secondary">
         {t(check.signatures.length ? 'app.doc.firma.again' : 'app.doc.firma.againNone')}
       </Typography>
-      <FirmaFound check={check} name={name} />
+      <FirmaFound check={check} name={name} {...(file ? { file } : {})} />
       {sealed.length > 0 && check.signatures.length > 0 && (
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {t(agrees ? 'app.doc.firma.againSame' : 'app.doc.firma.againDiffers')}
@@ -339,7 +340,7 @@ const FirmaAgain: React.FC<{ check: PdfCheck; name: string; sealed: readonly Sea
 
 type Compared =
   | { kind: 'reading' }
-  | { kind: 'match'; name: string; sealed: string; sha: string; firma?: PdfCheck }
+  | { kind: 'match'; name: string; sealed: string; sha: string; firma?: PdfCheck; file?: Blob }
   | { kind: 'no-match'; name: string }
   | { kind: 'too-large' };
 
@@ -382,7 +383,7 @@ export const FileCompare: React.FC<{
       if (m) {
         const firma = await checkPickedFile(file).catch(() => undefined);
         if (latest.current === mine && firma)
-          setResult({ kind: 'match', name: f.name, sealed: m.name, sha: f.sha256, firma });
+          setResult({ kind: 'match', name: f.name, sealed: m.name, sha: f.sha256, firma, file });
       }
     } catch {
       if (latest.current !== mine) return;
@@ -429,6 +430,7 @@ export const FileCompare: React.FC<{
           check={result.firma}
           name={result.name}
           sealed={parseFirmaNotes(notes).blocks.filter((b) => b.file === result.sha)}
+          {...(result.file ? { file: result.file } : {})}
         />
       )}
       {result?.kind === 'no-match' && (
