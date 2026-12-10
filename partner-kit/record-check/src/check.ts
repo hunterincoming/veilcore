@@ -7,6 +7,8 @@
 //   GET /verify/:id                        the record, as its holder chose to share it
 //   GET /proof/:fingerprint                its inclusion proof (batch, root, date stamp)
 //   GET /attestations/subject/:fingerprint lab signatures about it
+// each sent in the body of POST /call, so the record ID and proof code stay out of the
+// address the host logs (registry-call.ts); by address only to a registry with no /call.
 // A lab's receipts and reports are private on the registry (since 8 Nov 2026): it answers only
 // the ones the holder chose to show, in /verify's `sharedAttestations` (and, since 12 Nov, by
 // proof code too). Both lists are read, each signature checked here the same way, and the
@@ -25,6 +27,7 @@
 import { COMMITMENT_ALGORITHM, verifyInclusion, type InclusionProof } from 'veilcore-records';
 import { fingerprintOfFields, isHex64, keyMatchesFingerprint, nameCodeOf } from './hash.js';
 import { CUT, LinkError, parseCheckLink, type CheckLink } from './link.js';
+import { registryGet } from './registry-call.js';
 import {
   checkSignatures,
   cleanName,
@@ -248,8 +251,8 @@ export const checkRecord = async (linkOrId: string, opts: CheckOptions = {}): Pr
   const cut = link.fingerprint.state === 'invalid' && link.fingerprint.cut === true;
 
   const get = async (path: string): Promise<{ status: number; body: unknown }> => {
-    const res = await doFetch(`${registry}${path}`, {
-      headers: { accept: 'application/json' },
+    const res = await registryGet(doFetch, registry, path, {
+      accept: 'application/json',
       signal: AbortSignal.timeout(timeoutMs),
       // No cookies or credentials: the check is anonymous by design.
       credentials: 'omit',

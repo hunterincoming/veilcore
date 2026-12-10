@@ -10,6 +10,10 @@ Checking is free. Support: hunter@veilcore.org (no support agreement). If VeilCo
 the field and the default registry stop working; records still check from their evidence
 bundles.
 
+The check asks the registry in the body of `POST /call`, so the record ID and proof code are
+not in any address the registry's host logs beside the asker's IP address (by address only to
+a registry that has no `/call`). The guide says how.
+
 The guide for program managers and developers, with the answer's full shape, CSP, rate
 limits and sample policy wording: [docs/partners/require-a-record.md](../../docs/partners/require-a-record.md).
 
