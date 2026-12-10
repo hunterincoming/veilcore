@@ -588,10 +588,101 @@ describe('other tabs (review of PR 319)', () => {
       'startOver()',
       'freezeTab()',
       'await wipeAndMark(mode)',
+      '} finally {',
+      'endWipe();',
       'location.replace',
     ].map((s) => go.indexOf(s));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The lock is let go in a finally around every step, so a failed step can't keep it.
+    expect(go.indexOf('try {')).toBeLessThan(go.indexOf('await beginWipe(mode)'));
+  });
+
+  it('a page opened while another tab wipes draws nothing (main.tsx)', () => {
+    const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
+    const at = main.indexOf('if (isFrozen()) await new Promise<never>(() => undefined);');
+    expect(at).toBeGreaterThan(main.indexOf('await wipeChecked();'));
+    expect(at).toBeLessThan(main.indexOf('ReactDOM.createRoot('));
+  });
+
+  it('the wiping tab’s requests stay held after it freezes, never refused in words', async () => {
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(fakeLocks());
+    const stop = a.watchForWipe(fa.w);
+    await a.beginWipe('start-over', fa.w);
+    a.freezeTab(fa.w);
+    const own = await Promise.race([
+      fa.w.fetch('https://registry.invalid/api/records').then(
+        () => 'sent',
+        () => 'refused',
+      ),
+      new Promise((r) => setTimeout(() => r('held'), 30)),
+    ]);
+    expect(own).toBe('held');
+    a.endWipe();
+    stop();
+  });
+
+  it('a timer that runs after the wipe can’t open a database: no fresh copy of the old key or records', async () => {
+    // The offline worker's copy (dating-mirror.ts) and Ask's jobs are written to IndexedDB, not
+    // through holder.ts. A database made afresh after the wipe would keep the old key, and the
+    // wipe's second run is only on the wiping tab.
+    const old = 'ab'.repeat(32);
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', old); // the page opens with the set
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.clear(); // wiped in another tab; nothing has reached this one yet
+    expect(() => fb.w.indexedDB.open('veilcore-offline')).toThrow();
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('a database opens as ever while the stored key is the one in hand', async () => {
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    const stop = b.watchForWipe(fb.w);
+    expect(fb.w.indexedDB.open('veilcore-offline')).toEqual({});
+    expect(b.isFrozen()).toBe(false);
+    stop();
+  });
+
+  it('a tab opened mid-wipe waits on the lock, and reloads once, when the wipe lets go', async () => {
+    const locks = fakeLocks();
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    const stopA = a.watchForWipe(fa.w);
+    await a.beginWipe('start-over', fa.w);
+    vi.resetModules();
+    const c = await import('./device-wipe');
+    const fc = fakeWindow(locks);
+    const stopC = c.watchForWipe(fc.w);
+    await c.wipeChecked();
+    expect(c.isFrozen()).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    // No clock: nothing set to reload it every few seconds while the wipe runs.
+    expect(fc.timers.size).toBe(0);
+    expect(fc.location.reloads).toBe(0);
+    a.endWipe();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fc.location.reloads).toBe(1);
+    stopA();
+    stopC();
+  });
+
+  it('a browser that never says whether a wipe is under way doesn’t hold the page up', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const locks = { ...fakeLocks(), query: () => new Promise<never>(() => undefined) };
+    const c = await import('./device-wipe');
+    const fc = fakeWindow(locks);
+    const stop = c.watchForWipe(fc.w);
+    let done = false;
+    void c.wipeChecked().then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(c.CHECK_WAIT_MS + 10);
+    expect(done).toBe(true);
+    expect(c.isFrozen()).toBe(false);
+    stop();
   });
 
   it('Ask’s job store lets go of its database when another tab deletes it', async () => {

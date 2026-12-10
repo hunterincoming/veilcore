@@ -33,7 +33,7 @@ import { useI18n } from '../../i18n';
 import { startOver, type StrainRecord } from '../../veilcore/records';
 import { forgetAllReceiving } from '../../veilcore/transfers';
 import { clearLoadedLicenses } from '../../veilcore/licenses';
-import { beginWipe, freezeTab, wipeAndMark, type WipeMode } from '../../veilcore/device-wipe';
+import { beginWipe, endWipe, freezeTab, wipeAndMark, type WipeMode } from '../../veilcore/device-wipe';
 import { wipeLostLines, wipeState } from './wipe-state';
 
 /** Where each wipe lands after its reload. */
@@ -70,14 +70,19 @@ export const WipeDialog: React.FC<{
     setBusy(true);
     // Every other VeilCore tab stops first, so none writes the old set back (device-wipe.ts):
     // nothing is reset or deleted until they have.
-    await beginWipe(mode);
-    // This page's memory next: nothing more is saved or sent under the old keys.
-    startOver();
-    forgetAllReceiving();
-    clearLoadedLicenses();
-    // Then this page's own timers stop (the record sync, the Ask job runner, stamp retries).
-    freezeTab();
-    await wipeAndMark(mode);
+    try {
+      await beginWipe(mode);
+      // This page's memory next: nothing more is saved or sent under the old keys.
+      startOver();
+      forgetAllReceiving();
+      clearLoadedLicenses();
+      // Then this page's own timers stop (the record sync, the Ask job runner, stamp retries).
+      freezeTab();
+      await wipeAndMark(mode);
+    } finally {
+      // Always, even if a step above failed: tabs opened meanwhile wait on this tab's lock.
+      endWipe();
+    }
     window.location.replace(wipeLanding(mode, lang));
   };
 

@@ -26,7 +26,7 @@
  * @packageDocumentation
  */
 import './globals';
-import { finishWipe, watchForWipe, wipeChecked } from './veilcore/device-wipe';
+import { finishWipe, isFrozen, watchForWipe, wipeChecked } from './veilcore/device-wipe';
 import { guardHolderRequests } from './veilcore/holder-guard';
 import { sendIdsInBody } from './veilcore/registry-via-body';
 import { startOffline } from './offline/register';
@@ -57,6 +57,9 @@ import './fonts.css';
 // a wipe already under way in another tab stops this one before the app starts.
 watchForWipe();
 await wipeChecked();
+// Opened while another tab wipes: nothing is drawn (so nothing of the old set, and no message in
+// one language), and the page reloads once the wipe is done.
+if (isFrozen()) await new Promise<never>(() => undefined);
 // "Remove VeilCore from this device" or Start over, asked for on this tab just before this load:
 // its second run, before anything here reads storage (veilcore/device-wipe.ts). Nothing otherwise.
 await finishWipe();

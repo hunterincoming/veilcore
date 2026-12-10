@@ -56,6 +56,8 @@ let saved: Saved | undefined;
 let frozen = false;
 /** While true, a frozen tab may still store (the wipe's own marks). */
 let allow = false;
+/** This is the wiping tab: its requests are held, never answered (stopSending). */
+let holdOwn = false;
 
 /** A timer that still runs once this tab is frozen (the wipe's own waits, and the reload). */
 const later = (f: () => void, ms: number): ReturnType<typeof setTimeout> => (saved?.setTimeout ?? setTimeout)(f, ms);
@@ -130,8 +132,10 @@ export const freezeTab = (w: Window & typeof globalThis = window): void => {
  * about them before it moves on (WipeDialog). Never throws.
  */
 const stopSending = (w: Window & typeof globalThis, own = false): void => {
+  // Once the wiping tab holds its requests, its freeze later keeps holding them.
+  if (own) holdOwn = true;
   try {
-    w.fetch = own ? () => new Promise<Response>(() => undefined) : () => Promise.reject(new TypeError(STOPPED));
+    w.fetch = holdOwn ? () => new Promise<Response>(() => undefined) : () => Promise.reject(new TypeError(STOPPED));
   } catch {
     /* nothing to refuse */
   }
@@ -348,6 +352,35 @@ const carriesHolderKey = (input: RequestInfo | URL, init?: RequestInit): boolean
  */
 const guardHolderUse = (w: Window & typeof globalThis): void => {
   guarded = w;
+  // A page that opens with a set has it in hand from the start, read through holder.ts or not
+  // (the Ask job runner, the offline copy): a wipe elsewhere stops it as soon as it uses either.
+  if (inHand === null)
+    try {
+      inHand = w.localStorage.getItem(HOLDER_ENTRY);
+    } catch {
+      /* storage can't be read: nothing to compare */
+    }
+  // Nor is a database opened: one could be made afresh with the old key or records in it (the
+  // offline worker's copy, offline/dating-mirror.ts; Ask's jobs), which nothing would delete.
+  try {
+    const idb = w.indexedDB as IDBFactory | undefined;
+    if (idb) {
+      const open = idb.open.bind(idb);
+      Object.defineProperty(idb, 'open', {
+        value: (name: string, version?: number) => {
+          if (holderGone(w)) {
+            holderLost();
+            throw new DOMException(STOPPED, 'InvalidStateError');
+          }
+          return open(name, version);
+        },
+        configurable: true,
+        writable: true,
+      });
+    }
+  } catch {
+    /* no databases */
+  }
   try {
     const proto = w.Storage.prototype;
     const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as
@@ -387,6 +420,8 @@ const guardHolderUse = (w: Window & typeof globalThis): void => {
 // ---- watchForWipe ------------------------------------------------------------------------------
 
 let checked: Promise<void> = Promise.resolve();
+/** How long a page waits for the browser to say whether a wipe is under way before it goes on. */
+export const CHECK_WAIT_MS = 500;
 
 /**
  * main.tsx, before the app starts: resolves once this tab has looked for a wipe already under way
@@ -442,13 +477,31 @@ export const watchForWipe = (w: Window & typeof globalThis = window): (() => voi
   stopHere = go;
   // A wipe already under way in another tab (opened while it waits or deletes): stop now, before
   // the app reads the old set, and reload once it is done.
+  // It waits on the lock, not on a clock: it reloads the moment the wipe lets go (or its tab
+  // closes), once. CHECK_WAIT_MS at most for an answer, so a browser that never gives one can't
+  // leave the page blank.
   checked = (async () => {
+    const locks = locksOf(w);
     try {
-      const q = await locksOf(w)?.query?.();
+      const q = await Promise.race([
+        locks?.query?.(),
+        new Promise<undefined>((resolve) => later(() => resolve(undefined), CHECK_WAIT_MS)),
+      ]);
       const wiping = [...(q?.held ?? []), ...(q?.pending ?? [])].some(
         (l) => l.name === OPEN_LOCK && l.mode === 'exclusive',
       );
-      if (wiping) go('start-over', STORAGE_WAIT_MS);
+      if (!wiping || !locks) return;
+      freezeTab(w);
+      void locks
+        .request(OPEN_LOCK, { mode: 'shared' }, () => undefined)
+        .then(
+          () => {
+            if (left) return;
+            left = true;
+            leave(w, 'start-over');
+          },
+          () => go('start-over', STORAGE_WAIT_MS),
+        );
     } catch {
       /* can't tell: the message, the storage event and the holder check still stop it */
     }
@@ -624,6 +677,12 @@ export const beginWipe = async (mode: WipeMode, w: Window & typeof globalThis = 
 };
 
 /**
+ * The wipe is over, done or not (WipeDialog, in a finally): tabs opened meanwhile, waiting on the
+ * lock, go on. Never throws.
+ */
+export const endWipe = (): void => releaseWipeLock();
+
+/**
  * Wipe, ask for the second run on the next load, and tell the other tabs it is done. The caller
  * has announced the wipe and frozen this tab first (beginWipe), and moves the page on right
  * after: to /removed for Remove, to /records for Start over.
@@ -649,6 +708,8 @@ export const wipeAndMark = async (mode: WipeMode, env: WipeEnv = browserEnv()): 
 export const finishWipe = async (env: WipeEnv = browserEnv()): Promise<void> => {
   const mode = get(() => env.session?.getItem(WIPE_MARK));
   if (!isMode(mode)) return;
+  // Whatever the old set left goes now: this page has none of it in hand.
+  inHand = null;
   const result = await wipeDevice(mode, env);
   try {
     storeAnyway(env.session, WIPE_DONE, JSON.stringify({ mode, complete: result.complete }));
