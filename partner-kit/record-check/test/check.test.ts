@@ -28,6 +28,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Contract } from '../../../contract/src/managed/veilcore/contract/index.js';
 import { PREPROD_ADDRESSES } from '../../src/network';
 import {
+  callAccepts,
+  forgetRegistries,
+  NO_CALL_MEMORY_MS,
+  registryGet,
+  VIA_BODY_GET_ROUTES,
+} from '../src/registry-call';
+import { viaCall } from './via-call';
+import {
   checkRecord as checkCore,
   CUT,
   LinkError,
@@ -36,14 +44,6 @@ import {
   type RecordCheck,
 } from '../src/index';
 import { checkRecord, onChainChecker } from '../src/node';
-import {
-  callAccepts,
-  forgetRegistries,
-  NO_CALL_MEMORY_MS,
-  registryGet,
-  VIA_BODY_GET_ROUTES,
-} from '../src/registry-call';
-import { viaCall } from './via-call';
 import { askHidden, asText, exitCodeOf, main, type HiddenInput } from '../src/cli';
 
 const NOW = Date.parse('2026-10-15T12:00:00Z');
