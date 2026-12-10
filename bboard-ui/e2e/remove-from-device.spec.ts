@@ -119,6 +119,29 @@ const stored = (page: Page) =>
     return { local, session: sessionStorage.length, databases, contents, caches: await caches.keys() };
   });
 
+/**
+ * Home's More, then Start over. The panel opens with an animation, and the page above it can still
+ * be moving (records arriving, Ask's "Try:" hint appearing): a click aimed while it moves can land
+ * where Start over no longer is, and the question never opens (2 in 110 runs on main). So it waits
+ * until the button is shown, enabled and has stayed in the same place, then clicks it once.
+ */
+const openStartOver = async (page: Page) => {
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const startOver = page.getByRole('button', { name: 'Start over', exact: true });
+  await expect(startOver).toBeVisible();
+  await expect(startOver).toBeEnabled();
+  await expect
+    .poll(async () => {
+      const before = await startOver.boundingBox();
+      await page.waitForTimeout(200);
+      const after = await startOver.boundingBox();
+      return before !== null && JSON.stringify(before) === JSON.stringify(after);
+    })
+    .toBe(true);
+  await startOver.click();
+};
+
 test.describe('remove VeilCore from this device', () => {
   test('Settings has it; it warns, wants a backup or a ticked choice, deletes everything, and says what stays', async ({
     page,
@@ -190,8 +213,7 @@ test.describe('start over', () => {
 
     await page.goto('/records');
     await expect(page.getByText('Blue Window').first()).toBeVisible();
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('button', { name: 'Start over', exact: true }).click();
+    await openStartOver(page);
 
     const dialog = page.locator('[data-wipe-dialog="start-over"]');
     await expect(dialog.getByRole('heading', { name: 'Start over with a new, empty set?' })).toBeVisible();
@@ -281,6 +303,15 @@ const wipeWithAnotherTabOpen = async (context: BrowserContext, late: boolean) =>
   // with a newer revision, which the stand-in registry doesn't keep.)
   await b.waitForLoadState('networkidle');
   expect(await b.evaluate(() => localStorage.getItem('veilcore.holder.v1'))).toBe(holder);
+  // What tab B keeps for itself in session storage, about the old set: what the last look at the
+  // network found, a partner's request under way, the page to go back to after a backup. And one
+  // entry that isn't VeilCore's, which stays.
+  await b.evaluate((id) => {
+    sessionStorage.setItem('veilcore.record-watch.v1', JSON.stringify({ at: Date.now(), found: { [id]: {} } }));
+    sessionStorage.setItem('veilcore:intake', JSON.stringify({ allowed: [id] }));
+    sessionStorage.setItem('veilcore:backup-return', `/record/${id}`);
+    sessionStorage.setItem('e2e-not-veilcore', 'kept');
+  }, rec.id);
 
   // Tab B keeps the old set in memory and keeps trying to save it, as its sync timer and a late
   // answer would: once the wipe has emptied storage, it writes the old holder key and record
@@ -310,8 +341,7 @@ const wipeWithAnotherTabOpen = async (context: BrowserContext, late: boolean) =>
     { holder, id: rec.id, api: API },
   );
 
-  await a.getByRole('button', { name: 'More', exact: true }).click();
-  await a.getByRole('button', { name: 'Start over', exact: true }).click();
+  await openStartOver(a);
   await expect(a.locator('[data-wipe-backup="checked"]')).toBeVisible();
   phase = 'after';
   await a.locator('[data-wipe-confirm]').click();
@@ -320,6 +350,18 @@ const wipeWithAnotherTabOpen = async (context: BrowserContext, late: boolean) =>
   // B reloaded: the page that kept trying is gone, and it shows the new, empty set.
   await expect.poll(() => b.evaluate(() => (window as unknown as { e2eOld?: boolean }).e2eOld === true)).toBe(false);
   await expect(b.getByText('Blue Window')).toHaveCount(0);
+  // B's own session storage outlives its reload: it removed VeilCore's entries before reloading.
+  const bSession = await b.evaluate(() => {
+    const all: Record<string, string> = {};
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i)!;
+      all[k] = sessionStorage.getItem(k) ?? '';
+    }
+    return all;
+  });
+  expect(Object.keys(bSession).filter((k) => k.startsWith('veilcore'))).toEqual([]);
+  expect(JSON.stringify(bSession)).not.toContain(rec.id);
+  expect(bSession['e2e-not-veilcore']).toBe('kept');
   // Give any timer that survived time to write or send.
   await a.waitForTimeout(3_000);
 
