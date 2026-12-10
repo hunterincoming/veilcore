@@ -368,28 +368,57 @@ const guardHolderUse = (w: Window & typeof globalThis): void => {
         configurable: true,
         writable: true,
       });
+      // Nor deleted: by then it may be the next set's.
+      const drop = typeof idb.deleteDatabase === 'function' ? idb.deleteDatabase.bind(idb) : undefined;
+      if (drop)
+        Object.defineProperty(idb, 'deleteDatabase', {
+          value: (name: string) => {
+            if (holderGone(w)) {
+              holderLost();
+              throw new DOMException(STOPPED, 'InvalidStateError');
+            }
+            return drop(name);
+          },
+          configurable: true,
+          writable: true,
+        });
     }
   } catch {
     /* no databases */
   }
+  // Nothing of VeilCore's is stored, removed or cleared in localStorage: what is there by then may
+  // be the next set's (its key, its account copy's entries). The wipe itself still clears: the
+  // wiping tab has let go of its key first (startOver), and its reload's second run has none.
   try {
     const proto = w.Storage.prototype;
-    const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as
-      | ((this: Storage, k: string, v: string) => void)
-      | undefined;
+    const isLocal = (s: Storage): boolean => {
+      try {
+        return s === w.localStorage;
+      } catch {
+        return false;
+      }
+    };
+    /** Refused (and the tab stops) when it would touch this page's VeilCore entries after the key went. */
+    const refuse = (s: Storage, k: string | null): boolean => {
+      if (!isLocal(s) || (k !== null && !String(k).startsWith('veilcore')) || !holderGone(w)) return false;
+      holderLost();
+      return true;
+    };
+    const own = <T>(name: string) => Object.getOwnPropertyDescriptor(proto, name)?.value as T | undefined;
+    const set = own<(this: Storage, k: string, v: string) => void>('setItem');
+    const remove = own<(this: Storage, k: string) => void>('removeItem');
+    const clear = own<(this: Storage) => void>('clear');
     if (set)
       proto.setItem = function (this: Storage, k: string, v: string) {
-        let local = false;
-        try {
-          local = this === w.localStorage;
-        } catch {
-          /* not this page's local storage */
-        }
-        if (local && String(k).startsWith('veilcore') && holderGone(w)) {
-          holderLost();
-          return;
-        }
-        set.call(this, k, v);
+        if (!refuse(this, k)) set.call(this, k, v);
+      };
+    if (remove)
+      proto.removeItem = function (this: Storage, k: string) {
+        if (!refuse(this, k)) remove.call(this, k);
+      };
+    if (clear)
+      proto.clear = function (this: Storage) {
+        if (!refuse(this, null)) clear.call(this);
       };
   } catch {
     /* no storage */

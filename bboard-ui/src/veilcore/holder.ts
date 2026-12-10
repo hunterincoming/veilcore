@@ -88,11 +88,13 @@ export const STORAGE_REFUSED =
  */
 export const forgetHolderKey = (): void => {
   sessionKey = null;
-  // Only a key this page still has: forgetting one wiped or replaced in another tab would turn the
-  // check off, and the next setHolderKey would put a set back after Remove (device-wipe.ts). Then
-  // the tab stops instead, and the next key it is asked to store is refused. Never throws: the
-  // wiping tab's own Start over calls this on its way to the done page.
-  if (holderStillOurs()) noteHolder(null);
+  // Only a key this page still has. One wiped or replaced in another tab: forgetting it would turn
+  // the check off, so the next setHolderKey would put a set back after Remove, and deleting the
+  // entry would delete the key stored there now, another set's (device-wipe.ts). Then the tab
+  // stops instead, and leaves storage as it is. Never throws: the wiping tab's own Start over
+  // calls this on its way to the done page.
+  if (!holderStillOurs()) return;
+  noteHolder(null);
   try {
     localStorage.removeItem(KEY);
   } catch {

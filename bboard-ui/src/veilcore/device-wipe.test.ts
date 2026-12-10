@@ -353,6 +353,15 @@ const fakeWindow = (locks?: ReturnType<typeof fakeLocks>) => {
     removeItem(k: string) {
       this.map.delete(k);
     }
+    clear() {
+      this.map.clear();
+    }
+    key(i: number) {
+      return [...this.map.keys()][i] ?? null;
+    }
+    get length() {
+      return this.map.size;
+    }
   }
   const local = new FakeStorage();
   const listeners = new Map<string, (e: unknown) => void>();
@@ -372,7 +381,7 @@ const fakeWindow = (locks?: ReturnType<typeof fakeLocks>) => {
     navigator: { sendBeacon: () => true, ...(locks ? { locks } : {}) },
     Storage: FakeStorage,
     localStorage: local,
-    indexedDB: { open: () => ({}) },
+    indexedDB: { open: () => ({}), deleteDatabase: (name: string) => ({ deleted: name }) },
     addEventListener: (t: string, f: (e: unknown) => void) => void listeners.set(t, f),
     removeEventListener: (t: string) => void listeners.delete(t),
     location: {
@@ -606,6 +615,83 @@ describe('other tabs (review of PR 319)', () => {
     expect(fb.local.map.get('veilcore.lang')).toBe('de');
     expect(b.isFrozen()).toBe(false);
     stop();
+  });
+
+  it('a tab that wakes after a wipe and a new first record leaves the new key where it is', async () => {
+    // Change the locks asleep in this tab; Start over in another, then a first record there makes
+    // a new key. This tab's forgetHolderKey must not delete it: a new set has no backup yet.
+    const old = 'ab'.repeat(32);
+    const next = 'cd'.repeat(32);
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', old);
+    const stop = b.watchForWipe(fb.w);
+    vi.stubGlobal('localStorage', fb.local);
+    const { forgetHolderKey } = await import('./holder');
+    fb.local.map.clear(); // the wipe
+    fb.local.map.set('veilcore.holder.v1', next); // the next set's first record
+    forgetHolderKey();
+    expect(fb.local.map.get('veilcore.holder.v1')).toBe(next);
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('a tab whose key went removes or clears nothing of VeilCore’s, and deletes no database', async () => {
+    // forgetAccountOnThisDevice and the like, run late in the same change of locks.
+    const b = await import('./device-wipe');
+    const fb = fakeWindow();
+    fb.local.setItem('veilcore.holder.v1', 'ab'.repeat(32));
+    const stop = b.watchForWipe(fb.w);
+    fb.local.map.clear();
+    const now = new Map([
+      ['veilcore.holder.v1', 'cd'.repeat(32)],
+      ['veilcore.account.v1', 'the next set’s copy'],
+      ['veilcore:passkey-copy', 'its passkey'],
+    ]);
+    for (const [k, v] of now) fb.local.map.set(k, v);
+    fb.local.removeItem('veilcore.account.v1');
+    fb.local.removeItem('veilcore:passkey-copy');
+    fb.local.clear();
+    expect(() => fb.w.indexedDB.deleteDatabase('veilcore.account.v1')).toThrow();
+    expect(fb.local.map).toEqual(now);
+    expect(b.isFrozen()).toBe(true);
+    stop();
+  });
+
+  it('the wipe itself still removes everything: the wiping tab, and its reload’s second run', async () => {
+    const old = 'ab'.repeat(32);
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(fakeLocks());
+    for (const [k, v] of [
+      ['veilcore.holder.v1', old],
+      ['veilcore.vault.v1', 'v'],
+      ['veilcore.lang', 'de'],
+    ])
+      fa.local.setItem(k, v);
+    const stop = a.watchForWipe(fa.w);
+    vi.stubGlobal('localStorage', fa.local);
+    const { forgetHolderKey } = await import('./holder');
+    await a.beginWipe('start-over', fa.w);
+    forgetHolderKey(); // startOver()
+    a.freezeTab(fa.w);
+    const session = memoryStorage();
+    const done = await a.wipeAndMark('start-over', { local: fa.local as unknown as Storage, session });
+    expect(done.complete).toBe(true);
+    expect([...fa.local.map.keys()]).toEqual(['veilcore.lang']);
+    expect(fa.w.indexedDB.deleteDatabase('veilcore-offline')).toEqual({ deleted: 'veilcore-offline' });
+    a.endWipe();
+    stop();
+    // The reload: a key a late tab wrote back is there when the page opens; the second run clears it.
+    vi.resetModules();
+    const r = await import('./device-wipe');
+    const fr = fakeWindow(fakeLocks());
+    fr.local.setItem('veilcore.holder.v1', old);
+    fr.local.setItem('veilcore.lang', 'de');
+    const stopR = r.watchForWipe(fr.w);
+    await r.finishWipe({ local: fr.local as unknown as Storage, session });
+    expect([...fr.local.map.keys()]).toEqual(['veilcore.lang']);
+    expect(r.isFrozen()).toBe(false);
+    stopR();
   });
 
   it('a tab whose own holder key changes in this tab keeps going', async () => {
