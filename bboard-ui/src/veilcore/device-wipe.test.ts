@@ -289,8 +289,46 @@ describe('no unlocked key file', () => {
   });
 });
 
+/** Web Locks for one lock name, shared and exclusive, granted in the order asked, as browsers do. */
+const fakeLocks = () => {
+  type Mode = 'shared' | 'exclusive';
+  type Ask = { mode: Mode; fn: () => unknown; resolve: (v: unknown) => void; reject: (e: unknown) => void };
+  const held: { mode: Mode }[] = [];
+  const queue: Ask[] = [];
+  const pump = () => {
+    while (queue.length) {
+      const a = queue[0];
+      if (a.mode === 'shared' ? held.some((h) => h.mode === 'exclusive') : held.length > 0) return;
+      queue.shift();
+      const h = { mode: a.mode };
+      held.push(h);
+      void Promise.resolve()
+        .then(a.fn)
+        .then(a.resolve, a.reject)
+        .finally(() => {
+          held.splice(held.indexOf(h), 1);
+          pump();
+        });
+    }
+  };
+  const request = (_name: string, opts: { mode: Mode; signal?: AbortSignal }, fn: () => unknown) =>
+    new Promise((resolve, reject) => {
+      const a: Ask = { mode: opts.mode, fn, resolve, reject };
+      queue.push(a);
+      opts.signal?.addEventListener('abort', () => {
+        const i = queue.indexOf(a);
+        if (i >= 0) {
+          queue.splice(i, 1);
+          reject(new DOMException('given up', 'AbortError'));
+        }
+      });
+      pump();
+    });
+  return { request, held };
+};
+
 /** A window just big enough for freezeTab and watchForWipe: timers, fetch, storage, a database. */
-const fakeWindow = () => {
+const fakeWindow = (locks?: ReturnType<typeof fakeLocks>) => {
   const timers = new Map<number, () => void>();
   let next = 1;
   class FakeStorage {
@@ -317,7 +355,7 @@ const fakeWindow = () => {
     clearTimeout: (id: number) => void timers.delete(id),
     clearInterval: (id: number) => void timers.delete(id),
     fetch: () => Promise.resolve('sent'),
-    navigator: { sendBeacon: () => true },
+    navigator: { sendBeacon: () => true, ...(locks ? { locks } : {}) },
     Storage: FakeStorage,
     localStorage: local,
     indexedDB: { open: () => ({}) },
@@ -394,15 +432,60 @@ describe('other tabs (review of PR 319)', () => {
     stop();
   });
 
+  it('the wiping tab deletes nothing until every other tab has stopped (CI run 48536777219)', async () => {
+    // The message and the emptied storage reach the other tab by separate ways, in no set order:
+    // if the wipe went on at once, a timer there could see its holder key gone before it heard
+    // of the wipe, write the old key back and send the old record under it.
+    const locks = fakeLocks();
+    const b = await import('./device-wipe');
+    const fb = fakeWindow(locks);
+    const stopB = b.watchForWipe(fb.w);
+    vi.resetModules();
+    const a = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    const stopA = a.watchForWipe(fa.w);
+    await a.beginWipe('start-over', fa.w);
+    // By the time the wiping tab may delete anything, the other one has stopped.
+    expect(b.isFrozen()).toBe(true);
+    await expect(fb.w.fetch('https://registry.invalid/api/records', { method: 'PUT' })).rejects.toThrow(/another tab/);
+    fb.local.setItem('veilcore.holder.v1', 'old');
+    expect(fb.local.map.size).toBe(0);
+    // And the wiping tab itself sends nothing from its first step.
+    await expect(fa.w.fetch('https://registry.invalid/api/records', { method: 'PUT' })).rejects.toThrow();
+    expect(a.isFrozen()).toBe(false); // its own reset still to do, then it freezes
+    stopA();
+    stopB();
+  });
+
+  it('a tab that never stops holds the wipe up for OTHERS_WAIT_MS, no longer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const locks = fakeLocks();
+    // A tab that holds its share and never hears of the wipe (hung).
+    void locks.request('veilcore-wipe-open', { mode: 'shared' }, () => new Promise(() => undefined));
+    const { beginWipe, OTHERS_WAIT_MS } = await import('./device-wipe');
+    const fa = fakeWindow(locks);
+    let done = false;
+    void beginWipe('remove', fa.w).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(OTHERS_WAIT_MS - 100);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toBe(true);
+    expect(OTHERS_WAIT_MS).toBeLessThanOrEqual(5_000);
+  });
+
   it('every page listens from the start (main.tsx), and the dialog announces, resets, then freezes', () => {
     const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
     expect(main.indexOf('watchForWipe();')).toBeGreaterThan(0);
     expect(main.indexOf('watchForWipe();')).toBeLessThan(main.indexOf('await finishWipe();'));
     const dialog = readFileSync(new URL('../components/flow/WipeDialog.tsx', import.meta.url), 'utf8');
     const go = dialog.slice(dialog.indexOf('const go = async'));
-    const order = ['beginWipe(mode)', 'startOver()', 'freezeTab()', 'await wipeAndMark(mode)', 'location.replace'].map(
-      (s) => go.indexOf(s),
-    );
+    const order = [
+      'await beginWipe(mode)',
+      'startOver()',
+      'freezeTab()',
+      'await wipeAndMark(mode)',
+      'location.replace',
+    ].map((s) => go.indexOf(s));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

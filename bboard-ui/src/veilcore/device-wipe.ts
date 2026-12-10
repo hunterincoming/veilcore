@@ -25,6 +25,14 @@
 // browser without BroadcastChannel still tells them, by the holder key's entry going (the
 // `storage` event). The wiping tab stops its own timers the same way, after its own reset.
 //
+// The wiping tab deletes nothing until the others have stopped. The message and the emptied
+// storage reach another tab by separate ways, in no set order: a tab could see its holder key
+// gone before it heard of the wipe, and a timer of its own could run in between, writing the old
+// key back and sending the old record under it (CI run 48536777219). So every tab holds a shared
+// Web Lock while it runs and lets go only once it has stopped (freezeTab); the wiping tab asks
+// for that lock alone and goes on once it has it, or after OTHERS_WAIT_MS for a tab that hangs.
+// From its first step the wiping tab sends nothing itself.
+//
 // Kept small and with no imports: main.tsx loads it on every page.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -80,17 +88,7 @@ export const freezeTab = (w: Window & typeof globalThis = window): void => {
   } catch {
     /* timers stay: what they try below is refused */
   }
-  try {
-    w.fetch = () => Promise.reject(new TypeError(STOPPED));
-  } catch {
-    /* nothing to refuse */
-  }
-  try {
-    if (w.navigator && 'sendBeacon' in w.navigator)
-      Object.defineProperty(w.navigator, 'sendBeacon', { value: () => false, configurable: true });
-  } catch {
-    /* no beacon */
-  }
+  stopSending(w);
   try {
     const proto = w.Storage.prototype;
     const set = Object.getOwnPropertyDescriptor(proto, 'setItem')?.value as
@@ -112,6 +110,104 @@ export const freezeTab = (w: Window & typeof globalThis = window): void => {
       });
   } catch {
     /* no databases */
+  }
+  // Stopped: a tab wiping may go on now (othersStopped).
+  letGoOfOpenLock();
+};
+
+/** No request leaves this page from now on: fetch is refused, a beacon isn't sent. Never throws. */
+const stopSending = (w: Window & typeof globalThis): void => {
+  try {
+    w.fetch = () => Promise.reject(new TypeError(STOPPED));
+  } catch {
+    /* nothing to refuse */
+  }
+  try {
+    if (w.navigator && 'sendBeacon' in w.navigator)
+      Object.defineProperty(w.navigator, 'sendBeacon', { value: () => false, configurable: true });
+  } catch {
+    /* no beacon */
+  }
+};
+
+// ---- the wiping tab waits for the others (othersStopped) --------------------------------------
+
+/** The Web Lock every running VeilCore tab holds, shared, until it has stopped for a wipe. */
+export const OPEN_LOCK = 'veilcore-wipe-open';
+/** How long the wiping tab waits for every other tab to stop before it goes on anyway. */
+export const OTHERS_WAIT_MS = 3_000;
+/** A browser without Web Locks: how long the wiping tab gives the others to hear of the wipe. */
+export const NO_LOCKS_WAIT_MS = 300;
+
+type LockMode = 'shared' | 'exclusive';
+type Locks = {
+  request: (name: string, options: { mode: LockMode; signal?: AbortSignal }, fn: () => unknown) => Promise<unknown>;
+};
+
+const locksOf = (w: Window & typeof globalThis): Locks | undefined => {
+  try {
+    const l = (w.navigator as unknown as { locks?: Locks } | undefined)?.locks;
+    return l && typeof l.request === 'function' ? l : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Lets go of this tab's share of OPEN_LOCK; set while it holds one. */
+let letGo: (() => void) | undefined;
+let tookOpenLock = false;
+
+/** This tab is running: take a share of OPEN_LOCK, kept until it stops. Never throws. */
+const holdOpenLock = (w: Window & typeof globalThis): void => {
+  if (tookOpenLock || frozen) return;
+  const locks = locksOf(w);
+  if (!locks) return;
+  tookOpenLock = true;
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  try {
+    locks.request(OPEN_LOCK, { mode: 'shared' }, () => held).catch(() => undefined);
+  } catch {
+    /* no lock: the wiping tab waits for nobody here */
+  }
+};
+
+const letGoOfOpenLock = (): void => {
+  letGo?.();
+  letGo = undefined;
+};
+
+/**
+ * Resolves once every other VeilCore tab has stopped (each let go of its share of OPEN_LOCK), or
+ * after OTHERS_WAIT_MS for one that hangs: it was told, and the holder key going stops it too.
+ * Never throws.
+ */
+const othersStopped = async (w: Window & typeof globalThis): Promise<void> => {
+  const locks = locksOf(w);
+  if (!locks) {
+    await new Promise<void>((resolve) => later(resolve, NO_LOCKS_WAIT_MS));
+    return;
+  }
+  // This tab's own share first, or it would wait for itself.
+  letGoOfOpenLock();
+  const ac = typeof AbortController === 'function' ? new AbortController() : undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      // Given up on (the timer below): refused, and that refusal is nothing to report.
+      locks
+        .request(OPEN_LOCK, { mode: 'exclusive', ...(ac ? { signal: ac.signal } : {}) }, () => undefined)
+        .catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = later(() => {
+          ac?.abort();
+          resolve();
+        }, OTHERS_WAIT_MS);
+      }),
+    ]);
+  } catch {
+    /* refused or given up: the wipe goes on */
+  } finally {
+    if (timer !== undefined) (saved?.clearTimeout ?? clearTimeout)(timer);
   }
 };
 
@@ -158,6 +254,8 @@ const leave = (w: Window, mode: WipeMode): void => {
  * that stops listening (tests).
  */
 export const watchForWipe = (w: Window & typeof globalThis = window): (() => void) => {
+  // Held while this tab runs: a tab wiping waits until it has stopped (othersStopped).
+  holdOpenLock(w);
   let ch: BroadcastChannel | undefined;
   let left = false;
   const go = (mode: WipeMode, after: number) => {
@@ -354,10 +452,16 @@ export const wipeDevice = async (mode: WipeMode, env: WipeEnv = browserEnv()): P
 };
 
 /**
- * The first step of a wipe, before this page resets its memory: every other VeilCore tab stops
- * now (watchForWipe), so none writes the old set back or sends it under a new key.
+ * The first step of a wipe, before this page resets its memory: every other VeilCore tab is told
+ * to stop (watchForWipe), this page sends nothing more, and it resolves once the others have
+ * stopped (othersStopped), so none writes the old set back or sends it under any key once
+ * deleting begins. Never throws.
  */
-export const beginWipe = (mode: WipeMode): void => announceWipe('wipe', mode);
+export const beginWipe = async (mode: WipeMode, w: Window & typeof globalThis = window): Promise<void> => {
+  announceWipe('wipe', mode);
+  stopSending(w);
+  await othersStopped(w);
+};
 
 /**
  * Wipe, ask for the second run on the next load, and tell the other tabs it is done. The caller

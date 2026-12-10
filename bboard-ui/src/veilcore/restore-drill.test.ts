@@ -2986,6 +2986,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore-active': 'a service worker message',
   'veilcore-release': 'a service worker message',
   'veilcore-wipe': 'a BroadcastChannel name: the tabs told of a wipe (device-wipe.ts)',
+  'veilcore-wipe-open': 'a Web Lock name: each open tab holds it until it has stopped for a wipe (device-wipe.ts)',
   'veilcore-account-copy': 'a Web Lock name',
   'veilcore-bulk-row-v1': 'a record format name',
   'veilcore-bulk-animal-row-v1': 'a record format name',

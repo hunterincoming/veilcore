@@ -68,8 +68,9 @@ export const WipeDialog: React.FC<{
   const go = async () => {
     if (!mayGo) return;
     setBusy(true);
-    // Every other VeilCore tab stops first, so none writes the old set back (device-wipe.ts).
-    beginWipe(mode);
+    // Every other VeilCore tab stops first, so none writes the old set back (device-wipe.ts):
+    // nothing is reset or deleted until they have.
+    await beginWipe(mode);
     // This page's memory next: nothing more is saved or sent under the old keys.
     startOver();
     forgetAllReceiving();
