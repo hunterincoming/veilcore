@@ -44,6 +44,7 @@ VeilCore, and how: [agent-team.md](agent-team.md).
 | [upgrades.md](upgrades.md) | How VeilCore changes without touching existing evidence |
 | [design/hash-based-signatures.md](design/hash-based-signatures.md) | Design, not built: moving lab signatures to hash-based signatures (SLH-DSA) if today's are broken, and re-stamping old evidence on Bitcoin |
 | [design/hybrid-encryption.md](design/hybrid-encryption.md) | Design, not built: adding ML-KEM beside X25519 for lab reports, deal messages, registry backups and exit bundles, so copies taken today can't be opened later |
+| [design/sign-offs-and-approvals.md](design/sign-offs-and-approvals.md) | Design, not built: named sign-offs, review and approval, an auditor's history and a validation write-up, so an organisation can use its records under GACP and EU GMP documentation rules |
 | [privacy-and-data-terms.md](privacy-and-data-terms.md) | Privacy and data terms (draft) |
 | [who-could-make-you-show-a-record.md](who-could-make-you-show-a-record.md) | Plain help: who could make you show a record, what deleting does, keeping sensitive records apart |
 | [passkey-backup.md](passkey-backup.md) | The passkey copy of a backup, for a lost phone |
