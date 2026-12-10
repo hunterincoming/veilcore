@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { DetailsFold } from '../DetailsFold';
 import { useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
@@ -15,6 +15,7 @@ import type { AppKey } from '../../i18n/app/en';
 import type { FirmaResult, NotDigitalReason, PdfCheck, Revocation } from '../../veilcore/firma-digital/verify';
 import { LICENSED_LIST_DATE, isLicensedName } from '../../veilcore/firma-digital/certifiers';
 import { oneLine } from '../../veilcore/evidence/words';
+import { download, fileSafe } from '../lab/download';
 
 /** What a line shows: always from a check of the file in this browser, never from sealed notes. */
 export type FirmaView = {
@@ -28,8 +29,12 @@ export type FirmaView = {
   readonly issuer: string;
   readonly root?: string;
   readonly signingTime?: string;
-  readonly timestamp?: { readonly time: string; readonly tsa: string; readonly traced: boolean };
+  readonly timestamp?: FirmaResult['timestamp'];
   readonly whole: boolean;
+  /** Not whole, but only signatures, time stamps or revocation data were added after (updates.ts). */
+  readonly laterOnly?: boolean;
+  /** What was added, when laterOnly. */
+  readonly added?: readonly ('signature' | 'timestamp' | 'validation')[];
   readonly revocation: Revocation;
 };
 
@@ -45,6 +50,7 @@ export const viewOfResult = (r: FirmaResult): FirmaView => ({
   ...(r.signingTime ? { signingTime: r.signingTime } : {}),
   ...(r.timestamp ? { timestamp: r.timestamp } : {}),
   whole: r.whole,
+  ...(r.laterOnly ? { laterOnly: true, added: r.added ?? [] } : {}),
   revocation: r.revocation ?? { kind: 'not-checked', ocsp: false },
 });
 
@@ -61,18 +67,27 @@ const day = (iso: string, tr: Translator) => tr.date(Date.parse(iso), DAY);
 const who = (v: { readonly name?: string }) => oneLine(v.name ?? '') || '?';
 
 /**
- * How a line reads: green only for a firma digital over the whole file from a certifier on
- * today's list. Something added after signing, or a certifier no longer licensed, is said in
- * the line and is never green (review of #325, B1).
+ * How a line reads. Green ('digital') only for a firma digital over the whole file, from a
+ * certifier on today's list: then the file is exactly what was signed. When anything was added
+ * after signing, the check is of the version that was signed (which can be saved on its own),
+ * never of the file a viewer shows, so it is never green (reviews of #325, B1, and of #329):
+ *   - 'digital-later', blue: only signatures, time stamps or revocation data were added, proved
+ *     by updates.ts and every one of its safety nets; the line says the check is of the signed
+ *     version and what was added;
+ *   - 'digital-not-whole', amber: anything else, or anything that couldn't be proved.
+ * A certifier no longer licensed is amber too ('digital-former').
  */
-export const firmaTone = (v: FirmaView): 'digital' | 'digital-not-whole' | 'digital-former' | 'electronic' =>
+export type FirmaTone = 'digital' | 'digital-later' | 'digital-not-whole' | 'digital-former' | 'electronic';
+export const firmaTone = (v: FirmaView): FirmaTone =>
   !v.digital
     ? 'electronic'
-    : !v.whole
+    : !v.whole && !v.laterOnly
       ? 'digital-not-whole'
       : v.certifierListed === false
         ? 'digital-former'
-        : 'digital';
+        : v.whole
+          ? 'digital'
+          : 'digital-later';
 
 /** The one line: firma digital, or what keeps it from being one. */
 export const firmaHeadline = (v: FirmaView, tr: Translator): string => {
@@ -80,6 +95,8 @@ export const firmaHeadline = (v: FirmaView, tr: Translator): string => {
   switch (firmaTone(v)) {
     case 'digital':
       return tr.t('app.doc.firma.digital', vars);
+    case 'digital-later':
+      return tr.t('app.doc.firma.digitalSigned', vars);
     case 'digital-not-whole':
       return tr.t('app.doc.firma.digitalNotWhole', vars);
     case 'digital-former':
@@ -113,6 +130,7 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         <Li>{t(v.whole ? 'app.doc.firma.d.unchanged' : 'app.doc.firma.d.notWhole')}</Li>
+        {!v.whole && v.laterOnly && <Li>{t('app.doc.firma.d.laterOnly')}</Li>}
         {v.root && <Li>{t('app.doc.firma.d.chain', { root: v.root, issuer: oneLine(v.issuer) })}</Li>}
         {v.root && !isLicensedName(v.issuer) && (
           <Li>
@@ -133,7 +151,10 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
         )}
         {v.timestamp && !v.timestamp.traced && (
           <Li>
-            {t('app.doc.firma.d.tsUntraced', { time: when(v.timestamp.time, tr), tsa: oneLine(v.timestamp.tsa) })}
+            {t(v.timestamp.revoked ? 'app.doc.firma.d.tsRevoked' : 'app.doc.firma.d.tsUntraced', {
+              time: when(v.timestamp.time, tr),
+              tsa: oneLine(v.timestamp.tsa),
+            })}
           </Li>
         )}
         {rev.kind === 'good' && <Li>{t('app.doc.firma.d.revGood', { date: when(rev.crlDate, tr) })}</Li>}
@@ -160,15 +181,44 @@ export const FirmaDetails: React.FC<{ v: FirmaView }> = ({ v }) => {
   );
 };
 
-/** One signature, checked in this browser: the line, and its details folded. */
-export const FirmaLine: React.FC<{ v: FirmaView }> = ({ v }) => {
+/** What was added after signing, in the language's own list form ("a, b and c"). */
+const addedList = (v: FirmaView, tr: Translator): string =>
+  new Intl.ListFormat(tr.lang, { type: 'conjunction' }).format(
+    (v.added ?? []).map((k) => tr.t(`app.doc.firma.added.${k}` as AppKey)),
+  );
+
+/**
+ * One signature, checked in this browser: the line, what was added after signing (when anything
+ * was), a way to save the version that was signed (when the file is at hand), and the details
+ * folded. Saving the signed version is what established validators offer too (Adobe's "View
+ * signed version", the signed revision EU DSS reports): it is the file the signature is about.
+ */
+export const FirmaLine: React.FC<{ v: FirmaView; onSaveSigned?: () => void }> = ({ v, onSaveSigned }) => {
   const tr = useT();
+  const { t } = tr;
   const tone = firmaTone(v);
+  const severity = tone === 'digital' ? 'success' : tone === 'digital-later' ? 'info' : 'warning';
+  const known = v.laterOnly && (v.added?.length ?? 0) > 0;
   return (
-    <Alert severity={tone === 'digital' ? 'success' : 'warning'} variant="outlined" data-firma={tone}>
+    <Alert severity={severity} variant="outlined" data-firma={tone}>
       <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }} data-firma-line="">
         {firmaHeadline(v, tr)}
       </Typography>
+      {!v.whole && (known || tone !== 'digital-not-whole') && (
+        <Typography variant="body2" sx={{ mt: 0.5 }} data-firma-added={known ? 'known' : 'unknown'}>
+          {known ? t('app.doc.firma.addedKnown', { what: addedList(v, tr) }) : t('app.doc.firma.addedUnknown')}
+        </Typography>
+      )}
+      {!v.whole && onSaveSigned && (
+        <Box sx={{ mt: 1 }} data-firma-save="">
+          <Button variant="outlined" size="small" onClick={onSaveSigned}>
+            {t('app.doc.firma.saveSigned')}
+          </Button>
+          <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 0.5 }}>
+            {t('app.doc.firma.saveSignedHint')}
+          </Typography>
+        </Box>
+      )}
       <DetailsFold name="firma">
         <FirmaDetails v={v} />
       </DetailsFold>
@@ -193,18 +243,55 @@ const FirmaProblem: React.FC<{ r: FirmaResult; name: string }> = ({ r, name }) =
   );
 };
 
-/** Everything a fresh check of one PDF found. Nothing when it has no signature. */
-export const FirmaFound: React.FC<{ check: PdfCheck; name: string }> = ({ check, name }) => (
-  <>
-    {check.signatures.map((r, i) =>
-      r.status === 'digital' || r.status === 'electronic' ? (
-        <FirmaLine key={i} v={viewOfResult(r)} />
-      ) : (
-        <FirmaProblem key={i} r={r} name={name} />
-      ),
-    )}
-  </>
-);
+/** Letters without their accents, anything else outside printable ASCII as "_". */
+const ascii = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x20-\x7e]+/g, '_');
+
+/**
+ * "informe.pdf" → "informe (signed version).pdf", in the page's language where its script allows:
+ * kept to plain ASCII, since a browser saves a name with other characters as just "download"
+ * (Chromium does), which then has no .pdf to open with. "versión" → "version"; Japanese uses the
+ * English words.
+ */
+export const signedFileName = (name: string, tr: Translator): string => {
+  // Only letters, digits, . _ -: no path, no / \ : * ? " < > |, no control or direction marks.
+  const plain = fileSafe(ascii(name.replace(/\.pdf$/i, '')).trim()).replace(/^[._]+/, '');
+  const stem = /[A-Za-z0-9]/.test(plain) ? plain : 'document';
+  const mine = ascii(tr.t('app.doc.firma.signedFile', { name: 'NAMEHERE' }));
+  return `${mine.includes('_') ? `${stem} (signed version)` : mine.replace('NAMEHERE', stem)}.pdf`;
+};
+
+/**
+ * Everything a fresh check of one PDF found. Nothing when it has no signature. With the `file`,
+ * a signature that doesn't cover the whole file offers its signed version: the file's bytes up to
+ * the end of what was signed, exactly, saved on this device (nothing is sent).
+ */
+export const FirmaFound: React.FC<{ check: PdfCheck; name: string; file?: Blob }> = ({ check, name, file }) => {
+  const tr = useT();
+  const save = (end: number) => async () => {
+    if (!file) return;
+    const bytes = new Uint8Array(await file.slice(0, end).arrayBuffer());
+    download(bytes, signedFileName(name, tr), 'application/pdf');
+  };
+  return (
+    <>
+      {check.signatures.map((r, i) =>
+        r.status === 'digital' || r.status === 'electronic' ? (
+          <FirmaLine
+            key={i}
+            v={viewOfResult(r)}
+            {...(file && !r.whole && r.signedEnd ? { onSaveSigned: () => void save(r.signedEnd!)() } : {})}
+          />
+        ) : (
+          <FirmaProblem key={i} r={r} name={name} />
+        ),
+      )}
+    </>
+  );
+};
 
 /** Run the check on a picked file (loaded only now), or say it is not a PDF. */
 export const checkPickedFile = async (file: Blob): Promise<PdfCheck | undefined> => {

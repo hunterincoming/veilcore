@@ -250,3 +250,47 @@ describe('the sheet’s lines and page', () => {
     expect(html).not.toMatch(/asociación/);
   });
 });
+
+// Condition 5 of docs/contract-v2.md 7: a date on a contract VeilCore is still testing is never
+// "checked", and its line under the record is the warning, on the lot sheet as in the pack: the
+// sheet hands each record's look-up to the pack's code (gatherFacts, ProofBlock, dateLineItems).
+describe('a date on a contract still in testing, on the lot sheet', () => {
+  const tx = 'ab'.repeat(32);
+  const dated = (version: string): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: '2026-11-21T10:00:00Z',
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 4242,
+        blockTime: Date.parse('2026-11-21T10:02:00Z'),
+        indexers: 2,
+        contract: { version, address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const s = lotSheetOf(lot, held)!;
+  const who = { company: '', taxId: '', legal: '', technical: '', contact: '' };
+  const draw = (version: string, tr = es) =>
+    renderToStaticMarkup(
+      React.createElement(LotSheetDocument, {
+        sheet: s,
+        items: sheetItems(s, { dates: new Map([[lot.id, dated(version)]]), links: new Map() }, tr.lang),
+        who,
+        madeAt: new Date('2026-12-10T15:00:00Z'),
+        tr,
+      }),
+    );
+
+  it('version 2 on mainnet: the warning line under the lot, in every language; version 1: none', () => {
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      const html = draw('v2', tr);
+      expect(html, lang).toMatch(/class="warn-line" data-v2-caution=""><strong>⚠ /);
+      expect(html, lang).toContain(tr.t('app.verify.anchor.v2Caution').replace(/'/g, '&#x27;'));
+    }
+    expect(draw('v1')).not.toContain('data-v2-caution');
+  });
+});

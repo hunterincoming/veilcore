@@ -59,4 +59,21 @@ export const firma = {
   'app.doc.firma.sealedSays':
     '封印した人によると、そのブラウザーで{who}の署名（{kind}、証明書の発行者：{issuer}）が見つかりました。ここでは誰も確認していません。',
   'app.doc.firma.recordedPickOwn': '確認するには、下の「同じファイルですか？」でファイルを選んでください。',
+  'app.doc.firma.d.laterOnly':
+    'この署名の後でファイルに追加されたのは、ほかの署名、タイムスタンプ、失効した証明書のリストだけです。',
+  'app.doc.firma.d.tsRevoked':
+    'タイムスタンプ：{time}、{tsa}による。ファイルに含まれる認証事業者のリストでその証明書が失効しているため、使っていません。',
+  'app.doc.firma.digitalSigned':
+    '{who}による署名（firma digital、証明書の発行者：{issuer}）。この確認は、署名された時点の版についてのものです。',
+  'app.doc.firma.addedKnown':
+    '署名の後に追加されたもの：{what}。PDFビューアはファイル全体を表示するため、署名された版とは見え方が違うことがあります。',
+  'app.doc.firma.addedUnknown':
+    '署名の後に、このサイトでは判別できないものが追加されています。PDFビューアはファイル全体を表示するため、署名された版とは見え方が違うことがあります。',
+  'app.doc.firma.added.signature': 'ほかの署名',
+  'app.doc.firma.added.timestamp': 'タイムスタンプ',
+  'app.doc.firma.added.validation': '後で証明書を確認するためのデータ',
+  'app.doc.firma.saveSigned': '署名された版を保存',
+  'app.doc.firma.saveSignedHint':
+    '署名された時点そのままのファイルで、後から追加されたものは含みません。開くと、署名された内容を読めます。',
+  'app.doc.firma.signedFile': '{name}（署名された版）',
 } satisfies Partial<AppTranslation>;
