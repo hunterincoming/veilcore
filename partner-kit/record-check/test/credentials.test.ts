@@ -16,6 +16,17 @@ describe('credentials in an address', () => {
       `https://user:${KEY}@indexer.example/g`,
       `${KEY}@indexer.example/g`,
       `//${KEY}@indexer.example/g`,
+      // Forms the URL parser reads the same way (it takes any run of "/" or "\\" after the
+      // scheme, and drops tabs and line breaks).
+      `https:${KEY}@indexer.example/g`,
+      `https:/${KEY}@indexer.example/g`,
+      `https:///${KEY}@indexer.example/g`,
+      `https:/\\${KEY}@indexer.example/g`,
+      `https:\\\\${KEY}@indexer.example/g`,
+      `wss:\\/${KEY}@indexer.example/ws`,
+      `https://${KEY}\t@indexer.example/g`,
+      `https://${KEY}\n@indexer.example/g`,
+      `  https://${KEY}@indexer.example/g  `,
     ]) {
       expect(carriesCredential(a), a).toBe(true);
       expect(addressSecrets(a), a).toContain(KEY);
@@ -50,6 +61,15 @@ describe('credentials in an address', () => {
       'auth',
       'secret',
       'x-token',
+      'api_token',
+      'access_key',
+      'auth-token',
+      'client_secret',
+      'password',
+      'passwd',
+      'pwd',
+      'sig',
+      'signature',
     ]) {
       for (const a of [
         `https://indexer.example/g?${name}=${KEY}`,
@@ -72,6 +92,10 @@ describe('credentials in an address', () => {
       'https://indexer.example/g?network=mainnet&monkey=1&keys=2&tokenizer=3',
       'https://indexer.example/path@segment',
       'https://indexer.example/g?q=a@b',
+      'http://localhost:8088/api/v4/graphql',
+      'http://[::1]:8088/api/v4/graphql',
+      'https://indexer.example/g?network=preprod&monkey=&keyring=&tokens=&signal=1&passage=2',
+      'https://indexer.example/@scope/g',
       'not an address',
       '',
     ]) {
@@ -80,5 +104,21 @@ describe('credentials in an address', () => {
     }
     // An empty value carries nothing to hide, and is not refused.
     expect(carriesCredential('https://indexer.example/g?project_id=')).toBe(false);
+  });
+
+  it('every user and password the URL parser itself reads is found', () => {
+    for (const a of [
+      `https:/${KEY}@indexer.example/g`,
+      `https:\\${KEY}@indexer.example/g`,
+      `https://${KEY}\t@indexer.example/g`,
+      `https://user:${KEY}@indexer.example/g`,
+    ]) {
+      const u = new URL(a.replace(/[\t\n\r]/g, ''));
+      for (const v of [u.username, u.password].filter((x) => x !== '')) {
+        expect(addressSecrets(a), a).toContain(v);
+        expect(urlSecrets([a]), a).toContain(v);
+      }
+      expect(addressSecrets(a), a).toContain(KEY);
+    }
   });
 });
