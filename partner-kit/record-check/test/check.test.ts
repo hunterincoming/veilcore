@@ -36,7 +36,7 @@ import {
   type RecordCheck,
 } from '../src/index';
 import { checkRecord, onChainChecker } from '../src/node';
-import { asText, exitCodeOf, main } from '../src/cli';
+import { askHidden, asText, exitCodeOf, main, type HiddenInput } from '../src/cli';
 
 const NOW = Date.parse('2026-10-15T12:00:00Z');
 const REG = 'http://registry.test';
@@ -1024,6 +1024,22 @@ describe('onChainChecker (wired to @veilcore/contracts checkBatchAnchor)', () =>
         throwing('Refusing: the network is mainnet but the indexer x is not. Nothing was read.'),
       )(at),
     ).toMatchObject({ status: 'not-checked' });
+    // A reason never carries the project id, whatever the look-up or a failed request says.
+    const SECRET_ID = 'mainnetTestProjectId+/0123456789';
+    for (const said of [
+      `request to https://x.test/?project_id=${encodeURIComponent(SECRET_ID)} failed`,
+      `bad id ${SECRET_ID}`,
+    ]) {
+      const hidden = await onChainChecker({ blockfrostProjectId: SECRET_ID }, throwing(said))(at);
+      expect(hidden.status).toBe('unreachable');
+      expect(JSON.stringify(hidden)).not.toContain('mainnetTestProjectId');
+      expect(JSON.stringify(hidden)).toContain('[hidden]');
+      const refused = await onChainChecker(
+        { blockfrostProjectId: SECRET_ID },
+        fake({ accepted: false, reason: said }),
+      )(at);
+      expect(JSON.stringify(refused)).not.toContain('mainnetTestProjectId');
+    }
     expect(await onChainChecker({}, async () => Promise.reject(new Error('not installed')))(at)).toMatchObject({
       status: 'not-checked',
       reason: /@veilcore\/contracts/,
@@ -1066,6 +1082,149 @@ describe('the CLI', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  // Security audit, 4 Dec 2026: a project id after the command stays in the shell's history file.
+  describe('the Blockfrost project id: hidden question or environment, never after the command', () => {
+    const PROJECT = 'preprodTestProjectId0123456789abcd';
+    /** The registry stand-in, and a Blockfrost that fails with its own address in the error. */
+    const world = () => {
+      const r = registry();
+      const chainAsked: string[] = [];
+      const fetch = async (url: string | URL, init?: RequestInit) => {
+        const u = String(url);
+        if (u.startsWith(REG)) return r.fetch(u, init);
+        chainAsked.push(u);
+        throw new Error(`request to ${u} failed`);
+      };
+      return { fetch, chainAsked, registryAsked: r.asked };
+    };
+    const run = async (args: string[], io: Parameters<typeof main>[3]) => {
+      const o = capture();
+      const e = capture();
+      const w = world();
+      vi.stubGlobal('fetch', w.fetch);
+      try {
+        const code = await main(args, o.stream, e.stream, io);
+        return { code, out: o.text(), err: e.text(), all: o.text() + e.text(), ...w };
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    const usedId = (asked: string[]) => asked.some((u) => u.includes(`project_id=${PROJECT}`));
+    const neverAsked = { env: {}, ask: () => Promise.reject(new Error('asked')) };
+
+    it('after the command: refused before anything is asked, and never printed back', async () => {
+      for (const args of [
+        ['check', LINK, '--registry', REG, '--on-chain', '--blockfrost-project-id', PROJECT],
+        ['check', LINK, '--registry', REG, `--blockfrost-project-id=${PROJECT}`],
+        ['--blockfrost-project-id', PROJECT, 'check', LINK],
+        ['check', LINK, '--blockfrost-project-id'],
+        [
+          'check',
+          LINK,
+          '--registry',
+          REG,
+          '--indexer',
+          `https://midnight-preprod.blockfrost.io/api/v0?project_id=${PROJECT}`,
+        ],
+        ['check', LINK, '--registry', REG, '--second-indexer', `https://x.example/graphql?project_id=${PROJECT}`],
+      ]) {
+        const r = await run(args, neverAsked);
+        expect(r.code).toBe(2);
+        expect(r.err).toMatch(/^Not run: /);
+        expect(r.err).toMatch(/your shell keeps commands in its\s+history/);
+        expect(r.err).toMatch(/change it at\s+blockfrost\.io and clear that line\s+from your shell history/);
+        expect(r.all).not.toContain(PROJECT);
+        expect(r.out).toBe('');
+        expect([...r.registryAsked, ...r.chainAsked]).toEqual([]);
+      }
+      const flag = await run(['check', LINK, '--blockfrost-project-id', PROJECT], neverAsked);
+      expect(flag.err).toMatch(/give the project id when asked, or in BLOCKFROST_PROJECT_ID, never after the/);
+    });
+
+    it('from the environment (set with read -s, then export): used, never asked for, never printed', async () => {
+      for (const env of [{ BLOCKFROST_PROJECT_ID: ` ${PROJECT}\n` }, { VEILCORE_BLOCKFROST_PROJECT_ID: PROJECT }]) {
+        const r = await run(['check', LINK, '--registry', REG, '--on-chain'], { ...neverAsked, env });
+        expect(usedId(r.chainAsked)).toBe(true);
+        expect(r.code).toBe(1);
+        expect((JSON.parse(r.out) as RecordCheck).dated.checkedOnChain).toBe(false);
+        // Blockfrost's address, with the id in it, came back in the failure: it is not shown.
+        expect(r.all).not.toContain(PROJECT);
+        expect(r.all).not.toMatch(/project_id=(?!\[hidden\])/);
+      }
+    });
+
+    it('asked with a hidden question when the look-up needs it; Enter alone goes on without', async () => {
+      const questions: string[] = [];
+      const ask = (answer: string | null) => async (q: string) => (questions.push(q), answer);
+      const r = await run(['check', LINK, '--registry', REG, '--on-chain', '--text'], {
+        env: {},
+        ask: ask(`${PROJECT}\n`),
+      });
+      expect(questions).toEqual(['Blockfrost project id for Midnight (hidden; Enter alone to go on without one): ']);
+      expect(usedId(r.chainAsked)).toBe(true);
+      expect(r.all).not.toContain(PROJECT);
+      const none = await run(['check', LINK, '--registry', REG, '--on-chain'], { env: {}, ask: ask('') });
+      expect(none.code).toBe(1);
+      expect(none.chainAsked.some((u) => u.includes('project_id='))).toBe(false);
+      // Ctrl+C at the question stops, with nothing asked of anyone.
+      const stopped = await run(['check', LINK, '--registry', REG, '--on-chain'], { env: {}, ask: ask(null) });
+      expect(stopped.code).toBe(130);
+      expect([...stopped.registryAsked, ...stopped.chainAsked]).toEqual([]);
+    });
+
+    it('not asked when the look-up does not need it; with no terminal it says how and goes on', async () => {
+      expect((await run(['check', LINK, '--registry', REG], neverAsked)).code).toBe(1);
+      const own = await run(['check', LINK, '--registry', REG, '--indexer', 'http://indexer.test/'], neverAsked);
+      expect(own.chainAsked).toEqual(['http://indexer.test/']);
+      const noTerminal = await run(['check', LINK, '--registry', REG, '--on-chain'], { env: {}, ask: undefined });
+      expect(noTerminal.err).toMatch(
+        /No Blockfrost project id\. Run this in a terminal and paste it when asked, or set/,
+      );
+      expect(noTerminal.err).toMatch(/BLOCKFROST_PROJECT_ID first \(read -s, then export\)/);
+      expect(noTerminal.code).toBe(1);
+      expect(JSON.parse(noTerminal.out)).toMatchObject({ recordExists: true });
+    });
+
+    it('the hidden question shows nothing that is typed or pasted', async () => {
+      const terminal = () => {
+        let onData: ((chunk: string) => void) | undefined;
+        const raw: boolean[] = [];
+        const input: HiddenInput = {
+          setRawMode: (on) => raw.push(on),
+          setEncoding: () => undefined,
+          on: (_e, f) => (onData = f),
+          removeListener: () => (onData = undefined),
+          resume: () => undefined,
+          pause: () => undefined,
+        };
+        return { input, raw, type: (chunk: string) => onData?.(chunk), listening: () => onData !== undefined };
+      };
+      const t = terminal();
+      const shown = capture();
+      const answer = askHidden('Id (hidden): ', t.input, shown.stream);
+      t.type(PROJECT.slice(0, 5));
+      t.type('xy\u007f\b');
+      t.type(`${PROJECT.slice(5)}\rignored`);
+      expect(await answer).toBe(PROJECT);
+      expect(shown.text()).toBe('Id (hidden): \n');
+      expect(t.raw).toEqual([true, false]);
+      expect(t.listening()).toBe(false);
+      const c = terminal();
+      const stopped = askHidden('Id (hidden): ', c.input, capture().stream);
+      c.type('abc\u0003');
+      expect(await stopped).toBeNull();
+      expect(c.raw).toEqual([true, false]);
+    });
+
+    it('the help says how, and no longer offers the option', async () => {
+      const r = await run(['--help'], neverAsked);
+      expect(r.out).not.toMatch(/--blockfrost-project-id/);
+      expect(r.out).toMatch(/never put it after the command, your shell would keep it in its\s+history file/);
+      expect(r.out).toMatch(/read -s BLOCKFROST_PROJECT_ID, paste, press Enter, then export BLOCKFROST_PROJECT_ID/);
+      expect(r.out).toMatch(/then unset BLOCKFROST_PROJECT_ID/);
+    });
   });
 });
 

@@ -35,6 +35,12 @@ SHA-256; one signed before is withheld by the registry (`labReportsWithheld` cou
 npx @veilcore/partner-kit check '<check link>' [--fields sealed-fields.json] [--on-chain] [--text]
 ```
 
+`--on-chain` on mainnet or preprod needs a Blockfrost project id. The command asks for it and
+hides what you type or paste. Never put the id after the command: your shell would keep it in
+its history file, and the command refuses it there. To give it without the question (macOS or
+Linux), set it hidden first: `read -s BLOCKFROST_PROJECT_ID`, paste, press Enter, then
+`export BLOCKFROST_PROJECT_ID`, run the command, then `unset BLOCKFROST_PROJECT_ID`.
+
 ```html
 <script type="module" src="/vendor/veilcore-record-check.js"></script>
 <veilcore-record-check name="veilcore_link" required></veilcore-record-check>
