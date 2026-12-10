@@ -11,6 +11,10 @@
 // propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12).
 // The batch's source record says which genetics; these lines say which seeds or cuttings.
 //
+// And the licence number a batch or lot is grown under (docs/document-chain.md, "Licence
+// number"): the same rules list the licence number first among the data kept with each lot
+// (Anexo V art. 6) and on the lot sheet (art. 12). One line on either kind, as the holder writes it.
+//
 // Why the notes, not new numbers. A batch's and a lot's numbers are sealed under a published
 // form (public/schemas/grow-batch-v1.json, harvest-lot-v1.json) whose id is the hash of the
 // file: a form is permanent once a record is sealed under it, and a new slot would be a new
@@ -83,6 +87,8 @@ export type ChainDetails = {
   readonly materialFrom?: string;
   /** The planting material's lot number or label, as the supplier's packet, tag or delivery note shows it. */
   readonly materialLot?: string;
+  /** The licence or permit number a batch or lot is grown under, as the holder wrote it. */
+  readonly licence?: string;
 };
 export type ChainDetailField = keyof ChainDetails;
 
@@ -98,6 +104,9 @@ export const CHAIN_DETAIL_LABELS: readonly (readonly [ChainDetailField, string, 
   ['material', 'Propagation material: ', 'grow-batch'],
   ['materialFrom', 'Propagation material from: ', 'grow-batch'],
   ['materialLot', 'Propagation material lot: ', 'grow-batch'],
+  // Added 10 Dec 2026, last on each kind, for the same reason: Anexo V arts. 6 and 12.
+  ['licence', 'Licence number: ', 'grow-batch'],
+  ['licence', 'Licence number: ', 'harvest-lot'],
 ];
 
 /** The details that are dates: sealed and read only as a real calendar day. */

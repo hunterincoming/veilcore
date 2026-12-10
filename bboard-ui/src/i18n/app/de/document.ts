@@ -75,6 +75,7 @@ export const document = {
   'app.doc.k.material': 'Gepflanzt aus',
   'app.doc.k.materialFrom': 'Herkunft des Pflanzmaterials',
   'app.doc.k.materialLot': 'Charge oder Etikett des Pflanzmaterials',
+  'app.doc.k.licence': 'Lizenz- oder Genehmigungsnummer',
   'app.doc.fileSize': '{size} Byte',
   'app.doc.share.title': 'Belegen, dass Sie diese Datei hatten',
   'app.doc.share.text':
@@ -325,8 +326,8 @@ export const document = {
     'Stückzahlen und Gewichte gehören hierher und nirgendwo sonst: Wiederholen Sie sie nicht im Titel oder in den Notizen. Sie werden so versiegelt, wie Sie sie eingeben, nicht wie jemand sie gemessen hat. So können Sie später eine davon belegen, etwa „höchstens 100 Pflanzen“, ohne die anderen zu zeigen.',
   'app.doc.chain.note.site': 'Standort',
   'app.doc.chain.note.variety': 'Sorte',
-  'app.doc.chain.more.harvest-lot': 'Erntedatum und Produktform (optional)',
-  'app.doc.chain.more.grow-batch': 'Was gepflanzt wurde, wann, und die Version des Anbauplans (optional)',
+  'app.doc.chain.more.harvest-lot': 'Erntedatum, Produktform und Lizenznummer (optional)',
+  'app.doc.chain.more.grow-batch': 'Was gepflanzt wurde, wann, Planversion und Lizenznummer (optional)',
   'app.doc.chain.f.harvested': 'Erntedatum',
   'app.doc.chain.f.harvestedHelp':
     'Der Tag der Ernte, nach Ihrer Angabe. Es kommt in die Notizen. Es darf nicht nach heute liegen: Das Datum des Datensatzes ist der Tag, an dem Sie ihn versiegeln.',
@@ -360,6 +361,21 @@ export const document = {
   'app.doc.chain.prop.other': 'Sonstiges',
   'app.doc.chain.need.planted':
     'Das Pflanzdatum darf nicht nach heute liegen, dem Tag, an dem dieser Datensatz versiegelt wird.',
+  'app.doc.chain.f.licence': 'Lizenz- oder Genehmigungsnummer',
+  'app.doc.chain.f.licenceHelp':
+    'Die Lizenz oder Genehmigung, unter der diese Charge oder dieses Los angebaut wird, so wie sie darauf steht. Sie kommt in die Notizen.',
+  'app.doc.chain.f.lotIdHint':
+    'So, wie Sie es in Ihren eigenen Unterlagen schreiben. Jedes Los bekommt eine eigene ID, die nie wiederverwendet wird. Argentiniens Regeln empfehlen die Lizenz, das Datum, an dem das Los gebildet wurde, und Ihre eigene laufende Nummer, wie in ihrem Beispiel LCH-000123-2026-0008.',
+  'app.doc.chain.idReused.harvest-lot':
+    'Diese Los-ID steht schon auf {name} auf diesem Gerät. Eine Los-ID gilt nur für ein Los (in Argentinien: Res. ARICCAME 69/2026, Anexo V Art. 5). Prüfen Sie das vor dem Versiegeln; versiegeln können Sie trotzdem.',
+  'app.doc.chain.idReused.grow-batch':
+    'Diese Chargen-ID steht schon auf {name} auf diesem Gerät. Prüfen Sie vor dem Versiegeln, dass es keine andere Charge ist; versiegeln können Sie trotzdem.',
+  'app.doc.chain.next.transfer': 'Ein Übergabedokument für dieses Los versiegeln',
+  'app.doc.transfer.title': 'Ein Übergabedokument für Los {id}',
+  'app.doc.transfer.text':
+    'Fügen Sie den Lieferschein, die Rechnung oder den Transportbegleitschein hinzu, mit dem dieses Los bewegt oder verkauft wurde. Er bekommt ein eigenes Datum und wird unter „Worum es geht“ mit dem Los verknüpft. Prüfen Sie, dass das Dokument selbst die Los-ID {id} zeigt: In Argentinien müssen Übergabe- und Verkaufsdokumente das Los angeben (Res. ARICCAME 69/2026 Art. 53).',
+  'app.doc.transfer.not':
+    'VeilCore datiert die Datei, die Sie haben. Es ersetzt keinen Transportbegleitschein und kein Dokument einer Behörde und meldet ihnen nichts.',
   'app.doc.chain.need.harvested':
     'Das Erntedatum darf nicht nach heute liegen, dem Tag, an dem dieser Datensatz versiegelt wird.',
   'app.doc.chain.titleFor.grow-batch': 'Anbaucharge {id}',

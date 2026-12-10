@@ -179,6 +179,11 @@ export const DocumentFacts: React.FC<{
           <Fact label={t('app.doc.k.planVersion')}>{seen(details.planVersion)}</Fact>
         </Box>
       )}
+      {details.licence && (
+        <Box data-chain-fact="licence">
+          <Fact label={t('app.doc.k.licence')}>{seen(details.licence)}</Fact>
+        </Box>
+      )}
       <Fact label={t('app.doc.k.files')}>
         {f.files.map((file) => (
           <Box component="span" key={file.sha256} sx={{ display: 'block', mb: 0.75 }} data-document-file="">

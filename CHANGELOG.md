@@ -24,6 +24,15 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   and the pack. For Argentina's hemp rules (ARICCAME Res. 69/2026 art. 78 and Anexo V), which
   ask for the origin of the propagation material used. All five languages. Not yet run on
   mainnet (docs/document-chain.md).
+- A grow batch or harvest lot can carry its licence number (optional, under the same "more"
+  fold, sealed in the notes, shown on the record's page, a check page and the pack). The lot ID
+  box now suggests the shape Argentina recommends (licence, date the lot was formed, running
+  number, as in its example LCH-000123-2026-0008) and warns when the same ID is already on
+  another lot or batch on this device; it is a warning, nothing is sent and sealing still works.
+  A harvest lot's page offers "Seal a transfer document for this lot": the usual document form,
+  about the lot, typed as transport, with a note to check the document shows the lot ID. For
+  ARICCAME Res. 69/2026 art. 53 and Anexo V arts. 5, 6 and 12. All five languages. Not yet run
+  on mainnet (docs/document-chain.md).
 - docs/device-only-records.md, "What is sent": the site's reads of a record's evidence and proof
   have gone in the body of `POST /call` since the 5 December release, not in the address; and the
   registry's host does log each request for 90 days, though the registry keeps no log of its

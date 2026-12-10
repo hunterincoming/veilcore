@@ -11,7 +11,7 @@ import { isKeptOnDeviceOnly, useRecords, type StrainRecord } from '../../veilcor
 import { downstreamOf, upstreamOf, type ChainStep } from '../../veilcore/document-chain';
 import { isDocument } from '../../veilcore/document-profile';
 import { isAnimal } from '../../veilcore/animal-profile';
-import { chainNextHref, chainNextOf } from '../../veilcore/document-kind';
+import { chainNextHref, chainNextOf, documentKindOf, transferHref } from '../../veilcore/document-kind';
 import { isLabReportRecord } from '../stage/record-kinds';
 import { DOCUMENT_CHAIN_ENABLED } from '../../config/network';
 import { useT } from '../../i18n/app';
@@ -101,6 +101,21 @@ export const ChainView: React.FC<{ record: StrainRecord }> = ({ record }) => {
           <Button component={RouterLink} to={chainNextHref(next, record.id)} variant="outlined">
             {t(`app.doc.chain.next.${next}`)}
           </Button>
+          {/* A harvest lot's transfer or sale document (Res. ARICCAME 69/2026 art. 53): a quieter
+              second way on, only on a lot's own page. */}
+          {documentKindOf(record) === 'harvest-lot' && (
+            <Box sx={{ mt: 1 }}>
+              <Button
+                component={RouterLink}
+                to={transferHref(record.id)}
+                variant="text"
+                sx={{ minHeight: 44, px: 1, ml: -1 }}
+                data-chain-transfer=""
+              >
+                {t('app.doc.chain.next.transfer')}
+              </Button>
+            </Box>
+          )}
         </Box>
       )}
     </Paper>

@@ -152,6 +152,39 @@ in the State's systems. It lets a grower show what they recorded about the mater
 came from, with a date on Midnight. It is the grower's own statement, not proof that the
 material came from there.
 
+### Licence number, lot IDs used twice, and transfer documents (10 Dec 2026)
+
+Status: built with unit tests and browser tests against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+From the same Argentine rules (ARICCAME Res. 69/2026):
+
+- **Licence number.** Anexo V lists the licence number first among the data kept with each lot
+  (art. 6) and on the lot sheet (art. 12). Both kinds get an optional "Licence number" box under
+  their fold, sealed last in the block as `Licence number: …`, read back like the others, shown on
+  the record's page, a check page and in the pack. A record sealed before reads exactly as it
+  did; an app from before this change shows the block as the holder's notes.
+- **A lot ID used twice.** Anexo V art. 5 wants each lot's ID unique, permanent and never reused
+  for another lot of the same licensee, and recommends an ID made of the licence, the date the
+  lot was formed and the licensee's running number (its example: `LCH-000123-2026-0008`), "or any
+  other equivalent structure". The lot ID box says so as a hint, never as a rule. When the ID
+  typed is already on another record of the same kind in this browser (`veilcore/lot-id.ts`:
+  spaces collapsed, case ignored, corrected records left out), a warning names that record. It is
+  a warning, not a refusal, and nothing is sent: VeilCore only knows the records on this device,
+  not every ID a licensee has used. A part of a split lot (`…-0008-A`, art. 8) is a different ID.
+- **A transfer document for a lot.** Art. 53 says transfer and sale documents must identify the
+  lot. A harvest lot's page now offers "Seal a transfer document for this lot" under "Next in its
+  chain". It opens the ordinary document form (`/documents/new?for=transfer&about=<lot>`) with
+  the lot already under "What it's about" and the type set to a transport document (the holder can
+  pick invoice instead), and a note: add the delivery note, invoice or transport guide, and check
+  the document itself shows the lot ID. Nothing new is sealed: it is a document record about the
+  lot, and shows in the lot's chain.
+
+None of this is the movement record or a report to anyone. Transport guides (TAD) and plant
+health documents (DTV-e) stay in the State's systems, and what a licensee must keep up to date
+for ARICCAME stays theirs to report. VeilCore dates the file the holder has; every line is the
+holder's own statement, not proof of the facts in it.
+
 ### The file
 
 A document record needs at least one file. That rule is not weakened. Two ways to meet it:
