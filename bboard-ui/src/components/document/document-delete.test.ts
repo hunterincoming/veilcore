@@ -14,6 +14,7 @@ import { document as es } from '../../i18n/app/es/document';
 import { document as fr } from '../../i18n/app/fr/document';
 import { document as ja } from '../../i18n/app/ja/document';
 import { policyEn } from '../../i18n/privacy-policy/en';
+import { policyDe } from '../../i18n/privacy-policy/de';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel: string) => fs.readFileSync(path.resolve(HERE, rel), 'utf8');
@@ -73,5 +74,26 @@ describe('a document record can be deleted from its page', () => {
     expect(read('../licensing/TermsBuilder.tsx')).toMatch(
       /if \(record && isDocument\(record\)\) return <Navigate to=\{`\/record\/\$\{record\.id\}`\} replace \/>;/,
     );
+  });
+
+  it('an agreement on a document offers no renewal: the address it would open sends a document back', () => {
+    const detail = read('../licensing/LicenseDetail.tsx');
+    expect(detail).toContain('const renewable = !isDocument(record);');
+    // Both buttons that open /record/<id>/license?supersede=…, and nothing else, sit behind it.
+    const opens = [
+      ...detail.matchAll(
+        /\{renewable && \(\s*<Button\s+variant="outlined"\s+onClick=\{\(\) => navigate\(`\/record\/\$\{license\.recordId\}\/license\?supersede=/g,
+      ),
+    ];
+    expect(opens.length).toBe(2);
+    expect(detail.match(/license\?supersede=/g)?.length).toBe(2);
+  });
+
+  it('the German privacy page says the same in a sentence that reads naturally', () => {
+    const de = (policyDe as Record<string, string>)['m.pp.rights.keep.p'];
+    expect(de).toContain(
+      'Er zeigt sie auch dann noch, wenn Sie den Datensatz gelöscht haben, zusammen mit dem Datum des Datensatzes, falls er eines hatte.',
+    );
+    expect(de).not.toContain('falls er eines hatte, nachdem');
   });
 });

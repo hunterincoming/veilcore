@@ -81,16 +81,26 @@ import { SCHEMAS, makeFieldSet, numbersOf, type TypedNumbers } from '../../veilc
 import { errorWords } from '../../i18n/error-words';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
 import {
-  firmaBlocksFit,
   firmaBlocksToSeal,
   firmaNotes,
   hasFirmaToSeal,
+  FIRMA_BLOCKS_MAX,
+  firmaBlocksNoFit,
+  type FirmaNoFit,
 } from '../../veilcore/firma-digital/firma-notes';
 import { FirmaFound, checkPickedFile } from './FirmaParts';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
 /** A one-line field as sealed: trimmed, no line breaks or tabs. */
 const line = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 200).trim();
+
+/** What to say when not every signature's details would be sealed (firma-notes.ts firmaBlocksNoFit). */
+const FIRMA_NO_FIT: Record<FirmaNoFit, AppKey> = {
+  notes: 'app.doc.firma.noRoom',
+  count: 'app.doc.firma.tooMany',
+  'count-one-file': 'app.doc.firma.tooManyOne',
+  'count-each-file': 'app.doc.firma.tooManyEach',
+};
 
 export const DocumentNew: React.FC = () => {
   const tr = useT();
@@ -357,8 +367,11 @@ export const DocumentNew: React.FC = () => {
       // Ticked, but not every signature's block fits in the notes: said, and nothing is sealed
       // (a sealed record can't change, so it is never sealed short of what was chosen).
       const blocks = firmaBlocks();
-      if (!firmaBlocksFit(typed, blocks)) {
-        setError(t('app.doc.firma.noRoom'));
+      // The message names the box (on a phone it is not the nearest one) and says what helps:
+      // shorter notes only when it is the notes that are in the way.
+      const noFit = firmaBlocksNoFit(typed, blocks);
+      if (noFit) {
+        setError(t(FIRMA_NO_FIT[noFit], { box: t('app.doc.firma.write'), max: FIRMA_BLOCKS_MAX }));
         setBusy(false);
         return;
       }

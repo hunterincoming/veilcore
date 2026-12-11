@@ -29,7 +29,8 @@ import { currentHolder } from '../../veilcore/hand-on';
 import { canonicalUrl } from '../../config/network';
 import { currencyDigits, formatMoney } from '../../veilcore/money';
 import { currencyOf } from '../../veilcore/royalty-terms';
-import { getRecord, allRecords } from '../../veilcore/records';
+import { getRecord, allRecords, useRecords } from '../../veilcore/records';
+import { isDocument } from '../../veilcore/document-profile';
 import { offspringOf } from '../stage/self-chain';
 import { shortFingerprint } from '../../veilcore/commitment';
 import { AppHeader } from '../AppHeader';
@@ -84,6 +85,10 @@ const Row: React.FC<{ k: string; v: string }> = ({ k, v }) => (
 
 export const LicenseDetail: React.FC = () => {
   useLicenses();
+  // Drawn again once the records are in: opened straight from its address (a refresh, a bookmark),
+  // the page's first draw comes before them, and whether the record is a document decides the
+  // renew buttons below.
+  useRecords();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const license = getLicense(id);
@@ -118,6 +123,12 @@ export const LicenseDetail: React.FC = () => {
   // and their terms travel over the deal's own channel.
   const real = AGREEMENTS_ON_CHAIN && chainNotReady() === undefined;
   const record = getRecord(license.recordId);
+  // A document has no licensing (docs/document-profile.md): the address "Renew" and "Renew /
+  // amend" go to sends a document back to its own page (TermsBuilder.tsx), which read as a button
+  // that did nothing. An agreement on a document (made before that, or by hand) can still be
+  // shared and revoked here; it is not offered a renewal that can't be made. Before the records
+  // load, `record` is undefined and the buttons show; useRecords() above draws the page again.
+  const renewable = !isDocument(record);
   const signLink = canonicalUrl(`/license/${encodeURIComponent(license.id)}/sign`);
   // Breeder-share lineage: if the counterparty may breed with the material, any cultivar
   // they later log with this one as a parent is exposed through the lineage graph.
@@ -290,12 +301,14 @@ export const LicenseDetail: React.FC = () => {
               </Alert>
               <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap' }}>
                 <ShareLicense license={license} />
-                <Button
-                  variant="outlined"
-                  onClick={() => navigate(`/record/${license.recordId}/license?supersede=${license.id}`)}
-                >
-                  {tr.t('app.lic.detail.renewAmend')}
-                </Button>
+                {renewable && (
+                  <Button
+                    variant="outlined"
+                    onClick={() => navigate(`/record/${license.recordId}/license?supersede=${license.id}`)}
+                  >
+                    {tr.t('app.lic.detail.renewAmend')}
+                  </Button>
+                )}
                 <ConfirmInline
                   label={tr.t('app.lic.detail.revoke')}
                   question={tr.t('app.lic.detail.revokeQ')}
@@ -313,12 +326,14 @@ export const LicenseDetail: React.FC = () => {
               <Alert severity="info" variant="outlined">
                 {tr.t('app.lic.detail.expired', { date: license.terms.endDate })}
               </Alert>
-              <Button
-                variant="outlined"
-                onClick={() => navigate(`/record/${license.recordId}/license?supersede=${license.id}`)}
-              >
-                {tr.t('app.lic.detail.renew')}
-              </Button>
+              {renewable && (
+                <Button
+                  variant="outlined"
+                  onClick={() => navigate(`/record/${license.recordId}/license?supersede=${license.id}`)}
+                >
+                  {tr.t('app.lic.detail.renew')}
+                </Button>
+              )}
             </Stack>
           )}
 

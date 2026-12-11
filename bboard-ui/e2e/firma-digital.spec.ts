@@ -350,3 +350,55 @@ test('the signer’s name and CUIL are not written into the record unless the ho
   await expect(again.locator('[data-firma="electronic"]')).toContainText('Juan Test Gómez');
   expectNoErrors(errors);
 });
+
+// Ticked, and the notes leave no room for the signer's details: sealing stops and says which box
+// to untick (on a phone the message sits under a different one), nothing is sealed, and what it
+// says to do works. Long notes as a person writes them: sentences, not one run of characters.
+test('no room for the signer’s details: the message names the box, nothing is sealed, shorter notes seal', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = watch(page);
+  const held = await standIn(page);
+  const pki = await testPki();
+  const report = Buffer.from(
+    await signedPdf(pki.employee, {
+      signingTime: new Date(Date.now() - 3600_000),
+      certs: [pki.employee.cert, pki.ca.cert],
+      body: 'Informe de prueba. ',
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/documents/new');
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'informe.pdf', mimeType: 'application/pdf', buffer: report });
+  await expect(page.locator('[data-firma-picked] [data-firma="electronic"]')).toContainText('Juan Test Gómez');
+  await writeSigner(page).check();
+  const sentence = 'The sample was taken from room four in the morning and kept cold until it reached the lab. ';
+  const long = sentence.repeat(Math.ceil(19_950 / sentence.length)).slice(0, 19_950);
+  await page.getByLabel('Notes').fill(long);
+  await page.getByLabel('Type').click();
+  await page.getByRole('option', { name: /^Lab report/ }).click();
+  await page.getByLabel('Title').fill('Informe 9 (test data)');
+  await page.getByLabel('Held by').fill('E2E association (test data)');
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(
+    page.getByText(
+      'Not every signature’s details fit in this record’s notes. Shorten your notes or untick “Write the signer’s name and number into this record”, then seal again.',
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/documents\/new$/);
+  expect(held.records.length).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-no-room-en-390.png'), fullPage: true });
+
+  // What it says to do works: shorter notes, the box still ticked, and the details are sealed.
+  await page.getByLabel('Notes').fill(sentence.trim());
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
+  await expect(page.locator('[data-firma-sealed]')).toContainText('Juan Test Gómez');
+  expectNoErrors(errors);
+});
