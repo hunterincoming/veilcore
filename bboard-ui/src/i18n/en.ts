@@ -574,7 +574,7 @@ export const en = {
   'm.postK.tag': 'Website',
   'm.postK.title': 'Lot details, and a stricter signature check',
   'm.postK.text':
-    "A grow batch can now say what it was planted from and when, and a batch or harvest lot can carry its license number. Argentina's hemp rules ask for these; every field is optional. An Argentine firma digital in a sealed PDF is now checked on the version that was signed, and “Save the signed version” saves that file. Start over and “Remove VeilCore from this device” now wait for your other open tabs. On veilcore.org since 10 December 2026. The new batch and lot fields haven't run on the main network yet.",
+    "A grow batch can now carry its planting material and date, and a batch or lot its license number, for Argentina's hemp rules. All optional. An Argentine firma digital in a sealed PDF is now checked on the signed version. Start over and “Remove VeilCore from this device” wait for your other tabs. On veilcore.org since 10 December 2026. The new fields haven't run on the main network yet.",
   'm.postJ.date': '1 Dec 2026',
   'm.postJ.tag': 'Privacy',
   'm.postJ.title': 'Two records differ. The numbers stay hidden.',
@@ -584,12 +584,12 @@ export const en = {
   'm.postI.tag': 'Licenses',
   'm.postI.title': 'A license, start to finish',
   'm.postI.text':
-    "A license's life, from activation to revocation, has now run on Midnight's main network, with invented test records. On 28 November 2026: activated, an obligation proposed and accepted, a royalty report settled, a lender pack checked with the free checker, handed on to a new licensee with the breeder's approval, then revoked. The same day a lab checked, from a link, that a licensee holds a live license from a record, without seeing which one.",
+    "A license's life, from activation to revocation, has now run on Midnight's main network, with invented test records. On 28 November 2026: activated, an obligation proposed and accepted, a royalty report settled, a lender pack checked with the free checker, handed on to a new licensee with the breeder's approval, then revoked. The same day, playing the lab, we checked from a link that a licensee holds a live license from a record, without seeing which one.",
   'm.postH.date': '18 Nov 2026',
   'm.postH.tag': 'Labs',
   'm.postH.title': 'A lab signs the result itself',
   'm.postH.text':
-    "A lab can now sign a result on your record with its own key. On 18 November 2026 it ran end to end on Midnight's main network, with our own test lab key: a result signed, checked by a stranger, kept hidden until the holder shared it, a number proved from it, then withdrawn. VeilCore records who signed; it doesn't vouch for the result.",
+    "A lab can now sign a result on your record with its own key. On 18 November 2026 it ran end to end on Midnight's main network, with our own test lab key: a result signed, checked as a stranger would, kept hidden until the holder shared it, a number proved from it, then withdrawn. VeilCore records who signed; it doesn't vouch for the result.",
   'm.postG.date': '16 Nov 2026',
   'm.postG.tag': 'Records',
   'm.postG.title': 'A production chain, step by step',

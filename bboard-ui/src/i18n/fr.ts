@@ -458,7 +458,7 @@ export const fr: Strings = {
   'm.postK.tag': 'Site web',
   'm.postK.title': 'Les données du lot, et une vérification de signature plus stricte',
   'm.postK.text':
-    'Un lot de culture peut maintenant indiquer à partir de quoi et quand il a été planté, et un lot de culture ou de récolte peut porter son numéro de licence. Les règles argentines sur le chanvre demandent ces données ; chaque champ est facultatif. Une firma digital argentine dans un PDF scellé est maintenant vérifiée sur la version qui a été signée, et « Enregistrer la version signée » enregistre ce fichier. « Recommencer » et « Retirer VeilCore de cet appareil » attendent maintenant vos autres onglets ouverts. Sur veilcore.org depuis le 10 décembre 2026. Les nouveaux champs de lot n’ont pas encore fonctionné sur le réseau principal.',
+    'Un lot de culture peut maintenant porter son matériel et sa date de plantation, et un lot son numéro de licence, pour les règles argentines sur le chanvre. Tout est facultatif. Une firma digital argentine dans un PDF scellé est maintenant vérifiée sur la version signée. « Recommencer » et « Retirer VeilCore de cet appareil » attendent vos autres onglets. Sur veilcore.org depuis le 10 décembre 2026. Les nouveaux champs n’ont pas encore fonctionné sur le réseau principal.',
   'm.postJ.date': '1 déc. 2026',
   'm.postJ.tag': 'Confidentialité',
   'm.postJ.title': 'Deux enregistrements diffèrent. Les chiffres restent cachés.',
@@ -468,12 +468,12 @@ export const fr: Strings = {
   'm.postI.tag': 'Licences',
   'm.postI.title': 'Une licence, du début à la fin',
   'm.postI.text':
-    'La vie d’une licence, de l’activation à la révocation, a maintenant fonctionné sur le réseau principal de Midnight, avec des enregistrements de test inventés. Le 28 novembre 2026 : activée, une obligation proposée et acceptée, un rapport de redevances réglé, un dossier pour prêteur vérifié avec l’outil de vérification gratuit, transmise à un nouveau licencié avec l’accord de l’obtenteur, puis révoquée. Le même jour, un laboratoire a vérifié depuis un lien qu’un licencié détient une licence en cours issue d’un enregistrement, sans voir laquelle.',
+    'La vie d’une licence, de l’activation à la révocation, a maintenant fonctionné sur le réseau principal de Midnight, avec des enregistrements de test inventés. Le 28 novembre 2026 : activée, une obligation proposée et acceptée, un rapport de redevances réglé, un dossier pour prêteur vérifié avec l’outil de vérification gratuit, transmise à un nouveau licencié avec l’accord de l’obtenteur, puis révoquée. Le même jour, dans le rôle du laboratoire, nous avons vérifié depuis un lien qu’un licencié détient une licence en cours issue d’un enregistrement, sans voir laquelle.',
   'm.postH.date': '18 nov. 2026',
   'm.postH.tag': 'Laboratoires',
   'm.postH.title': 'Le laboratoire signe lui-même le résultat',
   'm.postH.text':
-    'Un laboratoire peut maintenant signer un résultat sur votre enregistrement avec sa propre clé. Le 18 novembre 2026, cela a fonctionné de bout en bout sur le réseau principal de Midnight, avec notre propre clé de laboratoire de test : un résultat signé, vérifié par un inconnu, gardé caché jusqu’à ce que le détenteur le partage, un nombre prouvé à partir de lui, puis retiré. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat.',
+    'Un laboratoire peut maintenant signer un résultat sur votre enregistrement avec sa propre clé. Le 18 novembre 2026, cela a fonctionné de bout en bout sur le réseau principal de Midnight, avec notre propre clé de laboratoire de test : un résultat signé, vérifié comme le ferait un inconnu, gardé caché jusqu’à ce que le détenteur le partage, un nombre prouvé à partir de lui, puis retiré. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat.',
   'm.postG.date': '16 nov. 2026',
   'm.postG.tag': 'Enregistrements',
   'm.postG.title': 'Une chaîne de production, étape par étape',

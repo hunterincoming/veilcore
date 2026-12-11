@@ -453,7 +453,7 @@ export const es: Strings = {
   'm.postK.tag': 'Sitio web',
   'm.postK.title': 'Datos del lote y una comprobación de firma más estricta',
   'm.postK.text':
-    'Un lote de cultivo ahora puede indicar de qué material y en qué fecha se sembró o plantó, y un lote de cultivo o de cosecha puede llevar su número de licencia. Las normas de Argentina para el cáñamo piden estos datos; todos los campos son opcionales. La firma argentina de un PDF sellado (Ley 25.506) ahora se comprueba sobre la versión que se firmó, y «Guardar la versión firmada» guarda ese archivo. «Empezar de nuevo» y «Quitar VeilCore de este dispositivo» ahora esperan a sus otras pestañas abiertas. En veilcore.org desde el 10 de diciembre de 2026. Los nuevos campos de los lotes aún no se han ejecutado en la red principal.',
+    'Un lote de cultivo ahora puede llevar su material y fecha de siembra, y un lote, su número de licencia, según las normas argentinas para el cáñamo. Todo es opcional. Si un PDF sellado lleva una firma argentina (Ley 25.506), ahora se comprueba sobre la versión que se firmó, y «Guardar la versión firmada» guarda ese archivo. «Empezar de nuevo» y «Quitar VeilCore de este dispositivo» esperan a sus otras pestañas. En veilcore.org desde el 10 de diciembre de 2026. Los campos nuevos aún no se han ejecutado en la red principal.',
   'm.postJ.date': '1 dic 2026',
   'm.postJ.tag': 'Privacidad',
   'm.postJ.title': 'Dos registros difieren. Los números quedan ocultos.',
@@ -463,12 +463,12 @@ export const es: Strings = {
   'm.postI.tag': 'Licencias',
   'm.postI.title': 'Una licencia, de principio a fin',
   'm.postI.text':
-    'La vida de una licencia, de la activación a la revocación, ya se ejecutó en la red principal de Midnight, con registros de prueba inventados. El 28 de noviembre de 2026: activada, una obligación propuesta y aceptada, un informe de regalías saldado, un paquete para el prestamista comprobado con el verificador gratuito, traspasada a un nuevo licenciatario con la aprobación del obtentor y luego revocada. Ese mismo día un laboratorio comprobó, desde un enlace, que un licenciatario tiene una licencia vigente de un registro, sin ver cuál.',
+    'La vida de una licencia, de la activación a la revocación, ya se ejecutó en la red principal de Midnight, con registros de prueba inventados. El 28 de noviembre de 2026: activada, una obligación propuesta y aceptada, un informe de regalías saldado, un paquete para el prestamista comprobado con el verificador gratuito, traspasada a un nuevo licenciatario con la aprobación del obtentor y luego revocada. Ese mismo día, haciendo de laboratorio, comprobamos desde un enlace que un licenciatario tiene una licencia vigente de un registro, sin ver cuál.',
   'm.postH.date': '18 nov 2026',
   'm.postH.tag': 'Laboratorios',
   'm.postH.title': 'El laboratorio firma el resultado',
   'm.postH.text':
-    'Un laboratorio ahora puede firmar un resultado en su registro con su propia clave. El 18 de noviembre de 2026 se ejecutó de principio a fin en la red principal de Midnight, con nuestra propia clave de laboratorio de prueba: un resultado firmado, comprobado por un desconocido, oculto hasta que el titular lo compartió, un número probado a partir de él y luego retirado. VeilCore anota quién firmó; no responde por el resultado.',
+    'Un laboratorio ahora puede firmar un resultado en su registro con su propia clave. El 18 de noviembre de 2026 se ejecutó de principio a fin en la red principal de Midnight, con nuestra propia clave de laboratorio de prueba: un resultado firmado, comprobado como lo haría un desconocido, oculto hasta que el titular lo compartió, un número probado a partir de él y luego retirado. VeilCore anota quién firmó; no responde por el resultado.',
   'm.postG.date': '16 nov 2026',
   'm.postG.tag': 'Registros',
   'm.postG.title': 'Una cadena de producción, paso a paso',

@@ -457,7 +457,7 @@ export const de: Strings = {
   'm.postK.tag': 'Website',
   'm.postK.title': 'Angaben zur Partie und eine strengere Signaturprüfung',
   'm.postK.text':
-    'Eine Anbaucharge kann jetzt angeben, woraus und wann sie gepflanzt wurde, und eine Charge oder Erntepartie kann ihre Lizenznummer tragen. Argentiniens Regeln für Hanf verlangen diese Angaben; jedes Feld ist freiwillig. Eine argentinische firma digital in einem versiegelten PDF wird jetzt an der Fassung geprüft, die signiert wurde, und „Signierte Fassung speichern“ speichert genau diese Datei. „Neu beginnen“ und „VeilCore von diesem Gerät entfernen“ warten jetzt auf Ihre anderen offenen Tabs. Seit dem 10. Dezember 2026 auf veilcore.org. Die neuen Felder für Charge und Partie sind im Hauptnetz noch nicht gelaufen.',
+    'Eine Anbaucharge kann jetzt Pflanzmaterial und Pflanzdatum tragen, eine Charge oder Partie ihre Lizenznummer, für Argentiniens Hanfregeln. Alles freiwillig. Eine argentinische firma digital in einem versiegelten PDF wird jetzt an der signierten Fassung geprüft. „Neu beginnen“ und „VeilCore von diesem Gerät entfernen“ warten auf Ihre anderen Tabs. Seit dem 10. Dezember 2026 auf veilcore.org. Die neuen Felder sind im Hauptnetz noch nicht gelaufen.',
   'm.postJ.date': '1. Dez. 2026',
   'm.postJ.tag': 'Datenschutz',
   'm.postJ.title': 'Zwei Datensätze unterscheiden sich. Die Zahlen bleiben verborgen.',
@@ -467,12 +467,12 @@ export const de: Strings = {
   'm.postI.tag': 'Lizenzen',
   'm.postI.title': 'Eine Lizenz, von Anfang bis Ende',
   'm.postI.text':
-    'Das Leben einer Lizenz, von der Aktivierung bis zum Widerruf, ist jetzt im Hauptnetz von Midnight gelaufen, mit erfundenen Testdatensätzen. Am 28. November 2026: aktiviert, eine Verpflichtung vorgeschlagen und angenommen, ein Bericht über Lizenzgebühren abgeschlossen, ein Paket für Kreditgeber mit dem kostenlosen Prüfprogramm geprüft, mit Zustimmung des Züchters an einen neuen Lizenznehmer weitergegeben, dann widerrufen. Am selben Tag prüfte ein Labor über einen Link, dass ein Lizenznehmer eine gültige Lizenz aus einem Datensatz hält, ohne zu sehen, welche.',
+    'Das Leben einer Lizenz, von der Aktivierung bis zum Widerruf, ist jetzt im Hauptnetz von Midnight gelaufen, mit erfundenen Testdatensätzen. Am 28. November 2026: aktiviert, eine Verpflichtung vorgeschlagen und angenommen, ein Bericht über Lizenzgebühren abgeschlossen, ein Paket für Kreditgeber mit dem kostenlosen Prüfprogramm geprüft, mit Zustimmung des Züchters an einen neuen Lizenznehmer weitergegeben, dann widerrufen. Am selben Tag prüften wir in der Rolle des Labors über einen Link, dass ein Lizenznehmer eine gültige Lizenz aus einem Datensatz hält, ohne zu sehen, welche.',
   'm.postH.date': '18. Nov. 2026',
   'm.postH.tag': 'Labore',
   'm.postH.title': 'Das Labor signiert das Ergebnis selbst',
   'm.postH.text':
-    'Ein Labor kann jetzt ein Ergebnis zu Ihrem Datensatz mit seinem eigenen Schlüssel signieren. Am 18. November 2026 lief das vollständig im Hauptnetz von Midnight, mit unserem eigenen Test-Laborschlüssel: ein Ergebnis signiert, von einem Fremden geprüft, verborgen gehalten, bis der Inhaber es teilte, eine Zahl daraus belegt, dann zurückgezogen. VeilCore erfasst, wer signiert hat; für das Ergebnis bürgt VeilCore nicht.',
+    'Ein Labor kann jetzt ein Ergebnis zu Ihrem Datensatz mit seinem eigenen Schlüssel signieren. Am 18. November 2026 lief das vollständig im Hauptnetz von Midnight, mit unserem eigenen Test-Laborschlüssel: ein Ergebnis signiert, wie von einem Fremden geprüft, verborgen gehalten, bis der Inhaber es teilte, eine Zahl daraus belegt, dann zurückgezogen. VeilCore erfasst, wer signiert hat; für das Ergebnis bürgt VeilCore nicht.',
   'm.postG.date': '16. Nov. 2026',
   'm.postG.tag': 'Datensätze',
   'm.postG.title': 'Eine Produktionskette, Schritt für Schritt',

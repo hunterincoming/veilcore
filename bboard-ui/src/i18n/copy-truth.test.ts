@@ -55,6 +55,7 @@ const appText = (src: string): string =>
 /** Whether a component shows these words, as a literal or through an app key. */
 const says = (src: string, words: string): boolean => appText(src).includes(words);
 import { type Lang } from './index';
+import { TWO_RECORD_CLAIMS_RUN_ON_MAINNET } from '../config/copy';
 import { networkOverlay, LANGUAGES } from './catalogs';
 import { ja, jaMainnet, jaTestchain } from './ja';
 import { animalRecordsEnabledFor, labResultsEnabledFor, labSigningEnabledFor } from '../config/network';
@@ -1334,15 +1335,37 @@ describe('the updates', () => {
     expect(copy).toMatch(/export const LICENSE_PROOF_RUN_ON_MAINNET = true;/);
     expect(en['m.postJ.text']).toMatch(/It first ran on Midnight's main network on 1 December 2026/);
     expect(stands).toMatch(/On 1 December 2026 two of\s+our own test records were proved different/);
-    expect(copy).toMatch(/proveDistinct: true/);
-    // Not run on mainnet on the post's date: said so (proveUnchanged was still off then).
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveDistinct).toBe(true);
+    // Not run on mainnet: said so (proveUnchanged has not run on mainnet).
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged).toBe(false);
     expect(en['m.postJ.text']).toMatch(/correction changed only some values .*hasn't run on the main network yet\.$/);
     expect(en['m.postK.text']).toMatch(
-      /On veilcore\.org since 10 December 2026\. The new batch and lot fields haven't run on the main network yet\.$/,
+      /On veilcore\.org since 10 December 2026\. The new fields haven't run on the main network yet\.$/,
     );
     const changelog = fs.readFileSync(path.resolve(SRC, '../../CHANGELOG.md'), 'utf8');
     expect(changelog).toMatch(/^## 10 Dec 2026: veilcore\.org release `6417fec`$/m);
     expect(changelog).toMatch(/Argentina's hemp rules[\s\S]*Not yet run on\s+mainnet \(docs\/document-chain\.md\)/);
+    // Every language keeps the "not yet on the main network" clause of the 1 Dec and 10 Dec posts.
+    const notYet: Record<Exclude<Lang, 'en'>, [RegExp, RegExp]> = {
+      de: [/im Hauptnetz ist es noch nicht gelaufen\.$/, /Die neuen Felder sind im Hauptnetz noch nicht gelaufen\.$/],
+      es: [
+        /aún no se ha ejecutado en la red principal\.$/,
+        /Los campos nuevos aún no se han ejecutado en la red principal\.$/,
+      ],
+      fr: [
+        /n’a pas encore fonctionné sur le réseau principal\.$/,
+        /Les nouveaux champs n’ont pas encore fonctionné sur le réseau principal\.$/,
+      ],
+      ja: [
+        /メインネットワークではまだ実行していません。$/,
+        /新しい項目は、メインネットワークではまだ実行していません。$/,
+      ],
+    };
+    for (const lang of ['de', 'fr', 'es', 'ja'] as const) {
+      const strings = LANGUAGES[lang].strings as Record<string, string>;
+      expect(strings['m.postJ.text'], lang).toMatch(notYet[lang][0]);
+      expect(strings['m.postK.text'], lang).toMatch(notYet[lang][1]);
+    }
     // Every language has each new post, in its own words.
     for (const lang of ['de', 'fr', 'es', 'ja'] as Lang[]) {
       const strings = LANGUAGES[lang].strings as Record<string, string>;
