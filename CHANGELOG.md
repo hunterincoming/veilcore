@@ -22,6 +22,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   owed, and so not settled, as the free checker counts it (it read "licensee says paid; not
   confirmed"). The pack's `README.txt` says a royalty report counts only once the licensor
   accepts it, and a payment only when it is paid in full. The pack is in English, as before.
+
+## 11 Dec 2026: veilcore.org release `3911115`
+
 - The site now uses version 0.19.1 of the free record checker, veilcore-records (it was 0.18.1).
   Two things changed for a holder who checks a backup file with `npx veilcore-records` (no
   version given), and they changed on 10 December 2026, when 0.19.0 was published on npm, not
