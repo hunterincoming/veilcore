@@ -33,6 +33,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   the signer's details, sealing stops and says so; before, the details were left out without a
   word. The privacy page: a document's check link still shows the record's date "if it had
   one". All five languages.
+
+## 11 Dec 2026: veilcore.org release `6a18995`
+
 - Sealing a signed PDF no longer writes the signer's name and CUIL or CUIT into the record by
   itself. Since the 4 December release, every firma digital or firma electrónica found in a
   sealed PDF was written into the record's notes (the signer's name, number and organisation,
@@ -86,6 +89,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   it, a table of what is live where, how it works, the contracts on mainnet, the repositories,
   security and license. The dated history, transactions, blocks, internal switch names and the
   longer sections moved, unchanged in substance, to docs/where-it-stands.md.
+- Firma digital: a PDF made to slow the signature search down (thousands of signature ranges,
+  text never closed, a huge signature block read again and again, long runs of names) no longer
+  freezes the page. The search stops after a fixed amount of reading, at most four times the
+  file's size plus 1 MB and never more than 32 MB, and then shows no signature; in the tests,
+  even a 50 MB file stops in well under two seconds. A signature range inside a list in the
+  signature's details no longer counts as the signature's own. Nothing else changes on
+  veilcore.org.
 
 ## 10 Dec 2026: veilcore.org release `6417fec`
 
@@ -160,13 +170,6 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   check went live: a signed file whose signature had been rearranged (signature wrapping) could
   show as signed over the whole file while part of its content was hidden; it could hide content,
   never add any. Such a file now shows no signature. All five languages (#329).
-- Firma digital: a PDF made to slow the signature search down (thousands of signature ranges,
-  text never closed, a huge signature block read again and again, long runs of names) no longer
-  freezes the page. The search stops after a fixed amount of reading, at most four times the
-  file's size plus 1 MB and never more than 32 MB, and then shows no signature; in the tests,
-  even a 50 MB file stops in well under two seconds. A signature range inside a list in the
-  signature's details no longer counts as the signature's own. Nothing else changes on
-  veilcore.org.
 
 ## 9 Dec 2026: veilcore.org release `72797f8`
 
