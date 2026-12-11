@@ -107,7 +107,8 @@ Build fingerprints: [docs/fingerprints-v2.md](fingerprints-v2.md).
 - **Five languages:** English, plus Spanish, Japanese, German and French. The four translations
   are machine-assisted and were reviewed against native official sources, not by a fluent
   speaker ([how](translations/README.md)). A visitor's browser or phone language picks one;
-  the picker is on every page, and the English terms of use govern.
+  the picker is on every page, and the English terms of use govern, except in Argentina, where
+  the Spanish terms govern.
 - **No audit.** No security firm or other third party has audited VeilCore. Twelve rounds of
   our own adversarial review, eleven of them by AI reviewers we directed, are public, with the
   attacks kept as tests ([docs/security-pass-30sep.md](security-pass-30sep.md)). They are
@@ -233,7 +234,7 @@ registry and the test network, use [test.veilcore.org](https://test.veilcore.org
 
 ## Current status
 
-**Two contracts, both on Midnight mainnet since 8 October 2026** (addresses above). `contract/src/veilcore.compact`
+**Two contracts, both on Midnight mainnet since 8 October 2026** ([addresses in the README](../README.md#on-mainnet-since-8-october-2026)). `contract/src/veilcore.compact`
 (protocol version 1, source frozen) covers records, licenses and lineage. `contract/src/veilcore-claims.compact`
 proves one fact about a sealed record without showing the rest (a value, a bound on a number,
 that two records differ, that a correction changed only some values), optionally on values a
