@@ -19,7 +19,9 @@ export const firma = {
   'app.doc.firma.unreadable': '{name} tiene una firma en un formato que este sitio no reconoce.',
   'app.doc.firma.write': 'Escribir el nombre y el número del firmante en este registro',
   'app.doc.firma.writeHelp':
-    'Agrega a las notas de este registro el nombre del firmante, su CUIL o CUIT, su organización y los datos del certificado. Cualquiera a quien usted dé el enlace de comprobación puede leerlos; VeilCore no. Sin marcar, no se escribe nada sobre la firma.',
+    'Agrega a las notas de este registro el nombre del firmante, su CUIL o CUIT, su organización y los datos del certificado. Cualquiera que reciba un enlace de comprobación que incluya este registro puede leerlos; VeilCore no. Sin marcar, no se escribe nada sobre la firma.',
+  'app.doc.firma.noRoom':
+    'No todos los datos de las firmas caben en las notas de este registro. Acorte sus notas o desmarque la casilla, y vuelva a sellar.',
   'app.doc.firma.recordedPick': 'Elija el archivo arriba para comprobarlo usted aquí.',
   'app.doc.firma.again': 'Comprobado de nuevo aquí, desde el archivo:',
   'app.doc.firma.againSame': 'Es lo mismo que se encontró al sellarlo.',

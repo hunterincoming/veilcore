@@ -2,9 +2,13 @@
 // read back exactly, never read from anything malformed, and typed notes can't pose as a block.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   FIRMA_MARKER,
   firmaBlock,
+  firmaBlocksFit,
   firmaBlocksToSeal,
   firmaNotes,
   guardFirmaNotes,
@@ -185,5 +189,38 @@ describe('the signer is written only when the holder chose it', () => {
     expect(hasFirmaToSeal(files, {})).toBe(false);
     expect(hasFirmaToSeal(files, { [FILE]: { signatures: [{ status: 'broken', whole: false }] } })).toBe(false);
     expect(hasFirmaToSeal([], checks)).toBe(false);
+  });
+});
+
+// Ticked, but the notes are full: firmaNotes leaves the block out. The form asks first and says so.
+describe('blocks that would be left out are known before sealing', () => {
+  const b = firmaBlock(FILE, digital, CHECKED)!;
+  it('fits in empty or short notes, and with nothing to write', () => {
+    expect(firmaBlocksFit('', [b])).toBe(true);
+    expect(firmaBlocksFit('Lote 7', [b])).toBe(true);
+    expect(firmaBlocksFit('n'.repeat(20_000), [])).toBe(true);
+  });
+  it('does not fit when the notes leave no room, or past the most blocks a record holds', () => {
+    expect(firmaBlocksFit('n'.repeat(19_950), [b])).toBe(false);
+    expect(firmaNotes('n'.repeat(19_950), [b])).not.toContain(FIRMA_MARKER);
+    const many = Array.from({ length: 11 }, (_, i) => firmaBlock(FILE, digital, `2026-12-03T18:00:${10 + i}Z`)!);
+    expect(firmaBlocksFit('', many)).toBe(false);
+    expect(firmaBlocksFit('', many.slice(0, 10))).toBe(true);
+  });
+});
+
+describe('the sealing form asks before it seals', () => {
+  const form = fs.readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../components/document/DocumentNew.tsx'),
+    'utf8',
+  );
+  it('stops with a plain message, and seals nothing, when a chosen block would be left out', () => {
+    const ask = form.indexOf('if (!firmaBlocksFit(typed, blocks)) {');
+    expect(ask).toBeGreaterThan(-1);
+    expect(form.slice(ask, ask + 200)).toMatch(
+      /setError\(t\('app\.doc\.firma\.noRoom'\)\);\s+setBusy\(false\);\s+return;/,
+    );
+    expect(ask).toBeLessThan(form.indexOf('await sealDocumentRecord({'));
+    expect(form).toContain('notes: firmaNotes(typed, blocks),');
   });
 });
