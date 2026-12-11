@@ -18,30 +18,42 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 ## [Unreleased]
 
 - Stale public facts an outside audit found, brought up to date. The record format page now
-  shows the SDK 0.19.0 text (on npm since 10 December 2026, commit `769e19d`): SPEC.md and
-  EVIDENCE.md are that release's files, byte for byte; the header had said 0.18.1 while showing
-  a later SPEC. The implementations page gives one count for the published suite, 746 vectors,
+  shows the SDK 0.19.0 text (on npm since 10 December 2026, commit `769e19d`): EVIDENCE.md is
+  that release's file byte for byte, and SPEC.md is too except two words in section 9.4
+  respelled the US way ("licenses"), a fix also sent to the SDK; the header had said 0.18.1
+  while showing a later SPEC. The implementations page gives one count for the published suite, 746 vectors,
   with what each implementation passes, run on 10 December 2026 from the npm package (519
   TypeScript, 450 Python, 438 Rust, and the 227 sign-off vectors by this site's code). The how it
   works paragraph says 129 record-format vectors and names the package, not a version.
 - How it works: "A correction left the rest alone" says it has not run on Midnight's main network
   yet, until `TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged` is on. The Bitcoin stamp says we
   haven't checked it with the official tool and a full node (still true), not that it is "still
-  to do". Lab reports locked to you: since 16 October, not yet tried on the main network, in place
-  of "New, and still being tested". All five languages.
+  to do". Lab reports locked to you (the table, and the lab report paragraph): since 16 October,
+  not yet tried on the main network, in place of "New, and still being tested". All five
+  languages.
 - Require a record: says the kit isn't on npm, and that veilcore-records is, in place of "Not on
   npm yet". All five languages.
 - Spanish: encrypt is "cifrar", as the glossary says, where the site said "cerrar" (your device
   encrypts it, a lab's report, results locked to the breeder). "Feche su registro" stays: it is
   correct Spanish (fechar), and "Ponga fecha a…" would put the home and records screens over
   their word budget; the glossary now says so, for a fluent reviewer to decide.
-- README: which terms of use govern now matches the terms (Spanish for users in Argentina, English
-  for everyone else).
 - Printed published documents: tables fit the page and their cells wrap. The 0.19.0 SPEC's new
   tables (a contract address, the sign-off tables) ran past the paper's edge.
+- The README is short enough to read in two screens: what VeilCore is, who it's for, how to try
+  it, a table of what is live where, how it works, the contracts on mainnet, the repositories,
+  security and license. The dated history, transactions, blocks, internal switch names and the
+  longer sections moved, unchanged in substance, to docs/where-it-stands.md.
 
 ## 10 Dec 2026: veilcore.org release `6417fec`
 
+- Start over and "Remove VeilCore from this device": another tab of VeilCore that was open,
+  opened during the wipe, or asleep (a background tab on a phone) can no longer write the old
+  key back, send the old record under it, or remove the new set's entries afterwards. The tab
+  doing the wipe waits for the other tabs to stop (up to 3 seconds for one that hangs), and
+  every tab checks the key is still its own before it saves, sends or removes anything. A
+  database write or an offline send already under way when the wipe began can still finish.
+  A tab that stops also clears its own tab-only entries before it reloads. Nothing new is
+  stored or sent (#347, #352).
 - A grow batch can say what it was planted from and when: the planting date, seeds, cuttings or
   seedlings, where they came from (your own mother plants, or the supplier and their
   registration number) and their lot number or label. All optional, under the batch's "more"
