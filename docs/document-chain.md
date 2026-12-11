@@ -211,14 +211,23 @@ it is lost. It is offered second, and worded as the fallback.
 Status: built with unit tests and a browser test against the stand-in registry. Not on
 veilcore.org until the next deploy, and not run on the main network.
 
-Argentina's hemp rules list the plants discarded among the data a lot can be defined by and that
-the lot sheet holds (Res. ARICCAME 69/2026, Anexo V arts. 4 and 12). Anexo VI is the procedure
-for discarded plant material: the record made after destroying it (the "acta de inutilización",
-Anexo VI art. 11) names the lot of origin, date, kind of material, quantity in grams or kilograms,
-reason and method, and the quantity may be weighed or reasonably estimated (art. 10). Res. ARICCAME
-41/2026, Anexo I art. 12.7, asks a propagation-material licensee to record the volume, weight and
-lot of what is discarded. Seed-to-sale systems ask for the same: a count, a weight, a reason, a
-method, a date.
+What the rules say, and where:
+
+- **Res. ARICCAME 69/2026 (hemp), Anexo V arts. 4 and 12:** the plants discarded are among the
+  data a lot can be defined by, and on the lot sheet.
+- **Anexo VI** (the procedure for discarded plant material): the notice before destroying goes
+  to ARICCAME through TAD (art. 5); the quantity may be weighed or reasonably estimated (art. 10);
+  the record made afterwards, the "acta de inutilización", names the lot of origin, the date,
+  the kind of material, the quantity in grams or kilograms, the reason and the method, and is
+  signed by the licensee's representative and its Responsable Técnico (art. 11); it goes to
+  ARICCAME (art. 13). For routine small discards (pruning, cleaning, sorting, conditioning, lab
+  samples, crop upkeep) ARICCAME may accept a simpler way: methods declared in advance, a running
+  internal log ("registro interno acumulativo") and two reports a year (art. 16). That never
+  covers whole lots or discards ARICCAME orders.
+- **Res. ARICCAME 41/2026 (medicinal cannabis propagation material: seeds, seedlings and
+  cuttings), Anexo I art. 12.7:** the licensee logs the volume, weight and lot of what is
+  discarded, and keeps the actas of the INASE Res. 59/2019 procedure on file at the establishment.
+- Seed-to-sale systems ask for the same: a count, a weight, a reason, a method, a date.
 
 A grow batch's and a harvest lot's page offer "Record discarded plants or material" under "Next
 in its chain" (`/documents/new?for=discard&about=<batch or lot>`). It opens the ordinary document
@@ -226,24 +235,30 @@ form, about that record, with:
 
 | Detail | How it is typed | Sealed as |
 |---|---|---|
-| Plants discarded, weight discarded | whole numbers (grams) | a field set under `veilcore/schema/discard/v1` (`bboard-ui/public/schemas/discard-v1.json`, schema id `4227b8836365b703729fc36d10d0e111ab514ad6a7951f0242457c29cb215add`): slot 0 `discard.plantsDiscarded`, slot 1 `discard.weightDiscardedGrams`. At least one is needed |
-| Date discarded (required) | a date picker; refused when later than today | `Discard date: 2026-12-01` |
+| Plants discarded, weight discarded | whole numbers; the weight in whole grams (3,4 kg is 3.400 in Spanish, 3400 in English: a decimal is refused, not rounded) | a field set under `veilcore/schema/discard/v1` (`bboard-ui/public/schemas/discard-v1.json`, schema id `4227b8836365b703729fc36d10d0e111ab514ad6a7951f0242457c29cb215add`): slot 0 `discard.plantsDiscarded`, slot 1 `discard.weightDiscardedGrams`. At least one is needed, and not all zero |
+| Date discarded (required) | a date picker; refused when later than today; a warning, never a refusal, when it is before the batch's or lot's own date | `Discard date: 2026-12-01` |
 | Why (required) | free text, one line | `Reason: …` |
 | What was discarded | whole plants, fresh flower, dried flower, leaves stems and trim, or other (then typed) | `Discarded material: …` |
-| The weight was | weighed or estimated | `Weight: Weighed` |
+| The weight was | weighed or estimated (Anexo VI art. 10) | `Weight: Weighed` |
 | How it was destroyed | free text, one line | `Method: …` |
+
+On this form the general "Reference number" and "Date on the document" boxes are named for the
+destruction record (its number and date), and the type and issuer boxes are hidden. The link to
+the batch or lot under "What it's about" can't be removed (other records can be added), and a
+discard of a record kept on this device only is kept here too. The reason, method and "other"
+material are checked for what looks like a person's details, like every other typed box.
 
 The lines go at the start of the notes, fixed English, shown in the reader's language, guarded
 like a batch's block (`bboard-ui/src/veilcore/discard.ts`). The record's sealed type is `other`;
 that it is a discard is read from its sealed schema id, never from a typed field. It is not one of
 the guided kinds on "Seal a document": its only way in is the batch's or lot's page. The file is
-the holder's own record of it, such as the destruction record or a photo of the scale; there is
-no made sheet. It shows in the batch's or lot's chain and on its own page and check page, named
-"Discarded plants or material".
+the holder's own record of it, such as the acta or a photo of the scale; there is no made sheet.
+It shows in the batch's or lot's chain and on its own page and check page, named "Discarded
+plants or material".
 
-Not done here: the notice before destroying and the destruction record itself go to ARICCAME
-through TAD (Anexo VI arts. 5 and 13); VeilCore sends and reports nothing. The acta is signed by
-the licensee's representative and technical director; their names stay on that file, not in a
+Not done here: VeilCore sends and reports nothing. The notice, the acta and the art. 16 reports
+stay the licensee's to file with ARICCAME, and under Res. 41/2026 the actas stay on file at the
+establishment. The representative's and Responsable Técnico's names stay on the acta, not in a
 sealed field. Discards are not added up on the lot, the lot sheet or the pack for the authority.
 
 ## What a link shows, and what it does not

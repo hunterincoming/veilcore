@@ -17,6 +17,8 @@ import {
   DISCARD_SCHEMA_ID,
   WEIGHT_HOW,
   WEIGHT_HOW_KEY,
+  allZero,
+  discardBeforeSource,
   discardDateOk,
   discardFromKind,
   discardHref,
@@ -25,7 +27,10 @@ import {
   discardNotes,
   isDiscardRecord,
   parseDiscardDetails,
+  recordDayOf,
 } from './discard';
+import { numbersOf } from './field-set';
+import { personalDataIn } from './personal-data';
 import { CHAIN_SCHEMAS, LAB_SCHEMAS, OFFERED_SCHEMAS, SCHEMAS, schemaIdHex, schemaPath } from './field-set';
 import { KIND_SCHEMA_ID, documentKindOf } from './document-kind';
 import { parseChainDetails } from './chain-details';
@@ -178,6 +183,61 @@ describe('the details in the notes', () => {
   });
 });
 
+describe('the numbers', () => {
+  const typed = (plants: string, grams: string, lang: string) =>
+    numbersOf(DISCARD_SCHEMA, { 0: plants, 1: grams }, lang);
+  const two = (n: ReturnType<typeof numbersOf>) => ({ values: n.values.slice(0, 2), bad: n.bad });
+
+  it('grams are whole: 3,4 or 3.4 (kilograms) is refused, 3400 or, in Spanish, 3.400 is read', () => {
+    expect(two(typed('', '3400', 'en'))).toEqual({ values: [null, 3400n], bad: [] });
+    expect(typed('', '3,4', 'en').bad).toEqual([1]);
+    expect(typed('', '3.4', 'en').bad).toEqual([1]);
+    expect(two(typed('', '3.400', 'es'))).toEqual({ values: [null, 3400n], bad: [] });
+    expect(typed('', '3,4', 'es').bad).toEqual([1]);
+    expect(two(typed('12', '', 'es'))).toEqual({ values: [12n, null], bad: [] });
+  });
+
+  it('all zero is nothing discarded; a zero beside another number is fine', () => {
+    expect(allZero(typed('0', '0', 'en').values)).toBe(true);
+    expect(allZero(typed('0', '', 'en').values)).toBe(true);
+    expect(allZero(typed('0', '250', 'en').values)).toBe(false);
+    expect(allZero(typed('', '', 'en').values)).toBe(false);
+  });
+
+  it('the weight help gives the kilogram example in each language’s own number style', () => {
+    expect(enT.t('app.discard.f.weightHelp')).toContain('3.4 kg is 3400');
+    expect(LANGS.es.t('app.discard.f.weightHelp')).toContain('3,4 kg son 3.400');
+    expect(LANGS.de.t('app.discard.f.weightHelp')).toContain('3,4 kg');
+    expect(LANGS.fr.t('app.discard.f.weightHelp')).toContain('3,4 kg');
+  });
+});
+
+describe('a date before the batch or lot', () => {
+  it('the batch’s or lot’s day: the date written on it, or the day it was made', () => {
+    expect(recordDayOf({ dateCreated: '2026-11-20', loggedAt: Date.parse('2026-12-01T12:00:00') })).toBe('2026-11-20');
+    expect(recordDayOf({ dateCreated: '', loggedAt: Date.parse('2026-12-01T12:00:00') })).toBe('2026-12-01');
+    expect(recordDayOf({})).toBeUndefined();
+  });
+
+  it('is only warned about, and only when it is a real day before it', () => {
+    expect(discardBeforeSource('2026-11-19', '2026-11-20')).toBe(true);
+    expect(discardBeforeSource('2026-11-20', '2026-11-20')).toBe(false);
+    expect(discardBeforeSource('2026-12-01', '2026-11-20')).toBe(false);
+    expect(discardBeforeSource('', '2026-11-20')).toBe(false);
+    expect(discardBeforeSource('2026-11-19', undefined)).toBe(false);
+  });
+});
+
+describe('a person’s details in the new boxes', () => {
+  it('are found in what is typed as the reason, the method or the material', () => {
+    // The same check the form runs on every free-text box, these among them (DocumentNew.tsx).
+    expect(personalDataIn(['Descartado por pedido del Sr. Pérez'])).toEqual(['title']);
+    expect(personalDataIn(['Retirado por operario, DNI 30.123.456'])).toEqual(['id']);
+    expect(personalDataIn(['Triturado; aviso a ops@example.com'])).toEqual(['email']);
+    expect(personalDataIn(['Botrytis en la sala 2', 'Triturado y compostado', '3.400'])).toEqual([]);
+  });
+});
+
 describe('in five languages', () => {
   it('every listed material and weight word has its words', () => {
     for (const [lang, tr] of Object.entries(LANGS)) {
@@ -198,6 +258,10 @@ describe('in five languages', () => {
       const not = tr.t('app.discard.guide.not');
       expect(not, lang).toMatch(/ARICCAME/);
       expect(not, lang).toMatch(/Anexo VI/);
+      // Not always ARICCAME: routine small discards it has accepted (Anexo VI art. 16), and
+      // propagation material under Res. 41/2026, whose actas stay on file.
+      expect(not, lang).toMatch(/art\. 16|Art\. 16/);
+      expect(not, lang).toMatch(/41\/2026/);
       expect(`${not} ${tr.t('app.discard.guide.text', { id: 'L-1' })}`.toLowerCase(), lang).not.toMatch(
         /tiempo real|real[- ]time|en temps réel|echtzeit|リアルタイム/,
       );

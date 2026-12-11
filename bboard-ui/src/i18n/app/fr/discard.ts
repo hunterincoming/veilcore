@@ -1,25 +1,29 @@
-// Français (vous) : plantes ou matière écartées d’un lot de culture ou d’un lot de récolte
+// Français (vous) : plantes ou matière mises au rebut d’un lot de culture ou d’un lot de récolte
 // (../en/discard.ts).
 // SPDX-License-Identifier: Apache-2.0
 import type { AppTranslation } from '../../translate';
 
 export const discard = {
-  'app.discard.kind': 'Plantes ou matière écartées',
-  'app.doc.schema.discard': 'Plantes ou matière écartées',
-  'app.doc.slot.plantsDiscarded': 'Plantes écartées',
-  'app.doc.slot.weightDiscardedGrams': 'Poids écarté, en grammes',
-  'app.discard.next': 'Enregistrer des plantes ou de la matière écartées',
-  'app.discard.guide.title.grow-batch': 'Écarté du lot de culture {id}',
-  'app.discard.guide.title.harvest-lot': 'Écarté du lot {id}',
+  'app.discard.kind': 'Plantes ou matière mises au rebut',
+  'app.doc.schema.discard': 'Plantes ou matière mises au rebut',
+  'app.doc.slot.plantsDiscarded': 'Plantes mises au rebut',
+  'app.doc.slot.weightDiscardedGrams': 'Poids mis au rebut, en grammes',
+  'app.discard.next': 'Enregistrer des plantes ou de la matière mises au rebut',
+  'app.discard.guide.title.grow-batch': 'Mis au rebut du lot de culture {id}',
+  'app.discard.guide.title.harvest-lot': 'Mis au rebut du lot {id}',
   'app.discard.guide.text':
     'Enregistrez les plantes ou la matière de {id} jetées ou détruites : combien de plantes, le poids, pourquoi et quand. Comme fichier, ajoutez votre propre trace, par exemple le procès-verbal de destruction ou une photo de la balance. Il reçoit sa propre date et apparaît dans la chaîne de {id}.',
   'app.discard.guide.not':
-    'Cela date votre propre trace. Rien n’est signalé ni déclaré à personne. En Argentine, l’avis avant destruction et le procès-verbal de destruction vont toujours à l’ARICCAME (Res. ARICCAME 69/2026, Anexo VI).',
-  'app.discard.titleFor': 'Écarté de {id}',
+    'Cela date votre propre trace. Rien n’est signalé ni déclaré à personne. Selon la Res. ARICCAME 69/2026, Anexo VI, l’avis avant destruction et le procès-verbal de destruction vont toujours à l’ARICCAME, ou, pour les petites mises au rebut courantes que l’ARICCAME a acceptées, les deux rapports annuels (art. 16). Pour le matériel de multiplication relevant de la Res. 41/2026, les procès-verbaux restent archivés dans l’établissement.',
+  'app.discard.titleFor': 'Mis au rebut de {id}',
   'app.discard.f.numbers': 'Combien',
-  'app.discard.f.date': 'Date de l’écart',
+  'app.discard.f.weightHelp': 'Le poids en grammes entiers : 3,4 kg font 3400.',
+  'app.discard.f.date': 'Date de mise au rebut',
   'app.discard.f.dateHelp': 'Le jour où cela a été jeté ou détruit, selon vous. Pas après aujourd’hui.',
-  'app.discard.f.material': 'Ce qui a été écarté (facultatif)',
+  'app.discard.f.reference': 'N° du procès-verbal (facultatif)',
+  'app.discard.f.referenceHelp': 'Le numéro de votre procès-verbal de destruction, s’il en a un.',
+  'app.discard.f.issued': 'Date du procès-verbal (facultatif)',
+  'app.discard.f.material': 'Ce qui a été mis au rebut (facultatif)',
   'app.discard.f.materialOther': 'Ce que c’était',
   'app.discard.material.plants': 'Plantes entières',
   'app.discard.material.fresh': 'Fleur fraîche',
@@ -34,10 +38,14 @@ export const discard = {
   'app.discard.weightHow.estimated': 'Estimé',
   'app.discard.f.method': 'Comment cela a été détruit (facultatif)',
   'app.discard.f.methodHelp': 'Par exemple : broyé, mélangé à de la terre et composté. Cela va dans les notes.',
-  'app.discard.need.date': 'Indiquez la date de l’écart. Pas après aujourd’hui.',
-  'app.discard.need.reason': 'Indiquez pourquoi cela a été écarté.',
-  'app.discard.k.date': 'Date de l’écart',
-  'app.discard.k.material': 'Ce qui a été écarté',
+  'app.discard.need.date': 'Indiquez la date de mise au rebut. Pas après aujourd’hui.',
+  'app.discard.need.reason': 'Indiquez pourquoi cela a été mis au rebut.',
+  'app.discard.need.zero': 'Rien à enregistrer : les deux nombres sont à zéro.',
+  'app.discard.beforeSource':
+    'Cette date est antérieure à celle de {name} ({day}). Vérifiez-la ; vous pouvez quand même le sceller.',
+  'app.discard.aboutLocked': 'Lié à {name}, d’où cela vient. Vous pouvez ajouter d’autres enregistrements.',
+  'app.discard.k.date': 'Date de mise au rebut',
+  'app.discard.k.material': 'Ce qui a été mis au rebut',
   'app.discard.k.reason': 'Pourquoi',
   'app.discard.k.weightHow': 'Le poids a été',
   'app.discard.k.method': 'Comment cela a été détruit',

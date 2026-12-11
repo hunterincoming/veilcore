@@ -4,19 +4,22 @@
 // (public/schemas/discard-v1.json) and the rest as labelled lines at the start of the notes.
 //
 // Why. Argentina's hemp rules list the plants discarded among the data a lot can be defined by and
-// that the lot sheet holds (Res. ARICCAME 69/2026, Anexo V arts. 4 and 12). Anexo VI is the
-// procedure for discarded plant material: the record made after it is destroyed (the "acta de
-// inutilización", Anexo VI art. 11) names the lot it came from, the date, what it was, how much
-// in grams or kilograms, why, and how it was destroyed; the amount may be weighed or reasonably
-// estimated (art. 10). Res. ARICCAME 41/2026, Anexo I art. 12.7, asks a propagation-material
-// licensee to record the volume, weight and lot of what is discarded. Seed-to-sale systems ask
-// for the same things (a plant count, a weight and its unit, a reason, a method, a date).
+// that the lot sheet holds (Res. ARICCAME 69/2026, Anexo V arts. 4 and 12). Anexo VI of the same
+// resolution is the procedure for discarded plant material: the record made after it is destroyed
+// (the "acta de inutilización", Anexo VI art. 11) names the lot it came from, the date, what it
+// was, how much in grams or kilograms, why, and how it was destroyed; the amount may be weighed or
+// reasonably estimated (art. 10). Separately, the rules for medicinal cannabis propagation
+// material (seeds, seedlings and cuttings; Res. ARICCAME 41/2026, Anexo I art. 12.7) ask the
+// licensee to log the volume, weight and lot of what is discarded. Seed-to-sale systems ask for
+// the same things (a plant count, a weight and its unit, a reason, a method, a date).
 //
-// What it is not. The notice before destroying and the acta itself go to ARICCAME through TAD
-// (Anexo VI arts. 5 and 13); VeilCore sends nothing to anyone and reports nothing. The acta is
-// signed by the licensee's representative and technical director: their names stay on that file,
-// never in a sealed field. This record dates the holder's own copy, and every line is the
-// holder's statement.
+// What it is not. Under Anexo VI the notice before destroying goes to ARICCAME through TAD (art.
+// 5) and the acta goes to ARICCAME afterwards (art. 13); for routine small discards ARICCAME may
+// accept a running internal log and two reports a year instead (art. 16). Under Res. 41/2026,
+// Anexo I art. 12.7, the actas are kept on file at the establishment. VeilCore sends nothing to
+// anyone and reports nothing. The acta is signed by the licensee's representative and its
+// Responsable Técnico (Anexo VI art. 11): their names stay on that file, never in a sealed field.
+// This record dates the holder's own copy, and every line is the holder's statement.
 //
 // Why a new form and not the lot's notes. Counts and weights go in a field set and nowhere else
 // (SPEC 4.5; docs/document-chain.md), so a number can later be proved ("at most 500 g") without
@@ -103,6 +106,26 @@ export const DISCARD_LABELS: readonly (readonly [DiscardField, string])[] = [
 
 /** The most characters kept per value. */
 export const DISCARD_DETAIL_MAX = 200;
+
+/** Whether the numbers typed say nothing was discarded: every one given is zero. Refused, like no number at all. */
+export const allZero = (values: readonly (bigint | null)[]): boolean =>
+  values.some((v) => v !== null) && values.every((v) => v === null || v === 0n);
+
+/**
+ * The day a batch's or lot's record carries: the date written on it, or the day it was made on this
+ * device. A discard dated before it gets a warning (never a refusal: the holder may have sealed the
+ * lot late).
+ */
+export const recordDayOf = (r: { readonly dateCreated?: string; readonly loggedAt?: number }): string | undefined =>
+  r.dateCreated && isCalendarDay(r.dateCreated)
+    ? r.dateCreated
+    : typeof r.loggedAt === 'number' && Number.isFinite(r.loggedAt)
+      ? localDay(new Date(r.loggedAt))
+      : undefined;
+
+/** Whether a discard date is before the day of the batch or lot it came from. */
+export const discardBeforeSource = (discarded: string, sourceDay: string | undefined): boolean =>
+  !!sourceDay && isCalendarDay(discarded) && discarded < sourceDay;
 
 /** Whether a discard date can be sealed on `today`: a real day, and not after the day it is sealed. */
 export const discardDateOk = (day: string, today: string = localDay()): boolean => isCalendarDay(day) && day <= today;

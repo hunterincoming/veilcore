@@ -111,15 +111,26 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   await expect(guide).toContainText('No avisa ni informa nada a nadie');
   await expect(guide).toContainText('Res. ARICCAME 69/2026, Anexo VI');
   await expect(guide).not.toContainText('tiempo real');
+  // Not always ARICCAME: routine small discards it accepted (Anexo VI art. 16), and Res. 41/2026's actas on file.
+  await expect(guide).toContainText('los dos reportes anuales (art. 16)');
+  await expect(guide).toContainText('Res. 41/2026, las actas se conservan en el establecimiento');
   await expect(page.getByRole('combobox', { name: 'Tipo' })).toHaveCount(0);
+  // The general reference and date boxes are named for the acta.
+  await expect(page.getByLabel('Número de acta (opcional)')).toBeVisible();
+  await expect(page.getByLabel('Fecha del acta (opcional)')).toBeVisible();
+  await expect(page.locator('[data-discard-weight-help]')).toHaveText('El peso en gramos enteros: 3,4 kg son 3.400.');
+  // "Otro documento" below is not shown as chosen: this is a discard.
+  await expect(page.locator('[data-chain-start-kind="plain"]')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-discard-numbers] input[data-slot="0"]')).toBeVisible();
   await expect(page.locator('[data-discard-numbers] input[data-slot="1"]')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Sobre qué es (opcional)' })).toContainText(
     `Lote de cosecha ${LOT_ID}`,
   );
-  await expect(
-    page.getByLabel('Guardar este registro solo en este dispositivo y en mi copia de seguridad'),
-  ).toBeChecked();
+  await expect(page.locator('[data-discard-about-locked]')).toContainText(`Lote de cosecha ${LOT_ID}`);
+  // The lot is kept here, so the discard is too, and the box can't be unticked (it would lose the link).
+  const keep = page.getByLabel('Guardar este registro solo en este dispositivo y en mi copia de seguridad');
+  await expect(keep).toBeChecked();
+  await expect(keep).toBeDisabled();
   await shot('2-discard-form-empty');
 
   // 3. Nothing is sealed without a number, the date and the reason; a date after today is refused.
@@ -133,12 +144,37 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   await expect(page.locator('[data-document-missing]')).toBeVisible();
   expect(await keptIds(page)).toHaveLength(1);
 
-  await page.locator('[data-discard-numbers] input[data-slot="0"]').fill('12');
-  await page.locator('[data-discard-numbers] input[data-slot="1"]').fill('3400');
+  // Kilograms with a comma are not whole grams: refused, never rounded.
+  const plants = page.locator('[data-discard-numbers] input[data-slot="0"]');
+  const grams = page.locator('[data-discard-numbers] input[data-slot="1"]');
+  await grams.fill('3,4');
+  await expect(needs).toContainText('Peso descartado, en gramos');
+  // All zero is nothing discarded.
+  await plants.fill('0');
+  await grams.fill('0');
+  await expect(needs).toContainText('No hay nada que registrar: los dos números son cero.');
+  await plants.fill('12');
+  await grams.fill('3.400');
+  await expect(needs).not.toContainText('No hay nada que registrar');
   const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
   await page.locator('input[data-discard-date]').fill(tomorrow);
   await expect(needs).toContainText('Indique la fecha del descarte');
+  // A date before the lot's own day: a warning that names the lot, never a refusal.
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  await page.locator('input[data-discard-date]').fill(today);
+  await expect(page.locator('[data-discard-early]')).toHaveCount(0);
+  await page.locator('input[data-discard-date]').fill('2026-01-15');
+  await expect(page.locator('[data-discard-early]')).toContainText(`Lote de cosecha ${LOT_ID}`);
   await page.locator('input[data-discard-date]').fill('2026-12-01');
+  // A person's details typed into the new boxes bring the usual warning.
+  const pii = page.locator('[data-personal-data]');
+  await page.locator('input[data-discard-reason]').fill('Pedido del Sr. Pérez');
+  await expect(pii).toHaveAttribute('data-personal-data', 'title');
+  await page.locator('input[data-discard-method]').fill('Aviso a ops@example.com');
+  await expect(pii).toHaveAttribute('data-personal-data', 'email title');
   await page.locator('input[data-discard-reason]').fill(REASON);
   await pick(page, '[data-discard-material]', 'Plantas enteras');
   await pick(page, '[data-discard-weight-how]', 'Pesado');
@@ -194,6 +230,9 @@ test('the discard form in English', async ({ page }) => {
   await expect(guide).toContainText('It doesn’t notify or report anything to anyone.');
   await expect(page.getByLabel('Plants discarded', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Weight discarded, in grams', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-discard-weight-help]')).toHaveText('Weight in whole grams: 3.4 kg is 3400.');
+  await expect(page.getByLabel('Destruction record no. (optional)')).toBeVisible();
+  await expect(guide).toContainText('the two reports a year (art. 16)');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-discard-form-en.png`, fullPage: true });
   expectNoErrors(errors);
 });

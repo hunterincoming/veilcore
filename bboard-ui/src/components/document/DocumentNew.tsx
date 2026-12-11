@@ -99,7 +99,10 @@ import {
   discardDateOk,
   discardFromKind,
   discardMaterialValue,
+  allZero,
+  discardBeforeSource,
   discardNotes,
+  recordDayOf,
 } from '../../veilcore/discard';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
@@ -150,6 +153,12 @@ export const DocumentNew: React.FC = () => {
     readonly id: string;
     readonly refId: string;
     readonly kind: DocumentKind;
+    /** The batch's or lot's own day (discard.ts recordDayOf): a discard dated before it gets a warning. */
+    readonly day?: string;
+    /** Its title, to name it in that warning and under "What it's about". */
+    readonly name: string;
+    /** Kept on this device only: so is the discard, and the box can't be unticked (it couldn't name the lot). */
+    readonly local: boolean;
   }>();
   const [discarded, setDiscarded] = useState('');
   const [discardReason, setDiscardReason] = useState('');
@@ -225,6 +234,9 @@ export const DocumentNew: React.FC = () => {
         id: target.id,
         refId: line(target.refId ?? '') || line(target.strainName) || target.id,
         kind: fromKind,
+        day: recordDayOf(target),
+        name: line(target.strainName) || target.id,
+        local: isKeptOnDeviceOnly(target),
       });
     }
   }, [records, linkKind, linkAbout, linkTransfer, linkDiscard]);
@@ -362,8 +374,14 @@ export const DocumentNew: React.FC = () => {
   else if (schema && !numbers?.any)
     needs.push(t(kind || discardFor ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
   // A discard (discard.ts): the day, not after today, and why.
-  const discardDateBad = !!discardFor && !kind && !discardDateOk(discarded, today);
+  const discarding = !!discardFor && !kind;
+  // Nothing discarded is nothing to record: 0 plants and 0 g are refused like no number at all.
+  if (discarding && numbers?.any && !numbers.bad.length && allZero(numbers.values))
+    needs.push(t('app.discard.need.zero'));
+  const discardDateBad = discarding && !discardDateOk(discarded, today);
   if (discardDateBad) needs.push(t('app.discard.need.date'));
+  // Dated before the batch or lot it came from: a warning only (it may have been sealed late).
+  const discardEarly = discarding && !discardDateBad && discardBeforeSource(discarded, discardFor?.day);
   if (discardFor && !kind && !line(discardReason)) needs.push(t('app.discard.need.reason'));
   const missing = needs[0];
 
@@ -679,6 +697,9 @@ export const DocumentNew: React.FC = () => {
                   bare
                   fixed
                 />
+                <Typography variant="body2" color="text.secondary" data-discard-weight-help="">
+                  {t('app.discard.f.weightHelp')}
+                </Typography>
               </Box>
               <TextField
                 label={t('app.discard.f.date')}
@@ -691,6 +712,11 @@ export const DocumentNew: React.FC = () => {
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today, 'data-discard-date': '' } }}
                 fullWidth
               />
+              {discardEarly && discardFor && (
+                <Alert severity="warning" variant="outlined" data-discard-early="">
+                  {t('app.discard.beforeSource', { name: discardFor.name, day: discardFor.day ?? '' })}
+                </Alert>
+              )}
               <TextField
                 label={t('app.discard.f.reason')}
                 required
@@ -778,7 +804,13 @@ export const DocumentNew: React.FC = () => {
           )}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
-              label={t(kind ? `app.doc.chain.f.reference.${kind}` : 'app.doc.f.reference')}
+              label={t(
+                kind
+                  ? `app.doc.chain.f.reference.${kind}`
+                  : discardFor
+                    ? 'app.discard.f.reference'
+                    : 'app.doc.f.reference',
+              )}
               required={!!kind}
               error={tried && !!kind && !line(reference)}
               helperText={t(
@@ -786,7 +818,9 @@ export const DocumentNew: React.FC = () => {
                   ? 'app.doc.chain.f.lotIdHint'
                   : kind
                     ? 'app.doc.chain.f.referenceHelp'
-                    : 'app.doc.f.referenceHelp',
+                    : discardFor
+                      ? 'app.discard.f.referenceHelp'
+                      : 'app.doc.f.referenceHelp',
               )}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
@@ -794,7 +828,7 @@ export const DocumentNew: React.FC = () => {
               fullWidth
             />
             <TextField
-              label={t('app.doc.f.issued')}
+              label={t(!kind && discardFor ? 'app.discard.f.issued' : 'app.doc.f.issued')}
               type="date"
               value={issued}
               onChange={(e) => setIssued(e.target.value)}
@@ -980,7 +1014,11 @@ export const DocumentNew: React.FC = () => {
               value={about}
               onChange={(e) => {
                 const v = e.target.value as unknown as string[] | string;
-                setAbout((typeof v === 'string' ? v.split(',') : v).slice(0, DOCUMENT_ABOUT_MAX));
+                const picked = typeof v === 'string' ? v.split(',') : v;
+                // A discard stays linked to the batch or lot it came from: that link can't be unpicked.
+                const kept =
+                  discardFor && !kind && !picked.includes(discardFor.id) ? [discardFor.id, ...picked] : picked;
+                setAbout(kept.slice(0, DOCUMENT_ABOUT_MAX));
               }}
               slotProps={{ select: { multiple: true } }}
               fullWidth
@@ -993,6 +1031,11 @@ export const DocumentNew: React.FC = () => {
                 </MenuItem>
               ))}
             </TextField>
+          )}
+          {discardFor && !kind && about.includes(discardFor.id) && (
+            <Typography variant="body2" color="text.secondary" data-discard-about-locked="">
+              {t('app.discard.aboutLocked', { name: discardFor.name })}
+            </Typography>
           )}
           {anyBlocked && (
             <Typography variant="body2" color="text.secondary" data-about-local-only="">
@@ -1058,7 +1101,8 @@ export const DocumentNew: React.FC = () => {
                       if (!e.target.checked)
                         setAbout(about.filter((id) => !isKeptOnDeviceOnly(records.find((r) => r.id === id))));
                     }}
-                    disabled={busy}
+                    // A discard of a batch or lot kept here must be kept here too, to stay linked to it.
+                    disabled={busy || (!!discardFor && !kind && discardFor.local && deviceOnly)}
                     slotProps={{ input: { 'aria-describedby': `${inputId}-device-only` } }}
                   />
                 }
@@ -1164,8 +1208,9 @@ export const DocumentNew: React.FC = () => {
               </Button>
             ))}
             <Button
-              variant={kind === '' ? 'contained' : 'outlined'}
-              aria-pressed={kind === ''}
+              // Not shown as chosen while recording a discard: that is its own start, from a batch or lot.
+              variant={kind === '' && !discardFor ? 'contained' : 'outlined'}
+              aria-pressed={kind === '' && !discardFor}
               onClick={() => startAs('', true)}
               disabled={busy}
               sx={{ minHeight: 44 }}

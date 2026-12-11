@@ -28,15 +28,17 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   one". All five languages.
 - Discarded plants or material: a grow batch's or a harvest lot's page now offers "Record
   discarded plants or material" under "Next in its chain". It opens the document form about that
-  batch or lot, with how many plants and the weight in grams (sealed under a new published form,
-  `veilcore/schema/discard/v1`, so either can be proved later without showing the other), the
-  date discarded (not after today) and why, and optionally what was discarded, whether the weight
-  was weighed or estimated, and how it was destroyed. The file is the holder's own record, such as
-  the destruction record or a photo of the scale. It shows in the batch's or lot's chain and on
-  its own page as "Discarded plants or material". After Argentina's hemp rules (Res. ARICCAME
-  69/2026, Anexo V arts. 4 and 12, Anexo VI arts. 10 and 11; Res. ARICCAME 41/2026, Anexo I
-  art. 12.7). It reports nothing to anyone: the notice and the destruction record still go to
-  ARICCAME. Every line is the holder's own statement. Not run on the main network. All five
+  batch or lot, with how many plants and the weight in whole grams (sealed under a new published
+  form, `veilcore/schema/discard/v1`, so either can be proved later without showing the other;
+  all zero is refused), the date discarded (not after today; a warning if it is before the
+  batch's or lot's own date) and why, and optionally what was discarded, whether the weight was
+  weighed or estimated, and how it was destroyed. The file is the holder's own record, such as
+  the destruction record (acta) or a photo of the scale. It shows in the batch's or lot's chain
+  and on its own page as "Discarded plants or material". After Res. ARICCAME 69/2026 (hemp),
+  Anexo V arts. 4 and 12 and Anexo VI arts. 5, 10, 11, 13 and 16, and Res. ARICCAME 41/2026
+  (propagation material), Anexo I art. 12.7. It reports nothing to anyone: the notice, the acta
+  and any art. 16 reports are still the licensee's to file, and under Res. 41/2026 the actas stay
+  on file. Every line is the holder's own statement. Not run on the main network. All five
   languages (docs/document-chain.md).
 
 ## 11 Dec 2026: veilcore.org release `6a18995`
