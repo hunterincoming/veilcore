@@ -17,6 +17,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- The site now uses version 0.19.0 of the free record checker, veilcore-records (it was 0.18.1).
+  Two things change for a holder who checks a backup file with `npx veilcore-records`: a
+  document with sealed numbers, such as a certificate, now checks out (0.18.1 wrongly said it did
+  not match), and a royalty payment only counts once the licensor has accepted the report, as on
+  this site. The backup drill now has the licensor accept the report before confirming the money
+  arrived, and expects every record to check out.
 - Follow-ups to the two changes below. A document's "Delete this record" is not offered while an
   agreement relies on the document (the check a plant's page makes; it was a fixed "no
   agreement"), and the license address typed by hand for a document goes back to the document's

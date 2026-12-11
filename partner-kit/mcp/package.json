@@ -20,6 +20,6 @@
     "build": "node scripts/build.mjs"
   },
   "dependencies": {
-    "veilcore-records": "^0.18.0"
+    "veilcore-records": "^0.19.0"
   }
 }
