@@ -22,8 +22,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   agreement"), and the license address typed by hand for a document goes back to the document's
   page, since a document has no licensing. Under the box for a signed PDF: "Anyone given a check
   link that includes this record can read them", because a link with its chain from another
-  record carries this record's notes too. If the box is ticked and the notes have no room for
-  the signer's details, sealing stops and says so; before, the details were left out without a
+  record carries this record's notes too. An agreement that sits on a document shows no "Renew"
+  or "Renew / amend", which only led back to the document's page. If the box is ticked and the
+  signer's details don't fit, sealing stops and says which box to untick and what helps (shorter
+  notes; with more than 10 signatures, fewer files); before, the details were left out without a
   word. The privacy page: a document's check link still shows the record's date "if it had
   one". All five languages.
 - Sealing a signed PDF no longer writes the signer's name and CUIL or CUIT into the record by

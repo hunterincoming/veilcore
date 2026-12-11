@@ -9,6 +9,7 @@ import {
   FIRMA_MARKER,
   firmaBlock,
   firmaBlocksFit,
+  firmaBlocksNoFit,
   firmaBlocksToSeal,
   firmaNotes,
   guardFirmaNotes,
@@ -19,6 +20,11 @@ import {
 import { parseChainDetails } from '../chain-details';
 import { validateDocumentFields } from '../document-profile';
 import type { FirmaResult } from './verify';
+import { firma as firmaEn } from '../../i18n/app/en/firma';
+import { firma as firmaDe } from '../../i18n/app/de/firma';
+import { firma as firmaEs } from '../../i18n/app/es/firma';
+import { firma as firmaFr } from '../../i18n/app/fr/firma';
+import { firma as firmaJa } from '../../i18n/app/ja/firma';
 
 const FILE = 'ab'.repeat(32);
 const CERT = 'cd'.repeat(32);
@@ -215,12 +221,92 @@ describe('the sealing form asks before it seals', () => {
     'utf8',
   );
   it('stops with a plain message, and seals nothing, when a chosen block would be left out', () => {
-    const ask = form.indexOf('if (!firmaBlocksFit(typed, blocks)) {');
+    const ask = form.indexOf('const noFit = firmaBlocksNoFit(typed, blocks);');
     expect(ask).toBeGreaterThan(-1);
-    expect(form.slice(ask, ask + 200)).toMatch(
-      /setError\(t\('app\.doc\.firma\.noRoom'\)\);\s+setBusy\(false\);\s+return;/,
+    expect(form.slice(ask, ask + 300)).toMatch(
+      /if \(noFit\) \{\s+setError\(t\(FIRMA_NO_FIT\[noFit\], \{ box: t\('app\.doc\.firma\.write'\), max: FIRMA_BLOCKS_MAX \}\)\);\s+setBusy\(false\);\s+return;/,
     );
     expect(ask).toBeLessThan(form.indexOf('await sealDocumentRecord({'));
     expect(form).toContain('notes: firmaNotes(typed, blocks),');
+    // Each reason has its own words.
+    expect(form).toMatch(
+      /notes: 'app\.doc\.firma\.noRoom',\s+count: 'app\.doc\.firma\.tooMany',\s+'count-one-file': 'app\.doc\.firma\.tooManyOne',/,
+    );
+  });
+});
+
+// The message has to say what helps. "Untick the box" named no box, and on a phone the message
+// sits under a different one; "shorten your notes" can't help when there are too many signatures.
+describe('the message says which box, and only advice that helps', () => {
+  const OTHER = 'ef'.repeat(32);
+  const eleven = (file: (i: number) => string) =>
+    Array.from({ length: 11 }, (_, i) => firmaBlock(file(i), digital, `2026-12-03T18:00:${10 + i}Z`)!);
+
+  it('knows why the blocks don’t fit', () => {
+    const b = firmaBlock(FILE, digital, CHECKED)!;
+    expect(firmaBlocksNoFit('', [b])).toBeUndefined();
+    expect(firmaBlocksNoFit('n'.repeat(20_000), [])).toBeUndefined();
+    expect(firmaBlocksNoFit('n'.repeat(19_950), [b])).toBe('notes');
+    // Too many signatures: shorter notes can't help, whatever the notes' length.
+    expect(
+      firmaBlocksNoFit(
+        '',
+        eleven((i) => (i < 6 ? FILE : OTHER)),
+      ),
+    ).toBe('count');
+    expect(
+      firmaBlocksNoFit(
+        'n'.repeat(19_950),
+        eleven((i) => (i < 6 ? FILE : OTHER)),
+      ),
+    ).toBe('count');
+    // All in one file: picking fewer files can't help either.
+    expect(
+      firmaBlocksNoFit(
+        '',
+        eleven(() => FILE),
+      ),
+    ).toBe('count-one-file');
+    expect(firmaBlocksNoFit('', eleven(() => FILE).slice(0, 10))).toBeUndefined();
+    // It never disagrees with what is sealed.
+    for (const [notes, blocks] of [
+      ['', [b]],
+      ['n'.repeat(19_950), [b]],
+      ['', eleven(() => FILE)],
+    ] as const)
+      expect(firmaBlocksNoFit(notes, blocks) === undefined).toBe(firmaBlocksFit(notes, blocks));
+  });
+
+  const langs: Record<string, Record<string, string>> = {
+    en: firmaEn,
+    de: firmaDe,
+    es: firmaEs,
+    fr: firmaFr,
+    ja: firmaJa,
+  };
+  const shorten = { en: /shorten/i, de: /kürzen/i, es: /acorte/i, fr: /raccourcissez/i, ja: /短く/ };
+  const fewerFiles = {
+    en: /fewer files/,
+    de: /weniger Dateien/,
+    es: /menos archivos/,
+    fr: /moins de fichiers/,
+    ja: /ファイルを減ら/,
+  };
+  it.each(Object.keys(langs))('%s: names the box, in quotes, and fits the advice to the reason', (lang) => {
+    const words = langs[lang];
+    const l = lang as keyof typeof shorten;
+    for (const key of ['app.doc.firma.noRoom', 'app.doc.firma.tooMany', 'app.doc.firma.tooManyOne']) {
+      expect(words[key], key).toMatch(/[“„«「] ?\{box\} ?[”“»」]/);
+      // The box's own label has no quote marks of its own to clash with.
+      expect(words['app.doc.firma.write']).not.toMatch(/[“”„«»「」]/);
+    }
+    expect(words['app.doc.firma.noRoom']).toMatch(shorten[l]);
+    expect(words['app.doc.firma.noRoom']).not.toContain('{max}');
+    for (const key of ['app.doc.firma.tooMany', 'app.doc.firma.tooManyOne']) {
+      expect(words[key], key).not.toMatch(shorten[l]);
+      expect(words[key].match(/\{max\}/g)?.length, key).toBe(2);
+    }
+    expect(words['app.doc.firma.tooMany']).toMatch(fewerFiles[l]);
+    expect(words['app.doc.firma.tooManyOne']).not.toMatch(fewerFiles[l]);
   });
 });

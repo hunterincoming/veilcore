@@ -201,6 +201,23 @@ export const firmaNotes = (notes: string, blocks: readonly string[], max = DOCUM
 export const firmaBlocksFit = (notes: string, blocks: readonly string[], max = DOCUMENT_NOTES_MAX): boolean =>
   blocks.every((b) => firmaNotes(notes, blocks, max).includes(b));
 
+/**
+ * Why not every block would be sealed, so the form can say what helps: `notes` (the typed notes
+ * leave no room: shorter notes do), `count` (more signatures than a record holds, over several
+ * files: fewer files do) or `count-one-file` (more than that in one file: only unticking does).
+ * Shorter notes never help with too many signatures, so that is asked first. Undefined: all fit.
+ */
+export type FirmaNoFit = 'notes' | 'count' | 'count-one-file';
+export const firmaBlocksNoFit = (
+  notes: string,
+  blocks: readonly string[],
+  max = DOCUMENT_NOTES_MAX,
+): FirmaNoFit | undefined => {
+  if (blocks.length > FIRMA_BLOCKS_MAX)
+    return new Set(blocks.map((b) => b.split('\n')[1])).size > 1 ? 'count' : 'count-one-file';
+  return firmaBlocksFit(notes, blocks, max) ? undefined : 'notes';
+};
+
 const parseBlock = (lines: readonly string[]): SealedFirma | undefined => {
   const at = (i: number, label: string): string | undefined =>
     lines[i]?.startsWith(label) ? lines[i].slice(label.length) : undefined;
