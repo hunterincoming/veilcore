@@ -17,11 +17,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
-- Stale public facts an outside audit found, brought up to date. The record format page now
-  shows the SDK 0.19.0 text (on npm since 10 December 2026, commit `769e19d`): EVIDENCE.md is
-  that release's file byte for byte, and SPEC.md is too except two words in section 9.4
-  respelled the US way ("licenses"), a fix also sent to the SDK; the header had said 0.18.1
-  while showing a later SPEC. The implementations page gives one count for the published suite, 746 vectors,
+- Stale public facts an outside audit found, brought up to date. The published documents are
+  now the SDK's text at commit `76f9a60`, byte for byte: main just after release 0.19.0 (on npm
+  since 10 December 2026), with editorial fixes only (US spelling in SPEC 9.4, the integration
+  sample's network line). The page header says "SDK main after 0.19.0, commit 76f9a60", and
+  evidence bundles cite that commit; the header had said 0.18.1 while showing a later SPEC. The implementations page gives one count for the published suite, 746 vectors,
   with what each implementation passes, run on 10 December 2026 from the npm package (519
   TypeScript, 450 Python, 438 Rust, and the 227 sign-off vectors by this site's code). The how it
   works paragraph says 129 record-format vectors and names the package, not a version.

@@ -21,17 +21,18 @@ import evidenceMd from '../docs/EVIDENCE.md?raw';
 import integratingMd from '../docs/INTEGRATING.md?raw';
 
 /**
- * The SDK version (its package.json at DOCS_COMMIT) the documents were copied from: the release
- * tagged v0.19.0, on npm since 10 December 2026. EVIDENCE.md is that commit's file byte for byte;
- * SPEC.md is too, except two words in section 9.4 (rule 4 and the paragraph after it) spelled the
- * US way, "licenses" for "licences", as this site's text must be (round6.test.ts); the same fix is
- * sent to the SDK, and the next full update copies the file back byte for byte. Before this, the
- * header said 0.18.1 at 3196c68 while SPEC.md was 5de1f97's.
+ * Which SDK text the documents are, as the /docs/spec header and evidence bundles say it. The
+ * newest npm release is 0.19.0 (tag v0.19.0, 769e19d, 10 December 2026); the files are from the
+ * SDK's main branch after it, DOCS_COMMIT, which adds editorial changes only: "licenses" spelled
+ * the US way in SPEC 9.4 (this site's text must be, round6.test.ts) and INTEGRATING.md's sample
+ * network line. All three files are that commit's, byte for byte, so a bundle that cites the
+ * commit cites the exact text. When a release carries them, name the release here instead.
+ * Before this, the header said 0.18.1 at 3196c68 while SPEC.md was 5de1f97's.
  */
-export const DOCS_VERSION = '0.19.0';
+export const DOCS_VERSION = 'main after 0.19.0';
 
-/** The exact SDK commit the documents were copied from, so "Source" opens the same text. */
-export const DOCS_COMMIT = '769e19d96d63e537e148c9c6d5b742b3ed7956e3';
+/** The exact SDK commit the documents were copied from (veilcore-sdk PR 24's merge), so "Source" opens the same text. */
+export const DOCS_COMMIT = '76f9a6009027f0328a1e4bc7df5d2b2dca11e26d';
 const REPO_BLOB = 'https://github.com/hunterincoming/veilcore-sdk/blob';
 export const REPO_VIEW = `${REPO_BLOB}/${DOCS_COMMIT}`;
 
@@ -54,9 +55,6 @@ export const DOCS: Record<string, { file: string; md: string; title: string; blu
     blurb:
       'For counsel. What a party can establish, how it is authenticated under US law in detail, a sketch of four other jurisdictions, and — at length — what it does not prove.',
   },
-  // INTEGRATING.md is the same commit's text except one line of the sample: the anchor's network
-  // is a placeholder with a two-line comment here, not 'undeployed' (30aea42, 22 Nov 2026). The
-  // SDK's copy doesn't have that change yet; send it there, then copy the file back byte for byte.
   integrate: {
     file: 'INTEGRATING.md',
     md: integratingMd,
