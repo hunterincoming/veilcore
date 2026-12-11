@@ -37,6 +37,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   their word budget; the glossary now says so, for a fluent reviewer to decide.
 - README: which terms of use govern now matches the terms (Spanish for users in Argentina, English
   for everyone else).
+- Printed published documents: tables fit the page and their cells wrap. The 0.19.0 SPEC's new
+  tables (a contract address, the sign-off tables) ran past the paper's edge.
 
 ## 10 Dec 2026: veilcore.org release `6417fec`
 
