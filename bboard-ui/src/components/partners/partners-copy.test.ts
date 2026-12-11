@@ -1,6 +1,6 @@
 // /partners and its guide (docs/partners/require-a-record.md) say plainly what a partner
 // needs before relying on the field: support contact, data terms, cost, what happens when
-// the registry is down or VeilCore stops, and that the kit is not on npm. No claim that
+// the registry is down or VeilCore stops, and that the kit (not veilcore-records) is not on npm. No claim that
 // records check without VeilCore unless it is about evidence bundles.
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from 'node:fs';
@@ -37,7 +37,9 @@ describe('partner page and guide', () => {
       expect(t).toMatch(/required field\s+(then\s+)?blocks the\s+(whole\s+)?form/);
       expect(t).toMatch(/If VeilCore stops/);
       expect(t).toMatch(/stop working/);
-      expect(t).toMatch(/Not on npm yet/i);
+      // Which package isn't on npm, by name: veilcore-records is (outside audit, 10 Dec 2026).
+      expect(t).toMatch(/kit isn’t on npm|kit isn't on npm/);
+      expect(t).not.toMatch(/Not on npm yet/i);
       expect(t).toMatch(/allow-test-network/);
     }
   });

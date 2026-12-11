@@ -58,7 +58,7 @@ export const partners = {
   'app.partners.form.csp':
     'Your Content Security Policy needs script-src for wherever you serve the file and connect-src for the registry. No style, image or frame exceptions; it works with Trusted Types. No cookies, no storage, no tracking.',
   'app.partners.form.status':
-    'Not on npm yet: build it from partner-kit/record-check in the VeilCore repository and serve the file from your site.',
+    'This field isn’t on npm: build it from partner-kit/record-check in the VeilCore repository and serve the file from your site.',
   'app.partners.facts.title': 'Before you rely on it',
   'app.partners.facts.cost': 'Cost',
   'app.partners.facts.cost.d': 'Checking is free, for you and for everyone else. No account, no key, no contract.',
@@ -73,8 +73,9 @@ export const partners = {
   'app.partners.facts.gone': 'If VeilCore stops',
   'app.partners.facts.gone.d':
     'The field and the check pages on veilcore.org stop working. Records can still be checked from their evidence bundles, which check offline against an open format. Ask for evidence bundles if your program must not depend on VeilCore.',
-  'app.partners.facts.npm': 'Not on npm yet',
-  'app.partners.facts.npm.d': 'Build the kit from the VeilCore repository and serve the field’s file from your site.',
+  'app.partners.facts.npm': 'The kit isn’t on npm',
+  'app.partners.facts.npm.d':
+    'Build it from the VeilCore repository and serve the field’s file from your site. The record library, veilcore-records, is on npm; this kit is not.',
   'app.partners.policy.title': 'Sample policy wording',
   'app.partners.policy.note': 'Sample text, not legal advice. Adapt it to your own rules.',
   'app.partners.policy.1':

@@ -7,12 +7,18 @@
 // set, both sealed: which values differ stays private, as the words say. A short count beside
 // the words says what is shown and what stays sealed (his status line). Bar heights change by a
 // CSS transition, and not at all with reduced motion.
+//
+// "A correction left the rest alone" (proveUnchanged) is offered on veilcore.org but has not run
+// on Midnight's main network yet, so its caption says so (m.claims.4n) until config/copy.ts
+// TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged is turned on: nothing is called live before it
+// has worked once on mainnet.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 import { Two, arrowed } from './night-parts';
+import { TWO_RECORD_CLAIMS_RUN_ON_MAINNET } from '../../config/copy';
 
 /** Sixteen sealed values (Mako's): made up, for the picture only. */
 const VALS = [62, 48, 81, 35, 70, 97, 55, 40, 66, 29, 74, 51, 88, 44, 59, 37];
@@ -31,6 +37,9 @@ const cellFor = (mode: Mode, i: number, fixed: string): Cell => {
   return sealed('');
 };
 const sealed = (cls: string): Cell => ({ cls, label: '', h: SEALED });
+
+/** The correction claim's caption carries a not-yet-run note until it has run on mainnet. */
+const notYetRunNote = (mode: Mode): boolean => mode === '4' && !TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged;
 
 /** Share proof, not data: one kind of claim at a time, its picture beside it. */
 export const Claims: React.FC = () => {
@@ -87,7 +96,15 @@ export const Claims: React.FC = () => {
             <span className="k-cal-status" aria-hidden="true">
               {t(`m.claims.${mode}s`)}
             </span>
-            <span>{t(`m.claims.${mode}p`)}</span>
+            <span>
+              {t(`m.claims.${mode}p`)}
+              {notYetRunNote(mode) && (
+                <>
+                  {sp}
+                  {t('m.claims.4n')}
+                </>
+              )}
+            </span>
           </figcaption>
         </figure>
       </div>

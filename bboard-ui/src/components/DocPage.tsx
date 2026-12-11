@@ -237,6 +237,14 @@ export const DocPage: React.FC = () => {
               // A rule straight before a section heading drew two lines; one is enough.
               '& hr + h2': { borderTop: 0, pt: 0 },
             },
+            // Nothing scrolls on paper: a table fits the page and its cells wrap, even a 64-letter
+            // contract address (SPEC 9.2.1) or the sign-off tables of 11.13. After [PHONE], so it
+            // wins when a phone prints.
+            '@media print': {
+              '& table': { display: 'table', tableLayout: 'fixed', width: '100%', overflowX: 'visible' },
+              '& th, & td': { minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' },
+              '& td code, & th code': { overflowWrap: 'anywhere', wordBreak: 'break-all' },
+            },
           }}
         />
       )}

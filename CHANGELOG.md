@@ -17,6 +17,28 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Stale public facts an outside audit found, brought up to date. The published documents are
+  now the SDK's text at commit `76f9a60`, byte for byte: main just after release 0.19.0 (on npm
+  since 10 December 2026), with editorial fixes only (US spelling in SPEC 9.4, the integration
+  sample's network line). The page header says "SDK main after 0.19.0, commit 76f9a60", and
+  evidence bundles cite that commit; the header had said 0.18.1 while showing a later SPEC. The implementations page gives one count for the published suite, 746 vectors,
+  with what each implementation passes, run on 10 December 2026 from the npm package (519
+  TypeScript, 450 Python, 438 Rust, and the 227 sign-off vectors by this site's code). The how it
+  works paragraph says 129 record-format vectors and names the package, not a version.
+- How it works: "A correction left the rest alone" says it has not run on Midnight's main network
+  yet, until `TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged` is on. The Bitcoin stamp says we
+  haven't checked it with the official tool and a full node (still true), not that it is "still
+  to do". Lab reports locked to you (the table, and the lab report paragraph): since 16 October,
+  not yet tried on the main network, in place of "New, and still being tested". All five
+  languages.
+- Require a record: says the kit isn't on npm, and that veilcore-records is, in place of "Not on
+  npm yet". All five languages.
+- Spanish: encrypt is "cifrar", as the glossary says, where the site said "cerrar" (your device
+  encrypts it, a lab's report, results locked to the breeder). "Feche su registro" stays: it is
+  correct Spanish (fechar), and "Ponga fecha a…" would put the home and records screens over
+  their word budget; the glossary now says so, for a fluent reviewer to decide.
+- Printed published documents: tables fit the page and their cells wrap. The 0.19.0 SPEC's new
+  tables (a contract address, the sign-off tables) ran past the paper's edge.
 - The README is short enough to read in two screens: what VeilCore is, who it's for, how to try
   it, a table of what is live where, how it works, the contracts on mainnet, the repositories,
   security and license. The dated history, transactions, blocks, internal switch names and the
