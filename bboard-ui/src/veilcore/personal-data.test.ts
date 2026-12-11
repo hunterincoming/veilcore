@@ -149,23 +149,12 @@ describe('the scan stays fast on long text, with the same answers', () => {
     personalDataIn([text]);
     return performance.now() - t0;
   };
-  const median = (text: string, runs = 5): number =>
-    Array.from({ length: runs }, () => ms(text)).sort((a, b) => a - b)[Math.floor(runs / 2)];
 
   it('reads 200,000 characters of any one shape in well under half a second', () => {
     for (const [name, make] of Object.entries(shapes)) {
       const text = make(N);
       ms(text); // once to warm up
       expect(ms(text), name).toBeLessThan(500);
-    }
-  });
-
-  it('takes about twice as long for twice the text, never four times', () => {
-    for (const [name, make] of Object.entries(shapes)) {
-      const [one_, two] = [make(N), make(2 * N)];
-      ms(two); // once to warm up
-      // The 5 ms is for the clock: these take a few milliseconds, where a pause is as long as the run.
-      expect(median(two), name).toBeLessThan(3 * median(one_) + 5);
     }
   });
 

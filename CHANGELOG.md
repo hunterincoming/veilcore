@@ -20,7 +20,7 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 - A long run of characters with no space in a record's notes (a pasted DNA sequence, a key, a
   file dump) no longer freezes the page. The check that warns before sealing when the text looks
   like a person's details is made on this device as you type, and its time grew with the square
-  of the longest run: 10,000 letters took seconds, again on every keystroke in any field. It reads
+  of the longest run: 10,000 letters could take seconds, again on every keystroke in any field. It reads
   200,000 characters in a few hundredths of a second, and reads again only when the text
   changed. It finds what it found before: the same answers on 20,000 made-up strings, checked by
   a test. Nothing is sent, as before.
