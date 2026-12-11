@@ -395,7 +395,7 @@ export const en = {
     "Send material with a lab code. The lab signs a receipt with its own key, so the record shows a second party. The receipt is a real signature, kept by VeilCore's registry, not on the chain. Terms such as no propagation are practice only in the web demo.",
   'm.for.4t': 'Lab results, back to you.',
   'm.for.4p':
-    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. New, and still being tested.",
+    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. Since 16 October. Not yet tried on the main network.",
   'm.for.6t': 'Someone asks for proof.',
   'm.for.6p':
     "They send you a link. You tap once, and their page checks on the network that you control your record's own key. Your record named that key when it was sealed, so it can't be swapped. It says nothing about who you are or who bred the plant. This works on a Midnight test network for now.",
@@ -444,7 +444,7 @@ export const en = {
   'm.claims.4t': 'A correction left the rest alone.',
   'm.claims.4p': "After you correct a record, prove the values you didn't touch are unchanged.",
   // Shown after m.claims.4p while config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged is off.
-  'm.claims.4n': "Not yet run on Midnight's main network.",
+  'm.claims.4n': 'Not yet run on Midnight’s main network.',
   'm.claims.5t': 'A lab signed the values.',
   'm.claims.5p':
     "The claim names the key that signed the record, so it's about values that key signed, not just numbers you typed. Whether the key is a lab you trust is your call.",

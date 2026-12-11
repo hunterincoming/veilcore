@@ -364,7 +364,7 @@ describe('what to keep if VeilCore is gone', () => {
     );
     expect(source('config/copy.ts')).toMatch(/proveUnchanged: false,/);
     const NOT_YET: Record<Lang, RegExp> = {
-      en: /^Not yet run on Midnight's main network\.$/,
+      en: /^Not yet run on Midnight’s main network\.$/,
       de: /^Im Hauptnetz von Midnight noch nicht ausgeführt\.$/,
       es: /^Aún no se ha usado en la red principal de Midnight\.$/,
       fr: /^Pas encore utilisé sur le réseau principal de Midnight\.$/,
@@ -1070,7 +1070,7 @@ describe('round 3: what a page may claim', () => {
       expect(s['m.privacy.local.text']).toMatch(/A lab report reaches our server only when a lab sends it back to you/);
       expect(s['m.faq.4a']).toMatch(/deleted after 180 days/);
       expect(s['m.privacy.who.text']).toMatch(/deleted 180 days after they arrive/);
-      expect(s['m.for.4p']).toMatch(/New, and still being tested\.$/);
+      expect(s['m.for.4p']).toMatch(/Since 16 October\. Not yet tried on the main network\.$/);
       expect(
         offenders(s, /test site first|turned off for now|Not on this website yet: it's on the test site/i),
       ).toEqual([]);
