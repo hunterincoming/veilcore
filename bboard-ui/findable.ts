@@ -182,7 +182,7 @@ export const statusItems = (f: StatusFlags): StatusItem[] => {
     },
     { where: 'test', text: 'a lab’s viability result for a sample before or after a kill step', key: /viability/i },
     // Paying royalties in NIGHT stays on test networks and out of the public status lists until
-    // there is a decision to ship it (summit fix list 5a, item 7). README "Where it stands" still says so.
+    // there is a decision to ship it (summit fix list 5a, item 7). docs/where-it-stands.md still says so.
     { where: 'off', text: 'paid plans for labs (in the registry; not on veilcore.org)', key: /Paid plans for labs/i },
   );
   return items;

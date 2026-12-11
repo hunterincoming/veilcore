@@ -153,7 +153,10 @@ test('the build commit and compiler agree with the fingerprints header', () => {
 
 test('the README lists exactly the mainnet addresses', () => {
   const readme = read('README.md');
-  const table = readme.slice(readme.indexOf('## On mainnet since'), readme.indexOf('## Where it stands'));
+  const start = readme.indexOf('## On mainnet since');
+  assert.ok(start >= 0, 'README has an "On mainnet since" section');
+  const end = readme.indexOf('\n## ', start);
+  const table = readme.slice(start, end < 0 ? undefined : end);
   const listed = [...table.matchAll(/`([0-9a-f]{64})`/g)].map((m) => m[1]).sort();
   assert.deepEqual(listed, deployments.mainnet.contracts.map((c) => c.address).sort());
   assert.match(table, /`veilcore\.compact`[^|]*\| `a04de0a2/);
