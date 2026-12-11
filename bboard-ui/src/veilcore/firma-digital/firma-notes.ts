@@ -4,8 +4,14 @@
 // document-profile.ts): a new field would change how every document hashes, here, in the
 // registry and in the SDKs. The notes are already sealed, locked and committed, and a grow batch
 // already keeps labelled lines there (chain-details.ts). So each signature found in a sealed PDF
-// adds one block at the END of the notes, after a blank line, in fixed English whatever the
-// screen's language, so every record reads the same and a page can read it back:
+// can add one block at the END of the notes, after a blank line, in fixed English whatever the
+// screen's language, so every record reads the same and a page can read it back.
+//
+// Only when the holder ticks it, and it starts unticked (11 Dec 2026; firmaBlocksToSeal): a block
+// names a person and carries their CUIL or CUIT, and the notes travel in every check link. Until
+// then every signature found was written with no choice. Unticked, nothing about the signature
+// is written; whoever has the file can still check it (DocumentParts.tsx FileCompare).
+//
 //
 //   --- Signature check (VeilCore v1) ---
 //   File SHA-256: <64 hex, one of the record's files>
@@ -136,6 +142,38 @@ export const firmaBlock = (fileSha: string, r: FirmaResult, checked: string): st
   ];
   return lines.join('\n');
 };
+
+/** What a picked file's check found, as far as sealing needs it. */
+type CheckedFile = { readonly signatures: readonly FirmaResult[] };
+
+/**
+ * The blocks to seal with a record: none unless the holder chose to write the signer's details
+ * (`write`, off until ticked). Then one per firma digital or firma electrónica in the record's
+ * files, in the files' order.
+ */
+export const firmaBlocksToSeal = (
+  write: boolean,
+  files: readonly { readonly sha256: string }[],
+  checks: Readonly<Record<string, CheckedFile | undefined>>,
+  checked: string,
+): string[] =>
+  write
+    ? files.flatMap((f) =>
+        (checks[f.sha256]?.signatures ?? []).flatMap((r) => {
+          const b = firmaBlock(f.sha256, r, checked);
+          return b ? [b] : [];
+        }),
+      )
+    : [];
+
+/** Whether any of the record's files carries a signature a block could be written for. */
+export const hasFirmaToSeal = (
+  files: readonly { readonly sha256: string }[],
+  checks: Readonly<Record<string, CheckedFile | undefined>>,
+): boolean =>
+  files.some((f) =>
+    (checks[f.sha256]?.signatures ?? []).some((r) => r.status === 'digital' || r.status === 'electronic'),
+  );
 
 /** Typed notes can't pose as a block: the marker in them is changed (its dashes become em dashes). */
 export const guardFirmaNotes = (notes: string): string =>

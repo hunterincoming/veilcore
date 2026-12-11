@@ -2,7 +2,16 @@
 // read back exactly, never read from anything malformed, and typed notes can't pose as a block.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { FIRMA_MARKER, firmaBlock, firmaNotes, guardFirmaNotes, parseFirmaNotes, sameAsSealed } from './firma-notes';
+import {
+  FIRMA_MARKER,
+  firmaBlock,
+  firmaBlocksToSeal,
+  firmaNotes,
+  guardFirmaNotes,
+  hasFirmaToSeal,
+  parseFirmaNotes,
+  sameAsSealed,
+} from './firma-notes';
 import { parseChainDetails } from '../chain-details';
 import { validateDocumentFields } from '../document-profile';
 import type { FirmaResult } from './verify';
@@ -148,5 +157,33 @@ describe('with the rest of a document', () => {
     expect(notes).toBe(long);
     const fields = { notes, profile: 'veilcore/profile/document/v1' };
     expect(validateDocumentFields(fields).some((p) => p.startsWith('notes'))).toBe(false);
+  });
+});
+
+// 11 Dec 2026: until then every signature found was written into the notes, the signer's name
+// and CUIL or CUIT with it, with no choice. The notes travel in every check link.
+describe('the signer is written only when the holder chose it', () => {
+  const files = [{ sha256: FILE }];
+  const checks = { [FILE]: { signatures: [digital] } };
+
+  it('writes nothing about the signature unless ticked', () => {
+    expect(firmaBlocksToSeal(false, files, checks, CHECKED)).toEqual([]);
+    const notes = firmaNotes('Lote 7, muestra A', firmaBlocksToSeal(false, files, checks, CHECKED));
+    expect(notes).toBe('Lote 7, muestra A');
+    for (const personal of ['María', 'CUIL', '20123456786', 'Laboratorio', CERT, FIRMA_MARKER])
+      expect(notes).not.toContain(personal);
+  });
+
+  it('writes one block per signature when ticked, and none for a file that is not in the record', () => {
+    const blocks = firmaBlocksToSeal(true, files, checks, CHECKED);
+    expect(blocks).toEqual([firmaBlock(FILE, digital, CHECKED)]);
+    expect(firmaBlocksToSeal(true, [{ sha256: 'ef'.repeat(32) }], checks, CHECKED)).toEqual([]);
+  });
+
+  it('offers the choice only when a picked file carries a signature a block could be written for', () => {
+    expect(hasFirmaToSeal(files, checks)).toBe(true);
+    expect(hasFirmaToSeal(files, {})).toBe(false);
+    expect(hasFirmaToSeal(files, { [FILE]: { signatures: [{ status: 'broken', whole: false }] } })).toBe(false);
+    expect(hasFirmaToSeal([], checks)).toBe(false);
   });
 });

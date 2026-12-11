@@ -197,17 +197,35 @@ signing at the time) is shown as **firma electrónica, no firma digital** (Ley 2
 
 ## What is sealed
 
-Each firma digital or firma electrónica found goes into the record's sealed notes as a block in
-fixed English at the end (`firma-notes.ts`): the file's SHA-256, the result, the signer's name,
-number and organisation as the certificate gives them, the certifier, the root, the
-certificate's SHA-256, the signer's stated time, any timestamp, whether the whole file was signed,
-revocation, and when the sealer's browser checked. The notes are used because the document
+Nothing about the signature, unless the holder chooses it. Where a signed PDF is picked, under
+what the check found, there is one box, unticked: "Write the signer's name and number into this
+record", with what it writes and who can read it. The check itself shows on screen either way.
+
+Why it is a choice (11 December 2026): what a signature says is personal data, a person's name
+and their CUIL or CUIT, and a record's notes travel in every check link. From 4 December until
+then every signature found was written into the notes with no way to say no. Records sealed in
+those days keep what they were sealed with: a sealed record can't change.
+
+Ticked, each firma digital or firma electrónica found goes into the record's sealed notes as a
+block in fixed English at the end (`firma-notes.ts`): the file's SHA-256, the result, the
+signer's name, number and organisation as the certificate gives them, the certifier, the root,
+the certificate's SHA-256, the signer's stated time, any timestamp, whether the whole file was
+signed, revocation, and when the sealer's browser checked. The notes are used because the document
 profile's fields are fixed (SPEC 11.11): nothing about how records hash changes.
 
+Who can read a block: anyone the holder gives the record's check link to (the link carries the
+notes), and whoever holds the holder's backup file. VeilCore can't: the registry holds the
+notes locked, and for a record kept on the device only it holds no notes at all. That holds for
+a record kept on the device only too, so the box starts unticked there as well.
+
+Unticked, the record says nothing about a signature, and the record and check pages show none
+until the file is picked: then it is checked in the reader's own browser, as below.
+
 Anyone can write notes (through the SDK or the registry's API), so no page ever draws the firma
-digital line from them. The record and check pages say only "the sealer says their browser found a
-signature by …; nothing here has checked it". The line appears once the file is picked and
-checked again in the reader's own browser, and the page says whether that agrees.
+digital line from them. Where a block was sealed, the record and check pages say only "the sealer
+says their browser found a signature by …; nothing here has checked it". The line appears once
+the file is picked and checked again in the reader's own browser, and the page says whether that
+agrees with the block (with no block, it shows what the check found and nothing more).
 
 ## The pinned roots
 

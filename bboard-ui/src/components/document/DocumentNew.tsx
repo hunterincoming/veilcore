@@ -80,7 +80,7 @@ import { FlowFrame } from '../flow/FlowFrame';
 import { SCHEMAS, makeFieldSet, numbersOf, type TypedNumbers } from '../../veilcore/field-set';
 import { errorWords } from '../../i18n/error-words';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
-import { firmaBlock, firmaNotes } from '../../veilcore/firma-digital/firma-notes';
+import { firmaBlocksToSeal, firmaNotes, hasFirmaToSeal } from '../../veilcore/firma-digital/firma-notes';
 import { FirmaFound, checkPickedFile } from './FirmaParts';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
@@ -101,6 +101,9 @@ export const DocumentNew: React.FC = () => {
   /** The picked signed PDFs themselves, kept here so their signed version can be saved. */
   const [firmaFiles, setFirmaFiles] = useState<Readonly<Record<string, Blob>>>({});
   const [checkingFirma, setCheckingFirma] = useState<string>();
+  // Whether to write what a signature says (the signer's name and CUIL or CUIT among it) into the
+  // record's notes. The holder's choice, off until ticked: the notes travel in every check link.
+  const [writeSigner, setWriteSigner] = useState(false);
   const [title, setTitle] = useState('');
   const [type, setType] = useState<DocumentType>('other');
   // The guided start (docs/document-chain.md): '' is any other document, exactly as before.
@@ -311,16 +314,11 @@ export const DocumentNew: React.FC = () => {
   else if (schema && !numbers?.any) needs.push(t(kind ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
   const missing = needs[0];
 
-  /** What each picked PDF's signatures were found to be, one block per signature, to seal with the notes. */
-  const firmaBlocks = (): string[] => {
-    const checked = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-    return files.flatMap((f) =>
-      (firma[f.sha256]?.signatures ?? []).flatMap((r) => {
-        const b = firmaBlock(f.sha256, r, checked);
-        return b ? [b] : [];
-      }),
-    );
-  };
+  // A signed PDF among the files: only then is there anything to choose.
+  const signedPicked = hasFirmaToSeal(files, firma);
+  /** What each picked PDF's signatures were found to be, one block per signature: only if the holder ticked it. */
+  const firmaBlocks = (): string[] =>
+    firmaBlocksToSeal(writeSigner && signedPicked, files, firma, new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'));
 
   const seal = async () => {
     setTried(true);
@@ -488,13 +486,35 @@ export const DocumentNew: React.FC = () => {
               firma[f.sha256] ? (
                 <Stack key={f.sha256} spacing={1} sx={{ mb: 1 }} data-firma-picked="">
                   <FirmaFound check={firma[f.sha256]} name={f.name} file={firmaFiles[f.sha256]} />
-                  {firma[f.sha256].signatures.some((r) => r.status === 'digital' || r.status === 'electronic') && (
-                    <Typography variant="caption" color="text.secondary">
-                      {t('app.doc.firma.sealedWith')}
-                    </Typography>
-                  )}
                 </Stack>
               ) : null,
+            )}
+            {/* The signer's name and CUIL or CUIT are personal data, and the notes travel in every
+                check link: written only if the holder ticks this, which starts unticked. The check
+                above is shown either way. Only here once a signed PDF is picked. */}
+            {signedPicked && (
+              <Box sx={{ mb: 1 }} data-firma-write="">
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={writeSigner}
+                      onChange={(e) => setWriteSigner(e.target.checked)}
+                      disabled={busy}
+                      slotProps={{ input: { 'aria-describedby': `${inputId}-firma-write` } }}
+                    />
+                  }
+                  label={t('app.doc.firma.write')}
+                />
+                <Typography
+                  id={`${inputId}-firma-write`}
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ pl: 4 }}
+                  data-firma-write-help=""
+                >
+                  {t('app.doc.firma.writeHelp')}
+                </Typography>
+              </Box>
             )}
             {checkingFirma && (
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
