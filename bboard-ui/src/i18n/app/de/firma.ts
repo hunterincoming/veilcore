@@ -24,9 +24,11 @@ export const firma = {
   'app.doc.firma.noRoom':
     'Nicht alle Angaben zu den Signaturen passen in die Notizen dieses Datensatzes. Kürzen Sie Ihre Notizen oder entfernen Sie das Häkchen bei „{box}“, und versiegeln Sie dann erneut.',
   'app.doc.firma.tooMany':
-    'Diese Dateien tragen mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen höchstens die Angaben zu {max}. Entfernen Sie das Häkchen bei „{box}“ oder wählen Sie weniger Dateien, und versiegeln Sie dann erneut.',
+    'Diese Dateien enthalten mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen die Angaben zu höchstens {max} Signaturen. Entfernen Sie das Häkchen bei „{box}“ oder wählen Sie weniger Dateien, und versiegeln Sie dann erneut.',
   'app.doc.firma.tooManyOne':
-    'Diese Datei trägt mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen höchstens die Angaben zu {max}. Entfernen Sie das Häkchen bei „{box}“, und versiegeln Sie dann erneut.',
+    'Diese Datei enthält mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen die Angaben zu höchstens {max} Signaturen. Entfernen Sie das Häkchen bei „{box}“, und versiegeln Sie dann erneut.',
+  'app.doc.firma.tooManyEach':
+    'Jede dieser Dateien enthält mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen die Angaben zu höchstens {max} Signaturen. Entfernen Sie das Häkchen bei „{box}“, und versiegeln Sie dann erneut.',
   'app.doc.firma.recordedPick': 'Wählen Sie oben die Datei, um es hier selbst zu prüfen.',
   'app.doc.firma.again': 'Hier erneut geprüft, aus der Datei:',
   'app.doc.firma.againSame': 'Dasselbe, was beim Versiegeln gefunden wurde.',

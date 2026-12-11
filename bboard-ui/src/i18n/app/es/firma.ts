@@ -23,9 +23,11 @@ export const firma = {
   'app.doc.firma.noRoom':
     'No todos los datos de las firmas caben en las notas de este registro. Acorte sus notas o desmarque «{box}», y vuelva a sellar.',
   'app.doc.firma.tooMany':
-    'Estos archivos llevan más de {max} firmas, y las notas de un registro admiten los datos de {max} como máximo. Desmarque «{box}» o elija menos archivos, y vuelva a sellar.',
+    'Estos archivos tienen más de {max} firmas, y las notas de un registro admiten los datos de {max} firmas como máximo. Desmarque «{box}» o elija menos archivos, y vuelva a sellar.',
   'app.doc.firma.tooManyOne':
-    'Este archivo lleva más de {max} firmas, y las notas de un registro admiten los datos de {max} como máximo. Desmarque «{box}» y vuelva a sellar.',
+    'Este archivo tiene más de {max} firmas, y las notas de un registro admiten los datos de {max} firmas como máximo. Desmarque «{box}» y vuelva a sellar.',
+  'app.doc.firma.tooManyEach':
+    'Cada uno de estos archivos tiene más de {max} firmas, y las notas de un registro admiten los datos de {max} firmas como máximo. Desmarque «{box}» y vuelva a sellar.',
   'app.doc.firma.recordedPick': 'Elija el archivo arriba para comprobarlo usted aquí.',
   'app.doc.firma.again': 'Comprobado de nuevo aquí, desde el archivo:',
   'app.doc.firma.againSame': 'Es lo mismo que se encontró al sellarlo.',

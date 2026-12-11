@@ -230,7 +230,7 @@ describe('the sealing form asks before it seals', () => {
     expect(form).toContain('notes: firmaNotes(typed, blocks),');
     // Each reason has its own words.
     expect(form).toMatch(
-      /notes: 'app\.doc\.firma\.noRoom',\s+count: 'app\.doc\.firma\.tooMany',\s+'count-one-file': 'app\.doc\.firma\.tooManyOne',/,
+      /notes: 'app\.doc\.firma\.noRoom',\s+count: 'app\.doc\.firma\.tooMany',\s+'count-one-file': 'app\.doc\.firma\.tooManyOne',\s+'count-each-file': 'app\.doc\.firma\.tooManyEach',/,
     );
   });
 });
@@ -268,11 +268,17 @@ describe('the message says which box, and only advice that helps', () => {
       ),
     ).toBe('count-one-file');
     expect(firmaBlocksNoFit('', eleven(() => FILE).slice(0, 10))).toBeUndefined();
+    // Several files: "pick fewer files" only when some file alone would fit (11 + 5); when each
+    // carries more than a record holds (11 + 11), no choice of files helps, only unticking.
+    const elevenOther = eleven(() => OTHER);
+    expect(firmaBlocksNoFit('', [...eleven(() => FILE), ...elevenOther.slice(0, 5)])).toBe('count');
+    expect(firmaBlocksNoFit('', [...eleven(() => FILE), ...elevenOther])).toBe('count-each-file');
     // It never disagrees with what is sealed.
     for (const [notes, blocks] of [
       ['', [b]],
       ['n'.repeat(19_950), [b]],
       ['', eleven(() => FILE)],
+      ['', [...eleven(() => FILE), ...eleven(() => OTHER)]],
     ] as const)
       expect(firmaBlocksNoFit(notes, blocks) === undefined).toBe(firmaBlocksFit(notes, blocks));
   });
@@ -295,18 +301,24 @@ describe('the message says which box, and only advice that helps', () => {
   it.each(Object.keys(langs))('%s: names the box, in quotes, and fits the advice to the reason', (lang) => {
     const words = langs[lang];
     const l = lang as keyof typeof shorten;
-    for (const key of ['app.doc.firma.noRoom', 'app.doc.firma.tooMany', 'app.doc.firma.tooManyOne']) {
+    for (const key of [
+      'app.doc.firma.noRoom',
+      'app.doc.firma.tooMany',
+      'app.doc.firma.tooManyOne',
+      'app.doc.firma.tooManyEach',
+    ]) {
       expect(words[key], key).toMatch(/[“„«「] ?\{box\} ?[”“»」]/);
       // The box's own label has no quote marks of its own to clash with.
       expect(words['app.doc.firma.write']).not.toMatch(/[“”„«»「」]/);
     }
     expect(words['app.doc.firma.noRoom']).toMatch(shorten[l]);
     expect(words['app.doc.firma.noRoom']).not.toContain('{max}');
-    for (const key of ['app.doc.firma.tooMany', 'app.doc.firma.tooManyOne']) {
+    for (const key of ['app.doc.firma.tooMany', 'app.doc.firma.tooManyOne', 'app.doc.firma.tooManyEach']) {
       expect(words[key], key).not.toMatch(shorten[l]);
       expect(words[key].match(/\{max\}/g)?.length, key).toBe(2);
     }
     expect(words['app.doc.firma.tooMany']).toMatch(fewerFiles[l]);
     expect(words['app.doc.firma.tooManyOne']).not.toMatch(fewerFiles[l]);
+    expect(words['app.doc.firma.tooManyEach']).not.toMatch(fewerFiles[l]);
   });
 });

@@ -26,6 +26,8 @@ export const firma = {
     'These files carry more than {max} signatures, and a record’s notes hold the details of {max} at most. Untick “{box}” or pick fewer files, then seal again.',
   'app.doc.firma.tooManyOne':
     'This file carries more than {max} signatures, and a record’s notes hold the details of {max} at most. Untick “{box}”, then seal again.',
+  'app.doc.firma.tooManyEach':
+    'Each of these files carries more than {max} signatures, and a record’s notes hold the details of {max} at most. Untick “{box}”, then seal again.',
   'app.doc.firma.recordedPick': 'Pick the file above to check it here yourself.',
   'app.doc.firma.again': 'Checked again here, from the file:',
   'app.doc.firma.againSame': 'The same as what was found when it was sealed.',

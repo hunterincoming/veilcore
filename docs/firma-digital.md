@@ -216,8 +216,8 @@ profile's fields are fixed (SPEC 11.11): nothing about how records hash changes.
 If the box is ticked and the notes have no room for every block (a document's notes hold 20,000
 characters, and at most 10 blocks are sealed), sealing stops and says so, naming the box and
 what helps: shorter notes or unticking it when the notes are in the way; unticking it or picking
-fewer files when the files carry more than 10 signatures (shorter notes can't help there);
-unticking it alone when one file carries more than 10. Nothing is sealed short of what was chosen.
+fewer files when the files carry more than 10 signatures and some file alone would fit (shorter
+notes can't help there); unticking it alone when one file carries more than 10, or each of them does. Nothing is sealed short of what was chosen.
 
 Who can read a block: anyone given a check link that includes the record, which is the record's
 own check link and a link with its chain made from another record about it (both carry the

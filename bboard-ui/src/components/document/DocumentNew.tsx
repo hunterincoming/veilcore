@@ -99,6 +99,7 @@ const FIRMA_NO_FIT: Record<FirmaNoFit, AppKey> = {
   notes: 'app.doc.firma.noRoom',
   count: 'app.doc.firma.tooMany',
   'count-one-file': 'app.doc.firma.tooManyOne',
+  'count-each-file': 'app.doc.firma.tooManyEach',
 };
 
 export const DocumentNew: React.FC = () => {

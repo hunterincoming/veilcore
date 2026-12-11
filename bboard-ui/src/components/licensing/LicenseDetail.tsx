@@ -29,7 +29,7 @@ import { currentHolder } from '../../veilcore/hand-on';
 import { canonicalUrl } from '../../config/network';
 import { currencyDigits, formatMoney } from '../../veilcore/money';
 import { currencyOf } from '../../veilcore/royalty-terms';
-import { getRecord, allRecords } from '../../veilcore/records';
+import { getRecord, allRecords, useRecords } from '../../veilcore/records';
 import { isDocument } from '../../veilcore/document-profile';
 import { offspringOf } from '../stage/self-chain';
 import { shortFingerprint } from '../../veilcore/commitment';
@@ -85,6 +85,10 @@ const Row: React.FC<{ k: string; v: string }> = ({ k, v }) => (
 
 export const LicenseDetail: React.FC = () => {
   useLicenses();
+  // Drawn again once the records are in: opened straight from its address (a refresh, a bookmark),
+  // the page's first draw comes before them, and whether the record is a document decides the
+  // renew buttons below.
+  useRecords();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const license = getLicense(id);
@@ -122,7 +126,8 @@ export const LicenseDetail: React.FC = () => {
   // A document has no licensing (docs/document-profile.md): the address "Renew" and "Renew /
   // amend" go to sends a document back to its own page (TermsBuilder.tsx), which read as a button
   // that did nothing. An agreement on a document (made before that, or by hand) can still be
-  // shared and revoked here; it is not offered a renewal that can't be made.
+  // shared and revoked here; it is not offered a renewal that can't be made. Before the records
+  // load, `record` is undefined and the buttons show; useRecords() above draws the page again.
   const renewable = !isDocument(record);
   const signLink = canonicalUrl(`/license/${encodeURIComponent(license.id)}/sign`);
   // Breeder-share lineage: if the counterparty may breed with the material, any cultivar

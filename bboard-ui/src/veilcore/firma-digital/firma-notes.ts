@@ -203,18 +203,28 @@ export const firmaBlocksFit = (notes: string, blocks: readonly string[], max = D
 
 /**
  * Why not every block would be sealed, so the form can say what helps: `notes` (the typed notes
- * leave no room: shorter notes do), `count` (more signatures than a record holds, over several
- * files: fewer files do) or `count-one-file` (more than that in one file: only unticking does).
- * Shorter notes never help with too many signatures, so that is asked first. Undefined: all fit.
+ * leave no room: shorter notes do), `count` (more signatures than a record holds, and fewer files
+ * would do: some file with signatures has no more than FIRMA_BLOCKS_MAX), `count-one-file` (one
+ * file has more than that: only unticking does) or `count-each-file` (several files, each with
+ * more than that: fewer files never help, only unticking does). Shorter notes never help with
+ * too many signatures, so that is asked first. Undefined: all fit.
  */
-export type FirmaNoFit = 'notes' | 'count' | 'count-one-file';
+export type FirmaNoFit = 'notes' | 'count' | 'count-one-file' | 'count-each-file';
 export const firmaBlocksNoFit = (
   notes: string,
   blocks: readonly string[],
   max = DOCUMENT_NOTES_MAX,
 ): FirmaNoFit | undefined => {
-  if (blocks.length > FIRMA_BLOCKS_MAX)
-    return new Set(blocks.map((b) => b.split('\n')[1])).size > 1 ? 'count' : 'count-one-file';
+  if (blocks.length > FIRMA_BLOCKS_MAX) {
+    // Blocks per file (a block's second line names its file).
+    const perFile = new Map<string, number>();
+    for (const b of blocks) {
+      const file = b.split('\n')[1];
+      perFile.set(file, (perFile.get(file) ?? 0) + 1);
+    }
+    if ([...perFile.values()].some((n) => n <= FIRMA_BLOCKS_MAX)) return 'count';
+    return perFile.size > 1 ? 'count-each-file' : 'count-one-file';
+  }
   return firmaBlocksFit(notes, blocks, max) ? undefined : 'notes';
 };
 
