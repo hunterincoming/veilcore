@@ -17,22 +17,32 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- A long run of characters with no space in a record's notes (a pasted DNA sequence, a key, a
+  file dump) no longer freezes the page. The check that warns before sealing when the text looks
+  like a person's details is made on this device as you type, and its time grew with the square
+  of the longest run: 10,000 letters could take seconds, again on every keystroke in any field. It reads
+  200,000 characters in a few hundredths of a second, and reads again only when the text
+  changed. It finds what it found before: the same answers on 20,000 made-up strings, checked by
+  a test. Nothing is sent, as before.
 - Follow-ups to the two changes below. A document's "Delete this record" is not offered while an
   agreement relies on the document (the check a plant's page makes; it was a fixed "no
   agreement"), and the license address typed by hand for a document goes back to the document's
   page, since a document has no licensing. Under the box for a signed PDF: "Anyone given a check
-  link that includes this record can read them", because a link with its chain from another
-  record carries this record's notes too. If the box is ticked and the notes have no room for
-  the signer's details, sealing stops and says so; before, the details were left out without a
-  word. The privacy page: a document's check link still shows the record's date "if it had
-  one". All five languages.
+  link that includes this record can read them", because a link with its chain from another record
+  carries this record's notes too. An agreement that sits on a document shows no "Renew" or
+  "Renew / amend", which only led back to the document's page, also when its page is opened
+  straight from its address. If the box is ticked and the signer's details don't fit, sealing stops and says
+  which box to untick and what helps (shorter notes; with more than 10 signatures, fewer files
+  when some file alone would fit, otherwise only unticking it); before, the details were left out
+  without a word. The privacy page: a document's check link still shows the record's date "if it
+  had one". All five languages.
 - Discarded plants or material: a grow batch's or a harvest lot's page now offers "Record
   discarded plants or material" under "Next in its chain". It opens the document form about that
   batch or lot, with how many plants and the weight in whole grams (sealed under a new published
   form, `veilcore/schema/discard/v1`, so either can be proved later without showing the other;
   all zero is refused), the date discarded (not after today; a warning if it is before the
-  harvest, planting or document date written on the batch or lot) and why, and optionally what was discarded, whether the weight was
-  weighed or estimated, and how it was destroyed. The file is the holder's own record, such as
+  harvest, planting or document date written on the batch or lot) and why, and optionally what
+  was discarded, whether the weight was weighed or estimated, and how it was destroyed. The file is the holder's own record, such as
   the destruction record (acta) or a photo of the scale. It shows in the batch's or lot's chain
   and on its own page as "Discarded plants or material". After Res. ARICCAME 69/2026 (hemp),
   Anexo V arts. 4 and 12 and Anexo VI arts. 5, 10, 11, 13 and 16, and Res. ARICCAME 41/2026
