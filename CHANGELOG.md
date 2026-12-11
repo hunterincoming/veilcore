@@ -17,16 +17,23 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Lender pack: in `summary.txt`, a payment the licensor confirmed but that was short of what was
+  due now says just that: confirmed by the licensor, short of what was due, how much is still
+  owed, and so not settled, as the free checker counts it (it read "licensee says paid; not
+  confirmed"). The pack's `README.txt` says a royalty report counts only once the licensor
+  accepts it, and a payment only when it is paid in full. The pack is in English, as before.
 - The site now uses version 0.19.1 of the free record checker, veilcore-records (it was 0.18.1).
-  Two things change for a holder who checks a backup file with `npx veilcore-records`: a
-  document with sealed numbers, such as a certificate, now checks out (0.18.1 wrongly said it did
-  not match), and a royalty payment only counts once the licensor has accepted the report, as on
-  this site. The backup drill now has the licensor accept the report before confirming the money
-  arrived, and expects every record to check out.
-  In the evidence package's `verify.py`, a date from contract version 2 is now accepted for what
-  it is, with a note that version 2 is for VeilCore's testing and not for your records. The
-  specification and integration guide on the site are now 0.19.1's text: version 2 on the list of
-  contracts, and the correct test counts.
+  Two things changed for a holder who checks a backup file with `npx veilcore-records` (no
+  version given), and they changed on 10 December 2026, when 0.19.0 was published on npm, not
+  with this site release: a document with sealed numbers, such as a certificate, now checks out
+  (0.18.1 wrongly said it did not match), and a royalty payment only counts once the licensor has
+  accepted the report, as on this site. The backup drill now has the licensor accept the report
+  before confirming the money arrived, and expects every record to check out.
+  In `verify.py`, the Python checker in the SDK's evidence package (the evidence bundle this site
+  makes has no `verify.py`), a date from contract version 2 is now accepted for what it is, with
+  a note that version 2 is for VeilCore's testing and not for your records. The specification
+  and integration guide on the site are now 0.19.1's text: version 2 on the list of contracts,
+  and the correct test counts.
 - A long run of characters with no space in a record's notes (a pasted DNA sequence, a key, a
   file dump) no longer freezes the page. The check that warns before sealing when the text looks
   like a person's details is made on this device as you type, and its time grew with the square
