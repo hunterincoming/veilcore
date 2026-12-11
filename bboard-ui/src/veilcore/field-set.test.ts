@@ -32,6 +32,7 @@ describe('a field set on a document', () => {
   it('the published schemas are the ones served, and their ids are the vectors’', async () => {
     expect(Object.keys(SCHEMAS).sort()).toEqual([
       'veilcore/schema/animal-parentage/v1',
+      'veilcore/schema/discard/v1',
       'veilcore/schema/dna-mark/v1',
       'veilcore/schema/genetic-match/v1',
       'veilcore/schema/grow-batch/v1',
