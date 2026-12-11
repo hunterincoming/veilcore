@@ -1,0 +1,45 @@
+// Español (usted): plantas o material descartado de un lote de cultivo o de cosecha
+// (../en/discard.ts). Términos de Res. ARICCAME 69/2026, Anexos V y VI: «plantas descartadas»,
+// «material vegetal descartado», «acta de inutilización».
+// SPDX-License-Identifier: Apache-2.0
+import type { AppTranslation } from '../../translate';
+
+export const discard = {
+  'app.discard.kind': 'Plantas o material descartado',
+  'app.doc.schema.discard': 'Plantas o material descartado',
+  'app.doc.slot.plantsDiscarded': 'Plantas descartadas',
+  'app.doc.slot.weightDiscardedGrams': 'Peso descartado, en gramos',
+  'app.discard.next': 'Registrar plantas o material descartado',
+  'app.discard.guide.title.grow-batch': 'Descartado del lote de cultivo {id}',
+  'app.discard.guide.title.harvest-lot': 'Descartado del lote {id}',
+  'app.discard.guide.text':
+    'Registre las plantas o el material de {id} que se descartaron o destruyeron: cuántas plantas, el peso, por qué y cuándo. Como archivo, agregue su propio registro, por ejemplo el acta de inutilización o una foto de la balanza. Recibe su propia fecha y aparece en la cadena de {id}.',
+  'app.discard.guide.not':
+    'VeilCore le pone fecha a su propio registro. No avisa ni informa nada a nadie. En la Argentina, el aviso previo a la destrucción y el acta de inutilización se siguen presentando ante ARICCAME (Res. ARICCAME 69/2026, Anexo VI).',
+  'app.discard.titleFor': 'Descartado de {id}',
+  'app.discard.f.numbers': 'Cuánto',
+  'app.discard.f.date': 'Fecha del descarte',
+  'app.discard.f.dateHelp':
+    'El día en que se descartó o destruyó, según lo declara usted. No puede ser posterior a hoy.',
+  'app.discard.f.material': 'Qué se descartó (opcional)',
+  'app.discard.f.materialOther': 'Qué fue',
+  'app.discard.material.plants': 'Plantas enteras',
+  'app.discard.material.fresh': 'Flor fresca',
+  'app.discard.material.dried': 'Flor seca',
+  'app.discard.material.biomass': 'Hojas, tallos y recorte',
+  'app.discard.material.other': 'Otro',
+  'app.discard.f.reason': 'Motivo',
+  'app.discard.f.reasonHelp': 'Por ejemplo: hongos, plantas macho, un análisis por encima del límite. Va en las notas.',
+  'app.discard.f.weightHow': 'El peso fue (opcional)',
+  'app.discard.weightHow.weighed': 'Pesado',
+  'app.discard.weightHow.estimated': 'Estimado',
+  'app.discard.f.method': 'Cómo se destruyó (opcional)',
+  'app.discard.f.methodHelp': 'Por ejemplo: triturado, mezclado con tierra y compostado. Va en las notas.',
+  'app.discard.need.date': 'Indique la fecha del descarte. No puede ser posterior a hoy.',
+  'app.discard.need.reason': 'Indique el motivo del descarte.',
+  'app.discard.k.date': 'Fecha del descarte',
+  'app.discard.k.material': 'Qué se descartó',
+  'app.discard.k.reason': 'Motivo',
+  'app.discard.k.weightHow': 'El peso fue',
+  'app.discard.k.method': 'Cómo se destruyó',
+} satisfies Partial<AppTranslation>;

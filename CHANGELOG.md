@@ -26,6 +26,18 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   the signer's details, sealing stops and says so; before, the details were left out without a
   word. The privacy page: a document's check link still shows the record's date "if it had
   one". All five languages.
+- Discarded plants or material: a grow batch's or a harvest lot's page now offers "Record
+  discarded plants or material" under "Next in its chain". It opens the document form about that
+  batch or lot, with how many plants and the weight in grams (sealed under a new published form,
+  `veilcore/schema/discard/v1`, so either can be proved later without showing the other), the
+  date discarded (not after today) and why, and optionally what was discarded, whether the weight
+  was weighed or estimated, and how it was destroyed. The file is the holder's own record, such as
+  the destruction record or a photo of the scale. It shows in the batch's or lot's chain and on
+  its own page as "Discarded plants or material". After Argentina's hemp rules (Res. ARICCAME
+  69/2026, Anexo V arts. 4 and 12, Anexo VI arts. 10 and 11; Res. ARICCAME 41/2026, Anexo I
+  art. 12.7). It reports nothing to anyone: the notice and the destruction record still go to
+  ARICCAME. Every line is the holder's own statement. Not run on the main network. All five
+  languages (docs/document-chain.md).
 
 ## 11 Dec 2026: veilcore.org release `6a18995`
 

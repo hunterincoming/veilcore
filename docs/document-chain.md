@@ -206,6 +206,46 @@ app. The made sheet adds nothing the sealed fields don't already say; what it do
 holder with no file seal a record at all, and it can be made again from the same details if
 it is lost. It is offered second, and worded as the fallback.
 
+### Discarded plants or material (11 Dec 2026)
+
+Status: built with unit tests and a browser test against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+Argentina's hemp rules list the plants discarded among the data a lot can be defined by and that
+the lot sheet holds (Res. ARICCAME 69/2026, Anexo V arts. 4 and 12). Anexo VI is the procedure
+for discarded plant material: the record made after destroying it (the "acta de inutilización",
+Anexo VI art. 11) names the lot of origin, date, kind of material, quantity in grams or kilograms,
+reason and method, and the quantity may be weighed or reasonably estimated (art. 10). Res. ARICCAME
+41/2026, Anexo I art. 12.7, asks a propagation-material licensee to record the volume, weight and
+lot of what is discarded. Seed-to-sale systems ask for the same: a count, a weight, a reason, a
+method, a date.
+
+A grow batch's and a harvest lot's page offer "Record discarded plants or material" under "Next
+in its chain" (`/documents/new?for=discard&about=<batch or lot>`). It opens the ordinary document
+form, about that record, with:
+
+| Detail | How it is typed | Sealed as |
+|---|---|---|
+| Plants discarded, weight discarded | whole numbers (grams) | a field set under `veilcore/schema/discard/v1` (`bboard-ui/public/schemas/discard-v1.json`, schema id `4227b8836365b703729fc36d10d0e111ab514ad6a7951f0242457c29cb215add`): slot 0 `discard.plantsDiscarded`, slot 1 `discard.weightDiscardedGrams`. At least one is needed |
+| Date discarded (required) | a date picker; refused when later than today | `Discard date: 2026-12-01` |
+| Why (required) | free text, one line | `Reason: …` |
+| What was discarded | whole plants, fresh flower, dried flower, leaves stems and trim, or other (then typed) | `Discarded material: …` |
+| The weight was | weighed or estimated | `Weight: Weighed` |
+| How it was destroyed | free text, one line | `Method: …` |
+
+The lines go at the start of the notes, fixed English, shown in the reader's language, guarded
+like a batch's block (`bboard-ui/src/veilcore/discard.ts`). The record's sealed type is `other`;
+that it is a discard is read from its sealed schema id, never from a typed field. It is not one of
+the guided kinds on "Seal a document": its only way in is the batch's or lot's page. The file is
+the holder's own record of it, such as the destruction record or a photo of the scale; there is
+no made sheet. It shows in the batch's or lot's chain and on its own page and check page, named
+"Discarded plants or material".
+
+Not done here: the notice before destroying and the destruction record itself go to ARICCAME
+through TAD (Anexo VI arts. 5 and 13); VeilCore sends and reports nothing. The acta is signed by
+the licensee's representative and technical director; their names stay on that file, not in a
+sealed field. Discards are not added up on the lot, the lot sheet or the pack for the authority.
+
 ## What a link shows, and what it does not
 
 - **`about` is the holder's statement.** It is sealed with the record, so it can't be changed

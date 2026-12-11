@@ -16,6 +16,7 @@ import { isLabReportRecord } from '../stage/record-kinds';
 import { DOCUMENT_CHAIN_ENABLED } from '../../config/network';
 import { useT } from '../../i18n/app';
 import { kindOrTypeWords, seen } from './DocumentParts';
+import { discardFromKind, discardHref } from '../../veilcore/discard';
 
 const Steps: React.FC<{ title: string; steps: readonly ChainStep<StrainRecord>[]; mark: string }> = ({
   title,
@@ -113,6 +114,21 @@ export const ChainView: React.FC<{ record: StrainRecord }> = ({ record }) => {
                 data-chain-transfer=""
               >
                 {t('app.doc.chain.next.transfer')}
+              </Button>
+            </Box>
+          )}
+          {/* Plants or material thrown out of a batch or lot (discard.ts; Res. ARICCAME 69/2026 Anexo V
+              arts. 4 and 12, Anexo VI): a quieter way on, only on a batch's or a lot's own page. */}
+          {discardFromKind(record) && (
+            <Box sx={{ mt: 1 }}>
+              <Button
+                component={RouterLink}
+                to={discardHref(record.id)}
+                variant="text"
+                sx={{ minHeight: 44, px: 1, ml: -1 }}
+                data-chain-discard=""
+              >
+                {t('app.discard.next')}
               </Button>
             </Box>
           )}
