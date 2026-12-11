@@ -27,13 +27,13 @@ import {
   discardNotes,
   isDiscardRecord,
   parseDiscardDetails,
-  recordDayOf,
+  statedDayOf,
 } from './discard';
 import { numbersOf } from './field-set';
 import { personalDataIn } from './personal-data';
 import { CHAIN_SCHEMAS, LAB_SCHEMAS, OFFERED_SCHEMAS, SCHEMAS, schemaIdHex, schemaPath } from './field-set';
 import { KIND_SCHEMA_ID, documentKindOf } from './document-kind';
-import { parseChainDetails } from './chain-details';
+import { chainDetailNotes, parseChainDetails } from './chain-details';
 import { enT, makeTranslator } from '../i18n/translate';
 import { appDe } from '../i18n/app/de';
 import { appEs } from '../i18n/app/es';
@@ -213,10 +213,30 @@ describe('the numbers', () => {
 });
 
 describe('a date before the batch or lot', () => {
-  it('the batch’s or lot’s day: the date written on it, or the day it was made', () => {
-    expect(recordDayOf({ dateCreated: '2026-11-20', loggedAt: Date.parse('2026-12-01T12:00:00') })).toBe('2026-11-20');
-    expect(recordDayOf({ dateCreated: '', loggedAt: Date.parse('2026-12-01T12:00:00') })).toBe('2026-12-01');
-    expect(recordDayOf({})).toBeUndefined();
+  const lot = (notes: string, dateCreated = '') => ({ fieldSchema: KIND_SCHEMA_ID['harvest-lot'], dateCreated, notes });
+  const batch = (notes: string, dateCreated = '') => ({
+    fieldSchema: KIND_SCHEMA_ID['grow-batch'],
+    dateCreated,
+    notes,
+  });
+
+  it('is a date the holder wrote: a lot’s harvest date, a batch’s planting date, else the record’s own date', () => {
+    expect(
+      statedDayOf(lot(chainDetailNotes('harvest-lot', { harvested: '2026-11-20' }, 'Site: Room 2'), '2026-11-25')),
+    ).toBe('2026-11-20');
+    expect(statedDayOf(batch(chainDetailNotes('grow-batch', { planted: '2026-08-01' }, '')))).toBe('2026-08-01');
+    // A planting date on a lot, or a harvest date on a batch, is not read: each kind has its own.
+    expect(statedDayOf(lot('Planting date: 2026-08-01'))).toBeUndefined();
+    expect(statedDayOf(lot('', '2026-11-25'))).toBe('2026-11-25');
+  });
+
+  it('is never the day it was sealed: no stated date, no warning', () => {
+    const sealedLate = { ...lot(''), loggedAt: Date.parse('2026-12-11T12:00:00') };
+    expect(statedDayOf(sealedLate)).toBeUndefined();
+    expect(discardBeforeSource('2026-12-01', statedDayOf(sealedLate))).toBe(false);
+    // Not a batch or a lot: nothing to compare with.
+    expect(statedDayOf({ fieldSchema: DISCARD_SCHEMA_ID, dateCreated: '2026-11-25', notes: '' })).toBeUndefined();
+    expect(statedDayOf({ dateCreated: '2026-11-25' })).toBeUndefined();
   });
 
   it('is only warned about, and only when it is a real day before it', () => {

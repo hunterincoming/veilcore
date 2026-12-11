@@ -20,6 +20,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 type Rec = Record<string, unknown> & { id: string };
 const HOLDER = randomBytes(32).toString('hex');
 const LOT_ID = 'LCH-000123-2026-0009';
+const HARVESTED = '2026-11-20';
 const HELD_BY = 'Titular E2E (datos de prueba)';
 const REASON = 'Botrytis en la sala 2 (prueba)';
 const METHOD = 'Triturado y compostado (prueba)';
@@ -69,13 +70,22 @@ const addFile = (page: Page, name: string) =>
     .first()
     .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(`${name} ${Date.now()}\n`) });
 
-/** A grow batch or a harvest lot, kept on this device only. */
-const sealKind = async (page: Page, kind: 'grow-batch' | 'harvest-lot', id: string): Promise<string> => {
+/** A grow batch or a harvest lot, kept on this device only; a lot with its harvest date when given. */
+const sealKind = async (
+  page: Page,
+  kind: 'grow-batch' | 'harvest-lot',
+  id: string,
+  harvested?: string,
+): Promise<string> => {
   await page.goto('/documents/new?lang=es');
   await page.locator(`[data-chain-start-kind="${kind}"]`).click();
   await addFile(page, `ficha ${id}.txt`);
   await page.locator('[data-chain-numbers] input[data-slot="0"]').fill('118');
   await page.locator('input[data-chain-reference]').fill(id);
+  if (harvested) {
+    await page.locator('[data-chain-more-toggle]').click();
+    await page.locator('input[data-chain-harvested]').fill(harvested);
+  }
   await page.getByLabel('En poder de').fill(HELD_BY);
   await page.getByLabel('Guardar este registro solo en este dispositivo y en mi copia de seguridad').check();
   return sealOnDevice(page);
@@ -94,7 +104,7 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
   };
 
-  const lotId = await sealKind(page, 'harvest-lot', LOT_ID);
+  const lotId = await sealKind(page, 'harvest-lot', LOT_ID, HARVESTED);
 
   // 1. The way in: on the lot's page, under "Next in its chain".
   await page.goto(`/record/${lotId}?lang=es`);
@@ -123,7 +133,7 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   await expect(page.locator('[data-chain-start-kind="plain"]')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-discard-numbers] input[data-slot="0"]')).toBeVisible();
   await expect(page.locator('[data-discard-numbers] input[data-slot="1"]')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Sobre qué es (opcional)' })).toContainText(
+  await expect(page.getByRole('combobox', { name: 'Sobre qué es', exact: true })).toContainText(
     `Lote de cosecha ${LOT_ID}`,
   );
   await expect(page.locator('[data-discard-about-locked]')).toContainText(`Lote de cosecha ${LOT_ID}`);
@@ -159,16 +169,18 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
   await page.locator('input[data-discard-date]').fill(tomorrow);
   await expect(needs).toContainText('Indique la fecha del descarte');
-  // A date before the lot's own day: a warning that names the lot, never a refusal.
-  const today = await page.evaluate(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
-  await page.locator('input[data-discard-date]').fill(today);
-  await expect(page.locator('[data-discard-early]')).toHaveCount(0);
-  await page.locator('input[data-discard-date]').fill('2026-01-15');
-  await expect(page.locator('[data-discard-early]')).toContainText(`Lote de cosecha ${LOT_ID}`);
+  // A date before the harvest date written on the lot: a warning that names it, never a refusal.
+  // Compared with the stated harvest date, not the day the lot was sealed (today).
+  const early = page.locator('[data-discard-early]');
+  await page.locator('input[data-discard-date]').fill(HARVESTED);
+  await expect(early).toHaveCount(0);
+  await page.locator('input[data-discard-date]').fill('2026-11-15');
+  await expect(early).toContainText(`Lote de cosecha ${LOT_ID}`);
+  await expect(early).toContainText(HARVESTED);
+  await expect(needs).toHaveCount(1);
+  await expect(needs).not.toContainText('fecha');
   await page.locator('input[data-discard-date]').fill('2026-12-01');
+  await expect(early).toHaveCount(0);
   // A person's details typed into the new boxes bring the usual warning.
   const pii = page.locator('[data-personal-data]');
   await page.locator('input[data-discard-reason]').fill('Pedido del Sr. Pérez');
@@ -207,6 +219,11 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   const batchId = await sealKind(page, 'grow-batch', 'TC-2026-07');
   await page.goto(`/record/${batchId}?lang=es`);
   await expect(page.locator('[data-chain-discard]')).toBeVisible();
+  // That batch has no stated date (no planting date, no date on it): no warning, however early.
+  await page.locator('[data-chain-discard]').click();
+  await expect(page.locator('[data-discard-guide]')).toContainText('Descartado del lote de cultivo TC-2026-07');
+  await page.locator('input[data-discard-date]').fill('2026-01-15');
+  await expect(page.locator('[data-discard-early]')).toHaveCount(0);
   await page.goto(`/record/${discardId}?lang=es`);
   await expect(page.locator('[data-chain-discard]')).toHaveCount(0);
   await page.goto(`/documents/new?for=discard&about=${discardId}&lang=es`);

@@ -236,7 +236,7 @@ form, about that record, with:
 | Detail | How it is typed | Sealed as |
 |---|---|---|
 | Plants discarded, weight discarded | whole numbers; the weight in whole grams (3,4 kg is 3.400 in Spanish, 3400 in English: a decimal is refused, not rounded) | a field set under `veilcore/schema/discard/v1` (`bboard-ui/public/schemas/discard-v1.json`, schema id `4227b8836365b703729fc36d10d0e111ab514ad6a7951f0242457c29cb215add`): slot 0 `discard.plantsDiscarded`, slot 1 `discard.weightDiscardedGrams`. At least one is needed, and not all zero |
-| Date discarded (required) | a date picker; refused when later than today; a warning, never a refusal, when it is before the batch's or lot's own date | `Discard date: 2026-12-01` |
+| Date discarded (required) | a date picker; refused when later than today; a warning, never a refusal, when it is before a date the holder wrote on the batch or lot (a lot's harvest date or a batch's planting date, else the date written on the record; never the day it was sealed, and no warning when none was written) | `Discard date: 2026-12-01` |
 | Why (required) | free text, one line | `Reason: …` |
 | What was discarded | whole plants, fresh flower, dried flower, leaves stems and trim, or other (then typed) | `Discarded material: …` |
 | The weight was | weighed or estimated (Anexo VI art. 10) | `Weight: Weighed` |

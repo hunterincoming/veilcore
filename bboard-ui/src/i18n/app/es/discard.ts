@@ -42,7 +42,10 @@ export const discard = {
   'app.discard.need.date': 'Indique la fecha del descarte. No puede ser posterior a hoy.',
   'app.discard.need.reason': 'Indique el motivo del descarte.',
   'app.discard.need.zero': 'No hay nada que registrar: los dos números son cero.',
-  'app.discard.beforeSource': 'Esta fecha es anterior a la de {name} ({day}). Revísela; igual puede sellarlo.',
+  'app.discard.beforeSource':
+    'Esta fecha es anterior a la fecha indicada en {name} ({day}). Revísela; igual puede sellarlo.',
+  // "What it's about" without "(optional)": on a discard the batch or lot is required and locked.
+  'app.discard.f.about': 'Sobre qué es',
   'app.discard.aboutLocked': 'Vinculado a {name}, de donde proviene. Puede agregar otros registros.',
   'app.discard.k.date': 'Fecha del descarte',
   'app.discard.k.material': 'Qué se descartó',

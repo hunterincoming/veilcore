@@ -102,7 +102,7 @@ import {
   allZero,
   discardBeforeSource,
   discardNotes,
-  recordDayOf,
+  statedDayOf,
 } from '../../veilcore/discard';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
@@ -153,7 +153,7 @@ export const DocumentNew: React.FC = () => {
     readonly id: string;
     readonly refId: string;
     readonly kind: DocumentKind;
-    /** The batch's or lot's own day (discard.ts recordDayOf): a discard dated before it gets a warning. */
+    /** A date the holder wrote on the batch or lot (discard.ts statedDayOf): a discard dated before it gets a warning. */
     readonly day?: string;
     /** Its title, to name it in that warning and under "What it's about". */
     readonly name: string;
@@ -234,7 +234,7 @@ export const DocumentNew: React.FC = () => {
         id: target.id,
         refId: line(target.refId ?? '') || line(target.strainName) || target.id,
         kind: fromKind,
-        day: recordDayOf(target),
+        day: statedDayOf(target),
         name: line(target.strainName) || target.id,
         local: isKeptOnDeviceOnly(target),
       });
@@ -697,7 +697,7 @@ export const DocumentNew: React.FC = () => {
                   bare
                   fixed
                 />
-                <Typography variant="body2" color="text.secondary" data-discard-weight-help="">
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-discard-weight-help="">
                   {t('app.discard.f.weightHelp')}
                 </Typography>
               </Box>
@@ -1009,7 +1009,7 @@ export const DocumentNew: React.FC = () => {
           {aboutOptions.length > 0 && (
             <TextField
               select
-              label={t('app.doc.f.about')}
+              label={t(discardFor && !kind ? 'app.discard.f.about' : 'app.doc.f.about')}
               helperText={t(DOCUMENT_CHAIN_ENABLED ? 'app.doc.chain.aboutHelp' : 'app.doc.f.aboutHelp')}
               value={about}
               onChange={(e) => {

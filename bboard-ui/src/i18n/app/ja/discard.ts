@@ -40,7 +40,9 @@ export const discard = {
   'app.discard.need.reason': '廃棄した理由を入力してください。',
   'app.discard.need.zero': '記録する内容がありません。どちらの数値もゼロです。',
   'app.discard.beforeSource':
-    'この日付は {name} の日付（{day}）より前です。確認してください。このまま封印することもできます。',
+    'この日付は {name} に記載された日付（{day}）より前です。確認してください。このまま封印することもできます。',
+  // "What it's about" without "(optional)": on a discard the batch or lot is required and locked.
+  'app.discard.f.about': '対象',
   'app.discard.aboutLocked': '由来元の {name} に結び付いています。ほかの記録を追加できます。',
   'app.discard.k.date': '廃棄した日',
   'app.discard.k.material': '廃棄したもの',

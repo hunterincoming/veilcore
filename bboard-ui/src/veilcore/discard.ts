@@ -41,7 +41,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { NOTES_GUARD, flattenAnswer } from './origin-notes';
-import { isCalendarDay, localDay } from './chain-details';
+import { isCalendarDay, localDay, parseChainDetails } from './chain-details';
 import { documentKindOf, type DocumentKind } from './document-kind';
 
 /** The published form a discard's count and weight are sealed under. */
@@ -112,16 +112,23 @@ export const allZero = (values: readonly (bigint | null)[]): boolean =>
   values.some((v) => v !== null) && values.every((v) => v === null || v === 0n);
 
 /**
- * The day a batch's or lot's record carries: the date written on it, or the day it was made on this
- * device. A discard dated before it gets a warning (never a refusal: the holder may have sealed the
- * lot late).
+ * A date the holder wrote on the batch or lot a discard came from, to warn about a discard dated
+ * before it: a lot's harvest date or a batch's planting date (chain-details.ts), else the date
+ * written on the record itself. Never the day it was sealed: a lot sealed after the fact would
+ * warn on every discard. No stated date, no warning.
  */
-export const recordDayOf = (r: { readonly dateCreated?: string; readonly loggedAt?: number }): string | undefined =>
-  r.dateCreated && isCalendarDay(r.dateCreated)
-    ? r.dateCreated
-    : typeof r.loggedAt === 'number' && Number.isFinite(r.loggedAt)
-      ? localDay(new Date(r.loggedAt))
-      : undefined;
+export const statedDayOf = (r: {
+  readonly fieldSchema?: string;
+  readonly dateCreated?: string;
+  readonly notes?: unknown;
+}): string | undefined => {
+  const kind = documentKindOf(r);
+  if (!kind) return undefined;
+  const { details } = parseChainDetails(kind, r.notes);
+  const grown = kind === 'harvest-lot' ? details.harvested : details.planted;
+  if (grown && isCalendarDay(grown)) return grown;
+  return r.dateCreated && isCalendarDay(r.dateCreated) ? r.dateCreated : undefined;
+};
 
 /** Whether a discard date is before the day of the batch or lot it came from. */
 export const discardBeforeSource = (discarded: string, sourceDay: string | undefined): boolean =>

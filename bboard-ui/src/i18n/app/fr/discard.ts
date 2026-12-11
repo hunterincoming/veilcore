@@ -42,7 +42,9 @@ export const discard = {
   'app.discard.need.reason': 'Indiquez pourquoi cela a été mis au rebut.',
   'app.discard.need.zero': 'Rien à enregistrer : les deux nombres sont à zéro.',
   'app.discard.beforeSource':
-    'Cette date est antérieure à celle de {name} ({day}). Vérifiez-la ; vous pouvez quand même le sceller.',
+    'Cette date est antérieure à la date indiquée sur {name} ({day}). Vérifiez-la ; vous pouvez quand même le sceller.',
+  // "What it's about" without "(optional)": on a discard the batch or lot is required and locked.
+  'app.discard.f.about': 'Ce qu’il concerne',
   'app.discard.aboutLocked': 'Lié à {name}, d’où cela vient. Vous pouvez ajouter d’autres enregistrements.',
   'app.discard.k.date': 'Date de mise au rebut',
   'app.discard.k.material': 'Ce qui a été mis au rebut',

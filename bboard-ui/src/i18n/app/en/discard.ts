@@ -43,7 +43,9 @@ export const discard = {
   'app.discard.need.date': 'Give the date it was discarded. It can’t be after today.',
   'app.discard.need.reason': 'Say why it was discarded.',
   'app.discard.need.zero': 'Nothing to record: both numbers are zero.',
-  'app.discard.beforeSource': 'This date is before the date of {name} ({day}). Check it; you can still seal it.',
+  'app.discard.beforeSource': 'This date is before the date stated on {name} ({day}). Check it; you can still seal it.',
+  // "What it's about" without "(optional)": on a discard the batch or lot is required and locked.
+  'app.discard.f.about': 'What it’s about',
   'app.discard.aboutLocked': 'Linked to {name}, where it came from. You can add other records.',
   // On the record's own page and a check page.
   'app.discard.k.date': 'Date discarded',

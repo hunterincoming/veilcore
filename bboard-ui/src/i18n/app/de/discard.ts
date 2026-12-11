@@ -43,7 +43,9 @@ export const discard = {
   'app.discard.need.reason': 'Geben Sie an, warum es verworfen wurde.',
   'app.discard.need.zero': 'Nichts festzuhalten: beide Zahlen sind null.',
   'app.discard.beforeSource':
-    'Dieses Datum liegt vor dem Datum von {name} ({day}). Prüfen Sie es; Sie können trotzdem versiegeln.',
+    'Dieses Datum liegt vor dem bei {name} angegebenen Datum ({day}). Prüfen Sie es; Sie können trotzdem versiegeln.',
+  // "What it's about" without "(optional)": on a discard the batch or lot is required and locked.
+  'app.discard.f.about': 'Worum es geht',
   'app.discard.aboutLocked': 'Verknüpft mit {name}, woher es stammt. Sie können weitere Einträge hinzufügen.',
   'app.discard.k.date': 'Vernichtet am',
   'app.discard.k.material': 'Was verworfen wurde',
