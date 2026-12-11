@@ -19,6 +19,14 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## 10 Dec 2026: veilcore.org release `6417fec`
 
+- Start over and "Remove VeilCore from this device": another tab of VeilCore that was open,
+  opened during the wipe, or asleep (a background tab on a phone) can no longer write the old
+  key back, send the old record under it, or remove the new set's entries afterwards. The tab
+  doing the wipe waits for the other tabs to stop (up to 3 seconds for one that hangs), and
+  every tab checks the key is still its own before it saves, sends or removes anything. A
+  database write or an offline send already under way when the wipe began can still finish.
+  A tab that stops also clears its own tab-only entries before it reloads. Nothing new is
+  stored or sent (#347, #352).
 - A grow batch can say what it was planted from and when: the planting date, seeds, cuttings or
   seedlings, where they came from (your own mother plants, or the supplier and their
   registration number) and their lot number or label. All optional, under the batch's "more"
