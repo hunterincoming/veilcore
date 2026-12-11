@@ -23,6 +23,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   not match), and a royalty payment only counts once the licensor has accepted the report, as on
   this site. The backup drill now has the licensor accept the report before confirming the money
   arrived, and expects every record to check out.
+  In the evidence package's `verify.py`, a date from contract version 2 is now accepted for what
+  it is, with a note that version 2 is for VeilCore's testing and not for your records. The
+  specification and integration guide on the site are now 0.19.1's text: version 2 on the list of
+  contracts, and the correct test counts.
 - A long run of characters with no space in a record's notes (a pasted DNA sequence, a key, a
   file dump) no longer freezes the page. The check that warns before sealing when the text looks
   like a person's details is made on this device as you type, and its time grew with the square

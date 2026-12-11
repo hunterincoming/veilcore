@@ -21,18 +21,18 @@ import evidenceMd from '../docs/EVIDENCE.md?raw';
 import integratingMd from '../docs/INTEGRATING.md?raw';
 
 /**
- * Which SDK text the documents are, as the /docs/spec header and evidence bundles say it. The
- * newest npm release is 0.19.0 (tag v0.19.0, 769e19d, 10 December 2026); the files are from the
- * SDK's main branch after it, DOCS_COMMIT, which adds editorial changes only: "licenses" spelled
- * the US way in SPEC 9.4 (this site's text must be, round6.test.ts) and INTEGRATING.md's sample
- * network line. All three files are that commit's, byte for byte, so a bundle that cites the
- * commit cites the exact text. When a release carries them, name the release here instead.
- * Before this, the header said 0.18.1 at 3196c68 while SPEC.md was 5de1f97's.
+ * Which SDK text the documents are, as the /docs/spec header and evidence bundles say it: the npm
+ * release 0.19.1 (tag v0.19.1, the merge of veilcore-sdk PR 26, 11 December 2026), which is also
+ * the version the site installs. All three files are that commit's, byte for byte, and the same
+ * bytes as in the published package, so a bundle that cites the commit cites the exact text.
+ * 0.19.1 adds contract version 2 to SPEC 9.2.1 (for VeilCore's testing, not for records) and the
+ * vector counts of section 10 and INTEGRATING.md (129, 28 of them for records that name their key).
+ * Before this, the header said "main after 0.19.0" at 76f9a60.
  */
-export const DOCS_VERSION = 'main after 0.19.0';
+export const DOCS_VERSION = '0.19.1';
 
-/** The exact SDK commit the documents were copied from (veilcore-sdk PR 24's merge), so "Source" opens the same text. */
-export const DOCS_COMMIT = '76f9a6009027f0328a1e4bc7df5d2b2dca11e26d';
+/** The exact SDK commit the documents were copied from (veilcore-sdk PR 26's merge, tag v0.19.1), so "Source" opens the same text. */
+export const DOCS_COMMIT = 'd196c82fb26ca231630a1a33925ef8f78bc4b2c5';
 const REPO_BLOB = 'https://github.com/hunterincoming/veilcore-sdk/blob';
 export const REPO_VIEW = `${REPO_BLOB}/${DOCS_COMMIT}`;
 
