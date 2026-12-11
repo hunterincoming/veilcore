@@ -20,7 +20,9 @@ export const firma = {
   'app.doc.firma.unreadable': '{name} hat eine Signatur in einem Format, das diese Seite nicht kennt.',
   'app.doc.firma.write': 'Name und Nummer der signierenden Person in diesen Datensatz schreiben',
   'app.doc.firma.writeHelp':
-    'Schreibt Name, CUIL oder CUIT und Organisation der signierenden Person sowie die Angaben zum Zertifikat in die Notizen dieses Datensatzes. Jeder, dem Sie den Prüflink geben, kann sie lesen; VeilCore nicht. Ohne Häkchen wird nichts über die Signatur geschrieben.',
+    'Schreibt Name, CUIL oder CUIT und Organisation der signierenden Person sowie die Angaben zum Zertifikat in die Notizen dieses Datensatzes. Jeder, der einen Prüflink erhält, der diesen Datensatz enthält, kann sie lesen; VeilCore nicht. Ohne Häkchen wird nichts über die Signatur geschrieben.',
+  'app.doc.firma.noRoom':
+    'Nicht alle Angaben zu den Signaturen passen in die Notizen dieses Datensatzes. Kürzen Sie Ihre Notizen oder entfernen Sie das Häkchen, und versiegeln Sie dann erneut.',
   'app.doc.firma.recordedPick': 'Wählen Sie oben die Datei, um es hier selbst zu prüfen.',
   'app.doc.firma.again': 'Hier erneut geprüft, aus der Datei:',
   'app.doc.firma.againSame': 'Dasselbe, was beim Versiegeln gefunden wurde.',

@@ -80,7 +80,12 @@ import { FlowFrame } from '../flow/FlowFrame';
 import { SCHEMAS, makeFieldSet, numbersOf, type TypedNumbers } from '../../veilcore/field-set';
 import { errorWords } from '../../i18n/error-words';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
-import { firmaBlocksToSeal, firmaNotes, hasFirmaToSeal } from '../../veilcore/firma-digital/firma-notes';
+import {
+  firmaBlocksFit,
+  firmaBlocksToSeal,
+  firmaNotes,
+  hasFirmaToSeal,
+} from '../../veilcore/firma-digital/firma-notes';
 import { FirmaFound, checkPickedFile } from './FirmaParts';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
@@ -328,6 +333,35 @@ export const DocumentNew: React.FC = () => {
     let id: string | undefined;
     let created = false;
     try {
+      const typed = kind
+        ? chainDetailNotes(
+            kind,
+            kind === 'harvest-lot'
+              ? { harvested, productForm: productFormValue(formChoice, formOther), license }
+              : {
+                  planVersion,
+                  planted,
+                  material: plantingMaterialValue(materialChoice, materialOther),
+                  materialFrom,
+                  materialLot,
+                  license,
+                },
+            chainNotes(
+              { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
+              site,
+              variety,
+              notes,
+            ),
+          )
+        : notes.trim();
+      // Ticked, but not every signature's block fits in the notes: said, and nothing is sealed
+      // (a sealed record can't change, so it is never sealed short of what was chosen).
+      const blocks = firmaBlocks();
+      if (!firmaBlocksFit(typed, blocks)) {
+        setError(t('app.doc.firma.noRoom'));
+        setBusy(false);
+        return;
+      }
       const sealed = await sealDocumentRecord({
         title: sealedTitle(),
         type: kind ? 'other' : type,
@@ -341,30 +375,7 @@ export const DocumentNew: React.FC = () => {
           .filter((r): r is NonNullable<typeof r> => !!r && !blocked(r))
           .map((r) => ({ recordId: r.id, name: line(r.strainName) || r.id })),
         holder: line(holder),
-        notes: firmaNotes(
-          kind
-            ? chainDetailNotes(
-                kind,
-                kind === 'harvest-lot'
-                  ? { harvested, productForm: productFormValue(formChoice, formOther), license }
-                  : {
-                      planVersion,
-                      planted,
-                      material: plantingMaterialValue(materialChoice, materialOther),
-                      materialFrom,
-                      materialLot,
-                      license,
-                    },
-                chainNotes(
-                  { site: t('app.doc.chain.note.site'), variety: t('app.doc.chain.note.variety') },
-                  site,
-                  variety,
-                  notes,
-                ),
-              )
-            : notes.trim(),
-          firmaBlocks(),
-        ),
+        notes: firmaNotes(typed, blocks),
         ...(numbers?.any ? { fieldSet: await makeFieldSet(schema, numbers.values) } : {}),
       });
       id = sealed.id;

@@ -213,7 +213,12 @@ the certificate's SHA-256, the signer's stated time, any timestamp, whether the 
 signed, revocation, and when the sealer's browser checked. The notes are used because the document
 profile's fields are fixed (SPEC 11.11): nothing about how records hash changes.
 
-Who can read a block: anyone the holder gives the record's check link to (the link carries the
+If the box is ticked and the notes have no room for every block (a document's notes hold 20,000
+characters, and at most 10 blocks are sealed), sealing stops and says so: shorten the notes or
+untick the box. Nothing is sealed short of what was chosen.
+
+Who can read a block: anyone given a check link that includes the record, which is the record's
+own check link and a link with its chain made from another record about it (both carry the
 notes), and whoever holds the holder's backup file. VeilCore can't: the registry holds the
 notes locked, and for a record kept on the device only it holds no notes at all. That holds for
 a record kept on the device only too, so the box starts unticked there as well.

@@ -158,6 +158,11 @@ test('delete a document from its page: gone from the registry, and a check link 
   await page.getByRole('button', { name: 'Copy link: proves you had this file' }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
 
+  // A document has no licensing: the license address typed by hand goes back to its page.
+  await page.goto(`/record/${id}/license`);
+  await expect(page).toHaveURL(new RegExp(`/record/${id}$`));
+  await expect(page.locator('[data-document-page]')).toBeVisible();
+
   // Its own heading on the page, folded: opened, it says what goes, what stays and what a link still shows.
   const fold = page.locator('[data-document-delete]');
   await expect(fold.getByRole('button', { name: 'Delete this record' })).toBeVisible();
@@ -186,7 +191,8 @@ test('delete a document from its page: gone from the registry, and a check link 
     void d.accept();
   });
   await panel.locator('[data-delete-record-button]').click();
-  await expect(page).toHaveURL(/\/records$/);
+  // After the reload above a sync may still be on its way, and the delete waits for it to land.
+  await expect(page).toHaveURL(/\/records$/, { timeout: 60_000 });
   expect(asked).toContain('Delete “Delete this permit (test data)”? This can’t be undone.');
   expect(asked).toContain('A check link you already gave someone keeps working.');
   expect(asked).toContain('It isn’t in a batch yet');

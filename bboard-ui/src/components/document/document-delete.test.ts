@@ -60,7 +60,18 @@ describe('a document record can be deleted from its page', () => {
       'A record kept on this device only has “Delete from this device” instead',
     );
     expect(policy['m.pp.rights.keep.p']).toContain(
-      'A document’s check link carries the record’s details itself, so it still shows them',
+      'A document’s check link carries the record’s details itself, so it still shows them, and the record’s date if it had one,',
+    );
+  });
+
+  it('is not offered while an agreement relies on the document, and no agreement can be made on one', () => {
+    // The same check a plant's page makes (RecordDetail.tsx), never a fixed "no".
+    expect(page).not.toContain('licensed={false}');
+    expect(page).toContain('const licensed = useLicenses().some((l) => l.recordId === record.id);');
+    expect(page).toContain('licensed={licensed}');
+    // /record/<id>/license typed by hand: a document goes back to its page.
+    expect(read('../licensing/TermsBuilder.tsx')).toMatch(
+      /if \(record && isDocument\(record\)\) return <Navigate to=\{`\/record\/\$\{record\.id\}`\} replace \/>;/,
     );
   });
 });

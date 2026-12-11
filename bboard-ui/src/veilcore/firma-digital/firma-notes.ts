@@ -193,6 +193,14 @@ export const firmaNotes = (notes: string, blocks: readonly string[], max = DOCUM
   return out;
 };
 
+/**
+ * Whether every block would be sealed: firmaNotes leaves out the ones that don't fit (the notes'
+ * limit, or more than FIRMA_BLOCKS_MAX). Asked before sealing, so a holder who ticked the box is
+ * told, never left with a record that silently lacks what they chose to write.
+ */
+export const firmaBlocksFit = (notes: string, blocks: readonly string[], max = DOCUMENT_NOTES_MAX): boolean =>
+  blocks.every((b) => firmaNotes(notes, blocks, max).includes(b));
+
 const parseBlock = (lines: readonly string[]): SealedFirma | undefined => {
   const at = (i: number, label: string): string | undefined =>
     lines[i]?.startsWith(label) ? lines[i].slice(label.length) : undefined;
