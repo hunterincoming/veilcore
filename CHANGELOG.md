@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 11 Dec 2026: veilcore.org release `6a18995`
+
 - Sealing a signed PDF no longer writes the signer's name and CUIL or CUIT into the record by
   itself. Since the 4 December release, every firma digital or firma electrónica found in a
   sealed PDF was written into the record's notes (the signer's name, number and organisation,
