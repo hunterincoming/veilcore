@@ -81,16 +81,43 @@ import { SCHEMAS, makeFieldSet, numbersOf, type TypedNumbers } from '../../veilc
 import { errorWords } from '../../i18n/error-words';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
 import {
-  firmaBlocksFit,
   firmaBlocksToSeal,
   firmaNotes,
   hasFirmaToSeal,
+  FIRMA_BLOCKS_MAX,
+  firmaBlocksNoFit,
+  type FirmaNoFit,
 } from '../../veilcore/firma-digital/firma-notes';
 import { FirmaFound, checkPickedFile } from './FirmaParts';
+import {
+  DISCARD_MATERIALS,
+  DISCARD_MATERIAL_KEY,
+  DISCARD_OTHER,
+  DISCARD_DETAIL_MAX,
+  DISCARD_QUERY,
+  DISCARD_SCHEMA,
+  WEIGHT_HOW,
+  WEIGHT_HOW_KEY,
+  discardDateOk,
+  discardFromKind,
+  discardMaterialValue,
+  allZero,
+  discardBeforeSource,
+  discardNotes,
+  statedDayOf,
+} from '../../veilcore/discard';
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
 /** A one-line field as sealed: trimmed, no line breaks or tabs. */
 const line = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 200).trim();
+
+/** What to say when not every signature's details would be sealed (firma-notes.ts firmaBlocksNoFit). */
+const FIRMA_NO_FIT: Record<FirmaNoFit, AppKey> = {
+  notes: 'app.doc.firma.noRoom',
+  count: 'app.doc.firma.tooMany',
+  'count-one-file': 'app.doc.firma.tooManyOne',
+  'count-each-file': 'app.doc.firma.tooManyEach',
+};
 
 export const DocumentNew: React.FC = () => {
   const tr = useT();
@@ -131,6 +158,24 @@ export const DocumentNew: React.FC = () => {
   const [license, setLicense] = useState('');
   // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (Res. 69/2026 Anexo I art. 53).
   const [transferFor, setTransferFor] = useState<{ readonly id: string; readonly lotId: string }>();
+  // Arriving from a batch's or lot's "Record discarded plants or material" (discard.ts): what it came from.
+  const [discardFor, setDiscardFor] = useState<{
+    readonly id: string;
+    readonly refId: string;
+    readonly kind: DocumentKind;
+    /** A date the holder wrote on the batch or lot (discard.ts statedDayOf): a discard dated before it gets a warning. */
+    readonly day?: string;
+    /** Its title, to name it in that warning and under "What it's about". */
+    readonly name: string;
+    /** Kept on this device only: so is the discard, and the box can't be unticked (it couldn't name the lot). */
+    readonly local: boolean;
+  }>();
+  const [discarded, setDiscarded] = useState('');
+  const [discardReason, setDiscardReason] = useState('');
+  const [discardMaterial, setDiscardMaterial] = useState('');
+  const [discardMaterialOther, setDiscardMaterialOther] = useState('');
+  const [discardWeightHow, setDiscardWeightHow] = useState('');
+  const [discardMethod, setDiscardMethod] = useState('');
   const [sheet, setSheet] = useState<string>();
   // The numbers on it (field-set.ts): a published schema and what was typed into its slots.
   const [schema, setSchema] = useState('');
@@ -164,6 +209,7 @@ export const DocumentNew: React.FC = () => {
   const linkKind = kindFromQuery(query.get('kind'));
   const linkAbout = query.get('about');
   const linkTransfer = query.get('for') === TRANSFER_QUERY;
+  const linkDiscard = query.get('for') === DISCARD_QUERY;
   useEffect(() => {
     if (fromLink.current || !DOCUMENT_RECORDS_ENABLED || !DOCUMENT_CHAIN_ENABLED) return;
     if (linkAbout && records.length === 0) return; // the records are still loading
@@ -188,7 +234,22 @@ export const DocumentNew: React.FC = () => {
       setType('transport');
       setTransferFor({ id: target.id, lotId: line(target.refId ?? '') || line(target.strainName) || target.id });
     }
-  }, [records, linkKind, linkAbout, linkTransfer]);
+    // Plants or material discarded from a grow batch or a harvest lot: a document about it, its
+    // count and weight under their own form (discard.ts). Only for a batch or a lot.
+    const fromKind = discardFromKind(target);
+    if (linkDiscard && !linkKind && fromKind) {
+      setType('other');
+      setSchema(DISCARD_SCHEMA);
+      setDiscardFor({
+        id: target.id,
+        refId: line(target.refId ?? '') || line(target.strainName) || target.id,
+        kind: fromKind,
+        day: statedDayOf(target),
+        name: line(target.strainName) || target.id,
+        local: isKeptOnDeviceOnly(target),
+      });
+    }
+  }, [records, linkKind, linkAbout, linkTransfer, linkDiscard]);
 
   if (!DOCUMENT_RECORDS_ENABLED) return <Navigate to="/new" replace />;
 
@@ -211,6 +272,7 @@ export const DocumentNew: React.FC = () => {
 
   const startAs = (k: DocumentKind | '', fromBox = false) => {
     setKind(k);
+    setDiscardFor(undefined);
     // The choice sits under the form, so the form it changes is brought back into view.
     if (fromBox) formRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     setTyped({});
@@ -224,7 +286,9 @@ export const DocumentNew: React.FC = () => {
   };
   /** The title a batch or lot gets when the holder writes none: its kind and its ID. Never a count. */
   const sealedTitle = () =>
-    line(title) || (kind && line(reference) ? line(t(`app.doc.chain.titleFor.${kind}`, { id: line(reference) })) : '');
+    line(title) ||
+    (kind && line(reference) ? line(t(`app.doc.chain.titleFor.${kind}`, { id: line(reference) })) : '') ||
+    (discardFor ? line(t('app.discard.titleFor', { id: discardFor.refId })) : '');
   const sheetInput = () => ({
     kind: kind as DocumentKind,
     reference: line(reference),
@@ -285,7 +349,8 @@ export const DocumentNew: React.FC = () => {
     setReading(undefined);
     setFiles(next);
     // The title starts as the first file's name, without its extension, until the holder writes one.
-    if (!kind && !title && next[0]) setTitle(line(next[0].name.replace(/\.[^.]{1,8}$/, '')));
+    // Not for a discard: its title is "Discarded from <lot>" unless the holder writes one.
+    if (!kind && !discardFor && !title && next[0]) setTitle(line(next[0].name.replace(/\.[^.]{1,8}$/, '')));
   };
 
   const numbers = schema ? numbersOf(schema, typed, tr.lang) : undefined;
@@ -316,7 +381,18 @@ export const DocumentNew: React.FC = () => {
           .join(t('app.pii.sep')),
       }),
     );
-  else if (schema && !numbers?.any) needs.push(t(kind ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
+  else if (schema && !numbers?.any)
+    needs.push(t(kind || discardFor ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
+  // A discard (discard.ts): the day, not after today, and why.
+  const discarding = !!discardFor && !kind;
+  // Nothing discarded is nothing to record: 0 plants and 0 g are refused like no number at all.
+  if (discarding && numbers?.any && !numbers.bad.length && allZero(numbers.values))
+    needs.push(t('app.discard.need.zero'));
+  const discardDateBad = discarding && !discardDateOk(discarded, today);
+  if (discardDateBad) needs.push(t('app.discard.need.date'));
+  // Dated before the batch or lot it came from: a warning only (it may have been sealed late).
+  const discardEarly = discarding && !discardDateBad && discardBeforeSource(discarded, discardFor?.day);
+  if (discardFor && !kind && !line(discardReason)) needs.push(t('app.discard.need.reason'));
   const missing = needs[0];
 
   // A signed PDF among the files: only then is there anything to choose.
@@ -353,12 +429,26 @@ export const DocumentNew: React.FC = () => {
               notes,
             ),
           )
-        : notes.trim();
+        : discardFor
+          ? discardNotes(
+              {
+                discarded,
+                material: discardMaterialValue(discardMaterial, discardMaterialOther),
+                reason: discardReason,
+                weightHow: discardWeightHow,
+                method: discardMethod,
+              },
+              notes,
+            )
+          : notes.trim();
       // Ticked, but not every signature's block fits in the notes: said, and nothing is sealed
       // (a sealed record can't change, so it is never sealed short of what was chosen).
       const blocks = firmaBlocks();
-      if (!firmaBlocksFit(typed, blocks)) {
-        setError(t('app.doc.firma.noRoom'));
+      // The message names the box (on a phone it is not the nearest one) and says what helps:
+      // shorter notes only when it is the notes that are in the way.
+      const noFit = firmaBlocksNoFit(typed, blocks);
+      if (noFit) {
+        setError(t(FIRMA_NO_FIT[noFit], { box: t('app.doc.firma.write'), max: FIRMA_BLOCKS_MAX }));
         setBusy(false);
         return;
       }
@@ -454,6 +544,17 @@ export const DocumentNew: React.FC = () => {
               <Typography variant="body2">{t('app.doc.transfer.not')}</Typography>
             </Alert>
           )}
+          {discardFor && !kind && (
+            <Alert severity="info" variant="outlined" data-discard-guide={discardFor.id}>
+              <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                {t(`app.discard.guide.title.${discardFor.kind}`, { id: discardFor.refId })}
+              </Typography>
+              <Typography variant="body2" sx={{ mb: 0.5 }}>
+                {t('app.discard.guide.text', { id: discardFor.refId })}
+              </Typography>
+              <Typography variant="body2">{t('app.discard.guide.not')}</Typography>
+            </Alert>
+          )}
           <Box>
             <Typography variant="overline" sx={{ display: 'block' }}>
               {t('app.doc.f.files')}
@@ -547,15 +648,15 @@ export const DocumentNew: React.FC = () => {
           </Box>
           <TextField
             label={t('app.doc.f.title')}
-            required={!kind}
+            required={!kind && !discardFor}
             error={tried && !kind && !sealedTitle()}
-            helperText={t(kind ? 'app.doc.chain.f.titleHelp' : 'app.doc.f.titleHelp')}
+            helperText={t(kind || discardFor ? 'app.doc.chain.f.titleHelp' : 'app.doc.f.titleHelp')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 200 } }}
             fullWidth
           />
-          {!kind && (
+          {!kind && !discardFor && (
             <TextField
               select
               label={t('app.doc.f.type')}
@@ -590,7 +691,108 @@ export const DocumentNew: React.FC = () => {
               />
             </Box>
           )}
-          {!kind && (type === 'certificate-of-analysis' || type === 'lab-report' || schema) && (
+          {discardFor && !kind && (
+            <Stack spacing={2} data-discard-fields="">
+              <Box data-discard-numbers="">
+                <Typography variant="overline" sx={{ display: 'block' }}>
+                  {t('app.discard.f.numbers')}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                  {t('app.doc.chain.f.numbersHelp')}
+                </Typography>
+                <NumbersFields
+                  schema={schema}
+                  onSchema={() => undefined}
+                  typed={typed}
+                  onTyped={setTyped}
+                  bad={tried ? (numbers?.bad ?? []) : []}
+                  why={numbers?.why}
+                  bare
+                  fixed
+                />
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-discard-weight-help="">
+                  {t('app.discard.f.weightHelp')}
+                </Typography>
+              </Box>
+              <TextField
+                label={t('app.discard.f.date')}
+                type="date"
+                required
+                value={discarded}
+                onChange={(e) => setDiscarded(e.target.value)}
+                error={tried && discardDateBad}
+                helperText={t(tried && discardDateBad ? 'app.discard.need.date' : 'app.discard.f.dateHelp')}
+                slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today, 'data-discard-date': '' } }}
+                fullWidth
+              />
+              {discardEarly && discardFor && (
+                <Alert severity="warning" variant="outlined" data-discard-early="">
+                  {t('app.discard.beforeSource', { name: discardFor.name, day: discardFor.day ?? '' })}
+                </Alert>
+              )}
+              <TextField
+                label={t('app.discard.f.reason')}
+                required
+                value={discardReason}
+                onChange={(e) => setDiscardReason(e.target.value)}
+                error={tried && !line(discardReason)}
+                helperText={t('app.discard.f.reasonHelp')}
+                slotProps={{ htmlInput: { maxLength: DISCARD_DETAIL_MAX, 'data-discard-reason': '' } }}
+                fullWidth
+              />
+              <TextField
+                select
+                label={t('app.discard.f.material')}
+                value={discardMaterial}
+                onChange={(e) => setDiscardMaterial(e.target.value)}
+                fullWidth
+                data-discard-material=""
+              >
+                <MenuItem value="">{t('app.doc.chain.form.none')}</MenuItem>
+                {DISCARD_MATERIALS.map((m) => (
+                  <MenuItem key={m} value={m} data-discard-material-option={m}>
+                    {t(`app.discard.material.${DISCARD_MATERIAL_KEY[m]}` as AppKey)}
+                  </MenuItem>
+                ))}
+                <MenuItem value={DISCARD_OTHER} data-discard-material-option={DISCARD_OTHER}>
+                  {t('app.discard.material.other')}
+                </MenuItem>
+              </TextField>
+              {discardMaterial === DISCARD_OTHER && (
+                <TextField
+                  label={t('app.discard.f.materialOther')}
+                  value={discardMaterialOther}
+                  onChange={(e) => setDiscardMaterialOther(e.target.value)}
+                  slotProps={{ htmlInput: { maxLength: DISCARD_DETAIL_MAX - 10, 'data-discard-material-other': '' } }}
+                  fullWidth
+                />
+              )}
+              <TextField
+                select
+                label={t('app.discard.f.weightHow')}
+                value={discardWeightHow}
+                onChange={(e) => setDiscardWeightHow(e.target.value)}
+                fullWidth
+                data-discard-weight-how=""
+              >
+                <MenuItem value="">{t('app.doc.chain.form.none')}</MenuItem>
+                {WEIGHT_HOW.map((w) => (
+                  <MenuItem key={w} value={w} data-discard-weight-how-option={w}>
+                    {t(`app.discard.weightHow.${WEIGHT_HOW_KEY[w]}` as AppKey)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label={t('app.discard.f.method')}
+                helperText={t('app.discard.f.methodHelp')}
+                value={discardMethod}
+                onChange={(e) => setDiscardMethod(e.target.value)}
+                slotProps={{ htmlInput: { maxLength: DISCARD_DETAIL_MAX, 'data-discard-method': '' } }}
+                fullWidth
+              />
+            </Stack>
+          )}
+          {!kind && !discardFor && (type === 'certificate-of-analysis' || type === 'lab-report' || schema) && (
             <NumbersFields
               schema={schema}
               onSchema={(id) => {
@@ -603,7 +805,7 @@ export const DocumentNew: React.FC = () => {
               why={numbers?.why}
             />
           )}
-          {!kind && (
+          {!kind && !discardFor && (
             <TextField
               label={t('app.doc.f.issuer')}
               helperText={t('app.doc.f.issuerHelp')}
@@ -615,7 +817,13 @@ export const DocumentNew: React.FC = () => {
           )}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
-              label={t(kind ? `app.doc.chain.f.reference.${kind}` : 'app.doc.f.reference')}
+              label={t(
+                kind
+                  ? `app.doc.chain.f.reference.${kind}`
+                  : discardFor
+                    ? 'app.discard.f.reference'
+                    : 'app.doc.f.reference',
+              )}
               required={!!kind}
               error={tried && !!kind && !line(reference)}
               helperText={t(
@@ -623,7 +831,9 @@ export const DocumentNew: React.FC = () => {
                   ? 'app.doc.chain.f.lotIdHint'
                   : kind
                     ? 'app.doc.chain.f.referenceHelp'
-                    : 'app.doc.f.referenceHelp',
+                    : discardFor
+                      ? 'app.discard.f.referenceHelp'
+                      : 'app.doc.f.referenceHelp',
               )}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
@@ -631,7 +841,7 @@ export const DocumentNew: React.FC = () => {
               fullWidth
             />
             <TextField
-              label={t('app.doc.f.issued')}
+              label={t(!kind && discardFor ? 'app.discard.f.issued' : 'app.doc.f.issued')}
               type="date"
               value={issued}
               onChange={(e) => setIssued(e.target.value)}
@@ -812,12 +1022,16 @@ export const DocumentNew: React.FC = () => {
           {aboutOptions.length > 0 && (
             <TextField
               select
-              label={t('app.doc.f.about')}
+              label={t(discardFor && !kind ? 'app.discard.f.about' : 'app.doc.f.about')}
               helperText={t(DOCUMENT_CHAIN_ENABLED ? 'app.doc.chain.aboutHelp' : 'app.doc.f.aboutHelp')}
               value={about}
               onChange={(e) => {
                 const v = e.target.value as unknown as string[] | string;
-                setAbout((typeof v === 'string' ? v.split(',') : v).slice(0, DOCUMENT_ABOUT_MAX));
+                const picked = typeof v === 'string' ? v.split(',') : v;
+                // A discard stays linked to the batch or lot it came from: that link can't be unpicked.
+                const kept =
+                  discardFor && !kind && !picked.includes(discardFor.id) ? [discardFor.id, ...picked] : picked;
+                setAbout(kept.slice(0, DOCUMENT_ABOUT_MAX));
               }}
               slotProps={{ select: { multiple: true } }}
               fullWidth
@@ -830,6 +1044,11 @@ export const DocumentNew: React.FC = () => {
                 </MenuItem>
               ))}
             </TextField>
+          )}
+          {discardFor && !kind && about.includes(discardFor.id) && (
+            <Typography variant="body2" color="text.secondary" data-discard-about-locked="">
+              {t('app.discard.aboutLocked', { name: discardFor.name })}
+            </Typography>
           )}
           {anyBlocked && (
             <Typography variant="body2" color="text.secondary" data-about-local-only="">
@@ -895,7 +1114,8 @@ export const DocumentNew: React.FC = () => {
                       if (!e.target.checked)
                         setAbout(about.filter((id) => !isKeptOnDeviceOnly(records.find((r) => r.id === id))));
                     }}
-                    disabled={busy}
+                    // A discard of a batch or lot kept here must be kept here too, to stay linked to it.
+                    disabled={busy || (!!discardFor && !kind && discardFor.local && deviceOnly)}
                     slotProps={{ input: { 'aria-describedby': `${inputId}-device-only` } }}
                   />
                 }
@@ -939,6 +1159,9 @@ export const DocumentNew: React.FC = () => {
               materialFrom,
               materialLot,
               license,
+              discardReason,
+              discardMaterialOther,
+              discardMethod,
               ...aboutNames,
             ]}
           />
@@ -998,8 +1221,9 @@ export const DocumentNew: React.FC = () => {
               </Button>
             ))}
             <Button
-              variant={kind === '' ? 'contained' : 'outlined'}
-              aria-pressed={kind === ''}
+              // Not shown as chosen while recording a discard: that is its own start, from a batch or lot.
+              variant={kind === '' && !discardFor ? 'contained' : 'outlined'}
+              aria-pressed={kind === '' && !discardFor}
               onClick={() => startAs('', true)}
               disabled={busy}
               sx={{ minHeight: 44 }}

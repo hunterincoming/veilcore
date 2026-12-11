@@ -323,6 +323,30 @@ test('seal a document from its files, compare a file, and check it from the link
   expectNoErrors(errors);
 });
 
+// The form reads what is typed for a person's details on this device. A long run of letters with
+// no space (a pasted DNA sequence, here 20,000 bases after a dash) once took many seconds to
+// read, again on every keystroke in any field, so the page froze. It is read in step with its
+// length, and only when the text changed.
+test('a long run pasted into the notes does not freeze the form, and the warning still shows', async ({ page }) => {
+  const errors = watch(page);
+  await standIn(page);
+  await page.goto('/documents/new');
+  await expect(page.getByRole('heading', { name: 'Seal a document' })).toBeVisible();
+  const bases = Array.from(randomBytes(20_000), (b) => 'ACGT'[b & 3]).join('');
+  const pasted = `Marker sequence (test data) — ${bases}`;
+  const started = Date.now();
+  await page.getByLabel('Notes').fill(pasted);
+  await expect(page.locator('[data-personal-data]')).toHaveCount(0);
+  // Every keystroke in another field draws the form again.
+  await page.getByLabel('Title').pressSequentially('Practice permit 0042');
+  await expect(page.getByLabel('Title')).toHaveValue('Practice permit 0042');
+  await page.getByLabel('Notes').fill(`${pasted}\nPara paciente Juan P., DNI 30.123.456`);
+  await expect(page.locator('[data-personal-data]')).toHaveAttribute('data-personal-data', 'id patient');
+  // Generous for a slow test machine: before, each of those keystrokes took longer than this.
+  expect(Date.now() - started).toBeLessThan(15_000);
+  expectNoErrors(errors);
+});
+
 test('the first document in a browser asks for a checked backup before its page; the next one doesn’t', async ({
   page,
 }) => {

@@ -22,7 +22,13 @@ export const firma = {
   'app.doc.firma.writeHelp':
     'Ajoute aux notes de cet enregistrement le nom du signataire, son CUIL ou CUIT, son organisation et les détails du certificat. Toute personne qui reçoit un lien de vérification incluant cet enregistrement peut les lire ; VeilCore ne le peut pas. Si la case reste décochée, rien n’est écrit au sujet de la signature.',
   'app.doc.firma.noRoom':
-    'Tous les détails des signatures ne tiennent pas dans les notes de cet enregistrement. Raccourcissez vos notes ou décochez la case, puis scellez à nouveau.',
+    'Tous les détails des signatures ne tiennent pas dans les notes de cet enregistrement. Raccourcissez vos notes ou décochez « {box} », puis scellez à nouveau.',
+  'app.doc.firma.tooMany':
+    'Ces fichiers comportent plus de {max} signatures, et les notes d’un enregistrement peuvent contenir les détails de {max} signatures au plus. Décochez « {box} » ou choisissez moins de fichiers, puis scellez à nouveau.',
+  'app.doc.firma.tooManyOne':
+    'Ce fichier comporte plus de {max} signatures, et les notes d’un enregistrement peuvent contenir les détails de {max} signatures au plus. Décochez « {box} », puis scellez à nouveau.',
+  'app.doc.firma.tooManyEach':
+    'Chacun de ces fichiers comporte plus de {max} signatures, et les notes d’un enregistrement peuvent contenir les détails de {max} signatures au plus. Décochez « {box} », puis scellez à nouveau.',
   'app.doc.firma.recordedPick': 'Choisissez le fichier ci-dessus pour le vérifier vous-même ici.',
   'app.doc.firma.again': 'Vérifié à nouveau ici, à partir du fichier :',
   'app.doc.firma.againSame': 'C’est ce qui avait été trouvé au scellement.',
