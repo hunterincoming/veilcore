@@ -9,6 +9,7 @@ import { Navigate, useNavigate, useParams, useSearchParams, Link as RouterLink }
 import ArrowBackIcon from '@mui/icons-material/ArrowBackOutlined';
 import { getRecord, isKeptOnDeviceOnly, useRecords, useRecordsLoaded, type StrainRecord } from '../../veilcore/records';
 import { isAnimal } from '../../veilcore/animal-profile';
+import { isDocument } from '../../veilcore/document-profile';
 import { isStrain } from '../../veilcore/strain-profile';
 import { useT } from '../../i18n/app';
 import { forKind, type RecordKind } from '../../i18n/translate';
@@ -85,6 +86,9 @@ export const TermsBuilder: React.FC = () => {
   const tr = forKind(useT(), 'plant');
   // A record kept on this device only sends nothing but its proof code: no license is made from it.
   if (record && isKeptOnDeviceOnly(record)) return <Navigate to={`/record/${record.id}`} replace />;
+  // A document has no licensing (docs/document-profile.md): its page offers none, and this address
+  // typed by hand goes back to that page instead of making an agreement on it.
+  if (record && isDocument(record)) return <Navigate to={`/record/${record.id}`} replace />;
   if (record) return <TermsBuilderFor key={record.id} record={record} />;
   if (!loaded)
     return (

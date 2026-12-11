@@ -39,6 +39,7 @@ import { chainEntriesFor, documentChainLink, documentCheckLink, type AboutTarget
 import { verifyPath } from '../../veilcore/verify-link';
 import { aboutIdsOf } from '../../veilcore/document-chain';
 import { DeleteRecord } from '../DeleteRecord';
+import { useLicenses } from '../../veilcore/licenses';
 import { documentKindOf } from '../../veilcore/document-kind';
 import { RecordChangedNotice } from '../flow/RecordChanged';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
@@ -158,6 +159,10 @@ export const DocumentDetail: React.FC<{ record: StrainRecord }> = ({ record }) =
     if (stampStopped) setTechOpen(true);
   }, [stampStopped]);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // A document can't be licensed (TermsBuilder sends a document back here), but an agreement
+  // made on one before that, or by hand through the address, still relies on it: the same check
+  // a plant's page makes, so "Delete this record" is not offered while one exists.
+  const licensed = useLicenses().some((l) => l.recordId === record.id);
   const navigate = useNavigate();
   const removeFromDevice = () => {
     if (!window.confirm(t('app.doc.local.deleteConfirm'))) return;
@@ -530,7 +535,7 @@ export const DocumentDetail: React.FC<{ record: StrainRecord }> = ({ record }) =
               <DeleteRecord
                 doc
                 record={record}
-                licensed={false}
+                licensed={licensed}
                 namedBy={records.filter((x) => x.id !== record.id && aboutIdsOf(x).includes(record.id))}
                 open={deleteOpen}
                 onDeleted={() => void navigate('/records')}

@@ -20,7 +20,9 @@ export const firma = {
   'app.doc.firma.unreadable': '{name} porte une signature dans un format que ce site ne reconnaît pas.',
   'app.doc.firma.write': 'Écrire le nom et le numéro du signataire dans cet enregistrement',
   'app.doc.firma.writeHelp':
-    'Ajoute aux notes de cet enregistrement le nom du signataire, son CUIL ou CUIT, son organisation et les détails du certificat. Toute personne à qui vous donnez le lien de vérification peut les lire ; VeilCore ne le peut pas. Si la case reste décochée, rien n’est écrit au sujet de la signature.',
+    'Ajoute aux notes de cet enregistrement le nom du signataire, son CUIL ou CUIT, son organisation et les détails du certificat. Toute personne qui reçoit un lien de vérification incluant cet enregistrement peut les lire ; VeilCore ne le peut pas. Si la case reste décochée, rien n’est écrit au sujet de la signature.',
+  'app.doc.firma.noRoom':
+    'Tous les détails des signatures ne tiennent pas dans les notes de cet enregistrement. Raccourcissez vos notes ou décochez la case, puis scellez à nouveau.',
   'app.doc.firma.recordedPick': 'Choisissez le fichier ci-dessus pour le vérifier vous-même ici.',
   'app.doc.firma.again': 'Vérifié à nouveau ici, à partir du fichier :',
   'app.doc.firma.againSame': 'C’est ce qui avait été trouvé au scellement.',

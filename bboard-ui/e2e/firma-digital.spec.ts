@@ -115,7 +115,7 @@ test('firma electrónica: checked when picked, never shown from the notes, check
   await expect(page.locator('[data-firma-write]')).toHaveCount(1);
   await expect(writeSigner(page)).not.toBeChecked();
   await expect(page.locator('[data-firma-write-help]')).toContainText(
-    'Adds the signer’s name, CUIL or CUIT and organization, and the certificate’s details, to this record’s notes. Anyone you give the check link to can read them; VeilCore can’t.',
+    'Adds the signer’s name, CUIL or CUIT and organization, and the certificate’s details, to this record’s notes. Anyone given a check link that includes this record can read them; VeilCore can’t.',
   );
   await writeSigner(page).check();
   await seal(page, 'Informe 7 (test data)');

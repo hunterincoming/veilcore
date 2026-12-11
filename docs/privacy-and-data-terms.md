@@ -282,7 +282,8 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
   signatures; earlier backups for up to 181 days; copies others hold. A document's check link is
   such a copy: it carries the sealed fields (title, type, issuer, reference, date, file names and
   SHA-256, about, held by, notes) in the link itself (`veilcore/document-link.ts`), so it shows
-  them after the record is deleted, and its date too, since the registry keeps batch entries
+  them after the record is deleted, and its date too if it had one (its proof code was in a batch
+  before the delete), since the registry keeps batch entries
   (`GET /proof/:commitment`). Only a look-up by ID (`/verify/:id`) says "deleted by its holder".
 - **Correct**: a sealed record can't change; a correction is a new record pointing to it
   (`docs/corrections.md`).
