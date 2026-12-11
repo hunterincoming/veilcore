@@ -110,9 +110,8 @@ the code stands for. Now the file also carries:
 on npm from version 0.17.1, with provenance) checks every record in the file, opens password-locked files, and names
 the transaction that dates each batch. It was checked against a real backup made by the app,
 and the published package was checked again after release.
-Version 0.18.1 reports a document with sealed numbers (a certificate) as not matching: its
-fingerprint leaves out the field-set step (SPEC 4.5). The record is fine, and the evidence
-bundle's `verify.html` checks it; the fix belongs in veilcore-sdk.
+Version 0.18.1 reported a document with sealed numbers (a certificate) as not matching; from
+0.19.0 it checks out, as it does in the evidence bundle's `verify.html`.
 
 A passkey copy doesn't carry them: it lives on our registry, so it's no help if the registry
 is gone, and leaving them out keeps it small. The backup file is the thing to keep.
