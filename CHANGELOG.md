@@ -17,6 +17,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- The README is short enough to read in two screens: what VeilCore is, who it's for, how to try
+  it, a table of what is live where, how it works, the contracts on mainnet, the repositories,
+  security and license. The dated history, transactions, blocks, internal switch names and the
+  longer sections moved, unchanged in substance, to docs/where-it-stands.md.
+
 ## 10 Dec 2026: veilcore.org release `6417fec`
 
 - A grow batch can say what it was planted from and when: the planting date, seeds, cuttings or

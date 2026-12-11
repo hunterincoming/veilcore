@@ -1,6 +1,7 @@
 # VeilCore documentation
 
-Start with [design.md](design.md). The record format itself is specified in
+Start with [design.md](design.md). What has run where, with dates, transactions and blocks:
+[where-it-stands.md](where-it-stands.md). The record format itself is specified in
 [veilcore-sdk](https://github.com/hunterincoming/veilcore-sdk) (SPEC.md). Who builds and reviews
 VeilCore, and how: [agent-team.md](agent-team.md).
 
