@@ -453,6 +453,26 @@ export const de: Strings = {
   'm.postA.title': 'Live im Hauptnetz von Midnight',
   'm.postA.text':
     'Beide Smart Contracts sind im Hauptnetz von Midnight bereitgestellt. Der Beleg-Smart-Contract hat keinen Wartungsschlüssel: Niemand, auch wir nicht, kann ihn ändern.',
+  'm.postK.date': '10. Dez. 2026',
+  'm.postK.tag': 'Website',
+  'm.postK.title': 'Angaben zur Partie und eine strengere Signaturprüfung',
+  'm.postK.text':
+    'Eine Anbaucharge kann jetzt Pflanzmaterial und Pflanzdatum tragen, eine Charge oder Partie ihre Lizenznummer, für Argentiniens Hanfregeln. Alles freiwillig. Eine argentinische firma digital in einem versiegelten PDF wird jetzt an der signierten Fassung geprüft. „Neu beginnen“ und „VeilCore von diesem Gerät entfernen“ warten auf Ihre anderen Tabs. Seit dem 10. Dezember 2026 auf veilcore.org. Die neuen Felder sind im Hauptnetz noch nicht gelaufen.',
+  'm.postJ.date': '1. Dez. 2026',
+  'm.postJ.tag': 'Datenschutz',
+  'm.postJ.title': 'Zwei Datensätze unterscheiden sich. Die Zahlen bleiben verborgen.',
+  'm.postJ.text':
+    'Sie können jetzt belegen, dass sich zwei Ihrer Datensätze in mindestens einer festgelegten Zahl von Werten unterscheiden, ohne die Zahlen eines der beiden zu zeigen. Am 1. Dezember 2026 lief das zum ersten Mal im Hauptnetz von Midnight, mit zwei unserer eigenen Testdatensätze. Belegen, dass eine Korrektur nur einige Werte geändert hat, gibt es auf veilcore.org ebenfalls, aber im Hauptnetz ist es noch nicht gelaufen.',
+  'm.postI.date': '28. Nov. 2026',
+  'm.postI.tag': 'Lizenzen',
+  'm.postI.title': 'Eine Lizenz, von Anfang bis Ende',
+  'm.postI.text':
+    'Das Leben einer Lizenz, von der Aktivierung bis zum Widerruf, ist jetzt im Hauptnetz von Midnight gelaufen, mit erfundenen Testdatensätzen. Am 28. November 2026: aktiviert, eine Verpflichtung vorgeschlagen und angenommen, ein Bericht über Lizenzgebühren abgeschlossen, ein Paket für Kreditgeber mit dem kostenlosen Prüfprogramm geprüft, mit Zustimmung des Züchters an einen neuen Lizenznehmer weitergegeben, dann widerrufen. Am selben Tag prüften wir in der Rolle des Labors über einen Link, dass ein Lizenznehmer eine gültige Lizenz aus einem Datensatz hält, ohne zu sehen, welche.',
+  'm.postH.date': '18. Nov. 2026',
+  'm.postH.tag': 'Labore',
+  'm.postH.title': 'Das Labor signiert das Ergebnis selbst',
+  'm.postH.text':
+    'Ein Labor kann jetzt ein Ergebnis zu Ihrem Datensatz mit seinem eigenen Schlüssel signieren. Am 18. November 2026 lief das vollständig im Hauptnetz von Midnight, mit unserem eigenen Test-Laborschlüssel: ein Ergebnis signiert, wie von einem Fremden geprüft, verborgen gehalten, bis der Inhaber es teilte, eine Zahl daraus belegt, dann zurückgezogen. VeilCore erfasst, wer signiert hat; für das Ergebnis bürgt VeilCore nicht.',
   'm.postG.date': '16. Nov. 2026',
   'm.postG.tag': 'Datensätze',
   'm.postG.title': 'Eine Produktionskette, Schritt für Schritt',
@@ -682,7 +702,7 @@ export const de: Strings = {
   'm.for.3t': 'Material in den Händen eines Labors.',
   'm.for.4t': 'Laborergebnisse, zurück zu Ihnen.',
   'm.for.4p':
-    'Das Labor signiert Ihren Bericht und verschließt ihn so, dass nur Sie ihn öffnen können. Kein PDF liegt in irgendeinem Posteingang. Die verschlossene Datei wartet auf dem Server von VeilCore darauf, dass Sie sie öffnen, und wir haben ihren Schlüssel nicht. VeilCore erfasst, wer signiert hat; für das Ergebnis bürgt VeilCore nicht. Seit 16. Oktober. Im Hauptnetz noch nicht ausprobiert.',
+    'Das Labor signiert Ihren Bericht und verschließt ihn so, dass nur Sie ihn öffnen können. Kein PDF liegt in irgendeinem Posteingang. Die verschlossene Datei wartet auf dem Server von VeilCore darauf, dass Sie sie öffnen, und wir haben ihren Schlüssel nicht. VeilCore erfasst, wer signiert hat; für das Ergebnis bürgt VeilCore nicht. Seit dem 16. Oktober 2026 auf veilcore.org. Im Hauptnetz noch nicht ausprobiert.',
   'm.for.6t': 'Jemand verlangt einen Nachweis.',
   'm.for.6p':
     'Man schickt Ihnen einen Link. Sie tippen einmal, und die Seite der anderen Person prüft im Netzwerk, dass Sie den eigenen Schlüssel Ihres Datensatzes kontrollieren. Ihr Datensatz hat diesen Schlüssel beim Versiegeln benannt, deshalb lässt er sich nicht austauschen. Wer Sie sind oder wer die Pflanze gezüchtet hat, zeigt es nicht. Das funktioniert vorerst in einem Testnetz von Midnight.',

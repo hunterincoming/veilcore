@@ -454,6 +454,26 @@ export const fr: Strings = {
   'm.postA.title': 'En service sur le réseau principal de Midnight',
   'm.postA.text':
     'Les deux smart contracts sont déployés sur le réseau principal de Midnight. Le contrat des preuves d’un fait n’a pas de clé de maintenance : personne, nous compris, ne peut le modifier.',
+  'm.postK.date': '10 déc. 2026',
+  'm.postK.tag': 'Site web',
+  'm.postK.title': 'Les données du lot, et une vérification de signature plus stricte',
+  'm.postK.text':
+    'Un lot de culture peut maintenant porter son matériel et sa date de plantation, et un lot son numéro de licence, pour les règles argentines sur le chanvre. Tout est facultatif. Une firma digital argentine dans un PDF scellé est maintenant vérifiée sur la version signée. « Recommencer » et « Retirer VeilCore de cet appareil » attendent vos autres onglets. Sur veilcore.org depuis le 10 décembre 2026. Les nouveaux champs n’ont pas encore fonctionné sur le réseau principal.',
+  'm.postJ.date': '1 déc. 2026',
+  'm.postJ.tag': 'Confidentialité',
+  'm.postJ.title': 'Deux enregistrements diffèrent. Les chiffres restent cachés.',
+  'm.postJ.text':
+    'Vous pouvez maintenant prouver que deux de vos enregistrements diffèrent sur au moins un nombre fixé de valeurs, sans montrer les chiffres de l’un ou de l’autre. Cela a fonctionné pour la première fois sur le réseau principal de Midnight le 1er décembre 2026, avec deux de nos propres enregistrements de test. Prouver qu’une correction n’a changé que certaines valeurs est aussi sur veilcore.org, mais n’a pas encore fonctionné sur le réseau principal.',
+  'm.postI.date': '28 nov. 2026',
+  'm.postI.tag': 'Licences',
+  'm.postI.title': 'Une licence, du début à la fin',
+  'm.postI.text':
+    'La vie d’une licence, de l’activation à la révocation, a maintenant fonctionné sur le réseau principal de Midnight, avec des enregistrements de test inventés. Le 28 novembre 2026 : activée, une obligation proposée et acceptée, un rapport de redevances réglé, un dossier pour prêteur vérifié avec l’outil de vérification gratuit, transmise à un nouveau licencié avec l’accord de l’obtenteur, puis révoquée. Le même jour, dans le rôle du laboratoire, nous avons vérifié depuis un lien qu’un licencié détient une licence en cours issue d’un enregistrement, sans voir laquelle.',
+  'm.postH.date': '18 nov. 2026',
+  'm.postH.tag': 'Laboratoires',
+  'm.postH.title': 'Le laboratoire signe lui-même le résultat',
+  'm.postH.text':
+    'Un laboratoire peut maintenant signer un résultat sur votre enregistrement avec sa propre clé. Le 18 novembre 2026, cela a fonctionné de bout en bout sur le réseau principal de Midnight, avec notre propre clé de laboratoire de test : un résultat signé, vérifié comme le ferait un inconnu, gardé caché jusqu’à ce que le détenteur le partage, un nombre prouvé à partir de lui, puis retiré. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat.',
   'm.postG.date': '16 nov. 2026',
   'm.postG.tag': 'Enregistrements',
   'm.postG.title': 'Une chaîne de production, étape par étape',
@@ -685,7 +705,7 @@ export const fr: Strings = {
   'm.for.3t': 'Du matériel entre les mains d’un laboratoire.',
   'm.for.4t': 'Les résultats du laboratoire, renvoyés vers vous.',
   'm.for.4p':
-    'Le laboratoire signe votre rapport et le verrouille pour que vous seul puissiez l’ouvrir. Aucun PDF ne traîne dans une boîte de réception. Le fichier verrouillé attend sur le serveur de VeilCore que vous l’ouvriez, et nous n’avons pas sa clé. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat. Depuis le 16 octobre. Pas encore essayé sur le réseau principal.',
+    'Le laboratoire signe votre rapport et le verrouille pour que vous seul puissiez l’ouvrir. Aucun PDF ne traîne dans une boîte de réception. Le fichier verrouillé attend sur le serveur de VeilCore que vous l’ouvriez, et nous n’avons pas sa clé. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat. Sur veilcore.org depuis le 16 octobre 2026. Pas encore essayé sur le réseau principal.',
   'm.for.6t': 'Quelqu’un demande une preuve.',
   'm.for.6p':
     'On vous envoie un lien. Vous touchez une fois, et la page de votre interlocuteur vérifie sur le réseau que vous contrôlez la clé propre à votre enregistrement. Votre enregistrement a nommé cette clé au moment où il a été scellé : elle ne peut donc pas être remplacée. Cela ne dit rien de qui vous êtes ni de qui a obtenu la plante. Cela fonctionne pour l’instant sur un réseau de test de Midnight.',

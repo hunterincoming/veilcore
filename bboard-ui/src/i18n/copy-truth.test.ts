@@ -55,6 +55,7 @@ const appText = (src: string): string =>
 /** Whether a component shows these words, as a literal or through an app key. */
 const says = (src: string, words: string): boolean => appText(src).includes(words);
 import { type Lang } from './index';
+import { TWO_RECORD_CLAIMS_RUN_ON_MAINNET } from '../config/copy';
 import { networkOverlay, LANGUAGES } from './catalogs';
 import { ja, jaMainnet, jaTestchain } from './ja';
 import { animalRecordsEnabledFor, labResultsEnabledFor, labSigningEnabledFor } from '../config/network';
@@ -1070,7 +1071,8 @@ describe('round 3: what a page may claim', () => {
       expect(s['m.privacy.local.text']).toMatch(/A lab report reaches our server only when a lab sends it back to you/);
       expect(s['m.faq.4a']).toMatch(/deleted after 180 days/);
       expect(s['m.privacy.who.text']).toMatch(/deleted 180 days after they arrive/);
-      expect(s['m.for.4p']).toMatch(/Since 16 October\. Not yet tried on the main network\.$/);
+      // With the site and the year, like the table cell (outside audit, 10 Dec 2026).
+      expect(s['m.for.4p']).toMatch(/ On veilcore\.org since 16 October 2026\. Not yet tried on the main network\.$/);
       expect(
         offenders(s, /test site first|turned off for now|Not on this website yet: it's on the test site/i),
       ).toEqual([]);
@@ -1303,6 +1305,77 @@ describe('the updates', () => {
     expect(fs.readFileSync(path.join(docs, 'deployment-record-revision-4.md'), 'utf8')).toMatch(
       /\*\*Deployed:\*\* 8 October 2026/,
     );
+  });
+  it('the posts since 16 Nov say what ran on the main network, and only what the docs record', () => {
+    // UPDATES in night-parts.tsx: newest first, each linked to a document that exists, its
+    // date the same as the English post's.
+    const parts = fs.readFileSync(path.join(SRC, 'components/site/night-parts.tsx'), 'utf8');
+    const list = [...parts.matchAll(/\{ key: '(post\w+)', doc: '([^']+)', iso: '(\d{4}-\d{2}-\d{2})' \}/g)];
+    expect(list.slice(0, 5).map((m) => m[1])).toEqual(['postK', 'postJ', 'postI', 'postH', 'postG']);
+    const isos = list.map((m) => m[3]);
+    expect(isos).toEqual([...isos].sort().reverse());
+    const docs = path.resolve(SRC, '../../docs');
+    const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    for (const [, key, doc, iso] of list) {
+      expect(fs.existsSync(path.join(docs, doc)), doc).toBe(true);
+      const [y, m, d] = iso.split('-').map(Number);
+      expect(en[`m.${key}.date` as StringKey], key).toBe(`${d} ${month[m - 1]} ${y}`);
+    }
+    // Runs on mainnet, each recorded in docs/where-it-stands.md and switched on in config/copy.ts.
+    const stands = fs.readFileSync(path.join(docs, 'where-it-stands.md'), 'utf8');
+    const copy = fs.readFileSync(path.join(SRC, 'config/copy.ts'), 'utf8');
+    expect(en['m.postH.text']).toMatch(/On 18 November 2026 it ran end to end on Midnight's main network/);
+    expect(stands).toMatch(/On 18 November 2026 a lab key was\s+made there/);
+    expect(copy).toMatch(/export const LAB_SIGNING_RUN_ON_MAINNET = true;/);
+    expect(en['m.postI.text']).toMatch(
+      /has now run on Midnight's main network, with invented test records\. On 28 November 2026/,
+    );
+    expect(stands).toMatch(/On 28 November 2026 the rest of a license's life ran there too/);
+    expect(copy).toMatch(/export const HAND_ON_RUN_ON_MAINNET = true;/);
+    expect(copy).toMatch(/export const LICENSE_PROOF_RUN_ON_MAINNET = true;/);
+    expect(en['m.postJ.text']).toMatch(/It first ran on Midnight's main network on 1 December 2026/);
+    expect(stands).toMatch(/On 1 December 2026 two of\s+our own test records were proved different/);
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveDistinct).toBe(true);
+    // Not run on mainnet: said so (proveUnchanged has not run on mainnet).
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged).toBe(false);
+    expect(en['m.postJ.text']).toMatch(/correction changed only some values .*hasn't run on the main network yet\.$/);
+    expect(en['m.postK.text']).toMatch(
+      /On veilcore\.org since 10 December 2026\. The new fields haven't run on the main network yet\.$/,
+    );
+    const changelog = fs.readFileSync(path.resolve(SRC, '../../CHANGELOG.md'), 'utf8');
+    expect(changelog).toMatch(/^## 10 Dec 2026: veilcore\.org release `6417fec`$/m);
+    expect(changelog).toMatch(/Argentina's hemp rules[\s\S]*Not yet run on\s+mainnet \(docs\/document-chain\.md\)/);
+    // Every language keeps the "not yet on the main network" clause of the 1 Dec and 10 Dec posts.
+    const notYet: Record<Exclude<Lang, 'en'>, [RegExp, RegExp]> = {
+      de: [/im Hauptnetz ist es noch nicht gelaufen\.$/, /Die neuen Felder sind im Hauptnetz noch nicht gelaufen\.$/],
+      es: [
+        /aún no se ha ejecutado en la red principal\.$/,
+        /Los campos nuevos aún no se han ejecutado en la red principal\.$/,
+      ],
+      fr: [
+        /n’a pas encore fonctionné sur le réseau principal\.$/,
+        /Les nouveaux champs n’ont pas encore fonctionné sur le réseau principal\.$/,
+      ],
+      ja: [
+        /メインネットワークではまだ実行していません。$/,
+        /新しい項目は、メインネットワークではまだ実行していません。$/,
+      ],
+    };
+    for (const lang of ['de', 'fr', 'es', 'ja'] as const) {
+      const strings = LANGUAGES[lang].strings as Record<string, string>;
+      expect(strings['m.postJ.text'], lang).toMatch(notYet[lang][0]);
+      expect(strings['m.postK.text'], lang).toMatch(notYet[lang][1]);
+    }
+    // Every language has each new post, in its own words.
+    for (const lang of ['de', 'fr', 'es', 'ja'] as Lang[]) {
+      const strings = LANGUAGES[lang].strings as Record<string, string>;
+      for (const key of ['postH', 'postI', 'postJ', 'postK'])
+        for (const part of ['date', 'title', 'text']) {
+          const k = `m.${key}.${part}`;
+          expect(strings[k], `${lang} ${k}`).toBeTruthy();
+          expect(strings[k], `${lang} ${k}`).not.toBe(en[k as StringKey]);
+        }
+    }
   });
   it('the dated test-network posts stay history', () => {
     for (const k of DATED_POSTS) expect(en[k], k).not.toMatch(/not on the main network yet/);

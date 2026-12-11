@@ -17,6 +17,15 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- About, "Latest from the build": four new dated posts, so it no longer stops at 16 November.
+  Lab-signed results (18 Nov) and a license's life with a live-license check by link (28 Nov)
+  and two records proved different (1 Dec) each say they ran on Midnight's main network, as
+  docs/where-it-stands.md records. The 10 December release (Argentina's batch and lot fields, the
+  firma digital check of the signed version, Start over and Remove from this device waiting for
+  other tabs) says on veilcore.org, with the new fields not yet run on mainnet; so does proving
+  a correction changed only some values. All five languages.
+- Lab reports locked to you, the landing page's earlier paragraph: "On veilcore.org since
+  16 October 2026", in place of "Since 16 October" alone, like the table. All five languages.
 - Stale public facts an outside audit found, brought up to date. The published documents are
   now the SDK's text at commit `76f9a60`, byte for byte: main just after release 0.19.0 (on npm
   since 10 December 2026), with editorial fixes only (US spelling in SPEC 9.4, the integration

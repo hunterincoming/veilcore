@@ -407,6 +407,10 @@ export const PhotoCredits: React.FC<{ names: PhotoName[] }> = ({ names }) => {
  * first three show; the rest fold under "Older updates".
  */
 export const UPDATES: readonly { key: string; doc: string; iso: string }[] = [
+  { key: 'postK', doc: 'document-chain.md', iso: '2026-12-10' },
+  { key: 'postJ', doc: 'claims-screen.md', iso: '2026-12-01' },
+  { key: 'postI', doc: 'agreements-live.md', iso: '2026-11-28' },
+  { key: 'postH', doc: 'lab-mainnet-test.md', iso: '2026-11-18' },
   { key: 'postG', doc: 'document-chain.md', iso: '2026-11-16' },
   { key: 'postF', doc: 'device-only-records.md', iso: '2026-11-16' },
   { key: 'postE', doc: 'evidence-bundle.md', iso: '2026-11-02' },

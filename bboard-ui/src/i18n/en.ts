@@ -395,7 +395,7 @@ export const en = {
     "Send material with a lab code. The lab signs a receipt with its own key, so the record shows a second party. The receipt is a real signature, kept by VeilCore's registry, not on the chain. Terms such as no propagation are practice only in the web demo.",
   'm.for.4t': 'Lab results, back to you.',
   'm.for.4p':
-    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. Since 16 October. Not yet tried on the main network.",
+    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. On veilcore.org since 16 October 2026. Not yet tried on the main network.",
   'm.for.6t': 'Someone asks for proof.',
   'm.for.6p':
     "They send you a link. You tap once, and their page checks on the network that you control your record's own key. Your record named that key when it was sealed, so it can't be swapped. It says nothing about who you are or who bred the plant. This works on a Midnight test network for now.",
@@ -567,6 +567,29 @@ export const en = {
   'm.updates.follow': 'Follow',
   // Dated posts. Facts from docs/mainnet-completeness.md (R4, M2) and
   // docs/deployment-record-revision-4.md ("Mainnet deployment").
+  // postH to postK: CHANGELOG.md's release sections and docs/where-it-stands.md. Only the runs
+  // recorded there are called runs on the main network (lab signing 18 Nov, a license's life and
+  // a live-license proof 28 Nov, two records differ 1 Dec); the rest says on veilcore.org.
+  'm.postK.date': '10 Dec 2026',
+  'm.postK.tag': 'Website',
+  'm.postK.title': 'Lot details, and a stricter signature check',
+  'm.postK.text':
+    "A grow batch can now carry its planting material and date, and a batch or lot its license number, for Argentina's hemp rules. All optional. An Argentine firma digital in a sealed PDF is now checked on the signed version. Start over and “Remove VeilCore from this device” wait for your other tabs. On veilcore.org since 10 December 2026. The new fields haven't run on the main network yet.",
+  'm.postJ.date': '1 Dec 2026',
+  'm.postJ.tag': 'Privacy',
+  'm.postJ.title': 'Two records differ. The numbers stay hidden.',
+  'm.postJ.text':
+    "You can now prove two of your records differ in at least a set number of values, without showing either one's numbers. It first ran on Midnight's main network on 1 December 2026, with two of our own test records. Proving that a correction changed only some values is on veilcore.org too, but hasn't run on the main network yet.",
+  'm.postI.date': '28 Nov 2026',
+  'm.postI.tag': 'Licenses',
+  'm.postI.title': 'A license, start to finish',
+  'm.postI.text':
+    "A license's life, from activation to revocation, has now run on Midnight's main network, with invented test records. On 28 November 2026: activated, an obligation proposed and accepted, a royalty report settled, a lender pack checked with the free checker, handed on to a new licensee with the breeder's approval, then revoked. The same day, playing the lab, we checked from a link that a licensee holds a live license from a record, without seeing which one.",
+  'm.postH.date': '18 Nov 2026',
+  'm.postH.tag': 'Labs',
+  'm.postH.title': 'A lab signs the result itself',
+  'm.postH.text':
+    "A lab can now sign a result on your record with its own key. On 18 November 2026 it ran end to end on Midnight's main network, with our own test lab key: a result signed, checked as a stranger would, kept hidden until the holder shared it, a number proved from it, then withdrawn. VeilCore records who signed; it doesn't vouch for the result.",
   'm.postG.date': '16 Nov 2026',
   'm.postG.tag': 'Records',
   'm.postG.title': 'A production chain, step by step',
