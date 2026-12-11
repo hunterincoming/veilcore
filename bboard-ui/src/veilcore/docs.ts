@@ -8,8 +8,8 @@
 // whose 0.13.0 copies still named a personal address as the contact; the SDK fixed that
 // after the release, so the site now takes the files from that commit instead of waiting
 // for a package. To update: copy the three files from a newer SDK commit and change
-// DOCS_VERSION and DOCS_COMMIT together. A file taken from a later commit than the others
-// names it (EVIDENCE_COMMIT), so its "Source" link opens the text shown. The sanitiser is also narrower now: no inline
+// DOCS_VERSION and DOCS_COMMIT together. A file taken from another commit than the others
+// names it (`commit` below), so its "Source" link opens the text shown. The sanitiser is also narrower now: no inline
 // styles, ids, forms or inputs, which together allowed a full-page fake "re-enter your
 // key" overlay on the real origin.
 // SPDX-License-Identifier: Apache-2.0
@@ -20,21 +20,20 @@ import specMd from '../docs/SPEC.md?raw';
 import evidenceMd from '../docs/EVIDENCE.md?raw';
 import integratingMd from '../docs/INTEGRATING.md?raw';
 
-/** The SDK version (its package.json at DOCS_COMMIT) the documents were copied from. */
-export const DOCS_VERSION = '0.18.1';
+/**
+ * The SDK version (its package.json at DOCS_COMMIT) the documents were copied from: the release
+ * tagged v0.19.0, on npm since 10 December 2026. EVIDENCE.md is that commit's file byte for byte;
+ * SPEC.md is too, except two words in section 9.4 (rule 4 and the paragraph after it) spelled the
+ * US way, "licenses" for "licences", as this site's text must be (round6.test.ts); the same fix is
+ * sent to the SDK, and the next full update copies the file back byte for byte. Before this, the
+ * header said 0.18.1 at 3196c68 while SPEC.md was 5de1f97's.
+ */
+export const DOCS_VERSION = '0.19.0';
 
 /** The exact SDK commit the documents were copied from, so "Source" opens the same text. */
-export const DOCS_COMMIT = '3196c68e7b314076e332f7ffa812395fd714c34f';
+export const DOCS_COMMIT = '769e19d96d63e537e148c9c6d5b742b3ed7956e3';
 const REPO_BLOB = 'https://github.com/hunterincoming/veilcore-sdk/blob';
 export const REPO_VIEW = `${REPO_BLOB}/${DOCS_COMMIT}`;
-
-/**
- * The SDK commit EVIDENCE.md was copied from, when it is newer than DOCS_COMMIT. The November
- * 2026 revision (what is live where) is not in an SDK release yet, and the SPEC at that commit
- * has draft sections this site does not show, so only this one file moved. Set both back to one
- * commit at the next full update.
- */
-export const EVIDENCE_COMMIT = '0237dbd126ab2b981869a55d800c11c064fa61af';
 
 /** The commit one document was copied from, and where "Source" opens it. */
 export const commitOf = (d: { commit?: string }): string => d.commit ?? DOCS_COMMIT;
@@ -51,11 +50,13 @@ export const DOCS: Record<string, { file: string; md: string; title: string; blu
   evidence: {
     file: 'EVIDENCE.md',
     md: evidenceMd,
-    commit: EVIDENCE_COMMIT,
     title: 'Records in evidence',
     blurb:
       'For counsel. What a party can establish, how it is authenticated under US law in detail, a sketch of four other jurisdictions, and — at length — what it does not prove.',
   },
+  // INTEGRATING.md is the same commit's text except one line of the sample: the anchor's network
+  // is a placeholder with a two-line comment here, not 'undeployed' (30aea42, 22 Nov 2026). The
+  // SDK's copy doesn't have that change yet; send it there, then copy the file back byte for byte.
   integrate: {
     file: 'INTEGRATING.md',
     md: integratingMd,

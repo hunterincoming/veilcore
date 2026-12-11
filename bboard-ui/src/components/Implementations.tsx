@@ -4,13 +4,21 @@
 // languages; it does not show that someone else could implement the format from the
 // document alone, and this page says so. It is also the page a body evaluating the
 // format will look for: what exists, how it is checked, and how to add an implementation.
-// The vector counts are those of the published package, veilcore-records 0.18.1 on npm, counted by
-// running its own suite on 30 November 2026 (node conformance/run.mjs, and run-cli.mjs with
-// conformance/impl.py: 181 passed each): 100 for the record format, 1 for the report pairing
-// (SPEC 3.7), 20 for records that name their own key (SPEC 3.6.1), 30 for the animal profile and 30
-// for the strain and line profile. The SDK's main branch has more since (document records, lab
-// results); they are in no npm release yet, so the page says so and gives no number for them.
-// Change the numbers here only with a run of the release they are about.
+// The vector counts are those of the published package, veilcore-records 0.19.0 on npm (10 December
+// 2026, gitHead 769e19d), counted by running the suite in its npm tarball on 10 December 2026:
+// node conformance/run.mjs, 519 passed; run-cli.mjs with conformance/impl.py, 450 passed (the
+// standard-input runner doesn't send the 69 contract and settlement vectors); and
+// conformance/signoffs-v1.json, 227, which no implementation in the package runs and this site's
+// veilcore/signoffs.test.ts does (its fixture is that file, byte for byte). 746 in all: 129 for the
+// record format (100, 1 for the report pairing of SPEC 3.7, 28 for records that name their own key,
+// SPEC 3.6.1), 30 animal, 30 strain and line, 36 document, 41 record ids and white space in the
+// profiles, 184 lab results (SPEC 11.12), 50 several contracts (SPEC 9.4), 19 settled on chain
+// (SPEC 11.10), 227 named sign-offs (SPEC 11.13). Rust (veilcore-rs main, 838949c, pinned to SDK
+// commit 5bc41f0, whose vectors are 0.19.0's but for the sign-offs): 388 over the runner with
+// --without-animal-profile --without-strain-profile, run against 0.19.0's files on 10 December
+// 2026, and the 50 contract vectors in its own tests. The page names the release and its date, so
+// the numbers stay true of it after the next one. Change them only with a run of the release they
+// are about.
 //
 // SPDX-License-Identifier: Apache-2.0
 
@@ -87,14 +95,18 @@ export const Implementations: React.FC = () => (
         Three implementations, one author, one shared test suite.
       </Typography>
       <Typography variant="h6" sx={{ color: 'text.secondary', maxWidth: 620, fontWeight: 400, lineHeight: 1.6 }}>
-        TypeScript, Python and Rust, all written by the same author. The published suite has 181 test vectors: 121 for
-        the record format (100 for the format itself, 1 for the report pairing and 20 for records that name their own
-        key), 30 for the animal profile and 30 for the strain and line profile. TypeScript and Python pass all 181. Rust
-        passes the 121 and computes the fingerprints of the 10 animal and strain records; it does not check the two
-        profiles’ 50 refusals. The edge cases we know of where they can still differ (characters added to Unicode since
-        2021, very deep nesting, duplicate keys) are listed in our public notes and being fixed in the spec. That shows
-        the rules hold across three languages. It does not yet show that someone else could implement the format from
-        the document alone: an implementation by someone else is still the missing test.
+        TypeScript, Python and Rust, all written by the same author. In veilcore-records 0.19.0 (10 December 2026) the
+        published suite has 746 test vectors: 129 for the record format (100 for the format itself, 1 for the report
+        pairing and 28 for records that name their own key); 137 for the profiles (30 animal, 30 strain and line, 36
+        document, and 41 for record IDs and white space); 184 for lab results; 69 for reading the chain (50 for choosing
+        among several contracts, 19 for payments settled on chain); and 227 for named sign-offs, a draft. TypeScript
+        passes the 519 its own runner checks; no implementation in the package offers sign-offs yet, and this site’s own
+        code passes those 227. Python passes the 450 the standard-input runner sends. Rust passes 388 of those and the
+        50 contract vectors in its own tests; it computes the animal and strain records’ fingerprints but does not check
+        those two profiles’ own rules (62 vectors). The edge cases we know of where they can still differ (characters
+        added to Unicode since 2021, very deep nesting, duplicate keys) are listed in our public notes and being fixed
+        in the spec. That shows the rules hold across three languages. It does not yet show that someone else could
+        implement the format from the document alone: an implementation by someone else is still the missing test.
       </Typography>
     </Box>
 
@@ -104,7 +116,7 @@ export const Implementations: React.FC = () => (
         lang="TypeScript"
         who="the same author as the other two"
         deps="none"
-        note="The reference implementation. Commitments, canonical serialization, batch inclusion proofs, attester signatures, corrections, challenges and registry resolution. Runs in a browser and in Node with separate entry points, so a frontend build pulls in nothing it cannot use. Version 0.18.1 on npm passes all 181 vectors."
+        note="The reference implementation. Commitments, canonical serialization, batch inclusion proofs, attester signatures, corrections, challenges and registry resolution. Runs in a browser and in Node with separate entry points, so a frontend build pulls in nothing it cannot use. Each release runs the suite before it is published; 0.19.0 passes all 519 vectors its runner checks."
         href="https://github.com/hunterincoming/veilcore-sdk"
         hrefLabel="View the repository"
       />
@@ -122,7 +134,7 @@ export const Implementations: React.FC = () => (
         lang="Rust"
         who="the same author, from the specification"
         deps="SHA-256, a JSON parser, Unicode normalization"
-        note="A third implementation in a language with different string handling, different number formatting, and different map ordering, the three places where a serialization specification usually breaks. The 3 October differential test found it disagreeing too, including on the last digit of some numbers; fixed in veilcore-rs 0.2.0. It passes the 121 record-format vectors and computes the 10 animal and strain records' fingerprints; the profiles' own checks are left to the other two."
+        note="A third implementation in a language with different string handling, different number formatting, and different map ordering, the three places where a serialization specification usually breaks. The 3 October differential test found it disagreeing too, including on the last digit of some numbers; fixed in veilcore-rs 0.2.0. It passes 438: the 129 record-format vectors, the document profile's 65, the 184 for lab results and the 50 for several contracts, and it computes the 10 animal and strain records' fingerprints; those two profiles' own checks are left to the other two."
         href="https://github.com/hunterincoming/veilcore-rs"
         hrefLabel="View the repository"
       />
@@ -136,7 +148,7 @@ export const Implementations: React.FC = () => (
         variant="h3"
         sx={{ fontSize: { xs: 26, md: 34 }, mb: 3, maxWidth: 720, lineHeight: 1.2, letterSpacing: '-0.02em' }}
       >
-        A hundred and eighty-one vectors, and one program written to fail them.
+        Seven hundred and forty-six vectors, and one program written to fail them.
       </Typography>
 
       <Stack spacing={2.5} sx={{ maxWidth: 680 }}>
@@ -146,8 +158,9 @@ export const Implementations: React.FC = () => (
           computation across a range of record shapes, including the requirement that changing where a record is
           anchored must not change the record. Since 3 October they also cover the number and surrogate rules the
           differential test exposed, and since then what an implementation must refuse, records that name their own key,
-          and the animal and strain profiles. Since version 0.18.1, vectors for document records and lab results have
-          been added on the SDK&apos;s main branch; they are not in an npm release yet.
+          and the animal and strain profiles. Version 0.19.0 added vectors for document records, record IDs and white
+          space, lab results, choosing among several contracts, payments settled on chain and named sign-offs, and eight
+          more for records that name their own key.
         </Typography>
         <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8, fontSize: 16 }}>
           To show the suite can fail, the repository also contains a deliberately incorrect implementation. It uses

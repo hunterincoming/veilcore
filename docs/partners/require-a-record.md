@@ -113,8 +113,9 @@ not checked, and you check it later (on veilcore.org/partners, or with the comma
   veilcore.org stop working. Records can still be checked from their **evidence bundles**:
   each one checks offline, and the format is open (see "Checking without VeilCore" below).
   Ask for evidence bundles if your program must not depend on VeilCore being there.
-- **Not on npm yet.** Build the kit from the VeilCore repository and serve the field's
-  file from your own site (Part 2).
+- **The kit isn't on npm.** Build it from the VeilCore repository and serve the field's
+  file from your own site (Part 2). The record library, veilcore-records, is on npm; this
+  kit is not.
 
 ### Sample policy wording
 
@@ -154,9 +155,9 @@ In this part a record's proof code is called by its technical name, its **finger
 (`recordFingerprint`, `fp=` in a link); the site, the field and the command's sentences call
 it the proof code.
 
-Status, 15 October 2026: the kit is in `partner-kit/record-check` of the VeilCore
-repository. It is **not on npm yet**; until it is, build it there (`npm run build`) and
-copy the files below.
+The kit is in `partner-kit/record-check` of the VeilCore repository. The kit isn't on npm
+(the record library, veilcore-records, is): build it there (`npm run build`) and copy the
+files below.
 
 ### The form field
 

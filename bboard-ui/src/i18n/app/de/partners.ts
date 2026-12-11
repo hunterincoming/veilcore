@@ -60,7 +60,7 @@ export const partners = {
   'app.partners.form.csp':
     'Ihre Content Security Policy braucht script-src für den Ort, von dem Sie die Datei ausliefern, und connect-src für das Register. Keine Ausnahmen für Styles, Bilder oder Frames; es funktioniert mit Trusted Types. Keine Cookies, kein Speicher, kein Tracking.',
   'app.partners.form.status':
-    'Noch nicht auf npm: Bauen Sie es aus partner-kit/record-check im VeilCore-Repository und liefern Sie die Datei von Ihrer Website aus.',
+    'Dieses Feld ist nicht auf npm: Bauen Sie es aus partner-kit/record-check im VeilCore-Repository und liefern Sie die Datei von Ihrer Website aus.',
   'app.partners.facts.title': 'Bevor Sie sich darauf verlassen',
   'app.partners.facts.cost': 'Kosten',
   'app.partners.facts.cost.d':
@@ -76,9 +76,9 @@ export const partners = {
   'app.partners.facts.gone': 'Wenn VeilCore aufhört',
   'app.partners.facts.gone.d':
     'Das Feld und die Prüfseiten auf veilcore.org funktionieren dann nicht mehr. Datensätze lassen sich weiterhin über ihre Nachweispakete prüfen, die offline gegen ein offenes Format geprüft werden. Verlangen Sie Nachweispakete, wenn Ihr Programm nicht von VeilCore abhängen darf.',
-  'app.partners.facts.npm': 'Noch nicht auf npm',
+  'app.partners.facts.npm': 'Das Kit ist nicht auf npm',
   'app.partners.facts.npm.d':
-    'Bauen Sie das Kit aus dem VeilCore-Repository und liefern Sie die Datei des Feldes von Ihrer Website aus.',
+    'Bauen Sie es aus dem VeilCore-Repository und liefern Sie die Datei des Feldes von Ihrer Website aus. Die Datensatz-Bibliothek veilcore-records ist auf npm, dieses Kit nicht.',
   'app.partners.policy.title': 'Beispieltext für Ihre Regeln',
   'app.partners.policy.note': 'Beispieltext, keine Rechtsberatung. Passen Sie ihn an Ihre eigenen Regeln an.',
   'app.partners.policy.1':

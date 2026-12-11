@@ -482,7 +482,7 @@ export const de: Strings = {
   'm.postB.tag': 'Register',
   'm.postB.title': 'Erster Stapel auch auf Bitcoin datiert',
   'm.postB.text':
-    'Die ersten Stapel des Registers wurden von Hand im Hauptnetz von Midnight verankert. Bei einem davon, mit fünf unserer eigenen Testdatensätze, ist die Wurzel zusätzlich auf Bitcoin gestempelt, in Block 971004. Am 15. Oktober mit zwei Block-Explorern geprüft: Der Stempel führt zu den Bitcoin-Blöcken 971004 und 971005. Eine Prüfung mit dem offiziellen OpenTimestamps-Werkzeug und einem vollständigen Bitcoin-Knoten steht noch aus.',
+    'Die ersten Stapel des Registers wurden von Hand im Hauptnetz von Midnight verankert. Bei einem davon, mit fünf unserer eigenen Testdatensätze, ist die Wurzel zusätzlich auf Bitcoin gestempelt, in Block 971004. Am 15. Oktober mit zwei Block-Explorern geprüft: Der Stempel führt zu den Bitcoin-Blöcken 971004 und 971005. Mit dem offiziellen OpenTimestamps-Werkzeug und einem vollständigen Bitcoin-Knoten haben wir ihn nicht geprüft.',
   'm.founders.lede':
     'VeilCore ist ein Datensatzformat für Beweiszwecke, für pflanzliche, tierische und mikrobielle Genetik. Es belegt, dass Sie einen Datensatz Ihres Materials spätestens zu einem bestimmten Datum hatten, ohne dass Sie Ihre genetischen Daten herausgeben.',
   'm.live.label': 'Was wo läuft',
@@ -507,8 +507,8 @@ export const de: Strings = {
     'Ja. Das Labor signiert mit seinem eigenen Schlüssel. Das Register von VeilCore bewahrt die Bestätigung auf, nicht die Chain.',
   'm.live.lab.test': 'Ja, auf die gleiche Weise.',
   'm.live.results.t': 'Laborberichte, die nur Sie öffnen können',
-  'm.live.results.main': 'Ja. Neu und noch in der Erprobung.',
-  'm.live.results.test': 'Ja. Neu und noch in der Erprobung.',
+  'm.live.results.main': 'Ja, seit 16. Oktober. Im Hauptnetz noch nicht ausprobiert.',
+  'm.live.results.test': 'Ja.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.
   'm.live.signed.t': 'Zahlen und Ergebnisse, die ein Labor signiert',
@@ -726,6 +726,7 @@ export const de: Strings = {
   'm.claims.4t': 'Eine Korrektur ließ den Rest unberührt.',
   'm.claims.4p':
     'Nachdem Sie einen Datensatz korrigiert haben, beweisen Sie, dass die Werte, die Sie nicht angefasst haben, unverändert sind.',
+  'm.claims.4n': 'Im Hauptnetz von Midnight noch nicht ausgeführt.',
   'm.claims.5t': 'Ein Labor hat die Werte signiert.',
   'm.claims.5p':
     'Der Beleg nennt den Schlüssel, der den Datensatz signiert hat. Es geht also um Werte, die dieser Schlüssel signiert hat, nicht nur um Zahlen, die Sie eingegeben haben. Ob der Schlüssel zu einem Labor gehört, dem Sie vertrauen, entscheiden Sie.',
@@ -797,7 +798,7 @@ export const de: Strings = {
   'm.addr.explorer': 'Auf midnightexplorer.com nachschlagen (betrieben von TexLabs) →',
   'm.live.btc.t': 'Auch ein Datumsstempel auf Bitcoin',
   'm.live.btc.main':
-    'Ja, jeder versiegelte Stapel. Der erste kam am 11. Oktober in Block 971004 und wurde am 15. Oktober mit zwei Block-Explorern geprüft. Eine Prüfung mit dem offiziellen Werkzeug und einem vollständigen Knoten steht noch aus.',
+    'Ja, jeder versiegelte Stapel. Der erste kam am 11. Oktober in Block 971004 und wurde am 15. Oktober mit zwei Block-Explorern geprüft. Mit dem offiziellen Werkzeug und einem vollständigen Knoten haben wir ihn nicht geprüft.',
   'm.contact.1t': 'Züchter und Labore',
   'm.contact.1p':
     'Probieren Sie es mit erfundenen Datensätzen aus und sagen Sie uns dann, was es für Ihre echten bräuchte.',
@@ -838,10 +839,10 @@ export const de: Strings = {
     'Um den Prüfcode eines Datensatzes neu zu berechnen, braucht es nur SHA-256 und die offene Spezifikation. Sein Einschlussnachweis verbindet diesen Prüfcode mit einem Code des Stapels, der auf Midnight verankert ist, und die Transaktion, die ihn verankert hat, liefert das Datum des Stapels. Die verify.html im Beweispaket rechnet das offline nach und nennt die Transaktion und den Code des Stapels, die nachzuschlagen sind. Die Prüfseite schlägt diese Transaktion selbst auf Midnight nach, wenn sie Midnight erreicht; sonst sagt sie, dass das Datum die Angabe unseres Registers ist, und Sie können es in einem Midnight-Explorer nachschlagen. Datensätze, die seit dem 14. Oktober versiegelt wurden, benennen ihren eigenen Schlüssel; ihre Prüfung braucht deshalb auch Abschnitt 3.6.1, in der Spezifikation auf dieser Website und im SDK ab 0.16.0. Wer auf dieser Website einen Datensatz über seine Kennung nachschlägt, nutzt dafür unseren Server.',
   'm.tech.impl.t': 'Eine Spezifikation, drei Implementierungen',
   'm.tech.impl.p':
-    'Dauerhaft kostenlos zu implementieren. TypeScript, Python und Rust stimmen bei allen 121 Testvektoren des Datensatzformats auf GitHub überein, und jeder kann sie ausführen. Ein Autor hat alle drei geschrieben, und die TypeScript-Version ist auf npm als 0.18.1. Eine Implementierung von jemand anderem ist der Test, den wir uns am meisten wünschen.',
+    'Dauerhaft kostenlos zu implementieren. TypeScript, Python und Rust stimmen bei allen 129 Testvektoren des Datensatzformats auf GitHub überein, und jeder kann sie ausführen. Ein Autor hat alle drei geschrieben, und die TypeScript-Version ist auf npm als veilcore-records. Eine Implementierung von jemand anderem ist der Test, den wir uns am meisten wünschen.',
   'm.tech.btc.t': 'Der Bitcoin-Stempel',
   'm.tech.btc.p':
-    'Unser Register stempelt den Code jedes versiegelten Stapels mit OpenTimestamps auf Bitcoin. Der erste kam am 11. Oktober in Bitcoin-Block 971004. Am 15. Oktober mit zwei Block-Explorern geprüft: Der Stempel führt zu den Bitcoin-Blöcken 971004 und 971005. Eine Prüfung mit dem offiziellen OpenTimestamps-Werkzeug und einem vollständigen Bitcoin-Knoten steht noch aus. Die Stempeldatei ist die .ots-Datei des Stapels: „Bitcoin-Stempeldatei herunterladen“ auf der Seite der Pflanze. Das Register der Test-Website stempelt nicht auf Bitcoin.',
+    'Unser Register stempelt den Code jedes versiegelten Stapels mit OpenTimestamps auf Bitcoin. Der erste kam am 11. Oktober in Bitcoin-Block 971004. Am 15. Oktober mit zwei Block-Explorern geprüft: Der Stempel führt zu den Bitcoin-Blöcken 971004 und 971005. Mit dem offiziellen OpenTimestamps-Werkzeug und einem vollständigen Bitcoin-Knoten haben wir ihn nicht geprüft. Die Stempeldatei ist die .ots-Datei des Stapels: „Bitcoin-Stempeldatei herunterladen“ auf der Seite der Pflanze. Das Register der Test-Website stempelt nicht auf Bitcoin.',
   'm.tech.dna.t': 'Kopplung von Berichten und Laborsignaturen',
   'm.tech.dna.p':
     'Läuft die Kopplung eines DNA-Berichts über den VeilCore-Smart-Contract auf Midnight, wird sie datiert: Sie zeigt, dass, wer den Datensatz zu diesem Datum kontrollierte, diesen Bericht oder seinen SHA-256 bis dahin hatte. Was auf die Chain kommt, ist an den Datensatz gebunden und verbirgt den Bericht, sodass niemand die Kopplung auf seinen eigenen Datensatz kopieren kann. Die Signatur eines Labors auf einem verschlossenen Bericht umfasst genau diese Datei und den Datensatz, um den es geht.',

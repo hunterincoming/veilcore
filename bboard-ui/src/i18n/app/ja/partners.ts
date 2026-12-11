@@ -60,7 +60,7 @@ export const partners = {
   'app.partners.form.csp':
     'コンテンツセキュリティポリシーには、ファイルを配信する場所へのscript-srcと、レジストリへのconnect-srcが必要です。スタイル、画像、フレームの例外は不要で、Trusted Typesでも動きます。Cookie、ストレージ、トラッキングは使いません。',
   'app.partners.form.status':
-    'まだnpmにはありません。VeilCoreのリポジトリのpartner-kit/record-checkからビルドし、あなたのサイトからファイルを配信してください。',
+    'この入力欄はnpmにはありません。VeilCoreのリポジトリのpartner-kit/record-checkからビルドし、あなたのサイトからファイルを配信してください。',
   'app.partners.facts.title': '頼る前に',
   'app.partners.facts.cost': '費用',
   'app.partners.facts.cost.d':
@@ -76,9 +76,9 @@ export const partners = {
   'app.partners.facts.gone': 'VeilCoreが終了した場合',
   'app.partners.facts.gone.d':
     '入力欄とveilcore.orgの確認ページは動かなくなります。記録は証拠バンドルから引き続き確認でき、証拠バンドルは公開の形式に照らしてオフラインで確認できます。プログラムがVeilCoreに依存してはならない場合は、証拠バンドルの提出を求めてください。',
-  'app.partners.facts.npm': 'まだnpmにはありません',
+  'app.partners.facts.npm': 'このキットはnpmにはありません',
   'app.partners.facts.npm.d':
-    'VeilCoreのリポジトリからキットをビルドし、入力欄のファイルをあなたのサイトから配信してください。',
+    'VeilCoreのリポジトリからキットをビルドし、入力欄のファイルをあなたのサイトから配信してください。記録ライブラリのveilcore-recordsはnpmにありますが、このキットはありません。',
   'app.partners.policy.title': '規定の文例',
   'app.partners.policy.note': '文例であり、法的助言ではありません。ご自身の規則に合わせて変えてください。',
   'app.partners.policy.1':

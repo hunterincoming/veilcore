@@ -478,7 +478,7 @@ export const es: Strings = {
   'm.postB.tag': 'Servidor de registros',
   'm.postB.title': 'Primer lote fechado también en Bitcoin',
   'm.postB.text':
-    'Los primeros lotes del servidor de registros se anclaron a mano en la red principal de Midnight. Uno de ellos, con cinco de nuestros propios registros de prueba, también tiene su raíz sellada en Bitcoin, en el bloque 971004. Comprobado el 15 de octubre con dos exploradores de bloques: el sello lleva a los bloques 971004 y 971005 de Bitcoin. Aún falta comprobarlo con la herramienta oficial de OpenTimestamps y un nodo completo de Bitcoin.',
+    'Los primeros lotes del servidor de registros se anclaron a mano en la red principal de Midnight. Uno de ellos, con cinco de nuestros propios registros de prueba, también tiene su raíz sellada en Bitcoin, en el bloque 971004. Comprobado el 15 de octubre con dos exploradores de bloques: el sello lleva a los bloques 971004 y 971005 de Bitcoin. No lo hemos comprobado con la herramienta oficial de OpenTimestamps y un nodo completo de Bitcoin.',
   'm.founders.lede':
     'VeilCore es un formato de registro probatorio para genética vegetal, animal y microbiana. Aporta pruebas de que usted ya tenía un registro de su material a una fecha determinada, sin entregar sus datos genéticos.',
   'm.live.label': 'Qué funciona dónde',
@@ -503,8 +503,8 @@ export const es: Strings = {
     'Sí. El laboratorio firma con su propia clave. El servidor de registros de VeilCore guarda el acuse, no la cadena.',
   'm.live.lab.test': 'Sí, de la misma forma.',
   'm.live.results.t': 'Informes de laboratorio que solo usted abre',
-  'm.live.results.main': 'Sí. Nuevo, todavía en pruebas.',
-  'm.live.results.test': 'Sí. Nuevo, todavía en pruebas.',
+  'm.live.results.main': 'Sí, desde el 16 de octubre. Aún no se ha probado en la red principal.',
+  'm.live.results.test': 'Sí.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.
   'm.live.signed.t': 'Números y resultados que firma un laboratorio',
@@ -618,7 +618,7 @@ export const es: Strings = {
     'Su dispositivo calcula un código a partir del registro. Solo ese código se fecha, en Midnight, y nadie puede deducir de él lo que escribió.',
   'm.home2.s2t': '2. Séllelo.',
   'm.home2.s1p':
-    'Qué es y de dónde viene. Su dispositivo lo cierra antes de enviarlo: con nuestro código web publicado, no podemos leerlo.',
+    'Qué es y de dónde viene. Su dispositivo lo cifra antes de enviarlo: con nuestro código web publicado, no podemos leerlo.',
   'm.home2.s1t': '1. Anótelo.',
   'm.home2.stepsTitle': 'Cómo funciona, en tres pasos',
   'm.home2.lede':
@@ -679,7 +679,7 @@ export const es: Strings = {
   'm.for.3t': 'Material en manos de un laboratorio.',
   'm.for.4t': 'Resultados de laboratorio, de vuelta a usted.',
   'm.for.4p':
-    'El laboratorio firma su informe y lo cierra para que solo usted pueda abrirlo. Ningún PDF queda en la bandeja de entrada de nadie. El archivo cifrado espera en el servidor de VeilCore a que usted lo abra, y nosotros no tenemos su clave. VeilCore anota quién firmó; no responde por el resultado. Nuevo, y todavía en pruebas.',
+    'El laboratorio firma su informe y lo cifra para que solo usted pueda abrirlo. Ningún PDF queda en la bandeja de entrada de nadie. El archivo cifrado espera en el servidor de VeilCore a que usted lo abra, y nosotros no tenemos su clave. VeilCore anota quién firmó; no responde por el resultado. Nuevo, y todavía en pruebas.',
   'm.for.6t': 'Alguien le pide una prueba.',
   'm.for.6p':
     'Le envían un enlace. Usted toca una vez, y la página de la otra persona comprueba en la red que usted controla la clave propia de su registro. Su registro nombró esa clave al sellarse, así que no se puede cambiar por otra. No dice nada sobre quién es usted ni sobre quién obtuvo la planta. Por ahora esto funciona en una red de pruebas de Midnight.',
@@ -721,6 +721,7 @@ export const es: Strings = {
     'En al menos un número fijado de valores de marcadores. Cuáles difieren sigue siendo privado. Si eso hace distinta a una variedad lo decide el examinador, no nosotros.',
   'm.claims.4t': 'Una corrección dejó el resto intacto.',
   'm.claims.4p': 'Después de corregir un registro, pruebe que los valores que no tocó no cambiaron.',
+  'm.claims.4n': 'Aún no se ha usado en la red principal de Midnight.',
   'm.claims.5t': 'Un laboratorio firmó los valores.',
   'm.claims.5p':
     'La afirmación nombra la clave que firmó el registro, así que trata de valores que esa clave firmó, no solo de números que usted escribió. Si la clave es de un laboratorio en el que confía, lo decide usted.',
@@ -792,7 +793,7 @@ export const es: Strings = {
   'm.addr.explorer': 'Consúltelos en midnightexplorer.com (gestionado por TexLabs) →',
   'm.live.btc.t': 'También un sello de fecha en Bitcoin',
   'm.live.btc.main':
-    'Sí, cada lote sellado. El primero entró en el bloque 971004 el 11 de octubre y se comprobó con dos exploradores de bloques el 15 de octubre. Aún falta comprobarlo con la herramienta oficial y un nodo completo.',
+    'Sí, cada lote sellado. El primero entró en el bloque 971004 el 11 de octubre y se comprobó con dos exploradores de bloques el 15 de octubre. No lo hemos comprobado con la herramienta oficial y un nodo completo.',
   'm.contact.1t': 'Obtentores y laboratorios',
   'm.contact.1p': 'Pruébelo con registros inventados y luego díganos qué necesitaría para sus registros reales.',
   'm.contact.2t': 'Certificadores de semillas, examinadores y organismos de derechos',
@@ -831,10 +832,10 @@ export const es: Strings = {
     'Recalcular el código de prueba de un registro solo requiere SHA-256 y la especificación abierta. Su prueba de inclusión une ese código de prueba con la raíz de un lote anclado en Midnight, y la transacción que lo ancló da la fecha del lote. El verify.html del paquete de evidencia rehace ese cálculo sin conexión y nombra la transacción y la raíz del lote que hay que buscar. La página de comprobación consulta esa transacción en Midnight por sí misma cuando puede llegar a Midnight; si no, dice que la fecha es la que informa nuestro servidor de registros, y usted puede buscarla en un explorador de Midnight. Los registros sellados desde el 14 de octubre nombran su propia clave, así que comprobarlos también requiere la sección 3.6.1, en la especificación de este sitio y en el SDK 0.16.0 y posteriores. Buscar un registro por su identificador en este sitio usa nuestro servidor.',
   'm.tech.impl.t': 'Una especificación, tres implementaciones',
   'm.tech.impl.p':
-    'Libre de implementar, para siempre. TypeScript, Python y Rust coinciden en los 121 vectores de prueba del formato de registro en GitHub, y cualquiera puede ejecutarlos. Un mismo autor escribió las tres, y la de TypeScript está en npm como 0.18.1. Una escrita por otra persona es la prueba que más deseamos.',
+    'Libre de implementar, para siempre. TypeScript, Python y Rust coinciden en los 129 vectores de prueba del formato de registro en GitHub, y cualquiera puede ejecutarlos. Un mismo autor escribió las tres, y la de TypeScript está en npm como veilcore-records. Una escrita por otra persona es la prueba que más deseamos.',
   'm.tech.btc.t': 'El sello de Bitcoin',
   'm.tech.btc.p':
-    'Nuestro servidor de registros sella en Bitcoin el código de cada lote sellado, con OpenTimestamps. El primero entró en el bloque 971004 de Bitcoin el 11 de octubre. Comprobado el 15 de octubre con dos exploradores de bloques: el sello lleva a los bloques 971004 y 971005 de Bitcoin. Aún falta comprobarlo con la herramienta oficial de OpenTimestamps y un nodo completo de Bitcoin. El archivo de sello es el archivo .ots del lote: «Descargar el archivo de sello de Bitcoin», en la página de la planta. El servidor de registros del sitio de prueba no sella en Bitcoin.',
+    'Nuestro servidor de registros sella en Bitcoin el código de cada lote sellado, con OpenTimestamps. El primero entró en el bloque 971004 de Bitcoin el 11 de octubre. Comprobado el 15 de octubre con dos exploradores de bloques: el sello lleva a los bloques 971004 y 971005 de Bitcoin. No lo hemos comprobado con la herramienta oficial de OpenTimestamps y un nodo completo de Bitcoin. El archivo de sello es el archivo .ots del lote: «Descargar el archivo de sello de Bitcoin», en la página de la planta. El servidor de registros del sitio de prueba no sella en Bitcoin.',
   'm.tech.dna.t': 'Vinculación de informes y firmas de laboratorio',
   'm.tech.dna.p':
     'Cuando la vinculación de un informe de ADN pasa por el contrato de VeilCore en Midnight, queda fechada: muestra que quien controlaba el registro en esa fecha tenía ese informe, o su SHA-256, para entonces. Lo que va a la cadena está atado al registro y oculta el informe, así que nadie puede copiar la vinculación a su propio registro. La firma de un laboratorio en un informe cifrado cubre exactamente ese archivo y el registro al que se refiere.',

@@ -180,7 +180,9 @@ indexer of your own choosing instead of ours, see [docs/reproduce-build.md](docs
 - **Five languages:** English, plus Spanish, Japanese, German and French. The four translations
   are machine-assisted and were reviewed against native official sources, not by a fluent
   speaker ([how](docs/translations/README.md)). A visitor's browser or phone language picks one;
-  the picker is on every page, and the English terms of use govern.
+  the picker is on every page. For users in Argentina, the Spanish version of the terms of use
+  governs; for everyone else, the English version governs, and the other languages are
+  translations.
 - **No audit.** No security firm or other third party has audited VeilCore. Twelve rounds of
   our own adversarial review, eleven of them by AI reviewers we directed, are public, with the
   attacks kept as tests ([docs/security-pass-30sep.md](docs/security-pass-30sep.md)). They are

@@ -59,7 +59,7 @@ export const partners = {
   'app.partners.form.csp':
     'Su Content Security Policy necesita script-src para el lugar desde donde sirve el archivo y connect-src para el servidor de registros. Sin excepciones de estilo, imagen ni marco; funciona con Trusted Types. Sin cookies, sin almacenamiento, sin rastreo.',
   'app.partners.form.status':
-    'Todavía no está en npm: compílelo desde partner-kit/record-check en el repositorio de VeilCore y sirva el archivo desde su sitio.',
+    'Este campo no está en npm: compílelo desde partner-kit/record-check en el repositorio de VeilCore y sirva el archivo desde su sitio.',
   'app.partners.facts.title': 'Antes de confiar en esto',
   'app.partners.facts.cost': 'Costo',
   'app.partners.facts.cost.d':
@@ -75,9 +75,9 @@ export const partners = {
   'app.partners.facts.gone': 'Si VeilCore deja de funcionar',
   'app.partners.facts.gone.d':
     'El campo y las páginas de verificación de veilcore.org dejan de funcionar. Los registros se pueden seguir verificando con sus paquetes de evidencia, que se verifican sin conexión contra un formato abierto. Pida paquetes de evidencia si su programa no debe depender de VeilCore.',
-  'app.partners.facts.npm': 'Todavía no está en npm',
+  'app.partners.facts.npm': 'El kit no está en npm',
   'app.partners.facts.npm.d':
-    'Compile el kit desde el repositorio de VeilCore y sirva el archivo del campo desde su sitio.',
+    'Compílelo desde el repositorio de VeilCore y sirva el archivo del campo desde su sitio. La biblioteca de registros, veilcore-records, está en npm; este kit no.',
   'app.partners.policy.title': 'Texto de ejemplo para sus reglas',
   'app.partners.policy.note': 'Texto de ejemplo, no es asesoría legal. Adáptelo a sus propias reglas.',
   'app.partners.policy.1':
