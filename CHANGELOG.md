@@ -17,6 +17,24 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Sealing a signed PDF no longer writes the signer's name and CUIL or CUIT into the record by
+  itself. Since the 4 December release, every firma digital or firma electrónica found in a
+  sealed PDF was written into the record's notes (the signer's name, number and organisation,
+  the certifier, the certificate's SHA-256), with no way to say no; the notes travel in every
+  check link. Now it is the holder's choice, one box under what the check found, unticked:
+  "Write the signer's name and number into this record", with what it writes and who can read
+  it. Unticked, nothing about the signature is written; the check still shows on screen, and
+  anyone with the file and the link can check the signature themselves. The same for a record
+  kept on this device only. Records already sealed are unchanged. All five languages.
+- A document record can be deleted from its page. "Delete this record" was on a plant's or
+  animal's page only, while the privacy page said a record's page has it. A document's page now
+  has it under its own heading, using the same delete. It says, before the delete and in its
+  confirmation, what is true of a document: looked up by its ID the record is "deleted by its
+  holder", but a check link already given to someone keeps working, because the link carries the
+  title, notes and other fields itself, and still shows the date if the record was dated before.
+  The privacy page says so too, and says what a record kept on this device only has instead
+  ("Delete from this device"; the ID, proof code and key binding it sent stay with VeilCore).
+  All five languages.
 - About, "Latest from the build": four new dated posts, so it no longer stops at 16 November.
   Lab-signed results (18 Nov) and a license's life with a live-license check by link (28 Nov)
   and two records proved different (1 Dec) each say they ran on Midnight's main network, as

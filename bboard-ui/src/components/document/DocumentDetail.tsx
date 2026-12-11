@@ -37,6 +37,8 @@ import {
 } from '../../veilcore/document-profile';
 import { chainEntriesFor, documentChainLink, documentCheckLink, type AboutTarget } from '../../veilcore/document-link';
 import { verifyPath } from '../../veilcore/verify-link';
+import { aboutIdsOf } from '../../veilcore/document-chain';
+import { DeleteRecord } from '../DeleteRecord';
 import { documentKindOf } from '../../veilcore/document-kind';
 import { RecordChangedNotice } from '../flow/RecordChanged';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
@@ -155,6 +157,7 @@ export const DocumentDetail: React.FC<{ record: StrainRecord }> = ({ record }) =
   useEffect(() => {
     if (stampStopped) setTechOpen(true);
   }, [stampStopped]);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const navigate = useNavigate();
   const removeFromDevice = () => {
     if (!window.confirm(t('app.doc.local.deleteConfirm'))) return;
@@ -503,6 +506,35 @@ export const DocumentDetail: React.FC<{ record: StrainRecord }> = ({ record }) =
                 </Typography>
               )}
               <AnchorOnChainPanel recordId={record.id} forDocument />
+            </AccordionDetails>
+          </Accordion>
+        )}
+        {/* "Delete this record" for a document VeilCore's registry holds, the same delete a plant
+            has (DeleteRecord.tsx). Its own heading on the page, folded: always a visible way in,
+            and what goes and what stays is read before the button. A record kept on this device
+            only has "Delete from this device" below instead. */}
+        {!local && (
+          <Accordion
+            disableGutters
+            variant="outlined"
+            expanded={deleteOpen}
+            onChange={(_e, open) => setDeleteOpen(open)}
+            data-document-delete=""
+          >
+            <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ minHeight: 48 }}>
+              <Typography variant="subtitle1" component="h2">
+                {t('app.plant.delete.title')}
+              </Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <DeleteRecord
+                doc
+                record={record}
+                licensed={false}
+                namedBy={records.filter((x) => x.id !== record.id && aboutIdsOf(x).includes(record.id))}
+                open={deleteOpen}
+                onDeleted={() => void navigate('/records')}
+              />
             </AccordionDetails>
           </Accordion>
         )}

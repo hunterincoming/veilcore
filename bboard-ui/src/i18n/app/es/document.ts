@@ -269,6 +269,11 @@ export const document = {
   'app.doc.local.delete': 'Eliminar de este dispositivo',
   'app.doc.local.deleteConfirm':
     '¿Eliminar este registro de este dispositivo? Aquí no se puede deshacer. Un archivo de copia de seguridad que lo contenga lo sigue conteniendo. VeilCore conserva lo que ya se le envió: el identificador, el código de prueba y el vínculo de clave del registro. Una copia con llave de acceso, si tiene una, sigue guardando su identificador y sus claves hasta que usted actualice esa copia. Si puso un sello de fecha a su clave, eso permanece en Midnight. Su fecha sigue valiendo para quien tenga el enlace de comprobación.',
+  'app.doc.delete.text':
+    'Lo quita de su lista, y su copia cifrada, para siempre, del servidor de registros de VeilCore. VeilCore conserva su ID de registro, su código de prueba, cuándo se eliminó y un resumen de un solo sentido de su clave. Lo que ya está en Midnight se queda: su fecha, un sello de fecha de su clave, un número que usted probó. Una firma que un laboratorio ya hizo sobre él sigue siendo válida. Quien lo busque por su ID de registro leerá que su titular lo eliminó. Los archivos de copia de seguridad guardados antes todavía lo contienen, pero restaurar uno no lo traerá de vuelta.',
+  'app.doc.delete.linkStays':
+    'Un enlace de comprobación que usted ya le dio a alguien sigue funcionando. El propio enlace lleva el título, las notas y los demás campos: quien lo tenga los sigue viendo, y también la fecha, si el registro se fechó antes de eliminarlo. VeilCore no puede retirar un enlace.',
+  'app.doc.delete.confirm': '¿Eliminar «{name}»? No se puede deshacer.{named}',
   'app.doc.local.toRecord': 'Ir al registro',
   'app.doc.local.backupNow':
     'Sellado. Ahora guarde una copia de seguridad y compruébela: hasta entonces, la única copia de este registro está en este navegador.',

@@ -17,7 +17,9 @@ export const firma = {
     '{name} has a signature that doesn’t match it: the file was changed after it was signed, or the signature is damaged.',
   'app.doc.firma.unsupported': '{name} has a signature of a kind this site can’t check.',
   'app.doc.firma.unreadable': '{name} has a signature in a form this site doesn’t recognise.',
-  'app.doc.firma.sealedWith': 'What was found is sealed with the record.',
+  'app.doc.firma.write': 'Write the signer’s name and number into this record',
+  'app.doc.firma.writeHelp':
+    'Adds the signer’s name, CUIL or CUIT and organization, and the certificate’s details, to this record’s notes. Anyone you give the check link to can read them; VeilCore can’t. Left unticked, nothing about the signature is written.',
   'app.doc.firma.recordedPick': 'Pick the file above to check it here yourself.',
   'app.doc.firma.again': 'Checked again here, from the file:',
   'app.doc.firma.againSame': 'The same as what was found when it was sealed.',

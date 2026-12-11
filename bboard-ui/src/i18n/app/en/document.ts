@@ -270,6 +270,13 @@ export const document = {
   'app.doc.local.delete': 'Delete from this device',
   'app.doc.local.deleteConfirm':
     'Delete this record from this device? This can’t be undone here. A backup file that holds it still does. VeilCore keeps what it was already sent: the record’s ID, proof code and key binding. A passkey copy, if you keep one, still holds its ID and keys until you update that copy. If you date-stamped its key, that stays on Midnight. Its date still stands for anyone with the check link.',
+  // "Delete this record" on a document's page (components/DeleteRecord.tsx): a document's check
+  // link carries the sealed fields itself, so what a link already given out shows is said exactly.
+  'app.doc.delete.text':
+    'Takes it off your list, and its locked copy off VeilCore’s registry for good. VeilCore keeps its record ID, its proof code, when it was deleted and a one-way digest of your key. Anything already on Midnight stays: its date, a date stamp of its key, a number you proved. A signature a lab already made on it stays valid. Looking it up by its record ID will say it was deleted by its holder. Backup files saved before still contain it, but restoring one won’t bring it back.',
+  'app.doc.delete.linkStays':
+    'A check link you already gave someone keeps working. The link itself carries the title, the notes and the other fields, so whoever has it still sees them, and still sees the date if the record was dated before you deleted it. VeilCore can’t take a link back.',
+  'app.doc.delete.confirm': 'Delete “{name}”? This can’t be undone.{named}',
   'app.doc.local.toRecord': 'Go to the record',
   'app.doc.local.backupNow':
     'Sealed. Now save a backup and check it: until you do, this browser holds the only copy of this record.',

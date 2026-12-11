@@ -17,7 +17,9 @@ export const firma = {
     '{name} tiene una firma que no coincide con el archivo: se modificó después de firmarse, o la firma está dañada.',
   'app.doc.firma.unsupported': '{name} tiene una firma de un tipo que este sitio no puede comprobar.',
   'app.doc.firma.unreadable': '{name} tiene una firma en un formato que este sitio no reconoce.',
-  'app.doc.firma.sealedWith': 'Lo encontrado se sella con el registro.',
+  'app.doc.firma.write': 'Escribir el nombre y el número del firmante en este registro',
+  'app.doc.firma.writeHelp':
+    'Agrega a las notas de este registro el nombre del firmante, su CUIL o CUIT, su organización y los datos del certificado. Cualquiera a quien usted dé el enlace de comprobación puede leerlos; VeilCore no. Sin marcar, no se escribe nada sobre la firma.',
   'app.doc.firma.recordedPick': 'Elija el archivo arriba para comprobarlo usted aquí.',
   'app.doc.firma.again': 'Comprobado de nuevo aquí, desde el archivo:',
   'app.doc.firma.againSame': 'Es lo mismo que se encontró al sellarlo.',
