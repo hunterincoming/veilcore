@@ -46,6 +46,7 @@
 // says that another officer's records are in it only once restored here from their backup.
 // SPDX-License-Identifier: Apache-2.0
 
+import { latestVersionOf } from './latest-version';
 import type { StrainRecord } from './records';
 import type { AnchorCheck } from './chain/anchor-check';
 import { dateRule } from './date-rule';
@@ -232,9 +233,11 @@ export type PackSelection = {
  */
 export const selectPack = (records: readonly StrainRecord[], period: PackPeriod, lang?: string): PackSelection => {
   const dayOf = (r: StrainRecord): string => (lang === undefined ? deviceDayOf(r) : packDocDay(r, lang));
-  // A corrected record's later version stands in for it (corrections.ts): the original is left out.
+  // A corrected record's later version stands in for it (corrections.ts): the original is left out,
+  // and every link is followed to its latest correction held here (latest-version.ts), so a lot
+  // still reaches its corrected batch, and a report about a lot's earlier version still counts.
   const live = records.filter((r) => !r.supersededBy);
-  const byId = new Map(live.map((r) => [r.id, r]));
+  const latest = latestVersionOf(records);
   const byDay = (a: StrainRecord, b: StrainRecord) =>
     dayOf(a).localeCompare(dayOf(b)) || a.loggedAt - b.loggedAt || a.id.localeCompare(b.id);
   const lots = live.filter((r) => documentKindOf(r) === 'harvest-lot' && inPeriod(dayOf(r), period)).sort(byDay);
@@ -244,21 +247,27 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
       batches.set(r.id, { record: r, outside: false });
   for (const lot of lots)
     for (const id of aboutIdsOf(lot)) {
-      const b = byId.get(id);
-      if (b && documentKindOf(b) === 'grow-batch' && !batches.has(id)) batches.set(id, { record: b, outside: true });
+      const b = latest(id);
+      if (b && documentKindOf(b) === 'grow-batch' && !batches.has(b.id))
+        batches.set(b.id, { record: b, outside: true });
     }
   const sources = new Map<string, StrainRecord>();
   const missing = new Map<string, string>();
   for (const { record: b } of batches.values())
     for (const a of b.document?.about ?? []) {
       if (!a.recordId || a.recordId === b.id) continue;
-      const s = byId.get(a.recordId);
+      const s = latest(a.recordId);
       if (s && !isDocument(s)) sources.set(s.id, s);
       else if (!s) missing.set(a.recordId, a.name || a.recordId);
     }
   const reports = new Map<string, StrainRecord[]>();
   for (const lot of lots)
-    reports.set(lot.id, live.filter((r) => isChromatographyReport(r) && aboutIdsOf(r).includes(lot.id)).sort(byDay));
+    reports.set(
+      lot.id,
+      live
+        .filter((r) => isChromatographyReport(r) && aboutIdsOf(r).some((id) => latest(id)?.id === lot.id))
+        .sort(byDay),
+    );
   return {
     period,
     sources: [...sources.values()].sort(byDay),
@@ -560,7 +569,9 @@ export type PackCounts = {
 
 export type PackItem = {
   readonly record: StrainRecord;
-  readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report';
+  /** `document`: another document about a lot, on a lot sheet only (lot-sheet.ts): a transfer document. */
+  /** 'discard' only on a lot sheet (lot-sheet.ts): discarded plants or material sealed about the lot. */
+  readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report' | 'document' | 'discard';
   /** The document date: the date the holder wrote on the record (dayOf). */
   readonly day: string;
   readonly link?: string;

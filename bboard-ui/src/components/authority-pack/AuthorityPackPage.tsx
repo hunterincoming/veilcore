@@ -68,10 +68,16 @@ const typedNumber = (s: string, lang: string): number | undefined => {
   return r.ok && r.value <= 9_999_999n ? Number(r.value) : NaN;
 };
 
-const LANG_NAMES: Record<Lang, string> = { es: 'Español', en: 'English', de: 'Deutsch', fr: 'Français', ja: '日本語' };
+export const LANG_NAMES: Record<Lang, string> = {
+  es: 'Español',
+  en: 'English',
+  de: 'Deutsch',
+  fr: 'Français',
+  ja: '日本語',
+};
 
 /** The app's words in the pack's language, which may differ from the screen's. */
-const usePackT = (lang: Lang): Translator | undefined => {
+export const usePackT = (lang: Lang): Translator | undefined => {
   const [tr, setTr] = useState<Translator>();
   useEffect(() => {
     let live = true;

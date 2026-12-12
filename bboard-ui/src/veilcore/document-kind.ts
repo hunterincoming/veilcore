@@ -63,3 +63,9 @@ export const TRANSFER_QUERY = 'transfer';
 /** Where "Seal a transfer document for this lot" goes: the document form, about the lot. */
 export const transferHref = (lotRecordId: string): string =>
   `/documents/new?for=${TRANSFER_QUERY}&about=${encodeURIComponent(lotRecordId)}`;
+
+/**
+ * Where "Print a lot sheet" goes from a harvest lot's page (docs/document-chain.md, "A lot
+ * sheet"): one printable page for the lot, after Res. ARICCAME 69/2026 Anexo V art. 12.
+ */
+export const lotSheetHref = (lotRecordId: string): string => `/record/${encodeURIComponent(lotRecordId)}/lot-sheet`;

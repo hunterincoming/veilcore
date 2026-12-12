@@ -161,7 +161,7 @@ From the same Argentine rules (ARICCAME Res. 69/2026; the numbered articles are 
 the licensing rules, unless an annex is named):
 
 - **License number.** Anexo V lists the license number first among the data kept with each lot
-  (art. 6) and on the lot sheet (art. 12). Both kinds get an optional "License number" box under
+  (Anexo V art. 6), and on the lot sheet (art. 12). Both kinds get an optional "License number" box under
   their fold, sealed last in the block as `License number: …`, read back like the others, shown on
   the record's page, a check page and in the pack. A record sealed before reads exactly as it
   did; an app from before this change shows the block as the holder's notes.
@@ -187,6 +187,50 @@ None of this is the movement record or a report to anyone. Transport guides (TAD
 health documents (DTV-e) stay in the State's systems, and what a licensee must keep up to date
 for ARICCAME stays theirs to report. VeilCore dates the file the holder has; every line is the
 holder's own statement, not proof of the facts in it.
+
+### A lot sheet (10 Dec 2026)
+
+Status: built with unit tests and a browser test against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+Argentina's hemp rules give a model lot sheet (ARICCAME Res. 69/2026, Anexo V art. 12, items
+12.1 to 12.21; Anexo V art. 6 lists the same data to keep with each lot, and art. 7 asks that a
+lot's origin and movements can be rebuilt). The pack for the authority covers medical
+associations only, so a hemp licensee had no page per lot. A harvest lot's page now offers
+"Print a lot sheet" under "Next in its chain" (`/record/<lot>/lot-sheet`, a role page; code in
+`veilcore/lot-sheet.ts` and `components/authority-pack/LotSheetPage.tsx`). It reuses the pack's
+paper: A4, the same print rules, and the same proof block for each record.
+
+Item by item, from the records in this browser:
+
+| Item | From |
+|---|---|
+| 12.1 to 12.5 (company name, CUIT, legal and technical people, contact) | typed when printing; never saved, never sent (people's names stay off records) |
+| 12.6 license number | the lot's own line, else its grow batch's, said as the batch's |
+| 12.7 lot ID | the lot's ID |
+| 12.8 establishment | the lot's "Site" line, else the batch's |
+| 12.10 variety | the lot's "Variety" line, else the batch's, else the name of the genetics record the batch is about, each said as such |
+| 12.11, 12.12 propagation material, planting date | each grow batch's lines (#351) |
+| 12.13 harvest date | the lot's line |
+| 12.14, 12.16 plants harvested, fresh and dry weight | the lot's sealed numbers (fresh weight is whole plants as cut, as the form says) |
+| 12.15 plants discarded | the discard records sealed about the lot, each by name and VeilCore ID, with the plants they state added up; then each grow batch's own discards (plants are discarded while growing, against the batch), named as the batch's, with a subtotal per batch, never added into the lot's (a batch can feed several lots). Each discard is counted once. When discards give only weights, the number of plants is still a line to fill in by hand |
+| 12.18 analytical results | lab reports and certificates of analysis sealed about the lot, by name and VeilCore ID |
+| 12.19 movements | transport documents and invoices sealed about the lot |
+| 12.21 observations | the product form |
+| 12.9, 12.17, 12.20 | not in a record: a line to fill in by hand (12.15 too, when no discard is recorded about the lot) |
+
+Every link is read at its latest correction held in the browser (`veilcore/latest-version.ts`): a
+lot that names a batch since corrected reads the corrected batch, and a document sealed about a
+record's earlier version still counts as about it. Replaced records are never listed. The pack
+for the authority reads links the same way.
+
+Then each record (the lot, its batches, the genetics, the reports, documents and discards) with its ID,
+proof code, check link (the record ID and proof code only), QR code and date on Midnight, worded
+as the pack words them. Making the sheet looks up each record's date by its proof code; nothing
+typed on the page is in any request. The sheet says, on paper, that it is the holder's own
+statements with a date, that nobody checked them, that it is not an official form, and that it
+replaces no document the authorities issue or ask for and reports nothing to them. It is not the
+movement record (TAD, DTV-e), and it says nothing about keeping ARICCAME's information up to date.
 
 ### The file
 
@@ -259,7 +303,9 @@ plants or material".
 Not done here: VeilCore sends and reports nothing. The notice, the acta and the art. 16 reports
 stay the licensee's to file with ARICCAME, and under Res. 41/2026 the actas stay on file at the
 establishment. The representative's and Responsable Técnico's names stay on the acta, not in a
-sealed field. Discards are not added up on the lot, the lot sheet or the pack for the authority.
+sealed field. The lot sheet adds up the plants discarded (item 12.15): the lot's own, and each
+grow batch's as its own subtotal. Nothing else adds discards up (not the lot's page, nor the pack
+for the authority).
 
 ## What a link shows, and what it does not
 

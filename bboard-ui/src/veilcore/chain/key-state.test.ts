@@ -466,6 +466,8 @@ describe('a date from version 2 on mainnet always says it is for testing and not
       'components/document/DocumentDetail.tsx': 'dateAnchor',
       // Hands each record's look-up to gatherPackFacts; dateLines words it (tested above).
       'components/authority-pack/AuthorityPackPage.tsx': 'gatherPackFacts',
+      // Hands each record's look-up to gatherFacts, as the pack does; dateLines words it (tested above).
+      'components/authority-pack/LotSheetPage.tsx': 'gatherFacts(',
       // Hands the row to dnaDateOf, which keeps its caution (tested in v2-not-for-records.test.ts).
       'components/flow/useDnaTie.ts': 'dnaDateOf(',
       // Reads the row's mark only; its date line is DocumentDateView, its verdict document-verdict.ts.

@@ -11,7 +11,7 @@ import { isKeptOnDeviceOnly, useRecords, type StrainRecord } from '../../veilcor
 import { downstreamOf, upstreamOf, type ChainStep } from '../../veilcore/document-chain';
 import { isDocument } from '../../veilcore/document-profile';
 import { isAnimal } from '../../veilcore/animal-profile';
-import { chainNextHref, chainNextOf, documentKindOf, transferHref } from '../../veilcore/document-kind';
+import { chainNextHref, chainNextOf, documentKindOf, lotSheetHref, transferHref } from '../../veilcore/document-kind';
 import { isLabReportRecord } from '../stage/record-kinds';
 import { DOCUMENT_CHAIN_ENABLED } from '../../config/network';
 import { useT } from '../../i18n/app';
@@ -115,6 +115,18 @@ export const ChainView: React.FC<{ record: StrainRecord }> = ({ record }) => {
               >
                 {t('app.doc.chain.next.transfer')}
               </Button>
+              {/* Its lot sheet (Res. ARICCAME 69/2026 Anexo V art. 12): printed on this device. */}
+              <Box>
+                <Button
+                  component={RouterLink}
+                  to={lotSheetHref(record.id)}
+                  variant="text"
+                  sx={{ minHeight: 44, px: 1, ml: -1 }}
+                  data-chain-lot-sheet=""
+                >
+                  {t('app.lotsheet.open')}
+                </Button>
+              </Box>
             </Box>
           )}
           {/* Plants or material thrown out of a batch or lot (discard.ts; Res. ARICCAME 69/2026 Anexo V
