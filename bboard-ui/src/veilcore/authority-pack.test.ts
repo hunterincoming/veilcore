@@ -240,6 +240,24 @@ describe('which records a pack covers', () => {
     expect(s.reports.get('L-0008')).toEqual([]);
   });
 
+  it('follows a corrected batch and lot to their corrections: a report about the lot’s earlier version still counts', () => {
+    const c = chain();
+    // B-0010 (before the period, named by L-0008) was corrected; L-0009 was corrected too.
+    const oldBatch = { ...c.old, supersededBy: 'B-0010c' };
+    const newBatch = { ...c.old, id: 'B-0010c', dateCreated: '2026-04-02' };
+    const oldLot = { ...c.lot3, supersededBy: 'L-0009c' };
+    const newLot = { ...c.lot3, id: 'L-0009c' };
+    const coa = doc('COA-9', { type: 'certificate-of-analysis', about: [oldLot.id], dateCreated: '2026-10-05' });
+    const s = selectPack([c.source, c.bare, c.b2, oldBatch, newBatch, c.lot2, oldLot, newLot, coa], PERIOD);
+    expect(s.lots.map((r) => r.id)).toEqual(['L-0008', 'L-0009c']);
+    expect(s.batches.map((b) => [b.record.id, b.outside])).toEqual([
+      ['B-0010c', true],
+      ['B-0043', false],
+    ]);
+    expect(s.reports.get('L-0009c')?.map((r) => r.id)).toEqual(['COA-9']);
+    expect(packRecords(s).map((r) => r.id)).not.toContain('B-0010');
+  });
+
   it('lists a source a batch names but this browser doesn’t hold, by the name sealed in the batch', () => {
     const lone = counted(doc('B-0050', { kind: 'grow-batch', about: ['VEIL-GONE'], dateCreated: '2026-06-01' }), [
       '5',

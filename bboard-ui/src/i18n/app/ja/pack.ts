@@ -223,11 +223,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________（手書きで記入）',
   'app.pack.form.nothingToPrint':
     'まだ印刷するものがありません。この期間の栽培ロットや収穫ロットにMidnight上の日付があるものはありません。封印したばかりなら、数分後に資料を作り直してください。',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
   'app.lotsheet.open': 'ロットシートを印刷する',
   'app.lotsheet.title': 'ロットシート',
   'app.lotsheet.intro':
-    'この収穫ロット1つ分のページです。アルゼンチンのヘンプ規則にあるロットシートのひな形（Res. ARICCAME 69/2026, Anexo V art. 12）に沿っています。ロットについて記録した内容と、つながっている記録を、それぞれの確認リンクとMidnight上の日付とともに載せます。このブラウザの中で作ります。',
+    'この収穫ロット1つ分のページです。アルゼンチンのヘンプ規則にあるロットシートのひな形（Res. ARICCAME 69/2026, Anexo V, art. 12）に沿っています。ロットについて記録した内容と、つながっている記録を、それぞれの確認リンクとMidnight上の日付とともに載せます。このブラウザの中で作ります。',
   'app.lotsheet.notLot':
     'このページは、この端末にある収穫ロットのためのものです。この記録は収穫ロットではないか、ここにありません。',
   'app.lotsheet.back': 'ロットに戻る',
@@ -242,7 +242,7 @@ export const pack = {
   'app.lotsheet.doc.statement':
     '封印した人がVeilCoreに記録したとおりのロットの内容です。VeilCoreは、封印した人自身の申告に日付を付けます。内容を確認した人はいません。',
   'app.lotsheet.doc.rule':
-    'Res. ARICCAME 69/2026, Anexo V art. 12 のロットシートのひな形（12.1〜12.21）に沿っています。Anexo V art. 6 にも、ロットごとに保つ同じ項目があります。記録のない行は、手書きで記入するために空けてあります。',
+    'Res. ARICCAME 69/2026, Anexo V, art. 12 のロットシートのひな形（12.1〜12.21）に沿っています。Anexo V, art. 6 にも、ロットごとに保つ同じ項目があります。記録のない行は、手書きで記入するために空けてあります。',
   'app.lotsheet.doc.made':
     '{at}、このブラウザにある記録から作成。日付を調べるために、各記録の証明コードだけを使いました。',
   'app.lotsheet.doc.who': '免許保有者',
@@ -251,10 +251,14 @@ export const pack = {
     '封印した人が、ロットまたはその元の栽培バッチに記録したとおりです。株数と重量は入力されたとおりで、誰かが測ったものではありません。',
   'app.lotsheet.doc.byHand': '記録にありません。手書きで記入するために空けてあります。',
   'app.lotsheet.doc.onBatch': '{batch}の記録による',
-  'app.lotsheet.doc.fromSource': '栽培バッチの対象である遺伝資源の記録',
+  'app.lotsheet.doc.fromSource': '栽培バッチの遺伝資源の記録による',
   'app.lotsheet.doc.wet': '収穫時の生重量（刈り取ったままの株全体）：{g} g',
   'app.lotsheet.doc.dry': '乾燥重量（保管時）：{g} g',
-  'app.lotsheet.doc.discarded': 'このロットの廃棄記録に記載された合計：{n}',
+  'app.lotsheet.doc.discarded': 'このロットの廃棄記録より：{n}',
+  'app.lotsheet.doc.discardedBatch': '栽培バッチ{batch}の廃棄記録より：{n}',
+  'app.lotsheet.doc.discardedBatchNote':
+    '栽培バッチの廃棄はバッチ全体の数です。そのバッチからは他のロットもできている場合があります。',
+  'app.lotsheet.doc.discardCount': '株数：',
   'app.lotsheet.doc.recordLine': '{name}（VeilCore ID {id}）',
   'app.lotsheet.doc.missing':
     'このロットまたはその栽培バッチが挙げていますが、この端末にはありません：{name}（VeilCore ID {id}）。',

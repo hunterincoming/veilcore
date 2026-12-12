@@ -2,7 +2,8 @@
 // (ARICCAME Res. 69/2026, Anexo V art. 12), in Spanish on a phone, against the stand-in registry
 // (docs/document-chain.md, "A lot sheet"):
 //   - a grow batch with what it was planted from and its license number, a harvest lot about it
-//     a transfer document and a discard of 12 plants about the lot, all kept on this device only;
+//     a transfer document and a discard of 12 plants about the lot, and one of 3 plants about the
+//     batch, all kept on this device only;
 //   - the lot's page offers "Imprimir la ficha de este lote"; the sheet lists, item by item, what
 //     was recorded (the license and planting origin from the batch, said as the batch's), a line
 //     to fill in by hand for what wasn't, and each record's ID, proof code, check link and QR code;
@@ -153,6 +154,14 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record‚Ä
   await page.locator('input[data-discard-date]').fill('2026-09-20');
   await page.locator('input[data-discard-reason]').fill('Hongos (prueba)');
   const discardId = await sealOnDevice(page);
+  // And 3 plants discarded while growing, against the grow batch: a subtotal of its own (12.15).
+  await page.goto(`/documents/new?for=discard&about=${batchId}&lang=es`);
+  await expect(page.locator('[data-discard-guide]')).toBeVisible();
+  await addFile(page, 'acta de inutilizacion LC-2026-03.txt');
+  await page.locator('[data-discard-numbers] input[data-slot="0"]').fill('3');
+  await page.locator('input[data-discard-date]').fill('2026-07-01');
+  await page.locator('input[data-discard-reason]').fill('Plantas macho (prueba)');
+  const batchDiscardId = await sealOnDevice(page);
 
   // 4. From the lot's page: the way in, under the transfer document's.
   await page.goto(`/record/${lotId}?lang=es`);
@@ -190,14 +199,16 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record‚Ä
   await expect(item(14)).toContainText('118');
   await expect(item(16)).toContainText('51.200 g');
   await expect(item(16)).toContainText('12.500 g');
-  await expect(item(15)).toContainText('Total seg√∫n los registros de plantas descartadas de este lote: 12');
+  await expect(item(15)).toContainText('De los registros de descarte de este lote: 12');
   await expect(item(15)).toContainText(`(ID VeilCore ${discardId})`);
+  await expect(item(15)).toContainText(`De los registros de descarte de su lote de cultivo ${BATCH_ID}: 3`);
+  await expect(item(15)).toContainText(`(ID VeilCore ${batchDiscardId}) (seg√∫n Lote de cultivo ${BATCH_ID})`);
   await expect(item(19)).toContainText(`(ID VeilCore ${transferId})`);
   await expect(item(21)).toContainText('Forma del producto: Flor seca');
   for (const n of [9, 17, 18, 20]) await expect(item(n)).toHaveAttribute('data-sheet-empty', '');
 
   // 6. Each record: the lot, its batch, the transfer document and the discard, with ID, proof code, link and QR.
-  for (const id of [lotId, batchId, transferId, discardId]) {
+  for (const id of [lotId, batchId, transferId, discardId, batchDiscardId]) {
     const block = sheet.locator(`[data-pack-item="${id}"]`);
     await expect(block).toContainText(`ID VeilCore ${id}`);
     await expect(block).toContainText('Se guarda solo en el dispositivo de quien lo sell√≥.');

@@ -371,7 +371,7 @@ export const document = {
   'app.doc.chain.f.lotIdHint':
     'Tel que vous l’écrivez dans vos propres registres. Chaque lot a son propre identifiant, jamais réutilisé. Les règles argentines suggèrent la licence, la date de constitution du lot et votre propre numéro d’ordre, comme dans leur exemple LCH-000123-2026-0008.',
   'app.doc.chain.idReused.harvest-lot':
-    'Cet identifiant de lot figure déjà sur {name} sur cet appareil. Un identifiant de lot ne sert qu’à un seul lot (en Argentine : Res. ARICCAME 69/2026, Anexo V art. 5). Vérifiez-le avant de sceller ; vous pouvez quand même sceller.',
+    'Cet identifiant de lot figure déjà sur {name} sur cet appareil. Un identifiant de lot ne sert qu’à un seul lot (en Argentine : Res. ARICCAME 69/2026, Anexo V, art. 5). Vérifiez-le avant de sceller ; vous pouvez quand même sceller.',
   'app.doc.chain.idReused.grow-batch':
     'Cet identifiant figure déjà sur {name} sur cet appareil. Vérifiez qu’il ne s’agit pas d’un autre lot de culture avant de sceller ; vous pouvez quand même sceller.',
   'app.doc.chain.next.transfer': 'Sceller un document de transfert pour ce lot',

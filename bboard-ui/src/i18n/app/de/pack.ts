@@ -242,7 +242,7 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (von Hand ausfüllen)',
   'app.pack.form.nothingToPrint':
     'Noch nichts zu drucken: Keine Anbau- oder Erntecharge in diesem Zeitraum hat ein Datum auf Midnight. Wenn Sie sie gerade versiegelt haben, erstellen Sie die Unterlagen in ein paar Minuten neu.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
   'app.lotsheet.open': 'Ein Losblatt drucken',
   'app.lotsheet.title': 'Losblatt',
   'app.lotsheet.intro':
@@ -270,10 +270,14 @@ export const pack = {
     'So, wie der Inhaber es erfasst hat, am Los oder an der Anbaucharge, aus der es stammt. Stückzahlen und Gewichte sind so, wie er sie eingegeben hat; niemand hat sie gemessen.',
   'app.lotsheet.doc.byHand': 'Nicht in Ihren Datensätzen: bleibt leer zum Ausfüllen von Hand.',
   'app.lotsheet.doc.onBatch': 'laut {batch}',
-  'app.lotsheet.doc.fromSource': 'der Genetik-Datensatz, um den es in der Anbaucharge geht',
+  'app.lotsheet.doc.fromSource': 'laut dem Genetik-Datensatz der Anbaucharge',
   'app.lotsheet.doc.wet': 'Frischgewicht bei der Ernte, ganze Pflanzen wie geschnitten: {g} g',
   'app.lotsheet.doc.dry': 'Trockengewicht, wie gelagert: {g} g',
-  'app.lotsheet.doc.discarded': 'Summe laut den Aufzeichnungen über verworfene Pflanzen zu diesem Los: {n}',
+  'app.lotsheet.doc.discarded': 'Aus den Verwerfungs-Aufzeichnungen dieses Loses: {n}',
+  'app.lotsheet.doc.discardedBatch': 'Aus den Verwerfungs-Aufzeichnungen seiner Anbaucharge {batch}: {n}',
+  'app.lotsheet.doc.discardedBatchNote':
+    'Die Verwerfungen einer Anbaucharge zählen für die ganze Charge, aus der auch andere Lose hervorgegangen sein können.',
+  'app.lotsheet.doc.discardCount': 'Anzahl der Pflanzen:',
   'app.lotsheet.doc.recordLine': '{name} (VeilCore-ID {id})',
   'app.lotsheet.doc.missing':
     'Von diesem Los oder seiner Anbaucharge genannt, aber nicht auf diesem Gerät: {name} (VeilCore-ID {id}).',

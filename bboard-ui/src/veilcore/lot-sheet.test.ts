@@ -13,7 +13,16 @@ import { DOCUMENT_PROFILE } from './document-profile';
 import type { StrainRecord } from './records';
 import type { DateFacts } from './authority-pack';
 import { DISCARD_SCHEMA, DISCARD_SCHEMA_ID } from './discard';
-import { lotNumbersOf, lotSheetOf, plantsDiscardedOf, sheetItems, sheetRecords, siteAndVarietyOf } from './lot-sheet';
+import { latestVersionOf } from './latest-version';
+import {
+  discardCountMissing,
+  lotNumbersOf,
+  lotSheetOf,
+  plantsDiscardedOf,
+  sheetItems,
+  sheetRecords,
+  siteAndVarietyOf,
+} from './lot-sheet';
 import { enT, makeTranslator } from '../i18n/translate';
 import { appDe } from '../i18n/app/de';
 import { appEs } from '../i18n/app/es';
@@ -197,45 +206,132 @@ const discard = (id: string, about: string[], values: (string | null)[], extra: 
     ...extra,
   });
 
-describe('plants discarded (12.15), from the discard records about the lot', () => {
+describe('plants discarded (12.15): the lot’s own discards, and each grow batch’s as a subtotal', () => {
   const d1 = discard('D-1', [lot.id], ['3', '900']);
   const d2 = discard('D-2', [lot.id], [null, '200']);
   const d3 = discard('D-3', [lot.id], ['1200', null]);
+  // While growing, against the batch: listed with its batch, never added into the lot's own total.
   const onBatch = discard('D-B', ['B-1'], ['40', null]);
+  // About both the lot and its batch: counted once, as the lot's.
+  const onBoth = discard('D-LB', [lot.id, 'B-1'], ['5', null]);
   const replaced = discard('D-old', [lot.id], ['99', null], { supersededBy: 'D-3' });
-  const s = lotSheetOf(lot, [...held, d1, d2, d3, onBatch, replaced])!;
+  const s = lotSheetOf(lot, [...held, d1, d2, d3, onBatch, onBoth, replaced])!;
   const who = { company: '', taxId: '', legal: '', technical: '', contact: '' };
 
-  it('adds up the plants the lot’s own discards state; a batch’s or a corrected one is left out', () => {
-    expect(s.discards.map((r) => r.id)).toEqual(['D-1', 'D-2', 'D-3']);
-    expect(s.plantsDiscarded).toBe(1203);
+  it('the lot’s subtotal, then each batch’s, each discard once; a corrected one counts as its correction', () => {
+    expect(s.discards.map((r) => r.id)).toEqual(['D-1', 'D-2', 'D-3', 'D-LB']);
+    expect(s.plantsDiscarded).toBe(1208);
+    expect(s.batchDiscards.map((b) => [b.batch.id, b.discards.map((r) => r.id), b.plants])).toEqual([
+      ['B-1', ['D-B'], 40],
+    ]);
     expect(new Map(sheetLines(s, who, es)).get(15)).toEqual([
-      'Total según los registros de plantas descartadas de este lote: 1.203',
+      'De los registros de descarte de este lote: 1.208',
       'Doc D-1 (ID VeilCore D-1)',
       'Doc D-2 (ID VeilCore D-2)',
       'Doc D-3 (ID VeilCore D-3)',
+      'Doc D-LB (ID VeilCore D-LB)',
+      'De los registros de descarte de su lote de cultivo B-1: 40',
+      'Doc D-B (ID VeilCore D-B) (según Lote de cultivo B-1)',
+      'Los descartes de un lote de cultivo se cuentan para todo ese lote de cultivo, que pudo dar origen también a otros lotes.',
     ]);
+    expect(discardCountMissing(s)).toBe(false);
     // Each discard's own proof block is on the sheet too, named as a discard.
     expect(
       sheetItems(s, { dates: new Map(), links: new Map() }, 'es')
         .filter((i) => i.role === 'discard')
         .map((i) => i.record.id),
-    ).toEqual(['D-1', 'D-2', 'D-3']);
+    ).toEqual(['D-1', 'D-2', 'D-3', 'D-LB', 'D-B']);
     expect(sheetRecords(s).map((r) => r.id)).toEqual([
       ...sheetRecords(lotSheetOf(lot, held)!).map((r) => r.id),
       'D-1',
       'D-2',
       'D-3',
+      'D-LB',
+      'D-B',
     ]);
   });
 
-  it('a discard that states no plants is named with no total; a number only from the discard form', () => {
+  it('only weights: each discard is named, and the number of plants is still a line to fill in by hand', () => {
     const only = lotSheetOf(lot, [...held, d2])!;
     expect(only.plantsDiscarded).toBeUndefined();
+    expect(discardCountMissing(only)).toBe(true);
     expect(new Map(sheetLines(only, who, LANGS.en)).get(15)).toEqual(['Doc D-2 (VeilCore ID D-2)']);
+    const html = renderToStaticMarkup(
+      React.createElement(LotSheetDocument, {
+        sheet: only,
+        items: [],
+        who,
+        madeAt: new Date('2026-12-10T15:00:00Z'),
+        tr: es,
+      }),
+    );
+    const row = html.slice(html.indexOf('data-sheet-item="12.15"'), html.indexOf('data-sheet-item="12.16"'));
+    expect(row).toContain('data-discard-count-by-hand=""');
+    expect(html).toContain('Cantidad de plantas:');
+    expect(discardCountMissing(lotSheetOf(lot, held)!)).toBe(false);
+  });
+
+  it('a number only from the discard form, whole and safe', () => {
     expect(plantsDiscardedOf(discard('D-x', [lot.id], ['1e3', null]))).toBeUndefined();
     expect(plantsDiscardedOf({ ...d1, fieldSchema: KIND_SCHEMA_ID['harvest-lot'] })).toBeUndefined();
     expect(plantsDiscardedOf(lot)).toBeUndefined();
+  });
+});
+
+describe('corrected records: every link read at its latest correction', () => {
+  // The lot names B-1; B-1 was corrected to B-1c, which has a different planting date.
+  const oldBatch = { ...batch, supersededBy: 'B-1c' };
+  const fixed = chain(
+    'B-1c',
+    'grow-batch',
+    chainDetailNotes('grow-batch', { planted: '2026-06-05', license: 'LCH-000123' }, ''),
+    ['P-1'],
+    ['120', '118'],
+  );
+  const newBatch = {
+    ...fixed,
+    refId: 'B-1',
+    supersedes: { recordId: 'B-1', reason: 'date', descentSeverity: 'cosmetic', termsSeverity: 'cosmetic' },
+  } as StrainRecord;
+  const onOldBatch = discard('D-OB', ['B-1'], ['7', null]);
+  const who = { company: '', taxId: '', legal: '', technical: '', contact: '' };
+
+  it('lot → old batch → correction: the correction’s planting date and proof block, never the replaced one', () => {
+    const s = lotSheetOf(lot, [plant, oldBatch, newBatch, lot, report, remito, onOldBatch])!;
+    expect(s.batches.map((b) => b.record.id)).toEqual(['B-1c']);
+    expect(new Map(sheetLines(s, who, es)).get(12)).toEqual(['05/06/2026']);
+    const ids = sheetRecords(s).map((r) => r.id);
+    expect(ids).toContain('B-1c');
+    expect(ids).not.toContain('B-1');
+    expect(sheetItems(s, { dates: new Map(), links: new Map() }, 'es').find((i) => i.record.id === 'B-1c')?.role).toBe(
+      'grow-batch',
+    );
+    // A discard sealed about the batch before it was corrected still counts for it.
+    expect(s.batchDiscards.map((b) => [b.batch.id, b.plants])).toEqual([['B-1c', 7]]);
+  });
+
+  it('a corrected lot: its sheet still lists what was sealed about the original', () => {
+    const oldLot = { ...lot, supersededBy: 'L-c' };
+    const newLot = { ...lot, id: 'L-c' };
+    const s = lotSheetOf(newLot, [
+      plant,
+      batch,
+      oldLot,
+      newLot,
+      report,
+      remito,
+      discard('D-1', [lot.id], ['3', null]),
+    ])!;
+    expect(s.reports.map((r) => r.id)).toEqual(['R-1']);
+    expect(s.transfers.map((r) => r.id)).toEqual(['T-1']);
+    expect(s.plantsDiscarded).toBe(3);
+  });
+
+  it('a loop of corrections stops instead of running on', () => {
+    const a = { ...batch, id: 'A', supersededBy: 'B' };
+    const b = { ...batch, id: 'B', supersededBy: 'A' };
+    expect(latestVersionOf([a, b])('A')?.id).toBe('B');
+    expect(latestVersionOf([a, b])('GONE')).toBeUndefined();
   });
 });
 

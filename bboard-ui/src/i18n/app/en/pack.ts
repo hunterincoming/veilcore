@@ -246,11 +246,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (complete by hand)',
   'app.pack.form.nothingToPrint':
     'Nothing to print yet: no grow batch or harvest lot in this period has a date on Midnight. If you sealed them a moment ago, make the pack again in a few minutes.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
   'app.lotsheet.open': 'Print a lot sheet',
   'app.lotsheet.title': 'Lot sheet',
   'app.lotsheet.intro':
-    'One page for this harvest lot, laid out like the model lot sheet in Argentina’s hemp rules (Res. ARICCAME 69/2026, Anexo V art. 12). It lists what you recorded about the lot and the records it links to, each with its check link and its date on Midnight. It is made in this browser.',
+    'One page for this harvest lot, laid out like the model lot sheet in Argentina’s hemp rules (Res. ARICCAME 69/2026, Anexo V, art. 12). It lists what you recorded about the lot and the records it links to, each with its check link and its date on Midnight. It is made in this browser.',
   'app.lotsheet.notLot': 'This page is for a harvest lot kept on this device. This record isn’t one, or it isn’t here.',
   'app.lotsheet.back': 'Back to the lot',
   'app.lotsheet.form.who': 'Printed at the top (optional)',
@@ -264,7 +264,7 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'The lot’s details as the holder recorded them in VeilCore. VeilCore puts a date on the holder’s own statements: nobody checked what they say.',
   'app.lotsheet.doc.rule':
-    'Laid out after the model lot sheet in Res. ARICCAME 69/2026, Anexo V art. 12 (items 12.1 to 12.21); Anexo V art. 6 lists the same data to keep with each lot. A line with nothing recorded is left to fill in by hand.',
+    'Laid out after the model lot sheet in Res. ARICCAME 69/2026, Anexo V, art. 12 (items 12.1 to 12.21); Anexo V, art. 6 lists the same data to keep with each lot. A line with nothing recorded is left to fill in by hand.',
   'app.lotsheet.doc.made':
     'Made {at} in this browser, from the records it holds. Only each record’s proof code was used, to look up its date.',
   'app.lotsheet.doc.who': 'Licensee',
@@ -273,10 +273,14 @@ export const pack = {
     'As the holder recorded it, on the lot or on the grow batch it came from. Counts and weights are as the holder typed them; nobody measured them.',
   'app.lotsheet.doc.byHand': 'Not in your records: left blank to fill in by hand.',
   'app.lotsheet.doc.onBatch': 'as recorded on {batch}',
-  'app.lotsheet.doc.fromSource': 'the genetics record the grow batch is about',
+  'app.lotsheet.doc.fromSource': 'from the grow batch’s genetics record',
   'app.lotsheet.doc.wet': 'Fresh weight at harvest, whole plants as cut: {g} g',
   'app.lotsheet.doc.dry': 'Dry weight, as stored: {g} g',
-  'app.lotsheet.doc.discarded': 'Total stated in the discard records about this lot: {n}',
+  'app.lotsheet.doc.discarded': 'From this lot’s discard records: {n}',
+  'app.lotsheet.doc.discardedBatch': 'From the discard records of its grow batch {batch}: {n}',
+  'app.lotsheet.doc.discardedBatchNote':
+    'A grow batch’s discards are counted for the whole batch, which may also have fed other lots.',
+  'app.lotsheet.doc.discardCount': 'Number of plants:',
   'app.lotsheet.doc.recordLine': '{name} (VeilCore ID {id})',
   'app.lotsheet.doc.missing': 'Named by this lot or its grow batch, but not on this device: {name} (VeilCore ID {id}).',
   'app.lotsheet.doc.records': 'VeilCore records: check links and dates',

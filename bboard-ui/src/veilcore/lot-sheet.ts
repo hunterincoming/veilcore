@@ -15,8 +15,9 @@
 //   12.12 planting date    each grow batch's planting date
 //   12.13 harvest date     the lot's own line
 //   12.14 plants harvested and 12.16 biomass (fresh and dry): the lot's sealed numbers
-//   12.15 plants discarded the discard records sealed about the lot (discard.ts), each by name,
-//                          and the plants they state, added up
+//   12.15 plants discarded the discard records sealed about the lot and about its grow batches
+//                          (discard.ts), each by name, and the plants they state: the lot's own
+//                          subtotal, and one per batch (a batch can feed several lots)
 //   12.18 analytical results: lab reports and certificates of analysis sealed about the lot
 //   12.19 movements        transport documents and invoices sealed about the lot
 // The rest (who the licensee is, inflorescence weights, destination) is not in
@@ -34,6 +35,7 @@ import { aboutIdsOf } from './document-chain';
 import { isDocument } from './document-profile';
 import { REPORT_TYPES, netDate, packDocDay, type PackFacts, type PackItem } from './authority-pack';
 import { DISCARD_SCHEMA, isDiscardRecord } from './discard';
+import { latestVersionOf } from './latest-version';
 
 /** The labels the form writes for the site and the variety, in each of the five languages (app.doc.chain.note.*). */
 const SITE_LABELS = ['Site', 'Standort', 'Sitio', '場所'];
@@ -108,6 +110,12 @@ export type LotSheet = {
   readonly discards: readonly StrainRecord[];
   /** The plants those discards state, added up; none when no discard states a number of plants. */
   readonly plantsDiscarded?: number;
+  /** Each grow batch's own discards (not about the lot too), with the plants they state: a subtotal per batch. */
+  readonly batchDiscards: readonly {
+    readonly batch: StrainRecord;
+    readonly discards: readonly StrainRecord[];
+    readonly plants?: number;
+  }[];
   /** The license number: the lot's own, else the first grow batch's that has one (and which batch). */
   readonly license?: { readonly value: string; readonly batch?: StrainRecord };
   /** The variety: the lot's own line, else a batch's, else a genetics record's name. */
@@ -120,46 +128,70 @@ export const MOVEMENT_TYPES: readonly string[] = ['transport', 'invoice'];
 const byDate = (a: StrainRecord, b: StrainRecord) =>
   (a.dateCreated ?? '').localeCompare(b.dateCreated ?? '') || a.loggedAt - b.loggedAt || a.id.localeCompare(b.id);
 
+/** The plants a set of discards state, added up; none when none of them states a number of plants. */
+export const plantsTotalOf = (discards: readonly StrainRecord[]): number | undefined => {
+  const counted = discards.map(plantsDiscardedOf).filter((n): n is number => n !== undefined);
+  const total = counted.reduce((a, b) => a + b, 0);
+  return counted.length && Number.isSafeInteger(total) ? total : undefined;
+};
+
 /**
- * The sheet for a harvest lot, or undefined for any other record. A corrected record's later
- * version stands in for it (corrections.ts): the originals are left out of what links to the lot.
+ * The sheet for a harvest lot, or undefined for any other record. Every link is followed to its
+ * latest correction held here (latest-version.ts): a corrected batch or genetics record is read
+ * in its corrected form, and a document sealed about a record's earlier version still counts as
+ * about it. Replaced records are never listed.
  */
 export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]): LotSheet | undefined => {
   if (documentKindOf(lot) !== 'harvest-lot') return undefined;
+  const latest = latestVersionOf(records);
   const live = records.filter((r) => !r.supersededBy);
-  const byId = new Map(records.map((r) => [r.id, r]));
+  const now = (r: StrainRecord) => latest(r.id) ?? r;
+  /** Whether a record links to `target`, or to any earlier version of it. */
+  const linksTo = (r: StrainRecord, target: StrainRecord) => {
+    const t = now(target).id;
+    return aboutIdsOf(r).some((id) => latest(id)?.id === t);
+  };
   const missing = new Map<string, string>();
   const nameIn = (r: StrainRecord, id: string) => r.document?.about.find((a) => a.recordId === id)?.name || id;
   const batches: StrainRecord[] = [];
   const originLots: StrainRecord[] = [];
   for (const id of aboutIdsOf(lot)) {
-    const b = byId.get(id);
+    const b = latest(id);
     if (!b) missing.set(id, nameIn(lot, id));
-    else if (documentKindOf(b) === 'grow-batch') batches.push(b);
-    else if (documentKindOf(b) === 'harvest-lot') originLots.push(b);
+    else if (documentKindOf(b) === 'grow-batch' && !batches.includes(b)) batches.push(b);
+    else if (documentKindOf(b) === 'harvest-lot' && !originLots.includes(b)) originLots.push(b);
   }
   // A combined or split lot: the grow batches its lots of origin came from (one step up, Anexo V art. 7).
   for (const o of originLots)
     for (const id of aboutIdsOf(o)) {
-      const b = byId.get(id);
+      const b = latest(id);
       if (b && documentKindOf(b) === 'grow-batch' && !batches.includes(b)) batches.push(b);
     }
   const sources = new Map<string, StrainRecord>();
   for (const b of batches)
     for (const id of aboutIdsOf(b)) {
-      const s = byId.get(id);
+      const s = latest(id);
       if (s && !isDocument(s)) sources.set(s.id, s);
       else if (!s) missing.set(id, nameIn(b, id));
     }
-  const about = live.filter((r) => r.id !== lot.id && isDocument(r) && aboutIdsOf(r).includes(lot.id)).sort(byDate);
+  const about = live.filter((r) => r.id !== now(lot).id && isDocument(r) && linksTo(r, lot)).sort(byDate);
   const facts = lotFactsOf(lot);
   const batchFacts = batches.map((record) => ({ record, facts: lotFactsOf(record) }));
   const licensed = batchFacts.find((b) => b.facts.license);
   const varietyBatch = batchFacts.find((b) => b.facts.variety);
   const firstSource = [...sources.values()][0];
+  // 12.15: the lot's own discards, then each grow batch's (plants are discarded while growing,
+  // against the batch). A batch can feed several lots, so its discards are a subtotal of their
+  // own, never added into the lot's. Each discard is counted once, first where it is about the lot.
   const discards = about.filter((r) => isDiscardRecord(r));
-  const counted = discards.map(plantsDiscardedOf).filter((n): n is number => n !== undefined);
-  const plantsDiscarded = counted.length ? counted.reduce((a, b) => a + b, 0) : undefined;
+  const counted = new Set(discards.map((r) => r.id));
+  const batchDiscards = batches.flatMap((batch) => {
+    const ds = live.filter((r) => isDiscardRecord(r) && !counted.has(r.id) && linksTo(r, batch)).sort(byDate);
+    for (const d of ds) counted.add(d.id);
+    const plants = plantsTotalOf(ds);
+    return ds.length ? [{ batch, discards: ds, ...(plants !== undefined ? { plants } : {}) }] : [];
+  });
+  const plantsDiscarded = plantsTotalOf(discards);
   return {
     lot,
     lotId: lot.refId?.trim() || lot.strainName || lot.id,
@@ -172,7 +204,8 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     reports: about.filter((r) => !documentKindOf(r) && REPORT_TYPES.includes(r.document?.type ?? '')),
     transfers: about.filter((r) => !documentKindOf(r) && MOVEMENT_TYPES.includes(r.document?.type ?? '')),
     discards,
-    ...(plantsDiscarded !== undefined && Number.isSafeInteger(plantsDiscarded) ? { plantsDiscarded } : {}),
+    ...(plantsDiscarded !== undefined ? { plantsDiscarded } : {}),
+    batchDiscards,
     ...(facts.license
       ? { license: { value: facts.license } }
       : licensed?.facts.license
@@ -188,6 +221,16 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
   };
 };
 
+/** Every discard on 12.15: the lot's own, then each grow batch's. */
+export const allDiscards = (s: LotSheet): StrainRecord[] => [
+  ...s.discards,
+  ...s.batchDiscards.flatMap((b) => b.discards),
+];
+
+/** Discards are recorded but none states a number of plants: 12.15 still needs the count by hand. */
+export const discardCountMissing = (s: LotSheet): boolean =>
+  allDiscards(s).length > 0 && s.plantsDiscarded === undefined && s.batchDiscards.every((b) => b.plants === undefined);
+
 /** Every record whose check link and date the sheet shows, each once: the lot first, its lots of origin, up its chain, then about it. */
 export const sheetRecords = (s: LotSheet): StrainRecord[] => {
   const seen = new Map<string, StrainRecord>();
@@ -198,7 +241,7 @@ export const sheetRecords = (s: LotSheet): StrainRecord[] => {
     ...s.sources,
     ...s.reports,
     ...s.transfers,
-    ...s.discards,
+    ...allDiscards(s),
   ])
     seen.set(r.id, r);
   return [...seen.values()];
@@ -221,7 +264,7 @@ export const sheetItems = (s: LotSheet, facts: Pick<PackFacts, 'dates' | 'links'
               ? 'source'
               : s.reports.includes(r)
                 ? 'report'
-                : s.discards.includes(r)
+                : allDiscards(s).includes(r)
                   ? 'discard'
                   : 'document';
     const link = facts.links.get(r.id);
