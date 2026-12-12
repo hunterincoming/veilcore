@@ -221,8 +221,18 @@ Item by item, from the records in this browser:
 
 Every link is read at its latest correction held in the browser (`veilcore/latest-version.ts`): a
 lot that names a batch since corrected reads the corrected batch, and a document sealed about a
-record's earlier version still counts as about it. Replaced records are never listed. The pack
-for the authority reads links the same way.
+record's earlier version still counts as about it. Replaced records are never listed. When the
+newest correction of a linked record isn't in the browser, the version held is known to be
+replaced, so it is left out and named as replaced ("replaced by a correction, and its latest
+version can't be found in this browser"), never printed as if it stood: an authority reading the
+sheet sees the gap rather than a version the holder has corrected. The same wording covers a
+correction deleted here before the next read, and a chain of corrections past the 20 followed.
+This holds for a record reached through a lot of origin, however far up, as for a direct link; a
+replaced grow batch's line under 12.12 says its planting date isn't printed. The pack for the authority reads links the same way, and lists
+such a record among its gaps on screen. A replaced lot has no sheet of its own: opened by its old
+address, the page says the lot was replaced and links to its latest version's sheet, or, when that
+version can't be found in the browser, says so and makes no sheet. A replaced record that isn't a
+harvest lot gets the page's usual "not a harvest lot" notice. (12 Dec 2026)
 
 Then each record (the lot, its batches, the genetics, the reports, documents and discards) with its ID,
 proof code, check link (the record ID and proof code only), QR code and date on Midnight, worded
@@ -257,9 +267,20 @@ followed (a lot kept on the holder's device only). They show on the record's pag
 the pack and the lot sheet (item 12.7). The lot sheet lists the lots of origin with their own
 check links and walks up through them, and through the lots they came from in turn, to their grow
 batches for the planting lines (Anexo V, art. 7), so a part split from a combined lot still has
-them. It goes at most 10 lots up and reads each lot once, so a loop of links stops. Only the
-holder's own current lots are offered and sealed as lots of origin: a lot replaced by a
-correction, received from someone else or kept as a copy is not. A record sealed before reads as
+them. It goes at most 10 lots up and reads each lot once, so a loop of links stops. Current lots
+are offered and sealed as lots of origin: a lot replaced by a correction, or kept as a copy, is
+not. A lot received from another holder is (12 Dec 2026): Anexo V, art. 7 expects other licensees
+to take part in a lot's history, so a licensee who combines lots bought from another must be able
+to seal that. A received record has its own ID and proof code, sealed by the holder who received
+it and dated when it was received; the registry keeps the sender's own record beside it (its ID
+and proof code: `receivedFrom`, `receivedFromCommitment`). The link is sealed to the received
+record, the one held here, so the step from the sender to this holder stays in the chain. The lot
+sheet then names the sender's own record under item 12.7 and gives it a proof block of its own,
+with its check link and date on Midnight, so the check lands on the record the sender sealed
+(`veilcore/lot-sheet.ts` `originalOf`). A receipt not yet finished has no proof code of its own and
+is not offered. Today a harvest lot can't be sent through VeilCore (a document has no "Send"), and
+a received record carries no lot fields, so no received record reads as a harvest lot yet: this
+is ready for when one does. A record sealed before reads as
 it did. An app from before this change shows the block as the holder's notes.
 
 Like every line here, this is the holder's own statement about how the lot was formed, with a

@@ -169,6 +169,8 @@ export const pack = {
   'app.pack.gap.chromatography': 'Lot {lot}: no chromatography report.',
   'app.pack.gap.registration': '{name}: no variety registration number was given.',
   'app.pack.gap.source': '{name}: a grow batch names it, but it isn’t in this browser.',
+  'app.pack.gap.replaced':
+    '{name}: replaced by a correction, and its latest version can’t be found in this browser, so the pack leaves it out.',
   'app.pack.gap.noBatches': 'No grow batch has a document date in this period.',
   'app.pack.gap.noLots': 'No harvest lot has a document date in this period.',
   'app.pack.gap.plants': 'Total plants: not given.',
@@ -321,4 +323,15 @@ export const pack = {
   'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots} (Anexo V, art. 9)',
   'app.lotsheet.doc.splitFrom': 'A part of lot {lot} (Anexo V, art. 8)',
   'app.lotsheet.role.origin-lot': 'Lot of origin',
+  'app.lotsheet.role.sender-record': 'Lot of origin, as its sender recorded it',
+  'app.lotsheet.replaced':
+    'This lot was replaced by a correction. A sheet is made only from a lot’s latest version, so this version isn’t printed.',
+  'app.lotsheet.replacedOpen': 'Open the latest version’s lot sheet',
+  'app.lotsheet.replacedNotHere':
+    'This lot was replaced by a correction, and its latest version can’t be found in this browser, so no sheet is made from it. A sheet is made only from a lot’s latest version.',
+  'app.lotsheet.doc.replaced':
+    '{name} (VeilCore ID {id}) was replaced by a correction, and its latest version can’t be found in this browser, so this sheet leaves it out.',
+  'app.lotsheet.doc.replacedPlanted':
+    '{name} (VeilCore ID {id}): replaced by a correction whose latest version can’t be found in this browser, so its planting date isn’t printed.',
+  'app.lotsheet.doc.receivedLot': '{lot} was received from another holder. Their own record of it: VeilCore ID {id}.',
 };

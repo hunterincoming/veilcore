@@ -163,6 +163,8 @@ export const pack = {
   'app.pack.gap.chromatography': 'Los {lot}: kein Chromatographiebericht.',
   'app.pack.gap.registration': '{name}: Es wurde keine Registernummer der Sorte angegeben.',
   'app.pack.gap.source': '{name}: von einer Anbaucharge genannt, aber nicht in diesem Browser.',
+  'app.pack.gap.replaced':
+    '{name}: durch eine Korrektur ersetzt, und die neueste Fassung ist in diesem Browser nicht zu finden; das Paket lässt es weg.',
   'app.pack.gap.noBatches': 'In diesem Zeitraum ist keine Anbaucharge datiert.',
   'app.pack.gap.noLots': 'In diesem Zeitraum ist kein Erntelos datiert.',
   'app.pack.gap.plants': 'Pflanzen insgesamt: nicht angegeben.',
@@ -319,4 +321,16 @@ export const pack = {
   'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots} (Anexo V, art. 9)',
   'app.lotsheet.doc.splitFrom': 'Teil von Los {lot} (Anexo V, art. 8)',
   'app.lotsheet.role.origin-lot': 'Ausgangslos',
+  'app.lotsheet.role.sender-record': 'Ausgangslos, wie der Absender es erfasst hat',
+  'app.lotsheet.replaced':
+    'Dieses Los wurde durch eine Korrektur ersetzt. Ein Losblatt wird nur aus der neuesten Fassung eines Loses erstellt, diese Fassung wird also nicht gedruckt.',
+  'app.lotsheet.replacedOpen': 'Losblatt der neuesten Fassung öffnen',
+  'app.lotsheet.replacedNotHere':
+    'Dieses Los wurde durch eine Korrektur ersetzt, und die neueste Fassung ist in diesem Browser nicht zu finden; daraus wird kein Losblatt erstellt. Ein Losblatt wird nur aus der neuesten Fassung eines Loses erstellt.',
+  'app.lotsheet.doc.replaced':
+    '{name} (VeilCore-ID {id}) wurde durch eine Korrektur ersetzt, und die neueste Fassung ist in diesem Browser nicht zu finden; dieses Blatt lässt es weg.',
+  'app.lotsheet.doc.replacedPlanted':
+    '{name} (VeilCore-ID {id}): durch eine Korrektur ersetzt, deren neueste Fassung in diesem Browser nicht zu finden ist; das Pflanzdatum wird nicht gedruckt.',
+  'app.lotsheet.doc.receivedLot':
+    '{lot} wurde von einem anderen Inhaber erhalten. Dessen eigener Datensatz dazu: VeilCore-ID {id}.',
 } satisfies Partial<AppTranslation>;

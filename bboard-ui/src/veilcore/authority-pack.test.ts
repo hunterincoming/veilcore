@@ -258,6 +258,28 @@ describe('which records a pack covers', () => {
     expect(packRecords(s).map((r) => r.id)).not.toContain('B-0010');
   });
 
+  it('a correction not in this browser: the replaced batch and source are left out and listed as replaced, never printed as current', () => {
+    const c = chain();
+    // B-0010 (named by L-0008) and VEIL-SRC2 (named by B-0043) were corrected; the corrections aren't here.
+    const oldBatch = { ...c.old, supersededBy: 'B-0010c' };
+    const oldSource = { ...c.bare, supersededBy: 'VEIL-SRC2c' };
+    const s = selectPack([c.source, oldSource, c.b2, oldBatch, c.lot2], PERIOD);
+    expect(s.batches.map((b) => b.record.id)).toEqual(['B-0043']);
+    expect(s.sources).toEqual([]);
+    expect(s.missingSources).toEqual([]);
+    expect(s.replaced).toEqual([
+      { id: 'B-0010', name: 'Named B-0010' },
+      { id: 'VEIL-SRC2', name: 'Named VEIL-SRC2' },
+    ]);
+    expect(packRecords(s).map((r) => r.id)).not.toContain('B-0010');
+    expect(packRecords(s).map((r) => r.id)).not.toContain('VEIL-SRC2');
+    const p = buildPack(s, noFacts, {}, ctx);
+    expect(p.gaps).toContainEqual({ kind: 'replaced', name: 'Named B-0010' });
+    expect(gapWords({ kind: 'replaced', name: 'Named B-0010' }, enT)).toBe(
+      'Named B-0010: replaced by a correction, and its latest version can’t be found in this browser, so the pack leaves it out.',
+    );
+  });
+
   it('lists a source a batch names but this browser doesn’t hold, by the name sealed in the batch', () => {
     const lone = counted(doc('B-0050', { kind: 'grow-batch', about: ['VEIL-GONE'], dateCreated: '2026-06-01' }), [
       '5',

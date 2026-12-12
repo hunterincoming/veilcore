@@ -13,12 +13,13 @@ import { DOCUMENT_PROFILE } from './document-profile';
 import type { StrainRecord } from './records';
 import type { DateFacts } from './authority-pack';
 import { DISCARD_SCHEMA, DISCARD_SCHEMA_ID } from './discard';
-import { latestVersionOf } from './latest-version';
+import { latestVersionOf, replacedHere } from './latest-version';
 import {
   discardCountMissing,
   MAX_LOT_DEPTH,
   lotNumbersOf,
   lotSheetOf,
+  originalOf,
   plantsDiscardedOf,
   sheetItems,
   sheetRecords,
@@ -221,6 +222,49 @@ describe('a lot split from another, or combined from several (Anexo V arts. 8, 9
     ).toEqual(['Lote de cultivo B-1: 01/06/2026', 'Lote de cultivo B-2: 15/06/2026']);
   });
 
+  it('a lot received from another holder as a lot of origin: its own link, and its sender’s own record', () => {
+    // Bought from another licensee: received here, its own ID and proof code; the sender's lot
+    // is receivedFrom, its proof code receivedFromCommitment (what the registry keeps beside it).
+    const bought = {
+      ...chain('VEIL-R1', 'harvest-lot', '', [], ['30']),
+      strainName: 'Lote de cosecha OTRO-0001',
+      refId: '',
+      receivedFrom: 'VEIL-SENDER1',
+      receivedFromCommitment: 'cd'.repeat(32),
+    } as StrainRecord;
+    const combined = chain(
+      'L-MIX',
+      'harvest-lot',
+      chainDetailNotes('harvest-lot', { combinedFrom: `${lot.id}, Lote de cosecha OTRO-0001` }, ''),
+      [lot.id, bought.id],
+      [],
+    );
+    const s = lotSheetOf(combined, [...held, bought, combined])!;
+    expect(s.originLots.map((r) => r.id)).toEqual([lot.id, 'VEIL-R1']);
+    expect(s.originals.map((o) => [o.received.id, o.original.id, o.original.recordFingerprint])).toEqual([
+      ['VEIL-R1', 'VEIL-SENDER1', 'cd'.repeat(32)],
+    ]);
+    expect(
+      new Map(sheetLines(s, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
+    ).toEqual([
+      'L-MIX',
+      `Integrado a partir de los lotes ${lot.id}, Lote de cosecha OTRO-0001 (Anexo V, art. 9)`,
+      'Lote de cosecha OTRO-0001 se recibió de otro titular. Su propio registro del lote: ID VeilCore VEIL-SENDER1.',
+    ]);
+    // Its check link and date are the sender's own: the proof block follows the received lot's.
+    expect(sheetItems(s, { dates: new Map(), links: new Map() }, 'es').map((i) => [i.record.id, i.role])).toEqual([
+      ['L-MIX', 'harvest-lot'],
+      [lot.id, 'origin-lot'],
+      ['VEIL-R1', 'origin-lot'],
+      ['VEIL-SENDER1', 'sender-record'],
+      ['B-1', 'grow-batch'],
+      ['P-1', 'source'],
+    ]);
+    // Not received, or the sender's proof code not known: no sender's record.
+    expect(originalOf(lot)).toBeUndefined();
+    expect(originalOf({ ...bought, receivedFromCommitment: undefined })).toBeUndefined();
+  });
+
   it('a loop of lots, or a chain past the limit, stops', () => {
     const a = chain('L-A', 'harvest-lot', '', ['L-B'], []);
     const b = chain('L-B', 'harvest-lot', '', ['L-A', 'B-1'], []);
@@ -316,6 +360,9 @@ describe('plants discarded (12.15): the lot’s own discards, and each grow batc
   });
 });
 
+const REPLACED_PLANTED_B1 =
+  'named B-1 (ID VeilCore B-1): lo reemplazó una corrección cuya última versión no se encuentra en este navegador, así que su fecha de siembra no se imprime.';
+
 describe('corrected records: every link read at its latest correction', () => {
   // The lot names B-1; B-1 was corrected to B-1c, which has a different planting date.
   const oldBatch = { ...batch, supersededBy: 'B-1c' };
@@ -365,11 +412,89 @@ describe('corrected records: every link read at its latest correction', () => {
     expect(s.plantsDiscarded).toBe(3);
   });
 
-  it('a loop of corrections stops instead of running on', () => {
+  it('a loop of corrections stops instead of running on, and reads as replaced, never current', () => {
     const a = { ...batch, id: 'A', supersededBy: 'B' };
     const b = { ...batch, id: 'B', supersededBy: 'A' };
-    expect(latestVersionOf([a, b])('A')?.id).toBe('B');
+    expect(latestVersionOf([a, b])('A')).toBeUndefined();
+    expect(replacedHere([a, b])('A')).toBe(true);
     expect(latestVersionOf([a, b])('GONE')).toBeUndefined();
+    expect(replacedHere([a, b])('GONE')).toBe(false);
+  });
+
+  it('a correction not in this browser: the replaced batch is left out and named as replaced, never read as current', () => {
+    const s = lotSheetOf(lot, [plant, oldBatch, lot, report, remito, onOldBatch])!;
+    expect(latestVersionOf([oldBatch])('B-1')).toBeUndefined();
+    expect(s.batches).toEqual([]);
+    expect(s.missing).toEqual([{ id: 'B-1', name: 'named B-1', replaced: true, kind: 'grow-batch' }]);
+    expect(sheetRecords(s).map((r) => r.id)).not.toContain('B-1');
+    // Its planting date and license are not on the sheet; 12.12 says why.
+    const lines = new Map(sheetLines(s, who, es));
+    expect(lines.get(12)).toEqual([REPLACED_PLANTED_B1]);
+    expect(lines.get(6)).toEqual([]);
+    const html = renderToStaticMarkup(
+      React.createElement(LotSheetDocument, {
+        sheet: s,
+        items: [],
+        who,
+        madeAt: new Date('2026-12-10T15:00:00Z'),
+        tr: es,
+      }),
+    );
+    expect(html).toContain('data-lot-sheet-replaced=""');
+    expect(html).toContain(
+      'named B-1 (ID VeilCore B-1) fue reemplazado por una corrección, y su última versión no se encuentra en este navegador, así que esta ficha lo deja fuera.',
+    );
+    // A record that isn't held at all still reads as missing, not replaced.
+    expect(lotSheetOf(lot, [plant, lot])!.missing).toEqual([{ id: 'B-1', name: 'named B-1' }]);
+  });
+
+  it('a replacement deleted before the next registry read: the record is left out and marked replaced', () => {
+    // B-1 was corrected to B-1c, then B-1c was deleted here; B-1 still names it until the next read.
+    const held = [plant, oldBatch, newBatch, lot];
+    expect(lotSheetOf(lot, held)!.batches.map((b) => b.record.id)).toEqual(['B-1c']);
+    const afterDelete = held.filter((r) => r.id !== 'B-1c');
+    expect(replacedHere(afterDelete)('B-1')).toBe(true);
+    const s = lotSheetOf(lot, afterDelete)!;
+    expect(s.batches).toEqual([]);
+    expect(sheetRecords(s).map((r) => r.id)).not.toContain('B-1');
+    expect(s.missing).toEqual([{ id: 'B-1', name: 'named B-1', replaced: true, kind: 'grow-batch' }]);
+  });
+
+  it('through a lot of origin: a part split from lot L, whose batch was replaced, names it as replaced', () => {
+    const part = chain('L-A', 'harvest-lot', chainDetailNotes('harvest-lot', { splitFrom: lot.id }, ''), [lot.id], []);
+    const s = lotSheetOf(part, [plant, oldBatch, lot, part])!;
+    expect(s.originLots.map((r) => r.id)).toEqual([lot.id]);
+    expect(s.batches).toEqual([]);
+    expect(s.missing).toEqual([{ id: 'B-1', name: 'named B-1', replaced: true, kind: 'grow-batch' }]);
+    expect(new Map(sheetLines(s, who, es)).get(12)).toEqual([REPLACED_PLANTED_B1]);
+    expect(sheetRecords(s).map((r) => r.id)).not.toContain('B-1');
+  });
+
+  it('two levels up: a part of a combined lot, one of whose lots has a replaced batch, names it as replaced', () => {
+    const combined = chain(
+      'L-C',
+      'harvest-lot',
+      chainDetailNotes('harvest-lot', { combinedFrom: `${lot.id}, L-2` }, ''),
+      [lot.id, 'L-2'],
+      [],
+    );
+    const batch2 = chain('B-2', 'grow-batch', chainDetailNotes('grow-batch', { planted: '2026-06-15' }, ''), [], []);
+    const lot2 = chain('L-2', 'harvest-lot', '', ['B-2'], []);
+    const part = chain('L-C-A', 'harvest-lot', chainDetailNotes('harvest-lot', { splitFrom: 'L-C' }, ''), ['L-C'], []);
+    const s = lotSheetOf(part, [plant, oldBatch, lot, batch2, lot2, combined, part])!;
+    expect(s.originLots.map((r) => r.id)).toEqual(['L-C']);
+    expect(s.batches.map((b) => b.record.id)).toEqual(['B-2']);
+    expect(s.missing).toEqual([{ id: 'B-1', name: 'named B-1', replaced: true, kind: 'grow-batch' }]);
+    expect(new Map(sheetLines(s, who, es)).get(12)).toEqual(['15/06/2026', REPLACED_PLANTED_B1]);
+  });
+
+  it('a replaced lot has no sheet of its own: only its latest version does', () => {
+    const oldLot = { ...lot, supersededBy: 'L-c' };
+    const newLot = { ...lot, id: 'L-c' };
+    expect(lotSheetOf(oldLot, [plant, batch, oldLot, newLot])).toBeUndefined();
+    expect(lotSheetOf(newLot, [plant, batch, oldLot, newLot])?.lot.id).toBe('L-c');
+    // Its correction not held here: still no sheet of the replaced version.
+    expect(lotSheetOf(oldLot, [plant, batch, oldLot])).toBeUndefined();
   });
 });
 
