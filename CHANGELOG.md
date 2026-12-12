@@ -27,8 +27,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   art. 6 lists). It lists what the grower recorded (lot ID, license number, site, variety, what
   was planted and when, harvest date, plants harvested and weights, lab reports and transfer
   documents about the lot, and the discard records about the lot with the plants they state added
-  up), then each linked record's ID, proof code, check link, QR code and date on Midnight. The licensee's name, tax ID and the people responsible are typed when
-  printing, never saved or sent; anything not recorded prints as a line to fill in by hand. It
+  up), then each linked record's ID, proof code, check link, QR code and date on Midnight. The
+  licensee's name, tax ID and the people responsible are typed when printing, never saved or
+  sent; anything not recorded prints as a line to fill in by hand. It
   says it dates the grower's own statements and replaces no document of the authorities. Made in
   the browser. All five languages. Not yet run on mainnet (docs/document-chain.md).
 
