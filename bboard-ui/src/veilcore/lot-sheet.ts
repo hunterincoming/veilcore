@@ -103,10 +103,17 @@ export type LotSheet = {
   readonly sources: readonly StrainRecord[];
   /**
    * Named by the lot or its batches, but not held here: by the name sealed with the link.
-   * `replaced`: held only in a version a correction replaced, the correction not held here
-   * (latest-version.ts); left off the sheet, never printed as if it stood.
+   * `replaced`: held only in versions a correction replaced, its latest version not found here
+   * (latest-version.ts: not held, deleted, or past the limit of corrections followed); left off
+   * the sheet, never printed as if it stood. `kind`: the replaced version's kind, when it is a
+   * grow batch or harvest lot, so its line can say what isn't printed.
    */
-  readonly missing: readonly { readonly id: string; readonly name: string; readonly replaced?: true }[];
+  readonly missing: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly replaced?: true;
+    readonly kind?: 'grow-batch' | 'harvest-lot';
+  }[];
   /**
    * Each lot of origin received from another holder, with its sender's own record: that record's
    * ID and proof code, as the registry keeps them beside the received one (originalOf).
@@ -190,9 +197,20 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     const t = now(target).id;
     return aboutIdsOf(r).some((id) => latest(id)?.id === t);
   };
-  const missing = new Map<string, { readonly name: string; readonly replaced?: true }>();
-  const gone = (id: string, name: string) =>
-    missing.set(id, { name, ...(isReplaced(id) ? { replaced: true as const } : {}) });
+  const byId = new Map(records.map((r) => [r.id, r]));
+  const missing = new Map<
+    string,
+    { readonly name: string; readonly replaced?: true; readonly kind?: 'grow-batch' | 'harvest-lot' }
+  >();
+  const gone = (id: string, name: string) => {
+    if (missing.has(id)) return;
+    const kind = documentKindOf(byId.get(id));
+    missing.set(id, {
+      name,
+      ...(isReplaced(id) ? { replaced: true as const } : {}),
+      ...(isReplaced(id) && (kind === 'grow-batch' || kind === 'harvest-lot') ? { kind } : {}),
+    });
+  };
   const nameIn = (r: StrainRecord, id: string) => r.document?.about.find((a) => a.recordId === id)?.name || id;
   const batches: StrainRecord[] = [];
   const originLots: StrainRecord[] = [];
@@ -213,7 +231,11 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     for (const o of level)
       for (const id of aboutIdsOf(o)) {
         const r = latest(id);
-        if (!r) continue;
+        // Replaced, its latest version not found here: named as replaced, as a direct link is.
+        if (!r) {
+          if (isReplaced(id)) gone(id, nameIn(o, id));
+          continue;
+        }
         if (documentKindOf(r) === 'grow-batch' && !batches.includes(r)) batches.push(r);
         else if (documentKindOf(r) === 'harvest-lot' && !visited.has(r.id)) {
           visited.add(r.id);

@@ -171,7 +171,7 @@ export const pack = {
   'app.pack.gap.registration': '{name}: no se indicó número de registro de la variedad.',
   'app.pack.gap.source': '{name}: lo nombra un lote de cultivo, pero no está en este navegador.',
   'app.pack.gap.replaced':
-    '{name}: lo reemplazó una corrección que no está en este navegador, así que el paquete lo deja fuera.',
+    '{name}: lo reemplazó una corrección, y su última versión no se encuentra en este navegador, así que el paquete lo deja fuera.',
   'app.pack.gap.noBatches': 'Ningún lote de cultivo tiene fecha del documento en este período.',
   'app.pack.gap.noLots': 'Ningún lote de cosecha tiene fecha del documento en este período.',
   'app.pack.gap.plants': 'Cantidad total de plantas: no indicada.',
@@ -335,8 +335,10 @@ export const pack = {
     'Este lote fue reemplazado por una corrección. La ficha se hace solo con la última versión de un lote, así que esta versión no se imprime.',
   'app.lotsheet.replacedOpen': 'Abrir la ficha de la última versión',
   'app.lotsheet.replacedNotHere':
-    'Este lote fue reemplazado por una corrección que no está en este navegador, así que no se hace su ficha. La ficha se hace solo con la última versión de un lote.',
+    'Este lote fue reemplazado por una corrección, y su última versión no se encuentra en este navegador, así que no se hace su ficha. La ficha se hace solo con la última versión de un lote.',
   'app.lotsheet.doc.replaced':
-    '{name} (ID VeilCore {id}) fue reemplazado por una corrección que no está en este dispositivo, así que esta ficha lo deja fuera.',
+    '{name} (ID VeilCore {id}) fue reemplazado por una corrección, y su última versión no se encuentra en este navegador, así que esta ficha lo deja fuera.',
+  'app.lotsheet.doc.replacedPlanted':
+    '{name} (ID VeilCore {id}): lo reemplazó una corrección cuya última versión no se encuentra en este navegador, así que su fecha de siembra no se imprime.',
   'app.lotsheet.doc.receivedLot': '{lot} se recibió de otro titular. Su propio registro del lote: ID VeilCore {id}.',
 } satisfies Partial<AppTranslation>;

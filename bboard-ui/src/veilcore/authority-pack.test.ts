@@ -276,7 +276,7 @@ describe('which records a pack covers', () => {
     const p = buildPack(s, noFacts, {}, ctx);
     expect(p.gaps).toContainEqual({ kind: 'replaced', name: 'Named B-0010' });
     expect(gapWords({ kind: 'replaced', name: 'Named B-0010' }, enT)).toBe(
-      'Named B-0010: replaced by a correction that isn’t in this browser, so the pack leaves it out.',
+      'Named B-0010: replaced by a correction, and its latest version can’t be found in this browser, so the pack leaves it out.',
     );
   });
 

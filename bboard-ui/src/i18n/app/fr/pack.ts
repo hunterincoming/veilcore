@@ -166,7 +166,7 @@ export const pack = {
   'app.pack.gap.registration': '{name} : aucun numéro d’inscription de la variété n’a été indiqué.',
   'app.pack.gap.source': '{name} : nommé par un lot de culture, mais absent de ce navigateur.',
   'app.pack.gap.replaced':
-    '{name} : remplacé par une correction absente de ce navigateur, le dossier le laisse donc de côté.',
+    '{name} : remplacé par une correction, et sa dernière version est introuvable dans ce navigateur, le dossier le laisse donc de côté.',
   'app.pack.gap.noBatches': 'Aucun lot de culture n’est daté sur cette période.',
   'app.pack.gap.noLots': 'Aucun lot de récolte n’est daté sur cette période.',
   'app.pack.gap.plants': 'Nombre total de plantes : non indiqué.',
@@ -329,9 +329,11 @@ export const pack = {
     'Ce lot a été remplacé par une correction. Une fiche n’est faite qu’à partir de la dernière version d’un lot, donc cette version n’est pas imprimée.',
   'app.lotsheet.replacedOpen': 'Ouvrir la fiche de la dernière version',
   'app.lotsheet.replacedNotHere':
-    'Ce lot a été remplacé par une correction absente de ce navigateur, donc aucune fiche n’en est faite. Une fiche n’est faite qu’à partir de la dernière version d’un lot.',
+    'Ce lot a été remplacé par une correction, et sa dernière version est introuvable dans ce navigateur, donc aucune fiche n’en est faite. Une fiche n’est faite qu’à partir de la dernière version d’un lot.',
   'app.lotsheet.doc.replaced':
-    '{name} (ID VeilCore {id}) a été remplacé par une correction absente de cet appareil, donc cette fiche le laisse de côté.',
+    '{name} (ID VeilCore {id}) a été remplacé par une correction, et sa dernière version est introuvable dans ce navigateur, donc cette fiche le laisse de côté.',
+  'app.lotsheet.doc.replacedPlanted':
+    '{name} (ID VeilCore {id}) : remplacé par une correction dont la dernière version est introuvable dans ce navigateur, donc sa date de plantation n’est pas imprimée.',
   'app.lotsheet.doc.receivedLot':
     '{lot} a été reçu d’un autre détenteur. Son propre enregistrement du lot : ID VeilCore {id}.',
 } satisfies Partial<AppTranslation>;

@@ -48,8 +48,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   a lot of origin (Anexo V, art. 7); its lot sheet also shows the sender's own record, with its
   own check link and date. A replaced lot's sheet, opened by its old address, now says the lot was
   replaced and links to the latest version's sheet, instead of printing the old one. A linked
-  record whose newest correction isn't in the browser is left out of the sheet and the pack and
-  named as replaced, never printed as if it stood. All five languages. Not yet run on mainnet.
+  record whose latest correction can't be found in the browser is left out of the sheet and the
+  pack and named as replaced, never printed as if it stood, including one reached through a lot
+  of origin. All five languages. Not yet run on mainnet.
 
 ## 11 Dec 2026: veilcore.org release `3911115`
 

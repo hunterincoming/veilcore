@@ -33,6 +33,7 @@ import { CANONICAL_ORIGIN } from '../../config/network';
 import { isKeptOnDeviceOnly, useRecords, useRecordsLoaded, type StrainRecord } from '../../veilcore/records';
 import { packDay, packMoment, plainCheckLink, type PackFacts, type PackItem } from '../../veilcore/authority-pack';
 import { latestVersionOf } from '../../veilcore/latest-version';
+import { documentKindOf } from '../../veilcore/document-kind';
 import { lotIdOf } from '../../veilcore/lot-id';
 import { discardCountMissing, lotSheetOf, sheetItems, sheetRecords, type LotSheet } from '../../veilcore/lot-sheet';
 import { PACK_PRINT_STYLES, PACK_SX, ProofBlock, packNum, pageCss } from './PackDocument';
@@ -146,7 +147,15 @@ export const sheetLines = (s: LotSheet, who: SheetWho, tr: Translator): [number,
     ],
     [
       12,
-      s.batches.flatMap(({ record, facts: d }) => (d.planted ? [perBatch(record, packDay(d.planted, tr.lang))] : [])),
+      [
+        ...s.batches.flatMap(({ record, facts: d }) =>
+          d.planted ? [perBatch(record, packDay(d.planted, tr.lang))] : [],
+        ),
+        // A grow batch replaced by a correction whose latest version can't be found here: its date isn't printed.
+        ...s.missing
+          .filter((m) => m.replaced && m.kind === 'grow-batch')
+          .map((m) => tr.t('app.lotsheet.doc.replacedPlanted', { name: seen(m.name), id: m.id })),
+      ],
     ],
     [13, s.facts.harvested ? [packDay(s.facts.harvested, tr.lang)] : []],
     [14, s.numbers.plants !== undefined ? [g(s.numbers.plants)] : []],
@@ -313,10 +322,13 @@ export const LotSheetPage: React.FC = () => {
   const loaded = useRecordsLoaded();
   const lot = records.find((r) => r.id === id);
   const sheet = useMemo(() => (lot ? lotSheetOf(lot, records) : undefined), [lot, records]);
-  // A lot replaced by a correction (opened by its old address): no sheet of this version, which
+  // A harvest lot replaced by a correction (opened by its old address): no sheet of this version, which
   // would read as current; its latest version's sheet instead, when that version is held here.
   const replacedBy = useMemo(
-    () => (lot?.supersededBy ? (latestVersionOf(records)(lot.id) ?? null) : undefined),
+    () =>
+      lot?.supersededBy && documentKindOf(lot) === 'harvest-lot'
+        ? (latestVersionOf(records)(lot.id) ?? null)
+        : undefined,
     [lot, records],
   );
   const [who, setWho] = useState<SheetWho>({ company: '', taxId: '', legal: '', technical: '', contact: '' });

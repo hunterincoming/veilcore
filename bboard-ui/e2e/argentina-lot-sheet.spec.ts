@@ -258,8 +258,8 @@ test('a replaced lot’s sheet, by its old address: a notice and the latest vers
   test.setTimeout(300_000);
   const errors = watch(page);
   await standIn(page);
-  const seal = async (ref: string) => {
-    await page.goto('/documents/new?kind=harvest-lot&lang=es');
+  const seal = async (ref: string, kind = 'harvest-lot') => {
+    await page.goto(`/documents/new?kind=${kind}&lang=es`);
     await expect(page.locator('input[data-chain-reference]')).toBeVisible();
     await addFile(page, `ficha ${ref}.txt`);
     await page.locator('[data-chain-numbers] input[data-slot="0"]').fill('40');
@@ -268,7 +268,7 @@ test('a replaced lot’s sheet, by its old address: a notice and the latest vers
   };
   const oldId = await seal('LCH-000123-2026-0020');
   const newId = await seal('LCH-000123-2026-0020 (corregido)');
-  const replace = (by: string) =>
+  const replace = (by: string, id = oldId) =>
     page.evaluate(
       ([holder, id, by]) => {
         const kept = JSON.parse(localStorage.getItem('veilcore.device-only.v1') ?? '{}') as Record<
@@ -278,7 +278,7 @@ test('a replaced lot’s sheet, by its old address: a notice and the latest vers
         kept[holder][id] = { ...kept[holder][id], supersededBy: by };
         localStorage.setItem('veilcore.device-only.v1', JSON.stringify(kept));
       },
-      [HOLDER, oldId, by],
+      [HOLDER, id, by],
     );
   await replace(newId);
 
@@ -304,10 +304,17 @@ test('a replaced lot’s sheet, by its old address: a notice and the latest vers
   await replace('VEIL-0000000000000000');
   await page.goto(`/record/${oldId}/lot-sheet?lang=es`);
   await expect(page.locator('[data-lot-sheet-replaced=""]')).toContainText(
-    'Este lote fue reemplazado por una corrección que no está en este navegador, así que no se hace su ficha.',
+    'Este lote fue reemplazado por una corrección, y su última versión no se encuentra en este navegador, así que no se hace su ficha.',
   );
   await expect(page.locator('[data-lot-sheet-latest]')).toHaveCount(0);
   await expect(page.locator('[data-lot-sheet-make]')).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/7-replaced-not-here-es.png`, fullPage: true });
+
+  // A replaced record that isn't a harvest lot: the page's usual "not a harvest lot" notice.
+  const batchId = await seal('LC-2026-20', 'grow-batch');
+  await replace(newId, batchId);
+  await page.goto(`/record/${batchId}/lot-sheet?lang=es`);
+  await expect(page.locator('[data-lot-sheet-none]')).toBeVisible();
+  await expect(page.locator('[data-lot-sheet-replaced]')).toHaveCount(0);
   expectNoErrors(errors);
 });

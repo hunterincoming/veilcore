@@ -223,12 +223,16 @@ Every link is read at its latest correction held in the browser (`veilcore/lates
 lot that names a batch since corrected reads the corrected batch, and a document sealed about a
 record's earlier version still counts as about it. Replaced records are never listed. When the
 newest correction of a linked record isn't in the browser, the version held is known to be
-replaced, so it is left out and named as replaced ("replaced by a correction that isn't on this
-device"), never printed as if it stood: an authority reading the sheet sees the gap rather than
-a version the holder has corrected. The pack for the authority reads links the same way, and lists
+replaced, so it is left out and named as replaced ("replaced by a correction, and its latest
+version can't be found in this browser"), never printed as if it stood: an authority reading the
+sheet sees the gap rather than a version the holder has corrected. The same wording covers a
+correction deleted here before the next read, and a chain of corrections past the 20 followed.
+This holds for a record reached through a lot of origin, however far up, as for a direct link; a
+replaced grow batch's line under 12.12 says its planting date isn't printed. The pack for the authority reads links the same way, and lists
 such a record among its gaps on screen. A replaced lot has no sheet of its own: opened by its old
 address, the page says the lot was replaced and links to its latest version's sheet, or, when that
-version isn't in the browser, says so and makes no sheet. (12 Dec 2026)
+version can't be found in the browser, says so and makes no sheet. A replaced record that isn't a
+harvest lot gets the page's usual "not a harvest lot" notice. (12 Dec 2026)
 
 Then each record (the lot, its batches, the genetics, the reports, documents and discards) with its ID,
 proof code, check link (the record ID and proof code only), QR code and date on Midnight, worded
