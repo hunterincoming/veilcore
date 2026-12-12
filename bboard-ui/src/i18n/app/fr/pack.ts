@@ -245,11 +245,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (à compléter à la main)',
   'app.pack.form.nothingToPrint':
     'Rien à imprimer pour l’instant : aucun lot de culture ni lot de récolte de cette période n’a de date sur Midnight. Si vous venez de les sceller, refaites le dossier dans quelques minutes.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
   'app.lotsheet.open': 'Imprimer une fiche de lot',
   'app.lotsheet.title': 'Fiche de lot',
   'app.lotsheet.intro':
-    'Une page pour ce lot de récolte, construite comme la fiche de lot modèle des règles argentines sur le chanvre (Res. ARICCAME 69/2026, Anexo V art. 12). Elle reprend ce que vous avez enregistré sur le lot et les enregistrements auxquels il est relié, chacun avec son lien de vérification et sa date sur Midnight. Elle est faite dans ce navigateur.',
+    'Une page pour ce lot de récolte, construite comme la fiche de lot modèle des règles argentines sur le chanvre (Res. ARICCAME 69/2026, Anexo V, art. 12). Elle reprend ce que vous avez enregistré sur le lot et les enregistrements auxquels il est relié, chacun avec son lien de vérification et sa date sur Midnight. Elle est faite dans ce navigateur.',
   'app.lotsheet.notLot':
     'Cette page est pour un lot de récolte gardé sur cet appareil. Cet enregistrement n’en est pas un, ou il n’est pas ici.',
   'app.lotsheet.back': 'Retour au lot',
@@ -264,7 +264,7 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Les données du lot telles que celui qui l’a scellé les a enregistrées dans VeilCore. VeilCore date ses propres déclarations : personne n’a vérifié ce qu’elles disent.',
   'app.lotsheet.doc.rule':
-    'Construite d’après la fiche de lot modèle de la Res. ARICCAME 69/2026, Anexo V art. 12 (points 12.1 à 12.21) ; l’Anexo V art. 6 énumère les mêmes données pour chaque lot. Une ligne sans rien d’enregistré reste à remplir à la main.',
+    'Construite d’après la fiche de lot modèle de la Res. ARICCAME 69/2026, Anexo V, art. 12 (points 12.1 à 12.21) ; l’Anexo V, art. 6 énumère les mêmes données pour chaque lot. Une ligne sans rien d’enregistré reste à remplir à la main.',
   'app.lotsheet.doc.made':
     'Faite le {at} dans ce navigateur, à partir des enregistrements qu’il garde. Seul le code de preuve de chaque enregistrement a servi, pour chercher sa date.',
   'app.lotsheet.doc.who': 'Titulaire de la licence',
@@ -273,10 +273,14 @@ export const pack = {
     'Tel que celui qui l’a scellé l’a enregistré, sur le lot ou sur le lot de culture dont il vient. Les comptes et les poids sont ceux qu’il a saisis ; personne ne les a mesurés.',
   'app.lotsheet.doc.byHand': 'Absent de vos enregistrements : laissé en blanc pour être rempli à la main.',
   'app.lotsheet.doc.onBatch': 'selon {batch}',
-  'app.lotsheet.doc.fromSource': 'l’enregistrement de la génétique dont parle le lot de culture',
+  'app.lotsheet.doc.fromSource': 'selon l’enregistrement de génétique du lot de culture',
   'app.lotsheet.doc.wet': 'Poids frais à la récolte, plantes entières coupées : {g} g',
   'app.lotsheet.doc.dry': 'Poids sec, tel que stocké : {g} g',
-  'app.lotsheet.doc.discarded': 'Total indiqué dans les enregistrements de mise au rebut de ce lot : {n}',
+  'app.lotsheet.doc.discarded': 'D’après les enregistrements de mise au rebut de ce lot : {n}',
+  'app.lotsheet.doc.discardedBatch': 'D’après les enregistrements de mise au rebut de son lot de culture {batch} : {n}',
+  'app.lotsheet.doc.discardedBatchNote':
+    'Les mises au rebut d’un lot de culture comptent pour tout ce lot de culture, qui a pu aussi donner d’autres lots.',
+  'app.lotsheet.doc.discardCount': 'Nombre de plantes :',
   'app.lotsheet.doc.recordLine': '{name} (ID VeilCore {id})',
   'app.lotsheet.doc.missing':
     'Nommé par ce lot ou son lot de culture, mais absent de cet appareil : {name} (ID VeilCore {id}).',

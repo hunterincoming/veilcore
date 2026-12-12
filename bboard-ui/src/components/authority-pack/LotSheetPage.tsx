@@ -32,7 +32,7 @@ import { LANGUAGE_CODES, type Lang } from '../../config/languages';
 import { CANONICAL_ORIGIN } from '../../config/network';
 import { isKeptOnDeviceOnly, useRecords, useRecordsLoaded, type StrainRecord } from '../../veilcore/records';
 import { packDay, packMoment, plainCheckLink, type PackFacts, type PackItem } from '../../veilcore/authority-pack';
-import { lotSheetOf, sheetItems, sheetRecords, type LotSheet } from '../../veilcore/lot-sheet';
+import { discardCountMissing, lotSheetOf, sheetItems, sheetRecords, type LotSheet } from '../../veilcore/lot-sheet';
 import { PACK_PRINT_STYLES, PACK_SX, ProofBlock, packNum, pageCss } from './PackDocument';
 import { LANG_NAMES, usePackT } from './AuthorityPackPage';
 import { plantingMaterialWords, productFormWords, seen } from '../document/DocumentParts';
@@ -93,7 +93,7 @@ export const sheetLines = (s: LotSheet, who: SheetWho, tr: Translator): [number,
   const perBatch = (r: StrainRecord, x: string) => (many ? `${batchTitle(r, tr)}: ${x}` : x);
   const onBatch = (r: StrainRecord) => tr.t('app.lotsheet.doc.onBatch', { batch: batchTitle(r, tr) });
   const site = s.facts.site
-    ? s.facts.site
+    ? seen(s.facts.site)
     : s.batches.find((b) => b.facts.site)
       ? (() => {
           const b = s.batches.find((x) => x.facts.site)!;
@@ -142,6 +142,20 @@ export const sheetLines = (s: LotSheet, who: SheetWho, tr: Translator): [number,
       [
         ...(s.plantsDiscarded !== undefined ? [tr.t('app.lotsheet.doc.discarded', { n: g(s.plantsDiscarded) })] : []),
         ...s.discards.map((r) => tr.t('app.lotsheet.doc.recordLine', { name: nameOf(r), id: r.id })),
+        ...s.batchDiscards.flatMap(({ batch, discards, plants }) => [
+          ...(plants !== undefined
+            ? [
+                tr.t('app.lotsheet.doc.discardedBatch', {
+                  batch: seen(batch.refId ?? '') || nameOf(batch),
+                  n: g(plants),
+                }),
+              ]
+            : []),
+          ...discards.map(
+            (r) => `${tr.t('app.lotsheet.doc.recordLine', { name: nameOf(r), id: r.id })} (${onBatch(batch)})`,
+          ),
+        ]),
+        ...(s.batchDiscards.length ? [tr.t('app.lotsheet.doc.discardedBatchNote')] : []),
       ],
     ],
     [
@@ -181,6 +195,12 @@ export const LotSheetDocument: React.FC<{
           ))
         ) : (
           <ByHand tr={tr} />
+        )}
+        {/* Discards are recorded, but none gives a number of plants: the count is still to write by hand. */}
+        {n === 15 && discardCountMissing(sheet) && (
+          <span className="value-line" data-discard-count-by-hand="">
+            {tr.t('app.lotsheet.doc.discardCount')} <ByHand tr={tr} />
+          </span>
         )}
       </td>
     </tr>

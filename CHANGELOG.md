@@ -26,12 +26,17 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   model lot sheet in Argentina's hemp rules (ARICCAME Res. 69/2026, Anexo V art. 12, with the data
   art. 6 lists). It lists what the grower recorded (lot ID, license number, site, variety, what
   was planted and when, harvest date, plants harvested and weights, lab reports and transfer
-  documents about the lot, and the discard records about the lot with the plants they state added
-  up), then each linked record's ID, proof code, check link, QR code and date on Midnight. The
+  documents about the lot, and the plants discarded: the lot's own, and its grow batch's as a
+  subtotal of their own), then each linked record's ID, proof code, check link, QR code and date
+  on Midnight. Each link is read at its latest correction. The
   licensee's name, tax ID and the people responsible are typed when printing, never saved or
   sent; anything not recorded prints as a line to fill in by hand. It
   says it dates the grower's own statements and replaces no document of the authorities. Made in
   the browser. All five languages. Not yet run on mainnet (docs/document-chain.md).
+- The pack for the authority follows a corrected batch or lot to its correction: a lot reaches its
+  corrected grow batch, and a lab report sealed about a lot's earlier version still counts.
+- Argentina's rules are now cited as "Anexo V, art. N", with the comma, in all five
+  languages.
 
 ## 11 Dec 2026: veilcore.org release `3911115`
 

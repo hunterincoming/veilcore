@@ -213,11 +213,16 @@ Item by item, from the records in this browser:
 | 12.11, 12.12 propagation material, planting date | each grow batch's lines (#351) |
 | 12.13 harvest date | the lot's line |
 | 12.14, 12.16 plants harvested, fresh and dry weight | the lot's sealed numbers (fresh weight is whole plants as cut, as the form says) |
-| 12.15 plants discarded | the discard records sealed about the lot, each by name and VeilCore ID, and the plants they state, added up (a discard about a grow batch is not counted on its lot) |
+| 12.15 plants discarded | the discard records sealed about the lot, each by name and VeilCore ID, with the plants they state added up; then each grow batch's own discards (plants are discarded while growing, against the batch), named as the batch's, with a subtotal per batch, never added into the lot's (a batch can feed several lots). Each discard is counted once. When discards give only weights, the number of plants is still a line to fill in by hand |
 | 12.18 analytical results | lab reports and certificates of analysis sealed about the lot, by name and VeilCore ID |
 | 12.19 movements | transport documents and invoices sealed about the lot |
 | 12.21 observations | the product form |
 | 12.9, 12.17, 12.20 | not in a record: a line to fill in by hand (12.15 too, when no discard is recorded about the lot) |
+
+Every link is read at its latest correction held in the browser (`veilcore/latest-version.ts`): a
+lot that names a batch since corrected reads the corrected batch, and a document sealed about a
+record's earlier version still counts as about it. Replaced records are never listed. The pack
+for the authority reads links the same way.
 
 Then each record (the lot, its batches, the genetics, the reports, documents and discards) with its ID,
 proof code, check link (the record ID and proof code only), QR code and date on Midnight, worded
@@ -298,8 +303,9 @@ plants or material".
 Not done here: VeilCore sends and reports nothing. The notice, the acta and the art. 16 reports
 stay the licensee's to file with ARICCAME, and under Res. 41/2026 the actas stay on file at the
 establishment. The representative's and Responsable Técnico's names stay on the acta, not in a
-sealed field. The lot sheet adds up the plants the lot's own discards state (item 12.15); nothing
-else adds discards up (not the lot's page, nor the pack for the authority).
+sealed field. The lot sheet adds up the plants discarded (item 12.15): the lot's own, and each
+grow batch's as its own subtotal. Nothing else adds discards up (not the lot's page, nor the pack
+for the authority).
 
 ## What a link shows, and what it does not
 

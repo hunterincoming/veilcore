@@ -250,7 +250,7 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (completar a mano)',
   'app.pack.form.nothingToPrint':
     'Todavía no hay nada para imprimir: ningún lote de cultivo ni lote de cosecha de este período tiene fecha en Midnight. Si los selló hace un momento, vuelva a armar la documentación en unos minutos.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
   'app.lotsheet.open': 'Imprimir la ficha de este lote',
   'app.lotsheet.title': 'Ficha de lote',
   'app.lotsheet.intro':
@@ -278,10 +278,14 @@ export const pack = {
     'Tal como lo registró quien lo selló, en el lote o en el lote de cultivo del que proviene. Las cantidades y los pesos son los que escribió; nadie los midió.',
   'app.lotsheet.doc.byHand': 'No figura en sus registros: queda en blanco para completar a mano.',
   'app.lotsheet.doc.onBatch': 'según {batch}',
-  'app.lotsheet.doc.fromSource': 'el registro de la genética sobre la que es el lote de cultivo',
+  'app.lotsheet.doc.fromSource': 'según el registro de genética del lote de cultivo',
   'app.lotsheet.doc.wet': 'Peso fresco a la cosecha, plantas enteras cortadas: {g} g',
   'app.lotsheet.doc.dry': 'Peso seco, tal como se guarda: {g} g',
-  'app.lotsheet.doc.discarded': 'Total según los registros de plantas descartadas de este lote: {n}',
+  'app.lotsheet.doc.discarded': 'De los registros de descarte de este lote: {n}',
+  'app.lotsheet.doc.discardedBatch': 'De los registros de descarte de su lote de cultivo {batch}: {n}',
+  'app.lotsheet.doc.discardedBatchNote':
+    'Los descartes de un lote de cultivo se cuentan para todo ese lote de cultivo, que pudo dar origen también a otros lotes.',
+  'app.lotsheet.doc.discardCount': 'Cantidad de plantas:',
   'app.lotsheet.doc.recordLine': '{name} (ID VeilCore {id})',
   'app.lotsheet.doc.missing':
     'Lo nombra este lote o su lote de cultivo, pero no está en este dispositivo: {name} (ID VeilCore {id}).',
