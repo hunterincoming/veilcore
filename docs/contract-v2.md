@@ -606,8 +606,10 @@ key. The tool changes (Stage A item 7) are needed for the handover.
   - `verify.html` (and the bundle's README and examiner summary): carries the pinned list from
     `deployments/*.json`, names the contract's version, and dates nothing on another contract;
   - `verify.py`: carries the list (veilcore-sdk, `_PINNED_CONTRACTS`) and fails an anchor on
-    another contract. Needs the SDK release after 0.18.1 here; `scripts/deployments.test.mjs`
-    then compares its list with `deployments/*.json`, so v2 is pinned only once that SDK names it;
+    another contract. The list and that rule came with veilcore-records 0.19.0 (10 December
+    2026), with v1 only; v2 joined the list in 0.19.1 (published 11 December 2026, tag v0.19.1,
+    SDK commit d196c82), which the site now installs. `scripts/deployments.test.mjs` compares
+    its list with `deployments/*.json`;
   - the Rust crate (veilcore-rs) reads no ledger and holds no list: it has SPEC 9.4's choice of
     contract (`veilcore_records::pinned`), tested on the SDK's vectors;
 - **before v2 is pinned** (open, 23 November 2026; where each stands at the pin PR, 25 November
@@ -667,9 +669,12 @@ key. The tool changes (Stage A item 7) are needed for the handover.
     draws each screen; `veilcore/authority-pack.test.ts` draws the pack;
     `veilcore/chain/key-state.test.ts` checks that every file reading a record's date shows the
     line, and that every "Make a record" box and every verdict is still-testing aware);
-- rule 10 in SPEC.md (3.1). **At the pin:** still open, with the SDK release after 0.18.1 (the
-  installed 0.18.1 has neither SPEC 9.2.1 nor `verify.py`'s list, so the comparison in
-  `scripts/deployments.test.mjs` does not run yet).
+- rule 10 in SPEC.md (3.1). **At the pin:** still open, waiting on the SDK release after 0.18.1
+  (0.18.1 had neither SPEC 9.2.1 nor `verify.py`'s list, so the comparison in
+  `scripts/deployments.test.mjs` did not run). That release was veilcore-records 0.19.0
+  (10 December 2026), with v1 only on both lists, so the comparison would have failed against
+  the pinned v2. v2 joined both lists in 0.19.1 (published 11 December 2026, tag v0.19.1, SDK
+  commit d196c82); the site installs it, and the comparison now runs and passes.
 
 16. **[Hunter]** deploys v2 and claims v2 from the Mac: the keys with the temporary key,
     `verify:deployment`, then the pin, then the deployment record revision 5. **Later, once

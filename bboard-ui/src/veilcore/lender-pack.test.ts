@@ -11,7 +11,7 @@ const H = (c: string) => c.repeat(64);
 const at = (d: string) => Date.parse(`${d}T12:00:00Z`);
 
 /** A deal record made the way the app makes one: sealed, opened, kept, then written out. */
-const recordFor = async (amountPaid: string, amountReceived: string) => {
+const recordFor = async (amountPaid: string, amountReceived?: string) => {
   const iss = 'a1'.repeat(32);
   const lic = 'b2'.repeat(32);
   const I = { secret: iss, public: deal.publicOf(iss) };
@@ -67,15 +67,16 @@ const recordFor = async (amountPaid: string, amountReceived: string) => {
     from: 'licensee',
     at: at('2026-08-03'),
   });
-  await send({
-    type: 'received',
-    statementId: 'S-1',
-    statementSig: s,
-    amount: amountReceived,
-    currency: 'USD',
-    from: 'issuer',
-    at: at('2026-08-04'),
-  });
+  if (amountReceived !== undefined)
+    await send({
+      type: 'received',
+      statementId: 'S-1',
+      statementSig: s,
+      amount: amountReceived,
+      currency: 'USD',
+      from: 'issuer',
+      at: at('2026-08-04'),
+    });
   const party = {
     side: 'issuer' as const,
     mySecret: I.secret,
@@ -112,7 +113,32 @@ describe('lender pack', () => {
     expect(readme).toMatch(/Who holds the licensee key/);
     expect(readme).toMatch(/npx veilcore-records deal/);
     expect(readme).toMatch(/not a legal filing/);
+    expect(readme).toMatch(/A royalty statement counts only once the licensor accepts it/);
+    expect(readme).toMatch(/A payment\s+counts only when it is paid in full/);
     expect(readme).not.toMatch(/—/); // no em dashes
+  });
+
+  // What checkDealRecord (veilcore-records 0.19.1) says of a short payment: confirmed or not, it
+  // is not settled, and the rest is still owed. The summary says the same, not "not confirmed".
+  it('a short payment the licensor confirmed reads as confirmed but short, not as unconfirmed', async () => {
+    const files = await lenderPackFiles({ recordId: 'VEIL-1', agreementFingerprint: H('e') }, [
+      { label: 'Short', record: await recordFor('100', '100.00') },
+      { label: 'Unconfirmed', record: await recordFor('120.50') },
+      { label: 'Short unconfirmed', record: await recordFor('100') },
+    ]);
+    const summary = strFromU8(files['summary.txt']);
+    const block = (label: string) => summary.split(`== ${label}  (`)[1].split('\n== ')[0];
+    const short = block('Short');
+    expect(short).toMatch(
+      /120\.50 USD, paid 100 USD and confirmed by the licensor, but short of what was due \(20\.5 USD still owed\), so not settled/,
+    );
+    expect(short).not.toMatch(/not confirmed/);
+    expect(short).toMatch(/Paid and confirmed \(both signed\): none/);
+    expect(short).toMatch(/Accepted, not yet paid and confirmed: 20\.5 USD/);
+    expect(block('Unconfirmed')).toMatch(/120\.50 USD, licensee says paid; not confirmed/);
+    expect(block('Short unconfirmed')).toMatch(
+      /licensee says paid 100 USD, short of what was due \(20\.5 USD still owed\); not confirmed/,
+    );
   });
 
   it('a record altered after the fact shows as not counting', async () => {

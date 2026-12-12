@@ -12,8 +12,17 @@
 // page's content, say) and write a new /ByteRange after the file that describes that rearrangement
 // (signature wrapping, Mladenov et al., CCS 2019). The digest still matches, but the file shown is
 // not the one signed. So a /ByteRange is used only when its own text lies inside the signed bytes,
-// and the one signature dictionary holding it, at its top level, also holds /Contents whose value
-// is exactly the gap, and closes inside the signed bytes. /SubFilter is read from that dictionary.
+// and the one signature dictionary holding it, at its top level (not inside a nested dictionary
+// or an array), also holds /Contents whose value is exactly the gap, and closes inside the signed
+// bytes. /SubFilter is read from that dictionary.
+//
+// Finding that dictionary means reading back from the /ByteRange, which a crafted file can make
+// slow (strings never closed, thousands of /ByteRange texts). So the dictionary must lie within
+// 64 KB of the /ByteRange and the gap on either side, and the bytes read for all of them together
+// share one budget with each /ByteRange text found and decoding each gap's hex (once per gap),
+// white space and names included (names compared as bytes, not made into strings): four times
+// the file's size plus 1 MB, at most 32 MB. When it runs out, no signature is found, so nothing is
+// ever shown as signed.
 // SPDX-License-Identifier: Apache-2.0
 
 export type PdfSignature = {
@@ -49,12 +58,6 @@ const indexOf = (hay: Uint8Array, needle: Uint8Array, from: number): number => {
     return i;
   }
   return -1;
-};
-
-const latin1 = (b: Uint8Array) => {
-  let s = '';
-  for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
-  return s;
 };
 
 const hexValue = (c: number): number =>
@@ -95,10 +98,24 @@ const isDelim = (c: number | undefined) =>
   c === 0x25;
 const NAME_BR = '/ByteRange';
 const NAME_CONTENTS = '/Contents';
-/** How far back a signature dictionary may start before its /ByteRange or gap, and how many tries. */
-const DICT_BACK = 65_536;
+const NAME_SUBFILTER = '/SubFilter';
+/** Whether pdf[start, end) is exactly the name `w`, compared byte by byte. */
+const nameIs = (pdf: Uint8Array, start: number, end: number, w: string): boolean => {
+  if (end - start !== w.length) return false;
+  for (let k = 0; k < w.length; k++) if (pdf[start + k] !== w.charCodeAt(k)) return false;
+  return true;
+};
+/** What each /ByteRange text found costs before anything else is read for it. */
+const MATCH_COST = 128;
+/**
+ * How far a signature dictionary may reach before and after its /ByteRange and gap (the gap
+ * itself aside), and how many places it may start at.
+ */
+const DICT_SPAN = 65_536;
 const DICT_TRIES = 64;
-const DICT_MAX = 4 * 1024 * 1024;
+/** Bytes read looking for signatures, per file: four times its size plus 1 MB, at most 32 MB. */
+const scanBudget = (size: number) => ({ left: Math.min(32 * 1024 * 1024, 4 * size + 1024 * 1024) });
+class OutOfBudget extends Error {}
 
 /**
  * The dictionary that starts with "<<" at `s`, read to its matching ">>": where it ends, and at
@@ -109,10 +126,14 @@ const DICT_MAX = 4 * 1024 * 1024;
 const readDict = (
   pdf: Uint8Array,
   s: number,
-  gapAt: number,
+  gap: readonly [number, number],
+  limit: number,
+  budget: { left: number },
 ): { end: number; byteRange?: number; contentsIsGap: boolean; subFilter?: string } | undefined => {
   if (pdf[s] !== 0x3c || pdf[s + 1] !== 0x3c) return undefined;
-  let depth = 0;
+  const [gapAt, gapEnd] = gap;
+  // What is open: '<' a dictionary, '[' an array. Top level is the outer dictionary alone.
+  const open: string[] = [];
   let i = s;
   let last: string | undefined;
   let byteRange: number | undefined;
@@ -121,24 +142,37 @@ const readDict = (
   let contentsIsGap = false;
   let subFilter: string | undefined;
   let wantSub = false;
-  const limit = Math.min(pdf.length, s + DICT_MAX);
+  const charge = (from: number) => {
+    if ((budget.left -= i - from) < 0) throw new OutOfBudget();
+  };
   while (i < limit) {
     const c = pdf[i];
+    const from = i;
     if (isWs(c)) {
-      i++;
+      // White space is read too, and charged: every byte looked at counts.
+      while (i < limit && isWs(pdf[i])) i++;
+      charge(from);
       continue;
     }
-    const top = depth === 1;
+    const top = open.length === 1 && open[0] === '<';
     if (c === 0x25) {
       while (i < limit && pdf[i] !== 0x0a && pdf[i] !== 0x0d) i++;
     } else if (c === 0x3c && pdf[i + 1] === 0x3c) {
-      depth++;
+      open.push('<');
       i += 2;
       last = '<<';
+    } else if (c === 0x5b) {
+      open.push('[');
+      i++;
+      last = '[';
+    } else if (c === 0x5d) {
+      if (open.pop() !== '[') return undefined;
+      i++;
+      last = ']';
     } else if (c === 0x3e && pdf[i + 1] === 0x3e) {
-      depth--;
+      if (open.pop() !== '<') return undefined;
       i += 2;
-      if (depth === 0)
+      if (open.length === 0)
         return {
           end: i,
           ...(byteRange !== undefined ? { byteRange } : {}),
@@ -147,7 +181,13 @@ const readDict = (
         };
       last = '>>';
     } else if (c === 0x3c) {
-      if (top && last === NAME_CONTENTS && i === gapAt) contentsIsGap = true;
+      if (i === gapAt) {
+        // The gap, already read as exactly one hex string (gapHex): stepped over, not read again.
+        if (top && last === NAME_CONTENTS) contentsIsGap = true;
+        i = gapEnd;
+        last = '<>';
+        continue;
+      }
       while (i < limit && pdf[i] !== 0x3e) i++;
       i++;
       last = '<>';
@@ -164,10 +204,18 @@ const readDict = (
       const start = i;
       i++;
       while (i < limit && !isWs(pdf[i]) && !isDelim(pdf[i])) i++;
-      const nm = String.fromCharCode(...pdf.subarray(start, Math.min(i, start + 130)));
-      if (top && wantSub) subFilter = nm.slice(1);
-      wantSub = top && nm === '/SubFilter';
-      if (top && nm === NAME_BR && last !== '/SubFilter') {
+      charge(from);
+      // Names are compared as bytes; only /SubFilter's value is made into a string.
+      if (top && wantSub) subFilter = String.fromCharCode(...pdf.subarray(start + 1, Math.min(i, start + 66)));
+      const nm = nameIs(pdf, start, i, NAME_BR)
+        ? NAME_BR
+        : nameIs(pdf, start, i, NAME_CONTENTS)
+          ? NAME_CONTENTS
+          : nameIs(pdf, start, i, NAME_SUBFILTER)
+            ? NAME_SUBFILTER
+            : 'name';
+      wantSub = top && nm === NAME_SUBFILTER;
+      if (top && nm === NAME_BR && last !== NAME_SUBFILTER) {
         brCount++;
         byteRange = start;
       }
@@ -179,6 +227,7 @@ const readDict = (
       while (i < limit && !isWs(pdf[i]) && !isDelim(pdf[i])) i++;
       last = 'w';
     }
+    charge(from);
     wantSub = false;
   }
   return undefined;
@@ -189,12 +238,17 @@ const readDict = (
  * back from it, that holds this /ByteRange and a /Contents that is the gap at its top level, and
  * that closes after the gap.
  */
-const signatureDict = (pdf: Uint8Array, at: number, b: number, c: number) => {
+const signatureDict = (pdf: Uint8Array, at: number, b: number, c: number, budget: { left: number }) => {
+  // The /ByteRange and the gap sit close together in one dictionary (the gap aside).
+  if (at < b ? b - at > DICT_SPAN : at - c > DICT_SPAN) return undefined;
+  const first = Math.min(at, b);
+  const limit = Math.min(pdf.length, Math.max(at, c) + DICT_SPAN);
   let tries = 0;
-  for (let s = Math.min(at, b) - 1; s >= Math.max(0, Math.min(at, b) - DICT_BACK) && tries < DICT_TRIES; s--) {
+  for (let s = first - 1; s >= Math.max(0, first - DICT_SPAN) && tries < DICT_TRIES; s--) {
+    if (--budget.left < 0) throw new OutOfBudget();
     if (pdf[s] !== 0x3c || pdf[s + 1] !== 0x3c || pdf[s - 1] === 0x3c) continue;
     tries++;
-    const d = readDict(pdf, s, b);
+    const d = readDict(pdf, s, [b, c], limit, budget);
     if (d && d.byteRange === at && d.contentsIsGap && d.end > c) return { start: s, ...d };
   }
   return undefined;
@@ -202,39 +256,100 @@ const signatureDict = (pdf: Uint8Array, at: number, b: number, c: number) => {
 
 /** Every signature in the PDF, in file order. Anything that isn't a well-formed signature is skipped. */
 export const findSignatures = (pdf: Uint8Array): PdfSignature[] => {
+  try {
+    return signaturesIn(pdf, scanBudget(pdf.length));
+  } catch (e) {
+    // Too much to read: nothing is reported as signed.
+    if (e instanceof OutOfBudget) return [];
+    throw e;
+  }
+};
+
+/**
+ * "[a b c d]" right after a /ByteRange, read from the bytes: four integers of at most 12 digits,
+ * white space between (at most 120 bytes in all), and where the "]" ends. Undefined otherwise.
+ */
+const rangeAfter = (pdf: Uint8Array, from: number): [[number, number, number, number], number] | undefined => {
+  const stop = Math.min(pdf.length, from + 120);
+  let i = from;
+  const ws = () => {
+    while (i < stop && isWs(pdf[i])) i++;
+  };
+  ws();
+  if (pdf[i] !== 0x5b) return undefined;
+  i++;
+  const n: number[] = [];
+  for (let k = 0; k < 4; k++) {
+    const start = i;
+    ws();
+    if (k > 0 && i === start) return undefined;
+    const d0 = i;
+    let v = 0;
+    while (i < stop && pdf[i] >= 0x30 && pdf[i] <= 0x39 && i - d0 < 12) v = v * 10 + (pdf[i++] - 0x30);
+    if (i === d0 || (pdf[i] >= 0x30 && pdf[i] <= 0x39)) return undefined;
+    n.push(v);
+  }
+  ws();
+  if (i >= stop || pdf[i] !== 0x5d) return undefined;
+  return [[n[0], n[1], n[2], n[3]], i + 1];
+};
+
+/** The signatures found with a given budget, and what was used; out of budget: `out`. Tests use it. */
+export const signaturesWithin = (
+  pdf: Uint8Array,
+  left: number,
+): { readonly signatures: PdfSignature[]; readonly used: number } | { readonly out: true } => {
+  const budget = { left };
+  try {
+    return { signatures: signaturesIn(pdf, budget), used: left - budget.left };
+  } catch (e) {
+    if (e instanceof OutOfBudget) return { out: true };
+    throw e;
+  }
+};
+
+const signaturesIn = (pdf: Uint8Array, budget: { left: number }): PdfSignature[] => {
   const out: PdfSignature[] = [];
   const seen = new Set<string>();
+  const gaps = new Map<string, Uint8Array | null>();
   for (
     let at = indexOf(pdf, BYTE_RANGE, 0);
     at !== -1 && out.length < MAX_SIGNATURES;
     at = indexOf(pdf, BYTE_RANGE, at + 1)
   ) {
-    const after = latin1(pdf.subarray(at + BYTE_RANGE.length, at + BYTE_RANGE.length + 120));
-    const m = /^\s*\[\s*(\d{1,12})\s+(\d{1,12})\s+(\d{1,12})\s+(\d{1,12})\s*\]/.exec(after);
-    if (!m) continue;
-    const [a, b, c, d] = m.slice(1, 5).map(Number);
+    // Every /ByteRange text found is charged, so a file of nothing else runs out quickly.
+    if ((budget.left -= MATCH_COST) < 0) throw new OutOfBudget();
+    const parsed = rangeAfter(pdf, at + BYTE_RANGE.length);
+    if (!parsed) continue;
+    const [[a, b, c, d], end] = parsed;
     if (a !== 0 || b <= 0 || c <= b || d < 0 || c + d > pdf.length) continue;
     // The /ByteRange text itself must be signed: wholly in [0, b) or in [c, c + d).
-    const end = at + BYTE_RANGE.length + m[0].length;
     if (!(end <= b || (at >= c && end <= c + d))) continue;
     const key = `${b}:${c}:${d}`;
     if (seen.has(key)) continue;
-    const cms = gapHex(pdf.subarray(b, c));
+    // The /ByteRange and the gap must be close (signatureDict): checked before the gap is read.
+    if (at < b ? b - at > DICT_SPAN : at - c > DICT_SPAN) continue;
+    // Each gap is decoded once, its bytes charged to the budget; a gap seen before is not re-read.
+    let cms = gaps.get(`${b}:${c}`);
+    if (cms === undefined) {
+      if ((budget.left -= c - b) < 0) throw new OutOfBudget();
+      cms = gapHex(pdf.subarray(b, c)) ?? null;
+      gaps.set(`${b}:${c}`, cms);
+    }
     if (!cms || cms.length < 16) continue;
     // The one dictionary that holds this /ByteRange and whose /Contents is the gap, signed but for
     // the gap: it starts before the gap and closes inside the second signed range.
-    const dict = signatureDict(pdf, at, b, c);
+    const dict = signatureDict(pdf, at, b, c, budget);
     if (!dict || dict.end > c + d) continue;
     seen.add(key);
-    const sf =
-      dict.subFilter && /^[A-Za-z0-9.#_-]{1,64}$/.test(dict.subFilter) ? [dict.subFilter, dict.subFilter] : undefined;
+    const subFilter = dict.subFilter && /^[A-Za-z0-9.#_-]{1,64}$/.test(dict.subFilter) ? dict.subFilter : undefined;
     out.push({
       ranges: [
         [a, b],
         [c, d],
       ],
       cms,
-      ...(sf ? { subFilter: sf[1] } : {}),
+      ...(subFilter ? { subFilter } : {}),
       whole: c + d === pdf.length,
     });
   }

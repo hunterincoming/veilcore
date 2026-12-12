@@ -47,6 +47,7 @@ import { offline } from './offline';
 import { recovery } from './recovery';
 import { watch } from './watch';
 import { errors } from './errors';
+import { discard } from './discard';
 
 export const appEn = {
   ...common,
@@ -91,6 +92,7 @@ export const appEn = {
   ...recovery,
   ...watch,
   ...errors,
+  ...discard,
 };
 
 export type AppKey = keyof typeof appEn;

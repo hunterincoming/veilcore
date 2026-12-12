@@ -349,6 +349,7 @@ test('the backup restore drill: everything comes back from the file alone, and s
     'terms',
     'statement',
     'paid',
+    'reply',
     'received',
   ]);
   // Every record saved (the one kept on this device only as its dating row), and the license.
@@ -423,7 +424,7 @@ test('the backup restore drill: everything comes back from the file alone, and s
   await expect(A2.page.getByRole('button', { name: 'Prove it' })).toBeVisible();
   // The license: the whole deal read with the restored keys, and a new message sent.
   const dealA = await step<{ before: string[]; after: string[] }>(A2.page, 'step=deal');
-  expect(dealA.before).toEqual(['terms', 'statement', 'paid', 'received']);
+  expect(dealA.before).toEqual(['terms', 'statement', 'paid', 'reply', 'received']);
   expect(dealA.after).toEqual([...dealA.before, 'payout']);
 
   // The same file again: nothing changes.
@@ -443,7 +444,7 @@ test('the backup restore drill: everything comes back from the file alone, and s
   await expect(B2.page.locator('[data-restore-done="file"]')).toHaveText('Restored.');
   expect(differ(wantB.snapshot, (await step<Snapshot>(B2.page, 'step=snapshot')).snapshot)).toEqual([]);
   const dealB = await step<{ before: string[]; after: string[] }>(B2.page, 'step=deal&side=licensee');
-  expect(dealB.before).toEqual(['terms', 'statement', 'paid', 'received', 'payout']);
+  expect(dealB.before).toEqual(['terms', 'statement', 'paid', 'reply', 'received', 'payout']);
   expect(dealB.after).toEqual([...dealB.before, 'statement']);
 
   // ---- A3: the registry gone ---------------------------------------------------------------
@@ -552,13 +553,13 @@ test('the backup restore drill: everything comes back from the file alone, and s
   const cli = new URL('../../node_modules/veilcore-records/bin/veilcore.mjs', import.meta.url).pathname;
   const env = { ...process.env, VEILCORE_BACKUP_PASSWORD: PASSWORD };
   const deal = await run(process.execPath, [cli, 'deal', fileA], { env });
-  expect(deal.stdout).toContain('4 of 4 signed by the side they name');
+  expect(deal.stdout).toContain('5 of 5 signed by the side they name');
   expect(deal.stdout).toContain('50.00 USD  settled: paid 2026-12-05 by bank transfer');
-  // KNOWN GAP (veilcore-records 0.18.1): a document with sealed numbers is reported as not
-  // matching (its fingerprint leaves out the field-set step); the other four check out.
-  const records = await run(process.execPath, [cli, 'backup', fileA], { env }).catch((e: { stdout: string }) => e);
-  expect(records.stdout).toContain('FAILED: 1 of 5 records did not check out.');
-  expect(records.stdout).toMatch(new RegExp(`${made.doc} .*\\n\\s+fingerprint\\s+DOES NOT MATCH`));
+  // Every record checks out, the document with sealed numbers too (veilcore-records 0.19.0
+  // includes the field-set step in its fingerprint; 0.18.1 reported that one as not matching).
+  const records = await run(process.execPath, [cli, 'backup', fileA], { env });
+  expect(records.stdout).not.toMatch(/DOES NOT MATCH/);
+  expect(records.stdout).toContain('All 5 records check out.');
 
   for (const b of [A, B, A2, B2, A3]) expectNoErrors(b.errors);
   for (const b of [A, B, A2, B2, A3]) await b.ctx.close();

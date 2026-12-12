@@ -15,6 +15,7 @@ import {
   newVaultKey,
   plainRowRefusal,
   saveAndCheckBackup,
+  sealedLicenseRow,
   startPlant,
   watch,
 } from './helpers';
@@ -247,5 +248,124 @@ test('a seed license: counts seed sold, carries the farmers’ rights line, no p
   await expect(summary).toContainText(LINE);
   await page.getByRole('button', { name: '% of sales' }).click();
   await expect(summary).toContainText(LINE);
+  expectNoErrors(errors);
+});
+
+// A document has no licensing, so an agreement that sits on one (made before that, or by hand)
+// offers no "Renew" or "Renew / amend": they open the license form, which sends a document back
+// to its page with no word why. Opened straight from its address (a refresh, a bookmark), the
+// page's first draw comes before the records; it must look again once they are in. The records
+// answer late here, so that is what happens.
+test('an agreement on a document, opened from its address: no renewal offered, sharing and revoking still are', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = watch(page);
+  const vault = newVaultKey();
+  const held: { records: { id: string; recordFingerprint?: string }[]; licenses: unknown[] } = {
+    records: [],
+    licenses: [],
+  };
+  let recordsLate = false;
+  await page.addInitScript((h) => {
+    localStorage.setItem('veilcore.holder.v1', h);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, randomBytes(32).toString('hex'));
+  await holdVaultKey(page, vault);
+  await isolate(page, {
+    'GET /api/records': async (route) => {
+      if (recordsLate) await new Promise((r) => setTimeout(r, 2_500));
+      return json(route, 200, held.records);
+    },
+    'PUT /api/records': (route, _u, body) => {
+      const refusal = plainRowRefusal(body);
+      if (refusal) return json(route, 400, { error: refusal });
+      const sent = body as { id: string }[];
+      const ids = new Set(sent.map((r) => r.id));
+      held.records = [...sent, ...held.records.filter((r) => !ids.has(r.id))];
+      return json(route, 200, { ok: true });
+    },
+    'GET /api/licenses': (route) => json(route, 200, held.licenses),
+    'PUT /api/licenses': (route) => json(route, 200, { ok: true }),
+    'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+  });
+
+  // A document, sealed and saved.
+  await page.goto('/documents/new?lang=en');
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({
+      name: 'permit.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(`Permit (test data) ${Date.now()}`),
+    });
+  await expect(page.locator('[data-picked-file]')).toHaveCount(1);
+  await page.getByLabel('Type').click();
+  await page.getByRole('option', { name: /^Lab report/ }).click();
+  await page.getByLabel('Title').fill('Licensed permit (test data)');
+  await page.getByLabel('Held by').fill('E2E association (test data)');
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
+  await expect.poll(() => held.records.length, { timeout: 30_000 }).toBe(1);
+  const doc = held.records[0];
+
+  // Two agreements on it, as the registry holds them: one active, one past its end date.
+  const DAY = 86_400_000;
+  const agreement = (id: string, endDate: string) =>
+    sealedLicenseRow(
+      {
+        id,
+        type: 'license',
+        recordId: doc.id,
+        recordFingerprint: doc.recordFingerprint ?? '3f'.repeat(32),
+        terms: {
+          licensee: 'Practice Grower',
+          startDate: new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10),
+          endDate,
+          extraTerms: '',
+          rights: 'propagate',
+          territory: 'Practice County',
+          royaltyType: 'percent',
+          royaltyAmount: '5',
+          unitBasis: 'per-unit-sold',
+          sublicensable: false,
+          exclusive: false,
+        },
+        agreementFingerprint: '5a'.repeat(32),
+        agreementSalt: '6b'.repeat(16),
+        state: 'active',
+        createdAt: Date.now() - 400 * DAY,
+        breederSignedAt: Date.now() - 400 * DAY,
+        licenseeSignedAt: Date.now() - 399 * DAY,
+        royaltyLog: [],
+      },
+      vault,
+    );
+  held.licenses = [
+    agreement('LIC-E2EDOC1', new Date(Date.now() + 300 * DAY).toISOString().slice(0, 10)),
+    agreement('LIC-E2EDOC2', new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10)),
+  ];
+  recordsLate = true;
+
+  /** Opens the agreement's address and waits until the late records have answered. */
+  const open = async (id: string) => {
+    const records = page.waitForResponse((r) => r.url().includes('/api/records') && r.request().method() === 'GET');
+    await page.goto(`/license/${id}`);
+    await records;
+  };
+
+  // Active: shared and revoked here, never renewed.
+  await open('LIC-E2EDOC1');
+  await expect(page.getByRole('button', { name: 'Share license' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Revoke' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Renew / amend' })).toHaveCount(0);
+  // The page did draw again with the record: its title is shown.
+  await expect(page.getByText(/Licensed permit \(test data\)/).first()).toBeVisible();
+
+  // Expired: no "Renew" either.
+  await open('LIC-E2EDOC2');
+  await expect(page.getByText(/Licensed permit \(test data\)/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Renew', exact: true })).toHaveCount(0);
   expectNoErrors(errors);
 });

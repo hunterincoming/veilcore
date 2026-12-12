@@ -413,7 +413,9 @@ const makeTheSet = async (A: Browser, B: Browser, L: Browser): Promise<Made> => 
       activatedAt: Date.UTC(2026, 10, 2),
     });
   });
-  // The royalty report, settled: terms from A, the report from B, "received" from A.
+  // The royalty report, settled: terms from A, the report and "I paid" from B, then A accepts the
+  // report and says it received the money. A payment counts only on an accepted report, on this
+  // site (royalty-ledger.ts) and in veilcore-records from 0.19.0.
   const issuerParty = await A.run(() => A.m.dealClient.dealParty(A.m.licenses.getLicense(licenseId)!.onChain!)!);
   const licenseeParty = {
     side: 'licensee' as const,
@@ -459,6 +461,14 @@ const makeTheSet = async (A: Browser, B: Browser, L: Browser): Promise<Made> => 
       payTo: 'Practice Bank 0001',
       reference: 'DRILL-S-2026-11',
       paidOn: '2026-12-05',
+    }),
+  );
+  await A.run(() =>
+    A.m.dealClient.sayOnce(issuerParty, {
+      type: 'reply',
+      statementId: 'S-2026-11',
+      statementSig: statement.signature,
+      decision: 'accepted',
     }),
   );
   await A.run(() =>
@@ -588,7 +598,7 @@ describe('the backup restore drill', () => {
     // The licensor can still act on the license: read the settled report, and send a message.
     const party = await A2.run(() => A2.m.dealClient.dealParty(A2.m.licenses.getLicense(made.licenseId)!.onChain!)!);
     const read = await A2.run(() => A2.m.dealClient.readAll(party));
-    expect(read.map((e) => e.type)).toEqual(['terms', 'statement', 'paid', 'received']);
+    expect(read.map((e) => e.type)).toEqual(['terms', 'statement', 'paid', 'reply', 'received']);
     await A2.run(() =>
       A2.m.dealClient.sayOnce(party, {
         type: 'payout',
@@ -611,6 +621,7 @@ describe('the backup restore drill', () => {
       'terms',
       'statement',
       'paid',
+      'reply',
       'received',
       'payout',
     ]);
@@ -659,7 +670,7 @@ describe('the backup restore drill', () => {
     const file = await opened(A3, text);
     const deals = file.dealRecords as { messages: { message: { type: string } }[] }[];
     expect(deals.map((d) => d.messages.map((x) => x.message.type))).toEqual([
-      ['terms', 'statement', 'paid', 'received'],
+      ['terms', 'statement', 'paid', 'reply', 'received'],
     ]);
   });
 
@@ -860,26 +871,18 @@ describe('the backup restore drill', () => {
     try {
       const records = await tool(['backup', file, '--out', path.join(dir, 'out')]);
       expect(records.stdout).not.toContain(await A.run(() => A.m.holder.holderKeyIfAny()!));
-      // KNOWN GAP (veilcore-records 0.18.1, in veilcore-sdk): its fingerprint for a document with
-      // sealed numbers leaves out the field-set step (SPEC 4.5), so that one record is reported as
-      // not matching although verify.html's check above passes it. Every other record checks out.
-      // When a fixed version is pinned this fails: then expect "All 5 records check out." here.
-      const failing = [...records.stdout.matchAll(/^(VEIL-[0-9A-F]+) .*\n\s+fingerprint\s+DOES NOT MATCH/gm)].map(
-        (m) => m[1],
-      );
-      expect(failing).toEqual([made.doc]);
-      expect(records.stdout).toContain('FAILED: 1 of 5 records did not check out.');
-      expect(records.stdout.match(/the proof folds to root/g)).toHaveLength(4);
-      // It writes a folder for each record that checked out, the other four.
-      expect(fs.readdirSync(path.join(dir, 'out')).sort()).toEqual(
-        rows
-          .map((r) => r.id)
-          .filter((id) => id !== made.doc)
-          .sort(),
-      );
+      // Every record checks out, the document with sealed numbers too: from veilcore-records
+      // 0.19.0 its fingerprint includes the field-set step (SPEC 4.5), as verify.html's check
+      // above does. (0.18.1 left that step out and reported the document as not matching.)
+      expect(records.stdout).toContain(made.doc);
+      expect(records.stdout).not.toMatch(/DOES NOT MATCH/);
+      expect(records.stdout).toContain('All 5 records check out.');
+      expect(records.stdout.match(/the proof folds to root/g)).toHaveLength(5);
+      // It writes a folder for each record that checked out: all five.
+      expect(fs.readdirSync(path.join(dir, 'out')).sort()).toEqual(rows.map((r) => r.id).sort());
       const deal = await tool(['deal', file]);
       expect(deal.code).toBe(0);
-      expect(deal.stdout).toContain('4 of 4 signed by the side they name');
+      expect(deal.stdout).toContain('5 of 5 signed by the side they name');
       expect(deal.stdout).toContain('50.00 USD  settled: paid 2026-12-05 by bank transfer, ref DRILL-S-2026-11');
       expect(deal.stdout).toMatch(/settled \(both signed\)\s+50 USD/);
       const wrong = await tool(['backup', file], { ...env, VEILCORE_BACKUP_PASSWORD: 'wrong' });

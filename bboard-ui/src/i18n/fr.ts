@@ -454,6 +454,26 @@ export const fr: Strings = {
   'm.postA.title': 'En service sur le réseau principal de Midnight',
   'm.postA.text':
     'Les deux smart contracts sont déployés sur le réseau principal de Midnight. Le contrat des preuves d’un fait n’a pas de clé de maintenance : personne, nous compris, ne peut le modifier.',
+  'm.postK.date': '10 déc. 2026',
+  'm.postK.tag': 'Site web',
+  'm.postK.title': 'Les données du lot, et une vérification de signature plus stricte',
+  'm.postK.text':
+    'Un lot de culture peut maintenant porter son matériel et sa date de plantation, et un lot son numéro de licence, pour les règles argentines sur le chanvre. Tout est facultatif. Une firma digital argentine dans un PDF scellé est maintenant vérifiée sur la version signée. « Recommencer » et « Retirer VeilCore de cet appareil » attendent vos autres onglets. Sur veilcore.org depuis le 10 décembre 2026. Les nouveaux champs n’ont pas encore fonctionné sur le réseau principal.',
+  'm.postJ.date': '1 déc. 2026',
+  'm.postJ.tag': 'Confidentialité',
+  'm.postJ.title': 'Deux enregistrements diffèrent. Les chiffres restent cachés.',
+  'm.postJ.text':
+    'Vous pouvez maintenant prouver que deux de vos enregistrements diffèrent sur au moins un nombre fixé de valeurs, sans montrer les chiffres de l’un ou de l’autre. Cela a fonctionné pour la première fois sur le réseau principal de Midnight le 1er décembre 2026, avec deux de nos propres enregistrements de test. Prouver qu’une correction n’a changé que certaines valeurs est aussi sur veilcore.org, mais n’a pas encore fonctionné sur le réseau principal.',
+  'm.postI.date': '28 nov. 2026',
+  'm.postI.tag': 'Licences',
+  'm.postI.title': 'Une licence, du début à la fin',
+  'm.postI.text':
+    'La vie d’une licence, de l’activation à la révocation, a maintenant fonctionné sur le réseau principal de Midnight, avec des enregistrements de test inventés. Le 28 novembre 2026 : activée, une obligation proposée et acceptée, un rapport de redevances réglé, un dossier pour prêteur vérifié avec l’outil de vérification gratuit, transmise à un nouveau licencié avec l’accord de l’obtenteur, puis révoquée. Le même jour, dans le rôle du laboratoire, nous avons vérifié depuis un lien qu’un licencié détient une licence en cours issue d’un enregistrement, sans voir laquelle.',
+  'm.postH.date': '18 nov. 2026',
+  'm.postH.tag': 'Laboratoires',
+  'm.postH.title': 'Le laboratoire signe lui-même le résultat',
+  'm.postH.text':
+    'Un laboratoire peut maintenant signer un résultat sur votre enregistrement avec sa propre clé. Le 18 novembre 2026, cela a fonctionné de bout en bout sur le réseau principal de Midnight, avec notre propre clé de laboratoire de test : un résultat signé, vérifié comme le ferait un inconnu, gardé caché jusqu’à ce que le détenteur le partage, un nombre prouvé à partir de lui, puis retiré. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat.',
   'm.postG.date': '16 nov. 2026',
   'm.postG.tag': 'Enregistrements',
   'm.postG.title': 'Une chaîne de production, étape par étape',
@@ -483,7 +503,7 @@ export const fr: Strings = {
   'm.postB.tag': 'Registre',
   'm.postB.title': 'Premier lot daté aussi sur Bitcoin',
   'm.postB.text':
-    'Les premiers lots du registre ont été ancrés à la main sur le réseau principal de Midnight. L’un d’eux, cinq de nos propres enregistrements de test, a aussi sa racine horodatée sur Bitcoin, dans le bloc 971004. Vérifié le 15 octobre avec deux explorateurs de blocs : l’horodatage mène aux blocs Bitcoin 971004 et 971005. Une vérification avec l’outil officiel OpenTimestamps et un nœud Bitcoin complet reste à faire.',
+    'Les premiers lots du registre ont été ancrés à la main sur le réseau principal de Midnight. L’un d’eux, cinq de nos propres enregistrements de test, a aussi sa racine horodatée sur Bitcoin, dans le bloc 971004. Vérifié le 15 octobre avec deux explorateurs de blocs : l’horodatage mène aux blocs Bitcoin 971004 et 971005. Nous ne l’avons pas vérifié avec l’outil officiel OpenTimestamps et un nœud Bitcoin complet.',
   'm.founders.lede':
     'VeilCore est un format d’enregistrement probatoire pour la génétique végétale, animale et microbienne. Il prouve que vous déteniez déjà un enregistrement de votre matériel à une date donnée, sans remettre vos données génétiques.',
   'm.live.label': 'Ce qui marche où',
@@ -508,8 +528,8 @@ export const fr: Strings = {
     'Oui. Le laboratoire signe avec sa propre clé. Le registre de VeilCore conserve l’accusé, pas la chaîne.',
   'm.live.lab.test': 'Oui, de la même façon.',
   'm.live.results.t': 'Rapports de laboratoire verrouillés pour vous',
-  'm.live.results.main': 'Oui. Nouveau, encore en test.',
-  'm.live.results.test': 'Oui. Nouveau, encore en test.',
+  'm.live.results.main': 'Oui, depuis le 16 octobre. Pas encore essayé sur le réseau principal.',
+  'm.live.results.test': 'Oui.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.
   'm.live.signed.t': 'Chiffres et résultats signés par un laboratoire',
@@ -685,7 +705,7 @@ export const fr: Strings = {
   'm.for.3t': 'Du matériel entre les mains d’un laboratoire.',
   'm.for.4t': 'Les résultats du laboratoire, renvoyés vers vous.',
   'm.for.4p':
-    'Le laboratoire signe votre rapport et le verrouille pour que vous seul puissiez l’ouvrir. Aucun PDF ne traîne dans une boîte de réception. Le fichier verrouillé attend sur le serveur de VeilCore que vous l’ouvriez, et nous n’avons pas sa clé. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat. Nouveau, encore en test.',
+    'Le laboratoire signe votre rapport et le verrouille pour que vous seul puissiez l’ouvrir. Aucun PDF ne traîne dans une boîte de réception. Le fichier verrouillé attend sur le serveur de VeilCore que vous l’ouvriez, et nous n’avons pas sa clé. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat. Sur veilcore.org depuis le 16 octobre 2026. Pas encore essayé sur le réseau principal.',
   'm.for.6t': 'Quelqu’un demande une preuve.',
   'm.for.6p':
     'On vous envoie un lien. Vous touchez une fois, et la page de votre interlocuteur vérifie sur le réseau que vous contrôlez la clé propre à votre enregistrement. Votre enregistrement a nommé cette clé au moment où il a été scellé : elle ne peut donc pas être remplacée. Cela ne dit rien de qui vous êtes ni de qui a obtenu la plante. Cela fonctionne pour l’instant sur un réseau de test de Midnight.',
@@ -729,6 +749,7 @@ export const fr: Strings = {
   'm.claims.4t': 'Une correction a laissé le reste intact.',
   'm.claims.4p':
     'Après avoir corrigé un enregistrement, prouvez que les valeurs que vous n’avez pas touchées sont inchangées.',
+  'm.claims.4n': 'Pas encore utilisé sur le réseau principal de Midnight.',
   'm.claims.5t': 'Un laboratoire a signé les valeurs.',
   'm.claims.5p':
     'La preuve nomme la clé qui a signé l’enregistrement : elle porte donc sur des valeurs signées par cette clé, pas seulement sur des nombres que vous avez saisis. À vous de juger si cette clé est celle d’un laboratoire de confiance.',
@@ -799,7 +820,7 @@ export const fr: Strings = {
   'm.addr.explorer': 'Les consulter sur midnightexplorer.com (géré par TexLabs) →',
   'm.live.btc.t': 'Un horodatage sur Bitcoin, en plus',
   'm.live.btc.main':
-    'Oui, chaque lot scellé. Le premier est arrivé dans le bloc 971004 le 11 octobre et a été vérifié avec deux explorateurs de blocs le 15 octobre. La vérification avec l’outil officiel et un nœud complet reste à faire.',
+    'Oui, chaque lot scellé. Le premier est arrivé dans le bloc 971004 le 11 octobre et a été vérifié avec deux explorateurs de blocs le 15 octobre. Nous ne l’avons pas vérifié avec l’outil officiel et un nœud complet.',
   'm.contact.1t': 'Obtenteurs, éleveurs et laboratoires',
   'm.contact.1p':
     'Essayez-le sur des enregistrements fictifs, puis dites-nous ce qu’il lui faudrait pour vos vrais enregistrements.',
@@ -839,10 +860,10 @@ export const fr: Strings = {
     'Recalculer le code de preuve d’un enregistrement ne demande que SHA-256 et la spécification ouverte. Sa preuve d’inclusion relie ce code de preuve à un code de preuve de lot ancré sur Midnight, et la transaction qui l’a ancré donne la date du lot. Le verify.html du dossier de preuve refait ce calcul hors ligne et nomme la transaction et le code de preuve de lot à consulter. La page de vérification consulte elle-même cette transaction sur Midnight quand elle peut joindre Midnight ; sinon, elle indique que la date est celle que rapporte notre registre, et vous pouvez la consulter sur un explorateur Midnight. Les enregistrements scellés depuis le 14 octobre nomment leur propre clé ; les vérifier demande donc aussi la section 3.6.1, dans la spécification sur ce site et dans le SDK 0.16.0 et suivants. Rechercher un enregistrement par son identifiant sur ce site passe par notre serveur.',
   'm.tech.impl.t': 'Une spécification, trois implémentations',
   'm.tech.impl.p':
-    'Libre à implémenter, pour toujours. TypeScript, Python et Rust s’accordent sur les 121 vecteurs de test du format d’enregistrement sur GitHub, et chacun peut les exécuter. Un seul auteur a écrit les trois, et la version TypeScript est sur npm en 0.18.1. Une implémentation écrite par quelqu’un d’autre est le test que nous souhaitons le plus.',
+    'Libre à implémenter, pour toujours. TypeScript, Python et Rust s’accordent sur les 129 vecteurs de test du format d’enregistrement sur GitHub, et chacun peut les exécuter. Un seul auteur a écrit les trois, et la version TypeScript est sur npm (veilcore-records). Une implémentation écrite par quelqu’un d’autre est le test que nous souhaitons le plus.',
   'm.tech.btc.t': 'L’horodatage Bitcoin',
   'm.tech.btc.p':
-    'Notre registre horodate sur Bitcoin le code de chaque lot scellé, avec OpenTimestamps. Le premier est arrivé dans le bloc Bitcoin 971004 le 11 octobre. Vérifié le 15 octobre avec deux explorateurs de blocs : l’horodatage mène aux blocs Bitcoin 971004 et 971005. Une vérification avec l’outil officiel OpenTimestamps et un nœud Bitcoin complet reste à faire. Le fichier d’horodatage est le fichier .ots du lot : « Télécharger le fichier d’horodatage Bitcoin », sur la page de la plante. Le registre du site de test n’horodate pas sur Bitcoin.',
+    'Notre registre horodate sur Bitcoin le code de chaque lot scellé, avec OpenTimestamps. Le premier est arrivé dans le bloc Bitcoin 971004 le 11 octobre. Vérifié le 15 octobre avec deux explorateurs de blocs : l’horodatage mène aux blocs Bitcoin 971004 et 971005. Nous ne l’avons pas vérifié avec l’outil officiel OpenTimestamps et un nœud Bitcoin complet. Le fichier d’horodatage est le fichier .ots du lot : « Télécharger le fichier d’horodatage Bitcoin », sur la page de la plante. Le registre du site de test n’horodate pas sur Bitcoin.',
   'm.tech.dna.t': 'Association de rapports et signatures de laboratoire',
   'm.tech.dna.p':
     'Quand l’association d’un rapport ADN passe par le smart contract de VeilCore sur Midnight, elle est datée : elle montre que la personne qui contrôlait l’enregistrement à cette date avait déjà ce rapport, ou son SHA-256, à ce moment-là. Ce qui va sur la chaîne est lié à l’enregistrement et cache le rapport, de sorte que personne ne peut copier l’association sur son propre enregistrement. La signature d’un laboratoire sur un rapport verrouillé couvre exactement ce fichier et l’enregistrement concerné.',

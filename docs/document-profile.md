@@ -104,6 +104,21 @@ The link shows the checker everything in the document record (title, type, issue
 date, every file's name and fingerprint, what it is about, notes): the holder is told so before
 making it. It never carries a genetic record's contents; "About" names them only.
 
+A signed PDF adds nothing to the notes by itself: what its signature says (the signer's name
+and CUIL or CUIT among it) is written there only if the holder ticks the box for it when
+sealing (`docs/firma-digital.md`, "What is sealed").
+
+**Deleting a document record.** Its page has "Delete this record", the same delete every record
+has (`components/DeleteRecord.tsx`, `DELETE /api/records`): the locked copy goes from the
+registry for good, and the registry keeps the ID, the proof code, when it was deleted and a
+one-way digest of the holder key. Looked up by its ID, the record is "deleted by its holder". A
+check link already given to someone is another matter, and the page says so before the delete
+and again in its confirmation: the link carries the sealed fields itself, so it goes on showing
+them, and the date too if the proof code was in a batch before the delete (the registry keeps
+batch entries; a proof code not yet in a batch is never batched). VeilCore can't take a link
+back. A record kept on the device only has "Delete from this device" instead
+(`docs/device-only-records.md`).
+
 Not yet: the same check offline in an evidence bundle (verify.html). The link is the way to
 check a document for now.
 

@@ -16,7 +16,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { strToU8 } from 'fflate';
-import { checkDealRecord, type DealRecordCheck } from 'veilcore-records';
+import { checkDealRecord, sameAmount, type DealRecordCheck, type DealStatementLine } from 'veilcore-records';
 import type { License, OnChainLicense } from './licenses';
 import type { DealParty } from './deal-client';
 
@@ -84,6 +84,27 @@ const sums = (o: Record<string, string>): string =>
     .map(([cur, v]) => `${v} ${cur}`)
     .join(', ') || 'none';
 
+/**
+ * Where one statement stands, in checkDealRecord's terms (veilcore-records 0.19.1): settled only
+ * when it was accepted, the licensee signed that they paid in full, and the licensor signed that
+ * the same amount arrived. A short payment stays short even when the licensor confirms it.
+ */
+export const statementState = (s: DealStatementLine): string => {
+  if (s.settled) return `paid and confirmed, paid ${s.paid!.paidOn} by ${s.paid!.method}, ref ${s.paid!.reference}`;
+  const p = s.paid;
+  if (p) {
+    const r = s.received;
+    if (r && r.currency === p.currency && sameAmount(r.amount, p.amount) && s.short !== undefined)
+      return `paid ${p.amount} ${p.currency} and confirmed by the licensor, but short of what was due (${s.short} ${s.currency} still owed), so not settled`;
+    if (r)
+      return `licensee says paid ${p.amount} ${p.currency}, licensor confirmed ${r.amount} ${r.currency}: different amounts, so not settled`;
+    if (s.short !== undefined)
+      return `licensee says paid ${p.amount} ${p.currency}, short of what was due (${s.short} ${s.currency} still owed); not confirmed`;
+    return 'licensee says paid; not confirmed';
+  }
+  return s.reply === 'accepted' ? 'accepted, not paid' : s.reply === 'disputed' ? 'disputed' : 'not answered';
+};
+
 /** summary.txt: one block per deal, from checkDealRecord. */
 export const summaryText = (
   license: Pick<License, 'recordId' | 'agreementFingerprint'>,
@@ -110,16 +131,7 @@ export const summaryText = (
     for (const p of c.problems) out.push(`PROBLEM: ${p}`);
     for (const r of c.rejected) out.push(`Does not count: message ${r.index} (${r.type}): ${r.reason}`);
     for (const s of c.statements) {
-      const state = s.settled
-        ? `paid and confirmed, paid ${s.paid!.paidOn} by ${s.paid!.method}, ref ${s.paid!.reference}`
-        : s.paid
-          ? 'licensee says paid; not confirmed'
-          : s.reply === 'accepted'
-            ? 'accepted, not paid'
-            : s.reply === 'disputed'
-              ? 'disputed'
-              : 'not answered';
-      out.push(`  ${s.periodFrom} to ${s.periodTo}: ${s.amountOwed} ${s.currency}, ${state}`);
+      out.push(`  ${s.periodFrom} to ${s.periodTo}: ${s.amountOwed} ${s.currency}, ${statementState(s)}`);
       for (const n of s.notes) out.push(`      ${n}`);
     }
     out.push(`Paid and confirmed (both signed): ${sums(c.settled)}`);
@@ -139,9 +151,11 @@ export const readmeText = (): string =>
     'WHAT IT SHOWS',
     'Each royalty statement in deal-records/ is signed by the licensee (the payer).',
     'Each acceptance and each "received" is signed by the licensor. Each "paid" is signed',
-    'by the licensee. A statement counts as paid and confirmed only when the licensee signed that they',
-    'paid AND the licensor signed that the same amount arrived. Change one character in a',
-    'file and its signature no longer checks.',
+    'by the licensee. A royalty statement counts only once the licensor accepts it. A payment',
+    'counts only when it is paid in full: the licensee signed that they paid all that was due',
+    'AND the licensor signed that the same amount arrived. A short payment is listed with what',
+    'is still owed, even when the licensor confirmed it, and does not count as paid.',
+    'Change one character in a file and its signature no longer checks.',
     '',
     'WHAT IT CANNOT SHOW',
     'Who holds the licensee key. One person can make both keys and sign a whole deal with',

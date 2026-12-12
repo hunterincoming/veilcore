@@ -48,6 +48,7 @@ import { offline } from './offline';
 import { recovery } from './recovery';
 import { watch } from './watch';
 import { errors } from './errors';
+import { discard } from './discard';
 
 export const appDe: AppTranslation = {
   ...common,
@@ -92,4 +93,5 @@ export const appDe: AppTranslation = {
   ...recovery,
   ...watch,
   ...errors,
+  ...discard,
 };

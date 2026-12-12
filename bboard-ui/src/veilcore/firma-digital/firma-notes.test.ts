@@ -2,10 +2,29 @@
 // read back exactly, never read from anything malformed, and typed notes can't pose as a block.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { FIRMA_MARKER, firmaBlock, firmaNotes, guardFirmaNotes, parseFirmaNotes, sameAsSealed } from './firma-notes';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  FIRMA_MARKER,
+  firmaBlock,
+  firmaBlocksFit,
+  firmaBlocksNoFit,
+  firmaBlocksToSeal,
+  firmaNotes,
+  guardFirmaNotes,
+  hasFirmaToSeal,
+  parseFirmaNotes,
+  sameAsSealed,
+} from './firma-notes';
 import { parseChainDetails } from '../chain-details';
 import { validateDocumentFields } from '../document-profile';
 import type { FirmaResult } from './verify';
+import { firma as firmaEn } from '../../i18n/app/en/firma';
+import { firma as firmaDe } from '../../i18n/app/de/firma';
+import { firma as firmaEs } from '../../i18n/app/es/firma';
+import { firma as firmaFr } from '../../i18n/app/fr/firma';
+import { firma as firmaJa } from '../../i18n/app/ja/firma';
 
 const FILE = 'ab'.repeat(32);
 const CERT = 'cd'.repeat(32);
@@ -148,5 +167,158 @@ describe('with the rest of a document', () => {
     expect(notes).toBe(long);
     const fields = { notes, profile: 'veilcore/profile/document/v1' };
     expect(validateDocumentFields(fields).some((p) => p.startsWith('notes'))).toBe(false);
+  });
+});
+
+// 11 Dec 2026: until then every signature found was written into the notes, the signer's name
+// and CUIL or CUIT with it, with no choice. The notes travel in every check link.
+describe('the signer is written only when the holder chose it', () => {
+  const files = [{ sha256: FILE }];
+  const checks = { [FILE]: { signatures: [digital] } };
+
+  it('writes nothing about the signature unless ticked', () => {
+    expect(firmaBlocksToSeal(false, files, checks, CHECKED)).toEqual([]);
+    const notes = firmaNotes('Lote 7, muestra A', firmaBlocksToSeal(false, files, checks, CHECKED));
+    expect(notes).toBe('Lote 7, muestra A');
+    for (const personal of ['María', 'CUIL', '20123456786', 'Laboratorio', CERT, FIRMA_MARKER])
+      expect(notes).not.toContain(personal);
+  });
+
+  it('writes one block per signature when ticked, and none for a file that is not in the record', () => {
+    const blocks = firmaBlocksToSeal(true, files, checks, CHECKED);
+    expect(blocks).toEqual([firmaBlock(FILE, digital, CHECKED)]);
+    expect(firmaBlocksToSeal(true, [{ sha256: 'ef'.repeat(32) }], checks, CHECKED)).toEqual([]);
+  });
+
+  it('offers the choice only when a picked file carries a signature a block could be written for', () => {
+    expect(hasFirmaToSeal(files, checks)).toBe(true);
+    expect(hasFirmaToSeal(files, {})).toBe(false);
+    expect(hasFirmaToSeal(files, { [FILE]: { signatures: [{ status: 'broken', whole: false }] } })).toBe(false);
+    expect(hasFirmaToSeal([], checks)).toBe(false);
+  });
+});
+
+// Ticked, but the notes are full: firmaNotes leaves the block out. The form asks first and says so.
+describe('blocks that would be left out are known before sealing', () => {
+  const b = firmaBlock(FILE, digital, CHECKED)!;
+  it('fits in empty or short notes, and with nothing to write', () => {
+    expect(firmaBlocksFit('', [b])).toBe(true);
+    expect(firmaBlocksFit('Lote 7', [b])).toBe(true);
+    expect(firmaBlocksFit('n'.repeat(20_000), [])).toBe(true);
+  });
+  it('does not fit when the notes leave no room, or past the most blocks a record holds', () => {
+    expect(firmaBlocksFit('n'.repeat(19_950), [b])).toBe(false);
+    expect(firmaNotes('n'.repeat(19_950), [b])).not.toContain(FIRMA_MARKER);
+    const many = Array.from({ length: 11 }, (_, i) => firmaBlock(FILE, digital, `2026-12-03T18:00:${10 + i}Z`)!);
+    expect(firmaBlocksFit('', many)).toBe(false);
+    expect(firmaBlocksFit('', many.slice(0, 10))).toBe(true);
+  });
+});
+
+describe('the sealing form asks before it seals', () => {
+  const form = fs.readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../components/document/DocumentNew.tsx'),
+    'utf8',
+  );
+  it('stops with a plain message, and seals nothing, when a chosen block would be left out', () => {
+    const ask = form.indexOf('const noFit = firmaBlocksNoFit(typed, blocks);');
+    expect(ask).toBeGreaterThan(-1);
+    expect(form.slice(ask, ask + 300)).toMatch(
+      /if \(noFit\) \{\s+setError\(t\(FIRMA_NO_FIT\[noFit\], \{ box: t\('app\.doc\.firma\.write'\), max: FIRMA_BLOCKS_MAX \}\)\);\s+setBusy\(false\);\s+return;/,
+    );
+    expect(ask).toBeLessThan(form.indexOf('await sealDocumentRecord({'));
+    expect(form).toContain('notes: firmaNotes(typed, blocks),');
+    // Each reason has its own words.
+    expect(form).toMatch(
+      /notes: 'app\.doc\.firma\.noRoom',\s+count: 'app\.doc\.firma\.tooMany',\s+'count-one-file': 'app\.doc\.firma\.tooManyOne',\s+'count-each-file': 'app\.doc\.firma\.tooManyEach',/,
+    );
+  });
+});
+
+// The message has to say what helps. "Untick the box" named no box, and on a phone the message
+// sits under a different one; "shorten your notes" can't help when there are too many signatures.
+describe('the message says which box, and only advice that helps', () => {
+  const OTHER = 'ef'.repeat(32);
+  const eleven = (file: (i: number) => string) =>
+    Array.from({ length: 11 }, (_, i) => firmaBlock(file(i), digital, `2026-12-03T18:00:${10 + i}Z`)!);
+
+  it('knows why the blocks don’t fit', () => {
+    const b = firmaBlock(FILE, digital, CHECKED)!;
+    expect(firmaBlocksNoFit('', [b])).toBeUndefined();
+    expect(firmaBlocksNoFit('n'.repeat(20_000), [])).toBeUndefined();
+    expect(firmaBlocksNoFit('n'.repeat(19_950), [b])).toBe('notes');
+    // Too many signatures: shorter notes can't help, whatever the notes' length.
+    expect(
+      firmaBlocksNoFit(
+        '',
+        eleven((i) => (i < 6 ? FILE : OTHER)),
+      ),
+    ).toBe('count');
+    expect(
+      firmaBlocksNoFit(
+        'n'.repeat(19_950),
+        eleven((i) => (i < 6 ? FILE : OTHER)),
+      ),
+    ).toBe('count');
+    // All in one file: picking fewer files can't help either.
+    expect(
+      firmaBlocksNoFit(
+        '',
+        eleven(() => FILE),
+      ),
+    ).toBe('count-one-file');
+    expect(firmaBlocksNoFit('', eleven(() => FILE).slice(0, 10))).toBeUndefined();
+    // Several files: "pick fewer files" only when some file alone would fit (11 + 5); when each
+    // carries more than a record holds (11 + 11), no choice of files helps, only unticking.
+    const elevenOther = eleven(() => OTHER);
+    expect(firmaBlocksNoFit('', [...eleven(() => FILE), ...elevenOther.slice(0, 5)])).toBe('count');
+    expect(firmaBlocksNoFit('', [...eleven(() => FILE), ...elevenOther])).toBe('count-each-file');
+    // It never disagrees with what is sealed.
+    for (const [notes, blocks] of [
+      ['', [b]],
+      ['n'.repeat(19_950), [b]],
+      ['', eleven(() => FILE)],
+      ['', [...eleven(() => FILE), ...eleven(() => OTHER)]],
+    ] as const)
+      expect(firmaBlocksNoFit(notes, blocks) === undefined).toBe(firmaBlocksFit(notes, blocks));
+  });
+
+  const langs: Record<string, Record<string, string>> = {
+    en: firmaEn,
+    de: firmaDe,
+    es: firmaEs,
+    fr: firmaFr,
+    ja: firmaJa,
+  };
+  const shorten = { en: /shorten/i, de: /kürzen/i, es: /acorte/i, fr: /raccourcissez/i, ja: /短く/ };
+  const fewerFiles = {
+    en: /fewer files/,
+    de: /weniger Dateien/,
+    es: /menos archivos/,
+    fr: /moins de fichiers/,
+    ja: /ファイルを減ら/,
+  };
+  it.each(Object.keys(langs))('%s: names the box, in quotes, and fits the advice to the reason', (lang) => {
+    const words = langs[lang];
+    const l = lang as keyof typeof shorten;
+    for (const key of [
+      'app.doc.firma.noRoom',
+      'app.doc.firma.tooMany',
+      'app.doc.firma.tooManyOne',
+      'app.doc.firma.tooManyEach',
+    ]) {
+      expect(words[key], key).toMatch(/[“„«「] ?\{box\} ?[”“»」]/);
+      // The box's own label has no quote marks of its own to clash with.
+      expect(words['app.doc.firma.write']).not.toMatch(/[“”„«»「」]/);
+    }
+    expect(words['app.doc.firma.noRoom']).toMatch(shorten[l]);
+    expect(words['app.doc.firma.noRoom']).not.toContain('{max}');
+    for (const key of ['app.doc.firma.tooMany', 'app.doc.firma.tooManyOne', 'app.doc.firma.tooManyEach']) {
+      expect(words[key], key).not.toMatch(shorten[l]);
+      expect(words[key].match(/\{max\}/g)?.length, key).toBe(2);
+    }
+    expect(words['app.doc.firma.tooMany']).toMatch(fewerFiles[l]);
+    expect(words['app.doc.firma.tooManyOne']).not.toMatch(fewerFiles[l]);
+    expect(words['app.doc.firma.tooManyEach']).not.toMatch(fewerFiles[l]);
   });
 });

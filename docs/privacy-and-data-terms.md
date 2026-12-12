@@ -8,7 +8,12 @@
 > code is right and both texts change. Nothing here has been checked against the law of any
 > country: the questions for the lawyer are at the end.
 >
-> Last updated 10 December 2026 (Start over and Remove: another open VeilCore tab, which stops and
+> Last updated 11 December 2026 (deleting: a document's page now has "Delete this record" too; a
+> document's check link carries the record's fields itself, so one already sent goes on showing
+> them after the record is deleted; a record kept on the device only has "Delete from this
+> device", and the registry keeps the ID, proof code and key binding it sent. Also, in the app
+> and not on the page: what a firma digital says about its signer goes into a record's notes only
+> if the holder ticks it). Before that, 10 December 2026 (Start over and Remove: another open VeilCore tab, which stops and
 > reloads, first removes its own session storage entries). Before that, 9 December 2026 (backups: each copy is removed 181 days after it is made, so a
 > deleted record leaves the backups within 181 days; the region, Object Lock and lifecycle rule
 > were read off the Railway and Backblaze dashboards that day). Before that, 4 December 2026 (changing the locks: which tables a change copies and which only
@@ -144,6 +149,7 @@ The registry (`veilcore-api`), hosted on Railway.
 | What | Can we read it? | How long | Source |
 |---|---|---|---|
 | Records and agreements (name, breeder, species, dates, notes, reference numbers, parents, file codes and names, agreement terms and the other party, recipient names, record secret keys) | No: locked | Until deleted | `sealed.js` |
+| In a document record's notes, only if the holder ticked it when sealing a signed PDF (default off since 11 December 2026; written with no choice from 4 December until then): what the PDF's firma digital or firma electrónica says, the signer's name, CUIL or CUIT and organisation, the certifier and the certificate's SHA-256 | No: locked with the notes; not held at all for a record kept on the device only. The record's check link carries the notes to whoever the holder gives it to | Until deleted | `firma-notes.ts`, `docs/firma-digital.md` |
 | Each record's ID, proof code, key binding, kind, name code, correction links, first seen, save count and last save, size bucket, parent links, batch and timestamps | Yes; `/verify/:id` shows anyone with the ID the proof code, first seen, correction links, anchor and whether signatures exist | As long as the record | `server.js`, `sealed.js` |
 | What the holder chooses to show on the check page | Yes (public by ID) | Until turned off or deleted | `disclosure_grants` |
 | The holder key | Only `h1:` + SHA-256 | As long as the records; afterwards in each tombstone and in `fingerprint_holders` | `holder-key.js` |
@@ -259,7 +265,13 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
   invites, deal messages, prove requests and per-record timestamp tokens; the backup file ("Download a copy" in
   Settings) holds the keys.
 - **Delete**: "Delete this record" (`DELETE /api/records`, registry 17 Nov 2026) removes the
-  record's body, locked copy, sharing choices and license lines; "Stop saving with VeilCore"
+  record's body, locked copy, sharing choices and license lines. It is on every record's page the
+  registry holds a copy of: a plant's, animal's or strain's under "Technical details", and a
+  document's under its own heading (`components/DeleteRecord.tsx`; a document's page had none
+  until 11 December 2026, though the page said a record's page has it). A record kept on the
+  device only has "Delete from this device" instead, which sends nothing: the registry keeps the
+  ID, proof code and key binding it was sent, until the maintainer removes them by hand on
+  request. "Stop saving with VeilCore"
   deletes the account copy and every slot. Anything else by email with the IDs. Exception: within
   14 days of a change of locks, the record stays, sealed, in that change's snapshot until the 14
   days end. Deleting it from the snapshot too was considered and not done: a leaver who changed
@@ -267,7 +279,12 @@ the site, the registry, the sponsor and relay, mempool.space and blockstream.inf
 - **What stays**: anything on Midnight or Bitcoin; the record's tombstone (ID, holder key digest,
   proof code, deletion time: `tombstones.js`); a deleted agreement's tombstone (ID, holder key
   digest, deletion time: `license_tombstones`); `fingerprint_holders`; the log of changed locks (`holder_move_log`); parent links and obligations already recorded; lab
-  signatures; earlier backups for up to 181 days; copies others hold.
+  signatures; earlier backups for up to 181 days; copies others hold. A document's check link is
+  such a copy: it carries the sealed fields (title, type, issuer, reference, date, file names and
+  SHA-256, about, held by, notes) in the link itself (`veilcore/document-link.ts`), so it shows
+  them after the record is deleted, and its date too if it had one (its proof code was in a batch
+  before the delete), since the registry keeps batch entries
+  (`GET /proof/:commitment`). Only a look-up by ID (`/verify/:id`) says "deleted by its holder".
 - **Correct**: a sealed record can't change; a correction is a new record pointing to it
   (`docs/corrections.md`).
 - **Ask us**: hunter@veilcore.org, with record IDs (the registry finds records by ID or holder

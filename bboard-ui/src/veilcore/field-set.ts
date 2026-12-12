@@ -36,6 +36,7 @@ import viability from '../../public/schemas/viability-v1.json';
 import labRetraction from '../../public/schemas/lab-retraction-v1.json';
 import growBatch from '../../public/schemas/grow-batch-v1.json';
 import harvestLot from '../../public/schemas/harvest-lot-v1.json';
+import discard from '../../public/schemas/discard-v1.json';
 
 /** The published schemas this site seals numbers under, by their document id. */
 export const SCHEMAS: Readonly<Record<string, FieldSchema>> = {
@@ -59,6 +60,9 @@ export const SCHEMAS: Readonly<Record<string, FieldSchema>> = {
   // in the list of a certificate's numbers.
   [growBatch.id]: growBatch as FieldSchema,
   [harvestLot.id]: harvestLot as FieldSchema,
+  // Plants or material discarded from a batch or lot (discard.ts): offered only from the batch's
+  // or lot's own page, never in the list of a certificate's numbers.
+  [discard.id]: discard as FieldSchema,
 };
 export type SchemaName = keyof typeof SCHEMAS;
 
@@ -80,8 +84,8 @@ export const LAB_ONLY_SCHEMAS: readonly string[] = [
   ...RESULT_CALL_SCHEMAS,
 ];
 
-/** The forms of a production chain's links (document-kind.ts): each has its own guided start. */
-export const CHAIN_SCHEMAS: readonly string[] = [growBatch.id, harvestLot.id];
+/** The forms of a production chain (document-kind.ts, discard.ts): each has its own guided start. */
+export const CHAIN_SCHEMAS: readonly string[] = [growBatch.id, harvestLot.id, discard.id];
 
 /** The forms a holder is offered when sealing the numbers on a certificate. */
 export const OFFERED_SCHEMAS: readonly string[] = Object.keys(SCHEMAS).filter(

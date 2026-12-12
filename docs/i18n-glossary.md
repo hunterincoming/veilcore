@@ -105,6 +105,7 @@ full-width colon `：` (19 Nov 2026 review, S12, S13).
 | registration (with an office) | inscripción | Res. 631/1992: "Solicitud de Inscripción" |
 | licence, royalty | licencia, regalía | — |
 | seal, date stamp | sellar, sello de fecha | — |
+| to date (a record) | fechar: «Feche su registro», «se fechará con su lote» (RAE: fechar, «poner fecha a un escrito»). An outside audit on 10 Dec 2026 found «Feche» stiff; «Ponga fecha a…» is longer, and the home and records screens have no words to spare in the complexity budget, so it stays until a fluent reviewer decides | Outside audit, 10 Dec 2026 |
 | proof code | código de prueba | — |
 | backup | copia de seguridad (not respaldo) | — |
 | locked, encrypted | cifrado (not cerrado, not bloqueado). "bloqueado" only for a record or agreement this browser can't open (it lacks the key) | Decided in the 19 Nov 2026 review (G2); Argentine bank help pages say "cifrado" |
