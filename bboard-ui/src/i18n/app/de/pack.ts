@@ -273,6 +273,7 @@ export const pack = {
   'app.lotsheet.doc.fromSource': 'der Genetik-Datensatz, um den es in der Anbaucharge geht',
   'app.lotsheet.doc.wet': 'Frischgewicht bei der Ernte, ganze Pflanzen wie geschnitten: {g} g',
   'app.lotsheet.doc.dry': 'Trockengewicht, wie gelagert: {g} g',
+  'app.lotsheet.doc.discarded': 'Summe laut den Aufzeichnungen über verworfene Pflanzen zu diesem Los: {n}',
   'app.lotsheet.doc.recordLine': '{name} (VeilCore-ID {id})',
   'app.lotsheet.doc.missing':
     'Von diesem Los oder seiner Anbaucharge genannt, aber nicht auf diesem Gerät: {name} (VeilCore-ID {id}).',
@@ -286,6 +287,7 @@ export const pack = {
   'app.lotsheet.role.harvest-lot': 'Dieses Los',
   'app.lotsheet.role.report': 'Laborbericht',
   'app.lotsheet.role.document': 'Übergabedokument',
+  'app.lotsheet.role.discard': 'Verworfene Pflanzen oder verworfenes Material',
   'app.lotsheet.i.1': 'Firmenname',
   'app.lotsheet.i.2': 'Steuernummer (CUIT)',
   'app.lotsheet.i.3': 'Gesetzlicher Vertreter',
