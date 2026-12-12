@@ -239,6 +239,7 @@ export const APP_ROUTES = Object.freeze([
   '/prove-license/:prove',
   '/record/:record',
   '/record/:record/license',
+  '/record/:record/lot-sheet',
   '/licenses',
   '/license/:license',
   '/license/:license/sign',
