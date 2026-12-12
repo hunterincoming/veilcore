@@ -41,9 +41,15 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   needs at least two, a part exactly one, and a part is offered its lot's ID with the next free
   suffix (-A, -B). Their lot IDs are sealed in the notes and shown on the record's page, a check
   page, the pack and the lot sheet; the lot sheet walks up through the lots of origin to their
-  grow batches. Only the grower's own current lots can be lots of origin, never a replaced or
-  received one. For ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and 83 (combining), and
-  Anexo V, arts. 8 and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
+  grow batches. Only current lots can be lots of origin, never a replaced one or a copy. For
+  ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and 83 (combining), and Anexo V, arts. 8
+  and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
+- Lot sheet and pack for the authority, three fixes. A lot received from another holder can now be
+  a lot of origin (Anexo V, art. 7); its lot sheet also shows the sender's own record, with its
+  own check link and date. A replaced lot's sheet, opened by its old address, now says the lot was
+  replaced and links to the latest version's sheet, instead of printing the old one. A linked
+  record whose newest correction isn't in the browser is left out of the sheet and the pack and
+  named as replaced, never printed as if it stood. All five languages. Not yet run on mainnet.
 
 ## 11 Dec 2026: veilcore.org release `3911115`
 

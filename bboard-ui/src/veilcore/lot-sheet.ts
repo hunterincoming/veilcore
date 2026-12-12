@@ -7,7 +7,8 @@
 // Everything on it is what the holder recorded, read from the records this browser holds:
 //   12.6  license number   the lot's own line (chain-details.ts), else its grow batch's
 //   12.7  lot ID           the lot's reference, and the lots it was combined or split from
-//                          (Anexo V, arts. 8, 9; Anexo I, arts. 82, 83)
+//                          (Anexo V, arts. 8, 9; Anexo I, arts. 82, 83); a lot of origin
+//                          received from another holder also by its sender's own record
 //   12.8  establishment    the "Site" line the form writes at the start of the notes
 //   12.10 variety          the lot's "Variety" line, else its grow batch's, else the name of the
 //                          genetics record the batch is about
@@ -35,7 +36,7 @@ import { aboutIdsOf } from './document-chain';
 import { isDocument } from './document-profile';
 import { REPORT_TYPES, netDate, packDocDay, type PackFacts, type PackItem } from './authority-pack';
 import { DISCARD_SCHEMA, isDiscardRecord } from './discard';
-import { latestVersionOf } from './latest-version';
+import { latestVersionOf, replacedHere } from './latest-version';
 
 /** The labels the form writes for the site and the variety, in each of the five languages (app.doc.chain.note.*). */
 const SITE_LABELS = ['Site', 'Standort', 'Sitio', '場所'];
@@ -100,8 +101,17 @@ export type LotSheet = {
   readonly batches: readonly { readonly record: StrainRecord; readonly facts: ReturnType<typeof lotFactsOf> }[];
   /** The genetics the batches are about: plant or strain records, never documents. */
   readonly sources: readonly StrainRecord[];
-  /** Named by the lot or its batches, but not held here: by the name sealed with the link. */
-  readonly missing: readonly { readonly id: string; readonly name: string }[];
+  /**
+   * Named by the lot or its batches, but not held here: by the name sealed with the link.
+   * `replaced`: held only in a version a correction replaced, the correction not held here
+   * (latest-version.ts); left off the sheet, never printed as if it stood.
+   */
+  readonly missing: readonly { readonly id: string; readonly name: string; readonly replaced?: true }[];
+  /**
+   * Each lot of origin received from another holder, with its sender's own record: that record's
+   * ID and proof code, as the registry keeps them beside the received one (originalOf).
+   */
+  readonly originals: readonly { readonly received: StrainRecord; readonly original: StrainRecord }[];
   /** Lab reports and certificates of analysis sealed about the lot. */
   readonly reports: readonly StrainRecord[];
   /** Transport documents and invoices sealed about the lot (docs/document-chain.md, transfer documents). */
@@ -128,6 +138,29 @@ export const MAX_LOT_DEPTH = 10;
 /** The types a document about the lot is listed under as a movement (12.19). */
 export const MOVEMENT_TYPES: readonly string[] = ['transport', 'invoice'];
 
+const HEX64 = /^[0-9a-f]{64}$/;
+
+/**
+ * The sender's own record of a record received from another holder, for its proof block: its ID
+ * and proof code (receivedFrom, receivedFromCommitment), with the name and date that came with it.
+ * The received record is the holder's own, sealed and dated when it was received; this is the one
+ * the sender sealed, so its check link and date on Midnight are the sender's. Undefined when the
+ * record wasn't received, or the sender's proof code isn't known here.
+ */
+export const originalOf = (r: StrainRecord): StrainRecord | undefined => {
+  const proof = r.receivedFromCommitment;
+  if (!r.receivedFrom || r.receivedFrom === r.id || proof === undefined || !HEX64.test(proof)) return undefined;
+  return {
+    id: r.receivedFrom,
+    strainName: r.strainName,
+    bredBy: r.bredBy,
+    dateCreated: r.dateCreated,
+    notes: '',
+    loggedAt: r.loggedAt,
+    recordFingerprint: proof,
+  };
+};
+
 const byDate = (a: StrainRecord, b: StrainRecord) =>
   (a.dateCreated ?? '').localeCompare(b.dateCreated ?? '') || a.loggedAt - b.loggedAt || a.id.localeCompare(b.id);
 
@@ -142,11 +175,14 @@ export const plantsTotalOf = (discards: readonly StrainRecord[]): number | undef
  * The sheet for a harvest lot, or undefined for any other record. Every link is followed to its
  * latest correction held here (latest-version.ts): a corrected batch or genetics record is read
  * in its corrected form, and a document sealed about a record's earlier version still counts as
- * about it. Replaced records are never listed.
+ * about it. Replaced records are never listed, and a replaced lot has no sheet of its own
+ * (LotSheetPage.tsx points to its latest version's). A record whose newest correction isn't held
+ * here is left out and named under `missing` as replaced.
  */
 export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]): LotSheet | undefined => {
-  if (documentKindOf(lot) !== 'harvest-lot') return undefined;
+  if (documentKindOf(lot) !== 'harvest-lot' || lot.supersededBy) return undefined;
   const latest = latestVersionOf(records);
+  const isReplaced = replacedHere(records);
   const live = records.filter((r) => !r.supersededBy);
   const now = (r: StrainRecord) => latest(r.id) ?? r;
   /** Whether a record links to `target`, or to any earlier version of it. */
@@ -154,13 +190,15 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     const t = now(target).id;
     return aboutIdsOf(r).some((id) => latest(id)?.id === t);
   };
-  const missing = new Map<string, string>();
+  const missing = new Map<string, { readonly name: string; readonly replaced?: true }>();
+  const gone = (id: string, name: string) =>
+    missing.set(id, { name, ...(isReplaced(id) ? { replaced: true as const } : {}) });
   const nameIn = (r: StrainRecord, id: string) => r.document?.about.find((a) => a.recordId === id)?.name || id;
   const batches: StrainRecord[] = [];
   const originLots: StrainRecord[] = [];
   for (const id of aboutIdsOf(lot)) {
     const b = latest(id);
-    if (!b) missing.set(id, nameIn(lot, id));
+    if (!b) gone(id, nameIn(lot, id));
     else if (documentKindOf(b) === 'grow-batch' && !batches.includes(b)) batches.push(b);
     else if (documentKindOf(b) === 'harvest-lot' && b.id !== now(lot).id && !originLots.includes(b)) originLots.push(b);
   }
@@ -189,7 +227,7 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     for (const id of aboutIdsOf(b)) {
       const s = latest(id);
       if (s && !isDocument(s)) sources.set(s.id, s);
-      else if (!s) missing.set(id, nameIn(b, id));
+      else if (!s) gone(id, nameIn(b, id));
     }
   const about = live.filter((r) => r.id !== now(lot).id && isDocument(r) && linksTo(r, lot)).sort(byDate);
   const facts = lotFactsOf(lot);
@@ -217,7 +255,11 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     originLots,
     batches: batchFacts,
     sources: [...sources.values()],
-    missing: [...missing].map(([id, name]) => ({ id, name })),
+    missing: [...missing].map(([id, m]) => ({ id, ...m })),
+    originals: originLots.flatMap((received) => {
+      const original = originalOf(received);
+      return original ? [{ received, original }] : [];
+    }),
     reports: about.filter((r) => !documentKindOf(r) && REPORT_TYPES.includes(r.document?.type ?? '')),
     transfers: about.filter((r) => !documentKindOf(r) && MOVEMENT_TYPES.includes(r.document?.type ?? '')),
     discards,
@@ -248,12 +290,15 @@ export const allDiscards = (s: LotSheet): StrainRecord[] => [
 export const discardCountMissing = (s: LotSheet): boolean =>
   allDiscards(s).length > 0 && s.plantsDiscarded === undefined && s.batchDiscards.every((b) => b.plants === undefined);
 
-/** Every record whose check link and date the sheet shows, each once: the lot first, its lots of origin, up its chain, then about it. */
+/**
+ * Every record whose check link and date the sheet shows, each once: the lot first, its lots of
+ * origin (a received one followed by its sender's own record), up its chain, then about it.
+ */
 export const sheetRecords = (s: LotSheet): StrainRecord[] => {
   const seen = new Map<string, StrainRecord>();
   for (const r of [
     s.lot,
-    ...s.originLots,
+    ...s.originLots.flatMap((o) => [o, ...s.originals.filter((x) => x.received === o).map((x) => x.original)]),
     ...s.batches.map((b) => b.record),
     ...s.sources,
     ...s.reports,
@@ -275,15 +320,17 @@ export const sheetItems = (s: LotSheet, facts: Pick<PackFacts, 'dates' | 'links'
         ? 'harvest-lot'
         : s.originLots.includes(r)
           ? 'origin-lot'
-          : documentKindOf(r) === 'grow-batch'
-            ? 'grow-batch'
-            : s.sources.includes(r)
-              ? 'source'
-              : s.reports.includes(r)
-                ? 'report'
-                : allDiscards(s).includes(r)
-                  ? 'discard'
-                  : 'document';
+          : s.originals.some((o) => o.original === r)
+            ? 'sender-record'
+            : documentKindOf(r) === 'grow-batch'
+              ? 'grow-batch'
+              : s.sources.includes(r)
+                ? 'source'
+                : s.reports.includes(r)
+                  ? 'report'
+                  : allDiscards(s).includes(r)
+                    ? 'discard'
+                    : 'document';
     const link = facts.links.get(r.id);
     return {
       record: r,

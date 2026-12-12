@@ -24,6 +24,7 @@ type Held = {
   readonly fieldSchema?: string;
   readonly supersededBy?: string;
   readonly receivedFrom?: string;
+  readonly recordFingerprint?: string;
   readonly copy?: true;
 };
 
@@ -50,13 +51,25 @@ export type LotFormed = '' | 'combined' | 'split';
 export const lotIdOf = (r: { readonly id: string; readonly refId?: string; readonly strainName?: string }): string =>
   (r.refId ?? '').replace(/\s+/g, ' ').trim() || (r.strainName ?? '').replace(/\s+/g, ' ').trim() || r.id;
 
-/** A lot the holder can name as a lot of origin: their own, current one (not replaced by a correction, received or a copy). */
-export const isOwnLot = (r: Held): boolean => !r.supersededBy && !r.receivedFrom && !r.copy;
+/**
+ * A lot the holder can name as a lot of origin: a current one (not replaced by a correction) that
+ * is not a copy. A lot received from another holder counts (Anexo V, art. 7 expects other
+ * licensees to take part in a lot's history): a licensee who combines lots bought from another
+ * can seal that. A received record has its own ID and proof code, sealed by the holder who
+ * received it and dated when it was received; the registry keeps the sender's own record beside
+ * it (receivedFrom, its ID, and receivedFromCommitment, its proof code). The link is sealed to the
+ * received record, the one held here, so the step from the sender to this holder stays in the
+ * chain, and the lot sheet shows the sender's own record with its own check link
+ * (lot-sheet.ts originalOf). A receipt not yet finished has no proof code of its own, so it is
+ * not offered until it is.
+ */
+export const canBeOriginLot = (r: Held): boolean =>
+  !r.supersededBy && !r.copy && (!r.receivedFrom || !!r.recordFingerprint);
 
 /**
  * The harvest lots among the records a lot is about, in the order picked: its lots of origin.
- * Only the holder's own current lots (isOwnLot): a replaced lot, or one received from someone
- * else, is never sealed as a lot this holder combined or split.
+ * Only current lots that are not copies (canBeOriginLot): a replaced lot or a copy is never
+ * sealed as a lot this holder combined or split.
  */
 export const originLotsOf = <R extends Held & { readonly strainName?: string }>(
   aboutIds: readonly string[],
@@ -64,7 +77,7 @@ export const originLotsOf = <R extends Held & { readonly strainName?: string }>(
 ): R[] =>
   aboutIds.flatMap((id) => {
     const r = records.find((x) => x.id === id);
-    return r && documentKindOf(r) === 'harvest-lot' && isOwnLot(r) ? [r] : [];
+    return r && documentKindOf(r) === 'harvest-lot' && canBeOriginLot(r) ? [r] : [];
   });
 
 /**

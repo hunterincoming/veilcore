@@ -248,3 +248,66 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record�
     for (const s of seen) expect(s).not.toContain(t);
   expectNoErrors(errors);
 });
+
+// A lot replaced by a correction, its sheet opened by the old address (a bookmark, a link kept from
+// before): no sheet is made of the replaced version, which would read as current; the page says
+// so and points to the latest version's sheet. With the correction not in this browser, it says
+// that and makes no sheet. The correction is marked straight in this browser's store, as a
+// correction made on another device and restored here would leave it.
+test('a replaced lot’s sheet, by its old address: a notice and the latest version’s sheet', async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = watch(page);
+  await standIn(page);
+  const seal = async (ref: string) => {
+    await page.goto('/documents/new?kind=harvest-lot&lang=es');
+    await expect(page.locator('input[data-chain-reference]')).toBeVisible();
+    await addFile(page, `ficha ${ref}.txt`);
+    await page.locator('[data-chain-numbers] input[data-slot="0"]').fill('40');
+    await page.locator('input[data-chain-reference]').fill(ref);
+    return sealOnDevice(page);
+  };
+  const oldId = await seal('LCH-000123-2026-0020');
+  const newId = await seal('LCH-000123-2026-0020 (corregido)');
+  const replace = (by: string) =>
+    page.evaluate(
+      ([holder, id, by]) => {
+        const kept = JSON.parse(localStorage.getItem('veilcore.device-only.v1') ?? '{}') as Record<
+          string,
+          Record<string, object>
+        >;
+        kept[holder][id] = { ...kept[holder][id], supersededBy: by };
+        localStorage.setItem('veilcore.device-only.v1', JSON.stringify(kept));
+      },
+      [HOLDER, oldId, by],
+    );
+  await replace(newId);
+
+  for (const lang of ['es', 'en'] as const) {
+    await page.goto(`/record/${oldId}/lot-sheet?lang=${lang}`);
+    const notice = page.locator(`[data-lot-sheet-replaced="${newId}"]`);
+    await expect(notice).toContainText(
+      lang === 'es'
+        ? 'Este lote fue reemplazado por una corrección. La ficha se hace solo con la última versión de un lote'
+        : 'This lot was replaced by a correction. A sheet is made only from a lot’s latest version',
+    );
+    await expect(page.locator('[data-lot-sheet-make]')).toHaveCount(0);
+    await expect(page.locator('[data-lot-sheet-none]')).toHaveCount(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-replaced-${lang}.png`, fullPage: true });
+  }
+  await page.locator('[data-lot-sheet-latest]').click();
+  await expect(page).toHaveURL(new RegExp(`/record/${newId}/lot-sheet`));
+  await expect(page.locator('[data-lot-sheet-replaced]')).toHaveCount(0);
+  await page.locator('[data-lot-sheet-make]').click();
+  await expect(page.locator(`[data-lot-sheet="${newId}"] [data-sheet-item="12.7"]`)).toContainText('(corregido)');
+
+  // The correction not in this browser: no sheet of the replaced version, and no link to follow.
+  await replace('VEIL-0000000000000000');
+  await page.goto(`/record/${oldId}/lot-sheet?lang=es`);
+  await expect(page.locator('[data-lot-sheet-replaced=""]')).toContainText(
+    'Este lote fue reemplazado por una corrección que no está en este navegador, así que no se hace su ficha.',
+  );
+  await expect(page.locator('[data-lot-sheet-latest]')).toHaveCount(0);
+  await expect(page.locator('[data-lot-sheet-make]')).toHaveCount(0);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/7-replaced-not-here-es.png`, fullPage: true });
+  expectNoErrors(errors);
+});
