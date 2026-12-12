@@ -246,7 +246,7 @@ export const pack = {
   'app.lotsheet.open': 'Ein Losblatt drucken',
   'app.lotsheet.title': 'Losblatt',
   'app.lotsheet.intro':
-    'Eine Seite für dieses Erntelos, aufgebaut wie das Muster-Losblatt in Argentiniens Hanfregeln (Res. ARICCAME 69/2026, Anexo V Art. 12). Sie zeigt, was Sie zum Los erfasst haben, und die Datensätze, mit denen es verknüpft ist, jeweils mit Prüflink und Datum auf Midnight. Sie wird in diesem Browser erstellt.',
+    'Eine Seite für dieses Erntelos, aufgebaut wie das Muster-Losblatt in Argentiniens Hanfregeln (Res. ARICCAME 69/2026, Anexo V, art. 12). Sie zeigt, was Sie zum Los erfasst haben, und die Datensätze, mit denen es verknüpft ist, jeweils mit Prüflink und Datum auf Midnight. Sie wird in diesem Browser erstellt.',
   'app.lotsheet.notLot':
     'Diese Seite ist für ein Erntelos auf diesem Gerät. Dieser Datensatz ist keines, oder er ist nicht hier.',
   'app.lotsheet.back': 'Zurück zum Los',
@@ -261,7 +261,7 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Die Angaben zum Los, so wie der Inhaber sie in VeilCore erfasst hat. VeilCore datiert die eigenen Angaben des Inhabers: Niemand hat geprüft, was sie sagen.',
   'app.lotsheet.doc.rule':
-    'Aufgebaut nach dem Muster-Losblatt in Res. ARICCAME 69/2026, Anexo V Art. 12 (Punkte 12.1 bis 12.21); Anexo V Art. 6 nennt dieselben Angaben für jedes Los. Eine Zeile ohne Angabe bleibt zum Ausfüllen von Hand.',
+    'Aufgebaut nach dem Muster-Losblatt in Res. ARICCAME 69/2026, Anexo V, art. 12 (Punkte 12.1 bis 12.21); Anexo V, art. 6 nennt dieselben Angaben für jedes Los. Eine Zeile ohne Angabe bleibt zum Ausfüllen von Hand.',
   'app.lotsheet.doc.made':
     'Erstellt {at} in diesem Browser aus den Datensätzen, die er hält. Verwendet wurde nur der Prüfcode jedes Datensatzes, um sein Datum nachzuschlagen.',
   'app.lotsheet.doc.who': 'Lizenznehmer',
@@ -313,4 +313,10 @@ export const pack = {
   'app.lotsheet.i.19': 'Erfasste Bewegungen',
   'app.lotsheet.i.20': 'Bestimmung',
   'app.lotsheet.i.21': 'Bemerkungen',
+  // Combined and split lots, in the pack and on the lot sheet.
+  'app.pack.doc.combinedFrom': 'Zusammengeführt aus den Losen: {lots}',
+  'app.pack.doc.splitFrom': 'Geteilt aus Los: {lot}',
+  'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots} (Anexo V, art. 9)',
+  'app.lotsheet.doc.splitFrom': 'Teil von Los {lot} (Anexo V, art. 8)',
+  'app.lotsheet.role.origin-lot': 'Ausgangslos',
 } satisfies Partial<AppTranslation>;

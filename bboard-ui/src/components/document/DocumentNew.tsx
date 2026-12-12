@@ -57,7 +57,7 @@ import {
   kindFromQuery,
   type DocumentKind,
 } from '../../veilcore/document-kind';
-import { lotIdUsedBy } from '../../veilcore/lot-id';
+import { formedValue, isOwnLot, lotIdUsedBy, originLotsOf, splitIdFor, type LotFormed } from '../../veilcore/lot-id';
 import { batchSheetFile, batchSheetText, chainNotes } from '../../veilcore/document-chain';
 import {
   CHAIN_DETAIL_MAX,
@@ -156,6 +156,8 @@ export const DocumentNew: React.FC = () => {
   const [materialLot, setMaterialLot] = useState('');
   // The license a batch or lot is grown under (chain-details.ts): Res. ARICCAME 69/2026 Anexo V arts. 6, 12.
   const [license, setLicense] = useState('');
+  // A harvest lot combined from other lots or split from one (lot-id.ts): Anexo I, arts. 82 and 83; Anexo V, arts. 8 and 9.
+  const [formed, setFormed] = useState<LotFormed>('');
   // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (Res. 69/2026 Anexo I art. 53).
   const [transferFor, setTransferFor] = useState<{ readonly id: string; readonly lotId: string }>();
   // Arriving from a batch's or lot's "Record discarded plants or material" (discard.ts): what it came from.
@@ -256,8 +258,14 @@ export const DocumentNew: React.FC = () => {
   // What it can be about: the holder's records, another document among them (a harvest lot is
   // about its grow batch: docs/document-chain.md), never a record that dates a lab report. A new
   // record has no id yet, so it can't be picked for itself (and seal-record.ts refuses that).
+  // A combined or split lot's lots of origin are the holder's own (lot-id.ts isOwnLot): a lot
+  // received from someone else, or a copy, is not offered then.
   const aboutOptions = records.filter(
-    (r) => (DOCUMENT_CHAIN_ENABLED || !isDocument(r)) && !isLabReportRecord(r) && !r.supersededBy,
+    (r) =>
+      (DOCUMENT_CHAIN_ENABLED || !isDocument(r)) &&
+      !isLabReportRecord(r) &&
+      !r.supersededBy &&
+      !(kind === 'harvest-lot' && formed && documentKindOf(r) === 'harvest-lot' && !isOwnLot(r)),
   );
   // A record kept on this device only can be picked only for a record that is kept here too:
   // what a record is about is sealed into its locked copy, which an ordinary record sends
@@ -283,6 +291,7 @@ export const DocumentNew: React.FC = () => {
     setFormChoice('');
     setFormOther('');
     setPlanVersion('');
+    setFormed('');
   };
   /** The title a batch or lot gets when the holder writes none: its kind and its ID. Never a count. */
   const sealedTitle = () =>
@@ -360,7 +369,13 @@ export const DocumentNew: React.FC = () => {
   const idUsedBy = kind ? lotIdUsedBy(kind, reference, records) : [];
   const harvestBad = kind === 'harvest-lot' && harvested !== '' && !harvestDateOk(harvested, today);
   const plantedBad = kind === 'grow-batch' && planted !== '' && !plantedDateOk(planted, today);
-  const moreShown = moreOpen || (tried && (harvestBad || plantedBad));
+  // Combined or split: the lots of origin are the harvest lots picked under "About" (lot-id.ts).
+  const origins = kind === 'harvest-lot' && formed ? originLotsOf(about, records) : [];
+  const formedLine = kind === 'harvest-lot' ? formedValue(formed, origins) : {};
+  const formedBad = kind === 'harvest-lot' && !!formed && !formedLine;
+  // A part of a split lot: its lot's ID with the next free suffix, offered until the ID is one.
+  const splitId = formed === 'split' && origins.length === 1 ? splitIdFor(origins[0].refId ?? '', records) : undefined;
+  const moreShown = moreOpen || (tried && (harvestBad || plantedBad)) || (tried && formedBad);
   // Everything still needed before sealing, in the order the form asks for it. It shows above the Seal button from
   // the start, so nobody has to press Seal to find out what is missing.
   const needs: string[] = [];
@@ -371,6 +386,7 @@ export const DocumentNew: React.FC = () => {
   if (!line(holder)) needs.push(t('app.doc.need.holder'));
   if (harvestBad) needs.push(t('app.doc.chain.need.harvested'));
   if (plantedBad) needs.push(t('app.doc.chain.need.planted'));
+  if (formedBad) needs.push(t(formed === 'combined' ? 'app.doc.chain.need.combined' : 'app.doc.chain.need.split'));
   if (numbers?.bad.length)
     needs.push(
       t('app.doc.need.numbers', {
@@ -413,7 +429,7 @@ export const DocumentNew: React.FC = () => {
         ? chainDetailNotes(
             kind,
             kind === 'harvest-lot'
-              ? { harvested, productForm: productFormValue(formChoice, formOther), license }
+              ? { harvested, productForm: productFormValue(formChoice, formOther), license, ...formedLine }
               : {
                   planVersion,
                   planted,
@@ -933,6 +949,55 @@ export const DocumentNew: React.FC = () => {
                           slotProps={{ htmlInput: { maxLength: CHAIN_DETAIL_MAX - 10, 'data-chain-form-other': '' } }}
                           fullWidth
                         />
+                      )}
+                      {/* Combined from other lots, or split from one (lot-id.ts): the lots are picked under
+                          "About"; their lot IDs are sealed on one line, filled in from those picks. */}
+                      <TextField
+                        select
+                        label={t('app.doc.chain.f.formed')}
+                        helperText={t(`app.doc.chain.formed.help.${formed || 'none'}`)}
+                        value={formed}
+                        onChange={(e) => setFormed(e.target.value as LotFormed)}
+                        error={tried && formedBad}
+                        slotProps={{ htmlInput: { 'data-chain-formed': '' } }}
+                        fullWidth
+                      >
+                        <MenuItem value="">{t('app.doc.chain.formed.none')}</MenuItem>
+                        <MenuItem value="combined" data-chain-formed-option="combined">
+                          {t('app.doc.chain.formed.combined')}
+                        </MenuItem>
+                        <MenuItem value="split" data-chain-formed-option="split">
+                          {t('app.doc.chain.formed.split')}
+                        </MenuItem>
+                      </TextField>
+                      {formed && (
+                        <Alert
+                          severity={formedBad ? 'warning' : 'info'}
+                          variant="outlined"
+                          data-chain-formed-line={formedBad ? 'missing' : 'ok'}
+                        >
+                          {formedLine?.combinedFrom
+                            ? t('app.doc.chain.formed.sealedCombined', { lots: formedLine.combinedFrom })
+                            : formedLine?.splitFrom
+                              ? t('app.doc.chain.formed.sealedSplit', { lot: formedLine.splitFrom })
+                              : t(formed === 'combined' ? 'app.doc.chain.need.combined' : 'app.doc.chain.need.split')}
+                          {splitId &&
+                            !line(reference)
+                              .toUpperCase()
+                              .startsWith(`${origins[0].refId ?? ''}-`.toUpperCase()) && (
+                              <Box sx={{ mt: 1 }}>
+                                <Button
+                                  variant="outlined"
+                                  size="small"
+                                  onClick={() => setReference(splitId)}
+                                  sx={{ minHeight: 44 }}
+                                  data-chain-split-id={splitId}
+                                >
+                                  {t('app.doc.chain.formed.useId', { id: splitId })}
+                                </Button>
+                              </Box>
+                            )}
+                        </Alert>
                       )}
                     </>
                   )}

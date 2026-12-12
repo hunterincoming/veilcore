@@ -36,6 +36,14 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 - The pack for the authority follows a corrected batch or lot to its correction: a lot reaches its
   corrected grow batch, and a lab report sealed about a lot's earlier version still counts.
 - Argentina's rules are now cited as "Anexo V, art. N", with the comma, in all five languages.
+- A harvest lot can say it was combined from other lots, or is a part of a split lot (optional,
+  under its "more" fold). The lots are the ones picked under "What it's about": a combined lot
+  needs at least two, a part exactly one, and a part is offered its lot's ID with the next free
+  suffix (-A, -B). Their lot IDs are sealed in the notes and shown on the record's page, a check
+  page, the pack and the lot sheet; the lot sheet walks up through the lots of origin to their
+  grow batches. Only the grower's own current lots can be lots of origin, never a replaced or
+  received one. For ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and 83 (combining), and
+  Anexo V, arts. 8 and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
 
 ## 11 Dec 2026: veilcore.org release `3911115`
 

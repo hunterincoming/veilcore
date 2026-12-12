@@ -99,7 +99,7 @@ test('a lot with its license number, a lot ID used twice, and a transfer documen
   await expect(page.locator('[data-lot-id-reused]')).toHaveCount(0);
   await expect(page.locator('input[data-chain-license]')).toHaveCount(0);
   await expect(page.locator('[data-chain-more-toggle]')).toHaveText(
-    'Fecha de cosecha, forma del producto y número de licencia (opcional)',
+    'Fecha de cosecha, forma del producto, número de licencia, integración o fraccionamiento (opcional)',
   );
   await page.locator('[data-chain-more-toggle]').click();
   await page.locator('input[data-chain-license]').fill(LICENCE);

@@ -15,6 +15,14 @@
 // number"): the same rules list the license number first among the data kept with each lot
 // (Anexo V art. 6), and on the lot sheet (art. 12). One line on either kind, as the holder writes it.
 //
+// And a harvest lot combined from other lots, or split from one (docs/document-chain.md,
+// "Combined and split lots"). Lots may be combined only if the lots of origin stay traceable and
+// the new lot has its own ID (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9: the
+// documents keep the reference to every lot of origin); splitting must not lose the lot of
+// origin's identification (Anexo I, art. 82), and a part keeps a clear reference to the lot it
+// came from, usually its ID with a suffix such as -A or -B (Anexo V, art. 8). The lots themselves are linked under "About"; this line repeats their lot IDs, filled
+// in by the form from those links, so a check page shows them even where a link can't be followed.
+//
 // Why the notes, not new numbers. A batch's and a lot's numbers are sealed under a published
 // form (public/schemas/grow-batch-v1.json, harvest-lot-v1.json) whose id is the hash of the
 // file: a form is permanent once a record is sealed under it, and a new slot would be a new
@@ -89,6 +97,10 @@ export type ChainDetails = {
   readonly materialLot?: string;
   /** The license or permit number a batch or lot is grown under, as the holder wrote it. */
   readonly license?: string;
+  /** A harvest lot combined from other lots: their lot IDs, comma-separated, from the lots it is about. */
+  readonly combinedFrom?: string;
+  /** A harvest lot split from another: that lot's ID, from the lot it is about. */
+  readonly splitFrom?: string;
 };
 export type ChainDetailField = keyof ChainDetails;
 
@@ -107,6 +119,9 @@ export const CHAIN_DETAIL_LABELS: readonly (readonly [ChainDetailField, string, 
   // Added 10 Dec 2026, last on each kind, for the same reason: Anexo V arts. 6 and 12.
   ['license', 'License number: ', 'grow-batch'],
   ['license', 'License number: ', 'harvest-lot'],
+  // Added 10 Dec 2026, last, for the same reason: Anexo I, arts. 82 and 83; Anexo V, arts. 8 and 9.
+  ['combinedFrom', 'Combined from lots: ', 'harvest-lot'],
+  ['splitFrom', 'Split from lot: ', 'harvest-lot'],
 ];
 
 /** The details that are dates: sealed and read only as a real calendar day. */
@@ -114,6 +129,9 @@ const DATE_FIELDS: readonly ChainDetailField[] = ['harvested', 'planted'];
 
 /** The most characters kept per value. */
 export const CHAIN_DETAIL_MAX = 200;
+/** A combined lot's list of lot IDs: up to 20 lots (DOCUMENT_ABOUT_MAX), so longer than one value. */
+export const COMBINED_FROM_MAX = 2000;
+const maxOf = (k: ChainDetailField): number => (k === 'combinedFrom' ? COMBINED_FROM_MAX : CHAIN_DETAIL_MAX);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** A real calendar day written YYYY-MM-DD (2026-02-30 is not one). */
@@ -175,7 +193,7 @@ export const chainDetailLines = (kind: DocumentKind, d: ChainDetails | undefined
   d
     ? CHAIN_DETAIL_LABELS.flatMap(([k, label, of]) => {
         if (of !== kind) return [];
-        const v = flattenAnswer(d[k]).slice(0, CHAIN_DETAIL_MAX);
+        const v = flattenAnswer(d[k]).slice(0, maxOf(k));
         if (!v || (DATE_FIELDS.includes(k) && !isCalendarDay(v))) return [];
         return [`${label}${v}`];
       })

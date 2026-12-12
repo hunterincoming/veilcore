@@ -40,3 +40,58 @@ export const lotIdUsedBy = <R extends Held>(kind: DocumentKind, id: string, reco
     (r) => !r.supersededBy && !r.receivedFrom && !r.copy && documentKindOf(r) === kind && lotIdKey(r.refId) === key,
   );
 };
+
+// ---- combined and split lots (docs/document-chain.md, "Combined and split lots") ------------
+
+/** How a harvest lot was formed, as the form asks: from a harvest (''), combined from lots, or split from one. */
+export type LotFormed = '' | 'combined' | 'split';
+
+/** A lot's ID as a person reads it: its reference, else its name, else its record ID. One line. */
+export const lotIdOf = (r: { readonly id: string; readonly refId?: string; readonly strainName?: string }): string =>
+  (r.refId ?? '').replace(/\s+/g, ' ').trim() || (r.strainName ?? '').replace(/\s+/g, ' ').trim() || r.id;
+
+/** A lot the holder can name as a lot of origin: their own, current one (not replaced by a correction, received or a copy). */
+export const isOwnLot = (r: Held): boolean => !r.supersededBy && !r.receivedFrom && !r.copy;
+
+/**
+ * The harvest lots among the records a lot is about, in the order picked: its lots of origin.
+ * Only the holder's own current lots (isOwnLot): a replaced lot, or one received from someone
+ * else, is never sealed as a lot this holder combined or split.
+ */
+export const originLotsOf = <R extends Held & { readonly strainName?: string }>(
+  aboutIds: readonly string[],
+  records: readonly R[],
+): R[] =>
+  aboutIds.flatMap((id) => {
+    const r = records.find((x) => x.id === id);
+    return r && documentKindOf(r) === 'harvest-lot' && isOwnLot(r) ? [r] : [];
+  });
+
+/**
+ * What the lot's "Combined from lots" or "Split from lot" line says, from its lots of origin, or
+ * undefined when the lots picked don't fit: a combined lot needs at least two (Anexo I, art. 83:
+ * several lots), a part of a split lot exactly one.
+ */
+export const formedValue = (
+  formed: LotFormed,
+  origins: readonly { readonly id: string; readonly refId?: string; readonly strainName?: string }[],
+): { readonly combinedFrom?: string; readonly splitFrom?: string } | undefined => {
+  if (formed === 'combined') return origins.length >= 2 ? { combinedFrom: origins.map(lotIdOf).join(', ') } : undefined;
+  if (formed === 'split') return origins.length === 1 ? { splitFrom: lotIdOf(origins[0]) } : undefined;
+  return {};
+};
+
+/**
+ * The ID a part of a split lot could take (Anexo V art. 8: the lot's ID with a suffix, as in its
+ * -A, -B): the first of -A to -Z not already on one of this holder's harvest lots here. A
+ * suggestion only; the holder types what they use.
+ */
+export const splitIdFor = <R extends Held>(parentId: string, records: readonly R[]): string | undefined => {
+  const base = parentId.replace(/\s+/g, ' ').trim();
+  if (!base) return undefined;
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const id = `${base}-${letter}`;
+    if (!lotIdUsedBy('harvest-lot', id, records).length) return id;
+  }
+  return undefined;
+};

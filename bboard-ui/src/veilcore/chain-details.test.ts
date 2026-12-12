@@ -216,6 +216,30 @@ describe('the license number a batch or lot is grown under', () => {
   });
 });
 
+// Res. ARICCAME 69/2026, Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 (split, -A/-B)
+// and 9 (combined, new ID).
+describe('a lot combined from other lots, or split from one', () => {
+  it('sealed last, read back; a long list of lots is kept whole', () => {
+    const many = Array.from({ length: 20 }, (_, i) => `LCH-000123-2026-${String(i).padStart(4, '0')}`).join(', ');
+    const notes = chainDetailNotes('harvest-lot', { license: 'LCH-000123', combinedFrom: many }, 'Site: Room 2');
+    expect(notes).toBe(`License number: LCH-000123\nCombined from lots: ${many}\n\nSite: Room 2`);
+    expect(parseChainDetails('harvest-lot', notes).details).toEqual({ license: 'LCH-000123', combinedFrom: many });
+    const split = chainDetailNotes('harvest-lot', { splitFrom: 'LCH-000123-2026-0008' }, '');
+    expect(split).toBe('Split from lot: LCH-000123-2026-0008');
+    expect(parseChainDetails('harvest-lot', split).details).toEqual({ splitFrom: 'LCH-000123-2026-0008' });
+    // Not a grow batch's: a batch is never combined or split here.
+    expect(chainDetailNotes('grow-batch', { splitFrom: 'X' }, '')).toBe('');
+  });
+
+  it('in the pack, and the holder’s own notes can’t pose as it', () => {
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      expect(tr.t('app.pack.doc.combinedFrom', { lots: 'A, B' }), lang).toContain('A, B');
+      expect(tr.t('app.pack.doc.splitFrom', { lot: 'A' }), lang).not.toContain('{');
+    }
+    expect(chainDetailNotes('harvest-lot', {}, 'Split from lot: mine')).toBe('Notes:\nSplit from lot: mine');
+  });
+});
+
 describe('sealed into the notes, and read back', () => {
   const rest = chainNotes({ site: 'Site', variety: 'Variety' }, 'Room 2', 'Lemon Haze', 'Cut by hand.');
 
@@ -280,6 +304,8 @@ describe('sealed into the notes, and read back', () => {
       'grow-batch:Propagation material lot: ',
       'grow-batch:License number: ',
       'harvest-lot:License number: ',
+      'harvest-lot:Combined from lots: ',
+      'harvest-lot:Split from lot: ',
     ]);
   });
 });

@@ -321,7 +321,8 @@ export const document = {
     'Los recuentos y los pesos van aquí y en ningún otro sitio: no los repita en el título ni en las notas. Se sellan tal como usted los escribe, no como alguien los midió, para que después pueda probar uno, como «como máximo 100 plantas», sin mostrar los demás.',
   'app.doc.chain.note.site': 'Sitio',
   'app.doc.chain.note.variety': 'Variedad',
-  'app.doc.chain.more.harvest-lot': 'Fecha de cosecha, forma del producto y número de licencia (opcional)',
+  'app.doc.chain.more.harvest-lot':
+    'Fecha de cosecha, forma del producto, número de licencia, integración o fraccionamiento (opcional)',
   'app.doc.chain.more.grow-batch': 'Qué se plantó, cuándo, versión del plan y número de licencia (opcional)',
   'app.doc.chain.f.harvested': 'Fecha de cosecha',
   'app.doc.chain.f.harvestedHelp':
@@ -459,4 +460,22 @@ export const document = {
   'app.doc.copy.delete':
     'Esta es su copia de un resultado que guarda el laboratorio: al eliminarla solo se quita su copia. El registro del laboratorio y su fecha se mantienen.',
   'app.doc.copy.made': '«{name}» se guarda como copia del resultado de {lab}: no se puede fechar para usted.',
+  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
+  'app.doc.chain.f.formed': 'Integración o fraccionamiento',
+  'app.doc.chain.formed.none': 'Ninguno: sale directo de una cosecha',
+  'app.doc.chain.formed.combined': 'Integrado a partir de otros lotes',
+  'app.doc.chain.formed.split': 'Fracción de un lote dividido',
+  'app.doc.chain.formed.help.none':
+    'Solo para un lote que resulta de integrar lotes, o una fracción de un lote que se dividió.',
+  'app.doc.chain.formed.help.combined':
+    'Elija en «Sobre qué es», más abajo, cada lote que se integró, y dé a este lote su propio identificador. La integración de lotes solo puede hacerse si se preserva la trazabilidad de los lotes de origen y el lote resultante tiene un identificador único (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9).',
+  'app.doc.chain.formed.help.split':
+    'Elija en «Sobre qué es», más abajo, el lote del que es fracción. Una fracción suele conservar el identificador de ese lote con un sufijo, como -A o -B (Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8).',
+  'app.doc.chain.formed.sealedCombined': 'Se sella en las notas como: integrado a partir de los lotes {lots}.',
+  'app.doc.chain.formed.sealedSplit': 'Se sella en las notas como: fracción del lote {lot}.',
+  'app.doc.chain.formed.useId': 'Usar {id} como identificador de este lote',
+  'app.doc.chain.need.combined': 'Un lote integrado necesita al menos dos lotes de origen, elegidos en «Sobre qué es».',
+  'app.doc.chain.need.split': 'Una fracción necesita el lote del que proviene, elegido en «Sobre qué es».',
+  'app.doc.k.combinedFrom': 'Integrado a partir de los lotes',
+  'app.doc.k.splitFrom': 'Fracción del lote',
 } satisfies Partial<AppTranslation>;

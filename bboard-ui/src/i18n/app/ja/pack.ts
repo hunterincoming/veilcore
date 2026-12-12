@@ -294,4 +294,10 @@ export const pack = {
   'app.lotsheet.i.19': '記録された移動',
   'app.lotsheet.i.20': '仕向け先',
   'app.lotsheet.i.21': '備考',
+  // Combined and split lots, in the pack and on the lot sheet.
+  'app.pack.doc.combinedFrom': '統合元のロット：{lots}',
+  'app.pack.doc.splitFrom': '分割元のロット：{lot}',
+  'app.lotsheet.doc.combinedFrom': '統合元のロット {lots}（Anexo V, art. 9）',
+  'app.lotsheet.doc.splitFrom': 'ロット {lot} の一部（Anexo V, art. 8）',
+  'app.lotsheet.role.origin-lot': '元のロット',
 } satisfies Partial<AppTranslation>;
