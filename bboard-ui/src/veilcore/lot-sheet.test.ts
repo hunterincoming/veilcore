@@ -12,7 +12,8 @@ import { KIND_SCHEMA_ID } from './document-kind';
 import { DOCUMENT_PROFILE } from './document-profile';
 import type { StrainRecord } from './records';
 import type { DateFacts } from './authority-pack';
-import { lotNumbersOf, lotSheetOf, sheetItems, sheetRecords, siteAndVarietyOf } from './lot-sheet';
+import { DISCARD_SCHEMA, DISCARD_SCHEMA_ID } from './discard';
+import { lotNumbersOf, lotSheetOf, plantsDiscardedOf, sheetItems, sheetRecords, siteAndVarietyOf } from './lot-sheet';
 import { enT, makeTranslator } from '../i18n/translate';
 import { appDe } from '../i18n/app/de';
 import { appEs } from '../i18n/app/es';
@@ -183,6 +184,58 @@ describe('a lot split from another, or combined from several (Anexo V arts. 8, 9
     expect(
       new Map(sheetLines(c, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
     ).toEqual(['L-NEW', `Integrado a partir de los lotes ${lot.id}, ${part.id} (Anexo V, art. 9)`]);
+  });
+});
+
+// Discarded plants or material sealed about a lot or batch (discard.ts): line 12.15 adds up the
+// plants the lot's own discards state and names each one.
+const discard = (id: string, about: string[], values: (string | null)[], extra: Record<string, unknown> = {}) =>
+  doc(id, 'other', about, {
+    fieldSchema: DISCARD_SCHEMA_ID,
+    fieldSetRoot: 'ef'.repeat(32),
+    fieldSet: { schema: DISCARD_SCHEMA, values, fieldSecret: '' },
+    ...extra,
+  });
+
+describe('plants discarded (12.15), from the discard records about the lot', () => {
+  const d1 = discard('D-1', [lot.id], ['3', '900']);
+  const d2 = discard('D-2', [lot.id], [null, '200']);
+  const d3 = discard('D-3', [lot.id], ['1200', null]);
+  const onBatch = discard('D-B', ['B-1'], ['40', null]);
+  const replaced = discard('D-old', [lot.id], ['99', null], { supersededBy: 'D-3' });
+  const s = lotSheetOf(lot, [...held, d1, d2, d3, onBatch, replaced])!;
+  const who = { company: '', taxId: '', legal: '', technical: '', contact: '' };
+
+  it('adds up the plants the lot’s own discards state; a batch’s or a corrected one is left out', () => {
+    expect(s.discards.map((r) => r.id)).toEqual(['D-1', 'D-2', 'D-3']);
+    expect(s.plantsDiscarded).toBe(1203);
+    expect(new Map(sheetLines(s, who, es)).get(15)).toEqual([
+      'Total según los registros de plantas descartadas de este lote: 1.203',
+      'Doc D-1 (ID VeilCore D-1)',
+      'Doc D-2 (ID VeilCore D-2)',
+      'Doc D-3 (ID VeilCore D-3)',
+    ]);
+    // Each discard's own proof block is on the sheet too, named as a discard.
+    expect(
+      sheetItems(s, { dates: new Map(), links: new Map() }, 'es')
+        .filter((i) => i.role === 'discard')
+        .map((i) => i.record.id),
+    ).toEqual(['D-1', 'D-2', 'D-3']);
+    expect(sheetRecords(s).map((r) => r.id)).toEqual([
+      ...sheetRecords(lotSheetOf(lot, held)!).map((r) => r.id),
+      'D-1',
+      'D-2',
+      'D-3',
+    ]);
+  });
+
+  it('a discard that states no plants is named with no total; a number only from the discard form', () => {
+    const only = lotSheetOf(lot, [...held, d2])!;
+    expect(only.plantsDiscarded).toBeUndefined();
+    expect(new Map(sheetLines(only, who, LANGS.en)).get(15)).toEqual(['Doc D-2 (VeilCore ID D-2)']);
+    expect(plantsDiscardedOf(discard('D-x', [lot.id], ['1e3', null]))).toBeUndefined();
+    expect(plantsDiscardedOf({ ...d1, fieldSchema: KIND_SCHEMA_ID['harvest-lot'] })).toBeUndefined();
+    expect(plantsDiscardedOf(lot)).toBeUndefined();
   });
 });
 

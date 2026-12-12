@@ -562,9 +562,10 @@ export type PackItem = {
   readonly record: StrainRecord;
   /**
    * On a lot sheet only (lot-sheet.ts): `document`, another document about the lot (a transfer
-   * document); `origin-lot`, a lot it was combined or split from.
+   * document); `origin-lot`, a lot it was combined or split from; `discard`, discarded plants or
+   * material sealed about the lot.
    */
-  readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report' | 'document' | 'origin-lot';
+  readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report' | 'document' | 'origin-lot' | 'discard';
   /** The document date: the date the holder wrote on the record (dayOf). */
   readonly day: string;
   readonly link?: string;

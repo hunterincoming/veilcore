@@ -395,7 +395,7 @@ export const en = {
     "Send material with a lab code. The lab signs a receipt with its own key, so the record shows a second party. The receipt is a real signature, kept by VeilCore's registry, not on the chain. Terms such as no propagation are practice only in the web demo.",
   'm.for.4t': 'Lab results, back to you.',
   'm.for.4p':
-    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. New, and still being tested.",
+    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. On veilcore.org since 16 October 2026. Not yet tried on the main network.",
   'm.for.6t': 'Someone asks for proof.',
   'm.for.6p':
     "They send you a link. You tap once, and their page checks on the network that you control your record's own key. Your record named that key when it was sealed, so it can't be swapped. It says nothing about who you are or who bred the plant. This works on a Midnight test network for now.",
@@ -443,6 +443,8 @@ export const en = {
     "In at least a set number of marker values. Which ones differ stays private. Whether that makes a variety distinct is the examiner's call, not ours.",
   'm.claims.4t': 'A correction left the rest alone.',
   'm.claims.4p': "After you correct a record, prove the values you didn't touch are unchanged.",
+  // Shown after m.claims.4p while config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged is off.
+  'm.claims.4n': 'Not yet run on Midnight’s main network.',
   'm.claims.5t': 'A lab signed the values.',
   'm.claims.5p':
     "The claim names the key that signed the record, so it's about values that key signed, not just numbers you typed. Whether the key is a lab you trust is your call.",
@@ -565,6 +567,29 @@ export const en = {
   'm.updates.follow': 'Follow',
   // Dated posts. Facts from docs/mainnet-completeness.md (R4, M2) and
   // docs/deployment-record-revision-4.md ("Mainnet deployment").
+  // postH to postK: CHANGELOG.md's release sections and docs/where-it-stands.md. Only the runs
+  // recorded there are called runs on the main network (lab signing 18 Nov, a license's life and
+  // a live-license proof 28 Nov, two records differ 1 Dec); the rest says on veilcore.org.
+  'm.postK.date': '10 Dec 2026',
+  'm.postK.tag': 'Website',
+  'm.postK.title': 'Lot details, and a stricter signature check',
+  'm.postK.text':
+    "A grow batch can now carry its planting material and date, and a batch or lot its license number, for Argentina's hemp rules. All optional. An Argentine firma digital in a sealed PDF is now checked on the signed version. Start over and “Remove VeilCore from this device” wait for your other tabs. On veilcore.org since 10 December 2026. The new fields haven't run on the main network yet.",
+  'm.postJ.date': '1 Dec 2026',
+  'm.postJ.tag': 'Privacy',
+  'm.postJ.title': 'Two records differ. The numbers stay hidden.',
+  'm.postJ.text':
+    "You can now prove two of your records differ in at least a set number of values, without showing either one's numbers. It first ran on Midnight's main network on 1 December 2026, with two of our own test records. Proving that a correction changed only some values is on veilcore.org too, but hasn't run on the main network yet.",
+  'm.postI.date': '28 Nov 2026',
+  'm.postI.tag': 'Licenses',
+  'm.postI.title': 'A license, start to finish',
+  'm.postI.text':
+    "A license's life, from activation to revocation, has now run on Midnight's main network, with invented test records. On 28 November 2026: activated, an obligation proposed and accepted, a royalty report settled, a lender pack checked with the free checker, handed on to a new licensee with the breeder's approval, then revoked. The same day, playing the lab, we checked from a link that a licensee holds a live license from a record, without seeing which one.",
+  'm.postH.date': '18 Nov 2026',
+  'm.postH.tag': 'Labs',
+  'm.postH.title': 'A lab signs the result itself',
+  'm.postH.text':
+    "A lab can now sign a result on your record with its own key. On 18 November 2026 it ran end to end on Midnight's main network, with our own test lab key: a result signed, checked as a stranger would, kept hidden until the holder shared it, a number proved from it, then withdrawn. VeilCore records who signed; it doesn't vouch for the result.",
   'm.postG.date': '16 Nov 2026',
   'm.postG.tag': 'Records',
   'm.postG.title': 'A production chain, step by step',
@@ -594,7 +619,7 @@ export const en = {
   'm.postB.tag': 'Registry',
   'm.postB.title': 'First batch dated on Bitcoin too',
   'm.postB.text':
-    "The registry's first batches were anchored on Midnight's main network, by hand. One of them, five of our own test records, also has its root stamped on Bitcoin, in block 971004. Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005. A check with the official OpenTimestamps tool and a full Bitcoin node is still to do.",
+    "The registry's first batches were anchored on Midnight's main network, by hand. One of them, five of our own test records, also has its root stamped on Bitcoin, in block 971004. Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005. We haven't checked it with the official OpenTimestamps tool and a full Bitcoin node.",
   'm.postA.date': '8 Oct 2026',
   'm.postA.tag': 'Launch',
   'm.postA.title': "Live on Midnight's main network",
@@ -644,10 +669,10 @@ export const en = {
     "Recomputing a record's proof code needs only SHA-256 and the open spec. Its inclusion proof ties that proof code to a batch's code anchored on Midnight, and the transaction that anchored it gives the batch's date. The evidence bundle's verify.html does the recomputing offline and names the transaction and root to look up. The check page looks that transaction up on Midnight itself when it can reach Midnight; otherwise it says the date is our registry's report, and you can look it up on a Midnight explorer. Records sealed since 14 October name their own key, so checking them also needs spec section 3.6.1, in the spec on this site and in SDK 0.16.0 and later. Looking a record up by its identifier on this site uses our server.",
   'm.tech.impl.t': 'One spec, three implementations',
   'm.tech.impl.p':
-    'Free to implement, permanently. TypeScript, Python and Rust agree on all 121 record-format test vectors on GitHub, and anyone can run them. One author wrote all three, and the TypeScript one is on npm as 0.18.1. One written by someone else is the test we most want.',
+    'Free to implement, permanently. TypeScript, Python and Rust agree on all 129 record-format test vectors on GitHub, and anyone can run them. One author wrote all three, and the TypeScript one is on npm as veilcore-records. One written by someone else is the test we most want.',
   'm.tech.btc.t': 'The Bitcoin stamp',
   'm.tech.btc.p':
-    "Our registry stamps each sealed batch's code on Bitcoin with OpenTimestamps. The first reached Bitcoin block 971004 on 11 October. Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005. A check with the official OpenTimestamps tool and a full Bitcoin node is still to do. The stamp file is the batch's .ots file: Download Bitcoin stamp file, on the plant's page. The test site's registry doesn't stamp on Bitcoin.",
+    "Our registry stamps each sealed batch's code on Bitcoin with OpenTimestamps. The first reached Bitcoin block 971004 on 11 October. Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005. We haven't checked it with the official OpenTimestamps tool and a full Bitcoin node. The stamp file is the batch's .ots file: Download Bitcoin stamp file, on the plant's page. The test site's registry doesn't stamp on Bitcoin.",
   'm.tech.dna.t': 'Report pairing and lab signatures',
   'm.tech.dna.p':
     "When a DNA report pairing goes through VeilCore's contract on Midnight, it is dated: it shows that whoever controlled the record at that date had that report, or its SHA-256, by then. What goes on chain is tied to the record and hides the report, so nobody can copy the pairing to their own record. A lab's signature on a locked report covers that exact file and the record it's about.",
@@ -673,7 +698,7 @@ export const en = {
     "Yes. Batches are dated automatically, and that dates your record. Your browser also date stamps your record's own key, which dates only the key.",
   'm.live.btc.t': 'A Bitcoin date stamp too',
   'm.live.btc.main':
-    'Yes, every sealed batch. The first reached block 971004 on 11 October and was checked against two block explorers on 15 October. A check with the official tool and a full node is still to do.',
+    "Yes, every sealed batch. The first reached block 971004 on 11 October and was checked against two block explorers on 15 October. We haven't checked it with the official tool and a full node.",
   'm.live.share.t': 'Choosing what others see',
   'm.live.share.main': 'Yes. You pick each fact. The name shows only in links you send, or if you choose to show it.',
   'm.live.share.test': 'Yes. You pick each fact. The name shows only in links you send, or if you choose to show it.',
@@ -681,8 +706,8 @@ export const en = {
   'm.live.lab.main': "Yes. The lab signs with its own key. VeilCore's registry keeps the receipt, not the chain.",
   'm.live.lab.test': 'Yes, the same way.',
   'm.live.results.t': 'Lab reports locked to you',
-  'm.live.results.main': 'Yes. New, and still being tested.',
-  'm.live.results.test': 'Yes. New, and still being tested.',
+  'm.live.results.main': 'Yes, since 16 October. Not yet tried on the main network.',
+  'm.live.results.test': 'Yes.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.
   'm.live.signed.t': 'Numbers and results a lab signs',

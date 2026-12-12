@@ -376,6 +376,7 @@ describe('round 4: the privacy sentences the fourth review found false', () => {
     const texts: Record<string, string> = {
       ...english(),
       readme: fs.readFileSync(path.join(SRC, '..', '..', 'README.md'), 'utf8'),
+      whereItStands: fs.readFileSync(path.join(SRC, '..', '..', 'docs/where-it-stands.md'), 'utf8'),
       terms: fs.readFileSync(path.join(SRC, '..', '..', 'docs/privacy-and-data-terms.md'), 'utf8'),
     };
     const found = Object.entries(texts).flatMap(([k, v]) =>
@@ -449,7 +450,8 @@ describe('round 4: the privacy sentences the fourth review found false', () => {
     expect(a['app.home.export.label']).not.toMatch(/everything/i);
     expect(a['app.home.export.done']).toMatch(/Deliveries, their sample details and lab reports aren[’']t in it/);
     expect(a['app.plant.keys.holds']).toMatch(/A copy also goes inside the record[’']s locked box on VeilCore/);
-    const readme = fs.readFileSync(path.join(SRC, '..', '..', 'README.md'), 'utf8');
+    // The README's full list of what leaves the browser is in docs/where-it-stands.md (10 Dec 2026).
+    const readme = fs.readFileSync(path.join(SRC, '..', '..', 'docs/where-it-stands.md'), 'utf8');
     expect(readme).toMatch(
       /the files never leave it\. Their fingerprints and the report[’']s file name go to the registry locked, unless the holder chooses to show the DNA pairing/,
     );
@@ -682,6 +684,7 @@ describe('round 6: the sentences the fifth review found false', () => {
       ...english(),
       ...translated(),
       readme: fs.readFileSync(path.join(SRC, '..', '..', 'README.md'), 'utf8'),
+      whereItStands: fs.readFileSync(path.join(SRC, '..', '..', 'docs/where-it-stands.md'), 'utf8'),
       terms: fs.readFileSync(path.join(SRC, '..', '..', 'docs/privacy-and-data-terms.md'), 'utf8'),
       kitReadme: fs.readFileSync(path.join(SRC, '..', '..', 'partner-kit', 'record-check', 'README.md'), 'utf8'),
     };

@@ -17,7 +17,7 @@ The app's own code, in several pretend browsers against a stand-in registry:
   document kept on this device only, a DNA report paired with the plant (and the pairing on
   chain), the plant's date stamp, a lab's own signing key (in a lab's browser), and a license
   on the plant whose royalty report is settled between two browsers (the licensee reports and
-  says "I paid", the licensor confirms it was received).
+  says "I paid", the licensor accepts the report and confirms it was received).
 - Each saves a backup with a password. A browser with nothing in it restores from that file.
 - Everything is compared byte for byte: the holder key, the vault key, every record's keys
   (with its date stamp and DNA pairing), every record's fields, the lab signature and its
@@ -147,12 +147,9 @@ Known gaps, not fixed here:
    but with the registry gone the app can't show the license from the file. Carrying it means
    restoring agreements the way records are restored (each checked, none overwriting one already
    there); that is a design change of its own.
-5. **`npx veilcore-records backup` (version 0.18.1) reports a document with sealed numbers as
-   "DOES NOT MATCH".** Its fingerprint leaves out the field-set step of SPEC 4.5, which the app
-   and `verify.html` both do. The record is fine (the drill checks it with `verify.html`'s code).
-   The fix is in `veilcore-sdk` (`computeRecordFingerprint` in the published package), not in
-   this repository. The drill expects exactly this one failure, so a fixed version makes it fail
-   and the line gets updated.
+5. **Fixed in veilcore-records 0.19.0:** `npx veilcore-records backup` used to report a document
+   with sealed numbers as "DOES NOT MATCH" (0.18.1 left the field-set step of SPEC 4.5 out of its
+   fingerprint). From 0.19.0 all five records check out, and the drill expects that.
 6. **`npx veilcore-records backup` doesn't read `stamps` yet.** The files are in the backup as
    the registry served them (base64 `.ots` and `.tst`), and the app checks them when it makes a
    bundle from the file; checking them from the command line is a change for `veilcore-sdk`.

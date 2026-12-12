@@ -213,12 +213,13 @@ Item by item, from the records in this browser:
 | 12.11, 12.12 propagation material, planting date | each grow batch's lines (#351) |
 | 12.13 harvest date | the lot's line |
 | 12.14, 12.16 plants harvested, fresh and dry weight | the lot's sealed numbers (fresh weight is whole plants as cut, as the form says) |
+| 12.15 plants discarded | the discard records sealed about the lot, each by name and VeilCore ID, and the plants they state, added up (a discard about a grow batch is not counted on its lot) |
 | 12.18 analytical results | lab reports and certificates of analysis sealed about the lot, by name and VeilCore ID |
 | 12.19 movements | transport documents and invoices sealed about the lot |
 | 12.21 observations | the product form |
-| 12.9, 12.15, 12.17, 12.20 | not in a record: a line to fill in by hand |
+| 12.9, 12.17, 12.20 | not in a record: a line to fill in by hand (12.15 too, when no discard is recorded about the lot) |
 
-Then each record (the lot, its batches, the genetics, the reports and documents) with its ID,
+Then each record (the lot, its batches, the genetics, the reports, documents and discards) with its ID,
 proof code, check link (the record ID and proof code only), QR code and date on Midnight, worded
 as the pack words them. Making the sheet looks up each record's date by its proof code; nothing
 typed on the page is in any request. The sheet says, on paper, that it is the holder's own
@@ -272,6 +273,62 @@ Which is safer: the holder's own file is stronger evidence, since it existed apa
 app. The made sheet adds nothing the sealed fields don't already say; what it does is let a
 holder with no file seal a record at all, and it can be made again from the same details if
 it is lost. It is offered second, and worded as the fallback.
+
+### Discarded plants or material (11 Dec 2026)
+
+Status: built with unit tests and a browser test against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+What the rules say, and where:
+
+- **Res. ARICCAME 69/2026 (hemp), Anexo V arts. 4 and 12:** the plants discarded are among the
+  data a lot can be defined by, and on the lot sheet.
+- **Anexo VI** (the procedure for discarded plant material): the notice before destroying goes
+  to ARICCAME through TAD (art. 5); the quantity may be weighed or reasonably estimated (art. 10);
+  the record made afterwards, the "acta de inutilización", names the lot of origin, the date,
+  the kind of material, the quantity in grams or kilograms, the reason and the method, and is
+  signed by the licensee's representative and its Responsable Técnico (art. 11); it goes to
+  ARICCAME (art. 13). For routine small discards (pruning, cleaning, sorting, conditioning, lab
+  samples, crop upkeep) ARICCAME may accept a simpler way: methods declared in advance, a running
+  internal log ("registro interno acumulativo") and two reports a year (art. 16). That never
+  covers whole lots or discards ARICCAME orders.
+- **Res. ARICCAME 41/2026 (medicinal cannabis propagation material: seeds, seedlings and
+  cuttings), Anexo I art. 12.7:** the licensee logs the volume, weight and lot of what is
+  discarded, and keeps the actas of the INASE Res. 59/2019 procedure on file at the establishment.
+- Seed-to-sale systems ask for the same: a count, a weight, a reason, a method, a date.
+
+A grow batch's and a harvest lot's page offer "Record discarded plants or material" under "Next
+in its chain" (`/documents/new?for=discard&about=<batch or lot>`). It opens the ordinary document
+form, about that record, with:
+
+| Detail | How it is typed | Sealed as |
+|---|---|---|
+| Plants discarded, weight discarded | whole numbers; the weight in whole grams (3,4 kg is 3.400 in Spanish, 3400 in English: a decimal is refused, not rounded) | a field set under `veilcore/schema/discard/v1` (`bboard-ui/public/schemas/discard-v1.json`, schema id `4227b8836365b703729fc36d10d0e111ab514ad6a7951f0242457c29cb215add`): slot 0 `discard.plantsDiscarded`, slot 1 `discard.weightDiscardedGrams`. At least one is needed, and not all zero |
+| Date discarded (required) | a date picker; refused when later than today; a warning, never a refusal, when it is before a date the holder wrote on the batch or lot (a lot's harvest date or a batch's planting date, else the date written on the record; never the day it was sealed, and no warning when none was written) | `Discard date: 2026-12-01` |
+| Why (required) | free text, one line | `Reason: …` |
+| What was discarded | whole plants, fresh flower, dried flower, leaves stems and trim, or other (then typed) | `Discarded material: …` |
+| The weight was | weighed or estimated (Anexo VI art. 10) | `Weight: Weighed` |
+| How it was destroyed | free text, one line | `Method: …` |
+
+On this form the general "Reference number" and "Date on the document" boxes are named for the
+destruction record (its number and date), and the type and issuer boxes are hidden. The link to
+the batch or lot under "What it's about" can't be removed (other records can be added), and a
+discard of a record kept on this device only is kept here too. The reason, method and "other"
+material are checked for what looks like a person's details, like every other typed box.
+
+The lines go at the start of the notes, fixed English, shown in the reader's language, guarded
+like a batch's block (`bboard-ui/src/veilcore/discard.ts`). The record's sealed type is `other`;
+that it is a discard is read from its sealed schema id, never from a typed field. It is not one of
+the guided kinds on "Seal a document": its only way in is the batch's or lot's page. The file is
+the holder's own record of it, such as the acta or a photo of the scale; there is no made sheet.
+It shows in the batch's or lot's chain and on its own page and check page, named "Discarded
+plants or material".
+
+Not done here: VeilCore sends and reports nothing. The notice, the acta and the art. 16 reports
+stay the licensee's to file with ARICCAME, and under Res. 41/2026 the actas stay on file at the
+establishment. The representative's and Responsable Técnico's names stay on the acta, not in a
+sealed field. The lot sheet adds up the plants the lot's own discards state (item 12.15); nothing
+else adds discards up (not the lot's page, nor the pack for the authority).
 
 ## What a link shows, and what it does not
 

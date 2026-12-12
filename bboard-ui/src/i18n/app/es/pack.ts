@@ -281,6 +281,7 @@ export const pack = {
   'app.lotsheet.doc.fromSource': 'el registro de la genética sobre la que es el lote de cultivo',
   'app.lotsheet.doc.wet': 'Peso fresco a la cosecha, plantas enteras cortadas: {g} g',
   'app.lotsheet.doc.dry': 'Peso seco, tal como se guarda: {g} g',
+  'app.lotsheet.doc.discarded': 'Total según los registros de plantas descartadas de este lote: {n}',
   'app.lotsheet.doc.recordLine': '{name} (ID VeilCore {id})',
   'app.lotsheet.doc.missing':
     'Lo nombra este lote o su lote de cultivo, pero no está en este dispositivo: {name} (ID VeilCore {id}).',
@@ -294,6 +295,7 @@ export const pack = {
   'app.lotsheet.role.harvest-lot': 'Este lote',
   'app.lotsheet.role.report': 'Informe de laboratorio',
   'app.lotsheet.role.document': 'Documento de traslado o venta',
+  'app.lotsheet.role.discard': 'Plantas o material descartado',
   'app.lotsheet.i.1': 'Razón social',
   'app.lotsheet.i.2': 'CUIT',
   'app.lotsheet.i.3': 'Responsable legal',

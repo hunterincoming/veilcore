@@ -4,9 +4,13 @@
 //   - the confirm names the record, says it can't be undone and what happens to its date;
 //   - the record leaves the list, and the registry no longer holds it;
 //   - its old check link says it was deleted by its holder, not "not found".
+// A document's page has the same delete, under its own heading (11 Dec 2026: it had none). What it
+// says is what is true of a document: looked up by its ID it is "deleted by its holder", and a
+// check link already given out, which carries the sealed fields itself, goes on showing them.
 // SPDX-License-Identifier: Apache-2.0
 import { randomBytes } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
 import {
   REAL_REGISTRY,
   expectNoErrors,
@@ -24,9 +28,8 @@ test.skip(REAL_REGISTRY, 'this uses the stand-in registry');
 
 type Rec = Record<string, unknown> & { id: string; recordFingerprint?: string };
 
-test('delete a record from its page: gone from the list and the registry, its check link says so', async ({ page }) => {
-  test.setTimeout(240_000);
-  const errors = watch(page);
+/** The stand-in registry, which keeps a deleted id as deleted and says so on its check page. */
+const standIn = async (page: Page) => {
   const held: { records: Rec[] } = { records: [] };
   const deleted = new Map<string, string | undefined>();
   await page.addInitScript((h) => {
@@ -67,6 +70,13 @@ test('delete a record from its page: gone from the list and the registry, its ch
     'PUT /api/licenses': (route) => json(route, 200, { ok: true }),
     'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
   });
+  return { held, deleted };
+};
+
+test('delete a record from its page: gone from the list and the registry, its check link says so', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watch(page);
+  const { held } = await standIn(page);
 
   // A plant, sealed and saved.
   await page.goto('/new?lang=en');
@@ -113,5 +123,90 @@ test('delete a record from its page: gone from the list and the registry, its ch
   await expect(gone).not.toContainText('00:00');
   await expect(gone).toContainText('VeilCore’s registry has no date on Midnight for it.');
   await expect(page.locator('body')).not.toContainText('doesn’t match any record');
+  expectNoErrors(errors);
+});
+
+test('delete a document from its page: gone from the registry, and a check link already given out still shows it', async ({
+  page,
+  context,
+}) => {
+  const errors = watch(page);
+  const { held } = await standIn(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  // A document, sealed and saved.
+  await page.goto('/documents/new?lang=en');
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({
+      name: 'permit.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(`Permit (test data) ${Date.now()}`),
+    });
+  await expect(page.locator('[data-picked-file]')).toHaveCount(1);
+  await page.getByLabel('Type').click();
+  await page.getByRole('option', { name: /^Lab report/ }).click();
+  await page.getByLabel('Title').fill('Delete this permit (test data)');
+  await page.getByLabel('Held by').fill('E2E association (test data)');
+  await page.getByLabel(/^Notes/).fill('Kept in the blue folder (test data)');
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
+  await expect.poll(() => held.records.length, { timeout: 30_000 }).toBe(1);
+  const id = held.records[0].id;
+  // The check link, as given to someone before the record is deleted.
+  await page.getByRole('button', { name: 'Copy link: proves you had this file' }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+
+  // A document has no licensing: the license address typed by hand goes back to its page.
+  await page.goto(`/record/${id}/license`);
+  await expect(page).toHaveURL(new RegExp(`/record/${id}$`));
+  await expect(page.locator('[data-document-page]')).toBeVisible();
+
+  // Its own heading on the page, folded: opened, it says what goes, what stays and what a link still shows.
+  const fold = page.locator('[data-document-delete]');
+  await expect(fold.getByRole('button', { name: 'Delete this record' })).toBeVisible();
+  const panel = fold.locator('[data-delete-record]');
+  await expect(panel).not.toBeVisible();
+  await fold.getByRole('button', { name: 'Delete this record' }).click();
+  await expect(panel.locator('[data-delete-text]')).toContainText(
+    'Takes it off your list, and its locked copy off VeilCore’s registry for good.',
+  );
+  await expect(panel.locator('[data-delete-text]')).toContainText(
+    'Looking it up by its record ID will say it was deleted by its holder.',
+  );
+  await expect(panel.locator('[data-delete-link-stays]')).toContainText(
+    'A check link you already gave someone keeps working. The link itself carries the title, the notes and the other fields',
+  );
+  await expect(panel.locator('[data-delete-date]')).toContainText('It isn’t in a batch yet');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.E2E_SHOTS)
+    await fold.screenshot({ path: path.join(process.env.E2E_SHOTS, 'document-delete-en-390.png') });
+
+  // The confirm names it, says it can't be undone and that a link already given out keeps working.
+  let asked = '';
+  page.once('dialog', (d) => {
+    asked = d.message();
+    void d.accept();
+  });
+  await panel.locator('[data-delete-record-button]').click();
+  // After the reload above a sync may still be on its way, and the delete waits for it to land.
+  await expect(page).toHaveURL(/\/records$/, { timeout: 60_000 });
+  expect(asked).toContain('Delete “Delete this permit (test data)”? This can’t be undone.');
+  expect(asked).toContain('A check link you already gave someone keeps working.');
+  expect(asked).toContain('It isn’t in a batch yet');
+  await expect.poll(() => held.records.length).toBe(0);
+  await expect(page.getByText('Delete this permit (test data)')).toHaveCount(0);
+
+  // Looked up by its ID: deleted by its holder.
+  await page.goto(`/verify/${id}`);
+  await expect(page.locator('[data-deleted-record]')).toContainText('was deleted by its holder');
+
+  // The check link given out before: exactly what the delete said. It still shows the fields it carries.
+  await page.goto(link.replace(/^https?:\/\/[^/]+/, ''));
+  const check = page.locator('[data-document-check]');
+  await expect(check.locator('[data-document-verdict]')).toContainText('Delete this permit (test data)');
+  await expect(check.locator('[data-document-facts]')).toContainText('Kept in the blue folder (test data)');
   expectNoErrors(errors);
 });

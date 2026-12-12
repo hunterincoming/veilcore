@@ -21,8 +21,12 @@ screens: `components/document/FirmaParts.tsx`.
    The message digest must be the only value of its attribute (as must the content type and
    signing time): with two, which one was meant is a guess, and the signature isn't read.
    The `/ByteRange` that says which bytes are signed must itself be signed (its text inside the
-   signed bytes), and must sit at the top level of the one dictionary whose `/Contents` is exactly
-   the gap, a dictionary that is signed but for the gap. Otherwise someone could move the gap's
+   signed bytes), and must sit at the top level (not in a nested dictionary or an array) of the
+   one dictionary whose `/Contents` is exactly the gap, a dictionary that is signed but for the
+   gap and lies within 64 KB of both. Looking for signatures (each `/ByteRange` text found,
+   decoding each gap's hex once, and finding each dictionary, white space and names included)
+   reads at most four times the file's size plus 1 MB, and never more than 32 MB, in all; a file that needs more shows no signature, so a
+   crafted file can't freeze the page or come out green. Otherwise someone could move the gap's
    hex inside the signed bytes (into a page's content, hiding part of it) and write a new
    `/ByteRange` after the file describing that rearrangement: the digest would still match
    (signature wrapping, Mladenov et al., CCS 2019). Such a file shows no signature at all.
@@ -193,17 +197,42 @@ signing at the time) is shown as **firma electrónica, no firma digital** (Ley 2
 
 ## What is sealed
 
-Each firma digital or firma electrónica found goes into the record's sealed notes as a block in
-fixed English at the end (`firma-notes.ts`): the file's SHA-256, the result, the signer's name,
-number and organisation as the certificate gives them, the certifier, the root, the
-certificate's SHA-256, the signer's stated time, any timestamp, whether the whole file was signed,
-revocation, and when the sealer's browser checked. The notes are used because the document
+Nothing about the signature, unless the holder chooses it. Where a signed PDF is picked, under
+what the check found, there is one box, unticked: "Write the signer's name and number into this
+record", with what it writes and who can read it. The check itself shows on screen either way.
+
+Why it is a choice (11 December 2026): what a signature says is personal data, a person's name
+and their CUIL or CUIT, and a record's notes travel in every check link. From 4 December until
+then every signature found was written into the notes with no way to say no. Records sealed in
+those days keep what they were sealed with: a sealed record can't change.
+
+Ticked, each firma digital or firma electrónica found goes into the record's sealed notes as a
+block in fixed English at the end (`firma-notes.ts`): the file's SHA-256, the result, the
+signer's name, number and organisation as the certificate gives them, the certifier, the root,
+the certificate's SHA-256, the signer's stated time, any timestamp, whether the whole file was
+signed, revocation, and when the sealer's browser checked. The notes are used because the document
 profile's fields are fixed (SPEC 11.11): nothing about how records hash changes.
 
+If the box is ticked and the notes have no room for every block (a document's notes hold 20,000
+characters, and at most 10 blocks are sealed), sealing stops and says so, naming the box and
+what helps: shorter notes or unticking it when the notes are in the way; unticking it or picking
+fewer files when the files carry more than 10 signatures and some file alone would fit (shorter
+notes can't help there); unticking it alone when one file carries more than 10, or each of them does. Nothing is sealed short of what was chosen.
+
+Who can read a block: anyone given a check link that includes the record, which is the record's
+own check link and a link with its chain made from another record about it (both carry the
+notes), and whoever holds the holder's backup file. VeilCore can't: the registry holds the
+notes locked, and for a record kept on the device only it holds no notes at all. That holds for
+a record kept on the device only too, so the box starts unticked there as well.
+
+Unticked, the record says nothing about a signature, and the record and check pages show none
+until the file is picked: then it is checked in the reader's own browser, as below.
+
 Anyone can write notes (through the SDK or the registry's API), so no page ever draws the firma
-digital line from them. The record and check pages say only "the sealer says their browser found a
-signature by …; nothing here has checked it". The line appears once the file is picked and
-checked again in the reader's own browser, and the page says whether that agrees.
+digital line from them. Where a block was sealed, the record and check pages say only "the sealer
+says their browser found a signature by …; nothing here has checked it". The line appears once
+the file is picked and checked again in the reader's own browser, and the page says whether that
+agrees with the block (with no block, it shows what the check found and nothing more).
 
 ## The pinned roots
 
@@ -245,7 +274,11 @@ object stream, untyped annotations pulled into an appearance, a 300,000-entry ta
 `/DSS` that loses entries. `review-329d-attacks.test.ts` keeps the fourth review: signature
 wrapping, with the gap moved into the page content, as the page's `/Contents`, or before the table
 with a fake `/ByteRange` in a later stream, and a `/ByteRange` in another dictionary than the gap's;
-none is read as a signature. `review-329c-attacks.test.ts` keeps the third review: a page in no
+none is read as a signature. `review-329e.test.ts` keeps the fifth review: real signers'
+dictionary layouts still read, odd ones (a second `/ByteRange` or `/Contents`, either nested or
+in an array or a string) give no signature, wrapping and appended copies are never green, and
+files with thousands of `/ByteRange` texts and strings never closed are refused in under two
+seconds. `review-329c-attacks.test.ts` keeps the third review: a page in no
 table, two entries at one offset, a page written inside a `/DSS` stream, a reference to a missing
 object on a page or on `/Pages`, object 0 in use, an inline image naming a colour space by a
 missing number; each stays amber, and the version that was signed is the signed file, byte for

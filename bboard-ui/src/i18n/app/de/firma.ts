@@ -18,7 +18,17 @@ export const firma = {
     '{name} hat eine Signatur, die nicht dazu passt: Die Datei wurde nach dem Signieren geändert, oder die Signatur ist beschädigt.',
   'app.doc.firma.unsupported': '{name} hat eine Signatur einer Art, die diese Seite nicht prüfen kann.',
   'app.doc.firma.unreadable': '{name} hat eine Signatur in einem Format, das diese Seite nicht kennt.',
-  'app.doc.firma.sealedWith': 'Was gefunden wurde, wird mit dem Eintrag versiegelt.',
+  'app.doc.firma.write': 'Name und Nummer der signierenden Person in diesen Datensatz schreiben',
+  'app.doc.firma.writeHelp':
+    'Schreibt Name, CUIL oder CUIT und Organisation der signierenden Person sowie die Angaben zum Zertifikat in die Notizen dieses Datensatzes. Jeder, der einen Prüflink erhält, der diesen Datensatz enthält, kann sie lesen; VeilCore nicht. Ohne Häkchen wird nichts über die Signatur geschrieben.',
+  'app.doc.firma.noRoom':
+    'Nicht alle Angaben zu den Signaturen passen in die Notizen dieses Datensatzes. Kürzen Sie Ihre Notizen oder entfernen Sie das Häkchen bei „{box}“, und versiegeln Sie dann erneut.',
+  'app.doc.firma.tooMany':
+    'Diese Dateien enthalten mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen die Angaben zu höchstens {max} Signaturen. Entfernen Sie das Häkchen bei „{box}“ oder wählen Sie weniger Dateien, und versiegeln Sie dann erneut.',
+  'app.doc.firma.tooManyOne':
+    'Diese Datei enthält mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen die Angaben zu höchstens {max} Signaturen. Entfernen Sie das Häkchen bei „{box}“, und versiegeln Sie dann erneut.',
+  'app.doc.firma.tooManyEach':
+    'Jede dieser Dateien enthält mehr als {max} Signaturen, und die Notizen eines Datensatzes fassen die Angaben zu höchstens {max} Signaturen. Entfernen Sie das Häkchen bei „{box}“, und versiegeln Sie dann erneut.',
   'app.doc.firma.recordedPick': 'Wählen Sie oben die Datei, um es hier selbst zu prüfen.',
   'app.doc.firma.again': 'Hier erneut geprüft, aus der Datei:',
   'app.doc.firma.againSame': 'Dasselbe, was beim Versiegeln gefunden wurde.',

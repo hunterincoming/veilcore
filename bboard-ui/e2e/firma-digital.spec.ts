@@ -55,6 +55,9 @@ const standIn = async (page: Page) => {
   return held;
 };
 
+/** The choice to write the signer's details into the record: there once a signed PDF is picked, unticked. */
+const writeSigner = (page: Page) => page.locator('[data-firma-write]').getByRole('checkbox');
+
 const seal = async (page: Page, title: string) => {
   await page.getByLabel('Type').click();
   await page.getByRole('option', { name: /^Lab report/ }).click();
@@ -108,6 +111,13 @@ test('firma electrónica: checked when picked, never shown from the notes, check
   await expect(details).toContainText('the file carries no list of revoked certificates');
   if (process.env.E2E_SHOTS)
     await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-picked-en.png'), fullPage: true });
+  // The signer is written into the record only if the holder ticks it: offered once, unticked, with what it writes and who reads it.
+  await expect(page.locator('[data-firma-write]')).toHaveCount(1);
+  await expect(writeSigner(page)).not.toBeChecked();
+  await expect(page.locator('[data-firma-write-help]')).toContainText(
+    'Adds the signer’s name, CUIL or CUIT and organization, and the certificate’s details, to this record’s notes. Anyone given a check link that includes this record can read them; VeilCore can’t.',
+  );
+  await writeSigner(page).check();
   await seal(page, 'Informe 7 (test data)');
 
   // 2. The record's page: what the sealer says, never a signature line.
@@ -221,6 +231,7 @@ test('firma digital (a test root, put in this browser by the test build only): g
   await page.setViewportSize({ width: 390, height: 844 });
   if (process.env.E2E_SHOTS)
     await laterLine.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-later-en-390.png') });
+  await writeSigner(page).check();
   await seal(page, 'Informe firmado (test data)');
 
   // The record's page: three claims, none drawn as a signature.
@@ -264,5 +275,130 @@ test('firma digital (a test root, put in this browser by the test build only): g
     const hex = pdf.toString('latin1').match(/\/Contents <([0-9a-f]{64})/)![1];
     expect(held.bodies.some((b) => b.includes(hex))).toBe(false);
   }
+  expectNoErrors(errors);
+});
+
+test('the signer’s name and CUIL are not written into the record unless the holder ticks it', async ({
+  page,
+  context,
+}) => {
+  const errors = watch(page);
+  const held = await standIn(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const pki = await testPki();
+  const report = Buffer.from(
+    await signedPdf(pki.employee, {
+      signingTime: new Date(Date.now() - 3600_000),
+      certs: [pki.employee.cert, pki.ca.cert],
+      body: 'Informe de prueba. ',
+    }),
+  );
+  const pick = () =>
+    page
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles({ name: 'informe.pdf', mimeType: 'application/pdf', buffer: report });
+
+  // No signed PDF picked: nothing to choose. Picked: the check shows on screen, the choice is unticked.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/documents/new?lang=es');
+  await expect(page.locator('[data-firma-write]')).toHaveCount(0);
+  await pick();
+  await expect(page.locator('[data-firma-picked] [data-firma="electronic"]')).toContainText('Juan Test Gómez');
+  await expect(writeSigner(page)).not.toBeChecked();
+  await expect(page.locator('[data-firma-write]')).toContainText(
+    'Escribir el nombre y el número del firmante en este registro',
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-write-es-390.png'), fullPage: true });
+  await page.goto('/documents/new');
+  await pick();
+  await expect(page.locator('[data-firma-picked] [data-firma="electronic"]')).toContainText('Juan Test Gómez');
+  await expect(writeSigner(page)).not.toBeChecked();
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-write-en-390.png'), fullPage: true });
+  await seal(page, 'Informe 8 (test data)');
+
+  // The record's page: nothing the sealer "says" about a signature, and no name or number anywhere.
+  await expect(page.locator('[data-document-page]')).toBeVisible();
+  await expect(page.locator('[data-firma-sealed]')).toHaveCount(0);
+  await expect(page.locator('[data-document-page]')).not.toContainText('Juan Test Gómez');
+  await expect(page.locator('[data-document-page]')).not.toContainText('27123456780');
+
+  // The check link carries neither: the fields in it are all a stranger is given.
+  await page.getByRole('button', { name: 'Copy link: proves you had this file' }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const record = await page.evaluate(() => JSON.stringify(localStorage));
+  for (const personal of ['Juan Test', '27123456780', 'Laboratorio de Prueba', 'Signature check']) {
+    expect(record).not.toContain(personal);
+    expect(held.bodies.some((b) => b.includes(personal))).toBe(false);
+  }
+  await page.goto(link.replace(/^https?:\/\/[^/]+/, ''));
+  const check = page.locator('[data-document-check]');
+  await expect(check.locator('[data-document-facts]').first()).toBeVisible();
+  await expect(check.locator('[data-firma-sealed]')).toHaveCount(0);
+  await expect(check).not.toContainText('Juan Test Gómez');
+  await expect(check).not.toContainText('27123456780');
+  // Whoever has the file still checks the signature themselves, from the file.
+  await check
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'sent.pdf', mimeType: 'application/pdf', buffer: report });
+  const again = page.locator('[data-firma-again]');
+  await expect(again).toHaveAttribute('data-firma-again', 'unsealed');
+  await expect(again.locator('[data-firma="electronic"]')).toContainText('Juan Test Gómez');
+  expectNoErrors(errors);
+});
+
+// Ticked, and the notes leave no room for the signer's details: sealing stops and says which box
+// to untick (on a phone the message sits under a different one), nothing is sealed, and what it
+// says to do works. Long notes as a person writes them: sentences, not one run of characters.
+test('no room for the signer’s details: the message names the box, nothing is sealed, shorter notes seal', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = watch(page);
+  const held = await standIn(page);
+  const pki = await testPki();
+  const report = Buffer.from(
+    await signedPdf(pki.employee, {
+      signingTime: new Date(Date.now() - 3600_000),
+      certs: [pki.employee.cert, pki.ca.cert],
+      body: 'Informe de prueba. ',
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/documents/new');
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'informe.pdf', mimeType: 'application/pdf', buffer: report });
+  await expect(page.locator('[data-firma-picked] [data-firma="electronic"]')).toContainText('Juan Test Gómez');
+  await writeSigner(page).check();
+  const sentence = 'The sample was taken from room four in the morning and kept cold until it reached the lab. ';
+  const long = sentence.repeat(Math.ceil(19_950 / sentence.length)).slice(0, 19_950);
+  await page.getByLabel('Notes').fill(long);
+  await page.getByLabel('Type').click();
+  await page.getByRole('option', { name: /^Lab report/ }).click();
+  await page.getByLabel('Title').fill('Informe 9 (test data)');
+  await page.getByLabel('Held by').fill('E2E association (test data)');
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(
+    page.getByText(
+      'Not every signature’s details fit in this record’s notes. Shorten your notes or untick “Write the signer’s name and number into this record”, then seal again.',
+    ),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/documents\/new$/);
+  expect(held.records.length).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: path.join(process.env.E2E_SHOTS, 'firma-no-room-en-390.png'), fullPage: true });
+
+  // What it says to do works: shorter notes, the box still ticked, and the details are sealed.
+  await page.getByLabel('Notes').fill(sentence.trim());
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
+  await expect(page.locator('[data-firma-sealed]')).toContainText('Juan Test Gómez');
   expectNoErrors(errors);
 });

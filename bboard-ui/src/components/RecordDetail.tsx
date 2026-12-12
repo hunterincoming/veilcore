@@ -5,8 +5,7 @@
 
 import { aboutIdsOf } from '../veilcore/document-chain';
 import { neverSend } from '../veilcore/outbox';
-import { dateForDelete, type DateForDelete } from '../veilcore/proofs';
-import { DELETE_WHY, deleteDateKey } from './delete-words';
+import { DeleteRecord } from './DeleteRecord';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Collapse, Divider, Link, Paper, Stack, Typography } from '@mui/material';
 import LockIcon from '@mui/icons-material/LockOutlined';
@@ -18,7 +17,6 @@ import QrCodeIcon from '@mui/icons-material/QrCode2Outlined';
 import { LABELS_PATH, labelReady, type LabelsState } from './labels/label-layouts';
 import {
   useRecords,
-  deleteRecord,
   getRecord,
   exportEnvelope,
   childrenOf,
@@ -27,7 +25,6 @@ import {
   useSealedView,
   latestVersionOf,
   unsavedReason,
-  type StrainRecord,
 } from '../veilcore/records';
 import { nameLinkParams, verifyPath } from '../veilcore/verify-link';
 import { LockedRecords } from './LockedRecords';
@@ -195,92 +192,6 @@ const StrainFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>>
       {parents.length > 0 && <Field label={t('app.strain.f.parents')}>{parents.join(' × ')}</Field>}
       <Field label={t('app.strain.k.made')}>{record.dateCreated || t('app.strain.notStated')}</Field>
     </>
-  );
-};
-
-/**
- * Deleting a record (records.ts deleteRecord): what goes and what stays, said before asking.
- * Not offered while a licence, an agreement or a correction relies on it. The record stays on
- * the page until VeilCore answers, so a failure is said here, under the button.
- */
-const DeleteRecord: React.FC<{
-  record: StrainRecord;
-  licensed: boolean;
-  namedBy: readonly StrainRecord[];
-  /** Whether the panel is showing (its "Technical details" are open). */
-  open: boolean;
-  onDeleted: () => void;
-}> = ({ record, licensed, namedBy, open, onDeleted }) => {
-  const { t } = useT();
-  const [dateNow, setDateNow] = useState<DateForDelete | 'checking'>('checking');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const inCorrection = !!record.supersedes?.recordId || !!record.supersededBy;
-  const blocked = licensed ? 'app.plant.delete.blocked' : inCorrection ? 'app.plant.delete.blockedCorrection' : null;
-  // Its date is asked for only when deleting is possible and the panel is open (it sits under
-  // "Technical details"), not on every view of the record's page; Delete reads it again anyway.
-  useEffect(() => {
-    if (blocked || !open) return;
-    let live = true;
-    void dateForDelete(record.recordFingerprint).then((d) => live && setDateNow(d));
-    return () => {
-      live = false;
-    };
-  }, [record.recordFingerprint, blocked, open]);
-  const go = async () => {
-    const named = namedBy.length
-      ? t('app.plant.delete.named', { list: namedBy.map((x) => x.strainName || x.id).join(', ') })
-      : '';
-    // Its date read again now, past any cache: a batch may have been sealed since the page opened.
-    const now = await dateForDelete(record.recordFingerprint);
-    setDateNow(now);
-    const dated = t(deleteDateKey(now, record.copy === true && !!record.labSignature));
-    if (
-      !window.confirm(`${t('app.plant.delete.confirm', { name: record.strainName || record.id, named })}\n\n${dated}`)
-    )
-      return;
-    setBusy(true);
-    setError(null);
-    const out = await deleteRecord(record.id);
-    setBusy(false);
-    if ('error' in out) setError(t('app.plant.delete.failed', { reason: t(DELETE_WHY[out.error]) }));
-    else onDeleted();
-  };
-  return (
-    <Paper sx={{ p: { xs: 2.5, md: 3 } }} data-delete-record="">
-      <Stack spacing={1}>
-        <Typography variant="overline" sx={{ display: 'block' }}>
-          {t('app.plant.delete.title')}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {blocked ? t(blocked) : t('app.plant.delete.text')}
-        </Typography>
-        {!blocked && (
-          <Typography variant="body2" color="text.secondary" data-delete-date="">
-            {t(deleteDateKey(dateNow, record.copy === true && !!record.labSignature))}
-          </Typography>
-        )}
-        {!blocked && (
-          <Box>
-            <Button
-              color="error"
-              variant="outlined"
-              disabled={busy}
-              onClick={() => void go()}
-              sx={{ minHeight: 44 }}
-              data-delete-record-button=""
-            >
-              {busy ? t('app.plant.delete.deleting') : t('app.plant.delete.button')}
-            </Button>
-          </Box>
-        )}
-        {error && (
-          <Alert severity="error" variant="outlined" role="alert">
-            {error}
-          </Alert>
-        )}
-      </Stack>
-    </Paper>
   );
 };
 

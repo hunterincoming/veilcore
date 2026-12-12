@@ -278,6 +278,11 @@ export const document = {
   'app.doc.local.delete': 'Von diesem Gerät löschen',
   'app.doc.local.deleteConfirm':
     'Diesen Datensatz von diesem Gerät löschen? Das lässt sich hier nicht rückgängig machen. Eine Sicherungsdatei, die ihn enthält, enthält ihn weiterhin. VeilCore behält, was bereits gesendet wurde: die Kennung, den Prüfcode und die Schlüsselbindung des Datensatzes. Eine Passkey-Kopie, falls Sie eine haben, enthält seine Kennung und seine Schlüssel weiter, bis Sie diese Kopie aktualisieren. Haben Sie seinen Schlüssel mit einem Datum gestempelt, bleibt das auf Midnight. Sein Datum gilt weiter für alle, die den Prüflink haben.',
+  'app.doc.delete.text':
+    'Entfernt ihn aus Ihrer Liste und seine verschlossene Kopie endgültig aus dem Register von VeilCore. VeilCore behält seine Eintrags-ID, seinen Prüfcode, den Zeitpunkt des Löschens und einen Einweg-Hash Ihres Schlüssels. Was schon auf Midnight steht, bleibt: sein Datum, ein Datumsstempel seines Schlüssels, eine Zahl, die Sie bewiesen haben. Eine Signatur, die ein Labor schon darauf gesetzt hat, bleibt gültig. Wer ihn über seine Eintrags-ID nachschlägt, liest, dass sein Inhaber ihn gelöscht hat. Früher gespeicherte Sicherungskopien enthalten ihn noch, aber eine Wiederherstellung bringt ihn nicht zurück.',
+  'app.doc.delete.linkStays':
+    'Ein Prüflink, den Sie schon jemandem gegeben haben, funktioniert weiter. Der Link selbst enthält Titel, Notizen und die übrigen Felder: Wer ihn hat, sieht sie weiterhin, und auch das Datum, wenn der Datensatz vor dem Löschen datiert wurde. VeilCore kann einen Link nicht zurückholen.',
+  'app.doc.delete.confirm': '„{name}“ löschen? Das lässt sich nicht rückgängig machen.{named}',
   'app.doc.local.toRecord': 'Zum Datensatz',
   'app.doc.local.backupNow':
     'Versiegelt. Speichern Sie jetzt eine Sicherungskopie und prüfen Sie sie: Bis dahin liegt die einzige Kopie dieses Datensatzes in diesem Browser.',

@@ -144,7 +144,13 @@ export const sheetLines = (s: LotSheet, who: SheetWho, tr: Translator): [number,
     ],
     [13, s.facts.harvested ? [packDay(s.facts.harvested, tr.lang)] : []],
     [14, s.numbers.plants !== undefined ? [g(s.numbers.plants)] : []],
-    [15, []],
+    [
+      15,
+      [
+        ...(s.plantsDiscarded !== undefined ? [tr.t('app.lotsheet.doc.discarded', { n: g(s.plantsDiscarded) })] : []),
+        ...s.discards.map((r) => tr.t('app.lotsheet.doc.recordLine', { name: nameOf(r), id: r.id })),
+      ],
+    ],
     [
       16,
       [

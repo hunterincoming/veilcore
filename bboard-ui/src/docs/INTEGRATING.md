@@ -130,8 +130,8 @@ or inside an existing system — the conformance vectors tell you whether you go
     node conformance/run-cli.mjs "your-command"
 
 Your program reads a job on standard input and writes a result on standard output. There
-are 121 vectors: 100 for the record format, one for the report pairing of SPEC 3.7 (op
-`dnaPair`) and 20 for records that name their own key, SPEC 3.6.1 (ops `keyFromSecret`,
+are 129 vectors: 100 for the record format, one for the report pairing of SPEC 3.7 (op
+`dnaPair`) and 28 for records that name their own key, SPEC 3.6.1 (ops `keyFromSecret`,
 `recordFingerprint`, `keyMatch`). Three implementations pass all of them: TypeScript,
 Python and Rust. All three
 have the same author, so they show the rules give one answer across languages, not that

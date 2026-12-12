@@ -4,8 +4,14 @@
 // document-profile.ts): a new field would change how every document hashes, here, in the
 // registry and in the SDKs. The notes are already sealed, locked and committed, and a grow batch
 // already keeps labelled lines there (chain-details.ts). So each signature found in a sealed PDF
-// adds one block at the END of the notes, after a blank line, in fixed English whatever the
-// screen's language, so every record reads the same and a page can read it back:
+// can add one block at the END of the notes, after a blank line, in fixed English whatever the
+// screen's language, so every record reads the same and a page can read it back.
+//
+// Only when the holder ticks it, and it starts unticked (11 Dec 2026; firmaBlocksToSeal): a block
+// names a person and carries their CUIL or CUIT, and the notes travel in every check link. Until
+// then every signature found was written with no choice. Unticked, nothing about the signature
+// is written; whoever has the file can still check it (DocumentParts.tsx FileCompare).
+//
 //
 //   --- Signature check (VeilCore v1) ---
 //   File SHA-256: <64 hex, one of the record's files>
@@ -137,6 +143,38 @@ export const firmaBlock = (fileSha: string, r: FirmaResult, checked: string): st
   return lines.join('\n');
 };
 
+/** What a picked file's check found, as far as sealing needs it. */
+type CheckedFile = { readonly signatures: readonly FirmaResult[] };
+
+/**
+ * The blocks to seal with a record: none unless the holder chose to write the signer's details
+ * (`write`, off until ticked). Then one per firma digital or firma electrónica in the record's
+ * files, in the files' order.
+ */
+export const firmaBlocksToSeal = (
+  write: boolean,
+  files: readonly { readonly sha256: string }[],
+  checks: Readonly<Record<string, CheckedFile | undefined>>,
+  checked: string,
+): string[] =>
+  write
+    ? files.flatMap((f) =>
+        (checks[f.sha256]?.signatures ?? []).flatMap((r) => {
+          const b = firmaBlock(f.sha256, r, checked);
+          return b ? [b] : [];
+        }),
+      )
+    : [];
+
+/** Whether any of the record's files carries a signature a block could be written for. */
+export const hasFirmaToSeal = (
+  files: readonly { readonly sha256: string }[],
+  checks: Readonly<Record<string, CheckedFile | undefined>>,
+): boolean =>
+  files.some((f) =>
+    (checks[f.sha256]?.signatures ?? []).some((r) => r.status === 'digital' || r.status === 'electronic'),
+  );
+
 /** Typed notes can't pose as a block: the marker in them is changed (its dashes become em dashes). */
 export const guardFirmaNotes = (notes: string): string =>
   notes.split(FIRMA_MARKER).join(FIRMA_MARKER.replace(/---/g, '—'));
@@ -153,6 +191,41 @@ export const firmaNotes = (notes: string, blocks: readonly string[], max = DOCUM
     out = next;
   }
   return out;
+};
+
+/**
+ * Whether every block would be sealed: firmaNotes leaves out the ones that don't fit (the notes'
+ * limit, or more than FIRMA_BLOCKS_MAX). Asked before sealing, so a holder who ticked the box is
+ * told, never left with a record that silently lacks what they chose to write.
+ */
+export const firmaBlocksFit = (notes: string, blocks: readonly string[], max = DOCUMENT_NOTES_MAX): boolean =>
+  blocks.every((b) => firmaNotes(notes, blocks, max).includes(b));
+
+/**
+ * Why not every block would be sealed, so the form can say what helps: `notes` (the typed notes
+ * leave no room: shorter notes do), `count` (more signatures than a record holds, and fewer files
+ * would do: some file with signatures has no more than FIRMA_BLOCKS_MAX), `count-one-file` (one
+ * file has more than that: only unticking does) or `count-each-file` (several files, each with
+ * more than that: fewer files never help, only unticking does). Shorter notes never help with
+ * too many signatures, so that is asked first. Undefined: all fit.
+ */
+export type FirmaNoFit = 'notes' | 'count' | 'count-one-file' | 'count-each-file';
+export const firmaBlocksNoFit = (
+  notes: string,
+  blocks: readonly string[],
+  max = DOCUMENT_NOTES_MAX,
+): FirmaNoFit | undefined => {
+  if (blocks.length > FIRMA_BLOCKS_MAX) {
+    // Blocks per file (a block's second line names its file).
+    const perFile = new Map<string, number>();
+    for (const b of blocks) {
+      const file = b.split('\n')[1];
+      perFile.set(file, (perFile.get(file) ?? 0) + 1);
+    }
+    if ([...perFile.values()].some((n) => n <= FIRMA_BLOCKS_MAX)) return 'count';
+    return perFile.size > 1 ? 'count-each-file' : 'count-one-file';
+  }
+  return firmaBlocksFit(notes, blocks, max) ? undefined : 'notes';
 };
 
 const parseBlock = (lines: readonly string[]): SealedFirma | undefined => {

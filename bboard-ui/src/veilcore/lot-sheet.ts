@@ -15,9 +15,11 @@
 //   12.12 planting date    each grow batch's planting date
 //   12.13 harvest date     the lot's own line
 //   12.14 plants harvested and 12.16 biomass (fresh and dry): the lot's sealed numbers
+//   12.15 plants discarded the discard records sealed about the lot (discard.ts), each by name,
+//                          and the plants they state, added up
 //   12.18 analytical results: lab reports and certificates of analysis sealed about the lot
 //   12.19 movements        transport documents and invoices sealed about the lot
-// The rest (who the licensee is, plants discarded, inflorescence weights, destination) is not in
+// The rest (who the licensee is, inflorescence weights, destination) is not in
 // a VeilCore record: the people's names are typed when printing and never saved (gap list #13),
 // the others print as a line to fill in by hand.
 //
@@ -31,6 +33,7 @@ import { parseChainDetails, type ChainDetails } from './chain-details';
 import { aboutIdsOf } from './document-chain';
 import { isDocument } from './document-profile';
 import { REPORT_TYPES, netDate, packDocDay, type PackFacts, type PackItem } from './authority-pack';
+import { DISCARD_SCHEMA, isDiscardRecord } from './discard';
 
 /** The labels the form writes for the site and the variety, in each of the five languages (app.doc.chain.note.*). */
 const SITE_LABELS = ['Site', 'Standort', 'Sitio', '場所'];
@@ -75,6 +78,13 @@ export const lotNumbersOf = (
   };
 };
 
+/** The plants a discard record states (public/schemas/discard-v1.json, slot 0), whole and safe. */
+export const plantsDiscardedOf = (r: StrainRecord): number | undefined => {
+  if (!isDiscardRecord(r) || r.fieldSet?.schema !== DISCARD_SCHEMA) return undefined;
+  const v = r.fieldSet.values[0];
+  return v && /^\d{1,15}$/.test(v) && Number.isSafeInteger(Number(v)) ? Number(v) : undefined;
+};
+
 /** One lot's sheet, from the records this browser holds. */
 export type LotSheet = {
   readonly lot: StrainRecord;
@@ -94,6 +104,10 @@ export type LotSheet = {
   readonly reports: readonly StrainRecord[];
   /** Transport documents and invoices sealed about the lot (docs/document-chain.md, transfer documents). */
   readonly transfers: readonly StrainRecord[];
+  /** Discarded plants or material sealed about the lot (discard.ts). */
+  readonly discards: readonly StrainRecord[];
+  /** The plants those discards state, added up; none when no discard states a number of plants. */
+  readonly plantsDiscarded?: number;
   /** The license number: the lot's own, else the first grow batch's that has one (and which batch). */
   readonly license?: { readonly value: string; readonly batch?: StrainRecord };
   /** The variety: the lot's own line, else a batch's, else a genetics record's name. */
@@ -143,6 +157,9 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
   const licensed = batchFacts.find((b) => b.facts.license);
   const varietyBatch = batchFacts.find((b) => b.facts.variety);
   const firstSource = [...sources.values()][0];
+  const discards = about.filter((r) => isDiscardRecord(r));
+  const counted = discards.map(plantsDiscardedOf).filter((n): n is number => n !== undefined);
+  const plantsDiscarded = counted.length ? counted.reduce((a, b) => a + b, 0) : undefined;
   return {
     lot,
     lotId: lot.refId?.trim() || lot.strainName || lot.id,
@@ -154,6 +171,8 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     missing: [...missing].map(([id, name]) => ({ id, name })),
     reports: about.filter((r) => !documentKindOf(r) && REPORT_TYPES.includes(r.document?.type ?? '')),
     transfers: about.filter((r) => !documentKindOf(r) && MOVEMENT_TYPES.includes(r.document?.type ?? '')),
+    discards,
+    ...(plantsDiscarded !== undefined && Number.isSafeInteger(plantsDiscarded) ? { plantsDiscarded } : {}),
     ...(facts.license
       ? { license: { value: facts.license } }
       : licensed?.facts.license
@@ -179,6 +198,7 @@ export const sheetRecords = (s: LotSheet): StrainRecord[] => {
     ...s.sources,
     ...s.reports,
     ...s.transfers,
+    ...s.discards,
   ])
     seen.set(r.id, r);
   return [...seen.values()];
@@ -201,7 +221,9 @@ export const sheetItems = (s: LotSheet, facts: Pick<PackFacts, 'dates' | 'links'
               ? 'source'
               : s.reports.includes(r)
                 ? 'report'
-                : 'document';
+                : s.discards.includes(r)
+                  ? 'discard'
+                  : 'document';
     const link = facts.links.get(r.id);
     return {
       record: r,

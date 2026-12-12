@@ -16,7 +16,17 @@ export const firma = {
   'app.doc.firma.broken': '{name}の署名がファイルと一致しません。署名後にファイルが変更されたか、署名が壊れています。',
   'app.doc.firma.unsupported': '{name}には、このサイトでは確認できない種類の署名があります。',
   'app.doc.firma.unreadable': '{name}には、このサイトでは読めない署名があります。',
-  'app.doc.firma.sealedWith': '見つかった内容は記録と一緒に封印されます。',
+  'app.doc.firma.write': '署名者の名前と番号をこの記録に書き込む',
+  'app.doc.firma.writeHelp':
+    '署名者の名前、CUILまたはCUIT、所属組織、証明書の詳細を、この記録のメモに追加します。この記録を含む確認リンクを受け取った人は誰でも読めます。VeilCoreは読めません。チェックを入れなければ、署名については何も書き込まれません。',
+  'app.doc.firma.noRoom':
+    '署名の詳細の一部が、この記録のメモに収まりません。メモを短くするか、「{box}」のチェックを外してから、もう一度封印してください。',
+  'app.doc.firma.tooMany':
+    'これらのファイルには{max}件を超える署名があり、記録のメモに書き込めるのは{max}件分までです。「{box}」のチェックを外すか、ファイルを減らしてから、もう一度封印してください。',
+  'app.doc.firma.tooManyOne':
+    'このファイルには{max}件を超える署名があり、記録のメモに書き込めるのは{max}件分までです。「{box}」のチェックを外してから、もう一度封印してください。',
+  'app.doc.firma.tooManyEach':
+    'どのファイルにも{max}件を超える署名があり、記録のメモに書き込めるのは{max}件分までです。「{box}」のチェックを外してから、もう一度封印してください。',
   'app.doc.firma.recordedPick': '上でファイルを選ぶと、ここでご自身で確認できます。',
   'app.doc.firma.again': 'ここでファイルから確認し直した結果：',
   'app.doc.firma.againSame': '封印したときに見つかった内容と同じです。',

@@ -9,7 +9,8 @@
 //   /e2e/restore-drill?step=make&plant=VEIL-…   the rest of the set, around a logged plant
 //   /e2e/restore-drill?step=licensee            the licensee's side (another browser): the license
 //                                                kept, a royalty report and "I paid"
-//   /e2e/restore-drill?step=settle               the licensor says it received the money
+//   /e2e/restore-drill?step=settle               the licensor accepts the report and says it
+//                                                received the money
 //   /e2e/restore-drill?step=snapshot             what this browser holds, item by item
 //   /e2e/restore-drill?step=deal                 read the whole deal with this browser's keys,
 //                                                and send a message (side=licensee: as the licensee)
@@ -291,6 +292,8 @@ const settle = async () => {
   const p = await until(() => issuerPartyHere());
   const statement = (await readAll(p)).find((e) => e.type === 'statement');
   if (!statement) throw new Error('no royalty report in the deal yet');
+  // A payment counts only on an accepted report (royalty-ledger.ts, and veilcore-records 0.19.0).
+  await sayOnce(p, { type: 'reply', statementId: STATEMENT, statementSig: statement.signature, decision: 'accepted' });
   await sayOnce(p, {
     type: 'received',
     statementId: STATEMENT,

@@ -254,6 +254,7 @@ export const pack = {
   'app.lotsheet.doc.fromSource': '栽培バッチの対象である遺伝資源の記録',
   'app.lotsheet.doc.wet': '収穫時の生重量（刈り取ったままの株全体）：{g} g',
   'app.lotsheet.doc.dry': '乾燥重量（保管時）：{g} g',
+  'app.lotsheet.doc.discarded': 'このロットの廃棄記録に記載された合計：{n}',
   'app.lotsheet.doc.recordLine': '{name}（VeilCore ID {id}）',
   'app.lotsheet.doc.missing':
     'このロットまたはその栽培バッチが挙げていますが、この端末にはありません：{name}（VeilCore ID {id}）。',
@@ -267,6 +268,7 @@ export const pack = {
   'app.lotsheet.role.harvest-lot': 'このロット',
   'app.lotsheet.role.report': '検査報告書',
   'app.lotsheet.role.document': '譲渡書類',
+  'app.lotsheet.role.discard': '廃棄した株・植物材料',
   'app.lotsheet.i.1': '法人名',
   'app.lotsheet.i.2': '納税者番号（CUIT）',
   'app.lotsheet.i.3': '法定代表者',

@@ -2,7 +2,7 @@
 // (ARICCAME Res. 69/2026, Anexo V art. 12), in Spanish on a phone, against the stand-in registry
 // (docs/document-chain.md, "A lot sheet"):
 //   - a grow batch with what it was planted from and its license number, a harvest lot about it
-//     and a transfer document about the lot, all kept on this device only;
+//     a transfer document and a discard of 12 plants about the lot, all kept on this device only;
 //   - the lot's page offers "Imprimir la ficha de este lote"; the sheet lists, item by item, what
 //     was recorded (the license and planting origin from the batch, said as the batch's), a line
 //     to fill in by hand for what wasn't, and each record's ID, proof code, check link and QR code;
@@ -144,6 +144,16 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record‚Ä
   await addFile(page, 'remito 0001-00000077.txt');
   const transferId = await sealOnDevice(page);
 
+  // 3b. Plants discarded from the lot (from the lot's page, #369): the sheet adds them up (12.15).
+  await page.goto(`/documents/new?for=discard&about=${lotId}&lang=es`);
+  await expect(page.locator('[data-discard-guide]')).toBeVisible();
+  await addFile(page, 'acta de inutilizacion 0009.txt');
+  await page.locator('[data-discard-numbers] input[data-slot="0"]').fill('12');
+  await page.locator('[data-discard-numbers] input[data-slot="1"]').fill('3.400');
+  await page.locator('input[data-discard-date]').fill('2026-09-20');
+  await page.locator('input[data-discard-reason]').fill('Hongos (prueba)');
+  const discardId = await sealOnDevice(page);
+
   // 4. From the lot's page: the way in, under the transfer document's.
   await page.goto(`/record/${lotId}?lang=es`);
   const open = page.locator('[data-chain-lot-sheet]');
@@ -180,12 +190,14 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record‚Ä
   await expect(item(14)).toContainText('118');
   await expect(item(16)).toContainText('51.200 g');
   await expect(item(16)).toContainText('12.500 g');
+  await expect(item(15)).toContainText('Total seg√∫n los registros de plantas descartadas de este lote: 12');
+  await expect(item(15)).toContainText(`(ID VeilCore ${discardId})`);
   await expect(item(19)).toContainText(`(ID VeilCore ${transferId})`);
   await expect(item(21)).toContainText('Forma del producto: Flor seca');
-  for (const n of [9, 15, 17, 18, 20]) await expect(item(n)).toHaveAttribute('data-sheet-empty', '');
+  for (const n of [9, 17, 18, 20]) await expect(item(n)).toHaveAttribute('data-sheet-empty', '');
 
-  // 6. Each record: the lot, its batch and the transfer document, with ID, proof code, link and QR.
-  for (const id of [lotId, batchId, transferId]) {
+  // 6. Each record: the lot, its batch, the transfer document and the discard, with ID, proof code, link and QR.
+  for (const id of [lotId, batchId, transferId, discardId]) {
     const block = sheet.locator(`[data-pack-item="${id}"]`);
     await expect(block).toContainText(`ID VeilCore ${id}`);
     await expect(block).toContainText('Se guarda solo en el dispositivo de quien lo sell√≥.');
@@ -199,6 +211,7 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record‚Ä
   }
   await expect(sheet.locator(`[data-pack-item="${lotId}"]`)).toContainText('Este lote');
   await expect(sheet.locator(`[data-pack-item="${transferId}"]`)).toContainText('Documento de traslado o venta');
+  await expect(sheet.locator(`[data-pack-item="${discardId}"]`)).toContainText('Plantas o material descartado');
   await expect(sheet.locator('[data-lot-sheet-not]')).toContainText(
     'No reemplaza los registros del lote, las gu√≠as de traslado',
   );
@@ -208,8 +221,8 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record‚Ä
 
   // 7. On paper: the hand-fill lines, not the on-screen notes; nothing of the app around it.
   await page.emulateMedia({ media: 'print' });
-  await expect(item(15).locator('[data-by-hand]')).toBeHidden();
-  await expect(item(15).locator('.print-only')).toBeVisible();
+  await expect(item(17).locator('[data-by-hand]')).toBeHidden();
+  await expect(item(17).locator('.print-only')).toBeVisible();
   await expect(page.locator('[data-lot-sheet-form]')).toBeHidden();
   if (SHOTS) {
     await page.setViewportSize({ width: 794, height: 1123 });

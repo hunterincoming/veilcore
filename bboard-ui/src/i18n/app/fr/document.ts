@@ -276,6 +276,11 @@ export const document = {
   'app.doc.local.delete': 'Supprimer de cet appareil',
   'app.doc.local.deleteConfirm':
     'Supprimer cet enregistrement de cet appareil ? Cela ne peut pas être annulé ici. Un fichier de sauvegarde qui le contient le contient toujours. VeilCore garde ce qui lui a déjà été envoyé : l’identifiant, le code de preuve et la liaison de clé de l’enregistrement. Une copie avec clé d’accès, si vous en avez une, contient encore son identifiant et ses clés jusqu’à ce que vous mettiez cette copie à jour. Si vous avez horodaté sa clé, cela reste sur Midnight. Sa date reste valable pour quiconque a le lien de vérification.',
+  'app.doc.delete.text':
+    'Le retire de votre liste, et retire définitivement sa copie verrouillée du registre de VeilCore. VeilCore garde son identifiant, son code de preuve, le moment de sa suppression et un condensé à sens unique de votre clé. Ce qui est déjà sur Midnight reste : sa date, un horodatage de sa clé, un nombre que vous avez prouvé. Une signature qu’un laboratoire a déjà faite dessus reste valable. Qui le cherche par son identifiant lira que son détenteur l’a supprimé. Les fichiers de sauvegarde enregistrés avant le contiennent encore, mais en restaurer un ne le fera pas revenir.',
+  'app.doc.delete.linkStays':
+    'Un lien de vérification que vous avez déjà donné à quelqu’un continue de fonctionner. Le lien lui-même contient le titre, les notes et les autres champs : quiconque l’a les voit toujours, ainsi que la date si l’enregistrement a été daté avant sa suppression. VeilCore ne peut pas reprendre un lien.',
+  'app.doc.delete.confirm': 'Supprimer « {name} » ? C’est irréversible.{named}',
   'app.doc.local.toRecord': 'Aller à l’enregistrement',
   'app.doc.local.backupNow':
     'Scellé. Enregistrez maintenant une sauvegarde et vérifiez-la : d’ici là, la seule copie de cet enregistrement est dans ce navigateur.',

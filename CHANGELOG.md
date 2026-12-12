@@ -17,6 +17,149 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Lender pack: in `summary.txt`, a payment the licensor confirmed but that was short of what was
+  due now says just that: confirmed by the licensor, short of what was due, how much is still
+  owed, and so not settled, as the free checker counts it (it read "licensee says paid; not
+  confirmed"). The pack's `README.txt` says a royalty report counts only once the licensor
+  accepts it, and a payment only when it is paid in full. The pack is in English, as before.
+- A harvest lot's page offers "Print a lot sheet": one A4 page for the lot, laid out after the
+  model lot sheet in Argentina's hemp rules (ARICCAME Res. 69/2026, Anexo V art. 12, with the data
+  art. 6 lists). It lists what the grower recorded (lot ID, license number, site, variety, what
+  was planted and when, harvest date, plants harvested and weights, lab reports and transfer
+  documents about the lot, and the discard records about the lot with the plants they state added
+  up), then each linked record's ID, proof code, check link, QR code and date on Midnight. The
+  licensee's name, tax ID and the people responsible are typed when printing, never saved or
+  sent; anything not recorded prints as a line to fill in by hand. It
+  says it dates the grower's own statements and replaces no document of the authorities. Made in
+  the browser. All five languages. Not yet run on mainnet (docs/document-chain.md).
+- A harvest lot can say it was combined from other lots, or is a part of a split lot (optional,
+  under its "more" fold). The lots are the ones picked under "What it's about": a combined lot
+  needs at least two, a part exactly one, and a part is offered its lot's ID with the next free
+  suffix (-A, -B). Their lot IDs are sealed in the notes and shown on the record's page, a check
+  page, the pack and the lot sheet. For ARICCAME Res. 69/2026 Anexo I art. 83 and Anexo V
+  arts. 8 and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
+
+## 11 Dec 2026: veilcore.org release `3911115`
+
+- The site now uses version 0.19.1 of the free record checker, veilcore-records (it was 0.18.1).
+  Two things changed for a holder who checks a backup file with `npx veilcore-records` (no
+  version given), and they changed on 10 December 2026, when 0.19.0 was published on npm, not
+  with this site release: a document with sealed numbers, such as a certificate, now checks out
+  (0.18.1 wrongly said it did not match), and a royalty payment only counts once the licensor has
+  accepted the report, as on this site. The backup drill now has the licensor accept the report
+  before confirming the money arrived, and expects every record to check out.
+  In `verify.py`, the Python checker in the SDK's evidence package (the evidence bundle this site
+  makes has no `verify.py`), a date from contract version 2 is now accepted for what it is, with
+  a note that version 2 is for VeilCore's testing and not for your records. The specification
+  and integration guide on the site are now 0.19.1's text: version 2 on the list of contracts,
+  and the correct test counts.
+- A long run of characters with no space in a record's notes (a pasted DNA sequence, a key, a
+  file dump) no longer freezes the page. The check that warns before sealing when the text looks
+  like a person's details is made on this device as you type, and its time grew with the square
+  of the longest run: 10,000 letters could take seconds, again on every keystroke in any field. It reads
+  200,000 characters in a few hundredths of a second, and reads again only when the text
+  changed. It finds what it found before: the same answers on 20,000 made-up strings, checked by
+  a test. Nothing is sent, as before.
+- Follow-ups to the two changes below. A document's "Delete this record" is not offered while an
+  agreement relies on the document (the check a plant's page makes; it was a fixed "no
+  agreement"), and the license address typed by hand for a document goes back to the document's
+  page, since a document has no licensing. Under the box for a signed PDF: "Anyone given a check
+  link that includes this record can read them", because a link with its chain from another record
+  carries this record's notes too. An agreement that sits on a document shows no "Renew" or
+  "Renew / amend", which only led back to the document's page, also when its page is opened
+  straight from its address. If the box is ticked and the signer's details don't fit, sealing stops and says
+  which box to untick and what helps (shorter notes; with more than 10 signatures, fewer files
+  when some file alone would fit, otherwise only unticking it); before, the details were left out
+  without a word. The privacy page: a document's check link still shows the record's date "if it
+  had one". All five languages.
+- Discarded plants or material: a grow batch's or a harvest lot's page now offers "Record
+  discarded plants or material" under "Next in its chain". It opens the document form about that
+  batch or lot, with how many plants and the weight in whole grams (sealed under a new published
+  form, `veilcore/schema/discard/v1`, so either can be proved later without showing the other;
+  all zero is refused), the date discarded (not after today; a warning if it is before the
+  harvest, planting or document date written on the batch or lot) and why, and optionally what
+  was discarded, whether the weight was weighed or estimated, and how it was destroyed. The file is the holder's own record, such as
+  the destruction record (acta) or a photo of the scale. It shows in the batch's or lot's chain
+  and on its own page as "Discarded plants or material". After Res. ARICCAME 69/2026 (hemp),
+  Anexo V arts. 4 and 12 and Anexo VI arts. 5, 10, 11, 13 and 16, and Res. ARICCAME 41/2026
+  (propagation material), Anexo I art. 12.7. It reports nothing to anyone: the notice, the acta
+  and any art. 16 reports are still the licensee's to file, and under Res. 41/2026 the actas stay
+  on file. Every line is the holder's own statement. Not run on the main network. All five
+  languages (docs/document-chain.md).
+
+## 11 Dec 2026: veilcore.org release `6a18995`
+
+- Sealing a signed PDF no longer writes the signer's name and CUIL or CUIT into the record by
+  itself. Since the 4 December release, every firma digital or firma electrónica found in a
+  sealed PDF was written into the record's notes (the signer's name, number and organisation,
+  the certifier, the certificate's SHA-256), with no way to say no; the notes travel in every
+  check link. Now it is the holder's choice, one box under what the check found, unticked:
+  "Write the signer's name and number into this record", with what it writes and who can read
+  it. Unticked, nothing about the signature is written; the check still shows on screen, and
+  anyone with the file and the link can check the signature themselves. The same for a record
+  kept on this device only. Records already sealed are unchanged. All five languages.
+- A document record can be deleted from its page. "Delete this record" was on a plant's or
+  animal's page only, while the privacy page said a record's page has it. A document's page now
+  has it under its own heading, using the same delete. It says, before the delete and in its
+  confirmation, what is true of a document: looked up by its ID the record is "deleted by its
+  holder", but a check link already given to someone keeps working, because the link carries the
+  title, notes and other fields itself, and still shows the date if the record was dated before.
+  The privacy page says so too, and says what a record kept on this device only has instead
+  ("Delete from this device"; the ID, proof code and key binding it sent stay with VeilCore).
+  All five languages.
+- About, "Latest from the build": four new dated posts, so it no longer stops at 16 November.
+  Lab-signed results (18 Nov) and a license's life with a live-license check by link (28 Nov)
+  and two records proved different (1 Dec) each say they ran on Midnight's main network, as
+  docs/where-it-stands.md records. The 10 December release (Argentina's batch and lot fields, the
+  firma digital check of the signed version, Start over and Remove from this device waiting for
+  other tabs) says on veilcore.org, with the new fields not yet run on mainnet; so does proving
+  a correction changed only some values. All five languages.
+- Lab reports locked to you, the landing page's earlier paragraph: "On veilcore.org since
+  16 October 2026", in place of "Since 16 October" alone, like the table. All five languages.
+- Stale public facts an outside audit found, brought up to date. The published documents are
+  now the SDK's text at commit `76f9a60`, byte for byte: main just after release 0.19.0 (on npm
+  since 10 December 2026), with editorial fixes only (US spelling in SPEC 9.4, the integration
+  sample's network line). The page header says "SDK main after 0.19.0, commit 76f9a60", and
+  evidence bundles cite that commit; the header had said 0.18.1 while showing a later SPEC. The implementations page gives one count for the published suite, 746 vectors,
+  with what each implementation passes, run on 10 December 2026 from the npm package (519
+  TypeScript, 450 Python, 438 Rust, and the 227 sign-off vectors by this site's code). The how it
+  works paragraph says 129 record-format vectors and names the package, not a version.
+- How it works: "A correction left the rest alone" says it has not run on Midnight's main network
+  yet, until `TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged` is on. The Bitcoin stamp says we
+  haven't checked it with the official tool and a full node (still true), not that it is "still
+  to do". Lab reports locked to you (the table, and the lab report paragraph): since 16 October,
+  not yet tried on the main network, in place of "New, and still being tested". All five
+  languages.
+- Require a record: says the kit isn't on npm, and that veilcore-records is, in place of "Not on
+  npm yet". All five languages.
+- Spanish: encrypt is "cifrar", as the glossary says, where the site said "cerrar" (your device
+  encrypts it, a lab's report, results locked to the breeder). "Feche su registro" stays: it is
+  correct Spanish (fechar), and "Ponga fecha a…" would put the home and records screens over
+  their word budget; the glossary now says so, for a fluent reviewer to decide.
+- Printed published documents: tables fit the page and their cells wrap. The 0.19.0 SPEC's new
+  tables (a contract address, the sign-off tables) ran past the paper's edge.
+- The README is short enough to read in two screens: what VeilCore is, who it's for, how to try
+  it, a table of what is live where, how it works, the contracts on mainnet, the repositories,
+  security and license. The dated history, transactions, blocks, internal switch names and the
+  longer sections moved, unchanged in substance, to docs/where-it-stands.md.
+- Firma digital: a PDF made to slow the signature search down (thousands of signature ranges,
+  text never closed, a huge signature block read again and again, long runs of names) no longer
+  freezes the page. The search stops after a fixed amount of reading, at most four times the
+  file's size plus 1 MB and never more than 32 MB, and then shows no signature; in the tests,
+  even a 50 MB file stops in well under two seconds. A signature range inside a list in the
+  signature's details no longer counts as the signature's own. Nothing else changes on
+  veilcore.org.
+
+## 10 Dec 2026: veilcore.org release `6417fec`
+
+- Start over and "Remove VeilCore from this device": another tab of VeilCore that was open,
+  opened during the wipe, or asleep (a background tab on a phone) can no longer write the old
+  key back, send the old record under it, or remove the new set's entries afterwards. The tab
+  doing the wipe waits for the other tabs to stop (up to 3 seconds for one that hangs), and
+  every tab checks the key is still its own before it saves, sends or removes anything. A
+  database write or an offline send already under way when the wipe began can still finish.
+  A tab that stops also clears its own tab-only entries before it reloads. Nothing new is
+  stored or sent (#347, #352).
 - A grow batch can say what it was planted from and when: the planting date, seeds, cuttings or
   seedlings, where they came from (your own mother plants, or the supplier and their
   registration number) and their lot number or label. All optional, under the batch's "more"
@@ -33,21 +176,6 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   about the lot, typed as transport, with a note to check the document shows the lot ID. For
   ARICCAME Res. 69/2026 Anexo I art. 53 and Anexo V arts. 5, 6 and 12. All five languages. Not yet run
   on mainnet (docs/document-chain.md).
-- A harvest lot can say it was combined from other lots, or is a part of a split lot (optional,
-  under its "more" fold). The lots are the ones picked under "What it's about": a combined lot
-  needs at least two, a part exactly one, and a part is offered its lot's ID with the next free
-  suffix (-A, -B). Their lot IDs are sealed in the notes and shown on the record's page, a check
-  page, the pack and the lot sheet. For ARICCAME Res. 69/2026 Anexo I art. 83 and Anexo V
-  arts. 8 and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
-- A harvest lot's page offers "Print a lot sheet": one A4 page for the lot, laid out after the
-  model lot sheet in Argentina's hemp rules (ARICCAME Res. 69/2026, Anexo V art. 12, with the data
-  art. 6 lists). It lists what the grower recorded (lot ID, license number, site, variety, what
-  was planted and when, harvest date, plants harvested and weights, lab reports and transfer
-  documents about the lot), then each linked record's ID, proof code, check link, QR code and
-  date on Midnight. The licensee's name, tax ID and the people responsible are typed when
-  printing, never saved or sent; anything not recorded prints as a line to fill in by hand. It
-  says it dates the grower's own statements and replaces no document of the authorities. Made in
-  the browser. All five languages. Not yet run on mainnet (docs/document-chain.md).
 - Spanish: three places still said "ordenador" or "rellenar" (the warning after an unknown
   sign-in, and two lines on a lab's bulk signing screen); they now say "computadora" and
   "completar", as the glossary says. The wording test now refuses "ordenador", "móvil" and

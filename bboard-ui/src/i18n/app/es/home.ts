@@ -97,14 +97,14 @@ export const home = {
   'app.labpage.gets.arrived.t': 'Un acuse de recibo firmado por cada muestra.',
   'app.labpage.gets.arrived.p':
     'Un obtentor envía una muestra con un código de laboratorio de VeilCore. Usted confirma que llegó, o la rechaza, y lo firma.',
-  'app.labpage.gets.results.t': 'Resultados cerrados para el obtentor.',
+  'app.labpage.gets.results.t': 'Resultados cifrados para el obtentor.',
   'app.labpage.gets.results.p':
     'Solo los ven el obtentor, su laboratorio y quien envió la muestra, y solo el obtentor puede mostrárselos a otros.',
   'app.labpage.work.title': 'Qué cambia en su trabajo',
   'app.labpage.work.p1':
     'Nada en su propio sistema. Cuando una muestra llega con un código de laboratorio, pega o escanea el código, confirma la entrega y, más tarde, firma su resultado.',
   'app.labpage.work.p2':
-    'Los datos de sus muestras y los nombres de sus clientes se quedan con usted. VeilCore guarda los acuses que firma, y sus resultados cerrados para que solo el obtentor pueda abrirlos.',
+    'Los datos de sus muestras y los nombres de sus clientes se quedan con usted. VeilCore guarda los acuses que firma, y sus resultados cifrados para que solo el obtentor pueda abrirlos.',
   'app.labpage.cost.title': 'Cuánto cuesta',
   'app.labpage.cost.p':
     'Hoy es gratis. Los planes de pago para laboratorios están hechos, pero no activados. Antes de cobrar algo, lo dirán los términos de uso.',

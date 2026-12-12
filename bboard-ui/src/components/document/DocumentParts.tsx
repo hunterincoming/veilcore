@@ -34,6 +34,15 @@ import { CODE_FONT } from '../../config/theme';
 import { parseFirmaNotes, sameAsSealed, type SealedFirma } from '../../veilcore/firma-digital/firma-notes';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
 import { FirmaFound, checkPickedFile } from './FirmaParts';
+import {
+  DISCARD_MATERIAL_KEY,
+  WEIGHT_HOW,
+  WEIGHT_HOW_KEY,
+  isDiscardRecord,
+  parseDiscardDetails,
+  readDiscardMaterial,
+  type WeightHow,
+} from '../../veilcore/discard';
 
 export const typeWords = (t: DocumentType | undefined, tr: Translator): string =>
   tr.t(`app.doc.type.${t ?? 'other'}` as AppKey);
@@ -51,7 +60,17 @@ export const kindOrTypeWords = (
   tr: Translator,
 ): string => {
   const kind = DOCUMENT_CHAIN_ENABLED ? documentKindOf(r) : undefined;
+  if (!kind && DOCUMENT_CHAIN_ENABLED && isDiscardRecord(r)) return tr.t('app.discard.kind');
   return kind ? kindWords(kind, tr) : typeWords(r?.document?.type, tr);
+};
+
+/** What was discarded, in the reader's language: a listed material translated, anything else as typed. */
+export const discardMaterialWords = (v: string, tr: Translator): string => {
+  const r = readDiscardMaterial(v);
+  if ('listed' in r) return tr.t(`app.discard.material.${DISCARD_MATERIAL_KEY[r.listed]}` as AppKey);
+  if ('other' in r)
+    return r.other ? `${tr.t('app.discard.material.other')}: ${seen(r.other)}` : tr.t('app.discard.material.other');
+  return seen(r.text);
 };
 
 const MB = Math.floor(MAX_DOCUMENT_BYTES / (1024 * 1024));
@@ -126,18 +145,57 @@ export const DocumentFacts: React.FC<{
   const kind = DOCUMENT_CHAIN_ENABLED ? documentKindOf(f) : undefined;
   // A batch's or lot's details that are not counts, read from the start of its notes (chain-details.ts).
   const { details, rest: chainRest } = parseChainDetails(kind, f.notes);
+  // Plants or material discarded from a batch or lot: its block at the start of the notes (discard.ts).
+  const discard = DOCUMENT_CHAIN_ENABLED && !kind && isDiscardRecord(f);
+  const { details: dropped, rest: discardRest } = discard
+    ? parseDiscardDetails(chainRest)
+    : { details: {}, rest: chainRest };
   // What a signature check found in a sealed PDF, sealed at the end of the notes (firma-notes.ts).
-  const { blocks: firma, rest: notes } = parseFirmaNotes(chainRest);
+  const { blocks: firma, rest: notes } = parseFirmaNotes(discardRest);
   const targets = f.about.map((a) => (a.recordId && aboutTarget ? aboutTarget(a.recordId) : undefined));
   const linked = targets.some(Boolean);
   return (
     <Stack spacing={1.5} data-document-facts="">
       <Fact label={t('app.doc.k.type')}>
-        <span data-document-kind={kind ?? ''}>{kind ? kindWords(kind, tr) : typeWords(f.type, tr)}</span>
+        <span data-document-kind={kind ?? (discard ? 'discard' : '')}>
+          {kind ? kindWords(kind, tr) : discard ? t('app.discard.kind') : typeWords(f.type, tr)}
+        </span>
       </Fact>
       {f.issuer && <Fact label={t(checker ? 'app.doc.k.issuerHolder' : 'app.doc.k.issuer')}>{seen(f.issuer)}</Fact>}
       {f.reference && <Fact label={t('app.doc.k.reference')}>{seen(f.reference)}</Fact>}
       {f.issued && <Fact label={t('app.doc.k.issued')}>{f.issued}</Fact>}
+      {dropped.discarded && (
+        <Box data-discard-fact="discarded">
+          <Fact label={t('app.discard.k.date')}>{dropped.discarded}</Fact>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+            {t(checker ? 'app.doc.k.harvestedNoteHolder' : 'app.doc.k.harvestedNote')}
+          </Typography>
+        </Box>
+      )}
+      {dropped.material && (
+        <Box data-discard-fact="material">
+          <Fact label={t('app.discard.k.material')}>{discardMaterialWords(dropped.material, tr)}</Fact>
+        </Box>
+      )}
+      {dropped.reason && (
+        <Box data-discard-fact="reason">
+          <Fact label={t('app.discard.k.reason')}>{seen(dropped.reason)}</Fact>
+        </Box>
+      )}
+      {dropped.weightHow && (
+        <Box data-discard-fact="weightHow">
+          <Fact label={t('app.discard.k.weightHow')}>
+            {(WEIGHT_HOW as readonly string[]).includes(dropped.weightHow)
+              ? t(`app.discard.weightHow.${WEIGHT_HOW_KEY[dropped.weightHow as WeightHow]}` as AppKey)
+              : seen(dropped.weightHow)}
+          </Fact>
+        </Box>
+      )}
+      {dropped.method && (
+        <Box data-discard-fact="method">
+          <Fact label={t('app.discard.k.method')}>{seen(dropped.method)}</Fact>
+        </Box>
+      )}
       {details.harvested && (
         <Box data-chain-fact="harvested">
           <Fact label={t('app.doc.k.harvested')}>{details.harvested}</Fact>

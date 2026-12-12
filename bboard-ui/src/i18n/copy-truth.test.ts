@@ -55,6 +55,7 @@ const appText = (src: string): string =>
 /** Whether a component shows these words, as a literal or through an app key. */
 const says = (src: string, words: string): boolean => appText(src).includes(words);
 import { type Lang } from './index';
+import { TWO_RECORD_CLAIMS_RUN_ON_MAINNET } from '../config/copy';
 import { networkOverlay, LANGUAGES } from './catalogs';
 import { ja, jaMainnet, jaTestchain } from './ja';
 import { animalRecordsEnabledFor, labResultsEnabledFor, labSigningEnabledFor } from '../config/network';
@@ -344,11 +345,34 @@ describe('what to keep if VeilCore is gone', () => {
     }
     // The section really is in the spec this site serves.
     expect(source('docs/SPEC.md')).toMatch(/#### 3\.6\.1 A record that names its own key/);
-    // The record-format vectors are the 121 that include records naming their own key (3.6.1);
-    // the older count of 100, without them, is never offered as the whole check.
-    expect(en['m.tech.impl.p']).toMatch(/121 record-format test vectors/);
+    // The record-format vectors are the 129 of veilcore-records 0.19.0 that include records naming
+    // their own key (3.6.1: 28 of them, 20 before 0.19.0); the older count of 100, without them, is
+    // never offered as the whole check. No release number in the sentence: it went stale at 0.18.1.
+    expect(en['m.tech.impl.p']).toMatch(/129 record-format test vectors/);
+    for (const lang of Object.keys(LANGUAGES) as Lang[]) {
+      expect(LANGUAGES[lang].strings['m.tech.impl.p'], lang).toMatch(/129/);
+      expect(LANGUAGES[lang].strings['m.tech.impl.p'], lang).toMatch(/veilcore-records/);
+      expect(LANGUAGES[lang].strings['m.tech.impl.p'], lang).not.toMatch(/\b0\.\d+\.\d+\b|\b121\b/);
+    }
     for (const s of ALL_ENGLISH)
       for (const v of Object.values(s)) expect(v).not.toMatch(/\b10[01](st)? (record-format )?(test )?vectors/);
+  });
+  it('the correction claim says it has not run on mainnet until it has (outside audit, 10 Dec 2026)', () => {
+    // How it works lists "A correction left the rest alone" (proveUnchanged) among the claims; it
+    // is offered on veilcore.org but has not run there (config/copy.ts), so its caption says so.
+    expect(source('components/site/Claims.tsx')).toMatch(
+      /mode === '4' && !TWO_RECORD_CLAIMS_RUN_ON_MAINNET\.proveUnchanged/,
+    );
+    expect(source('config/copy.ts')).toMatch(/proveUnchanged: false,/);
+    const NOT_YET: Record<Lang, RegExp> = {
+      en: /^Not yet run on Midnight’s main network\.$/,
+      de: /^Im Hauptnetz von Midnight noch nicht ausgeführt\.$/,
+      es: /^Aún no se ha usado en la red principal de Midnight\.$/,
+      fr: /^Pas encore utilisé sur le réseau principal de Midnight\.$/,
+      ja: /^Midnightのメインネットワークではまだ実行していません。$/,
+    };
+    for (const lang of Object.keys(NOT_YET) as Lang[])
+      expect(LANGUAGES[lang].strings['m.claims.4n'], lang).toMatch(NOT_YET[lang]);
   });
 });
 
@@ -503,7 +527,11 @@ describe("what's live where", () => {
     expect(e['m.live.dna.main']).toMatch(/not dated/);
     // Lab reports are on on veilcore.org and the test site alike (LAB_RESULTS_ENABLED, 16 Oct).
     expect(rows.find((r) => r.row === 'results')?.has).toEqual([labResultsEnabledFor('mainnet'), true, false]);
-    expect(e['m.live.results.main']).toBe('Yes. New, and still being tested.');
+    // No run of a locked lab report end to end on mainnet is recorded (docs/ops, README "Where it
+    // stands"), so the veilcore.org cell says so, with the date it was switched on rather than "New",
+    // which went stale (outside audit, 10 Dec 2026).
+    expect(e['m.live.results.main']).toBe('Yes, since 16 October. Not yet tried on the main network.');
+    expect(e['m.live.results.test']).toBe('Yes.');
     for (const s of [testSite, ...mainnetVariants]) expect(s['m.live.results.main']).toBe(e['m.live.results.main']);
     expect(Object.values(LANGUAGES).map((l) => (l.strings as Record<string, string>)['m.live.results.not'])).toEqual(
       Object.keys(LANGUAGES).map(() => undefined),
@@ -821,12 +849,13 @@ describe("what's live where", () => {
     expect(e['m.live.btc.main']).toMatch(/block 971004 on 11 October/);
     // Checked on 15 October with VeilCore's own script against two block explorers
     // (docs/bitcoin-stamp-check-11oct.md); the official client with a full node is not done,
-    // and the copy keeps saying so until it is.
+    // and the copy keeps saying so until it is: as what we haven't done, not as a to-do that
+    // reads stale weeks later (outside audit, 10 Dec 2026).
     expect(e['m.live.btc.main']).toMatch(/checked against two block explorers on 15 October/);
-    expect(e['m.live.btc.main']).toMatch(/A check with the official tool and a full node is still to do\.$/);
+    expect(e['m.live.btc.main']).toMatch(/We haven't checked it with the official tool and a full node\.$/);
     // The tool is named for technical readers.
     expect(e['m.tech.btc.p']).toMatch(
-      /block 971004 on 11 October\. Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005\. A check with the official OpenTimestamps tool and a full Bitcoin node is still to do\./,
+      /block 971004 on 11 October\. Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005\. We haven't checked it with the official OpenTimestamps tool and a full Bitcoin node\./,
     );
     // The official-tool caveat stays wherever the explorer check is mentioned, in every
     // language, until docs/bitcoin-stamp-check-11oct.md records an official-client pass.
@@ -834,18 +863,20 @@ describe("what's live where", () => {
     expect(stampDoc).toMatch(/^## Result \(15 Oct 2026\)/m);
     expect(stampDoc).toMatch(/Not yet checked with the\s+official OpenTimestamps client and a full Bitcoin node\./);
     const CAVEAT: Record<Lang, RegExp> = {
-      en: /official (OpenTimestamps )?tool and a full (Bitcoin )?node is still to do/,
-      de: /offiziellen (OpenTimestamps-)?Werkzeug und einem vollständigen (Bitcoin-)?Knoten steht noch aus/,
-      fr: /outil officiel (OpenTimestamps )?et un nœud (Bitcoin )?complet reste à faire/,
-      es: /Aún falta comprobarlo con la herramienta oficial (de OpenTimestamps )?y un nodo completo( de Bitcoin)?\./,
-      ja: /公式ツールと(Bitcoinの)?フルノード(による|での)確認はまだです/,
+      en: /We haven't checked it with the official (OpenTimestamps )?tool and a full (Bitcoin )?node\./,
+      de: /Mit dem offiziellen (OpenTimestamps-)?Werkzeug und einem vollständigen (Bitcoin-)?Knoten haben wir ihn nicht geprüft\./,
+      fr: /Nous ne l’avons pas vérifié avec l’outil officiel (OpenTimestamps )?et un nœud (Bitcoin )?complet\./,
+      es: /No lo hemos comprobado con la herramienta oficial (de OpenTimestamps )?y un nodo completo( de Bitcoin)?\./,
+      ja: /公式ツールと(Bitcoinの)?フルノード(による|での)確認はしていません/,
     };
+    const STALE = /still to do|steht noch aus|reste à faire|Aún falta|確認はまだです/;
     const BTC_KEYS = ['m.postB.text', 'm.tech.btc.p', 'm.live.btc.main'] as const;
     for (const l of Object.keys(CAVEAT) as Lang[]) {
       for (const k of BTC_KEYS) {
         const v = LANGUAGES[l].strings[k];
         expect(v, `${l} ${k}`).toMatch(/971004/);
         expect(v, `${l} ${k}`).toMatch(CAVEAT[l]);
+        expect(v, `${l} ${k}`).not.toMatch(STALE);
       }
     }
     const docs = path.resolve(SRC, '../../docs');
@@ -1040,7 +1071,8 @@ describe('round 3: what a page may claim', () => {
       expect(s['m.privacy.local.text']).toMatch(/A lab report reaches our server only when a lab sends it back to you/);
       expect(s['m.faq.4a']).toMatch(/deleted after 180 days/);
       expect(s['m.privacy.who.text']).toMatch(/deleted 180 days after they arrive/);
-      expect(s['m.for.4p']).toMatch(/New, and still being tested\.$/);
+      // With the site and the year, like the table cell (outside audit, 10 Dec 2026).
+      expect(s['m.for.4p']).toMatch(/ On veilcore\.org since 16 October 2026\. Not yet tried on the main network\.$/);
       expect(
         offenders(s, /test site first|turned off for now|Not on this website yet: it's on the test site/i),
       ).toEqual([]);
@@ -1266,13 +1298,84 @@ describe('the updates', () => {
     expect(en['m.postB.date']).toBe('11 Oct 2026');
     expect(en['m.postB.text']).toMatch(/block 971004/);
     expect(en['m.postB.text']).toMatch(
-      /Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005\. A check with the official OpenTimestamps tool and a full Bitcoin node is still to do\.$/,
+      /Checked on 15 October against two block explorers: the stamp leads to Bitcoin blocks 971004 and 971005\. We haven't checked it with the official OpenTimestamps tool and a full Bitcoin node\.$/,
     );
     const docs = path.resolve(SRC, '../../docs');
     expect(fs.readFileSync(path.join(docs, 'mainnet-completeness.md'), 'utf8')).toMatch(/Bitcoin block 971004/);
     expect(fs.readFileSync(path.join(docs, 'deployment-record-revision-4.md'), 'utf8')).toMatch(
       /\*\*Deployed:\*\* 8 October 2026/,
     );
+  });
+  it('the posts since 16 Nov say what ran on the main network, and only what the docs record', () => {
+    // UPDATES in night-parts.tsx: newest first, each linked to a document that exists, its
+    // date the same as the English post's.
+    const parts = fs.readFileSync(path.join(SRC, 'components/site/night-parts.tsx'), 'utf8');
+    const list = [...parts.matchAll(/\{ key: '(post\w+)', doc: '([^']+)', iso: '(\d{4}-\d{2}-\d{2})' \}/g)];
+    expect(list.slice(0, 5).map((m) => m[1])).toEqual(['postK', 'postJ', 'postI', 'postH', 'postG']);
+    const isos = list.map((m) => m[3]);
+    expect(isos).toEqual([...isos].sort().reverse());
+    const docs = path.resolve(SRC, '../../docs');
+    const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    for (const [, key, doc, iso] of list) {
+      expect(fs.existsSync(path.join(docs, doc)), doc).toBe(true);
+      const [y, m, d] = iso.split('-').map(Number);
+      expect(en[`m.${key}.date` as StringKey], key).toBe(`${d} ${month[m - 1]} ${y}`);
+    }
+    // Runs on mainnet, each recorded in docs/where-it-stands.md and switched on in config/copy.ts.
+    const stands = fs.readFileSync(path.join(docs, 'where-it-stands.md'), 'utf8');
+    const copy = fs.readFileSync(path.join(SRC, 'config/copy.ts'), 'utf8');
+    expect(en['m.postH.text']).toMatch(/On 18 November 2026 it ran end to end on Midnight's main network/);
+    expect(stands).toMatch(/On 18 November 2026 a lab key was\s+made there/);
+    expect(copy).toMatch(/export const LAB_SIGNING_RUN_ON_MAINNET = true;/);
+    expect(en['m.postI.text']).toMatch(
+      /has now run on Midnight's main network, with invented test records\. On 28 November 2026/,
+    );
+    expect(stands).toMatch(/On 28 November 2026 the rest of a license's life ran there too/);
+    expect(copy).toMatch(/export const HAND_ON_RUN_ON_MAINNET = true;/);
+    expect(copy).toMatch(/export const LICENSE_PROOF_RUN_ON_MAINNET = true;/);
+    expect(en['m.postJ.text']).toMatch(/It first ran on Midnight's main network on 1 December 2026/);
+    expect(stands).toMatch(/On 1 December 2026 two of\s+our own test records were proved different/);
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveDistinct).toBe(true);
+    // Not run on mainnet: said so (proveUnchanged has not run on mainnet).
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged).toBe(false);
+    expect(en['m.postJ.text']).toMatch(/correction changed only some values .*hasn't run on the main network yet\.$/);
+    expect(en['m.postK.text']).toMatch(
+      /On veilcore\.org since 10 December 2026\. The new fields haven't run on the main network yet\.$/,
+    );
+    const changelog = fs.readFileSync(path.resolve(SRC, '../../CHANGELOG.md'), 'utf8');
+    expect(changelog).toMatch(/^## 10 Dec 2026: veilcore\.org release `6417fec`$/m);
+    expect(changelog).toMatch(/Argentina's hemp rules[\s\S]*Not yet run on\s+mainnet \(docs\/document-chain\.md\)/);
+    // Every language keeps the "not yet on the main network" clause of the 1 Dec and 10 Dec posts.
+    const notYet: Record<Exclude<Lang, 'en'>, [RegExp, RegExp]> = {
+      de: [/im Hauptnetz ist es noch nicht gelaufen\.$/, /Die neuen Felder sind im Hauptnetz noch nicht gelaufen\.$/],
+      es: [
+        /aún no se ha ejecutado en la red principal\.$/,
+        /Los campos nuevos aún no se han ejecutado en la red principal\.$/,
+      ],
+      fr: [
+        /n’a pas encore fonctionné sur le réseau principal\.$/,
+        /Les nouveaux champs n’ont pas encore fonctionné sur le réseau principal\.$/,
+      ],
+      ja: [
+        /メインネットワークではまだ実行していません。$/,
+        /新しい項目は、メインネットワークではまだ実行していません。$/,
+      ],
+    };
+    for (const lang of ['de', 'fr', 'es', 'ja'] as const) {
+      const strings = LANGUAGES[lang].strings as Record<string, string>;
+      expect(strings['m.postJ.text'], lang).toMatch(notYet[lang][0]);
+      expect(strings['m.postK.text'], lang).toMatch(notYet[lang][1]);
+    }
+    // Every language has each new post, in its own words.
+    for (const lang of ['de', 'fr', 'es', 'ja'] as Lang[]) {
+      const strings = LANGUAGES[lang].strings as Record<string, string>;
+      for (const key of ['postH', 'postI', 'postJ', 'postK'])
+        for (const part of ['date', 'title', 'text']) {
+          const k = `m.${key}.${part}`;
+          expect(strings[k], `${lang} ${k}`).toBeTruthy();
+          expect(strings[k], `${lang} ${k}`).not.toBe(en[k as StringKey]);
+        }
+    }
   });
   it('the dated test-network posts stay history', () => {
     for (const k of DATED_POSTS) expect(en[k], k).not.toMatch(/not on the main network yet/);
