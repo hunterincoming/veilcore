@@ -14,7 +14,7 @@ export const discard = {
   'app.discard.guide.title.harvest-lot': 'Discarded from lot {id}',
   'app.discard.guide.text':
     'Record plants or material from {id} that were thrown out or destroyed: how many plants, the weight, why and when. As the file, add your own record of it, such as the destruction record or a photo of the scale. It gets its own date and shows in the chain of {id}.',
-  // Res. ARICCAME 69/2026 Anexo VI arts. 5, 13 and 16; Res. ARICCAME 41/2026 Anexo I art. 12.7.
+  // Res. ARICCAME 69/2026 Anexo VI, arts. 5, 13 and 16; Res. ARICCAME 41/2026 Anexo I, art. 12.7.
   'app.discard.guide.not':
     'This puts a date on your own record. It doesn’t notify or report anything to anyone. Under Res. ARICCAME 69/2026, Anexo VI, the notice before destroying and the destruction record still go to ARICCAME, or, for routine small discards ARICCAME has accepted, the two reports a year (art. 16). Propagation material under Res. 41/2026 keeps its destruction records on file.',
   'app.discard.titleFor': 'Discarded from {id}',

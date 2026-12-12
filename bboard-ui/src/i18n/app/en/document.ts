@@ -363,7 +363,7 @@ export const document = {
   'app.doc.chain.f.lotIdHint':
     'As you write it in your own records. Give each lot its own ID and never reuse it. Argentina’s rules suggest the license, the date the lot was formed and your own running number, as in their example LCH-000123-2026-0008.',
   'app.doc.chain.idReused.harvest-lot':
-    'This lot ID is already on {name} on this device. A lot ID is meant for one lot only (in Argentina: Res. ARICCAME 69/2026, Anexo V art. 5). Check it before you seal; you can still seal it.',
+    'This lot ID is already on {name} on this device. A lot ID is meant for one lot only (in Argentina: Res. ARICCAME 69/2026, Anexo V, art. 5). Check it before you seal; you can still seal it.',
   'app.doc.chain.idReused.grow-batch':
     'This batch ID is already on {name} on this device. Check it isn’t a different batch before you seal; you can still seal it.',
   'app.doc.chain.next.transfer': 'Seal a transfer document for this lot',
