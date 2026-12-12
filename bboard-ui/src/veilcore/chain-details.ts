@@ -17,10 +17,10 @@
 //
 // And a harvest lot combined from other lots, or split from one (docs/document-chain.md,
 // "Combined and split lots"). Lots may be combined only if the lots of origin stay traceable and
-// the new lot has its own ID (Res. ARICCAME 69/2026 Anexo I art. 83; Anexo V art. 9: the
-// documents keep the reference to every lot of origin); a part of a split lot keeps a clear
-// reference to the lot it came from, usually its ID with a suffix such as -A or -B (Anexo V
-// art. 8). The lots themselves are linked under "About"; this line repeats their lot IDs, filled
+// the new lot has its own ID (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9: the
+// documents keep the reference to every lot of origin); splitting must not lose the lot of
+// origin's identification (Anexo I, art. 82), and a part keeps a clear reference to the lot it
+// came from, usually its ID with a suffix such as -A or -B (Anexo V, art. 8). The lots themselves are linked under "About"; this line repeats their lot IDs, filled
 // in by the form from those links, so a check page shows them even where a link can't be followed.
 //
 // Why the notes, not new numbers. A batch's and a lot's numbers are sealed under a published
@@ -119,7 +119,7 @@ export const CHAIN_DETAIL_LABELS: readonly (readonly [ChainDetailField, string, 
   // Added 10 Dec 2026, last on each kind, for the same reason: Anexo V arts. 6 and 12.
   ['license', 'License number: ', 'grow-batch'],
   ['license', 'License number: ', 'harvest-lot'],
-  // Added 10 Dec 2026, last, for the same reason: Anexo I art. 83, Anexo V arts. 8 and 9.
+  // Added 10 Dec 2026, last, for the same reason: Anexo I, arts. 82 and 83; Anexo V, arts. 8 and 9.
   ['combinedFrom', 'Combined from lots: ', 'harvest-lot'],
   ['splitFrom', 'Split from lot: ', 'harvest-lot'],
 ];

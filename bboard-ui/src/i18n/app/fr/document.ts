@@ -470,7 +470,7 @@ export const document = {
   'app.doc.copy.delete':
     'Ceci est votre copie d’un résultat que le laboratoire conserve : la supprimer ne retire que votre copie. L’enregistrement du laboratoire et sa date restent.',
   'app.doc.copy.made': '« {name} » est conservé comme copie du résultat de {lab} : il ne peut pas être daté pour vous.',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I art. 83, Anexo V arts. 8, 9.
+  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
   'app.doc.chain.f.formed': 'Regroupé ou fractionné',
   'app.doc.chain.formed.none': 'Ni l’un ni l’autre : directement issu d’une récolte',
   'app.doc.chain.formed.combined': 'Regroupé à partir d’autres lots',
@@ -478,9 +478,9 @@ export const document = {
   'app.doc.chain.formed.help.none':
     'Seulement pour un lot issu du regroupement de lots, ou une fraction d’un lot divisé.',
   'app.doc.chain.formed.help.combined':
-    'Choisissez ci-dessous, sous « Ce qu’il concerne », chaque lot regroupé, et donnez à ce lot son propre identifiant. En Argentine, des lots ne peuvent être regroupés que si chaque lot d’origine reste traçable et que le nouveau lot a son propre identifiant (Res. ARICCAME 69/2026, Anexo I art. 83 ; Anexo V art. 9).',
+    'Choisissez ci-dessous, sous « Ce qu’il concerne », chaque lot regroupé, et donnez à ce lot son propre identifiant. En Argentine, des lots ne peuvent être regroupés que si chaque lot d’origine reste traçable et que le nouveau lot a son propre identifiant (Res. ARICCAME 69/2026, Anexo I, art. 83 ; Anexo V, art. 9).',
   'app.doc.chain.formed.help.split':
-    'Choisissez ci-dessous, sous « Ce qu’il concerne », le lot dont il est une fraction. Une fraction garde en général l’identifiant de ce lot avec un suffixe, comme -A ou -B (en Argentine : Res. ARICCAME 69/2026, Anexo V art. 8).',
+    'Choisissez ci-dessous, sous « Ce qu’il concerne », le lot dont il est une fraction. Une fraction garde en général l’identifiant de ce lot avec un suffixe, comme -A ou -B (en Argentine : Res. ARICCAME 69/2026, Anexo I, art. 82 ; Anexo V, art. 8).',
   'app.doc.chain.formed.sealedCombined': 'Scellé dans les notes ainsi : regroupé à partir des lots {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Scellé dans les notes ainsi : fraction du lot {lot}.',
   'app.doc.chain.formed.useId': 'Utiliser {id} comme identifiant de ce lot',

@@ -238,10 +238,10 @@ Status: built with unit tests and a browser test against the stand-in registry. 
 veilcore.org until the next deploy, and not run on the main network.
 
 Argentina's hemp rules let a licensee combine lots only if each lot of origin stays traceable
-and the new lot gets an ID of its own (ARICCAME Res. 69/2026, Anexo I art. 83; Anexo V art. 9:
-the documents keep the reference to every lot of origin). A part of a split lot keeps a clear
-reference to the lot it came from, usually its ID with a suffix such as `-A` or `-B` (Anexo V
-art. 8). "About" already takes up to 20 records, other lots included, so the link was possible;
+and the new lot gets an ID of its own (ARICCAME Res. 69/2026, Anexo I, art. 83; Anexo V, art. 9:
+the documents keep the reference to every lot of origin). Splitting a lot must not lose the lot of
+origin's identification (Anexo I, art. 82), and a part keeps a clear reference to the lot it came
+from, usually its ID with a suffix such as `-A` or `-B` (Anexo V, art. 8). "About" already takes up to 20 records, other lots included, so the link was possible;
 nothing said what the link meant.
 
 The harvest lot form's fold (now named "Harvest date, product form, license number, combined or
@@ -255,8 +255,12 @@ in from the picks, never typed: `Combined from lots: <ID>, <ID>` (up to 2,000 ch
 lots fit) or `Split from lot: <ID>`. So a check page shows them even when a link to a lot can't be
 followed (a lot kept on the holder's device only). They show on the record's page, a check page,
 the pack and the lot sheet (item 12.7). The lot sheet lists the lots of origin with their own
-check links and follows them up to their grow batches for the planting lines. A record sealed
-before reads as it did. An app from before this change shows the block as the holder's notes.
+check links and walks up through them, and through the lots they came from in turn, to their grow
+batches for the planting lines (Anexo V, art. 7), so a part split from a combined lot still has
+them. It goes at most 10 lots up and reads each lot once, so a loop of links stops. Only the
+holder's own current lots are offered and sealed as lots of origin: a lot replaced by a
+correction, received from someone else or kept as a copy is not. A record sealed before reads as
+it did. An app from before this change shows the block as the holder's notes.
 
 Like every line here, this is the holder's own statement about how the lot was formed, with a
 date. VeilCore doesn't check the weights add up or that the material was the same.

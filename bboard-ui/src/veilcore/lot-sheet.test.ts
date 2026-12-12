@@ -16,6 +16,7 @@ import { DISCARD_SCHEMA, DISCARD_SCHEMA_ID } from './discard';
 import { latestVersionOf } from './latest-version';
 import {
   discardCountMissing,
+  MAX_LOT_DEPTH,
   lotNumbersOf,
   lotSheetOf,
   plantsDiscardedOf,
@@ -193,6 +194,43 @@ describe('a lot split from another, or combined from several (Anexo V arts. 8, 9
     expect(
       new Map(sheetLines(c, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
     ).toEqual(['L-NEW', `Integrado a partir de los lotes ${lot.id}, ${part.id} (Anexo V, art. 9)`]);
+  });
+
+  it('lot → combined → part: walks up through the earlier lots to every grow batch (Anexo V, art. 7)', () => {
+    const batch2 = chain(
+      'B-2',
+      'grow-batch',
+      chainDetailNotes('grow-batch', { planted: '2026-06-15' }, ''),
+      ['P-1'],
+      [],
+    );
+    const lot2 = chain('L-2', 'harvest-lot', '', ['B-2'], []);
+    const combined = chain(
+      'L-C',
+      'harvest-lot',
+      chainDetailNotes('harvest-lot', { combinedFrom: `${lot.id}, L-2` }, ''),
+      [lot.id, 'L-2'],
+      [],
+    );
+    const part = chain('L-C-A', 'harvest-lot', chainDetailNotes('harvest-lot', { splitFrom: 'L-C' }, ''), ['L-C'], []);
+    const s = lotSheetOf(part, [...held, batch2, lot2, combined, part])!;
+    expect(s.originLots.map((r) => r.id)).toEqual(['L-C']);
+    expect(s.batches.map((b) => b.record.id)).toEqual(['B-1', 'B-2']);
+    expect(
+      new Map(sheetLines(s, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(12),
+    ).toEqual(['Lote de cultivo B-1: 01/06/2026', 'Lote de cultivo B-2: 15/06/2026']);
+  });
+
+  it('a loop of lots, or a chain past the limit, stops', () => {
+    const a = chain('L-A', 'harvest-lot', '', ['L-B'], []);
+    const b = chain('L-B', 'harvest-lot', '', ['L-A', 'B-1'], []);
+    expect(lotSheetOf(a, [...held, a, b])!.batches.map((x) => x.record.id)).toEqual(['B-1']);
+    // A chain longer than MAX_LOT_DEPTH: the batch at its far end is not reached.
+    const long = Array.from({ length: MAX_LOT_DEPTH + 2 }, (_, i) =>
+      chain(`L-${i}`, 'harvest-lot', '', [i === MAX_LOT_DEPTH + 1 ? 'B-1' : `L-${i + 1}`], []),
+    );
+    expect(lotSheetOf(long[0], [...held, ...long])!.batches).toEqual([]);
+    expect(lotSheetOf(long[1], [...held, ...long])!.batches.map((x) => x.record.id)).toEqual(['B-1']);
   });
 });
 

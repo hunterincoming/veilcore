@@ -318,7 +318,7 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Combined from lots: {lots}',
   'app.pack.doc.splitFrom': 'Split from lot: {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots} (Anexo V art. 9)',
-  'app.lotsheet.doc.splitFrom': 'A part of lot {lot} (Anexo V art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots} (Anexo V, art. 9)',
+  'app.lotsheet.doc.splitFrom': 'A part of lot {lot} (Anexo V, art. 8)',
   'app.lotsheet.role.origin-lot': 'Lot of origin',
 };

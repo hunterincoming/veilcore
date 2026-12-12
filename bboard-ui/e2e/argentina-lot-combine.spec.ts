@@ -1,5 +1,5 @@
 // Harvest lots combined from other lots, and a part of a split lot, the way an Argentine hemp
-// licensee records them (ARICCAME Res. 69/2026 Anexo I art. 83; Anexo V arts. 8 and 9), in
+// licensee records them (ARICCAME Res. 69/2026, Anexo I, arts. 82 and 83; Anexo V, arts. 8 and 9), in
 // Spanish on a phone, against the stand-in registry (docs/document-chain.md, "Combined and split
 // lots"):
 //   - the choice is under the lot form's fold, which names it; with too few lots of origin picked

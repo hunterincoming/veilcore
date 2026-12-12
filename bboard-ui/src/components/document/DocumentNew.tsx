@@ -57,7 +57,7 @@ import {
   kindFromQuery,
   type DocumentKind,
 } from '../../veilcore/document-kind';
-import { formedValue, lotIdUsedBy, originLotsOf, splitIdFor, type LotFormed } from '../../veilcore/lot-id';
+import { formedValue, isOwnLot, lotIdUsedBy, originLotsOf, splitIdFor, type LotFormed } from '../../veilcore/lot-id';
 import { batchSheetFile, batchSheetText, chainNotes } from '../../veilcore/document-chain';
 import {
   CHAIN_DETAIL_MAX,
@@ -156,7 +156,7 @@ export const DocumentNew: React.FC = () => {
   const [materialLot, setMaterialLot] = useState('');
   // The license a batch or lot is grown under (chain-details.ts): Res. ARICCAME 69/2026 Anexo V arts. 6, 12.
   const [license, setLicense] = useState('');
-  // A harvest lot combined from other lots or split from one (lot-id.ts): Anexo I art. 83, Anexo V arts. 8, 9.
+  // A harvest lot combined from other lots or split from one (lot-id.ts): Anexo I, arts. 82 and 83; Anexo V, arts. 8 and 9.
   const [formed, setFormed] = useState<LotFormed>('');
   // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (Res. 69/2026 Anexo I art. 53).
   const [transferFor, setTransferFor] = useState<{ readonly id: string; readonly lotId: string }>();
@@ -258,8 +258,14 @@ export const DocumentNew: React.FC = () => {
   // What it can be about: the holder's records, another document among them (a harvest lot is
   // about its grow batch: docs/document-chain.md), never a record that dates a lab report. A new
   // record has no id yet, so it can't be picked for itself (and seal-record.ts refuses that).
+  // A combined or split lot's lots of origin are the holder's own (lot-id.ts isOwnLot): a lot
+  // received from someone else, or a copy, is not offered then.
   const aboutOptions = records.filter(
-    (r) => (DOCUMENT_CHAIN_ENABLED || !isDocument(r)) && !isLabReportRecord(r) && !r.supersededBy,
+    (r) =>
+      (DOCUMENT_CHAIN_ENABLED || !isDocument(r)) &&
+      !isLabReportRecord(r) &&
+      !r.supersededBy &&
+      !(kind === 'harvest-lot' && formed && documentKindOf(r) === 'harvest-lot' && !isOwnLot(r)),
   );
   // A record kept on this device only can be picked only for a record that is kept here too:
   // what a record is about is sealed into its locked copy, which an ordinary record sends

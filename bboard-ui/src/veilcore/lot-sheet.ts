@@ -7,7 +7,7 @@
 // Everything on it is what the holder recorded, read from the records this browser holds:
 //   12.6  license number   the lot's own line (chain-details.ts), else its grow batch's
 //   12.7  lot ID           the lot's reference, and the lots it was combined or split from
-//                          (Anexo V arts. 8, 9; Anexo I art. 83)
+//                          (Anexo V, arts. 8, 9; Anexo I, arts. 82, 83)
 //   12.8  establishment    the "Site" line the form writes at the start of the notes
 //   12.10 variety          the lot's "Variety" line, else its grow batch's, else the name of the
 //                          genetics record the batch is about
@@ -122,6 +122,9 @@ export type LotSheet = {
   readonly variety?: { readonly value: string; readonly from: 'lot' | 'batch' | 'source' };
 };
 
+/** How many lots up a chain of combined and split lots the sheet looks for grow batches: well past any real chain. */
+export const MAX_LOT_DEPTH = 10;
+
 /** The types a document about the lot is listed under as a movement (12.19). */
 export const MOVEMENT_TYPES: readonly string[] = ['transport', 'invoice'];
 
@@ -159,14 +162,28 @@ export const lotSheetOf = (lot: StrainRecord, records: readonly StrainRecord[]):
     const b = latest(id);
     if (!b) missing.set(id, nameIn(lot, id));
     else if (documentKindOf(b) === 'grow-batch' && !batches.includes(b)) batches.push(b);
-    else if (documentKindOf(b) === 'harvest-lot' && !originLots.includes(b)) originLots.push(b);
+    else if (documentKindOf(b) === 'harvest-lot' && b.id !== now(lot).id && !originLots.includes(b)) originLots.push(b);
   }
-  // A combined or split lot: the grow batches its lots of origin came from (one step up, Anexo V art. 7).
-  for (const o of originLots)
-    for (const id of aboutIdsOf(o)) {
-      const b = latest(id);
-      if (b && documentKindOf(b) === 'grow-batch' && !batches.includes(b)) batches.push(b);
-    }
+  // A combined or split lot: walk up through its lots of origin, and theirs, to the grow batches
+  // they came from (Anexo V, art. 7: a lot's origin can be rebuilt), so a part split from a
+  // combined lot still has its planting lines. At most MAX_LOT_DEPTH lots up, each lot once, so a
+  // loop of links stops.
+  const visited = new Set([now(lot).id, ...originLots.map((o) => o.id)]);
+  let level: StrainRecord[] = originLots;
+  for (let depth = 0; depth < MAX_LOT_DEPTH && level.length; depth++) {
+    const next: StrainRecord[] = [];
+    for (const o of level)
+      for (const id of aboutIdsOf(o)) {
+        const r = latest(id);
+        if (!r) continue;
+        if (documentKindOf(r) === 'grow-batch' && !batches.includes(r)) batches.push(r);
+        else if (documentKindOf(r) === 'harvest-lot' && !visited.has(r.id)) {
+          visited.add(r.id);
+          next.push(r);
+        }
+      }
+    level = next;
+  }
   const sources = new Map<string, StrainRecord>();
   for (const b of batches)
     for (const id of aboutIdsOf(b)) {

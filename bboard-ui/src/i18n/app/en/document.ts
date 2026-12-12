@@ -457,16 +457,16 @@ export const document = {
   'app.doc.copy.delete':
     'This is your copy of a result the lab keeps: deleting it removes your copy only. The lab’s record and its date stay.',
   'app.doc.copy.made': '“{name}” is kept as a copy of {lab}’s result: it can’t be dated for you.',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I art. 83, Anexo V arts. 8, 9.
+  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
   'app.doc.chain.f.formed': 'Combined or split',
   'app.doc.chain.formed.none': 'Neither: straight from a harvest',
   'app.doc.chain.formed.combined': 'Combined from other lots',
   'app.doc.chain.formed.split': 'A part of a split lot',
   'app.doc.chain.formed.help.none': 'Only for a lot made by combining lots, or a part of a lot that was split.',
   'app.doc.chain.formed.help.combined':
-    'Pick every lot it was combined from under “What it’s about” below, and give this lot an ID of its own. In Argentina, lots may be combined only if each lot of origin stays traceable and the new lot has its own ID (Res. ARICCAME 69/2026, Anexo I art. 83; Anexo V art. 9).',
+    'Pick every lot it was combined from under “What it’s about” below, and give this lot an ID of its own. In Argentina, lots may be combined only if each lot of origin stays traceable and the new lot has its own ID (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9).',
   'app.doc.chain.formed.help.split':
-    'Pick the lot it was split from under “What it’s about” below. A part usually keeps that lot’s ID with a suffix, like -A or -B (in Argentina: Res. ARICCAME 69/2026, Anexo V art. 8).',
+    'Pick the lot it was split from under “What it’s about” below. A part usually keeps that lot’s ID with a suffix, like -A or -B (in Argentina: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8).',
   'app.doc.chain.formed.sealedCombined': 'Sealed in the notes as: Combined from lots {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Sealed in the notes as: Split from lot {lot}.',
   'app.doc.chain.formed.useId': 'Use {id} as this lot’s ID',

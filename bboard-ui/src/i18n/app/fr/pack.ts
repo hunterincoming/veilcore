@@ -319,7 +319,7 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Regroupé à partir des lots : {lots}',
   'app.pack.doc.splitFrom': 'Fraction du lot : {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Regroupé à partir des lots {lots} (Anexo V art. 9)',
-  'app.lotsheet.doc.splitFrom': 'Fraction du lot {lot} (Anexo V art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Regroupé à partir des lots {lots} (Anexo V, art. 9)',
+  'app.lotsheet.doc.splitFrom': 'Fraction du lot {lot} (Anexo V, art. 8)',
   'app.lotsheet.role.origin-lot': 'Lot d’origine',
 } satisfies Partial<AppTranslation>;

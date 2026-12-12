@@ -216,7 +216,8 @@ describe('the license number a batch or lot is grown under', () => {
   });
 });
 
-// Res. ARICCAME 69/2026 Anexo I art. 83; Anexo V arts. 8 (split, -A/-B) and 9 (combined, new ID).
+// Res. ARICCAME 69/2026, Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 (split, -A/-B)
+// and 9 (combined, new ID).
 describe('a lot combined from other lots, or split from one', () => {
   it('sealed last, read back; a long list of lots is kept whole', () => {
     const many = Array.from({ length: 20 }, (_, i) => `LCH-000123-2026-${String(i).padStart(4, '0')}`).join(', ');

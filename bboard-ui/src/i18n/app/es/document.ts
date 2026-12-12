@@ -460,7 +460,7 @@ export const document = {
   'app.doc.copy.delete':
     'Esta es su copia de un resultado que guarda el laboratorio: al eliminarla solo se quita su copia. El registro del laboratorio y su fecha se mantienen.',
   'app.doc.copy.made': '«{name}» se guarda como copia del resultado de {lab}: no se puede fechar para usted.',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I art. 83, Anexo V arts. 8, 9.
+  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
   'app.doc.chain.f.formed': 'Integración o fraccionamiento',
   'app.doc.chain.formed.none': 'Ninguno: sale directo de una cosecha',
   'app.doc.chain.formed.combined': 'Integrado a partir de otros lotes',
@@ -470,7 +470,7 @@ export const document = {
   'app.doc.chain.formed.help.combined':
     'Elija en «Sobre qué es», más abajo, cada lote que se integró, y dé a este lote su propio identificador. La integración de lotes solo puede hacerse si se preserva la trazabilidad de los lotes de origen y el lote resultante tiene un identificador único (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9).',
   'app.doc.chain.formed.help.split':
-    'Elija en «Sobre qué es», más abajo, el lote del que es fracción. Una fracción suele conservar el identificador de ese lote con un sufijo, como -A o -B (Res. ARICCAME 69/2026, Anexo V, art. 8).',
+    'Elija en «Sobre qué es», más abajo, el lote del que es fracción. Una fracción suele conservar el identificador de ese lote con un sufijo, como -A o -B (Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8).',
   'app.doc.chain.formed.sealedCombined': 'Se sella en las notas como: integrado a partir de los lotes {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Se sella en las notas como: fracción del lote {lot}.',
   'app.doc.chain.formed.useId': 'Usar {id} como identificador de este lote',
