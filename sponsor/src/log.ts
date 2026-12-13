@@ -19,17 +19,28 @@ export const log = (level: Level, msg: string, extra: Record<string, unknown> = 
  */
 type Writable = { write: (...a: never[]) => boolean };
 
+/**
+ * Text with each secret (8 characters or more) replaced by [redacted], plain or URL-encoded.
+ * The longest first, so a whole address goes before a part of it. The same scrub as the
+ * process output, for what goes out another way (an HTTP answer: server.ts).
+ */
+export const scrubber = (secrets: readonly string[]): ((text: string) => string) => {
+  const list = [...new Set(secrets.filter((x) => x.length >= 8))].sort((a, b) => b.length - a.length);
+  return (text) => {
+    for (const x of list) text = text.split(x).join('[redacted]').split(encodeURIComponent(x)).join('[redacted]');
+    return text;
+  };
+};
+
 export const scrubOutput = (
   secrets: readonly string[],
   streams: readonly Writable[] = [process.stdout, process.stderr],
 ): void => {
-  const list = secrets.filter((x) => x.length >= 8);
-  if (list.length === 0) return;
+  if (!secrets.some((x) => x.length >= 8)) return;
+  const scrub = scrubber(secrets);
   const clean = (chunk: unknown): unknown => {
     if (typeof chunk !== 'string' && !(chunk instanceof Uint8Array)) return chunk;
-    let text = typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
-    for (const x of list) text = text.split(x).join('[redacted]').split(encodeURIComponent(x)).join('[redacted]');
-    return text;
+    return scrub(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
   };
   for (const stream of streams) {
     const write = stream.write.bind(stream) as (...a: unknown[]) => boolean;

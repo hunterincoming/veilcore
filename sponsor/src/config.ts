@@ -109,10 +109,75 @@ const valueForms = (raw: string): string[] => {
 };
 
 /**
- * What must stay out of the logs when an endpoint address carries its own key: query values,
- * a user name or password, and any path part that looks like a key, each in every form it
- * can be printed in (valueForms). The wallet SDK prints its node address on every reconnect
- * (log.ts scrubOutput, which drops anything under 8 characters).
+ * Host-name labels that are plainly not a key: the words providers use for these services.
+ * A label made only of these, joined by "-" (midnight-mainnet), or a version (v4), is one.
+ */
+const PLAIN_HOST_WORDS = new Set([
+  "rpc",
+  "node",
+  "indexer",
+  "api",
+  "ws",
+  "wss",
+  "graphql",
+  "www",
+  "mainnet",
+  "preprod",
+  "preview",
+  "midnight",
+]);
+const plainLabel = (label: string): boolean =>
+  label
+    .split("-")
+    .every((w) => PLAIN_HOST_WORDS.has(w) || /^v\d{1,2}$/.test(w));
+
+/**
+ * Two-label public suffixes (example.co.uk): with one of these, the registrable domain is the
+ * last three labels, not two. A suffix missing from this list only means one more label is
+ * treated as a possible key, which hides more of the host in the logs, never less.
+ */
+const TWO_LABEL_SUFFIXES = new Set([
+  "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk",
+  "com.au", "net.au", "org.au",
+  "co.jp", "ne.jp", "or.jp",
+  "co.nz", "co.za", "co.in", "co.kr",
+  "com.br", "com.ar", "com.mx", "com.cn", "com.tw", "com.sg",
+]);
+
+/**
+ * The parts of a host name that could be a key, each as the host from that label on
+ * (`<key>.provider.example`), and the label alone. The rule:
+ *  - an IP address has none (no label of an IP is a key);
+ *  - the registrable domain (provider.example, or provider.co.uk) is not a key, nor is the
+ *    public suffix inside it;
+ *  - every other label is a possible key, unless it is a plain word (PLAIN_HOST_WORDS).
+ * A key of any length is covered: the host from its label on includes the registrable
+ * domain, so it is long enough for the scrub (log.ts drops anything under 8 characters).
+ * Exported for tests.
+ */
+export const hostSecrets = (hostname: string): string[] => {
+  const host = hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (host === "" || host.includes(":") || /^[\d.]+$/.test(host)) return [];
+  const labels = host.split(".");
+  const lower = labels.map((l) => l.toLowerCase());
+  const registrable = TWO_LABEL_SUFFIXES.has(lower.slice(-2).join(".")) ? 3 : 2;
+  const out: string[] = [];
+  for (let i = 0; i < labels.length - registrable; i++) {
+    if (plainLabel(lower[i])) continue;
+    for (const form of new Set([labels.slice(i).join("."), lower.slice(i).join(".")])) out.push(form);
+    for (const form of new Set([labels[i], lower[i]])) out.push(form);
+  }
+  return out;
+};
+
+/**
+ * What must stay out of the logs when an endpoint address carries its own key: every query
+ * value, the user name and password, the part after "#", any path part that looks like a key,
+ * and any host-name label that could be one (hostSecrets), each in every form it can be
+ * printed in (valueForms). The wallet SDK prints its node address on every reconnect
+ * (log.ts scrubOutput, which drops anything under 8 characters). A part shorter than that
+ * is still kept out wherever it is printed with what surrounds it: as name=value, as
+ * user:password@host, and as the whole address.
  */
 export const endpointSecrets = (urls: readonly string[]): string[] => {
   const out = new Set<string>();
@@ -123,21 +188,47 @@ export const endpointSecrets = (urls: readonly string[]): string[] => {
     } catch {
       continue;
     }
+    // The address as written: URL lower-cases the host and re-encodes some characters.
+    const authority = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(u)?.[1] ?? "";
+    const at = authority.lastIndexOf("@");
+    const rawUserinfo = at >= 0 ? authority.slice(0, at) : "";
+    const rawHostPort = at >= 0 ? authority.slice(at + 1) : authority;
+    const rawHost = rawHostPort.replace(/:\d*$/, "");
+    const hashAt = u.indexOf("#");
+    const rawFragment = hashAt >= 0 ? u.slice(hashAt + 1) : "";
     // The query as written, not as URLSearchParams decodes it ("+" would become a space).
+    // A bare entry with no "=" is all value.
     const rawQuery = url.search
       .replace(/^\?/, "")
       .split("&")
-      .map((kv) => kv.slice(kv.indexOf("=") + 1))
-      .filter((v) => v !== "");
+      .filter((kv) => kv.slice(kv.indexOf("=") + 1) !== "");
+    const userinfoParts = rawUserinfo === "" ? [] : rawUserinfo.split(":");
     const parts = [
-      ...rawQuery,
+      ...rawQuery.map((kv) => kv.slice(kv.indexOf("=") + 1)),
+      ...userinfoParts,
       url.username,
       url.password,
+      rawFragment,
+      url.hash.replace(/^#/, ""),
       ...url.pathname.split("/").filter(looksLikeKey),
-    ];
+    ].filter((p) => p !== "");
     for (const p of parts) for (const v of valueForms(p)) if (v.length >= 8) out.add(v);
+    const hosts = [...hostSecrets(rawHost), ...hostSecrets(url.hostname)];
+    for (const h of hosts) if (h.length >= 8) out.add(h);
+    // A part too short to scrub alone, in the text around it.
+    const short = parts.filter((p) => p.length < 8);
+    if (short.length > 0) {
+      for (const kv of rawQuery) if (kv.slice(kv.indexOf("=") + 1).length < 8) out.add(kv);
+      if (rawUserinfo !== "") {
+        out.add(`${rawUserinfo}@${rawHostPort}`);
+        out.add(`${rawUserinfo}@${url.host}`);
+      }
+      if (rawFragment !== "") out.add(`#${rawFragment}`);
+      out.add(u);
+      out.add(url.href);
+    }
   }
-  return [...out];
+  return [...out].filter((v) => v.length >= 8);
 };
 
 /**

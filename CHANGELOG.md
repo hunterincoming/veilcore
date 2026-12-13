@@ -17,6 +17,16 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- The fee sponsor and its indexer relay keep a key out of their logs, errors and
+  `/sponsor/status` when a provider puts it in the host name of an endpoint address
+  (`https://<key>.provider.example`). Every label of the host is treated as a possible key,
+  except the registrable domain (`provider.example`, or `provider.co.uk`) and plain words such
+  as `rpc`, `indexer`, `api`, `ws`, `mainnet`, `preprod` and `midnight`; an IP address has none.
+  A key of any length is covered, a short one too. The user name (not only the password) and
+  anything after a "#" are now covered as well. The read-only relay also scrubs a key in
+  addresses of its own (`INDEXER_URL`, `INDEXER_WS_URL`) from its logs; before, it scrubbed only
+  Blockfrost project ids. Nothing else changes: the sponsor sends and answers exactly as
+  before, only what is hidden in its output is wider. Needs a sponsor redeploy to take effect.
 - An evidence bundle's `proof/check-on-midnight.mjs` now asks any Midnight indexer you choose,
   by its address: it asks for the address with a hidden question, or reads
   `MIDNIGHT_INDEXER_URL`. It used to ask only Blockfrost, with a Blockfrost project id; that

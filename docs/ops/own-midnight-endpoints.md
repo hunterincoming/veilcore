@@ -335,7 +335,7 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
 | 7 | Only if the bridge is chosen: a machine kit with the set-up files for the Cardano node, db-sync, the Midnight archive node, the indexer, the TLS proxy and the monitors, versions pinned | New folder | Not started. Waits for the maintainer's merge. |
 | 8 | A local test that runs the sponsor and relay against a real standalone indexer on a local chain, to prove the settings path end to end | `sponsor/` | Not started. Waits for the maintainer's merge. |
-| 9 | The known gap in part 8: scrub a key carried in a host name | `sponsor/` | Not started. Waits for the maintainer's merge. |
+| 9 | The known gap in part 8: scrub a key carried in a host name | `sponsor/` | In review: a pull request opened 13 Dec 2026. Waits for the maintainer's merge and a sponsor redeploy. |
 | 10 | Cardano lookup: a base-address setting. Low priority: nothing live uses it. | `sponsor/` | Not started. Waits for the maintainer's merge. |
 | 11 | After the switch: the second indexer in `deployments/*.json`, and the ops pages that name Blockfrost | `deployments/`, `docs/ops/` | After the switch |
 
@@ -409,14 +409,23 @@ indexer anywhere that works without a key.
   is enough; no cloud account role is needed. Whether an agent session can open an SSH
   connection at all is not tested.
 
-## 8. A known gap, for later
+## 8. A known gap: a key in the host name (fix in review)
 
 `endpointSecrets` in `sponsor/src/config.ts` keeps a key out of the logs when it is a query
-value, a user name or password, or a path part that looks like a key. **It does not scrub a
-key carried in a host name** (`https://<key>.example.org`). A provider that puts the key
-there would have it printed whenever the wallet SDK prints its node address, and it would
-also have to be typed into `MAINNET_ENDPOINT_HOSTS`. Until that is fixed (step 9 above, in
-`sponsor/`, so not in this change): use a key in the query or the path, and do not use a
+value, a user name or password, or a path part that looks like a key. On `main` today **it
+does not scrub a key carried in a host name** (`https://<key>.example.org`). A provider that
+puts the key there would have it printed whenever the wallet SDK prints its node address.
+
+The fix is in review (step 9 above). Once it is merged and the sponsor is redeployed, every
+label of an endpoint's host name counts as a possible key, except the registrable domain
+(`example.org`, or `example.co.uk`) and plain words such as `rpc`, `indexer`, `api`, `ws`,
+`mainnet`, `preprod` and `midnight`. That is scrubbed from the sponsor's and the relay's logs,
+errors and `/sponsor/status`, whatever the key's length. It also covers the user name and
+anything after a "#".
+
+Two things stay true after the fix. A key-in-host address still has to be typed into
+`MAINNET_ENDPOINT_HOSTS`, which is a setting like the address itself: keep it as private.
+And until the fix is deployed: use a key in the query or the path, and do not use a
 key-in-host address with the sponsor or the relay.
 
 ## 9. The question for Midnight
