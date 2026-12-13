@@ -32,12 +32,26 @@ export const scrubber = (secrets: readonly string[]): ((text: string) => string)
   };
 };
 
+// Everything scrubOutput has been given, as one list: one pass, longest first, so a whole
+// address is matched before any part of it.
+const processSecrets: string[] = [];
+let processScrub: (text: string) => string = (text) => text;
+
+/**
+ * Text scrubbed of what scrubOutput was given, for code that cuts text short before it is
+ * written (error-chain.ts describeError, ws-diagnostics.ts close reasons): scrubbed first, a
+ * key at the cut can't be left half-written where the output scrub no longer sees it.
+ */
+export const scrubText = (text: string): string => processScrub(text);
+
 export const scrubOutput = (
   secrets: readonly string[],
   streams: readonly Writable[] = [process.stdout, process.stderr],
 ): void => {
   if (!secrets.some((x) => x.length >= 8)) return;
   const scrub = scrubber(secrets);
+  processSecrets.push(...secrets);
+  processScrub = scrubber(processSecrets);
   const clean = (chunk: unknown): unknown => {
     if (typeof chunk !== 'string' && !(chunk instanceof Uint8Array)) return chunk;
     return scrub(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));

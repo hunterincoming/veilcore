@@ -7,7 +7,8 @@ import type { AddressInfo } from "node:net";
 import { endpointLogSecrets, endpointSecrets, hostSecrets, loadConfig, MAINNET_CONTRACT } from "./config.js";
 import { scrubOutput, scrubber } from "./log.js";
 import { describeError, messageOf } from "./error-chain.js";
-import { safeUrl } from "./ws-diagnostics.js";
+import { diagnosingWebSocket, safeUrl } from "./ws-diagnostics.js";
+import { inspect } from "node:util";
 import { startServer } from "./server.js";
 import { createIndexerRelay, loadReadRelayConfig, safeErrors, SAFE_ERROR_MESSAGE, upstreamLeaks } from "./indexer-relay.js";
 import { endpointsStatus } from "./endpoint-check.js";
@@ -127,11 +128,11 @@ describe("which host-name labels can be a key", () => {
       "FakeKey0Mid",
       "fakekey0mid",
     ]);
-    // Short: the host from the label on is long enough to scrub; the label alone is not used.
-    expect(hostSecrets("fk6abc.provider.example")).toEqual(["fk6abc.provider.example", "fk6abc"]);
+    // Short: the host from the label on is long enough to scrub; the label alone is not listed.
+    expect(hostSecrets("fk6abc.provider.example")).toEqual(["fk6abc.provider.example"]);
     // A two-label public suffix keeps its registrable name.
     expect(hostSecrets("rpc.provider.co.uk")).toEqual([]);
-    expect(hostSecrets("fk6abc.provider.co.uk")).toEqual(["fk6abc.provider.co.uk", "fk6abc"]);
+    expect(hostSecrets("fk6abc.provider.co.uk")).toEqual(["fk6abc.provider.co.uk"]);
   });
 
   it("none for plain words, Blockfrost's and Midnight's hosts, an IP, or a bare domain", () => {
@@ -150,8 +151,34 @@ describe("which host-name labels can be a key", () => {
       expect(hostSecrets(host)).toEqual([]);
   });
 
-  it("a label that is not a plain word is a key, even one that reads like a place", () => {
-    expect(hostSecrets("eu-west.rpc.provider.example")).toContain("eu-west.rpc.provider.example");
+  it("a label that is not only plain words is a possible key, hidden with its host", () => {
+    expect(hostSecrets("xyzzy-west.rpc.provider.example")).toEqual(["xyzzy-west.rpc.provider.example"]);
+    // Regions, infrastructure words and small numbers are plain.
+    for (const host of ["us-east-1.rpc.provider.example", "eu-west.endpoints.provider.example", "node-1.gateway.provider.example"])
+      expect(hostSecrets(host)).toEqual([]);
+  });
+
+  it("each part of a hyphen-joined label that looks like a key is listed on its own", () => {
+    expect(hostSecrets("indexer-abc123xyz.provider.example")).toEqual([
+      "indexer-abc123xyz.provider.example",
+      "indexer-abc123xyz",
+      "abc123xyz",
+    ]);
+    expect(hostSecrets("rpc-0a1b2c3d4e5f.provider.example")).toContain("0a1b2c3d4e5f");
+    expect(hostSecrets("Rpc-FakeKey0Hy.provider.example")).toEqual(
+      expect.arrayContaining(["Rpc-FakeKey0Hy.provider.example", "rpc-fakekey0hy.provider.example", "FakeKey0Hy", "fakekey0hy"]),
+    );
+  });
+
+  it("a name the sponsor's answers use is never listed on its own, whatever a host is called", () => {
+    const s = endpointSecrets([
+      "https://contractAddress.endpoints.provider.example/api/v4/graphql",
+      "wss://settings-claimsCircuits.provider.example/",
+    ]);
+    for (const name of ["contractAddress", "contractaddress", "endpoints", "settings", "claimsCircuits", "claimscircuits"])
+      expect(s).not.toContain(name);
+    // Still hidden as part of the host.
+    expect(s).toContain("contractAddress.endpoints.provider.example");
   });
 });
 
@@ -265,6 +292,8 @@ describe("the indexer relay on addresses with the key in the host name", () => {
     const loaded = loadReadRelayConfig(ENV);
     if (!loaded.ok) throw new Error(loaded.problems.join(" "));
     const { indexer, indexerWS, secrets } = loaded.config;
+    // As relay-main.ts does: the scrub is in place before anything is printed.
+    scrubOutput(secrets, []);
     expectNoKey(scrubbedLines(secrets, [indexer, indexerWS].flatMap(printings)), KEYS);
   });
 
@@ -328,5 +357,122 @@ describe("the indexer relay on addresses with the key in the host name", () => {
     }
     expect(answers[1]).toContain(SAFE_ERROR_MESSAGE);
     expectNoKey(answers.join(" "), KEYS);
+  });
+});
+
+describe("a key in part of a hyphen-joined label", () => {
+  for (const [u, key] of [
+    ["https://indexer-abc123xyz.provider.example/api/v4/graphql", "abc123xyz"],
+    ["wss://rpc-0a1b2c3d4e5f.provider.example/", "0a1b2c3d4e5f"],
+  ] as const)
+    it(`stays out when printed alone, percent-encoded, or down a cause chain (${key})`, () => {
+      const host = new URL(u).hostname;
+      const e = new Error(`fetch failed ${u}`, {
+        cause: new Error(`connect ${host}`, { cause: new Error(`Invalid API key: ${key}`) }),
+      });
+      const text = scrubbedLines(endpointSecrets([u]), [
+        `provider says: key ${key} is rate limited`,
+        JSON.stringify({ error: `Invalid API key: ${key}` }),
+        `pct ${encodeURIComponent(u)} ${encodeURIComponent(key)}`,
+        describeError(e),
+        messageOf(e.cause),
+        inspect(e),
+        ...printings(u),
+      ]);
+      expectNoKey(text, [key]);
+    });
+});
+
+describe("addresses written oddly, as URL still reads them", () => {
+  for (const [u, key] of [
+    ["wss:FakeKEY0NoSl4.provider.example/", "FakeKEY0NoSl4"],
+    ["https:\\\\FakeKEY0Bsl5.provider.example\\x", "FakeKEY0Bsl5"],
+  ] as const)
+    it(`${u}: the label as written and lower-cased`, () => {
+      const s = endpointSecrets([u]);
+      expect(s).toContain(key);
+      expect(s).toContain(key.toLowerCase());
+      expectNoKey(scrubbedLines(s, [u, new URL(u).href, `bad key ${key}`]), [key]);
+    });
+});
+
+describe("text cut short is scrubbed before the cut", () => {
+  const KEY = "fakekey0cut12345.provider.example";
+  const u = `wss://${KEY}/`;
+  it("describeError: a key at character 500 is not left half-written", () => {
+    scrubbedLines(endpointSecrets([u]), []);
+    for (let pad = 480; pad <= 500; pad++) {
+      const line = describeError(new Error(`${"x".repeat(pad)} ${u} and more after it`));
+      expect(line.length).toBeLessThanOrEqual(500);
+      expect(line).not.toContain("fakekey0c");
+    }
+  });
+
+  it("a websocket close reason: scrubbed before it is cut to 200", () => {
+    scrubbedLines(endpointSecrets([u]), []);
+    const lines: string[] = [];
+    const listeners: ((e: unknown) => void)[] = [];
+    class Fake {
+      constructor(
+        public url: string | URL,
+        public p?: string | string[],
+      ) {}
+      send(): void {}
+      addEventListener(_n: string, f: (e: unknown) => void): void {
+        listeners.push(f);
+      }
+    }
+    const W = diagnosingWebSocket(Fake as never, (_level, msg, extra) => lines.push(JSON.stringify({ msg, ...extra })));
+    new (W as unknown as new (url: string) => unknown)(u);
+    for (const f of listeners) f({ code: 4401, reason: `${"y".repeat(190)} ${KEY} rejected`, wasClean: false });
+    const reasons = lines.map((l) => (JSON.parse(l) as { reason?: string }).reason ?? "").join("");
+    expect(reasons).toContain("[redact");
+    expect(reasons).not.toContain("fakekey0");
+  });
+});
+
+describe("/sponsor/status keeps every name the site and the deploy checks read", () => {
+  let server: Server | undefined;
+  afterEach(() => server?.close());
+
+  it("with hosts named after those fields configured", async () => {
+    const secrets = endpointSecrets([
+      "https://contractAddress.endpoints.provider.example/api/v4/graphql",
+      "wss://contractAddress.endpoints.provider.example/api/v4/graphql/ws",
+      "wss://synced-anchorer.settings-agreements.provider.example/",
+      "https://claimsAddress.claimsCircuits.network.provider.example/",
+    ]);
+    const status = {
+      synced: true,
+      accepting: true,
+      queueDepth: 0,
+      network: "mainnet",
+      contractAddress: MAINNET_CONTRACT,
+      endpoints: "settings",
+      agreements: true,
+      claims: true,
+      claimsCircuits: ["claim"],
+      claimsAddress: "ef".repeat(32),
+      syncStalled: false,
+      fork: { protocolVersion: 9, ledger: "v9", agree: true },
+      sealer: { enabled: true, lastOutcome: "idle", lastRunAt: "2026-12-13T00:00:00.000Z" },
+      anchorer: { enabled: true, everyMinutes: 10, lastOutcome: "idle", lastAnchoredBatch: "B-1", alert: false },
+    };
+    server = startServer(
+      {
+        sponsor: { handle: () => Promise.resolve({ status: 200, body: {} }), status: () => ({}) },
+        pow: { issue: () => ({ challenge: "c", difficulty: 1, expiresAt: 0 }) },
+        limits: { request: () => ({ ok: true }), challenge: () => 0 },
+        extraStatus: () => status,
+        scrub: scrubber(secrets),
+        allowedOrigins: ["https://veilcore.org"],
+        trustProxyHops: 0,
+        maxBodyBytes: 2_000,
+      },
+      0,
+    );
+    await new Promise((r) => (server?.listening ? r(undefined) : server?.once("listening", r)));
+    const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/sponsor/status`);
+    expect(await res.json()).toEqual(status);
   });
 });

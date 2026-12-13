@@ -19,14 +19,20 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 - The fee sponsor and its indexer relay keep a key out of their logs, errors and
   `/sponsor/status` when a provider puts it in the host name of an endpoint address
-  (`https://<key>.provider.example`). Every label of the host is treated as a possible key,
-  except the registrable domain (`provider.example`, or `provider.co.uk`) and plain words such
-  as `rpc`, `indexer`, `api`, `ws`, `mainnet`, `preprod` and `midnight`; an IP address has none.
-  A key of any length is covered, a short one too. The user name (not only the password) and
-  anything after a "#" are now covered as well. The read-only relay also scrubs a key in
-  addresses of its own (`INDEXER_URL`, `INDEXER_WS_URL`) from its logs; before, it scrubbed only
-  Blockfrost project ids. Nothing else changes: the sponsor sends and answers exactly as
-  before, only what is hidden in its output is wider. Needs a sponsor redeploy to take effect.
+  (`https://<key>.provider.example`). Every label of the host counts as a possible key, except
+  the registrable domain (`provider.example`, or `provider.co.uk`) and labels made only of plain
+  words (`rpc`, `indexer`, `api`, `ws`, `mainnet`, `midnight`, `endpoints`, `gateway`, regions
+  such as `us-east-1`, …); an IP address has none. A possible key is hidden wherever its host
+  or address is printed. It is also hidden printed on its own, as is each "-" part of it, when
+  it is 8 or more characters with a digit or mixed case (or 20 or more), and is not a name the
+  sponsor's answers use. The user name (not only the password) and anything after a "#" are
+  covered too. A part under 8 characters (a short key, or a short user name) is hidden only
+  where it is printed together with its host or address; printed alone, it can show. Use keys
+  of 16 or more characters. The sponsor's HTTP answers (`/sponsor/status`, refusals) are now
+  scrubbed with the same list as its logs, and error text is scrubbed before it is cut short.
+  The read-only relay also scrubs a key in addresses of its own (`INDEXER_URL`,
+  `INDEXER_WS_URL`) from its logs; before, it scrubbed only Blockfrost project ids. Nothing else
+  changes. Takes effect when the sponsor is redeployed.
 - An evidence bundle's `proof/check-on-midnight.mjs` now asks any Midnight indexer you choose,
   by its address: it asks for the address with a hidden question, or reads
   `MIDNIGHT_INDEXER_URL`. It used to ask only Blockfrost, with a Blockfrost project id; that

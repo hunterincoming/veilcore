@@ -109,27 +109,52 @@ const valueForms = (raw: string): string[] => {
 };
 
 /**
- * Host-name labels that are plainly not a key: the words providers use for these services.
- * A label made only of these, joined by "-" (midnight-mainnet), or a version (v4), is one.
+ * Host-name labels that are plainly not a key: the words providers use for these services,
+ * their regions and their parts. A label made only of these, joined by "-"
+ * (midnight-mainnet, us-east-1), is one; so is a version (v4) or a small number (node-1).
  */
-const PLAIN_HOST_WORDS = new Set([
-  "rpc",
-  "node",
-  "indexer",
-  "api",
-  "ws",
-  "wss",
-  "graphql",
-  "www",
-  "mainnet",
-  "preprod",
-  "preview",
-  "midnight",
-]);
-const plainLabel = (label: string): boolean =>
-  label
-    .split("-")
-    .every((w) => PLAIN_HOST_WORDS.has(w) || /^v\d{1,2}$/.test(w));
+const PLAIN_HOST_WORDS = new Set(
+  (
+    // the services
+    "rpc node nodes indexer indexers api apis ws wss http https graphql www " +
+    "mainnet preprod preview midnight network networks chain blockchain archive full " +
+    // the infrastructure around them
+    "endpoint endpoints provider providers gateway gateways proxy relay edge cdn lb " +
+    "public private service services prod production staging cluster pool dedicated shared " +
+    // regions
+    "us eu ap sa ca me af uk jp in au asia europe america east west north south central " +
+    "northeast northwest southeast southwest"
+  ).split(" "),
+);
+const plainWord = (w: string): boolean =>
+  PLAIN_HOST_WORDS.has(w) || /^v\d{1,2}$/.test(w) || /^\d{1,2}$/.test(w);
+const plainLabel = (label: string): boolean => label.split("-").every(plainWord);
+
+/**
+ * Names the sponsor's answers use, which the site, the deploy checks and outside monitors
+ * read (/sponsor/status, /sponsor/alerts, /sponsor): never scrubbed on their own, whatever
+ * a host is called. A host label equal to one is still hidden as part of its host.
+ */
+const ANSWER_FIELD_NAMES = new Set(
+  (
+    "ok synced accepting queueDepth network contractAddress endpoints settings agreements " +
+    "claims claimsCircuits claimsAddress syncStalled fuelRunwayDays fork protocolVersion ledger " +
+    "agree sealer anchorer enabled note everyMinutes lastRunAt lastOutcome lastOutcomeCode " +
+    "lastAnchoredBatch consecutiveFailures alert inFlight batchId txId stage nextTryAt " +
+    "budgetRemainingSpecks budgetDailySpecks budgetSpentTodaySpecks dustBalanceSpecks counters " +
+    "lastFeeSpecks maxFeeSpecks problems fuel-low readsOnly identifiers circuit code reason " +
+    "challenge difficulty expiresAt"
+  )
+    .split(" ")
+    .map((w) => w.toLowerCase()),
+);
+
+/** A label, or a "-" part of one, that may be scrubbed on its own: 8 or more characters with a digit or mixed case, or 20 or more. */
+const keyOnItsOwn = (p: string): boolean =>
+  p.length >= 8 &&
+  !plainWord(p.toLowerCase()) &&
+  !ANSWER_FIELD_NAMES.has(p.toLowerCase()) &&
+  (p.length >= 20 || /\d/.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p)));
 
 /**
  * Two-label public suffixes (example.co.uk): with one of these, the registrable domain is the
@@ -145,15 +170,18 @@ const TWO_LABEL_SUFFIXES = new Set([
 ]);
 
 /**
- * The parts of a host name that could be a key, each as the host from that label on
- * (`<key>.provider.example`), and the label alone. The rule:
- *  - an IP address has none (no label of an IP is a key);
+ * The parts of a host name that could be a key. The rule:
+ *  - an IP address has none;
  *  - the registrable domain (provider.example, or provider.co.uk) is not a key, nor is the
  *    public suffix inside it;
- *  - every other label is a possible key, unless it is a plain word (PLAIN_HOST_WORDS).
- * A key of any length is covered: the host from its label on includes the registrable
- * domain, so it is long enough for the scrub (log.ts drops anything under 8 characters).
- * Exported for tests.
+ *  - every other label is a possible key, unless it is made only of plain words
+ *    (PLAIN_HOST_WORDS).
+ * A possible key is listed as the host from its label on (`<key>.provider.example`, as written
+ * and lower-cased), which hides it wherever the host is printed, at any length. It is also
+ * listed on its own, with each "-" part of it that is not a plain word, when that looks like a
+ * key (keyOnItsOwn: 8 or more characters with a digit or mixed case, or 20 or more, and not a
+ * name the sponsor's answers use). So a key under 8 characters, or one of letters only under
+ * 20, is hidden only where it is printed with its host. Exported for tests.
  */
 export const hostSecrets = (hostname: string): string[] => {
   const host = hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
@@ -161,13 +189,15 @@ export const hostSecrets = (hostname: string): string[] => {
   const labels = host.split(".");
   const lower = labels.map((l) => l.toLowerCase());
   const registrable = TWO_LABEL_SUFFIXES.has(lower.slice(-2).join(".")) ? 3 : 2;
-  const out: string[] = [];
+  const out = new Set<string>();
   for (let i = 0; i < labels.length - registrable; i++) {
     if (plainLabel(lower[i])) continue;
-    for (const form of new Set([labels.slice(i).join("."), lower.slice(i).join(".")])) out.push(form);
-    for (const form of new Set([labels[i], lower[i]])) out.push(form);
+    out.add(labels.slice(i).join("."));
+    out.add(lower.slice(i).join("."));
+    const alone = [labels[i], ...labels[i].split("-")];
+    for (const p of alone) for (const f of [p, p.toLowerCase()]) if (keyOnItsOwn(f)) out.add(f);
   }
-  return out;
+  return [...out];
 };
 
 /**
@@ -189,7 +219,8 @@ export const endpointSecrets = (urls: readonly string[]): string[] => {
       continue;
     }
     // The address as written: URL lower-cases the host and re-encodes some characters.
-    const authority = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(u)?.[1] ?? "";
+    // Slashes optional and either way round, as URL reads them (wss:host/, https:\\host).
+    const authority = /^[a-z][a-z0-9+.-]*:[\\/]*([^\\/?#]*)/i.exec(u)?.[1] ?? "";
     const at = authority.lastIndexOf("@");
     const rawUserinfo = at >= 0 ? authority.slice(0, at) : "";
     const rawHostPort = at >= 0 ? authority.slice(at + 1) : authority;

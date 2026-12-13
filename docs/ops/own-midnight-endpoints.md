@@ -335,7 +335,7 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
 | 7 | Only if the bridge is chosen: a machine kit with the set-up files for the Cardano node, db-sync, the Midnight archive node, the indexer, the TLS proxy and the monitors, versions pinned | New folder | Not started. Waits for the maintainer's merge. |
 | 8 | A local test that runs the sponsor and relay against a real standalone indexer on a local chain, to prove the settings path end to end | `sponsor/` | Not started. Waits for the maintainer's merge. |
-| 9 | The known gap in part 8: scrub a key carried in a host name | `sponsor/` | In review: a pull request opened 13 Dec 2026. Waits for the maintainer's merge and a sponsor redeploy. |
+| 9 | The known gap in part 8: scrub a key carried in a host name | `sponsor/` | Fixed on main; takes effect when the sponsor is redeployed. |
 | 10 | Cardano lookup: a base-address setting. Low priority: nothing live uses it. | `sponsor/` | Not started. Waits for the maintainer's merge. |
 | 11 | After the switch: the second indexer in `deployments/*.json`, and the ops pages that name Blockfrost | `deployments/`, `docs/ops/` | After the switch |
 
@@ -409,24 +409,34 @@ indexer anywhere that works without a key.
   is enough; no cloud account role is needed. Whether an agent session can open an SSH
   connection at all is not tested.
 
-## 8. A known gap: a key in the host name (fix in review)
+## 8. A key in the host name (fixed)
 
-`endpointSecrets` in `sponsor/src/config.ts` keeps a key out of the logs when it is a query
-value, a user name or password, or a path part that looks like a key. On `main` today **it
-does not scrub a key carried in a host name** (`https://<key>.example.org`). A provider that
-puts the key there would have it printed whenever the wallet SDK prints its node address.
+Fixed on main; takes effect when the sponsor is redeployed (step 9 above). Until that
+redeploy, the running sponsor does not scrub a key carried in a host name
+(`https://<key>.example.org`), so do not move it to a key-in-host address before then.
 
-The fix is in review (step 9 above). Once it is merged and the sponsor is redeployed, every
-label of an endpoint's host name counts as a possible key, except the registrable domain
-(`example.org`, or `example.co.uk`) and plain words such as `rpc`, `indexer`, `api`, `ws`,
-`mainnet`, `preprod` and `midnight`. That is scrubbed from the sponsor's and the relay's logs,
-errors and `/sponsor/status`, whatever the key's length. It also covers the user name and
-anything after a "#".
+`endpointSecrets` in `sponsor/src/config.ts` keeps a key out of the sponsor's and the relay's
+logs, errors and `/sponsor/status` when it is a query value, a user name or password, the
+part after "#", a path part that looks like a key, or a label of the host name. The rule for
+host names:
 
-Two things stay true after the fix. A key-in-host address still has to be typed into
-`MAINNET_ENDPOINT_HOSTS`, which is a setting like the address itself: keep it as private.
-And until the fix is deployed: use a key in the query or the path, and do not use a
-key-in-host address with the sponsor or the relay.
+- An IP address has no possible key.
+- The registrable domain (`example.org`, or `example.co.uk`) is not a key.
+- Every other label is a possible key, unless it is made only of plain words: `rpc`,
+  `indexer`, `api`, `ws`, `mainnet`, `preprod`, `midnight`, `endpoints`, `gateway`, regions
+  such as `us-east-1`, and so on (the list is in the code).
+- A possible key is hidden wherever its host or address is printed. It is also hidden printed
+  on its own, with each "-" part of it, when it is 8 or more characters with a digit or mixed
+  case, or 20 or more, and is not a name the sponsor's answers use.
+
+What it does not do: a part under 8 characters (a short key, a short user name, a short value
+after "#") is hidden only when it is printed together with its host or address. Printed on its
+own, for example in a provider's error message, it can show. A key that is the registrable
+domain itself is not covered. So: **use keys of 16 or more characters**, in the query or the
+path where the provider allows it.
+
+A key-in-host address also has to be typed into `MAINNET_ENDPOINT_HOSTS`, which is a setting
+like the address itself: keep it as private.
 
 ## 9. The question for Midnight
 
