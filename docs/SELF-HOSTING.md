@@ -11,6 +11,19 @@ needs, every setting by name, and how to check it works on a test network before
 > [hunterincoming/veilcore](https://github.com/hunterincoming/veilcore/issues) or write to
 > hunter@veilcore.org. We will fix the guide and the code.
 
+> **Blockfrost has taken no new accounts since 1 December 2026, and is closing.** This guide
+> still names a Blockfrost project as the way to reach Midnight's preprod and mainnet. If you
+> do not already have one, you cannot follow those steps as written. The sponsor and the relay
+> also take the addresses of any other Midnight indexer and node, or your own, from settings:
+> `INDEXER_URL` and `INDEXER_WS_URL` (both), and for the sponsor `NODE_WS_URL` too, and on
+> mainnet `MAINNET_ENDPOINT_HOSTS`
+> ([sponsor/README.md, "Mainnet endpoints of your own"](../sponsor/README.md#mainnet-endpoints-of-your-own)).
+> As of 13 December 2026 we found no other hosted Midnight mainnet indexer, so that means
+> running your own node and indexer. What that takes, and what VeilCore itself plans to do:
+> [ops/own-midnight-endpoints.md](ops/own-midnight-endpoints.md). Blockfrost's notice gives no
+> date for its Midnight endpoints; its Cardano preprod closes on 30 December 2026 and its
+> Cardano mainnet on 31 January 2027.
+
 ## What you run
 
 | Part | Code | What it does |
@@ -35,6 +48,8 @@ registry, sponsor and relay before it builds (step 6). The relay checks nothing 
 - **A Midnight wallet for the sponsor**, made only for this (step 3).
 - **A Blockfrost project** for Midnight ([blockfrost.io](https://blockfrost.io)): one for
   Midnight Preprod while you test, one for Midnight Mainnet later. The id is a secret.
+  Blockfrost takes no new accounts since 1 December 2026: without a project you already have,
+  you need another Midnight indexer and node instead (the note at the top of this page).
 - **A build computer** (macOS or Linux) with Node 24, npm 11 and the Compact compiler
   **0.31.1** exactly. How to install the compiler, with its checksum:
   [reproduce-build.md, "Install compiler 0.31.1"](reproduce-build.md#install-compiler-0311).
