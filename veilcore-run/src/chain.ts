@@ -7,7 +7,6 @@ import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BLOCKFROST_ENV,
   isBlockfrostNetwork,
   type KeySource,
   type Network,
@@ -26,6 +25,7 @@ import {
   scrubTerminal,
   seedWallet,
 } from '@veilcore/contracts';
+import { chainSource } from './endpoints.ts';
 import { type Io } from './io.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -116,15 +116,16 @@ export const openChain = async (
     );
   io.print(`Checking the proving keys against the deployment record...`);
   await checkKeys(s.keys);
-  // Mainnet (since 30 Sep 2026) and preprod (since 9 Oct 2026) are reached through
-  // Blockfrost, each with its own project id.
-  const blockfrostProjectId = isBlockfrostNetwork(s.network)
-    ? (take(env, BLOCKFROST_ENV[s.network]) ??
-      (await io.askHidden(
-        `Blockfrost ${s.network === 'mainnet' ? 'Mainnet' : 'Preprod'} project id (nothing shows): `,
-      )))
-    : undefined;
-  const endpoints = endpointsFor(s.network, { proofServer: s.proofServer }, { blockfrostProjectId });
+  // Mainnet (since 30 Sep 2026) and preprod (since 9 Oct 2026) have no public endpoints that
+  // work without a key: a provider's four addresses from settings (endpoints.ts), or your
+  // own, and otherwise Blockfrost with that network's project id.
+  const source = isBlockfrostNetwork(s.network) ? await chainSource(s.network, env, io) : undefined;
+  const blockfrostProjectId = source?.kind === 'blockfrost' ? source.blockfrostProjectId : undefined;
+  const endpoints = endpointsFor(
+    s.network,
+    { proofServer: s.proofServer, ...(source?.kind === 'settings' ? source.endpoints : {}) },
+    { blockfrostProjectId },
+  );
   const seed = (
     take(env, 'VEILCORE_WALLET_SEED') ??
     (await io.askHidden(
@@ -141,9 +142,10 @@ export const openChain = async (
         : "The operator wallet's progress password (nothing shows): ",
     ));
   // Whatever prints past this tool's own output (the wallet SDK prints its node URL, with
-  // the Blockfrost project id, to stderr on every reconnect) never shows these: the
-  // project id, the seed and the password, from the environment or typed.
-  scrubTerminal([blockfrostProjectId, seed, password]);
+  // the Blockfrost project id or a provider's key, to stderr on every reconnect) never shows
+  // these: the project id or the keys in the addresses, the seed and the password, from the
+  // environment or typed.
+  scrubTerminal([...(source?.secrets ?? []), seed, password]);
   const problem = passwordProblem(password);
   if (problem !== null) throw new Error(`That wallet password will not be accepted: ${problem}.`);
   const logger = quietLogger(io);

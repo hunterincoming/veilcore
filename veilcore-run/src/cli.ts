@@ -18,7 +18,6 @@ import { randomBytes } from 'node:crypto';
 import {
   type FieldSetFile,
   type RangeDirection,
-  BLOCKFROST_ENV,
   checkBatchAnchor,
   fromHex,
   isBlockfrostNetwork,
@@ -30,6 +29,7 @@ import { AuditLog, readAudit, AUDIT_FILE, auditLines, receiptHolds, verifyAnchor
 import { type ExitBundle, readBundle, bundleRecipient } from './bundle.ts';
 import { sameText } from './box.ts';
 import { type Chain, openChain, settingsFrom } from './chain.ts';
+import { ownEndpoints, readSource } from './endpoints.ts';
 import { cancelExit, exitAssisted, exitRequest, exitSelf, exportBundle, readJson } from './exit.ts';
 import { defaultRoot, exists, partnerDir, writePrivate } from './files.ts';
 import { type Io, describeError, scrub, terminalIo } from './io.ts';
@@ -244,16 +244,26 @@ export const main = async (argv: readonly string[], io: Io = terminalIo, deps: M
       const typed = await io.ask(`${what}\nType ${expected} to go ahead, or anything else to stop: `);
       if (typed.trim() !== expected) throw new Error('Stopped. Nothing was changed.');
     };
-    const openChainFor = async (claims: boolean, who: 'operator' | 'partner' = 'operator'): Promise<Chain> =>
-      deps.chain
-        ? deps.chain({ claims, who })
-        : // Typed secrets (seed, password, Blockfrost id) go through `hidden`, so every
-          // line printed afterwards has them redacted too.
-          openChain(settingsFrom(env, network), { ...io, print: out, askHidden: hidden }, env, { claims, who });
-    // The network's Blockfrost project id for read-only checks (mainnet and preprod), if set.
-    const readBlockfrost = (): { blockfrostProjectId?: string } => {
-      const v = isBlockfrostNetwork(network) ? env[BLOCKFROST_ENV[network]]?.trim() : undefined;
-      return v ? { blockfrostProjectId: v } : {};
+    // Where read-only checks ask (mainnet and preprod): the indexer address from settings
+    // (endpoints.ts), or the network's Blockfrost project id, if either is set. Read once,
+    // before a wallet is started: starting one removes these settings from the environment.
+    let reads: { indexer?: string; blockfrostProjectId?: string } | undefined;
+    const readFrom = (): { indexer?: string; blockfrostProjectId?: string } => {
+      if (reads === undefined) {
+        const r = isBlockfrostNetwork(network) ? readSource(network, env) : { options: {}, secrets: [] };
+        for (const s of r.secrets) known.add(s);
+        reads = r.options;
+      }
+      return reads;
+    };
+    const openChainFor = async (claims: boolean, who: 'operator' | 'partner' = 'operator'): Promise<Chain> => {
+      if (deps.chain) return deps.chain({ claims, who });
+      readFrom();
+      // A key in any of the four addresses stays out of every line printed from here on.
+      if (isBlockfrostNetwork(network)) for (const s of ownEndpoints(network, env)?.secrets ?? []) known.add(s);
+      // Typed secrets (seed, password, Blockfrost id) go through `hidden`, so every
+      // line printed afterwards has them redacted too.
+      return openChain(settingsFrom(env, network), { ...io, print: out, askHidden: hidden }, env, { claims, who });
     };
     const chainCheck =
       (address?: string) =>
@@ -267,14 +277,14 @@ export const main = async (argv: readonly string[], io: Io = terminalIo, deps: M
             txId,
             root: fromHex(head),
             ...(address === undefined ? {} : { address }),
-            ...readBlockfrost(),
+            ...readFrom(),
           })
         ).accepted;
     const ledgerNow = () =>
       readLedger({
         network: network as never,
         ...(env.VEILCORE_ADDRESS ? { address: env.VEILCORE_ADDRESS } : {}),
-        ...readBlockfrost(),
+        ...readFrom(),
       });
 
     // ── commands with no partner vault ─────────────────────────────────────────
