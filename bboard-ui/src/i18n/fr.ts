@@ -118,6 +118,9 @@ export const fr: Strings = {
   'm.status.page.running': 'En marche',
   'm.status.page.behind': 'En marche, en train de rattraper Midnight',
   'm.status.page.failing': 'En marche, mais les derniers lots ont échoué',
+  'm.status.page.paused': 'En pause : Midnight est injoignable pour le moment',
+  'm.status.page.pausedNote':
+    'Les enregistrements sont toujours sauvegardés et reçoivent toujours leurs dates Bitcoin et d’horodatage ; leurs dates sur Midnight seront ajoutées au retour de la connexion. Rien n’est perdu.',
   'm.status.page.lastRun': 'Dernière exécution',
   'm.status.page.checked': 'Vérifié à l’instant, depuis votre navigateur.',
   'm.status.page.help': 'Aide →',
@@ -129,6 +132,11 @@ export const fr: Strings = {
     'Ouvrez cette page dans Chrome ou Safari pour que vos enregistrements et vos clés restent sur votre téléphone.',
   'notice.datingPaused':
     'La datation sur Midnight est suspendue pendant la mise à niveau du réseau de Midnight. Vos enregistrements sont sauvegardés et seront datés dès son retour.',
+  // Midnight can't be reached now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  'notice.midnightAway':
+    'Midnight est injoignable pour le moment. Votre enregistrement est sauvegardé et reçoit toujours ses dates Bitcoin et d’horodatage ; sa date sur Midnight sera ajoutée au retour de la connexion.',
+  'notice.midnightPaused':
+    'Midnight est injoignable pour le moment, donc ceci est en pause. Rien n’est perdu : vos enregistrements sont sauvegardés, et vous pourrez le faire au retour de la connexion.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Créer un enregistrement',
   'app.frame.section.send': 'Envoyer et recevoir',

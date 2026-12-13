@@ -11,7 +11,9 @@ import {
   saveDraft,
   stampProblem,
   errorDetail,
+  isMidnightPaused,
 } from './log-flow-state';
+import { MIDNIGHT_PAUSED_TEXT } from '../../veilcore/chain/midnight-reach';
 
 const mem = new Map<string, string>();
 (globalThis as unknown as { localStorage: Partial<Storage> }).localStorage = {
@@ -188,6 +190,12 @@ describe('any other failed network call (chainProblem)', () => {
       retry: true,
     });
     expect(chainProblem('Failed to fetch').text).toBe("Couldn't reach the network. Try again in a few minutes.");
+    // Paused while Midnight can't be reached (chain/midnight-reach.ts): said calmly, never "try again".
+    const paused = chainProblem('MidnightPausedError: ' + MIDNIGHT_PAUSED_TEXT);
+    expect(paused).toEqual({ text: MIDNIGHT_PAUSED_TEXT, retry: false });
+    expect(stampProblem(MIDNIGHT_PAUSED_TEXT)).toEqual({ text: MIDNIGHT_PAUSED_TEXT, retry: false });
+    expect(isMidnightPaused(MIDNIGHT_PAUSED_TEXT)).toBe(true);
+    expect(isMidnightPaused('Failed to fetch')).toBe(false);
   });
 
   it('never names the fee service, even in its own reasons', () => {

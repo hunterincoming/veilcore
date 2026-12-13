@@ -7,11 +7,14 @@
 import { useCallback, useState } from 'react';
 import { SponsorRefusal } from '../../veilcore/chain/sponsor-client';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
+import { MIDNIGHT_PAUSED_TEXT, checkMidnightReach } from '../../veilcore/chain/midnight-reach';
+import { useChainPaused } from './useMidnightReach';
 import { useI18n } from '../../i18n';
 import { heldBy, usePendingAbout, usePendingCalls } from './usePendingCalls';
 
 /**
- * `paused`: dating on Midnight is paused (DATING_PAUSED); `run` then sends nothing and says why.
+ * `paused`: dating on Midnight is paused (DATING_PAUSED), or Midnight can't be reached now
+ * (useChainPaused); `run` then sends nothing and says why.
  * `about`: the records or licenses the screen's calls are about, passed to each call as `about`
  * too (actions.ts), so a call about them that may still land holds this screen after a reload.
  */
@@ -28,7 +31,8 @@ export const useChainCall = <T>(
         readonly holdOnError?: boolean;
       } = {},
 ) => {
-  const paused = typeof opts === 'boolean' ? opts : (opts.paused ?? DATING_PAUSED);
+  const chainPaused = useChainPaused();
+  const paused = typeof opts === 'boolean' ? opts : (opts.paused ?? chainPaused);
   const about = typeof opts === 'boolean' ? undefined : opts.about;
   const holdOnError = typeof opts === 'boolean' || opts.holdOnError !== false;
   const { t } = useI18n();
@@ -45,7 +49,7 @@ export const useChainCall = <T>(
       // Still waiting on Midnight for the last one: nothing is sent, and its words stay.
       if (held) return undefined;
       if (paused) {
-        setError(t('notice.datingPaused'));
+        setError(DATING_PAUSED ? t('notice.datingPaused') : MIDNIGHT_PAUSED_TEXT);
         return undefined;
       }
       setBusy(true);
@@ -56,6 +60,8 @@ export const useChainCall = <T>(
         setResult(r);
         return r;
       } catch (e) {
+        // Ask VeilCore's services again now: if Midnight can't be reached, the screen says so.
+        void checkMidnightReach({ fresh: true });
         setError(
           e instanceof SponsorRefusal
             ? `${e.message}${e.retryAfterSeconds ? ` (try again in about ${Math.ceil(e.retryAfterSeconds / 60)} min)` : ''}`

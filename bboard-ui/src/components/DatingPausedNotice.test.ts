@@ -11,11 +11,11 @@ import { es } from '../i18n/es';
 import { fr } from '../i18n/fr';
 import { ja } from '../i18n/ja';
 import { DATING_PAUSED } from '../config/network';
-import { DatingPausedNotice } from './DatingPausedNotice';
+import { DatingPausedNotice, pausedNoticeKey } from './DatingPausedNotice';
 
 const KEY = 'notice.datingPaused';
 
-const render = async (on?: boolean): Promise<string> => {
+const render = async (on?: boolean, kind?: 'record' | 'action'): Promise<string> => {
   const { LanguageProvider } = await import('../i18n');
   vi.stubGlobal('window', {
     localStorage: { getItem: () => null, setItem: () => undefined },
@@ -26,7 +26,7 @@ const render = async (on?: boolean): Promise<string> => {
       React.createElement(
         LanguageProvider,
         null,
-        React.createElement(DatingPausedNotice, on === undefined ? {} : { on }),
+        React.createElement(DatingPausedNotice, { ...(on === undefined ? {} : { on }), ...(kind ? { kind } : {}) }),
       ),
     );
   } finally {
@@ -43,12 +43,19 @@ describe('the dating-paused notice', () => {
     expect(await render(false)).toBe('');
   });
 
-  it('says exactly the agreed words when on', async () => {
+  it('says exactly the agreed words when the build turns it on', () => {
+    // A build with VITE_DATING_PAUSED=true picks these words for every screen and the header.
+    expect(pausedNoticeKey('action', true)).toBe(KEY);
+    expect(pausedNoticeKey('record', true)).toBe(KEY);
+    expect(en[KEY]).toBe(
+      "Dating on Midnight is paused for Midnight's network upgrade. Your records are saved and will be dated when it's back.",
+    );
+  });
+
+  it('when a screen turns it on (Midnight out of reach), says so with role status', async () => {
     const html = await render(true);
     expect(html).toContain('role="status"');
-    expect(html).toContain(
-      'Dating on Midnight is paused for Midnight&#x27;s network upgrade. Your records are saved and will be dated when it&#x27;s back.',
-    );
+    expect(html).toContain('data-dating-paused="midnight"');
   });
 
   it('exists in all five languages, each naming Midnight twice, as the English does', () => {
@@ -67,4 +74,48 @@ describe('the dating-paused notice', () => {
     // The app's frame and the check pages' frame (App.tsx).
     expect(at('../App.tsx').match(/<SiteHeader\b/g)?.length).toBe(2);
   });
+});
+
+describe('the notice while Midnight can’t be reached', () => {
+  const budget = JSON.parse(readFileSync(new URL('../../complexity-budget.json', import.meta.url), 'utf8')) as {
+    jargon: { terms: Record<string, string[]> };
+  };
+  const KEYS = ['notice.midnightAway', 'notice.midnightPaused', 'm.status.page.paused', 'm.status.page.pausedNote'];
+
+  it('says, for a record just saved, that it still gets its other dates; for an action, that nothing is lost', async () => {
+    expect(pausedNoticeKey('record', false)).toBe('notice.midnightAway');
+    expect(pausedNoticeKey('action', false)).toBe('notice.midnightPaused');
+    // The build's pause keeps its own words.
+    expect(pausedNoticeKey('record', true)).toBe('notice.datingPaused');
+    expect(await render(true, 'record')).toContain(
+      'Midnight can’t be reached right now. Your record is saved and still gets its Bitcoin and timestamp dates; its Midnight date will be added when the connection is back.',
+    );
+    expect(await render(true, 'action')).toContain(
+      'Midnight can’t be reached right now, so this is paused. Nothing is lost: your records are saved, and you can do this once the connection is back.',
+    );
+    expect(await render(false, 'record')).toBe('');
+  });
+
+  it.each(['en', 'de', 'es', 'fr', 'ja'])(
+    '%s: every sentence there, with no jargon, no provider named and no date promised',
+    (lang) => {
+      const catalog = ({ en, de, es, fr, ja } as Record<string, Record<string, string>>)[lang];
+      const terms = budget.jargon.terms[lang] ?? [];
+      for (const k of KEYS) {
+        const text = catalog[k];
+        expect(text, `${lang} ${k}`).toBeTypeOf('string');
+        expect(text, `${lang} ${k}`).toMatch(/Midnight/);
+        if (lang !== 'en') expect(text, `${lang} ${k}`).not.toBe((en as Record<string, string>)[k]);
+        for (const t of terms) {
+          const escaped = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp(lang === 'ja' ? escaped : `(?<![\\p{L}\\p{N}])${escaped}`, 'iu');
+          expect(re.test(text), `${lang} ${k}: ${t}`).toBe(false);
+        }
+        expect(text, `${lang} ${k}`).not.toMatch(/blockfrost/i);
+        expect(text, `${lang} ${k}`).not.toMatch(/\d{4}|\b(January|February|December|Januar|enero|janvier)\b|[0-9]+月/);
+      }
+      // The record's words say it still gets its Bitcoin date, as the English does.
+      expect(catalog['notice.midnightAway'], lang).toMatch(/Bitcoin/);
+    },
+  );
 });

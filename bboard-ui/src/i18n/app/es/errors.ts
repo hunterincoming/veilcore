@@ -19,6 +19,9 @@ export const errors = {
 
   'app.err.chain.unreachable':
     'No se pudo conectar con la red Midnight ni con el servicio de comisiones. No se envió nada. Inténtelo de nuevo en unos minutos.',
+  // Midnight can't be reached now (chain/midnight-reach.ts): refused before anything is built.
+  'app.err.chain.midnightPaused':
+    'No se puede conectar con Midnight en este momento, así que esto está en pausa. No se pierde nada: sus registros están guardados y podrá hacerlo cuando vuelva la conexión.',
   'app.err.chain.contractNotFound': 'No se encontró el contrato de VeilCore en la red. No se envió nada.',
   'app.err.chain.demoNotFound': 'No se encontró el contrato de demostración en la red.',
   'app.err.chain.claimsNotFound': 'No se encontró el contrato de afirmaciones en la red.',

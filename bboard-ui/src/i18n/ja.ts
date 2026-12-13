@@ -127,6 +127,9 @@ export const ja: Strings = {
   'm.status.page.running': '稼働中',
   'm.status.page.behind': '稼働中（Midnightに追いついているところ）',
   'm.status.page.failing': '稼働中ですが、直近のバッチは失敗しました',
+  'm.status.page.paused': '一時停止中：現在Midnightに接続できません',
+  'm.status.page.pausedNote':
+    '記録は引き続き保存され、Bitcoinとタイムスタンプサービスによる日付も付きます。Midnightの日付は接続が戻りしだい追加されます。何も失われません。',
   'm.status.page.lastRun': '最終実行',
   'm.status.page.checked': 'たった今、あなたのブラウザから確認しました。',
   'm.status.page.help': 'ヘルプ →',
@@ -137,6 +140,11 @@ export const ja: Strings = {
   'notice.inApp': '記録と鍵がスマートフォンに残るよう、ChromeかSafariで開いてください。',
   'notice.datingPaused':
     'Midnightのネットワークアップグレードのため、Midnightでの日付付けを一時停止しています。記録は保存されており、再開しだい日付が付けられます。',
+  // Midnight can't be reached now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  'notice.midnightAway':
+    '現在Midnightに接続できません。記録は保存されており、Bitcoinとタイムスタンプサービスによる日付は引き続き付きます。Midnightの日付は接続が戻りしだい追加されます。',
+  'notice.midnightPaused':
+    '現在Midnightに接続できないため、この操作は一時停止しています。何も失われません。記録は保存されており、接続が戻りしだい行えます。',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': '記録を作る',
   'app.frame.section.send': '送付と受け取り',

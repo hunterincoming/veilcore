@@ -19,6 +19,9 @@ export const errors = {
 
   'app.err.chain.unreachable':
     'Das Midnight-Netzwerk oder der Gebührendienst war nicht erreichbar. Es wurde nichts gesendet. Versuchen Sie es in ein paar Minuten erneut.',
+  // Midnight can't be reached now (chain/midnight-reach.ts): refused before anything is built.
+  'app.err.chain.midnightPaused':
+    'Midnight ist gerade nicht erreichbar, deshalb ist dies pausiert. Es geht nichts verloren: Ihre Datensätze sind gespeichert, und Sie können dies tun, sobald die Verbindung wieder steht.',
   'app.err.chain.contractNotFound':
     'Der Smart Contract von VeilCore wurde im Netzwerk nicht gefunden. Es wurde nichts gesendet.',
   'app.err.chain.demoNotFound': 'Der Demo-Smart-Contract wurde im Netzwerk nicht gefunden.',

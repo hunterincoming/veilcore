@@ -118,6 +118,9 @@ export const plant = {
   'app.plant.date.waiting': 'wartet: {what}',
   'app.plant.date.dated': 'datiert am {what}',
   'app.plant.date.inBatch': 'wartet: in einem Stapel, der Datumsstempel kommt noch',
+  // Under the record's date while Midnight can't be reached (chain/midnight-reach.ts).
+  'app.plant.date.midnightAway':
+    'Midnight ist gerade nicht erreichbar. Ihr Datensatz ist gespeichert und wird weiter über Bitcoin und Zeitstempeldienste datiert; sein Datum auf Midnight wird nachgetragen, sobald die Verbindung wieder steht.',
   'app.plant.date.reportedNoDay': 'datiert, laut VeilCore-Register (ohne Tagesangabe)',
   'app.plant.holdProof': 'Datumsstempel des Schlüssels',
   'app.plant.hold.dated': 'datiert am {date}',

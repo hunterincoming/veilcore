@@ -65,7 +65,7 @@ import type { Translator } from '../../i18n/translate';
 import { schemaWords, slotWords } from './NumbersFields';
 import { keyShort } from '../../veilcore/lab-key-text';
 import { DatingPausedNotice } from '../DatingPausedNotice';
-import { DATING_PAUSED } from '../../veilcore/chain/paused';
+import { useChainPaused } from '../chain/useMidnightReach';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { DetailsFold } from '../DetailsFold';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
@@ -222,6 +222,8 @@ export const ProveNumber: React.FC<{
   initialHow?: How;
 }> = ({ record, labSignatureOk = false, labStands = false, deviceOnly = false, initialHow = 'at-most' }) => {
   const tr = useT();
+  // Dating paused, or Midnight can't be reached now: nothing is sent, and the notice says why.
+  const chainPaused = useChainPaused();
   const { t } = tr;
   const held = record.fieldSet;
   const schema = held ? SCHEMAS[held.schema] : undefined;
@@ -635,11 +637,11 @@ export const ProveNumber: React.FC<{
             </Typography>
             <DisclosureReceipt circuits={[how === 'exactly' ? 'proveValue' : 'proveRange']} />
           </DetailsFold>
-          <DatingPausedNotice on={DATING_PAUSED} />
+          <DatingPausedNotice on={chainPaused} />
           <Box>
             <Button
               variant="contained"
-              disabled={busy || !!pending.held || !ready || DATING_PAUSED}
+              disabled={busy || !!pending.held || !ready || chainPaused}
               data-prove-go=""
               onClick={() => void prove()}
             >

@@ -1,17 +1,24 @@
 // /status: whether the service that dates records for this site is running, read live from
 // its public status in the visitor's own browser (the same reading dating-words.ts uses).
 // It reports what the service says and nothing else: no history and no promise of a time.
-// A build with no fee service says so.
+// A build with no fee service says so. When the service, or the read relay, says Midnight can't
+// be reached (veilcore/chain/midnight-reach.ts), it says dating on Midnight is paused, and that
+// records still get their other dates and lose nothing.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useI18n } from '../../i18n';
 import { SPONSOR_URL } from '../../veilcore/chain/config';
+import { askRelay } from '../../veilcore/chain/midnight-reach';
 import { SiteShell } from './SiteShell';
 import { lastRun, statusLine, type StatusReading } from './status-words';
 
-type State = { kind: 'loading' } | { kind: 'none' } | { kind: 'unreachable' } | { kind: 'ok'; s: StatusReading };
+type State =
+  | { kind: 'loading' }
+  | { kind: 'none' }
+  | { kind: 'unreachable' }
+  | { kind: 'ok'; s: StatusReading; midnightAway: boolean };
 
 export const Status: React.FC = () => {
   const { t, lang } = useI18n();
@@ -21,8 +28,12 @@ export const Status: React.FC = () => {
     let live = true;
     void (async () => {
       try {
+        // The relay's word too, where this build reads through it (midnight-reach.ts).
+        const away = askRelay().then((x) => x === 'unreachable');
         const r = await fetch(`${SPONSOR_URL}/sponsor/status`, { signal: AbortSignal.timeout(8000) });
-        const next: State = r.ok ? { kind: 'ok', s: (await r.json()) as StatusReading } : { kind: 'unreachable' };
+        const next: State = r.ok
+          ? { kind: 'ok', s: (await r.json()) as StatusReading, midnightAway: await away }
+          : { kind: 'unreachable' };
         if (live) setState(next);
       } catch {
         if (live) setState({ kind: 'unreachable' });
@@ -33,6 +44,7 @@ export const Status: React.FC = () => {
     };
   }, []);
   const when = state.kind === 'ok' ? lastRun(state.s) : undefined;
+  const line = state.kind === 'ok' ? statusLine(state.s, state.midnightAway) : undefined;
   return (
     <SiteShell>
       <header className="wrap page">
@@ -49,7 +61,7 @@ export const Status: React.FC = () => {
               <dl>
                 <div>
                   <dt>{t('m.status.page.service')}</dt>
-                  <dd data-status-line={statusLine(state.s)}>{t(`m.status.page.${statusLine(state.s)}`)}</dd>
+                  <dd data-status-line={line}>{t(`m.status.page.${line ?? 'behind'}`)}</dd>
                 </div>
                 {when && (
                   <div>
@@ -59,6 +71,7 @@ export const Status: React.FC = () => {
                   </div>
                 )}
               </dl>
+              {line === 'paused' && <p data-status-paused="">{t('m.status.page.pausedNote')}</p>}
               <p>{t('m.status.page.checked')}</p>
             </>
           )}

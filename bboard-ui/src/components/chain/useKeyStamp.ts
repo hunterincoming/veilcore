@@ -17,7 +17,8 @@ import {
   type StampRetryEntry,
 } from '../../veilcore/chain/key-stamp';
 import { holdStamp } from '../../veilcore/chain/stamp-background';
-import { DATING_PAUSED } from '../../veilcore/chain/paused';
+import { checkMidnightReach } from '../../veilcore/chain/midnight-reach';
+import { useChainPaused } from './useMidnightReach';
 import { useOfflineState } from '../../offline/register';
 import { heldBy, usePendingCalls } from './usePendingCalls';
 
@@ -36,7 +37,10 @@ export type KeyStampState = {
   /** No signal now: the stamp waits for it (docs/offline.md). */
   readonly offline: boolean;
   readonly tryNow: () => Promise<void>;
-  /** Dating on Midnight is paused (DATING_PAUSED): nothing is tried; the screen says why. */
+  /**
+   * Dating on Midnight is paused (DATING_PAUSED), or Midnight can't be reached now
+   * (useChainPaused): nothing is tried, no try is spent; the screen says why.
+   */
   readonly paused: boolean;
   /**
    * The last stamp's sending couldn't be confirmed and it may still land (pending-calls.ts):
@@ -57,6 +61,9 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
   const alive = useRef(true);
   const running = useRef(false);
   const pending = usePendingCalls();
+  const paused = useChainPaused();
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
 
   useEffect(() => {
     alive.current = true;
@@ -73,7 +80,7 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
   heldRef.current = held;
 
   const run = useCallback(async () => {
-    if (running.current || DATING_PAUSED) return;
+    if (running.current || pausedRef.current) return;
     // The last one may still land (pending-calls.ts): nothing is tried until Midnight answers.
     if (heldRef.current) return;
     // No signal (docs/offline.md): proving needs the network, so it waits, without spending a
@@ -87,6 +94,8 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
       await stampKey(recordId, (p) => alive.current && setProgress(p));
     } catch (e) {
       const text = stampErrorText(e);
+      // Ask VeilCore's services again now: if Midnight can't be reached, the screen says so.
+      void checkMidnightReach({ fresh: true });
       noteStampFailure(recordId, text, {
         ...(e instanceof SponsorRefusal && e.retryAfterSeconds ? { retryAfterSeconds: e.retryAfterSeconds } : {}),
       });
@@ -111,9 +120,7 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
   // closed the background goes on with it.
   const quickTries = QUICK_RETRY_MS.length + 1;
   const autoNext =
-    opts.auto && !DATING_PAUSED && !busy && entry && !entry.stopped && entry.nextAt !== undefined
-      ? entry.nextAt
-      : undefined;
+    opts.auto && !paused && !busy && entry && !entry.stopped && entry.nextAt !== undefined ? entry.nextAt : undefined;
   useEffect(() => {
     if (autoNext === undefined) return;
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
@@ -143,7 +150,7 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
     quickTries,
     run,
     tryNow,
-    paused: DATING_PAUSED,
+    paused,
     held,
   };
 };
