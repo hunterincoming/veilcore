@@ -476,6 +476,8 @@ test.describe('revoking on the real license page: the public check page follows 
         body: JSON.stringify({ synced: false, accepting: false, syncStalled: true }),
       }),
     );
+    // At 390 px, the phone width the outage screenshots use (this file's other tests use 360).
+    await a.page.setViewportSize({ width: 390, height: 844 });
     await a.page.goto(`/license/${LICENSE}`);
     await expect(a.page.locator('[data-license-live]')).toBeVisible({ timeout: 90_000 });
     await a.page.getByRole('button', { name: 'Revoke on chain' }).click();
@@ -493,7 +495,9 @@ test.describe('revoking on the real license page: the public check page follows 
     );
     await said.scrollIntoViewIfNeeded();
     await a.page.screenshot({ path: test.info().outputPath('paused-licence-revoke-en.png'), fullPage: true });
-    if (SHOTS) await shot(a.page, 'paused');
+    expect(await a.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    if (SHOTS) await a.page.screenshot({ path: join(SHOTS, 'revoke-paused.png'), fullPage: true });
+    if (SHOTS) await said.screenshot({ path: join(SHOTS, 'revoke-paused-message.png') });
     expectNoErrors(a.errors);
   });
 });

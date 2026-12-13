@@ -40,7 +40,9 @@ describe('dating paused', () => {
     ['../../components/flow/LogFlow.tsx', 'stamp.paused'],
   ])('%s disables its button and shows the notice', (file, flag) => {
     const s = src(file);
-    expect(s).toMatch(new RegExp(`<DatingPausedNotice on=\\{${flag.replace('.', '\\.')}\\}( kind="record")? />`));
+    expect(s).toMatch(
+      new RegExp(`<DatingPausedNotice on=\\{${flag.replace('.', '\\.')}\\}( kind=(\\{[^}]*\\}|"record"))? />`),
+    );
     if (!file.endsWith('LogFlow.tsx'))
       expect(s).toMatch(new RegExp(`disabled=\\{[^}]*\\|\\| ${flag.replace('.', '\\.')}\\}`));
   });

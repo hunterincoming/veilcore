@@ -14,7 +14,7 @@ import { goesWords, instantLinesHere, sealedHereWords } from '../offline/offline
 import { useInstantStamp } from '../../veilcore/instant-stamp';
 import { useOfflineState } from '../../offline/register';
 import { useStampRetries } from '../chain/useKeyStamp';
-import { useMidnightReach } from '../chain/useMidnightReach';
+import { useFeeServicePaused } from '../chain/useMidnightReach';
 import type { RecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
 import { proofUnreachable } from '../../veilcore/proofs';
@@ -270,9 +270,10 @@ export const PlantStatus: React.FC<{
   // Midnight date says, calmly, that it is saved, nothing is lost, and its dates are added when
   // dating resumes. Whatever dates it already has stay on the page as they are. Never on a record
   // already dated, or one not sent yet.
-  const reach = useMidnightReach();
+  // Only on the fee service's own word (it dates the record), never the relay's alone.
+  const feePaused = useFeeServicePaused();
   const awaySub =
-    REAL_CHAIN && reach === 'unreachable' && sent && !received && proof !== 'checking' && !anchoredNow
+    REAL_CHAIN && feePaused && sent && !received && proof !== 'checking' && !anchoredNow
       ? t('app.plant.date.midnightAway')
       : '';
   const instantSub = [awaySub, ...instantLinesHere(instant, anchoredNow, tr)].filter(Boolean).join(' ');

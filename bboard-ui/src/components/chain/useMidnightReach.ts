@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import {
   checkMidnightReach,
+  feeServiceReach,
   midnightReach,
   onMidnightReach,
   REACH_KEEP_MS,
@@ -44,4 +45,15 @@ export const useMidnightReach = (): MidnightReach => {
 export const useChainPaused = (): boolean => {
   const r = useMidnightReach();
   return DATING_PAUSED || r === 'unreachable';
+};
+
+/**
+ * The fee service's own word that it is stalled, or its host down: what a record's own date waits
+ * on. The record page and the sealed screen say the record's dating is paused only on this, never
+ * on the relay's word alone.
+ */
+export const useFeeServicePaused = (): boolean => {
+  useMidnightReach();
+  const r = useSyncExternalStore(onMidnightReach, feeServiceReach, feeServiceReach);
+  return r === 'unreachable';
 };

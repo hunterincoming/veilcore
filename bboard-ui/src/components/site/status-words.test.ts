@@ -13,10 +13,9 @@ describe('what /status says for a reading', () => {
   it('failing batches outrank being in step', () => {
     expect(statusLine({ synced: true, anchorer: { alert: true } })).toBe('failing');
   });
-  it('paused, not failing, while dating on Midnight is paused (the service stalled, or the relay says so)', () => {
+  it('paused, not failing, while the fee service says it is stalled; never on the relay’s word alone', () => {
     expect(statusLine({ synced: false, syncStalled: true, anchorer: { alert: true } })).toBe('paused');
     expect(statusLine({ synced: true, syncStalled: true })).toBe('paused');
-    expect(statusLine({ synced: true, anchorer: { alert: true } }, true)).toBe('paused');
     expect(statusLine({ synced: true, syncStalled: false, anchorer: { alert: false } })).toBe('running');
   });
   it('reads the last run only from a real date', () => {

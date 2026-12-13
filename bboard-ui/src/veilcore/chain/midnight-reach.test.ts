@@ -11,6 +11,7 @@ import {
   askRelay,
   checkMidnightReach,
   combineReach,
+  feeServiceReach,
   isMidnightPaused,
   midnightReach,
   reachFromRelay,
@@ -158,7 +159,14 @@ describe('how often it is asked', () => {
     const store = memStorage();
     vi.stubGlobal('localStorage', store);
     // Another tab asked 20 s ago and was told dating is paused.
-    store.setItem(REACH_SHARED_KEY, JSON.stringify({ reach: 'unreachable', at: 80_000 }));
+    store.setItem(
+      REACH_SHARED_KEY,
+      JSON.stringify({
+        at: 80_000,
+        sponsor: { reach: 'unreachable', definiteAt: 80_000 },
+        relay: { reach: 'unknown' },
+      }),
+    );
     const { asked, f } = sponsorAnswer({ synced: true });
     const deps = { sponsor: 'https://s.example', now: () => 100_000, fetch: f };
     expect(await checkMidnightReach({ deps })).toBe('unreachable');
@@ -166,7 +174,10 @@ describe('how often it is asked', () => {
     // A minute after that tab asked, this one asks, and shares what it was told.
     expect(await checkMidnightReach({ deps: { ...deps, now: () => 141_000 } })).toBe('ok');
     expect(asked).toHaveLength(1);
-    expect(JSON.parse(store.m.get(REACH_SHARED_KEY) ?? '{}')).toEqual({ reach: 'ok', at: 141_000 });
+    expect(JSON.parse(store.m.get(REACH_SHARED_KEY) ?? '{}')).toMatchObject({
+      at: 141_000,
+      sponsor: { reach: 'ok', definiteAt: 141_000 },
+    });
   });
 
   it('a shared answer that got no answer at all never lifts a pause', async () => {
@@ -176,7 +187,11 @@ describe('how often it is asked', () => {
     expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => 0, fetch: stalled.f } })).toBe(
       'unreachable',
     );
-    store.setItem(REACH_SHARED_KEY, JSON.stringify({ reach: 'unknown', at: 5_000 }));
+    // A new tab heard nothing at all, and shared that.
+    store.setItem(
+      REACH_SHARED_KEY,
+      JSON.stringify({ at: 5_000, sponsor: { reach: 'unknown' }, relay: { reach: 'unknown' } }),
+    );
     const quiet = sponsorAnswer({});
     expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => 6_000, fetch: quiet.f } })).toBe(
       'unreachable',
@@ -218,5 +233,100 @@ describe('how often it is asked', () => {
     expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => 0, fetch: f } })).toBe(
       'unreachable',
     );
+  });
+});
+
+describe('a saved reading that can’t be trusted', () => {
+  const memStorage = () => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+      m,
+    };
+  };
+  const counting = (body: unknown) => {
+    const asked: string[] = [];
+    const f = ((url: string) => {
+      asked.push(url);
+      return answer(200, body);
+    }) as unknown as typeof fetch;
+    return { asked, f };
+  };
+  const saved = (at: number, sponsor: { reach: string; definiteAt?: number }) =>
+    JSON.stringify({ at, sponsor, relay: { reach: 'unknown' } });
+  const NOW = 1_000_000_000;
+  const DAY = 86_400_000;
+
+  it('a reading a day in the future (a clock that was ahead): dropped, asked again at once', async () => {
+    const store = memStorage();
+    vi.stubGlobal('localStorage', store);
+    store.setItem(REACH_SHARED_KEY, saved(NOW + DAY, { reach: 'unreachable', definiteAt: NOW + DAY }));
+    const { asked, f } = counting({ synced: true });
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => NOW, fetch: f } })).toBe('ok');
+    expect(asked).toHaveLength(1);
+    expect(JSON.parse(store.m.get(REACH_SHARED_KEY) ?? '{}')).toMatchObject({ at: NOW, sponsor: { reach: 'ok' } });
+  });
+
+  it('a reading a few seconds ahead (two clocks a little apart): taken, not asked again', async () => {
+    const store = memStorage();
+    vi.stubGlobal('localStorage', store);
+    store.setItem(REACH_SHARED_KEY, saved(NOW + 3_000, { reach: 'unreachable', definiteAt: NOW + 3_000 }));
+    const { asked, f } = counting({ synced: true });
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => NOW, fetch: f } })).toBe(
+      'unreachable',
+    );
+    expect(asked).toEqual([]);
+  });
+
+  it('a claim slot in the future (another tab’s clock ahead): never blocks asking', async () => {
+    const store = memStorage();
+    vi.stubGlobal('localStorage', store);
+    // Another tab claimed the slot "before asking", with nothing heard yet, an hour ahead.
+    store.setItem(REACH_SHARED_KEY, saved(NOW + 3_600_000, { reach: 'unknown' }));
+    const { asked, f } = counting({ synced: false, syncStalled: true });
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => NOW, fetch: f } })).toBe(
+      'unreachable',
+    );
+    expect(asked).toHaveLength(1);
+  });
+
+  it('this tab’s own clock going back: its last reading is stale, asked again', async () => {
+    const { asked, f } = counting({ synced: true });
+    await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => NOW, fetch: f } });
+    await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => NOW - DAY, fetch: f } });
+    expect(asked).toHaveLength(2);
+  });
+
+  it('a week-old pause, then only answers that say nothing: unknown, so sends go ahead', async () => {
+    const store = memStorage();
+    vi.stubGlobal('localStorage', store);
+    store.setItem(REACH_SHARED_KEY, saved(NOW - 7 * DAY, { reach: 'unreachable', definiteAt: NOW - 7 * DAY }));
+    const quiet = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch;
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => NOW, fetch: quiet } })).toBe(
+      'unknown',
+    );
+    expect(() => assertNotPaused(false, midnightReach())).not.toThrow();
+    // A pause heard 9 minutes ago is still kept through a blip.
+    __resetMidnightReachForTests();
+    vi.stubGlobal('localStorage', store);
+    store.setItem(REACH_SHARED_KEY, saved(NOW - 9 * 60_000, { reach: 'unreachable', definiteAt: NOW - 9 * 60_000 }));
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => NOW, fetch: quiet } })).toBe(
+      'unreachable',
+    );
+  });
+
+  it('the relay alone saying its upstream is down pauses sends, but not the fee service’s word', async () => {
+    const f = ((url: string) =>
+      url.endsWith('/alerts')
+        ? answer(503, { ok: false, problems: ['upstream-unreachable'] })
+        : answer(200, { synced: true })) as unknown as typeof fetch;
+    expect(
+      await checkMidnightReach({
+        deps: { sponsor: 'https://s.example', relayAlerts: 'https://r.example/alerts', now: () => NOW, fetch: f },
+      }),
+    ).toBe('unreachable');
+    expect(feeServiceReach()).toBe('ok');
   });
 });

@@ -24,8 +24,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   licences say they are paused too, and send nothing; the background date stamp waits without
   using a try; the status page says it is paused, not that batches failed. The site learns this
   only from a definite answer: the fee service's public status (no progress from Midnight for 30
-  minutes) or the read relay's `/alerts`. One answer is shared by every tab and asked at most once
-  a minute (after a failed send, not sooner than 15 seconds), never from a hidden tab. A relay
+  minutes) or the read relay's `/alerts`; the record page and the status page follow the fee
+  service's word only. One answer is shared by the site's tabs and asked at most about once a
+  minute (after a failed send, not sooner than 15 seconds), never from a hidden tab. A saved
+  answer timed in the future is ignored, and a pause with no definite word for 10 minutes lapses. A relay
   error answer (5xx) is no longer shown in its raw words. All five languages.
 - An evidence bundle's `proof/check-on-midnight.mjs` now asks any Midnight indexer you choose,
   by its address: it asks for the address with a hidden question, or reads
