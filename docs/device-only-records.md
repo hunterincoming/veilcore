@@ -47,9 +47,8 @@ features that need the locked copy switched off on its page and the reason said 
 
 ## Plants kept on this device only (3 Dec 2026)
 
-Built for a breeder's case: a variety's details must never leave the breeder's own computer, the
-variety is known by its INASE application number (expediente) rather than the breeder's name, and
-that the breeder holds it is shown with the breeder's key.
+For a breeder whose variety details must never leave their own computer: the variety is known by
+its INASE application number (expediente) rather than a name, and the key shows who holds it.
 
 ### How it is chosen
 
@@ -84,9 +83,9 @@ counts as one level already. No budget number changes.
 ### Known by a number, held by a key
 
 VeilCore needs no name. "Bred by" takes whatever the breeder types: an INASE expediente number
-works, and so does nothing at all for a plant he didn't breed. (The variety registration line
-under "More", and how a pending registration is worded, are separate work.) What shows he holds
-the record is its key, never a name:
+works, and so does nothing at all for a plant the holder didn't breed. (The variety registration
+line under "More", and how a pending registration is worded, are separate work.) What shows who
+holds the record is its key, never a name:
 
 1. **Date-stamp the key** (the plant's page, under "Technical details"): the holder's own button.
    A code made from the key goes to Midnight through the fee service. Nothing typed goes with it.

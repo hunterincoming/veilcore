@@ -828,7 +828,7 @@ describe('the number of linked patients is never in any request', () => {
   });
 });
 
-// The legal, security and walkthrough reviews for an Argentine association (3 Dec 2026): what
+// The legal, security and walkthrough reviews of the pack for Argentina (3 Dec 2026): what
 // prints and what stays on screen, what the signature covers, the two dates, the links.
 describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)', () => {
   const tx = 'ab'.repeat(32);

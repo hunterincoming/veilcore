@@ -74,7 +74,7 @@ Status: on veilcore.org since release `c28c63f` (3 Dec 2026), with unit tests an
 against the stand-in registry. Not yet run on the main network: no harvest lot or grow batch with
 these details has been sealed there.
 
-Asked for by a cultivator working toward EU GACP, which wants each lot's harvest date and form
+For a cultivator working toward EU GACP, which wants each lot's harvest date and form
 and the plan a batch was grown under. All optional, all the holder's own statement.
 
 | Detail | On | How it is typed | Sealed in the notes as |
