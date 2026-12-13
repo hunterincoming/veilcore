@@ -511,6 +511,37 @@ npm run committee -- mainnet show
 unset VEILCORE_BLOCKFROST_PROJECT_ID
 ```
 
+**The other way in: four addresses instead of the Blockfrost id.** Blockfrost is closing
+([ops/own-midnight-endpoints.md](../ops/own-midnight-endpoints.md)). The tools also reach
+mainnet through any other provider's indexer and node, or our own, given as four addresses.
+When all four are set the tools do not use Blockfrost, whether or not the id is set too. As of
+13 December 2026 no such source exists for mainnet yet, so this way has not been run on
+mainnet; until one exists, use the Blockfrost id above. An address can carry a key, so each is
+typed hidden, like the id:
+
+```
+cd ~/Desktop/veilcore/bboard-cli
+read -s VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL
+read -s VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL
+read -s VEILCORE_MIDNIGHT_MAINNET_NODE_URL
+read -s VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL
+```
+
+After each line, paste that address and press Enter (nothing shows): the indexer's address
+(`https://`), the indexer's websocket address (`wss://`), the node's address (`https://`) and
+the node's websocket address (`wss://`), in that order. Then:
+
+```
+export VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL VEILCORE_MIDNIGHT_MAINNET_NODE_URL VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL
+pbcopy < /dev/null
+npm run committee -- mainnet show
+unset VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL VEILCORE_MIDNIGHT_MAINNET_NODE_URL VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL
+```
+
+All four, or none: one, two or three set is refused, and so is an address that names another
+network. Every setting, and how a provider's key is given, is listed at the top of
+`scripts/v2/midnight-endpoints.mjs`.
+
 **Success:** 1 key, 1 signature needed, **counter 16**. **Any other number means something
 changed v1: stop and find out what** before anything else.
 
@@ -638,6 +669,13 @@ Paste the Blockfrost id, Enter, then:
 
 ```
 export VEILCORE_BLOCKFROST_PROJECT_ID
+```
+
+(Without Blockfrost: instead of those two commands, set and export the four
+`VEILCORE_MIDNIGHT_MAINNET_*` addresses as in C1, "The other way in". Leave them set through
+E2, and after E2 `unset` those four instead of the Blockfrost id.)
+
+```
 pbcopy < /dev/null
 npm run committee -- mainnet show
 npm run committee -- mainnet request --retire --reason "Retire version 1: version 2 is public" --out retire-v1.json
@@ -705,7 +743,8 @@ anything later". In short:
 
 1. Announce it **14 days ahead** (the policy).
 2. The new holder makes a key and card (C3); confirm the card on a call (C4).
-3. Hunter, from `bboard-cli`, with the Blockfrost id exported, makes a `request --replace` with
+3. Hunter, from `bboard-cli`, with the Blockfrost id exported (or the four addresses, as in
+   C1), makes a `request --replace` with
    the three cards (on v2's address) and the reason "Third key to an independent holder".
 4. Two current holders each sign the request file, offline, from their `veilcore` folder:
    `node scripts/committee/cli.mjs sign --request` followed by the request file's name. Compare
