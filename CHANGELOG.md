@@ -28,7 +28,7 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   sponsor's answers use. The user name (not only the password) and anything after a "#" are
   covered too. A part under 8 characters (a short key, or a short user name) is hidden only
   where it is printed together with its host or address; printed alone, it can show. Use keys
-  of 16 or more characters. The sponsor's HTTP answers (`/sponsor/status`, refusals) are now
+  of 20 or more characters, or with a digit in them. The sponsor's HTTP answers (`/sponsor/status`, refusals) are now
   scrubbed with the same list as its logs, and error text is scrubbed before it is cut short.
   The read-only relay also scrubs a key in addresses of its own (`INDEXER_URL`,
   `INDEXER_WS_URL`) from its logs; before, it scrubbed only Blockfrost project ids. Nothing else

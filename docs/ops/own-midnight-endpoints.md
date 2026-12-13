@@ -432,7 +432,7 @@ host names:
 What it does not do: a part under 8 characters (a short key, a short user name, a short value
 after "#") is hidden only when it is printed together with its host or address. Printed on its
 own, for example in a provider's error message, it can show. A key that is the registrable
-domain itself is not covered. So: **use keys of 16 or more characters**, in the query or the
+domain itself is not covered. So: **use keys of 20 or more characters, or with a digit in them**, in the query or the
 path where the provider allows it.
 
 A key-in-host address also has to be typed into `MAINNET_ENDPOINT_HOSTS`, which is a setting
