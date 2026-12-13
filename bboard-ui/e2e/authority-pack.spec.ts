@@ -531,12 +531,13 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await page.locator('[data-pack-make]').click();
   await expect(pack).toHaveAttribute('data-pack-lang', 'en', { timeout: 60_000 });
   await expect(pack.locator(`[data-production="${lotWithReport}"]`)).toContainText(
-    '118 plants harvested, 51,200 g fresh, 10,400 g dry',
+    // English follows the browser's own number format (translate.ts num).
+    /118 plants harvested, 51,?200 g fresh, 10,?400 g dry/,
   );
   await expect(pack.locator(`[data-production="${discardId}"]`)).toContainText('2 plants discarded, 450 g discarded');
   await expect(totals.locator('h3')).toHaveText('Totals for the period');
   await expect(totals.locator('[data-pack-total="dry"] th')).toHaveText('Dry weight');
-  await expect(totals.locator('[data-pack-total="dry"] td')).toHaveText('13,900 g');
+  await expect(totals.locator('[data-pack-total="dry"] td')).toHaveText(/^13,?900 g$/);
   expect(await fits()).toBe(true);
   if (shots) await totals.screenshot({ path: path.join(shots, 'pack-totals-390-en.png') });
   await page.emulateMedia({ media: 'print' });
