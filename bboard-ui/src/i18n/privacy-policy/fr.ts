@@ -207,10 +207,11 @@ export const policyFr: PolicyStrings = {
     'Fait tourner notre registre, le service de frais et le relais par lequel votre navigateur lit Midnight',
   'm.pp.others.railway.gets':
     'Votre adresse IP et vos requêtes à ces services (vérifier un enregistrement donne son identifiant), et les données stockées du registre. Railway tient des journaux de requêtes, avec votre adresse IP.',
-  'm.pp.others.blockfrost.n': 'Blockfrost',
-  'm.pp.others.blockfrost.does': 'Relie notre service de frais et notre relais à Midnight',
-  'm.pp.others.blockfrost.gets':
-    'Les transactions que le service de frais envoie, et les questions du relais (ce que l’application et les pages de vérification consultent sur Midnight). Elles viennent de notre service, pas de votre navigateur.',
+  'm.pp.others.ownnode.n': 'Notre propre serveur Midnight',
+  'm.pp.others.ownnode.does':
+    'Un nœud et un indexeur Midnight que nous exploitons nous-mêmes, sur une machine que nous louons. Il relie notre service de frais et notre relais à Midnight',
+  'm.pp.others.ownnode.gets':
+    'Les transactions que le service de frais envoie, et les questions du relais (ce que l’application et les pages de vérification consultent sur Midnight). Elles viennent de notre service, pas de votre navigateur : le serveur ne reçoit donc jamais votre adresse IP. L’entreprise à laquelle nous louons la machine l’héberge.',
   'm.pp.others.midnight.n': 'Le réseau Midnight',
   'm.pp.others.midnight.does': 'Date les lots, et inscrit ce que votre navigateur envoie',
   'm.pp.others.midnight.gets': 'Des transactions publiques (ci-dessus)',

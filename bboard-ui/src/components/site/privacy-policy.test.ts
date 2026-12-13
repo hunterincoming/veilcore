@@ -78,9 +78,7 @@ describe('the privacy policy in every language', () => {
           .filter(([k, v]) => v === EN[k])
           .map(([k]) => k);
         for (const k of same)
-          expect(k, `${lang} ${k} is still English`).toMatch(
-            /\.(vercel|railway|blockfrost|backblaze)\.n$|^m\.pp\.col\.service$/,
-          );
+          expect(k, `${lang} ${k} is still English`).toMatch(/\.(vercel|railway|backblaze)\.n$|^m\.pp\.col\.service$/);
         if (lang === 'ja')
           for (const [k, v] of Object.entries(dict))
             expect(/[぀-ヿ㐀-鿿]/.test(v) || /\.n$/.test(k), `ja ${k}`).toBe(true);
@@ -242,7 +240,7 @@ describe('what the English says', () => {
     for (const name of [
       'Vercel',
       'Railway',
-      'Blockfrost',
+      'Our own Midnight server',
       'Midnight',
       'OpenTimestamps',
       'FreeTSA',
@@ -255,6 +253,39 @@ describe('what the English says', () => {
       'A lab’s own website',
     ])
       expect(all, name).toContain(name);
+  });
+
+  // The switch off Blockfrost (docs/ops/own-midnight-endpoints.md): once veilcore.org's fee sponsor
+  // and relay read Midnight through VeilCore's own node and indexer, no outside provider sits
+  // between them and the network, and the policy and the mainnet hosting note say so. This must
+  // not be released before that is true. The test site is not part of the switch: its note keeps
+  // naming Blockfrost for as long as its fee service reads the test network through it.
+  it('after the switch: veilcore.org names our own Midnight server, not Blockfrost, in every language', () => {
+    for (const [lang, dict] of Object.entries({ en: EN, ...TRANSLATIONS })) {
+      expect(Object.values(dict).join('\n'), lang).not.toMatch(/blockfrost/i);
+      for (const part of ['n', 'does', 'gets']) expect(dict[`m.pp.others.ownnode.${part}`], lang).toBeTruthy();
+      expect(dict['m.pp.others.ownnode.gets'], lang).toContain('IP');
+    }
+    expect(EN['m.pp.others.ownnode.does']).toMatch(/node and indexer that we run ourselves, on a machine we rent/);
+    expect(EN['m.pp.others.ownnode.gets']).toMatch(
+      /They come from our service, not from your browser, so the server is never sent your IP address\./,
+    );
+    // The mainnet hosting note: both forms (with the fee service, and with the read-only relay alone).
+    for (const lang of ['en', 'de', 'es', 'fr']) {
+      const text = read(`../../i18n/${lang}-mainnet.ts`);
+      expect(text, lang).not.toMatch(/blockfrost/i);
+      expect(text.match(/'m\.privacy\.hosts\.text':/g)?.length, lang).toBe(2);
+    }
+    expect(
+      read('../../i18n/en-mainnet.ts').match(/VeilCore's own Midnight server, a machine we rent and run ourselves\./g),
+    ).toHaveLength(2);
+    // Japanese keeps its test-site and mainnet strings in one file: only the test site's names Blockfrost.
+    const ja = read('../../i18n/ja.ts');
+    expect(ja.match(/Blockfrost/g)).toHaveLength(1);
+    expect(ja).toMatch(/テストネットワークの手数料[^\n]*Blockfrost経由でネットワークを読み取ります。/);
+    expect(ja.match(/VeilCore自身のMidnightサーバー/g)).toHaveLength(2);
+    // The test site (preprod) is unchanged.
+    for (const f of ['en-testchain', 'de', 'es', 'fr']) expect(read(`../../i18n/${f}.ts`), f).toMatch(/Blockfrost/);
   });
 
   it('lists the hosts the security policy lets a page reach, and no others', () => {
