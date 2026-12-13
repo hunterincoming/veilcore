@@ -277,8 +277,33 @@ check again with 0.4.0 or later: `npm install --save-exact @veilcore/contracts@0
 run the script unchanged otherwise. Those older scripts take the project id after the
 command; so that it stays out of your shell history, give it from a hidden variable:
 `read -s BLOCKFROST_PROJECT_ID` (paste, Enter), `node check-on-midnight.mjs "$BLOCKFROST_PROJECT_ID"`,
-then `unset BLOCKFROST_PROJECT_ID`. Bundles made from now on ask for the id with a hidden
+then `unset BLOCKFROST_PROJECT_ID`. Bundles made from 4 December 2026 ask for the id with a hidden
 question, or read `BLOCKFROST_PROJECT_ID`, and refuse it after the command.
+
+**Without Blockfrost.** Blockfrost takes no new accounts since 1 December 2026 and is closing
+(no date is published for its Midnight endpoints). A bundle made by a build of the site from
+13 December 2026 or later carries a script that asks any Midnight indexer you choose: it asks
+for the indexer's address with a hidden question, or reads `MIDNIGHT_INDEXER_URL`
+(`read -s MIDNIGHT_INDEXER_URL`, paste, Enter, `export MIDNIGHT_INDEXER_URL`), and still takes
+a Blockfrost project id while Blockfrost serves the network. It installs the same
+`@veilcore/contracts@0.5.0`. Whether veilcore.org carries that build yet is in `CHANGELOG.md`:
+until it has a release section there, bundles from veilcore.org still carry the script that
+knows only Blockfrost.
+
+A script from an earlier bundle knows only Blockfrost, and the bundle cannot be changed after
+it is downloaded. Once Blockfrost stops serving Midnight that one script cannot ask anything.
+Everything else in the bundle is unaffected: `verify.html`, the proof, the Bitcoin stamp and
+the timestamp tokens are checked offline. To read the batch root from Midnight with such a
+bundle, either:
+
+- ask the holder to download the bundle again from a build that carries the new script; or
+- ask an indexer yourself, with the question in the bundle's `README.txt` ("Reading the batch
+  root from Midnight yourself"), which works against any Midnight indexer; or
+- in a **copy** of the script, change the one line `  blockfrostProjectId,` inside
+  `checkBatchAnchor({ … })` to `  indexer: process.env.MIDNIGHT_INDEXER_URL,`, set
+  `MIDNIGHT_INDEXER_URL` hidden as above, and run it with any stand-in id (it is no longer
+  used): `BLOCKFROST_PROJECT_ID=unused node check-on-midnight.mjs` for a script that asks for
+  the id, `node check-on-midnight.mjs unused` for an older one that takes it after the command.
 
 Options the checks take _(0.3.0)_:
 

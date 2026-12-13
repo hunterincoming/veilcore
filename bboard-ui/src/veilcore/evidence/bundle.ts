@@ -943,7 +943,7 @@ const fileRootFacts = (c: import('../stamps').FileEvidence, i: number): FileRoot
       'root.bin',
       ...(c.ots ? ['root.bin.ots'] : []),
       ...tstNames(c.tsts.length),
-      // Written only for a transaction on a network a Blockfrost project id reads (checkScriptFor).
+      // Written only for a transaction on mainnet or preprod, which have no indexer that works without a key (checkScriptFor).
       ...(scriptFor(c.proof.anchor) ? ['check-on-midnight.mjs'] : []),
     ].map((f) => `${folder}/${f}`),
   };
@@ -1493,13 +1493,25 @@ export const signatureLines = async (
  * it must be on npm before a site carrying it is deployed.
  */
 export const CONTRACTS_PACKAGE = '@veilcore/contracts@0.5.0';
-/** The networks a Blockfrost project id reads (partner-kit network.ts BlockfrostNetwork). */
+/**
+ * The networks the script is written for: the ones with no public indexer that works without
+ * a key or an address of the reader's choosing (partner-kit network.ts BlockfrostNetwork).
+ */
 const SCRIPT_NETWORKS = ['mainnet', 'preprod'];
+
+/** The setting the script reads an indexer's address from (the witness script in veilcore-api reads the same name). */
+export const SCRIPT_INDEXER_ENV = 'MIDNIGHT_INDEXER_URL';
 
 /**
  * proof/check-on-midnight.mjs (persona review, 17 Oct): the one command that reads the batch
  * root from Midnight without any VeilCore server, for an examiner whose explorer doesn't show
- * it. Only for a batch recorded in a transaction on a network Blockfrost serves.
+ * it. Only for a batch recorded in a transaction on mainnet or preprod.
+ *
+ * It asks any Midnight indexer the reader chooses, by its address (13 Dec 2026: Blockfrost,
+ * the one provider the script knew, takes no new accounts since 1 Dec 2026 and is closing).
+ * A Blockfrost project id still works while Blockfrost serves the network. The script names
+ * no indexer itself: the address comes from the reader only, hidden, because it can carry a
+ * key. Every published @veilcore/contracts takes `indexer`, so no new package is needed.
  */
 export const checkScriptFor = (ev: Evidence): string | null => {
   const a = ev.batch?.anchor;
@@ -1512,28 +1524,37 @@ export const checkScriptFor = (ev: Evidence): string | null => {
   const version = listed?.kind === 'veilcore' ? listed.version : undefined;
   return [
     "// Checks on Midnight that the transaction below wrote this record's batch root, without any",
-    '// VeilCore server: it asks a Midnight indexer (Blockfrost) directly.',
+    '// VeilCore server: it asks a Midnight indexer directly, one you choose.',
     '//',
     "// It runs VeilCore's published, open-source checking code (" + CONTRACTS_PACKAGE + ' on npm); read it',
-    '// first if you like. You need Node 24 and a free Blockfrost project id for Midnight ' + network + '.',
+    '// first if you like. You need Node 24 and the address of an indexer for Midnight ' + network + ': your own',
+    "// (Midnight's documentation says how to run one) or a provider's. A Blockfrost project id for",
+    '// Midnight ' + network + ' works too, for as long as Blockfrost serves it: Blockfrost takes no new',
+    '// accounts since 1 December 2026 and is closing.',
     '// In this folder:',
     '//',
     '//   npm install --save-exact ' + CONTRACTS_PACKAGE,
     '//   node check-on-midnight.mjs',
     '//',
-    '// It asks for your project id and hides what you type or paste. Never put the id after the',
+    "// It asks for the indexer's address (its GraphQL address, https://...) or a Blockfrost project",
+    '// id, and hides what you type or paste: an address can carry a key. Never put either after the',
     '// command: your shell would keep it in its history file. To give it without the question',
-    '// (macOS or Linux), set it hidden first: read -s BLOCKFROST_PROJECT_ID, paste, press Enter,',
-    '// then export BLOCKFROST_PROJECT_ID, run the command, then unset BLOCKFROST_PROJECT_ID.',
+    '// (macOS or Linux), set it hidden first: read -s ' + SCRIPT_INDEXER_ENV + ', paste, press Enter,',
+    '// then export ' + SCRIPT_INDEXER_ENV + ', run the command, then unset ' + SCRIPT_INDEXER_ENV + '.',
+    '// (A Blockfrost project id the same way, in BLOCKFROST_PROJECT_ID.)',
     '//',
     '// It prints "accepted": true with the block and its time when that transaction wrote this',
-    "// root (exit 0), and false with the reason when it didn't (exit 1).",
+    "// root (exit 0), and false with the reason when it didn't (exit 1). When it could not ask at",
+    '// all (no address, or the indexer did not answer), it says so and ends with exit 2.',
     "import { checkBatchAnchor } from '@veilcore/contracts';",
     '',
     'if (process.argv.length > 2) {',
-    "  console.error('Not run: give the project id when asked, or in BLOCKFROST_PROJECT_ID, never after the');",
-    "  console.error('command (your shell keeps commands in its history). If you typed it there, change it at');",
-    "  console.error('blockfrost.io and clear that line from your shell history.');",
+    "  console.error('Not run: give the indexer address or project id when asked, or in " +
+      SCRIPT_INDEXER_ENV +
+      " or');",
+    "  console.error('BLOCKFROST_PROJECT_ID, never after the command (your shell keeps commands in its history). If');",
+    "  console.error('you typed a key or an id there, change it at its provider and clear that line from your');",
+    "  console.error('shell history.');",
     '  process.exit(2);',
     '}',
     '// Asks without showing what is typed or pasted (Enter ends it, Ctrl+C stops).',
@@ -1565,28 +1586,65 @@ export const checkScriptFor = (ev: Evidence): string | null => {
     "    input.on('data', onData);",
     '    input.resume();',
     '  });',
-    'const blockfrostProjectId = (',
-    '  process.env.BLOCKFROST_PROJECT_ID ||',
-    '  (process.stdin.isTTY ? await askHidden(' +
-      s('Blockfrost project id for Midnight ' + network + ' (hidden): ') +
-      ") : '')",
-    ').trim();',
-    'if (!blockfrostProjectId) {',
-    "  console.error('No Blockfrost project id. Run node check-on-midnight.mjs in a terminal and paste it when');",
-    "  console.error('asked, or set BLOCKFROST_PROJECT_ID first (read -s, then export).');",
+    'const fromAddress = (process.env.' + SCRIPT_INDEXER_ENV + " || '').trim();",
+    "const fromId = (process.env.BLOCKFROST_PROJECT_ID || '').trim();",
+    'const given =',
+    '  fromAddress ||',
+    '  fromId ||',
+    '  (process.stdin.isTTY',
+    '    ? (',
+    '        await askHidden(',
+    '          ' +
+      s('Address of a Midnight ' + network + ' indexer (https://...), or a Blockfrost project id (hidden): ') +
+      ',',
+    '        )',
+    '      ).trim()',
+    "    : '');",
+    'if (!given) {',
+    "  console.error('No indexer address and no Blockfrost project id. Run node check-on-midnight.mjs in a terminal and');",
+    "  console.error('paste one when asked, or set " + SCRIPT_INDEXER_ENV + " first (read -s, then export).');",
     '  process.exit(2);',
     '}',
-    'const verdict = await checkBatchAnchor({',
-    `  network: ${s(network)},`,
-    '  blockfrostProjectId,',
-    `  txId: ${s(a.txHash)},`,
-    ...(isString(a.contractAddress) ? [`  address: ${s(a.contractAddress)},`] : []),
+    '// An address has a scheme or a slash in it; a Blockfrost project id has neither.',
+    "const isAddress = fromAddress !== '' || (fromId === '' && /[:/]/.test(given));",
+    'const hidden = [given];',
+    'let source = { blockfrostProjectId: given };',
+    'if (isAddress) {',
+    '  let url = null;',
+    '  try {',
+    '    url = new URL(given);',
+    '  } catch {',
+    '    url = null;',
+    '  }',
+    "  const here = url !== null && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);",
+    "  if (url === null || !(url.protocol === 'https:' || (url.protocol === 'http:' && here))) {",
+    "    console.error('Not run: an indexer address starts with https:// (http:// only for an indexer on this');",
+    "    console.error('computer). Nothing was asked.');",
+    '    process.exit(2);',
+    '  }',
+    '  source = { indexer: url.href };',
+    '  // Whatever in the address can be a key stays out of anything printed below.',
+    "  hidden.push(url.href, url.username, url.password, ...url.search.slice(1).split('&').map((kv) => kv.slice(kv.indexOf('=') + 1)));",
+    "  hidden.push(...url.pathname.split('/').filter((part) => part.length >= 16));",
+    '}',
+    "const hide = (text) => hidden.filter((h) => h.length >= 8).reduce((out, h) => out.split(h).join('[hidden]'), text);",
+    'let verdict;',
+    'try {',
+    '  verdict = await checkBatchAnchor({',
+    `    network: ${s(network)},`,
+    '    ...source,',
+    `    txId: ${s(a.txHash)},`,
+    ...(isString(a.contractAddress) ? [`    address: ${s(a.contractAddress)},`] : []),
     // Off mainnet a check names its contract version (docs/contract-v2.md 3.1, rule 10.4): said
     // here when preprod's pinned list knows the contract. On mainnet the kit's own list decides.
-    ...(network !== 'mainnet' && version !== undefined ? [`  contractVersion: ${s(version)},`] : []),
-    `  root: Buffer.from(${s(ev.batch.root)}, 'hex'),`,
-    '});',
-    "console.log(JSON.stringify(verdict, (_k, v) => (typeof v === 'bigint' ? String(v) : v), 2));",
+    ...(network !== 'mainnet' && version !== undefined ? [`    contractVersion: ${s(version)},`] : []),
+    `    root: Buffer.from(${s(ev.batch.root)}, 'hex'),`,
+    '  });',
+    '} catch (e) {',
+    "  console.error('Could not check: ' + hide(String(e instanceof Error ? e.message : e)));",
+    '  process.exit(2);',
+    '}',
+    "console.log(hide(JSON.stringify(verdict, (_k, v) => (typeof v === 'bigint' ? String(v) : v), 2)));",
     'process.exit(verdict.accepted ? 0 : 1);',
     '',
   ].join('\n');
@@ -2063,11 +2121,11 @@ export const readmeText = (
   // version of the contract called. Not for a contract that isn't VeilCore's: nothing dates it.
   if (tx && lookup?.onList !== false)
     L.push(
-      `- Reading the batch root from Midnight yourself: ask a Midnight indexer (GraphQL) for transactions(offset: { hash: "${tx}" }) with block { height timestamp } and, on a RegularTransaction, transactionResult { status } and contractActions { address state ... on ContractCall { entryPoint } }. The transaction must have status SUCCESS and exactly one call on ${lookup?.pinned.length ? "all of VeilCore's contracts together (step 2 lists them), with entryPoint anchorBatch, on the contract step 2 names" : 'the contract above, with entryPoint anchorBatch'}. Decode that call's state with ${lookup?.pinned.length ? "the compiled contract of that contract's version" : "VeilCore's compiled contract"} (its ledger) and read lastBatchRoot: it must be the batch root. Midnight's preprod and main network indexers are run by Blockfrost and need a project id.`,
+      `- Reading the batch root from Midnight yourself: ask a Midnight indexer (GraphQL) for transactions(offset: { hash: "${tx}" }) with block { height timestamp } and, on a RegularTransaction, transactionResult { status } and contractActions { address state ... on ContractCall { entryPoint } }. The transaction must have status SUCCESS and exactly one call on ${lookup?.pinned.length ? "all of VeilCore's contracts together (step 2 lists them), with entryPoint anchorBatch, on the contract step 2 names" : 'the contract above, with entryPoint anchorBatch'}. Decode that call's state with ${lookup?.pinned.length ? "the compiled contract of that contract's version" : "VeilCore's compiled contract"} (its ledger) and read lastBatchRoot: it must be the batch root. Any indexer for that Midnight network will do: your own (Midnight's documentation says how to run one) or a provider's. Midnight's preprod and main networks have no public indexer that works without a key; Blockfrost served both through 2026, takes no new accounts since 1 December 2026, and is closing.`,
     );
   if (tx && checkScriptFor(ev))
     L.push(
-      `- Reading the batch root from Midnight with one command, no VeilCore server: in the proof folder, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste your Blockfrost project id when it asks (free from blockfrost.io, for Midnight ${anchor && isString(anchor.network) ? anchor.network : ''}); it hides what you paste. Never type the id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
+      `- Reading the batch root from Midnight with one command, no VeilCore server: in the proof folder, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste the address of a Midnight ${anchor && isString(anchor.network) ? anchor.network : ''} indexer when it asks (your own or a provider's; a Blockfrost project id works too while Blockfrost serves that network, but Blockfrost takes no new accounts since 1 December 2026 and is closing); it hides what you paste, because an address can carry a key. Never type the address or an id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
     );
   if (bitcoin)
     L.push(
@@ -2077,7 +2135,7 @@ export const readmeText = (
     const a = fileRootAnchor(c);
     if (a && c.files.includes(`${c.folder}/check-on-midnight.mjs`) && anchorLookup(a, c.root)?.onList !== false)
       L.push(
-        `- Reading the batch root from Midnight with one command, no VeilCore server: in ${c.folder}, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste your Blockfrost project id when it asks (free from blockfrost.io, for Midnight ${String(a.network)}); it hides what you paste. Never type the id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
+        `- Reading the batch root from Midnight with one command, no VeilCore server: in ${c.folder}, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste the address of a Midnight ${String(a.network)} indexer when it asks (your own or a provider's; a Blockfrost project id works too while Blockfrost serves that network, but Blockfrost takes no new accounts since 1 December 2026 and is closing); it hides what you paste, because an address can carry a key. Never type the address or an id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters; it prints "accepted": true and the block when the transaction wrote this root.`,
       );
     if (c.opentimestamps.available)
       L.push(

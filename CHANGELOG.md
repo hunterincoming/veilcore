@@ -17,6 +17,21 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- An evidence bundle's `proof/check-on-midnight.mjs` now asks any Midnight indexer you choose,
+  by its address: it asks for the address with a hidden question, or reads
+  `MIDNIGHT_INDEXER_URL`. It used to ask only Blockfrost, with a Blockfrost project id; that
+  still works while Blockfrost serves the network, but Blockfrost takes no new accounts since
+  1 December 2026 and is closing. The bundle's `README.txt` says the same. The script names no
+  indexer itself, hides anything in the address that can be a key, and ends with exit 2 when
+  the indexer could not be asked. It installs the same `@veilcore/contracts@0.5.0`. Bundles
+  already downloaded keep the script they have, which knows only Blockfrost; their offline
+  checks are not affected (docs/PARTNERS.md, "Without Blockfrost"). The bundle is in English,
+  as before.
+- VeilCore-run (`npm run managed`) reaches Midnight mainnet and preprod through any provider's
+  indexer and node, or your own, given as four addresses in `VEILCORE_MIDNIGHT_<NET>_*`
+  settings, the names the other command-line tools read. With none set it uses the Blockfrost
+  project id as before. It always asked for a Blockfrost id. Not run against a mainnet indexer
+  other than Blockfrost's: none exists yet (docs/MANAGED.md).
 - Lender pack: in `summary.txt`, a payment the licensor confirmed but that was short of what was
   due now says just that: confirmed by the licensor, short of what was due, how much is still
   owed, and so not settled, as the free checker counts it (it read "licensee says paid; not

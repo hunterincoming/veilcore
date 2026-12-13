@@ -11,6 +11,7 @@ import type { RecordKeys } from '../record-keys';
 import type { StrainRecord } from '../records';
 import {
   CONTRACTS_PACKAGE,
+  SCRIPT_INDEXER_ENV,
   buildEvidence,
   checkScriptFor,
   type Evidence,
@@ -447,8 +448,8 @@ describe('the bundle', () => {
     expect(script).toContain("import { checkBatchAnchor } from '@veilcore/contracts';");
     expect(script).not.toMatch(/veilcore\.org|VITE_API_BASE|fetch\(/);
     // The test site's pinned contract: the script names its version from preprod's list.
-    expect(script).toContain('  contractVersion: "v1",\n');
-    // It parses as a Node module (not run: it needs the network and a Blockfrost id).
+    expect(script).toContain('    contractVersion: "v1",\n');
+    // It parses as a Node module (not run here: it needs the network and an indexer).
     const { mkdtempSync, writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const { tmpdir } = await import('node:os');
@@ -505,70 +506,169 @@ describe('the bundle', () => {
     // On mainnet the kit's own pinned list decides; the script reads as before.
     const v1 = MAINNET_PINNED.find((e) => e.kind === 'veilcore')?.address ?? '';
     expect(checkScriptFor(ev('mainnet', v1))).not.toContain('contractVersion');
-    expect(checkScriptFor(ev('mainnet', v1))).toContain(`  address: "${v1}",\n`);
+    expect(checkScriptFor(ev('mainnet', v1))).toContain(`    address: "${v1}",\n`);
   });
 
   // Security audit, 4 Dec 2026: a project id after the command stays in the shell's history file.
-  it('the check script never takes the Blockfrost id on the command line: hidden question or environment', async () => {
-    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const { tmpdir } = await import('node:os');
-    const { spawnSync } = await import('node:child_process');
-    const v1 = MAINNET_PINNED.find((e) => e.kind === 'veilcore')?.address ?? '';
-    const script =
-      checkScriptFor({
-        batch: { root: 'aa'.repeat(32), anchor: { network: 'mainnet', txHash: TX, contractAddress: v1 } },
-      } as unknown as Evidence) ?? '';
-    expect(script).not.toMatch(/process\.argv\[/);
-    expect(script).not.toContain('YOUR_BLOCKFROST_PROJECT_ID');
-    expect(script).toContain('//   node check-on-midnight.mjs\n');
-    expect(script).toContain('read -s BLOCKFROST_PROJECT_ID');
-    expect(script).toContain('process.env.BLOCKFROST_PROJECT_ID');
-    expect(script).toContain('input.setRawMode(true);');
-    // Run it against a stand-in @veilcore/contracts that says only whether it got the id.
-    const dir = mkdtempSync(join(tmpdir(), 'vc-check-id-'));
-    const kit = join(dir, 'node_modules', '@veilcore', 'contracts');
-    mkdirSync(kit, { recursive: true });
-    writeFileSync(
-      join(kit, 'package.json'),
-      JSON.stringify({ name: '@veilcore/contracts', type: 'module', exports: './index.js' }),
-    );
-    writeFileSync(
-      join(kit, 'index.js'),
-      "export const checkBatchAnchor = async (o) => ({ accepted: true, gotId: o.blockfrostProjectId === 'test-project-id', network: o.network });\n",
-    );
-    const file = join(dir, 'check-on-midnight.mjs');
-    writeFileSync(file, script);
+  // 13 Dec 2026: the script takes any Midnight indexer's address (Blockfrost takes no new accounts
+  // since 1 Dec 2026 and is closing); an address can carry a key, so the same rule covers it.
+  describe('the check script: any indexer address or a Blockfrost id, hidden, never on the command line', () => {
+    const KEY = 'ownIndexerKey_73xQ41';
     const ID = 'test-project-id';
-    const env = { ...process.env };
-    delete env.BLOCKFROST_PROJECT_ID;
-    const run = (args: string[], extra: Record<string, string> = {}) =>
-      spawnSync(process.execPath, [file, ...args], {
-        cwd: dir,
-        env: { ...env, ...extra },
-        encoding: 'utf8',
-        stdio: 'pipe',
+    const setUp = async () => {
+      const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+      const { join } = await import('node:path');
+      const { tmpdir } = await import('node:os');
+      const { spawnSync } = await import('node:child_process');
+      const v1 = MAINNET_PINNED.find((e) => e.kind === 'veilcore')?.address ?? '';
+      const script =
+        checkScriptFor({
+          batch: { root: 'aa'.repeat(32), anchor: { network: 'mainnet', txHash: TX, contractAddress: v1 } },
+        } as unknown as Evidence) ?? '';
+      // A stand-in @veilcore/contracts that says only what it was given. With VC_TEST_THROW it
+      // fails the way a refused request can: with the address it was asked at in the message.
+      const dir = mkdtempSync(join(tmpdir(), 'vc-check-id-'));
+      const kit = join(dir, 'node_modules', '@veilcore', 'contracts');
+      mkdirSync(kit, { recursive: true });
+      writeFileSync(
+        join(kit, 'package.json'),
+        JSON.stringify({ name: '@veilcore/contracts', type: 'module', exports: './index.js' }),
+      );
+      writeFileSync(
+        join(kit, 'index.js'),
+        [
+          'export const checkBatchAnchor = async (o) => {',
+          "  if (process.env.VC_TEST_THROW) throw new Error('The indexer at ' + (o.indexer ?? o.blockfrostProjectId) + ' answered 403.');",
+          '  return {',
+          '    accepted: true,',
+          "    gotId: o.blockfrostProjectId === 'test-project-id',",
+          "    idGiven: 'blockfrostProjectId' in o,",
+          '    indexerHost: o.indexer === undefined ? null : new URL(o.indexer).host,',
+          '    indexerPath: o.indexer === undefined ? null : new URL(o.indexer).pathname.length,',
+          '    echo: String(o.indexer ?? o.blockfrostProjectId),',
+          '    network: o.network,',
+          '  };',
+          '};',
+          '',
+        ].join('\n'),
+      );
+      const file = join(dir, 'check-on-midnight.mjs');
+      writeFileSync(file, script);
+      const env = { ...process.env };
+      delete env.BLOCKFROST_PROJECT_ID;
+      delete env.MIDNIGHT_INDEXER_URL;
+      delete env.VC_TEST_THROW;
+      const run = (args: string[], extra: Record<string, string> = {}) =>
+        spawnSync(process.execPath, [file, ...args], {
+          cwd: dir,
+          env: { ...env, ...extra },
+          encoding: 'utf8',
+          stdio: 'pipe',
+        });
+      return { script, run };
+    };
+
+    it('reads neither from the command line, and names no indexer of its own', async () => {
+      const { script, run } = await setUp();
+      expect(script).not.toMatch(/process\.argv\[/);
+      expect(script).not.toContain('YOUR_BLOCKFROST_PROJECT_ID');
+      expect(script).toContain('//   node check-on-midnight.mjs\n');
+      expect(script).toContain(`read -s ${SCRIPT_INDEXER_ENV}`);
+      expect(script).toContain(`process.env.${SCRIPT_INDEXER_ENV}`);
+      expect(script).toContain('process.env.BLOCKFROST_PROJECT_ID');
+      expect(script).toContain('input.setRawMode(true);');
+      // No address is written into it: the only "https://" in it are the examples, with no host.
+      expect(script).not.toMatch(/:\/\/[a-z0-9[]/i);
+      expect(script).not.toMatch(/blockfrost\.io|veilcore\.org|railway\.app/);
+      // After the command: refused, and neither an id nor an address is printed back.
+      for (const typed of [ID, `https://indexer.example.org/${KEY}/api/v4/graphql`]) {
+        const argv = run([typed]);
+        expect(argv.status).toBe(2);
+        expect(argv.stderr).toMatch(/never after the command/);
+        expect(argv.stdout + argv.stderr).not.toContain(typed);
+        expect(argv.stdout + argv.stderr).not.toContain(KEY);
+      }
+      // Neither, and no terminal to ask in: stops and says how.
+      const none = run([]);
+      expect(none.status).toBe(2);
+      expect(none.stderr).toMatch(/No indexer address and no Blockfrost project id/);
+      expect(none.stderr).toContain(SCRIPT_INDEXER_ENV);
+    });
+
+    it('an indexer address from the environment is the one asked, and no Blockfrost id is passed', async () => {
+      const { run } = await setUp();
+      const address = `https://indexer.example.org/${KEY}/api/v4/graphql?api_key=queryKey_55Tz9`;
+      const r = run([], { MIDNIGHT_INDEXER_URL: ` ${address}\n` });
+      expect(r.status).toBe(0);
+      expect(JSON.parse(r.stdout)).toMatchObject({
+        accepted: true,
+        idGiven: false,
+        indexerHost: 'indexer.example.org',
+        network: 'mainnet',
       });
-    // 1. After the command: refused, and the id is not printed back.
-    const argv = run([ID]);
-    expect(argv.status).toBe(2);
-    expect(argv.stderr).toMatch(/never after the/);
-    expect(argv.stdout + argv.stderr).not.toContain(ID);
-    // 2. From the environment (set with read -s, then export): used, and not printed.
-    const fromEnv = run([], { BLOCKFROST_PROJECT_ID: ` ${ID}\n` });
-    expect(fromEnv.status).toBe(0);
-    expect(JSON.parse(fromEnv.stdout)).toMatchObject({ accepted: true, gotId: true, network: 'mainnet' });
-    expect(fromEnv.stdout + fromEnv.stderr).not.toContain(ID);
-    // 3. Neither, and no terminal to ask in: stops and says how.
-    const none = run([]);
-    expect(none.status).toBe(2);
-    expect(none.stderr).toMatch(/No Blockfrost project id/);
-    // The README says the same: paste it when asked, never after the command.
-    const { s, files } = await make({ key: true, lab: true });
-    const readme = strFromU8(files[`${s.record.id}-evidence/README.txt`]).replace(/\s+/g, ' ');
-    expect(readme).toMatch(/node check-on-midnight\.mjs, and paste your Blockfrost project id when it asks/);
-    expect(readme).toMatch(/Never type the id after the command: your shell keeps it in its history/);
-    expect(readme).not.toMatch(/followed by your Blockfrost project id/);
+      // What the kit echoed of the address is hidden: neither key reaches the terminal.
+      expect(r.stdout + r.stderr).not.toContain(KEY);
+      expect(r.stdout + r.stderr).not.toContain('queryKey_55Tz9');
+      expect(r.stdout).toContain('[hidden]');
+      // The address wins over a Blockfrost id that is also set.
+      const both = run([], { MIDNIGHT_INDEXER_URL: address, BLOCKFROST_PROJECT_ID: ID });
+      expect(JSON.parse(both.stdout)).toMatchObject({ idGiven: false, indexerHost: 'indexer.example.org' });
+      // An indexer on this computer may be plain http; anywhere else it may not.
+      const local = run([], { MIDNIGHT_INDEXER_URL: 'http://127.0.0.1:8088/api/v4/graphql' });
+      expect(local.status).toBe(0);
+      expect(JSON.parse(local.stdout)).toMatchObject({ indexerHost: '127.0.0.1:8088' });
+      for (const bad of [
+        'http://indexer.example.org/api/v4/graphql',
+        'wss://indexer.example.org/x',
+        'not an address',
+      ]) {
+        const refused = run([], { MIDNIGHT_INDEXER_URL: bad });
+        expect(refused.status).toBe(2);
+        expect(refused.stderr).toMatch(/an indexer address starts with https:\/\//);
+        expect(refused.stdout).toBe('');
+      }
+    });
+
+    it('a Blockfrost project id from the environment still works, as before', async () => {
+      const { run } = await setUp();
+      const fromEnv = run([], { BLOCKFROST_PROJECT_ID: ` ${ID}\n` });
+      expect(fromEnv.status).toBe(0);
+      expect(JSON.parse(fromEnv.stdout)).toMatchObject({
+        accepted: true,
+        gotId: true,
+        indexerHost: null,
+        network: 'mainnet',
+      });
+      expect(fromEnv.stdout + fromEnv.stderr).not.toContain(ID);
+    });
+
+    it('when the indexer cannot be asked it says so with exit 2, without the address or its key', async () => {
+      const { run } = await setUp();
+      const r = run([], {
+        MIDNIGHT_INDEXER_URL: `https://indexer.example.org/${KEY}/api/v4/graphql`,
+        VC_TEST_THROW: '1',
+      });
+      expect(r.status).toBe(2);
+      expect(r.stderr).toMatch(/^Could not check: The indexer at \[hidden\] answered 403\.$/m);
+      expect(r.stdout + r.stderr).not.toContain(KEY);
+      const id = run([], { BLOCKFROST_PROJECT_ID: ID, VC_TEST_THROW: '1' });
+      expect(id.status).toBe(2);
+      expect(id.stdout + id.stderr).not.toContain(ID);
+    });
+
+    it('the README says the same: any indexer, pasted when asked, never after the command', async () => {
+      const { s, files } = await make({ key: true, lab: true });
+      const readme = strFromU8(files[`${s.record.id}-evidence/README.txt`]).replace(/\s+/g, ' ');
+      expect(readme).toMatch(
+        /node check-on-midnight\.mjs, and paste the address of a Midnight preprod indexer when it asks \(your own or a provider's;/,
+      );
+      expect(readme).toMatch(/Blockfrost takes no new accounts since 1 December 2026 and is closing/);
+      expect(readme).toMatch(/Never type the address or an id after the command: your shell keeps it in its history/);
+      expect(readme).toMatch(/Any indexer for that Midnight network will do/);
+      // Nothing tells a reader to get what can no longer be got.
+      expect(readme).not.toMatch(/free from blockfrost\.io|free Blockfrost|need a project id\./);
+      expect(readme).not.toMatch(/followed by your Blockfrost project id/);
+    });
   });
 
   it('README: formulas only under “For technical readers”, at the end', async () => {
