@@ -118,4 +118,62 @@ describe('the check needs Midnight, not VeilCore', () => {
       expect([...new Set(hosts)]).toEqual(['midnight-mainnet.blockfrost.io']);
     },
   );
+
+  // A bundle made by a build of the site that carries the any-indexer script passes the reader's
+  // own choice of indexer instead (Blockfrost takes no new accounts since 1 Dec 2026 and is
+  // closing): that indexer alone is asked, and neither Blockfrost nor anything of VeilCore's.
+  // Not yet on veilcore.org until that change has a release section in CHANGELOG.md.
+  it.each(golden.transactions.map((t) => [t.stateLedger, t.indexerAnswer.byHash[0].hash.slice(0, 12), t] as const))(
+    '%s batch %s, as check-on-midnight.mjs calls it with an indexer address: only that indexer is asked',
+    async (_era, _short, t) => {
+      const tx = t.indexerAnswer.byHash[0];
+      const asked: string[] = [];
+      vi.stubGlobal('fetch', (url: string, init?: { body?: string }) => {
+        asked.push(url);
+        const host = new URL(url).hostname;
+        if (host !== 'indexer.example.org') return Promise.reject(new TypeError(`${host} is gone`));
+        const { offset } = (
+          JSON.parse(init?.body ?? '{}') as { variables: { offset: { hash?: string; identifier?: string } } }
+        ).variables;
+        const transactions = (offset.hash === tx.hash ? [tx] : []).map((x) => ({
+          ...x,
+          transactionResult: { status: 'SUCCESS' },
+        }));
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ data: { transactions } }) });
+      });
+      const indexer = 'https://indexer.example.org/ownKey_73xQ41/api/v4/graphql';
+      const v = await checkBatchAnchor({
+        network: 'mainnet',
+        indexer,
+        txId: tx.hash,
+        root: Buffer.from(t.root, 'hex'),
+      });
+      expect(v.accepted).toBe(true);
+      expect(v.blockHeight).toBe(tx.block.height);
+      expect(asked.length).toBeGreaterThan(0);
+      expect([...new Set(asked)]).toEqual([indexer]);
+      // Nothing in the verdict repeats the address or its key.
+      expect(JSON.stringify(v, (_k, x: unknown) => (typeof x === 'bigint' ? String(x) : x))).not.toContain(
+        'ownKey_73xQ41',
+      );
+    },
+  );
+
+  it('an indexer address that names another network is refused before anything is asked', async () => {
+    const t = golden.transactions[2];
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => {
+      asked.push(url);
+      return Promise.reject(new TypeError('not asked'));
+    });
+    await expect(
+      checkBatchAnchor({
+        network: 'mainnet',
+        indexer: 'https://indexer.preprod.example.org/api/v4/graphql',
+        txId: t.indexerAnswer.byHash[0].hash,
+        root: Buffer.from(t.root, 'hex'),
+      }),
+    ).rejects.toThrow(/the network is mainnet but the indexer indexer\.preprod\.example\.org is not/);
+    expect(asked).toEqual([]);
+  });
 });

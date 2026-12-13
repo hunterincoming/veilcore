@@ -277,8 +277,47 @@ check again with 0.4.0 or later: `npm install --save-exact @veilcore/contracts@0
 run the script unchanged otherwise. Those older scripts take the project id after the
 command; so that it stays out of your shell history, give it from a hidden variable:
 `read -s BLOCKFROST_PROJECT_ID` (paste, Enter), `node check-on-midnight.mjs "$BLOCKFROST_PROJECT_ID"`,
-then `unset BLOCKFROST_PROJECT_ID`. Bundles made from now on ask for the id with a hidden
-question, or read `BLOCKFROST_PROJECT_ID`, and refuse it after the command.
+then `unset BLOCKFROST_PROJECT_ID`. Bundles made since the 5 December 2026 release (`72778f2`) ask
+for the id with a hidden question, or read `BLOCKFROST_PROJECT_ID`, and refuse it after the command.
+
+**Without Blockfrost.** Blockfrost takes no new accounts since 1 December 2026 and is closing
+(no date is published for its Midnight endpoints). A bundle made by a build of the site that
+carries this change has a script that asks any Midnight indexer you choose: it asks for the
+indexer's address with a hidden question, or reads `MIDNIGHT_INDEXER_URL`
+(`read -s MIDNIGHT_INDEXER_URL`, paste, Enter, `export MIDNIGHT_INDEXER_URL`), and still takes
+a Blockfrost project id while Blockfrost serves the network. It installs the same
+`@veilcore/contracts@0.5.0`. **Not yet on veilcore.org:** until this change has a release
+section in `CHANGELOG.md`, bundles from veilcore.org still carry the script that knows only
+Blockfrost.
+
+That script never prints the address you give it or any part of it that can be a key: the host
+name (and port), anything before an "@", every query value and every value after a "#", and
+every part of the path except `api`, `graphql`, `ws` and a version; nor a Blockfrost project
+id. A part of 8 or more characters is hidden wherever it appears, a shorter one where it stands
+by itself. When nothing could be checked it prints a sentence of its own, never the indexer's
+words. It ends with exit 0 when the transaction wrote the root; 1 when the indexer was asked
+and the answer is no (a different root, no such transaction, a transaction that failed, or one
+that is not a single `anchorBatch` call on a VeilCore contract); and 2 when nothing could be
+checked. So "the transaction is not there" is never confused with "the indexer could not be
+reached".
+
+A script from an earlier bundle knows only Blockfrost, and the bundle cannot be changed after
+it is downloaded. Once Blockfrost stops serving Midnight that one script cannot ask anything.
+Everything else in the bundle is unaffected: `verify.html`, the proof, the Bitcoin stamp and
+the timestamp tokens are checked offline. To read the batch root from Midnight with such a
+bundle, either:
+
+- ask the holder to download the bundle again from a build that carries the new script; or
+- ask an indexer yourself, with the question in the bundle's `README.txt` ("Reading the batch
+  root from Midnight yourself"), which works against any Midnight indexer; or
+- in a **copy** of the script, change the one line `  blockfrostProjectId,` inside
+  `checkBatchAnchor({ … })` to `  indexer: process.env.MIDNIGHT_INDEXER_URL,`, set
+  `MIDNIGHT_INDEXER_URL` hidden as above, and run it with any stand-in id (it is no longer
+  used): `BLOCKFROST_PROJECT_ID=unused node check-on-midnight.mjs` for a script that asks for
+  the id, `node check-on-midnight.mjs unused` for an older one that takes it after the command.
+  **An edited old script hides nothing:** it prints errors in full, and an error can repeat the
+  whole address. Use it only with an address that carries no key (your own indexer on your own
+  computer, for example), and never paste its output anywhere if the address was private.
 
 Options the checks take _(0.3.0)_:
 

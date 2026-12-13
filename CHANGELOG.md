@@ -17,6 +17,30 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- An evidence bundle's `proof/check-on-midnight.mjs` now asks any Midnight indexer you choose,
+  by its address: it asks for the address with a hidden question, or reads
+  `MIDNIGHT_INDEXER_URL`. It used to ask only Blockfrost, with a Blockfrost project id; that
+  still works while Blockfrost serves the network, but Blockfrost takes no new accounts since
+  1 December 2026 and is closing. The bundle's `README.txt` says the same. The script names no
+  indexer itself. It never prints the address or any part of it that can be a key: the host
+  name and port, anything before an "@", every query value and every value after a "#", and
+  every part of the path except `api`, `graphql`, `ws` and a version; nor a Blockfrost project
+  id (8 or more characters: wherever it appears; shorter: where it stands by itself). It ends
+  with exit 0 when the transaction wrote the root; 1 when the indexer was asked and the answer
+  is no (a different root, no such transaction, a transaction that failed, or one that is not a
+  single anchorBatch call), so "the transaction is not there" is told apart from "the indexer
+  could not be reached"; and 2 when nothing could be checked, and then it prints a sentence of
+  its own, never the indexer's words. It installs the same `@veilcore/contracts@0.5.0`. Bundles
+  already downloaded keep the script they have, which knows only Blockfrost; their offline
+  checks are not affected (docs/PARTNERS.md, "Without Blockfrost"). The bundle is in English,
+  as before.
+- VeilCore-run (`npm run managed`) reaches Midnight mainnet and preprod through any provider's
+  indexer and node, or your own, given as four addresses in `VEILCORE_MIDNIGHT_<NET>_*`
+  settings, the names the other command-line tools read. With none set it uses the Blockfrost
+  project id as before. It always asked for a Blockfrost id. What the tool itself prints has the
+  addresses' host names, query and "#" values, user name and password, and path parts of 8 or
+  more characters taken out. Not run against a mainnet indexer other than Blockfrost's: we
+  found none (docs/MANAGED.md).
 - Lender pack: in `summary.txt`, a payment the licensor confirmed but that was short of what was
   due now says just that: confirmed by the licensor, short of what was due, how much is still
   owed, and so not settled, as the free checker counts it (it read "licensee says paid; not

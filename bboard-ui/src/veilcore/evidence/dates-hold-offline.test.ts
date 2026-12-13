@@ -446,15 +446,19 @@ describe('verify.py reaches its verdict with the network refused', () => {
 // ---- the Midnight look-up names no VeilCore server ---------------------------------------------
 
 describe('proof/check-on-midnight.mjs asks Midnight, not VeilCore', () => {
-  it('it reads the batch root from Blockfrost with your own project id; no VeilCore address in it', () => {
+  it('it reads the batch root from an indexer you choose, or Blockfrost with your own project id; no VeilCore address in it', () => {
     const script = built.script ?? '';
     expect(script).toContain("import { checkBatchAnchor } from '@veilcore/contracts';");
-    expect(script).toContain('blockfrostProjectId,');
+    expect(script).toContain('let source = { blockfrostProjectId: given };');
+    expect(script).toContain('  source = { indexer: url.href };');
+    expect(script).toContain('    ...source,');
     expect(script).toContain(`txId: "${PRACTICE_TX}"`);
     expect(script).toContain(`root: Buffer.from("${built.root}", 'hex')`);
-    // No indexer of anyone's choosing: the kit's default for mainnet, Blockfrost (partner-kit network.ts).
-    expect(script).not.toMatch(/\bindexer\s*:/);
-    expect(script).not.toMatch(/veilcore\.org|railway\.app/);
+    // No indexer written in: the only one it can ask is the address the reader gives (hidden, or
+    // in MIDNIGHT_INDEXER_URL), or the kit's Blockfrost default with the reader's own project id.
+    expect(script.match(/\bindexer\s*:[^\n]*/g)).toEqual(['indexer: url.href };']);
+    expect(script).not.toMatch(/veilcore\.org|railway\.app|blockfrost\.io/);
+    expect(script).not.toMatch(/https?:\/\/[a-z0-9]/i);
     expect(fs.readFileSync(path.join(built.bundleDir, 'proof', 'check-on-midnight.mjs'), 'utf8')).toBe(script);
   });
 });

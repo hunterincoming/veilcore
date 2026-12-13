@@ -11,6 +11,7 @@ import type { RecordKeys } from '../record-keys';
 import type { StrainRecord } from '../records';
 import {
   CONTRACTS_PACKAGE,
+  SCRIPT_INDEXER_ENV,
   buildEvidence,
   checkScriptFor,
   type Evidence,
@@ -447,8 +448,8 @@ describe('the bundle', () => {
     expect(script).toContain("import { checkBatchAnchor } from '@veilcore/contracts';");
     expect(script).not.toMatch(/veilcore\.org|VITE_API_BASE|fetch\(/);
     // The test site's pinned contract: the script names its version from preprod's list.
-    expect(script).toContain('  contractVersion: "v1",\n');
-    // It parses as a Node module (not run: it needs the network and a Blockfrost id).
+    expect(script).toContain('    contractVersion: "v1",\n');
+    // It parses as a Node module (not run here: it needs the network and an indexer).
     const { mkdtempSync, writeFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const { tmpdir } = await import('node:os');
@@ -505,70 +506,403 @@ describe('the bundle', () => {
     // On mainnet the kit's own pinned list decides; the script reads as before.
     const v1 = MAINNET_PINNED.find((e) => e.kind === 'veilcore')?.address ?? '';
     expect(checkScriptFor(ev('mainnet', v1))).not.toContain('contractVersion');
-    expect(checkScriptFor(ev('mainnet', v1))).toContain(`  address: "${v1}",\n`);
+    expect(checkScriptFor(ev('mainnet', v1))).toContain(`    address: "${v1}",\n`);
   });
 
   // Security audit, 4 Dec 2026: a project id after the command stays in the shell's history file.
-  it('the check script never takes the Blockfrost id on the command line: hidden question or environment', async () => {
-    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const { tmpdir } = await import('node:os');
-    const { spawnSync } = await import('node:child_process');
-    const v1 = MAINNET_PINNED.find((e) => e.kind === 'veilcore')?.address ?? '';
-    const script =
-      checkScriptFor({
-        batch: { root: 'aa'.repeat(32), anchor: { network: 'mainnet', txHash: TX, contractAddress: v1 } },
-      } as unknown as Evidence) ?? '';
-    expect(script).not.toMatch(/process\.argv\[/);
-    expect(script).not.toContain('YOUR_BLOCKFROST_PROJECT_ID');
-    expect(script).toContain('//   node check-on-midnight.mjs\n');
-    expect(script).toContain('read -s BLOCKFROST_PROJECT_ID');
-    expect(script).toContain('process.env.BLOCKFROST_PROJECT_ID');
-    expect(script).toContain('input.setRawMode(true);');
-    // Run it against a stand-in @veilcore/contracts that says only whether it got the id.
-    const dir = mkdtempSync(join(tmpdir(), 'vc-check-id-'));
-    const kit = join(dir, 'node_modules', '@veilcore', 'contracts');
-    mkdirSync(kit, { recursive: true });
-    writeFileSync(
-      join(kit, 'package.json'),
-      JSON.stringify({ name: '@veilcore/contracts', type: 'module', exports: './index.js' }),
-    );
-    writeFileSync(
-      join(kit, 'index.js'),
-      "export const checkBatchAnchor = async (o) => ({ accepted: true, gotId: o.blockfrostProjectId === 'test-project-id', network: o.network });\n",
-    );
-    const file = join(dir, 'check-on-midnight.mjs');
-    writeFileSync(file, script);
+  // The script also takes any Midnight indexer's address (Blockfrost takes no new accounts since
+  // 1 Dec 2026 and is closing); an address can carry a key, so the same rule covers it, and
+  // nothing the script prints may carry any part of the address. A downloaded bundle can never be
+  // changed, so these run the real script against stand-in indexers that echo what they were asked.
+  describe('the check script: any indexer address or a Blockfrost id, hidden, never on the command line', () => {
     const ID = 'test-project-id';
-    const env = { ...process.env };
-    delete env.BLOCKFROST_PROJECT_ID;
-    const run = (args: string[], extra: Record<string, string> = {}) =>
-      spawnSync(process.execPath, [file, ...args], {
-        cwd: dir,
-        env: { ...env, ...extra },
-        encoding: 'utf8',
-        stdio: 'pipe',
+    type Run = { status: number | null; stdout: string; stderr: string; all: string };
+    const setUp = async () => {
+      const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+      const { join } = await import('node:path');
+      const { tmpdir } = await import('node:os');
+      const { spawn } = await import('node:child_process');
+      const v1 = MAINNET_PINNED.find((e) => e.kind === 'veilcore')?.address ?? '';
+      const script =
+        checkScriptFor({
+          batch: { root: 'aa'.repeat(32), anchor: { network: 'mainnet', txHash: TX, contractAddress: v1 } },
+        } as unknown as Evidence) ?? '';
+      // A stand-in @veilcore/contracts. With an address it really asks that indexer and, like the
+      // worst case, repeats the whole address and the indexer's whole answer in what it returns or
+      // throws. VC_TEST_REFUSE: the published kit's own refusal, which names the host.
+      const dir = mkdtempSync(join(tmpdir(), 'vc-check-id-'));
+      const kit = join(dir, 'node_modules', '@veilcore', 'contracts');
+      mkdirSync(kit, { recursive: true });
+      writeFileSync(
+        join(kit, 'package.json'),
+        JSON.stringify({ name: '@veilcore/contracts', type: 'module', exports: './index.js' }),
+      );
+      writeFileSync(
+        join(kit, 'index.js'),
+        [
+          'export const checkBatchAnchor = async (o) => {',
+          "  const base = { network: o.network, idGiven: 'blockfrostProjectId' in o, indexerGiven: 'indexer' in o };",
+          '  if (process.env.VC_TEST_REFUSE)',
+          "    throw new Error('Refusing: the network is mainnet but the indexer ' + new URL(o.indexer).hostname + ' is not. Nothing was read.');",
+          '  if (o.indexer === undefined) {',
+          "    if (process.env.VC_TEST_THROW) throw new Error('Blockfrost refused project ' + o.blockfrostProjectId);",
+          "    return { ...base, accepted: true, gotId: o.blockfrostProjectId === 'test-project-id', reason: 'asked with ' + o.blockfrostProjectId };",
+          '  }',
+          "  if (process.env.VC_TEST_ECHO) return { ...base, accepted: true, reason: 'asked ' + o.indexer, deep: [{ where: o.indexer }], blockHeight: 12n };",
+          "  const res = await fetch(o.indexer, { method: 'POST', body: '{}' });",
+          '  const body = await res.text();',
+          '  // VC_TEST_SAY: fail with exactly this, after really asking (for the kit\u2019s own sentences).',
+          "  if (process.env.VC_TEST_SAY) throw new Error(process.env.VC_TEST_SAY.replace('<body>', body).replace('<status>', String(res.status)));",
+          "  if (!res.ok) throw new Error('The indexer at ' + o.indexer + ' answered ' + res.status + ': ' + body);",
+          "  return { ...base, accepted: !process.env.VC_TEST_NO, reason: 'asked ' + o.indexer + ' and it said ' + body, blockHeight: 12n };",
+          '};',
+          '',
+        ].join('\n'),
+      );
+      const file = join(dir, 'check-on-midnight.mjs');
+      writeFileSync(file, script);
+      const env = { ...process.env };
+      delete env.BLOCKFROST_PROJECT_ID;
+      delete env.MIDNIGHT_INDEXER_URL;
+      for (const k of Object.keys(env)) if (k.startsWith('VC_TEST_')) delete env[k];
+      // Not spawnSync: the stand-in indexer below lives in this process and has to answer meanwhile.
+      const run = (args: string[], extra: Record<string, string> = {}) =>
+        new Promise<Run>((resolve) => {
+          const child = spawn(process.execPath, [file, ...args], {
+            cwd: dir,
+            env: { ...env, ...extra },
+            stdio: ['ignore', 'pipe', 'pipe'],
+          });
+          let stdout = '';
+          let stderr = '';
+          child.stdout.on('data', (d: Buffer) => (stdout += d.toString('utf8')));
+          child.stderr.on('data', (d: Buffer) => (stderr += d.toString('utf8')));
+          child.on('close', (status) => resolve({ status, stdout, stderr, all: stdout + stderr }));
+        });
+      return { script, run };
+    };
+    /** A stand-in indexer on this computer: answers with everything it was asked, 403 under /deny. */
+    const standIn = async () => {
+      const http = await import('node:http');
+      const seen: string[] = [];
+      const server = http.createServer((req, res) => {
+        seen.push(req.url ?? '');
+        res.statusCode = (req.url ?? '').includes('/deny') ? 403 : 200;
+        res.end(`you asked ${req.headers.host ?? ''}${req.url ?? ''} with ${JSON.stringify(req.headers)}`);
       });
-    // 1. After the command: refused, and the id is not printed back.
-    const argv = run([ID]);
-    expect(argv.status).toBe(2);
-    expect(argv.stderr).toMatch(/never after the/);
-    expect(argv.stdout + argv.stderr).not.toContain(ID);
-    // 2. From the environment (set with read -s, then export): used, and not printed.
-    const fromEnv = run([], { BLOCKFROST_PROJECT_ID: ` ${ID}\n` });
-    expect(fromEnv.status).toBe(0);
-    expect(JSON.parse(fromEnv.stdout)).toMatchObject({ accepted: true, gotId: true, network: 'mainnet' });
-    expect(fromEnv.stdout + fromEnv.stderr).not.toContain(ID);
-    // 3. Neither, and no terminal to ask in: stops and says how.
-    const none = run([]);
-    expect(none.status).toBe(2);
-    expect(none.stderr).toMatch(/No Blockfrost project id/);
-    // The README says the same: paste it when asked, never after the command.
-    const { s, files } = await make({ key: true, lab: true });
-    const readme = strFromU8(files[`${s.record.id}-evidence/README.txt`]).replace(/\s+/g, ' ');
-    expect(readme).toMatch(/node check-on-midnight\.mjs, and paste your Blockfrost project id when it asks/);
-    expect(readme).toMatch(/Never type the id after the command: your shell keeps it in its history/);
-    expect(readme).not.toMatch(/followed by your Blockfrost project id/);
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      const port = (server.address() as { port: number }).port;
+      return { port, seen, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+    };
+
+    it('reads neither from the command line, and names no indexer of its own', async () => {
+      const { script, run } = await setUp();
+      expect(script).not.toMatch(/process\.argv\[/);
+      expect(script).not.toContain('YOUR_BLOCKFROST_PROJECT_ID');
+      expect(script).toContain('//   node check-on-midnight.mjs\n');
+      expect(script).toContain(`read -s ${SCRIPT_INDEXER_ENV}`);
+      expect(script).toContain(`process.env.${SCRIPT_INDEXER_ENV}`);
+      expect(script).toContain('process.env.BLOCKFROST_PROJECT_ID');
+      expect(script).toContain('input.setRawMode(true);');
+      // No address is written into it: the only "https://" in it are the examples, with no host.
+      expect(script).not.toMatch(/:\/\/[a-z0-9[]/i);
+      expect(script).not.toMatch(/blockfrost\.io|veilcore\.org|railway\.app/);
+      // After the command: refused, and neither an id nor an address is printed back.
+      for (const typed of [ID, 'https://indexer.example.org/ownIndexerKey_73xQ41/api/v4/graphql']) {
+        const argv = await run([typed]);
+        expect(argv.status).toBe(2);
+        expect(argv.stderr).toMatch(/never after the command/);
+        expect(argv.all).not.toContain(typed);
+        expect(argv.all).not.toMatch(/example\.org|ownIndexerKey/);
+      }
+      // Neither, and no terminal to ask in: stops and says how.
+      const none = await run([]);
+      expect(none.status).toBe(2);
+      expect(none.stderr).toMatch(/No indexer address and no Blockfrost project id/);
+      expect(none.stderr).toContain(SCRIPT_INDEXER_ENV);
+    });
+
+    it('an indexer address from the environment is the one asked, and no Blockfrost id is passed', async () => {
+      const { run } = await setUp();
+      const indexer = await standIn();
+      try {
+        const address = `http://127.0.0.1:${indexer.port}/api/v4/graphql`;
+        const r = await run([], { MIDNIGHT_INDEXER_URL: ` ${address}\n` });
+        expect(r.status).toBe(0);
+        expect(JSON.parse(r.stdout)).toMatchObject({
+          accepted: true,
+          idGiven: false,
+          indexerGiven: true,
+          network: 'mainnet',
+          blockHeight: '12',
+        });
+        expect(indexer.seen).toEqual(['/api/v4/graphql']);
+        // The address wins over a Blockfrost id that is also set.
+        const both = await run([], { MIDNIGHT_INDEXER_URL: address, BLOCKFROST_PROJECT_ID: ID });
+        expect(JSON.parse(both.stdout)).toMatchObject({ idGiven: false, indexerGiven: true });
+        // Asked, and the answer is no: exit 1, with the reason.
+        const no = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_NO: '1' });
+        expect(no.status).toBe(1);
+        expect(JSON.parse(no.stdout)).toMatchObject({ accepted: false });
+      } finally {
+        await indexer.close();
+      }
+      // An indexer anywhere but this computer may not be plain http; nothing is asked.
+      for (const bad of [
+        'http://indexer.example.org/api/v4/graphql',
+        'wss://indexer.example.org/x',
+        'not an address',
+      ]) {
+        const refused = await run([], { MIDNIGHT_INDEXER_URL: bad });
+        expect(refused.status).toBe(2);
+        expect(refused.stderr).toMatch(/an indexer address starts with https:\/\//);
+        expect(refused.stdout).toBe('');
+        expect(refused.all).not.toContain('example.org');
+      }
+    });
+
+    it('a Blockfrost project id from the environment still works, and is never printed', async () => {
+      const { run } = await setUp();
+      const fromEnv = await run([], { BLOCKFROST_PROJECT_ID: ` ${ID}\n` });
+      expect(fromEnv.status).toBe(0);
+      expect(JSON.parse(fromEnv.stdout)).toMatchObject({
+        accepted: true,
+        gotId: true,
+        indexerGiven: false,
+        network: 'mainnet',
+        reason: 'asked with [hidden]',
+      });
+      expect(fromEnv.all).not.toContain(ID);
+      const failed = await run([], { BLOCKFROST_PROJECT_ID: ID, VC_TEST_THROW: '1' });
+      expect(failed.status).toBe(2);
+      expect(failed.stderr).toBe(
+        'Could not check: the indexer could not be asked, or its answer could not be used.\n' +
+          'It was asked with a Blockfrost project id, for Midnight mainnet. Nothing else about it is shown.\n',
+      );
+      expect(failed.all).not.toContain(ID);
+    });
+
+    // The kit's sentences for a definite "no" from the chain, and what the script says for each.
+    const NOS: [string, string][] = [
+      ['No such transaction.', 'the indexer has no such transaction on Midnight mainnet'],
+      [
+        'That transaction did not succeed.',
+        'that transaction is on Midnight mainnet but it failed, so it wrote nothing',
+      ],
+      [
+        'That transaction is not a single anchorBatch call on this contract.',
+        'that transaction is not a single batch-dating call (anchorBatch) on a VeilCore contract',
+      ],
+      [
+        'That transaction is not a single anchorBatch call on one of VeilCore’s pinned contracts.',
+        'that transaction is not a single batch-dating call (anchorBatch) on a VeilCore contract',
+      ],
+    ];
+
+    it('the sentences it matches are the kit’s own, word for word', () => {
+      const lookup = fs.readFileSync(new URL('../../../../api/src/presentation-lookup.ts', import.meta.url), 'utf8');
+      const verify = fs.readFileSync(new URL('../../../../partner-kit/src/verify.ts', import.meta.url), 'utf8');
+      expect(lookup).toContain("throw new Error('No such transaction.');");
+      expect(lookup).toContain("throw new Error('That transaction did not succeed.');");
+      expect(lookup).toContain('throw new Error(`The indexer answered ${res.status}.`);');
+      expect(verify).toContain("'That transaction is not a single anchorBatch call on this contract.'");
+      expect(verify).toContain(
+        "'That transaction is not a single anchorBatch call on one of VeilCore’s pinned contracts.'",
+      );
+    });
+
+    it('a failure that only contains one of those sentences is not taken for it', async () => {
+      const { run } = await setUp();
+      const indexer = await standIn();
+      try {
+        const address = `http://127.0.0.1:${indexer.port}/keyforindexer/api/v4/graphql`;
+        // An indexer's own error text, passed on by the kit, can say anything: "answered 200",
+        // "No such transaction.", or another network's refusal. None changes what the script says.
+        for (const said of [
+          'The indexer refused the query: upstream answered 200 OK for <body>',
+          'The indexer refused the query: The indexer answered 200.',
+          'The indexer answered 200. <body>',
+          'The indexer refused the query: No such transaction.',
+          'No such transaction. <body>',
+          'The indexer refused the query: Refusing: the network is mainnet but the indexer x is not. Nothing was read.',
+          'That transaction did not succeed. Really, <body>',
+        ]) {
+          const r = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_SAY: said });
+          expect(r.status, said).toBe(2);
+          expect(r.stdout, said).toBe('');
+          expect(r.stderr, said).toBe(
+            'Could not check: the indexer could not be asked, or its answer could not be used.\n' +
+              'It was asked with an http address on this computer, for Midnight mainnet. Nothing else about it is shown.\n',
+          );
+        }
+      } finally {
+        await indexer.close();
+      }
+    });
+
+    // Every form a key can take in an address. The stand-in indexer and the stand-in kit repeat
+    // the whole request, on the answer that is printed and on the failure that is not.
+    const KEYS: { name: string; address: (port: number) => string; never: (port: number) => string[] }[] = [
+      {
+        name: 'a 13-character all-lowercase key in the path',
+        address: (port) => `http://127.0.0.1:${port}/keyforindexer/api/v4/graphql`,
+        never: () => ['keyforindexer'],
+      },
+      {
+        name: 'a 13-character key with digits in the path',
+        address: (port) => `http://127.0.0.1:${port}/api/v4/Ab3dE6gH9jK2m/graphql`,
+        never: () => ['Ab3dE6gH9jK2m'],
+      },
+      {
+        name: 'short and long query values',
+        address: (port) => `http://127.0.0.1:${port}/api/v4/graphql?k=ab&t=7&api_key=QueryKey99887766`,
+        never: () => ['k=ab', 't=7', '=ab', 'QueryKey99887766'],
+      },
+      {
+        name: 'a percent-encoded query value',
+        address: (port) => `http://127.0.0.1:${port}/api/v4/graphql?key=Ab%2BcD%2FeF`,
+        never: () => ['Ab%2BcD%2FeF', 'Ab+cD/eF'],
+      },
+      {
+        name: 'a fragment',
+        address: (port) => `http://127.0.0.1:${port}/api/v4/graphql#frag=zz9&x`,
+        never: () => ['zz9', 'frag='],
+      },
+      {
+        name: 'the host name and port, on this computer',
+        address: (port) => `http://localhost:${port}/api/v4/graphql`,
+        never: (port) => ['localhost', String(port)],
+      },
+    ];
+    it.each(KEYS)('never prints $name: not in the answer, and not when the indexer refuses', async (k) => {
+      const { run } = await setUp();
+      const indexer = await standIn();
+      try {
+        const address = k.address(indexer.port);
+        const never = [...k.never(indexer.port), address, '127.0.0.1', `:${indexer.port}`];
+        // 1. The indexer answers, and the answer repeats the request: printed, with those parts hidden.
+        const ok = await run([], { MIDNIGHT_INDEXER_URL: address });
+        expect(ok.status, ok.all).toBe(0);
+        expect(indexer.seen.length).toBe(1);
+        const answer = JSON.parse(ok.stdout) as { accepted: boolean; reason: string };
+        expect(answer.accepted).toBe(true);
+        expect(answer.reason).toMatch(/^asked \[hidden\] and it said you asked /);
+        for (const part of never) expect(ok.all, part).not.toContain(part);
+        // 2. The kit repeats the whole address at every depth of its answer.
+        const echo = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_ECHO: '1' });
+        expect(echo.status).toBe(0);
+        expect(JSON.parse(echo.stdout)).toMatchObject({ reason: 'asked [hidden]', deep: [{ where: '[hidden]' }] });
+        for (const part of never) expect(echo.all, part).not.toContain(part);
+        // 3. The indexer refuses, and the failure carries the address and the indexer's echo of
+        //    the request path: none of it is printed, only the script's own sentence.
+        const u = new URL(address);
+        u.pathname = `${u.pathname}/deny`;
+        const denied = await run([], { MIDNIGHT_INDEXER_URL: u.href });
+        expect(denied.status).toBe(2);
+        expect(denied.stdout).toBe('');
+        // The stand-in kit's failure is not the kit's own whole sentence, so no status is read out of it.
+        expect(denied.stderr).toBe(
+          'Could not check: the indexer could not be asked, or its answer could not be used.\n' +
+            'It was asked with an http address on this computer, for Midnight mainnet. Nothing else about it is shown.\n',
+        );
+        // 4. The kit's own sentence for a refused request, whole: the status is said, and nothing else.
+        const status = await run([], { MIDNIGHT_INDEXER_URL: u.href, VC_TEST_SAY: 'The indexer answered <status>.' });
+        expect(status.status).toBe(2);
+        expect(status.stderr).toBe(
+          'Could not check: the indexer answered 403.\n' +
+            'It was asked with an http address on this computer, for Midnight mainnet. Nothing else about it is shown.\n',
+        );
+        // 5. A definite no from the chain, in each of the kit's sentences: exit 1, this script's own
+        //    sentence, and still no part of the address, though the indexer echoed all of it.
+        for (const [said, reason] of NOS) {
+          const no = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_SAY: said });
+          expect(no.status, said).toBe(1);
+          expect(no.stderr, said).toBe('');
+          expect(JSON.parse(no.stdout), said).toEqual({ accepted: false, reason });
+          for (const part of never) expect(no.all, part).not.toContain(part);
+        }
+      } finally {
+        await indexer.close();
+      }
+    });
+
+    it('never prints a user name or password before "@", though the failure names the whole address', async () => {
+      const { run } = await setUp();
+      const indexer = await standIn();
+      try {
+        // Node refuses to ask an address with a user name in it, and its error repeats the address.
+        const r = await run([], { MIDNIGHT_INDEXER_URL: `http://us:pw@127.0.0.1:${indexer.port}/api/v4/graphql` });
+        expect(r.status).toBe(2);
+        expect(r.stderr).toBe(
+          'Could not check: the indexer could not be asked, or its answer could not be used.\n' +
+            'It was asked with an http address on this computer, for Midnight mainnet. Nothing else about it is shown.\n',
+        );
+        // And when the kit repeats it in an answer, each part is hidden, short as they are.
+        const echo = await run([], {
+          MIDNIGHT_INDEXER_URL: `http://us:pw@127.0.0.1:${indexer.port}/api/v4/graphql`,
+          VC_TEST_ECHO: '1',
+        });
+        expect(echo.status).toBe(0);
+        expect(echo.all).not.toMatch(/us:pw|pw@|127\.0\.0\.1/);
+      } finally {
+        await indexer.close();
+      }
+    });
+
+    it('never prints a key in the host name, not even in the kit’s own refusal, which names the host', async () => {
+      const { run } = await setUp();
+      const address = 'https://hostkey77abc.indexer.example.org/api/v4/graphql';
+      const refused = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_REFUSE: '1' });
+      expect(refused.status).toBe(2);
+      expect(refused.stdout).toBe('');
+      expect(refused.stderr).toBe(
+        'Could not check: the address names another Midnight network than mainnet.\n' +
+          'It was asked with an https address, for Midnight mainnet. Nothing else about it is shown.\n',
+      );
+      const echo = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_ECHO: '1' });
+      expect(echo.status).toBe(0);
+      expect(JSON.parse(echo.stdout)).toMatchObject({ accepted: true, reason: 'asked [hidden]' });
+      expect(echo.all).not.toMatch(/hostkey77abc|example\.org/);
+    });
+
+    it('says in its own header exactly what it hides and how it ends', async () => {
+      const { script } = await setUp();
+      const header = script.slice(0, script.indexOf('import { checkBatchAnchor }')).replace(/\n\/\/ ?/g, ' ');
+      expect(header).toMatch(/exit 0 +"accepted": true/);
+      expect(header).toMatch(/exit 1 +"accepted": false, with the reason: the indexer was asked, and the answer is no/);
+      expect(header).toMatch(/exit 2 +nothing could be checked/);
+      expect(header).toMatch(
+        /The transaction wrote a different root, or the indexer has no such transaction, +or the transaction failed, or it is not a single batch-dating call \(anchorBatch\) +on a VeilCore contract/,
+      );
+      expect(header).toMatch(
+        /"the indexer has no such transaction" \(exit 1\) is never confused with "the indexer could not be asked" \(exit 2\)/,
+      );
+      expect(header).toMatch(
+        /the host name \(and port\), anything before an "@", every query value and every value after a "#", and every part of the path except the words api, graphql, ws and a version \(v0 to v9\); and a Blockfrost project id/,
+      );
+      expect(header).toMatch(/a shorter one where it stands by itself, not inside a longer word or number/);
+      expect(header).toMatch(/never the words of the indexer or of the checking code/);
+    });
+
+    it('the README says the same: any indexer, pasted when asked, never after the command', async () => {
+      const { s, files } = await make({ key: true, lab: true });
+      const readme = strFromU8(files[`${s.record.id}-evidence/README.txt`]).replace(/\s+/g, ' ');
+      expect(readme).toMatch(
+        /node check-on-midnight\.mjs, and paste the address of a Midnight preprod indexer when it asks \(your own or a provider's;/,
+      );
+      expect(readme).toMatch(/Blockfrost takes no new accounts since 1 December 2026 and is closing/);
+      expect(readme).toMatch(/Never type the address or an id after the command: your shell keeps it in its history/);
+      expect(readme).toMatch(/Any indexer for that Midnight network will do/);
+      // The three ways it ends, and what it never prints.
+      expect(readme).toMatch(
+        /\(exit 0\); "accepted": false and the reason when the indexer was asked and the answer is no, which is a different root, no such transaction, a transaction that failed, or one that is not a single anchorBatch call on a VeilCore contract \(exit 1\)/,
+      );
+      expect(readme).toMatch(/one sentence of its own when nothing could be checked[^.]*\(exit 2\)/);
+      expect(readme).toMatch(/It never prints the address or any part of it that can be a key \(the host name,/);
+      // Nothing tells a reader to get what can no longer be got.
+      expect(readme).not.toMatch(/free from blockfrost\.io|free Blockfrost|need a project id\./);
+      expect(readme).not.toMatch(/followed by your Blockfrost project id/);
+    });
   });
 
   it('README: formulas only under “For technical readers”, at the end', async () => {
