@@ -19,17 +19,27 @@ import {
   packDay,
   packDayOf,
   packMoment,
+  periodTotals,
   plainCheckLink,
   printable,
   registrationStateOf,
+  sealedNumber,
   type AuthorityPack,
+  type Total,
   type PackItem,
   type ReportLine,
 } from '../../veilcore/authority-pack';
 import { isKeptOnDeviceOnly, type StrainRecord } from '../../veilcore/records';
 import { documentKindOf } from '../../veilcore/document-kind';
 import { parseChainDetails } from '../../veilcore/chain-details';
-import { plantingMaterialWords, productFormWords, seen } from '../document/DocumentParts';
+import {
+  DISCARD_SCHEMA,
+  WEIGHT_HOW_KEY,
+  isDiscardRecord,
+  parseDiscardDetails,
+  type WeightHow,
+} from '../../veilcore/discard';
+import { discardMaterialWords, plantingMaterialWords, productFormWords, seen } from '../document/DocumentParts';
 import { CODE_FONT } from '../../config/theme';
 
 /** A string as a CSS string literal: quotes, backslashes, line breaks and "<" escaped. */
@@ -376,8 +386,20 @@ const figuresOf = (r: StrainRecord, tr: Translator): React.ReactNode => {
     );
   }
   if (kind === 'harvest-lot') {
-    const p = n(vals[0]);
-    return p === undefined ? '' : tr.t('app.pack.doc.lotFigures', { plants: p });
+    // Each number the lot states, as sealed (harvest-lot v1: plants harvested, fresh and dry grams).
+    const [p, wet, dry] = [0, 1, 2].map((i) => n(vals[i]));
+    return [
+      ...(p === undefined ? [] : [tr.t('app.pack.doc.lotFigures', { plants: p })]),
+      ...(wet === undefined ? [] : [tr.t('app.pack.doc.lotWet', { g: wet })]),
+      ...(dry === undefined ? [] : [tr.t('app.pack.doc.lotDry', { g: dry })]),
+    ].join(', ');
+  }
+  if (isDiscardRecord(r)) {
+    const [p, g] = [0, 1].map((i) => sealedNumber(r, DISCARD_SCHEMA, i));
+    return [
+      ...(p === undefined ? [] : [tr.t('app.pack.doc.discardPlants', { plants: packNum(p, tr) })]),
+      ...(g === undefined ? [] : [tr.t('app.pack.doc.discardGrams', { g: packNum(g, tr) })]),
+    ].join(', ');
   }
   return '';
 };
@@ -389,6 +411,17 @@ const figuresOf = (r: StrainRecord, tr: Translator): React.ReactNode => {
  * not the record's date.
  */
 export const detailLinesOf = (r: StrainRecord, tr: Translator): string[] => {
+  if (isDiscardRecord(r)) {
+    // The date discarded, what was discarded and whether the weight was weighed: the holder's
+    // reason and method stay in the record and its check link, not on the pack.
+    const { details: x } = parseDiscardDetails(r.notes);
+    const how = x.weightHow && x.weightHow in WEIGHT_HOW_KEY ? WEIGHT_HOW_KEY[x.weightHow as WeightHow] : undefined;
+    return [
+      ...(x.discarded ? [tr.t('app.pack.doc.discarded', { date: packDay(x.discarded, tr.lang) })] : []),
+      ...(x.material ? [tr.t('app.pack.doc.discardMaterial', { material: discardMaterialWords(x.material, tr) })] : []),
+      ...(how ? [tr.t(`app.pack.doc.weightHow.${how}` as AppKey)] : []),
+    ];
+  }
   const kind = documentKindOf(r);
   if (!kind) return [];
   const { details: d } = parseChainDetails(kind, r.notes);
@@ -521,6 +554,87 @@ export const filesToAttach = (pack: AuthorityPack): { record: StrainRecord; name
     (i.record.document?.files ?? []).map((f) => ({ record: i.record, name: f.name, sha256: f.sha256 })),
   );
 
+/** One total as the pack prints it: "1.200 g (2 of 3 lots state it)"; a line with no number is on screen only. */
+const TotalLine: React.FC<{ k: string; label: string; total: Total; unit?: 'g'; tr: Translator }> = ({
+  k,
+  label,
+  total,
+  unit,
+  tr,
+}) => {
+  if (!total.of) return null;
+  const n = total.sum === undefined ? undefined : packNum(total.sum, tr);
+  const value = n === undefined ? undefined : unit ? tr.t('app.pack.doc.totalGrams', { g: n }) : n;
+  return (
+    <tr data-pack-total={k} {...(value === undefined ? { 'data-no-print': '' } : {})}>
+      <th scope="row">{label}</th>
+      <td>
+        {value ?? <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>}
+        {value !== undefined && total.counted < total.of && (
+          <span className="small muted" data-pack-total-partial="">
+            {' '}
+            {tr.t('app.pack.doc.totalPartial', { counted: total.counted, of: total.of })}
+          </span>
+        )}
+      </td>
+    </tr>
+  );
+};
+
+/**
+ * The period's totals under the production table (authority-pack.ts periodTotals): VeilCore's
+ * arithmetic over the records printed above, for the production record. Nothing here is typed.
+ * Which of these the official six-monthly field list asks for is not known yet
+ * (semiannual-fields.ts, FIELD-LIST-PENDING).
+ */
+export const PeriodTotalsBlock: React.FC<{ totals: ReturnType<typeof periodTotals>; tr: Translator }> = ({
+  totals: t,
+  tr,
+}) => {
+  if (!t.batches && !t.lots && !t.discards) return null;
+  const count = (k: string, label: string, n: number) =>
+    n ? (
+      <tr data-pack-total={k}>
+        <th scope="row">{label}</th>
+        <td>{packNum(n, tr)}</td>
+      </tr>
+    ) : null;
+  return (
+    <div data-pack-totals="" style={{ breakInside: 'avoid', marginTop: '0.8em' }}>
+      <h3>{tr.t('app.pack.doc.totals')}</h3>
+      <table>
+        <tbody>
+          {count('batches', tr.t('app.pack.doc.total.batches'), t.batches)}
+          <TotalLine k="plants" label={tr.t('app.pack.doc.total.plants')} total={t.plants} tr={tr} />
+          {count('lots', tr.t('app.pack.doc.total.lots'), t.lots)}
+          <TotalLine k="harvested" label={tr.t('app.pack.doc.total.harvested')} total={t.harvested} tr={tr} />
+          <TotalLine k="wet" label={tr.t('app.pack.doc.total.wet')} total={t.wetGrams} unit="g" tr={tr} />
+          <TotalLine k="dry" label={tr.t('app.pack.doc.total.dry')} total={t.dryGrams} unit="g" tr={tr} />
+          {count('combined', tr.t('app.pack.doc.total.combined'), t.combined)}
+          {count('split', tr.t('app.pack.doc.total.split'), t.split)}
+          {count('discards', tr.t('app.pack.doc.total.discards'), t.discards)}
+          <TotalLine
+            k="plantsDiscarded"
+            label={tr.t('app.pack.doc.total.plantsDiscarded')}
+            total={t.plantsDiscarded}
+            tr={tr}
+          />
+          <TotalLine
+            k="gramsDiscarded"
+            label={tr.t('app.pack.doc.total.gramsDiscarded')}
+            total={t.gramsDiscarded}
+            unit="g"
+            tr={tr}
+          />
+        </tbody>
+      </table>
+      <p className="small muted" data-pack-totals-note="">
+        {tr.t('app.pack.doc.totalsNote')}
+      </p>
+    </div>
+  );
+};
+
 export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = ({ pack, tr }) => {
   const s = pack.selection;
   const { counts, form } = pack;
@@ -553,7 +667,10 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
       counts.sums.inFlower !== undefined,
   ]);
   parts.push(['patients', form.patients !== undefined]);
-  parts.push(['production', [...s.sources, ...s.batches.map((b) => b.record), ...s.lots].some(goesOnPaper)]);
+  parts.push([
+    'production',
+    [...s.sources, ...s.batches.map((b) => b.record), ...s.lots, ...s.discards].some(goesOnPaper),
+  ]);
   parts.push(['chromatography', lotsOnPaper.length > 0]);
   parts.push(['proofs', pack.items.some((i) => goesOnPaper(i.record))]);
   parts.push(['files', filesOnPaper.length > 0]);
@@ -578,7 +695,10 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
     ...inNetOrder(s.sources.map((r) => ({ r, role: 'source' as const }))),
     ...inNetOrder(s.batches.map((b) => ({ r: b.record, role: 'grow-batch' as const, outside: b.outside }))),
     ...inNetOrder(s.lots.map((r) => ({ r, role: 'harvest-lot' as const }))),
+    ...inNetOrder(s.discards.map((r) => ({ r, role: 'discard' as const }))),
   ];
+  // The period's totals, over what goes on paper (authority-pack.ts periodTotals).
+  const totals = periodTotals(s, goesOnPaper);
   const periodText = tr.t('app.pack.doc.period', {
     from: packDay(s.period.from, tr.lang),
     to: packDay(s.period.to, tr.lang),
@@ -771,6 +891,7 @@ export const PackDocument: React.FC<{ pack: AuthorityPack; tr: Translator }> = (
             ))}
           </tbody>
         </table>
+        <PeriodTotalsBlock totals={totals} tr={tr} />
       </section>
 
       {/* No lot with a report on paper: the whole section is in the preview only. Its heading is

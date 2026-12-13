@@ -229,7 +229,7 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'Enregistrement VeilCore',
   'app.pack.doc.col.sha': 'Code du fichier (SHA-256)',
   'app.pack.doc.signScope':
-    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. La somme indicative de VeilCore, les dates sur Midnight, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
+    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. Les sommes indicatives de VeilCore, les dates sur Midnight, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
   'app.pack.gap.netLater.one':
     'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après sa date du document. Le dossier le signale.',
   'app.pack.gap.netLater.other':
@@ -322,4 +322,29 @@ export const pack = {
   'app.lotsheet.doc.combinedFrom': 'Regroupé à partir des lots {lots} (Anexo V, art. 9)',
   'app.lotsheet.doc.splitFrom': 'Fraction du lot {lot} (Anexo V, art. 8)',
   'app.lotsheet.role.origin-lot': 'Lot d’origine',
+  'app.pack.role.discard': 'Mise au rebut',
+  'app.pack.doc.lotWet': '{g} g frais',
+  'app.pack.doc.lotDry': '{g} g sec',
+  'app.pack.doc.discardPlants': '{plants} plantes mises au rebut',
+  'app.pack.doc.discardGrams': '{g} g mis au rebut',
+  'app.pack.doc.discarded': 'Date de mise au rebut déclarée : {date}',
+  'app.pack.doc.discardMaterial': 'Mis au rebut : {material}',
+  'app.pack.doc.weightHow.weighed': 'Poids : pesé',
+  'app.pack.doc.weightHow.estimated': 'Poids : estimé',
+  'app.pack.doc.totals': 'Totaux de la période',
+  'app.pack.doc.total.batches': 'Lots de culture',
+  'app.pack.doc.total.plants': 'Plantes dans ces lots de culture',
+  'app.pack.doc.total.lots': 'Lots de récolte',
+  'app.pack.doc.total.harvested': 'Plantes récoltées',
+  'app.pack.doc.total.wet': 'Poids frais',
+  'app.pack.doc.total.dry': 'Poids sec',
+  'app.pack.doc.total.combined': 'Lots regroupés à partir d’autres lots',
+  'app.pack.doc.total.split': 'Fractions de lots divisés',
+  'app.pack.doc.total.discards': 'Mises au rebut enregistrées',
+  'app.pack.doc.total.plantsDiscarded': 'Plantes mises au rebut',
+  'app.pack.doc.total.gramsDiscarded': 'Poids mis au rebut',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '({counted} enregistrements VeilCore sur {of} l’indiquent)',
+  'app.pack.doc.totalsNote':
+    'Sommes calculées par VeilCore, à titre indicatif, sur les enregistrements VeilCore imprimés dans cette partie. C’est un calcul sur ce que l’association a scellé, pas un chiffre qu’elle déclare, ni un inventaire : rien ici ne montre ce qui a été délivré, déplacé ou est en stock.',
 } satisfies Partial<AppTranslation>;

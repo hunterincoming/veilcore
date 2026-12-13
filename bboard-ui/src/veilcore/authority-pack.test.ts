@@ -27,6 +27,7 @@ import {
   localDay,
   monthsBefore,
   packRecords,
+  periodTotals,
   permitYear,
   registrationOf,
   reportLine,
@@ -38,6 +39,7 @@ import { dateFactsOf, gatherPackFacts } from './authority-pack-gather';
 import { checkProof, proofFor } from './proofs';
 import { buildBatch } from 'veilcore-records';
 import { KIND_SCHEMA_ID } from './document-kind';
+import { DISCARD_SCHEMA, DISCARD_SCHEMA_ID } from './discard';
 import { DOCUMENT_PROFILE } from './document-profile';
 import { emptyOrigin, originNotes, parseOriginBlock } from './origin-notes';
 import { emptyDraft, sealInputOf, parseDraft } from '../components/flow/log-flow-state';
@@ -907,7 +909,7 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     expect(scope).toBeGreaterThan(0);
     expect(scope).toBeLessThan(h.indexOf('data-pack-sign=""'));
     expect(h).toContain(
-      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
+      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. Los cálculos de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
     );
     expect(h).toContain(
       'VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR, y no presenta nada en nombre de la asociación.',
@@ -1442,5 +1444,186 @@ describe('the printed pack, fourth review', () => {
   it('the variety help line covers a number completed by hand; the signature names the dates on Midnight', () => {
     expect(es.t('app.pack.doc.varietyHelp')).toContain('completado a mano en esta hoja');
     expect(es.t('app.pack.doc.signScope')).toContain('las fechas en Midnight');
+  });
+});
+
+// The period's totals in the production record, and discards in the pack (13 Dec 2026): the lots'
+// weights, the discards about a batch or lot dated in the period, and the lots combined or split,
+// each summed over the records that state it, never as a declared figure.
+describe('the period’s totals: harvests, weights and discards', () => {
+  const discard = (id: string, about: string[], values: (string | null)[], over: Partial<StrainRecord> = {}) =>
+    doc(id, {
+      about,
+      fieldSchema: DISCARD_SCHEMA_ID,
+      fieldSetRoot: 'cd'.repeat(32),
+      fieldSet: { schema: DISCARD_SCHEMA, values, fieldSecret: '' },
+      ...over,
+    });
+  const records = () => {
+    const c = chain();
+    // A lot combined from two others, and a part of a split lot.
+    const combined = counted(
+      doc('L-0010', {
+        kind: 'harvest-lot',
+        about: [c.lot1.id, c.lot3.id],
+        dateCreated: '2026-10-20',
+        notes: 'Combined from lots: L-0007, L-0009',
+      }),
+      [null, null, '900'],
+    );
+    const part = counted(
+      doc('L-0007-A', {
+        kind: 'harvest-lot',
+        about: [c.lot1.id],
+        dateCreated: '2026-10-21',
+        notes: 'Split from lot: L-0007',
+      }),
+      [null, '1000', null],
+    );
+    // Sealed in December, discarded in August as stated: in the period by its stated date.
+    const dBatch = discard('D-1', [c.b1.id], ['2', '450'], {
+      dateCreated: '2026-12-02',
+      notes: 'Discard date: 2026-08-01\nDiscarded material: Whole plants\nWeight: Weighed',
+    });
+    const dLot = discard('D-2', [c.lot1.id], [null, '1200'], { dateCreated: '2026-09-15' });
+    // Discarded after the period, about nothing that is a batch or lot, and a corrected original.
+    const dLate = discard('D-3', [c.b1.id], ['5', null], { dateCreated: '2026-12-05' });
+    const dLoose = discard('D-4', [c.coa.id], ['1', null], { dateCreated: '2026-09-01' });
+    const dOld = { ...discard('D-5', [c.b1.id], ['99', null], { dateCreated: '2026-09-01' }), supersededBy: 'D-6' };
+    return { c, all: [...all(c), combined, part, dBatch, dLot, dLate, dLoose, dOld] };
+  };
+
+  it('takes the discards about a batch or lot dated in the period, by the date discarded when stated', () => {
+    const { all: recs } = records();
+    const s = selectPack(recs, PERIOD);
+    expect(s.discards.map((r) => r.id)).toEqual(['D-2', 'D-1']);
+    expect(packRecords(s).map((r) => r.id)).toEqual(expect.arrayContaining(['D-1', 'D-2']));
+    const p = buildPack(s, noFacts, {}, ctx);
+    expect(
+      p.items
+        .filter((i) => i.role === 'discard')
+        .map((i) => i.record.id)
+        .sort(),
+    ).toEqual(['D-1', 'D-2']);
+  });
+
+  it('sums each number over the records that state it, says how many do, and leaves out a batch outside the period', () => {
+    const { all: recs } = records();
+    const t = periodTotals(selectPack(recs, PERIOD));
+    expect(t.batches).toBe(2);
+    expect(t.plants).toEqual({ sum: 150, counted: 2, of: 2 });
+    expect(t.lots).toBe(5);
+    expect(t.harvested).toEqual({ sum: 196, counted: 3, of: 5 });
+    expect(t.wetGrams).toEqual({ sum: 52200, counted: 2, of: 5 });
+    expect(t.dryGrams).toEqual({ sum: 11300, counted: 2, of: 5 });
+    expect([t.combined, t.split]).toEqual([1, 1]);
+    expect(t.discards).toBe(2);
+    expect(t.plantsDiscarded).toEqual({ sum: 2, counted: 1, of: 2 });
+    expect(t.gramsDiscarded).toEqual({ sum: 1650, counted: 2, of: 2 });
+  });
+
+  it('over the records on paper only, when asked', () => {
+    const { all: recs } = records();
+    const t = periodTotals(selectPack(recs, PERIOD), (r) => r.id !== 'D-2' && r.id !== 'L-0007');
+    expect(t.discards).toBe(1);
+    expect(t.gramsDiscarded).toEqual({ sum: 450, counted: 1, of: 1 });
+    expect(t.wetGrams).toEqual({ sum: 1000, counted: 1, of: 4 });
+  });
+
+  it('no number stated: no sum, never 0', () => {
+    const lot = counted(doc('L-X', { kind: 'harvest-lot', dateCreated: '2026-07-01' }), [null, null, null]);
+    const t = periodTotals(selectPack([lot], PERIOD));
+    expect(t.dryGrams).toEqual({ counted: 0, of: 1 });
+  });
+
+  const tx = 'ab'.repeat(32);
+  const on = (at: string): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 4242,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version: 'v1', address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const render = (tr: Translator, undated: string[] = []) => {
+    const { all: recs } = records();
+    const s = selectPack(recs, PERIOD, tr.lang);
+    const dates = new Map(
+      packRecords(s)
+        .filter((r) => !undated.includes(r.id))
+        .map((r) => [r.id, on(`${r.dateCreated || '2026-07-01'}T15:00:00Z`)] as const),
+    );
+    const links = new Map(packRecords(s).map((r) => [r.id, plainCheckLink('https://veilcore.org', r, tr.lang) ?? '']));
+    const p = buildPack(
+      s,
+      { ...noFacts, dates, links },
+      { plants: 150, inFlower: 92, patients: 3 },
+      { ...ctx, lang: tr.lang },
+    );
+    return renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr }));
+  };
+
+  it('in Spanish: each lot’s weights, each discard with its date and its check link, and the totals, as VeilCore’s sums', () => {
+    const h = render(es);
+    expect(h).toContain('118 plantas cosechadas, 51.200 g en fresco, 10.400 g en seco');
+    expect(h).toMatch(/data-production="D-1" data-role="discard"/);
+    expect(h).toContain('2 plantas descartadas, 450 g descartados');
+    expect(h).toContain('Fecha del descarte declarada: 01/08/2026');
+    expect(h).toContain('Material descartado: Plantas enteras');
+    expect(h).toContain('Peso: pesado');
+    expect(h).toMatch(/data-pack-item="D-1"/);
+    expect(h).toContain('Totales del período');
+    expect(h).toMatch(
+      /data-pack-total="dry"><th scope="row">Peso en seco<\/th><td>11\.300 g<span class="small muted" data-pack-total-partial=""> \(lo indican 2 de 5 registros VeilCore\)/,
+    );
+    expect(h).toMatch(/data-pack-total="gramsDiscarded"><th scope="row">Peso descartado<\/th><td>1\.650 g<\/td>/);
+    expect(h).toMatch(
+      /data-pack-total="combined"><th scope="row">Lotes integrados a partir de otros lotes<\/th><td>1</,
+    );
+    expect(h).toContain('no es un inventario: nada de esto muestra lo dispensado, lo trasladado ni el stock.');
+    // The holder's reason and method stay in the record, never on the pack.
+    expect(h).not.toContain('Discard date:');
+    // VeilCore's sums are not the association's statement.
+    expect(h).toContain('Los cálculos de referencia de VeilCore');
+  });
+
+  it('a total no record on paper states is on screen only, and so is a discard not dated on Midnight', () => {
+    // D-1 (2 plants) is not dated: off paper. D-2, on paper, states grams but no plants.
+    const h = render(es, ['D-1']);
+    expect(h).toMatch(/data-production="D-1" data-role="discard" data-no-print=""/);
+    expect(h).toMatch(/<tr data-pack-total="plantsDiscarded" data-no-print="">/);
+    expect(h).toMatch(/data-pack-total="gramsDiscarded"><th scope="row">Peso descartado<\/th><td>1\.200 g<\/td>/);
+    // Nothing on paper at all: no line.
+    expect(render(es, ['D-1', 'D-2'])).not.toContain('data-pack-total="discards"');
+  });
+
+  it('in all five languages', () => {
+    const want: Record<string, string> = {
+      en: 'Totals for the period',
+      es: 'Totales del período',
+      de: 'Summen für den Zeitraum',
+      fr: 'Totaux de la période',
+      ja: 'この期間の合計',
+    };
+    const trs: Translator[] = [
+      enT,
+      es,
+      makeTranslator('de', appDe),
+      makeTranslator('fr', appFr),
+      makeTranslator('ja', appJa),
+    ];
+    for (const tr of trs) {
+      const h = render(tr);
+      expect(h, tr.lang).toContain(want[tr.lang]);
+      expect(h, tr.lang).not.toMatch(/app\.pack\./);
+    }
   });
 });

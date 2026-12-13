@@ -230,7 +230,7 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore record',
   'app.pack.doc.col.sha': 'File code (SHA-256)',
   'app.pack.doc.signScope':
-    'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sum, the dates on Midnight, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
+    'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sums, the dates on Midnight, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
   'app.pack.gap.netLater.one':
     'One VeilCore record was dated on Midnight more than a week after its document date. The pack marks it.',
   'app.pack.gap.netLater.other':
@@ -321,4 +321,29 @@ export const pack = {
   'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots} (Anexo V, art. 9)',
   'app.lotsheet.doc.splitFrom': 'A part of lot {lot} (Anexo V, art. 8)',
   'app.lotsheet.role.origin-lot': 'Lot of origin',
+  'app.pack.role.discard': 'Discard',
+  'app.pack.doc.lotWet': '{g} g fresh',
+  'app.pack.doc.lotDry': '{g} g dry',
+  'app.pack.doc.discardPlants': '{plants} plants discarded',
+  'app.pack.doc.discardGrams': '{g} g discarded',
+  'app.pack.doc.discarded': 'Date discarded, as stated: {date}',
+  'app.pack.doc.discardMaterial': 'Discarded: {material}',
+  'app.pack.doc.weightHow.weighed': 'Weight: weighed',
+  'app.pack.doc.weightHow.estimated': 'Weight: estimated',
+  'app.pack.doc.totals': 'Totals for the period',
+  'app.pack.doc.total.batches': 'Grow batches',
+  'app.pack.doc.total.plants': 'Plants in those grow batches',
+  'app.pack.doc.total.lots': 'Harvest lots',
+  'app.pack.doc.total.harvested': 'Plants harvested',
+  'app.pack.doc.total.wet': 'Fresh weight',
+  'app.pack.doc.total.dry': 'Dry weight',
+  'app.pack.doc.total.combined': 'Lots combined from other lots',
+  'app.pack.doc.total.split': 'Parts of split lots',
+  'app.pack.doc.total.discards': 'Discards recorded',
+  'app.pack.doc.total.plantsDiscarded': 'Plants discarded',
+  'app.pack.doc.total.gramsDiscarded': 'Weight discarded',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '({counted} of {of} VeilCore records state it)',
+  'app.pack.doc.totalsNote':
+    'VeilCore’s own sums, for reference, over the VeilCore records printed in this part. They are arithmetic over what the association sealed, not figures it declares, and not an inventory: nothing here shows what was dispensed, moved or is in stock.',
 };

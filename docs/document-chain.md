@@ -337,8 +337,56 @@ Not done here: VeilCore sends and reports nothing. The notice, the acta and the 
 stay the licensee's to file with ARICCAME, and under Res. 41/2026 the actas stay on file at the
 establishment. The representative's and Responsable Técnico's names stay on the acta, not in a
 sealed field. The lot sheet adds up the plants discarded (item 12.15): the lot's own, and each
-grow batch's as its own subtotal. Nothing else adds discards up (not the lot's page, nor the pack
-for the authority).
+grow batch's as its own subtotal. The pack for the authority lists the discards dated in its
+period and adds them up in its period totals (below). The lot's page adds nothing up.
+
+### The six-monthly report: period totals in the pack (13 Dec 2026)
+
+Status: built with unit tests and a browser test against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+What the report is. An association ("persona jurídica permitida") files a six-monthly sworn
+report "que detalla la cantidad de plantas en total y en floración, cantidad de pacientes
+vinculados y la variedad genética registrada utilizada", and a chromatography report per lot
+(Res. MS 800/2021, art. 4 ter, "Personas jurídicas permitidas", inc. f, as incorporated by Res.
+MS 1780/2025: https://www.argentina.gob.ar/normativa/nacional/norma-413121/texto). A cultivator
+for third parties files the same without the patient count. Production, movements and storage are
+the Responsable Técnico's cultivation plan and production record (inc. h); the patients, doses and
+treatments are the Director Médico's own report (inc. g) and never VeilCore's (Ley 25.326 arts. 2
+and 7; Ley 26.529 art. 2). No form or field list is published; documents go by email as PDFs.
+Since Res. MS 376/2026 art. 17 the powers over these entities are delegated to SEDRONAR. ARICCAME
+Res. 69/2026 (the lot sheet, discards) is the hemp licence regime, not this report.
+
+The pack already carried the four inc. f figures and the chromatography per lot. It now also
+carries, in its production record:
+
+- each harvest lot's sealed numbers in full: plants harvested, fresh weight, dry weight;
+- each discard (above) about a grow batch or harvest lot held here, in the period by the date
+  discarded the holder stated (else the record's own date), as its own row with its plants and
+  grams, the date discarded, what was discarded and whether it was weighed, and its own proof
+  code, check link and QR code. The reason and method stay in the record;
+- "Totals for the period" (`authority-pack.ts periodTotals`, `PackDocument.tsx
+  PeriodTotalsBlock`): grow batches and their plants (a batch before the period that a lot names
+  is not counted), harvest lots, plants harvested, fresh and dry weight, lots combined from other
+  lots, parts of split lots, discards, plants and grams discarded. Only over the records that go
+  on paper, each number over the records that state it, with "(2 of 5 VeilCore records state it)"
+  when not all do; a number no record on paper states is on screen only. Worded as VeilCore's
+  sums: not a figure the association declares, not an inventory, and nothing about what was
+  dispensed, moved or is in stock. The signature line says "VeilCore's reference sums".
+
+No new page and no new route: it is the same pack, under More on Home. Nothing new is typed, and
+no blank lines were added for dispensations or stock: no published rule asks for them in this
+report.
+
+**FIELD-LIST-PENDING.** The official field list is not published.
+`bboard-ui/src/veilcore/semiannual-fields.ts` maps each field: the five a rule names (status
+`known`, with the rule's words and the part of the pack that shows it) and the ones that may be
+asked (status `awaiting-field-list`: batches, lots, plants harvested, weights, combined or split
+lots, discards, stock, a dispensed total). When the list arrives, set each field it names to
+`known` with its words, add any field missing, and point it at the part of the pack that shows
+it. Its test keeps the map honest: every field the pack shows exists in the printed pack, a field
+VeilCore never holds is never shown, and anything about patients is a single count, typed,
+never read from a record.
 
 ## What a link shows, and what it does not
 
