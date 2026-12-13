@@ -166,7 +166,7 @@ Midnight's operator pages are the instructions; follow them, not this summary [1
 | cardano-db-sync and PostgreSQL | db-sync 13.7.1.0, PostgreSQL 17 | **Required, including for a node that makes no blocks, and it cannot be turned off after the sync.** The Midnight node checks each Midnight block against the Cardano data in that database, connects to it over TLS only, and exits if it cannot connect [12][14]. |
 | Midnight node | 2.1.101 | Must run in **archive mode** (`--state-pruning archive --blocks-pruning archive`) for the indexer; a pruned node makes the indexer fail. The mode is fixed when the database is first made [11][12]. |
 | Midnight indexer | `midnightntwrk/indexer-standalone` 4.4.101 | One container. Port 8088, with `/ready` for a monitor [11]. |
-| A TLS proxy | Any | The sponsor and the relay refuse plain `http://` and `ws://`. |
+| A TLS proxy | Any | The sponsor and the relay refuse an address without TLS: only `https://` and `wss://` are accepted. |
 
 **The indexer itself wants a Blockfrost id.** The setting
 `APP__INFRA__SPO_NODE__BLOCKFROST_ID` is required and must not be empty. It is for stake-pool
