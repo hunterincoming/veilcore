@@ -226,11 +226,11 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore-Datensatz',
   'app.pack.doc.col.sha': 'Code der Datei (SHA-256)',
   'app.pack.doc.signScope':
-    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssumme, die Daten auf Midnight, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
+    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssummen, die Daten auf Midnight, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
   'app.pack.gap.netLater.one':
-    'Ein VeilCore-Datensatz wurde mehr als eine Woche nach seinem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren ihn.',
+    'Ein VeilCore-Datensatz wurde mehr als eine Woche nach dem Datum, um das es geht (dem Datum des Dokuments oder bei Verworfenem dem Tag des Verwerfens), auf Midnight datiert. Die Unterlagen markieren ihn.',
   'app.pack.gap.netLater.other':
-    '{count} VeilCore-Datensätze wurden mehr als eine Woche nach ihrem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren sie.',
+    '{count} VeilCore-Datensätze wurden mehr als eine Woche nach dem Datum, um das es geht (dem Datum des Dokuments oder bei Verworfenem dem Tag des Verwerfens), auf Midnight datiert. Die Unterlagen markieren sie.',
   'app.pack.doc.netLaterShort': 'nach dem Datum des Dokuments',
   'app.pack.doc.netAfterPeriodShort': 'nach dem Zeitraum',
   'app.pack.doc.dateGiven': 'Vom Verein angegebenes Datum: {date}',
@@ -319,4 +319,37 @@ export const pack = {
   'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots}',
   'app.lotsheet.doc.splitFrom': 'Teil von Los {lot}',
   'app.lotsheet.role.origin-lot': 'Ausgangslos',
+  'app.pack.role.discard': 'Verworfen',
+  'app.pack.doc.lotWet': '{g} g frisch',
+  'app.pack.doc.lotDry': '{g} g trocken',
+  'app.pack.doc.discardPlants': '{plants} Pflanzen verworfen',
+  'app.pack.doc.discardGrams': '{g} g verworfen',
+  'app.pack.doc.discarded': 'Verworfen am, laut Angabe: {date}',
+  'app.pack.doc.discardMaterial': 'Verworfen: {material}',
+  'app.pack.doc.weightHow.weighed': 'Gewicht: gewogen',
+  'app.pack.doc.weightHow.estimated': 'Gewicht: geschätzt',
+  'app.pack.doc.totals': 'Summen für den Zeitraum',
+  'app.pack.doc.total.batches': 'Anbauchargen',
+  'app.pack.doc.total.plants': 'Pflanzen in diesen Anbauchargen',
+  'app.pack.doc.total.lots': 'Ursprüngliche Erntelose',
+  'app.pack.doc.total.harvested': 'Geerntete Pflanzen',
+  'app.pack.doc.total.wet': 'Frischgewicht',
+  'app.pack.doc.total.dry': 'Trockengewicht',
+  'app.pack.doc.total.combined': 'Aus anderen Losen zusammengeführte Lose',
+  'app.pack.doc.total.split': 'Teile geteilter Lose',
+  'app.pack.doc.total.discards': 'Erfasste Aussonderungen',
+  'app.pack.doc.total.plantsDiscarded': 'Verworfene Pflanzen',
+  'app.pack.doc.total.gramsDiscarded': 'Verworfenes Gewicht',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '({counted} von {of} VeilCore-Einträgen nennen sie)',
+  'app.pack.doc.totalsNote':
+    'VeilCores eigene Summen, nur zum Vergleich, über die in diesem Teil gedruckten VeilCore-Einträge. Es ist eine Rechnung über das, was der Verein versiegelt hat, keine Zahl, die er erklärt, und keine Bestandsaufnahme: Nichts hier zeigt, was abgegeben, bewegt oder vorrätig ist.',
+  'app.pack.doc.netLaterDiscarded':
+    'Das Datum auf Midnight liegt nach dem Tag des Verwerfens: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
+  'app.pack.doc.netLaterDiscardedShort': 'nach dem Tag des Verwerfens',
+  'app.pack.doc.totalTooLarge': 'Zu groß zum Addieren',
+  'app.pack.doc.totalsRule':
+    'Erntelose, geerntete Pflanzen und Gewichte zählen nur ursprüngliche Erntelose: Ein Teil eines geteilten Loses oder ein aus anderen Losen zusammengeführtes Los wird nur in seiner eigenen Zeile gezählt, damit keine Ernte doppelt gezählt wird.',
+  'app.pack.doc.total.unmarked':
+    'Lose, die ein anderes Los nennen, ohne als zusammengeführt oder geteilt markiert zu sein (nicht addiert)',
 } satisfies Partial<AppTranslation>;

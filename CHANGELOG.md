@@ -33,6 +33,21 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   The read-only relay also scrubs a key in addresses of its own (`INDEXER_URL`,
   `INDEXER_WS_URL`) from its logs; before, it scrubbed only Blockfrost project ids. Nothing else
   changes. Takes effect when the sponsor is redeployed.
+- The pack for the authority (the supporting material for an Argentine medical-cannabis
+  association's six-monthly report) now adds up the period's production: each harvest lot's row
+  shows its fresh and dry weight as well as its plants, discards from a grow batch or harvest lot
+  dated in the period get their own row and check link, and a "Totals for the period" table
+  sums the grow batches, plants, lots, plants harvested, fresh and dry weight, lots combined or
+  split, and plants and grams discarded, over the records on paper, saying how many records state
+  each number. Only original harvest lots add to the harvest figures: a part of a split lot or a
+  lot combined from others (by its sealed line) is counted on its own line, so nothing is
+  counted twice; a lot about another lot with neither line is not added and is counted on a
+  line of its own. The totals are VeilCore's arithmetic for the production record, not figures the
+  association declares, and the signature line says so. Nothing is typed or sent. The
+  six-monthly report's fields are mapped in `bboard-ui/src/veilcore/semiannual-fields.ts`: the
+  four named by Res. MS 800/2021 art. 4 ter inc. f (as incorporated by Res. MS 1780/2025), and
+  the rest marked FIELD-LIST-PENDING until an official field list is published. Not on
+  veilcore.org until the next deploy, and not run on the main network.
 - When dating on Midnight is paused, veilcore.org says so calmly instead of failing: "Dating on
   Midnight is paused right now". The record page and the screen after sealing say the record is
   saved, nothing is lost, and its dates are added when dating resumes; the record's page still

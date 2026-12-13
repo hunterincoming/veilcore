@@ -234,11 +234,11 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'Registro VeilCore',
   'app.pack.doc.col.sha': 'Código del archivo (SHA-256)',
   'app.pack.doc.signScope':
-    'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
+    'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. Los cálculos de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
   'app.pack.gap.netLater.one':
-    'Un registro VeilCore se fechó en Midnight más de una semana después de la fecha del documento. La documentación lo marca.',
+    'Un registro VeilCore se fechó en Midnight más de una semana después de la fecha a la que se refiere (la fecha del documento o, en un descarte, la fecha del descarte). La documentación lo marca.',
   'app.pack.gap.netLater.other':
-    '{count} registros VeilCore se fecharon en Midnight más de una semana después de la fecha del documento. La documentación los marca.',
+    '{count} registros VeilCore se fecharon en Midnight más de una semana después de la fecha a la que se refieren (la fecha del documento o, en un descarte, la fecha del descarte). La documentación los marca.',
   'app.pack.doc.netLaterShort': 'posterior a la fecha del documento',
   'app.pack.doc.netAfterPeriodShort': 'posterior al período',
   'app.pack.doc.dateGiven': 'Fecha indicada por la asociación: {date}',
@@ -328,4 +328,37 @@ export const pack = {
   'app.lotsheet.doc.combinedFrom': 'Integrado a partir de los lotes {lots}',
   'app.lotsheet.doc.splitFrom': 'Fracción del lote {lot}',
   'app.lotsheet.role.origin-lot': 'Lote de origen',
+  'app.pack.role.discard': 'Descarte',
+  'app.pack.doc.lotWet': '{g} g en fresco',
+  'app.pack.doc.lotDry': '{g} g en seco',
+  'app.pack.doc.discardPlants': '{plants} plantas descartadas',
+  'app.pack.doc.discardGrams': '{g} g descartados',
+  'app.pack.doc.discarded': 'Fecha del descarte declarada: {date}',
+  'app.pack.doc.discardMaterial': 'Material descartado: {material}',
+  'app.pack.doc.weightHow.weighed': 'Peso: pesado',
+  'app.pack.doc.weightHow.estimated': 'Peso: estimado',
+  'app.pack.doc.totals': 'Totales del período',
+  'app.pack.doc.total.batches': 'Lotes de cultivo',
+  'app.pack.doc.total.plants': 'Plantas en esos lotes de cultivo',
+  'app.pack.doc.total.lots': 'Lotes de cosecha originales',
+  'app.pack.doc.total.harvested': 'Plantas cosechadas',
+  'app.pack.doc.total.wet': 'Peso en fresco',
+  'app.pack.doc.total.dry': 'Peso en seco',
+  'app.pack.doc.total.combined': 'Lotes integrados a partir de otros lotes',
+  'app.pack.doc.total.split': 'Fracciones de lotes divididos',
+  'app.pack.doc.total.discards': 'Descartes registrados',
+  'app.pack.doc.total.plantsDiscarded': 'Plantas descartadas',
+  'app.pack.doc.total.gramsDiscarded': 'Peso descartado',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '(lo indican {counted} de {of} registros VeilCore)',
+  'app.pack.doc.totalsNote':
+    'Cálculo de VeilCore, solo como referencia, sobre los registros VeilCore impresos en esta parte. Es una suma de lo que la asociación selló, no una cifra que ella declare, y no es un inventario: nada de esto muestra lo dispensado, lo trasladado ni el stock.',
+  'app.pack.doc.netLaterDiscarded':
+    'La fecha en Midnight es posterior a la fecha del descarte: este registro VeilCore solo muestra que ya existía el {date}.',
+  'app.pack.doc.netLaterDiscardedShort': 'posterior a la fecha del descarte',
+  'app.pack.doc.totalTooLarge': 'Demasiado grande para sumar',
+  'app.pack.doc.totalsRule':
+    'Los lotes de cosecha, las plantas cosechadas y los pesos cuentan solo los lotes de cosecha originales: una fracción de un lote dividido o un lote integrado a partir de otros lotes se cuenta solo en su propia línea, para que ninguna cosecha se cuente dos veces.',
+  'app.pack.doc.total.unmarked':
+    'Lotes que se refieren a otro lote sin estar marcados como integrados ni como fracción (no se suman)',
 } satisfies Partial<AppTranslation>;
