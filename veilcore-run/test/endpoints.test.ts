@@ -7,10 +7,11 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { endpointsFor } from '@veilcore/contracts';
 import { describe, expect, it } from 'vitest';
 import { AuditLog } from '../src/audit.ts';
-import { chainSource, endpointVars, ownEndpoints, ownIndexer, readSource } from '../src/endpoints.ts';
+import { chainSource, endpointVars, hideAddressParts, ownEndpoints, ownIndexer, readSource } from '../src/endpoints.ts';
 import { main } from '../src/cli.ts';
 import { partnerDir } from '../src/files.ts';
-import { tempRoot } from './helpers.ts';
+import { PartnerVault } from '../src/vault.ts';
+import { PW, tempRoot } from './helpers.ts';
 
 const KEY = 'Zx9-ownServerKey_4471';
 const four = (net: 'MAINNET' | 'PREPROD', host = 'midnight.example.org'): NodeJS.ProcessEnv => ({
@@ -190,6 +191,93 @@ describe('the four address settings', () => {
     expect(source.kind).toBe('blockfrost');
     expect(io.printed.join('\n')).toMatch(/Warning: a key is set .* the key is not used: this run uses Blockfrost\./);
     expect(io.printed.join('\n')).not.toContain('unusedKey12345');
+  });
+});
+
+describe('what veilcore-run prints never carries a part of an address that can be a key', () => {
+  const env = {
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL:
+      'https://us:pw@hostkey77.indexer.example.org/lowercasekey/api/v4/graphql?k=ab&long=QueryKey99887766#frag=zz9',
+    VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL: 'wss://hostkey77.indexer.example.org/lowercasekey/api/v4/graphql/ws?k=ab',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_URL: 'https://rpc.example.org:8443/lowercasekey',
+    VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL: 'wss://rpc.example.org:8443/lowercasekey',
+  };
+
+  it('host names, a fragment, query values and a password of any length, and an all-lowercase path key', () => {
+    const own = ownEndpoints('mainnet', env);
+    const secrets = own?.secrets ?? [];
+    for (const part of [
+      'hostkey77.indexer.example.org',
+      'rpc.example.org',
+      'rpc.example.org:8443',
+      'lowercasekey',
+      'ab',
+      'QueryKey99887766',
+      'zz9',
+      'us',
+      'pw',
+    ])
+      expect(secrets, part).toContain(part);
+    const echoed =
+      `The indexer at ${own?.endpoints.indexer} answered 403 (asked /lowercasekey/api/v4/graphql?k=ab&long=QueryKey99887766). ` +
+      `Host hostkey77.indexer.example.org refused us:pw; fragment frag=zz9; node ${own?.endpoints.nodeWS}.`;
+    const shown = hideAddressParts(echoed, secrets);
+    for (const part of ['hostkey77', 'example.org', 'lowercasekey', 'QueryKey99887766', 'zz9', 'us:pw', 'k=ab', ':pw@'])
+      expect(shown, part).not.toContain(part);
+    expect(shown).toMatch(/answered 403/);
+    // A short value is hidden only where it stands by itself: ordinary words keep their letters.
+    expect(hideAddressParts('It was unable to use us for a business about pw.', secrets)).toBe(
+      'It was unable to use [redacted] for a business about [redacted].',
+    );
+  });
+
+  it('a stopped command prints none of them, even when the failure it reports carries the whole address', async () => {
+    const { root, done } = await tempRoot();
+    const lines: string[] = [];
+    const io = {
+      print: (s: string) => void lines.push(s),
+      ask: () => Promise.reject(new Error('no question expected')),
+      askHidden: () => Promise.resolve(PW),
+    };
+    const realFetch = globalThis.fetch;
+    let asked = 0;
+    globalThis.fetch = (input: RequestInfo | URL) => {
+      asked++;
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      return Promise.reject(
+        new Error(`connect ECONNREFUSED ${url} (host ${new URL(url).host}, key lowercasekey, k=ab)`),
+      );
+    };
+    let code = 0;
+    try {
+      const vault = await PartnerVault.create({
+        root,
+        id: 'lab-b',
+        displayName: 'lab-b (test)',
+        network: 'preprod',
+        password: PW,
+        defaultRecovery: 'custody',
+      });
+      await vault.close();
+      // list --chain reads the contract's state from the indexer in the settings.
+      code = await main(['list', '--partner', 'lab-b', '--chain'], io, {
+        env: {
+          VEILCORE_RUN_DIR: root,
+          VEILCORE_NETWORK: 'preprod',
+          VEILCORE_MIDNIGHT_PREPROD_INDEXER_URL:
+            'https://us:pw@hostkey77.indexer.example.org/lowercasekey/api/v4/graphql?k=ab&long=QueryKey99887766#frag=zz9',
+        },
+      });
+    } finally {
+      globalThis.fetch = realFetch;
+      await done();
+    }
+    expect(asked).toBeGreaterThan(0);
+    expect(code).not.toBe(0);
+    const shown = lines.join('\n');
+    expect(shown).toMatch(/STOPPED/);
+    for (const part of ['hostkey77', 'example.org', 'lowercasekey', 'QueryKey99887766', 'zz9', 'us:pw', 'k=ab'])
+      expect(shown, part).not.toContain(part);
   });
 });
 

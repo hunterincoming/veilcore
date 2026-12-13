@@ -195,7 +195,10 @@ two ways:
   (`wss://`), `VEILCORE_MIDNIGHT_MAINNET_NODE_URL` (`https://`) and
   `VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL` (`wss://`), run `read -s NAME`, paste the address, press
   Enter, then `export NAME`. All four, or none. With them set the tool does not use Blockfrost. An
-  address can carry a key, so never type one after a command. A key the provider wants added to each
+  address can carry a key, so never type one after a command. What the tool itself prints has the
+  addresses' host names, query and `#` values, user name and password, and path parts of 8 or more
+  characters replaced by `[redacted]`; what the wallet library prints past the tool has the same parts
+  replaced when they are 8 or more characters long. A key the provider wants added to each
   address: `VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY`, as `name=value`. Preprod is the same with `PREPROD`
   in the names. These are the names VeilCore's other command-line tools read
   (`scripts/v2/midnight-endpoints.mjs`). A command that only reads (`audit --verify`, `list --chain`,

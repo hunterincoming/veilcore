@@ -19,7 +19,10 @@
 // partner-check, partner-check-receipt) needs the indexer's address alone.
 //
 // An address can carry a key, so each is put in the environment with `read -s`, never typed
-// after a command. No message from this file contains an address or a key: names only.
+// after a command. No message from this file contains an address or a key: names only. What
+// this tool prints itself has every part of the addresses that can be a key taken out
+// (addressSecrets, hideAddressParts), the host name included. What the wallet library prints
+// past this tool goes through the kit's scrubTerminal, which leaves values under 8 characters.
 // A key sent as a header (VEILCORE_MIDNIGHT_<NET>_AUTH_HEADER) is refused: the wallet and
 // midnight-js cannot send one.
 // SPDX-License-Identifier: Apache-2.0
@@ -56,12 +59,6 @@ const set = (env: NodeJS.ProcessEnv, name: string): string => (env[name] ?? '').
 /** A host name or path that says which network it serves. */
 const namesNetwork = (text: string, n: string): boolean => new RegExp(`(^|[^a-z])${n}([^a-z]|$)`, 'i').test(text);
 
-/** A path part that looks like a key: 8 or more characters with a digit or mixed case, or 20 or more. */
-const looksLikeKey = (p: string): boolean =>
-  p.length >= 8 &&
-  /^[A-Za-z0-9_.~%+=-]+$/.test(p) &&
-  (p.length >= 20 || /\d/.test(p) || (/[a-z]/.test(p) && /[A-Z]/.test(p)));
-
 const decoded = (v: string): string => {
   try {
     return decodeURIComponent(v);
@@ -70,19 +67,51 @@ const decoded = (v: string): string => {
   }
 };
 
-/** What in an address must stay out of what is printed: query values, a user name or password, a key in the path. */
-const addressSecrets = (url: URL): string[] =>
-  [
-    ...url.search
-      .replace(/^\?/, '')
-      .split('&')
-      .map((kv) => kv.slice(kv.indexOf('=') + 1)),
+/**
+ * What in an address must stay out of what is printed. Stricter than the rule the other
+ * command-line tools use (scripts/v2/midnight-endpoints.mjs, addressSecrets), which leaves out
+ * the host name, the fragment and an all-lowercase key in the path:
+ *   - the host name, with and without its port (a provider can put the key there);
+ *   - every query value and every fragment value, whatever its length;
+ *   - a user name or password, whatever its length;
+ *   - every path part of 8 or more characters, whatever it is made of.
+ * Each as written, decoded and percent-encoded.
+ */
+const addressSecrets = (url: URL): string[] => {
+  const values = (s: string): string[] =>
+    s === '' ? [] : [s, ...s.split('&').map((kv) => kv.slice(kv.indexOf('=') + 1))];
+  return [
+    url.hostname,
+    url.host,
+    ...values(url.search.replace(/^\?/, '')),
+    ...values(url.hash.replace(/^#/, '')),
     url.username,
     url.password,
-    ...url.pathname.split('/').filter(looksLikeKey),
+    ...url.pathname.split('/').filter((p) => p.length >= 8),
   ]
     .filter((v) => v !== '')
     .flatMap((v) => [v, decoded(v), encodeURIComponent(decoded(v))]);
+};
+
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * `text` with every one of `parts` (ownEndpoints' or readSource's `secrets`) replaced by
+ * [redacted], for what this tool prints itself. A part of 8 or more characters is replaced
+ * wherever it appears; a shorter one only where it stands by itself (not inside a longer word
+ * or number), so that a two-letter query value does not eat ordinary words.
+ */
+export const hideAddressParts = (text: string, parts: Iterable<string>): string => {
+  let out = text;
+  for (const p of [...new Set(parts)].sort((x, y) => y.length - x.length)) {
+    if (p === '') continue;
+    out = out.replace(
+      new RegExp(p.length >= 8 ? escapeRe(p) : `(?<![A-Za-z0-9])${escapeRe(p)}(?![A-Za-z0-9])`, 'g'),
+      '[redacted]',
+    );
+  }
+  return out;
+};
 
 /** The optional key in the address: [name, value]. A header key is refused. */
 const authFrom = (network: BlockfrostNetwork, env: NodeJS.ProcessEnv): [string, string] | undefined => {
@@ -126,7 +155,7 @@ const addressFrom = (
   return url;
 };
 
-const uniq = (list: readonly string[]): string[] => [...new Set(list.filter((s) => s.length >= 8))];
+const uniq = (list: readonly string[]): string[] => [...new Set(list.filter((s) => s !== ''))];
 
 /**
  * The network's endpoints from the four address settings, or undefined when none of the four

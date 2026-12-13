@@ -29,7 +29,7 @@ import { AuditLog, readAudit, AUDIT_FILE, auditLines, receiptHolds, verifyAnchor
 import { type ExitBundle, readBundle, bundleRecipient } from './bundle.ts';
 import { sameText } from './box.ts';
 import { type Chain, openChain, settingsFrom } from './chain.ts';
-import { ownEndpoints, readSource } from './endpoints.ts';
+import { hideAddressParts, ownEndpoints, readSource } from './endpoints.ts';
 import { cancelExit, exitAssisted, exitRequest, exitSelf, exportBundle, readJson } from './exit.ts';
 import { defaultRoot, exists, partnerDir, writePrivate } from './files.ts';
 import { type Io, describeError, scrub, terminalIo } from './io.ts';
@@ -212,7 +212,9 @@ export type MainDeps = {
 export const main = async (argv: readonly string[], io: Io = terminalIo, deps: MainDeps = {}): Promise<number> => {
   const env = deps.env ?? process.env;
   const known = new Set<string>(); // everything to keep out of what is printed
-  const out = (s: string): void => io.print(scrub(s, known));
+  // Parts of a provider's addresses (endpoints.ts): hidden at any length, the host name included.
+  const addressParts = new Set<string>();
+  const out = (s: string): void => io.print(hideAddressParts(scrub(s, known), addressParts));
   const hidden = async (q: string): Promise<string> => {
     const v = await io.askHidden(q);
     known.add(v);
@@ -251,7 +253,10 @@ export const main = async (argv: readonly string[], io: Io = terminalIo, deps: M
     const readFrom = (): { indexer?: string; blockfrostProjectId?: string } => {
       if (reads === undefined) {
         const r = isBlockfrostNetwork(network) ? readSource(network, env) : { options: {}, secrets: [] };
-        for (const s of r.secrets) known.add(s);
+        for (const s of r.secrets) {
+          known.add(s);
+          addressParts.add(s);
+        }
         reads = r.options;
       }
       return reads;
@@ -260,7 +265,11 @@ export const main = async (argv: readonly string[], io: Io = terminalIo, deps: M
       if (deps.chain) return deps.chain({ claims, who });
       readFrom();
       // A key in any of the four addresses stays out of every line printed from here on.
-      if (isBlockfrostNetwork(network)) for (const s of ownEndpoints(network, env)?.secrets ?? []) known.add(s);
+      if (isBlockfrostNetwork(network))
+        for (const s of ownEndpoints(network, env)?.secrets ?? []) {
+          known.add(s);
+          addressParts.add(s);
+        }
       // Typed secrets (seed, password, Blockfrost id) go through `hidden`, so every
       // line printed afterwards has them redacted too.
       return openChain(settingsFrom(env, network), { ...io, print: out, askHidden: hidden }, env, { claims, who });
@@ -855,7 +864,7 @@ export const main = async (argv: readonly string[], io: Io = terminalIo, deps: M
     } catch {
       // the vault was closed (or replaced): what it held was already added
     }
-    io.print(`\nSTOPPED: ${describeError(e, known)}`);
+    io.print(`\nSTOPPED: ${hideAddressParts(describeError(e, known), addressParts)}`);
     return 1;
   } finally {
     await chain?.stop().catch(() => undefined);
