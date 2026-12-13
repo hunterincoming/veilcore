@@ -334,7 +334,7 @@ export const pack = {
   'app.pack.doc.totals': 'Totaux de la période',
   'app.pack.doc.total.batches': 'Lots de culture',
   'app.pack.doc.total.plants': 'Plantes dans ces lots de culture',
-  'app.pack.doc.total.lots': 'Lots de récolte',
+  'app.pack.doc.total.lots': 'Lots de récolte d’origine',
   'app.pack.doc.total.harvested': 'Plantes récoltées',
   'app.pack.doc.total.wet': 'Poids frais',
   'app.pack.doc.total.dry': 'Poids sec',
@@ -347,4 +347,10 @@ export const pack = {
   'app.pack.doc.totalPartial': '({counted} enregistrements VeilCore sur {of} l’indiquent)',
   'app.pack.doc.totalsNote':
     'Sommes calculées par VeilCore, à titre indicatif, sur les enregistrements VeilCore imprimés dans cette partie. C’est un calcul sur ce que l’association a scellé, pas un chiffre qu’elle déclare, ni un inventaire : rien ici ne montre ce qui a été délivré, déplacé ou est en stock.',
+  'app.pack.doc.netLaterDiscarded':
+    'La date sur Midnight est postérieure à la date de mise au rebut : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
+  'app.pack.doc.netLaterDiscardedShort': 'postérieure à la date de mise au rebut',
+  'app.pack.doc.totalTooLarge': 'Trop grand pour être additionné',
+  'app.pack.doc.totalsRule':
+    'Les lots de récolte, les plantes récoltées et les poids ne comptent que les lots de récolte d’origine : une fraction d’un lot divisé ou un lot regroupé à partir d’autres lots n’est comptée que sur sa propre ligne, pour qu’aucune récolte ne soit comptée deux fois.',
 } satisfies Partial<AppTranslation>;

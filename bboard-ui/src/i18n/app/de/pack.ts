@@ -331,7 +331,7 @@ export const pack = {
   'app.pack.doc.totals': 'Summen für den Zeitraum',
   'app.pack.doc.total.batches': 'Anbauchargen',
   'app.pack.doc.total.plants': 'Pflanzen in diesen Anbauchargen',
-  'app.pack.doc.total.lots': 'Erntelose',
+  'app.pack.doc.total.lots': 'Ursprüngliche Erntelose',
   'app.pack.doc.total.harvested': 'Geerntete Pflanzen',
   'app.pack.doc.total.wet': 'Frischgewicht',
   'app.pack.doc.total.dry': 'Trockengewicht',
@@ -344,4 +344,10 @@ export const pack = {
   'app.pack.doc.totalPartial': '({counted} von {of} VeilCore-Einträgen nennen sie)',
   'app.pack.doc.totalsNote':
     'VeilCores eigene Summen, nur zum Vergleich, über die in diesem Teil gedruckten VeilCore-Einträge. Es ist eine Rechnung über das, was der Verein versiegelt hat, keine Zahl, die er erklärt, und keine Bestandsaufnahme: Nichts hier zeigt, was abgegeben, bewegt oder vorrätig ist.',
+  'app.pack.doc.netLaterDiscarded':
+    'Das Datum auf Midnight liegt nach dem Tag des Verwerfens: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
+  'app.pack.doc.netLaterDiscardedShort': 'nach dem Tag des Verwerfens',
+  'app.pack.doc.totalTooLarge': 'Zu groß zum Addieren',
+  'app.pack.doc.totalsRule':
+    'Erntelose, geerntete Pflanzen und Gewichte zählen nur ursprüngliche Erntelose: Ein Teil eines geteilten Loses oder ein aus anderen Losen zusammengeführtes Los wird nur in seiner eigenen Zeile gezählt, damit keine Ernte doppelt gezählt wird.',
 } satisfies Partial<AppTranslation>;

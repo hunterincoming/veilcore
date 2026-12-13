@@ -350,7 +350,7 @@ report "que detalla la cantidad de plantas en total y en floración, cantidad de
 vinculados y la variedad genética registrada utilizada", and a chromatography report per lot
 (Res. MS 800/2021, art. 4 ter, "Personas jurídicas permitidas", inc. f, as incorporated by Res.
 MS 1780/2025: https://www.argentina.gob.ar/normativa/nacional/norma-413121/texto). A cultivator
-for third parties files the same without the patient count. Production, movements and storage are
+for third parties files the same without the patient count (its own sub-section, inc. d). Production, movements and storage are
 the Responsable Técnico's cultivation plan and production record (inc. h); the patients, doses and
 treatments are the Director Médico's own report (inc. g) and never VeilCore's (Ley 25.326 arts. 2
 and 7; Ley 26.529 art. 2). No form or field list is published; documents go by email as PDFs.
@@ -367,12 +367,22 @@ carries, in its production record:
   code, check link and QR code. The reason and method stay in the record;
 - "Totals for the period" (`authority-pack.ts periodTotals`, `PackDocument.tsx
   PeriodTotalsBlock`): grow batches and their plants (a batch before the period that a lot names
-  is not counted), harvest lots, plants harvested, fresh and dry weight, lots combined from other
-  lots, parts of split lots, discards, plants and grams discarded. Only over the records that go
+  is not counted), original harvest lots, plants harvested, fresh and dry weight, lots combined
+  from other lots, parts of split lots, discards, plants and grams discarded. **Nothing is counted
+  twice:** the harvest figures add up only original lots, neither a part of a split lot nor a lot
+  combined from others (read from the lot's sealed "Combined from lots" / "Split from lot" line,
+  else from its being about other harvest lots held here). Parts and combined lots are only
+  counted on their own lines, whether their lots of origin are in the period, before it or not
+  held here. The page says so in one sentence. A lot split into A-1 and A-2 and combined back into
+  C is one lot harvested, two parts and one combined lot. Only over the records that go
   on paper, each number over the records that state it, with "(2 of 5 VeilCore records state it)"
   when not all do; a number no record on paper states is on screen only. Worded as VeilCore's
   sums: not a figure the association declares, not an inventory, and nothing about what was
   dispensed, moved or is in stock. The signature line says "VeilCore's reference sums".
+  The rows and the totals read a number the same way (at most 15 digits): a number in a row
+  that is too large to add makes its total say "Too large to add", never a sum without it.
+- A discard sealed more than a week after the date discarded it states is flagged as later than
+  the date discarded, the way a batch or lot is flagged against its document date.
 
 No new page and no new route: it is the same pack, under More on Home. Nothing new is typed, and
 no blank lines were added for dispensations or stock: no published rule asks for them in this

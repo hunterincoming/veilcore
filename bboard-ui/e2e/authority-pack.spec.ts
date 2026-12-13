@@ -71,6 +71,17 @@ const sourceRow = (): Row => {
   return sealedRecordRow({ id: SOURCE_ID, ...committed, recordFingerprint }, VAULT) as Row;
 };
 
+/**
+ * The titles of a PDF's outline (Chromium writes one per heading with `outline: true`), as text:
+ * UTF-16 hex strings and plain literal strings. Enough to see which parts are in the PDF.
+ */
+const pdfHeadings = (pdf: Buffer): string[] =>
+  [...pdf.toString('latin1').matchAll(/\/Title\s*(<[0-9A-Fa-f]+>|\((?:\\.|[^\\)])*\))/g)].map(([, t]) => {
+    if (t.startsWith('(')) return t.slice(1, -1).replace(/\\(.)/g, '$1');
+    const hex = t.slice(1, -1).replace(/^FEFF/i, '');
+    return Buffer.from(hex, 'hex').swap16().toString('utf16le');
+  });
+
 /** Pick one record in "What it’s about" on the sealing screen. */
 const pickAbout = async (page: Page, name: RegExp) => {
   await page.getByLabel('What it’s about (optional)').click();
@@ -325,7 +336,8 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   expect(await gaps.locator('li').first().getAttribute('data-gap')).toBe('chromatography');
   // Every batch's and lot's date on Midnight is weeks after its document date: counted for the
   // officer (the source plant is never flagged).
-  await expect(gaps.locator('[data-gap="netLater"]')).toContainText('3 registros VeilCore');
+  // The discard too, measured from the date discarded (August), not from the day it was sealed.
+  await expect(gaps.locator('[data-gap="netLater"]')).toContainText('4 registros VeilCore');
   // Never printed: in print, the list is gone, and so is every other shortfall: the lot with no
   // report is not on paper at all. The rest of the pack is there.
   await page.emulateMedia({ media: 'print' });
@@ -372,6 +384,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     'Material descartado: Plantas enteras',
   ]);
   await expect(discardRow).not.toContainText('Mould');
+  await expect(discardRow).toContainText('posterior a la fecha del descarte');
   // The period's totals, over what is on paper: VeilCore's sums, not the association's figures.
   const totals = pack.locator('[data-pack-totals]');
   await expect(totals.locator('h3')).toHaveText('Totales del período');
@@ -385,6 +398,25 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await expect(totals.locator('[data-pack-total="plantsDiscarded"] td')).toHaveText('2');
   await expect(totals.locator('[data-pack-total="gramsDiscarded"] td')).toHaveText('450 g');
   await expect(totals.locator('[data-pack-totals-note]')).toContainText('no es un inventario');
+  // The counting rule, said on the page: a part or a combined lot is never added again.
+  await expect(totals.locator('[data-pack-totals-rule]')).toContainText('cuentan solo los lotes de cosecha originales');
+
+  // The A4 PDF, on every run: it has pages, and the production record and its totals are in it
+  // (read from the PDF's outline of headings).
+  await page.emulateMedia({ media: 'print' });
+  const a4 = await page.pdf({
+    format: 'A4',
+    printBackground: true,
+    preferCSSPageSize: true,
+    outline: true,
+    tagged: true,
+  });
+  await page.emulateMedia({ media: 'screen' });
+  expect(a4.subarray(0, 5).toString()).toBe('%PDF-');
+  expect((a4.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length).toBeGreaterThan(0);
+  const headings = pdfHeadings(a4);
+  expect(headings).toContain('Totales del período');
+  expect(headings.some((h) => h.endsWith('Registro de producción'))).toBe(true);
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toHaveAttribute('data-chromatography', 'document');
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toContainText('Documento sellado: «COA for lot L-0007»');
   await expect(pack.locator(`[data-lot="${lotWithout}"]`)).toHaveAttribute('data-chromatography', 'missing');

@@ -13,7 +13,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
 import {
-  batchCounts,
   dateLineItems,
   gapWords,
   packDay,
@@ -23,8 +22,11 @@ import {
   plainCheckLink,
   printable,
   registrationStateOf,
-  sealedNumber,
+  sealedValue,
+  GROW_BATCH_SCHEMA,
+  HARVEST_LOT_SCHEMA,
   type AuthorityPack,
+  type Sealed,
   type Total,
   type PackItem,
   type ReportLine,
@@ -267,9 +269,16 @@ export const dateWords = (
       : tr.t(item.netFailed ? 'app.pack.doc.dateNetFailed' : 'app.pack.doc.dateNetNone'),
     ...(item.flag && at
       ? {
-          flag: tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriod' : 'app.pack.doc.netLater', {
-            date: at,
-          }),
+          flag: tr.t(
+            item.flag === 'afterPeriod'
+              ? 'app.pack.doc.netAfterPeriod'
+              : item.flagFrom === 'discarded'
+                ? 'app.pack.doc.netLaterDiscarded'
+                : 'app.pack.doc.netLater',
+            {
+              date: at,
+            },
+          ),
         }
       : {}),
   };
@@ -297,7 +306,13 @@ const Dates: React.FC<{
   // Said plainly, as a fact about the two dates: no warning sign and no box on the signed page.
   const flag = short
     ? item?.flag &&
-      tr.t(item.flag === 'afterPeriod' ? 'app.pack.doc.netAfterPeriodShort' : 'app.pack.doc.netLaterShort')
+      tr.t(
+        item.flag === 'afterPeriod'
+          ? 'app.pack.doc.netAfterPeriodShort'
+          : item.flagFrom === 'discarded'
+            ? 'app.pack.doc.netLaterDiscardedShort'
+            : 'app.pack.doc.netLaterShort',
+      )
     : w?.flag;
   return (
     <span data-pack-dates="">
@@ -369,25 +384,30 @@ const Report: React.FC<{ line: ReportLine; tr: Translator }> = ({ line, tr }) =>
     </Box>
   );
 
+/** A sealed number as a row prints it: grouped when it can be added up, else its digits as sealed. */
+const sealedWords = (v: Sealed, tr: Translator): string | undefined =>
+  v === undefined ? undefined : 'n' in v ? packNum(v.n, tr) : v.tooLarge;
+
+/**
+ * A record's sealed numbers in its row. Read through sealedValue, the same reader the totals use
+ * (authority-pack.ts), so a number shown here is either in its total or makes that total say it
+ * was too large to add.
+ */
 const figuresOf = (r: StrainRecord, tr: Translator): React.ReactNode => {
   const kind = documentKindOf(r);
-  const vals = r.fieldSet?.values ?? [];
-  const n = (v: string | null | undefined) => (v && /^\d+$/.test(v) ? packNum(Number(v), tr) : undefined);
+  const at = (schema: string, i: number) => sealedWords(sealedValue(r, schema, i), tr);
   if (kind === 'grow-batch') {
-    const c = batchCounts(r);
+    const plants = at(GROW_BATCH_SCHEMA, 0);
     // No counts sealed: said in the preview only, never on paper.
-    return c.plants === undefined ? (
+    return plants === undefined ? (
       <Screen>{tr.t('app.pack.doc.batchNoFigures')}</Screen>
     ) : (
-      tr.t('app.pack.doc.batchFigures', {
-        plants: packNum(c.plants, tr),
-        inFlower: c.inFlower === undefined ? '?' : packNum(c.inFlower, tr),
-      })
+      tr.t('app.pack.doc.batchFigures', { plants, inFlower: at(GROW_BATCH_SCHEMA, 1) ?? '?' })
     );
   }
   if (kind === 'harvest-lot') {
     // Each number the lot states, as sealed (harvest-lot v1: plants harvested, fresh and dry grams).
-    const [p, wet, dry] = [0, 1, 2].map((i) => n(vals[i]));
+    const [p, wet, dry] = [0, 1, 2].map((i) => at(HARVEST_LOT_SCHEMA, i));
     return [
       ...(p === undefined ? [] : [tr.t('app.pack.doc.lotFigures', { plants: p })]),
       ...(wet === undefined ? [] : [tr.t('app.pack.doc.lotWet', { g: wet })]),
@@ -395,10 +415,10 @@ const figuresOf = (r: StrainRecord, tr: Translator): React.ReactNode => {
     ].join(', ');
   }
   if (isDiscardRecord(r)) {
-    const [p, g] = [0, 1].map((i) => sealedNumber(r, DISCARD_SCHEMA, i));
+    const [p, g] = [0, 1].map((i) => at(DISCARD_SCHEMA, i));
     return [
-      ...(p === undefined ? [] : [tr.t('app.pack.doc.discardPlants', { plants: packNum(p, tr) })]),
-      ...(g === undefined ? [] : [tr.t('app.pack.doc.discardGrams', { g: packNum(g, tr) })]),
+      ...(p === undefined ? [] : [tr.t('app.pack.doc.discardPlants', { plants: p })]),
+      ...(g === undefined ? [] : [tr.t('app.pack.doc.discardGrams', { g })]),
     ].join(', ');
   }
   return '';
@@ -564,13 +584,20 @@ const TotalLine: React.FC<{ k: string; label: string; total: Total; unit?: 'g'; 
 }) => {
   if (!total.of) return null;
   const n = total.sum === undefined ? undefined : packNum(total.sum, tr);
-  const value = n === undefined ? undefined : unit ? tr.t('app.pack.doc.totalGrams', { g: n }) : n;
+  // A stated number too large to add: said, on paper too, never a sum that leaves it out.
+  const value = total.tooLarge
+    ? tr.t('app.pack.doc.totalTooLarge')
+    : n === undefined
+      ? undefined
+      : unit
+        ? tr.t('app.pack.doc.totalGrams', { g: n })
+        : n;
   return (
     <tr data-pack-total={k} {...(value === undefined ? { 'data-no-print': '' } : {})}>
       <th scope="row">{label}</th>
       <td>
         {value ?? <Screen>{tr.t('app.pack.doc.notGiven')}</Screen>}
-        {value !== undefined && total.counted < total.of && (
+        {value !== undefined && !total.tooLarge && total.counted < total.of && (
           <span className="small muted" data-pack-total-partial="">
             {' '}
             {tr.t('app.pack.doc.totalPartial', { counted: total.counted, of: total.of })}
@@ -628,6 +655,9 @@ export const PeriodTotalsBlock: React.FC<{ totals: ReturnType<typeof periodTotal
           />
         </tbody>
       </table>
+      <p className="small" data-pack-totals-rule="">
+        {tr.t('app.pack.doc.totalsRule')}
+      </p>
       <p className="small muted" data-pack-totals-note="">
         {tr.t('app.pack.doc.totalsNote')}
       </p>

@@ -23,7 +23,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   dated in the period get their own row and check link, and a "Totals for the period" table
   sums the grow batches, plants, lots, plants harvested, fresh and dry weight, lots combined or
   split, and plants and grams discarded, over the records on paper, saying how many records state
-  each number. The totals are VeilCore's arithmetic for the production record, not figures the
+  each number. Only original harvest lots add to the harvest figures: a part of a split lot or a
+  lot combined from others is counted on its own line, so nothing is counted twice. The totals are VeilCore's arithmetic for the production record, not figures the
   association declares, and the signature line says so. Nothing is typed or sent. The
   six-monthly report's fields are mapped in `bboard-ui/src/veilcore/semiannual-fields.ts`: the
   four named by Res. MS 800/2021 art. 4 ter inc. f (as incorporated by Res. MS 1780/2025), and

@@ -333,7 +333,7 @@ export const pack = {
   'app.pack.doc.totals': 'Totals for the period',
   'app.pack.doc.total.batches': 'Grow batches',
   'app.pack.doc.total.plants': 'Plants in those grow batches',
-  'app.pack.doc.total.lots': 'Harvest lots',
+  'app.pack.doc.total.lots': 'Original harvest lots',
   'app.pack.doc.total.harvested': 'Plants harvested',
   'app.pack.doc.total.wet': 'Fresh weight',
   'app.pack.doc.total.dry': 'Dry weight',
@@ -346,4 +346,10 @@ export const pack = {
   'app.pack.doc.totalPartial': '({counted} of {of} VeilCore records state it)',
   'app.pack.doc.totalsNote':
     'VeilCore’s own sums, for reference, over the VeilCore records printed in this part. They are arithmetic over what the association sealed, not figures it declares, and not an inventory: nothing here shows what was dispensed, moved or is in stock.',
+  'app.pack.doc.netLaterDiscarded':
+    'The date on Midnight is later than the date discarded: this VeilCore record only shows that it existed by {date}.',
+  'app.pack.doc.netLaterDiscardedShort': 'later than the date discarded',
+  'app.pack.doc.totalTooLarge': 'Too large to add',
+  'app.pack.doc.totalsRule':
+    'Harvest lots, plants harvested and weights count only original harvest lots: a part of a split lot or a lot combined from other lots is counted only on its own line, so no harvest is counted twice.',
 };

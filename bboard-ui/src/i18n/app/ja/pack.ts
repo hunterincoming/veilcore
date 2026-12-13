@@ -312,7 +312,7 @@ export const pack = {
   'app.pack.doc.totals': 'この期間の合計',
   'app.pack.doc.total.batches': '栽培バッチ',
   'app.pack.doc.total.plants': 'それらの栽培バッチの株数',
-  'app.pack.doc.total.lots': '収穫ロット',
+  'app.pack.doc.total.lots': '元の収穫ロット',
   'app.pack.doc.total.harvested': '収穫した株数',
   'app.pack.doc.total.wet': '生重量',
   'app.pack.doc.total.dry': '乾燥重量',
@@ -325,4 +325,10 @@ export const pack = {
   'app.pack.doc.totalPartial': '（VeilCoreの記録 {of} 件のうち {counted} 件に記載）',
   'app.pack.doc.totalsNote':
     'VeilCoreによる参考の合計で、この部分に印刷したVeilCoreの記録をもとにしています。団体が封印した内容の計算であり、団体が申告する数値でも在庫数でもありません。渡した量、移動した量、在庫は何も示していません。',
+  'app.pack.doc.netLaterDiscarded':
+    'Midnight上の日付が廃棄日より後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
+  'app.pack.doc.netLaterDiscardedShort': '廃棄日より後',
+  'app.pack.doc.totalTooLarge': '大きすぎて合計できません',
+  'app.pack.doc.totalsRule':
+    '収穫ロット、収穫した株数、重量は元の収穫ロットだけを数えます。分割したロットの一部や、他のロットから統合したロットは、それぞれの行で数えるだけなので、同じ収穫を二重に数えることはありません。',
 } satisfies Partial<AppTranslation>;

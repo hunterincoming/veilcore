@@ -7,8 +7,9 @@
 // incorporated by Res. MS 1780/2025): the six-monthly sworn report "detalla la cantidad de plantas
 // en total y en floración, cantidad de pacientes vinculados y la variedad genética registrada
 // utilizada", beside a chromatography report per lot (inc. f). A cultivator for third parties
-// files the same without the patient count. Production, movements and storage are the
-// Responsable Técnico's cultivation plan and production record (inc. h); the patients' list,
+// files the same without the patient count (Terceros cultivadores, inc. d). Production,
+// movements and storage are the Responsable Técnico's cultivation plan and production record
+// (inc. h); the patients' list,
 // doses and treatments are the Director Médico's own report (inc. g) and never VeilCore's. No form
 // or field list is published, and documents go by email as PDFs. Sources and the reading behind
 // this: docs/document-chain.md, "The six-monthly report".

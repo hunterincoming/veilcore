@@ -1512,10 +1512,12 @@ describe('the period’s totals: harvests, weights and discards', () => {
     const t = periodTotals(selectPack(recs, PERIOD));
     expect(t.batches).toBe(2);
     expect(t.plants).toEqual({ sum: 150, counted: 2, of: 2 });
-    expect(t.lots).toBe(5);
-    expect(t.harvested).toEqual({ sum: 196, counted: 3, of: 5 });
-    expect(t.wetGrams).toEqual({ sum: 52200, counted: 2, of: 5 });
-    expect(t.dryGrams).toEqual({ sum: 11300, counted: 2, of: 5 });
+    // The three original lots only: L-0010 (combined from L-0007 and L-0009) and L-0007-A (a part
+    // of L-0007) hold material already counted in them, so they are counted on their own lines.
+    expect(t.lots).toBe(3);
+    expect(t.harvested).toEqual({ sum: 196, counted: 3, of: 3 });
+    expect(t.wetGrams).toEqual({ sum: 51200, counted: 1, of: 3 });
+    expect(t.dryGrams).toEqual({ sum: 10400, counted: 1, of: 3 });
     expect([t.combined, t.split]).toEqual([1, 1]);
     expect(t.discards).toBe(2);
     expect(t.plantsDiscarded).toEqual({ sum: 2, counted: 1, of: 2 });
@@ -1527,7 +1529,96 @@ describe('the period’s totals: harvests, weights and discards', () => {
     const t = periodTotals(selectPack(recs, PERIOD), (r) => r.id !== 'D-2' && r.id !== 'L-0007');
     expect(t.discards).toBe(1);
     expect(t.gramsDiscarded).toEqual({ sum: 450, counted: 1, of: 1 });
-    expect(t.wetGrams).toEqual({ sum: 1000, counted: 1, of: 4 });
+    // L-0007 is off paper: its part's 1000 g fresh is still never added in its place.
+    expect(t.wetGrams).toEqual({ counted: 0, of: 2 });
+    expect(t.split).toBe(1);
+  });
+
+  // A lot split into two parts, and the parts combined again: the harvest is the original lot's.
+  const lotOf = (id: string, values: (string | null)[], over: Partial<StrainRecord> & { about?: string[] } = {}) =>
+    counted(doc(id, { kind: 'harvest-lot', dateCreated: '2026-07-01', ...over }), values);
+  it('A split into A-1 and A-2, combined back into C: one lot of 1.000 g harvested, two parts, one combined', () => {
+    const a = lotOf('A', ['10', '5000', '1000']);
+    const a1 = lotOf('A-1', [null, null, '600'], {
+      about: ['A'],
+      notes: 'Split from lot: A',
+      dateCreated: '2026-07-02',
+    });
+    const a2 = lotOf('A-2', [null, null, '400'], {
+      about: ['A'],
+      notes: 'Split from lot: A',
+      dateCreated: '2026-07-02',
+    });
+    const c = lotOf('C', [null, null, '1000'], {
+      about: ['A-1', 'A-2'],
+      notes: 'Combined from lots: A-1, A-2',
+      dateCreated: '2026-07-03',
+    });
+    const s = selectPack([a, a1, a2, c], PERIOD);
+    expect([...s.derived]).toEqual([
+      ['A-1', 'split'],
+      ['A-2', 'split'],
+      ['C', 'combined'],
+    ]);
+    const t = periodTotals(s);
+    expect(t.lots).toBe(1);
+    expect(t.dryGrams).toEqual({ sum: 1000, counted: 1, of: 1 });
+    expect(t.harvested).toEqual({ sum: 10, counted: 1, of: 1 });
+    expect([t.split, t.combined]).toEqual([2, 1]);
+    // The same without the sealed lines: read from the lots they are about.
+    const bare = [a, { ...a1, notes: '' }, { ...a2, notes: '' }, { ...c, notes: '' }];
+    expect(periodTotals(selectPack(bare, PERIOD))).toMatchObject({ lots: 1, split: 2, combined: 1 });
+  });
+
+  it('only a part in the period, its lot harvested before it or not held here: no harvest added', () => {
+    const a = lotOf('A', ['10', '5000', '1000'], { dateCreated: '2026-03-01' });
+    const a1 = lotOf('A-1', [null, null, '600'], { about: ['A'], notes: 'Split from lot: A' });
+    const t = periodTotals(selectPack([a, a1], PERIOD));
+    expect(t.lots).toBe(0);
+    expect(t.dryGrams).toEqual({ counted: 0, of: 0 });
+    expect(t.split).toBe(1);
+    // Its lot not held at all: the sealed line still says it is a part.
+    const orphan = lotOf('B-1', [null, null, '700'], { about: ['NOT-HELD'], notes: 'Split from lot: B' });
+    expect(periodTotals(selectPack([orphan], PERIOD))).toMatchObject({ lots: 0, split: 1 });
+  });
+
+  it('a number too large to add shows in its row as sealed, and its total says so instead of leaving it out', () => {
+    const big = lotOf('L-BIG', ['5', null, '1234567890123456']);
+    const small = lotOf('L-SMALL', ['5', null, '100']);
+    const t = periodTotals(selectPack([big, small], PERIOD));
+    expect(t.dryGrams).toEqual({ counted: 2, of: 2, tooLarge: true });
+    expect(t.harvested).toEqual({ sum: 10, counted: 2, of: 2 });
+    const facts = {
+      ...noFacts,
+      dates: new Map([
+        ['L-BIG', on('2026-07-01T15:00:00Z')],
+        ['L-SMALL', on('2026-07-01T15:00:00Z')],
+      ]),
+    };
+    const p = buildPack(selectPack([big, small], PERIOD, 'es'), facts, {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('1234567890123456 g en seco');
+    expect(h).toMatch(/data-pack-total="dry"><th scope="row">Peso en seco<\/th><td>Demasiado grande para sumar<\/td>/);
+  });
+
+  it('a discard sealed long after the date discarded is flagged from the date discarded', () => {
+    const lot = lotOf('L-1', ['5', null, '100']);
+    const late = discard('D-L', ['L-1'], ['1', null], {
+      dateCreated: '2026-10-15',
+      notes: 'Discard date: 2026-08-01\nDiscarded material: Whole plants',
+    });
+    const prompt = discard('D-P', ['L-1'], ['1', null], {
+      dateCreated: '2026-10-15',
+      notes: 'Discard date: 2026-10-14',
+    });
+    const s = selectPack([lot, late, prompt], PERIOD, 'es');
+    const dates = new Map(packRecords(s).map((r) => [r.id, on('2026-10-16T15:00:00Z')] as const));
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    const item = (id: string) => p.items.find((i) => i.record.id === id);
+    expect(item('D-L')).toMatchObject({ flag: 'muchLater', flagFrom: 'discarded' });
+    expect(item('D-P')?.flag).toBeUndefined();
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('posterior a la fecha del descarte');
   });
 
   it('no number stated: no sum, never 0', () => {
@@ -1582,7 +1673,7 @@ describe('the period’s totals: harvests, weights and discards', () => {
     expect(h).toMatch(/data-pack-item="D-1"/);
     expect(h).toContain('Totales del período');
     expect(h).toMatch(
-      /data-pack-total="dry"><th scope="row">Peso en seco<\/th><td>11\.300 g<span class="small muted" data-pack-total-partial=""> \(lo indican 2 de 5 registros VeilCore\)/,
+      /data-pack-total="dry"><th scope="row">Peso en seco<\/th><td>10\.400 g<span class="small muted" data-pack-total-partial=""> \(lo indican 1 de 3 registros VeilCore\)/,
     );
     expect(h).toMatch(/data-pack-total="gramsDiscarded"><th scope="row">Peso descartado<\/th><td>1\.650 g<\/td>/);
     expect(h).toMatch(
@@ -1623,6 +1714,7 @@ describe('the period’s totals: harvests, weights and discards', () => {
     for (const tr of trs) {
       const h = render(tr);
       expect(h, tr.lang).toContain(want[tr.lang]);
+      expect(h, tr.lang).toContain(tr.t('app.pack.doc.totalsRule'));
       expect(h, tr.lang).not.toMatch(/app\.pack\./);
     }
   });

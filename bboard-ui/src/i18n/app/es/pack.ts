@@ -340,7 +340,7 @@ export const pack = {
   'app.pack.doc.totals': 'Totales del período',
   'app.pack.doc.total.batches': 'Lotes de cultivo',
   'app.pack.doc.total.plants': 'Plantas en esos lotes de cultivo',
-  'app.pack.doc.total.lots': 'Lotes de cosecha',
+  'app.pack.doc.total.lots': 'Lotes de cosecha originales',
   'app.pack.doc.total.harvested': 'Plantas cosechadas',
   'app.pack.doc.total.wet': 'Peso en fresco',
   'app.pack.doc.total.dry': 'Peso en seco',
@@ -353,4 +353,10 @@ export const pack = {
   'app.pack.doc.totalPartial': '(lo indican {counted} de {of} registros VeilCore)',
   'app.pack.doc.totalsNote':
     'Cálculo de VeilCore, solo como referencia, sobre los registros VeilCore impresos en esta parte. Es una suma de lo que la asociación selló, no una cifra que ella declare, y no es un inventario: nada de esto muestra lo dispensado, lo trasladado ni el stock.',
+  'app.pack.doc.netLaterDiscarded':
+    'La fecha en Midnight es posterior a la fecha del descarte: este registro VeilCore solo muestra que ya existía el {date}.',
+  'app.pack.doc.netLaterDiscardedShort': 'posterior a la fecha del descarte',
+  'app.pack.doc.totalTooLarge': 'Demasiado grande para sumar',
+  'app.pack.doc.totalsRule':
+    'Los lotes de cosecha, las plantas cosechadas y los pesos cuentan solo los lotes de cosecha originales: una fracción de un lote dividido o un lote integrado a partir de otros lotes se cuenta solo en su propia línea, para que ninguna cosecha se cuente dos veces.',
 } satisfies Partial<AppTranslation>;

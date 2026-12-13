@@ -182,7 +182,7 @@ export const MUCH_LATER_DAYS = 30;
 
 /** The published form of a certificate of analysis' cannabinoid numbers (public/schemas/potency-v1.json). */
 export const POTENCY_SCHEMA = 'veilcore/schema/potency/v1';
-const GROW_BATCH_SCHEMA = 'veilcore/schema/grow-batch/v1';
+export const GROW_BATCH_SCHEMA = 'veilcore/schema/grow-batch/v1';
 /** The document types a chromatography report is sealed as. */
 export const REPORT_TYPES: readonly string[] = ['certificate-of-analysis', 'lab-report'];
 
@@ -236,6 +236,13 @@ export type PackSelection = {
    * by the discard date the holder stated, else the record's own day.
    */
   readonly discards: readonly StrainRecord[];
+  /**
+   * The lots in the period that are not as harvested: combined from other lots, or a part of a
+   * split lot. Read from the lot's sealed "Combined from lots" / "Split from lot" line
+   * (chain-details.ts), else from its being about other harvest lots held here (two or more:
+   * combined; one: a part). periodTotals never adds these into the harvest.
+   */
+  readonly derived: ReadonlyMap<string, 'combined' | 'split'>;
   /** By lot ID: the lab reports about it, oldest first. */
   readonly reports: ReadonlyMap<string, readonly StrainRecord[]>;
 };
@@ -285,6 +292,24 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
       });
     })
     .sort(byDay);
+  const derived = new Map<string, 'combined' | 'split'>();
+  for (const lot of lots) {
+    const d = parseChainDetails('harvest-lot', lot.notes).details;
+    const fromLots = aboutIdsOf(lot).filter((id) => {
+      const o = latest(id);
+      return !!o && o.id !== lot.id && documentKindOf(o) === 'harvest-lot';
+    }).length;
+    const kind = d.combinedFrom
+      ? 'combined'
+      : d.splitFrom
+        ? 'split'
+        : fromLots > 1
+          ? 'combined'
+          : fromLots === 1
+            ? 'split'
+            : undefined;
+    if (kind) derived.set(lot.id, kind);
+  }
   const reports = new Map<string, StrainRecord[]>();
   for (const lot of lots)
     reports.set(
@@ -300,6 +325,7 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
     batches: [...batches.values()].sort((a, b) => byDay(a.record, b.record)),
     lots,
     discards,
+    derived,
     reports,
   };
 };
@@ -622,6 +648,11 @@ export type PackItem = {
    * muchLater and afterPeriod are drawn as a warning box.
    */
   readonly flag?: 'later' | 'muchLater' | 'afterPeriod';
+  /**
+   * A discard's flag is measured from the date discarded the holder stated, not from its
+   * document date: a discard stated as August but sealed in October is flagged as late.
+   */
+  readonly flagFrom?: 'discarded';
 };
 
 export type AuthorityPack = {
@@ -676,23 +707,45 @@ export const countsOf = (s: PackSelection, form: PackForm, onPaper?: (r: StrainR
   sums: batchSums(s, onPaper),
 });
 
-/** A whole number read from a sealed slot, or undefined. */
-const slot = (r: StrainRecord, schema: string, i: number): number | undefined => {
+/**
+ * The most digits a sealed number may have to be read as a number and added up. The rows and the
+ * totals both read slots through sealedValue, so a number shown in a row is always either in its
+ * total or makes the total say it was too large to add: never silently left out.
+ */
+export const MAX_SEALED_DIGITS = 15;
+
+/** A sealed slot as the pack reads it: a number, digits too large to add, or nothing. */
+export type Sealed = { readonly n: number } | { readonly tooLarge: string } | undefined;
+
+export const sealedValue = (r: StrainRecord, schema: string, i: number): Sealed => {
   if (r.fieldSet?.schema !== schema) return undefined;
   const v = r.fieldSet.values[i];
-  return v && /^\d{1,15}$/.test(v) && Number.isSafeInteger(Number(v)) ? Number(v) : undefined;
+  if (!v || !/^\d+$/.test(v)) return undefined;
+  const n = Number(v);
+  return v.length <= MAX_SEALED_DIGITS && Number.isSafeInteger(n) ? { n } : { tooLarge: v };
 };
 
-/** One total: the sum over the records that state the number, and how many of how many do. */
-export type Total = { readonly sum?: number; readonly counted: number; readonly of: number };
+/**
+ * One total: the sum over the records that state the number, and how many of how many do.
+ * `tooLarge`: a record states a number too large to add (or the sum would be), so there is no sum.
+ */
+export type Total = {
+  readonly sum?: number;
+  readonly counted: number;
+  readonly of: number;
+  readonly tooLarge?: true;
+};
 
-const totalOf = (values: readonly (number | undefined)[]): Total => {
-  const have = values.filter((n): n is number => n !== undefined);
-  const sum = have.reduce((a, n) => a + n, 0);
+const totalOf = (values: readonly Sealed[]): Total => {
+  const stated = values.filter((v): v is NonNullable<Sealed> => v !== undefined);
+  const nums = stated.flatMap((v) => ('n' in v ? [v.n] : []));
+  const sum = nums.reduce((a, n) => a + n, 0);
+  const tooLarge = nums.length < stated.length || !Number.isSafeInteger(sum);
   return {
-    ...(have.length && Number.isSafeInteger(sum) ? { sum } : {}),
-    counted: have.length,
+    ...(stated.length && !tooLarge ? { sum } : {}),
+    counted: stated.length,
     of: values.length,
+    ...(tooLarge ? { tooLarge: true as const } : {}),
   };
 };
 
@@ -700,17 +753,24 @@ const totalOf = (values: readonly (number | undefined)[]): Total => {
  * The period's totals, over the records in it (and on paper, when `onPaper` is given): VeilCore's
  * arithmetic over what the holder sealed, for the cultivation plan's production record (Res. MS
  * 800/2021 art. 4 ter, Personas jurídicas, inc. h). Never a declared figure and never an
- * inventory: a batch counted here may also be counted in another period, and nothing here knows
- * what was dispensed, moved or is in stock. A grow batch outside the period (named by a lot in it)
- * is not counted. Each number says how many records state it, so a lot with no dry weight is
- * never read as 0 g.
+ * inventory: nothing here knows what was dispensed, moved or is in stock. A grow batch outside the
+ * period (named by a lot in it) is not counted. Each number says how many records state it, so a
+ * lot with no dry weight is never read as 0 g.
+ *
+ * Nothing is counted twice. The harvest figures (lots, plants harvested, fresh and dry weight)
+ * add up only lots as harvested: a lot that is neither a part of a split lot nor combined from
+ * other lots (PackSelection.derived). A part or a combined lot holds material already counted
+ * in the lot it came from, whether that lot is in this period, in another, or not held here, so
+ * it is only counted on its own line ("parts of split lots", "lots combined"), never in the
+ * weights. Its origins outside the period therefore never inflate this period's harvest.
  */
 export type PeriodTotals = {
   readonly batches: number;
   /** Plants in the grow batches (grow-batch slot 0). */
   readonly plants: Total;
+  /** Lots as harvested only: no parts of split lots and no combined lots. */
   readonly lots: number;
-  /** Harvest lot slots 0 to 2: plants harvested, fresh weight and dry weight in grams. */
+  /** Harvest lot slots 0 to 2 of those lots: plants harvested, fresh weight and dry weight in grams. */
   readonly harvested: Total;
   readonly wetGrams: Total;
   readonly dryGrams: Total;
@@ -718,36 +778,33 @@ export type PeriodTotals = {
   /** Discard slots 0 and 1: plants discarded, weight discarded in grams. */
   readonly plantsDiscarded: Total;
   readonly gramsDiscarded: Total;
-  /** Lots sealed as combined from other lots, and as part of a split lot (chain-details.ts). */
+  /** Lots combined from other lots, and parts of a split lot: counted, never added into the harvest. */
   readonly combined: number;
   readonly split: number;
 };
 
-const HARVEST_LOT_SCHEMA = 'veilcore/schema/harvest-lot/v1';
+export const HARVEST_LOT_SCHEMA = 'veilcore/schema/harvest-lot/v1';
 
 export const periodTotals = (s: PackSelection, onPaper?: (r: StrainRecord) => boolean): PeriodTotals => {
   const keep = (r: StrainRecord) => !onPaper || onPaper(r);
   const batches = s.batches.filter((b) => !b.outside && keep(b.record)).map((b) => b.record);
   const lots = s.lots.filter(keep);
+  const harvested = lots.filter((l) => !s.derived.has(l.id));
   const discards = s.discards.filter(keep);
-  const details = lots.map((l) => parseChainDetails('harvest-lot', l.notes).details);
   return {
     batches: batches.length,
-    plants: totalOf(batches.map((b) => batchCounts(b).plants)),
-    lots: lots.length,
-    harvested: totalOf(lots.map((l) => slot(l, HARVEST_LOT_SCHEMA, 0))),
-    wetGrams: totalOf(lots.map((l) => slot(l, HARVEST_LOT_SCHEMA, 1))),
-    dryGrams: totalOf(lots.map((l) => slot(l, HARVEST_LOT_SCHEMA, 2))),
+    plants: totalOf(batches.map((b) => sealedValue(b, GROW_BATCH_SCHEMA, 0))),
+    lots: harvested.length,
+    harvested: totalOf(harvested.map((l) => sealedValue(l, HARVEST_LOT_SCHEMA, 0))),
+    wetGrams: totalOf(harvested.map((l) => sealedValue(l, HARVEST_LOT_SCHEMA, 1))),
+    dryGrams: totalOf(harvested.map((l) => sealedValue(l, HARVEST_LOT_SCHEMA, 2))),
     discards: discards.length,
-    plantsDiscarded: totalOf(discards.map((d) => slot(d, DISCARD_SCHEMA, 0))),
-    gramsDiscarded: totalOf(discards.map((d) => slot(d, DISCARD_SCHEMA, 1))),
-    combined: details.filter((d) => !!d.combinedFrom).length,
-    split: details.filter((d) => !!d.splitFrom).length,
+    plantsDiscarded: totalOf(discards.map((d) => sealedValue(d, DISCARD_SCHEMA, 0))),
+    gramsDiscarded: totalOf(discards.map((d) => sealedValue(d, DISCARD_SCHEMA, 1))),
+    combined: lots.filter((l) => s.derived.get(l.id) === 'combined').length,
+    split: lots.filter((l) => s.derived.get(l.id) === 'split').length,
   };
 };
-
-/** A record's sealed numbers in one of the pack's published forms, by slot; undefined where none. */
-export const sealedNumber = slot;
 
 /** Facts looked up for the pack, by record ID. */
 export type PackFacts = {
@@ -842,8 +899,11 @@ export const buildPack = (
       const net = netDate(date);
       const day = packDocDay(r, lang);
       const netDay = net ? packDayOf(net.at, lang) : undefined;
-      const gap = netDay === undefined ? 0 : daysBetween(day, netDay);
       const role = roleOf(r);
+      // A discard is measured from the day it was discarded, as stated, when that is earlier.
+      const stated = role === 'discard' ? parseDiscardDetails(r.notes).details.discarded : undefined;
+      const fromDiscard = !!stated && isCalendarDay(stated) && stated < day;
+      const gap = netDay === undefined ? 0 : daysBetween(fromDiscard && stated ? stated : day, netDay);
       // A plant or strain the batches are about is not flagged: it is often sealed long after the
       // date the association gave for it (a mother plant), and it is not part of the period's production.
       const flag =
@@ -866,6 +926,7 @@ export const buildPack = (
         ...(net ? { net } : {}),
         ...(flag ? { flag } : {}),
         ...(netFailed ? { netFailed: true as const } : {}),
+        ...(flag && flag !== 'afterPeriod' && fromDiscard ? { flagFrom: 'discarded' as const } : {}),
       };
     })
     .sort(byNetDate);
