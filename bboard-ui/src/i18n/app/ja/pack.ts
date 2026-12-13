@@ -223,11 +223,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________（手書きで記入）',
   'app.pack.form.nothingToPrint':
     'まだ印刷するものがありません。この期間の栽培ロットや収穫ロットにMidnight上の日付があるものはありません。封印したばかりなら、数分後に資料を作り直してください。',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'ロットシートを印刷する',
   'app.lotsheet.title': 'ロットシート',
   'app.lotsheet.intro':
-    'この収穫ロット1つ分のページです。アルゼンチンのヘンプ規則にあるロットシートのひな形（Res. ARICCAME 69/2026, Anexo V, art. 12）に沿っています。ロットについて記録した内容と、つながっている記録を、それぞれの確認リンクとMidnight上の日付とともに載せます。このブラウザの中で作ります。',
+    'この収穫ロット1つ分のページです。ロットについて記録した内容と、つながっている記録を、それぞれの確認リンクとMidnight上の日付とともに載せます。このブラウザの中で作ります。ヘンプの免許保有者向けには、Res. ARICCAME 69/2026 の Anexo V, art. 12 にあるロットシートのひな形に沿っています。REPROCANN の団体にとっては、生産記録の裏付け資料になります（保健省決議800/2021 第4条の3 h号）。',
   'app.lotsheet.notLot':
     'このページは、この端末にある収穫ロットのためのものです。この記録は収穫ロットではないか、ここにありません。',
   'app.lotsheet.back': 'ロットに戻る',
@@ -242,10 +242,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     '封印した人がVeilCoreに記録したとおりのロットの内容です。VeilCoreは、封印した人自身の申告に日付を付けます。内容を確認した人はいません。',
   'app.lotsheet.doc.rule':
-    'Res. ARICCAME 69/2026, Anexo V, art. 12 のロットシートのひな形（12.1〜12.21）に沿っています。Anexo V, art. 6 にも、ロットごとに保つ同じ項目があります。記録のない行は、手書きで記入するために空けてあります。',
+    'ヘンプの免許保有者向け（Res. ARICCAME 69/2026）：Anexo V, art. 12 のロットシートのひな形（12.1〜12.21）に沿っており、ロットごとに保つ項目（Anexo V, art. 6）も同じです。REPROCANN の団体向け：生産記録の裏付け資料です（保健省決議800/2021 第4条の3 h号。保健省決議1780/2025により追加）。この規則にロットシートの書式の定めはありません。記録のない行は、手書きで記入するために空けてあります。',
   'app.lotsheet.doc.made':
     '{at}、このブラウザにある記録から作成。日付を調べるために、各記録の証明コードだけを使いました。',
-  'app.lotsheet.doc.who': '免許保有者',
+  'app.lotsheet.doc.who': '免許保有者または団体',
   'app.lotsheet.doc.data': 'ロットの内容',
   'app.lotsheet.doc.dataHelp':
     '封印した人が、ロットまたはその元の栽培バッチに記録したとおりです。株数と重量は入力されたとおりで、誰かが測ったものではありません。',
@@ -297,8 +297,8 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': '統合元のロット：{lots}',
   'app.pack.doc.splitFrom': '分割元のロット：{lot}',
-  'app.lotsheet.doc.combinedFrom': '統合元のロット {lots}（Anexo V, art. 9）',
-  'app.lotsheet.doc.splitFrom': 'ロット {lot} の一部（Anexo V, art. 8）',
+  'app.lotsheet.doc.combinedFrom': '統合元のロット {lots}',
+  'app.lotsheet.doc.splitFrom': 'ロット {lot} の一部',
   'app.lotsheet.role.origin-lot': '元のロット',
   'app.pack.role.discard': '廃棄',
   'app.pack.doc.lotWet': '生重量 {g} g',

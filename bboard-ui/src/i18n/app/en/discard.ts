@@ -14,9 +14,10 @@ export const discard = {
   'app.discard.guide.title.harvest-lot': 'Discarded from lot {id}',
   'app.discard.guide.text':
     'Record plants or material from {id} that were thrown out or destroyed: how many plants, the weight, why and when. As the file, add your own record of it, such as the destruction record or a photo of the scale. It gets its own date and shows in the chain of {id}.',
-  // Res. ARICCAME 69/2026 Anexo VI, arts. 5, 13 and 16; Res. ARICCAME 41/2026 Anexo I, art. 12.7.
+  // Hemp licensees: Res. ARICCAME 69/2026 Anexo VI, arts. 5, 13 and 16; propagation-material licensees:
+  // Res. ARICCAME 41/2026 Anexo I, art. 12.7; an association: Res. MS 800/2021 art. 4 ter inc. h (docs/argentina-rules.md).
   'app.discard.guide.not':
-    'This puts a date on your own record. It doesn’t notify or report anything to anyone. Under Res. ARICCAME 69/2026, Anexo VI, the notice before destroying and the destruction record still go to ARICCAME, or, for routine small discards ARICCAME has accepted, the two reports a year (art. 16). Propagation material under Res. 41/2026 keeps its destruction records on file.',
+    'This puts a date on your own record. It doesn’t notify or report anything to anyone. Hemp licensees (Res. ARICCAME 69/2026, Anexo VI) still send ARICCAME the notice before destroying and the destruction record, or, for routine small discards ARICCAME has accepted, the two reports a year (art. 16). Propagation-material licensees (Res. ARICCAME 41/2026) keep their destruction records on file. For an association under REPROCANN, the rules say nothing specific on discards beyond its cultivation plan and production record (Res. MS 800/2021, art. 4 ter, item h).',
   'app.discard.titleFor': 'Discarded from {id}',
   'app.discard.f.numbers': 'How much',
   'app.discard.f.weightHelp': 'Weight in whole grams: 3.4 kg is 3400.',

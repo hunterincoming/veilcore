@@ -119,11 +119,15 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   await expect(guide).toContainText(`Descartado del lote ${LOT_ID}`);
   await expect(guide).toContainText('acta de inutilización');
   await expect(guide).toContainText('No avisa ni informa nada a nadie');
-  await expect(guide).toContainText('Res. ARICCAME 69/2026, Anexo VI');
+  // Said as the hemp licensees' duty, not anyone's (docs/argentina-rules.md).
+  await expect(guide).toContainText('Si tiene licencia de cáñamo (Res. ARICCAME 69/2026, Anexo VI)');
   await expect(guide).not.toContainText('tiempo real');
   // Not always ARICCAME: routine small discards it accepted (Anexo VI art. 16), and Res. 41/2026's actas on file.
   await expect(guide).toContainText('los dos reportes anuales (art. 16)');
-  await expect(guide).toContainText('Res. 41/2026, las actas se conservan en el establecimiento');
+  await expect(guide).toContainText('(Res. ARICCAME 41/2026), las actas se conservan en el establecimiento');
+  // And what applies to an association under REPROCANN.
+  await expect(guide).toContainText('Para una asociación del REPROCANN');
+  await expect(guide).toContainText('art. 4° ter, inc. h');
   await expect(page.getByRole('combobox', { name: 'Tipo' })).toHaveCount(0);
   // The general reference and date boxes are named for the acta.
   await expect(page.getByLabel('Número de acta (opcional)')).toBeVisible();
@@ -250,6 +254,8 @@ test('the discard form in English', async ({ page }) => {
   await expect(page.locator('[data-discard-weight-help]')).toHaveText('Weight in whole grams: 3.4 kg is 3400.');
   await expect(page.getByLabel('Destruction record no. (optional)')).toBeVisible();
   await expect(guide).toContainText('the two reports a year (art. 16)');
+  await expect(guide).toContainText('Hemp licensees (Res. ARICCAME 69/2026, Anexo VI)');
+  await expect(guide).toContainText('For an association under REPROCANN');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-discard-form-en.png`, fullPage: true });
   expectNoErrors(errors);
 });

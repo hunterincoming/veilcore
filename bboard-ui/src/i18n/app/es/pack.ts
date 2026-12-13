@@ -250,11 +250,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (completar a mano)',
   'app.pack.form.nothingToPrint':
     'Todavía no hay nada para imprimir: ningún lote de cultivo ni lote de cosecha de este período tiene fecha en Midnight. Si los selló hace un momento, vuelva a armar la documentación en unos minutos.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Imprimir la ficha de este lote',
   'app.lotsheet.title': 'Ficha de lote',
   'app.lotsheet.intro':
-    'Una página para este lote de cosecha, armada como la ficha de lote orientativa de la Res. ARICCAME 69/2026 (Anexo V, art. 12). Reúne lo que usted registró sobre el lote y los registros VeilCore con los que está vinculado, cada uno con su enlace de comprobación y su fecha en Midnight. Se arma en este navegador.',
+    'Una página para este lote de cosecha, con lo que usted registró sobre el lote y los registros VeilCore con los que está vinculado, cada uno con su enlace de comprobación y su fecha en Midnight. Se arma en este navegador. Si tiene licencia de cáñamo (Res. ARICCAME 69/2026), sigue la ficha de lote orientativa del Anexo V, art. 12. Para una asociación del REPROCANN, es material de respaldo para su registro de producción (Res. MS 800/2021, art. 4° ter, inc. h).',
   'app.lotsheet.notLot':
     'Esta página es para un lote de cosecha guardado en este dispositivo. Este registro no es uno, o no está aquí.',
   'app.lotsheet.back': 'Volver al lote',
@@ -269,10 +269,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Los datos del lote tal como quien lo selló los registró en VeilCore. VeilCore le pone fecha a lo que declara quien lo selló: nadie comprobó lo que dice.',
   'app.lotsheet.doc.rule':
-    'Armada según la ficha de lote orientativa de la Res. ARICCAME 69/2026, Anexo V, art. 12 (ítems 12.1 a 12.21); el Anexo V, art. 6 enumera los mismos datos para cada lote. Una línea sin nada registrado queda para completar a mano.',
+    'Para quien tiene licencia de cáñamo (Res. ARICCAME 69/2026): armada según la ficha de lote orientativa del Anexo V, art. 12 (ítems 12.1 a 12.21); el Anexo V, art. 6 enumera los mismos datos para cada lote. Para una asociación del REPROCANN: material de respaldo para su registro de producción (Res. MS 800/2021, art. 4° ter, inc. h, incorporado por la Res. MS 1780/2025); esas normas no fijan un formato de ficha de lote. Una línea sin nada registrado queda para completar a mano.',
   'app.lotsheet.doc.made':
     'Armada el {at} en este navegador, con los registros VeilCore que guarda. Solo se usó el código de prueba de cada registro, para buscar su fecha.',
-  'app.lotsheet.doc.who': 'Licenciataria',
+  'app.lotsheet.doc.who': 'Licenciataria o asociación',
   'app.lotsheet.doc.data': 'Datos del lote',
   'app.lotsheet.doc.dataHelp':
     'Tal como lo registró quien lo selló, en el lote o en el lote de cultivo del que proviene. Las cantidades y los pesos son los que escribió; nadie los midió.',
@@ -325,8 +325,8 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Integrado a partir de los lotes: {lots}',
   'app.pack.doc.splitFrom': 'Fracción del lote: {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Integrado a partir de los lotes {lots} (Anexo V, art. 9)',
-  'app.lotsheet.doc.splitFrom': 'Fracción del lote {lot} (Anexo V, art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Integrado a partir de los lotes {lots}',
+  'app.lotsheet.doc.splitFrom': 'Fracción del lote {lot}',
   'app.lotsheet.role.origin-lot': 'Lote de origen',
   'app.pack.role.discard': 'Descarte',
   'app.pack.doc.lotWet': '{g} g en fresco',

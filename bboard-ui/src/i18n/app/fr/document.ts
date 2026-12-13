@@ -369,15 +369,15 @@ export const document = {
   'app.doc.chain.f.licenseHelp':
     'La licence ou l’autorisation sous laquelle ce lot est cultivé, telle qu’elle y figure. Cela va dans les notes.',
   'app.doc.chain.f.lotIdHint':
-    'Tel que vous l’écrivez dans vos propres registres. Chaque lot a son propre identifiant, jamais réutilisé. Les règles argentines suggèrent la licence, la date de constitution du lot et votre propre numéro d’ordre, comme dans leur exemple LCH-000123-2026-0008.',
+    'Tel que vous l’écrivez dans vos propres registres. Chaque lot a son propre identifiant, jamais réutilisé. Pour les titulaires d’une licence de chanvre, la Res. ARICCAME 69/2026 (Anexo V, art. 5) suggère la licence, la date de constitution du lot et un numéro d’ordre, comme dans son exemple LCH-000123-2026-0008. Les règles du REPROCANN ne fixent aucun format : pour une association, c’est un simple choix pratique.',
   'app.doc.chain.idReused.harvest-lot':
-    'Cet identifiant de lot figure déjà sur {name} sur cet appareil. Un identifiant de lot ne sert qu’à un seul lot (en Argentine : Res. ARICCAME 69/2026, Anexo V, art. 5). Vérifiez-le avant de sceller ; vous pouvez quand même sceller.',
+    'Cet identifiant de lot figure déjà sur {name} sur cet appareil. Un identifiant de lot ne sert qu’à un seul lot (pour les titulaires d’une licence de chanvre : Res. ARICCAME 69/2026, Anexo V, art. 5). Vérifiez-le avant de sceller ; vous pouvez quand même sceller.',
   'app.doc.chain.idReused.grow-batch':
     'Cet identifiant figure déjà sur {name} sur cet appareil. Vérifiez qu’il ne s’agit pas d’un autre lot de culture avant de sceller ; vous pouvez quand même sceller.',
   'app.doc.chain.next.transfer': 'Sceller un document de transfert pour ce lot',
   'app.doc.transfer.title': 'Un document de transfert pour le lot {id}',
   'app.doc.transfer.text':
-    'Ajoutez le bon de livraison, la facture ou le document de transport avec lequel ce lot a été déplacé ou vendu. Il reçoit sa propre date et est relié au lot sous « Ce qu’il concerne ». Vérifiez que le document lui-même indique l’identifiant du lot {id} : en Argentine, les documents de transfert et de vente doivent identifier le lot (Res. ARICCAME 69/2026, Anexo I, art. 53).',
+    'Ajoutez le bon de livraison, la facture ou le document de transport avec lequel ce lot a été déplacé ou vendu. Il reçoit sa propre date et est relié au lot sous « Ce qu’il concerne ». Vérifiez que le document lui-même indique l’identifiant du lot {id}. Pour les titulaires d’une licence de chanvre, les documents de transfert et de vente doivent identifier le lot (Res. ARICCAME 69/2026, Anexo I, art. 53). Une association du REPROCANN dépose une Carta de Porte via TAD pour transporter du matériel végétal ou des produits destinés à ses patients rattachés (Rés. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'VeilCore date le fichier que vous détenez. Il ne remplace ni un document de transport ni aucun document émis par les autorités, et ne leur transmet rien.',
   'app.doc.chain.need.harvested':
@@ -470,7 +470,7 @@ export const document = {
   'app.doc.copy.delete':
     'Ceci est votre copie d’un résultat que le laboratoire conserve : la supprimer ne retire que votre copie. L’enregistrement du laboratoire et sa date restent.',
   'app.doc.copy.made': '« {name} » est conservé comme copie du résultat de {lab} : il ne peut pas être daté pour vous.',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
+  // A harvest lot combined from other lots or split from one: for hemp licensees, Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9. No REPROCANN rule sets a procedure (docs/argentina-rules.md).
   'app.doc.chain.f.formed': 'Regroupé ou fractionné',
   'app.doc.chain.formed.none': 'Ni l’un ni l’autre : directement issu d’une récolte',
   'app.doc.chain.formed.combined': 'Regroupé à partir d’autres lots',
@@ -478,9 +478,9 @@ export const document = {
   'app.doc.chain.formed.help.none':
     'Seulement pour un lot issu du regroupement de lots, ou une fraction d’un lot divisé.',
   'app.doc.chain.formed.help.combined':
-    'Choisissez ci-dessous, sous « Ce qu’il concerne », chaque lot regroupé, et donnez à ce lot son propre identifiant. En Argentine, des lots ne peuvent être regroupés que si chaque lot d’origine reste traçable et que le nouveau lot a son propre identifiant (Res. ARICCAME 69/2026, Anexo I, art. 83 ; Anexo V, art. 9).',
+    'Choisissez ci-dessous, sous « Ce qu’il concerne », chaque lot regroupé, et donnez à ce lot son propre identifiant. Les titulaires d’une licence de chanvre ne peuvent regrouper des lots que si chaque lot d’origine reste traçable et que le nouveau lot a son propre identifiant (Res. ARICCAME 69/2026, Anexo I, art. 83 ; Anexo V, art. 9). Les règles du REPROCANN ne fixent aucune procédure : pour une association, c’est une aide pratique.',
   'app.doc.chain.formed.help.split':
-    'Choisissez ci-dessous, sous « Ce qu’il concerne », le lot dont il est une fraction. Une fraction garde en général l’identifiant de ce lot avec un suffixe, comme -A ou -B (en Argentine : Res. ARICCAME 69/2026, Anexo I, art. 82 ; Anexo V, art. 8).',
+    'Choisissez ci-dessous, sous « Ce qu’il concerne », le lot dont il est une fraction. Une fraction garde en général l’identifiant de ce lot avec un suffixe, comme -A ou -B (pour les titulaires d’une licence de chanvre : Res. ARICCAME 69/2026, Anexo I, art. 82 ; Anexo V, art. 8). Les règles du REPROCANN ne fixent aucune procédure : pour une association, c’est une aide pratique.',
   'app.doc.chain.formed.sealedCombined': 'Scellé dans les notes ainsi : regroupé à partir des lots {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Scellé dans les notes ainsi : fraction du lot {lot}.',
   'app.doc.chain.formed.useId': 'Utiliser {id} comme identifiant de ce lot',

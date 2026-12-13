@@ -38,7 +38,7 @@ import { loadVeilcore, MidnightAnchorChain } from "./chain.js";
 import { fromSerialized, stateEraOf } from "./contract-state.js";
 import { forkLogFields, readFork, type Era, type ForkReading } from "./fork.js";
 import { protocolVersionToLedger } from "@midnight-ntwrk/midnight-js-protocol";
-import { log, scrubOutput } from "./log.js";
+import { log, scrubOutput, scrubber } from "./log.js";
 import { installWsDiagnostics, midnightJsWebSocket, setWsCompression } from "./ws-diagnostics.js";
 import { changeoverProblems, checkMainnetEndpoints, contractReader, endpointsStatus, startupEndpointCheck } from "./endpoint-check.js";
 import { MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
@@ -379,6 +379,8 @@ const main = async (): Promise<void> => {
           fuelLowRunwayDays: cfg.alertFuelRunwayDays,
         }),
       statusToken: cfg.statusToken || undefined,
+      // The same values the process output is scrubbed of, out of every answer too.
+      scrub: scrubber(cfg.logSecrets),
       allowedOrigins: cfg.allowedOrigins,
       trustProxyHops: cfg.trustProxyHops,
       maxBodyBytes: Math.ceil((cfg.maxTxBytes * 4) / 3) + 4096,

@@ -14,7 +14,7 @@ export const discard = {
   'app.discard.guide.text':
     'Enregistrez les plantes ou la matière de {id} jetées ou détruites : combien de plantes, le poids, pourquoi et quand. Comme fichier, ajoutez votre propre trace, par exemple le procès-verbal de destruction ou une photo de la balance. Il reçoit sa propre date et apparaît dans la chaîne de {id}.',
   'app.discard.guide.not':
-    'Cela date votre propre trace. Rien n’est signalé ni déclaré à personne. Selon la Res. ARICCAME 69/2026, Anexo VI, l’avis avant destruction et le procès-verbal de destruction vont toujours à l’ARICCAME, ou, pour les petites mises au rebut courantes que l’ARICCAME a acceptées, les deux rapports annuels (art. 16). Pour le matériel de multiplication relevant de la Res. 41/2026, les procès-verbaux restent archivés dans l’établissement.',
+    'Cela date votre propre trace. Rien n’est signalé ni déclaré à personne. Les titulaires d’une licence de chanvre (Res. ARICCAME 69/2026, Anexo VI) envoient toujours à l’ARICCAME l’avis avant destruction et le procès-verbal de destruction, ou, pour les petites mises au rebut courantes que l’ARICCAME a acceptées, les deux rapports annuels (art. 16). Les titulaires d’une licence de matériel de multiplication (Res. ARICCAME 41/2026) gardent les procès-verbaux dans l’établissement. Pour une association du REPROCANN, les règles ne prévoient rien de particulier sur les mises au rebut, au-delà du plan de culture et du registre de production (Rés. MS 800/2021, art. 4 ter, point h).',
   'app.discard.titleFor': 'Mis au rebut de {id}',
   'app.discard.f.numbers': 'Combien',
   'app.discard.f.weightHelp': 'Le poids en grammes entiers : 3,4 kg font 3400.',

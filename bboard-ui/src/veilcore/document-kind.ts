@@ -66,6 +66,7 @@ export const transferHref = (lotRecordId: string): string =>
 
 /**
  * Where "Print a lot sheet" goes from a harvest lot's page (docs/document-chain.md, "A lot
- * sheet"): one printable page for the lot, after Res. ARICCAME 69/2026 Anexo V art. 12.
+ * sheet"): one printable page for the lot, after the hemp licensees' model in Res. ARICCAME 69/2026
+ * Anexo V art. 12.
  */
 export const lotSheetHref = (lotRecordId: string): string => `/record/${encodeURIComponent(lotRecordId)}/lot-sheet`;
