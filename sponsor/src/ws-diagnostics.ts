@@ -15,7 +15,7 @@
 // project id is) is never logged.
 // SPDX-License-Identifier: Apache-2.0
 
-import { log as defaultLog, type Level } from './log.js';
+import { log as defaultLog, scrubText, type Level } from './log.js';
 
 /** Which part of the wallet a subscription belongs to, from its GraphQL operation name. */
 export const walletOf = (operation: string): string => {
@@ -136,7 +136,7 @@ export const diagnosingWebSocket = <B extends WsClass>(Base: B, log: Log = defau
         const ops = [...operations];
         log('warn', 'indexer websocket closed', {
           code,
-          reason: typeof c.reason === 'string' && c.reason !== '' ? c.reason.slice(0, 200) : undefined,
+          reason: typeof c.reason === 'string' && c.reason !== '' ? scrubText(c.reason).slice(0, 200) : undefined,
           wasClean: typeof c.wasClean === 'boolean' ? c.wasClean : undefined,
           wallets: [...new Set(ops.map(walletOf))],
           operations: ops,

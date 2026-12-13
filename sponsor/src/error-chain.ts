@@ -20,6 +20,8 @@
 // inside the catch that settles or releases a fee, and logging must never change what happens.
 // SPDX-License-Identifier: Apache-2.0
 
+import { scrubText } from './log.js';
+
 /** Where Effect's FiberFailure keeps the Cause it failed with (effect 3: Runtime.FiberFailureCauseId). */
 const FIBER_FAILURE_CAUSE = Symbol.for('effect/Runtime/FiberFailure/Cause');
 
@@ -207,7 +209,8 @@ export const describeError = (e: unknown): string => {
     const line = errorChain(e)
       .map((l) => `${l.name}${l.message ? `: ${l.message}` : ''}${l.code ? ` [code ${l.code}]` : ''}`)
       .join(' <- ');
-    const safe = redact(line.replace(/\s+/g, ' ').trim());
+    // The output scrub first (log.ts scrubText), then cut: never half a key at the cut.
+    const safe = scrubText(redact(line.replace(/\s+/g, ' ').trim()));
     return safe.length > MAX_ERROR_TEXT ? `${safe.slice(0, MAX_ERROR_TEXT - 1)}…` : safe;
   } catch {
     return '(unreadable error)';

@@ -418,9 +418,12 @@ describe("configuration", () => {
       NODE_WS_URL: "wss://n.example/0123456789abcdef0123456789abcdef",
     });
     expect(c.mainnetEndpointsFromSettings).toBe(false);
+    // The user name ("user") is too short to scrub alone, so it goes with what surrounds it.
     expect(c.logSecrets).toEqual([
       "abcdefgh12345678",
       "passw0rdpassw0rd",
+      "user:passw0rdpassw0rd@i.example",
+      "wss://user:passw0rdpassw0rd@i.example/ws",
       "0123456789abcdef0123456789abcdef",
     ]);
   });
