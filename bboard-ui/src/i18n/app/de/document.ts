@@ -370,15 +370,15 @@ export const document = {
   'app.doc.chain.f.licenseHelp':
     'Die Lizenz oder Genehmigung, unter der diese Charge oder dieses Los angebaut wird, so wie sie darauf steht. Sie kommt in die Notizen.',
   'app.doc.chain.f.lotIdHint':
-    'So, wie Sie es in Ihren eigenen Unterlagen schreiben. Jedes Los bekommt eine eigene ID, die nie wiederverwendet wird. Argentiniens Regeln empfehlen die Lizenz, das Datum, an dem das Los gebildet wurde, und Ihre eigene laufende Nummer, wie in ihrem Beispiel LCH-000123-2026-0008.',
+    'So, wie Sie es in Ihren eigenen Unterlagen schreiben. Jedes Los bekommt eine eigene ID, die nie wiederverwendet wird. Für Inhaber einer Hanflizenz empfiehlt Res. ARICCAME 69/2026 (Anexo V, art. 5) die Lizenz, das Datum, an dem das Los gebildet wurde, und eine laufende Nummer, wie in ihrem Beispiel LCH-000123-2026-0008. Die REPROCANN-Regeln geben kein ID-Format vor: Für einen Verein ist es nur eine praktische Wahl.',
   'app.doc.chain.idReused.harvest-lot':
-    'Diese Los-ID steht schon auf {name} auf diesem Gerät. Eine Los-ID gilt nur für ein Los (in Argentinien: Res. ARICCAME 69/2026, Anexo V, art. 5). Prüfen Sie das vor dem Versiegeln; versiegeln können Sie trotzdem.',
+    'Diese Los-ID steht schon auf {name} auf diesem Gerät. Eine Los-ID gilt nur für ein Los (für Inhaber einer Hanflizenz: Res. ARICCAME 69/2026, Anexo V, art. 5). Prüfen Sie das vor dem Versiegeln; versiegeln können Sie trotzdem.',
   'app.doc.chain.idReused.grow-batch':
     'Diese Chargen-ID steht schon auf {name} auf diesem Gerät. Prüfen Sie vor dem Versiegeln, dass es keine andere Charge ist; versiegeln können Sie trotzdem.',
   'app.doc.chain.next.transfer': 'Ein Übergabedokument für dieses Los versiegeln',
   'app.doc.transfer.title': 'Ein Übergabedokument für Los {id}',
   'app.doc.transfer.text':
-    'Fügen Sie den Lieferschein, die Rechnung oder den Transportbegleitschein hinzu, mit dem dieses Los bewegt oder verkauft wurde. Er bekommt ein eigenes Datum und wird unter „Worum es geht“ mit dem Los verknüpft. Prüfen Sie, dass das Dokument selbst die Los-ID {id} zeigt: In Argentinien müssen Übergabe- und Verkaufsdokumente das Los angeben (Res. ARICCAME 69/2026, Anexo I, Art. 53).',
+    'Fügen Sie den Lieferschein, die Rechnung oder den Transportbegleitschein hinzu, mit dem dieses Los bewegt oder verkauft wurde. Er bekommt ein eigenes Datum und wird unter „Worum es geht“ mit dem Los verknüpft. Prüfen Sie, dass das Dokument selbst die Los-ID {id} zeigt. Für Inhaber einer Hanflizenz müssen Übergabe- und Verkaufsdokumente das Los angeben (Res. ARICCAME 69/2026, Anexo I, Art. 53). Ein Verein im REPROCANN reicht eine Carta de Porte über TAD ein, um Pflanzenmaterial oder Produkte für seine verbundenen Patienten zu transportieren (Res. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'VeilCore datiert die Datei, die Sie haben. Es ersetzt keinen Transportbegleitschein und kein Dokument einer Behörde und meldet ihnen nichts.',
   'app.doc.chain.need.harvested':
@@ -472,7 +472,7 @@ export const document = {
     'Dies ist Ihre Kopie eines Ergebnisses, das das Labor aufbewahrt: Beim Löschen wird nur Ihre Kopie entfernt. Der Datensatz des Labors und sein Datum bleiben.',
   'app.doc.copy.made':
     '„{name}“ wird als Kopie des Ergebnisses von {lab} aufbewahrt: Sie kann nicht für Sie datiert werden.',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
+  // A harvest lot combined from other lots or split from one: for hemp licensees, Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9. No REPROCANN rule sets a procedure (docs/argentina-rules.md).
   'app.doc.chain.f.formed': 'Zusammengeführt oder geteilt',
   'app.doc.chain.formed.none': 'Keines von beiden: direkt aus einer Ernte',
   'app.doc.chain.formed.combined': 'Aus anderen Losen zusammengeführt',
@@ -480,9 +480,9 @@ export const document = {
   'app.doc.chain.formed.help.none':
     'Nur für ein Los, das aus Losen zusammengeführt wurde, oder einen Teil eines geteilten Loses.',
   'app.doc.chain.formed.help.combined':
-    'Wählen Sie unten unter „Worum es geht“ jedes Los, aus dem es zusammengeführt wurde, und geben Sie diesem Los eine eigene ID. In Argentinien dürfen Lose nur zusammengeführt werden, wenn jedes Ausgangslos rückverfolgbar bleibt und das neue Los eine eigene ID hat (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9).',
+    'Wählen Sie unten unter „Worum es geht“ jedes Los, aus dem es zusammengeführt wurde, und geben Sie diesem Los eine eigene ID. Inhaber einer Hanflizenz dürfen Lose nur zusammenführen, wenn jedes Ausgangslos rückverfolgbar bleibt und das neue Los eine eigene ID hat (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9). Die REPROCANN-Regeln geben dafür kein Verfahren vor: Für einen Verein ist es eine praktische Hilfe.',
   'app.doc.chain.formed.help.split':
-    'Wählen Sie unten unter „Worum es geht“ das Los, aus dem es geteilt wurde. Ein Teil behält meist die ID dieses Loses mit einem Zusatz wie -A oder -B (in Argentinien: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8).',
+    'Wählen Sie unten unter „Worum es geht“ das Los, aus dem es geteilt wurde. Ein Teil behält meist die ID dieses Loses mit einem Zusatz wie -A oder -B (für Inhaber einer Hanflizenz: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8). Die REPROCANN-Regeln geben dafür kein Verfahren vor: Für einen Verein ist es eine praktische Hilfe.',
   'app.doc.chain.formed.sealedCombined': 'Wird in den Notizen so versiegelt: Zusammengeführt aus den Losen {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Wird in den Notizen so versiegelt: Geteilt aus Los {lot}.',
   'app.doc.chain.formed.useId': '{id} als ID dieses Loses verwenden',
