@@ -514,9 +514,9 @@ unset VEILCORE_BLOCKFROST_PROJECT_ID
 **The other way in: four addresses instead of the Blockfrost id.** Blockfrost is closing
 ([ops/own-midnight-endpoints.md](../ops/own-midnight-endpoints.md)). The tools also reach
 mainnet through any other provider's indexer and node, or our own, given as four addresses.
-When all four are set the tools do not use Blockfrost, whether or not the id is set too. As of
-13 December 2026 no such source exists for mainnet yet, so this way has not been run on
-mainnet; until one exists, use the Blockfrost id above. An address can carry a key, so each is
+When all four are set the tools do not use Blockfrost, whether or not the id is set too. We
+found no such source for mainnet as of 13 December 2026, so this way has not been run on
+mainnet; until there is one, use the Blockfrost id above. An address can carry a key, so each is
 typed hidden, like the id:
 
 ```

@@ -31,13 +31,13 @@ are numbered in square brackets and listed at the end.
    1. **Until about Sunday 3 January 2027: wait for a hosted replacement.** If one appears,
       moving to it is a change of settings (part 3).
    2. **If nothing exists by then: run our own node and indexer as a bridge**, on a cloud
-      virtual machine paid for with startup-programme credits. About three weeks from creating
+      virtual machine on startup-programme credits. About three weeks from creating
       the machine to a working endpoint (part 4).
    3. **If Midnight access stops before either is ready: nothing is lost.** Records still
       save and still get their Bitcoin and timestamp-service dates, and the Midnight date
-      catches up later, oldest first. This costs nothing. What stops meanwhile is in part 2.
+      catches up later, oldest first. This needs nothing new. What stops meanwhile is in part 2.
 5. **We are not renting a dedicated server.** The plan of 2 December recommended one. The
-   maintainer decided against it on 13 December 2026: there is no funding for it.
+   maintainer decided against it for now, on 13 December 2026.
 6. **The code is mostly ready.** The sponsor, the relay and the command-line tools can each be
    pointed at any provider by settings (pull requests #298 and #299, merged 3 December 2026).
    What is missing is somewhere to point them.
@@ -48,7 +48,7 @@ closes. **Do not delete a Blockfrost project or its id: it cannot be made again.
 
 ## 2. If Midnight access stops and nothing else is ready
 
-This is the fallback, and it costs nothing. It is how VeilCore already behaves in a Midnight
+This is the fallback, and it needs nothing new. It is how VeilCore already behaves in a Midnight
 or Blockfrost outage ([reliability.md](reliability.md)).
 
 **What keeps working**
@@ -69,11 +69,13 @@ or Blockfrost outage ([reliability.md](reliability.md)).
 - **The committee and maintenance tools.** The handover to two of three keys, any maintenance
   update, deploys and `verify:deployment` cannot reach mainnet.
 - **`veilcore-run`** cannot start on mainnet or preprod.
+- **Partners' own checks through `@veilcore/contracts` with a Blockfrost project id.** A
+  check given another indexer's address keeps working.
 - **The evidence bundle's `proof/check-on-midnight.mjs`**, for anyone whose only way in is a
   Blockfrost project id. The offline checks in a bundle still work.
 
-So a gap is survivable, and it is not a reason to spend money we do not have. It is a reason
-to do the handover (part 6) while Blockfrost still works.
+So a gap is survivable. It is a reason to do the handover (part 6) while Blockfrost still
+works.
 
 ## 3. First: a hosted replacement (until about 3 January 2027)
 
@@ -147,12 +149,11 @@ These hold for VeilCore's own switch and for anyone following
 
 ## 4. If nothing exists by 3 January: our own node and indexer, as a bridge
 
-A cloud virtual machine, paid for with startup-programme credits. Not a dedicated server.
+A cloud virtual machine, on startup-programme credits. Not a dedicated server.
 
-**It is a bridge, not a fix.** Credits run out and they expire. When they do, the bill goes to
-the card on the account at full price, and nothing switches off by itself; a stopped machine's
-disk is still billed. On cash, a cloud machine of this size costs more than a rented dedicated
-server. So the end date of the credits goes in the calendar on day one, with a budget alert,
+**It is a bridge, not a fix.** Credits run out and they expire, and nothing switches off by
+itself when they do: the machine and its disk have to be deleted by hand. So the end date of
+the credits goes in the calendar on day one, with a usage alert,
 and a month before it we decide: a hosted provider if one exists by then, a move, or back to
 the fallback in part 2.
 
@@ -176,7 +177,7 @@ answering is **not known** until tried: give it a placeholder from the start.
 
 **No shortcut round the Cardano side.** An experimental project replaces the Cardano node and
 db-sync with a small database, but it reads Cardano through Blockfrost, is tested on preprod
-only, and its own page says not to use it where money is involved [16]. No cloud company we
+only, and its own page says not to use it for anything of value [16]. No cloud company we
 looked at offers a ready-made Midnight or Cardano node; it is built by hand on a plain machine.
 
 ### Size
@@ -250,7 +251,7 @@ error answers.
   broken into, the worst case is wrong or missing answers, which the sponsor's start-up check
   and the check page's second source exist to catch.
 
-### What it costs in work
+### The work it takes
 
 - **Setting up:** several days for someone at home on a Linux server (four programs, a tuned
   database, TLS between them, a proxy, monitors). Not a job for the maintainer's Mac.
@@ -279,8 +280,8 @@ by changing a setting, with no code change. "Code" means a code change is needed
 | The site (`bboard-ui`) | Reads through our relay only | Nothing, as long as the relay's address stays the same | Same as the relay row. |
 | Registry (`veilcore-api`) | Does not use Blockfrost | Nothing | Keeps working. |
 | Witness script (`veilcore-api`, `scripts/mirror/witness.mjs`) | Blockfrost id, or `MIDNIGHT_INDEXER_URL` | **Settings** | Its Midnight line says it could not check. |
-| `veilcore-run/src/chain.ts` | Always asks for a Blockfrost id | **Code** | Cannot start on mainnet or preprod. |
-| Evidence bundle script, `proof/check-on-midnight.mjs` (`bboard-ui/src/veilcore/evidence/bundle.ts`) | Asks for "a free Blockfrost project id" | **Code** | That one script stops, in bundles already downloaded too. The offline checks in a bundle still work. New readers cannot get an id since 1 December. |
+| `veilcore-run/src/chain.ts` | Always asks for a Blockfrost id | **Code** (in review: #375) | Cannot start on mainnet or preprod. |
+| Evidence bundle script, `proof/check-on-midnight.mjs` (`bboard-ui/src/veilcore/evidence/bundle.ts`) | Asks for "a free Blockfrost project id" | **Code** (in review: #375) | That one script stops, in bundles already downloaded too. The offline checks in a bundle still work. New readers cannot get an id since 1 December. |
 | Privacy wording that names Blockfrost: nine files in `bboard-ui/src/i18n/` and five in `bboard-ui/src/i18n/privacy-policy/` | Says the service reads the network through Blockfrost | **Code**, five languages, released with the switch and not before. What it says depends on the route: a hosted provider is named; our own machine is described as ours | The wording would be wrong. |
 | `deployments/mainnet.json` and `deployments/preprod.json` | The second indexer listed is Blockfrost | **Code** (a file edit) | Only our own relay is left, which is not an independent check. |
 | Cardano lookup, `sponsor/src/cardano-relay.ts` | Blockfrost's Cardano host is written in | **Code** | Nothing live: stablecoin payment is off everywhere ([royalty-pay.md](../royalty-pay.md)). |
@@ -312,7 +313,7 @@ says when a date is only the registry's report.
 | Now to 3 Jan 2027 | Watch for a hosted replacement (part 3). Ask the question in part 9. |
 | Wed 30 Dec 2026 | Blockfrost closes Cardano preprod [1]. Treat it as the last day of Midnight preprod on Blockfrost. If it stops, test.veilcore.org loses its Midnight date; veilcore.org is not affected. No machine is planned for the test site. |
 | **Sun 3 Jan 2027** | **The decision date.** If no hosted Midnight mainnet indexer can be used by this day, create the bridge machine (part 4). Three weeks from this day is 24 January. |
-| 26 Dec 2026 to 15 Jan 2027 | The window for handing contract version 2 to two of three keys ([runbooks/two-of-three.md](../runbooks/two-of-three.md)), and not before 26 December. **Do it while Blockfrost still works.** The committee tools are among the things that stop if Midnight access stops (part 2), and it should not share a day with a switch. |
+| Before the switch | **Do the two-of-three handover while the current provider still serves Midnight, after its notice period ([maintenance policy](../maintenance-policy.md)).** The committee tools are among the things that stop if Midnight access stops (part 2), and it should not share a day with a switch. |
 | About Sun 24 Jan 2027 | If the bridge was started on 3 January: synced and checked. Switch the relay, then the sponsor, then the site (part 7). |
 | Sun 31 Jan 2027 | Blockfrost closes Cardano mainnet [1]. Treat it as the last day of Midnight mainnet on Blockfrost. From here, whatever is not switched is on the fallback in part 2. |
 | 31 Mar 2027 | Blockfrost accounts and data deleted, at the latest [1]. |
@@ -327,8 +328,8 @@ bridge; and the day of the switch, once the new source passes the check in part 
 | # | What | Where | State on 13 Dec 2026 |
 |---|---|---|---|
 | 1 | This plan | `docs/ops/` | This file |
-| 2 | `veilcore-run`: take the four addresses instead of always asking for a Blockfrost id | `veilcore-run/` | In a pull request opened 13 Dec 2026 |
-| 3 | Evidence bundle: the check script and notes take any indexer address | `bboard-ui/` | In a pull request opened 13 Dec 2026 |
+| 2 | `veilcore-run`: take the four addresses instead of always asking for a Blockfrost id | `veilcore-run/` | In review: #375 |
+| 3 | Evidence bundle: the check script and notes take any indexer address | `bboard-ui/` | In review: #375 |
 | 4 | Privacy wording for the switch, five languages | `bboard-ui/src/i18n/` | A draft pull request opened 13 Dec 2026, written for the bridge (our own machine). If the switch is to a hosted provider it must name that provider instead. **Must not be merged or released before the switch**: the site must not say it until it is true. |
 | 5 | The handover runbook: the four-address way beside the Blockfrost id | [runbooks/two-of-three.md](../runbooks/two-of-three.md) | Done with this file |
 | 6 | A note that Blockfrost takes no new accounts | [SELF-HOSTING.md](../SELF-HOSTING.md) | Done with this file. The witness guide in `veilcore-api` still needs the same note. |
@@ -347,7 +348,8 @@ indexer anywhere that works without a key.
 
 - In the Blockfrost dashboard: delete nothing.
 - Post the question in part 9, if it has not been asked already.
-- Do the handover inside its window (part 6).
+- Do the two-of-three handover while the current provider still serves Midnight, after its
+  notice period (part 6).
 
 **The switch, whichever source it is** (a hosted provider, or the bridge once it is synced)
 
@@ -401,7 +403,7 @@ indexer anywhere that works without a key.
 
 - Look up, in the cloud account's billing page, how many credits are left and the day they
   expire. Everything about the bridge hangs on those two.
-- Create the machine in a project of its own, with a budget alert that counts usage before
+- Create the machine in a project of its own, with a usage alert that counts usage before
   credits, and put the credits' end date in the calendar.
 - Say whether an agent may set the machine up over SSH. An SSH public key on that one machine
   is enough; no cloud account role is needed. Whether an agent session can open an SSH
