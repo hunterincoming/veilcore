@@ -10,7 +10,7 @@
 
 **Status of v2: deployed on mainnet for testing by VeilCore; not yet independently reviewed;
 not for your records.** It is not live for users. The site, the anchorer, the fee sponsor and
-the SDK defaults stay on version 1. Nobody honours a v2 record yet, and no pilot or user record
+the SDK defaults stay on version 1. Nobody honours a v2 record yet, and no outside record
 goes on v2 before the professional audit's written close (design section 7, condition 8).
 
 ---

@@ -1,7 +1,7 @@
 // A plant kept on this device only (docs/device-only-records.md, "Plants kept on this device
 // only"): sealed through the plant's own path (seal-record.ts sealRecord), its proof code is
 // dated exactly as a document's is, and nothing typed leaves the browser: not the name, not "Bred
-// by" (here an INASE application number, as the breeder who asked for this types it), not the
+// by" (here an INASE application number, as a breeder may type it), not the
 // reference, the species, the parents or the notes. What needs VeilCore's copy is refused below
 // the page; the backup carries it and a restore keeps it here; its evidence bundle checks offline.
 //

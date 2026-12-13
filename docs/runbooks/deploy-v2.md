@@ -43,7 +43,7 @@ Decisions the design still lists as open, which both founders settle in writing:
   10): confirmed 23 November 2026.
 - **Before the handover (not before the deploy):** who holds the third key (decision 2).
 - **Condition 8 is waived** by Hunter, 23 November 2026: the team-only deploy rests on VeilCore's
-  own review. The public switch, and any pilot or real user record on v2, still wait for the
+  own review. The public switch, and any outside record on v2, still wait for the
   professional audit's written close.
 
 ---
