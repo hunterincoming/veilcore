@@ -47,9 +47,9 @@ features that need the locked copy switched off on its page and the reason said 
 
 ## Plants kept on this device only (3 Dec 2026)
 
-Asked for by a breeder in the Argentina pilot: his varieties' details must never leave his own
-computer, the variety is known by its INASE application number (expediente) rather than his name,
-and that he holds it is shown with his key.
+Built for a breeder's case: a variety's details must never leave the breeder's own computer, the
+variety is known by its INASE application number (expediente) rather than the breeder's name, and
+that the breeder holds it is shown with the breeder's key.
 
 ### How it is chosen
 
