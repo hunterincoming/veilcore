@@ -205,10 +205,11 @@ export const policyEn = {
   'm.pp.others.railway.does': 'Runs our registry, the fee sponsor, and the relay your browser reads Midnight through',
   'm.pp.others.railway.gets':
     'Your IP address and your requests to them (checking a record names its ID), and the registry’s stored data. Railway keeps request logs, with your IP address.',
-  'm.pp.others.blockfrost.n': 'Blockfrost',
-  'm.pp.others.blockfrost.does': 'Connects our fee sponsor and relay to Midnight',
-  'm.pp.others.blockfrost.gets':
-    'The transactions the fee sponsor sends, and the relay’s questions (what the app and check pages look up on Midnight). They come from our service, not from your browser.',
+  'm.pp.others.ownnode.n': 'Our own Midnight server',
+  'm.pp.others.ownnode.does':
+    'A Midnight node and indexer that we run ourselves, on a machine we rent. It connects our fee sponsor and relay to Midnight',
+  'm.pp.others.ownnode.gets':
+    'The transactions the fee sponsor sends, and the relay’s questions (what the app and check pages look up on Midnight). They come from our service, not from your browser, so the server is never sent your IP address. The company we rent the machine from hosts it.',
   'm.pp.others.midnight.n': 'The Midnight network',
   'm.pp.others.midnight.does': 'Dates batches, and records what your browser sends',
   'm.pp.others.midnight.gets': 'Public transactions (above)',

@@ -204,10 +204,11 @@ export const policyDe: PolicyStrings = {
     'Betreibt unser Register, den Gebührendienst und das Relais, über das Ihr Browser Midnight liest',
   'm.pp.others.railway.gets':
     'Ihre IP-Adresse und Ihre Anfragen an diese Dienste (das Prüfen eines Datensatzes nennt seine ID), und die gespeicherten Daten des Registers. Railway führt Anfrageprotokolle, mit Ihrer IP-Adresse.',
-  'm.pp.others.blockfrost.n': 'Blockfrost',
-  'm.pp.others.blockfrost.does': 'Verbindet unseren Gebührendienst und unser Relais mit Midnight',
-  'm.pp.others.blockfrost.gets':
-    'Die Transaktionen, die der Gebührendienst sendet, und die Fragen des Relais (was die App und Prüfseiten auf Midnight nachschlagen). Sie kommen von unserem Dienst, nicht von Ihrem Browser.',
+  'm.pp.others.ownnode.n': 'Unser eigener Midnight-Server',
+  'm.pp.others.ownnode.does':
+    'Ein Midnight-Knoten und ein Midnight-Indexer, die wir selbst betreiben, auf einer Maschine, die wir mieten. Er verbindet unseren Gebührendienst und unser Relais mit Midnight',
+  'm.pp.others.ownnode.gets':
+    'Die Transaktionen, die der Gebührendienst sendet, und die Fragen des Relais (was die App und Prüfseiten auf Midnight nachschlagen). Sie kommen von unserem Dienst, nicht von Ihrem Browser; der Server erhält Ihre IP-Adresse deshalb nie. Das Unternehmen, von dem wir die Maschine mieten, stellt sie bereit.',
   'm.pp.others.midnight.n': 'Das Midnight-Netzwerk',
   'm.pp.others.midnight.does': 'Datiert Stapel und hält fest, was Ihr Browser sendet',
   'm.pp.others.midnight.gets': 'Öffentliche Transaktionen (siehe oben)',

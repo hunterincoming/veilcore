@@ -202,10 +202,11 @@ export const policyEs: PolicyStrings = {
     'Hace funcionar nuestro servidor de registros, el servicio de tarifas y el relé a través del cual su navegador lee Midnight',
   'm.pp.others.railway.gets':
     'Su dirección IP y sus solicitudes a esos servicios (comprobar un registro nombra su ID), y los datos guardados del servidor de registros. Railway guarda historiales de solicitudes, con su dirección IP.',
-  'm.pp.others.blockfrost.n': 'Blockfrost',
-  'm.pp.others.blockfrost.does': 'Conecta nuestro servicio de tarifas y nuestro relé con Midnight',
-  'm.pp.others.blockfrost.gets':
-    'Las transacciones que envía el servicio de tarifas, y las preguntas del relé (lo que la aplicación y las páginas de comprobación consultan en Midnight). Llegan desde nuestro servicio, no desde su navegador.',
+  'm.pp.others.ownnode.n': 'Nuestro propio servidor de Midnight',
+  'm.pp.others.ownnode.does':
+    'Un nodo y un indexador de Midnight que operamos nosotros mismos, en una máquina que alquilamos. Conecta nuestro servicio de tarifas y nuestro relé con Midnight',
+  'm.pp.others.ownnode.gets':
+    'Las transacciones que envía el servicio de tarifas, y las preguntas del relé (lo que la aplicación y las páginas de comprobación consultan en Midnight). Llegan desde nuestro servicio, no desde su navegador, así que el servidor nunca recibe su dirección IP. La empresa a la que alquilamos la máquina la aloja.',
   'm.pp.others.midnight.n': 'La red Midnight',
   'm.pp.others.midnight.does': 'Fecha los lotes y deja constancia de lo que envía su navegador',
   'm.pp.others.midnight.gets': 'Transacciones públicas (ver arriba)',

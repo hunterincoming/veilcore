@@ -17,6 +17,12 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Privacy: veilcore.org's privacy policy and hosting note say the fee sponsor and the relay read
+  Midnight through VeilCore's own Midnight server (a node and indexer we run ourselves, on a
+  machine we rent), in place of Blockfrost. Released only with the switch itself
+  (docs/ops/own-midnight-endpoints.md): until the sponsor and relay really read through our own
+  server, the site keeps naming Blockfrost. The test site's note is unchanged. All five
+  languages.
 - Lender pack: in `summary.txt`, a payment the licensor confirmed but that was short of what was
   due now says just that: confirmed by the licensor, short of what was due, how much is still
   owed, and so not settled, as the free checker counts it (it read "licensee says paid; not
