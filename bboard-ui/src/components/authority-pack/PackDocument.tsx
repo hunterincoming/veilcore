@@ -618,7 +618,7 @@ export const PeriodTotalsBlock: React.FC<{ totals: ReturnType<typeof periodTotal
   totals: t,
   tr,
 }) => {
-  if (!t.batches && !t.lots && !t.discards) return null;
+  if (!t.batches && !t.lots && !t.discards && !t.combined && !t.split && !t.unmarked) return null;
   const count = (k: string, label: string, n: number) =>
     n ? (
       <tr data-pack-total={k}>
@@ -639,6 +639,7 @@ export const PeriodTotalsBlock: React.FC<{ totals: ReturnType<typeof periodTotal
           <TotalLine k="dry" label={tr.t('app.pack.doc.total.dry')} total={t.dryGrams} unit="g" tr={tr} />
           {count('combined', tr.t('app.pack.doc.total.combined'), t.combined)}
           {count('split', tr.t('app.pack.doc.total.split'), t.split)}
+          {count('unmarked', tr.t('app.pack.doc.total.unmarked'), t.unmarked)}
           {count('discards', tr.t('app.pack.doc.total.discards'), t.discards)}
           <TotalLine
             k="plantsDiscarded"

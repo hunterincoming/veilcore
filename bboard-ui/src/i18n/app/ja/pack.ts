@@ -213,7 +213,7 @@ export const pack = {
   'app.pack.doc.signScope':
     'この署名により、団体は、この資料にある総株数、開花中の株数、関係する患者数、および自分のVeilCoreの記録に書いた内容が正しいことを、自らの責任で申告します。VeilCoreの参考の合計、Midnight上の日付、証明コード、確認リンクはVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
   'app.pack.gap.netLater.other':
-    '{count}件のVeilCoreの記録が、書類の日付から1週間以上後にMidnight上で日付が付けられています。資料に印を付けています。',
+    '{count}件のVeilCoreの記録が、対象の日付（書類の日付、廃棄の場合は廃棄日）から1週間以上後にMidnight上で日付が付けられています。資料に印を付けています。',
   'app.pack.doc.netLaterShort': '書類の日付より後',
   'app.pack.doc.netAfterPeriodShort': '期間より後',
   'app.pack.doc.dateGiven': '団体が示した日付：{date}',
@@ -331,4 +331,5 @@ export const pack = {
   'app.pack.doc.totalTooLarge': '大きすぎて合計できません',
   'app.pack.doc.totalsRule':
     '収穫ロット、収穫した株数、重量は元の収穫ロットだけを数えます。分割したロットの一部や、他のロットから統合したロットは、それぞれの行で数えるだけなので、同じ収穫を二重に数えることはありません。',
+  'app.pack.doc.total.unmarked': '統合・分割の記載がないまま他のロットを指しているロット（合計に含めていません）',
 } satisfies Partial<AppTranslation>;

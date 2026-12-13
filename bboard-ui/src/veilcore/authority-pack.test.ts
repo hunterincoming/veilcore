@@ -1565,9 +1565,46 @@ describe('the period’s totals: harvests, weights and discards', () => {
     expect(t.dryGrams).toEqual({ sum: 1000, counted: 1, of: 1 });
     expect(t.harvested).toEqual({ sum: 10, counted: 1, of: 1 });
     expect([t.split, t.combined]).toEqual([2, 1]);
-    // The same without the sealed lines: read from the lots they are about.
+    expect(t.unmarked).toBe(0);
+    // Without the sealed lines nothing is guessed: never parts or combined, never added either.
     const bare = [a, { ...a1, notes: '' }, { ...a2, notes: '' }, { ...c, notes: '' }];
-    expect(periodTotals(selectPack(bare, PERIOD))).toMatchObject({ lots: 1, split: 2, combined: 1 });
+    const b = periodTotals(selectPack(bare, PERIOD));
+    expect(b).toMatchObject({ lots: 1, split: 0, combined: 0, unmarked: 3 });
+    expect(b.dryGrams).toEqual({ sum: 1000, counted: 1, of: 1 });
+  });
+
+  // A lot about its grow batch and an earlier lot (a re-harvest, or a reference), with no
+  // combined or split line: not guessed at, not added, and said on its own line.
+  const batchB = counted(doc('B-RE', { kind: 'grow-batch', dateCreated: '2026-06-01' }), ['40', null, null]);
+  const e1 = lotOf('L-E1', ['20', null, '500'], { about: ['B-RE'] });
+  const e2 = lotOf('L-E2', ['15', null, '300'], { about: ['B-RE'] });
+  it('an ordinary lot about its batch and an earlier lot: on its own line, not added', () => {
+    const re = lotOf('L-RE', ['10', null, '800'], { about: ['B-RE', 'L-E1'], dateCreated: '2026-08-01' });
+    const s = selectPack([batchB, e1, re], PERIOD);
+    expect([...s.derived]).toEqual([]);
+    expect([...s.aboutOtherLots]).toEqual(['L-RE']);
+    const t = periodTotals(s);
+    expect(t).toMatchObject({ lots: 1, split: 0, combined: 0, unmarked: 1 });
+    expect(t.dryGrams).toEqual({ sum: 500, counted: 1, of: 1 });
+    // On the page, on paper too: the line and its count.
+    const dates = new Map(packRecords(s).map((r) => [r.id, on('2026-08-02T15:00:00Z')] as const));
+    const p = buildPack(selectPack([batchB, e1, re], PERIOD, 'es'), { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain(
+      '<tr data-pack-total="unmarked"><th scope="row">Lotes que se refieren a otro lote sin estar marcados como integrados ni como fracción (no se suman)</th><td>1</td></tr>',
+    );
+    // And in every language.
+    for (const tr of [enT, makeTranslator('de', appDe), makeTranslator('fr', appFr), makeTranslator('ja', appJa)])
+      expect(renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr })), tr.lang).toContain(
+        tr.t('app.pack.doc.total.unmarked'),
+      );
+  });
+
+  it('the same with two earlier lots: still not read as a combined lot', () => {
+    const re = lotOf('L-RE', ['10', null, '800'], { about: ['B-RE', 'L-E1', 'L-E2'], dateCreated: '2026-08-01' });
+    const t = periodTotals(selectPack([batchB, e1, e2, re], PERIOD));
+    expect(t).toMatchObject({ lots: 2, split: 0, combined: 0, unmarked: 1 });
+    expect(t.dryGrams).toEqual({ sum: 800, counted: 2, of: 2 });
   });
 
   it('only a part in the period, its lot harvested before it or not held here: no harvest added', () => {

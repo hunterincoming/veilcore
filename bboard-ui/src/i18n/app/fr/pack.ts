@@ -231,9 +231,9 @@ export const pack = {
   'app.pack.doc.signScope':
     'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. Les sommes indicatives de VeilCore, les dates sur Midnight, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
   'app.pack.gap.netLater.one':
-    'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après sa date du document. Le dossier le signale.',
+    'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après la date qu’il concerne (sa date du document ou, pour une mise au rebut, la date de mise au rebut). Le dossier le signale.',
   'app.pack.gap.netLater.other':
-    '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après leur date du document. Le dossier les signale.',
+    '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après la date qu’ils concernent (la date du document ou, pour une mise au rebut, la date de mise au rebut). Le dossier les signale.',
   'app.pack.doc.netLaterShort': 'postérieure à la date du document',
   'app.pack.doc.netAfterPeriodShort': 'postérieure à la période',
   'app.pack.doc.dateGiven': 'Date indiquée par l’association : {date}',
@@ -353,4 +353,6 @@ export const pack = {
   'app.pack.doc.totalTooLarge': 'Trop grand pour être additionné',
   'app.pack.doc.totalsRule':
     'Les lots de récolte, les plantes récoltées et les poids ne comptent que les lots de récolte d’origine : une fraction d’un lot divisé ou un lot regroupé à partir d’autres lots n’est comptée que sur sa propre ligne, pour qu’aucune récolte ne soit comptée deux fois.',
+  'app.pack.doc.total.unmarked':
+    'Lots qui renvoient à un autre lot sans être marqués regroupés ni divisés (non additionnés)',
 } satisfies Partial<AppTranslation>;

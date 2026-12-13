@@ -238,11 +238,18 @@ export type PackSelection = {
   readonly discards: readonly StrainRecord[];
   /**
    * The lots in the period that are not as harvested: combined from other lots, or a part of a
-   * split lot. Read from the lot's sealed "Combined from lots" / "Split from lot" line
-   * (chain-details.ts), else from its being about other harvest lots held here (two or more:
-   * combined; one: a part). periodTotals never adds these into the harvest.
+   * split lot. Read only from the lot's sealed "Combined from lots" / "Split from lot" line
+   * (chain-details.ts): the form refuses to seal either without it. periodTotals never adds these
+   * into the harvest.
    */
   readonly derived: ReadonlyMap<string, 'combined' | 'split'>;
+  /**
+   * Lots in the period with neither line that are about another harvest lot held here (a
+   * re-harvest, or a lot naming an earlier one for reference). Never guessed at: kept out of the
+   * harvest figures and counted on their own line, so nothing is added twice and nothing drops
+   * out without the page saying so.
+   */
+  readonly aboutOtherLots: ReadonlySet<string>;
   /** By lot ID: the lab reports about it, oldest first. */
   readonly reports: ReadonlyMap<string, readonly StrainRecord[]>;
 };
@@ -293,22 +300,18 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
     })
     .sort(byDay);
   const derived = new Map<string, 'combined' | 'split'>();
+  const aboutOtherLots = new Set<string>();
   for (const lot of lots) {
     const d = parseChainDetails('harvest-lot', lot.notes).details;
-    const fromLots = aboutIdsOf(lot).filter((id) => {
-      const o = latest(id);
-      return !!o && o.id !== lot.id && documentKindOf(o) === 'harvest-lot';
-    }).length;
-    const kind = d.combinedFrom
-      ? 'combined'
-      : d.splitFrom
-        ? 'split'
-        : fromLots > 1
-          ? 'combined'
-          : fromLots === 1
-            ? 'split'
-            : undefined;
-    if (kind) derived.set(lot.id, kind);
+    if (d.combinedFrom) derived.set(lot.id, 'combined');
+    else if (d.splitFrom) derived.set(lot.id, 'split');
+    else if (
+      aboutIdsOf(lot).some((id) => {
+        const o = latest(id);
+        return !!o && o.id !== lot.id && documentKindOf(o) === 'harvest-lot';
+      })
+    )
+      aboutOtherLots.add(lot.id);
   }
   const reports = new Map<string, StrainRecord[]>();
   for (const lot of lots)
@@ -326,6 +329,7 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
     lots,
     discards,
     derived,
+    aboutOtherLots,
     reports,
   };
 };
@@ -759,7 +763,8 @@ const totalOf = (values: readonly Sealed[]): Total => {
  *
  * Nothing is counted twice. The harvest figures (lots, plants harvested, fresh and dry weight)
  * add up only lots as harvested: a lot that is neither a part of a split lot nor combined from
- * other lots (PackSelection.derived). A part or a combined lot holds material already counted
+ * other lots, by its sealed line (PackSelection.derived), nor about another lot without one
+ * (PackSelection.aboutOtherLots, counted on its own line). A part or a combined lot holds material already counted
  * in the lot it came from, whether that lot is in this period, in another, or not held here, so
  * it is only counted on its own line ("parts of split lots", "lots combined"), never in the
  * weights. Its origins outside the period therefore never inflate this period's harvest.
@@ -781,6 +786,8 @@ export type PeriodTotals = {
   /** Lots combined from other lots, and parts of a split lot: counted, never added into the harvest. */
   readonly combined: number;
   readonly split: number;
+  /** Lots about another lot with neither line (PackSelection.aboutOtherLots): counted, not added. */
+  readonly unmarked: number;
 };
 
 export const HARVEST_LOT_SCHEMA = 'veilcore/schema/harvest-lot/v1';
@@ -789,7 +796,7 @@ export const periodTotals = (s: PackSelection, onPaper?: (r: StrainRecord) => bo
   const keep = (r: StrainRecord) => !onPaper || onPaper(r);
   const batches = s.batches.filter((b) => !b.outside && keep(b.record)).map((b) => b.record);
   const lots = s.lots.filter(keep);
-  const harvested = lots.filter((l) => !s.derived.has(l.id));
+  const harvested = lots.filter((l) => !s.derived.has(l.id) && !s.aboutOtherLots.has(l.id));
   const discards = s.discards.filter(keep);
   return {
     batches: batches.length,
@@ -803,6 +810,7 @@ export const periodTotals = (s: PackSelection, onPaper?: (r: StrainRecord) => bo
     gramsDiscarded: totalOf(discards.map((d) => sealedValue(d, DISCARD_SCHEMA, 1))),
     combined: lots.filter((l) => s.derived.get(l.id) === 'combined').length,
     split: lots.filter((l) => s.derived.get(l.id) === 'split').length,
+    unmarked: lots.filter((l) => s.aboutOtherLots.has(l.id)).length,
   };
 };
 

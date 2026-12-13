@@ -232,9 +232,9 @@ export const pack = {
   'app.pack.doc.signScope':
     'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sums, the dates on Midnight, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
   'app.pack.gap.netLater.one':
-    'One VeilCore record was dated on Midnight more than a week after its document date. The pack marks it.',
+    'One VeilCore record was dated on Midnight more than a week after the date it is about (its document date, or for a discard the date discarded). The pack marks it.',
   'app.pack.gap.netLater.other':
-    '{count} VeilCore records were dated on Midnight more than a week after their document date. The pack marks them.',
+    '{count} VeilCore records were dated on Midnight more than a week after the date they are about (the document date, or for a discard the date discarded). The pack marks them.',
   'app.pack.doc.netLaterShort': 'later than the document date',
   'app.pack.doc.netAfterPeriodShort': 'after the period',
   'app.pack.doc.dateGiven': 'Date given by the association: {date}',
@@ -352,4 +352,5 @@ export const pack = {
   'app.pack.doc.totalTooLarge': 'Too large to add',
   'app.pack.doc.totalsRule':
     'Harvest lots, plants harvested and weights count only original harvest lots: a part of a split lot or a lot combined from other lots is counted only on its own line, so no harvest is counted twice.',
+  'app.pack.doc.total.unmarked': 'Lots about another lot, not marked combined or split (not added)',
 };

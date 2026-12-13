@@ -370,11 +370,14 @@ carries, in its production record:
   is not counted), original harvest lots, plants harvested, fresh and dry weight, lots combined
   from other lots, parts of split lots, discards, plants and grams discarded. **Nothing is counted
   twice:** the harvest figures add up only original lots, neither a part of a split lot nor a lot
-  combined from others (read from the lot's sealed "Combined from lots" / "Split from lot" line,
-  else from its being about other harvest lots held here). Parts and combined lots are only
-  counted on their own lines, whether their lots of origin are in the period, before it or not
-  held here. The page says so in one sentence. A lot split into A-1 and A-2 and combined back into
-  C is one lot harvested, two parts and one combined lot. Only over the records that go
+  combined from others, read only from the lot's sealed "Combined from lots" / "Split from lot"
+  line (the form refuses to seal either without it). Parts and combined lots are only counted on
+  their own lines, whether their lots of origin are in the period, before it or not held here.
+  The page says so in one sentence. A lot split into A-1 and A-2 and combined back into C is one
+  lot harvested, two parts and one combined lot. A lot that names another harvest lot but has
+  neither line (a re-harvest, or a reference to an earlier lot) is never guessed at: it is kept
+  out of the weights and counted on its own line, on screen and on paper, "Lots about another
+  lot, not marked combined or split (not added)". Only over the records that go
   on paper, each number over the records that state it, with "(2 of 5 VeilCore records state it)"
   when not all do; a number no record on paper states is on screen only. Worded as VeilCore's
   sums: not a figure the association declares, not an inventory, and nothing about what was
