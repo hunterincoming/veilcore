@@ -64,7 +64,7 @@ import { seen } from './DocumentParts';
 import { DetailsFold } from '../DetailsFold';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { DatingPausedNotice } from '../DatingPausedNotice';
-import { DATING_PAUSED } from '../../veilcore/chain/paused';
+import { useChainPaused, useFeeServicePaused } from '../chain/useMidnightReach';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
 import { usePendingAbout } from '../chain/usePendingCalls';
 import { claimRawWords } from './ProveNumber';
@@ -135,6 +135,9 @@ export const TwoRecordPanel: React.FC<{
   ready?: boolean;
 }> = ({ record, all, initialKind = 'distinct', ready = twoClaimsReadyHere() }) => {
   const tr = useT();
+  // Dating on Midnight paused (by the build or now): nothing is sent, and the notice says why.
+  const chainPaused = useChainPaused();
+  const feePaused = useFeeServicePaused();
   const { t } = tr;
   const schema = record.fieldSet?.schema ?? '';
   const candidates = pairCandidates(record, all, (r) => isKeptOnDeviceOnly(r) || r.copy === true);
@@ -170,7 +173,7 @@ export const TwoRecordPanel: React.FC<{
     : kind === 'distinct'
       ? distinctRefusal(record, other)
       : unchangedRefusal(other, record, mayChange, (i) => slotName(schema, i, tr));
-  const canGo = ready && !!other && !refusal && !busy && !pending.held && !DATING_PAUSED;
+  const canGo = ready && !!other && !refusal && !busy && !pending.held && !chainPaused;
 
   const prove = async () => {
     if (!other || !canGo) return;
@@ -358,7 +361,7 @@ export const TwoRecordPanel: React.FC<{
         </Typography>
         <DisclosureReceipt circuits={[kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged']} />
       </DetailsFold>
-      <DatingPausedNotice on={DATING_PAUSED} />
+      <DatingPausedNotice on={chainPaused} fee={feePaused} />
       {!ready && (
         <Alert severity="info" variant="outlined" data-two-unpaid="">
           {t('app.tworec.unpaid')}

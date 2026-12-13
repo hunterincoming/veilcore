@@ -118,6 +118,9 @@ export const plant = {
   'app.plant.date.waiting': 'wartet: {what}',
   'app.plant.date.dated': 'datiert am {what}',
   'app.plant.date.inBatch': 'wartet: in einem Stapel, der Datumsstempel kommt noch',
+  // Under the record's date while dating on Midnight is paused (chain/midnight-reach.ts).
+  'app.plant.date.midnightAway':
+    'Das Datieren auf Midnight ist gerade pausiert. Ihr Datensatz ist gespeichert und es geht nichts verloren; seine Daten werden nachgetragen, sobald das Datieren weiterläuft.',
   'app.plant.date.reportedNoDay': 'datiert, laut VeilCore-Register (ohne Tagesangabe)',
   'app.plant.holdProof': 'Datumsstempel des Schlüssels',
   'app.plant.hold.dated': 'datiert am {date}',

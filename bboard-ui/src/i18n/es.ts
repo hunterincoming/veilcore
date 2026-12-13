@@ -118,6 +118,9 @@ export const es: Strings = {
   'm.status.page.running': 'En marcha',
   'm.status.page.behind': 'En marcha, poniéndose al día con Midnight',
   'm.status.page.failing': 'En marcha, pero los últimos lotes fallaron',
+  'm.status.page.paused': 'El fechado en Midnight está en pausa en este momento',
+  'm.status.page.pausedNote':
+    'Los registros se siguen guardando y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
   'm.status.page.lastRun': 'Última ejecución',
   'm.status.page.checked': 'Comprobado ahora mismo, desde su navegador.',
   'm.status.page.help': 'Ayuda →',
@@ -129,6 +132,14 @@ export const es: Strings = {
   'notice.inApp': 'Ábrala en Chrome o Safari para que sus registros y claves se queden en su teléfono.',
   'notice.datingPaused':
     'El fechado en Midnight está en pausa por la actualización de la red de Midnight. Sus registros están guardados y se fecharán cuando vuelva a funcionar.',
+  // Dating on Midnight paused now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  'notice.midnightAway':
+    'El fechado en Midnight está en pausa en este momento. Su registro está guardado y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
+  'notice.midnightPaused':
+    'El fechado en Midnight está en pausa en este momento, así que esto también. No se envió nada y no se pierde nada; podrá hacerlo cuando se reanude el fechado.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'El envío a Midnight desde esta página está en pausa en este momento. No se envió nada y no se pierde nada; podrá volver a intentarlo en breve.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Crear un registro',
   'app.frame.section.send': 'Enviar y recibir',

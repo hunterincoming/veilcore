@@ -1,7 +1,10 @@
 // /status: whether the service that dates records for this site is running, read live from
 // its public status in the visitor's own browser (the same reading dating-words.ts uses).
 // It reports what the service says and nothing else: no history and no promise of a time.
-// A build with no fee service says so.
+// A build with no fee service says so. When the service says it has applied nothing from
+// Midnight for half an hour (syncStalled), it says dating on Midnight is paused, that records are
+// saved and lose nothing, and never whose the pause is. Only on the fee service's own word: it is
+// what dates records; the read relay's upstream can be down while it still dates.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
@@ -33,6 +36,7 @@ export const Status: React.FC = () => {
     };
   }, []);
   const when = state.kind === 'ok' ? lastRun(state.s) : undefined;
+  const line = state.kind === 'ok' ? statusLine(state.s) : undefined;
   return (
     <SiteShell>
       <header className="wrap page">
@@ -49,7 +53,7 @@ export const Status: React.FC = () => {
               <dl>
                 <div>
                   <dt>{t('m.status.page.service')}</dt>
-                  <dd data-status-line={statusLine(state.s)}>{t(`m.status.page.${statusLine(state.s)}`)}</dd>
+                  <dd data-status-line={line}>{t(`m.status.page.${line ?? 'behind'}`)}</dd>
                 </div>
                 {when && (
                   <div>
@@ -59,6 +63,12 @@ export const Status: React.FC = () => {
                   </div>
                 )}
               </dl>
+              {/* The same space as between the list's rows, so it doesn't read as part of "Last run". */}
+              {line === 'paused' && (
+                <p data-status-paused="" style={{ marginTop: 32 }}>
+                  {t('m.status.page.pausedNote')}
+                </p>
+              )}
               <p>{t('m.status.page.checked')}</p>
             </>
           )}

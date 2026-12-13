@@ -21,6 +21,12 @@ export const errors = {
   // The network and the contracts.
   'app.err.chain.unreachable':
     'Could not reach the Midnight network or the sponsor. Nothing was sent. Try again in a few minutes.',
+  // Dating on Midnight paused now (chain/midnight-reach.ts): refused before anything is built.
+  'app.err.chain.midnightPaused':
+    'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
+  // Only the read relay says its upstream is down (chain/midnight-reach.ts): sending waits.
+  'app.err.chain.relayPaused':
+    'Sending to Midnight from this page is paused right now. Nothing was sent and nothing is lost; you can try again shortly.',
   'app.err.chain.contractNotFound': 'VeilCore’s contract was not found on the network. Nothing was sent.',
   'app.err.chain.demoNotFound': 'The demo contract was not found on the network.',
   'app.err.chain.claimsNotFound': 'The claims contract was not found on the network.',

@@ -19,6 +19,7 @@ import { SectionBand } from '../flow/FlowFrame';
 import { ProveWatch } from './ProveWatch';
 import { chainNotReady } from '../../veilcore/chain/config';
 import { useChainCall } from './useChainCall';
+import { DATING_PAUSED } from '../../veilcore/chain/paused';
 import { ChainStatusLine } from './ChainStatusLine';
 import { useT } from '../../i18n/app';
 import type { RecordKind } from '../../i18n/translate';
@@ -180,7 +181,8 @@ export const VerifierChallengePanel: React.FC<{
 const ByHand: React.FC<{ claim: ClaimedChainAnchor; record?: KeyedRecord }> = ({ claim, record }) => {
   const [challenge, setChallenge] = useState<string>();
   const [txId, setTxId] = useState('');
-  const call = useChainCall<{ accepted: boolean; reason: string; anchor?: boolean }>();
+  // Only reads Midnight (sends nothing): not held back when the fee service can't reach it.
+  const call = useChainCall<{ accepted: boolean; reason: string; anchor?: boolean }>({ paused: DATING_PAUSED });
   const tr = useT();
   const { t } = tr;
 

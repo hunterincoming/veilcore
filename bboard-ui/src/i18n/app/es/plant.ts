@@ -114,6 +114,9 @@ export const plant = {
   'app.plant.date.waiting': 'en espera: {what}',
   'app.plant.date.dated': 'fechado el {what}',
   'app.plant.date.inBatch': 'en espera: en un lote, falta su sello de fecha',
+  // Under the record's date while dating on Midnight is paused (chain/midnight-reach.ts).
+  'app.plant.date.midnightAway':
+    'El fechado en Midnight está en pausa en este momento. Su registro está guardado y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
   'app.plant.date.reportedNoDay': 'fechado, según el servidor de registros de VeilCore (sin indicar el día)',
   'app.plant.holdProof': 'Sello de fecha de la clave',
   'app.plant.hold.dated': 'fechada el {date}',

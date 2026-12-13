@@ -118,6 +118,9 @@ export const de: Strings = {
   'm.status.page.running': 'Läuft',
   'm.status.page.behind': 'Läuft und holt zu Midnight auf',
   'm.status.page.failing': 'Läuft, aber die letzten Stapel sind fehlgeschlagen',
+  'm.status.page.paused': 'Das Datieren auf Midnight ist gerade pausiert',
+  'm.status.page.pausedNote':
+    'Datensätze werden weiter gespeichert und es geht nichts verloren; ihre Daten werden nachgetragen, sobald das Datieren weiterläuft.',
   'm.status.page.lastRun': 'Letzter Lauf',
   'm.status.page.checked': 'Gerade eben geprüft, aus Ihrem Browser.',
   'm.status.page.help': 'Hilfe →',
@@ -129,6 +132,14 @@ export const de: Strings = {
     'Öffnen Sie diese Seite in Chrome oder Safari, damit Ihre Datensätze und Schlüssel auf Ihrem Telefon bleiben.',
   'notice.datingPaused':
     'Das Datieren auf Midnight ist wegen des Netzwerk-Upgrades von Midnight pausiert. Ihre Datensätze sind gespeichert und werden datiert, sobald es wieder läuft.',
+  // Dating on Midnight paused now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  'notice.midnightAway':
+    'Das Datieren auf Midnight ist gerade pausiert. Ihr Datensatz ist gespeichert und es geht nichts verloren; seine Daten werden nachgetragen, sobald das Datieren weiterläuft.',
+  'notice.midnightPaused':
+    'Das Datieren auf Midnight ist gerade pausiert, deshalb ist auch dies pausiert. Es wurde nichts gesendet und es geht nichts verloren; Sie können dies tun, sobald das Datieren weiterläuft.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'Das Senden an Midnight von dieser Seite ist gerade pausiert. Es wurde nichts gesendet und es geht nichts verloren; Sie können es in Kürze erneut versuchen.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Datensatz anlegen',
   'app.frame.section.send': 'Senden und empfangen',

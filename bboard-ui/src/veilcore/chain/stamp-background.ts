@@ -22,6 +22,7 @@ import {
   type StampRetryEntry,
 } from './key-stamp';
 import { DATING_PAUSED } from './paused';
+import { checkMidnightReach } from './midnight-reach';
 
 const held = new Map<string, number>();
 
@@ -65,8 +66,11 @@ export const stampRetryTick = async (): Promise<void> => {
   for (const id of Object.keys(stampRetries())) if (keysFor(id)?.anchor) clearStampRetry(id);
   const next = dueStamps()[0];
   if (!next) return;
+  // Dating on Midnight paused (midnight-reach.ts, asked at most once a minute across tabs):
+  // nothing is tried, so no record runs out of retries meanwhile; it goes on once it resumes.
   busy = true;
   try {
+    if ((await checkMidnightReach()) === 'unreachable') return;
     await stampKey(next);
   } catch (e) {
     noteStampFailure(next, stampErrorText(e), {
