@@ -69,15 +69,17 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   received one. For hemp licensees under ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and
   83 (combining), and Anexo V, arts. 8 and 9. All five languages. Not yet run on mainnet
   (docs/document-chain.md).
-- Argentine rules now say who they apply to. The lot ID hint, the "lot ID used twice" warning,
-  the transfer note, the combined and split lot help, the discard note and the lot sheet cited
-  the hemp license rules (Res. ARICCAME 69/2026) as if they bound anyone in Argentina, and the
-  Spanish often left out that they are for hemp. Each now opens with "for hemp licensees", and
-  says what applies to an association under REPROCANN: its production record (Res. MS 800/2021
-  art. 4 ter inc. h), a Carta de Porte through TAD to move material (Res. MS 1780/2025 Anexo IV),
-  and, where no rule exists (lot ID format, combining or splitting lots), that the feature is a
-  practical aid. The lot sheet's top section is now "Licensee or association". All five
-  languages. Which rules apply to whom, with sources: docs/argentina-rules.md.
+- Argentine rules now say who they apply to. The lot ID hint, the "lot ID used twice" warning, the
+  transfer note, the combined and split lot help, the discard note and the lot sheet cited the
+  hemp license rules (Res. ARICCAME 69/2026) as if they bound anyone in Argentina, and the Spanish
+  often left out that they are for hemp. Each now opens with "for hemp licensees", and says what
+  applies to an association under REPROCANN: its production record (Res. MS 800/2021 art. 4 ter
+  inc. h), a Carta de Porte through TAD to move plant material or products for its linked patients
+  (Res. MS 1780/2025 Anexo IV), and, where no rule exists (lot ID format, combining or splitting
+  lots), that the feature is a practical aid. The lot sheet's top section is now "Licensee or
+  association", and its lines for combined and split lots no longer cite an annex on their own.
+  The pack's rules line says the chromatography report is per lot, as the rule does (it said per
+  batch). All five languages. Which rules apply to whom, with sources: docs/argentina-rules.md.
 
 ## 11 Dec 2026: veilcore.org release `3911115`
 

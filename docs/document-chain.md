@@ -187,9 +187,9 @@ under other rules ([argentina-rules.md](argentina-rules.md)), and the app says w
   the document itself shows the lot ID. Nothing new is sealed: it is a document record about the
   lot, and shows in the lot's chain.
 - **For an association.** Res. MS 1780/2025 sets no lot ID format, so the hint says the shape is
-  only a practical choice for one. To move material, an association files a Carta de Porte through
-  TAD (Res. 1780/2025 Anexo IV), and the transfer note says so; it doesn't claim that form names
-  the lot.
+  only a practical choice for one. To move plant material or products for its linked patients, an
+  association files a Carta de Porte through TAD (Res. 1780/2025 Anexo IV), and the transfer note
+  says so; it doesn't claim that form names the lot.
 
 None of this is the movement record or a report to anyone. Transport guides (TAD) and plant
 health documents (DTV-e) stay in the State's systems, and what a licensee must keep up to date

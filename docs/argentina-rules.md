@@ -36,9 +36,10 @@ art. 4 ter, as incorporated by Res. MS 1780/2025:
 - **inc. g:** the Director Médico's six-monthly report on patients. Never VeilCore's.
 - **inc. h:** the Responsable Técnico's sworn cultivation plan: the production procedure, its
   movements and storage on the site, "detallando registro de producción".
-- **Anexo IV:** moving plant material or products for linked patients needs a Carta de Porte,
-  a sworn statement filed through TAD.
-- **Res. MS 376/2026 art. 17** delegates the powers over these entities to SEDRONAR.
+- **Anexo IV:** moving "material vegetal y/o productos a base de cannabis" for the association's
+  linked patients needs a Carta de Porte, a sworn statement filed through TAD.
+- **Res. MS 376/2026 art. 17** delegates the powers over these entities to the "Secretaría de
+  Políticas Integrales sobre Drogas de la Nación Argentina" (SEDRONAR), the name the article uses.
 
 Res. 1780/2025 sets **no** lot ID format, **no** procedure for combining or splitting lots, **no**
 lot sheet and **no** discard procedure. For an association, those VeilCore features are practical
@@ -55,8 +56,9 @@ Cultivares (RNC).
 ## Where they meet
 
 Under Anexo I art. 2 of Res. 69/2026, the hemp license is needed regardless of any authorization
-under Ley 27.350. So an association that also does national commercial hemp activity needs the
-hemp license for that part, and Res. 69/2026 binds it for that part only.
+under Ley 27.350, for "actividades productivas y comerciales de alcance nacional". So an
+association that also does national productive and commercial hemp activity needs the hemp
+license for that part, and Res. 69/2026 binds it for that part only.
 
 ## How the app says it
 
