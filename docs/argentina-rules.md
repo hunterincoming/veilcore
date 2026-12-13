@@ -39,7 +39,8 @@ art. 4 ter, as incorporated by Res. MS 1780/2025:
 - **Anexo IV:** moving "material vegetal y/o productos a base de cannabis" for the association's
   linked patients needs a Carta de Porte, a sworn statement filed through TAD.
 - **Res. MS 376/2026 art. 17** delegates the powers over these entities to the "Secretaría de
-  Políticas Integrales sobre Drogas de la Nación Argentina" (SEDRONAR), the name the article uses.
+  Políticas Integrales sobre Drogas de la Nación Argentina" (SEDRONAR): the article names it in
+  full; SEDRONAR is its usual acronym.
 
 Res. 1780/2025 sets **no** lot ID format, **no** procedure for combining or splitting lots, **no**
 lot sheet and **no** discard procedure. For an association, those VeilCore features are practical
