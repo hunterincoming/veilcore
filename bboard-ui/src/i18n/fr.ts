@@ -137,6 +137,9 @@ export const fr: Strings = {
     'La datation sur Midnight est en pause pour le moment. Votre enregistrement est sauvegardé et rien n’est perdu ; ses dates seront ajoutées à la reprise de la datation.',
   'notice.midnightPaused':
     'La datation sur Midnight est en pause pour le moment, donc cette action est en pause. Rien n’a été envoyé et rien n’est perdu ; vous pourrez le faire à la reprise de la datation.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'L’envoi vers Midnight depuis cette page est en pause pour le moment. Rien n’a été envoyé et rien n’est perdu ; vous pourrez réessayer sous peu.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Créer un enregistrement',
   'app.frame.section.send': 'Envoyer et recevoir',

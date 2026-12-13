@@ -22,7 +22,7 @@ describe('dating paused', () => {
     expect(src('./stamp-background.ts')).toMatch(/\|\| DATING_PAUSED\) return;/);
     expect(src('./stamp-background.ts')).toMatch(/if \(\(await checkMidnightReach\(\)\) === 'unreachable'\) return;/);
     expect(src('../../components/chain/useChainCall.ts')).toMatch(
-      /if \(paused\) \{\s*setError\(DATING_PAUSED \? t\('notice\.datingPaused'\) : MIDNIGHT_PAUSED_TEXT\);/,
+      /if \(paused\) \{\s*setError\(DATING_PAUSED \? t\('notice\.datingPaused'\) : pausedActionText\(feePaused\)\);/,
     );
     expect(src('../../components/chain/useChainCall.ts')).toMatch(/opts\.paused \?\? chainPaused/);
     expect(src('../../components/chain/useKeyStamp.ts')).toMatch(
@@ -41,7 +41,7 @@ describe('dating paused', () => {
   ])('%s disables its button and shows the notice', (file, flag) => {
     const s = src(file);
     expect(s).toMatch(
-      new RegExp(`<DatingPausedNotice on=\\{${flag.replace('.', '\\.')}\\}( kind=(\\{[^}]*\\}|"record"))? />`),
+      new RegExp(`<DatingPausedNotice on=\\{${flag.replace('.', '\\.')}\\}( kind="record")? fee=\\{[\\w.]+\\} />`),
     );
     if (!file.endsWith('LogFlow.tsx'))
       expect(s).toMatch(new RegExp(`disabled=\\{[^}]*\\|\\| ${flag.replace('.', '\\.')}\\}`));

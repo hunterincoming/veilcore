@@ -7,8 +7,8 @@
 import { useCallback, useState } from 'react';
 import { SponsorRefusal } from '../../veilcore/chain/sponsor-client';
 import { DATING_PAUSED } from '../../veilcore/chain/paused';
-import { MIDNIGHT_PAUSED_TEXT, checkMidnightReach } from '../../veilcore/chain/midnight-reach';
-import { useChainPaused } from './useMidnightReach';
+import { checkMidnightReach, pausedActionText } from '../../veilcore/chain/midnight-reach';
+import { useChainPaused, useFeeServicePaused } from './useMidnightReach';
 import { useI18n } from '../../i18n';
 import { heldBy, usePendingAbout, usePendingCalls } from './usePendingCalls';
 
@@ -32,6 +32,8 @@ export const useChainCall = <T>(
       } = {},
 ) => {
   const chainPaused = useChainPaused();
+  // Whose word paused it: the fee service (dating is paused), or the read relay alone (sending is).
+  const feePaused = useFeeServicePaused();
   const paused = typeof opts === 'boolean' ? opts : (opts.paused ?? chainPaused);
   const about = typeof opts === 'boolean' ? undefined : opts.about;
   const holdOnError = typeof opts === 'boolean' || opts.holdOnError !== false;
@@ -49,7 +51,7 @@ export const useChainCall = <T>(
       // Still waiting on Midnight for the last one: nothing is sent, and its words stay.
       if (held) return undefined;
       if (paused) {
-        setError(DATING_PAUSED ? t('notice.datingPaused') : MIDNIGHT_PAUSED_TEXT);
+        setError(DATING_PAUSED ? t('notice.datingPaused') : pausedActionText(feePaused));
         return undefined;
       }
       setBusy(true);
@@ -75,9 +77,9 @@ export const useChainCall = <T>(
         setProgress(undefined);
       }
     },
-    [paused, t, held],
+    [paused, t, held, feePaused],
   );
 
   /** `busy`: running, or held; `running`: a call is going now (its progress line shows). */
-  return { busy: busy || held, running: busy, held, pending, about, progress, error, result, run, paused };
+  return { busy: busy || held, running: busy, held, pending, about, progress, error, result, run, paused, feePaused };
 };

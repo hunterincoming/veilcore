@@ -64,7 +64,7 @@ import { seen } from './DocumentParts';
 import { DetailsFold } from '../DetailsFold';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { DatingPausedNotice } from '../DatingPausedNotice';
-import { useChainPaused } from '../chain/useMidnightReach';
+import { useChainPaused, useFeeServicePaused } from '../chain/useMidnightReach';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
 import { usePendingAbout } from '../chain/usePendingCalls';
 import { claimRawWords } from './ProveNumber';
@@ -137,6 +137,7 @@ export const TwoRecordPanel: React.FC<{
   const tr = useT();
   // Dating on Midnight paused (by the build or now): nothing is sent, and the notice says why.
   const chainPaused = useChainPaused();
+  const feePaused = useFeeServicePaused();
   const { t } = tr;
   const schema = record.fieldSet?.schema ?? '';
   const candidates = pairCandidates(record, all, (r) => isKeptOnDeviceOnly(r) || r.copy === true);
@@ -360,7 +361,7 @@ export const TwoRecordPanel: React.FC<{
         </Typography>
         <DisclosureReceipt circuits={[kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged']} />
       </DetailsFold>
-      <DatingPausedNotice on={chainPaused} />
+      <DatingPausedNotice on={chainPaused} fee={feePaused} />
       {!ready && (
         <Alert severity="info" variant="outlined" data-two-unpaid="">
           {t('app.tworec.unpaid')}

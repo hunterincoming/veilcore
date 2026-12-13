@@ -137,6 +137,9 @@ export const de: Strings = {
     'Das Datieren auf Midnight ist gerade pausiert. Ihr Datensatz ist gespeichert und es geht nichts verloren; seine Daten werden nachgetragen, sobald das Datieren weiterläuft.',
   'notice.midnightPaused':
     'Das Datieren auf Midnight ist gerade pausiert, deshalb ist auch dies pausiert. Es wurde nichts gesendet und es geht nichts verloren; Sie können dies tun, sobald das Datieren weiterläuft.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'Das Senden an Midnight von dieser Seite ist gerade pausiert. Es wurde nichts gesendet und es geht nichts verloren; Sie können es in Kürze erneut versuchen.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Datensatz anlegen',
   'app.frame.section.send': 'Senden und empfangen',

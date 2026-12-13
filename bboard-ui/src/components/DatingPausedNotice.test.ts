@@ -80,7 +80,13 @@ describe('the notice while dating on Midnight is paused', () => {
   const budget = JSON.parse(readFileSync(new URL('../../complexity-budget.json', import.meta.url), 'utf8')) as {
     jargon: { terms: Record<string, string[]> };
   };
-  const KEYS = ['notice.midnightAway', 'notice.midnightPaused', 'm.status.page.paused', 'm.status.page.pausedNote'];
+  const KEYS = [
+    'notice.midnightAway',
+    'notice.midnightPaused',
+    'notice.relayPaused',
+    'm.status.page.paused',
+    'm.status.page.pausedNote',
+  ];
 
   it('says, for a record just saved, that nothing is lost; for an action, that nothing was sent', async () => {
     expect(pausedNoticeKey('record', false)).toBe('notice.midnightAway');
@@ -94,6 +100,46 @@ describe('the notice while dating on Midnight is paused', () => {
       'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
     );
     expect(await render(false, 'record')).toBe('');
+  });
+
+  it('picks the notice from the two readings: dating paused only on the fee service’s word', () => {
+    // [kind, fee service paused, the words]: the relay alone (fee service ok or unknown) never
+    // says dating is paused, on the sealed screen ('record') or any action screen ('action').
+    const cases: ['record' | 'action', boolean, string][] = [
+      ['record', true, 'notice.midnightAway'],
+      ['action', true, 'notice.midnightPaused'],
+      ['record', false, 'notice.relayPaused'],
+      ['action', false, 'notice.relayPaused'],
+    ];
+    for (const [kind, fee, key] of cases) expect(pausedNoticeKey(kind, false, fee), `${kind} ${fee}`).toBe(key);
+    // The build's pause keeps its own words either way.
+    expect(pausedNoticeKey('record', true, false)).toBe('notice.datingPaused');
+    expect(en['notice.relayPaused']).toBe(
+      'Sending to Midnight from this page is paused right now. Nothing was sent and nothing is lost; you can try again shortly.',
+    );
+  });
+
+  it('renders the relay-only words, marked as such', async () => {
+    const { renderToStaticMarkup: r } = await import('react-dom/server');
+    const { LanguageProvider } = await import('../i18n');
+    vi.stubGlobal('window', {
+      localStorage: { getItem: () => null, setItem: () => undefined },
+      location: { search: '' },
+    });
+    try {
+      const html = r(
+        React.createElement(
+          LanguageProvider,
+          null,
+          React.createElement(DatingPausedNotice, { on: true, kind: 'record', fee: false }),
+        ),
+      );
+      expect(html).toContain('data-dating-paused="relay"');
+      expect(html).toContain('Sending to Midnight from this page is paused right now.');
+      expect(html).not.toContain('Dating on Midnight');
+    } finally {
+      vi.stubGlobal('window', undefined);
+    }
   });
 
   it.each(['en', 'de', 'es', 'fr', 'ja'])(

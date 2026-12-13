@@ -18,7 +18,7 @@ import {
 } from '../../veilcore/chain/key-stamp';
 import { holdStamp } from '../../veilcore/chain/stamp-background';
 import { checkMidnightReach } from '../../veilcore/chain/midnight-reach';
-import { useChainPaused } from './useMidnightReach';
+import { useChainPaused, useFeeServicePaused } from './useMidnightReach';
 import { useOfflineState } from '../../offline/register';
 import { heldBy, usePendingCalls } from './usePendingCalls';
 
@@ -42,6 +42,8 @@ export type KeyStampState = {
    * (useChainPaused): nothing is tried, no try is spent; the screen says why.
    */
   readonly paused: boolean;
+  /** The fee service itself says dating is paused; false while paused: the read relay alone. */
+  readonly feePaused: boolean;
   /**
    * The last stamp's sending couldn't be confirmed and it may still land (pending-calls.ts):
    * nothing is tried until Midnight says it can't, or that it landed.
@@ -62,6 +64,7 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
   const running = useRef(false);
   const pending = usePendingCalls();
   const paused = useChainPaused();
+  const feePaused = useFeeServicePaused();
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
 
@@ -151,6 +154,7 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
     run,
     tryNow,
     paused,
+    feePaused,
     held,
   };
 };

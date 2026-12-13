@@ -47,14 +47,27 @@ export type MidnightReach = 'ok' | 'unreachable' | 'unknown';
 export const MIDNIGHT_PAUSED_TEXT =
   'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.';
 
-/** An error's words are the paused refusal (with or without its name in front). */
-export const isMidnightPaused = (error: string): boolean =>
-  error.trim().replace(/^(Error|MidnightPausedError):\s*/, '') === MIDNIGHT_PAUSED_TEXT;
+/**
+ * The English words for an action that waits when only the read relay says its upstream is down:
+ * the fee service may still be dating, so this never says dating is paused
+ * (app.err.chain.relayPaused, notice.relayPaused).
+ */
+export const RELAY_PAUSED_TEXT =
+  'Sending to Midnight from this page is paused right now. Nothing was sent and nothing is lost; you can try again shortly.';
 
-/** Refused before anything is built: dating on Midnight is paused. Nothing was sent. */
+/** Which words an action that waits uses: dating paused (the fee service's word), or only sending. */
+export const pausedActionText = (feePaused: boolean): string => (feePaused ? MIDNIGHT_PAUSED_TEXT : RELAY_PAUSED_TEXT);
+
+/** An error's words are a paused refusal, either one (with or without its name in front). */
+export const isMidnightPaused = (error: string): boolean => {
+  const e = error.trim().replace(/^(Error|MidnightPausedError):\s*/, '');
+  return e === MIDNIGHT_PAUSED_TEXT || e === RELAY_PAUSED_TEXT;
+};
+
+/** Refused before anything is built: dating on Midnight, or sending to it, is paused. Nothing was sent. */
 export class MidnightPausedError extends Error {
-  constructor() {
-    super(MIDNIGHT_PAUSED_TEXT);
+  constructor(feePaused = true) {
+    super(pausedActionText(feePaused));
     this.name = 'MidnightPausedError';
   }
 }

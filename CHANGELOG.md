@@ -21,7 +21,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   Midnight is paused right now". The record page and the screen after sealing say the record is
   saved, nothing is lost, and its dates are added when dating resumes; the record's page still
   shows whatever dates it actually has. Proving a number, the key date stamp, pairing, claims and
-  licences say they are paused too, and send nothing; the background date stamp waits without
+  licences say they are paused too, and send nothing (when only the read relay's upstream is
+  down and the fee service is still dating, they say instead "Sending to Midnight from this page
+  is paused right now", never that dating is paused); the background date stamp waits without
   using a try; the status page says it is paused, not that batches failed. The site learns this
   only from a definite answer: the fee service's public status (no progress from Midnight for 30
   minutes) or the read relay's `/alerts`; the record page and the status page follow the fee

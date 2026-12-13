@@ -450,54 +450,76 @@ test.describe('revoking on the real license page: the public check page follows 
     expectNoErrors([...a.errors, ...b.errors]);
   });
 
-  // Dating on Midnight paused (bboard-ui/src/veilcore/chain/midnight-reach.ts): the fee service
-  // says it has applied nothing from Midnight for half an hour. A licence action sends nothing and
-  // says so calmly, in an info box, not in red; the licence is untouched.
-  test('dating on Midnight paused: "Revoke on chain" sends nothing and says so calmly', async ({ browser }) => {
-    test.setTimeout(300_000);
-    const { state, vault, licensee } = await setUp(browser);
-    await licensee.close();
-    const a = await licensorDevice(browser, state, vault, 'ACTIVE');
-    let revokes = 0;
-    await a.page.exposeFunction('__countRevoke', () => void revokes++);
-    await a.page.addInitScript(() => {
-      const chain = (window as unknown as { __veilcoreE2EChain: { revoke: () => unknown } }).__veilcoreE2EChain;
-      const revoke = chain.revoke;
-      chain.revoke = () => {
-        void (window as unknown as { __countRevoke: () => void }).__countRevoke();
-        return revoke();
-      };
+  // Paused (bboard-ui/src/veilcore/chain/midnight-reach.ts), by the fee service's word (it has
+  // applied nothing from Midnight for half an hour: dating is paused) or by the read relay's alone
+  // (its upstream down while the fee service is in step: only sending from this page is paused;
+  // the e2e build reads no relay, so its word is the reading the site's tabs share). A licence
+  // action sends nothing and says so calmly, in an info box, not in red; the licence is untouched.
+  for (const by of ['fee', 'relay'] as const)
+    test(`paused by the ${by === 'fee' ? 'fee service' : 'relay alone'}: "Revoke on chain" sends nothing and says so calmly`, async ({
+      browser,
+    }) => {
+      test.setTimeout(300_000);
+      const { state, vault, licensee } = await setUp(browser);
+      await licensee.close();
+      const a = await licensorDevice(browser, state, vault, 'ACTIVE');
+      let revokes = 0;
+      await a.page.exposeFunction('__countRevoke', () => void revokes++);
+      await a.page.addInitScript((relayOnly) => {
+        const chain = (window as unknown as { __veilcoreE2EChain: { revoke: () => unknown } }).__veilcoreE2EChain;
+        const revoke = chain.revoke;
+        chain.revoke = () => {
+          void (window as unknown as { __countRevoke: () => void }).__countRevoke();
+          return revoke();
+        };
+        if (relayOnly) {
+          const now = Date.now();
+          localStorage.setItem(
+            'veilcore.midnight-reach.v1',
+            JSON.stringify({
+              at: now,
+              sponsor: { reach: 'ok', definiteAt: now },
+              relay: { reach: 'unreachable', definiteAt: now },
+            }),
+          );
+        }
+      }, by === 'relay');
+      await a.page.route('http://sponsor.e2e.invalid/**', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify(
+            by === 'fee' ? { synced: false, accepting: false, syncStalled: true } : { synced: true, accepting: true },
+          ),
+        }),
+      );
+      // At 390 px, the phone width the outage screenshots use (this file's other tests use 360).
+      await a.page.setViewportSize({ width: 390, height: 844 });
+      await a.page.goto(`/license/${LICENSE}`);
+      await expect(a.page.locator('[data-license-live]')).toBeVisible({ timeout: 90_000 });
+      await a.page.getByRole('button', { name: 'Revoke on chain' }).click();
+      await a.page.locator('[data-confirm-inline] input').fill('Ending the deal');
+      await a.page.locator('[data-confirm-inline] button').first().click();
+      const said = a.page.locator('[data-error]');
+      await expect(said).toContainText(
+        by === 'fee'
+          ? 'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.'
+          : 'Sending to Midnight from this page is paused right now. Nothing was sent and nothing is lost; you can try again shortly.',
+      );
+      if (by === 'relay') await expect(said).not.toContainText('Dating on Midnight');
+      await expect(said).toHaveClass(/MuiAlert-colorInfo/);
+      await expect(a.page.locator('[data-license-gone=""]')).toHaveCount(0);
+      expect(revokes).toBe(0);
+      expect(await a.page.locator('body').innerText()).not.toMatch(
+        /can.t be reached|Received status code|Failed to fetch/,
+      );
+      await said.scrollIntoViewIfNeeded();
+      const name = by === 'fee' ? 'paused' : 'relay-paused';
+      await a.page.screenshot({ path: test.info().outputPath(`${name}-licence-revoke-en.png`), fullPage: true });
+      expect(await a.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      if (SHOTS) await a.page.screenshot({ path: join(SHOTS, `${name}-licence-revoke-en.png`), fullPage: true });
+      if (SHOTS) await said.screenshot({ path: join(SHOTS, `${name}-licence-revoke-en-message.png`) });
+      expectNoErrors(a.errors);
     });
-    await a.page.route('http://sponsor.e2e.invalid/**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ synced: false, accepting: false, syncStalled: true }),
-      }),
-    );
-    // At 390 px, the phone width the outage screenshots use (this file's other tests use 360).
-    await a.page.setViewportSize({ width: 390, height: 844 });
-    await a.page.goto(`/license/${LICENSE}`);
-    await expect(a.page.locator('[data-license-live]')).toBeVisible({ timeout: 90_000 });
-    await a.page.getByRole('button', { name: 'Revoke on chain' }).click();
-    await a.page.locator('[data-confirm-inline] input').fill('Ending the deal');
-    await a.page.locator('[data-confirm-inline] button').first().click();
-    const said = a.page.locator('[data-error]');
-    await expect(said).toContainText(
-      'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
-    );
-    await expect(said).toHaveClass(/MuiAlert-colorInfo/);
-    await expect(a.page.locator('[data-license-gone=""]')).toHaveCount(0);
-    expect(revokes).toBe(0);
-    expect(await a.page.locator('body').innerText()).not.toMatch(
-      /can.t be reached|Received status code|Failed to fetch/,
-    );
-    await said.scrollIntoViewIfNeeded();
-    await a.page.screenshot({ path: test.info().outputPath('paused-licence-revoke-en.png'), fullPage: true });
-    expect(await a.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    if (SHOTS) await a.page.screenshot({ path: join(SHOTS, 'revoke-paused.png'), fullPage: true });
-    if (SHOTS) await said.screenshot({ path: join(SHOTS, 'revoke-paused-message.png') });
-    expectNoErrors(a.errors);
-  });
 });

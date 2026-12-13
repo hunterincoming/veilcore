@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   MIDNIGHT_PAUSED_TEXT,
   MidnightPausedError,
+  RELAY_PAUSED_TEXT,
+  pausedActionText,
   REACH_SHARED_KEY,
   __resetMidnightReachForTests,
   askRelay,
@@ -328,5 +330,39 @@ describe('a saved reading that can’t be trusted', () => {
       }),
     ).toBe('unreachable');
     expect(feeServiceReach()).toBe('ok');
+  });
+});
+
+describe('whose word paused it picks the words of a refusal', () => {
+  it('the fee service: dating is paused; the relay alone: only sending is', () => {
+    expect(pausedActionText(true)).toBe(MIDNIGHT_PAUSED_TEXT);
+    expect(pausedActionText(false)).toBe(RELAY_PAUSED_TEXT);
+    expect(new MidnightPausedError(false).message).toBe(RELAY_PAUSED_TEXT);
+    expect(isMidnightPaused(`MidnightPausedError: ${RELAY_PAUSED_TEXT}`)).toBe(true);
+    expect(() => assertNotPaused(false, 'unreachable', 'ok')).toThrow(RELAY_PAUSED_TEXT);
+    expect(() => assertNotPaused(false, 'unreachable', 'unknown')).toThrow(RELAY_PAUSED_TEXT);
+    expect(() => assertNotPaused(false, 'unreachable', 'unreachable')).toThrow(MIDNIGHT_PAUSED_TEXT);
+    expect(enErrors['app.err.chain.relayPaused']).toBe(RELAY_PAUSED_TEXT);
+  });
+
+  it('from the two readings: relay down with the fee service ok or silent, or the fee service stalled', async () => {
+    const relayDown = (url: string) => url.endsWith('/alerts');
+    for (const [sponsorBody, fee] of [
+      [{ synced: true }, 'ok'],
+      [{ synced: false }, 'unknown'],
+      [{ synced: false, syncStalled: true }, 'unreachable'],
+    ] as const) {
+      __resetMidnightReachForTests();
+      const f = ((url: string) =>
+        relayDown(url)
+          ? answer(503, { ok: false, problems: ['upstream-stale'] })
+          : answer(200, sponsorBody)) as unknown as typeof fetch;
+      await checkMidnightReach({
+        deps: { sponsor: 'https://s.example', relayAlerts: 'https://r.example/alerts', now: () => 1, fetch: f },
+      });
+      expect(midnightReach()).toBe('unreachable');
+      expect(feeServiceReach(), JSON.stringify(sponsorBody)).toBe(fee);
+      expect(() => assertNotPaused()).toThrow(fee === 'unreachable' ? MIDNIGHT_PAUSED_TEXT : RELAY_PAUSED_TEXT);
+    }
   });
 });

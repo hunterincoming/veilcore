@@ -13,7 +13,7 @@ import {
   errorDetail,
   isMidnightPaused,
 } from './log-flow-state';
-import { MIDNIGHT_PAUSED_TEXT } from '../../veilcore/chain/midnight-reach';
+import { MIDNIGHT_PAUSED_TEXT, RELAY_PAUSED_TEXT } from '../../veilcore/chain/midnight-reach';
 
 const mem = new Map<string, string>();
 (globalThis as unknown as { localStorage: Partial<Storage> }).localStorage = {
@@ -196,6 +196,12 @@ describe('any other failed network call (chainProblem)', () => {
     expect(stampProblem(MIDNIGHT_PAUSED_TEXT)).toEqual({ text: MIDNIGHT_PAUSED_TEXT, retry: false });
     expect(isMidnightPaused(MIDNIGHT_PAUSED_TEXT)).toBe(true);
     expect(isMidnightPaused('Failed to fetch')).toBe(false);
+    // The relay alone: only sending is paused, said in its own words.
+    expect(chainProblem(`MidnightPausedError: ${RELAY_PAUSED_TEXT}`)).toEqual({
+      text: RELAY_PAUSED_TEXT,
+      retry: false,
+    });
+    expect(stampProblem(RELAY_PAUSED_TEXT)).toEqual({ text: RELAY_PAUSED_TEXT, retry: false });
   });
 
   it('never names the fee service, even in its own reasons', () => {

@@ -99,7 +99,7 @@ export const ProveOwnershipPanel: React.FC<{ recordId: string; initialChallenge?
               fullWidth
             />
             <DisclosureReceipt circuits={['proveOwnership']} />
-            <DatingPausedNotice on={call.paused} />
+            <DatingPausedNotice on={call.paused} fee={call.feePaused} />
             <Button
               variant="contained"
               disabled={!valid || call.busy || call.paused}

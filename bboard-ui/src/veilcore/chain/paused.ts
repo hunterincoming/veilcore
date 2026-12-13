@@ -5,7 +5,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { DATING_PAUSED } from '../../config/network';
-import { MidnightPausedError, midnightReach, type MidnightReach } from './midnight-reach';
+import { MidnightPausedError, feeServiceReach, midnightReach, type MidnightReach } from './midnight-reach';
 
 export { DATING_PAUSED };
 
@@ -21,7 +21,12 @@ export class DatingPausedError extends Error {
 }
 
 /** Refuse a call while dating on Midnight is paused, by the build or now. Nothing was built or sent. */
-export const assertNotPaused = (paused: boolean = DATING_PAUSED, reach: MidnightReach = midnightReach()): void => {
+export const assertNotPaused = (
+  paused: boolean = DATING_PAUSED,
+  reach: MidnightReach = midnightReach(),
+  fee: MidnightReach = feeServiceReach(),
+): void => {
   if (paused) throw new DatingPausedError();
-  if (reach === 'unreachable') throw new MidnightPausedError();
+  // Its words say dating is paused only on the fee service's own word; the relay alone, sending.
+  if (reach === 'unreachable') throw new MidnightPausedError(fee === 'unreachable');
 };

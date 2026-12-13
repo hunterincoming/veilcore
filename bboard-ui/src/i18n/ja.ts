@@ -144,6 +144,9 @@ export const ja: Strings = {
     'Midnightでの日付付けは現在一時停止しています。記録は保存されており、何も失われません。日付付けが再開しだい、日付が追加されます。',
   'notice.midnightPaused':
     'Midnightでの日付付けは現在一時停止しているため、この操作も一時停止しています。何も送信されておらず、何も失われません。日付付けが再開しだい行えます。',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'このページからMidnightへの送信は現在一時停止しています。何も送信されておらず、何も失われません。まもなく再試行できます。',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': '記録を作る',
   'app.frame.section.send': '送付と受け取り',

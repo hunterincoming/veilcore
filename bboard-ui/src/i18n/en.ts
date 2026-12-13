@@ -142,6 +142,9 @@ export const en = {
     'Dating on Midnight is paused right now. Your record is saved and nothing is lost; its dates are added when dating resumes.',
   'notice.midnightPaused':
     'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'Sending to Midnight from this page is paused right now. Nothing was sent and nothing is lost; you can try again shortly.',
   // The record app's frame (components/flow/FlowFrame.tsx) and the browser tab's title for
   // each page (App.tsx). Here, with the public pages' text, because they load with the first
   // file; the rest of the app's text is in app/.

@@ -21,6 +21,9 @@ export const errors = {
   // Dating on Midnight paused now (chain/midnight-reach.ts): refused before anything is built.
   'app.err.chain.midnightPaused':
     'La datation sur Midnight est en pause pour le moment, donc cette action est en pause. Rien n’a été envoyé et rien n’est perdu ; vous pourrez le faire à la reprise de la datation.',
+  // Only the read relay says its upstream is down (chain/midnight-reach.ts): sending waits.
+  'app.err.chain.relayPaused':
+    'L’envoi vers Midnight depuis cette page est en pause pour le moment. Rien n’a été envoyé et rien n’est perdu ; vous pourrez réessayer sous peu.',
   'app.err.chain.contractNotFound': 'Le smart contract de VeilCore est introuvable sur le réseau. Rien n’a été envoyé.',
   'app.err.chain.demoNotFound': 'Le smart contract de démonstration est introuvable sur le réseau.',
   'app.err.chain.claimsNotFound': 'Le contrat des preuves est introuvable sur le réseau.',

@@ -65,7 +65,7 @@ import type { Translator } from '../../i18n/translate';
 import { schemaWords, slotWords } from './NumbersFields';
 import { keyShort } from '../../veilcore/lab-key-text';
 import { DatingPausedNotice } from '../DatingPausedNotice';
-import { useChainPaused } from '../chain/useMidnightReach';
+import { useChainPaused, useFeeServicePaused } from '../chain/useMidnightReach';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { DetailsFold } from '../DetailsFold';
 import { keptError, PendingCallNotice, shownError } from '../chain/PendingCallNotice';
@@ -224,6 +224,7 @@ export const ProveNumber: React.FC<{
   const tr = useT();
   // Dating on Midnight paused (by the build or now): nothing is sent, and the notice says why.
   const chainPaused = useChainPaused();
+  const feePaused = useFeeServicePaused();
   const { t } = tr;
   const held = record.fieldSet;
   const schema = held ? SCHEMAS[held.schema] : undefined;
@@ -637,7 +638,7 @@ export const ProveNumber: React.FC<{
             </Typography>
             <DisclosureReceipt circuits={[how === 'exactly' ? 'proveValue' : 'proveRange']} />
           </DetailsFold>
-          <DatingPausedNotice on={chainPaused} />
+          <DatingPausedNotice on={chainPaused} fee={feePaused} />
           <Box>
             <Button
               variant="contained"

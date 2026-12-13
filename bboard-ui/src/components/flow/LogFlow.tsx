@@ -69,7 +69,7 @@ import { localStamp } from '../../veilcore/time';
 import { forgetKeys, keysFor, storageKeeps, useRecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN, chainNotReady } from '../../veilcore/chain/config';
 import { useKeyStamp } from '../chain/useKeyStamp';
-import { useFeeServicePaused, useMidnightReach } from '../chain/useMidnightReach';
+import { useMidnightReach } from '../chain/useMidnightReach';
 import { SupportDetails } from '../SupportDetails';
 import { nextBatchWords, useAnchorCadence } from './dating-words';
 import { Step2PairDna } from '../wizard/Step2PairDna';
@@ -1170,7 +1170,6 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
   const datedOn = t('app.copy.datedOn');
   // The stamp, tried again by itself when it doesn't go through (veilcore/chain/key-stamp.ts).
   const stamp = useKeyStamp(recordId, { auto: true });
-  const feePaused = useFeeServicePaused();
   // How often a batch is dated, when the fee service says (dating-words.ts).
   const cadence = useAnchorCadence();
   // Round 6: when the date stamp lands, this screen is redrawn as "Sealed" and the heading
@@ -1198,8 +1197,8 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
       <Stack spacing={2.5}>
         <DoneTitle step={step} title={t('app.log.sealed')} />
         {/* The record's words only on the fee service's own word (it dates the record); paused
-            by the relay alone, only the stamp this browser would send waits. */}
-        <DatingPausedNotice on={stamp.paused} kind={feePaused ? 'record' : 'action'} />
+            by the relay alone, only sending from this page waits, and the notice says just that. */}
+        <DatingPausedNotice on={stamp.paused} kind="record" fee={stamp.feePaused} />
         <Typography variant="body1" color="text.secondary">
           {t('app.log.publicStampLater', { datedOn })}
         </Typography>

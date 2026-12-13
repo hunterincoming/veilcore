@@ -22,6 +22,9 @@ export const errors = {
   // Dating on Midnight paused now (chain/midnight-reach.ts): refused before anything is built.
   'app.err.chain.midnightPaused':
     'El fechado en Midnight está en pausa en este momento, así que esto también. No se envió nada y no se pierde nada; podrá hacerlo cuando se reanude el fechado.',
+  // Only the read relay says its upstream is down (chain/midnight-reach.ts): sending waits.
+  'app.err.chain.relayPaused':
+    'El envío a Midnight desde esta página está en pausa en este momento. No se envió nada y no se pierde nada; podrá volver a intentarlo en breve.',
   'app.err.chain.contractNotFound': 'No se encontró el contrato de VeilCore en la red. No se envió nada.',
   'app.err.chain.demoNotFound': 'No se encontró el contrato de demostración en la red.',
   'app.err.chain.claimsNotFound': 'No se encontró el contrato de afirmaciones en la red.',

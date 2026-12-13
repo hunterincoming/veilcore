@@ -47,6 +47,8 @@ const WORDS = {
       'Dating on Midnight is paused right now. Your record is saved and nothing is lost; its dates are added when dating resumes.',
     action:
       'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
+    relay:
+      'Sending to Midnight from this page is paused right now. Nothing was sent and nothing is lost; you can try again shortly.',
     statusLine: 'Dating on Midnight is paused right now',
     statusNote: 'Records are still saved and nothing is lost; their dates are added when dating resumes.',
     name: 'Plant or line name',
@@ -60,6 +62,8 @@ const WORDS = {
       'El fechado en Midnight está en pausa en este momento. Su registro está guardado y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
     action:
       'El fechado en Midnight está en pausa en este momento, así que esto también. No se envió nada y no se pierde nada; podrá hacerlo cuando se reanude el fechado.',
+    relay:
+      'El envío a Midnight desde esta página está en pausa en este momento. No se envió nada y no se pierde nada; podrá volver a intentarlo en breve.',
     statusLine: 'El fechado en Midnight está en pausa en este momento',
     statusNote:
       'Los registros se siguen guardando y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
@@ -70,6 +74,32 @@ const WORDS = {
     go: 'Siguiente',
   },
 } as const;
+
+/**
+ * Whose word paused it. 'fee': the fee service says it is stalled. 'relay': only the read relay
+ * says its upstream is down, and the fee service is in step. The e2e build reads Preview's public
+ * indexer, not a relay, so the relay's word is the one this site's tabs share
+ * (veilcore/chain/midnight-reach.ts REACH_SHARED_KEY), as another tab would have left it.
+ */
+type By = 'fee' | 'relay';
+const pausedBy = async (page: Page, by: By, onSponsor?: (path: string) => void) => {
+  await page.route(SPONSOR, (route) => {
+    onSponsor?.(new URL(route.request().url()).pathname);
+    return by === 'fee' ? sponsorStalled(route) : json(route, 200, { synced: true, syncStalled: false });
+  });
+  if (by === 'relay')
+    await page.addInitScript(() => {
+      const now = Date.now();
+      localStorage.setItem(
+        'veilcore.midnight-reach.v1',
+        JSON.stringify({
+          at: now,
+          sponsor: { reach: 'ok', definiteAt: now },
+          relay: { reach: 'unreachable', definiteAt: now },
+        }),
+      );
+    });
+};
 
 const inLanguage = (page: Page, lang: string) =>
   page.addInitScript((l) => localStorage.setItem('veilcore.lang', l), lang);
@@ -92,23 +122,37 @@ const shot = async (page: Page, name: string) => {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png`, fullPage: true });
 };
 
-for (const lang of ['en', 'es'] as const) {
+for (const [lang, by] of [
+  ['en', 'fee'],
+  ['es', 'fee'],
+  ['en', 'relay'],
+  ['es', 'relay'],
+] as const) {
   const w = WORDS[lang];
+  const tag = by === 'fee' ? 'paused' : 'relay-paused';
 
-  test.describe(`dating on Midnight paused (${lang})`, () => {
-    test('the status page says dating on Midnight is paused, and that nothing is lost', async ({ page }) => {
+  test.describe(`${by === 'fee' ? 'dating on Midnight paused' : 'the relay alone paused'} (${lang})`, () => {
+    test('the status page follows the fee service: paused only on its word, and nothing is lost', async ({ page }) => {
       const errors = watch(page);
       await inLanguage(page, lang);
       await isolate(page);
-      await page.route(SPONSOR, sponsorStalled);
+      await pausedBy(page, by);
       await page.goto('/status');
+      if (by === 'relay') {
+        // The fee service is in step and still dating: /status says so, not "paused".
+        await expect(page.locator('[data-status-line]')).toHaveAttribute('data-status-line', 'running');
+        await expect(page.locator('[data-status-paused]')).toHaveCount(0);
+        await shot(page, `${tag}-status-${lang}`);
+        expectNoErrors(errors);
+        return;
+      }
       await expect(page.locator('[data-status-line]')).toHaveAttribute('data-status-line', 'paused');
       await expect(page.locator('[data-status-line]')).toHaveText(w.statusLine);
       await expect(page.locator('[data-status-paused]')).toHaveText(w.statusNote);
       // Never "the last batches failed": they wait for Midnight, they didn't fail.
       await expect(page.locator('body')).not.toContainText(/last batches failed|últimos lotes fallaron/);
       await noRawError(page);
-      await shot(page, `paused-status-${lang}`);
+      await shot(page, `${tag}-status-${lang}`);
       expectNoErrors(errors);
     });
 
@@ -129,25 +173,23 @@ for (const lang of ['en', 'es'] as const) {
         return relayDown(route);
       });
       const toSponsor: string[] = [];
-      await page.route(SPONSOR, (route) => {
-        toSponsor.push(new URL(route.request().url()).pathname);
-        return sponsorStalled(route);
-      });
+      await pausedBy(page, by, (path) => toSponsor.push(path));
       await page.goto('/new');
       await startPlant(page);
       await page.getByLabel(w.name).fill(`Out of reach (practice) ${Date.now()}`);
       await page.getByRole('textbox', { name: w.bredBy }).fill('E2E');
       await page.getByRole('button', { name: w.next }).click();
       await page.getByRole('button', { name: w.seal }).click();
-      const notice = page.locator('[data-dating-paused="midnight"]');
-      await expect(notice).toHaveText(w.record);
+      // The fee service's word: the record's words. The relay alone: only sending waits.
+      const notice = page.locator(`[data-dating-paused="${by === 'fee' ? 'midnight' : 'relay'}"]`);
+      await expect(notice).toHaveText(by === 'fee' ? w.record : w.relay);
       await expect(page.getByRole('button', { name: w.go, exact: true })).toBeEnabled();
       await expect(page.locator('[data-error]')).toHaveCount(0);
       // Only the fee service's public status was read: no date stamp was tried.
       expect(toSponsor.every((p) => p === '/sponsor/status')).toBe(true);
       expect(toMidnight).toEqual([]);
       await noRawError(page);
-      await shot(page, `paused-sealed-${lang}`);
+      await shot(page, `${tag}-sealed-${lang}`);
       expectNoErrors(errors);
     });
 
@@ -161,15 +203,22 @@ for (const lang of ['en', 'es'] as const) {
       await rec.hold(page);
       await isolate(page, rec.handlers);
       await page.route(INDEXER, relayDown);
-      await page.route(SPONSOR, sponsorStalled);
+      await pausedBy(page, by);
       await page.goto(`/record/${rec.id}`);
       const row = page.locator('[data-status-row="Record dated"]');
-      await expect(row).toContainText(w.record);
+      if (by === 'fee') await expect(row).toContainText(w.record);
+      else {
+        // The fee service still dates the record: its date row says nothing about a pause.
+        await expect(row).toBeVisible();
+        await page.waitForTimeout(1500);
+        await expect(row).not.toContainText(w.record);
+        await expect(page.locator('body')).not.toContainText(w.relay);
+      }
       await expect(row).toHaveAttribute('data-mark', 'wait');
       // A record that matches its proof code: no warning, only the pause.
       await expect(page.locator('body')).not.toContainText(/doesn’t match its proof code|no coincide con su código/);
       await noRawError(page);
-      await shot(page, `paused-record-${lang}`);
+      await shot(page, `${tag}-record-${lang}`);
       expectNoErrors(errors);
     });
 
@@ -207,7 +256,7 @@ for (const lang of ['en', 'es'] as const) {
         };
       });
       await page.route(INDEXER, relayDown);
-      await page.route(SPONSOR, sponsorStalled);
+      await pausedBy(page, by);
       // A certificate with numbers, sealed in English (the form's own labels), then read in `lang`.
       await page.addInitScript(() => localStorage.setItem('veilcore.lang', 'en'));
       await page.goto('/documents/new');
@@ -232,12 +281,14 @@ for (const lang of ['en', 'es'] as const) {
       await page.addInitScript((l) => localStorage.setItem('veilcore.lang', l), lang);
       await page.goto(url);
       const panel = page.locator('[data-prove-number]');
-      await expect(panel.locator('[data-dating-paused="midnight"]')).toHaveText(w.action);
+      await expect(panel.locator(`[data-dating-paused="${by === 'fee' ? 'midnight' : 'relay'}"]`)).toHaveText(
+        by === 'fee' ? w.action : w.relay,
+      );
       await expect(panel.locator('[data-prove-go]')).toBeDisabled();
       expect(await page.evaluate(() => (window as unknown as { __proved: number }).__proved)).toBe(0);
       await noRawError(page);
       await panel.scrollIntoViewIfNeeded();
-      await shot(page, `paused-prove-number-${lang}`);
+      await shot(page, `${tag}-prove-number-${lang}`);
       expectNoErrors(errors);
     });
   });

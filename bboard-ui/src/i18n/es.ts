@@ -137,6 +137,9 @@ export const es: Strings = {
     'El fechado en Midnight está en pausa en este momento. Su registro está guardado y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
   'notice.midnightPaused':
     'El fechado en Midnight está en pausa en este momento, así que esto también. No se envió nada y no se pierde nada; podrá hacerlo cuando se reanude el fechado.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'El envío a Midnight desde esta página está en pausa en este momento. No se envió nada y no se pierde nada; podrá volver a intentarlo en breve.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Crear un registro',
   'app.frame.section.send': 'Enviar y recibir',
