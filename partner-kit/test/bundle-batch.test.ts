@@ -119,9 +119,10 @@ describe('the check needs Midnight, not VeilCore', () => {
     },
   );
 
-  // Bundles made from 13 Dec 2026 pass the reader's own choice of indexer instead (Blockfrost takes
-  // no new accounts since 1 Dec 2026 and is closing): that indexer alone is asked, and neither
-  // Blockfrost nor anything of VeilCore's.
+  // A bundle made by a build of the site that carries the any-indexer script passes the reader's
+  // own choice of indexer instead (Blockfrost takes no new accounts since 1 Dec 2026 and is
+  // closing): that indexer alone is asked, and neither Blockfrost nor anything of VeilCore's.
+  // Not yet on veilcore.org until that change has a release section in CHANGELOG.md.
   it.each(golden.transactions.map((t) => [t.stateLedger, t.indexerAnswer.byHash[0].hash.slice(0, 12), t] as const))(
     '%s batch %s, as check-on-midnight.mjs calls it with an indexer address: only that indexer is asked',
     async (_era, _short, t) => {
