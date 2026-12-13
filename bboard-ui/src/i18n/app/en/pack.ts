@@ -55,7 +55,7 @@ export const pack = {
   'app.pack.doc.sub': 'Made from the association’s own VeilCore records.',
   'app.pack.doc.notFormShort': 'Not an official form.',
   'app.pack.doc.rules':
-    'For the six-monthly sworn statement and the chromatography report per batch (Res. MS 800/2021, art. 4 ter, sub-section “Personas jurídicas permitidas”, item f, as incorporated by Res. MS 1780/2025), and for the production record of the cultivation plan (same sub-section, item h). Powers delegated to SEDRONAR by Res. MS 376/2026, art. 17.',
+    'For the six-monthly sworn statement and the chromatography report per lot (Res. MS 800/2021, art. 4 ter, sub-section “Personas jurídicas permitidas”, item f, as incorporated by Res. MS 1780/2025), and for the production record of the cultivation plan (same sub-section, item h). Powers delegated to SEDRONAR by Res. MS 376/2026, art. 17.',
   'app.pack.doc.association': 'Association: {name}',
   'app.pack.doc.preparedBy': 'Prepared by: {name}',
   'app.pack.doc.period': 'Period: {from} to {to}',
@@ -318,7 +318,7 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Combined from lots: {lots}',
   'app.pack.doc.splitFrom': 'Split from lot: {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots} (Anexo V, art. 9)',
-  'app.lotsheet.doc.splitFrom': 'A part of lot {lot} (Anexo V, art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots}',
+  'app.lotsheet.doc.splitFrom': 'A part of lot {lot}',
   'app.lotsheet.role.origin-lot': 'Lot of origin',
 };

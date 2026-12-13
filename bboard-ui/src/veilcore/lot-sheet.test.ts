@@ -175,7 +175,7 @@ describe('a lot split from another, or combined from several (Anexo V arts. 8, 9
     expect(s.batches.map((b) => b.record.id)).toEqual(['B-1']);
     expect(
       new Map(sheetLines(s, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
-    ).toEqual(['LCH-000123-2026-0008-A', 'Fracción del lote LCH-000123-2026-0008 (Anexo V, art. 8)']);
+    ).toEqual(['LCH-000123-2026-0008-A', 'Fracción del lote LCH-000123-2026-0008']);
     const items = sheetItems(s, { dates: new Map(), links: new Map() }, 'es');
     expect(items.map((i) => [i.record.id, i.role])).toEqual([
       ['LCH-000123-2026-0008-A', 'harvest-lot'],
@@ -193,7 +193,7 @@ describe('a lot split from another, or combined from several (Anexo V arts. 8, 9
     const c = lotSheetOf(combined, [...held, part, combined])!;
     expect(
       new Map(sheetLines(c, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
-    ).toEqual(['L-NEW', `Integrado a partir de los lotes ${lot.id}, ${part.id} (Anexo V, art. 9)`]);
+    ).toEqual(['L-NEW', `Integrado a partir de los lotes ${lot.id}, ${part.id}`]);
   });
 
   it('lot → combined → part: walks up through the earlier lots to every grow batch (Anexo V, art. 7)', () => {

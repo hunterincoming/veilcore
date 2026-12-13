@@ -377,7 +377,7 @@ export const document = {
   'app.doc.chain.next.transfer': 'Sceller un document de transfert pour ce lot',
   'app.doc.transfer.title': 'Un document de transfert pour le lot {id}',
   'app.doc.transfer.text':
-    'Ajoutez le bon de livraison, la facture ou le document de transport avec lequel ce lot a été déplacé ou vendu. Il reçoit sa propre date et est relié au lot sous « Ce qu’il concerne ». Vérifiez que le document lui-même indique l’identifiant du lot {id}. Pour les titulaires d’une licence de chanvre, les documents de transfert et de vente doivent identifier le lot (Res. ARICCAME 69/2026, Anexo I, art. 53). Une association du REPROCANN dépose une Carta de Porte via TAD pour déplacer du matériel (Rés. MS 1780/2025, Anexo IV).',
+    'Ajoutez le bon de livraison, la facture ou le document de transport avec lequel ce lot a été déplacé ou vendu. Il reçoit sa propre date et est relié au lot sous « Ce qu’il concerne ». Vérifiez que le document lui-même indique l’identifiant du lot {id}. Pour les titulaires d’une licence de chanvre, les documents de transfert et de vente doivent identifier le lot (Res. ARICCAME 69/2026, Anexo I, art. 53). Une association du REPROCANN dépose une Carta de Porte via TAD pour transporter du matériel végétal ou des produits destinés à ses patients rattachés (Rés. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'VeilCore date le fichier que vous détenez. Il ne remplace ni un document de transport ni aucun document émis par les autorités, et ne leur transmet rien.',
   'app.doc.chain.need.harvested':

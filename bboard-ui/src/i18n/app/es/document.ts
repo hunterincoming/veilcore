@@ -369,7 +369,7 @@ export const document = {
   'app.doc.chain.next.transfer': 'Sellar un documento de traslado o venta de este lote',
   'app.doc.transfer.title': 'Documento de traslado o venta del lote {id}',
   'app.doc.transfer.text':
-    'Agregue el remito, la factura o la guía de traslado con que se movió o vendió este lote. Recibe su propia fecha y queda vinculado al lote en «Sobre qué es». Revise que el documento mismo indique el identificador del lote {id}. Si tiene licencia de cáñamo, la documentación de transferencias y comercialización debe identificar el lote (Res. ARICCAME 69/2026, Anexo I, art. 53). Una asociación del REPROCANN presenta la Carta de Porte por TAD para trasladar material (Res. MS 1780/2025, Anexo IV).',
+    'Agregue el remito, la factura o la guía de traslado con que se movió o vendió este lote. Recibe su propia fecha y queda vinculado al lote en «Sobre qué es». Revise que el documento mismo indique el identificador del lote {id}. Si tiene licencia de cáñamo, la documentación de transferencias y comercialización debe identificar el lote (Res. ARICCAME 69/2026, Anexo I, art. 53). Una asociación del REPROCANN presenta la Carta de Porte por TAD para trasladar material vegetal o productos para sus pacientes vinculados (Res. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'VeilCore le pone fecha al archivo que usted tiene. No reemplaza la guía de traslado ni ningún documento que emitan las autoridades, y no les informa nada.',
   'app.doc.chain.need.harvested':

@@ -378,7 +378,7 @@ export const document = {
   'app.doc.chain.next.transfer': 'Ein Übergabedokument für dieses Los versiegeln',
   'app.doc.transfer.title': 'Ein Übergabedokument für Los {id}',
   'app.doc.transfer.text':
-    'Fügen Sie den Lieferschein, die Rechnung oder den Transportbegleitschein hinzu, mit dem dieses Los bewegt oder verkauft wurde. Er bekommt ein eigenes Datum und wird unter „Worum es geht“ mit dem Los verknüpft. Prüfen Sie, dass das Dokument selbst die Los-ID {id} zeigt. Für Inhaber einer Hanflizenz müssen Übergabe- und Verkaufsdokumente das Los angeben (Res. ARICCAME 69/2026, Anexo I, Art. 53). Ein Verein im REPROCANN reicht für den Transport von Material eine Carta de Porte über TAD ein (Res. MS 1780/2025, Anexo IV).',
+    'Fügen Sie den Lieferschein, die Rechnung oder den Transportbegleitschein hinzu, mit dem dieses Los bewegt oder verkauft wurde. Er bekommt ein eigenes Datum und wird unter „Worum es geht“ mit dem Los verknüpft. Prüfen Sie, dass das Dokument selbst die Los-ID {id} zeigt. Für Inhaber einer Hanflizenz müssen Übergabe- und Verkaufsdokumente das Los angeben (Res. ARICCAME 69/2026, Anexo I, Art. 53). Ein Verein im REPROCANN reicht eine Carta de Porte über TAD ein, um Pflanzenmaterial oder Produkte für seine verbundenen Patienten zu transportieren (Res. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'VeilCore datiert die Datei, die Sie haben. Es ersetzt keinen Transportbegleitschein und kein Dokument einer Behörde und meldet ihnen nichts.',
   'app.doc.chain.need.harvested':

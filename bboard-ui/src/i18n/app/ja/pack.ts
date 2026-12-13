@@ -242,7 +242,7 @@ export const pack = {
   'app.lotsheet.doc.statement':
     '封印した人がVeilCoreに記録したとおりのロットの内容です。VeilCoreは、封印した人自身の申告に日付を付けます。内容を確認した人はいません。',
   'app.lotsheet.doc.rule':
-    'ヘンプの免許保有者向け（Res. ARICCAME 69/2026）：Anexo V, art. 12 のロットシートのひな形（12.1〜12.21）に沿っています。Anexo V, art. 6 にも、ロットごとに保つ同じ項目があります。REPROCANN の団体向け：生産記録の裏付け資料です（保健省決議800/2021 第4条の3 h号。保健省決議1780/2025により追加）。この規則にロットシートの書式の定めはありません。記録のない行は、手書きで記入するために空けてあります。',
+    'ヘンプの免許保有者向け（Res. ARICCAME 69/2026）：Anexo V, art. 12 のロットシートのひな形（12.1〜12.21）に沿っており、ロットごとに保つ項目（Anexo V, art. 6）も同じです。REPROCANN の団体向け：生産記録の裏付け資料です（保健省決議800/2021 第4条の3 h号。保健省決議1780/2025により追加）。この規則にロットシートの書式の定めはありません。記録のない行は、手書きで記入するために空けてあります。',
   'app.lotsheet.doc.made':
     '{at}、このブラウザにある記録から作成。日付を調べるために、各記録の証明コードだけを使いました。',
   'app.lotsheet.doc.who': '免許保有者または団体',
@@ -297,7 +297,7 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': '統合元のロット：{lots}',
   'app.pack.doc.splitFrom': '分割元のロット：{lot}',
-  'app.lotsheet.doc.combinedFrom': '統合元のロット {lots}（Anexo V, art. 9）',
-  'app.lotsheet.doc.splitFrom': 'ロット {lot} の一部（Anexo V, art. 8）',
+  'app.lotsheet.doc.combinedFrom': '統合元のロット {lots}',
+  'app.lotsheet.doc.splitFrom': 'ロット {lot} の一部',
   'app.lotsheet.role.origin-lot': '元のロット',
 } satisfies Partial<AppTranslation>;

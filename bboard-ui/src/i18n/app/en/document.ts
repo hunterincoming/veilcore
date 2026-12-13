@@ -369,7 +369,7 @@ export const document = {
   'app.doc.chain.next.transfer': 'Seal a transfer document for this lot',
   'app.doc.transfer.title': 'A transfer document for lot {id}',
   'app.doc.transfer.text':
-    'Add the delivery note, invoice or transport guide that moved or sold this lot. It gets its own date and is linked to the lot under “What it’s about”. Check the document itself shows the lot ID {id}. For hemp licensees, transfer and sale documents must identify the lot (Res. ARICCAME 69/2026, Anexo I, art. 53). An association under REPROCANN files a Carta de Porte through TAD to move material (Res. MS 1780/2025, Anexo IV).',
+    'Add the delivery note, invoice or transport guide that moved or sold this lot. It gets its own date and is linked to the lot under “What it’s about”. Check the document itself shows the lot ID {id}. For hemp licensees, transfer and sale documents must identify the lot (Res. ARICCAME 69/2026, Anexo I, art. 53). An association under REPROCANN files a Carta de Porte through TAD to move plant material or products for its linked patients (Res. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'This puts a date on your copy of the file. It doesn’t replace a transport guide or any document the authorities issue, and it doesn’t report anything to them.',
   'app.doc.chain.need.harvested': 'The harvest date can’t be after today, the day this record is sealed.',

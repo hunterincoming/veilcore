@@ -50,7 +50,7 @@ export const pack = {
   'app.pack.doc.sub': 'Erstellt aus den eigenen VeilCore-Einträgen des Vereins.',
   'app.pack.doc.notFormShort': 'Kein amtliches Formular.',
   'app.pack.doc.rules':
-    'Für die halbjährliche Erklärung unter Eid und den Chromatografiebericht je Charge (Res. MS 800/2021, Art. 4 ter, Abschnitt „Personas jurídicas permitidas“, Buchst. f, eingefügt durch Res. MS 1780/2025) und für das Produktionsprotokoll des Anbauplans (derselbe Abschnitt, Buchst. h). Befugnisse auf SEDRONAR übertragen durch Res. MS 376/2026, Art. 17.',
+    'Für die halbjährliche Erklärung unter Eid und den Chromatografiebericht je Los (Res. MS 800/2021, Art. 4 ter, Abschnitt „Personas jurídicas permitidas“, Buchst. f, eingefügt durch Res. MS 1780/2025) und für das Produktionsprotokoll des Anbauplans (derselbe Abschnitt, Buchst. h). Befugnisse auf SEDRONAR übertragen durch Res. MS 376/2026, Art. 17.',
   'app.pack.doc.association': 'Verein: {name}',
   'app.pack.doc.preparedBy': 'Erstellt von: {name}',
   'app.pack.doc.period': 'Zeitraum: {from} bis {to}',
@@ -316,7 +316,7 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Zusammengeführt aus den Losen: {lots}',
   'app.pack.doc.splitFrom': 'Geteilt aus Los: {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots} (Anexo V, art. 9)',
-  'app.lotsheet.doc.splitFrom': 'Teil von Los {lot} (Anexo V, art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots}',
+  'app.lotsheet.doc.splitFrom': 'Teil von Los {lot}',
   'app.lotsheet.role.origin-lot': 'Ausgangslos',
 } satisfies Partial<AppTranslation>;
