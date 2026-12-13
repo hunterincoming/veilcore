@@ -2945,6 +2945,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.receiving-refused.v1': 'codes the registry refused',
   'veilcore.lab-report-dating.v1': 'a note between tabs while a lab report is dated',
   'veilcore.sponsor-ticket.v1': 'the fee sponsor’s ticket for this browser',
+  'veilcore.midnight-reach.v1': 'whether dating on Midnight was paused at the last look, asked again within a minute',
   'veilcore.invite-unsure.v1.': 'a license invite whose answer this browser didn’t see',
   // A checker's own choices and requests: not the holder's records.
   'veilcore.partnerKeys.v1': 'payment partner keys a checker named (named again on a new device: a known gap)',
