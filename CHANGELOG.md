@@ -26,9 +26,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   name and port, anything before an "@", every query value and every value after a "#", and
   every part of the path except `api`, `graphql`, `ws` and a version; nor a Blockfrost project
   id (8 or more characters: wherever it appears; shorter: where it stands by itself). It ends
-  with exit 0 when the transaction wrote the root, 1 when the indexer was asked and the answer
-  is no, and 2 when nothing could be checked, and then it prints a sentence of its own, never
-  the indexer's words. It installs the same `@veilcore/contracts@0.5.0`. Bundles
+  with exit 0 when the transaction wrote the root; 1 when the indexer was asked and the answer
+  is no (a different root, no such transaction, a transaction that failed, or one that is not a
+  single anchorBatch call), so "the transaction is not there" is told apart from "the indexer
+  could not be reached"; and 2 when nothing could be checked, and then it prints a sentence of
+  its own, never the indexer's words. It installs the same `@veilcore/contracts@0.5.0`. Bundles
   already downloaded keep the script they have, which knows only Blockfrost; their offline
   checks are not affected (docs/PARTNERS.md, "Without Blockfrost"). The bundle is in English,
   as before.

@@ -295,8 +295,11 @@ name (and port), anything before an "@", every query value and every value after
 every part of the path except `api`, `graphql`, `ws` and a version; nor a Blockfrost project
 id. A part of 8 or more characters is hidden wherever it appears, a shorter one where it stands
 by itself. When nothing could be checked it prints a sentence of its own, never the indexer's
-words. It ends with exit 0 when the transaction wrote the root, 1 when the indexer was asked
-and the answer is no, and 2 when nothing could be checked.
+words. It ends with exit 0 when the transaction wrote the root; 1 when the indexer was asked
+and the answer is no (a different root, no such transaction, a transaction that failed, or one
+that is not a single `anchorBatch` call on a VeilCore contract); and 2 when nothing could be
+checked. So "the transaction is not there" is never confused with "the indexer could not be
+reached".
 
 A script from an earlier bundle knows only Blockfrost, and the bundle cannot be changed after
 it is downloaded. Once Blockfrost stops serving Midnight that one script cannot ask anything.

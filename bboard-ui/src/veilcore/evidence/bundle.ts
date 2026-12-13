@@ -1551,6 +1551,10 @@ export const checkScriptFor = (ev: Evidence): string | null => {
     '// What it prints, and how it ends:',
     '//   exit 0  "accepted": true, with the block and its time: that transaction wrote this root.',
     '//   exit 1  "accepted": false, with the reason: the indexer was asked, and the answer is no.',
+    '//           The transaction wrote a different root, or the indexer has no such transaction,',
+    '//           or the transaction failed, or it is not a single batch-dating call (anchorBatch)',
+    "//           on a VeilCore contract. For the last three the reason is this script's own",
+    "//           sentence, not the checking code's.",
     '//   exit 2  nothing could be checked: no address or id was given, the address was refused, or',
     '//           the indexer could not be asked or gave an answer that could not be used.',
     '//',
@@ -1561,7 +1565,9 @@ export const checkScriptFor = (ev: Evidence): string | null => {
     '// A part of 8 or more characters is replaced wherever it appears; a shorter one where it',
     '// stands by itself, not inside a longer word or number. When nothing could be checked it',
     '// prints a sentence of its own, never the words of the indexer or of the checking code, and',
-    '// says only whether the address was https and which network was expected.',
+    '// says only whether the address was https and which network was expected. So "the indexer',
+    '// has no such transaction" (exit 1) is never confused with "the indexer could not be asked"',
+    '// (exit 2).',
     "import { checkBatchAnchor } from '@veilcore/contracts';",
     '',
     'if (process.argv.length > 2) {',
@@ -1698,13 +1704,29 @@ export const checkScriptFor = (ev: Evidence): string | null => {
     '  });',
     '} catch (e) {',
     "  // The checking code's own words can name the indexer's host (its refusal of an address for",
-    '  // another network does) or repeat what the indexer answered, so none of them is printed:',
-    '  // only which of these it was.',
+    '  // another network does) or repeat what the indexer answered, so none of them is printed.',
+    '  // Each is compared with a whole sentence the checking code is known to say, start to end,',
+    '  // and this script then says its own sentence for it.',
     '  const said = String(e instanceof Error ? e.message : e);',
-    '  const status = /answered (\\d{3})\\b/.exec(said);',
-    '  const why = /the network is \\S+ but the indexer/.test(said)',
+    '  // 1. The indexer was asked, and the answer is no: exit 1, like "accepted": false.',
+    '  const no =',
+    "    said === 'No such transaction.'",
+    "      ? 'the indexer has no such transaction on Midnight " + network + "'",
+    "      : said === 'That transaction did not succeed.'",
+    "        ? 'that transaction is on Midnight " + network + " but it failed, so it wrote nothing'",
+    "        : said === 'That transaction is not a single anchorBatch call on this contract.' ||",
+    "            said === 'That transaction is not a single anchorBatch call on one of VeilCore\\u2019s pinned contracts.'",
+    "          ? 'that transaction is not a single batch-dating call (anchorBatch) on a VeilCore contract'",
+    '          : null;',
+    '  if (no !== null) {',
+    '    console.log(JSON.stringify({ accepted: false, reason: no }, null, 2));',
+    '    process.exit(1);',
+    '  }',
+    '  // 2. Nothing could be checked: exit 2.',
+    '  const status = /^The indexer answered (\\d{3})\\.$/.exec(said);',
+    '  const why = /^Refusing: the network is (mainnet|preprod) but the indexer \\S* is (not|a mainnet one)\\. /.test(said)',
     `    ? ${s('the address names another Midnight network than ' + network)}`,
-    '    : /not a Blockfrost project id/.test(said)',
+    '    : /^That is not a Blockfrost project id\\. Create a Midnight (Mainnet|Preprod) project at blockfrost\\.io\\.$/.test(said)',
     "      ? 'that is not a Blockfrost project id'",
     '      : status',
     "        ? 'the indexer answered ' + status[1]",
@@ -2195,7 +2217,7 @@ export const readmeText = (
     );
   if (tx && checkScriptFor(ev))
     L.push(
-      `- Reading the batch root from Midnight with one command, no VeilCore server: in the proof folder, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste the address of a Midnight ${anchor && isString(anchor.network) ? anchor.network : ''} indexer when it asks (your own or a provider's; a Blockfrost project id works too while Blockfrost serves that network, but Blockfrost takes no new accounts since 1 December 2026 and is closing); it hides what you paste, because an address can carry a key. Never type the address or an id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters. It prints "accepted": true and the block when the transaction wrote this root (exit 0); "accepted": false and the reason when the indexer was asked and the answer is no (exit 1); and one sentence of its own when nothing could be checked, because no address was given, the address was refused, or the indexer could not be asked or its answer could not be used (exit 2). It never prints the address or any part of it that can be a key (the host name, anything before "@", query and "#" values, and every part of the path except api, graphql, ws and a version), nor a Blockfrost project id.`,
+      `- Reading the batch root from Midnight with one command, no VeilCore server: in the proof folder, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste the address of a Midnight ${anchor && isString(anchor.network) ? anchor.network : ''} indexer when it asks (your own or a provider's; a Blockfrost project id works too while Blockfrost serves that network, but Blockfrost takes no new accounts since 1 December 2026 and is closing); it hides what you paste, because an address can carry a key. Never type the address or an id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters. It prints "accepted": true and the block when the transaction wrote this root (exit 0); "accepted": false and the reason when the indexer was asked and the answer is no, which is a different root, no such transaction, a transaction that failed, or one that is not a single anchorBatch call on a VeilCore contract (exit 1); and one sentence of its own when nothing could be checked, because no address was given, the address was refused, or the indexer could not be asked or its answer could not be used (exit 2). It never prints the address or any part of it that can be a key (the host name, anything before "@", query and "#" values, and every part of the path except api, graphql, ws and a version), nor a Blockfrost project id.`,
     );
   if (bitcoin)
     L.push(
@@ -2205,7 +2227,7 @@ export const readmeText = (
     const a = fileRootAnchor(c);
     if (a && c.files.includes(`${c.folder}/check-on-midnight.mjs`) && anchorLookup(a, c.root)?.onList !== false)
       L.push(
-        `- Reading the batch root from Midnight with one command, no VeilCore server: in ${c.folder}, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste the address of a Midnight ${String(a.network)} indexer when it asks (your own or a provider's; a Blockfrost project id works too while Blockfrost serves that network, but Blockfrost takes no new accounts since 1 December 2026 and is closing); it hides what you paste, because an address can carry a key. Never type the address or an id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters. It prints "accepted": true and the block when the transaction wrote this root (exit 0); "accepted": false and the reason when the indexer was asked and the answer is no (exit 1); and one sentence of its own when nothing could be checked, because no address was given, the address was refused, or the indexer could not be asked or its answer could not be used (exit 2). It never prints the address or any part of it that can be a key (the host name, anything before "@", query and "#" values, and every part of the path except api, graphql, ws and a version), nor a Blockfrost project id.`,
+        `- Reading the batch root from Midnight with one command, no VeilCore server: in ${c.folder}, run npm install --save-exact ${CONTRACTS_PACKAGE} and then node check-on-midnight.mjs, and paste the address of a Midnight ${String(a.network)} indexer when it asks (your own or a provider's; a Blockfrost project id works too while Blockfrost serves that network, but Blockfrost takes no new accounts since 1 December 2026 and is closing); it hides what you paste, because an address can carry a key. Never type the address or an id after the command: your shell keeps it in its history. It uses VeilCore's published checking code, so read it first if that matters. It prints "accepted": true and the block when the transaction wrote this root (exit 0); "accepted": false and the reason when the indexer was asked and the answer is no, which is a different root, no such transaction, a transaction that failed, or one that is not a single anchorBatch call on a VeilCore contract (exit 1); and one sentence of its own when nothing could be checked, because no address was given, the address was refused, or the indexer could not be asked or its answer could not be used (exit 2). It never prints the address or any part of it that can be a key (the host name, anything before "@", query and "#" values, and every part of the path except api, graphql, ws and a version), nor a Blockfrost project id.`,
       );
     if (c.opentimestamps.available)
       L.push(

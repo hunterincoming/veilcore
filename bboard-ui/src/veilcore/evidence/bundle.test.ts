@@ -551,6 +551,8 @@ describe('the bundle', () => {
           "  if (process.env.VC_TEST_ECHO) return { ...base, accepted: true, reason: 'asked ' + o.indexer, deep: [{ where: o.indexer }], blockHeight: 12n };",
           "  const res = await fetch(o.indexer, { method: 'POST', body: '{}' });",
           '  const body = await res.text();',
+          '  // VC_TEST_SAY: fail with exactly this, after really asking (for the kit\u2019s own sentences).',
+          "  if (process.env.VC_TEST_SAY) throw new Error(process.env.VC_TEST_SAY.replace('<body>', body).replace('<status>', String(res.status)));",
           "  if (!res.ok) throw new Error('The indexer at ' + o.indexer + ' answered ' + res.status + ': ' + body);",
           "  return { ...base, accepted: !process.env.VC_TEST_NO, reason: 'asked ' + o.indexer + ' and it said ' + body, blockHeight: 12n };",
           '};',
@@ -680,6 +682,64 @@ describe('the bundle', () => {
       expect(failed.all).not.toContain(ID);
     });
 
+    // The kit's sentences for a definite "no" from the chain, and what the script says for each.
+    const NOS: [string, string][] = [
+      ['No such transaction.', 'the indexer has no such transaction on Midnight mainnet'],
+      [
+        'That transaction did not succeed.',
+        'that transaction is on Midnight mainnet but it failed, so it wrote nothing',
+      ],
+      [
+        'That transaction is not a single anchorBatch call on this contract.',
+        'that transaction is not a single batch-dating call (anchorBatch) on a VeilCore contract',
+      ],
+      [
+        'That transaction is not a single anchorBatch call on one of VeilCore’s pinned contracts.',
+        'that transaction is not a single batch-dating call (anchorBatch) on a VeilCore contract',
+      ],
+    ];
+
+    it('the sentences it matches are the kit’s own, word for word', () => {
+      const lookup = fs.readFileSync(new URL('../../../../api/src/presentation-lookup.ts', import.meta.url), 'utf8');
+      const verify = fs.readFileSync(new URL('../../../../partner-kit/src/verify.ts', import.meta.url), 'utf8');
+      expect(lookup).toContain("throw new Error('No such transaction.');");
+      expect(lookup).toContain("throw new Error('That transaction did not succeed.');");
+      expect(lookup).toContain('throw new Error(`The indexer answered ${res.status}.`);');
+      expect(verify).toContain("'That transaction is not a single anchorBatch call on this contract.'");
+      expect(verify).toContain(
+        "'That transaction is not a single anchorBatch call on one of VeilCore’s pinned contracts.'",
+      );
+    });
+
+    it('a failure that only contains one of those sentences is not taken for it', async () => {
+      const { run } = await setUp();
+      const indexer = await standIn();
+      try {
+        const address = `http://127.0.0.1:${indexer.port}/keyforindexer/api/v4/graphql`;
+        // An indexer's own error text, passed on by the kit, can say anything: "answered 200",
+        // "No such transaction.", or another network's refusal. None changes what the script says.
+        for (const said of [
+          'The indexer refused the query: upstream answered 200 OK for <body>',
+          'The indexer refused the query: The indexer answered 200.',
+          'The indexer answered 200. <body>',
+          'The indexer refused the query: No such transaction.',
+          'No such transaction. <body>',
+          'The indexer refused the query: Refusing: the network is mainnet but the indexer x is not. Nothing was read.',
+          'That transaction did not succeed. Really, <body>',
+        ]) {
+          const r = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_SAY: said });
+          expect(r.status, said).toBe(2);
+          expect(r.stdout, said).toBe('');
+          expect(r.stderr, said).toBe(
+            'Could not check: the indexer could not be asked, or its answer could not be used.\n' +
+              'It was asked with an http address on this computer, for Midnight mainnet. Nothing else about it is shown.\n',
+          );
+        }
+      } finally {
+        await indexer.close();
+      }
+    });
+
     // Every form a key can take in an address. The stand-in indexer and the stand-in kit repeat
     // the whole request, on the answer that is printed and on the failure that is not.
     const KEYS: { name: string; address: (port: number) => string; never: (port: number) => string[] }[] = [
@@ -740,10 +800,27 @@ describe('the bundle', () => {
         const denied = await run([], { MIDNIGHT_INDEXER_URL: u.href });
         expect(denied.status).toBe(2);
         expect(denied.stdout).toBe('');
+        // The stand-in kit's failure is not the kit's own whole sentence, so no status is read out of it.
         expect(denied.stderr).toBe(
+          'Could not check: the indexer could not be asked, or its answer could not be used.\n' +
+            'It was asked with an http address on this computer, for Midnight mainnet. Nothing else about it is shown.\n',
+        );
+        // 4. The kit's own sentence for a refused request, whole: the status is said, and nothing else.
+        const status = await run([], { MIDNIGHT_INDEXER_URL: u.href, VC_TEST_SAY: 'The indexer answered <status>.' });
+        expect(status.status).toBe(2);
+        expect(status.stderr).toBe(
           'Could not check: the indexer answered 403.\n' +
             'It was asked with an http address on this computer, for Midnight mainnet. Nothing else about it is shown.\n',
         );
+        // 5. A definite no from the chain, in each of the kit's sentences: exit 1, this script's own
+        //    sentence, and still no part of the address, though the indexer echoed all of it.
+        for (const [said, reason] of NOS) {
+          const no = await run([], { MIDNIGHT_INDEXER_URL: address, VC_TEST_SAY: said });
+          expect(no.status, said).toBe(1);
+          expect(no.stderr, said).toBe('');
+          expect(JSON.parse(no.stdout), said).toEqual({ accepted: false, reason });
+          for (const part of never) expect(no.all, part).not.toContain(part);
+        }
       } finally {
         await indexer.close();
       }
@@ -795,6 +872,12 @@ describe('the bundle', () => {
       expect(header).toMatch(/exit 1 +"accepted": false, with the reason: the indexer was asked, and the answer is no/);
       expect(header).toMatch(/exit 2 +nothing could be checked/);
       expect(header).toMatch(
+        /The transaction wrote a different root, or the indexer has no such transaction, +or the transaction failed, or it is not a single batch-dating call \(anchorBatch\) +on a VeilCore contract/,
+      );
+      expect(header).toMatch(
+        /"the indexer has no such transaction" \(exit 1\) is never confused with "the indexer could not be asked" \(exit 2\)/,
+      );
+      expect(header).toMatch(
         /the host name \(and port\), anything before an "@", every query value and every value after a "#", and every part of the path except the words api, graphql, ws and a version \(v0 to v9\); and a Blockfrost project id/,
       );
       expect(header).toMatch(/a shorter one where it stands by itself, not inside a longer word or number/);
@@ -812,7 +895,7 @@ describe('the bundle', () => {
       expect(readme).toMatch(/Any indexer for that Midnight network will do/);
       // The three ways it ends, and what it never prints.
       expect(readme).toMatch(
-        /\(exit 0\); "accepted": false and the reason when the indexer was asked and the answer is no \(exit 1\)/,
+        /\(exit 0\); "accepted": false and the reason when the indexer was asked and the answer is no, which is a different root, no such transaction, a transaction that failed, or one that is not a single anchorBatch call on a VeilCore contract \(exit 1\)/,
       );
       expect(readme).toMatch(/one sentence of its own when nothing could be checked[^.]*\(exit 2\)/);
       expect(readme).toMatch(/It never prints the address or any part of it that can be a key \(the host name,/);
