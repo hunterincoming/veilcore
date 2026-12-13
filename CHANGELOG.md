@@ -17,6 +17,22 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- The fee sponsor and its indexer relay keep a key out of their logs, errors and
+  `/sponsor/status` when a provider puts it in the host name of an endpoint address
+  (`https://<key>.provider.example`). Every label of the host counts as a possible key, except
+  the registrable domain (`provider.example`, or `provider.co.uk`) and labels made only of plain
+  words (`rpc`, `indexer`, `api`, `ws`, `mainnet`, `midnight`, `endpoints`, `gateway`, regions
+  such as `us-east-1`, …); an IP address has none. A possible key is hidden wherever its host
+  or address is printed. It is also hidden printed on its own, as is each "-" part of it, when
+  it is 8 or more characters with a digit or mixed case (or 20 or more), and is not a name the
+  sponsor's answers use. The user name (not only the password) and anything after a "#" are
+  covered too. A part under 8 characters (a short key, or a short user name) is hidden only
+  where it is printed together with its host or address; printed alone, it can show. Use keys
+  of 20 or more characters, or with a digit in them. The sponsor's HTTP answers (`/sponsor/status`, refusals) are now
+  scrubbed with the same list as its logs, and error text is scrubbed before it is cut short.
+  The read-only relay also scrubs a key in addresses of its own (`INDEXER_URL`,
+  `INDEXER_WS_URL`) from its logs; before, it scrubbed only Blockfrost project ids. Nothing else
+  changes. Takes effect when the sponsor is redeployed.
 - When dating on Midnight is paused, veilcore.org says so calmly instead of failing: "Dating on
   Midnight is paused right now". The record page and the screen after sealing say the record is
   saved, nothing is lost, and its dates are added when dating resumes; the record's page still
@@ -80,8 +96,20 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   suffix (-A, -B). Their lot IDs are sealed in the notes and shown on the record's page, a check
   page, the pack and the lot sheet; the lot sheet walks up through the lots of origin to their
   grow batches. Only the grower's own current lots can be lots of origin, never a replaced or
-  received one. For ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and 83 (combining), and
-  Anexo V, arts. 8 and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
+  received one. For hemp licensees under ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and
+  83 (combining), and Anexo V, arts. 8 and 9. All five languages. Not yet run on mainnet
+  (docs/document-chain.md).
+- Argentine rules now say who they apply to. The lot ID hint, the "lot ID used twice" warning, the
+  transfer note, the combined and split lot help, the discard note and the lot sheet cited the
+  hemp license rules (Res. ARICCAME 69/2026) as if they bound anyone in Argentina, and the Spanish
+  often left out that they are for hemp. Each now opens with "for hemp licensees", and says what
+  applies to an association under REPROCANN: its production record (Res. MS 800/2021 art. 4 ter
+  inc. h), a Carta de Porte through TAD to move plant material or products for its linked patients
+  (Res. MS 1780/2025 Anexo IV), and, where no rule exists (lot ID format, combining or splitting
+  lots), that the feature is a practical aid. The lot sheet's top section is now "Licensee or
+  association", and its lines for combined and split lots no longer cite an annex on their own.
+  The pack's rules line says the chromatography report is per lot, as the rule does (it said per
+  batch). All five languages. Which rules apply to whom, with sources: docs/argentina-rules.md.
 
 ## 11 Dec 2026: veilcore.org release `3911115`
 

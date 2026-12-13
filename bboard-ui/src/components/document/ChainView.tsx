@@ -102,7 +102,7 @@ export const ChainView: React.FC<{ record: StrainRecord }> = ({ record }) => {
           <Button component={RouterLink} to={chainNextHref(next, record.id)} variant="outlined">
             {t(`app.doc.chain.next.${next}`)}
           </Button>
-          {/* A harvest lot's transfer or sale document (Res. ARICCAME 69/2026 Anexo I art. 53): a quieter
+          {/* A harvest lot's transfer or sale document (for hemp licensees, Res. ARICCAME 69/2026 Anexo I art. 53): a quieter
               second way on, only on a lot's own page. */}
           {documentKindOf(record) === 'harvest-lot' && (
             <Box sx={{ mt: 1 }}>
@@ -115,7 +115,7 @@ export const ChainView: React.FC<{ record: StrainRecord }> = ({ record }) => {
               >
                 {t('app.doc.chain.next.transfer')}
               </Button>
-              {/* Its lot sheet (Res. ARICCAME 69/2026 Anexo V art. 12): printed on this device. */}
+              {/* Its lot sheet (hemp licensees: Res. ARICCAME 69/2026 Anexo V art. 12; an association: a practical aid): printed on this device. */}
               <Box>
                 <Button
                   component={RouterLink}
@@ -129,7 +129,7 @@ export const ChainView: React.FC<{ record: StrainRecord }> = ({ record }) => {
               </Box>
             </Box>
           )}
-          {/* Plants or material thrown out of a batch or lot (discard.ts; Res. ARICCAME 69/2026 Anexo V
+          {/* Plants or material thrown out of a batch or lot (discard.ts; for hemp licensees, Res. ARICCAME 69/2026 Anexo V
               arts. 4 and 12, Anexo VI): a quieter way on, only on a batch's or a lot's own page. */}
           {discardFromKind(record) && (
             <Box sx={{ mt: 1 }}>

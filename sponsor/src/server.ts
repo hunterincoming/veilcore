@@ -38,6 +38,11 @@ export type ServerDeps = {
    * with the codes and fuelRunwayDays (alertReport). Unset: the route is 404.
    */
   readonly alerts?: () => readonly string[] | { readonly problems: readonly string[]; readonly fuelRunwayDays?: number };
+  /**
+   * Applied to every answer before it is sent (log.ts scrubber, with the config's logSecrets):
+   * the detailed status carries error text, which can hold an endpoint address. Unset: as is.
+   */
+  readonly scrub?: (text: string) => string;
 };
 
 /**
@@ -69,8 +74,15 @@ const operatorTokenMatches = (req: IncomingMessage, token: string | undefined): 
 
 let warnedNoForward = false;
 
-const send = (res: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}): void => {
-  const text = JSON.stringify(body, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
+const sendJson = (
+  scrub: ((text: string) => string) | undefined,
+  res: ServerResponse,
+  status: number,
+  body: unknown,
+  extra: Record<string, string> = {},
+): void => {
+  const json = JSON.stringify(body, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
+  const text = scrub ? scrub(json) : json;
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
@@ -98,6 +110,8 @@ const readBody = (req: IncomingMessage, max: number): Promise<string | undefined
   });
 
 export const handler = (deps: ServerDeps) => async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+  const send = (r: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}): void =>
+    sendJson(deps.scrub, r, status, body, extra);
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
   const cors: Record<string, string> =
     origin !== undefined && deps.allowedOrigins.includes(origin)

@@ -14,7 +14,7 @@ export const discard = {
   'app.discard.guide.text':
     'Halten Sie Pflanzen oder Material aus {id} fest, die weggeworfen oder vernichtet wurden: wie viele Pflanzen, das Gewicht, warum und wann. Fügen Sie als Datei Ihren eigenen Nachweis hinzu, etwa das Vernichtungsprotokoll oder ein Foto der Waage. Er erhält ein eigenes Datum und erscheint in der Kette von {id}.',
   'app.discard.guide.not':
-    'Damit erhält Ihr eigener Nachweis ein Datum. Es wird niemand benachrichtigt und nichts gemeldet. Nach Res. ARICCAME 69/2026, Anexo VI, gehen die Anzeige vor der Vernichtung und das Vernichtungsprotokoll weiterhin an ARICCAME, oder, bei von ARICCAME zugelassenen regelmäßigen kleinen Mengen, die zwei Berichte pro Jahr (Art. 16). Für Vermehrungsmaterial nach Res. 41/2026 werden die Protokolle im Betrieb aufbewahrt.',
+    'Damit erhält Ihr eigener Nachweis ein Datum. Es wird niemand benachrichtigt und nichts gemeldet. Inhaber einer Hanflizenz (Res. ARICCAME 69/2026, Anexo VI) reichen die Anzeige vor der Vernichtung und das Vernichtungsprotokoll weiterhin bei ARICCAME ein, oder, bei von ARICCAME zugelassenen regelmäßigen kleinen Mengen, die zwei Berichte pro Jahr (Art. 16). Inhaber einer Lizenz für Vermehrungsmaterial (Res. ARICCAME 41/2026) bewahren die Protokolle im Betrieb auf. Für einen Verein im REPROCANN sagen die Regeln über Vernichtungen nichts Besonderes, außer Anbauplan und Produktionsprotokoll (Res. MS 800/2021, Art. 4 ter, Buchst. h).',
   'app.discard.titleFor': 'Verworfen aus {id}',
   'app.discard.f.numbers': 'Wie viel',
   'app.discard.f.weightHelp': 'Gewicht in ganzen Gramm: 3,4 kg sind 3400.',

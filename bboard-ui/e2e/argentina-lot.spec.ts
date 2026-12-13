@@ -94,7 +94,8 @@ test('a lot with its license number, a lot ID used twice, and a transfer documen
   const idBox = page.locator('[data-document-new] .MuiFormControl-root', {
     has: page.locator('input[data-chain-reference]'),
   });
-  await expect(idBox).toContainText('Res. ARICCAME 69/2026 (Anexo V, art. 5)');
+  await expect(idBox).toContainText('Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5)');
+  await expect(idBox).toContainText('Las normas del REPROCANN no fijan un formato');
   await expect(idBox).toContainText('LCH-000123-2026-0008');
   await expect(page.locator('[data-lot-id-reused]')).toHaveCount(0);
   await expect(page.locator('input[data-chain-license]')).toHaveCount(0);
@@ -144,7 +145,9 @@ test('a lot with its license number, a lot ID used twice, and a transfer documen
   const guide = page.locator('[data-transfer-guide]');
   await expect(guide).toContainText(`Documento de traslado o venta del lote ${LOT_ID}`);
   await expect(guide).toContainText(`Revise que el documento mismo indique el identificador del lote ${LOT_ID}`);
+  await expect(guide).toContainText('Si tiene licencia de cáñamo, la documentación');
   await expect(guide).toContainText('Res. ARICCAME 69/2026, Anexo I, art. 53');
+  await expect(guide).toContainText('Carta de Porte por TAD');
   await expect(guide).toContainText('No reemplaza la guía de traslado');
   await expect(guide).not.toContainText('tiempo real');
   // Typed as a transport document, about the lot, and kept here like the lot it names.

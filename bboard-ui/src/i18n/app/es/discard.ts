@@ -1,5 +1,5 @@
 // Español (usted): plantas o material descartado de un lote de cultivo o de cosecha
-// (../en/discard.ts). Términos de Res. ARICCAME 69/2026, Anexos V y VI: «plantas descartadas»,
+// (../en/discard.ts). Términos de Res. ARICCAME 69/2026 (licencias de cáñamo), Anexos V y VI: «plantas descartadas»,
 // «material vegetal descartado», «acta de inutilización», «registro interno acumulativo».
 // SPDX-License-Identifier: Apache-2.0
 import type { AppTranslation } from '../../translate';
@@ -15,7 +15,7 @@ export const discard = {
   'app.discard.guide.text':
     'Registre las plantas o el material de {id} que se descartaron o destruyeron: cuántas plantas, el peso, por qué y cuándo. Como archivo, agregue su propio registro, por ejemplo el acta de inutilización o una foto de la balanza. Recibe su propia fecha y aparece en la cadena de {id}.',
   'app.discard.guide.not':
-    'VeilCore le pone fecha a su propio registro. No avisa ni informa nada a nadie. Según la Res. ARICCAME 69/2026, Anexo VI, el aviso previo a la destrucción y el acta de inutilización se siguen presentando ante ARICCAME o, para los descartes menores habituales que ARICCAME haya admitido, los dos reportes anuales (art. 16). Para el material de propagación de la Res. 41/2026, las actas se conservan en el establecimiento.',
+    'VeilCore le pone fecha a su propio registro. No avisa ni informa nada a nadie. Si tiene licencia de cáñamo (Res. ARICCAME 69/2026, Anexo VI), el aviso previo a la destrucción y el acta de inutilización se siguen presentando ante ARICCAME o, para los descartes menores habituales que ARICCAME haya admitido, los dos reportes anuales (art. 16). Si tiene licencia de material de propagación (Res. ARICCAME 41/2026), las actas se conservan en el establecimiento. Para una asociación del REPROCANN, las normas no dicen nada específico sobre descartes más allá del plan de cultivo y su registro de producción (Res. MS 800/2021, art. 4° ter, inc. h).',
   'app.discard.titleFor': 'Descartado de {id}',
   'app.discard.f.numbers': 'Cuánto',
   'app.discard.f.weightHelp': 'El peso en gramos enteros: 3,4 kg son 3.400.',

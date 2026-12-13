@@ -21,6 +21,11 @@
 // Responsable Técnico (Anexo VI art. 11): their names stay on that file, never in a sealed field.
 // This record dates the holder's own copy, and every line is the holder's statement.
 //
+// Who it applies to. Anexos V and VI bind hemp licensees only, and Res. 41/2026 binds
+// propagation-material licensees. An association under REPROCANN has no discard procedure of its
+// own: only its cultivation plan and production record (Res. MS 800/2021 art. 4 ter inc. h, as
+// incorporated by Res. MS 1780/2025). See docs/argentina-rules.md.
+//
 // Why a new form and not the lot's notes. Counts and weights go in a field set and nowhere else
 // (SPEC 4.5; docs/document-chain.md), so a number can later be proved ("at most 500 g") without
 // showing the rest. The batch and lot forms are frozen (a new slot would be a new form and a new
