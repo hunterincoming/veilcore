@@ -1,9 +1,9 @@
 // /status: whether the service that dates records for this site is running, read live from
 // its public status in the visitor's own browser (the same reading dating-words.ts uses).
 // It reports what the service says and nothing else: no history and no promise of a time.
-// A build with no fee service says so. When the service, or the read relay, says Midnight can't
-// be reached (veilcore/chain/midnight-reach.ts), it says dating on Midnight is paused, and that
-// records still get their other dates and lose nothing.
+// A build with no fee service says so. When the service, or the read relay, says dating on
+// Midnight is paused (veilcore/chain/midnight-reach.ts), it says so, and that records are saved
+// and lose nothing; never whose the pause is.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
@@ -71,7 +71,12 @@ export const Status: React.FC = () => {
                   </div>
                 )}
               </dl>
-              {line === 'paused' && <p data-status-paused="">{t('m.status.page.pausedNote')}</p>}
+              {/* The same space as between the list's rows, so it doesn't read as part of "Last run". */}
+              {line === 'paused' && (
+                <p data-status-paused="" style={{ marginTop: 32 }}>
+                  {t('m.status.page.pausedNote')}
+                </p>
+              )}
               <p>{t('m.status.page.checked')}</p>
             </>
           )}

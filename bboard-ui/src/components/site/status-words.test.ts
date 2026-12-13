@@ -13,7 +13,7 @@ describe('what /status says for a reading', () => {
   it('failing batches outrank being in step', () => {
     expect(statusLine({ synced: true, anchorer: { alert: true } })).toBe('failing');
   });
-  it('paused, not failing, while Midnight can’t be reached (the service stalled, or the relay says so)', () => {
+  it('paused, not failing, while dating on Midnight is paused (the service stalled, or the relay says so)', () => {
     expect(statusLine({ synced: false, syncStalled: true, anchorer: { alert: true } })).toBe('paused');
     expect(statusLine({ synced: true, syncStalled: true })).toBe('paused');
     expect(statusLine({ synced: true, anchorer: { alert: true } }, true)).toBe('paused');

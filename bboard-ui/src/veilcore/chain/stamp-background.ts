@@ -66,8 +66,8 @@ export const stampRetryTick = async (): Promise<void> => {
   for (const id of Object.keys(stampRetries())) if (keysFor(id)?.anchor) clearStampRetry(id);
   const next = dueStamps()[0];
   if (!next) return;
-  // Midnight can't be reached (midnight-reach.ts, asked at most once a minute): nothing is tried,
-  // so no record runs out of retries meanwhile; it goes on once it is back.
+  // Dating on Midnight paused (midnight-reach.ts, asked at most once a minute across tabs):
+  // nothing is tried, so no record runs out of retries meanwhile; it goes on once it resumes.
   busy = true;
   try {
     if ((await checkMidnightReach()) === 'unreachable') return;

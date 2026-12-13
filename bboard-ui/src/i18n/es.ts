@@ -118,9 +118,9 @@ export const es: Strings = {
   'm.status.page.running': 'En marcha',
   'm.status.page.behind': 'En marcha, poniéndose al día con Midnight',
   'm.status.page.failing': 'En marcha, pero los últimos lotes fallaron',
-  'm.status.page.paused': 'En pausa: no se puede conectar con Midnight en este momento',
+  'm.status.page.paused': 'El fechado en Midnight está en pausa en este momento',
   'm.status.page.pausedNote':
-    'Los registros se siguen guardando y siguen recibiendo sus fechas de Bitcoin y del servicio de sellado de tiempo; sus fechas en Midnight se agregarán cuando vuelva la conexión. No se pierde nada.',
+    'Los registros se siguen guardando y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
   'm.status.page.lastRun': 'Última ejecución',
   'm.status.page.checked': 'Comprobado ahora mismo, desde su navegador.',
   'm.status.page.help': 'Ayuda →',
@@ -132,11 +132,11 @@ export const es: Strings = {
   'notice.inApp': 'Ábrala en Chrome o Safari para que sus registros y claves se queden en su teléfono.',
   'notice.datingPaused':
     'El fechado en Midnight está en pausa por la actualización de la red de Midnight. Sus registros están guardados y se fecharán cuando vuelva a funcionar.',
-  // Midnight can't be reached now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  // Dating on Midnight paused now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
   'notice.midnightAway':
-    'No se puede conectar con Midnight en este momento. Su registro está guardado y sigue recibiendo sus fechas de Bitcoin y del servicio de sellado de tiempo; su fecha en Midnight se agregará cuando vuelva la conexión.',
+    'El fechado en Midnight está en pausa en este momento. Su registro está guardado y no se pierde nada; sus fechas se agregarán cuando se reanude el fechado.',
   'notice.midnightPaused':
-    'No se puede conectar con Midnight en este momento, así que esto está en pausa. No se pierde nada: sus registros están guardados y podrá hacerlo cuando vuelva la conexión.',
+    'El fechado en Midnight está en pausa en este momento, así que esto también. No se envió nada y no se pierde nada; podrá hacerlo cuando se reanude el fechado.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Crear un registro',
   'app.frame.section.send': 'Enviar y recibir',

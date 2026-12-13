@@ -13,7 +13,7 @@ import { useI18n } from '../../i18n';
 import { heldBy, usePendingAbout, usePendingCalls } from './usePendingCalls';
 
 /**
- * `paused`: dating on Midnight is paused (DATING_PAUSED), or Midnight can't be reached now
+ * `paused`: dating on Midnight is paused, by the build (DATING_PAUSED) or now
  * (useChainPaused); `run` then sends nothing and says why.
  * `about`: the records or licenses the screen's calls are about, passed to each call as `about`
  * too (actions.ts), so a call about them that may still land holds this screen after a reload.
@@ -60,7 +60,7 @@ export const useChainCall = <T>(
         setResult(r);
         return r;
       } catch (e) {
-        // Ask VeilCore's services again now: if Midnight can't be reached, the screen says so.
+        // Ask VeilCore's services again (not sooner than 15 s): if dating is paused, the screen says so.
         void checkMidnightReach({ fresh: true });
         setError(
           e instanceof SponsorRefusal

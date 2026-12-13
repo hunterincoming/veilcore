@@ -76,35 +76,35 @@ describe('the dating-paused notice', () => {
   });
 });
 
-describe('the notice while Midnight can’t be reached', () => {
+describe('the notice while dating on Midnight is paused', () => {
   const budget = JSON.parse(readFileSync(new URL('../../complexity-budget.json', import.meta.url), 'utf8')) as {
     jargon: { terms: Record<string, string[]> };
   };
   const KEYS = ['notice.midnightAway', 'notice.midnightPaused', 'm.status.page.paused', 'm.status.page.pausedNote'];
 
-  it('says, for a record just saved, that it still gets its other dates; for an action, that nothing is lost', async () => {
+  it('says, for a record just saved, that nothing is lost; for an action, that nothing was sent', async () => {
     expect(pausedNoticeKey('record', false)).toBe('notice.midnightAway');
     expect(pausedNoticeKey('action', false)).toBe('notice.midnightPaused');
     // The build's pause keeps its own words.
     expect(pausedNoticeKey('record', true)).toBe('notice.datingPaused');
     expect(await render(true, 'record')).toContain(
-      'Midnight can’t be reached right now. Your record is saved and still gets its Bitcoin and timestamp dates; its Midnight date will be added when the connection is back.',
+      'Dating on Midnight is paused right now. Your record is saved and nothing is lost; its dates are added when dating resumes.',
     );
     expect(await render(true, 'action')).toContain(
-      'Midnight can’t be reached right now, so this is paused. Nothing is lost: your records are saved, and you can do this once the connection is back.',
+      'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
     );
     expect(await render(false, 'record')).toBe('');
   });
 
   it.each(['en', 'de', 'es', 'fr', 'ja'])(
-    '%s: every sentence there, with no jargon, no provider named and no date promised',
+    '%s: every sentence there, true whatever caused it: no jargon, no blame, no date it may not get, no date promised',
     (lang) => {
       const catalog = ({ en, de, es, fr, ja } as Record<string, Record<string, string>>)[lang];
       const terms = budget.jargon.terms[lang] ?? [];
       for (const k of KEYS) {
         const text = catalog[k];
         expect(text, `${lang} ${k}`).toBeTypeOf('string');
-        expect(text, `${lang} ${k}`).toMatch(/Midnight/);
+        if (k !== 'm.status.page.pausedNote') expect(text, `${lang} ${k}`).toMatch(/Midnight/);
         if (lang !== 'en') expect(text, `${lang} ${k}`).not.toBe((en as Record<string, string>)[k]);
         for (const t of terms) {
           const escaped = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -113,9 +113,13 @@ describe('the notice while Midnight can’t be reached', () => {
         }
         expect(text, `${lang} ${k}`).not.toMatch(/blockfrost/i);
         expect(text, `${lang} ${k}`).not.toMatch(/\d{4}|\b(January|February|December|Januar|enero|janvier)\b|[0-9]+月/);
+        // The pause can be ours (the fee service's wallet, the provider's quota): never Midnight's
+        // fault, and never a Bitcoin or timestamp date the record may not get meanwhile
+        // (a batch is sealed only while the fee service is in step: docs/ops/outages.md).
+        expect(text, `${lang} ${k}`).not.toMatch(
+          /reach|erreichbar|conectar|injoignable|接続|Bitcoin|timestamp|Zeitstempel|sellado de tiempo|horodatage|タイムスタンプ/i,
+        );
       }
-      // The record's words say it still gets its Bitcoin date, as the English does.
-      expect(catalog['notice.midnightAway'], lang).toMatch(/Bitcoin/);
     },
   );
 });

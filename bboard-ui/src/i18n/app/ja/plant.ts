@@ -109,9 +109,9 @@ export const plant = {
   'app.plant.date.waiting': '待機中：{what}',
   'app.plant.date.dated': '日付あり：{what}',
   'app.plant.date.inBatch': '待機中：バッチに入り、日付スタンプはこれから',
-  // Under the record's date while Midnight can't be reached (chain/midnight-reach.ts).
+  // Under the record's date while dating on Midnight is paused (chain/midnight-reach.ts).
   'app.plant.date.midnightAway':
-    '現在Midnightに接続できません。記録は保存されており、Bitcoinとタイムスタンプサービスによる日付は引き続き付きます。Midnightの日付は接続が戻りしだい追加されます。',
+    'Midnightでの日付付けは現在一時停止しています。記録は保存されており、何も失われません。日付付けが再開しだい、日付が追加されます。',
   'app.plant.date.reportedNoDay': '日付あり（VeilCoreのレジストリによる報告。日の記載なし）',
   'app.plant.holdProof': '鍵の日付スタンプ',
   'app.plant.hold.dated': '日付あり：{date}',

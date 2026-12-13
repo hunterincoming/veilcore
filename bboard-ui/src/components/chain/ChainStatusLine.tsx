@@ -43,7 +43,7 @@ export const ChainStatusLine: React.FC<{
         </Stack>
       )}
       {error && (
-        // Paused while Midnight can't be reached is not a failure: said calmly, not in red.
+        // Dating on Midnight paused is not a failure: said calmly, not in red.
         <Alert severity={isMidnightPaused(error) ? 'info' : 'error'} variant="outlined" data-error={error}>
           {chainProblem(error, tr).text}
           <SupportDetails step={step} error={error} />

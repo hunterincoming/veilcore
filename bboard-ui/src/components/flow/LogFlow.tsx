@@ -207,7 +207,7 @@ const NONE: ReadonlySet<string> = new Set();
 const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, handoff }) => {
   const [screen, setScreen] = useState<Screen>('plant');
   const records = useRecords(); // the plant may arrive after this page does (a reload)
-  // Asked now, so by the date stamp step it's known whether Midnight can be reached (useKeyStamp).
+  // Asked now, so by the date stamp step it's known whether dating on Midnight is paused (useKeyStamp).
   useMidnightReach();
   const nextParent = nextOf ? records.find((r) => r.id === nextOf) : undefined;
   const [prefill] = useState<Prefill | undefined>(() => (handoff ? prefillOf(handoff, records) : undefined));
@@ -1190,8 +1190,8 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
     void stamp.run();
   }, [canStart]);
 
-  // Dating paused (DATING_PAUSED), or Midnight can't be reached: sealed and saved here; the
-  // stamp waits until it's back, and the notice says the record still gets its other dates.
+  // Dating paused (DATING_PAUSED), or VeilCore's services say dating on Midnight is paused:
+  // sealed and saved here; the stamp waits, and the notice says nothing is lost.
   if (!REAL_CHAIN || notReady || stamp.paused) {
     return (
       <Stack spacing={2.5}>

@@ -1,14 +1,17 @@
-// Whether Midnight can be reached, from VeilCore's own services: only a definite answer says
-// "unreachable", a request that got no answer says nothing, and a call is refused meanwhile.
+// Whether dating on Midnight is paused, from VeilCore's own services: only a definite answer says
+// so, a request that got no answer says nothing, one reading is shared by every tab, and a call
+// is refused meanwhile.
 // SPDX-License-Identifier: Apache-2.0
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   MIDNIGHT_PAUSED_TEXT,
   MidnightPausedError,
+  REACH_SHARED_KEY,
   __resetMidnightReachForTests,
   askRelay,
   checkMidnightReach,
   combineReach,
+  isMidnightPaused,
   midnightReach,
   reachFromRelay,
   reachFromSponsor,
@@ -17,7 +20,10 @@ import {
 import { DatingPausedError, assertNotPaused } from './paused';
 import { errors as enErrors } from '../../i18n/app/en/errors';
 
-afterEach(() => __resetMidnightReachForTests());
+afterEach(() => {
+  __resetMidnightReachForTests();
+  vi.unstubAllGlobals();
+});
 
 const answer = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
@@ -116,7 +122,7 @@ describe('the two together', () => {
   });
 });
 
-describe('a call while Midnight can’t be reached', () => {
+describe('a call while dating on Midnight is paused', () => {
   it('is refused before anything is built, in words every language has', () => {
     expect(() => assertNotPaused(false, 'unreachable')).toThrow(MidnightPausedError);
     expect(() => assertNotPaused(false, 'unknown')).not.toThrow();
@@ -125,5 +131,92 @@ describe('a call while Midnight can’t be reached', () => {
     expect(() => assertNotPaused(true, 'unreachable')).toThrow(DatingPausedError);
     expect(new MidnightPausedError().message).toBe(MIDNIGHT_PAUSED_TEXT);
     expect(enErrors['app.err.chain.midnightPaused']).toBe(MIDNIGHT_PAUSED_TEXT);
+    expect(isMidnightPaused(`MidnightPausedError: ${MIDNIGHT_PAUSED_TEXT}`)).toBe(true);
+    expect(isMidnightPaused('Failed to fetch')).toBe(false);
+  });
+});
+
+describe('how often it is asked', () => {
+  const sponsorAnswer = (body: unknown) => {
+    const asked: string[] = [];
+    const f = ((url: string) => {
+      asked.push(url);
+      return answer(200, body);
+    }) as unknown as typeof fetch;
+    return { asked, f };
+  };
+  const memStorage = () => {
+    const m = new Map<string, string>();
+    return {
+      getItem: (k: string) => m.get(k) ?? null,
+      setItem: (k: string, v: string) => void m.set(k, v),
+      m,
+    };
+  };
+
+  it('one reading for every tab: another tab’s answer under a minute old is used, nothing asked', async () => {
+    const store = memStorage();
+    vi.stubGlobal('localStorage', store);
+    // Another tab asked 20 s ago and was told dating is paused.
+    store.setItem(REACH_SHARED_KEY, JSON.stringify({ reach: 'unreachable', at: 80_000 }));
+    const { asked, f } = sponsorAnswer({ synced: true });
+    const deps = { sponsor: 'https://s.example', now: () => 100_000, fetch: f };
+    expect(await checkMidnightReach({ deps })).toBe('unreachable');
+    expect(asked).toEqual([]);
+    // A minute after that tab asked, this one asks, and shares what it was told.
+    expect(await checkMidnightReach({ deps: { ...deps, now: () => 141_000 } })).toBe('ok');
+    expect(asked).toHaveLength(1);
+    expect(JSON.parse(store.m.get(REACH_SHARED_KEY) ?? '{}')).toEqual({ reach: 'ok', at: 141_000 });
+  });
+
+  it('a shared answer that got no answer at all never lifts a pause', async () => {
+    const store = memStorage();
+    vi.stubGlobal('localStorage', store);
+    const stalled = sponsorAnswer({ synced: false, syncStalled: true });
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => 0, fetch: stalled.f } })).toBe(
+      'unreachable',
+    );
+    store.setItem(REACH_SHARED_KEY, JSON.stringify({ reach: 'unknown', at: 5_000 }));
+    const quiet = sponsorAnswer({});
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => 6_000, fetch: quiet.f } })).toBe(
+      'unreachable',
+    );
+  });
+
+  it('after a failed send: asked again, but never sooner than 15 s after the last', async () => {
+    const { asked, f } = sponsorAnswer({ synced: true });
+    let t = 0;
+    const deps = { sponsor: 'https://s.example', now: () => t, fetch: f };
+    await checkMidnightReach({ deps });
+    t = 10_000;
+    await checkMidnightReach({ fresh: true, deps });
+    expect(asked).toHaveLength(1);
+    t = 16_000;
+    await checkMidnightReach({ fresh: true, deps });
+    expect(asked).toHaveLength(2);
+  });
+
+  it('a hidden tab asks nothing', async () => {
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    const { asked, f } = sponsorAnswer({ synced: true });
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => 0, fetch: f } })).toBe(
+      'unknown',
+    );
+    expect(asked).toEqual([]);
+  });
+
+  it('storage that throws (a private window) only means this tab keeps its own', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    });
+    const { f } = sponsorAnswer({ synced: true, syncStalled: true });
+    expect(await checkMidnightReach({ deps: { sponsor: 'https://s.example', now: () => 0, fetch: f } })).toBe(
+      'unreachable',
+    );
   });
 });

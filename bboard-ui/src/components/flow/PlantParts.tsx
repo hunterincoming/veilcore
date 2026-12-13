@@ -266,9 +266,10 @@ export const PlantStatus: React.FC<{
     sent ? nextBatchRow(tr, cadence) : { value: sealedHereWords(record.loggedAt, tr) },
   );
   const anchoredNow = proof !== 'checking' && proof.status === 'anchor-reported';
-  // Midnight can't be reached now (chain/midnight-reach.ts): a record still waiting for its
-  // Midnight date says, calmly, that it is saved, still gets its other dates, and gets that one
-  // when the connection is back. Never on a record already dated, or one not sent yet.
+  // Dating on Midnight is paused now (chain/midnight-reach.ts): a record still waiting for its
+  // Midnight date says, calmly, that it is saved, nothing is lost, and its dates are added when
+  // dating resumes. Whatever dates it already has stay on the page as they are. Never on a record
+  // already dated, or one not sent yet.
   const reach = useMidnightReach();
   const awaySub =
     REAL_CHAIN && reach === 'unreachable' && sent && !received && proof !== 'checking' && !anchoredNow

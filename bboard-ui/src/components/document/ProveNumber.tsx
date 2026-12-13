@@ -222,7 +222,7 @@ export const ProveNumber: React.FC<{
   initialHow?: How;
 }> = ({ record, labSignatureOk = false, labStands = false, deviceOnly = false, initialHow = 'at-most' }) => {
   const tr = useT();
-  // Dating paused, or Midnight can't be reached now: nothing is sent, and the notice says why.
+  // Dating on Midnight paused (by the build or now): nothing is sent, and the notice says why.
   const chainPaused = useChainPaused();
   const { t } = tr;
   const held = record.fieldSet;

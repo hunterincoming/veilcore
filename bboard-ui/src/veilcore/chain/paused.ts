@@ -1,5 +1,5 @@
 // While a build turns on DATING_PAUSED (config/network.ts), or VeilCore's services say Midnight
-// can't be reached (midnight-reach.ts), nothing is sent to Midnight from this page: every call
+// say dating on Midnight is paused (midnight-reach.ts), nothing is sent to Midnight from this page: every call
 // refuses before it builds anything, and the screens disable their buttons and say why
 // (components/DatingPausedNotice.tsx). Records are still saved here.
 // SPDX-License-Identifier: Apache-2.0
@@ -20,7 +20,7 @@ export class DatingPausedError extends Error {
   }
 }
 
-/** Refuse a call while dating is paused, or Midnight can't be reached. Nothing was built or sent. */
+/** Refuse a call while dating on Midnight is paused, by the build or now. Nothing was built or sent. */
 export const assertNotPaused = (paused: boolean = DATING_PAUSED, reach: MidnightReach = midnightReach()): void => {
   if (paused) throw new DatingPausedError();
   if (reach === 'unreachable') throw new MidnightPausedError();

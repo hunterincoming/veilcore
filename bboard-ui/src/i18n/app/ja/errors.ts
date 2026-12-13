@@ -18,9 +18,9 @@ export const errors = {
 
   'app.err.chain.unreachable':
     'Midnightネットワークまたは手数料サービスに接続できませんでした。何も送信していません。数分後にもう一度お試しください。',
-  // Midnight can't be reached now (chain/midnight-reach.ts): refused before anything is built.
+  // Dating on Midnight paused now (chain/midnight-reach.ts): refused before anything is built.
   'app.err.chain.midnightPaused':
-    '現在Midnightに接続できないため、この操作は一時停止しています。何も失われません。記録は保存されており、接続が戻りしだい行えます。',
+    'Midnightでの日付付けは現在一時停止しているため、この操作も一時停止しています。何も送信されておらず、何も失われません。日付付けが再開しだい行えます。',
   'app.err.chain.contractNotFound':
     'VeilCoreのコントラクトがネットワーク上に見つかりませんでした。何も送信していません。',
   'app.err.chain.demoNotFound': 'デモ用のコントラクトがネットワーク上に見つかりませんでした。',

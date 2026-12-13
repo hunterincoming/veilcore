@@ -449,4 +449,51 @@ test.describe('revoking on the real license page: the public check page follows 
     expect(kindsOf(state.n)).toEqual(['breach']);
     expectNoErrors([...a.errors, ...b.errors]);
   });
+
+  // Dating on Midnight paused (bboard-ui/src/veilcore/chain/midnight-reach.ts): the fee service
+  // says it has applied nothing from Midnight for half an hour. A licence action sends nothing and
+  // says so calmly, in an info box, not in red; the licence is untouched.
+  test('dating on Midnight paused: "Revoke on chain" sends nothing and says so calmly', async ({ browser }) => {
+    test.setTimeout(300_000);
+    const { state, vault, licensee } = await setUp(browser);
+    await licensee.close();
+    const a = await licensorDevice(browser, state, vault, 'ACTIVE');
+    let revokes = 0;
+    await a.page.exposeFunction('__countRevoke', () => void revokes++);
+    await a.page.addInitScript(() => {
+      const chain = (window as unknown as { __veilcoreE2EChain: { revoke: () => unknown } }).__veilcoreE2EChain;
+      const revoke = chain.revoke;
+      chain.revoke = () => {
+        void (window as unknown as { __countRevoke: () => void }).__countRevoke();
+        return revoke();
+      };
+    });
+    await a.page.route('http://sponsor.e2e.invalid/**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ synced: false, accepting: false, syncStalled: true }),
+      }),
+    );
+    await a.page.goto(`/license/${LICENSE}`);
+    await expect(a.page.locator('[data-license-live]')).toBeVisible({ timeout: 90_000 });
+    await a.page.getByRole('button', { name: 'Revoke on chain' }).click();
+    await a.page.locator('[data-confirm-inline] input').fill('Ending the deal');
+    await a.page.locator('[data-confirm-inline] button').first().click();
+    const said = a.page.locator('[data-error]');
+    await expect(said).toContainText(
+      'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
+    );
+    await expect(said).toHaveClass(/MuiAlert-colorInfo/);
+    await expect(a.page.locator('[data-license-gone=""]')).toHaveCount(0);
+    expect(revokes).toBe(0);
+    expect(await a.page.locator('body').innerText()).not.toMatch(
+      /can.t be reached|Received status code|Failed to fetch/,
+    );
+    await said.scrollIntoViewIfNeeded();
+    await a.page.screenshot({ path: test.info().outputPath('paused-licence-revoke-en.png'), fullPage: true });
+    if (SHOTS) await shot(a.page, 'paused');
+    expectNoErrors(a.errors);
+  });
 });

@@ -1,7 +1,8 @@
 // The notice that dating on Midnight is paused. Two reasons, each in its own words:
 //   - Midnight's network upgrade: off unless the build turns it on (DATING_PAUSED,
 //     config/network.ts), and then shown everywhere, the site's header included;
-//   - Midnight can't be reached now (veilcore/chain/midnight-reach.ts): shown only where a screen
+//   - VeilCore's services say dating on Midnight is paused now (veilcore/chain/midnight-reach.ts):
+//     shown only where a screen
 //     sends to Midnight, which passes `on` from its own hook (useChainPaused). `kind` picks the
 //     words: a record that was just saved ('record'), or an action that waits ('action').
 // Plain markup, no MUI: the public pages show it too, and they do not load MUI for the first view.

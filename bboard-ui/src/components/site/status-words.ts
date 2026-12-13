@@ -14,9 +14,9 @@ export type StatusReading = {
 export type StatusLine = 'running' | 'behind' | 'failing' | 'paused';
 
 /**
- * Midnight out of reach comes first (the service says it has heard nothing from Midnight for half
- * an hour, or the relay says so: `midnightAway`): dating on Midnight is paused, not failing, and
- * nothing is lost. Then failing batches: a service in step with Midnight whose batches fail is
+ * Paused comes first (the service says it has applied nothing from Midnight for half an hour, or
+ * the relay says its upstream is down or stale: `midnightAway`): dating on Midnight is paused,
+ * not failing, and nothing is lost. Then failing batches: a service in step with Midnight whose batches fail is
  * not fine.
  */
 export const statusLine = (s: StatusReading, midnightAway = false): StatusLine =>

@@ -38,7 +38,7 @@ export type KeyStampState = {
   readonly offline: boolean;
   readonly tryNow: () => Promise<void>;
   /**
-   * Dating on Midnight is paused (DATING_PAUSED), or Midnight can't be reached now
+   * Dating on Midnight is paused, by the build (DATING_PAUSED) or now
    * (useChainPaused): nothing is tried, no try is spent; the screen says why.
    */
   readonly paused: boolean;
@@ -94,7 +94,7 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
       await stampKey(recordId, (p) => alive.current && setProgress(p));
     } catch (e) {
       const text = stampErrorText(e);
-      // Ask VeilCore's services again now: if Midnight can't be reached, the screen says so.
+      // Ask VeilCore's services again (not sooner than 15 s): if dating is paused, the screen says so.
       void checkMidnightReach({ fresh: true });
       noteStampFailure(recordId, text, {
         ...(e instanceof SponsorRefusal && e.retryAfterSeconds ? { retryAfterSeconds: e.retryAfterSeconds } : {}),

@@ -190,7 +190,7 @@ describe('any other failed network call (chainProblem)', () => {
       retry: true,
     });
     expect(chainProblem('Failed to fetch').text).toBe("Couldn't reach the network. Try again in a few minutes.");
-    // Paused while Midnight can't be reached (chain/midnight-reach.ts): said calmly, never "try again".
+    // Paused while dating on Midnight is paused (chain/midnight-reach.ts): said calmly, never "try again".
     const paused = chainProblem('MidnightPausedError: ' + MIDNIGHT_PAUSED_TEXT);
     expect(paused).toEqual({ text: MIDNIGHT_PAUSED_TEXT, retry: false });
     expect(stampProblem(MIDNIGHT_PAUSED_TEXT)).toEqual({ text: MIDNIGHT_PAUSED_TEXT, retry: false });

@@ -115,9 +115,9 @@ export const plant = {
   'app.plant.date.waiting': 'en attente : {what}',
   'app.plant.date.dated': 'daté du {what}',
   'app.plant.date.inBatch': 'en attente : dans un lot, horodatage à venir',
-  // Under the record's date while Midnight can't be reached (chain/midnight-reach.ts).
+  // Under the record's date while dating on Midnight is paused (chain/midnight-reach.ts).
   'app.plant.date.midnightAway':
-    'Midnight est injoignable pour le moment. Votre enregistrement est sauvegardé et reçoit toujours ses dates Bitcoin et d’horodatage ; sa date sur Midnight sera ajoutée au retour de la connexion.',
+    'La datation sur Midnight est en pause pour le moment. Votre enregistrement est sauvegardé et rien n’est perdu ; ses dates seront ajoutées à la reprise de la datation.',
   'app.plant.date.reportedNoDay': 'daté, selon le registre de VeilCore (sans le jour)',
   'app.plant.holdProof': 'Horodatage de la clé',
   'app.plant.hold.dated': 'datée du {date}',

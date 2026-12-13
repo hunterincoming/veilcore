@@ -12,7 +12,7 @@ import { parseStageHeader, stageNotes } from '../stage/stage-notes';
 import { enT, type Translator } from '../../i18n/translate';
 import { errorDetail, errorReason, errorWords, isKnownError } from '../../i18n/error-words';
 import { unconfirmedTxOf } from '../../veilcore/chain/unconfirmed';
-import { MIDNIGHT_PAUSED_TEXT } from '../../veilcore/chain/midnight-reach';
+import { isMidnightPaused } from '../../veilcore/chain/midnight-reach';
 import { keptOnDeviceOnly } from '../../veilcore/outbox';
 import {
   answerNotSent,
@@ -483,12 +483,11 @@ const unconfirmedProblem = (e: string, tr: Translator): { text: string; retry: b
   };
 };
 
-/** Refused because Midnight can't be reached now (chain/midnight-reach.ts): nothing was sent. */
-export const isMidnightPaused = (error: string): boolean =>
-  error.trim().replace(/^(Error|MidnightPausedError):\s*/, '') === MIDNIGHT_PAUSED_TEXT;
+/** Refused because dating on Midnight is paused now (chain/midnight-reach.ts): nothing was sent. */
+export { isMidnightPaused };
 
 export const chainProblem = (error: string, tr: Translator = enT): { text: string; retry: boolean } => {
-  // Paused while Midnight can't be reached: said calmly, as it is. Nothing to retry by hand.
+  // Paused while dating on Midnight is paused: said calmly, as it is. Nothing to retry by hand.
   if (isMidnightPaused(error)) return { text: tr.t('app.err.chain.midnightPaused'), retry: false };
   const e = error.trim().replace(/^(Error|SponsorRefusal):\s*/, '');
   const unsure = unconfirmedProblem(e, tr);

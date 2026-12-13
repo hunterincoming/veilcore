@@ -135,7 +135,7 @@ export const TwoRecordPanel: React.FC<{
   ready?: boolean;
 }> = ({ record, all, initialKind = 'distinct', ready = twoClaimsReadyHere() }) => {
   const tr = useT();
-  // Dating paused, or Midnight can't be reached now: nothing is sent, and the notice says why.
+  // Dating on Midnight paused (by the build or now): nothing is sent, and the notice says why.
   const chainPaused = useChainPaused();
   const { t } = tr;
   const schema = record.fieldSet?.schema ?? '';
