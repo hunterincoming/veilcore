@@ -245,11 +245,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (à compléter à la main)',
   'app.pack.form.nothingToPrint':
     'Rien à imprimer pour l’instant : aucun lot de culture ni lot de récolte de cette période n’a de date sur Midnight. Si vous venez de les sceller, refaites le dossier dans quelques minutes.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Imprimer une fiche de lot',
   'app.lotsheet.title': 'Fiche de lot',
   'app.lotsheet.intro':
-    'Une page pour ce lot de récolte, construite comme la fiche de lot modèle des règles argentines sur le chanvre (Res. ARICCAME 69/2026, Anexo V, art. 12). Elle reprend ce que vous avez enregistré sur le lot et les enregistrements auxquels il est relié, chacun avec son lien de vérification et sa date sur Midnight. Elle est faite dans ce navigateur.',
+    'Une page pour ce lot de récolte, avec ce que vous avez enregistré sur le lot et les enregistrements auxquels il est relié, chacun avec son lien de vérification et sa date sur Midnight. Elle est faite dans ce navigateur. Pour les titulaires d’une licence de chanvre (Res. ARICCAME 69/2026), elle suit la fiche de lot modèle de l’Anexo V, art. 12. Pour une association du REPROCANN, c’est un support pour son registre de production (Rés. MS 800/2021, art. 4 ter, point h).',
   'app.lotsheet.notLot':
     'Cette page est pour un lot de récolte gardé sur cet appareil. Cet enregistrement n’en est pas un, ou il n’est pas ici.',
   'app.lotsheet.back': 'Retour au lot',
@@ -264,10 +264,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Les données du lot telles que celui qui l’a scellé les a enregistrées dans VeilCore. VeilCore date ses propres déclarations : personne n’a vérifié ce qu’elles disent.',
   'app.lotsheet.doc.rule':
-    'Construite d’après la fiche de lot modèle de la Res. ARICCAME 69/2026, Anexo V, art. 12 (points 12.1 à 12.21) ; l’Anexo V, art. 6 énumère les mêmes données pour chaque lot. Une ligne sans rien d’enregistré reste à remplir à la main.',
+    'Pour les titulaires d’une licence de chanvre (Res. ARICCAME 69/2026) : construite d’après la fiche de lot modèle de l’Anexo V, art. 12 (points 12.1 à 12.21) ; l’Anexo V, art. 6 énumère les mêmes données pour chaque lot. Pour une association du REPROCANN : support pour son registre de production (Rés. MS 800/2021, art. 4 ter, point h, introduit par la Rés. MS 1780/2025) ; ces règles ne fixent aucun format de fiche de lot. Une ligne sans rien d’enregistré reste à remplir à la main.',
   'app.lotsheet.doc.made':
     'Faite le {at} dans ce navigateur, à partir des enregistrements qu’il garde. Seul le code de preuve de chaque enregistrement a servi, pour chercher sa date.',
-  'app.lotsheet.doc.who': 'Titulaire de la licence',
+  'app.lotsheet.doc.who': 'Titulaire de la licence ou association',
   'app.lotsheet.doc.data': 'Le lot',
   'app.lotsheet.doc.dataHelp':
     'Tel que celui qui l’a scellé l’a enregistré, sur le lot ou sur le lot de culture dont il vient. Les comptes et les poids sont ceux qu’il a saisis ; personne ne les a mesurés.',

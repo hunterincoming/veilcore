@@ -246,11 +246,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (complete by hand)',
   'app.pack.form.nothingToPrint':
     'Nothing to print yet: no grow batch or harvest lot in this period has a date on Midnight. If you sealed them a moment ago, make the pack again in a few minutes.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Print a lot sheet',
   'app.lotsheet.title': 'Lot sheet',
   'app.lotsheet.intro':
-    'One page for this harvest lot, laid out like the model lot sheet in Argentina’s hemp rules (Res. ARICCAME 69/2026, Anexo V, art. 12). It lists what you recorded about the lot and the records it links to, each with its check link and its date on Midnight. It is made in this browser.',
+    'One page for this harvest lot, with what you recorded about it and the records it links to, each with its check link and its date on Midnight. It is made in this browser. For hemp licensees (Res. ARICCAME 69/2026), it follows the model lot sheet in Anexo V, art. 12. For an association under REPROCANN, it is supporting material for its production record (Res. MS 800/2021, art. 4 ter, item h).',
   'app.lotsheet.notLot': 'This page is for a harvest lot kept on this device. This record isn’t one, or it isn’t here.',
   'app.lotsheet.back': 'Back to the lot',
   'app.lotsheet.form.who': 'Printed at the top (optional)',
@@ -264,10 +264,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'The lot’s details as the holder recorded them in VeilCore. VeilCore puts a date on the holder’s own statements: nobody checked what they say.',
   'app.lotsheet.doc.rule':
-    'Laid out after the model lot sheet in Res. ARICCAME 69/2026, Anexo V, art. 12 (items 12.1 to 12.21); Anexo V, art. 6 lists the same data to keep with each lot. A line with nothing recorded is left to fill in by hand.',
+    'For hemp licensees (Res. ARICCAME 69/2026): laid out after the model lot sheet in Anexo V, art. 12 (items 12.1 to 12.21); Anexo V, art. 6 lists the same data to keep with each lot. For an association under REPROCANN: supporting material for its production record (Res. MS 800/2021, art. 4 ter, item h, as incorporated by Res. MS 1780/2025); those rules set no lot sheet format. A line with nothing recorded is left to fill in by hand.',
   'app.lotsheet.doc.made':
     'Made {at} in this browser, from the records it holds. Only each record’s proof code was used, to look up its date.',
-  'app.lotsheet.doc.who': 'Licensee',
+  'app.lotsheet.doc.who': 'Licensee or association',
   'app.lotsheet.doc.data': 'The lot',
   'app.lotsheet.doc.dataHelp':
     'As the holder recorded it, on the lot or on the grow batch it came from. Counts and weights are as the holder typed them; nobody measured them.',

@@ -129,6 +129,8 @@ origen de los Órganos de Propagación utilizados" (Anexo I art. 78), say tracea
 propagation material used (Anexo I art. 48), and list, among the data kept with each lot, the
 propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12). Res.
 41/2026 (Anexo I art. 12.5) asks a propagation-material licensee for records that show origin.
+None of this binds an association under REPROCANN: for one, these lines are a practical aid to
+its production record (Res. MS 800/2021 art. 4 ter inc. h; see [argentina-rules.md](argentina-rules.md)).
 The grow batch's source record already says which genetics; these say which seeds, cuttings
 or seedlings, from where.
 
@@ -157,8 +159,10 @@ material came from there.
 Status: built with unit tests and browser tests against the stand-in registry. Not on
 veilcore.org until the next deploy, and not run on the main network.
 
-From the same Argentine rules (ARICCAME Res. 69/2026; the numbered articles are in its Anexo I,
-the licensing rules, unless an annex is named):
+From the same rules for hemp licensees (ARICCAME Res. 69/2026; the numbered articles are in its
+Anexo I, the licensing rules, unless an annex is named). An association under REPROCANN works
+under other rules ([argentina-rules.md](argentina-rules.md)), and the app says what applies to one
+(13 Dec 2026):
 
 - **License number.** Anexo V lists the license number first among the data kept with each lot
   (Anexo V art. 6), and on the lot sheet (art. 12). Both kinds get an optional "License number" box under
@@ -182,6 +186,10 @@ the licensing rules, unless an annex is named):
   pick invoice instead), and a note: add the delivery note, invoice or transport guide, and check
   the document itself shows the lot ID. Nothing new is sealed: it is a document record about the
   lot, and shows in the lot's chain.
+- **For an association.** Res. MS 1780/2025 sets no lot ID format, so the hint says the shape is
+  only a practical choice for one. To move material, an association files a Carta de Porte through
+  TAD (Res. 1780/2025 Anexo IV), and the transfer note says so; it doesn't claim that form names
+  the lot.
 
 None of this is the movement record or a report to anyone. Transport guides (TAD) and plant
 health documents (DTV-e) stay in the State's systems, and what a licensee must keep up to date
@@ -195,8 +203,12 @@ veilcore.org until the next deploy, and not run on the main network.
 
 Argentina's hemp rules give a model lot sheet (ARICCAME Res. 69/2026, Anexo V art. 12, items
 12.1 to 12.21; Anexo V art. 6 lists the same data to keep with each lot, and art. 7 asks that a
-lot's origin and movements can be rebuilt). The pack for the authority covers medical
-associations only, so a hemp licensee had no page per lot. A harvest lot's page now offers
+lot's origin and movements can be rebuilt). That model binds hemp licensees only. The pack for
+the authority covers medical associations only, so a hemp licensee had no page per lot. An
+association can print the sheet too: Res. 1780/2025 sets no lot sheet, so for one it is supporting
+material for its production record (Res. MS 800/2021 art. 4 ter inc. h). Since 13 Dec 2026 the
+sheet's intro and its printed rule line say both, and its top section is headed "Licensee or
+association". A harvest lot's page now offers
 "Print a lot sheet" under "Next in its chain" (`/record/<lot>/lot-sheet`, a role page; code in
 `veilcore/lot-sheet.ts` and `components/authority-pack/LotSheetPage.tsx`). It reuses the pack's
 paper: A4, the same print rules, and the same proof block for each record.
@@ -242,7 +254,9 @@ and the new lot gets an ID of its own (ARICCAME Res. 69/2026, Anexo I, art. 83; 
 the documents keep the reference to every lot of origin). Splitting a lot must not lose the lot of
 origin's identification (Anexo I, art. 82), and a part keeps a clear reference to the lot it came
 from, usually its ID with a suffix such as `-A` or `-B` (Anexo V, art. 8). "About" already takes up to 20 records, other lots included, so the link was possible;
-nothing said what the link meant.
+nothing said what the link meant. These bind hemp licensees only. Res. MS 1780/2025 sets no
+procedure for combining or splitting lots, so for an association the form calls it a practical aid
+and cites nothing (13 Dec 2026).
 
 The harvest lot form's fold (now named "Harvest date, product form, license number, combined or
 split") has one more choice: neither (straight from a harvest), combined from other lots, or a part
@@ -304,6 +318,10 @@ What the rules say, and where:
 - **Res. ARICCAME 41/2026 (medicinal cannabis propagation material: seeds, seedlings and
   cuttings), Anexo I art. 12.7:** the licensee logs the volume, weight and lot of what is
   discarded, and keeps the actas of the INASE Res. 59/2019 procedure on file at the establishment.
+- **An association under REPROCANN** (Res. MS 800/2021 art. 4 ter, as incorporated by Res. MS
+  1780/2025): nothing specific on discards beyond its cultivation plan and production record
+  (inc. h). Anexo VI and Res. 41/2026 don't bind it. The form's note says each of the three, by
+  who it applies to (13 Dec 2026; [argentina-rules.md](argentina-rules.md)).
 - Seed-to-sale systems ask for the same: a count, a weight, a reason, a method, a date.
 
 A grow batch's and a harvest lot's page offer "Record discarded plants or material" under "Next

@@ -119,6 +119,8 @@ test('a lot combined from two lots and a part of a split lot, each naming its lo
   await formedAs(page, 'Integrado a partir de otros lotes');
   const formField = page.locator('.MuiFormControl-root', { has: page.locator('input[data-chain-formed]') });
   await expect(formField).toContainText('Anexo I, art. 83; Anexo V, art. 9');
+  await expect(formField).toContainText('Si tiene licencia de cáñamo');
+  await expect(formField).toContainText('Las normas del REPROCANN no fijan un procedimiento');
   // Nothing picked yet: what is missing is said, and sealing waits.
   await expect(page.locator('[data-chain-formed-line="missing"]')).toContainText('al menos dos lotes de origen');
   await expect(page.locator('[data-document-needs]')).toContainText('al menos dos lotes de origen');

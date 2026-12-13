@@ -242,11 +242,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (von Hand ausfüllen)',
   'app.pack.form.nothingToPrint':
     'Noch nichts zu drucken: Keine Anbau- oder Erntecharge in diesem Zeitraum hat ein Datum auf Midnight. Wenn Sie sie gerade versiegelt haben, erstellen Sie die Unterlagen in ein paar Minuten neu.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Ein Losblatt drucken',
   'app.lotsheet.title': 'Losblatt',
   'app.lotsheet.intro':
-    'Eine Seite für dieses Erntelos, aufgebaut wie das Muster-Losblatt in Argentiniens Hanfregeln (Res. ARICCAME 69/2026, Anexo V, art. 12). Sie zeigt, was Sie zum Los erfasst haben, und die Datensätze, mit denen es verknüpft ist, jeweils mit Prüflink und Datum auf Midnight. Sie wird in diesem Browser erstellt.',
+    'Eine Seite für dieses Erntelos, mit dem, was Sie zum Los erfasst haben, und den Datensätzen, mit denen es verknüpft ist, jeweils mit Prüflink und Datum auf Midnight. Sie wird in diesem Browser erstellt. Für Inhaber einer Hanflizenz (Res. ARICCAME 69/2026) folgt sie dem Muster-Losblatt in Anexo V, art. 12. Für einen Verein im REPROCANN ist sie Begleitmaterial zu seinem Produktionsprotokoll (Res. MS 800/2021, Art. 4 ter, Buchst. h).',
   'app.lotsheet.notLot':
     'Diese Seite ist für ein Erntelos auf diesem Gerät. Dieser Datensatz ist keines, oder er ist nicht hier.',
   'app.lotsheet.back': 'Zurück zum Los',
@@ -261,10 +261,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Die Angaben zum Los, so wie der Inhaber sie in VeilCore erfasst hat. VeilCore datiert die eigenen Angaben des Inhabers: Niemand hat geprüft, was sie sagen.',
   'app.lotsheet.doc.rule':
-    'Aufgebaut nach dem Muster-Losblatt in Res. ARICCAME 69/2026, Anexo V, art. 12 (Punkte 12.1 bis 12.21); Anexo V, art. 6 nennt dieselben Angaben für jedes Los. Eine Zeile ohne Angabe bleibt zum Ausfüllen von Hand.',
+    'Für Inhaber einer Hanflizenz (Res. ARICCAME 69/2026): aufgebaut nach dem Muster-Losblatt in Anexo V, art. 12 (Punkte 12.1 bis 12.21); Anexo V, art. 6 nennt dieselben Angaben für jedes Los. Für einen Verein im REPROCANN: Begleitmaterial zu seinem Produktionsprotokoll (Res. MS 800/2021, Art. 4 ter, Buchst. h, eingefügt durch Res. MS 1780/2025); diese Regeln geben kein Format für ein Losblatt vor. Eine Zeile ohne Angabe bleibt zum Ausfüllen von Hand.',
   'app.lotsheet.doc.made':
     'Erstellt {at} in diesem Browser aus den Datensätzen, die er hält. Verwendet wurde nur der Prüfcode jedes Datensatzes, um sein Datum nachzuschlagen.',
-  'app.lotsheet.doc.who': 'Lizenznehmer',
+  'app.lotsheet.doc.who': 'Lizenznehmer oder Verein',
   'app.lotsheet.doc.data': 'Das Los',
   'app.lotsheet.doc.dataHelp':
     'So, wie der Inhaber es erfasst hat, am Los oder an der Anbaucharge, aus der es stammt. Stückzahlen und Gewichte sind so, wie er sie eingegeben hat; niemand hat sie gemessen.',

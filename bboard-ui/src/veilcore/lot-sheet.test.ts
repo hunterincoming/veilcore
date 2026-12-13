@@ -433,8 +433,13 @@ describe('the sheet’s lines and page', () => {
     expect(html).toContain('nadie comprobó lo que dice');
     // A line with nothing recorded: blank on paper, said plainly on screen.
     expect(html).toContain('data-sheet-item="12.15" data-sheet-empty=""');
-    // Nothing the pack says about an association.
-    expect(html).not.toMatch(/asociación/);
+    // Nothing the pack says about an association: an association is named only where the sheet
+    // says what applies to one (the rule line, and the top section's heading; docs/argentina-rules.md).
+    expect(html).toContain(es.t('app.lotsheet.doc.rule'));
+    expect(html).toContain('<h2>Licenciataria o asociación</h2>');
+    expect(
+      html.replace(es.t('app.lotsheet.doc.rule'), '').replace('<h2>Licenciataria o asociación</h2>', ''),
+    ).not.toMatch(/asociación/);
   });
 });
 

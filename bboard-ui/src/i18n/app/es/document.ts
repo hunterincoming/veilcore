@@ -361,15 +361,15 @@ export const document = {
   'app.doc.chain.f.licenseHelp':
     'La licencia o el permiso bajo el que se cultiva este lote, tal como figura en ella. Va en las notas.',
   'app.doc.chain.f.lotIdHint':
-    'Como lo escribe en sus propios registros. Cada lote lleva su propio identificador, que no se reutiliza. La Res. ARICCAME 69/2026 (Anexo V, art. 5) recomienda la licencia, la fecha de conformación del lote y un número correlativo suyo, como en su ejemplo LCH-000123-2026-0008.',
+    'Como lo escribe en sus propios registros. Cada lote lleva su propio identificador, que no se reutiliza. Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5) recomienda la licencia, la fecha de conformación del lote y un número correlativo, como en su ejemplo LCH-000123-2026-0008. Las normas del REPROCANN no fijan un formato: para una asociación es solo una opción práctica.',
   'app.doc.chain.idReused.harvest-lot':
-    'Este identificador de lote ya figura en {name}, en este dispositivo. Un identificador de lote es para un solo lote (Res. ARICCAME 69/2026, Anexo V, art. 5). Revíselo antes de sellar; igual puede sellarlo.',
+    'Este identificador de lote ya figura en {name}, en este dispositivo. Un identificador de lote es para un solo lote (si tiene licencia de cáñamo: Res. ARICCAME 69/2026, Anexo V, art. 5). Revíselo antes de sellar; igual puede sellarlo.',
   'app.doc.chain.idReused.grow-batch':
     'Este identificador ya figura en {name}, en este dispositivo. Revise que no sea otro lote de cultivo antes de sellar; igual puede sellarlo.',
   'app.doc.chain.next.transfer': 'Sellar un documento de traslado o venta de este lote',
   'app.doc.transfer.title': 'Documento de traslado o venta del lote {id}',
   'app.doc.transfer.text':
-    'Agregue el remito, la factura o la guía de traslado con que se movió o vendió este lote. Recibe su propia fecha y queda vinculado al lote en «Sobre qué es». Revise que el documento mismo indique el identificador del lote {id}: la documentación de transferencias y comercialización debe incluir la identificación del lote (Res. ARICCAME 69/2026, Anexo I, art. 53).',
+    'Agregue el remito, la factura o la guía de traslado con que se movió o vendió este lote. Recibe su propia fecha y queda vinculado al lote en «Sobre qué es». Revise que el documento mismo indique el identificador del lote {id}. Si tiene licencia de cáñamo, la documentación de transferencias y comercialización debe identificar el lote (Res. ARICCAME 69/2026, Anexo I, art. 53). Una asociación del REPROCANN presenta la Carta de Porte por TAD para trasladar material (Res. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'VeilCore le pone fecha al archivo que usted tiene. No reemplaza la guía de traslado ni ningún documento que emitan las autoridades, y no les informa nada.',
   'app.doc.chain.need.harvested':
@@ -460,7 +460,7 @@ export const document = {
   'app.doc.copy.delete':
     'Esta es su copia de un resultado que guarda el laboratorio: al eliminarla solo se quita su copia. El registro del laboratorio y su fecha se mantienen.',
   'app.doc.copy.made': '«{name}» se guarda como copia del resultado de {lab}: no se puede fechar para usted.',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
+  // A harvest lot combined from other lots or split from one: for hemp licensees, Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9. No REPROCANN rule sets a procedure (docs/argentina-rules.md).
   'app.doc.chain.f.formed': 'Integración o fraccionamiento',
   'app.doc.chain.formed.none': 'Ninguno: sale directo de una cosecha',
   'app.doc.chain.formed.combined': 'Integrado a partir de otros lotes',
@@ -468,9 +468,9 @@ export const document = {
   'app.doc.chain.formed.help.none':
     'Solo para un lote que resulta de integrar lotes, o una fracción de un lote que se dividió.',
   'app.doc.chain.formed.help.combined':
-    'Elija en «Sobre qué es», más abajo, cada lote que se integró, y dé a este lote su propio identificador. La integración de lotes solo puede hacerse si se preserva la trazabilidad de los lotes de origen y el lote resultante tiene un identificador único (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9).',
+    'Elija en «Sobre qué es», más abajo, cada lote que se integró, y dé a este lote su propio identificador. Si tiene licencia de cáñamo, la integración solo puede hacerse si se preserva la trazabilidad de los lotes de origen y el lote resultante tiene un identificador único (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9). Las normas del REPROCANN no fijan un procedimiento: para una asociación es una ayuda práctica.',
   'app.doc.chain.formed.help.split':
-    'Elija en «Sobre qué es», más abajo, el lote del que es fracción. Una fracción suele conservar el identificador de ese lote con un sufijo, como -A o -B (Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8).',
+    'Elija en «Sobre qué es», más abajo, el lote del que es fracción. Una fracción suele conservar el identificador de ese lote con un sufijo, como -A o -B (si tiene licencia de cáñamo: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8). Las normas del REPROCANN no fijan un procedimiento: para una asociación es una ayuda práctica.',
   'app.doc.chain.formed.sealedCombined': 'Se sella en las notas como: integrado a partir de los lotes {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Se sella en las notas como: fracción del lote {lot}.',
   'app.doc.chain.formed.useId': 'Usar {id} como identificador de este lote',

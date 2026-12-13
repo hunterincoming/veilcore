@@ -357,15 +357,15 @@ export const document = {
   'app.doc.chain.f.licenseHelp':
     'このバッチまたはロットを栽培している免許・許可の番号を、記載どおりに。メモに入ります。',
   'app.doc.chain.f.lotIdHint':
-    'ご自身の記録での書き方のとおりに。ロットごとに別のIDを付け、使い回さないでください。アルゼンチンの規則は、免許、ロットを作った日付、ご自身の通し番号の組み合わせを勧めています（規則の例：LCH-000123-2026-0008）。',
+    'ご自身の記録での書き方のとおりに。ロットごとに別のIDを付け、使い回さないでください。ヘンプの免許保有者向けに、Res. ARICCAME 69/2026（Anexo V, art. 5）は、免許、ロットを作った日付、通し番号の組み合わせを勧めています（規則の例：LCH-000123-2026-0008）。REPROCANN の規則にIDの書式の定めはなく、団体にとっては実用上の選択にすぎません。',
   'app.doc.chain.idReused.harvest-lot':
-    'このロットIDは、この端末の{name}ですでに使われています。ロットIDは1つのロットにだけ使うものです（アルゼンチン：Res. ARICCAME 69/2026, Anexo V, art. 5）。封印する前に確認してください。このまま封印することもできます。',
+    'このロットIDは、この端末の{name}ですでに使われています。ロットIDは1つのロットにだけ使うものです（ヘンプの免許保有者：Res. ARICCAME 69/2026, Anexo V, art. 5）。封印する前に確認してください。このまま封印することもできます。',
   'app.doc.chain.idReused.grow-batch':
     'このIDは、この端末の{name}ですでに使われています。別のバッチでないか、封印する前に確認してください。このまま封印することもできます。',
   'app.doc.chain.next.transfer': 'このロットの譲渡書類を封印する',
   'app.doc.transfer.title': 'ロット{id}の譲渡書類',
   'app.doc.transfer.text':
-    'このロットを移動または販売したときの納品書、請求書、輸送書類を追加します。独自の日付が付き、「対象」でロットとつながります。書類そのものにロットID {id} が書かれているか確認してください。アルゼンチンでは、譲渡・販売の書類にロットを明記する必要があります（Res. ARICCAME 69/2026, Anexo I, art. 53）。',
+    'このロットを移動または販売したときの納品書、請求書、輸送書類を追加します。独自の日付が付き、「対象」でロットとつながります。書類そのものにロットID {id} が書かれているか確認してください。ヘンプの免許保有者は、譲渡・販売の書類にロットを明記する必要があります（Res. ARICCAME 69/2026, Anexo I, art. 53）。REPROCANN の団体が材料を運ぶときは、TAD で Carta de Porte を提出します（保健省決議1780/2025 Anexo IV）。',
   'app.doc.transfer.not':
     'VeilCoreは、お手元のファイルに日付を付けます。輸送書類や当局が発行する書類の代わりにはならず、当局に何かを報告することもありません。',
   'app.doc.chain.need.harvested': '収穫日は、今日（この記録を封印する日）より後にはできません。',
@@ -456,16 +456,16 @@ export const document = {
     'これはラボが保管している結果のあなたのコピーです。削除しても消えるのはあなたのコピーだけです。ラボの記録とその日付は残ります。',
   'app.doc.copy.made':
     '「{name}」は{lab}の結果のコピーとして保管されます。あなたのために日付を記録することはできません。',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
+  // A harvest lot combined from other lots or split from one: for hemp licensees, Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9. No REPROCANN rule sets a procedure (docs/argentina-rules.md).
   'app.doc.chain.f.formed': '統合または分割',
   'app.doc.chain.formed.none': 'どちらでもない（収穫からそのまま）',
   'app.doc.chain.formed.combined': 'ほかのロットを統合したもの',
   'app.doc.chain.formed.split': '分割したロットの一部',
   'app.doc.chain.formed.help.none': 'ロットを統合してできたロット、または分割したロットの一部のときだけ選びます。',
   'app.doc.chain.formed.help.combined':
-    '下の「対象」で、統合したロットをすべて選び、このロットには独自のIDを付けてください。アルゼンチンでは、元の各ロットの追跡ができ、新しいロットに固有のIDがある場合にだけ統合できます（Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9）。',
+    '下の「対象」で、統合したロットをすべて選び、このロットには独自のIDを付けてください。ヘンプの免許保有者は、元の各ロットの追跡ができ、新しいロットに固有のIDがある場合にだけ統合できます（Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9）。REPROCANN の規則に手続きの定めはなく、団体にとっては実用上の補助です。',
   'app.doc.chain.formed.help.split':
-    '下の「対象」で、分割元のロットを選んでください。分割した一部は、ふつう元のロットのIDに -A や -B などの記号を付けたものを使います（アルゼンチン：Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8）。',
+    '下の「対象」で、分割元のロットを選んでください。分割した一部は、ふつう元のロットのIDに -A や -B などの記号を付けたものを使います（ヘンプの免許保有者：Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8）。REPROCANN の規則に手続きの定めはなく、団体にとっては実用上の補助です。',
   'app.doc.chain.formed.sealedCombined': 'メモに次のように封印されます：統合元のロット {lots}。',
   'app.doc.chain.formed.sealedSplit': 'メモに次のように封印されます：分割元のロット {lot}。',
   'app.doc.chain.formed.useId': '{id} をこのロットのIDにする',

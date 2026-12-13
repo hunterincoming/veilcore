@@ -148,17 +148,17 @@ export const DocumentNew: React.FC = () => {
   const [formChoice, setFormChoice] = useState('');
   const [formOther, setFormOther] = useState('');
   const [planVersion, setPlanVersion] = useState('');
-  // What a batch was planted from (chain-details.ts): Res. ARICCAME 69/2026 Anexo I art. 78, Anexo V.
+  // What a batch was planted from (chain-details.ts): for hemp licensees, Res. ARICCAME 69/2026 Anexo I art. 78, Anexo V.
   const [planted, setPlanted] = useState('');
   const [materialChoice, setMaterialChoice] = useState('');
   const [materialOther, setMaterialOther] = useState('');
   const [materialFrom, setMaterialFrom] = useState('');
   const [materialLot, setMaterialLot] = useState('');
-  // The license a batch or lot is grown under (chain-details.ts): Res. ARICCAME 69/2026 Anexo V arts. 6, 12.
+  // The license a batch or lot is grown under (chain-details.ts): for hemp licensees, Res. ARICCAME 69/2026 Anexo V arts. 6, 12.
   const [license, setLicense] = useState('');
-  // A harvest lot combined from other lots or split from one (lot-id.ts): Anexo I, arts. 82 and 83; Anexo V, arts. 8 and 9.
+  // A harvest lot combined from other lots or split from one (lot-id.ts): for hemp licensees, Res. ARICCAME 69/2026 Anexo I, arts. 82 and 83; Anexo V, arts. 8 and 9.
   const [formed, setFormed] = useState<LotFormed>('');
-  // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (Res. 69/2026 Anexo I art. 53).
+  // Arriving from a lot's "Seal a transfer document for this lot": the lot it is for (hemp licensees: Res. ARICCAME 69/2026 Anexo I art. 53; an association moves material with a Carta de Porte, Res. MS 1780/2025 Anexo IV).
   const [transferFor, setTransferFor] = useState<{ readonly id: string; readonly lotId: string }>();
   // Arriving from a batch's or lot's "Record discarded plants or material" (discard.ts): what it came from.
   const [discardFor, setDiscardFor] = useState<{
