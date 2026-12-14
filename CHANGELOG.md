@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 14 Dec 2026: veilcore.org release `b520fb2`
+
 - The fee sponsor and its indexer relay keep a key out of their logs, errors and
   `/sponsor/status` when a provider puts it in the host name of an endpoint address
   (`https://<key>.provider.example`). Every label of the host counts as a possible key, except
@@ -46,8 +48,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   association declares, and the signature line says so. Nothing is typed or sent. The
   six-monthly report's fields are mapped in `bboard-ui/src/veilcore/semiannual-fields.ts`: the
   four named by Res. MS 800/2021 art. 4 ter inc. f (as incorporated by Res. MS 1780/2025), and
-  the rest marked FIELD-LIST-PENDING until an official field list is published. Not on
-  veilcore.org until the next deploy, and not run on the main network.
+  the rest marked FIELD-LIST-PENDING until an official field list is published. Not yet run on
+  the main network.
 - When dating on Midnight is paused, veilcore.org says so calmly instead of failing: "Dating on
   Midnight is paused right now". The record page and the screen after sealing say the record is
   saved, nothing is lost, and its dates are added when dating resumes; the record's page still
