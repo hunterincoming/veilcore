@@ -55,12 +55,12 @@ correctness fix, or a change both founders approved in writing; each use is anno
 before (an urgent security fix within 72 hours after) and published afterwards
 ([maintenance-policy.md](../maintenance-policy.md)).
 
-What is planned, and not done: a new contract version run by a committee of three keys, any two
-of which must sign, one of them held by someone independent of the founders. That version has
+What is planned, and not done: a new contract version held by three keys, any two of which must
+sign: one with each founder, and a spare split between the two. Any change then needs both
+founders. No key is held by anyone independent of the founders yet. That version has
 been deployed on Midnight mainnet since 25 November 2026 for VeilCore's own testing only: it
 isn't independently reviewed, the site doesn't use it, and it isn't for your records
-([contract-v2.md](../contract-v2.md)). It too starts on a single key until the third key holder
-is named. Once it is public and audited, the old contract's single key is
+([contract-v2.md](../contract-v2.md)). It stays on a single temporary key until that handover. Once it is public and audited, the old contract's single key is
 used once more, to give up its authority for good
 ([runbooks/two-of-three.md](../runbooks/two-of-three.md)).
 

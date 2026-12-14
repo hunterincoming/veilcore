@@ -64,6 +64,6 @@ main contract on 13 November 2026, recorded in `deployments/mainnet.json`, and c
 `npm run verify:deployment`).
 
 **Who holds it:** today one key on paper, two copies, one with each founder; either copy alone
-can use it. A committee of three keys with a two-of-three threshold, one held by an independent
-party, is planned and not installed. Every use is limited to stated reasons, announced 14 days
+can use it. Three keys, any two of which must sign, one with each founder and a spare split between
+them, are planned and not installed. No independent party holds a key. Every use is limited to stated reasons, announced 14 days
 ahead (72 hours after, for an urgent security fix) and published.

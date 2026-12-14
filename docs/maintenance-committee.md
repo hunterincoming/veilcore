@@ -21,6 +21,15 @@ Sending to mainnet is off by default (Part 2, steps 6 to 8).
 
 The main contract's counter was **16 on 13 November 2026**.
 
+**Update, 14 December 2026: the third key is to be a spare in two parts** (pending both
+founders' written approval; [maintenance-policy.md](maintenance-policy.md), the change at the
+top). Each founder holds one key, and the third key exists only as two parts, one with each
+founder. The section "The spare key in two parts" below says how it works. The steps for
+contract version 2, where the three keys are installed, are in
+[runbooks/two-of-three.md](runbooks/two-of-three.md) and
+[runbooks/deploy-v2.md](runbooks/deploy-v2.md) (step 18). Where this page still says "backup"
+or "three holders", read "the spare, confirmed by its two parts" and "the two founders".
+
 ---
 
 ## The short version
@@ -43,30 +52,108 @@ Whoever controls the maintenance authority controls the contract's rules. They c
 swap circuits, and a new circuit can rewrite what the contract says now (who controls a
 record, which licences exist). They can't change history or backdate anything, and every
 change shows on chain. The approved maintenance policy (`docs/maintenance-policy.md`)
-already says the end state is a committee of independent holders. This is that step.
+already says the end state is a committee of independent holders. This step does not get there:
+it adds no independent holder.
 
 ## Who holds the three keys (founders decide)
 
-Proposal: **Hunter, Mako, and an offline backup kept sealed.**
+Proposal (14 December 2026): **Hunter, Mako, and a spare in two parts, one part with each
+founder** (option D below). The earlier proposal was "Hunter, Mako, and an offline backup kept
+sealed".
 
-One thing to decide carefully: **whoever creates the backup key sees it.** If one founder
-creates it alone, that founder has seen two of the three keys. The backup still protects
-against a lost key, but it doesn't stop that founder acting alone. Three ways to do the
-backup:
+One thing decides between the options: **whoever creates a whole third key sees it.** If one
+founder creates it alone, that founder has seen two of the three keys. It still protects
+against a lost key, but it doesn't stop that founder acting alone. Four ways to do the third
+key:
 
 | Option | Who creates and holds the third key | Protects against a lost key | Stops one founder acting alone |
 |---|---|---|---|
 | **A. Independent holder** | A trusted person who is neither founder (for example a lawyer or an advisor). They create it on their own computer and keep the paper. | Yes | Yes |
 | **B. Sealed together** | Both founders together, in person. Written on paper, sealed in a tamper-evident envelope signed across the flap by both, and kept where neither can open it alone (a bank box both must attend, or a lawyer's safe). | Yes | Yes, if neither keeps a copy |
 | **C. Sealed by one founder** | One founder creates it and seals it. | Yes | **No.** It's no better than today on this point. |
+| **D. A spare in two parts** | Each founder creates one part on his own computer and keeps its paper. The spare's public key is worked out from the two parts' public cards; nobody holds the spare whole when it is made. | Yes | Yes in normal running: neither founder has the other's part. Not in a recovery: the founder who lost his key puts the spare together, so replacing a lost key rests on the other founder believing it is lost. |
 
-Recommendation: **A** if there's a suitable person, otherwise **B**. Use C only as a short
-stopgap, and say so.
+**The proposal (14 December 2026, pending both founders' written approval): D.** A stays the aim
+once there is a suitable person; the spare is then replaced by that person's key. B needs both
+founders in one room and a box both must attend, and they live in different countries. C is
+rejected: that founder could act alone.
 
-Note: the approved maintenance policy says the third key goes to "an independent party
-named publicly when chosen". That's option A. Choosing B or C changes the approved policy,
+Note: the approved maintenance policy said the third key goes to "an independent party
+named publicly when chosen". That's option A. Choosing B, C or D changes the approved policy,
 so both founders approve the change in writing, and `docs/maintenance-policy.md` and the
 next deployment record revision say so.
+
+## The spare key in two parts
+
+**What it is.** Three keys, any two of which must sign. Hunter holds one and Mako holds one.
+The third is a spare that exists only as two parts, one with each founder. So:
+
+- **any change needs both founders** (two keys are needed, and each founder has one);
+- **one lost key can be replaced** (the spare is the second signature);
+- **the third key adds no independent check.** It is a two-person rule with a spare.
+
+**How the spare is made.** Each founder runs the ordinary `keygen` on his own computer, with
+the name `spare-part-<name>`, and gets a part (64 characters, on paper) and its public card.
+Anyone can add the two parts' **public** keys to get the spare's public key: that is what
+`spare-card` does, and it asks for no secret. The spare's signing key is the two parts added
+together, and nobody does that sum until a recovery. So the spare is not put together when it
+is made, and neither computer ever holds more than its own founder's part.
+
+**Why adding two keys is safe.** A committee key is a number, and its public key is that
+number times a fixed point on a curve (a BIP-340 Schnorr key on secp256k1). Add two such
+numbers and the public keys add the same way. This is how keys are shared in the published
+MuSig and FROST schemes. Two things make it safe here:
+
+- One part says nothing about the spare: the other part is a whole, independent key. (This is
+  not the same as cutting one key in half, which is unsafe and which the tool never does.)
+- The known attack on added keys is to pick your part after seeing the other founder's, so
+  that the sum is a key you know alone. It is stopped by the proof every VeilCore card
+  carries: each part's card proves its maker can sign with that very part. The spare's card
+  holds both part cards, and the tool checks both proofs and works the sum out again every
+  time, so an edited card, a swapped part or a missing proof is refused.
+
+**What the tool enforces** (`scripts/committee/core.mjs`, tested against Midnight's ledger code):
+
+- the spare is the third key, and only one key may be a spare;
+- a part is marked by its name, which its proof covers: a part is never accepted as a founder's
+  own key, and a founder's key is never accepted as a part;
+- a part may not be the same key as one of the three, or the key in place today;
+- at the handover the spare is confirmed by its two parts (each founder signs the check code
+  with his part), never as a whole;
+- `check` works on one part at a time;
+- the spare signs only from both parts, typed in on one computer, added in memory, never shown
+  or stored, and **only for one kind of change**: one that replaces one founder's key, keeps
+  the other's, drops the old spare, and installs a new spare in two new parts;
+- a founder signs a change that installs a new spare only after giving the card of his own
+  part of it (`--my-part-card`): the tool checks the new spare is built from that part, so a
+  spare that leaves his part out is refused before he is asked to sign;
+- a request that names a mainnet contract under a test network's name is refused. A signature
+  covers the address, the change and the counter, not the network's name.
+
+These are checks in VeilCore's tool, not rules of the chain. Someone holding both parts could add them without it. The protection is that nobody holds both parts until a recovery.
+
+**What the tool cannot enforce.** That a key reported lost is really lost. The founder who
+replaces his key puts the spare together, with the other founder's part read to him on a call.
+If he lied and was believed, he would hold two keys until the change landed. It needs the other
+founder's part, his signature and a public notice, and it shows on chain; but it is why the
+claim is "any change needs both founders" and never "no single person can ever act alone"
+([committee-wording.md](committee-wording.md)).
+
+**What it does not cover.** A founder who cannot be reached: nothing can be changed until he
+can. A founder gone for good: the contract can no longer be maintained unless his sheets reach
+the other founder. Only an independent holder fixes these.
+
+**The commands** (the full procedures are in [runbooks/two-of-three.md](runbooks/two-of-three.md):
+Part C to make them, Part D for the handover, Part F for a recovery, Part G for an exposed key
+or a new spare):
+
+```
+node scripts/committee/cli.mjs keygen --holder spare-part-<name> --paper       each founder: his part
+node scripts/committee/cli.mjs spare-card --mine <my part's card> --theirs <the other's>     the spare's public card
+node scripts/committee/cli.mjs check --card <my part's card>                    the yearly check, per part
+node scripts/committee/cli.mjs confirm --record <dry run> --card <my part's card>            at the handover
+node scripts/committee/cli.mjs sign --request <file> --second-request <file> --spare-card <the spare's card>   a recovery only
+```
 
 ## What you need
 
@@ -155,6 +242,17 @@ and the name without `--practice`.
    the counters, anything that surprised you. Mainnet waits until this passes.
 
 ### Part 2: mainnet
+
+> **Superseded for contract version 2 (14 December 2026). Do not follow the steps below for the
+> handover.** They were written for three one-key holders ("hunter", "mako", "backup") on
+> version 1. The three keys are installed on **contract version 2** only, with the third key
+> as a spare in two parts, and the steps in force are
+> [runbooks/deploy-v2.md](runbooks/deploy-v2.md), step 18, with the explanation in
+> [runbooks/two-of-three.md](runbooks/two-of-three.md) (Parts C and D). What differs from the
+> text below: there are two people, not three holders; each founder makes his own key and his
+> part of the spare; the spare's card is built with `spare-card`; and each dry run takes four
+> confirmations (each founder's key and each part of the spare), not three. The steps below
+> are kept as the record of how the tool's install, dry run and confirmations work.
 
 > **Changed by the contract v2 design (docs/contract-v2.md, sections 5 and 6).** No committee is
 > installed on v1 any more: on mainnet the launcher now refuses an install on v1's pinned
@@ -277,23 +375,33 @@ and the name without `--practice`.
   people. Nobody will ever ask for it.
 - **Not in the same place as another holder's key.** The point is that no one place holds
   two keys.
+- **A founder's part of the spare is stored the same way, and apart from his own key.** Label
+  the sheets ("my key", "spare, my part"): they look alike. One fire or one theft must not take
+  a founder's key and his part together. A part is never handed over, read out or sent, except
+  to the other founder on the announced day of a recovery.
 - Instead of paper, `--out FILE` writes the key to a file (readable only by you, never over
   an existing file). The tool refuses iCloud, Dropbox, Google Drive, OneDrive, Desktop,
   Documents and this code folder. Use it only on a USB drive kept offline, with a second
   copy. Paper is simpler and is what the approved policy expects.
-- **Once a year, each holder runs `check`** to make sure their paper is still readable.
+- **Once a year, each holder runs `check`** to make sure their paper is still readable: for
+  his key, and separately for his part of the spare. Nothing is put together for it.
 
 ## Changing anything later (two holders sign)
 
 1. **Whoever prepares it** makes a request from the chain as it is now (sends nothing):
    - change a holder: `npm run committee -- mainnet request --replace --card A --card B --card C --reason "..."`
-     (the new committee's three holders then confirm the dry run's check code, exactly as in
-     Part 2 step 7, and the send needs `--confirm` three times)
+     (the new keys then confirm the dry run's check code, and the send needs `--confirm` once
+     for each: four times with a spare in two parts, one for each founder's key and one for
+     each part. A founder signing a change that installs a new spare adds
+     `--my-part-card <the card of his part of it>`)
    - switch off a circuit: `npm run committee -- mainnet request --remove <circuit> --reason "..."`
    - add a circuit key: `npm run committee -- mainnet request --insert <circuit>=<file.verifier> --reason "..."`
    - retire for good: `npm run committee -- mainnet request --retire --reason "..."`
 
    It writes a `request-....json` file. It holds no secret. Send it to the holders.
+   For contract version 2's three keys, every command of a key change is written out in
+   [runbooks/two-of-three.md](runbooks/two-of-three.md): **Part G** (an exposed key, or a new
+   spare, signed by both founders' own keys) and Part F (a lost key, with the spare).
 2. **Each signing holder, on their own computer, offline:**
    `node scripts/committee/cli.mjs sign --request request-....json`
    It shows in plain words what will change, the reason, and a check code. Compare the check
@@ -303,7 +411,7 @@ and the name without `--practice`.
    `npm run committee -- mainnet submit --request request-....json --sig sig1.json --sig sig2.json --dry-run`
    then, on mainnet within 24 hours, the same with
    `--send-on-mainnet --dry-run-record <the file the dry run wrote>` in place of `--dry-run`
-   (and, for `--replace`, `--confirm <file>` three times), and `SEND ON MAINNET`. (On a local
+   (and, for `--replace`, `--confirm <file>` for each new key and each part), and `SEND ON MAINNET`. (On a local
    network: the same without `--dry-run`, and `SEND`.)
 
 A request only works against the counter it was made for. Once any change lands, older
@@ -314,10 +422,18 @@ approval anyone could send, so don't post them publicly before they're sent.
 
 - **One key lost or destroyed:** the other two holders sign a `--replace` request with a
   new key for that person. The lost key then counts for nothing. Do it soon. Until then
-  you're one more loss away from being locked out.
-- **One key exposed** (seen, photographed, typed somewhere it shouldn't be): the same, at
-  once. One key alone can't change anything, so this is urgent but not an emergency.
-  Publish what happened.
+  you're one more loss away from being locked out. **With the spare in two parts**, "the other
+  two" are the other founder's key and the spare, put together by the founder who lost his
+  key, and the same change installs a new spare
+  ([runbooks/two-of-three.md](runbooks/two-of-three.md), Part F).
+- **One part of the spare lost:** both founders sign a `--replace` with a new spare, using
+  their own keys ([runbooks/two-of-three.md](runbooks/two-of-three.md), Part G). Until then a
+  lost key could not be replaced.
+- **One key exposed** (seen, photographed, typed somewhere it shouldn't be): both founders
+  sign its replacement with their own keys, at once (an urgent security fix). **The spare is
+  not put together for an exposed key:** its founder still holds it, and would then hold two
+  keys. One key alone can't change anything, so this is urgent but not an emergency. Publish
+  what happened ([runbooks/two-of-three.md](runbooks/two-of-three.md), Part G).
 - **Two keys lost:** nobody can ever change the contract again. Records stay readable. If a
   Midnight upgrade then needs a key change, the answer is a new contract version and a
   way to carry records over (`docs/upgrades.md`). This is why the keys are kept apart and
@@ -452,8 +568,13 @@ was built (no Docker), so testing stopped at the ledger's own code.
 
 ## The files
 
-- `scripts/committee/core.mjs`: the rules (cards, committee checks, requests, signatures).
-- `scripts/committee/cli.mjs`: the offline tool (keygen, check, read, sign, confirm).
+- `scripts/committee/core.mjs`: the rules (cards, the spare in two parts, committee checks,
+  requests, signatures).
+- `scripts/committee/cli.mjs`: the offline tool (keygen, spare-card, check, read, sign, confirm).
+- `scripts/committee/pins.mjs`: the mainnet contracts the offline tool signs for (version 1's
+  main contract, version 2's main and claims contracts), from `deployments/mainnet.json`.
+- `scripts/committee/rehearsal.mjs`: the quick rehearsal, one command
+  ([committee-rehearsal.md](committee-rehearsal.md)).
 - `scripts/committee/submit.mjs`: sending and confirming from the chain.
 - `scripts/committee/committee.test.mjs`: the tests against the real ledger.
 - `bboard-cli/src/launcher/committee.ts`: the online tool (show, install, request, submit).
