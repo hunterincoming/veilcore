@@ -43,7 +43,9 @@ export const verify = {
   'app.verify.anchor.contract': ' Esta fecha la dio el contrato de VeilCore, versión {version}.',
   'app.verify.anchor.keys.oneKey': ' Quién puede cambiar ese contrato: una sola clave, aún no entregada al comité.',
   'app.verify.anchor.keys.committee':
-    ' Quién puede cambiar ese contrato: el comité de {threshold} de {committee} ({threshold} de sus {committee} miembros deben estar de acuerdo).',
+    ' Quién puede cambiar ese contrato: deben firmar {threshold} de sus {committee} claves.',
+  'app.verify.anchor.keys.foundersSpare':
+    ' Quién puede cambiar ese contrato: dos de tres claves: una en manos de cada fundador y una de reserva repartida entre los dos. Cambiarlo requiere a los dos fundadores, y una clave perdida se puede reemplazar. Todavía no hay un titular independiente.',
   'app.verify.anchor.keys.retired': ' Quién puede cambiar ese contrato: nadie. Ya no se puede cambiar.',
   'app.verify.anchor.v2Caution':
     'El contrato de VeilCore, versión 2, está desplegado en la red principal de Midnight para pruebas de VeilCore. Aún no ha sido revisado de forma independiente y no es para sus registros.',

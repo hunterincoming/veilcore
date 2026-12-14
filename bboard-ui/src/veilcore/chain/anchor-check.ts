@@ -25,7 +25,8 @@
 // against the pinned entry's published key states, as the partner kit does on mainnet
 // (docs/contract-v2.md 3.3, partner-kit/src/verify.ts checkBatchAnchor): a state in none of them
 // is refused, and for version 2 the page says which one it was in ("one key, not yet handed to
-// the committee", or "held by the 2-of-3 committee"). It comes from the state the network
+// the committee", or, after the handover, two of three keys with one for each founder and a
+// spare split between them). It comes from the state the network
 // recorded, never from fields the contract keeps about itself. With version 1 alone (mainnet
 // today) none of this runs and the page reads as it always has.
 //

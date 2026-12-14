@@ -7,7 +7,7 @@
 //     no other circuit; no V3 key anywhere;
 //   - authority, before the handover: the temporary single key (threshold 1), at the counter the
 //     record's updates bring it to ("one key, not yet handed to the committee");
-//   - authority, after it: the 2-of-3 committee the handover installed, at the handover's counter + 1;
+//   - authority, after it: the three keys the handover installed, two needed, at the handover's counter + 1;
 //   - history: the deploy starts with the temporary key at counter 0, and every maintenance update
 //     from counter 0 up is accounted for, each one only inserting published V4 keys, except the
 //     last, which may be the handover: one replace-authority to three different keys, any two of
@@ -167,7 +167,7 @@ export const checkV2Contract = (a) => {
     const ok =
       au.threshold === 2 && au.committee.join() === handover.committee.join() && au.counter === handover.counter + 1n;
     const said = `${au.committee.length} key(s), threshold ${au.threshold}, counter ${au.counter}`;
-    if (ok) pass(`maintenance authority: the 2-of-3 committee the handover installed, counter ${au.counter}`);
+    if (ok) pass(`maintenance authority: the three keys the handover installed, two needed, counter ${au.counter}`);
     else
       fail(
         `maintenance authority: ${said}; after the handover it must be that committee at counter ${handover.counter + 1n}` +

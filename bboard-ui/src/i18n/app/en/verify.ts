@@ -42,8 +42,9 @@ export const verify = {
   'app.verify.anchor.twoIndexers': ' Two separate Midnight indexers gave the same answer.',
   'app.verify.anchor.contract': ' VeilCore contract version {version} gave this date.',
   'app.verify.anchor.keys.oneKey': ' Who can change that contract: one key, not yet handed to the committee.',
-  'app.verify.anchor.keys.committee':
-    ' Who can change that contract: the {threshold}-of-{committee} committee ({threshold} of its {committee} members must agree).',
+  'app.verify.anchor.keys.committee': ' Who can change that contract: {threshold} of its {committee} keys must sign.',
+  'app.verify.anchor.keys.foundersSpare':
+    ' Who can change that contract: two of three keys: one with each founder and a spare split between them. Changing it takes both founders, and one lost key can be replaced. No independent holder yet.',
   'app.verify.anchor.keys.retired': ' Who can change that contract: nobody. It can no longer be changed.',
   'app.verify.anchor.v2Caution':
     'VeilCore contract version 2 is deployed on mainnet for testing by VeilCore. It is not yet independently reviewed and not for your records.',

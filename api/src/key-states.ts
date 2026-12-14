@@ -21,6 +21,26 @@ export type KeyState = {
   readonly label: string;
 };
 
+/**
+ * The label of the state contract version 2 is in once it is handed over to three keys: one with
+ * each founder, and a spare that exists only as two parts, one with each founder
+ * (docs/committee-wording.md). It goes in deployments/mainnet.json at the handover, exactly as
+ * written here: the site words a state from its label (bboard-ui anchor-words.ts), and
+ * verify:deployment prints it. There are two people, not three, and no independent holder, so
+ * nothing may call this "the 2-of-3 committee" or count "members".
+ */
+export const SPLIT_SPARE_LABEL = 'two of three keys: one with each founder and a spare split between them';
+
+/**
+ * The one sentence for it, where there is room for one (a deployment record, a README, a
+ * checker's note). The claim is "takes both founders", never more, and never "neither can act
+ * alone": in a recovery the founder who lost his key puts the spare together with the other
+ * founder's help (docs/maintenance-policy.md).
+ */
+export const SPLIT_SPARE_SENTENCE =
+  "Changing VeilCore's contract takes both founders: each holds one key, and the third key is a spare split " +
+  'between them. One lost key can be replaced. No independent holder yet.';
+
 /** The maintenance authority in a state, as a verifier reports it. */
 export type AuthorityReport = {
   /** How many keys may sign a maintenance update. */

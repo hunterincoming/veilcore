@@ -492,7 +492,10 @@ the smoke run's calls are the one exception, section B.)
     npm run verify:deployment -- --network preprod --v2-record ~/veilcore-v2/preprod-record.json --receipt ~/veilcore-v2/preprod-handover-main.json --receipt ~/veilcore-v2/preprod-handover-claims.json
     ```
 
-    It must end **`RESULT: PASS`** and say "held by the 2-of-3 committee" for both. Then delete
+    It must end **`RESULT: PASS`** and say `stage: three keys, any two of which must sign` for
+    both. (A practice handover gets the count alone. The words about the founders, "two of three
+    keys: one with each founder and a spare split between them", are printed only for the real
+    handover, whose receipt holds real cards.) Then delete
     the practice keys: `rm /tmp/practice-*.key`.
 
 Only when 10 to 14 all pass on preprod, with the exact build, go on.

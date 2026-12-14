@@ -19,7 +19,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { MAINNET_PINNED, PREPROD_PINNED, pinnedContractsFrom, pinnedListFor } from './src/pinned-contracts.ts';
 import { singleCallState, singleCallStateAcross } from './src/presentation-lookup.ts';
-import { matchKeyState } from './src/key-states.ts';
+import { SPLIT_SPARE_LABEL, matchKeyState } from './src/key-states.ts';
 
 const witnesses = new Proxy({}, { get: () => (c) => [c.privateState, new Uint8Array(32)] });
 const PROVABLE_CIRCUITS = Object.keys(new Contract(witnesses).provableCircuits);
@@ -132,7 +132,7 @@ const V1_MAIN = [
 ];
 const V2_MAIN = [
   { retired: false, committee: 1, threshold: 1, counter: 24n, block: 3600000, label: 'one key, not yet handed to the committee' },
-  { retired: false, committee: 3, threshold: 2, counter: 27n, block: 3700000, label: 'the 2-of-3 committee' },
+  { retired: false, committee: 3, threshold: 2, counter: 27n, block: 3700000, label: SPLIT_SPARE_LABEL },
 ];
 // v1 with all 24 keys at counter 16, or after `retire`; nothing else.
 assert.equal(checkContractState(standIn(genuine), { verifierKeys: testPins, keyStates: V1_MAIN }).keyState.label, 'one key, counter 16');
@@ -156,7 +156,7 @@ assert.equal(
 );
 assert.equal(
   checkContractState(standIn(genuine, { committee: [1, 2, 3], threshold: 2, counter: 27n }), { keyStates: V2_MAIN }).keyState.label,
-  'the 2-of-3 committee',
+  'two of three keys: one with each founder and a spare split between them',
 );
 assert.throws(() => checkContractState(standIn(genuine), { keyStates: V2_MAIN }), ContractStateMismatchError);
 // A retired state whose counter is not compared (the claims contract, retired from its deploy).

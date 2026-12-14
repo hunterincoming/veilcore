@@ -38,7 +38,8 @@
 // FILE is the deploy-session record `npm run deploy-v2 -w bboard-cli` wrote; --receipt is the
 // launcher's receipt of the committee handover, once it has happened (one per contract). Checked
 // against docs/fingerprints-v2.md (--fingerprints FILE for another copy): every key, V4 only; the
-// authority (the temporary key before the handover, the 2-of-3 committee after it); and every
+// authority (the temporary key before the handover; after it three keys, two of which must sign:
+// one with each founder and a spare split between them, docs/committee-wording.md); and every
 // maintenance update since the deploy, read from the chain (scripts/v2/history.mjs). Calls are
 // never refused: anyone can make one. deployments/<network>.json is read only for its indexers.
 //
@@ -52,6 +53,8 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadDeployments, verifierPins } from './deployments.mjs';
 import { ContractStateMismatchError, authorityReport, checkContractState } from '../api/src/state-check.js';
+import { SPLIT_SPARE_LABEL, SPLIT_SPARE_SENTENCE } from '../api/src/key-states.js';
+import { checkKeyCard } from './committee/core.mjs';
 import { readContractStateHex, stateEraOf } from '../contract/src/contract-state.js';
 import { loadFingerprintsV2, FINGERPRINTS_V2 } from './v2/fingerprints.mjs';
 import { readSession } from './v2/session.mjs';
@@ -520,7 +523,33 @@ const readReceipt = (file, network) => {
     throw new CannotCheck(`${file} is not the receipt of a handover (a replace-authority to a committee).`);
   const ref = typeof r.transactionHash === 'string' ? { txHash: r.transactionHash } : typeof r.transaction === 'string' && /^[0-9a-f]+$/i.test(r.transaction) ? { txId: r.transaction.toLowerCase() } : undefined;
   if (ref === undefined) throw new CannotCheck(`${file} does not name the handover's transaction.`);
-  return { address: String(r.contractAddress).toLowerCase(), ref, committee: a.committee.map((c) => String(c.publicKey).toLowerCase()) };
+  return {
+    address: String(r.contractAddress).toLowerCase(),
+    ref,
+    committee: a.committee.map((c) => String(c.publicKey).toLowerCase()),
+    cards: a.committee,
+  };
+};
+
+/** What is said of three keys, two needed, when the receipt does not show who holds them. */
+export const THREE_KEYS_WORDS = 'three keys, any two of which must sign';
+
+/**
+ * The words for a contract after its handover (docs/committee-wording.md). Who holds the keys is
+ * not on chain, so the founders' label is used only when the handover's receipt shows it: its
+ * third card is a spare in two parts that the committee tool accepts (both parts' proofs, and a
+ * public key that is the sum of the two parts'), and that key is the third key on chain (the
+ * history check). Otherwise only the count is said, which is true whoever holds the keys: also
+ * for a PRACTICE spare (a rehearsal's handover), whose parts are throwaway keys nobody holds, so
+ * the founders' sentence is never printed for it. It never says "the 2-of-3 committee" or counts
+ * "members": the keys are not three people.
+ * @param {readonly unknown[] | undefined} cards the committee cards in the handover's receipt
+ */
+export const handoverWords = (cards) => {
+  const third = Array.isArray(cards) && cards.length === 3 ? cards[2] : undefined;
+  if (third === null || typeof third !== 'object' || third.format !== 'veilcore-committee-spare-key/v1') return THREE_KEYS_WORDS;
+  const c = checkKeyCard(third);
+  return c.ok === true && c.practice !== true && Array.isArray(c.parts) && c.parts.length === 2 ? SPLIT_SPARE_LABEL : THREE_KEYS_WORDS;
 };
 
 const runV2 = async (opts, { env, log }) => {
@@ -613,7 +642,9 @@ const runV2 = async (opts, { env, log }) => {
     circuits += r.circuits;
     matching += r.matching;
     allOk &&= r.ok;
-    log(`  stage: ${r.stage === 'committee' ? 'held by the 2-of-3 committee' : 'one key, not yet handed to the committee'}`);
+    const held = r.stage === 'committee' ? handoverWords(handovers[0]?.cards) : 'one key, not yet handed to the committee';
+    log(`  stage: ${held}`);
+    if (held === SPLIT_SPARE_LABEL) log(`         ${SPLIT_SPARE_SENTENCE}`);
   }
   log('');
   if (!allOk) {
@@ -628,7 +659,7 @@ const runV2 = async (opts, { env, log }) => {
   log(
     `RESULT: PASS${only}. Contract v2 on ${opts.network}: every key matches docs/fingerprints-v2.md in slot V4 (${matching} of ${circuits}), ` +
       'the authority is as the record and receipts say, and every maintenance update since the deploy is a listed key insert or the handover. ' +
-      'This checks v2 up to its handover; a later committee change needs a new deployment record revision.',
+      'This checks v2 up to its handover; a later change of its keys needs a new deployment record revision.',
   );
   return 0;
 };
