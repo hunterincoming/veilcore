@@ -18,9 +18,11 @@ import {
   isolate,
   json,
   newVaultKey,
+  openTechnicalDetails,
   plainRowRefusal,
   saveAndCheckBackup,
   startPlant,
+  untilSettled,
   watch,
 } from './helpers';
 
@@ -93,11 +95,11 @@ test('delete a record from its page: gone from the list and the registry, its ch
   await expect.poll(() => held.records.length, { timeout: 30_000 }).toBe(1);
   const id = held.records[0].id;
 
-  // The panel is under "Technical details", and says what happens to its date.
+  // The panel is under "Technical details", and says what happens to its date. The button is
+  // pressed only once the section has finished opening and stopped moving (helpers.ts untilSettled).
   await page.goto(`/record/${id}?lang=en`);
-  await page.getByRole('button', { name: 'Technical details' }).click();
   const panel = page.locator('[data-delete-record]');
-  await panel.scrollIntoViewIfNeeded();
+  await openTechnicalDetails(page, panel.locator('[data-delete-record-button]'));
   await expect(panel.locator('[data-delete-date]')).toContainText('It isn’t in a batch yet');
 
   // The confirm names it and says it can't be undone; accepted, the record goes.
@@ -169,6 +171,10 @@ test('delete a document from its page: gone from the registry, and a check link 
   const panel = fold.locator('[data-delete-record]');
   await expect(panel).not.toBeVisible();
   await fold.getByRole('button', { name: 'Delete this record' }).click();
+  // Pressed only once the section has finished opening and the button has stopped moving: a
+  // press while it was still opening slid off the button, so no click happened and the page
+  // stayed (helpers.ts untilSettled).
+  await untilSettled(page, panel.locator('[data-delete-record-button]'), fold);
   await expect(panel.locator('[data-delete-text]')).toContainText(
     'Takes it off your list, and its locked copy off VeilCore’s registry for good.',
   );
@@ -191,8 +197,7 @@ test('delete a document from its page: gone from the registry, and a check link 
     void d.accept();
   });
   await panel.locator('[data-delete-record-button]').click();
-  // After the reload above a sync may still be on its way, and the delete waits for it to land.
-  await expect(page).toHaveURL(/\/records$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/records$/);
   expect(asked).toContain('Delete “Delete this permit (test data)”? This can’t be undone.');
   expect(asked).toContain('A check link you already gave someone keeps working.');
   expect(asked).toContain('It isn’t in a batch yet');

@@ -30,9 +30,18 @@ export const expectNoErrors = (errors: string[]) => expect(errors, errors.join('
  * and while panels in it (the record's keys, its date on Midnight) fill in as their data arrives,
  * what is below them moves. A click then can press on the button and let go somewhere else, so
  * no click happens and nothing opens, yet the test's click still reports success.
+ *
+ * `fold` holds another section that folds open (an Accordion, whose one MUI Collapse is inside
+ * it), for a button that sits in it instead of Technical details: a document's "Delete this
+ * record", for one. Clicked while it is still opening, the click scrolls the half-open section from inside,
+ * the section goes on growing, and the button slides away under the press (14 Dec 2026 trace).
  */
-export const untilSettled = async (page: Page, button: Locator) => {
-  await expect(page.locator('#record-technical-details.MuiCollapse-entered')).toHaveCount(1);
+export const untilSettled = async (page: Page, button: Locator, fold?: Locator) => {
+  await expect(
+    fold
+      ? fold.locator('.MuiCollapse-root').and(page.locator('.MuiCollapse-entered'))
+      : page.locator('#record-technical-details.MuiCollapse-entered'),
+  ).toHaveCount(1);
   await button.scrollIntoViewIfNeeded();
   let last = '';
   await expect
