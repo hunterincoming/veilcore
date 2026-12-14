@@ -695,8 +695,9 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
        of this.
 
        Then, within 24 hours of the dry runs, Hunter sends the main contract's handover with
-       its four confirmations. With the mainnet Blockfrost id set as in section B. The send
-       asks for the age passphrase, the wallet's recovery phrase (hidden) and the DUST address.
+       its four confirmations. The mainnet Blockfrost id must be set as in section B. The send
+       asks for the age passphrase, the private-state password, the wallet's recovery phrase
+       (hidden) and the DUST address.
 
        ```sh
        cd ~/Desktop/veilcore/bboard-cli

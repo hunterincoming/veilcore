@@ -962,7 +962,11 @@ sign with them. Two cases:
   ([notices/template-key-replacement.md](../notices/template-key-replacement.md)). **If there
   is any doubt his part was seen too, both make new parts and a new spare in the same change:**
   that is G1 or G2 with G3's new parts and new spare card in place of the old spare's, and each
-  `--my-part-card` pointing at the NEW part.
+  `--my-part-card` pointing at the NEW part. In that case, use G3's "Before the day" steps for
+  the new parts and spare card. In every request, `show`, `sign --my-part-card` and part
+  `confirm` below, use `~/veilcore-v2/keys-2/committee-key-spare-2.json` and your
+  `keys-2/committee-key-spare-part-<your name>-2.json` part card in place of the `keys/` ones.
+  Shred all four old part sheets with the exposed key's.
 - **G3: a part of the spare is lost, unreadable or exposed.** Both make new parts and a new
   spare; the founders' keys stay. Announced at least 14 days before.
 
@@ -999,7 +1003,7 @@ node ~/Desktop/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/key
 ```
 
 Two sheets, labelled with the date and "NEW". `check` must say `OK`. He sends the new public card to
-Mako, who saves it as `~/veilcore-v2/keys-2/committee-key-hunter-2.json`. On a live call Hunter reads the new key's fingerprint and
+Mako, who saves it as `~/veilcore-v2/keys-2/committee-key-hunter-2.json` (he runs `mkdir -p ~/veilcore-v2/keys-2` first). On a live call Hunter reads the new key's fingerprint and
 Mako checks it against the card he received. The spare and both parts stay as they are.
 
 **On the call:**
@@ -1117,7 +1121,7 @@ node ~/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys-2/comm
 ```
 
 Two sheets, labelled with the date and "NEW". `check` must say `OK`. He sends the new public card to
-Hunter, who saves it as `~/veilcore-v2/keys-2/committee-key-mako-2.json`. On a live call Mako reads the new key's fingerprint and
+Hunter, who saves it as `~/veilcore-v2/keys-2/committee-key-mako-2.json` (he runs `mkdir -p ~/veilcore-v2/keys-2` first). On a live call Mako reads the new key's fingerprint and
 Hunter checks it against the card he received. The spare and both parts stay as they are.
 
 **On the call:**

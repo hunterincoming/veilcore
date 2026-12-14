@@ -144,7 +144,8 @@ can. A founder gone for good: the contract can no longer be maintained unless hi
 the other founder. Only an independent holder fixes these.
 
 **The commands** (the full procedures are in [runbooks/two-of-three.md](runbooks/two-of-three.md):
-Part C to make them, Part D for the handover, Part F for a recovery):
+Part C to make them, Part D for the handover, Part F for a recovery, Part G for an exposed key
+or a new spare):
 
 ```
 node scripts/committee/cli.mjs keygen --holder spare-part-<name> --paper       each founder: his part
@@ -426,12 +427,13 @@ approval anyone could send, so don't post them publicly before they're sent.
   key, and the same change installs a new spare
   ([runbooks/two-of-three.md](runbooks/two-of-three.md), Part F).
 - **One part of the spare lost:** both founders sign a `--replace` with a new spare, using
-  their own keys. Until then a lost key could not be replaced.
+  their own keys ([runbooks/two-of-three.md](runbooks/two-of-three.md), Part G). Until then a
+  lost key could not be replaced.
 - **One key exposed** (seen, photographed, typed somewhere it shouldn't be): both founders
   sign its replacement with their own keys, at once (an urgent security fix). **The spare is
   not put together for an exposed key:** its founder still holds it, and would then hold two
   keys. One key alone can't change anything, so this is urgent but not an emergency. Publish
-  what happened.
+  what happened ([runbooks/two-of-three.md](runbooks/two-of-three.md), Part G).
 - **Two keys lost:** nobody can ever change the contract again. Records stay readable. If a
   Midnight upgrade then needs a key change, the answer is a new contract version and a
   way to carry records over (`docs/upgrades.md`). This is why the keys are kept apart and
