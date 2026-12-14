@@ -539,15 +539,17 @@ export const THREE_KEYS_WORDS = 'three keys, any two of which must sign';
  * not on chain, so the founders' label is used only when the handover's receipt shows it: its
  * third card is a spare in two parts that the committee tool accepts (both parts' proofs, and a
  * public key that is the sum of the two parts'), and that key is the third key on chain (the
- * history check). Otherwise only the count is said, which is true whoever holds the keys. It
- * never says "the 2-of-3 committee" or counts "members": the keys are not three people.
+ * history check). Otherwise only the count is said, which is true whoever holds the keys: also
+ * for a PRACTICE spare (a rehearsal's handover), whose parts are throwaway keys nobody holds, so
+ * the founders' sentence is never printed for it. It never says "the 2-of-3 committee" or counts
+ * "members": the keys are not three people.
  * @param {readonly unknown[] | undefined} cards the committee cards in the handover's receipt
  */
 export const handoverWords = (cards) => {
   const third = Array.isArray(cards) && cards.length === 3 ? cards[2] : undefined;
   if (third === null || typeof third !== 'object' || third.format !== 'veilcore-committee-spare-key/v1') return THREE_KEYS_WORDS;
   const c = checkKeyCard(third);
-  return c.ok === true && Array.isArray(c.parts) && c.parts.length === 2 ? SPLIT_SPARE_LABEL : THREE_KEYS_WORDS;
+  return c.ok === true && c.practice !== true && Array.isArray(c.parts) && c.parts.length === 2 ? SPLIT_SPARE_LABEL : THREE_KEYS_WORDS;
 };
 
 const runV2 = async (opts, { env, log }) => {

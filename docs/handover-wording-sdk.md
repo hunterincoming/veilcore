@@ -15,7 +15,7 @@ Who can change that contract, as of this release: one key, not yet handed to the
 After the handover that is false. The release that follows the handover must say, exactly:
 
 ```
-Who can change that contract, as of this release: two of three keys: one with each founder and a spare split between them. Changing it takes both founders, so neither can act alone and one lost key can be replaced. This file does not read the contract's state, so check it on chain.
+Who can change that contract, as of this release: two of three keys: one with each founder and a spare split between them. Changing it takes both founders, and one lost key can be replaced. No independent holder yet. This file does not read the contract's state, so check it on chain.
 ```
 
 It is the site's line beside a version 2 date (`app.verify.anchor.keys.foundersSpare`, English),
@@ -27,8 +27,9 @@ with the bundle's own "as of this release" and its last sentence kept.
 
    ```python
    v2_keys = ("", "Who can change that contract, as of this release: two of three keys: one with each founder "
-                  "and a spare split between them. Changing it takes both founders, so neither can act alone and "
-                  "one lost key can be replaced. This file does not read the contract's state, so check it on chain.")
+                  "and a spare split between them. Changing it takes both founders, and one lost key can be "
+                  "replaced. No independent holder yet. This file does not read the contract's state, so check "
+                  "it on chain.")
    ```
 
 2. `test/evidence.test.mjs`, the `V2_KEYS` pattern, to match that line, and the assertion that
@@ -44,13 +45,14 @@ with the bundle's own "as of this release" and its last sentence kept.
   shows): `two of three keys: one with each founder and a spare split between them`
 - **The one sentence**, where there is no "Who can change that contract" in front of it:
   `Changing VeilCore's contract takes both founders: each holds one key, and the third key is a
-  spare split between them, so neither can act alone and one lost key can be replaced.`
+  spare split between them. One lost key can be replaced. No independent holder yet.`
 
 ## What the SDK must not say
 
-"The 2-of-3 committee", "2 of its 3 members", "three holders", "independent", "escrow",
-"trustless", or that no single person can ever act alone. There are two people and no
-independent holder. The accurate claim is that any change needs both founders.
+"The 2-of-3 committee", "2 of its 3 members", "three holders", "escrow", "trustless", that any
+holder or key is independent, that neither founder can act alone, or that no single person can
+ever act alone. There are two people and no independent holder. The accurate claim is that any
+change needs both founders.
 
 ## Order
 

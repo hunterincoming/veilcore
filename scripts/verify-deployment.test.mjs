@@ -573,5 +573,10 @@ test(
     // The spare anywhere but third, or edited so its key is not the sum of its parts: the count alone.
     assert.equal(handoverWords([founders[0], spare, founders[1]]), THREE_KEYS_WORDS);
     assert.equal(handoverWords([...founders, { ...spare, publicKey: founders[0].publicKey }]), THREE_KEYS_WORDS);
+    // A practice handover (preprod, a rehearsal): practice parts are throwaway keys nobody holds,
+    // so the count alone, never the founders' label or sentence.
+    const practice = (holder) => committee.makeKeyCard(holder, sampleSigningKey().value, undefined, { practice: true });
+    const practiceSpare = committee.makeSpareCard(practice('practice-spare-part-hunter'), practice('practice-spare-part-mako'));
+    assert.equal(handoverWords([practice('practice-hunter'), practice('practice-mako'), practiceSpare]), THREE_KEYS_WORDS);
   },
 );

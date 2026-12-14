@@ -33,12 +33,13 @@ export const SPLIT_SPARE_LABEL = 'two of three keys: one with each founder and a
 
 /**
  * The one sentence for it, where there is room for one (a deployment record, a README, a
- * checker's note). The claim is "takes both founders", never more: in a recovery the founder who
- * lost his key puts the spare together with the other founder's help (docs/maintenance-policy.md).
+ * checker's note). The claim is "takes both founders", never more, and never "neither can act
+ * alone": in a recovery the founder who lost his key puts the spare together with the other
+ * founder's help (docs/maintenance-policy.md).
  */
 export const SPLIT_SPARE_SENTENCE =
   "Changing VeilCore's contract takes both founders: each holds one key, and the third key is a spare split " +
-  'between them, so neither can act alone and one lost key can be replaced.';
+  'between them. One lost key can be replaced. No independent holder yet.';
 
 /** The maintenance authority in a state, as a verifier reports it. */
 export type AuthorityReport = {

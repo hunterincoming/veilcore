@@ -250,10 +250,11 @@ describe('with version 2 pinned beside version 1', () => {
     );
     const en = anchorLine(r, { network: 'mainnet', bound: true })?.text ?? '';
     expect(en).toContain(
-      'VeilCore contract version 2 gave this date. Who can change that contract: two of three keys: one with each founder and a spare split between them. Changing it takes both founders, so neither can act alone and one lost key can be replaced.',
+      'VeilCore contract version 2 gave this date. Who can change that contract: two of three keys: one with each founder and a spare split between them. Changing it takes both founders, and one lost key can be replaced. No independent holder yet.',
     );
-    // There are two people, not three, and no independent holder: none of these may be said.
-    expect(en).not.toMatch(/member|committee|independent|2-of-3|three (holders|signers)/i);
+    // There are two people, not three, and the only word about independence is that there is none.
+    expect(en).not.toMatch(/member|committee|2-of-3|three (holders|signers)|act alone/i);
+    expect(en.match(/independent/gi)).toEqual(['independent']);
     for (const [lang, tr] of Object.entries(LANGS)) {
       const text = anchorLine(r, { network: 'mainnet', bound: true }, tr)?.text ?? '';
       expect(text, lang).toContain(tr.t('app.verify.anchor.keys.foundersSpare'));
@@ -386,7 +387,6 @@ describe('keyStateWords', () => {
         tr.t('app.verify.anchor.keys.committee', { threshold: '2', committee: '3' }),
       ]) {
         expect(text, lang).not.toMatch(banned);
-        expect(text, lang).not.toMatch(/independent|unabhängig|independiente|indépendant|独立/i);
       }
     }
   });
@@ -394,8 +394,27 @@ describe('keyStateWords', () => {
   it('the English words are the published label and sentence (docs/committee-wording.md)', () => {
     expect(SPLIT_SPARE_LABEL).toBe('two of three keys: one with each founder and a spare split between them');
     expect(SPLIT_SPARE_SENTENCE).toBe(
-      "Changing VeilCore's contract takes both founders: each holds one key, and the third key is a spare split between them, so neither can act alone and one lost key can be replaced.",
+      "Changing VeilCore's contract takes both founders: each holds one key, and the third key is a spare split between them. One lost key can be replaced. No independent holder yet.",
     );
+    expect(appEn['app.verify.anchor.keys.foundersSpare']).toBe(
+      ' Who can change that contract: two of three keys: one with each founder and a spare split between them. Changing it takes both founders, and one lost key can be replaced. No independent holder yet.',
+    );
+    // "Neither can act alone" is not said, in any language: a recovery is the exception to it.
+    const alone = /act alone|allein handeln|actuar solo|agir seul|単独/;
+    // And every language says there is no independent holder yet.
+    const none = {
+      en: /No independent holder yet\./,
+      de: /Noch kein unabhängiger Schlüsselhalter\./,
+      es: /Todavía no hay un titular independiente\./,
+      fr: /Pas encore de détenteur indépendant\./,
+      ja: /独立した鍵の保有者はまだいません。/,
+    } as Record<string, RegExp>;
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      const line = tr.t('app.verify.anchor.keys.foundersSpare');
+      expect(line, lang).not.toMatch(alone);
+      expect(line, lang).toMatch(none[lang]);
+    }
+    expect(SPLIT_SPARE_SENTENCE).not.toMatch(alone);
     expect(appEn['app.verify.anchor.keys.foundersSpare']).toContain(SPLIT_SPARE_LABEL);
   });
 
