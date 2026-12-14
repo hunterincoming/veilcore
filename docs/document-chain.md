@@ -74,7 +74,7 @@ Status: on veilcore.org since release `c28c63f` (3 Dec 2026), with unit tests an
 against the stand-in registry. Not yet run on the main network: no harvest lot or grow batch with
 these details has been sealed there.
 
-Asked for by a cultivator working toward EU GACP, which wants each lot's harvest date and form
+For a cultivator working toward EU GACP, which wants each lot's harvest date and form
 and the plan a batch was grown under. All optional, all the holder's own statement.
 
 | Detail | On | How it is typed | Sealed in the notes as |
@@ -129,6 +129,8 @@ origen de los Órganos de Propagación utilizados" (Anexo I art. 78), say tracea
 propagation material used (Anexo I art. 48), and list, among the data kept with each lot, the
 propagation material and variety used and the planting date (Anexo V arts. 4, 6 and 12). Res.
 41/2026 (Anexo I art. 12.5) asks a propagation-material licensee for records that show origin.
+None of this binds an association under REPROCANN: for one, these lines are a practical aid to
+its production record (Res. MS 800/2021 art. 4 ter inc. h; see [argentina-rules.md](argentina-rules.md)).
 The grow batch's source record already says which genetics; these say which seeds, cuttings
 or seedlings, from where.
 
@@ -157,8 +159,10 @@ material came from there.
 Status: built with unit tests and browser tests against the stand-in registry. Not on
 veilcore.org until the next deploy, and not run on the main network.
 
-From the same Argentine rules (ARICCAME Res. 69/2026; the numbered articles are in its Anexo I,
-the licensing rules, unless an annex is named):
+From the same rules for hemp licensees (ARICCAME Res. 69/2026; the numbered articles are in its
+Anexo I, the licensing rules, unless an annex is named). An association under REPROCANN works
+under other rules ([argentina-rules.md](argentina-rules.md)), and the app says what applies to one
+(13 Dec 2026):
 
 - **License number.** Anexo V lists the license number first among the data kept with each lot
   (Anexo V art. 6), and on the lot sheet (art. 12). Both kinds get an optional "License number" box under
@@ -182,6 +186,10 @@ the licensing rules, unless an annex is named):
   pick invoice instead), and a note: add the delivery note, invoice or transport guide, and check
   the document itself shows the lot ID. Nothing new is sealed: it is a document record about the
   lot, and shows in the lot's chain.
+- **For an association.** Res. MS 1780/2025 sets no lot ID format, so the hint says the shape is
+  only a practical choice for one. To move plant material or products for its linked patients, an
+  association files a Carta de Porte through TAD (Res. 1780/2025 Anexo IV), and the transfer note
+  says so; it doesn't claim that form names the lot.
 
 None of this is the movement record or a report to anyone. Transport guides (TAD) and plant
 health documents (DTV-e) stay in the State's systems, and what a licensee must keep up to date
@@ -195,8 +203,12 @@ veilcore.org until the next deploy, and not run on the main network.
 
 Argentina's hemp rules give a model lot sheet (ARICCAME Res. 69/2026, Anexo V art. 12, items
 12.1 to 12.21; Anexo V art. 6 lists the same data to keep with each lot, and art. 7 asks that a
-lot's origin and movements can be rebuilt). The pack for the authority covers medical
-associations only, so a hemp licensee had no page per lot. A harvest lot's page now offers
+lot's origin and movements can be rebuilt). That model binds hemp licensees only. The pack for
+the authority covers medical associations only, so a hemp licensee had no page per lot. An
+association can print the sheet too: Res. 1780/2025 sets no lot sheet, so for one it is supporting
+material for its production record (Res. MS 800/2021 art. 4 ter inc. h). Since 13 Dec 2026 the
+sheet's intro and its printed rule line say both, and its top section is headed "Licensee or
+association". A harvest lot's page now offers
 "Print a lot sheet" under "Next in its chain" (`/record/<lot>/lot-sheet`, a role page; code in
 `veilcore/lot-sheet.ts` and `components/authority-pack/LotSheetPage.tsx`). It reuses the pack's
 paper: A4, the same print rules, and the same proof block for each record.
@@ -252,7 +264,9 @@ and the new lot gets an ID of its own (ARICCAME Res. 69/2026, Anexo I, art. 83; 
 the documents keep the reference to every lot of origin). Splitting a lot must not lose the lot of
 origin's identification (Anexo I, art. 82), and a part keeps a clear reference to the lot it came
 from, usually its ID with a suffix such as `-A` or `-B` (Anexo V, art. 8). "About" already takes up to 20 records, other lots included, so the link was possible;
-nothing said what the link meant.
+nothing said what the link meant. These bind hemp licensees only. Res. MS 1780/2025 sets no
+procedure for combining or splitting lots, so for an association the form calls it a practical aid
+and cites nothing (13 Dec 2026).
 
 The harvest lot form's fold (now named "Harvest date, product form, license number, combined or
 split") has one more choice: neither (straight from a harvest), combined from other lots, or a part
@@ -325,6 +339,10 @@ What the rules say, and where:
 - **Res. ARICCAME 41/2026 (medicinal cannabis propagation material: seeds, seedlings and
   cuttings), Anexo I art. 12.7:** the licensee logs the volume, weight and lot of what is
   discarded, and keeps the actas of the INASE Res. 59/2019 procedure on file at the establishment.
+- **An association under REPROCANN** (Res. MS 800/2021 art. 4 ter, as incorporated by Res. MS
+  1780/2025): nothing specific on discards beyond its cultivation plan and production record
+  (inc. h). Anexo VI and Res. 41/2026 don't bind it. The form's note says each of the three, by
+  who it applies to (13 Dec 2026; [argentina-rules.md](argentina-rules.md)).
 - Seed-to-sale systems ask for the same: a count, a weight, a reason, a method, a date.
 
 A grow batch's and a harvest lot's page offer "Record discarded plants or material" under "Next
@@ -358,8 +376,69 @@ Not done here: VeilCore sends and reports nothing. The notice, the acta and the 
 stay the licensee's to file with ARICCAME, and under Res. 41/2026 the actas stay on file at the
 establishment. The representative's and Responsable Técnico's names stay on the acta, not in a
 sealed field. The lot sheet adds up the plants discarded (item 12.15): the lot's own, and each
-grow batch's as its own subtotal. Nothing else adds discards up (not the lot's page, nor the pack
-for the authority).
+grow batch's as its own subtotal. The pack for the authority lists the discards dated in its
+period and adds them up in its period totals (below). The lot's page adds nothing up.
+
+### The six-monthly report: period totals in the pack (13 Dec 2026)
+
+Status: built with unit tests and a browser test against the stand-in registry. Not on
+veilcore.org until the next deploy, and not run on the main network.
+
+What the report is. An association ("persona jurídica permitida") files a six-monthly sworn
+report "que detalla la cantidad de plantas en total y en floración, cantidad de pacientes
+vinculados y la variedad genética registrada utilizada", and a chromatography report per lot
+(Res. MS 800/2021, art. 4 ter, "Personas jurídicas permitidas", inc. f, as incorporated by Res.
+MS 1780/2025: https://www.argentina.gob.ar/normativa/nacional/norma-413121/texto). A cultivator
+for third parties files the same without the patient count (its own sub-section, inc. d). Production, movements and storage are
+the Responsable Técnico's cultivation plan and production record (inc. h); the patients, doses and
+treatments are the Director Médico's own report (inc. g) and never VeilCore's (Ley 25.326 arts. 2
+and 7; Ley 26.529 art. 2). No form or field list is published; documents go by email as PDFs.
+Since Res. MS 376/2026 art. 17 the powers over these entities are delegated to SEDRONAR. ARICCAME
+Res. 69/2026 (the lot sheet, discards) is the hemp licence regime, not this report.
+
+The pack already carried the four inc. f figures and the chromatography per lot. It now also
+carries, in its production record:
+
+- each harvest lot's sealed numbers in full: plants harvested, fresh weight, dry weight;
+- each discard (above) about a grow batch or harvest lot held here, in the period by the date
+  discarded the holder stated (else the record's own date), as its own row with its plants and
+  grams, the date discarded, what was discarded and whether it was weighed, and its own proof
+  code, check link and QR code. The reason and method stay in the record;
+- "Totals for the period" (`authority-pack.ts periodTotals`, `PackDocument.tsx
+  PeriodTotalsBlock`): grow batches and their plants (a batch before the period that a lot names
+  is not counted), original harvest lots, plants harvested, fresh and dry weight, lots combined
+  from other lots, parts of split lots, discards, plants and grams discarded. **Nothing is counted
+  twice:** the harvest figures add up only original lots, neither a part of a split lot nor a lot
+  combined from others, read only from the lot's sealed "Combined from lots" / "Split from lot"
+  line (the form refuses to seal either without it). Parts and combined lots are only counted on
+  their own lines, whether their lots of origin are in the period, before it or not held here.
+  The page says so in one sentence. A lot split into A-1 and A-2 and combined back into C is one
+  lot harvested, two parts and one combined lot. A lot that names another harvest lot but has
+  neither line (a re-harvest, or a reference to an earlier lot) is never guessed at: it is kept
+  out of the weights and counted on its own line, on screen and on paper, "Lots about another
+  lot, not marked combined or split (not added)". Only over the records that go
+  on paper, each number over the records that state it, with "(2 of 5 VeilCore records state it)"
+  when not all do; a number no record on paper states is on screen only. Worded as VeilCore's
+  sums: not a figure the association declares, not an inventory, and nothing about what was
+  dispensed, moved or is in stock. The signature line says "VeilCore's reference sums".
+  The rows and the totals read a number the same way (at most 15 digits): a number in a row
+  that is too large to add makes its total say "Too large to add", never a sum without it.
+- A discard sealed more than a week after the date discarded it states is flagged as later than
+  the date discarded, the way a batch or lot is flagged against its document date.
+
+No new page and no new route: it is the same pack, under More on Home. Nothing new is typed, and
+no blank lines were added for dispensations or stock: no published rule asks for them in this
+report.
+
+**FIELD-LIST-PENDING.** The official field list is not published.
+`bboard-ui/src/veilcore/semiannual-fields.ts` maps each field: the five a rule names (status
+`known`, with the rule's words and the part of the pack that shows it) and the ones that may be
+asked (status `awaiting-field-list`: batches, lots, plants harvested, weights, combined or split
+lots, discards, stock, a dispensed total). When the list arrives, set each field it names to
+`known` with its words, add any field missing, and point it at the part of the pack that shows
+it. Its test keeps the map honest: every field the pack shows exists in the printed pack, a field
+VeilCore never holds is never shown, and anything about patients is a single count, typed,
+never read from a record.
 
 ## What a link shows, and what it does not
 

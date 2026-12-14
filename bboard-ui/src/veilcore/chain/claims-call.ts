@@ -76,7 +76,10 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
 const operationName = (o: string | Uint8Array): string => (typeof o === 'string' ? o : new TextDecoder().decode(o));
 const withTimeout = <T>(p: Promise<T>, ms: number, what: string): Promise<T> =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
-const NETWORK_TROUBLE = /Failed to fetch|NetworkError|Load failed|ERR_[A-Z_]+|ECONNREFUSED|ENOTFOUND|fetch failed/i;
+// The last one: the relay or a host in front of Midnight answering 5xx, as the indexer client
+// words it ("Response not successful: Received status code 502"), never shown raw.
+const NETWORK_TROUBLE =
+  /Failed to fetch|NetworkError|Load failed|ERR_[A-Z_]+|ECONNREFUSED|ENOTFOUND|fetch failed|Received status code 5\d\d/i;
 
 const OVER_SPONSOR_LIMIT = new Set(['fee-too-high', 'too-large']);
 

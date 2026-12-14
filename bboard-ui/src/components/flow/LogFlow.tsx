@@ -69,6 +69,7 @@ import { localStamp } from '../../veilcore/time';
 import { forgetKeys, keysFor, storageKeeps, useRecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN, chainNotReady } from '../../veilcore/chain/config';
 import { useKeyStamp } from '../chain/useKeyStamp';
+import { useMidnightReach } from '../chain/useMidnightReach';
 import { SupportDetails } from '../SupportDetails';
 import { nextBatchWords, useAnchorCadence } from './dating-words';
 import { Step2PairDna } from '../wizard/Step2PairDna';
@@ -206,6 +207,8 @@ const NONE: ReadonlySet<string> = new Set();
 const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, handoff }) => {
   const [screen, setScreen] = useState<Screen>('plant');
   const records = useRecords(); // the plant may arrive after this page does (a reload)
+  // Asked now, so by the date stamp step it's known whether dating on Midnight is paused (useKeyStamp).
+  useMidnightReach();
   const nextParent = nextOf ? records.find((r) => r.id === nextOf) : undefined;
   const [prefill] = useState<Prefill | undefined>(() => (handoff ? prefillOf(handoff, records) : undefined));
   // The fields Ask or a link filled, marked until the person moves on from this screen.
@@ -1187,12 +1190,15 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
     void stamp.run();
   }, [canStart]);
 
-  // Dating paused (DATING_PAUSED): sealed and saved here; the stamp waits until it's back.
+  // Dating paused (DATING_PAUSED), or VeilCore's services say dating on Midnight is paused:
+  // sealed and saved here; the stamp waits, and the notice says nothing is lost.
   if (!REAL_CHAIN || notReady || stamp.paused) {
     return (
       <Stack spacing={2.5}>
         <DoneTitle step={step} title={t('app.log.sealed')} />
-        <DatingPausedNotice on={stamp.paused} />
+        {/* The record's words only on the fee service's own word (it dates the record); paused
+            by the relay alone, only sending from this page waits, and the notice says just that. */}
+        <DatingPausedNotice on={stamp.paused} kind="record" fee={stamp.feePaused} />
         <Typography variant="body1" color="text.secondary">
           {t('app.log.publicStampLater', { datedOn })}
         </Typography>

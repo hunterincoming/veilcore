@@ -127,6 +127,8 @@ export const ja: Strings = {
   'm.status.page.running': '稼働中',
   'm.status.page.behind': '稼働中（Midnightに追いついているところ）',
   'm.status.page.failing': '稼働中ですが、直近のバッチは失敗しました',
+  'm.status.page.paused': 'Midnightでの日付付けは現在一時停止中です',
+  'm.status.page.pausedNote': '記録は引き続き保存され、何も失われません。日付付けが再開しだい、日付が追加されます。',
   'm.status.page.lastRun': '最終実行',
   'm.status.page.checked': 'たった今、あなたのブラウザから確認しました。',
   'm.status.page.help': 'ヘルプ →',
@@ -137,6 +139,14 @@ export const ja: Strings = {
   'notice.inApp': '記録と鍵がスマートフォンに残るよう、ChromeかSafariで開いてください。',
   'notice.datingPaused':
     'Midnightのネットワークアップグレードのため、Midnightでの日付付けを一時停止しています。記録は保存されており、再開しだい日付が付けられます。',
+  // Dating on Midnight paused now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  'notice.midnightAway':
+    'Midnightでの日付付けは現在一時停止しています。記録は保存されており、何も失われません。日付付けが再開しだい、日付が追加されます。',
+  'notice.midnightPaused':
+    'Midnightでの日付付けは現在一時停止しているため、この操作も一時停止しています。何も送信されておらず、何も失われません。日付付けが再開しだい行えます。',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'このページからMidnightへの送信は現在一時停止しています。何も送信されておらず、何も失われません。まもなく再試行できます。',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': '記録を作る',
   'app.frame.section.send': '送付と受け取り',

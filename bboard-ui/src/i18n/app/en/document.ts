@@ -361,15 +361,15 @@ export const document = {
   'app.doc.chain.f.licenseHelp':
     'The license or permit this batch or lot is grown under, as written on it. It goes in the notes.',
   'app.doc.chain.f.lotIdHint':
-    'As you write it in your own records. Give each lot its own ID and never reuse it. Argentina’s rules suggest the license, the date the lot was formed and your own running number, as in their example LCH-000123-2026-0008.',
+    'As you write it in your own records. Give each lot its own ID and never reuse it. For hemp licensees, Res. ARICCAME 69/2026 (Anexo V, art. 5) suggests the license, the date the lot was formed and a running number, as in its example LCH-000123-2026-0008. The REPROCANN rules set no ID format, so for an association this is just a practical choice.',
   'app.doc.chain.idReused.harvest-lot':
-    'This lot ID is already on {name} on this device. A lot ID is meant for one lot only (in Argentina: Res. ARICCAME 69/2026, Anexo V, art. 5). Check it before you seal; you can still seal it.',
+    'This lot ID is already on {name} on this device. A lot ID is meant for one lot only (for hemp licensees: Res. ARICCAME 69/2026, Anexo V, art. 5). Check it before you seal; you can still seal it.',
   'app.doc.chain.idReused.grow-batch':
     'This batch ID is already on {name} on this device. Check it isn’t a different batch before you seal; you can still seal it.',
   'app.doc.chain.next.transfer': 'Seal a transfer document for this lot',
   'app.doc.transfer.title': 'A transfer document for lot {id}',
   'app.doc.transfer.text':
-    'Add the delivery note, invoice or transport guide that moved or sold this lot. It gets its own date and is linked to the lot under “What it’s about”. Check the document itself shows the lot ID {id}: in Argentina, transfer and sale documents must identify the lot (Res. ARICCAME 69/2026, Anexo I, art. 53).',
+    'Add the delivery note, invoice or transport guide that moved or sold this lot. It gets its own date and is linked to the lot under “What it’s about”. Check the document itself shows the lot ID {id}. For hemp licensees, transfer and sale documents must identify the lot (Res. ARICCAME 69/2026, Anexo I, art. 53). An association under REPROCANN files a Carta de Porte through TAD to move plant material or products for its linked patients (Res. MS 1780/2025, Anexo IV).',
   'app.doc.transfer.not':
     'This puts a date on your copy of the file. It doesn’t replace a transport guide or any document the authorities issue, and it doesn’t report anything to them.',
   'app.doc.chain.need.harvested': 'The harvest date can’t be after today, the day this record is sealed.',
@@ -457,16 +457,16 @@ export const document = {
   'app.doc.copy.delete':
     'This is your copy of a result the lab keeps: deleting it removes your copy only. The lab’s record and its date stay.',
   'app.doc.copy.made': '“{name}” is kept as a copy of {lab}’s result: it can’t be dated for you.',
-  // A harvest lot combined from other lots or split from one: Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9.
+  // A harvest lot combined from other lots or split from one: for hemp licensees, Res. ARICCAME 69/2026 Anexo I, arts. 82 (split) and 83 (combined); Anexo V, arts. 8 and 9. No REPROCANN rule sets a procedure (docs/argentina-rules.md).
   'app.doc.chain.f.formed': 'Combined or split',
   'app.doc.chain.formed.none': 'Neither: straight from a harvest',
   'app.doc.chain.formed.combined': 'Combined from other lots',
   'app.doc.chain.formed.split': 'A part of a split lot',
   'app.doc.chain.formed.help.none': 'Only for a lot made by combining lots, or a part of a lot that was split.',
   'app.doc.chain.formed.help.combined':
-    'Pick every lot it was combined from under “What it’s about” below, and give this lot an ID of its own. In Argentina, lots may be combined only if each lot of origin stays traceable and the new lot has its own ID (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9).',
+    'Pick every lot it was combined from under “What it’s about” below, and give this lot an ID of its own. Hemp licensees may combine lots only if each lot of origin stays traceable and the new lot has its own ID (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9). The REPROCANN rules set no procedure for this: for an association it is a practical aid.',
   'app.doc.chain.formed.help.split':
-    'Pick the lot it was split from under “What it’s about” below. A part usually keeps that lot’s ID with a suffix, like -A or -B (in Argentina: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8).',
+    'Pick the lot it was split from under “What it’s about” below. A part usually keeps that lot’s ID with a suffix, like -A or -B (for hemp licensees: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8). The REPROCANN rules set no procedure for this: for an association it is a practical aid.',
   'app.doc.chain.formed.sealedCombined': 'Sealed in the notes as: Combined from lots {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Sealed in the notes as: Split from lot {lot}.',
   'app.doc.chain.formed.useId': 'Use {id} as this lot’s ID',

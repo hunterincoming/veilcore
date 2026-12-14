@@ -14,6 +14,7 @@ import { goesWords, instantLinesHere, sealedHereWords } from '../offline/offline
 import { useInstantStamp } from '../../veilcore/instant-stamp';
 import { useOfflineState } from '../../offline/register';
 import { useStampRetries } from '../chain/useKeyStamp';
+import { useFeeServicePaused } from '../chain/useMidnightReach';
 import type { RecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
 import { proofUnreachable } from '../../veilcore/proofs';
@@ -265,7 +266,17 @@ export const PlantStatus: React.FC<{
     sent ? nextBatchRow(tr, cadence) : { value: sealedHereWords(record.loggedAt, tr) },
   );
   const anchoredNow = proof !== 'checking' && proof.status === 'anchor-reported';
-  const instantSub = instantLinesHere(instant, anchoredNow, tr).join(' ');
+  // Dating on Midnight is paused now (chain/midnight-reach.ts): a record still waiting for its
+  // Midnight date says, calmly, that it is saved, nothing is lost, and its dates are added when
+  // dating resumes. Whatever dates it already has stay on the page as they are. Never on a record
+  // already dated, or one not sent yet.
+  // Only on the fee service's own word (it dates the record), never the relay's alone.
+  const feePaused = useFeeServicePaused();
+  const awaySub =
+    REAL_CHAIN && feePaused && sent && !received && proof !== 'checking' && !anchoredNow
+      ? t('app.plant.date.midnightAway')
+      : '';
+  const instantSub = [awaySub, ...instantLinesHere(instant, anchoredNow, tr)].filter(Boolean).join(' ');
   // One plain line for the record's date (fresh-eyes review, 12 Nov): "waiting: …" until its
   // batch has a date, "dated …" once it has. The words around the value only; what the value
   // says comes from recordDateRow as before.

@@ -119,6 +119,8 @@ test('a lot combined from two lots and a part of a split lot, each naming its lo
   await formedAs(page, 'Integrado a partir de otros lotes');
   const formField = page.locator('.MuiFormControl-root', { has: page.locator('input[data-chain-formed]') });
   await expect(formField).toContainText('Anexo I, art. 83; Anexo V, art. 9');
+  await expect(formField).toContainText('Si tiene licencia de cáñamo');
+  await expect(formField).toContainText('Las normas del REPROCANN no fijan un procedimiento');
   // Nothing picked yet: what is missing is said, and sealing waits.
   await expect(page.locator('[data-chain-formed-line="missing"]')).toContainText('al menos dos lotes de origen');
   await expect(page.locator('[data-document-needs]')).toContainText('al menos dos lotes de origen');
@@ -144,8 +146,10 @@ test('a lot combined from two lots and a part of a split lot, each naming its lo
   await page.locator('[data-lot-sheet-make]').click();
   const sheet = page.locator(`[data-lot-sheet="${combinedId}"]`);
   await expect(sheet.locator('[data-sheet-item="12.7"]')).toContainText(
-    `Integrado a partir de los lotes ${LOT_A}, ${LOT_B} (Anexo V, art. 9)`,
+    `Integrado a partir de los lotes ${LOT_A}, ${LOT_B}`,
   );
+  // No bare Anexo citation on the line: the sheet's rule line says whom the hemp rules bind.
+  await expect(sheet.locator('[data-sheet-item="12.7"]')).not.toContainText('Anexo');
   await expect(sheet.locator('[data-role="origin-lot"]')).toHaveCount(2);
   await expect(sheet.locator('[data-role="origin-lot"]').first()).toContainText('Lote de origen');
 
@@ -193,7 +197,7 @@ test('a lot combined from two lots and a part of a split lot, each naming its lo
   await page.goto(`/record/${partId}/lot-sheet?lang=es`);
   await page.locator('[data-lot-sheet-make]').click();
   await expect(page.locator(`[data-lot-sheet="${partId}"] [data-sheet-item="12.7"]`)).toContainText(
-    `Fracción del lote ${LOT_A} (Anexo V, art. 8)`,
+    `Fracción del lote ${LOT_A}`,
   );
   await shot('5-split-sheet');
   // Kept on this device only: no lot ID reached the registry.

@@ -1,7 +1,7 @@
 // A grow batch's and a harvest lot's details that are not counts (docs/document-chain.md,
 // "Details that are not counts"): the harvest date and the product form of a harvest lot, and
-// the cultivation plan version of a grow batch. Asked for by a cultivator working toward
-// EU GACP, which wants each lot's harvest date and form and the plan a batch was grown under.
+// the cultivation plan version of a grow batch. EU GACP wants each lot's harvest date and form
+// and the plan a batch was grown under.
 //
 // And what a grow batch was planted from (docs/document-chain.md, "What a batch was planted
 // from"): the planting date, the kind of planting material (seeds, cuttings, seedlings), where

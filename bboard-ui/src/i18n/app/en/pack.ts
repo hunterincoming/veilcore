@@ -55,7 +55,7 @@ export const pack = {
   'app.pack.doc.sub': 'Made from the association’s own VeilCore records.',
   'app.pack.doc.notFormShort': 'Not an official form.',
   'app.pack.doc.rules':
-    'For the six-monthly sworn statement and the chromatography report per batch (Res. MS 800/2021, art. 4 ter, sub-section “Personas jurídicas permitidas”, item f, as incorporated by Res. MS 1780/2025), and for the production record of the cultivation plan (same sub-section, item h). Powers delegated to SEDRONAR by Res. MS 376/2026, art. 17.',
+    'For the six-monthly sworn statement and the chromatography report per lot (Res. MS 800/2021, art. 4 ter, sub-section “Personas jurídicas permitidas”, item f, as incorporated by Res. MS 1780/2025), and for the production record of the cultivation plan (same sub-section, item h). Powers delegated to SEDRONAR by Res. MS 376/2026, art. 17.',
   'app.pack.doc.association': 'Association: {name}',
   'app.pack.doc.preparedBy': 'Prepared by: {name}',
   'app.pack.doc.period': 'Period: {from} to {to}',
@@ -232,11 +232,11 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore record',
   'app.pack.doc.col.sha': 'File code (SHA-256)',
   'app.pack.doc.signScope':
-    'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sum, the dates on Midnight, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
+    'With this signature, the association declares, on its own responsibility, that the total plants, plants in flower and number of linked patients in this pack, and the details it wrote in its VeilCore records, are correct. VeilCore’s reference sums, the dates on Midnight, proof codes and check links are made by VeilCore and anyone can check them; they are not a statement by the association.',
   'app.pack.gap.netLater.one':
-    'One VeilCore record was dated on Midnight more than a week after its document date. The pack marks it.',
+    'One VeilCore record was dated on Midnight more than a week after the date it is about (its document date, or for a discard the date discarded). The pack marks it.',
   'app.pack.gap.netLater.other':
-    '{count} VeilCore records were dated on Midnight more than a week after their document date. The pack marks them.',
+    '{count} VeilCore records were dated on Midnight more than a week after the date they are about (the document date, or for a discard the date discarded). The pack marks them.',
   'app.pack.doc.netLaterShort': 'later than the document date',
   'app.pack.doc.netAfterPeriodShort': 'after the period',
   'app.pack.doc.dateGiven': 'Date given by the association: {date}',
@@ -248,11 +248,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (complete by hand)',
   'app.pack.form.nothingToPrint':
     'Nothing to print yet: no grow batch or harvest lot in this period has a date on Midnight. If you sealed them a moment ago, make the pack again in a few minutes.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Print a lot sheet',
   'app.lotsheet.title': 'Lot sheet',
   'app.lotsheet.intro':
-    'One page for this harvest lot, laid out like the model lot sheet in Argentina’s hemp rules (Res. ARICCAME 69/2026, Anexo V, art. 12). It lists what you recorded about the lot and the records it links to, each with its check link and its date on Midnight. It is made in this browser.',
+    'One page for this harvest lot, with what you recorded about it and the records it links to, each with its check link and its date on Midnight. It is made in this browser. For hemp licensees (Res. ARICCAME 69/2026), it follows the model lot sheet in Anexo V, art. 12. For an association under REPROCANN, it is supporting material for its production record (Res. MS 800/2021, art. 4 ter, item h).',
   'app.lotsheet.notLot': 'This page is for a harvest lot kept on this device. This record isn’t one, or it isn’t here.',
   'app.lotsheet.back': 'Back to the lot',
   'app.lotsheet.form.who': 'Printed at the top (optional)',
@@ -266,10 +266,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'The lot’s details as the holder recorded them in VeilCore. VeilCore puts a date on the holder’s own statements: nobody checked what they say.',
   'app.lotsheet.doc.rule':
-    'Laid out after the model lot sheet in Res. ARICCAME 69/2026, Anexo V, art. 12 (items 12.1 to 12.21); Anexo V, art. 6 lists the same data to keep with each lot. A line with nothing recorded is left to fill in by hand.',
+    'For hemp licensees (Res. ARICCAME 69/2026): laid out after the model lot sheet in Anexo V, art. 12 (items 12.1 to 12.21); Anexo V, art. 6 lists the same data to keep with each lot. For an association under REPROCANN: supporting material for its production record (Res. MS 800/2021, art. 4 ter, item h, as incorporated by Res. MS 1780/2025); those rules set no lot sheet format. A line with nothing recorded is left to fill in by hand.',
   'app.lotsheet.doc.made':
     'Made {at} in this browser, from the records it holds. Only each record’s proof code was used, to look up its date.',
-  'app.lotsheet.doc.who': 'Licensee',
+  'app.lotsheet.doc.who': 'Licensee or association',
   'app.lotsheet.doc.data': 'The lot',
   'app.lotsheet.doc.dataHelp':
     'As the holder recorded it, on the lot or on the grow batch it came from. Counts and weights are as the holder typed them; nobody measured them.',
@@ -320,9 +320,41 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Combined from lots: {lots}',
   'app.pack.doc.splitFrom': 'Split from lot: {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots} (Anexo V, art. 9)',
-  'app.lotsheet.doc.splitFrom': 'A part of lot {lot} (Anexo V, art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Combined from lots {lots}',
+  'app.lotsheet.doc.splitFrom': 'A part of lot {lot}',
   'app.lotsheet.role.origin-lot': 'Lot of origin',
+  'app.pack.role.discard': 'Discard',
+  'app.pack.doc.lotWet': '{g} g fresh',
+  'app.pack.doc.lotDry': '{g} g dry',
+  'app.pack.doc.discardPlants': '{plants} plants discarded',
+  'app.pack.doc.discardGrams': '{g} g discarded',
+  'app.pack.doc.discarded': 'Date discarded, as stated: {date}',
+  'app.pack.doc.discardMaterial': 'Discarded: {material}',
+  'app.pack.doc.weightHow.weighed': 'Weight: weighed',
+  'app.pack.doc.weightHow.estimated': 'Weight: estimated',
+  'app.pack.doc.totals': 'Totals for the period',
+  'app.pack.doc.total.batches': 'Grow batches',
+  'app.pack.doc.total.plants': 'Plants in those grow batches',
+  'app.pack.doc.total.lots': 'Original harvest lots',
+  'app.pack.doc.total.harvested': 'Plants harvested',
+  'app.pack.doc.total.wet': 'Fresh weight',
+  'app.pack.doc.total.dry': 'Dry weight',
+  'app.pack.doc.total.combined': 'Lots combined from other lots',
+  'app.pack.doc.total.split': 'Parts of split lots',
+  'app.pack.doc.total.discards': 'Discards recorded',
+  'app.pack.doc.total.plantsDiscarded': 'Plants discarded',
+  'app.pack.doc.total.gramsDiscarded': 'Weight discarded',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '({counted} of {of} VeilCore records state it)',
+  'app.pack.doc.totalsNote':
+    'VeilCore’s own sums, for reference, over the VeilCore records printed in this part. They are arithmetic over what the association sealed, not figures it declares, and not an inventory: nothing here shows what was dispensed, moved or is in stock.',
+  'app.pack.doc.netLaterDiscarded':
+    'The date on Midnight is later than the date discarded: this VeilCore record only shows that it existed by {date}.',
+  'app.pack.doc.netLaterDiscardedShort': 'later than the date discarded',
+  'app.pack.doc.totalTooLarge': 'Too large to add',
+  'app.pack.doc.totalsRule':
+    'Harvest lots, plants harvested and weights count only original harvest lots: a part of a split lot or a lot combined from other lots is counted only on its own line, so no harvest is counted twice.',
+  'app.pack.doc.total.unmarked': 'Lots about another lot, not marked combined or split (not added)',
   'app.lotsheet.role.sender-record': 'Lot of origin, as its sender recorded it',
   'app.lotsheet.replaced':
     'This lot was replaced by a correction. A sheet is made only from a lot’s latest version, so this version isn’t printed.',

@@ -13,7 +13,10 @@
 //     date on the network later than the document date is flagged; the date is VeilCore's
 //     registry's report, said so, never "checked";
 //   - the officer is told which sealed files to attach;
-//   - the number of linked patients is in no request made after it was typed.
+//   - the number of linked patients is in no request made after it was typed;
+//   - the production record shows each lot's weights and a discard from the batch (in the period
+//     by the date discarded), and the period's totals, on paper, as VeilCore's sums; the same in
+//     English, and neither runs off a 390 px phone screen.
 // Set E2E_SHOTS to a folder to keep a screenshot of the pack and an A4 PDF of it.
 // All files and records are test data.
 // SPDX-License-Identifier: Apache-2.0
@@ -67,6 +70,17 @@ const sourceRow = (): Row => {
   const recordFingerprint = createHash('sha256').update(canonicalise(committed)).digest('hex');
   return sealedRecordRow({ id: SOURCE_ID, ...committed, recordFingerprint }, VAULT) as Row;
 };
+
+/**
+ * The titles of a PDF's outline (Chromium writes one per heading with `outline: true`), as text:
+ * UTF-16 hex strings and plain literal strings. Enough to see which parts are in the PDF.
+ */
+const pdfHeadings = (pdf: Buffer): string[] =>
+  [...pdf.toString('latin1').matchAll(/\/Title\s*(<[0-9A-Fa-f]+>|\((?:\\.|[^\\)])*\))/g)].map(([, t]) => {
+    if (t.startsWith('(')) return t.slice(1, -1).replace(/\\(.)/g, '$1');
+    const hex = t.slice(1, -1).replace(/^FEFF/i, '');
+    return Buffer.from(hex, 'hex').swap16().toString('utf16le');
+  });
 
 /** Pick one record in "What it’s about" on the sealing screen. */
 const pickAbout = async (page: Page, name: RegExp) => {
@@ -225,7 +239,22 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   await pickAbout(page, /Harvest lot L-0007/);
   await page.getByLabel('Held by').fill(HELD_BY);
   const reportId = await seal(page);
-  for (const id of [batchId, lotWithReport, lotWithout, reportId]) documentIds.add(id);
+  // Plants discarded from the batch: discarded in August, sealed now.
+  await page.goto(`/documents/new?for=discard&about=${encodeURIComponent(batchId)}&lang=en`);
+  await expect(page.locator('[data-discard-guide]')).toBeVisible({ timeout: 30_000 });
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'discard B-0042.txt', mimeType: 'text/plain', buffer: file('discard from B-0042') });
+  await page.locator('[data-discard-numbers] input[data-slot="0"]').fill('2');
+  await page.locator('[data-discard-numbers] input[data-slot="1"]').fill('450');
+  await page.locator('input[data-discard-date]').fill('2026-08-01');
+  await page.locator('input[data-discard-reason]').fill('Mould (test data)');
+  await page.locator('[data-discard-material]').getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Whole plants', exact: true }).click();
+  await page.getByLabel('Held by').fill(HELD_BY);
+  const discardId = await seal(page);
+  for (const id of [batchId, lotWithReport, lotWithout, reportId, discardId]) documentIds.add(id);
 
   // Home offers the pack once there is a chain to make it from: in English, under More, without
   // naming Argentina's authorities.
@@ -307,13 +336,17 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   expect(await gaps.locator('li').first().getAttribute('data-gap')).toBe('chromatography');
   // Every batch's and lot's date on Midnight is weeks after its document date: counted for the
   // officer (the source plant is never flagged).
-  await expect(gaps.locator('[data-gap="netLater"]')).toContainText('3 registros VeilCore');
+  // The discard too, measured from the date discarded (August), not from the day it was sealed.
+  await expect(gaps.locator('[data-gap="netLater"]')).toContainText('4 registros VeilCore');
   // Never printed: in print, the list is gone, and so is every other shortfall: the lot with no
   // report is not on paper at all. The rest of the pack is there.
   await page.emulateMedia({ media: 'print' });
   await expect(gaps).toBeHidden();
   await expect(pack.locator(`[data-lot="${lotWithout}"]`)).toBeHidden();
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toBeVisible();
+  // The discard and the period's totals are on paper.
+  await expect(pack.locator(`[data-production="${discardId}"]`)).toBeVisible();
+  await expect(pack.locator('[data-pack-totals]')).toBeVisible();
   const onPaper = await pack.innerText();
   for (const w of ['No hay ningún informe cromatográfico', 'falta el informe', 'Lista interna', 'No indicado'])
     expect(onPaper, w).not.toContain(w);
@@ -338,6 +371,52 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     'Forma del producto: Flor seca',
   ]);
   await expect(pack.locator(`[data-production="${lotWithout}"] [data-pack-detail]`)).toHaveCount(0);
+  // Each lot's numbers as sealed, weights included; the discard with its date and what it was.
+  await expect(pack.locator(`[data-production="${lotWithReport}"]`)).toContainText(
+    '118 plantas cosechadas, 51.200 g en fresco, 10.400 g en seco',
+  );
+  const discardRow = pack.locator(`[data-production="${discardId}"]`);
+  await expect(discardRow).toHaveAttribute('data-role', 'discard');
+  await expect(discardRow).toContainText('Descarte');
+  await expect(discardRow).toContainText('2 plantas descartadas, 450 g descartados');
+  await expect(discardRow.locator('[data-pack-detail]')).toHaveText([
+    'Fecha del descarte declarada: 01/08/2026',
+    'Material descartado: Plantas enteras',
+  ]);
+  await expect(discardRow).not.toContainText('Mould');
+  await expect(discardRow).toContainText('posterior a la fecha del descarte');
+  // The period's totals, over what is on paper: VeilCore's sums, not the association's figures.
+  const totals = pack.locator('[data-pack-totals]');
+  await expect(totals.locator('h3')).toHaveText('Totales del período');
+  await expect(totals.locator('[data-pack-total="batches"] td')).toHaveText('1');
+  await expect(totals.locator('[data-pack-total="plants"] td')).toHaveText('120');
+  await expect(totals.locator('[data-pack-total="lots"] td')).toHaveText('2');
+  await expect(totals.locator('[data-pack-total="harvested"] td')).toHaveText('158');
+  await expect(totals.locator('[data-pack-total="wet"] td')).toHaveText('68.200 g');
+  await expect(totals.locator('[data-pack-total="dry"] td')).toHaveText('13.900 g');
+  await expect(totals.locator('[data-pack-total="discards"] td')).toHaveText('1');
+  await expect(totals.locator('[data-pack-total="plantsDiscarded"] td')).toHaveText('2');
+  await expect(totals.locator('[data-pack-total="gramsDiscarded"] td')).toHaveText('450 g');
+  await expect(totals.locator('[data-pack-totals-note]')).toContainText('no es un inventario');
+  // The counting rule, said on the page: a part or a combined lot is never added again.
+  await expect(totals.locator('[data-pack-totals-rule]')).toContainText('cuentan solo los lotes de cosecha originales');
+
+  // The A4 PDF, on every run: it has pages, and the production record and its totals are in it
+  // (read from the PDF's outline of headings).
+  await page.emulateMedia({ media: 'print' });
+  const a4 = await page.pdf({
+    format: 'A4',
+    printBackground: true,
+    preferCSSPageSize: true,
+    outline: true,
+    tagged: true,
+  });
+  await page.emulateMedia({ media: 'screen' });
+  expect(a4.subarray(0, 5).toString()).toBe('%PDF-');
+  expect((a4.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length).toBeGreaterThan(0);
+  const headings = pdfHeadings(a4);
+  expect(headings).toContain('Totales del período');
+  expect(headings.some((h) => h.endsWith('Registro de producción'))).toBe(true);
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toHaveAttribute('data-chromatography', 'document');
   await expect(pack.locator(`[data-lot="${lotWithReport}"]`)).toContainText('Documento sellado: «COA for lot L-0007»');
   await expect(pack.locator(`[data-lot="${lotWithout}"]`)).toHaveAttribute('data-chromatography', 'missing');
@@ -359,7 +438,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
 
   // Each record: its proof code, its check link whole (the record ID and proof code, nothing
   // after a #), its QR code of that link, and its date as the registry's report.
-  for (const id of [SOURCE_ID, batchId, lotWithReport, lotWithout, reportId]) {
+  for (const id of [SOURCE_ID, batchId, lotWithReport, lotWithout, reportId, discardId]) {
     const link = pack.locator(`[data-pack-item="${id}"] a[data-check-link]`);
     await expect(link).toHaveCount(1);
     const href = (await link.getAttribute('href')) ?? '';
@@ -416,6 +495,9 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     await pack.screenshot({ path: path.join(shots, 'pack-screen-900.png') });
     await page.setViewportSize({ width: 390, height: 844 });
     await pack.screenshot({ path: path.join(shots, 'pack-screen-390.png') });
+    await pack
+      .locator('[data-pack-section="production"]')
+      .screenshot({ path: path.join(shots, 'pack-totals-390-es.png') });
     await page.emulateMedia({ media: 'print' });
     await page.setViewportSize({ width: 794, height: 1123 });
     await page.screenshot({ path: path.join(shots, 'pack-print-794.png'), fullPage: true });
@@ -464,6 +546,37 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   );
   await expect(stranger.locator('[data-document-not-dated]')).toHaveCount(0);
   await strangers.close();
+
+  // The same pack in English on a phone: the totals in English, nothing wider than the screen, on
+  // screen or on paper.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  // The Spanish pack first.
+  await expect(totals.locator('h3')).toHaveText('Totales del período');
+  expect(await fits()).toBe(true);
+  await page.emulateMedia({ media: 'print' });
+  expect(await fits()).toBe(true);
+  if (shots) await page.screenshot({ path: path.join(shots, 'pack-print-390-es.png'), fullPage: true });
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('combobox', { name: 'Idioma de la documentación' }).click();
+  await page.getByRole('option', { name: 'English' }).click();
+  await page.locator('[data-pack-make]').click();
+  await expect(pack).toHaveAttribute('data-pack-lang', 'en', { timeout: 60_000 });
+  await expect(pack.locator(`[data-production="${lotWithReport}"]`)).toContainText(
+    // English follows the browser's own number format (translate.ts num).
+    /118 plants harvested, 51,?200 g fresh, 10,?400 g dry/,
+  );
+  await expect(pack.locator(`[data-production="${discardId}"]`)).toContainText('2 plants discarded, 450 g discarded');
+  await expect(totals.locator('h3')).toHaveText('Totals for the period');
+  await expect(totals.locator('[data-pack-total="dry"] th')).toHaveText('Dry weight');
+  await expect(totals.locator('[data-pack-total="dry"] td')).toHaveText(/^13,?900 g$/);
+  expect(await fits()).toBe(true);
+  if (shots) await totals.screenshot({ path: path.join(shots, 'pack-totals-390-en.png') });
+  await page.emulateMedia({ media: 'print' });
+  await expect(totals).toBeVisible();
+  expect(await fits()).toBe(true);
+  if (shots) await page.screenshot({ path: path.join(shots, 'pack-print-390-en.png'), fullPage: true });
+  await page.emulateMedia({ media: 'screen' });
 
   // Once a pack has been made here, Home offers it by name.
   await page.goto('/records?lang=es');

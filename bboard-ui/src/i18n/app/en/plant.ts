@@ -112,6 +112,9 @@ export const plant = {
   'app.plant.date.waiting': 'waiting: {what}',
   'app.plant.date.dated': 'dated on {what}',
   'app.plant.date.inBatch': 'waiting: in a batch, its date stamp still to come',
+  // Under the record's date while dating on Midnight is paused (chain/midnight-reach.ts).
+  'app.plant.date.midnightAway':
+    'Dating on Midnight is paused right now. Your record is saved and nothing is lost; its dates are added when dating resumes.',
   'app.plant.date.reportedNoDay': 'dated, as VeilCore’s registry reports (it gave no day)',
   'app.plant.holdProof': 'Key date stamp',
   'app.plant.hold.dated': 'dated on {date}',

@@ -172,7 +172,7 @@ export const PairDnaOnChainPanel: React.FC<{ recordId: string }> = ({ recordId }
           </Alert>
         )}
         <DisclosureReceipt circuits={['pairDna']} />
-        <DatingPausedNotice on={call.paused} />
+        <DatingPausedNotice on={call.paused} fee={call.feePaused} />
         <Button
           variant="outlined"
           disabled={call.busy || !CHAIN_CONTRACT || call.paused}

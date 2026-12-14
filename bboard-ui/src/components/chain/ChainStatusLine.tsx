@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { Alert, CircularProgress, Stack, Typography } from '@mui/material';
-import { chainProblem } from '../flow/log-flow-state';
+import { chainProblem, isMidnightPaused } from '../flow/log-flow-state';
 import { useT } from '../../i18n/app';
 import { progressWords } from './progress-words';
 import { SupportDetails } from '../SupportDetails';
@@ -43,7 +43,8 @@ export const ChainStatusLine: React.FC<{
         </Stack>
       )}
       {error && (
-        <Alert severity="error" variant="outlined" data-error={error}>
+        // Dating on Midnight paused is not a failure: said calmly, not in red.
+        <Alert severity={isMidnightPaused(error) ? 'info' : 'error'} variant="outlined" data-error={error}>
           {chainProblem(error, tr).text}
           <SupportDetails step={step} error={error} />
         </Alert>

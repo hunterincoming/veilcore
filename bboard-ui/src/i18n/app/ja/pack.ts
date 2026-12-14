@@ -215,7 +215,7 @@ export const pack = {
   'app.pack.doc.signScope':
     'この署名により、団体は、この資料にある総株数、開花中の株数、関係する患者数、および自分のVeilCoreの記録に書いた内容が正しいことを、自らの責任で申告します。VeilCoreの参考の合計、Midnight上の日付、証明コード、確認リンクはVeilCoreが作成したもので、誰でも確認できます。団体の申告ではありません。',
   'app.pack.gap.netLater.other':
-    '{count}件のVeilCoreの記録が、書類の日付から1週間以上後にMidnight上で日付が付けられています。資料に印を付けています。',
+    '{count}件のVeilCoreの記録が、対象の日付（書類の日付、廃棄の場合は廃棄日）から1週間以上後にMidnight上で日付が付けられています。資料に印を付けています。',
   'app.pack.doc.netLaterShort': '書類の日付より後',
   'app.pack.doc.netAfterPeriodShort': '期間より後',
   'app.pack.doc.dateGiven': '団体が示した日付：{date}',
@@ -225,11 +225,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________（手書きで記入）',
   'app.pack.form.nothingToPrint':
     'まだ印刷するものがありません。この期間の栽培ロットや収穫ロットにMidnight上の日付があるものはありません。封印したばかりなら、数分後に資料を作り直してください。',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'ロットシートを印刷する',
   'app.lotsheet.title': 'ロットシート',
   'app.lotsheet.intro':
-    'この収穫ロット1つ分のページです。アルゼンチンのヘンプ規則にあるロットシートのひな形（Res. ARICCAME 69/2026, Anexo V, art. 12）に沿っています。ロットについて記録した内容と、つながっている記録を、それぞれの確認リンクとMidnight上の日付とともに載せます。このブラウザの中で作ります。',
+    'この収穫ロット1つ分のページです。ロットについて記録した内容と、つながっている記録を、それぞれの確認リンクとMidnight上の日付とともに載せます。このブラウザの中で作ります。ヘンプの免許保有者向けには、Res. ARICCAME 69/2026 の Anexo V, art. 12 にあるロットシートのひな形に沿っています。REPROCANN の団体にとっては、生産記録の裏付け資料になります（保健省決議800/2021 第4条の3 h号）。',
   'app.lotsheet.notLot':
     'このページは、この端末にある収穫ロットのためのものです。この記録は収穫ロットではないか、ここにありません。',
   'app.lotsheet.back': 'ロットに戻る',
@@ -244,10 +244,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     '封印した人がVeilCoreに記録したとおりのロットの内容です。VeilCoreは、封印した人自身の申告に日付を付けます。内容を確認した人はいません。',
   'app.lotsheet.doc.rule':
-    'Res. ARICCAME 69/2026, Anexo V, art. 12 のロットシートのひな形（12.1〜12.21）に沿っています。Anexo V, art. 6 にも、ロットごとに保つ同じ項目があります。記録のない行は、手書きで記入するために空けてあります。',
+    'ヘンプの免許保有者向け（Res. ARICCAME 69/2026）：Anexo V, art. 12 のロットシートのひな形（12.1〜12.21）に沿っており、ロットごとに保つ項目（Anexo V, art. 6）も同じです。REPROCANN の団体向け：生産記録の裏付け資料です（保健省決議800/2021 第4条の3 h号。保健省決議1780/2025により追加）。この規則にロットシートの書式の定めはありません。記録のない行は、手書きで記入するために空けてあります。',
   'app.lotsheet.doc.made':
     '{at}、このブラウザにある記録から作成。日付を調べるために、各記録の証明コードだけを使いました。',
-  'app.lotsheet.doc.who': '免許保有者',
+  'app.lotsheet.doc.who': '免許保有者または団体',
   'app.lotsheet.doc.data': 'ロットの内容',
   'app.lotsheet.doc.dataHelp':
     '封印した人が、ロットまたはその元の栽培バッチに記録したとおりです。株数と重量は入力されたとおりで、誰かが測ったものではありません。',
@@ -299,9 +299,41 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': '統合元のロット：{lots}',
   'app.pack.doc.splitFrom': '分割元のロット：{lot}',
-  'app.lotsheet.doc.combinedFrom': '統合元のロット {lots}（Anexo V, art. 9）',
-  'app.lotsheet.doc.splitFrom': 'ロット {lot} の一部（Anexo V, art. 8）',
+  'app.lotsheet.doc.combinedFrom': '統合元のロット {lots}',
+  'app.lotsheet.doc.splitFrom': 'ロット {lot} の一部',
   'app.lotsheet.role.origin-lot': '元のロット',
+  'app.pack.role.discard': '廃棄',
+  'app.pack.doc.lotWet': '生重量 {g} g',
+  'app.pack.doc.lotDry': '乾燥重量 {g} g',
+  'app.pack.doc.discardPlants': '廃棄 {plants} 株',
+  'app.pack.doc.discardGrams': '廃棄 {g} g',
+  'app.pack.doc.discarded': '申告された廃棄日：{date}',
+  'app.pack.doc.discardMaterial': '廃棄したもの：{material}',
+  'app.pack.doc.weightHow.weighed': '重量：計量した',
+  'app.pack.doc.weightHow.estimated': '重量：推定した',
+  'app.pack.doc.totals': 'この期間の合計',
+  'app.pack.doc.total.batches': '栽培バッチ',
+  'app.pack.doc.total.plants': 'それらの栽培バッチの株数',
+  'app.pack.doc.total.lots': '元の収穫ロット',
+  'app.pack.doc.total.harvested': '収穫した株数',
+  'app.pack.doc.total.wet': '生重量',
+  'app.pack.doc.total.dry': '乾燥重量',
+  'app.pack.doc.total.combined': '他のロットから統合したロット',
+  'app.pack.doc.total.split': '分割したロットの一部',
+  'app.pack.doc.total.discards': '記録した廃棄',
+  'app.pack.doc.total.plantsDiscarded': '廃棄した株数',
+  'app.pack.doc.total.gramsDiscarded': '廃棄した重量',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '（VeilCoreの記録 {of} 件のうち {counted} 件に記載）',
+  'app.pack.doc.totalsNote':
+    'VeilCoreによる参考の合計で、この部分に印刷したVeilCoreの記録をもとにしています。団体が封印した内容の計算であり、団体が申告する数値でも在庫数でもありません。渡した量、移動した量、在庫は何も示していません。',
+  'app.pack.doc.netLaterDiscarded':
+    'Midnight上の日付が廃棄日より後です。このVeilCoreの記録が示すのは、{date}の時点で存在していたことだけです。',
+  'app.pack.doc.netLaterDiscardedShort': '廃棄日より後',
+  'app.pack.doc.totalTooLarge': '大きすぎて合計できません',
+  'app.pack.doc.totalsRule':
+    '収穫ロット、収穫した株数、重量は元の収穫ロットだけを数えます。分割したロットの一部や、他のロットから統合したロットは、それぞれの行で数えるだけなので、同じ収穫を二重に数えることはありません。',
+  'app.pack.doc.total.unmarked': '統合・分割の記載がないまま他のロットを指しているロット（合計に含めていません）',
   'app.lotsheet.role.sender-record': '元のロット（送り主の記録）',
   'app.lotsheet.replaced':
     'このロットは訂正で置き換えられました。ロットシートはロットの最新版からのみ作るため、この版は印刷しません。',

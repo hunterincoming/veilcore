@@ -19,6 +19,7 @@
 import { NETWORK } from '../../config/network';
 import { CHAIN_CONTRACT } from './config';
 import { SponsorRefusal } from './sponsor-client';
+import { isMidnightPaused } from './midnight-reach';
 import { ensureKeysFor, hexBytes, setAnchor } from '../record-keys';
 import { getRecord } from '../records';
 
@@ -143,8 +144,10 @@ export const noteStampFailure = (
 ): StampRetryEntry => {
   const now = opts.now ?? Date.now();
   const all = readAll();
-  // A refusal that sent nothing because an earlier one may still land uses up no try.
-  const tries = (all[recordId]?.tries ?? 0) + (heldForEarlier(error) ? 0 : 1);
+  // A refusal that sent nothing because an earlier one may still land, or because dating on
+  // Midnight is paused (midnight-reach.ts: it turned paused between the screen's check and the
+  // call), uses up no try.
+  const tries = (all[recordId]?.tries ?? 0) + (heldForEarlier(error) || isMidnightPaused(error) ? 0 : 1);
   const byJob = opts.byJob ?? all[recordId]?.byJob;
   const v = stampVerdict(error, tries, opts.retryAfterSeconds);
   let entry: StampRetryEntry;

@@ -131,7 +131,7 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
             ) : (
               <>
                 <RecordKeysPanel record={record} />
-                <DatingPausedNotice on={stamp.paused} />
+                <DatingPausedNotice on={stamp.paused} fee={stamp.feePaused} />
                 <Button
                   variant={forDocument ? 'outlined' : 'contained'}
                   disabled={stamp.busy || stamp.held || !keysSafe || stamp.paused}

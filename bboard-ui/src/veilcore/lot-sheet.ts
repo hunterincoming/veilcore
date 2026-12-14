@@ -3,6 +3,9 @@
 // Anexo V art. 12 (items 12.1 to 12.21), which also carries the data Anexo V art. 6 lists for
 // each lot. Anexo V art. 7 asks that a lot's origin and movements can be rebuilt from its records:
 // the sheet names the records the lot links to, each with its own check link and date.
+// That model binds hemp licensees only. Res. MS 1780/2025 sets no lot sheet for an association
+// under REPROCANN: for one, the sheet is a practical aid to its production record (art. 4 ter
+// inc. h). See docs/argentina-rules.md.
 //
 // Everything on it is what the holder recorded, read from the records this browser holds:
 //   12.6  license number   the lot's own line (chain-details.ts), else its grow batch's

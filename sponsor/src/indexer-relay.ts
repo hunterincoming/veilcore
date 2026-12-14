@@ -34,6 +34,7 @@ import type { Duplex } from "node:stream";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import { clientBucket } from "./limits.js";
 import { log } from "./log.js";
+import { endpointSecrets } from "./config.js";
 import type { CardanoRelay } from "./cardano-relay.js";
 
 export type RelayConfig = {
@@ -412,7 +413,9 @@ export const SAFE_ERROR_MESSAGE = "The indexer returned an error.";
 /**
  * Text that must never appear in an error passed on, lower-cased: the upstream's host names
  * (and each parent domain, e.g. blockfrost.io), and any credential in its URLs (query values,
- * user name, password), plain and percent-encoded. The project id rides in the query.
+ * user name, password, the part after "#"), plain and percent-encoded, and everything the
+ * sponsor keeps out of its logs (config.ts endpointSecrets: a key in the path, too). The
+ * project id rides in the query.
  */
 export const upstreamLeaks = (urls: readonly string[]): string[] => {
   const out = new Set<string>();
@@ -437,7 +440,13 @@ export const upstreamLeaks = (urls: readonly string[]): string[] => {
     for (const v of url.searchParams.values()) add(v, 6);
     add(decodeURIComponent(url.username), 6);
     add(decodeURIComponent(url.password), 6);
+    try {
+      add(decodeURIComponent(url.hash.replace(/^#/, "")), 6);
+    } catch {
+      add(url.hash.replace(/^#/, ""), 6);
+    }
   }
+  for (const v of endpointSecrets(urls)) add(v, 8);
   return [...out];
 };
 
@@ -979,7 +988,7 @@ export type ReadRelayConfig = {
   readonly indexerWS: string;
   readonly allowedOrigins: readonly string[];
   readonly trustProxyHops: number;
-  /** Values kept out of the logs (the project ids). */
+  /** Values kept out of the logs: the project ids, and any key in addresses of its own. */
   readonly secrets: readonly string[];
   /**
    * The Cardano lookup for stablecoin royalty payments (cardano-relay.ts), when
@@ -1174,7 +1183,12 @@ export const loadReadRelayConfig = (
       allowedOrigins: origins,
       trustProxyHops,
       ...(cardanoId ? { cardano: { network: cardanoNet, projectId: cardanoId } } : {}),
-      secrets: [...(id ? [id] : []), ...(cardanoId ? [cardanoId] : [])],
+      // A key in addresses of its own (INDEXER_URL, INDEXER_WS_URL), the host name included.
+      secrets: [
+        ...(id ? [id] : []),
+        ...(cardanoId ? [cardanoId] : []),
+        ...endpointSecrets([ep.indexer, ep.indexerWS]).filter((v) => v !== id),
+      ],
     },
   };
 };

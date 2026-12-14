@@ -1,6 +1,6 @@
 // A lot sheet (ficha de lote) for one harvest lot (/record/:id/lot-sheet; veilcore/lot-sheet.ts):
-// what the holder recorded about the lot, laid out after the model in Res. ARICCAME 69/2026,
-// Anexo V art. 12, with each linked record's check link, QR code and date on Midnight. Reached
+// what the holder recorded about the lot, laid out after the model for hemp licensees in Res.
+// ARICCAME 69/2026, Anexo V art. 12 (for an association it is a practical aid; docs/argentina-rules.md), with each linked record's check link, QR code and date on Midnight. Reached
 // from the lot's own page ("Print a lot sheet", ChainView.tsx).
 //
 // It reuses the pack for the authority's paper (PackDocument.tsx): the same A4 page, print rules

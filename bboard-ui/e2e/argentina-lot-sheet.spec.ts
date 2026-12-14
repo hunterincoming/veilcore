@@ -182,7 +182,11 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record鈥
   // 5. Item by item, after Anexo V art. 12.
   const item = (n: number) => sheet.locator(`[data-sheet-item="12.${n}"]`);
   await expect(sheet.locator('[data-lot-sheet-lot]')).toHaveText(`Lote ${LOT_ID}`);
-  await expect(sheet.locator('[data-lot-sheet-rule]')).toContainText('Res. ARICCAME 69/2026, Anexo V, art. 12');
+  // The model is the hemp licensees'; for an association the sheet is supporting material.
+  await expect(sheet.locator('[data-lot-sheet-rule]')).toContainText(
+    'Para quien tiene licencia de c谩帽amo (Res. ARICCAME 69/2026): armada seg煤n la ficha de lote orientativa del Anexo V, art. 12',
+  );
+  await expect(sheet.locator('[data-lot-sheet-rule]')).toContainText('Para una asociaci贸n del REPROCANN');
   await expect(sheet.locator('[data-lot-sheet-statement]')).toContainText('nadie comprob贸 lo que dice');
   await expect(item(1)).toContainText(COMPANY);
   await expect(item(4)).toContainText(TECHNICAL);
@@ -227,7 +231,11 @@ test('a lot sheet in Spanish: what was recorded, item by item, and each record鈥
     'No reemplaza los registros del lote, las gu铆as de traslado',
   );
   await expect(sheet).not.toContainText('tiempo real');
-  await expect(sheet).not.toContainText('asociaci贸n');
+  // An association is named only where the sheet says what applies to one (the rule line and the
+  // top heading), never in the pack's own wording.
+  await expect(sheet.locator('[data-lot-sheet-section="who"] h2')).toHaveText('Licenciataria o asociaci贸n');
+  for (const part of ['[data-lot-sheet-section="lot"]', '[data-lot-sheet-section="records"]', '[data-lot-sheet-not]'])
+    await expect(sheet.locator(part)).not.toContainText('asociaci贸n');
   await shot('3-sheet-screen');
 
   // 7. On paper: the hand-fill lines, not the on-screen notes; nothing of the app around it.

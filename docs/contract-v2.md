@@ -25,7 +25,7 @@ VeilCore's own review. Professional audits come later. In his words: "We will au
 and ... that's when we will do all professional audits." So condition 8 (an audit booked before
 the team-only deploy) is waived, and v2 is deployed with a temporary single key, handed to the
 2-of-3 committee once the third key holder is named. Until the professional audit: no outside
-pilot or real user records on v2, and the public site and SDK stay on v1 (section 7).
+records on v2, and the public site and SDK stay on v1 (section 7).
 
 **Founders' approval.** Decisions marked **pending the second founder's written approval** need
 both founders in writing, because they change the approved maintenance policy
@@ -582,7 +582,7 @@ key. The tool changes (Stage A item 7) are needed for the handover.
    the off-chain code (checkers, tools) means an ordinary fix.
 8. **Waived by the maintainer, 23 November 2026** (was: the audit is booked before the
    pre-audit deploy). The team-only deploy rests on VeilCore's own review (condition 1).
-   **What still holds:** the public switch, and any pilot or real user record on v2, wait for
+   **What still holds:** the public switch, and any outside record on v2, wait for
    the professional audit's written close.
 9. **v1 is not sealed** until v2 is public and audited, so the public site always has a working
    contract.

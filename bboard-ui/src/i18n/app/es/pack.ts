@@ -236,11 +236,11 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'Registro VeilCore',
   'app.pack.doc.col.sha': 'Código del archivo (SHA-256)',
   'app.pack.doc.signScope':
-    'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
+    'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. Los cálculos de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
   'app.pack.gap.netLater.one':
-    'Un registro VeilCore se fechó en Midnight más de una semana después de la fecha del documento. La documentación lo marca.',
+    'Un registro VeilCore se fechó en Midnight más de una semana después de la fecha a la que se refiere (la fecha del documento o, en un descarte, la fecha del descarte). La documentación lo marca.',
   'app.pack.gap.netLater.other':
-    '{count} registros VeilCore se fecharon en Midnight más de una semana después de la fecha del documento. La documentación los marca.',
+    '{count} registros VeilCore se fecharon en Midnight más de una semana después de la fecha a la que se refieren (la fecha del documento o, en un descarte, la fecha del descarte). La documentación los marca.',
   'app.pack.doc.netLaterShort': 'posterior a la fecha del documento',
   'app.pack.doc.netAfterPeriodShort': 'posterior al período',
   'app.pack.doc.dateGiven': 'Fecha indicada por la asociación: {date}',
@@ -252,11 +252,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (completar a mano)',
   'app.pack.form.nothingToPrint':
     'Todavía no hay nada para imprimir: ningún lote de cultivo ni lote de cosecha de este período tiene fecha en Midnight. Si los selló hace un momento, vuelva a armar la documentación en unos minutos.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Imprimir la ficha de este lote',
   'app.lotsheet.title': 'Ficha de lote',
   'app.lotsheet.intro':
-    'Una página para este lote de cosecha, armada como la ficha de lote orientativa de la Res. ARICCAME 69/2026 (Anexo V, art. 12). Reúne lo que usted registró sobre el lote y los registros VeilCore con los que está vinculado, cada uno con su enlace de comprobación y su fecha en Midnight. Se arma en este navegador.',
+    'Una página para este lote de cosecha, con lo que usted registró sobre el lote y los registros VeilCore con los que está vinculado, cada uno con su enlace de comprobación y su fecha en Midnight. Se arma en este navegador. Si tiene licencia de cáñamo (Res. ARICCAME 69/2026), sigue la ficha de lote orientativa del Anexo V, art. 12. Para una asociación del REPROCANN, es material de respaldo para su registro de producción (Res. MS 800/2021, art. 4° ter, inc. h).',
   'app.lotsheet.notLot':
     'Esta página es para un lote de cosecha guardado en este dispositivo. Este registro no es uno, o no está aquí.',
   'app.lotsheet.back': 'Volver al lote',
@@ -271,10 +271,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Los datos del lote tal como quien lo selló los registró en VeilCore. VeilCore le pone fecha a lo que declara quien lo selló: nadie comprobó lo que dice.',
   'app.lotsheet.doc.rule':
-    'Armada según la ficha de lote orientativa de la Res. ARICCAME 69/2026, Anexo V, art. 12 (ítems 12.1 a 12.21); el Anexo V, art. 6 enumera los mismos datos para cada lote. Una línea sin nada registrado queda para completar a mano.',
+    'Para quien tiene licencia de cáñamo (Res. ARICCAME 69/2026): armada según la ficha de lote orientativa del Anexo V, art. 12 (ítems 12.1 a 12.21); el Anexo V, art. 6 enumera los mismos datos para cada lote. Para una asociación del REPROCANN: material de respaldo para su registro de producción (Res. MS 800/2021, art. 4° ter, inc. h, incorporado por la Res. MS 1780/2025); esas normas no fijan un formato de ficha de lote. Una línea sin nada registrado queda para completar a mano.',
   'app.lotsheet.doc.made':
     'Armada el {at} en este navegador, con los registros VeilCore que guarda. Solo se usó el código de prueba de cada registro, para buscar su fecha.',
-  'app.lotsheet.doc.who': 'Licenciataria',
+  'app.lotsheet.doc.who': 'Licenciataria o asociación',
   'app.lotsheet.doc.data': 'Datos del lote',
   'app.lotsheet.doc.dataHelp':
     'Tal como lo registró quien lo selló, en el lote o en el lote de cultivo del que proviene. Las cantidades y los pesos son los que escribió; nadie los midió.',
@@ -327,9 +327,42 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Integrado a partir de los lotes: {lots}',
   'app.pack.doc.splitFrom': 'Fracción del lote: {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Integrado a partir de los lotes {lots} (Anexo V, art. 9)',
-  'app.lotsheet.doc.splitFrom': 'Fracción del lote {lot} (Anexo V, art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Integrado a partir de los lotes {lots}',
+  'app.lotsheet.doc.splitFrom': 'Fracción del lote {lot}',
   'app.lotsheet.role.origin-lot': 'Lote de origen',
+  'app.pack.role.discard': 'Descarte',
+  'app.pack.doc.lotWet': '{g} g en fresco',
+  'app.pack.doc.lotDry': '{g} g en seco',
+  'app.pack.doc.discardPlants': '{plants} plantas descartadas',
+  'app.pack.doc.discardGrams': '{g} g descartados',
+  'app.pack.doc.discarded': 'Fecha del descarte declarada: {date}',
+  'app.pack.doc.discardMaterial': 'Material descartado: {material}',
+  'app.pack.doc.weightHow.weighed': 'Peso: pesado',
+  'app.pack.doc.weightHow.estimated': 'Peso: estimado',
+  'app.pack.doc.totals': 'Totales del período',
+  'app.pack.doc.total.batches': 'Lotes de cultivo',
+  'app.pack.doc.total.plants': 'Plantas en esos lotes de cultivo',
+  'app.pack.doc.total.lots': 'Lotes de cosecha originales',
+  'app.pack.doc.total.harvested': 'Plantas cosechadas',
+  'app.pack.doc.total.wet': 'Peso en fresco',
+  'app.pack.doc.total.dry': 'Peso en seco',
+  'app.pack.doc.total.combined': 'Lotes integrados a partir de otros lotes',
+  'app.pack.doc.total.split': 'Fracciones de lotes divididos',
+  'app.pack.doc.total.discards': 'Descartes registrados',
+  'app.pack.doc.total.plantsDiscarded': 'Plantas descartadas',
+  'app.pack.doc.total.gramsDiscarded': 'Peso descartado',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '(lo indican {counted} de {of} registros VeilCore)',
+  'app.pack.doc.totalsNote':
+    'Cálculo de VeilCore, solo como referencia, sobre los registros VeilCore impresos en esta parte. Es una suma de lo que la asociación selló, no una cifra que ella declare, y no es un inventario: nada de esto muestra lo dispensado, lo trasladado ni el stock.',
+  'app.pack.doc.netLaterDiscarded':
+    'La fecha en Midnight es posterior a la fecha del descarte: este registro VeilCore solo muestra que ya existía el {date}.',
+  'app.pack.doc.netLaterDiscardedShort': 'posterior a la fecha del descarte',
+  'app.pack.doc.totalTooLarge': 'Demasiado grande para sumar',
+  'app.pack.doc.totalsRule':
+    'Los lotes de cosecha, las plantas cosechadas y los pesos cuentan solo los lotes de cosecha originales: una fracción de un lote dividido o un lote integrado a partir de otros lotes se cuenta solo en su propia línea, para que ninguna cosecha se cuente dos veces.',
+  'app.pack.doc.total.unmarked':
+    'Lotes que se refieren a otro lote sin estar marcados como integrados ni como fracción (no se suman)',
   'app.lotsheet.role.sender-record': 'Lote de origen, según el registro de quien lo envió',
   'app.lotsheet.replaced':
     'Este lote fue reemplazado por una corrección. La ficha se hace solo con la última versión de un lote, así que esta versión no se imprime.',

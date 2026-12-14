@@ -50,7 +50,7 @@ export const pack = {
   'app.pack.doc.sub': 'Erstellt aus den eigenen VeilCore-Einträgen des Vereins.',
   'app.pack.doc.notFormShort': 'Kein amtliches Formular.',
   'app.pack.doc.rules':
-    'Für die halbjährliche Erklärung unter Eid und den Chromatografiebericht je Charge (Res. MS 800/2021, Art. 4 ter, Abschnitt „Personas jurídicas permitidas“, Buchst. f, eingefügt durch Res. MS 1780/2025) und für das Produktionsprotokoll des Anbauplans (derselbe Abschnitt, Buchst. h). Befugnisse auf SEDRONAR übertragen durch Res. MS 376/2026, Art. 17.',
+    'Für die halbjährliche Erklärung unter Eid und den Chromatografiebericht je Los (Res. MS 800/2021, Art. 4 ter, Abschnitt „Personas jurídicas permitidas“, Buchst. f, eingefügt durch Res. MS 1780/2025) und für das Produktionsprotokoll des Anbauplans (derselbe Abschnitt, Buchst. h). Befugnisse auf SEDRONAR übertragen durch Res. MS 376/2026, Art. 17.',
   'app.pack.doc.association': 'Verein: {name}',
   'app.pack.doc.preparedBy': 'Erstellt von: {name}',
   'app.pack.doc.period': 'Zeitraum: {from} bis {to}',
@@ -228,11 +228,11 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'VeilCore-Datensatz',
   'app.pack.doc.col.sha': 'Code der Datei (SHA-256)',
   'app.pack.doc.signScope':
-    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssumme, die Daten auf Midnight, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
+    'Mit dieser Unterschrift erklärt der Verein in eigener Verantwortung, dass die Gesamtzahl der Pflanzen, die Pflanzen in Blüte und die Zahl der verbundenen Patientinnen und Patienten in diesen Unterlagen sowie die Angaben, die er in seine VeilCore-Datensätze geschrieben hat, richtig sind. VeilCores Vergleichssummen, die Daten auf Midnight, Prüfcodes und Prüflinks erstellt VeilCore, und jeder kann sie prüfen; sie sind keine Erklärung des Vereins.',
   'app.pack.gap.netLater.one':
-    'Ein VeilCore-Datensatz wurde mehr als eine Woche nach seinem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren ihn.',
+    'Ein VeilCore-Datensatz wurde mehr als eine Woche nach dem Datum, um das es geht (dem Datum des Dokuments oder bei Verworfenem dem Tag des Verwerfens), auf Midnight datiert. Die Unterlagen markieren ihn.',
   'app.pack.gap.netLater.other':
-    '{count} VeilCore-Datensätze wurden mehr als eine Woche nach ihrem Datum des Dokuments auf Midnight datiert. Die Unterlagen markieren sie.',
+    '{count} VeilCore-Datensätze wurden mehr als eine Woche nach dem Datum, um das es geht (dem Datum des Dokuments oder bei Verworfenem dem Tag des Verwerfens), auf Midnight datiert. Die Unterlagen markieren sie.',
   'app.pack.doc.netLaterShort': 'nach dem Datum des Dokuments',
   'app.pack.doc.netAfterPeriodShort': 'nach dem Zeitraum',
   'app.pack.doc.dateGiven': 'Vom Verein angegebenes Datum: {date}',
@@ -244,11 +244,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (von Hand ausfüllen)',
   'app.pack.form.nothingToPrint':
     'Noch nichts zu drucken: Keine Anbau- oder Erntecharge in diesem Zeitraum hat ein Datum auf Midnight. Wenn Sie sie gerade versiegelt haben, erstellen Sie die Unterlagen in ein paar Minuten neu.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Ein Losblatt drucken',
   'app.lotsheet.title': 'Losblatt',
   'app.lotsheet.intro':
-    'Eine Seite für dieses Erntelos, aufgebaut wie das Muster-Losblatt in Argentiniens Hanfregeln (Res. ARICCAME 69/2026, Anexo V, art. 12). Sie zeigt, was Sie zum Los erfasst haben, und die Datensätze, mit denen es verknüpft ist, jeweils mit Prüflink und Datum auf Midnight. Sie wird in diesem Browser erstellt.',
+    'Eine Seite für dieses Erntelos, mit dem, was Sie zum Los erfasst haben, und den Datensätzen, mit denen es verknüpft ist, jeweils mit Prüflink und Datum auf Midnight. Sie wird in diesem Browser erstellt. Für Inhaber einer Hanflizenz (Res. ARICCAME 69/2026) folgt sie dem Muster-Losblatt in Anexo V, art. 12. Für einen Verein im REPROCANN ist sie Begleitmaterial zu seinem Produktionsprotokoll (Res. MS 800/2021, Art. 4 ter, Buchst. h).',
   'app.lotsheet.notLot':
     'Diese Seite ist für ein Erntelos auf diesem Gerät. Dieser Datensatz ist keines, oder er ist nicht hier.',
   'app.lotsheet.back': 'Zurück zum Los',
@@ -263,10 +263,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Die Angaben zum Los, so wie der Inhaber sie in VeilCore erfasst hat. VeilCore datiert die eigenen Angaben des Inhabers: Niemand hat geprüft, was sie sagen.',
   'app.lotsheet.doc.rule':
-    'Aufgebaut nach dem Muster-Losblatt in Res. ARICCAME 69/2026, Anexo V, art. 12 (Punkte 12.1 bis 12.21); Anexo V, art. 6 nennt dieselben Angaben für jedes Los. Eine Zeile ohne Angabe bleibt zum Ausfüllen von Hand.',
+    'Für Inhaber einer Hanflizenz (Res. ARICCAME 69/2026): aufgebaut nach dem Muster-Losblatt in Anexo V, art. 12 (Punkte 12.1 bis 12.21); Anexo V, art. 6 nennt dieselben Angaben für jedes Los. Für einen Verein im REPROCANN: Begleitmaterial zu seinem Produktionsprotokoll (Res. MS 800/2021, Art. 4 ter, Buchst. h, eingefügt durch Res. MS 1780/2025); diese Regeln geben kein Format für ein Losblatt vor. Eine Zeile ohne Angabe bleibt zum Ausfüllen von Hand.',
   'app.lotsheet.doc.made':
     'Erstellt {at} in diesem Browser aus den Datensätzen, die er hält. Verwendet wurde nur der Prüfcode jedes Datensatzes, um sein Datum nachzuschlagen.',
-  'app.lotsheet.doc.who': 'Lizenznehmer',
+  'app.lotsheet.doc.who': 'Lizenznehmer oder Verein',
   'app.lotsheet.doc.data': 'Das Los',
   'app.lotsheet.doc.dataHelp':
     'So, wie der Inhaber es erfasst hat, am Los oder an der Anbaucharge, aus der es stammt. Stückzahlen und Gewichte sind so, wie er sie eingegeben hat; niemand hat sie gemessen.',
@@ -318,9 +318,42 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Zusammengeführt aus den Losen: {lots}',
   'app.pack.doc.splitFrom': 'Geteilt aus Los: {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots} (Anexo V, art. 9)',
-  'app.lotsheet.doc.splitFrom': 'Teil von Los {lot} (Anexo V, art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Zusammengeführt aus den Losen {lots}',
+  'app.lotsheet.doc.splitFrom': 'Teil von Los {lot}',
   'app.lotsheet.role.origin-lot': 'Ausgangslos',
+  'app.pack.role.discard': 'Verworfen',
+  'app.pack.doc.lotWet': '{g} g frisch',
+  'app.pack.doc.lotDry': '{g} g trocken',
+  'app.pack.doc.discardPlants': '{plants} Pflanzen verworfen',
+  'app.pack.doc.discardGrams': '{g} g verworfen',
+  'app.pack.doc.discarded': 'Verworfen am, laut Angabe: {date}',
+  'app.pack.doc.discardMaterial': 'Verworfen: {material}',
+  'app.pack.doc.weightHow.weighed': 'Gewicht: gewogen',
+  'app.pack.doc.weightHow.estimated': 'Gewicht: geschätzt',
+  'app.pack.doc.totals': 'Summen für den Zeitraum',
+  'app.pack.doc.total.batches': 'Anbauchargen',
+  'app.pack.doc.total.plants': 'Pflanzen in diesen Anbauchargen',
+  'app.pack.doc.total.lots': 'Ursprüngliche Erntelose',
+  'app.pack.doc.total.harvested': 'Geerntete Pflanzen',
+  'app.pack.doc.total.wet': 'Frischgewicht',
+  'app.pack.doc.total.dry': 'Trockengewicht',
+  'app.pack.doc.total.combined': 'Aus anderen Losen zusammengeführte Lose',
+  'app.pack.doc.total.split': 'Teile geteilter Lose',
+  'app.pack.doc.total.discards': 'Erfasste Aussonderungen',
+  'app.pack.doc.total.plantsDiscarded': 'Verworfene Pflanzen',
+  'app.pack.doc.total.gramsDiscarded': 'Verworfenes Gewicht',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '({counted} von {of} VeilCore-Einträgen nennen sie)',
+  'app.pack.doc.totalsNote':
+    'VeilCores eigene Summen, nur zum Vergleich, über die in diesem Teil gedruckten VeilCore-Einträge. Es ist eine Rechnung über das, was der Verein versiegelt hat, keine Zahl, die er erklärt, und keine Bestandsaufnahme: Nichts hier zeigt, was abgegeben, bewegt oder vorrätig ist.',
+  'app.pack.doc.netLaterDiscarded':
+    'Das Datum auf Midnight liegt nach dem Tag des Verwerfens: Dieser VeilCore-Datensatz zeigt nur, dass er spätestens am {date} existierte.',
+  'app.pack.doc.netLaterDiscardedShort': 'nach dem Tag des Verwerfens',
+  'app.pack.doc.totalTooLarge': 'Zu groß zum Addieren',
+  'app.pack.doc.totalsRule':
+    'Erntelose, geerntete Pflanzen und Gewichte zählen nur ursprüngliche Erntelose: Ein Teil eines geteilten Loses oder ein aus anderen Losen zusammengeführtes Los wird nur in seiner eigenen Zeile gezählt, damit keine Ernte doppelt gezählt wird.',
+  'app.pack.doc.total.unmarked':
+    'Lose, die ein anderes Los nennen, ohne als zusammengeführt oder geteilt markiert zu sein (nicht addiert)',
   'app.lotsheet.role.sender-record': 'Ausgangslos, wie der Absender es erfasst hat',
   'app.lotsheet.replaced':
     'Dieses Los wurde durch eine Korrektur ersetzt. Ein Losblatt wird nur aus der neuesten Fassung eines Loses erstellt, diese Fassung wird also nicht gedruckt.',

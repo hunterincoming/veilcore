@@ -186,10 +186,29 @@ operating.
 
 From the repository folder: `npm run managed -- <command> --partner <id> [options]`.
 `npm run managed -- help` lists them all. The network is `--network` or `VEILCORE_NETWORK` (default
-preprod). Mainnet and preprod are reached through Blockfrost (Midnight shut its own mainnet endpoints
-on 30 September and its preprod ones on 9 October 2026): the tool asks for that network's Blockfrost
-project id (hidden), or reads `VEILCORE_BLOCKFROST_PROJECT_ID` (mainnet) or
-`VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID` (preprod). Each command asks for that partner's store password (hidden), does one thing, and closes the
+preprod). Mainnet and preprod have no public endpoints that work without a key (Midnight shut its own
+mainnet endpoints on 30 September and its preprod ones on 9 October 2026). The tool reaches them one of
+two ways:
+
+- **Any provider's indexer and node, or your own**, as four addresses: for each of
+  `VEILCORE_MIDNIGHT_MAINNET_INDEXER_URL` (`https://`), `VEILCORE_MIDNIGHT_MAINNET_INDEXER_WS_URL`
+  (`wss://`), `VEILCORE_MIDNIGHT_MAINNET_NODE_URL` (`https://`) and
+  `VEILCORE_MIDNIGHT_MAINNET_NODE_WS_URL` (`wss://`), run `read -s NAME`, paste the address, press
+  Enter, then `export NAME`. All four, or none. With them set the tool does not use Blockfrost. An
+  address can carry a key, so never type one after a command. What the tool itself prints has the
+  addresses' host names, query and `#` values, user name and password, and path parts of 8 or more
+  characters replaced by `[redacted]`; what the wallet library prints past the tool has the same parts
+  replaced when they are 8 or more characters long. A key the provider wants added to each
+  address: `VEILCORE_MIDNIGHT_MAINNET_AUTH_QUERY`, as `name=value`. Preprod is the same with `PREPROD`
+  in the names. These are the names VeilCore's other command-line tools read
+  (`scripts/v2/midnight-endpoints.mjs`). A command that only reads (`audit --verify`, `list --chain`,
+  `partner-check`, `partner-check-receipt`) needs the indexer's address alone.
+- **Blockfrost**, when none of the four is set: the tool asks for that network's Blockfrost project id
+  (hidden), or reads `VEILCORE_BLOCKFROST_PROJECT_ID` (mainnet) or
+  `VEILCORE_BLOCKFROST_PREPROD_PROJECT_ID` (preprod). Blockfrost takes no new accounts since
+  1 December 2026 and is closing.
+
+Each command asks for that partner's store password (hidden), does one thing, and closes the
 store. Commands that send a transaction also start the operator wallet. Nothing private is ever taken
 from the command line (it would stay in shell history and be visible to other programs).
 

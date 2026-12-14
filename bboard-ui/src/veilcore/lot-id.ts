@@ -10,6 +10,7 @@
 // equivalent structure that identifies the lot unambiguously". The form shows that as a hint,
 // never as a rule. A part of a split lot keeps the lot's ID with a suffix (-A, -B: Anexo V art. 8), so it
 // is a different ID and is not warned about.
+// Res. MS 1780/2025 sets no lot ID format for an association: for one, the hint is a practical choice.
 // SPDX-License-Identifier: Apache-2.0
 
 import { documentKindOf, type DocumentKind } from './document-kind';

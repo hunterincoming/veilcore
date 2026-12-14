@@ -123,6 +123,8 @@ export const en = {
   'm.status.page.running': 'Running',
   'm.status.page.behind': 'Running, catching up with Midnight',
   'm.status.page.failing': 'Running, but the last batches failed',
+  'm.status.page.paused': 'Dating on Midnight is paused right now',
+  'm.status.page.pausedNote': 'Records are still saved and nothing is lost; their dates are added when dating resumes.',
   'm.status.page.lastRun': 'Last run',
   'm.status.page.checked': 'Checked just now, from your browser.',
   'm.status.page.help': 'Help →',
@@ -135,6 +137,14 @@ export const en = {
   'notice.inApp': 'Open this in Chrome or Safari so your records and keys stay on your phone.',
   'notice.datingPaused':
     "Dating on Midnight is paused for Midnight's network upgrade. Your records are saved and will be dated when it's back.",
+  // Dating on Midnight paused now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  'notice.midnightAway':
+    'Dating on Midnight is paused right now. Your record is saved and nothing is lost; its dates are added when dating resumes.',
+  'notice.midnightPaused':
+    'Dating on Midnight is paused right now, so this is paused too. Nothing was sent and nothing is lost; you can do this once dating resumes.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'Sending to Midnight from this page is paused right now. Nothing was sent and nothing is lost; you can try again shortly.',
   // The record app's frame (components/flow/FlowFrame.tsx) and the browser tab's title for
   // each page (App.tsx). Here, with the public pages' text, because they load with the first
   // file; the rest of the app's text is in app/.

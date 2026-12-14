@@ -17,6 +17,86 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Lot sheet and pack for the authority, three fixes. A lot received from another holder can now be
+  a lot of origin (for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 7, asks that a lot's
+  origin can be traced); its lot sheet also shows the sender's own record, with its own check link
+  and date. A replaced lot's sheet, opened by its old address, now says the lot was replaced and
+  links to the latest version's sheet, instead of printing the old one. A linked record whose
+  latest correction can't be found in the browser is left out of the sheet and the pack and named
+  as replaced, never printed as if it stood, including one reached through a lot of origin. All
+  five languages. Not yet run on mainnet.
+
+## 14 Dec 2026: veilcore.org release `b520fb2`
+
+- The fee sponsor and its indexer relay keep a key out of their logs, errors and
+  `/sponsor/status` when a provider puts it in the host name of an endpoint address
+  (`https://<key>.provider.example`). Every label of the host counts as a possible key, except
+  the registrable domain (`provider.example`, or `provider.co.uk`) and labels made only of plain
+  words (`rpc`, `indexer`, `api`, `ws`, `mainnet`, `midnight`, `endpoints`, `gateway`, regions
+  such as `us-east-1`, …); an IP address has none. A possible key is hidden wherever its host
+  or address is printed. It is also hidden printed on its own, as is each "-" part of it, when
+  it is 8 or more characters with a digit or mixed case (or 20 or more), and is not a name the
+  sponsor's answers use. The user name (not only the password) and anything after a "#" are
+  covered too. A part under 8 characters (a short key, or a short user name) is hidden only
+  where it is printed together with its host or address; printed alone, it can show. Use keys
+  of 20 or more characters, or with a digit in them. The sponsor's HTTP answers (`/sponsor/status`, refusals) are now
+  scrubbed with the same list as its logs, and error text is scrubbed before it is cut short.
+  The read-only relay also scrubs a key in addresses of its own (`INDEXER_URL`,
+  `INDEXER_WS_URL`) from its logs; before, it scrubbed only Blockfrost project ids. Nothing else
+  changes. Takes effect when the sponsor is redeployed.
+- The pack for the authority (the supporting material for an Argentine medical-cannabis
+  association's six-monthly report) now adds up the period's production: each harvest lot's row
+  shows its fresh and dry weight as well as its plants, discards from a grow batch or harvest lot
+  dated in the period get their own row and check link, and a "Totals for the period" table
+  sums the grow batches, plants, lots, plants harvested, fresh and dry weight, lots combined or
+  split, and plants and grams discarded, over the records on paper, saying how many records state
+  each number. Only original harvest lots add to the harvest figures: a part of a split lot or a
+  lot combined from others (by its sealed line) is counted on its own line, so nothing is
+  counted twice; a lot about another lot with neither line is not added and is counted on a
+  line of its own. The totals are VeilCore's arithmetic for the production record, not figures the
+  association declares, and the signature line says so. Nothing is typed or sent. The
+  six-monthly report's fields are mapped in `bboard-ui/src/veilcore/semiannual-fields.ts`: the
+  four named by Res. MS 800/2021 art. 4 ter inc. f (as incorporated by Res. MS 1780/2025), and
+  the rest marked FIELD-LIST-PENDING until an official field list is published. Not yet run on
+  the main network.
+- When dating on Midnight is paused, veilcore.org says so calmly instead of failing: "Dating on
+  Midnight is paused right now". The record page and the screen after sealing say the record is
+  saved, nothing is lost, and its dates are added when dating resumes; the record's page still
+  shows whatever dates it actually has. Proving a number, the key date stamp, pairing, claims and
+  licences say they are paused too, and send nothing (when only the read relay's upstream is
+  down and the fee service is still dating, they say instead "Sending to Midnight from this page
+  is paused right now", never that dating is paused); the background date stamp waits without
+  using a try; the status page says it is paused, not that batches failed. The site learns this
+  only from a definite answer: the fee service's public status (no progress from Midnight for 30
+  minutes) or the read relay's `/alerts`; the record page and the status page follow the fee
+  service's word only. One answer is shared by the site's tabs and asked at most about once a
+  minute (after a failed send, not sooner than 15 seconds), never from a hidden tab. A saved
+  answer timed in the future is ignored, and a pause with no definite word for 10 minutes lapses. A relay
+  error answer (5xx) is no longer shown in its raw words. All five languages.
+- An evidence bundle's `proof/check-on-midnight.mjs` now asks any Midnight indexer you choose,
+  by its address: it asks for the address with a hidden question, or reads
+  `MIDNIGHT_INDEXER_URL`. It used to ask only Blockfrost, with a Blockfrost project id; that
+  still works while Blockfrost serves the network, but Blockfrost takes no new accounts since
+  1 December 2026 and is closing. The bundle's `README.txt` says the same. The script names no
+  indexer itself. It never prints the address or any part of it that can be a key: the host
+  name and port, anything before an "@", every query value and every value after a "#", and
+  every part of the path except `api`, `graphql`, `ws` and a version; nor a Blockfrost project
+  id (8 or more characters: wherever it appears; shorter: where it stands by itself). It ends
+  with exit 0 when the transaction wrote the root; 1 when the indexer was asked and the answer
+  is no (a different root, no such transaction, a transaction that failed, or one that is not a
+  single anchorBatch call), so "the transaction is not there" is told apart from "the indexer
+  could not be reached"; and 2 when nothing could be checked, and then it prints a sentence of
+  its own, never the indexer's words. It installs the same `@veilcore/contracts@0.5.0`. Bundles
+  already downloaded keep the script they have, which knows only Blockfrost; their offline
+  checks are not affected (docs/PARTNERS.md, "Without Blockfrost"). The bundle is in English,
+  as before.
+- VeilCore-run (`npm run managed`) reaches Midnight mainnet and preprod through any provider's
+  indexer and node, or your own, given as four addresses in `VEILCORE_MIDNIGHT_<NET>_*`
+  settings, the names the other command-line tools read. With none set it uses the Blockfrost
+  project id as before. It always asked for a Blockfrost id. What the tool itself prints has the
+  addresses' host names, query and "#" values, user name and password, and path parts of 8 or
+  more characters taken out. Not run against a mainnet indexer other than Blockfrost's: we
+  found none (docs/MANAGED.md).
 - Lender pack: in `summary.txt`, a payment the licensor confirmed but that was short of what was
   due now says just that: confirmed by the licensor, short of what was due, how much is still
   owed, and so not settled, as the free checker counts it (it read "licensee says paid; not
@@ -41,16 +121,21 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   needs at least two, a part exactly one, and a part is offered its lot's ID with the next free
   suffix (-A, -B). Their lot IDs are sealed in the notes and shown on the record's page, a check
   page, the pack and the lot sheet; the lot sheet walks up through the lots of origin to their
-  grow batches. Only current lots can be lots of origin, never a replaced one or a copy. For
-  ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and 83 (combining), and Anexo V, arts. 8
-  and 9. All five languages. Not yet run on mainnet (docs/document-chain.md).
-- Lot sheet and pack for the authority, three fixes. A lot received from another holder can now be
-  a lot of origin (Anexo V, art. 7); its lot sheet also shows the sender's own record, with its
-  own check link and date. A replaced lot's sheet, opened by its old address, now says the lot was
-  replaced and links to the latest version's sheet, instead of printing the old one. A linked
-  record whose latest correction can't be found in the browser is left out of the sheet and the
-  pack and named as replaced, never printed as if it stood, including one reached through a lot
-  of origin. All five languages. Not yet run on mainnet.
+  grow batches. Only the grower's own current lots can be lots of origin, never a replaced or
+  received one. For hemp licensees under ARICCAME Res. 69/2026, Anexo I, arts. 82 (splitting) and
+  83 (combining), and Anexo V, arts. 8 and 9. All five languages. Not yet run on mainnet
+  (docs/document-chain.md).
+- Argentine rules now say who they apply to. The lot ID hint, the "lot ID used twice" warning, the
+  transfer note, the combined and split lot help, the discard note and the lot sheet cited the
+  hemp license rules (Res. ARICCAME 69/2026) as if they bound anyone in Argentina, and the Spanish
+  often left out that they are for hemp. Each now opens with "for hemp licensees", and says what
+  applies to an association under REPROCANN: its production record (Res. MS 800/2021 art. 4 ter
+  inc. h), a Carta de Porte through TAD to move plant material or products for its linked patients
+  (Res. MS 1780/2025 Anexo IV), and, where no rule exists (lot ID format, combining or splitting
+  lots), that the feature is a practical aid. The lot sheet's top section is now "Licensee or
+  association", and its lines for combined and split lots no longer cite an annex on their own.
+  The pack's rules line says the chromatography report is per lot, as the rule does (it said per
+  batch). All five languages. Which rules apply to whom, with sources: docs/argentina-rules.md.
 
 ## 11 Dec 2026: veilcore.org release `3911115`
 

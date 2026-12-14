@@ -248,7 +248,7 @@ const Answer: React.FC<{
         <>
           <Typography variant="body2">{t(known ? 'app.prove.answering' : 'app.prove.any.answering')}</Typography>
           <DisclosureReceipt circuits={['proveOwnership']} />
-          <DatingPausedNotice on={call.paused} />
+          <DatingPausedNotice on={call.paused} fee={call.feePaused} />
           <Button
             variant="contained"
             size="large"

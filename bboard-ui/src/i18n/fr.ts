@@ -118,6 +118,9 @@ export const fr: Strings = {
   'm.status.page.running': 'En marche',
   'm.status.page.behind': 'En marche, en train de rattraper Midnight',
   'm.status.page.failing': 'En marche, mais les derniers lots ont échoué',
+  'm.status.page.paused': 'La datation sur Midnight est en pause pour le moment',
+  'm.status.page.pausedNote':
+    'Les enregistrements sont toujours sauvegardés et rien n’est perdu ; leurs dates seront ajoutées à la reprise de la datation.',
   'm.status.page.lastRun': 'Dernière exécution',
   'm.status.page.checked': 'Vérifié à l’instant, depuis votre navigateur.',
   'm.status.page.help': 'Aide →',
@@ -129,6 +132,14 @@ export const fr: Strings = {
     'Ouvrez cette page dans Chrome ou Safari pour que vos enregistrements et vos clés restent sur votre téléphone.',
   'notice.datingPaused':
     'La datation sur Midnight est suspendue pendant la mise à niveau du réseau de Midnight. Vos enregistrements sont sauvegardés et seront datés dès son retour.',
+  // Dating on Midnight paused now (veilcore/chain/midnight-reach.ts): a record just saved, an action that waits.
+  'notice.midnightAway':
+    'La datation sur Midnight est en pause pour le moment. Votre enregistrement est sauvegardé et rien n’est perdu ; ses dates seront ajoutées à la reprise de la datation.',
+  'notice.midnightPaused':
+    'La datation sur Midnight est en pause pour le moment, donc cette action est en pause. Rien n’a été envoyé et rien n’est perdu ; vous pourrez le faire à la reprise de la datation.',
+  // Only the read relay says its upstream is down; the fee service may still be dating.
+  'notice.relayPaused':
+    'L’envoi vers Midnight depuis cette page est en pause pour le moment. Rien n’a été envoyé et rien n’est perdu ; vous pourrez réessayer sous peu.',
   // The record app's frame and the browser tab's titles.
   'app.frame.section.log': 'Créer un enregistrement',
   'app.frame.section.send': 'Envoyer et recevoir',

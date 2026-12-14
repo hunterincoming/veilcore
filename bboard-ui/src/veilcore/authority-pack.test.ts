@@ -27,6 +27,7 @@ import {
   localDay,
   monthsBefore,
   packRecords,
+  periodTotals,
   permitYear,
   registrationOf,
   reportLine,
@@ -38,6 +39,7 @@ import { dateFactsOf, gatherPackFacts } from './authority-pack-gather';
 import { checkProof, proofFor } from './proofs';
 import { buildBatch } from 'veilcore-records';
 import { KIND_SCHEMA_ID } from './document-kind';
+import { DISCARD_SCHEMA, DISCARD_SCHEMA_ID } from './discard';
 import { DOCUMENT_PROFILE } from './document-profile';
 import { emptyOrigin, originNotes, parseOriginBlock } from './origin-notes';
 import { emptyDraft, sealInputOf, parseDraft } from '../components/flow/log-flow-state';
@@ -850,7 +852,7 @@ describe('the number of linked patients is never in any request', () => {
   });
 });
 
-// The legal, security and walkthrough reviews for an Argentine association (3 Dec 2026): what
+// The legal, security and walkthrough reviews of the pack for Argentina (3 Dec 2026): what
 // prints and what stays on screen, what the signature covers, the two dates, the links.
 describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)', () => {
   const tx = 'ab'.repeat(32);
@@ -929,7 +931,7 @@ describe('the pack an association signs and sends (Argentina review, 3 Dec 2026)
     expect(scope).toBeGreaterThan(0);
     expect(scope).toBeLessThan(h.indexOf('data-pack-sign=""'));
     expect(h).toContain(
-      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. El cálculo de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
+      'Con esta firma, la asociación declara, bajo su responsabilidad, que la cantidad total de plantas, las plantas en floración y la cantidad de pacientes vinculados que figuran en esta documentación, y los datos que escribió en sus registros VeilCore, son correctos. Los cálculos de referencia de VeilCore, las fechas en Midnight, los códigos de prueba y los enlaces de comprobación los genera VeilCore y cualquiera puede comprobarlos; no son una declaración de la asociación.',
     );
     expect(h).toContain(
       'VeilCore no está vinculado con el Ministerio de Salud, el REPROCANN ni la SEDRONAR, y no presenta nada en nombre de la asociación.',
@@ -1464,5 +1466,315 @@ describe('the printed pack, fourth review', () => {
   it('the variety help line covers a number completed by hand; the signature names the dates on Midnight', () => {
     expect(es.t('app.pack.doc.varietyHelp')).toContain('completado a mano en esta hoja');
     expect(es.t('app.pack.doc.signScope')).toContain('las fechas en Midnight');
+  });
+});
+
+// The period's totals in the production record, and discards in the pack (13 Dec 2026): the lots'
+// weights, the discards about a batch or lot dated in the period, and the lots combined or split,
+// each summed over the records that state it, never as a declared figure.
+describe('the period’s totals: harvests, weights and discards', () => {
+  const discard = (id: string, about: string[], values: (string | null)[], over: Partial<StrainRecord> = {}) =>
+    doc(id, {
+      about,
+      fieldSchema: DISCARD_SCHEMA_ID,
+      fieldSetRoot: 'cd'.repeat(32),
+      fieldSet: { schema: DISCARD_SCHEMA, values, fieldSecret: '' },
+      ...over,
+    });
+  const records = () => {
+    const c = chain();
+    // A lot combined from two others, and a part of a split lot.
+    const combined = counted(
+      doc('L-0010', {
+        kind: 'harvest-lot',
+        about: [c.lot1.id, c.lot3.id],
+        dateCreated: '2026-10-20',
+        notes: 'Combined from lots: L-0007, L-0009',
+      }),
+      [null, null, '900'],
+    );
+    const part = counted(
+      doc('L-0007-A', {
+        kind: 'harvest-lot',
+        about: [c.lot1.id],
+        dateCreated: '2026-10-21',
+        notes: 'Split from lot: L-0007',
+      }),
+      [null, '1000', null],
+    );
+    // Sealed in December, discarded in August as stated: in the period by its stated date.
+    const dBatch = discard('D-1', [c.b1.id], ['2', '450'], {
+      dateCreated: '2026-12-02',
+      notes: 'Discard date: 2026-08-01\nDiscarded material: Whole plants\nWeight: Weighed',
+    });
+    const dLot = discard('D-2', [c.lot1.id], [null, '1200'], { dateCreated: '2026-09-15' });
+    // Discarded after the period, about nothing that is a batch or lot, and a corrected original.
+    const dLate = discard('D-3', [c.b1.id], ['5', null], { dateCreated: '2026-12-05' });
+    const dLoose = discard('D-4', [c.coa.id], ['1', null], { dateCreated: '2026-09-01' });
+    const dOld = { ...discard('D-5', [c.b1.id], ['99', null], { dateCreated: '2026-09-01' }), supersededBy: 'D-6' };
+    return { c, all: [...all(c), combined, part, dBatch, dLot, dLate, dLoose, dOld] };
+  };
+
+  it('takes the discards about a batch or lot dated in the period, by the date discarded when stated', () => {
+    const { all: recs } = records();
+    const s = selectPack(recs, PERIOD);
+    expect(s.discards.map((r) => r.id)).toEqual(['D-2', 'D-1']);
+    expect(packRecords(s).map((r) => r.id)).toEqual(expect.arrayContaining(['D-1', 'D-2']));
+    const p = buildPack(s, noFacts, {}, ctx);
+    expect(
+      p.items
+        .filter((i) => i.role === 'discard')
+        .map((i) => i.record.id)
+        .sort(),
+    ).toEqual(['D-1', 'D-2']);
+  });
+
+  it('sums each number over the records that state it, says how many do, and leaves out a batch outside the period', () => {
+    const { all: recs } = records();
+    const t = periodTotals(selectPack(recs, PERIOD));
+    expect(t.batches).toBe(2);
+    expect(t.plants).toEqual({ sum: 150, counted: 2, of: 2 });
+    // The three original lots only: L-0010 (combined from L-0007 and L-0009) and L-0007-A (a part
+    // of L-0007) hold material already counted in them, so they are counted on their own lines.
+    expect(t.lots).toBe(3);
+    expect(t.harvested).toEqual({ sum: 196, counted: 3, of: 3 });
+    expect(t.wetGrams).toEqual({ sum: 51200, counted: 1, of: 3 });
+    expect(t.dryGrams).toEqual({ sum: 10400, counted: 1, of: 3 });
+    expect([t.combined, t.split]).toEqual([1, 1]);
+    expect(t.discards).toBe(2);
+    expect(t.plantsDiscarded).toEqual({ sum: 2, counted: 1, of: 2 });
+    expect(t.gramsDiscarded).toEqual({ sum: 1650, counted: 2, of: 2 });
+  });
+
+  it('over the records on paper only, when asked', () => {
+    const { all: recs } = records();
+    const t = periodTotals(selectPack(recs, PERIOD), (r) => r.id !== 'D-2' && r.id !== 'L-0007');
+    expect(t.discards).toBe(1);
+    expect(t.gramsDiscarded).toEqual({ sum: 450, counted: 1, of: 1 });
+    // L-0007 is off paper: its part's 1000 g fresh is still never added in its place.
+    expect(t.wetGrams).toEqual({ counted: 0, of: 2 });
+    expect(t.split).toBe(1);
+  });
+
+  // A lot split into two parts, and the parts combined again: the harvest is the original lot's.
+  const lotOf = (id: string, values: (string | null)[], over: Partial<StrainRecord> & { about?: string[] } = {}) =>
+    counted(doc(id, { kind: 'harvest-lot', dateCreated: '2026-07-01', ...over }), values);
+  it('A split into A-1 and A-2, combined back into C: one lot of 1.000 g harvested, two parts, one combined', () => {
+    const a = lotOf('A', ['10', '5000', '1000']);
+    const a1 = lotOf('A-1', [null, null, '600'], {
+      about: ['A'],
+      notes: 'Split from lot: A',
+      dateCreated: '2026-07-02',
+    });
+    const a2 = lotOf('A-2', [null, null, '400'], {
+      about: ['A'],
+      notes: 'Split from lot: A',
+      dateCreated: '2026-07-02',
+    });
+    const c = lotOf('C', [null, null, '1000'], {
+      about: ['A-1', 'A-2'],
+      notes: 'Combined from lots: A-1, A-2',
+      dateCreated: '2026-07-03',
+    });
+    const s = selectPack([a, a1, a2, c], PERIOD);
+    expect([...s.derived]).toEqual([
+      ['A-1', 'split'],
+      ['A-2', 'split'],
+      ['C', 'combined'],
+    ]);
+    const t = periodTotals(s);
+    expect(t.lots).toBe(1);
+    expect(t.dryGrams).toEqual({ sum: 1000, counted: 1, of: 1 });
+    expect(t.harvested).toEqual({ sum: 10, counted: 1, of: 1 });
+    expect([t.split, t.combined]).toEqual([2, 1]);
+    expect(t.unmarked).toBe(0);
+    // Without the sealed lines nothing is guessed: never parts or combined, never added either.
+    const bare = [a, { ...a1, notes: '' }, { ...a2, notes: '' }, { ...c, notes: '' }];
+    const b = periodTotals(selectPack(bare, PERIOD));
+    expect(b).toMatchObject({ lots: 1, split: 0, combined: 0, unmarked: 3 });
+    expect(b.dryGrams).toEqual({ sum: 1000, counted: 1, of: 1 });
+  });
+
+  // A lot about its grow batch and an earlier lot (a re-harvest, or a reference), with no
+  // combined or split line: not guessed at, not added, and said on its own line.
+  const batchB = counted(doc('B-RE', { kind: 'grow-batch', dateCreated: '2026-06-01' }), ['40', null, null]);
+  const e1 = lotOf('L-E1', ['20', null, '500'], { about: ['B-RE'] });
+  const e2 = lotOf('L-E2', ['15', null, '300'], { about: ['B-RE'] });
+  it('an ordinary lot about its batch and an earlier lot: on its own line, not added', () => {
+    const re = lotOf('L-RE', ['10', null, '800'], { about: ['B-RE', 'L-E1'], dateCreated: '2026-08-01' });
+    const s = selectPack([batchB, e1, re], PERIOD);
+    expect([...s.derived]).toEqual([]);
+    expect([...s.aboutOtherLots]).toEqual(['L-RE']);
+    const t = periodTotals(s);
+    expect(t).toMatchObject({ lots: 1, split: 0, combined: 0, unmarked: 1 });
+    expect(t.dryGrams).toEqual({ sum: 500, counted: 1, of: 1 });
+    // On the page, on paper too: the line and its count.
+    const dates = new Map(packRecords(s).map((r) => [r.id, on('2026-08-02T15:00:00Z')] as const));
+    const p = buildPack(selectPack([batchB, e1, re], PERIOD, 'es'), { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain(
+      '<tr data-pack-total="unmarked"><th scope="row">Lotes que se refieren a otro lote sin estar marcados como integrados ni como fracción (no se suman)</th><td>1</td></tr>',
+    );
+    // And in every language.
+    for (const tr of [enT, makeTranslator('de', appDe), makeTranslator('fr', appFr), makeTranslator('ja', appJa)])
+      expect(renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr })), tr.lang).toContain(
+        tr.t('app.pack.doc.total.unmarked'),
+      );
+  });
+
+  it('the same with two earlier lots: still not read as a combined lot', () => {
+    const re = lotOf('L-RE', ['10', null, '800'], { about: ['B-RE', 'L-E1', 'L-E2'], dateCreated: '2026-08-01' });
+    const t = periodTotals(selectPack([batchB, e1, e2, re], PERIOD));
+    expect(t).toMatchObject({ lots: 2, split: 0, combined: 0, unmarked: 1 });
+    expect(t.dryGrams).toEqual({ sum: 800, counted: 2, of: 2 });
+  });
+
+  it('only a part in the period, its lot harvested before it or not held here: no harvest added', () => {
+    const a = lotOf('A', ['10', '5000', '1000'], { dateCreated: '2026-03-01' });
+    const a1 = lotOf('A-1', [null, null, '600'], { about: ['A'], notes: 'Split from lot: A' });
+    const t = periodTotals(selectPack([a, a1], PERIOD));
+    expect(t.lots).toBe(0);
+    expect(t.dryGrams).toEqual({ counted: 0, of: 0 });
+    expect(t.split).toBe(1);
+    // Its lot not held at all: the sealed line still says it is a part.
+    const orphan = lotOf('B-1', [null, null, '700'], { about: ['NOT-HELD'], notes: 'Split from lot: B' });
+    expect(periodTotals(selectPack([orphan], PERIOD))).toMatchObject({ lots: 0, split: 1 });
+  });
+
+  it('a number too large to add shows in its row as sealed, and its total says so instead of leaving it out', () => {
+    const big = lotOf('L-BIG', ['5', null, '1234567890123456']);
+    const small = lotOf('L-SMALL', ['5', null, '100']);
+    const t = periodTotals(selectPack([big, small], PERIOD));
+    expect(t.dryGrams).toEqual({ counted: 2, of: 2, tooLarge: true });
+    expect(t.harvested).toEqual({ sum: 10, counted: 2, of: 2 });
+    const facts = {
+      ...noFacts,
+      dates: new Map([
+        ['L-BIG', on('2026-07-01T15:00:00Z')],
+        ['L-SMALL', on('2026-07-01T15:00:00Z')],
+      ]),
+    };
+    const p = buildPack(selectPack([big, small], PERIOD, 'es'), facts, {}, { ...ctx, lang: 'es' });
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('1234567890123456 g en seco');
+    expect(h).toMatch(/data-pack-total="dry"><th scope="row">Peso en seco<\/th><td>Demasiado grande para sumar<\/td>/);
+  });
+
+  it('a discard sealed long after the date discarded is flagged from the date discarded', () => {
+    const lot = lotOf('L-1', ['5', null, '100']);
+    const late = discard('D-L', ['L-1'], ['1', null], {
+      dateCreated: '2026-10-15',
+      notes: 'Discard date: 2026-08-01\nDiscarded material: Whole plants',
+    });
+    const prompt = discard('D-P', ['L-1'], ['1', null], {
+      dateCreated: '2026-10-15',
+      notes: 'Discard date: 2026-10-14',
+    });
+    const s = selectPack([lot, late, prompt], PERIOD, 'es');
+    const dates = new Map(packRecords(s).map((r) => [r.id, on('2026-10-16T15:00:00Z')] as const));
+    const p = buildPack(s, { ...noFacts, dates }, {}, { ...ctx, lang: 'es' });
+    const item = (id: string) => p.items.find((i) => i.record.id === id);
+    expect(item('D-L')).toMatchObject({ flag: 'muchLater', flagFrom: 'discarded' });
+    expect(item('D-P')?.flag).toBeUndefined();
+    const h = renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr: es }));
+    expect(h).toContain('posterior a la fecha del descarte');
+  });
+
+  it('no number stated: no sum, never 0', () => {
+    const lot = counted(doc('L-X', { kind: 'harvest-lot', dateCreated: '2026-07-01' }), [null, null, null]);
+    const t = periodTotals(selectPack([lot], PERIOD));
+    expect(t.dryGrams).toEqual({ counted: 0, of: 1 });
+  });
+
+  const tx = 'ab'.repeat(32);
+  const on = (at: string): DateFacts => ({
+    state: 'anchored',
+    midnight: {
+      network: 'mainnet',
+      txHash: tx,
+      reportedAt: at,
+      check: {
+        status: 'checked',
+        txHash: tx,
+        blockHeight: 4242,
+        blockTime: Date.parse(at),
+        indexers: 2,
+        contract: { version: 'v1', address: 'cd'.repeat(32) },
+      } as never,
+    },
+  });
+  const render = (tr: Translator, undated: string[] = []) => {
+    const { all: recs } = records();
+    const s = selectPack(recs, PERIOD, tr.lang);
+    const dates = new Map(
+      packRecords(s)
+        .filter((r) => !undated.includes(r.id))
+        .map((r) => [r.id, on(`${r.dateCreated || '2026-07-01'}T15:00:00Z`)] as const),
+    );
+    const links = new Map(packRecords(s).map((r) => [r.id, plainCheckLink('https://veilcore.org', r, tr.lang) ?? '']));
+    const p = buildPack(
+      s,
+      { ...noFacts, dates, links },
+      { plants: 150, inFlower: 92, patients: 3 },
+      { ...ctx, lang: tr.lang },
+    );
+    return renderToStaticMarkup(React.createElement(PackDocument, { pack: p, tr }));
+  };
+
+  it('in Spanish: each lot’s weights, each discard with its date and its check link, and the totals, as VeilCore’s sums', () => {
+    const h = render(es);
+    expect(h).toContain('118 plantas cosechadas, 51.200 g en fresco, 10.400 g en seco');
+    expect(h).toMatch(/data-production="D-1" data-role="discard"/);
+    expect(h).toContain('2 plantas descartadas, 450 g descartados');
+    expect(h).toContain('Fecha del descarte declarada: 01/08/2026');
+    expect(h).toContain('Material descartado: Plantas enteras');
+    expect(h).toContain('Peso: pesado');
+    expect(h).toMatch(/data-pack-item="D-1"/);
+    expect(h).toContain('Totales del período');
+    expect(h).toMatch(
+      /data-pack-total="dry"><th scope="row">Peso en seco<\/th><td>10\.400 g<span class="small muted" data-pack-total-partial=""> \(lo indican 1 de 3 registros VeilCore\)/,
+    );
+    expect(h).toMatch(/data-pack-total="gramsDiscarded"><th scope="row">Peso descartado<\/th><td>1\.650 g<\/td>/);
+    expect(h).toMatch(
+      /data-pack-total="combined"><th scope="row">Lotes integrados a partir de otros lotes<\/th><td>1</,
+    );
+    expect(h).toContain('no es un inventario: nada de esto muestra lo dispensado, lo trasladado ni el stock.');
+    // The holder's reason and method stay in the record, never on the pack.
+    expect(h).not.toContain('Discard date:');
+    // VeilCore's sums are not the association's statement.
+    expect(h).toContain('Los cálculos de referencia de VeilCore');
+  });
+
+  it('a total no record on paper states is on screen only, and so is a discard not dated on Midnight', () => {
+    // D-1 (2 plants) is not dated: off paper. D-2, on paper, states grams but no plants.
+    const h = render(es, ['D-1']);
+    expect(h).toMatch(/data-production="D-1" data-role="discard" data-no-print=""/);
+    expect(h).toMatch(/<tr data-pack-total="plantsDiscarded" data-no-print="">/);
+    expect(h).toMatch(/data-pack-total="gramsDiscarded"><th scope="row">Peso descartado<\/th><td>1\.200 g<\/td>/);
+    // Nothing on paper at all: no line.
+    expect(render(es, ['D-1', 'D-2'])).not.toContain('data-pack-total="discards"');
+  });
+
+  it('in all five languages', () => {
+    const want: Record<string, string> = {
+      en: 'Totals for the period',
+      es: 'Totales del período',
+      de: 'Summen für den Zeitraum',
+      fr: 'Totaux de la période',
+      ja: 'この期間の合計',
+    };
+    const trs: Translator[] = [
+      enT,
+      es,
+      makeTranslator('de', appDe),
+      makeTranslator('fr', appFr),
+      makeTranslator('ja', appJa),
+    ];
+    for (const tr of trs) {
+      const h = render(tr);
+      expect(h, tr.lang).toContain(want[tr.lang]);
+      expect(h, tr.lang).toContain(tr.t('app.pack.doc.totalsRule'));
+      expect(h, tr.lang).not.toMatch(/app\.pack\./);
+    }
   });
 });

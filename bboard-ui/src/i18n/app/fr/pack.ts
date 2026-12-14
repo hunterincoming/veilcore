@@ -231,11 +231,11 @@ export const pack = {
   'app.pack.doc.col.fileOf': 'Enregistrement VeilCore',
   'app.pack.doc.col.sha': 'Code du fichier (SHA-256)',
   'app.pack.doc.signScope':
-    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. La somme indicative de VeilCore, les dates sur Midnight, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
+    'Par cette signature, l’association déclare, sous sa responsabilité, que le nombre total de plantes, les plantes en floraison et le nombre de patients rattachés figurant dans ce dossier, ainsi que les données qu’elle a écrites dans ses enregistrements VeilCore, sont exacts. Les sommes indicatives de VeilCore, les dates sur Midnight, les codes de preuve et les liens de vérification sont produits par VeilCore et chacun peut les vérifier ; ils ne sont pas une déclaration de l’association.',
   'app.pack.gap.netLater.one':
-    'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après sa date du document. Le dossier le signale.',
+    'Un enregistrement VeilCore a été daté sur Midnight plus d’une semaine après la date qu’il concerne (sa date du document ou, pour une mise au rebut, la date de mise au rebut). Le dossier le signale.',
   'app.pack.gap.netLater.other':
-    '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après leur date du document. Le dossier les signale.',
+    '{count} enregistrements VeilCore ont été datés sur Midnight plus d’une semaine après la date qu’ils concernent (la date du document ou, pour une mise au rebut, la date de mise au rebut). Le dossier les signale.',
   'app.pack.doc.netLaterShort': 'postérieure à la date du document',
   'app.pack.doc.netAfterPeriodShort': 'postérieure à la période',
   'app.pack.doc.dateGiven': 'Date indiquée par l’association : {date}',
@@ -247,11 +247,11 @@ export const pack = {
   'app.pack.doc.regByHand': '______________ (à compléter à la main)',
   'app.pack.form.nothingToPrint':
     'Rien à imprimer pour l’instant : aucun lot de culture ni lot de récolte de cette période n’a de date sur Midnight. Si vous venez de les sceller, refaites le dossier dans quelques minutes.',
-  // A harvest lot's lot sheet (LotSheetPage.tsx): Res. ARICCAME 69/2026, Anexo V, art. 12.
+  // A harvest lot's lot sheet (LotSheetPage.tsx): for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 12; for an association, inc. h of Res. MS 800/2021 art. 4 ter (docs/argentina-rules.md).
   'app.lotsheet.open': 'Imprimer une fiche de lot',
   'app.lotsheet.title': 'Fiche de lot',
   'app.lotsheet.intro':
-    'Une page pour ce lot de récolte, construite comme la fiche de lot modèle des règles argentines sur le chanvre (Res. ARICCAME 69/2026, Anexo V, art. 12). Elle reprend ce que vous avez enregistré sur le lot et les enregistrements auxquels il est relié, chacun avec son lien de vérification et sa date sur Midnight. Elle est faite dans ce navigateur.',
+    'Une page pour ce lot de récolte, avec ce que vous avez enregistré sur le lot et les enregistrements auxquels il est relié, chacun avec son lien de vérification et sa date sur Midnight. Elle est faite dans ce navigateur. Pour les titulaires d’une licence de chanvre (Res. ARICCAME 69/2026), elle suit la fiche de lot modèle de l’Anexo V, art. 12. Pour une association du REPROCANN, c’est un support pour son registre de production (Rés. MS 800/2021, art. 4 ter, point h).',
   'app.lotsheet.notLot':
     'Cette page est pour un lot de récolte gardé sur cet appareil. Cet enregistrement n’en est pas un, ou il n’est pas ici.',
   'app.lotsheet.back': 'Retour au lot',
@@ -266,10 +266,10 @@ export const pack = {
   'app.lotsheet.doc.statement':
     'Les données du lot telles que celui qui l’a scellé les a enregistrées dans VeilCore. VeilCore date ses propres déclarations : personne n’a vérifié ce qu’elles disent.',
   'app.lotsheet.doc.rule':
-    'Construite d’après la fiche de lot modèle de la Res. ARICCAME 69/2026, Anexo V, art. 12 (points 12.1 à 12.21) ; l’Anexo V, art. 6 énumère les mêmes données pour chaque lot. Une ligne sans rien d’enregistré reste à remplir à la main.',
+    'Pour les titulaires d’une licence de chanvre (Res. ARICCAME 69/2026) : construite d’après la fiche de lot modèle de l’Anexo V, art. 12 (points 12.1 à 12.21) ; l’Anexo V, art. 6 énumère les mêmes données pour chaque lot. Pour une association du REPROCANN : support pour son registre de production (Rés. MS 800/2021, art. 4 ter, point h, introduit par la Rés. MS 1780/2025) ; ces règles ne fixent aucun format de fiche de lot. Une ligne sans rien d’enregistré reste à remplir à la main.',
   'app.lotsheet.doc.made':
     'Faite le {at} dans ce navigateur, à partir des enregistrements qu’il garde. Seul le code de preuve de chaque enregistrement a servi, pour chercher sa date.',
-  'app.lotsheet.doc.who': 'Titulaire de la licence',
+  'app.lotsheet.doc.who': 'Titulaire de la licence ou association',
   'app.lotsheet.doc.data': 'Le lot',
   'app.lotsheet.doc.dataHelp':
     'Tel que celui qui l’a scellé l’a enregistré, sur le lot ou sur le lot de culture dont il vient. Les comptes et les poids sont ceux qu’il a saisis ; personne ne les a mesurés.',
@@ -321,9 +321,42 @@ export const pack = {
   // Combined and split lots, in the pack and on the lot sheet.
   'app.pack.doc.combinedFrom': 'Regroupé à partir des lots : {lots}',
   'app.pack.doc.splitFrom': 'Fraction du lot : {lot}',
-  'app.lotsheet.doc.combinedFrom': 'Regroupé à partir des lots {lots} (Anexo V, art. 9)',
-  'app.lotsheet.doc.splitFrom': 'Fraction du lot {lot} (Anexo V, art. 8)',
+  'app.lotsheet.doc.combinedFrom': 'Regroupé à partir des lots {lots}',
+  'app.lotsheet.doc.splitFrom': 'Fraction du lot {lot}',
   'app.lotsheet.role.origin-lot': 'Lot d’origine',
+  'app.pack.role.discard': 'Mise au rebut',
+  'app.pack.doc.lotWet': '{g} g frais',
+  'app.pack.doc.lotDry': '{g} g sec',
+  'app.pack.doc.discardPlants': '{plants} plantes mises au rebut',
+  'app.pack.doc.discardGrams': '{g} g mis au rebut',
+  'app.pack.doc.discarded': 'Date de mise au rebut déclarée : {date}',
+  'app.pack.doc.discardMaterial': 'Mis au rebut : {material}',
+  'app.pack.doc.weightHow.weighed': 'Poids : pesé',
+  'app.pack.doc.weightHow.estimated': 'Poids : estimé',
+  'app.pack.doc.totals': 'Totaux de la période',
+  'app.pack.doc.total.batches': 'Lots de culture',
+  'app.pack.doc.total.plants': 'Plantes dans ces lots de culture',
+  'app.pack.doc.total.lots': 'Lots de récolte d’origine',
+  'app.pack.doc.total.harvested': 'Plantes récoltées',
+  'app.pack.doc.total.wet': 'Poids frais',
+  'app.pack.doc.total.dry': 'Poids sec',
+  'app.pack.doc.total.combined': 'Lots regroupés à partir d’autres lots',
+  'app.pack.doc.total.split': 'Fractions de lots divisés',
+  'app.pack.doc.total.discards': 'Mises au rebut enregistrées',
+  'app.pack.doc.total.plantsDiscarded': 'Plantes mises au rebut',
+  'app.pack.doc.total.gramsDiscarded': 'Poids mis au rebut',
+  'app.pack.doc.totalGrams': '{g} g',
+  'app.pack.doc.totalPartial': '({counted} enregistrements VeilCore sur {of} l’indiquent)',
+  'app.pack.doc.totalsNote':
+    'Sommes calculées par VeilCore, à titre indicatif, sur les enregistrements VeilCore imprimés dans cette partie. C’est un calcul sur ce que l’association a scellé, pas un chiffre qu’elle déclare, ni un inventaire : rien ici ne montre ce qui a été délivré, déplacé ou est en stock.',
+  'app.pack.doc.netLaterDiscarded':
+    'La date sur Midnight est postérieure à la date de mise au rebut : cet enregistrement VeilCore montre seulement qu’il existait au plus tard le {date}.',
+  'app.pack.doc.netLaterDiscardedShort': 'postérieure à la date de mise au rebut',
+  'app.pack.doc.totalTooLarge': 'Trop grand pour être additionné',
+  'app.pack.doc.totalsRule':
+    'Les lots de récolte, les plantes récoltées et les poids ne comptent que les lots de récolte d’origine : une fraction d’un lot divisé ou un lot regroupé à partir d’autres lots n’est comptée que sur sa propre ligne, pour qu’aucune récolte ne soit comptée deux fois.',
+  'app.pack.doc.total.unmarked':
+    'Lots qui renvoient à un autre lot sans être marqués regroupés ni divisés (non additionnés)',
   'app.lotsheet.role.sender-record': 'Lot d’origine, tel que l’expéditeur l’a enregistré',
   'app.lotsheet.replaced':
     'Ce lot a été remplacé par une correction. Une fiche n’est faite qu’à partir de la dernière version d’un lot, donc cette version n’est pas imprimée.',
