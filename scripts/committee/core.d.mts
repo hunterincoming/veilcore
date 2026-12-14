@@ -187,6 +187,7 @@ export declare const signRequest: (
   signingKey: string,
   options?: { forbid?: readonly string[] },
 ) => SignatureFile;
+export declare const ownPartProblems: (req: Request, partCard: unknown) => string[];
 export declare const spareUseProblems: (
   req: Request,
   spareCard: unknown,

@@ -989,7 +989,9 @@ const install = async (c: Ctx): Promise<boolean> => {
     contractAddress: address,
     current: slot === undefined ? current : { ...current, keySlot: slot },
     actions: [{ kind: 'replace-authority', committee: cards, threshold: 2 }],
-    reason: o.reason || 'Move maintenance from one key to a 2-of-3 committee (docs/maintenance-committee.md).',
+    reason:
+      o.reason ||
+      'Move maintenance from one key to three keys, any two of which must sign (docs/maintenance-committee.md).',
     forbid: current.committee,
   });
   const rebuilt = rebuildRequest(req);

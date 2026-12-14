@@ -696,7 +696,7 @@ test('gate, exception 2: one retire on v1’s pinned address with the single key
   assert.deepEqual(g(V1, [{ kind: 'retire' }]), []);
   assert.match(g(V1, [{ kind: 'replace-authority', committee: [], threshold: 2 }]).join(' '), /only change allowed is one retire/);
   assert.match(g(V1, [{ kind: 'retire' }, { kind: 'retire' }]).join(' '), /only change allowed is one retire/);
-  assert.match(g('b0'.repeat(32), [{ kind: 'retire' }]).join(' '), /not held by a 2-of-3 committee/);
+  assert.match(g('b0'.repeat(32), [{ kind: 'retire' }]).join(' '), /not held by three keys with two needed/);
   // v1 is matched first: a record that names v1's address as v2 opens no v2 exception on it.
   const asV2 = { address: V1, temporaryKey: single.committee[0], pins: PINS.veilcore };
   const v4Insert = { kind: 'insert-key', circuit: CIRCUITS.veilcore[0], verifierKey: hex(V4), verifierKeySha256: sha(V4), keySlot: 'v4' };

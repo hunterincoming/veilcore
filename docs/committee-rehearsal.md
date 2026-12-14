@@ -651,15 +651,23 @@ node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-spare-p
 node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-mako --out $R/part-mako2.key --card $R/part-mako2.json
 node $REPO/scripts/committee/cli.mjs spare-card --mine $R/part-hunter2.json --theirs $R/part-mako2.json --out $R/spare2.json
 npm run committee -- undeployed request --address $A1 --replace --card $R/hunter.json --card $R/mako.json --card $R/spare2.json --reason "rehearsal: a new spare" --out $R/request.json
-node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/old.key --out $R/sig-old.json
-node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/part-hunter.key --out $R/sig-part.json
-node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/hunter.key --out $R/sig-hunter.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/hunter.key --out $R/sig-no-part.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --my-part-card $R/part-hunter2.json --key-file $R/old.key --out $R/sig-old.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --my-part-card $R/part-hunter2.json --key-file $R/part-hunter.key --out $R/sig-part.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --my-part-card $R/part-hunter2.json --key-file $R/hunter.key --out $R/sig-hunter.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --dry-run --out $R/dry-one.json
 ```
 
 Type `SIGN` each time `sign` asks.
 
-**Pass:** the `sign` with `old.key` says `This key ... is not on the contract's current
+A founder signs a change that installs a new spare only with `--my-part-card`: the card of
+**his own part** of that new spare. The tool checks the new spare is built from it, so nobody
+can slip in a spare that leaves his part out.
+
+**Pass:** the first `sign` (no `--my-part-card`) says `Refused. This change installs a spare in
+two parts. Give the card of YOUR part of that new spare`, asks nothing, and writes no
+`sig-no-part.json`. The others first say `Checked: the new spare in this change is built from
+your part, practice-spare-part-hunter (...)`. The `sign` with `old.key` then says `This key ... is not on the contract's current
 committee` and writes no `sig-old.json`. The `sign` with `part-hunter.key` says the same and
 writes no `sig-part.json`: a part of the spare is not a key, so a founder with his own key and
 his own part still has one signature. The `sign` with `hunter.key` writes `sig-hunter.json`.
@@ -673,7 +681,7 @@ not send either, so this rehearsal cannot send them.)
 Then the second founder signs, and it is sent:
 
 ```
-node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/mako.key --out $R/sig-mako.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --my-part-card $R/part-mako2.json --key-file $R/mako.key --out $R/sig-mako.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --dry-run --out $R/dry-two.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --out $R/rotated.json
 npm run committee -- undeployed show --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/spare2.json
@@ -721,8 +729,10 @@ one change only`, asks for nothing, and writes no `sig-refused.json`.
 Then the recovery. Mako signs with his own key, the usual way:
 
 ```
-node $REPO/scripts/committee/cli.mjs sign --request $R/recovery.json --key-file $R/mako.key --out $R/sig-mako-recovery.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/recovery.json --my-part-card $R/part-mako3.json --key-file $R/mako.key --out $R/sig-mako-recovery.json
 ```
+
+(`--my-part-card` is Mako's **new** part: the tool checks the new spare is built from it before he signs.)
 
 Hunter, who has no key, puts the spare together from its two parts. On the real day he types
 his part from paper and Mako reads his part to him on the call; here, copy each practice part
@@ -734,10 +744,12 @@ node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('/tmp/vc-reh
 ```
 
 ```
-node $REPO/scripts/committee/cli.mjs sign --request $R/recovery.json --spare-card $R/spare2.json --out $R/sig-spare-recovery.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/recovery.json --spare-card $R/spare2.json --my-part-card $R/part-hunter3.json --out $R/sig-spare-recovery.json
 ```
 
-It shows the change, then `RECOVERY. You are about to put the spare key together from its two
+(`--spare-card` is the **old** spare, which signs; `--my-part-card` is Hunter's **new** part.)
+It shows the change, says `Checked: the new spare in this change is built from your part`,
+then `RECOVERY. You are about to put the spare key together from its two
 parts`. Type `REBUILD SPARE`. At `Part practice-spare-part-hunter (...), nothing shows:` paste
 the first part; at `Part practice-spare-part-mako (...), nothing shows:` paste the second.
 
@@ -763,7 +775,7 @@ must be worth nothing:
 
 ```
 npm run committee -- undeployed request --address $A1 --replace --card $R/hunter.json --card $R/mako.json --card $R/spare2.json --reason "rehearsal: must be refused" --out $R/after.json
-node $REPO/scripts/committee/cli.mjs sign --request $R/after.json --key-file $R/hunter.key --out $R/sig-lost.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/after.json --my-part-card $R/part-hunter2.json --key-file $R/hunter.key --out $R/sig-lost.json
 node $REPO/scripts/committee/cli.mjs sign --request $R/after.json --spare-card $R/spare2.json --out $R/sig-old-spare.json
 ```
 

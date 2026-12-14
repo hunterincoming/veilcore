@@ -15,11 +15,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { createHash } from 'node:crypto';
 import * as L from 'ledger-v9-committee';
 import * as L8 from '@midnightntwrk/ledger-v8';
@@ -48,6 +48,7 @@ import {
   makeKeyCard,
   makeRequest,
   makeSpareCard,
+  ownPartProblems,
   partConfirmationMessage,
   partIndexOf,
   possessionMessage,
@@ -59,7 +60,7 @@ import {
   spareUseProblems,
   sumPublicKeys,
 } from './core.mjs';
-import { mainnetPinnedContracts } from './pins.mjs';
+import { MAINNET_ADDRESSES, SECOND_PIN, isMainnetAddress, mainnetPinnedContracts } from './pins.mjs';
 import { readMainnetPins } from '../mainnet-pins.mjs';
 import { runRehearsal } from './rehearsal.mjs';
 import {
@@ -68,7 +69,7 @@ import {
   readAuthorityNow,
   sendMaintenanceUpdate,
 } from './submit.mjs';
-import { NOT_PINNED, main, makeIo, unsafeKeyPath } from './cli.mjs';
+import { MAINNET_AS_TEST, NOT_PINNED, main, makeIo, unsafeKeyPath } from './cli.mjs';
 
 const NET = 'undeployed';
 const REPO = path.resolve(import.meta.dirname, '..', '..');
@@ -1124,7 +1125,16 @@ test('before anything is sent: the transaction must read back the same in the le
 
 // ──────────────────────────────────────────────────────────── the offline tool
 
-const tmp = () => mkdtempSync(path.join(os.tmpdir(), 'committee-test-'));
+// Every folder a test makes holds throwaway keys: each is removed when the run ends.
+const TMP_DIRS = [];
+const tmp = () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'committee-test-'));
+  TMP_DIRS.push(dir);
+  return dir;
+};
+after(() => {
+  for (const dir of TMP_DIRS) rmSync(dir, { recursive: true, force: true });
+});
 /** Run cli.mjs main with these answers typed in; returns the exit code and the screen. */
 const cli = async (argv, answers = [], cwd) => {
   const input = new PassThrough();
@@ -1536,7 +1546,12 @@ test('the pinned mainnet contracts are version 1 main, version 2 main and versio
   // Two contracts with one address, an address that is not one, an entry for another network.
   const same = copy();
   same.contracts.find((c) => c.name === 'veilcore-claims' && c.contractVersion === 2).address = V2_MAIN;
-  assert.match(refusedFor(same), /two contracts the same address/);
+  assert.match(refusedFor(same), /not the one pinned in scripts\/committee\/pins\.mjs/);
+  // (Two contracts with one address is also refused by its own check, reached when a file has no second pin to fail first.)
+  const sameV1 = copy();
+  sameV1.contracts = sameV1.contracts.filter((c) => !(c.name === 'veilcore-claims' && c.contractVersion === 2));
+  sameV1.contracts.find((c) => c.name === 'veilcore' && c.contractVersion === 2).address = V1_MAIN;
+  assert.match(refusedFor(sameV1), /not the one pinned in scripts\/committee\/pins\.mjs/);
   const short = copy();
   short.contracts.find((c) => c.name === 'veilcore' && c.contractVersion === 2).address = V2_MAIN.slice(2);
   assert.match(refusedFor(short), /is not a mainnet contract address/);
@@ -1628,12 +1643,24 @@ test('on mainnet the offline tool signs and confirms for exactly the three pinne
     assert.doesNotMatch(unsigned.screen, /Type SIGN/);
     for (const f of [`${name}-c.json`, `${name}-s.json`]) assert.equal(existsSync(path.join(dir, f)), false, f);
   }
-  // A pinned address written in capitals is not the pinned address (a request holds it in small letters).
-  const capitals = { ...onMainnet(c, V2_MAIN, [{ kind: 'retire' }]), contractAddress: V2_MAIN.toUpperCase() };
-  write('caps-req.json', capitals);
-  const caps = await cli(['sign', '--request', 'caps-req.json', '--out', 'caps-s.json'], ['SIGN', c.paperKey], dir);
-  assert.equal(caps.code, 1);
-  assert.equal(existsSync(path.join(dir, 'caps-s.json')), false);
+  // An address is signed as cleaned (no spaces, small letters), so the label and the refusal both
+  // go by the cleaned address: a pinned address in capitals or with spaces is the pinned address,
+  // and says so; an unpinned one in capitals is still refused. Never one answer on screen and
+  // the other in the refusal.
+  for (const [name, spelled] of [['caps', V2_MAIN.toUpperCase()], ['spaced', V2_MAIN.match(/.{8}/g).join(' ')]]) {
+    const odd = { ...onMainnet(c, V2_MAIN, [{ kind: 'retire' }]), contractAddress: spelled };
+    write(`${name}-req.json`, odd);
+    const r = await cli(['sign', '--request', `${name}-req.json`, '--out', `${name}-s.json`], ['SIGN', c.paperKey], dir);
+    assert.equal(r.code, 0, r.screen);
+    assert.match(r.screen, /VeilCore's main contract, version 2 on MAINNET \(the pinned address\)/);
+    assert.equal(JSON.parse(readFileSync(path.join(dir, `${name}-s.json`), 'utf8')).contractAddress, V2_MAIN);
+  }
+  write('caps-off-req.json', { ...onMainnet(c, V2_MAIN, [{ kind: 'retire' }]), contractAddress: oneOff(V2_MAIN).toUpperCase(), dataToSign: undefined });
+  const capsOff = await cli(['sign', '--request', 'caps-off-req.json', '--out', 'caps-off-s.json'], ['SIGN', c.paperKey], dir);
+  assert.equal(capsOff.code, 1);
+  assert.match(capsOff.screen, /NOT one of the pinned VeilCore contracts/);
+  assert.doesNotMatch(capsOff.screen, /the pinned address/);
+  assert.equal(existsSync(path.join(dir, 'caps-off-s.json')), false);
   // Off mainnet the address is not gated (a test contract has any address), as before.
   write('test-req.json', request(c, [{ kind: 'retire' }]));
   assert.equal((await cli(['sign', '--request', 'test-req.json', '--out', 'test-s.json'], ['SIGN', c.paperKey], dir)).code, 0);
@@ -2301,7 +2328,9 @@ test('spare, offline tool: confirm with a part card; sign --spare-card for a rec
   const reqClaims = replaceWith(claims, next.list, 'hunter lost his key');
   write('r-main.json', reqMain);
   write('r-claims.json', reqClaims);
-  const recover = ['sign', '--spare-card', 'spare.json', '--request', 'r-main.json', '--second-request', 'r-claims.json', '--out', 's-main.json', '--second-out', 's-claims.json'];
+  write('new-partHunter.json', next.cards.partHunter);
+  write('new-partMako.json', next.cards.partMako);
+  const recover = ['sign', '--spare-card', 'spare.json', '--my-part-card', 'new-partHunter.json', '--request', 'r-main.json', '--second-request', 'r-claims.json', '--out', 's-main.json', '--second-out', 's-claims.json'];
   const answers = ['REBUILD SPARE', h.keys.partHunter, h.keys.partMako];
   const noFiles = () => {
     for (const f of ['s-main.json', 's-claims.json', 'x.json']) assert.equal(existsSync(path.join(dir, f)), false, f);
@@ -2339,7 +2368,7 @@ test('spare, offline tool: confirm with a part card; sign --spare-card for a rec
   // The second request must be the same committee on another contract.
   const differs = afterLoss(h);
   write('r-claims-differs.json', replaceWith(claims, differs.list));
-  const two = await cli(['sign', '--spare-card', 'spare.json', '--request', 'r-main.json', '--second-request', 'r-claims-differs.json', '--out', 'x.json'], answers, dir);
+  const two = await cli(['sign', '--spare-card', 'spare.json', '--my-part-card', 'new-partHunter.json', '--request', 'r-main.json', '--second-request', 'r-claims-differs.json', '--out', 'x.json'], answers, dir);
   assert.equal(two.code, 1);
   assert.match(two.screen, /The two requests install different committees\. .* Nothing was signed\./);
   const same = await cli(['sign', '--spare-card', 'spare.json', '--request', 'r-main.json', '--second-request', 'r-main.json', '--out', 'x.json'], answers, dir);
@@ -2375,8 +2404,9 @@ test('spare, offline tool: confirm with a part card; sign --spare-card for a rec
   for (const f of ['s-main.json', 's-claims.json']) assert.doesNotMatch(readFileSync(path.join(dir, f), 'utf8'), secrets);
   // Mako signs each with his own key the usual way, and the ledger applies both.
   for (const [c, req, name] of [[main1, reqMain, 'main'], [claims, reqClaims, 'claims']]) {
-    const mako = await cli(['sign', '--request', `r-${name}.json`, '--out', `m-${name}.json`], ['SIGN', h.keys.mako], dir);
+    const mako = await cli(['sign', '--request', `r-${name}.json`, '--my-part-card', 'new-partMako.json', '--out', `m-${name}.json`], ['SIGN', h.keys.mako], dir);
     assert.equal(mako.code, 0, mako.screen);
+    assert.match(mako.screen, /Checked: the new spare in this change is built from your part, spare-part-mako \(.{17}\)\./);
     const a = assembleSigned(req, [read(`s-${name}.json`), read(`m-${name}.json`)], c.authority());
     assert.ok(a.ok, a.ok ? '' : a.problems.join(' '));
     c.send(a.update);
@@ -2393,8 +2423,10 @@ test('spare, offline tool: confirm with a part card; sign --spare-card for a rec
   const lone = chain();
   install(lone, h2);
   for (const [name, card] of Object.entries(h2.cards)) write(`two-${name}.json`, card);
-  write('r-lone.json', replaceWith(lone, afterLoss(h2).list));
-  const single = await cli(['sign', '--spare-card', 'two-spare.json', '--request', 'r-lone.json', '--out', 's-lone.json'], ['REBUILD SPARE', h2.keys.partHunter, h2.keys.partMako], dir);
+  const next2 = afterLoss(h2);
+  write('r-lone.json', replaceWith(lone, next2.list));
+  write('lone-part.json', next2.cards.partHunter);
+  const single = await cli(['sign', '--spare-card', 'two-spare.json', '--my-part-card', 'lone-part.json', '--request', 'r-lone.json', '--out', 's-lone.json'], ['REBUILD SPARE', h2.keys.partHunter, h2.keys.partMako], dir);
   assert.equal(single.code, 0, single.screen);
   assert.match(single.screen, /ONE REQUEST ONLY\. If these three keys hold a second contract/);
   assert.doesNotMatch(yes.screen + no.screen, /ONE REQUEST ONLY/);
@@ -2428,12 +2460,13 @@ test('spare on mainnet: parts confirm and the spare signs for the pinned version
   write('r-claims.json', recovery(V2_CLAIMS));
   write('r-other.json', recovery(oneOff(V2_CLAIMS)));
   const answers = ['REBUILD SPARE', h.keys.partHunter, h.keys.partMako];
-  const unpinned = await cli(['sign', '--spare-card', 'spare.json', '--request', 'r-main.json', '--second-request', 'r-other.json', '--out', 'a.json', '--second-out', 'b.json'], answers, dir);
+  write('new-part.json', next.cards.partHunter);
+  const unpinned = await cli(['sign', '--spare-card', 'spare.json', '--my-part-card', 'new-part.json', '--request', 'r-main.json', '--second-request', 'r-other.json', '--out', 'a.json', '--second-out', 'b.json'], answers, dir);
   assert.equal(unpinned.code, 1);
   assert.ok(unpinned.screen.includes(NOT_PINNED('signs')));
   assert.doesNotMatch(unpinned.screen, /REBUILD SPARE/);
   assert.equal(existsSync(path.join(dir, 'a.json')), false);
-  const yes = await cli(['sign', '--spare-card', 'spare.json', '--request', 'r-main.json', '--second-request', 'r-claims.json', '--out', 'a.json', '--second-out', 'b.json'], answers, dir);
+  const yes = await cli(['sign', '--spare-card', 'spare.json', '--my-part-card', 'new-part.json', '--request', 'r-main.json', '--second-request', 'r-claims.json', '--out', 'a.json', '--second-out', 'b.json'], answers, dir);
   assert.equal(yes.code, 0, yes.screen);
   assert.match(yes.screen, /VeilCore's main contract, version 2 on MAINNET \(the pinned address\)/);
   assert.match(yes.screen, /VeilCore's claims contract, version 2 on MAINNET \(the pinned address\)/);
@@ -2473,4 +2506,234 @@ test('the rehearsal command runs every step and passes: three keys with a two-pa
   // The log holds no key: nothing in it is 64 hex characters, in one run or in groups of eight.
   assert.doesNotMatch(text, /[0-9a-f]{64}/);
   assert.doesNotMatch(text, /([0-9a-f]{8} ){7}[0-9a-f]{8}/);
+});
+
+// ─────────────────────── what a signature does not cover: the network's name
+//
+// Found by the security review of this tool (14 December 2026). A holder signs the address, the
+// change and the counter: NOT the network's name in the request file. So a request that says
+// "preprod" but names a mainnet contract's address is, once signed, a mainnet signature, and it
+// used to skip the pin check and the practice-card refusal, which went by that name. The offline
+// tool now refuses any VeilCore mainnet address under any other network's name, before anything
+// is asked for or any key is read.
+
+const TEST_NETWORKS = ['preprod', 'preview', 'undeployed'];
+const EVERY_MAINNET_ADDRESS = [
+  ['version 1 main', V1_MAIN],
+  ['version 1 claims', V1_CLAIMS],
+  ['version 2 main', V2_MAIN],
+  ['version 2 claims', V2_CLAIMS],
+];
+
+test('the written list of mainnet addresses is every contract in deployments/mainnet.json, and version 2 is pinned twice', () => {
+  assert.deepEqual([...MAINNET_ADDRESSES].sort(), DEPLOYMENTS.contracts.map((c) => c.address).sort());
+  assert.deepEqual([...MAINNET_ADDRESSES].sort(), EVERY_MAINNET_ADDRESS.map(([, a]) => a).sort());
+  assert.deepEqual(SECOND_PIN, { 'veilcore@2': V2_MAIN, 'veilcore-claims@2': V2_CLAIMS });
+  for (const [, a] of EVERY_MAINNET_ADDRESS) assert.equal(isMainnetAddress(a), true);
+  assert.equal(isMainnetAddress(oneOff(V2_MAIN)), false);
+  // The written list holds even when neither file can be read, and a contract pinned later in
+  // either file is covered before the written list is updated.
+  assert.equal(isMainnetAddress(V2_MAIN, { deployments: null, guard: { ok: false, problem: 'x' } }), true);
+  assert.equal(isMainnetAddress('cd'.repeat(32), { deployments: { contracts: [{ address: 'CD'.repeat(32) }] }, guard: { ok: false, problem: 'x' } }), true);
+  assert.equal(isMainnetAddress('ce'.repeat(32), { deployments: { contracts: [] }, guard: { ok: true, veilcore: V1_MAIN, claims: 'ce'.repeat(32) } }), true);
+  // ONE SOURCE IS NOT ENOUGH: version 2's address swapped in deployments/mainnet.json pins nothing.
+  const guard = { ok: true, veilcore: V1_MAIN, claims: V1_CLAIMS };
+  for (const name of ['veilcore', 'veilcore-claims']) {
+    const swapped = JSON.parse(JSON.stringify(DEPLOYMENTS));
+    swapped.contracts.find((c) => c.name === name && c.contractVersion === 2).address = 'cd'.repeat(32);
+    const r = mainnetPinnedContracts({ deployments: swapped, guard });
+    assert.equal(r.ok, false);
+    assert.match(r.problem, /an address that is not the one pinned in scripts\/committee\/pins\.mjs/);
+    assert.equal('contracts' in r, false);
+  }
+});
+
+test('a mainnet contract under a test network\'s name is refused by sign, confirm, sign --spare-card and read: every address, every name', async () => {
+  const c = chain();
+  const h = spareHolders();
+  const next = afterLoss(h);
+  const dir = tmp();
+  const write = (name, value) => writeFileSync(path.join(dir, name), JSON.stringify(value));
+  for (const [name, card] of Object.entries(h.cards)) write(`${name}.json`, card);
+  write('new-part.json', next.cards.partHunter);
+  const held = { committee: h.list.map((x) => x.publicKey), threshold: 2, counter: 25n, keySlot: 'v4' };
+  let n = 0;
+  for (const [what, address] of EVERY_MAINNET_ADDRESS)
+    for (const network of TEST_NETWORKS)
+      for (const spelled of [address, address.toUpperCase(), ` ${address.match(/.{8}/g).join(' ')} `]) {
+        const id = `m${n++}`;
+        const label = `${what} as ${network}`;
+        const make = (current, actions) => ({
+          ...roundTrip(makeRequest({ network, contractAddress: address, current, actions, reason: 'mislabelled' })),
+          contractAddress: spelled,
+        });
+        // WHY IT MATTERS: the bytes to sign are the same whatever the file says the network is.
+        const change = make(held, [{ kind: 'remove-key', circuit: 'anchor', keySlot: 'v4' }]);
+        assert.equal(
+          sha256(rebuildRequest(change).update.dataToSign),
+          sha256(rebuildRequest({ ...change, network: 'mainnet', contractAddress: address }).update.dataToSign),
+          label,
+        );
+        const refusal = MAINNET_AS_TEST(network);
+        const refusedCleanly = (r, asked) => {
+          assert.equal(r.code, 1, `${label}: ${r.screen}`);
+          assert.ok(r.screen.includes(refusal), `${label}: ${r.screen}`);
+          assert.doesNotMatch(r.screen, asked, `${label}: refused before anything is asked for`);
+          assert.doesNotMatch(r.screen, /hidden/, `${label}: no key was asked for`);
+        };
+        // sign, with a real key on the committee.
+        write(`${id}-req.json`, change);
+        refusedCleanly(await cli(['sign', '--request', `${id}-req.json`, '--out', `${id}-s.json`], ['SIGN', h.keys.mako], dir), /Type SIGN/);
+        // read: it must not describe it as a test contract and stop there.
+        refusedCleanly(await cli(['read', '--request', `${id}-req.json`], [], dir), /Type SIGN/);
+        // confirm: a handover of that contract, by a founder and by a part.
+        const handover = make({ committee: [pub(c.paperKey).value], threshold: 1, counter: 24n, keySlot: 'v4' }, [
+          { kind: 'replace-authority', committee: h.list, threshold: 2 },
+        ]);
+        write(`${id}-dry.json`, { format: DRY_RUN_FORMAT, network, dataToSignSha256: sha256(rebuildRequest(handover).update.dataToSign), request: handover });
+        for (const who of ['mako', 'partMako'])
+          refusedCleanly(
+            await cli(['confirm', '--record', `${id}-dry.json`, '--card', `${who}.json`, '--out', `${id}-c-${who}.json`], ['CONFIRM', h.keys[who]], dir),
+            /Type CONFIRM/,
+          );
+        // sign --spare-card: a recovery, alone and as the second request beside a well-labelled one.
+        const recovery = make(held, [{ kind: 'replace-authority', committee: next.list, threshold: 2 }]);
+        write(`${id}-rec.json`, recovery);
+        const typedParts = ['REBUILD SPARE', h.keys.partHunter, h.keys.partMako];
+        const spareArgs = ['sign', '--spare-card', 'spare.json', '--my-part-card', 'new-part.json'];
+        refusedCleanly(await cli([...spareArgs, '--request', `${id}-rec.json`, '--out', `${id}-r.json`], typedParts, dir), /REBUILD SPARE/);
+        const honest = roundTrip(makeRequest({ network, contractAddress: c.address, current: held, actions: [{ kind: 'replace-authority', committee: next.list, threshold: 2 }] }));
+        write(`${id}-honest.json`, honest);
+        refusedCleanly(
+          await cli([...spareArgs, '--request', `${id}-honest.json`, '--second-request', `${id}-rec.json`, '--out', `${id}-r1.json`, '--second-out', `${id}-r2.json`], typedParts, dir),
+          /REBUILD SPARE/,
+        );
+        for (const f of ['s', 'c-mako', 'c-partMako', 'r', 'r1', 'r2']) assert.equal(existsSync(path.join(dir, `${id}-${f}.json`)), false, `${label}: ${f}`);
+      }
+  assert.equal(n, 36);
+  // The practice-card refusal can no longer be skipped that way either: practice cards for a
+  // mainnet address under a test name are refused like any other request for that address.
+  const p = spareHolders({ practice: true });
+  const practice = { ...roundTrip(makeRequest({ network: 'preprod', contractAddress: V2_MAIN, current: { committee: [pub(c.paperKey).value], threshold: 1, counter: 24n }, actions: [{ kind: 'replace-authority', committee: p.list, threshold: 2 }] })) };
+  write('p-dry.json', { format: DRY_RUN_FORMAT, network: 'preprod', dataToSignSha256: sha256(rebuildRequest(practice).update.dataToSign), request: practice });
+  write('p-hunter.json', p.cards.hunter);
+  const r = await cli(['confirm', '--record', 'p-dry.json', '--card', 'p-hunter.json', '--out', 'p-c.json'], ['CONFIRM', p.keys.hunter], dir);
+  assert.equal(r.code, 1);
+  assert.ok(r.screen.includes(MAINNET_AS_TEST('preprod')));
+  // A test contract (any other address) on a test network signs as before.
+  write('fine.json', request(c, [{ kind: 'retire' }]));
+  assert.equal((await cli(['sign', '--request', 'fine.json', '--out', 'fine-s.json'], ['SIGN', c.paperKey], dir)).code, 0);
+});
+
+test('the name "spare" is only ever a spare in two parts: no one-key card may carry it', () => {
+  const key = newKey();
+  assert.throws(() => makeKeyCard('spare', key), /"spare" is the name of a spare in two parts/);
+  assert.throws(() => makeKeyCard('practice-spare', key, undefined, { practice: true }), /"practice-spare" is the name of a spare in two parts/);
+  // A one-key card named "spare" made by hand, with a proof that verifies: still refused, alone
+  // and as a member, so a founder's own second key can never be shown as the split spare.
+  const byHand = (holder, practice) => ({
+    format: 'veilcore-committee-key/v1',
+    holder,
+    ...(practice ? { practice: true } : {}),
+    publicKey: pub(key).value,
+    fingerprint: `${pub(key).value.slice(0, 8)}…${pub(key).value.slice(-8)}`,
+    possessionProof: sig(key, possessionMessage(holder, pub(key).value, practice)).value,
+    createdAt: new Date().toISOString(),
+  });
+  assert.match(checkKeyCard(byHand('spare', false)).problem, /"spare" is the name of a spare in two parts/);
+  assert.match(checkKeyCard(byHand('practice-spare', true)).problem, /is the name of a spare in two parts/);
+  const h = holders();
+  assert.match(committeeProblems([h.cards.hunter, h.cards.mako, byHand('spare', false)], 2).join(' '), /is the name of a spare in two parts/);
+  const c = chain();
+  assert.throws(() => replaceWith(c, [h.cards.hunter, h.cards.mako, byHand('spare', false)]), /is the name of a spare in two parts/);
+  // The same card under an ordinary name is an ordinary card, and "spare-2" is not reserved.
+  assert.equal(checkKeyCard(byHand('backup', false)).ok, true);
+  assert.equal(makeKeyCard('spare-2', key).holder, 'spare-2');
+});
+
+test('spare: the old spare itself cannot come back as a part of the new spare', () => {
+  const c = chain();
+  const h = spareHolders();
+  install(c, h);
+  const next = afterLoss(h);
+  // Hunter rebuilds the old spare, then cards the WHOLE old spare as "his part" of the new one.
+  const whole = wholeSpare(h.keys.partHunter, h.keys.partMako, h.cards.spare.publicKey);
+  const recarded = makeKeyCard('spare-part-hunter', whole);
+  assert.equal(recarded.publicKey, h.cards.spare.publicKey);
+  const sneaky = makeSpareCard(recarded, next.cards.partMako);
+  const req = replaceWith(c, [next.cards.hunter, h.cards.mako, sneaky]);
+  const why = spareUseProblems(req, h.cards.spare).join(' ');
+  assert.match(why, /The old spare itself \(.{17}\) is a part of the new spare/);
+  assert.throws(() => signWithSpare(req, h.cards.spare, h.keys.partHunter, h.keys.partMako), /The old spare itself/);
+  // And as a founder's own new key: that is "keeps the old spare".
+  const asKey = replaceWith(c, [makeKeyCard('hunter', whole), h.cards.mako, next.cards.spare]);
+  assert.match(spareUseProblems(asKey, h.cards.spare).join(' '), /This change keeps the old spare/);
+});
+
+test('spare: a founder signs a new spare only when it is built from his own part', async () => {
+  const c = chain();
+  const h = spareHolders();
+  install(c, h);
+  const next = afterLoss(h);
+  const req = replaceWith(c, next.list, 'hunter lost his key');
+  // His part is in it: fine. No card, the wrong card, the other kind of card: each refused.
+  assert.deepEqual(ownPartProblems(req, next.cards.partMako), []);
+  assert.deepEqual(ownPartProblems(req, next.cards.partHunter), []);
+  assert.match(ownPartProblems(req, undefined).join(' '), /Give the card of YOUR part of that new spare \(--my-part-card FILE/);
+  assert.match(ownPartProblems(req, h.cards.partMako).join(' '), /is NOT built from your part spare-part-mako \(.{17}\)\. Its parts are spare-part-hunter \(.{17}\) and spare-part-mako \(.{17}\)\./);
+  assert.match(ownPartProblems(req, next.cards.spare).join(' '), /is the card of your own part, not the spare's card/);
+  assert.match(ownPartProblems(req, h.cards.mako).join(' '), /"mako" is not a part of a spare/);
+  assert.match(ownPartProblems(req, { ...next.cards.partMako, holder: 'spare-part-eve' }).join(' '), /proof does not match the key/);
+  // The attack it stops: the founder who lost his key proposes a new spare whose "Mako" part he
+  // made himself. Mako's own part is not in it, so Mako's tool refuses before he is asked to sign.
+  const notMakos = makeKeyCard('spare-part-mako', newKey());
+  const without = replaceWith(c, [next.cards.hunter, h.cards.mako, makeSpareCard(next.cards.partHunter, notMakos)]);
+  assert.match(ownPartProblems(without, next.cards.partMako).join(' '), /is NOT built from your part/);
+  // A change that installs no spare needs none.
+  assert.deepEqual(ownPartProblems(request(c, [{ kind: 'retire' }]), undefined), []);
+  // The offline tool: plain sign and sign --spare-card both need it, before anything is asked.
+  const dir = tmp();
+  const write = (name, value) => writeFileSync(path.join(dir, name), JSON.stringify(value));
+  write('req.json', req);
+  write('without.json', without);
+  write('retire.json', request(c, [{ kind: 'retire' }]));
+  write('spare.json', h.cards.spare);
+  write('mine.json', next.cards.partMako);
+  write('hunters.json', next.cards.partHunter);
+  write('old.json', h.cards.partMako);
+  const none = await cli(['sign', '--request', 'req.json', '--out', 'a.json'], ['SIGN', h.keys.mako], dir);
+  assert.equal(none.code, 1);
+  assert.match(none.screen, /Refused\. This change installs a spare in two parts\. Give the card of YOUR part/);
+  assert.doesNotMatch(none.screen, /Type SIGN/);
+  for (const [card, re] of [['old.json', /is NOT built from your part/], ['spare.json', /not the spare's card/]]) {
+    const r = await cli(['sign', '--request', 'req.json', '--my-part-card', card, '--out', 'a.json'], ['SIGN', h.keys.mako], dir);
+    assert.equal(r.code, 1);
+    assert.match(r.screen, re);
+    assert.doesNotMatch(r.screen, /Type SIGN/);
+  }
+  const left = await cli(['sign', '--request', 'without.json', '--my-part-card', 'mine.json', '--out', 'a.json'], ['SIGN', h.keys.mako], dir);
+  assert.equal(left.code, 1);
+  assert.match(left.screen, /If you sign, the new spare could be put together without you\. Do not sign\./);
+  const noSpare = await cli(['sign', '--request', 'retire.json', '--my-part-card', 'mine.json', '--out', 'a.json'], ['SIGN', h.keys.mako], dir);
+  assert.equal(noSpare.code, 1);
+  assert.match(noSpare.screen, /--my-part-card is for a change that installs a spare in two parts/);
+  const parts = ['REBUILD SPARE', h.keys.partHunter, h.keys.partMako];
+  const rebuildNone = await cli(['sign', '--spare-card', 'spare.json', '--request', 'req.json', '--out', 'a.json'], parts, dir);
+  assert.equal(rebuildNone.code, 1);
+  assert.match(rebuildNone.screen, /Give the card of YOUR part/);
+  assert.doesNotMatch(rebuildNone.screen, /REBUILD SPARE/);
+  assert.equal(existsSync(path.join(dir, 'a.json')), false);
+  const ok = await cli(['sign', '--request', 'req.json', '--my-part-card', 'mine.json', '--out', 'm.json'], ['SIGN', h.keys.mako], dir);
+  assert.equal(ok.code, 0, ok.screen);
+  const rebuilt = await cli(['sign', '--spare-card', 'spare.json', '--my-part-card', 'hunters.json', '--request', 'req.json', '--out', 's.json'], parts, dir);
+  assert.equal(rebuilt.code, 0, rebuilt.screen);
+});
+
+test('the test folders of throwaway keys are removed at the end of the run', () => {
+  // Checked by the hook above; here only that every folder asked for is on its list.
+  const before = TMP_DIRS.length;
+  const dir = tmp();
+  assert.equal(TMP_DIRS.length, before + 1);
+  assert.equal(TMP_DIRS.at(-1), dir);
+  assert.ok(dir.startsWith(os.tmpdir()));
 });

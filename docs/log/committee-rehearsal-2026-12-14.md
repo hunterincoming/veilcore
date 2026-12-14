@@ -2,7 +2,8 @@
 
 **What this is.** The record of one run of the one-command rehearsal,
 `node scripts/committee/rehearsal.mjs`, on the day the two-part spare was added to the committee
-tool. It passed: 5 of 5 steps.
+tool. It passed: 5 of 5 steps. (The log below is from a second run the same day, after the
+tool's security review added a check to step 5; it passed 5 of 5 again.)
 
 **What it ran on.** Midnight's own Ledger 9 code (`ledger-v9` 1.0.2, the WebAssembly build of
 the code the node runs), holding two practice contracts in memory. Every signature, threshold
@@ -37,14 +38,15 @@ and check codes only, of keys that no longer exist.
    the spare is refused for a change that is not a recovery.
 5. A recovery: one founder's key is "lost". The spare is put together from its two parts, in
    memory, and signs with the other founder. The same change installs that founder's new key
-   and a new spare in two new parts, on both contracts. Afterwards the lost key and the old
-   spare are refused.
+   and a new spare in two new parts, on both contracts. The other founder signs only after the
+   tool has checked that the new spare is built from his own new part, and is refused when it
+   is not. Afterwards the lost key and the old spare are refused.
 
 ## The log
 
 ```
 VeilCore committee rehearsal: a spare key in two parts
-Started 2026-12-14T13:01:47.484Z. Node v22.23.5, linux x64.
+Started 2026-12-14T13:44:45.623Z. Node v22.23.5, linux x64.
 Runs on Midnight's Ledger 9 code in memory (ledger-v9, the code the node runs). No node, indexer,
 proof server or wallet; nothing is sent to any network. Every key is a practice key, deleted at the end.
 
@@ -57,7 +59,7 @@ STEP 1. Make the three keys: one for each founder, and a spare in two parts
     ok    spare-card on Hunter's computer
     ok    spare-card on Mako's computer
     ok    both computers get the same spare key
-      the spare's fingerprint, read out by both: 11f153b5…28a464eb
+      the spare's fingerprint, read out by both: 2b7b0ac7…963bee85
     ok    the spare card holds no signing key
     ok    check part-hunter: OK, and the spare was not put together
     ok    check part-mako: OK, and the spare was not put together
@@ -65,8 +67,8 @@ STEP 1. Make the three keys: one for each founder, and a spare in two parts
   PASS  step 1
 
 STEP 2. The handover: the temporary key hands both contracts to the three keys
-  main contract f8a60a8e…58e65c5c: 1 key(s), 1 signature(s) needed, counter 24
-      dry run, check code 478b93428cc37b5e
+  main contract 3003cd3f…7c2fb38e: 1 key(s), 1 signature(s) needed, counter 24
+      dry run, check code 3fb6fbc68560a405
     ok    confirm handover-main: hunter
     ok    confirm handover-main: mako
     ok    confirm handover-main: part-hunter
@@ -77,8 +79,8 @@ STEP 2. The handover: the temporary key hands both contracts to the three keys
     ok    the ledger accepted it: 3 key(s), 2 signature(s) needed, counter 25
     ok    the third key on the ledger is the spare's
     ok    the temporary key alone is now refused by the ledger
-  claims contract 6841bd51…178078c6: 1 key(s), 1 signature(s) needed, counter 5
-      dry run, check code 4c965975c0f0e591
+  claims contract 2cc19fdf…a3ba2063: 1 key(s), 1 signature(s) needed, counter 5
+      dry run, check code bdb5105d02145cab
     ok    confirm handover-claims: hunter
     ok    confirm handover-claims: mako
     ok    confirm handover-claims: part-hunter
@@ -113,13 +115,18 @@ STEP 5. A recovery: Hunter's key is lost; the spare is rebuilt from its two part
     ok    keygen --practice --holder practice-spare-part-mako
     ok    spare-card for the new spare
     ok    the new spare is a different key
-  main contract: dry run, check code 3d09897562d89ee9
-  claims contract: dry run, check code a80527d3426413b6
+  main contract: dry run, check code 1fb4c9c3432b6bdb
+  claims contract: dry run, check code 53bfd304b0245bd1
     ok    a recovery that keeps the old spare is refused
     ok    spare-card reusing one old part
     ok    a new spare that reuses a part of the old one is refused
     ok    a wrong part (Hunter typing his new part for the old one) is refused, and nothing is signed
     ok    no signature file was written by any refusal
+    ok    Mako is refused if he does not give the card of his part of the new spare
+    ok    keygen --practice --holder practice-spare-part-mako
+    ok    spare-card with a "Mako" part that Mako did not make
+    ok    a new spare that leaves Mako's part out is refused before he is asked to sign
+    ok    no signature file was written by either refusal
     ok    sign recovery-main: mako
     ok    sign recovery-claims: mako
     ok    sign --spare-card: the spare signs both requests, put together in memory from its two parts

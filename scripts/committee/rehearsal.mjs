@@ -204,8 +204,12 @@ export const runRehearsal = async ({ say = (line) => process.stdout.write(`${lin
     }
     return who.map((w) => json(`${name}-confirm-${w}.json`));
   };
-  const signWith = async (name, who) => {
-    const r = await tool(['sign', '--request', f(`${name}-request.json`), '--key-file', f(`${who}.key`), '--out', f(`${name}-sig-${who}.json`)], ['SIGN']);
+  /** `ownPart`: the signer's part of a NEW spare the change installs (sign --my-part-card). */
+  const signWith = async (name, who, ownPart) => {
+    const r = await tool(
+      ['sign', '--request', f(`${name}-request.json`), '--key-file', f(`${who}.key`), '--out', f(`${name}-sig-${who}.json`), ...(ownPart ? ['--my-part-card', f(`${ownPart}.json`)] : [])],
+      ['SIGN'],
+    );
     ran(`sign ${name}: ${who}`, r);
     return json(`${name}-sig-${who}.json`);
   };
@@ -374,16 +378,34 @@ export const runRehearsal = async ({ say = (line) => process.stdout.write(`${lin
       );
       refused(
         'a wrong part (Hunter typing his new part for the old one) is refused, and nothing is signed',
-        await tool(['sign', '--request', f('recovery-main-request.json'), '--spare-card', f('spare.json'), '--second-request', f('recovery-claims-request.json'), '--out', f('x3.json'), '--second-out', f('x4.json')], ['REBUILD SPARE', typed('part-hunter-new.key'), typed('part-mako.key')]),
+        await tool(['sign', '--request', f('recovery-main-request.json'), '--spare-card', f('spare.json'), '--my-part-card', f('part-hunter-new.json'), '--second-request', f('recovery-claims-request.json'), '--out', f('x3.json'), '--second-out', f('x4.json')], ['REBUILD SPARE', typed('part-hunter-new.key'), typed('part-mako.key')]),
         /That is NOT practice-spare-part-hunter/,
       );
       expect('no signature file was written by any refusal', !['x1.json', 'x2.json', 'x3.json', 'x4.json'].some((n) => existsSync(f(n))));
 
+      // Mako signs only a new spare that is built from HIS new part: he gives that part's card.
+      refused(
+        'Mako is refused if he does not give the card of his part of the new spare',
+        await tool(['sign', '--request', f('recovery-main-request.json'), '--key-file', f('mako.key'), '--out', f('x7.json')], ['SIGN']),
+        /Give the card of YOUR part of that new spare/,
+      );
+      await gen('practice-spare-part-mako', 'part-not-makos');
+      ran('spare-card with a "Mako" part that Mako did not make', await tool(['spare-card', '--mine', f('part-hunter-new.json'), '--theirs', f('part-not-makos.json'), '--out', f('spare-without-mako.json')]));
+      write('without-mako-request.json', makeRequest({
+        network: NET,
+        contractAddress: contracts.main.address,
+        current: contracts.main.current(),
+        actions: [{ kind: 'replace-authority', committee: ['hunter-new.json', 'mako.json', 'spare-without-mako.json'].map(json), threshold: 2 }],
+      }));
+      const leftOut = await tool(['sign', '--request', f('without-mako-request.json'), '--key-file', f('mako.key'), '--my-part-card', f('part-mako-new.json'), '--out', f('x8.json')], ['SIGN']);
+      expect('a new spare that leaves Mako\'s part out is refused before he is asked to sign',
+        leftOut.code === 1 && /is NOT built from your part practice-spare-part-mako/.test(leftOut.screen) && !/Type SIGN/.test(leftOut.screen), leftOut.screen);
+      expect('no signature file was written by either refusal', !['x7.json', 'x8.json'].some((n) => existsSync(f(n))));
       // The day. Mako signs both requests with his own key.
-      const makoSigs = { main: await signWith('recovery-main', 'mako'), claims: await signWith('recovery-claims', 'mako') };
+      const makoSigs = { main: await signWith('recovery-main', 'mako', 'part-mako-new'), claims: await signWith('recovery-claims', 'mako', 'part-mako-new') };
       // Hunter, whose key is lost, types both parts once (his from paper, Mako's read out on the call).
       const rebuilt = await tool(
-        ['sign', '--request', f('recovery-main-request.json'), '--spare-card', f('spare.json'), '--second-request', f('recovery-claims-request.json'), '--out', f('recovery-main-sig-spare.json'), '--second-out', f('recovery-claims-sig-spare.json')],
+        ['sign', '--request', f('recovery-main-request.json'), '--spare-card', f('spare.json'), '--my-part-card', f('part-hunter-new.json'), '--second-request', f('recovery-claims-request.json'), '--out', f('recovery-main-sig-spare.json'), '--second-out', f('recovery-claims-sig-spare.json')],
         ['REBUILD SPARE', typed('part-hunter.key'), typed('part-mako.key')],
       );
       ran('sign --spare-card: the spare signs both requests, put together in memory from its two parts', rebuilt);

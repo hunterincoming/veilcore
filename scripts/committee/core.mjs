@@ -218,6 +218,10 @@ const holderNameProblem = (holder, practice) => {
     return `A practice card's holder name must start with "${PRACTICE_PREFIX}" (like "${PRACTICE_PREFIX}mako").`;
   if (!practice && holder.startsWith(PRACTICE_PREFIX))
     return `A holder name that starts with "${PRACTICE_PREFIX}" is for practice cards only (keygen --practice).`;
+  // "spare" is the name of the two-part spare's own card, which has no key of its own. A one-key
+  // card under that name would read as the split spare while being one person's whole key.
+  if (holder === SPARE_HOLDER || holder === PRACTICE_PREFIX + SPARE_HOLDER)
+    return `"${holder}" is the name of a spare in two parts, which is built from two part cards (spare-card), never a key of its own. Choose another name.`;
   return null;
 };
 
@@ -884,12 +888,21 @@ export const spareUseProblems = (req, spareCard, opts = {}) => {
     problems.push(`This change keeps the old spare (${fingerprint(s.publicKey)}) on the committee.`);
   const newSpare = cards.find((c) => isSpareCard(c));
   if (newSpare === undefined) problems.push('This change does not install a new spare in two parts.');
-  const oldParts = s.parts.map((p) => p.publicKey);
-  const reused = [...newKeys, ...(newSpare?.parts ?? []).map((p) => p.publicKey)].filter((k) => oldParts.includes(k));
+  // Spent once the spare is put together: both old parts, and the old spare itself, which the
+  // founder who rebuilt it could otherwise bring back as his "part" of the new spare.
+  const spent = [...s.parts.map((p) => p.publicKey), s.publicKey];
+  const reused = [...newKeys, ...(newSpare?.parts ?? []).map((p) => p.publicKey)].filter(
+    (k) => spent.includes(k) && k !== s.publicKey,
+  );
   if (reused.length > 0)
     problems.push(
       `A part of the old spare (${fingerprint(reused[0])}) is used again in the new committee. Once the spare ` +
         'has been put together, both of its parts are spent: each founder makes a new part.',
+    );
+  if ((newSpare?.parts ?? []).some((p) => p.publicKey === s.publicKey))
+    problems.push(
+      `The old spare itself (${fingerprint(s.publicKey)}) is a part of the new spare. Whoever put the old spare ` +
+        'together would then hold that part whole. Each founder makes a new part.',
     );
   const kept = current.filter((k) => k !== s.publicKey && newKeys.includes(k));
   if (kept.length !== 1)
@@ -899,6 +912,39 @@ export const spareUseProblems = (req, spareCard, opts = {}) => {
         : "Both founders' own keys stay in the new committee, so no key is lost: the two founders sign this change with their own keys.",
     );
   return problems.length === 0 ? [] : [...problems, ONLY];
+};
+
+/**
+ * Why a founder must not sign this request, given the card of HIS OWN part of the new spare;
+ * empty when his part is in it, and when the request installs no two-part spare.
+ *
+ * A change that installs a spare in two parts is only safe for a founder if one of the two parts
+ * is the one he made: then nobody else can put the new spare together without him. A new spare
+ * built from two parts that are both the other founder's would be that founder's own key. Only
+ * the founder can tell which part is his, so he gives the card keygen wrote for it, and the new
+ * spare must hold exactly that card's key and name. Checked before he is asked to sign.
+ */
+export const ownPartProblems = (req, partCard) => {
+  const spare = newSpareOf(req);
+  if (spare === undefined) return [];
+  if (partCard === undefined || partCard === null)
+    return [
+      'This change installs a spare in two parts. Give the card of YOUR part of that new spare ' +
+        '(--my-part-card FILE, the card keygen wrote when you made it), so the tool can check the new spare ' +
+        'is built from it. Nothing was signed.',
+    ];
+  if (isSpareCard(partCard)) return ["--my-part-card is the card of your own part, not the spare's card. Nothing was signed."];
+  const c = checkSingleCard(partCard);
+  if (!c.ok) return [`${c.problem} Nothing was signed.`];
+  if (!isPartHolder(c.holder)) return [`"${c.holder}" is not a part of a spare: give the card of your part (spare-part-...). Nothing was signed.`];
+  if (!spare.card.parts.some((p) => p.publicKey === c.publicKey && p.holder === c.holder))
+    return [
+      `The new spare in this change (${fingerprint(spare.card.publicKey)}) is NOT built from your part ` +
+        `${c.holder} (${fingerprint(c.publicKey)}). Its parts are ` +
+        `${spare.card.parts.map((p) => `${p.holder} (${fingerprint(p.publicKey)})`).join(' and ')}. If you sign, ` +
+        'the new spare could be put together without you. Do not sign. Nothing was signed.',
+    ];
+  return [];
 };
 
 /**

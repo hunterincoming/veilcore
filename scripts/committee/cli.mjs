@@ -18,8 +18,11 @@
 //                                             --theirs committee-key-spare-part-hunter.json
 //   node scripts/committee/cli.mjs check   --card committee-key-spare-part-mako.json
 //   node scripts/committee/cli.mjs confirm --record dry-run-....json --card committee-key-spare-part-mako.json
+//   node scripts/committee/cli.mjs sign    --request request.json --my-part-card <my NEW part's card>
+//                                          signing any change that installs a new spare
 //   node scripts/committee/cli.mjs sign    --request request.json --spare-card committee-key-spare.json
-//                                          [--second-request FILE]     a recovery only: both parts typed
+//                                          --my-part-card <my NEW part's card> [--second-request FILE]
+//                                          a recovery only: both OLD parts typed
 //
 // spare-card adds the two parts' PUBLIC keys; it asks for no key. sign --spare-card is the one
 // place the spare is put together, in memory, for the one change it may sign: replacing a lost
@@ -42,11 +45,12 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { sampleSigningKey } from 'ledger-v9-committee';
-import { mainnetPinnedContracts } from './pins.mjs';
+import { isMainnetAddress, mainnetPinnedContracts } from './pins.mjs';
 import {
   DRY_RUN_FORMAT,
   PRACTICE_PREFIX,
   checkKeyCard,
+  cleanHex,
   describeRequest,
   fingerprint,
   groupHex,
@@ -59,6 +63,7 @@ import {
   makeKeyCard,
   makeSpareCard,
   newCommittee,
+  ownPartProblems,
   parseSigningKey,
   partIndexOf,
   rebuildRequest,
@@ -407,10 +412,25 @@ export const NOT_PINNED = (verb) =>
   `Refused: on mainnet this tool ${verb} only for a pinned VeilCore contract (version 1's main contract, or ` +
   "version 2's main or claims contract, by the addresses in deployments/mainnet.json). Nothing was signed.";
 
-/** Refuse a mainnet request for any contract but the pinned ones. */
+export const MAINNET_AS_TEST = (network) =>
+  `Refused: this request says it is for ${String(network)}, a test network, but its contract address is one of ` +
+  "VeilCore's contracts on MAINNET. A signature does not cover the network's name, so signing this would sign " +
+  'the same change on mainnet. Do not sign it, and tell the other founder. Nothing was signed.';
+
+/**
+ * Which contract a request may be signed or confirmed for. Checked before anything is asked for
+ * or any key is read, on the address as it is signed (cleaned of spaces and capitals):
+ *  - a mainnet request: only a pinned contract;
+ *  - any other network: never an address that is a VeilCore mainnet contract. What a holder signs
+ *    is the address, the change and the counter, not the network's name, so a "preprod" request
+ *    for a mainnet address would be a mainnet signature, with the practice-card and pin checks
+ *    skipped.
+ */
 const mustBePinned = (req, verb) => {
-  if (req.network === 'mainnet' && !pinned().some((c) => c.address === req.contractAddress))
-    throw new Stop(NOT_PINNED(verb));
+  const address = cleanHex(req.contractAddress);
+  if (req.network === 'mainnet') {
+    if (!pinned().some((c) => c.address === address)) throw new Stop(NOT_PINNED(verb));
+  } else if (isMainnetAddress(address)) throw new Stop(MAINNET_AS_TEST(req.network));
 };
 
 /**
@@ -433,6 +453,8 @@ const read = async (flags, io) => {
   const r = rebuildRequest(req);
   if (!r.ok) throw new Stop(`This request cannot be signed: ${r.problems.join(' ')}`);
   for (const l of describeRequest(req, r, { pinnedMainnet: pinned() })) io.say(l);
+  if (req.network !== 'mainnet' && isMainnetAddress(cleanHex(req.contractAddress)))
+    throw new Stop(MAINNET_AS_TEST(req.network));
   warnRealCards(req, io);
   return { req, r };
 };
@@ -443,6 +465,7 @@ const sign = async (flags, io) => {
     throw new Stop('--second-request and --second-out are for a recovery with --spare-card. Nothing was signed.');
   const { req } = await read(flags, io);
   mustBePinned(req, 'signs');
+  mustHoldOwnPart([req], flags, io);
   io.say('');
   io.say('Sign only if you agreed to exactly this change, for the reason given, and it was announced as the');
   io.say('maintenance policy requires (docs/maintenance-policy.md). Your signature is one of the two needed.');
@@ -461,6 +484,26 @@ const sign = async (flags, io) => {
   io.wipe();
   io.say(`Signed by ${fingerprint(s.publicKey)} (committee place ${s.index + 1}). Signature written to ${out}.`);
   io.say('It holds no secret. Send it to the person who sends the change. Your key was not stored.');
+};
+
+/**
+ * Before a founder signs a change that installs a spare in two parts: the new spare must be built
+ * from HIS part (core.mjs ownPartProblems). He gives the card keygen wrote for it, --my-part-card.
+ * Refused, before anything is asked for, when the card is missing or is not in the new spare.
+ */
+const mustHoldOwnPart = (reqs, flags, io) => {
+  if (!reqs.some((req) => newCommittee(req).some((c) => isSpareCard(c)))) {
+    if (flags['my-part-card'] !== undefined)
+      throw new Stop('--my-part-card is for a change that installs a spare in two parts; this one does not. Nothing was signed.');
+    return;
+  }
+  const card = flags['my-part-card'] === undefined ? undefined : readJson(flags['my-part-card'], 'my-part-card');
+  for (const req of reqs) {
+    const why = ownPartProblems(req, card);
+    if (why.length > 0) throw new Stop(`Refused. ${why.join(' ')}`);
+  }
+  io.say('');
+  io.say(`Checked: the new spare in this change is built from your part, ${card.holder} (${fingerprint(card.publicKey)}).`);
 };
 
 /**
@@ -502,6 +545,7 @@ const signFromParts = async (flags, io) => {
     if (keysOf(reqs[0]) !== keysOf(reqs[1]))
       throw new Stop('The two requests install different committees. Both contracts get the same three keys. Nothing was signed.');
   }
+  mustHoldOwnPart(reqs, flags, io);
   io.say('');
   if (reqs.length === 1) {
     io.say('ONE REQUEST ONLY. If these three keys hold a second contract (contract version 2 has two: main and');
@@ -622,8 +666,10 @@ const USAGE = `Usage:
 The third key as a spare in two parts:
   node scripts/committee/cli.mjs keygen --holder spare-part-NAME (--paper | --out FILE)   each founder's part
   node scripts/committee/cli.mjs spare-card --mine FILE --theirs FILE [--out FILE]        the spare's public card
-  node scripts/committee/cli.mjs sign --request FILE --spare-card FILE [--second-request FILE] [--out FILE] [--second-out FILE]
-                                                                    a recovery only: both parts are typed in
+  node scripts/committee/cli.mjs sign --request FILE --my-part-card FILE ...               signing a change that installs
+                                                                    a new spare: the card of YOUR part of it
+  node scripts/committee/cli.mjs sign --request FILE --spare-card FILE --my-part-card FILE [--second-request FILE]
+                                      [--out FILE] [--second-out FILE]   a recovery only: both OLD parts are typed in
 See docs/maintenance-committee.md.`;
 
 /** Run one command. Returns the exit code. */

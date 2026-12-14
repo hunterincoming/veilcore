@@ -11,3 +11,9 @@ export declare const mainnetPinnedContracts: (from?: {
   deployments?: unknown;
   guard?: { ok: true; veilcore: string } | { ok: false; problem: string };
 }) => { ok: true; contracts: PinnedContract[] } | { ok: false; problem: string };
+export declare const SECOND_PIN: Readonly<Record<string, string>>;
+export declare const MAINNET_ADDRESSES: readonly string[];
+export declare const isMainnetAddress: (
+  address: string,
+  from?: { deployments?: unknown; guard?: { ok: true; veilcore: string; claims?: string } | { ok: false; problem: string } },
+) => boolean;
