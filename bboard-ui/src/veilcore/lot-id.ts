@@ -54,8 +54,8 @@ export const lotIdOf = (r: { readonly id: string; readonly refId?: string; reado
 
 /**
  * A lot the holder can name as a lot of origin: a current one (not replaced by a correction) that
- * is not a copy. A lot received from another holder counts (Anexo V, art. 7 expects other
- * licensees to take part in a lot's history): a licensee who combines lots bought from another
+ * is not a copy. A lot received from another holder counts (for hemp licensees, Res. ARICCAME
+ * 69/2026, Anexo V, art. 7 expects other licensees to take part in a lot's history): a licensee who combines lots bought from another
  * can seal that. A received record has its own ID and proof code, sealed by the holder who
  * received it and dated when it was received; the registry keeps the sender's own record beside
  * it (receivedFrom, its ID, and receivedFromCommitment, its proof code). The link is sealed to the

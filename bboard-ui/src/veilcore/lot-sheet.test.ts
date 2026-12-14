@@ -248,7 +248,7 @@ describe('a lot split from another, or combined from several (Anexo V arts. 8, 9
       new Map(sheetLines(s, { company: '', taxId: '', legal: '', technical: '', contact: '' }, es)).get(7),
     ).toEqual([
       'L-MIX',
-      `Integrado a partir de los lotes ${lot.id}, Lote de cosecha OTRO-0001 (Anexo V, art. 9)`,
+      `Integrado a partir de los lotes ${lot.id}, Lote de cosecha OTRO-0001`,
       'Lote de cosecha OTRO-0001 se recibió de otro titular. Su propio registro del lote: ID VeilCore VEIL-SENDER1.',
     ]);
     // Its check link and date are the sender's own: the proof block follows the received lot's.

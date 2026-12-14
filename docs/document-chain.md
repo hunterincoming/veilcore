@@ -283,9 +283,9 @@ check links and walks up through them, and through the lots they came from in tu
 batches for the planting lines (Anexo V, art. 7), so a part split from a combined lot still has
 them. It goes at most 10 lots up and reads each lot once, so a loop of links stops. Current lots
 are offered and sealed as lots of origin: a lot replaced by a correction, or kept as a copy, is
-not. A lot received from another holder is (12 Dec 2026): Anexo V, art. 7 expects other licensees
-to take part in a lot's history, so a licensee who combines lots bought from another must be able
-to seal that. A received record has its own ID and proof code, sealed by the holder who received
+not. A lot received from another holder is (12 Dec 2026): for hemp licensees, Res. ARICCAME
+69/2026, Anexo V, art. 7 expects other licensees to take part in a lot's history, so a licensee
+who combines lots bought from another must be able to seal that. A received record has its own ID and proof code, sealed by the holder who received
 it and dated when it was received; the registry keeps the sender's own record beside it (its ID
 and proof code: `receivedFrom`, `receivedFromCommitment`). The link is sealed to the received
 record, the one held here, so the step from the sender to this holder stays in the chain. The lot
