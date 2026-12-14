@@ -45,7 +45,9 @@ export const verify = {
   'app.verify.anchor.keys.oneKey':
     ' Wer diesen Smart-Contract ändern kann: ein einzelner Schlüssel, noch nicht an das Komitee übergeben.',
   'app.verify.anchor.keys.committee':
-    ' Wer diesen Smart-Contract ändern kann: das {threshold}-von-{committee}-Komitee ({threshold} seiner {committee} Mitglieder müssen zustimmen).',
+    ' Wer diesen Smart-Contract ändern kann: {threshold} seiner {committee} Schlüssel müssen unterschreiben.',
+  'app.verify.anchor.keys.foundersSpare':
+    ' Wer diesen Smart-Contract ändern kann: zwei von drei Schlüsseln: je einer bei jedem Gründer und ein Ersatzschlüssel, der zwischen beiden aufgeteilt ist. Eine Änderung braucht beide Gründer: Keiner kann allein handeln, und ein verlorener Schlüssel lässt sich ersetzen.',
   'app.verify.anchor.keys.retired': ' Wer diesen Smart-Contract ändern kann: niemand. Er lässt sich nicht mehr ändern.',
   'app.verify.anchor.v2Caution':
     'Der VeilCore-Smart-Contract, Version 2, ist von VeilCore zum Testen auf dem Hauptnetz von Midnight bereitgestellt. Er ist noch nicht unabhängig geprüft und nicht für Ihre Datensätze gedacht.',

@@ -44,7 +44,9 @@ export const verify = {
   'app.verify.anchor.contract': ' Cette date vient du smart contract de VeilCore, version {version}.',
   'app.verify.anchor.keys.oneKey': ' Qui peut modifier ce contrat : une seule clé, pas encore remise au comité.',
   'app.verify.anchor.keys.committee':
-    ' Qui peut modifier ce contrat : le comité {threshold} sur {committee} ({threshold} de ses {committee} membres doivent être d’accord).',
+    ' Qui peut modifier ce contrat : {threshold} de ses {committee} clés doivent signer.',
+  'app.verify.anchor.keys.foundersSpare':
+    ' Qui peut modifier ce contrat : deux clés sur trois : une chez chaque fondateur et une clé de secours partagée entre les deux. Le modifier demande les deux fondateurs : aucun ne peut agir seul, et une clé perdue peut être remplacée.',
   'app.verify.anchor.keys.retired': ' Qui peut modifier ce contrat : personne. Il ne peut plus être modifié.',
   'app.verify.anchor.v2Caution':
     'Le smart contract de VeilCore, version 2, est déployé sur le réseau principal de Midnight pour des tests de VeilCore. Il n’a pas encore été examiné de façon indépendante et n’est pas destiné à vos enregistrements.',

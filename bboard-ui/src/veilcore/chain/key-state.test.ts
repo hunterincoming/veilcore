@@ -29,7 +29,12 @@ import { recordDateRow } from '../../components/flow/plant-status-words';
 import { dateLines } from '../authority-pack';
 import { MAINNET_PINNED, PREPROD_PINNED, pinnedContractsFrom } from '../../../../api/src/pinned-contracts';
 import { MAINNET_CLAIMS_ADDRESS } from '../../../../api/src/deploy-guard';
-import { authorityReportOf, matchKeyState } from '../../../../api/src/key-states';
+import {
+  SPLIT_SPARE_LABEL,
+  SPLIT_SPARE_SENTENCE,
+  authorityReportOf,
+  matchKeyState,
+} from '../../../../api/src/key-states';
 import { makeTranslator, type Translator } from '../../i18n/translate';
 import { utcStamp } from '../time';
 import { appEn } from '../../i18n/app/en';
@@ -71,8 +76,10 @@ const COMMITTEE = {
   threshold: 2,
   counter: 19,
   block: 3700000,
-  label: 'held by the 2-of-3 committee',
+  label: SPLIT_SPARE_LABEL,
 };
+/** Three keys with two needed, published under some other label (one day, an independent holder). */
+const OTHER_THREE = { ...COMMITTEE, label: 'three keys, published under another label' };
 
 const fullJson = JSON.parse(read('../../../../deployments/mainnet.json')) as {
   contracts: Record<string, unknown>[];
@@ -232,21 +239,44 @@ describe('with version 2 pinned beside version 1', () => {
     }
   });
 
-  it('a v2 batch after the handover: held by the 2-of-3 committee', async () => {
+  it('a v2 batch after the handover: two of three keys, one with each founder and a spare split between them', async () => {
     const r = await onMainnet(
       pinnedWithV2([SINGLE, COMMITTEE]),
       { address: V2, state: v2StateWith(3, 2, 19n) },
       v2.root,
     );
-    expect(r.status === 'checked' && r.keyState?.label).toBe('held by the 2-of-3 committee');
-    expect(anchorLine(r, { network: 'mainnet', bound: true })?.text).toContain(
-      'Who can change that contract: the 2-of-3 committee (2 of its 3 members must agree).',
+    expect(r.status === 'checked' && r.keyState?.label).toBe(
+      'two of three keys: one with each founder and a spare split between them',
     );
+    const en = anchorLine(r, { network: 'mainnet', bound: true })?.text ?? '';
+    expect(en).toContain(
+      'VeilCore contract version 2 gave this date. Who can change that contract: two of three keys: one with each founder and a spare split between them. Changing it takes both founders, so neither can act alone and one lost key can be replaced.',
+    );
+    // There are two people, not three, and no independent holder: none of these may be said.
+    expect(en).not.toMatch(/member|committee|independent|2-of-3|three (holders|signers)/i);
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      const text = anchorLine(r, { network: 'mainnet', bound: true }, tr)?.text ?? '';
+      expect(text, lang).toContain(tr.t('app.verify.anchor.keys.foundersSpare'));
+      expect(text, lang).not.toContain(tr.t('app.verify.anchor.keys.oneKey'));
+      expect(text, lang).not.toContain(tr.t('app.verify.anchor.keys.committee', { threshold: '2', committee: '3' }));
+      expect(text, lang).not.toMatch(/\{\w+\}/);
+    }
+  });
+
+  it('three keys under any other label: the count alone, never the founders\u2019 sentence, never "members"', async () => {
+    const r = await onMainnet(
+      pinnedWithV2([SINGLE, OTHER_THREE]),
+      { address: V2, state: v2StateWith(3, 2, 19n) },
+      v2.root,
+    );
+    expect(r).toMatchObject({ status: 'checked' });
+    const en = anchorLine(r, { network: 'mainnet', bound: true })?.text ?? '';
+    expect(en).toContain('Who can change that contract: 2 of its 3 keys must sign.');
+    expect(en).not.toMatch(/founder|spare|member|committee/i);
     for (const [lang, tr] of Object.entries(LANGS)) {
       const text = anchorLine(r, { network: 'mainnet', bound: true }, tr)?.text ?? '';
       expect(text, lang).toContain(tr.t('app.verify.anchor.keys.committee', { threshold: '2', committee: '3' }));
-      expect(text, lang).not.toContain(tr.t('app.verify.anchor.keys.oneKey'));
-      expect(text, lang).not.toMatch(/\{\w+\}/);
+      expect(text, lang).not.toContain(tr.t('app.verify.anchor.keys.foundersSpare'));
     }
   });
 
@@ -327,7 +357,58 @@ describe('keyStateWords', () => {
         tr.t('app.verify.anchor.keys.oneKey'),
       );
       expect(keyStateWords({ retired: false, committee: 3, threshold: 2 }, tr), lang).toMatch(/2[^0-9]+3|3[^0-9]+2/);
+      // The founders' sentence only for three keys, two needed, published under exactly its label.
+      const founders = tr.t('app.verify.anchor.keys.foundersSpare');
+      expect(keyStateWords({ retired: false, committee: 3, threshold: 2, label: SPLIT_SPARE_LABEL }, tr), lang).toBe(
+        founders,
+      );
+      for (const other of [
+        { retired: false, committee: 3, threshold: 2 },
+        { retired: false, committee: 3, threshold: 2, label: `${SPLIT_SPARE_LABEL}.` },
+        { retired: false, committee: 3, threshold: 3, label: SPLIT_SPARE_LABEL },
+        { retired: false, committee: 4, threshold: 3, label: SPLIT_SPARE_LABEL },
+        { retired: false, committee: 2, threshold: 2, label: SPLIT_SPARE_LABEL },
+      ])
+        expect(keyStateWords(other, tr), `${lang} ${JSON.stringify(other)}`).not.toBe(founders);
+      expect(keyStateWords({ retired: false, committee: 1, threshold: 1, label: SPLIT_SPARE_LABEL }, tr), lang).toBe(
+        tr.t('app.verify.anchor.keys.oneKey'),
+      );
     }
+  });
+
+  it('never counts "members" or names a committee for several keys: there are two people, not three', () => {
+    // The line that was on main before the handover wording read "the 2-of-3 committee (2 of its
+    // 3 members must agree)". With a spare split between two founders that would be false.
+    const banned = /member|committee|Mitglied|Komitee|miembro|comité|membre|メンバー|委員/i;
+    for (const [lang, tr] of Object.entries(LANGS)) {
+      for (const text of [
+        tr.t('app.verify.anchor.keys.foundersSpare'),
+        tr.t('app.verify.anchor.keys.committee', { threshold: '2', committee: '3' }),
+      ]) {
+        expect(text, lang).not.toMatch(banned);
+        expect(text, lang).not.toMatch(/independent|unabhängig|independiente|indépendant|独立/i);
+      }
+    }
+  });
+
+  it('the English words are the published label and sentence (docs/committee-wording.md)', () => {
+    expect(SPLIT_SPARE_LABEL).toBe('two of three keys: one with each founder and a spare split between them');
+    expect(SPLIT_SPARE_SENTENCE).toBe(
+      "Changing VeilCore's contract takes both founders: each holds one key, and the third key is a spare split between them, so neither can act alone and one lost key can be replaced.",
+    );
+    expect(appEn['app.verify.anchor.keys.foundersSpare']).toContain(SPLIT_SPARE_LABEL);
+  });
+
+  it('every state of three keys published for mainnet has a label the site has words for', () => {
+    // At the handover the new key state goes in deployments/mainnet.json. A label with a typo
+    // would quietly fall back to the count alone, so the label must be one the site knows.
+    const published = fullJson.contracts.flatMap(
+      (c) =>
+        (c.keyStates as { committee: number; threshold: number; retired: boolean; label: string }[] | undefined) ?? [],
+    );
+    expect(published.length).toBeGreaterThan(0);
+    for (const s of published.filter((x) => !x.retired && x.committee > 1))
+      expect([SPLIT_SPARE_LABEL], JSON.stringify(s)).toContain(s.label);
   });
 });
 

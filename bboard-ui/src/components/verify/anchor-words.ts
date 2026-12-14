@@ -12,6 +12,7 @@ import { enT, type Translator } from '../../i18n/translate';
 import { networkWords } from '../../i18n/network-words';
 import { batchIdWords } from '../../veilcore/batch-id-rule';
 import { MAINNET_PINNED, pinnedAt, type PinnedEntry } from '../../../../api/src/pinned-contracts';
+import { SPLIT_SPARE_LABEL } from '../../../../api/src/key-states';
 
 export type AnchorState = AnchorCheck | 'checking';
 
@@ -27,17 +28,33 @@ export const registryDateWords = (reportedAt?: string, tr: Translator = enT): st
 
 /**
  * Who could change the contract when it dated the batch, beside its name (docs/contract-v2.md
- * 3.3): "one key, not yet handed to the committee", "held by the 2-of-3 committee", or nobody.
- * Worded from the published key state the page matched the state to (anchor-check.ts), never
- * from the contract's own fields. Empty when there is none to show (version 1, today's mainnet).
+ * 3.3): "one key, not yet handed to the committee"; after the handover, two of three keys, one
+ * with each founder and a spare split between them; or nobody. Worded from the published key
+ * state the page matched the state to (anchor-check.ts), never from the contract's own fields.
+ * Empty when there is none to show (version 1, today's mainnet).
+ *
+ * Who holds the keys is not on chain: three keys with two needed could be the two founders and
+ * a split spare, or one day an independent holder. So the founders' sentence is said only for a
+ * state published under exactly that label (docs/committee-wording.md). Any other state with
+ * several keys gets the count alone, which is true whoever holds them: it never says "members"
+ * or "committee", because the keys are not three people.
  */
 export const keyStateWords = (
-  ks: { readonly retired: boolean; readonly committee: number; readonly threshold: number } | undefined,
+  ks:
+    | {
+        readonly retired: boolean;
+        readonly committee: number;
+        readonly threshold: number;
+        readonly label?: string;
+      }
+    | undefined,
   tr: Translator = enT,
 ): string => {
   if (ks === undefined) return '';
   if (ks.retired) return tr.t('app.verify.anchor.keys.retired');
   if (ks.committee === 1 && ks.threshold === 1) return tr.t('app.verify.anchor.keys.oneKey');
+  if (ks.committee === 3 && ks.threshold === 2 && ks.label === SPLIT_SPARE_LABEL)
+    return tr.t('app.verify.anchor.keys.foundersSpare');
   return tr.t('app.verify.anchor.keys.committee', {
     threshold: String(ks.threshold),
     committee: String(ks.committee),

@@ -37,7 +37,9 @@ export const verify = {
   'app.verify.anchor.contract': 'この日付はVeilCoreコントラクトのバージョン{version}によるものです。',
   'app.verify.anchor.keys.oneKey': 'このコントラクトを変更できるのは1つの鍵のみで、まだ委員会に引き渡されていません。',
   'app.verify.anchor.keys.committee':
-    'このコントラクトを変更できるのは{committee}人中{threshold}人の委員会です（{committee}人のメンバーのうち{threshold}人の同意が必要）。',
+    'このコントラクトを変更するには、{committee}本の鍵のうち{threshold}本の署名が必要です。',
+  'app.verify.anchor.keys.foundersSpare':
+    'このコントラクトを変更できるのは3本の鍵のうち2本です。創業者がそれぞれ1本ずつ持ち、残りの1本は2人で分けて持つ予備の鍵です。変更には創業者2人が必要なので、どちらも単独では変更できず、鍵を1本なくしても取り替えられます。',
   'app.verify.anchor.keys.retired': 'このコントラクトは誰も変更できません。',
   'app.verify.anchor.v2Caution':
     'VeilCoreコントラクトのバージョン2は、VeilCoreがテストのためにMidnightのメインネットワークにデプロイしたものです。まだ第三者による独立したレビューを受けておらず、あなたの記録には使えません。',

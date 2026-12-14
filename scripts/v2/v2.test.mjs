@@ -443,8 +443,11 @@ test('verify:deployment --v2-record: PASS with the temporary key; PASS again aft
   const h = await handover(c, main, d.key);
   v = await verifyV2(c, d, ['--receipt', receipt(d, h, main)]);
   assert.equal(v.code, 0, v.out);
-  assert.match(v.out, /the 2-of-3 committee the handover installed, counter 25/);
-  assert.match(v.out, /held by the 2-of-3 committee/);
+  assert.match(v.out, /maintenance authority: the three keys the handover installed, two needed, counter 25/);
+  // Three one-key cards in the receipt: the count alone. The founders' label is said only when
+  // the receipt's third card is a spare in two parts (docs/committee-wording.md).
+  assert.match(v.out, / {2}stage: three keys, any two of which must sign\n/);
+  assert.doesNotMatch(v.out, /2-of-3 committee|members|independent|spare split between them/);
   // Without the receipt the same chain is refused: the record does not account for the handover.
   v = await verifyV2(c, d);
   assert.equal(v.code, 1, v.out);

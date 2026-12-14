@@ -16,7 +16,9 @@ import { after, before, test } from 'node:test';
 import * as v8 from '@midnight-ntwrk/compact-runtime';
 import * as v9 from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { ROOT, loadDeployments } from './deployments.mjs';
-import { chooseIndexers, fetchStateHex, fetchTx, parseArgs } from './verify-deployment.mjs';
+import { THREE_KEYS_WORDS, chooseIndexers, fetchStateHex, fetchTx, handoverWords, parseArgs } from './verify-deployment.mjs';
+import * as committee from './committee/core.mjs';
+import { sampleSigningKey } from 'ledger-v9-committee';
 import { BLOCKFROST_403, isBlockfrostUrl, refused403 } from './v2/blockfrost.mjs';
 import {
   BLOCKFROST_VARS,
@@ -539,3 +541,37 @@ test('Blockfrost answering 403: the message says the project must be a Midnight 
     globalThis.fetch = real;
   }
 });
+
+// ── what is said of contract version 2 after its handover (docs/committee-wording.md)
+
+const LABEL = 'two of three keys: one with each founder and a spare split between them';
+const oneKeyCard = (holder) => committee.makeKeyCard(holder, sampleSigningKey().value);
+
+test('after the handover: the count alone unless the receipt shows a spare in two parts; never "the 2-of-3 committee" or "members"', () => {
+  const three = ['hunter', 'mako', 'backup'].map(oneKeyCard);
+  assert.equal(THREE_KEYS_WORDS, 'three keys, any two of which must sign');
+  assert.equal(handoverWords(three), THREE_KEYS_WORDS);
+  assert.equal(handoverWords(undefined), THREE_KEYS_WORDS);
+  assert.equal(handoverWords([]), THREE_KEYS_WORDS);
+  // A card that only says it is a spare (no parts, or a public key that is not its parts' sum) is not one.
+  const claimed = { ...three[2], format: 'veilcore-committee-spare-key/v1', holder: 'spare' };
+  assert.equal(handoverWords([three[0], three[1], claimed]), THREE_KEYS_WORDS);
+  const forged = { format: 'veilcore-committee-spare-key/v1', holder: 'spare', publicKey: three[2].publicKey, fingerprint: three[2].fingerprint, parts: [oneKeyCard('spare-part-hunter'), oneKeyCard('spare-part-mako')], createdAt: 'x' };
+  assert.equal(handoverWords([three[0], three[1], forged]), THREE_KEYS_WORDS);
+  for (const words of [THREE_KEYS_WORDS, LABEL]) assert.doesNotMatch(words, /2-of-3|committee|member|independent/i);
+});
+
+// The founders' label needs the committee tool that builds a two-part spare (makeSpareCard). Until
+// that tool is on this branch the test below is skipped, and the words above are all that is said.
+test(
+  'after the handover: a receipt whose third card is a real spare in two parts gets the founders\' label',
+  { skip: typeof committee.makeSpareCard !== 'function' && 'needs the two-part spare in scripts/committee (its own pull request)' },
+  () => {
+    const founders = ['hunter', 'mako'].map(oneKeyCard);
+    const spare = committee.makeSpareCard(oneKeyCard('spare-part-hunter'), oneKeyCard('spare-part-mako'));
+    assert.equal(handoverWords([...founders, spare]), LABEL);
+    // The spare anywhere but third, or edited so its key is not the sum of its parts: the count alone.
+    assert.equal(handoverWords([founders[0], spare, founders[1]]), THREE_KEYS_WORDS);
+    assert.equal(handoverWords([...founders, { ...spare, publicKey: founders[0].publicKey }]), THREE_KEYS_WORDS);
+  },
+);
