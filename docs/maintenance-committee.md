@@ -398,6 +398,9 @@ and the name without `--practice`.
    - retire for good: `npm run committee -- mainnet request --retire --reason "..."`
 
    It writes a `request-....json` file. It holds no secret. Send it to the holders.
+   For contract version 2's three keys, every command of a key change is written out in
+   [runbooks/two-of-three.md](runbooks/two-of-three.md): **Part G** (an exposed key, or a new
+   spare, signed by both founders' own keys) and Part F (a lost key, with the spare).
 2. **Each signing holder, on their own computer, offline:**
    `node scripts/committee/cli.mjs sign --request request-....json`
    It shows in plain words what will change, the reason, and a check code. Compare the check

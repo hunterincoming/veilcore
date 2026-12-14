@@ -28,7 +28,7 @@ independently reviewed; not for your records." Never "live" or "audited". No pos
 | Building the ZK keys | Done on Hunter's Mac (section C) and rebuilt byte for byte by GitHub Actions (section D). |
 | `docs/fingerprints-v2.md` (the key table) | On main: the Mac's table for commit `b1281868`, matched by the GitHub Actions rebuild (step 7). |
 | The v2 deploy command, `npm run deploy-v2 -w bboard-cli` | Built and tested against Midnight's ledger code (PR "Contract v2: deploy, verify and committee tools"). **Run on preprod, 25 November 2026** (section F). **Run on mainnet, 25 November 2026** (step 15): v2 main `2f3392b6…`, v2 claims `f5bc670d…`. |
-| `npm run verify:deployment -- --v2-record FILE` | Built and tested the same way. Checks every key against `docs/fingerprints-v2.md` in slot V4, the authority (temporary key, then the 2-of-3 committee), and every maintenance update since the deploy. **Passed on preprod, 25 November 2026** (29 of 29 keys). **Passed on mainnet, 25 November 2026** (29 of 29 keys, step 16). |
+| `npm run verify:deployment -- --v2-record FILE` | Built and tested the same way. Checks every key against `docs/fingerprints-v2.md` in slot V4, the authority (temporary key, then three keys, two needed), and every maintenance update since the deploy. **Passed on preprod, 25 November 2026** (29 of 29 keys). **Passed on mainnet, 25 November 2026** (29 of 29 keys, step 16). |
 | The committee launcher on v2 (`--v2-record`, the key slot, the mainnet gate) | Built and tested the same way. Not yet run on a network: the practice handover on preprod is steps 13 and 14. |
 | The client stack: midnight-js 5.0.1, ledger-v9 1.0.2, on-chain runtime 4.0.2 | Merged (#188, 23 November 2026). |
 | Proof server **9.0.2, pinned by its digest**, for the v2 tools | **Pinned** (step 8): the digest is in its one place, `bboard-cli/proof-server-v2.yml`. Every v2 send starts that file's proof server, on preprod too. v1's tools keep `proof-server-mainnet.yml` (9.0.1). |
@@ -695,7 +695,8 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
        of this.
 
        Then, within 24 hours of the dry runs, Hunter sends the main contract's handover with
-       its four confirmations:
+       its four confirmations. With the mainnet Blockfrost id set as in section B. The send
+       asks for the age passphrase, the wallet's recovery phrase (hidden) and the DUST address.
 
        ```sh
        cd ~/Desktop/veilcore/bboard-cli
