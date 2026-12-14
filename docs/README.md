@@ -71,9 +71,11 @@ VeilCore, and how: [agent-team.md](agent-team.md).
 | [maintenance-committee.md](maintenance-committee.md) | The plan to move that key to three keys with two needed: one with each founder and a spare in two parts |
 | [committee-wording.md](committee-wording.md) | Who can change the contract: the words to use after the handover, and what must not be claimed |
 | [notices/contract-v2-handover.md](notices/contract-v2-handover.md) | The 14-day notice of version 2's handover, ready to post (not published yet) |
+| [notices/template-key-replacement.md](notices/template-key-replacement.md) | Template for the notice if a key or the spare ever has to be replaced |
+| [key-checks.md](key-checks.md) | The yearly check of the keys, each January: the dated record |
 | [runbooks/deploy-v2.md](runbooks/deploy-v2.md) | Runbook: how contract version 2 was deployed (team only) |
 | [runbooks/two-of-three.md](runbooks/two-of-three.md) | Runbook, not yet run on mainnet: handing version 2 to two of three keys, and retiring version 1's key |
-| [committee-rehearsal.md](committee-rehearsal.md) | Rehearsing the 2-of-3 committee on a local network with throwaway keys |
+| [committee-rehearsal.md](committee-rehearsal.md) | Rehearsing the three keys with throwaway keys: one command on Midnight's ledger code, and the full run on a local network |
 | [mainnet-completeness.md](mainnet-completeness.md) | Historical: what was required before mainnet (kept as written; README has current status) |
 
 ## Reviews and test runs

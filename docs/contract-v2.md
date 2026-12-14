@@ -6,8 +6,8 @@ yet independently reviewed; not for your records. The preprod deploy, `verify:de
 smoke run passed on 25 November ([runbooks/deploy-v2.md](runbooks/deploy-v2.md), section F), and
 the same day the mainnet deploy and its `verify:deployment` passed (section G, steps 15 and 16):
 v2 main at `2f3392b6…`, v2 claims at `f5bc670d…`
-([deployment record revision 5](deployment-record-revision-5.md)). The handover to the 2-of-3
-committee is not done yet. Version 1 (v1) of the main
+([deployment record revision 5](deployment-record-revision-5.md)). The handover to three keys
+with two needed is not done yet. Version 1 (v1) of the main
 contract and of the claims contract is live on Midnight mainnet and stays the contract the public
 site uses. This document was first written, on 23 November, as a design for a security auditor
 to review before any code was written.
@@ -23,8 +23,9 @@ users**.
 own use on the weekend of 28 and 29 November 2026, if the build and the preprod run pass, on
 VeilCore's own review. Professional audits come later. In his words: "We will audit our self
 and ... that's when we will do all professional audits." So condition 8 (an audit booked before
-the team-only deploy) is waived, and v2 is deployed with a temporary single key, handed to the
-2-of-3 committee once the third key holder is named. Until the professional audit: no outside
+the team-only deploy) is waived, and v2 is deployed with a temporary single key, handed to three
+keys with two needed once both founders have approved the spare in two parts in writing and the
+14-day notice has run. Until the professional audit: no outside
 records on v2, and the public site and SDK stay on v1 (section 7).
 
 **Founders' approval.** Decisions marked **pending the second founder's written approval** need
@@ -379,7 +380,7 @@ The public switch happens only after the audit closes (section 7). It is one rel
   show v2 batches as failed, so update to 0.4.0. It goes on the notice page, in the
   partner-kit release notes and in the deployment record.
 
-## 5. Governance of v2: a temporary key, then a 2-of-3 committee
+## 5. Governance of v2: a temporary key, then three keys with two needed
 
 - **Who holds the keys (decision 2, pending both founders' written approval; section 9).** The
   decision applies to v2: no committee is installed on v1 (section 6). **Option D, a spare in
@@ -405,11 +406,11 @@ The public switch happens only after the audit closes (section 7). It is one rel
   two-signature round, with a wallet sync. So:
   - **the route chosen:** a temporary deploy key, generated on the maintainer's Mac and kept
     age-encrypted on disk, never on paper or in a password manager. All inserts go in one
-    wallet session. The key then **stays on v2 until the third key holder is named** (since
-    decision 2 chose a spare in two parts: until both founders have approved that in writing),
-    and `replace-authority` hands v2 to the three keys. **The handover is a use of v2's key, so it
+    wallet session. The key then **stays on v2 until both founders have approved the spare in
+    two parts in writing and the 14-day notice has run**, and `replace-authority` hands v2 to
+    the three keys. **The handover is a use of v2's key, so it
     needs the policy's 14-day notice: the earliest handover is 14 days after the notice is
-    published.** Publish the notice as soon as the third holder is named. The temporary key
+    published.** Publish the notice as soon as both founders have approved the spare in two parts in writing. The temporary key
     is destroyed only after the handover is confirmed on chain. Until then, v2 has the same
     single-key exposure v1 has today. That is acceptable only while v2 holds team records
     alone (section 7, condition 4). The handover comes before the professional audit and
@@ -435,8 +436,8 @@ The public switch happens only after the audit closes (section 7). It is one rel
   with exactly two named exceptions:
   1. **"v2 before handover":** on v2 while it still has the temporary single key (and no
      committee), the inserts of the keys listed in `fingerprints-v2.md` (`V4` slot), and one
-     `replace-authority` to the committee recorded in the go/no-go, with all three holders'
-     confirmations; or one `retire`, alone, so a v2 that will not be finished can be closed for
+     `replace-authority` to the three keys recorded in the go/no-go, with the four confirmations
+     (each founder's key and each part of the spare); or one `retire`, alone, so a v2 that will not be finished can be closed for
      good (condition 7; runbooks/two-of-three.md, Part D). Nothing else. The tool takes v2's
      address from the deploy-session record, because v2 is pinned only after `verify:deployment`
      passes, and refuses a record that names a pinned v1 address; v1's address is matched first.
@@ -573,8 +574,8 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 2. **The devnet and preprod runs pass** with the exact build, including the temporary-key
    deploy, a committee handover on preprod, and `npm run verify:deployment`.
 3. **Changed by maintainer decision, 23 November 2026.** v2 is deployed with a temporary single
-   key, age-encrypted on the maintainer's Mac, and handed to the 2-of-3 committee once the
-   third key holder is named. Until the handover, `verify:deployment` refuses any maintenance
+   key, age-encrypted on the maintainer's Mac, and handed to three keys with two needed
+   once both founders have approved the spare in two parts in writing and the 14-day notice has run. Until the handover, `verify:deployment` refuses any maintenance
    update other than the listed key inserts, and every checker shows "one key, not yet handed
    to the committee". The handover happens before the professional audit and before any
    outside record.
@@ -690,8 +691,7 @@ key. The tool changes (Stage A item 7) are needed for the handover.
   commit d196c82); the site installs it, and the comparison now runs and passes.
 
 16. **[Hunter]** deploys v2 and claims v2 from the Mac: the keys with the temporary key,
-    `verify:deployment`, then the pin, then the deployment record revision 5. **Later, once
-    the third key holder is named:** the committee handover ([runbooks/two-of-three.md](runbooks/two-of-three.md),
+    `verify:deployment`, then the pin, then the deployment record revision 5. **Later, once both founders have approved the spare in two parts in writing and the 14-day notice has run:** the handover ([runbooks/two-of-three.md](runbooks/two-of-three.md),
     Part D), `verify:deployment` again, then a deployment record revision.
 
 ### Stage D: the professional audit (4 to 8 weeks from booking)
@@ -726,7 +726,7 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 | # | Decision | Status |
 |---|---|---|
 | 1 | Build v2 on a realistic timeline | Approved. Team-only on mainnet the weekend of 28 and 29 Nov 2026 if the build and preprod pass (maintainer decision, 23 Nov 2026); public after the professional audit closes. |
-| 2 | Who holds the third key of **v2's** three keys. **Option D, a spare in two parts:** Hunter Roberts holds one key, Mako Steiner holds one, and the third is a spare that exists only as two parts, one with each founder, both needed to use it. Each founder makes his part on his own computer, and the spare's public key is the sum of the two parts' public keys, so the spare is not put together when it is made. Any change needs both founders; one lost key can be replaced (the founder who lost his key puts the spare together on an announced day, and the same change installs a new spare). There is no independent holder yet; when there is one, the spare is replaced by that holder's key, with the 14-day notice. Options A, B and C were not chosen (section 5). This changes the approved maintenance policy, which said "an independent party named publicly when chosen" ([maintenance-policy.md](maintenance-policy.md), the change at the top). | **Pending both founders' written approval of the policy change.** Approved: Hunter Roberts, ____________ ; Mako Steiner, ____________ |
+| 2 | Who holds the third key of **v2's** three keys. **Option D, a spare in two parts:** Hunter Roberts holds one key, Mako Steiner holds one, and the third is a spare that exists only as two parts, one with each founder, both needed to use it. Each founder makes his part on his own computer, and the spare's public key is the sum of the two parts' public keys, so the spare is not put together when it is made. Any change needs both founders; one lost key can be replaced (the founder who lost his key puts the spare together on an announced day, and the same change installs a new spare). There is no independent holder yet; when there is one, the spare is replaced by that holder's key, with the 14-day notice. Options A, B and C were not chosen (section 5). This changes the approved maintenance policy, which said "an independent party named publicly when chosen" ([maintenance-policy.md](maintenance-policy.md), the change at the top). | **Pending both founders' written approval of the policy change.** Approved: Hunter Roberts, ____ (date); Mako Steiner, ____ (date), given by ____ (his approving review on this pull request, or a dated message) |
 | 3 | Freeze v1 on launch day | **Dropped** under the fresh start. Kept for v3 (Appendix A). |
 | 4 | Pre-approved undo | **Dropped.** Kept for v3. |
 | 5 | A 12-month window, then seal; licences re-issued | **Replaced:** no window and no re-issue. The seal becomes decision 9. |

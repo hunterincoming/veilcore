@@ -22,7 +22,7 @@ Details and dates: [Where it stands](#where-it-stands). No formal security audit
 **Contract version 2, since 25 November 2026: deployed on mainnet for testing by VeilCore; not
 yet independently reviewed; not for your records.** The site and the SDK still use the version 1
 contracts ([addresses](../README.md#on-mainnet-since-8-october-2026)). Version 2 is pinned so that checkers recognise it, and is held by one temporary key until
-its handover to a 2-of-3 committee ([design](contract-v2.md)).
+its handover to three keys, two needed: one with each founder and a spare split between them ([design](contract-v2.md)).
 
 Deploy transactions and blocks: [deployment record revision 5](deployment-record-revision-5.md#mainnet-deployment).
 Build fingerprints: [docs/fingerprints-v2.md](fingerprints-v2.md).

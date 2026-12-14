@@ -21,11 +21,11 @@ spare. It exists only as two parts, one with each founder, and both parts are ne
 it. So after this change, any change to the contract needs both founders, and one lost key
 can be replaced. There is no independent key holder yet.
 
-The spare key was made in two parts by the two founders separately and has not been put
-together.
+The spare key will be made in two parts by the two founders separately, and will not be put
+together when it is made.
 
-**Why.** So that no one person, and no one lost or stolen key, can change the contract. This
-is a change both founders approved in writing.
+**Why.** So that changing the contract takes both founders, and one lost or stolen key is not
+enough to change it or to lock it. This is a change both founders approved in writing.
 
 **Source change.** None. No circuit changes and nothing is recompiled. Only who can change
 the contract changes.
@@ -61,12 +61,12 @@ It is a notice, not a post: no post about version 2 is made until the public swi
 
 ## Before it is posted
 
-- The sentence "The spare key was made in two parts by the two founders separately and has not
-  been put together" is true only if the two-part procedure was followed
-  ([runbooks/two-of-three.md](../runbooks/two-of-three.md), Part C). If the keys are made after
-  this notice is posted, change it to "will be made in two parts by the two founders
-  separately, and will not be put together", and say "was" in the deployment record revision
-  once it is done.
+- The sentence about the spare says "will be made ... and will not be put together when it is
+  made", because the notice is normally posted before the keys are made. If the keys and parts
+  have already been made by the two-part procedure
+  ([runbooks/two-of-three.md](../runbooks/two-of-three.md), Part C) when it is posted, say "was
+  made ... and has not been put together". The deployment record revision says "was" once it
+  is done.
 - Read the counters again on the day of posting (`npm run committee -- mainnet show
   --v2-record ...`): main 24, claims 5. If either has moved, the "What you will see" line
   changes with it.

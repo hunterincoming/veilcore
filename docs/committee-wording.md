@@ -16,7 +16,7 @@ not three. There is no independent holder.
 **The one sentence:**
 
 > Changing VeilCore's contract takes both founders: each holds one key, and the third key is a
-> spare split between them, so neither can act alone and one lost key can be replaced.
+> spare split between them. One lost key can be replaced. No independent holder yet.
 
 **Shorter, for a line of small print:**
 
@@ -27,16 +27,17 @@ every checker shows):
 
 > two of three keys: one with each founder and a spare split between them
 
-**The site's line beside a version 2 date:**
+**The site's line beside a version 2 date** (`app.verify.anchor.keys.foundersSpare`, in all five
+languages; the English):
 
-> Who can change that contract: the two founders together. Two of its three keys must sign.
-> Each founder holds one, and the third is a spare split between them. No independent holder
-> yet.
+> Who can change that contract: two of three keys: one with each founder and a spare split
+> between them. Changing it takes both founders, and one lost key can be replaced. No
+> independent holder yet.
 
-"Neither can act alone" in the one sentence describes normal running. The one exception is the
-replacement of a lost key, where the founder who lost it puts the spare together with the other
-founder's help ([maintenance-policy.md](maintenance-policy.md), *Who holds it*). The policy says
-so in full; anything longer than the one sentence should too.
+None of these says "neither can act alone". In normal running that is true, but there is one
+exception: the replacement of a lost key, where the founder who lost it puts the spare together
+with the other founder's help ([maintenance-policy.md](maintenance-policy.md), *Who holds it*).
+So the words stop at "takes both founders", and the policy gives the exception in full.
 
 ## What must not be claimed
 
@@ -67,7 +68,7 @@ so in full; anything longer than the one sentence should too.
 | Place | What changes at the handover |
 |---|---|
 | `deployments/mainnet.json` | A second `keyStates` entry with the label, and the new `maintenanceAuthority`, for both version 2 contracts |
-| The site, all five languages | `app.verify.anchor.keys.committee`: the line beside a version 2 date |
+| The site, all five languages | `app.verify.anchor.keys.foundersSpare`: the line beside a version 2 date, shown only for a state published under exactly the label. `app.verify.anchor.keys.committee`, for any other state with several keys, gives the count alone and no longer says "members" |
 | `scripts/verify-deployment.mjs`, `scripts/v2/history.mjs` | "held by the 2-of-3 committee" becomes the label |
 | `veilcore-sdk` (the evidence bundle and `verify.py`) | The bundle's "Who can change that contract" sentence; needs an SDK release |
 | A new deployment record revision | The receipts, the three public keys, and how the spare was made |

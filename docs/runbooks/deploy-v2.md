@@ -597,35 +597,57 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
        [notices/contract-v2-handover.md](../notices/contract-v2-handover.md). The day it is
        merged to `main` is the day it is published.
     2. Wait **at least 14 days** from the notice. The earliest handover is notice + 14 days.
-    3. **Any time before the day, each founder on his own computer** (Wi-Fi off is fine). Hunter:
+    3. **Any time before the day, each founder on his own computer** (Wi-Fi off is fine). The
+       public cards are kept in `~/veilcore-v2/keys` on each computer. Hunter:
 
        ```sh
        cd ~/Desktop/veilcore && git checkout main && git pull --ff-only && npm ci
-       node scripts/committee/cli.mjs keygen --holder hunter --paper
-       node scripts/committee/cli.mjs keygen --holder spare-part-hunter --paper
+       mkdir -p ~/veilcore-v2/keys && cd ~/veilcore-v2/keys
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs keygen --holder hunter --paper
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs keygen --holder spare-part-hunter --paper
        ```
 
-       Mako, in his own copy of the repository: the same, with `mako` and `spare-part-mako`.
+       Mako (his copy of the code is `~/veilcore`):
+
+       ```sh
+       cd ~/veilcore && git checkout main && git pull --ff-only && npm ci
+       mkdir -p ~/veilcore-v2/keys && cd ~/veilcore-v2/keys
+       node ~/veilcore/scripts/committee/cli.mjs keygen --holder mako --paper
+       node ~/veilcore/scripts/committee/cli.mjs keygen --holder spare-part-mako --paper
+       ```
+
        Each command shows 64 characters once: write them on **two sheets**, type `WRITTEN`, and
        type them back from the second sheet. Label the first pair "my key" and the second pair
        "spare, my part", and keep the two pairs in different places. Each founder then sends
-       the other his two public cards (they hold no secret; email is fine):
-       `committee-key-hunter.json` and `committee-key-spare-part-hunter.json` (Mako:
-       `-mako`). Then each builds the spare's card from the two part cards. Hunter:
+       the other his two public cards (they hold no secret; email is fine), and each saves the
+       other's two in his own `~/veilcore-v2/keys`. Then each builds the spare's card from the
+       two part cards. It asks for no key. Hunter:
 
        ```sh
-       node scripts/committee/cli.mjs spare-card --mine committee-key-spare-part-hunter.json --theirs committee-key-spare-part-mako.json
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs spare-card --mine ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --theirs ~/veilcore-v2/keys/committee-key-spare-part-mako.json --out ~/veilcore-v2/keys/committee-key-spare.json
        ```
 
-       (Mako: `--mine` is his part's card, `--theirs` is Hunter's.) It asks for no key and
-       writes `committee-key-spare.json`. **On a call, read three fingerprints out loud:**
-       Hunter's key, Mako's key, and the spare's, which both computers must show the same. If
-       one differs, a card was changed on the way: stop. Last, each checks every sheet, key and
-       part, from paper (it must say `OK` each time):
+       Mako:
 
        ```sh
-       node scripts/committee/cli.mjs check --card committee-key-hunter.json
-       node scripts/committee/cli.mjs check --card committee-key-spare-part-hunter.json
+       node ~/veilcore/scripts/committee/cli.mjs spare-card --mine ~/veilcore-v2/keys/committee-key-spare-part-mako.json --theirs ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --out ~/veilcore-v2/keys/committee-key-spare.json
+       ```
+
+       **On a call, read three fingerprints out loud:** Hunter's key, Mako's key, and the
+       spare's, which both computers must show the same. If one differs, a card was changed on
+       the way: stop. Last, each checks every sheet, key and part, from paper (it must say `OK`
+       each time). Hunter:
+
+       ```sh
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-hunter.json
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-spare-part-hunter.json
+       ```
+
+       Mako:
+
+       ```sh
+       node ~/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-mako.json
+       node ~/veilcore/scripts/committee/cli.mjs check --card ~/veilcore-v2/keys/committee-key-spare-part-mako.json
        ```
 
     4. **On the day, with both founders on one call.** Hunter, the dry runs (they send nothing):
@@ -634,54 +656,66 @@ Only when 10 to 14 all pass on preprod, with the exact build, go on.
        cd ~/Desktop/veilcore/bboard-cli
        npm run committee -- mainnet show --v2-record ~/veilcore-v2/mainnet-record.json
        npm run committee -- mainnet show --v2-record ~/veilcore-v2/mainnet-record.json --contract veilcore-claims
-       npm run committee -- mainnet install --v2-record ~/veilcore-v2/mainnet-record.json --temp-key-file ~/veilcore-v2/mainnet-temp-key.age --card ../committee-key-hunter.json --card ../committee-key-mako.json --card ../committee-key-spare.json --dry-run --out ~/veilcore-v2/mainnet-dry-main.json
-       npm run committee -- mainnet install --v2-record ~/veilcore-v2/mainnet-record.json --contract veilcore-claims --temp-key-file ~/veilcore-v2/mainnet-temp-key.age --card ../committee-key-hunter.json --card ../committee-key-mako.json --card ../committee-key-spare.json --dry-run --out ~/veilcore-v2/mainnet-dry-claims.json
+       npm run committee -- mainnet install --v2-record ~/veilcore-v2/mainnet-record.json --temp-key-file ~/veilcore-v2/mainnet-temp-key.age --card ~/veilcore-v2/keys/committee-key-hunter.json --card ~/veilcore-v2/keys/committee-key-mako.json --card ~/veilcore-v2/keys/committee-key-spare.json --dry-run --out ~/veilcore-v2/mainnet-dry-main.json
+       npm run committee -- mainnet install --v2-record ~/veilcore-v2/mainnet-record.json --contract veilcore-claims --temp-key-file ~/veilcore-v2/mainnet-temp-key.age --card ~/veilcore-v2/keys/committee-key-hunter.json --card ~/veilcore-v2/keys/committee-key-mako.json --card ~/veilcore-v2/keys/committee-key-spare.json --dry-run --out ~/veilcore-v2/mainnet-dry-claims.json
        ```
 
        `show` must say 1 key, counter **24** for the main contract and **5** for the claims
        contract. Each dry run shows the one key now and the three keys afterwards, the third
        ending `(spare, in two parts: spare-part-hunter (...) + spare-part-mako (...))`, and a
-       check code. Hunter sends both dry-run files to Mako (they are public: no key in them).
+       check code. Hunter sends both dry-run files to Mako (they are public: no key in them),
+       who saves them in his `~/veilcore-v2`.
 
-       **Each founder then confirms four times**, on his own computer, from the folder that
-       holds his cards: each of the two dry runs, once with his own key and once with his part.
-       Hunter:
+       **Each founder then confirms four times**, on his own computer: each of the two dry
+       runs, once with his own key and once with his part. Hunter:
 
        ```sh
-       cd ~/Desktop/veilcore
-       node scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card committee-key-hunter.json
-       node scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card committee-key-spare-part-hunter.json
-       node scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card committee-key-hunter.json
-       node scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card committee-key-spare-part-hunter.json
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card ~/veilcore-v2/keys/committee-key-hunter.json --out ~/veilcore-v2/confirm-main-hunter.json
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --out ~/veilcore-v2/confirm-main-part-hunter.json
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card ~/veilcore-v2/keys/committee-key-hunter.json --out ~/veilcore-v2/confirm-claims-hunter.json
+       node ~/Desktop/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card ~/veilcore-v2/keys/committee-key-spare-part-hunter.json --out ~/veilcore-v2/confirm-claims-part-hunter.json
        ```
 
-       (Mako: his copies of the two dry-run files, and his two cards.) Each time, the screen
-       must name the contract as `VeilCore's main contract, version 2 on MAINNET (the pinned
-       address)` or `VeilCore's claims contract, version 2 on MAINNET (the pinned address)`.
-       **Compare the two check codes out loud**, then type `CONFIRM` and the key, or the part,
-       from paper. If any of them says `That key is NOT the one on ...'s card`, **stop: do not
-       hand over**; that founder makes that key or part again and you start again from 3. Each
-       run writes a `confirmation-....json` file (no secret). Mako sends his four to Hunter.
-       The spare is not put together for any of this.
+       Mako:
 
-       Then, within 24 hours of the dry runs, Hunter sends the main contract's handover, with
-       its four confirmations (the two founders' and the two parts', for the main dry run):
+       ```sh
+       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card ~/veilcore-v2/keys/committee-key-mako.json --out ~/veilcore-v2/confirm-main-mako.json
+       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-main.json --card ~/veilcore-v2/keys/committee-key-spare-part-mako.json --out ~/veilcore-v2/confirm-main-part-mako.json
+       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card ~/veilcore-v2/keys/committee-key-mako.json --out ~/veilcore-v2/confirm-claims-mako.json
+       node ~/veilcore/scripts/committee/cli.mjs confirm --record ~/veilcore-v2/mainnet-dry-claims.json --card ~/veilcore-v2/keys/committee-key-spare-part-mako.json --out ~/veilcore-v2/confirm-claims-part-mako.json
+       ```
+
+       Each time, the screen must name the contract as `VeilCore's main contract, version 2 on
+       MAINNET (the pinned address)` or `VeilCore's claims contract, version 2 on MAINNET (the
+       pinned address)`. **Compare the two check codes out loud**, then type `CONFIRM` and the
+       key, or the part, from paper. If any of them says `That key is NOT the one on ...'s
+       card`, **stop: do not hand over**; that founder makes that key or part again and you
+       start again from 3. Each run writes its confirmation file (no secret). Mako sends his
+       four to Hunter, who saves them in `~/veilcore-v2`. The spare is not put together for any
+       of this.
+
+       Then, within 24 hours of the dry runs, Hunter sends the main contract's handover with
+       its four confirmations:
 
        ```sh
        cd ~/Desktop/veilcore/bboard-cli
-       npm run committee -- mainnet install --v2-record ~/veilcore-v2/mainnet-record.json --temp-key-file ~/veilcore-v2/mainnet-temp-key.age --card ../committee-key-hunter.json --card ../committee-key-mako.json --card ../committee-key-spare.json --send-on-mainnet --dry-run-record ~/veilcore-v2/mainnet-dry-main.json --confirm <hunter's> --confirm <mako's> --confirm <hunter's part's> --confirm <mako's part's> --out ~/veilcore-v2/mainnet-handover-main.json
+       npm run committee -- mainnet install --v2-record ~/veilcore-v2/mainnet-record.json --temp-key-file ~/veilcore-v2/mainnet-temp-key.age --card ~/veilcore-v2/keys/committee-key-hunter.json --card ~/veilcore-v2/keys/committee-key-mako.json --card ~/veilcore-v2/keys/committee-key-spare.json --send-on-mainnet --dry-run-record ~/veilcore-v2/mainnet-dry-main.json --confirm ~/veilcore-v2/confirm-main-hunter.json --confirm ~/veilcore-v2/confirm-main-mako.json --confirm ~/veilcore-v2/confirm-main-part-hunter.json --confirm ~/veilcore-v2/confirm-main-part-mako.json --out ~/veilcore-v2/mainnet-handover-main.json
        ```
 
-       Type `INSTALL ON MAINNET`. Then the same for the claims contract, with
-       `--contract veilcore-claims`, `mainnet-dry-claims.json`, its own four confirmations, and
-       `--out ~/veilcore-v2/mainnet-handover-claims.json`. With a confirmation missing it says
+       Type `INSTALL ON MAINNET`. Then the claims contract's:
+
+       ```sh
+       npm run committee -- mainnet install --v2-record ~/veilcore-v2/mainnet-record.json --contract veilcore-claims --temp-key-file ~/veilcore-v2/mainnet-temp-key.age --card ~/veilcore-v2/keys/committee-key-hunter.json --card ~/veilcore-v2/keys/committee-key-mako.json --card ~/veilcore-v2/keys/committee-key-spare.json --send-on-mainnet --dry-run-record ~/veilcore-v2/mainnet-dry-claims.json --confirm ~/veilcore-v2/confirm-claims-hunter.json --confirm ~/veilcore-v2/confirm-claims-mako.json --confirm ~/veilcore-v2/confirm-claims-part-hunter.json --confirm ~/veilcore-v2/confirm-claims-part-mako.json --out ~/veilcore-v2/mainnet-handover-claims.json
+       ```
+
+       Type `INSTALL ON MAINNET`. With a confirmation missing it says
        `No valid confirmation from ...` and sends nothing.
     5. Check. `show` must say **3 key(s); 2 signature(s) needed**, counter **25** (main) and
        **6** (claims), and name the three keys hunter, mako and spare:
 
        ```sh
-       npm run committee -- mainnet show --v2-record ~/veilcore-v2/mainnet-record.json --card ../committee-key-hunter.json --card ../committee-key-mako.json --card ../committee-key-spare.json
-       npm run committee -- mainnet show --v2-record ~/veilcore-v2/mainnet-record.json --contract veilcore-claims --card ../committee-key-hunter.json --card ../committee-key-mako.json --card ../committee-key-spare.json
+       npm run committee -- mainnet show --v2-record ~/veilcore-v2/mainnet-record.json --card ~/veilcore-v2/keys/committee-key-hunter.json --card ~/veilcore-v2/keys/committee-key-mako.json --card ~/veilcore-v2/keys/committee-key-spare.json
+       npm run committee -- mainnet show --v2-record ~/veilcore-v2/mainnet-record.json --contract veilcore-claims --card ~/veilcore-v2/keys/committee-key-hunter.json --card ~/veilcore-v2/keys/committee-key-mako.json --card ~/veilcore-v2/keys/committee-key-spare.json
        cd ~/Desktop/veilcore
        npm run verify:deployment -- --network mainnet --v2-record ~/veilcore-v2/mainnet-record.json --receipt ~/veilcore-v2/mainnet-handover-main.json --receipt ~/veilcore-v2/mainnet-handover-claims.json
        ```

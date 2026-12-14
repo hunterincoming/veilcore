@@ -23,7 +23,7 @@ three keys are in place") and *Where control goes* (item 2) replaces "a committe
 yet, and this policy now says so. This change is in force only once both dates below are
 filled in; until then the earlier text stands and the handover does not happen.
 
-Approved: Hunter Roberts, ____________ ; Mako Steiner, ____________
+Approved: Hunter Roberts, ____ (date); Mako Steiner, ____ (date), given by ____ (his approving review on this pull request, or a dated message)
 
 The VeilCore contract on Midnight mainnet keeps a maintenance authority. This page says
 what that authority can do, why it is kept, who holds it, how it is used, and how
@@ -110,10 +110,12 @@ What this is, plainly:
   founder said his key was lost when it was not, and the other founder believed him and read
   out his part, the first would hold two keys. That takes the other founder's cooperation on an
   announced day and the change shows on chain, but it is why this policy says "any change needs
-  both founders" and nothing stronger.
+  both founders" and nothing stronger. The spare is put together for a lost or destroyed key
+  only, never for a key that is exposed but still in its founder's hands.
 - **If a founder cannot be reached, nothing can be changed until he can.** If a founder is gone
   for good and his papers do not reach the other, the contract can no longer be maintained.
-  Records stay readable.
+  Records stay readable. If they do, the surviving founder holds every key and can act alone,
+  and says so publicly at once.
 
 The Midnight ledger supports several keys with a threshold
 (`ContractMaintenanceAuthority(committee, threshold)`). midnight-js does not, so VeilCore's own
@@ -191,8 +193,9 @@ new pins before the window ends.
   installs a new spare in two new parts, because the old one has then been held whole by one
   person. The old parts are destroyed once the change shows on chain.
 - **One founder's key exposed** (seen by someone else, photographed, typed somewhere it should
-  not be): the same, as an urgent security fix, announced as soon as it is safe and no later
-  than 72 hours after. One key alone can change nothing.
+  not be): both founders sign its replacement with their own keys, as an urgent security fix,
+  announced as soon as it is safe and no later than 72 hours after. The spare is not put
+  together. One key alone can change nothing.
 - **One part of the spare lost or exposed:** the spare cannot be used, or is no longer safe to
   use. Both founders sign its replacement with their own keys, with the 14-day notice. Until
   then a lost key could not be replaced.

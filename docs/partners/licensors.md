@@ -27,8 +27,9 @@ The clause template below says so too (clause (f)).
 The VeilCore contract on Midnight mainnet has a **maintenance authority**: one key, held by
 VeilCore's founders on paper (two copies, either one enough). Whoever holds it can change the
 contract's rules, including removing a claim on a record or inserting a licence that nobody
-issued. Every change is visible on chain and raises a public counter. A 2-of-3 committee, with
-one key held independently of the founders, is planned and not done. The full disclosure, and
+issued. Every change is visible on chain and raises a public counter. Three keys with two needed, one
+with each founder and a spare split between them, are planned and not done; no key is held
+independently of the founders yet. The full disclosure, and
 how to check the counter, is in [lenders.md](lenders.md#who-can-change-the-contract-today) and
 [maintenance-policy.md](../maintenance-policy.md).
 
