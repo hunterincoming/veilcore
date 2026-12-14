@@ -199,8 +199,9 @@ new pins before the window ends.
 - **One part of the spare lost or exposed:** the spare cannot be used, or is no longer safe to
   use. Both founders sign its replacement with their own keys, with the 14-day notice. Until
   then a lost key could not be replaced.
-- **A founder's own key and his part both lost, or one founder gone for good:** the contract
-  can no longer be maintained. Records stay readable, and a new contract version is deployed.
+- **A founder's own key and his part both lost, or one founder gone for good and his papers
+  not reaching the other:** the contract can no longer be maintained. Records stay readable,
+  and a new contract version is deployed.
 - **Every use of the spare is published** like any other use, saying plainly that the spare was
   put together once and replaced.
 
