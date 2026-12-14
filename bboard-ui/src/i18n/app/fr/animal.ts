@@ -103,7 +103,7 @@ export const animal = {
   'app.animal.v.app.log.keyStamped':
     'Clé horodatée. La clé de votre animal est datée elle aussi, pour que vous puissiez prouver plus tard que vous détenez son enregistrement.{bound} Rien sur l’animal n’a été envoyé.',
   'app.animal.v.app.log.onlyFingerprint':
-    'Facultatif, nécessaire seulement pour prouver que vous détenez cet enregistrement ou pour le concéder sous licence. Seul un code de sa clé est envoyé, rien sur l’animal. Gratuit.',
+    'Nous datons aussi la clé de votre animal, pour que vous puissiez prouver plus tard que vous détenez son enregistrement. Seul un code tiré de la clé est envoyé. La date de l’enregistrement n’en dépend pas.',
   'app.animal.v.app.log.keepOpen':
     'Inutile d’attendre ici. Cela prend environ une minute et se réessaie tout seul tant que VeilCore est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre animal propose à nouveau l’horodatage de la clé.',
   'app.animal.v.app.chain.stampMayHaveGoneOut':

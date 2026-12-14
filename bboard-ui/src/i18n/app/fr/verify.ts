@@ -285,17 +285,22 @@ export const verify = {
     'Toujours affichés : l’identifiant de l’enregistrement, son code de preuve ({fp}), la date à laquelle le registre l’a conservé pour la première fois, et ce que cette page a pu vérifier sur son lot et sur les attestations signées montrées (un accusé de réception ou un rapport de laboratoire seulement si vous choisissez de le montrer). Le nom, seulement quand le lien le porte (les vôtres ne le portent que si vous l’activez) ou que vous choisissez de le montrer.',
   'app.verify.ex.title': 'Exemple : un enregistrement inventé.',
   'app.verify.ex.intro':
-    'Ceci montre à quoi ressemble la page de vérification d’un enregistrement, avec une note sous chaque ligne. Rien n’y a été consulté ni vérifié.',
-  'app.verify.ex.status': 'Exemple · dans un lot scellé · ancrage signalé',
+    'Voici ce qu’affiche une page de vérification quand tout est validé. Ici, rien n’a été consulté ni vérifié.',
+  'app.verify.ex.status': 'Exemple',
   'app.verify.ex.name': 'Harbour Pippin (exemple)',
+  'app.verify.ex.plain1': 'C’est bien l’enregistrement pour lequel ce lien a été créé.',
+  'app.verify.ex.plain2':
+    'Sa date est inscrite sur Midnight, une blockchain publique, et votre navigateur l’y a vérifiée.',
+  'app.verify.ex.plain3':
+    'Une clé qui se présente comme « Example Lab » a signé un rapport ADN à son sujet, et votre navigateur a vérifié la signature. À vous de juger si cette clé appartient à un laboratoire de confiance.',
+  'app.verify.ex.plain4': 'Le détenteur a joint ce rapport ADN à l’enregistrement.',
   'app.verify.ex.fact1':
     'Ce lien a été créé pour le code de preuve 3f9a0c41e2b7…, et le registre signale le même code de preuve pour cet enregistrement.',
   'app.verify.ex.note1':
     'Le code de preuve est dans le lien lui-même : on ne peut donc pas tromper la page pour lui faire afficher les vérifications d’un autre enregistrement.',
   'app.verify.ex.fact2':
     'Vérifié dans ce navigateur : ce code de preuve est dans le lot 41, et son chemin mène à la racine du lot.',
-  'app.verify.ex.note2':
-    'Sur un vrai enregistrement, cette ligne porte une coche : votre propre navigateur vérifie que l’enregistrement est dans le lot.',
+  'app.verify.ex.note2': 'Votre propre navigateur vérifie que l’enregistrement est dans le lot.',
   'app.verify.ex.fact3':
     'Vérifié sur Midnight : cette racine de lot a été écrite par la transaction 9c41e0…b27d dans le bloc 2973563 le 2026-10-11 14:03 UTC.{test}',
   'app.verify.ex.note3':

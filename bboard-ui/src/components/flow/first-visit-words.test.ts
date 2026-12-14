@@ -1,0 +1,52 @@
+// What a first-time grower reads right after sealing (site audit, 14 Dec 2026), in all five
+// languages:
+//   - the heading is the good news alone ("Sealed."), not mixed with a side process;
+//   - the line under it never calls proving you hold the record "optional": it says, in plain
+//     words, what the key's date stamp is for, and that the record's own date doesn't need it;
+//   - the backup is called a backup, and the footer link back to Home doesn't say "saved".
+// SPDX-License-Identifier: Apache-2.0
+import { describe, expect, it } from 'vitest';
+import { appEn } from '../../i18n/app/en';
+import { appDe } from '../../i18n/app/de';
+import { appEs } from '../../i18n/app/es';
+import { appFr } from '../../i18n/app/fr';
+import { appJa } from '../../i18n/app/ja';
+import { en } from '../../i18n/en';
+import { de } from '../../i18n/de';
+import { es } from '../../i18n/es';
+import { fr } from '../../i18n/fr';
+import { ja } from '../../i18n/ja';
+
+const APP = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as Record<string, Record<string, string>>;
+const SITE = { en, de, es, fr, ja } as unknown as Record<string, Record<string, string>>;
+const OPTIONAL = /optional|freiwillig|opcional|facultati|任意/i;
+const SEALED_LINES = [
+  'app.log.onlyFingerprint',
+  'app.animal.v.app.log.onlyFingerprint',
+  'app.strain.v.app.log.onlyFingerprint',
+];
+
+describe('the sealed screen, first time', () => {
+  it('heads with the good news alone', () => {
+    for (const [lang, d] of Object.entries(APP)) {
+      expect(d['app.log.sealedTitle'], lang).toBeTruthy();
+      expect(d['app.log.sealedTitle'].length, lang).toBeLessThanOrEqual(24);
+      expect(d['app.log.sealedTitle'], lang).not.toMatch(OPTIONAL);
+    }
+  });
+
+  it('says what the key date is for, never that it is optional', () => {
+    for (const [lang, d] of Object.entries(APP))
+      for (const key of SEALED_LINES) {
+        expect(d[key], `${lang} ${key}`).toBeTruthy();
+        expect(d[key], `${lang} ${key}`).not.toMatch(OPTIONAL);
+      }
+    // The true caveat stays: the record's own date doesn't wait for the key.
+    for (const key of SEALED_LINES)
+      expect(appEn[key as keyof typeof appEn]).toContain('The record’s date doesn’t need it.');
+  });
+
+  it('calls the way home "Your records", not "progress saved"', () => {
+    for (const [lang, d] of Object.entries(SITE)) expect(d['app.frame.home'], lang).not.toMatch(/\(|（/);
+  });
+});

@@ -132,13 +132,12 @@ export const log = {
   'app.log.keyStamped':
     'Clé horodatée. La clé de votre plante est datée elle aussi, pour que vous puissiez prouver plus tard que vous la détenez.{bound} Rien sur la plante n’a été envoyé.',
   'app.log.keyBound': ' L’enregistrement scellé désigne cette clé, donc personne ne peut la remplacer par une autre.',
-  'app.log.stampFailedTitle': 'Enregistrement scellé. Horodatage facultatif de la clé : pas encore',
-  'app.log.stampingTitle': 'Enregistrement scellé. Horodatage facultatif de la clé en cours…',
+  'app.log.sealedTitle': 'Enregistrement scellé.',
   'app.log.onlyFingerprint':
-    'Facultatif, nécessaire seulement pour prouver que vous détenez cet enregistrement ou pour le concéder sous licence. Seul un code de sa clé est envoyé, rien sur la plante. Gratuit.',
-  'app.log.stampingAria': 'Horodatage de la clé en cours',
+    'Nous datons aussi la clé de votre plante, pour que vous puissiez prouver plus tard que vous détenez cet enregistrement. Seul un code tiré de la clé est envoyé. La date de l’enregistrement n’en dépend pas.',
+  'app.log.stampingAria': 'Datation de la clé en cours',
   'app.log.stampLater': 'Continuer sans attendre',
-  'app.log.stampNotYet': 'L’horodatage de la clé n’est pas encore passé. Il se réessaie tout seul.',
+  'app.log.stampNotYet': 'Votre clé n’est pas encore datée. L’essai se refait tout seul.',
   'app.log.keepOpen':
     'Inutile d’attendre ici. Cela prend environ une minute et se réessaie tout seul tant que VeilCore est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre plante propose à nouveau l’horodatage de la clé.',
 } satisfies Partial<AppTranslation>;

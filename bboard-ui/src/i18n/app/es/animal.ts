@@ -99,7 +99,7 @@ export const animal = {
   'app.animal.v.app.log.keyStamped':
     'Clave con sello de fecha. La clave de su animal también queda fechada, para que más adelante pueda demostrar que tiene su registro.{bound} No salió nada sobre el animal.',
   'app.animal.v.app.log.onlyFingerprint':
-    'Opcional, solo hace falta para probar que tiene este registro o para licenciarlo. Solo sale un código de su clave, nada sobre el animal. Gratis.',
+    'También estamos fechando la clave de su animal, para que más adelante pueda probar que tiene su registro. Solo sale un código hecho con la clave. La fecha del registro no depende de esto.',
   'app.animal.v.app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su animal vuelve a ofrecer el sello de fecha de la clave.',
   'app.animal.v.app.chain.stampMayHaveGoneOut':

@@ -288,17 +288,22 @@ export const verify = {
     'Immer angezeigt: die Datensatz-ID, sein Prüfcode ({fp}), wann das Register ihn zuerst gespeichert hat, und was diese Seite über seinen Stapel und gezeigte signierte Bestätigungen (eine Empfangsbestätigung oder ein Bericht eines Labors nur, wenn Sie sie zeigen) prüfen konnte. Der Name nur, wenn der Link ihn trägt (Ihre Links tun das nur, wenn Sie es einschalten) oder Sie ihn zeigen möchten.',
   'app.verify.ex.title': 'Beispiel: ein erfundener Datensatz.',
   'app.verify.ex.intro':
-    'Das zeigt, wie die Prüfseite eines Datensatzes aussieht, mit einer Anmerkung unter jeder Zeile. Hier wurde nichts nachgeschlagen oder geprüft.',
-  'app.verify.ex.status': 'Beispiel · in einem versiegelten Stapel · Verankerung gemeldet',
+    'So sieht eine Prüfseite aus, wenn alle Prüfungen bestanden sind. Hier wurde nichts nachgeschlagen oder geprüft.',
+  'app.verify.ex.status': 'Beispiel',
   'app.verify.ex.name': 'Harbour Pippin (Beispiel)',
+  'app.verify.ex.plain1': 'Es ist der Datensatz, für den dieser Link erstellt wurde.',
+  'app.verify.ex.plain2':
+    'Sein Datum steht auf Midnight, einer öffentlichen Blockchain, und Ihr Browser hat es dort geprüft.',
+  'app.verify.ex.plain3':
+    'Ein Schlüssel, der sich „Example Lab“ nennt, hat einen DNA-Bericht dazu signiert, und Ihr Browser hat die Signatur geprüft. Ob dieser Schlüssel zu einem Labor gehört, dem Sie vertrauen, entscheiden Sie.',
+  'app.verify.ex.plain4': 'Der Inhaber hat diesen DNA-Bericht zu diesem Datensatz gespeichert.',
   'app.verify.ex.fact1':
     'Dieser Link wurde für den Prüfcode 3f9a0c41e2b7… erstellt, und das Register meldet denselben Prüfcode für diesen Datensatz.',
   'app.verify.ex.note1':
     'Der Prüfcode steht im Link selbst, daher lässt sich die Seite nicht dazu bringen, die Prüfungen eines anderen Datensatzes anzuzeigen.',
   'app.verify.ex.fact2':
     'In diesem Browser geprüft: Dieser Prüfcode ist in Stapel 41, und sein Pfad führt zur Stapelwurzel.',
-  'app.verify.ex.note2':
-    'Bei einem echten Datensatz hat diese Zeile einen Haken: Ihr eigener Browser prüft, dass der Datensatz im Stapel ist.',
+  'app.verify.ex.note2': 'Ihr eigener Browser prüft, dass der Datensatz im Stapel ist.',
   'app.verify.ex.fact3':
     'Auf Midnight geprüft: Diese Stapelwurzel wurde durch die Transaktion 9c41e0…b27d in Block 2973563 am 2026-10-11 14:03 UTC geschrieben.{test}',
   'app.verify.ex.note3':

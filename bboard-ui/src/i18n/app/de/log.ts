@@ -132,13 +132,12 @@ export const log = {
   'app.log.keyStamped':
     'Schlüssel mit Datumsstempel versehen. Auch der Schlüssel Ihrer Pflanze ist datiert, damit Sie später nachweisen können, dass Sie ihn halten.{bound} Über die Pflanze wurde nichts gesendet.',
   'app.log.keyBound': ' Der versiegelte Datensatz nennt diesen Schlüssel, also kann niemand einen anderen einsetzen.',
-  'app.log.stampFailedTitle': 'Versiegelt. Freiwilliger Datumsstempel des Schlüssels: noch nicht',
-  'app.log.stampingTitle': 'Versiegelt. Der freiwillige Datumsstempel des Schlüssels wird gesetzt…',
+  'app.log.sealedTitle': 'Versiegelt.',
   'app.log.onlyFingerprint':
-    'Freiwillig, nur nötig, um zu beweisen, dass Sie diesen Datensatz halten, oder um ihn zu lizenzieren. Gesendet wird nur ein Code des Schlüssels, nichts über die Pflanze. Kostenlos.',
-  'app.log.stampingAria': 'Datumsstempel des Schlüssels wird gesetzt',
+    'Wir datieren auch den Schlüssel Ihrer Pflanze, damit Sie später beweisen können, dass Sie diesen Datensatz haben. Gesendet wird nur ein Code aus dem Schlüssel. Das Datum des Datensatzes hängt nicht davon ab.',
+  'app.log.stampingAria': 'Schlüssel wird datiert',
   'app.log.stampLater': 'Weiter, ohne zu warten',
-  'app.log.stampNotYet': 'Der Datumsstempel des Schlüssels ging noch nicht durch. Er wird von selbst weiter versucht.',
+  'app.log.stampNotYet': 'Ihr Schlüssel ist noch nicht datiert. Es wird von selbst weiter versucht.',
   'app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihrer Pflanze bietet den Datumsstempel des Schlüssels wieder an.',
 } satisfies Partial<AppTranslation>;

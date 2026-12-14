@@ -9,12 +9,12 @@ export const account = {
   'app.account.deviceLock.hintComputer':
     'Le mot de passe, le code PIN, le visage ou le doigt avec lequel vous déverrouillez votre ordinateur.',
 
-  'app.account.sheet.title': 'Gardez vos enregistrements en sécurité',
-  'app.account.sheet.lead': 'Pour pouvoir les récupérer, même si vous perdez cet appareil.',
+  'app.account.sheet.title': 'Enregistrez votre sauvegarde',
+  'app.account.sheet.lead': 'Pour récupérer vos enregistrements, même si vous perdez cet appareil.',
   'app.account.sheet.how':
     'Vos enregistrements sont sauvegardés chez VeilCore, verrouillés pour que vous seul puissiez les ouvrir : VeilCore n’a pas la clé. Vos autres téléphones et ordinateurs sur le même compte Apple ou Google les ouvrent aussi. Les enregistrements que vous gardez sur cet appareil seulement n’en font pas partie.',
   'app.account.sheet.usePhone':
-    'Cet ordinateur ne peut pas déverrouiller une clé d’accès lui-même. Votre navigateur proposera « Utiliser un téléphone » : scannez le code avec votre téléphone.',
+    'Cet appareil ne peut pas déverrouiller une clé d’accès lui-même. Votre navigateur proposera « Utiliser un téléphone » : scannez le code avec votre téléphone.',
   'app.account.sheet.twice':
     'Votre appareil demande deux fois : une fois pour créer la clé d’accès, une fois pour vérifier qu’elle ouvre vos enregistrements.',
   'app.account.sheet.otherWays': 'Autres moyens',
@@ -31,8 +31,8 @@ export const account = {
   'app.account.saved.download': 'Télécharger une copie',
   'app.account.saved.done': 'Terminé',
 
-  'app.account.line.none': '<b>Pas encore sauvegardé dans votre compte.</b>',
-  'app.account.line.fix': 'Corriger',
+  'app.account.line.none': '<b>Pas encore de sauvegarde.</b>',
+  'app.account.line.fix': 'Enregistrer ma sauvegarde',
   'app.account.line.older':
     '<b>Déverrouillez une fois vos enregistrements sauvegardés pour continuer à sauvegarder.</b>',
   'app.account.line.locked':
@@ -46,7 +46,7 @@ export const account = {
   'app.account.line.serverOlder':
     '<b>Quelque chose ne va pas sur le serveur de VeilCore.</b> Vos enregistrements sur cet appareil vont bien, et rien n’a été modifié. Téléchargez une copie par sécurité.',
   'app.account.line.failing':
-    '<b>La sauvegarde dans votre compte n’a pas marché.</b> {why} Elle sera réessayée toute seule.',
+    '<b>La sauvegarde n’a pas pu être enregistrée.</b> {why} Elle sera réessayée toute seule.',
   'app.account.line.tryNow': 'Réessayer maintenant',
   'app.account.line.bound':
     '<b>Seul cet appareil peut ouvrir vos enregistrements sauvegardés.</b> Créez une fiche de secours pour les récupérer si vous le perdez.',

@@ -152,7 +152,7 @@ export const en = {
   'app.frame.section.send': 'Send & receive',
   'app.frame.section.license': 'License & royalties',
   'app.frame.section.prove': 'Prove & check',
-  'app.frame.home': 'Your records (progress saved)',
+  'app.frame.home': 'Your records',
   'title.founders': 'About',
   // Mako's site draft of 21 November 2026 (components/site/HowItWorks.tsx, Founders.tsx and the
   // home page): the strings it needed that the site had no words for.

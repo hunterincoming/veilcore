@@ -1262,14 +1262,11 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
   return (
     <Stack spacing={2.5}>
       <Box>
-        <ScreenHeading step={step}>
-          {/* No signal: sealed, and nothing is being fetched now (docs/offline.md). */}
-          {problem
-            ? t('app.log.stampFailedTitle')
-            : stamp.offline && !stamp.busy
-              ? t('app.log.sealed')
-              : t('app.log.stampingTitle')}
-        </ScreenHeading>
+        {/* Just "Sealed.": the good news on its own (site audit, 14 Dec 2026). The key's date stamp
+            is said in plain words under it, never as "optional" in the heading. What it is: the
+            record's key, written on Midnight, so its holder can later answer "Prove it" and license
+            the record (docs/identity-in-record.md). The record's own date never waits for it. */}
+        <ScreenHeading step={step}>{t('app.log.sealedTitle')}</ScreenHeading>
         <Typography variant="body1" color="text.secondary">
           {t('app.log.onlyFingerprint')}
         </Typography>

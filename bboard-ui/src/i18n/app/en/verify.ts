@@ -277,17 +277,21 @@ export const verify = {
   // components/verify/VerifyExample.tsx: a made-up record, line by line.
   'app.verify.ex.title': 'Example: a made-up record.',
   'app.verify.ex.intro':
-    "This shows what a record's check page looks like, with a note under each line. Nothing on it was looked up or checked.",
-  'app.verify.ex.status': 'Example · in a sealed batch · anchor reported',
+    'This is what a check page shows when every check passes. Nothing here was looked up or checked.',
+  'app.verify.ex.status': 'Example',
   'app.verify.ex.name': 'Harbour Pippin (example)',
+  'app.verify.ex.plain1': 'It’s the record this link was made for.',
+  'app.verify.ex.plain2': 'Its date is on Midnight, a public blockchain, and your browser checked it there.',
+  'app.verify.ex.plain3':
+    'A key calling itself “Example Lab” signed a DNA report for it, and your browser checked the signature. Whether that key is a lab you trust is your call.',
+  'app.verify.ex.plain4': 'The holder saved that DNA report to this record.',
   'app.verify.ex.fact1':
     'This link was made for proof code 3f9a0c41e2b7…, and the registry reports the same proof code for this record.',
   'app.verify.ex.note1':
     "The proof code is in the link itself, so the page can't be fooled into showing another record's checks.",
   'app.verify.ex.fact2':
     'Checked in this browser: this proof code is in batch 41, and its path folds to the batch root.',
-  'app.verify.ex.note2':
-    'On a real record this line has a tick: your own browser checks that the record is in the batch.',
+  'app.verify.ex.note2': 'Your own browser checks that the record is in the batch.',
   'app.verify.ex.fact3':
     'Checked on Midnight: this batch root was written by transaction 9c41e0…b27d in block 2973563 at 2026-10-11 14:03 UTC.{test}',
   'app.verify.ex.note3':

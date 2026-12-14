@@ -19,7 +19,7 @@ import { de } from '../../i18n/de';
 import { es } from '../../i18n/es';
 import { fr } from '../../i18n/fr';
 import { ja } from '../../i18n/ja';
-import { QUIET, accountLine, deviceLockHintFor, unlockWordFor } from './KeepSafe';
+import { QUIET, accountLine, deviceLockHintFor, isFresh, unlockWordFor } from './KeepSafe';
 import { makeTranslator } from '../../i18n/translate';
 import type { AccountState } from '../../veilcore/account-copy';
 
@@ -127,6 +127,39 @@ describe('the recovery sheet', () => {
     const facts = { unbacked: false, deviceOnly: 0 };
     expect(accountLine(saved({}), facts, tr, acts)).toBeUndefined();
     expect(accountLine(saved({ sheetReminder: true }), facts, tr, acts)?.mark).toBe('sheet-reminder');
+  });
+});
+
+describe('the backup line on Home (site audit, 14 Dec 2026)', () => {
+  const acts = {
+    fix: () => undefined,
+    file: () => undefined,
+    settings: () => undefined,
+    retry: () => undefined,
+    gone: () => undefined,
+    ok: () => undefined,
+    keep: () => undefined,
+    sheet: () => undefined,
+    later: () => undefined,
+    reverify: () => undefined,
+  };
+  it('names the backup, never an account, in every language', () => {
+    for (const [lang, d] of Object.entries(APP)) {
+      const line = `${d['app.account.line.none']} ${d['app.account.line.fix']} ${d['app.account.line.failing']}`;
+      expect(line, lang).not.toMatch(/account|Konto|cuenta|compte|アカウント/i);
+    }
+  });
+  it('is calm in the first day after a seal, and a warning after that', () => {
+    const tr = makeTranslator('en', appEn);
+    const none: AccountState = { kind: 'none' };
+    const fresh = accountLine(none, { unbacked: true, deviceOnly: 0, fresh: true }, tr, acts);
+    expect(fresh?.mark).toBe('none');
+    expect(fresh?.severity).toBe('info');
+    expect(accountLine(none, { unbacked: true, deviceOnly: 0 }, tr, acts)?.severity).toBe('warning');
+    const now = Date.UTC(2026, 11, 14, 12);
+    expect(isFresh(now - 60_000, now)).toBe(true);
+    expect(isFresh(now - 25 * 3600_000, now)).toBe(false);
+    expect(isFresh(undefined, now)).toBe(false);
   });
 });
 

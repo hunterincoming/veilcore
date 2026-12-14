@@ -12,12 +12,12 @@ export const account = {
   'app.account.deviceLock.hintComputer': 'The password, PIN, face or finger you unlock your computer with.',
 
   // The sheet after the first record is saved.
-  'app.account.sheet.title': 'Keep your records safe',
-  'app.account.sheet.lead': 'So you can get them back, even if you lose this device.',
+  'app.account.sheet.title': 'Save your backup',
+  'app.account.sheet.lead': 'So you can get your records back if you lose this device.',
   'app.account.sheet.how':
     'Your records are saved with VeilCore, locked so only you can open them: VeilCore doesn’t have the key. Your other phones and computers on the same Apple or Google account open them too. Records you keep on this device only aren’t included.',
   'app.account.sheet.usePhone':
-    'This computer can’t unlock a passkey by itself. Your browser will offer “Use a phone”: scan the code with your phone.',
+    'This device can’t unlock a passkey by itself. Your browser will offer “Use a phone”: scan the code with your phone.',
   'app.account.sheet.twice': 'Your device asks twice: once to make the passkey, once to check it opens your records.',
   'app.account.sheet.otherWays': 'Other ways',
   'app.account.sheet.file': 'Keep a file myself',
@@ -32,8 +32,8 @@ export const account = {
   'app.account.saved.done': 'Done',
 
   // The one line on Home, shown only when something is wrong.
-  'app.account.line.none': '<b>Not saved to your account yet.</b>',
-  'app.account.line.fix': 'Fix it',
+  'app.account.line.none': '<b>Backup not saved yet.</b>',
+  'app.account.line.fix': 'Save my backup',
   'app.account.line.older': '<b>Unlock your saved records once to keep saving.</b>',
   'app.account.line.locked': '<b>Saving is paused on this device.</b> Open your records once to carry on.',
   'app.account.line.continue': 'Continue',
@@ -43,7 +43,7 @@ export const account = {
     '<b>A way to open your saved records is missing or changed on VeilCore’s server.</b> Set it up again.',
   'app.account.line.serverOlder':
     '<b>Something looks wrong on VeilCore’s server.</b> Your records on this device are fine, and nothing was changed. Download a copy to be safe.',
-  'app.account.line.failing': '<b>Couldn’t save to your account.</b> {why} It tries again by itself.',
+  'app.account.line.failing': '<b>Couldn’t save your backup.</b> {why} It tries again by itself.',
   'app.account.line.tryNow': 'Try now',
   'app.account.line.bound':
     '<b>Only this device can open your saved records.</b> Make a recovery sheet so you can get them back if you lose it.',
