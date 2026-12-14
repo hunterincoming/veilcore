@@ -53,7 +53,7 @@
 // says that another officer's records are in it only once restored here from their backup.
 // SPDX-License-Identifier: Apache-2.0
 
-import { latestVersionOf } from './latest-version';
+import { latestVersionOf, replacedHere } from './latest-version';
 import type { StrainRecord } from './records';
 import type { AnchorCheck } from './chain/anchor-check';
 import { dateRule } from './date-rule';
@@ -228,6 +228,12 @@ export type PackSelection = {
   readonly sources: readonly StrainRecord[];
   /** Named by a batch, but not held here: listed by the name sealed in the batch. */
   readonly missingSources: readonly { readonly id: string; readonly name: string }[];
+  /**
+   * A grow batch a lot names, or a source a batch names, held here only in a version a correction
+   * replaced, the correction not in this browser (latest-version.ts): left out, never printed as
+   * if it stood, and listed on screen, by the name sealed with the link.
+   */
+  readonly replaced: readonly { readonly id: string; readonly name: string }[];
   /** Grow batches dated in the period, and those a lot in the period is about (outside: true). */
   readonly batches: readonly { readonly record: StrainRecord; readonly outside: boolean }[];
   readonly lots: readonly StrainRecord[];
@@ -264,8 +270,18 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
   // A corrected record's later version stands in for it (corrections.ts): the original is left out,
   // and every link is followed to its latest correction held here (latest-version.ts), so a lot
   // still reaches its corrected batch, and a report about a lot's earlier version still counts.
+  // A record whose newest correction isn't held is left out (latestVersionOf gives undefined), and
+  // listed as replaced, so no version the holder replaced is printed as if it stood.
   const live = records.filter((r) => !r.supersededBy);
   const latest = latestVersionOf(records);
+  const isReplaced = replacedHere(records);
+  const replaced = new Map<string, string>();
+  const nameIn = (r: StrainRecord, id: string) => r.document?.about.find((a) => a.recordId === id)?.name || id;
+  // What kind of record a link names, from any version of it held here: a correction never
+  // changes a record's kind, so a version a correction replaced still says it, even when the
+  // correction itself isn't held and the record is left out.
+  const byId = new Map(records.map((r) => [r.id, r]));
+  const heldVersion = (id: string): StrainRecord | undefined => latest(id) ?? byId.get(id);
   const byDay = (a: StrainRecord, b: StrainRecord) =>
     dayOf(a).localeCompare(dayOf(b)) || a.loggedAt - b.loggedAt || a.id.localeCompare(b.id);
   const lots = live.filter((r) => documentKindOf(r) === 'harvest-lot' && inPeriod(dayOf(r), period)).sort(byDay);
@@ -278,6 +294,7 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
       const b = latest(id);
       if (b && documentKindOf(b) === 'grow-batch' && !batches.has(b.id))
         batches.set(b.id, { record: b, outside: true });
+      else if (!b && isReplaced(id)) replaced.set(id, nameIn(lot, id));
     }
   const sources = new Map<string, StrainRecord>();
   const missing = new Map<string, string>();
@@ -286,6 +303,7 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
       if (!a.recordId || a.recordId === b.id) continue;
       const s = latest(a.recordId);
       if (s && !isDocument(s)) sources.set(s.id, s);
+      else if (!s && isReplaced(a.recordId)) replaced.set(a.recordId, a.name || a.recordId);
       else if (!s) missing.set(a.recordId, a.name || a.recordId);
     }
   const discards = live
@@ -294,11 +312,18 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
       const stated = parseDiscardDetails(r.notes).details.discarded;
       if (!inPeriod(stated && isCalendarDay(stated) ? stated : dayOf(r), period)) return false;
       return aboutIdsOf(r).some((id) => {
-        const k = documentKindOf(latest(id));
+        const k = documentKindOf(heldVersion(id));
         return k === 'grow-batch' || k === 'harvest-lot';
       });
     })
     .sort(byDay);
+  // A discard about a batch or lot whose latest version can't be found here is still listed and
+  // counted (the discard itself stands); the batch or lot is left out and named as replaced.
+  for (const d of discards)
+    for (const id of aboutIdsOf(d)) {
+      const k = documentKindOf(byId.get(id));
+      if (isReplaced(id) && (k === 'grow-batch' || k === 'harvest-lot')) replaced.set(id, nameIn(d, id));
+    }
   const derived = new Map<string, 'combined' | 'split'>();
   const aboutOtherLots = new Set<string>();
   for (const lot of lots) {
@@ -307,7 +332,9 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
     else if (d.splitFrom) derived.set(lot.id, 'split');
     else if (
       aboutIdsOf(lot).some((id) => {
-        const o = latest(id);
+        // Another lot, in any version held: one whose latest version can't be found still makes
+        // this lot one about another lot, so it is never added into the harvest totals.
+        const o = heldVersion(id);
         return !!o && o.id !== lot.id && documentKindOf(o) === 'harvest-lot';
       })
     )
@@ -325,6 +352,7 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
     period,
     sources: [...sources.values()].sort(byDay),
     missingSources: [...missing].map(([id, name]) => ({ id, name })),
+    replaced: [...replaced].map(([id, name]) => ({ id, name })),
     batches: [...batches.values()].sort((a, b) => byDay(a.record, b.record)),
     lots,
     discards,
@@ -592,6 +620,8 @@ export type Gap =
   | { readonly kind: 'chromatography'; readonly lot: string }
   | { readonly kind: 'registration'; readonly source: string }
   | { readonly kind: 'source'; readonly name: string }
+  /** A linked record held only in a version a correction replaced, the correction not held: left out. */
+  | { readonly kind: 'replaced'; readonly name: string }
   | { readonly kind: 'noBatches' }
   | { readonly kind: 'noLots' }
   | { readonly kind: 'plants' }
@@ -633,10 +663,19 @@ export type PackItem = {
   readonly record: StrainRecord;
   /**
    * On a lot sheet only (lot-sheet.ts): `document`, another document about the lot (a transfer
-   * document); `origin-lot`, a lot it was combined or split from; `discard`, discarded plants or
-   * material sealed about the lot.
+   * document); `origin-lot`, a lot it was combined or split from; `sender-record`, the sender's
+   * own record of a lot of origin received from another holder (lot-sheet.ts originalOf);
+   * `discard`, discarded plants or material sealed about the lot.
    */
-  readonly role: 'source' | 'grow-batch' | 'harvest-lot' | 'report' | 'document' | 'origin-lot' | 'discard';
+  readonly role:
+    | 'source'
+    | 'grow-batch'
+    | 'harvest-lot'
+    | 'report'
+    | 'document'
+    | 'origin-lot'
+    | 'sender-record'
+    | 'discard';
   /** The document date: the date the holder wrote on the record (dayOf). */
   readonly day: string;
   readonly link?: string;
@@ -950,6 +989,7 @@ export const buildPack = (
   for (const s of selection.sources)
     if (registrationStateOf(s).kind === 'none') gaps.push({ kind: 'registration', source: s.strainName });
   for (const m of selection.missingSources) gaps.push({ kind: 'source', name: m.name });
+  for (const m of selection.replaced) gaps.push({ kind: 'replaced', name: m.name });
   if (!whole(counts.plants)) gaps.push({ kind: 'plants' });
   if (!whole(counts.inFlower)) gaps.push({ kind: 'inFlower' });
   // About every batch in the period, printed or not: the officer's list, on screen.
@@ -997,6 +1037,8 @@ export const gapWords = (g: Gap, tr: Translator): string => {
       return tr.t('app.pack.gap.registration', { name: g.source });
     case 'source':
       return tr.t('app.pack.gap.source', { name: g.name });
+    case 'replaced':
+      return tr.t('app.pack.gap.replaced', { name: g.name });
     case 'noBatches':
       return tr.t('app.pack.gap.noBatches');
     case 'noLots':

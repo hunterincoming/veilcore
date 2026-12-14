@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { formedValue, isOwnLot, lotIdKey, lotIdOf, lotIdUsedBy, originLotsOf, splitIdFor } from './lot-id';
+import { canBeOriginLot, formedValue, lotIdKey, lotIdOf, lotIdUsedBy, originLotsOf, splitIdFor } from './lot-id';
 import { KIND_SCHEMA_ID } from './document-kind';
 
 const lot = (id: string, refId: string, extra: Record<string, string> = {}) => ({
@@ -60,12 +60,20 @@ describe('a lot combined from other lots, or split from one', () => {
     expect(lotIdOf({ id: 'c' })).toBe('c');
   });
 
-  it('only the holder’s own current lots: never a replaced lot, one received from someone else, or a copy', () => {
+  it('a lot received from another holder counts (Anexo V, art. 7); never a replaced lot, a copy or an unfinished receipt', () => {
     const replaced = { ...lot('r', 'L-1'), supersededBy: 'a' };
-    const received = { ...lot('x', 'L-2'), receivedFrom: 'VEIL-SENDER' };
+    // A received record has its own ID and proof code; the sender's record is receivedFrom.
+    const received = { ...lot('x', 'L-2'), receivedFrom: 'VEIL-SENDER', recordFingerprint: 'ab'.repeat(32) };
+    const stub = { ...lot('s', 'L-4'), receivedFrom: 'VEIL-SENDER2' };
     const copy = { ...lot('y', 'L-3'), copy: true as const };
-    expect(originLotsOf(['r', 'x', 'y', 'a'], [...held, replaced, received, copy]).map((r) => r.id)).toEqual(['a']);
-    expect([replaced, received, copy, held[0]].map(isOwnLot)).toEqual([false, false, false, true]);
+    expect(originLotsOf(['r', 'x', 's', 'y', 'a'], [...held, replaced, received, stub, copy]).map((r) => r.id)).toEqual(
+      ['x', 'a'],
+    );
+    expect([replaced, received, stub, copy, held[0]].map(canBeOriginLot)).toEqual([false, true, false, false, true]);
+    // Its lot ID goes on the "Combined from lots" line like any other's.
+    expect(formedValue('combined', originLotsOf(['a', 'x'], [...held, received]))).toEqual({
+      combinedFrom: 'L-8, L-2',
+    });
   });
 
   it('a combined lot names two or more; a part of a split lot exactly one; neither needs none', () => {

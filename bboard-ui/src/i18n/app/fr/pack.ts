@@ -165,6 +165,8 @@ export const pack = {
   'app.pack.gap.chromatography': 'Lot {lot} : aucun rapport chromatographique.',
   'app.pack.gap.registration': '{name} : aucun numéro d’inscription de la variété n’a été indiqué.',
   'app.pack.gap.source': '{name} : nommé par un lot de culture, mais absent de ce navigateur.',
+  'app.pack.gap.replaced':
+    '{name} : remplacé par une correction, et sa dernière version est introuvable dans ce navigateur, le dossier le laisse donc de côté.',
   'app.pack.gap.noBatches': 'Aucun lot de culture n’est daté sur cette période.',
   'app.pack.gap.noLots': 'Aucun lot de récolte n’est daté sur cette période.',
   'app.pack.gap.plants': 'Nombre total de plantes : non indiqué.',
@@ -355,4 +357,16 @@ export const pack = {
     'Les lots de récolte, les plantes récoltées et les poids ne comptent que les lots de récolte d’origine : une fraction d’un lot divisé ou un lot regroupé à partir d’autres lots n’est comptée que sur sa propre ligne, pour qu’aucune récolte ne soit comptée deux fois.',
   'app.pack.doc.total.unmarked':
     'Lots qui renvoient à un autre lot sans être marqués regroupés ni divisés (non additionnés)',
+  'app.lotsheet.role.sender-record': 'Lot d’origine, tel que l’expéditeur l’a enregistré',
+  'app.lotsheet.replaced':
+    'Ce lot a été remplacé par une correction. Une fiche n’est faite qu’à partir de la dernière version d’un lot, donc cette version n’est pas imprimée.',
+  'app.lotsheet.replacedOpen': 'Ouvrir la fiche de la dernière version',
+  'app.lotsheet.replacedNotHere':
+    'Ce lot a été remplacé par une correction, et sa dernière version est introuvable dans ce navigateur, donc aucune fiche n’en est faite. Une fiche n’est faite qu’à partir de la dernière version d’un lot.',
+  'app.lotsheet.doc.replaced':
+    '{name} (ID VeilCore {id}) a été remplacé par une correction, et sa dernière version est introuvable dans ce navigateur, donc cette fiche le laisse de côté.',
+  'app.lotsheet.doc.replacedPlanted':
+    '{name} (ID VeilCore {id}) : remplacé par une correction dont la dernière version est introuvable dans ce navigateur, donc sa date de plantation n’est pas imprimée.',
+  'app.lotsheet.doc.receivedLot':
+    '{lot} a été reçu d’un autre détenteur. Son propre enregistrement du lot : ID VeilCore {id}.',
 } satisfies Partial<AppTranslation>;

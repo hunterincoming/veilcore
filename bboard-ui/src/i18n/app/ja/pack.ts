@@ -159,6 +159,8 @@ export const pack = {
   'app.pack.gap.chromatography': 'ロット {lot}：クロマトグラフィー報告がありません。',
   'app.pack.gap.registration': '{name}：品種の登録番号が入力されていません。',
   'app.pack.gap.source': '{name}：栽培バッチが指していますが、このブラウザにはありません。',
+  'app.pack.gap.replaced':
+    '{name}：訂正で置き換えられ、その最新版がこのブラウザで見つからないため、パックには含めません。',
   'app.pack.gap.noBatches': 'この期間の日付の栽培バッチはありません。',
   'app.pack.gap.noLots': 'この期間の日付の収穫ロットはありません。',
   'app.pack.gap.plants': '総株数：未記入です。',
@@ -332,4 +334,15 @@ export const pack = {
   'app.pack.doc.totalsRule':
     '収穫ロット、収穫した株数、重量は元の収穫ロットだけを数えます。分割したロットの一部や、他のロットから統合したロットは、それぞれの行で数えるだけなので、同じ収穫を二重に数えることはありません。',
   'app.pack.doc.total.unmarked': '統合・分割の記載がないまま他のロットを指しているロット（合計に含めていません）',
+  'app.lotsheet.role.sender-record': '元のロット（送り主の記録）',
+  'app.lotsheet.replaced':
+    'このロットは訂正で置き換えられました。ロットシートはロットの最新版からのみ作るため、この版は印刷しません。',
+  'app.lotsheet.replacedOpen': '最新版のロットシートを開く',
+  'app.lotsheet.replacedNotHere':
+    'このロットは訂正で置き換えられ、その最新版がこのブラウザで見つからないため、ロットシートは作りません。ロットシートはロットの最新版からのみ作ります。',
+  'app.lotsheet.doc.replaced':
+    '{name}（VeilCore ID {id}）は訂正で置き換えられ、その最新版がこのブラウザで見つからないため、このシートには含めません。',
+  'app.lotsheet.doc.replacedPlanted':
+    '{name}（VeilCore ID {id}）：訂正で置き換えられ、その最新版がこのブラウザで見つからないため、植え付け日は印刷しません。',
+  'app.lotsheet.doc.receivedLot': '{lot} は別の保有者から受け取りました。送り主自身の記録：VeilCore ID {id}。',
 } satisfies Partial<AppTranslation>;

@@ -17,6 +17,15 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Lot sheet and pack for the authority, three fixes. A lot received from another holder can now be
+  a lot of origin (for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 7, asks that a lot's
+  origin can be traced); its lot sheet also shows the sender's own record, with its own check link
+  and date. A replaced lot's sheet, opened by its old address, now says the lot was replaced and
+  links to the latest version's sheet, instead of printing the old one. A linked record whose
+  latest correction can't be found in the browser is left out of the sheet and the pack and named
+  as replaced, never printed as if it stood, including one reached through a lot of origin. All
+  five languages. Not yet run on mainnet.
+
 ## 14 Dec 2026: veilcore.org release `b520fb2`
 
 - The fee sponsor and its indexer relay keep a key out of their logs, errors and

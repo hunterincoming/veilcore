@@ -57,7 +57,14 @@ import {
   kindFromQuery,
   type DocumentKind,
 } from '../../veilcore/document-kind';
-import { formedValue, isOwnLot, lotIdUsedBy, originLotsOf, splitIdFor, type LotFormed } from '../../veilcore/lot-id';
+import {
+  canBeOriginLot,
+  formedValue,
+  lotIdUsedBy,
+  originLotsOf,
+  splitIdFor,
+  type LotFormed,
+} from '../../veilcore/lot-id';
 import { batchSheetFile, batchSheetText, chainNotes } from '../../veilcore/document-chain';
 import {
   CHAIN_DETAIL_MAX,
@@ -258,14 +265,14 @@ export const DocumentNew: React.FC = () => {
   // What it can be about: the holder's records, another document among them (a harvest lot is
   // about its grow batch: docs/document-chain.md), never a record that dates a lab report. A new
   // record has no id yet, so it can't be picked for itself (and seal-record.ts refuses that).
-  // A combined or split lot's lots of origin are the holder's own (lot-id.ts isOwnLot): a lot
-  // received from someone else, or a copy, is not offered then.
+  // A combined or split lot's lots of origin (lot-id.ts canBeOriginLot): a lot received from
+  // another holder is offered, a copy or a receipt not yet finished is not.
   const aboutOptions = records.filter(
     (r) =>
       (DOCUMENT_CHAIN_ENABLED || !isDocument(r)) &&
       !isLabReportRecord(r) &&
       !r.supersededBy &&
-      !(kind === 'harvest-lot' && formed && documentKindOf(r) === 'harvest-lot' && !isOwnLot(r)),
+      !(kind === 'harvest-lot' && formed && documentKindOf(r) === 'harvest-lot' && !canBeOriginLot(r)),
   );
   // A record kept on this device only can be picked only for a record that is kept here too:
   // what a record is about is sealed into its locked copy, which an ordinary record sends

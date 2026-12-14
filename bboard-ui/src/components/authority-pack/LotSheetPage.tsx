@@ -32,6 +32,9 @@ import { LANGUAGE_CODES, type Lang } from '../../config/languages';
 import { CANONICAL_ORIGIN } from '../../config/network';
 import { isKeptOnDeviceOnly, useRecords, useRecordsLoaded, type StrainRecord } from '../../veilcore/records';
 import { packDay, packMoment, plainCheckLink, type PackFacts, type PackItem } from '../../veilcore/authority-pack';
+import { latestVersionOf } from '../../veilcore/latest-version';
+import { documentKindOf } from '../../veilcore/document-kind';
+import { lotIdOf } from '../../veilcore/lot-id';
 import { discardCountMissing, lotSheetOf, sheetItems, sheetRecords, type LotSheet } from '../../veilcore/lot-sheet';
 import { PACK_PRINT_STYLES, PACK_SX, ProofBlock, packNum, pageCss } from './PackDocument';
 import { LANG_NAMES, usePackT } from './AuthorityPackPage';
@@ -121,6 +124,10 @@ export const sheetLines = (s: LotSheet, who: SheetWho, tr: Translator): [number,
         seen(s.lotId),
         ...(s.facts.combinedFrom ? [tr.t('app.lotsheet.doc.combinedFrom', { lots: seen(s.facts.combinedFrom) })] : []),
         ...(s.facts.splitFrom ? [tr.t('app.lotsheet.doc.splitFrom', { lot: seen(s.facts.splitFrom) })] : []),
+        // A lot of origin received from another holder: its sender's own record, by its ID.
+        ...s.originals.map(({ received, original }) =>
+          tr.t('app.lotsheet.doc.receivedLot', { lot: seen(lotIdOf(received)), id: original.id }),
+        ),
       ],
     ],
     [8, v(site)],
@@ -140,7 +147,15 @@ export const sheetLines = (s: LotSheet, who: SheetWho, tr: Translator): [number,
     ],
     [
       12,
-      s.batches.flatMap(({ record, facts: d }) => (d.planted ? [perBatch(record, packDay(d.planted, tr.lang))] : [])),
+      [
+        ...s.batches.flatMap(({ record, facts: d }) =>
+          d.planted ? [perBatch(record, packDay(d.planted, tr.lang))] : [],
+        ),
+        // A grow batch replaced by a correction whose latest version can't be found here: its date isn't printed.
+        ...s.missing
+          .filter((m) => m.replaced && m.kind === 'grow-batch')
+          .map((m) => tr.t('app.lotsheet.doc.replacedPlanted', { name: seen(m.name), id: m.id })),
+      ],
     ],
     [13, s.facts.harvested ? [packDay(s.facts.harvested, tr.lang)] : []],
     [14, s.numbers.plants !== undefined ? [g(s.numbers.plants)] : []],
@@ -254,8 +269,16 @@ export const LotSheetDocument: React.FC<{
           <tbody>{lines.slice(5).map(row)}</tbody>
         </table>
         {sheet.missing.map((m) => (
-          <p key={m.id} className="small" data-lot-sheet-missing={m.id}>
-            {tr.t('app.lotsheet.doc.missing', { name: seen(m.name), id: m.id })}
+          <p
+            key={m.id}
+            className="small"
+            data-lot-sheet-missing={m.id}
+            {...(m.replaced ? { 'data-lot-sheet-replaced': '' } : {})}
+          >
+            {tr.t(m.replaced ? 'app.lotsheet.doc.replaced' : 'app.lotsheet.doc.missing', {
+              name: seen(m.name),
+              id: m.id,
+            })}
           </p>
         ))}
       </section>
@@ -299,6 +322,15 @@ export const LotSheetPage: React.FC = () => {
   const loaded = useRecordsLoaded();
   const lot = records.find((r) => r.id === id);
   const sheet = useMemo(() => (lot ? lotSheetOf(lot, records) : undefined), [lot, records]);
+  // A harvest lot replaced by a correction (opened by its old address): no sheet of this version, which
+  // would read as current; its latest version's sheet instead, when that version is held here.
+  const replacedBy = useMemo(
+    () =>
+      lot?.supersededBy && documentKindOf(lot) === 'harvest-lot'
+        ? (latestVersionOf(records)(lot.id) ?? null)
+        : undefined,
+    [lot, records],
+  );
   const [who, setWho] = useState<SheetWho>({ company: '', taxId: '', legal: '', technical: '', contact: '' });
   const [lang, setLang] = useState<Lang>('es');
   const packT = usePackT(lang);
@@ -354,7 +386,25 @@ export const LotSheetPage: React.FC = () => {
             </Typography>
           </Box>
           {!sheet && !loaded && <LinearProgress />}
-          {!sheet && loaded && (
+          {replacedBy !== undefined && (
+            <Alert severity="warning" variant="outlined" data-lot-sheet-replaced={replacedBy?.id ?? ''}>
+              {t(replacedBy ? 'app.lotsheet.replaced' : 'app.lotsheet.replacedNotHere')}
+              {replacedBy && (
+                <Box sx={{ mt: 1.5 }}>
+                  <Button
+                    component={RouterLink}
+                    to={`/record/${encodeURIComponent(replacedBy.id)}/lot-sheet`}
+                    variant="outlined"
+                    sx={{ minHeight: 44 }}
+                    data-lot-sheet-latest=""
+                  >
+                    {t('app.lotsheet.replacedOpen')}
+                  </Button>
+                </Box>
+              )}
+            </Alert>
+          )}
+          {!sheet && loaded && replacedBy === undefined && (
             <Alert severity="info" variant="outlined" data-lot-sheet-none="">
               {t('app.lotsheet.notLot')}
             </Alert>
