@@ -1,4 +1,71 @@
-# Rehearsing the 2-of-3 committee on your own Mac
+# Rehearsing the three keys on your own Mac
+
+There are two rehearsals. Do the quick one first; it takes a minute.
+
+| | What it runs on | How long | State |
+|---|---|---|---|
+| **The quick rehearsal: one command** | Midnight's own Ledger 9 code, in memory. No Docker, no network. | Under a minute | Run and recorded on 14 December 2026 ([log/committee-rehearsal-2026-12-14.md](log/committee-rehearsal-2026-12-14.md)). Run it again on the Mac. |
+| **The full rehearsal on a local network** | A Midnight node, indexer, proof server and wallet inside Docker | 2 to 4 hours | Written, **not yet run** |
+
+Both use practice keys only, and both cover the same story: three keys with the third as a
+**spare in two parts**, the handover, a change signed by both founders, a refusal with one key
+alone, and a recovery after a lost key.
+
+## The quick rehearsal: one command
+
+```
+cd ~/Desktop/veilcore && git checkout main && git pull && npm ci
+node scripts/committee/rehearsal.mjs
+```
+
+It makes practice keys in a temporary folder, runs the real offline tool
+(`scripts/committee/cli.mjs`) the way each founder will, checks every signature with Midnight's
+ledger code, and deletes the keys at the end. It asks you nothing, sends nothing anywhere, and
+needs no Docker, wallet, Blockfrost id or key of yours. Never give it one.
+
+**What you should see.** Five steps, each ending `PASS  step N`, with every line under them
+starting `ok`:
+
+1. `STEP 1. Make the three keys: one for each founder, and a spare in two parts`: four practice
+   keys are made, the spare's card is built on "both computers" with the same fingerprint, and
+   each part is checked alone.
+2. `STEP 2. The handover: ...`: for the `main` contract the counter goes from 24 to 25 and for
+   the `claims` contract from 5 to 6 (the same numbers as contract version 2 on mainnet). It
+   says the handover is refused with one part's confirmation missing, accepted with all four,
+   and that the temporary key alone is then refused by the ledger.
+3. `STEP 3. A change signed by both founders is accepted`: counter 26.
+4. `STEP 4. One key alone is refused`: by the tool and by the ledger. The counter stays 26.
+5. `STEP 5. A recovery: ...`: Hunter's practice key is "lost". The spare is put together from
+   its two parts and signs with Mako's key. `main` ends at counter 27 and `claims` at 7, with
+   Hunter's new key, Mako's key and a new spare.
+
+Then two last lines:
+
+```
+The practice keys and every file of this run were deleted.
+REHEARSAL PASSED: 5 of 5 steps.
+```
+
+**If it says `FAIL` anywhere, or ends `REHEARSAL FAILED`:** stop. Copy everything it printed
+(it holds no key) and send it to the team. Do not go on to the full rehearsal or to mainnet.
+
+To keep what it printed as a file (it is never written over an existing file):
+
+```
+node scripts/committee/rehearsal.mjs --log ~/veilcore-v2/committee-rehearsal-$(date +%F).txt
+```
+
+**What it does not show.** A real node, indexer, proof server and wallet accepting any of this.
+Only the full rehearsal below shows that. The quick one shows the tool and Midnight's rules: the
+keys add up, the confirmations and refusals are right, and the ledger takes the handover, the
+two-founder change and the recovery.
+
+**Why the full rehearsal was not run where this was written (14 December 2026).** The build
+machine can start Docker, but it is not allowed to reach Docker Hub, so Midnight's node, indexer
+and proof server images could not be downloaded, and it had 2.6 GB of free disk, less than
+those images need. So the full rehearsal has still never been run anywhere.
+
+## The full rehearsal on a local network
 
 **Throwaway keys and a local network only.** Everything here runs on a Midnight network that
 exists only inside Docker on your Mac and is deleted at the end. No step touches mainnet or
@@ -24,6 +91,13 @@ mainnet key files, and three things were fixed: no compile is needed any more (t
 files are fetched and checked against their fingerprints, see "Before you start"), step 4
 now switches to the Ledger 8 proof server for the deploys, and step 9's `show` names the new
 key.
+
+**Changed on 14 December 2026, still without Docker:** the third key is now a **spare in two
+parts** (steps 2, 6 and 7), step 8 has both founders replace the spare (what they do when one
+part is lost), and step 9 is a recovery: a founder's key is lost, the spare is put together
+from its parts, and the same change installs a new spare. Every command, prompt and "Pass"
+message in those steps was compared with the code and with the quick rehearsal's run; none has
+run on a node.
 
 **How long:** plan on 2 to 4 hours in one sitting. "Before you start" is about 15 minutes (it
 can be done the day before). The first image downloads take 5 to 15 minutes. Step 4 is the
@@ -341,7 +415,8 @@ service's `image:` line (same indent as `image:`), save, run
 
 ### 2. Make the throwaway keys
 
-One "old" key (it stands in for the paper key) and three committee keys:
+One "old" key (it stands in for the temporary key), one key for each founder, and the two parts
+of the spare. Then the spare's card, built from the two part cards:
 
 ```
 export REPO="$(pwd)"
@@ -349,12 +424,18 @@ export R=/tmp/vc-rehearsal
 node scripts/committee/cli.mjs keygen --practice --holder practice-old --out $R/old.key --card $R/old-card.json
 node scripts/committee/cli.mjs keygen --practice --holder practice-hunter --out $R/hunter.key --card $R/hunter.json
 node scripts/committee/cli.mjs keygen --practice --holder practice-mako --out $R/mako.key --card $R/mako.json
-node scripts/committee/cli.mjs keygen --practice --holder practice-backup --out $R/backup.key --card $R/backup.json
+node scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-hunter --out $R/part-hunter.key --card $R/part-hunter.json
+node scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-mako --out $R/part-mako.key --card $R/part-mako.json
+node scripts/committee/cli.mjs spare-card --mine $R/part-hunter.json --theirs $R/part-mako.json --out $R/spare.json
+node scripts/committee/cli.mjs check --card $R/part-hunter.json --key-file $R/part-hunter.key
+node scripts/committee/cli.mjs check --card $R/spare.json --key-file $R/part-mako.key
 ```
 
-**Pass:** each prints `PRACTICE KEY: for a rehearsal only`, there are four lines saying
-`Key written to ...`, and `ls $R` shows eight files besides
-`compose.yml`. (`$REPO` and `$R` are used in the steps below; if you open a new Terminal
+**Pass:** each `keygen` prints `PRACTICE KEY: for a rehearsal only`, and there are five lines
+saying `Key written to ...`. `spare-card` prints `PRACTICE SPARE: for a rehearsal only`, says
+the spare `has not been put together`, and gives a `Fingerprint to read out loud to the other
+founder`. Both `check` lines say `OK` and `The spare was not put together`. `ls $R` shows eleven
+files besides `compose.yml`. (`$REPO` and `$R` are used in the steps below; if you open a new Terminal
 window, run the two `export` lines again from the repository folder.)
 
 ### 3. Point the tools at the local network
@@ -481,7 +562,7 @@ npm run committee -- undeployed show --address $A2
 ### 6. Dry run of the install
 
 ```
-npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/backup.json --dry-run --out $R/dry-install.json
+npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/spare.json --dry-run --out $R/dry-install.json
 ```
 
 When it asks for the current maintenance key, paste the old key (copy it again with the
@@ -489,40 +570,47 @@ When it asks for the current maintenance key, paste the old key (copy it again w
 
 **Pass:** it prints `Now:` with 1 key and counter 16, `After:` with 3 keys, 2 signatures
 needed and counter 17, each key in full, the warning that a wrong committee key is
-PERMANENT, a `Check code:` of 16 characters, and ends with `DRY RUN, nothing sent`. It prints
-no `NOT a practice card` warning. Check the three keys under `After:` against the `publicKey`
-in each card file, and that each name starts `practice-`. `show` still says counter 16.
+PERMANENT, a `Check code:` of 16 characters, and ends with `DRY RUN, nothing sent`. The third
+key under `After:` ends `(practice-spare, in two parts: practice-spare-part-hunter (...) +
+practice-spare-part-mako (...))`. It prints no `NOT a practice card` warning. Check the three
+keys under `After:` against the `publicKey` in each card file, and that each name starts
+`practice-`. `show` still says counter 16.
 
-Then the three new holders confirm, as they will before the real install: each signs the dry
-run's check code with their own stored key.
+Then the confirmations, as before the real handover. Each founder signs the dry run's check code
+twice: once with his own key, and once with his part of the spare. The spare itself signs
+nothing; it is not put together.
 
 ```
 node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/hunter.json --key-file $R/hunter.key --out $R/confirm-hunter.json
 node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/mako.json --key-file $R/mako.key --out $R/confirm-mako.json
-node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/backup.json --key-file $R/backup.key --out $R/confirm-backup.json
-node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/mako.json --key-file $R/hunter.key --out $R/confirm-wrong.json
+node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/part-hunter.json --key-file $R/part-hunter.key --out $R/confirm-part-hunter.json
+node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/part-mako.json --key-file $R/part-mako.key --out $R/confirm-part-mako.json
+node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/part-hunter.json --key-file $R/hunter.key --out $R/confirm-wrong.json
+node $REPO/scripts/committee/cli.mjs confirm --record $R/dry-install.json --card $R/spare.json --key-file $R/part-hunter.key --out $R/confirm-whole.json
 ```
 
-Type `CONFIRM` each time.
+Type `CONFIRM` each time it asks.
 
-**Pass:** the first three each show the same check code as the dry run and say
-`Confirmed by practice-... (...) for check code ...`. The fourth (Mako's card with Hunter's key, the
-mistake this step exists to find) says `That key is NOT the one on practice-mako's card` and
-writes no `confirm-wrong.json`.
+**Pass:** the first four each show the same check code as the dry run and say
+`Confirmed by practice-... (...) for check code ...`. The fifth (Hunter's part card with
+Hunter's own key, the mix-up of two sheets this step exists to find) says `That key is NOT the
+one on practice-spare-part-hunter's card` and writes no `confirm-wrong.json`. The sixth says
+`The spare is confirmed by its two parts, never as a whole`, asks nothing, and writes no
+`confirm-whole.json`.
 
 ### 7. The install
 
-First with one confirmation left out, which must refuse:
+First with one part's confirmation left out, which must refuse:
 
 ```
-npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/backup.json --confirm $R/confirm-hunter.json --confirm $R/confirm-mako.json --out $R/installed.json
+npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/spare.json --confirm $R/confirm-hunter.json --confirm $R/confirm-mako.json --confirm $R/confirm-part-hunter.json --out $R/installed.json
 ```
 
-**Pass:** it says `No valid confirmation from "practice-backup"` and `Nothing was sent.`, and
-does not ask for the old key. Then with all three:
+**Pass:** it says `No valid confirmation from "practice-spare-part-mako" (...), one part of the
+spare key` and `Nothing was sent.`, and does not ask for the old key. Then with all four:
 
 ```
-npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/backup.json --confirm $R/confirm-hunter.json --confirm $R/confirm-mako.json --confirm $R/confirm-backup.json --out $R/installed.json
+npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/spare.json --confirm $R/confirm-hunter.json --confirm $R/confirm-mako.json --confirm $R/confirm-part-hunter.json --confirm $R/confirm-part-mako.json --out $R/installed.json
 ```
 
 Paste the old key when asked. It starts a Ledger 9 proof server, syncs the local chain's
@@ -540,26 +628,31 @@ will not help. Copy the line and send it.
 needed for any change; counter 17.`, and writes `$R/installed.json`. Then:
 
 ```
-npm run committee -- undeployed show --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/backup.json
-npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/backup.json
+npm run committee -- undeployed show --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/spare.json
+npm run committee -- undeployed install --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/spare.json
 ```
 
 **Pass:** `show` lists the three keys with the names practice-hunter, practice-mako and
-practice-backup, and counter 17. The second `install` says `This committee is already installed. Nothing to do.` and asks
+practice-spare, and counter 17. The third key is the `publicKey` in `spare.json`: the sum of
+the two parts' public keys, which nobody holds whole. The second `install` says `This committee is already installed. Nothing to do.` and asks
 for nothing.
 
 **If the wallet never finishes syncing, or the send fails:** this is the uncertain part named
 at the top. Stop, copy the last lines, and send them. Run `show`: if it still says counter
 16, nothing changed.
 
-### 8. The old key is refused; one signature is refused
+### 8. The old key and one founder alone are refused; both founders are accepted
 
-A request to change the backup holder, which needs two signatures:
+The change: both founders replace the spare with a new one. It is what they do for real when
+one part of the spare is lost, and it needs both of their own keys.
 
 ```
-node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-backup --out $R/backup2.key --card $R/backup2.json
-npm run committee -- undeployed request --address $A1 --replace --card $R/hunter.json --card $R/mako.json --card $R/backup2.json --reason "rehearsal" --out $R/request.json
+node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-hunter --out $R/part-hunter2.key --card $R/part-hunter2.json
+node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-mako --out $R/part-mako2.key --card $R/part-mako2.json
+node $REPO/scripts/committee/cli.mjs spare-card --mine $R/part-hunter2.json --theirs $R/part-mako2.json --out $R/spare2.json
+npm run committee -- undeployed request --address $A1 --replace --card $R/hunter.json --card $R/mako.json --card $R/spare2.json --reason "rehearsal: a new spare" --out $R/request.json
 node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/old.key --out $R/sig-old.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/part-hunter.key --out $R/sig-part.json
 node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/hunter.key --out $R/sig-hunter.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --dry-run --out $R/dry-one.json
 ```
@@ -567,35 +660,116 @@ npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hu
 Type `SIGN` each time `sign` asks.
 
 **Pass:** the `sign` with `old.key` says `This key ... is not on the contract's current
-committee` and writes no `sig-old.json`. The `sign` with `hunter.key` writes
-`sig-hunter.json`. The `submit` with one signature says `1 valid signature(s) from different
-committee members; 2 are needed. Nothing was sent.`
+committee` and writes no `sig-old.json`. The `sign` with `part-hunter.key` says the same and
+writes no `sig-part.json`: a part of the spare is not a key, so a founder with his own key and
+his own part still has one signature. The `sign` with `hunter.key` writes `sig-hunter.json`.
+The `submit` with one signature says `1 valid signature(s) from different committee members; 2
+are needed. Nothing was sent.`
 
 (That the network itself refuses the old key and a single signature, not only our tool, is
-checked against Midnight's ledger code by the tests. This tool will not send either, so the
-rehearsal cannot send them.)
+checked against Midnight's ledger code by the tests and by the quick rehearsal. This tool will
+not send either, so this rehearsal cannot send them.)
 
-### 9. Two signatures are accepted
+Then the second founder signs, and it is sent:
 
 ```
 node $REPO/scripts/committee/cli.mjs sign --request $R/request.json --key-file $R/mako.key --out $R/sig-mako.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --dry-run --out $R/dry-two.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json --out $R/rotated.json
-npm run committee -- undeployed show --address $A1 --card $R/backup2.json
+npm run committee -- undeployed show --address $A1 --card $R/hunter.json --card $R/mako.json --card $R/spare2.json
 npm run committee -- undeployed submit --request $R/request.json --sig $R/sig-hunter.json --sig $R/sig-mako.json
 ```
 
 Type `SIGN` for the first command, and `SEND` when the third asks.
 
-(On mainnet a change of holder also needs the three new holders' confirmations of this dry
-run, as in step 6. On a test network they are checked only when given; step 7 has already
-shown that part.)
+(On mainnet a change of the three keys also needs the new keys' confirmations of this dry run,
+as in step 6. On a test network they are checked only when given; step 7 has already shown that
+part.)
 
 **Pass:** the dry run ends with `DRY RUN, nothing sent`. The send prints `Sent: transaction
-...`. `show` says `3 key(s); 2 signature(s) needed for any change; counter 18.`, and only its
-third key is named `(practice-backup)`: given only `backup2.json`, it names the key on that
-card, so the new backup key is on chain and the old one is gone. The last command says
-`The chain already shows this change. Nothing to send.`
+...`. `show` says `3 key(s); 2 signature(s) needed for any change; counter 18.` and names all
+three keys, the third `(practice-spare)`: the new spare is on chain and the old one is gone.
+The last command says `The chain already shows this change. Nothing to send.`
+
+### 9. A recovery: one founder's key is lost, and the spare is put together
+
+Hunter's practice key is "lost". Before the day he makes a new key, and both founders make new
+parts for a new spare:
+
+```
+node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-hunter --out $R/hunter3.key --card $R/hunter3.json
+node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-hunter --out $R/part-hunter3.key --card $R/part-hunter3.json
+node $REPO/scripts/committee/cli.mjs keygen --practice --holder practice-spare-part-mako --out $R/part-mako3.key --card $R/part-mako3.json
+node $REPO/scripts/committee/cli.mjs spare-card --mine $R/part-hunter3.json --theirs $R/part-mako3.json --out $R/spare3.json
+npm run committee -- undeployed request --address $A1 --replace --card $R/hunter3.json --card $R/mako.json --card $R/spare3.json --reason "rehearsal: a lost key" --out $R/recovery.json
+```
+
+**Pass:** the request shows `After:` with Hunter's new key, Mako's same key, and the new spare
+in two parts.
+
+First, what the tool must refuse. The spare may not sign an ordinary change, and it is not asked
+for with the usual `sign`:
+
+```
+npm run committee -- undeployed request --address $A1 --replace --card $R/hunter3.json --card $R/mako.json --card $R/spare2.json --reason "rehearsal: must be refused" --out $R/keeps-old-spare.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/keeps-old-spare.json --spare-card $R/spare2.json --out $R/sig-refused.json
+```
+
+**Pass:** it says `Refused. This change keeps the old spare` and `The spare is put together for
+one change only`, asks for nothing, and writes no `sig-refused.json`.
+
+Then the recovery. Mako signs with his own key, the usual way:
+
+```
+node $REPO/scripts/committee/cli.mjs sign --request $R/recovery.json --key-file $R/mako.key --out $R/sig-mako-recovery.json
+```
+
+Hunter, who has no key, puts the spare together from its two parts. On the real day he types
+his part from paper and Mako reads his part to him on the call; here, copy each practice part
+to the clipboard just before its prompt (in a second tab):
+
+```
+node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('/tmp/vc-rehearsal/part-hunter2.key','utf8')).signingKey)" | pbcopy
+node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('/tmp/vc-rehearsal/part-mako2.key','utf8')).signingKey)" | pbcopy
+```
+
+```
+node $REPO/scripts/committee/cli.mjs sign --request $R/recovery.json --spare-card $R/spare2.json --out $R/sig-spare-recovery.json
+```
+
+It shows the change, then `RECOVERY. You are about to put the spare key together from its two
+parts`. Type `REBUILD SPARE`. At `Part practice-spare-part-hunter (...), nothing shows:` paste
+the first part; at `Part practice-spare-part-mako (...), nothing shows:` paste the second.
+
+**Pass:** it says `Signed by the spare ... (committee place 3)`, `Neither part and no whole key
+was stored`, and `The old spare is spent`, and writes `sig-spare-recovery.json`. (Pasting the
+two parts the wrong way round says `That is NOT practice-spare-part-hunter` and signs nothing:
+run it again.)
+
+Send it, with Mako's signature and the spare's:
+
+```
+npm run committee -- undeployed submit --request $R/recovery.json --sig $R/sig-mako-recovery.json --sig $R/sig-spare-recovery.json --dry-run --out $R/dry-recovery.json
+npm run committee -- undeployed submit --request $R/recovery.json --sig $R/sig-mako-recovery.json --sig $R/sig-spare-recovery.json --out $R/recovered.json
+npm run committee -- undeployed show --address $A1 --card $R/hunter3.json --card $R/mako.json --card $R/spare3.json
+```
+
+Type `SEND` when the second asks.
+
+**Pass:** the dry run ends with `DRY RUN, nothing sent`. The send prints `Sent: transaction
+...`. `show` says `3 key(s); 2 signature(s) needed for any change; counter 19.` and names all
+three: Hunter's new key, Mako's key, and the new spare. Then the lost key and the old spare
+must be worth nothing:
+
+```
+npm run committee -- undeployed request --address $A1 --replace --card $R/hunter.json --card $R/mako.json --card $R/spare2.json --reason "rehearsal: must be refused" --out $R/after.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/after.json --key-file $R/hunter.key --out $R/sig-lost.json
+node $REPO/scripts/committee/cli.mjs sign --request $R/after.json --spare-card $R/spare2.json --out $R/sig-old-spare.json
+```
+
+**Pass:** the first `sign` (type `SIGN`) says `This key ... is not on the contract's current
+committee`. The second says `This spare (...) is not on the contract's current committee` and
+asks for nothing. Neither writes a file.
 
 ### 10. Retiring, on the second practice contract only
 
@@ -612,12 +786,12 @@ npm run committee -- undeployed show --address $A1
 Type `SIGN`, then `SEND`.
 
 **Pass:** `show` for the second contract says `Retired: an empty committee; nobody can change
-this contract. Counter 17.` The first contract is untouched: 3 keys, counter 18.
+this contract. Counter 17.` The first contract is untouched: 3 keys, counter 19.
 
 ### 11. Write it down, then throw it all away
 
 Write a short log named for the day you ran it, for example
-`docs/log/committee-rehearsal-2026-12-06.md`: which steps passed, the counters, the
+`docs/log/committee-rehearsal-local-network-2026-12-20.md`: which steps passed, the counters, the
 image versions, your Mac's chip, and anything that surprised you. No keys go in it (they are
 throwaways, but keep the habit).
 

@@ -1,6 +1,11 @@
 // The maintenance committee: three keys, any two of which must sign a change to the
 // main contract. Pure functions only: nothing here reads a network, a file or a key store.
 //
+// The third key may be a SPARE IN TWO PARTS (docs/maintenance-committee.md, "The spare key in
+// two parts"): each founder makes one part as an ordinary key on his own computer, and the
+// spare's public key is the sum of the two parts' public keys. Nobody holds the spare whole
+// when it is made. See "The spare key in two parts" below.
+//
 // LEDGER 9. Midnight's mainnet moved to Ledger 9 on 6 November 2026, and what a holder signs
 // changed with it: the bytes of the same update differ between Ledger 8 and Ledger 9
 // ("midnight:contract-update:" became "midnight:contract-maintenance-update-..."), so a
@@ -68,6 +73,10 @@ export const CONFIRMATION_FORMAT = 'veilcore-committee-confirmation/v1';
 export const DRY_RUN_FORMAT = 'veilcore-maintenance-dry-run/v2';
 /** A dry-run record older than this is refused: make a new dry run. */
 export const DRY_RUN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** The third key as a spare in two parts: the two part cards and the sum of their public keys. */
+export const SPARE_CARD_FORMAT = 'veilcore-committee-spare-key/v1';
+/** One part's signature over a change's check code, in place of half of the spare's confirmation. */
+export const PART_CONFIRMATION_FORMAT = 'veilcore-committee-part-confirmation/v1';
 const LEDGER8_REQUEST_FORMAT = 'veilcore-maintenance-request/v1';
 const LEDGER8_SIGNATURE_FORMAT = 'veilcore-maintenance-signature/v1';
 
@@ -77,6 +86,10 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const HOLDER = /^[a-z0-9][a-z0-9-]{0,31}$/;
 /** Every practice card's holder name starts with this, and no real card's does. */
 export const PRACTICE_PREFIX = 'practice-';
+/** The one holder name a two-part spare card has (a practice one: "practice-spare"). */
+export const SPARE_HOLDER = 'spare';
+/** Every part card's holder name starts with this (a practice one: "practice-spare-part-"). */
+export const PART_PREFIX = 'spare-part-';
 const CIRCUIT = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
 const sha256Hex = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -236,6 +249,12 @@ export const isPracticeCard = (card) => card?.practice === true;
  * @returns {{ ok: true, holder: string, publicKey: string, practice: boolean } | { ok: false, problem: string }}
  */
 export const checkKeyCard = (card) => {
+  if (card !== null && typeof card === 'object' && card.format === SPARE_CARD_FORMAT) return checkSpareCard(card);
+  return checkSingleCard(card);
+};
+
+/** A one-key card (KEY_CARD_FORMAT) checked. A spare's two parts are each one of these. */
+const checkSingleCard = (card) => {
   const who = typeof card?.holder === 'string' ? `"${card.holder}"` : 'this card';
   if (card === null || typeof card !== 'object' || card.format !== KEY_CARD_FORMAT)
     return { ok: false, problem: `${who} is not a VeilCore committee key card (${KEY_CARD_FORMAT}).` };
@@ -281,6 +300,207 @@ export const keyMatchesCard = (signingKey, card) => {
 };
 
 /* **********************************************************************
+ * The spare key in two parts.
+ *
+ * The third committee key may be a spare that no one person holds. Each founder makes ONE PART
+ * on his own computer, as an ordinary key with an ordinary card (keygen), named
+ * "spare-part-<name>". The spare's public key is the SUM of the two parts' public keys, worked
+ * out from the two public cards by anyone. The spare's signing key is the sum of the two
+ * parts' signing keys, and nobody does that sum until a recovery, so the spare does not exist
+ * in one piece when it is made.
+ *
+ * Why adding is safe here, and what makes it so:
+ *  - A committee key is a BIP-340 Schnorr key on secp256k1: 32 bytes that are the secret number,
+ *    and a public key that is the x coordinate of secret x G. Adding two secrets gives the key
+ *    whose public point is the sum of the two public points (the basis of MuSig and FROST).
+ *  - The one known attack on adding keys is a holder who picks his part AFTER seeing the
+ *    other's, so that the sum is a key he knows alone. Every part card carries a proof that its
+ *    maker can sign with that very part (the possession proof), which that attack cannot make.
+ *    So a spare card is only valid with both part cards inside it, each proof checked.
+ *  - One part alone says nothing about the spare: the other part is a full, independent
+ *    256-bit secret. (Halving one key is NOT the same thing and is unsafe; this is not that.)
+ *
+ * What is added here is PUBLIC keys only (sumPublicKeys): plain whole-number arithmetic on two
+ * numbers anyone may see. The two secrets are only ever added and subtracted modulo the group
+ * order (combineParts), and the ledger's own code turns each candidate into its public key;
+ * no secret goes through curve arithmetic written here. The result is checked against the
+ * spare's public key, and against the ledger in committee.test.mjs.
+ *
+ * A part is marked by its holder name, which its proof covers: a part card cannot pass for a
+ * committee member's own card, and a member's card cannot pass for a part.
+ */
+
+// secp256k1: the field prime and the group order (SEC 2, section 2.4.1).
+const FIELD_P = (1n << 256n) - (1n << 32n) - 977n;
+const GROUP_N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+const modP = (a) => ((a % FIELD_P) + FIELD_P) % FIELD_P;
+const powP = (base, exp) => {
+  let r = 1n;
+  let b = modP(base);
+  for (let e = exp; e > 0n; e >>= 1n) {
+    if (e & 1n) r = (r * b) % FIELD_P;
+    b = (b * b) % FIELD_P;
+  }
+  return r;
+};
+
+/** The point with this x and an even y (BIP-340 lift_x), or null when x is on no point. */
+const liftX = (hex) => {
+  const x = BigInt(`0x${hex}`);
+  if (x >= FIELD_P) return null;
+  const c = modP(x * x * x + 7n);
+  const y = powP(c, (FIELD_P + 1n) / 4n);
+  if ((y * y) % FIELD_P !== c) return null;
+  return { x, y: y & 1n ? FIELD_P - y : y };
+};
+
+/**
+ * The public key that is the sum of two public keys (each as its even-y point). Public data
+ * only. Two keys with the same x are refused: their sum is a doubling or nothing at all, and a
+ * spare whose two parts are one key protects nothing.
+ * @returns {{ value: string } | { problem: string }}
+ */
+export const sumPublicKeys = (a, b) => {
+  const pa = parsePublicKey(a);
+  if ('problem' in pa) return pa;
+  const pb = parsePublicKey(b);
+  if ('problem' in pb) return pb;
+  if (pa.value === pb.value) return { problem: 'The two parts are the same key. Each founder makes his own part.' };
+  const A = liftX(pa.value);
+  const B = liftX(pb.value);
+  if (A === null || B === null) return { problem: 'A part is not a valid public key.' };
+  // Different x, so the line through the two points is never vertical.
+  const slope = modP((B.y - A.y) * powP(B.x - A.x, FIELD_P - 2n));
+  const x = modP(slope * slope - A.x - B.x);
+  const sum = parsePublicKey(x.toString(16).padStart(64, '0'));
+  if ('problem' in sum) return { problem: 'The two parts do not add up to a valid public key. Make new parts.' };
+  return sum;
+};
+
+/**
+ * The spare's signing key from its two parts' signing keys, or null when they are not the two
+ * parts of `sparePublicKey`. A public key is only the x coordinate, so each part's secret counts
+ * as itself or as its negative; the spare is therefore (a + b) or (a - b) modulo the group
+ * order, and exactly one of the two has the spare's public key. The ledger's code does that
+ * check. The result is a secret: callers sign with it and drop it; it is never returned to a
+ * person, written or shown.
+ */
+const combineParts = (keyA, keyB, sparePublicKey) => {
+  const a = BigInt(`0x${keyA}`);
+  const b = BigInt(`0x${keyB}`);
+  for (const sum of [(a + b) % GROUP_N, (((a - b) % GROUP_N) + GROUP_N) % GROUP_N]) {
+    if (sum === 0n) continue;
+    const k = parseSigningKey(sum.toString(16).padStart(64, '0'));
+    if ('value' in k && k.publicKey === sparePublicKey) return k.value;
+  }
+  return null;
+};
+
+const partPrefix = (practice) => `${practice ? PRACTICE_PREFIX : ''}${PART_PREFIX}`;
+const spareHolder = (practice) => `${practice ? PRACTICE_PREFIX : ''}${SPARE_HOLDER}`;
+
+/** Is this holder name a part's ("spare-part-...", or the practice form)? */
+export const isPartHolder = (holder) =>
+  typeof holder === 'string' && (holder.startsWith(PART_PREFIX) || holder.startsWith(PRACTICE_PREFIX + PART_PREFIX));
+
+/** Is this holder name the spare's own ("spare" or "practice-spare")? */
+export const isSpareHolder = (holder) => holder === SPARE_HOLDER || holder === PRACTICE_PREFIX + SPARE_HOLDER;
+
+/** Is this a two-part spare card? (Only meaningful for a card that passed checkKeyCard.) */
+export const isSpareCard = (card) => card !== null && typeof card === 'object' && card.format === SPARE_CARD_FORMAT;
+
+const SPARE_CARD_FIELDS = ['format', 'holder', 'practice', 'publicKey', 'fingerprint', 'parts', 'createdAt'];
+
+/**
+ * A two-part spare card checked. Nothing in it is trusted: both part cards are checked as key
+ * cards (format, key, proof of possession), and the spare's public key is worked out again from
+ * them and compared. So a card with one part swapped, a part's proof missing, or a public key
+ * that is not the sum is refused.
+ * @returns {{ ok: true, holder: string, publicKey: string, practice: boolean,
+ *   parts: { holder: string, publicKey: string }[] } | { ok: false, problem: string }}
+ */
+export const checkSpareCard = (card) => {
+  const bad = (problem) => ({ ok: false, problem: `The spare key card: ${problem}` });
+  if (!isSpareCard(card)) return bad(`it is not a VeilCore two-part spare key card (${SPARE_CARD_FORMAT}).`);
+  const extra = Object.keys(card).filter((k) => !SPARE_CARD_FIELDS.includes(k));
+  if (extra.length > 0) return bad(`it has a field this tool does not know ("${extra[0]}"). Build it again with spare-card.`);
+  if (card.practice !== undefined && card.practice !== true) return bad('"practice" must be true or left out.');
+  const practice = card.practice === true;
+  if (card.holder !== spareHolder(practice))
+    return bad(`its holder name must be "${spareHolder(practice)}"${practice ? ' (a practice spare)' : ''}.`);
+  if (!Array.isArray(card.parts) || card.parts.length !== 2)
+    return bad('it must hold exactly two part cards, one from each founder.');
+  const parts = [];
+  for (const part of card.parts) {
+    if (isSpareCard(part)) return bad('a part must be a one-key card, not another spare.');
+    const c = checkSingleCard(part);
+    if (!c.ok) return bad(`a part is not valid. ${c.problem}`);
+    if (c.practice !== practice)
+      return bad(
+        `"${c.holder}" is a ${c.practice ? 'practice' : 'real'} part and the spare is ${practice ? 'practice' : 'real'}. ` +
+          'Both parts and the spare must be the same kind.',
+      );
+    if (!c.holder.startsWith(partPrefix(practice)) || c.holder.length === partPrefix(practice).length)
+      return bad(
+        `"${c.holder}" is not a part: a part's holder name starts with "${partPrefix(practice)}" ` +
+          `(keygen${practice ? ' --practice' : ''} --holder ${partPrefix(practice)}NAME). A committee member's own key is never a part.`,
+      );
+    parts.push({ holder: c.holder, publicKey: c.publicKey });
+  }
+  if (parts[0].holder === parts[1].holder) return bad(`both parts name the same holder ("${parts[0].holder}").`);
+  const sum = sumPublicKeys(parts[0].publicKey, parts[1].publicKey);
+  if ('problem' in sum) return bad(sum.problem);
+  if (card.publicKey !== sum.value)
+    return bad(
+      'its public key is not the sum of its two parts. The card was edited, or a part was swapped. Build it again ' +
+        'from the two part cards (spare-card).',
+    );
+  if (card.fingerprint !== fingerprint(sum.value)) return bad('its fingerprint is not its public key\'s. The card was edited.');
+  return { ok: true, holder: card.holder, publicKey: sum.value, practice, parts };
+};
+
+/**
+ * The spare's card, from the two founders' part cards. Public data only: no key is asked for.
+ * The parts are kept in the order of their holder names, so both founders build the same file.
+ */
+export const makeSpareCard = (partCardA, partCardB, createdAt = new Date().toISOString()) => {
+  for (const part of [partCardA, partCardB]) {
+    if (isSpareCard(part)) throw new Error('A part must be a one-key card made with keygen, not a spare card.');
+    const c = checkSingleCard(part);
+    if (!c.ok) throw new Error(c.problem);
+  }
+  const practice = isPracticeCard(partCardA);
+  const parts = [partCardA, partCardB].sort((x, y) => (x.holder < y.holder ? -1 : x.holder > y.holder ? 1 : 0));
+  const sum = sumPublicKeys(parts[0].publicKey, parts[1].publicKey);
+  if ('problem' in sum) throw new Error(sum.problem);
+  const card = {
+    format: SPARE_CARD_FORMAT,
+    holder: spareHolder(practice),
+    ...(practice ? { practice: true } : {}),
+    publicKey: sum.value,
+    fingerprint: fingerprint(sum.value),
+    parts,
+    createdAt,
+  };
+  const c = checkSpareCard(card);
+  if (!c.ok) throw new Error(c.problem);
+  return card;
+};
+
+/** Which part of this (checked) spare card a signing key is: 0, 1, or -1 for neither. */
+export const partIndexOf = (signingKey, spareCard) => {
+  const k = parseSigningKey(signingKey);
+  if ('problem' in k || !isSpareCard(spareCard) || !Array.isArray(spareCard.parts)) return -1;
+  return spareCard.parts.findIndex((p) => p?.publicKey === k.publicKey);
+};
+
+/** For a person reading a change: a spare says it is in two parts, and whose. Empty for a one-key card. */
+const partsNote = (card) =>
+  isSpareCard(card)
+    ? `, in two parts: ${card.parts.map((p) => `${p.holder} (${fingerprint(p.publicKey)})`).join(' + ')}`
+    : '';
+
+/* **********************************************************************
  * The committee.
  */
 
@@ -298,12 +518,35 @@ export const committeeProblems = (cards, threshold, { forbid = [] } = {}) => {
     problems.push(`The threshold must be exactly ${COMMITTEE_THRESHOLD} signatures; this one is ${threshold}.`);
   const keys = [];
   const holders = [];
-  for (const card of cards) {
+  // A spare in two parts: its part keys, which must be nobody's own key and no other spare's part.
+  const partKeys = [];
+  let spares = 0;
+  for (const [place, card] of cards.entries()) {
     const c = checkKeyCard(card);
     if (!c.ok) {
       problems.push(c.problem);
       continue;
     }
+    if (c.parts !== undefined) {
+      spares++;
+      if (spares > 1) problems.push('Only one of the three keys may be a spare in two parts.');
+      else if (place !== COMMITTEE_SIZE - 1)
+        problems.push(
+          `The spare in two parts must be the third key (it is key ${place + 1} here): each founder's own key comes first.`,
+        );
+      for (const part of c.parts) {
+        if (forbid.map(cleanHex).includes(part.publicKey))
+          problems.push(
+            `"${part.holder}" is the contract's current maintenance key (${fingerprint(part.publicKey)}). It cannot ` +
+              'be a part of the spare. Make a new part.',
+          );
+        partKeys.push(part);
+      }
+    } else if (isPartHolder(c.holder))
+      problems.push(
+        `"${c.holder}" (${fingerprint(c.publicKey)}) is one part of a spare key, not a key of its own. Give the ` +
+          "spare's card (spare-card), which holds both parts.",
+      );
     if (keys.includes(c.publicKey))
       problems.push(
         `The same public key appears twice (${fingerprint(c.publicKey)}): one holder would have two votes.`,
@@ -317,6 +560,12 @@ export const committeeProblems = (cards, threshold, { forbid = [] } = {}) => {
     keys.push(c.publicKey);
     holders.push(c.holder);
   }
+  for (const part of partKeys)
+    if (keys.includes(part.publicKey))
+      problems.push(
+        `"${part.holder}" (${fingerprint(part.publicKey)}) is also one of the three keys. A part of the spare must ` +
+          "be a key of its own, never a founder's own key: losing one would lose both.",
+      );
   return problems;
 };
 
@@ -372,7 +621,7 @@ const actionToInstruction = (action, current, opts) => {
         ),
         describe:
           `Replace who can change the contract with a committee of ${keys.length} keys, any ${action.threshold} of ` +
-          `which must sign: ${action.committee.map((c) => `${c.holder} (${fingerprint(c.publicKey)})`).join(', ')}.`,
+          `which must sign: ${action.committee.map((c) => `${c.holder} (${fingerprint(c.publicKey)})${partsNote(c)}`).join(', ')}.`,
       };
     }
     case 'retire':
@@ -525,7 +774,7 @@ export const changeSummary = (req) => {
   if (first?.kind === 'replace-authority')
     lines.push(
       `After:     ${first.committee.length} keys, ${first.threshold} signatures needed, counter ${before + 1n}.`,
-      ...first.committee.map((card, i) => `           ${i + 1}. ${card.publicKey} (${card.holder})`),
+      ...first.committee.map((card, i) => `           ${i + 1}. ${card.publicKey} (${card.holder}${partsNote(card)})`),
       `WARNING:   ${PERMANENT_WARNING}`,
     );
   else if (first?.kind === 'retire')
@@ -535,14 +784,21 @@ export const changeSummary = (req) => {
 };
 
 /** What a request does, in plain words, for the person about to sign or send it. */
-export const describeRequest = (req, rebuilt, { pinnedMainnetAddress } = {}) => {
+export const describeRequest = (req, rebuilt, { pinnedMainnetAddress, pinnedMainnet } = {}) => {
   const address = cleanHex(req.contractAddress);
+  // `pinnedMainnet`: every pinned mainnet contract a holder may sign for, each { address, label }
+  // (pins.mjs). Without it, only `pinnedMainnetAddress` (version 1's main contract) is known.
+  const named = Array.isArray(pinnedMainnet) ? pinnedMainnet.find((c) => c.address === address) : undefined;
   const which =
-    req.network === 'mainnet'
-      ? address === pinnedMainnetAddress
-        ? "VeilCore's main contract on MAINNET (the pinned address)"
-        : 'a MAINNET contract that is NOT the pinned VeilCore main contract'
-      : `a contract on ${req.network} (a test network)`;
+    req.network !== 'mainnet'
+      ? `a contract on ${req.network} (a test network)`
+      : Array.isArray(pinnedMainnet)
+        ? named !== undefined
+          ? `${named.label} on MAINNET (the pinned address)`
+          : 'a MAINNET contract that is NOT one of the pinned VeilCore contracts'
+        : address === pinnedMainnetAddress
+          ? "VeilCore's main contract on MAINNET (the pinned address)"
+          : 'a MAINNET contract that is NOT the pinned VeilCore main contract';
   const c = plainCurrent(req.current);
   return [
     `Network:   ${req.network}`,
@@ -586,6 +842,92 @@ export const signRequest = (req, signingKey, opts = {}) => {
     publicKey: k.publicKey,
     signature: signData(tagged(k.value), rebuilt.update.dataToSign).value,
   };
+};
+
+/**
+ * Why the rebuilt spare may NOT sign this request; empty when it may.
+ *
+ * Putting the spare together makes one person hold it whole, so it is for one thing only: the
+ * founder who lost (or exposed) his own key replaces it, with the other founder signing with his
+ * own key, and that same change installs a NEW spare in two new parts. Checked here, before any
+ * part is asked for:
+ *  - the spare is on the contract's current committee;
+ *  - the request's one action replaces the committee;
+ *  - the old spare is not in the new committee, and no part of it is used again there;
+ *  - the new committee's third key is a new spare in two parts;
+ *  - exactly one of the two founders' own keys stays (the one who signs with it). If both stay,
+ *    no key is lost and the two founders sign themselves; if neither stays, nobody but the
+ *    spare's holder would be signing.
+ */
+export const spareUseProblems = (req, spareCard, opts = {}) => {
+  const rebuilt = rebuildRequest(req, opts);
+  if (!rebuilt.ok) return rebuilt.problems;
+  const s = checkKeyCard(spareCard);
+  if (!s.ok) return [s.problem];
+  if (s.parts === undefined)
+    return [`"${s.holder}" is a one-key card, not a spare in two parts. Sign with that key the usual way.`];
+  if (req.network === 'mainnet' && s.practice) return [`"${s.holder}" ${PRACTICE_ON_MAINNET}`];
+  const current = plainCurrent(req.current).committee;
+  if (!current.includes(s.publicKey))
+    return [
+      `This spare (${fingerprint(s.publicKey)}) is not on the contract's current committee, so its signature would ` +
+        'not count. Check you have the right spare card, and that the request is for the right contract.',
+    ];
+  const ONLY =
+    'The spare is put together for one change only: replacing a lost or exposed key, in a change that also ' +
+    'installs a new spare. Nothing was signed.';
+  const cards = newCommittee(req);
+  if (cards.length === 0) return [`This request does not replace the committee. ${ONLY}`];
+  const problems = [];
+  const newKeys = cards.map((c) => c.publicKey);
+  if (newKeys.includes(s.publicKey))
+    problems.push(`This change keeps the old spare (${fingerprint(s.publicKey)}) on the committee.`);
+  const newSpare = cards.find((c) => isSpareCard(c));
+  if (newSpare === undefined) problems.push('This change does not install a new spare in two parts.');
+  const oldParts = s.parts.map((p) => p.publicKey);
+  const reused = [...newKeys, ...(newSpare?.parts ?? []).map((p) => p.publicKey)].filter((k) => oldParts.includes(k));
+  if (reused.length > 0)
+    problems.push(
+      `A part of the old spare (${fingerprint(reused[0])}) is used again in the new committee. Once the spare ` +
+        'has been put together, both of its parts are spent: each founder makes a new part.',
+    );
+  const kept = current.filter((k) => k !== s.publicKey && newKeys.includes(k));
+  if (kept.length !== 1)
+    problems.push(
+      kept.length === 0
+        ? "Neither founder's own key stays in the new committee. The founder who still has his key keeps it, and signs with it."
+        : "Both founders' own keys stay in the new committee, so no key is lost: the two founders sign this change with their own keys.",
+    );
+  return problems.length === 0 ? [] : [...problems, ONLY];
+};
+
+/**
+ * Sign a request with the spare, put together in memory from its two parts, for the one change
+ * it may sign (spareUseProblems). The two keys may come in either order. The spare's signing key
+ * exists only inside this call: it is not returned, written or shown. The result is an ordinary
+ * signature file, at the spare's place on the current committee.
+ */
+export const signWithSpare = (req, spareCard, partKeyA, partKeyB, opts = {}) => {
+  const problems = spareUseProblems(req, spareCard, opts);
+  if (problems.length > 0) throw new Error(problems.join(' '));
+  const keys = [];
+  for (const [n, typed] of [partKeyA, partKeyB].entries()) {
+    const k = parseSigningKey(typed);
+    if ('problem' in k) throw new Error(`Part ${n + 1}: ${k.problem}`);
+    keys.push(k);
+  }
+  const places = keys.map((k) => spareCard.parts.findIndex((p) => p.publicKey === k.publicKey));
+  for (const [n, place] of places.entries())
+    if (place < 0)
+      throw new Error(
+        `Part ${n + 1} (${fingerprint(keys[n].publicKey)}) is NOT a part of this spare. Check the copy for a typo, ` +
+          'and that it is the part and not a key. Nothing was signed.',
+      );
+  if (places[0] === places[1])
+    throw new Error('The same part was given twice. The spare needs both parts, one from each founder. Nothing was signed.');
+  const whole = combineParts(keys[0].value, keys[1].value, spareCard.publicKey);
+  if (whole === null) throw new Error('The two parts do not add up to this spare. Nothing was signed.');
+  return signRequest(req, whole, opts);
 };
 
 /**
@@ -694,6 +1036,24 @@ export const confirmationMessage = ({ network, contractAddress, dataToSignSha256
   );
 
 /**
+ * What ONE PART of a two-part spare signs to confirm a change. The spare itself cannot sign (it
+ * is never put together for this), so each founder signs with his own part, and the two part
+ * confirmations stand in for the spare's one. The message names the spare as well as the part,
+ * and starts differently from a holder's confirmation, so neither can pass for the other.
+ */
+export const partConfirmationMessage = ({ network, contractAddress, dataToSignSha256, spare, sparePublicKey, holder, publicKey }) =>
+  new TextEncoder().encode(
+    `veilcore:committee-confirm-part:v1\n${network}\n${contractAddress}\n${dataToSignSha256}\n${spare}\n${sparePublicKey}\n${holder}\n${publicKey}`,
+  );
+
+/** The two-part spare a request installs, with its place; undefined when it installs none. */
+const newSpareOf = (req) => {
+  const cards = newCommittee(req);
+  const place = cards.findIndex((c) => isSpareCard(c));
+  return place < 0 ? undefined : { card: cards[place], place };
+};
+
+/**
  * One new holder's confirmation of the change in `req`, signed with their stored key.
  * Throws when the request is not acceptable, the card is not one of the new committee's, or
  * the key is not the card's.
@@ -703,8 +1063,18 @@ export const makeConfirmation = (req, card, signingKey, opts = {}) => {
   if (!rebuilt.ok) throw new Error(rebuilt.problems.join(' '));
   const c = checkKeyCard(card);
   if (!c.ok) throw new Error(c.problem);
+  if (c.parts !== undefined)
+    throw new Error(
+      'The spare is confirmed by its two parts, never as a whole: each founder confirms with his own part card ' +
+        '(the card keygen wrote for his part). Nothing was signed.',
+    );
   const place = newCommittee(req).findIndex((m) => m.publicKey === c.publicKey && m.holder === c.holder);
-  if (place < 0)
+  const spare = newSpareOf(req);
+  const part =
+    place < 0 && spare !== undefined
+      ? spare.card.parts.findIndex((p) => p.publicKey === c.publicKey && p.holder === c.holder)
+      : -1;
+  if (place < 0 && part < 0)
     throw new Error(
       `"${c.holder}" (${fingerprint(c.publicKey)}) is not one of the keys this change installs. Check you have ` +
         'the right card and the right dry-run record.',
@@ -716,6 +1086,26 @@ export const makeConfirmation = (req, card, signingKey, opts = {}) => {
       `That key is NOT the one on ${c.holder}'s card (${fingerprint(c.publicKey)}). Check the copy for a typo. ` +
         'Nothing was signed. Tell the person installing the committee: it must not be sent.',
     );
+  if (part >= 0) {
+    const partBody = {
+      network: req.network,
+      contractAddress: cleanHex(req.contractAddress),
+      dataToSignSha256: sha256Hex(rebuilt.update.dataToSign),
+      spare: spare.card.holder,
+      sparePublicKey: spare.card.publicKey,
+      holder: c.holder,
+      publicKey: c.publicKey,
+    };
+    return {
+      format: PART_CONFIRMATION_FORMAT,
+      ...partBody,
+      counter: String(BigInt(req.current.counter)),
+      place: spare.place,
+      part,
+      signature: signData(tagged(k.value), partConfirmationMessage(partBody)).value,
+      createdAt: new Date().toISOString(),
+    };
+  }
   const body = {
     network: req.network,
     contractAddress: cleanHex(req.contractAddress),
@@ -747,8 +1137,20 @@ export const confirmationProblems = (req, files, opts = {}) => {
   const digest = sha256Hex(rebuilt.update.dataToSign);
   const list = Array.isArray(files) ? files : [];
   const problems = [];
+  const spare = newSpareOf(req);
   for (const [n, f] of list.entries()) {
     const label = `Confirmation ${n + 1}`;
+    // A part's confirmation counts only for a change that installs a spare in two parts.
+    if (spare !== undefined && f !== null && typeof f === 'object' && f.format === PART_CONFIRMATION_FORMAT) {
+      if (f.dataToSignSha256 !== digest)
+        problems.push(
+          `${label} was made for a different change (check code ${String(f.dataToSignSha256).slice(0, 16)}; this ` +
+            `one is ${digest.slice(0, 16)}).`,
+        );
+      else if (!spare.card.parts.some((p) => p.publicKey === f.publicKey))
+        problems.push(`${label} is from a key that is not a part of the spare this change installs.`);
+      continue;
+    }
     if (f === null || typeof f !== 'object' || f.format !== CONFIRMATION_FORMAT)
       problems.push(`${label} is not a VeilCore committee confirmation file (${CONFIRMATION_FORMAT}).`);
     else if (f.dataToSignSha256 !== digest)
@@ -760,6 +1162,35 @@ export const confirmationProblems = (req, files, opts = {}) => {
       problems.push(`${label} is from a key that is not one of the three this change installs.`);
   }
   for (const card of cards) {
+    if (isSpareCard(card)) {
+      // The spare is never put together to confirm: each of its two parts signs instead.
+      for (const part of card.parts) {
+        const message = partConfirmationMessage({
+          network: req.network,
+          contractAddress: cleanHex(req.contractAddress),
+          dataToSignSha256: digest,
+          spare: card.holder,
+          sparePublicKey: card.publicKey,
+          holder: part.holder,
+          publicKey: part.publicKey,
+        });
+        const confirmed = list.some((f) => {
+          if (f?.format !== PART_CONFIRMATION_FORMAT || f.publicKey !== part.publicKey) return false;
+          try {
+            return verifySignature(tagged(part.publicKey), message, tagged(String(f.signature ?? '')));
+          } catch {
+            return false;
+          }
+        });
+        if (!confirmed)
+          problems.push(
+            `No valid confirmation from "${part.holder}" (${fingerprint(part.publicKey)}), one part of the spare ` +
+              `key, for check code ${digest.slice(0, 16)}. Each founder must sign it with his part of the spare ` +
+              '(cli.mjs confirm, with the part\'s card) before this change is sent.',
+          );
+      }
+      continue;
+    }
     const message = confirmationMessage({
       network: req.network,
       contractAddress: cleanHex(req.contractAddress),

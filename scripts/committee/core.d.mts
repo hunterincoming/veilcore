@@ -9,13 +9,18 @@ export declare const KEY_CARD_FORMAT: string;
 export declare const REQUEST_FORMAT: string;
 export declare const SIGNATURE_FORMAT: string;
 export declare const CONFIRMATION_FORMAT: string;
+export declare const SPARE_CARD_FORMAT: string;
+export declare const PART_CONFIRMATION_FORMAT: string;
+export declare const SPARE_HOLDER: string;
+export declare const PART_PREFIX: string;
 export declare const DRY_RUN_FORMAT: string;
 export declare const DRY_RUN_MAX_AGE_MS: number;
 export declare const PRACTICE_PREFIX: string;
 export declare const PRACTICE_ON_MAINNET: string;
 export declare const NETWORKS: readonly string[];
 
-export type KeyCard = {
+/** A one-key card: a holder's own key, or one founder's part of a two-part spare. */
+export type SingleKeyCard = {
   readonly format: string;
   readonly holder: string;
   /** A rehearsal card: refused on mainnet. Covered by the card's proof. */
@@ -25,6 +30,24 @@ export type KeyCard = {
   readonly possessionProof: string;
   readonly createdAt: string;
 };
+
+/**
+ * The third key as a spare in two parts: the two founders' part cards, and a public key that is
+ * the sum of the parts' public keys (worked out again whenever the card is checked). It has no
+ * proof of its own: nobody holds the spare whole, and each part proves itself.
+ */
+export type SpareKeyCard = {
+  readonly format: string;
+  readonly holder: string;
+  readonly practice?: true;
+  readonly publicKey: string;
+  readonly fingerprint: string;
+  readonly parts: readonly SingleKeyCard[];
+  readonly createdAt: string;
+};
+
+/** A committee key's card: a one-key card, or (as the third key only) a spare in two parts. */
+export type KeyCard = SingleKeyCard | SpareKeyCard;
 
 export type AuthorityView = { readonly committee: string[]; readonly threshold: number; readonly counter: bigint };
 
@@ -115,12 +138,25 @@ export declare const makeKeyCard: (
   signingKey: string,
   createdAt?: string,
   options?: { practice?: boolean },
-) => KeyCard;
+) => SingleKeyCard;
 export declare const isPracticeCard: (card: unknown) => boolean;
-export declare const checkKeyCard: (
-  card: unknown,
-) => { ok: true; holder: string; publicKey: string; practice: boolean } | { ok: false; problem: string };
+export type CheckedCard = {
+  ok: true;
+  holder: string;
+  publicKey: string;
+  practice: boolean;
+  /** Only for a spare in two parts: its two parts, each checked. */
+  parts?: { holder: string; publicKey: string }[];
+};
+export declare const checkKeyCard: (card: unknown) => CheckedCard | { ok: false; problem: string };
 export declare const keyMatchesCard: (signingKey: string, card: KeyCard) => boolean;
+export declare const sumPublicKeys: (a: unknown, b: unknown) => { value: string } | { problem: string };
+export declare const isPartHolder: (holder: unknown) => boolean;
+export declare const isSpareHolder: (holder: unknown) => boolean;
+export declare const isSpareCard: (card: unknown) => card is SpareKeyCard;
+export declare const checkSpareCard: (card: unknown) => CheckedCard | { ok: false; problem: string };
+export declare const makeSpareCard: (partCardA: unknown, partCardB: unknown, createdAt?: string) => SpareKeyCard;
+export declare const partIndexOf: (signingKey: string, spareCard: unknown) => number;
 export declare const committeeProblems: (
   cards: readonly unknown[],
   threshold: number,
@@ -140,11 +176,27 @@ export declare const makeRequest: (args: {
 export declare const describeRequest: (
   req: Request,
   rebuilt: { update: MaintenanceUpdate; lines: string[] },
-  options?: { pinnedMainnetAddress?: string },
+  options?: {
+    pinnedMainnetAddress?: string;
+    /** Every pinned mainnet contract a holder may sign for (pins.mjs). */
+    pinnedMainnet?: readonly { readonly address: string; readonly label: string }[];
+  },
 ) => string[];
 export declare const signRequest: (
   req: Request,
   signingKey: string,
+  options?: { forbid?: readonly string[] },
+) => SignatureFile;
+export declare const spareUseProblems: (
+  req: Request,
+  spareCard: unknown,
+  options?: { forbid?: readonly string[] },
+) => string[];
+export declare const signWithSpare: (
+  req: Request,
+  spareCard: unknown,
+  partKeyA: string,
+  partKeyB: string,
   options?: { forbid?: readonly string[] },
 ) => SignatureFile;
 export declare const assembleSigned: (
@@ -161,12 +213,27 @@ export declare const confirmationMessage: (fields: {
   holder: string;
   publicKey: string;
 }) => Uint8Array;
+/** One part's confirmation, in place of half of a two-part spare's. */
+export type PartConfirmationFile = ConfirmationFile & {
+  readonly spare: string;
+  readonly sparePublicKey: string;
+  readonly part: number;
+};
+export declare const partConfirmationMessage: (fields: {
+  network: string;
+  contractAddress: string;
+  dataToSignSha256: string;
+  spare: string;
+  sparePublicKey: string;
+  holder: string;
+  publicKey: string;
+}) => Uint8Array;
 export declare const makeConfirmation: (
   req: Request,
   card: unknown,
   signingKey: string,
   options?: { forbid?: readonly string[] },
-) => ConfirmationFile;
+) => ConfirmationFile | PartConfirmationFile;
 export declare const confirmationProblems: (
   req: Request,
   files: readonly unknown[],

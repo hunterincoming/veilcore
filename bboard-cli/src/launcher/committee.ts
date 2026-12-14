@@ -44,7 +44,9 @@
  * sent on mainnet only with --confirm FILE three times: each new holder's signature over the
  * dry run's check code, made offline with their stored key (scripts/committee/cli.mjs
  * confirm). All three are verified before the paper key or the wallet is asked for. On a
- * test network they are checked when given.
+ * test network they are checked when given. When the third key is a spare in two parts (a
+ * spare card from cli.mjs spare-card), the spare is never put together to confirm: each
+ * founder also confirms with his part, so --confirm is given four times.
  *
  * PRACTICE CARDS (keygen --practice) are refused by every mainnet command. On a test network
  * a card that is not a practice card gets a warning, not a refusal. Every run prints exactly what will
@@ -112,6 +114,7 @@ import {
   requestSlotProblems,
   slotForContract,
 } from '../../../scripts/committee/gate.mjs';
+import { mainnetPinnedContracts } from '../../../scripts/committee/pins.mjs';
 import { readSession } from '../../../scripts/v2/session.mjs';
 import { type KeyStore, ageKeyStore } from '../age-key.js';
 import { loadFingerprintsV2 } from '../../../scripts/v2/fingerprints.mjs';
@@ -206,7 +209,8 @@ export const USAGE = `Usage: committee.ts <mainnet|preprod|undeployed> <show|ins
                   mainnet only, both needed to send: FILE is what --dry-run wrote for the same change,
                   in the last 24 hours
   --confirm FILE  each new holder's confirmation of the dry run's check code (cli.mjs confirm);
-                  all three are needed to send a new committee on mainnet
+                  all three are needed to send a new committee on mainnet (four when the third
+                  key is a spare in two parts: one from each founder, one from each part)
 See docs/maintenance-committee.md.`;
 
 export const MAINNET_OFF =
@@ -382,6 +386,16 @@ const readCards = (files: readonly string[], network: Network, logger: Logger): 
     if (network !== 'mainnet' && !c.practice) logger.warn(notPracticeWarning(c.holder, c.publicKey, network));
     return card as KeyCard;
   });
+
+/**
+ * How a request names its contract on mainnet: each pinned contract by its address (version 1's
+ * main contract, version 2's main and claims contracts; scripts/committee/pins.mjs). If the
+ * pinned list cannot be read, only version 1's address is known, as before.
+ */
+const PINNED = ((): Parameters<typeof describeRequest>[2] => {
+  const p = mainnetPinnedContracts();
+  return p.ok ? { pinnedMainnet: p.contracts } : { pinnedMainnetAddress: MAINNET_VEILCORE_ADDRESS };
+})();
 
 export const notPracticeWarning = (holder: string, publicKey: string, network: string): string =>
   `WARNING: "${holder}" (${fingerprint(publicKey)}) is NOT a practice card, and this is ${network}, a test ` +
@@ -980,7 +994,7 @@ const install = async (c: Ctx): Promise<boolean> => {
   });
   const rebuilt = rebuildRequest(req);
   if (!rebuilt.ok) throw new UsageError(rebuilt.problems.join(' '));
-  for (const l of describeRequest(req, rebuilt, { pinnedMainnetAddress: MAINNET_VEILCORE_ADDRESS })) logger.info(l);
+  for (const l of describeRequest(req, rebuilt, PINNED)) logger.info(l);
   // The mainnet gate, before the paper key is asked for.
   gateOrStop(c, req, current, slot);
   // Hold the run that sends to its dry run (mainnet) and to the new holders' confirmations
@@ -1056,7 +1070,9 @@ const install = async (c: Ctx): Promise<boolean> => {
 
 const CONFIRM_NEXT =
   'Next, each of the three new holders signs the check code with their stored key, offline: ' +
-  'node scripts/committee/cli.mjs confirm --record <that file> --card <their card>. ';
+  'node scripts/committee/cli.mjs confirm --record <that file> --card <their card>. ' +
+  '(A spare in two parts is confirmed by its parts: each founder also runs confirm with the card of his part, ' +
+  'so --confirm is then given four times.) ';
 
 /** On a test network: a warning for each card of a new committee that is not a practice card. */
 const warnRealCards = (o: Options, req: Request, logger: Logger): void => {
@@ -1116,7 +1132,7 @@ const requestCommand = async (c: Ctx): Promise<boolean> => {
   if (!rebuilt.ok) throw new UsageError(rebuilt.problems.join(' '));
   // The mainnet gate, before a request file is written for anyone to sign.
   gateOrStop(c, req, current, slot);
-  for (const l of describeRequest(req, rebuilt, { pinnedMainnetAddress: MAINNET_VEILCORE_ADDRESS })) logger.info(l);
+  for (const l of describeRequest(req, rebuilt, PINNED)) logger.info(l);
   const file = writePublic(
     o.out ?? `request-${o.network}-counter-${req.current.counter}-${req.dataToSignSha256.slice(0, 8)}.json`,
     req,
@@ -1137,7 +1153,7 @@ const submit = async (c: Ctx): Promise<boolean> => {
   const slot = slotOf(c, address);
   const rebuilt = rebuildRequest(req);
   if (!rebuilt.ok) throw new UsageError(rebuilt.problems.join(' '));
-  for (const l of describeRequest(req, rebuilt, { pinnedMainnetAddress: MAINNET_VEILCORE_ADDRESS })) logger.info(l);
+  for (const l of describeRequest(req, rebuilt, PINNED)) logger.info(l);
   warnRealCards(o, req, logger);
   const current = await readAuthorityNow(c.reader, address);
   if (requestLanded(req, current)) {

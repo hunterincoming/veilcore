@@ -27,7 +27,9 @@ import {
   makeConfirmation,
   makeKeyCard,
   makeRequest,
+  makeSpareCard,
   signRequest,
+  signWithSpare,
   type KeyCard,
   type Request,
 } from '../../../scripts/committee/core.mjs';
@@ -569,6 +571,136 @@ describe('install, request, sign, submit: against the real ledger', () => {
     expect(all.code).toBe(0);
     expect(c.sent()).toBe(1);
     expect(c.authority().committee.length).toBe(3);
+  });
+
+  it('the third key as a spare in two parts: installed with four confirmations, then a lost key replaced with the spare', async () => {
+    const c = chain();
+    const d = dir();
+    // Two founders' keys and a spare whose two parts the founders made separately (practice cards).
+    const made = (names: readonly string[]) => {
+      const keys = names.map(() => newKey());
+      const cards = names.map((n, i) => makeKeyCard(`practice-${n}`, keys[i], undefined, { practice: true }));
+      return { keys, cards };
+    };
+    const save = (name: string, value: unknown): string => {
+      const f = path.join(d, name);
+      writeFileSync(f, JSON.stringify(value));
+      return f;
+    };
+    const first = made(['hunter', 'mako', 'spare-part-hunter', 'spare-part-mako']);
+    const spare = makeSpareCard(first.cards[2], first.cards[3]);
+    const cardArgs = [
+      save('hunter.json', first.cards[0]),
+      save('mako.json', first.cards[1]),
+      save('spare.json', spare),
+    ].flatMap((f) => ['--card', f]);
+    /** Confirmations of a dry-run record: the two founders with their keys, and each part. */
+    const confirms = (
+      recordFile: string,
+      who: { keys: string[]; cards: KeyCard[] },
+      name: string,
+      leaveOut = -1,
+    ): string[] => {
+      const { request } = JSON.parse(readFileSync(recordFile, 'utf8')) as { request: Request };
+      return who.cards.flatMap((card, i) =>
+        i === leaveOut ? [] : ['--confirm', save(`${name}-${i}.json`, makeConfirmation(request, card, who.keys[i]))],
+      );
+    };
+    const run = async (argv: string[], answers: string[], hidden: string[]) => {
+      const out = capture();
+      const code = await main([NET, ...argv], {
+        reader: c.reader,
+        openSender: c.openSender,
+        prompt: scripted(answers, hidden),
+        logger: out.logger,
+        sendOptions: { waitMs: 1 },
+      });
+      return { code, text: out.text() };
+    };
+    const install = ['install', '--address', c.address, ...cardArgs];
+    const record = path.join(d, 'dry.json');
+    const dry = await run([...install, '--dry-run', '--out', record], [], [c.paperKey]);
+    expect(dry.code).toBe(0);
+    expect(dry.text).toMatch(
+      /practice-spare \(.{17}\), in two parts: practice-spare-part-hunter \(.{17}\) \+ practice-spare-part-mako \(.{17}\)\./,
+    );
+    expect(dry.text).toMatch(/A spare in two parts is confirmed by its parts/);
+    expect(dry.text).not.toMatch(/NOT a practice card/);
+    // The two founders alone, or one part missing: refused before the paper key is asked for.
+    const three = await run(
+      [...install, ...confirms(record, first, 'c3', 3), '--out', path.join(d, 'no.json')],
+      ['INSTALL'],
+      [c.paperKey],
+    );
+    expect(three.code).toBe(1);
+    expect(three.text).toMatch(
+      /No valid confirmation from "practice-spare-part-mako" \(.{17}\), one part of the spare key, for check code [0-9a-f]{16}\./,
+    );
+    expect(three.text).toMatch(/Nothing was sent\./);
+    expect(c.sent()).toBe(0);
+    // All four: installed, and the third key on chain is the sum of the two parts' public keys.
+    const four = await run(
+      [...install, ...confirms(record, first, 'c4'), '--out', path.join(d, 'installed.json')],
+      ['INSTALL'],
+      [c.paperKey],
+    );
+    expect(four.code).toBe(0);
+    expect(c.sent()).toBe(1);
+    expect(c.authority().committee.map((k) => (k as { value: string }).value)).toEqual([
+      first.cards[0].publicKey,
+      first.cards[1].publicKey,
+      spare.publicKey,
+    ]);
+
+    // Hunter's key is lost: a new key for him, Mako's kept, a new spare in two new parts.
+    const next = made(['hunter', 'spare-part-hunter', 'spare-part-mako']);
+    const newSpare = makeSpareCard(next.cards[1], next.cards[2]);
+    const newCards = [
+      save('hunter2.json', next.cards[0]),
+      path.join(d, 'mako.json'),
+      save('spare2.json', newSpare),
+    ].flatMap((f) => ['--card', f]);
+    const reqFile = path.join(d, 'recovery.json');
+    const asked = await run(
+      ['request', '--address', c.address, '--replace', ...newCards, '--reason', 'a lost key', '--out', reqFile],
+      [],
+      [],
+    );
+    expect(asked.code).toBe(0);
+    const req = JSON.parse(readFileSync(reqFile, 'utf8')) as Request;
+    // Mako signs with his own key; the spare signs from its two parts (cli.mjs sign --spare-card).
+    const sigs = [
+      save('sig-mako.json', signRequest(req, first.keys[1])),
+      save('sig-spare.json', signWithSpare(req, spare, first.keys[2], first.keys[3])),
+    ].flatMap((f) => ['--sig', f]);
+    const submit = ['submit', '--request', reqFile, ...sigs];
+    // One signature is refused; so is the spare with a key that is no longer wanted.
+    const one = await run(
+      ['submit', '--request', reqFile, sigs[0], sigs[1], '--dry-run', '--out', path.join(d, 'one.json')],
+      [],
+      [],
+    );
+    expect(one.code).toBe(1);
+    expect(one.text).toMatch(/1 valid signature\(s\) from different committee members; 2 are needed/);
+    const dry2 = path.join(d, 'dry2.json');
+    expect((await run([...submit, '--dry-run', '--out', dry2], [], [])).code).toBe(0);
+    const who = {
+      keys: [next.keys[0], first.keys[1], next.keys[1], next.keys[2]],
+      cards: [next.cards[0], first.cards[1], next.cards[1], next.cards[2]],
+    };
+    const sent = await run(
+      [...submit, ...confirms(dry2, who, 'r'), '--out', path.join(d, 'replaced.json')],
+      ['SEND'],
+      [],
+    );
+    expect(sent.code).toBe(0);
+    expect(c.sent()).toBe(2);
+    expect(c.authority().committee.map((k) => (k as { value: string }).value)).toEqual([
+      next.cards[0].publicKey,
+      first.cards[1].publicKey,
+      newSpare.publicKey,
+    ]);
+    expect(c.authority().counter).toBe(2n);
   });
 });
 

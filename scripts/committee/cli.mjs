@@ -11,6 +11,20 @@
 //   node scripts/committee/cli.mjs confirm --record dry-run-....json --card committee-key-mako.json
 //                                          [--key-file FILE] [--out FILE]
 //
+// The third key as a spare in two parts (docs/maintenance-committee.md, "The spare key in two parts"):
+//
+//   node scripts/committee/cli.mjs keygen --holder spare-part-mako --paper      each founder, his part
+//   node scripts/committee/cli.mjs spare-card --mine committee-key-spare-part-mako.json
+//                                             --theirs committee-key-spare-part-hunter.json
+//   node scripts/committee/cli.mjs check   --card committee-key-spare-part-mako.json
+//   node scripts/committee/cli.mjs confirm --record dry-run-....json --card committee-key-spare-part-mako.json
+//   node scripts/committee/cli.mjs sign    --request request.json --spare-card committee-key-spare.json
+//                                          [--second-request FILE]     a recovery only: both parts typed
+//
+// spare-card adds the two parts' PUBLIC keys; it asks for no key. sign --spare-card is the one
+// place the spare is put together, in memory, for the one change it may sign: replacing a lost
+// key in a change that also installs a new spare. The whole spare is never shown or written.
+//
 // keygen --practice makes a rehearsal card: marked as practice, named practice-..., and refused
 // on mainnet by every tool. confirm is what each holder of a NEW committee does just before it
 // is sent: sign the dry run's check code with the stored key, so a key that cannot sign is
@@ -28,7 +42,7 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { sampleSigningKey } from 'ledger-v9-committee';
-import { readMainnetPins } from '../mainnet-pins.mjs';
+import { mainnetPinnedContracts } from './pins.mjs';
 import {
   DRY_RUN_FORMAT,
   PRACTICE_PREFIX,
@@ -36,14 +50,21 @@ import {
   describeRequest,
   fingerprint,
   groupHex,
+  isPartHolder,
   isPracticeCard,
+  isSpareCard,
+  isSpareHolder,
   keyMatchesCard,
   makeConfirmation,
   makeKeyCard,
+  makeSpareCard,
   newCommittee,
   parseSigningKey,
+  partIndexOf,
   rebuildRequest,
   signRequest,
+  signWithSpare,
+  spareUseProblems,
 } from './core.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -202,6 +223,12 @@ const keygen = async (flags, io) => {
     throw new Stop(
       `A holder name that starts with "${PRACTICE_PREFIX}" is for rehearsals: add --practice. Nothing was made.`,
     );
+  if (isSpareHolder(holder))
+    throw new Stop(
+      `"${holder}" is the name of the spare's own card, which nobody makes a key for. Each founder makes his part ` +
+        `(--holder ${practice ? PRACTICE_PREFIX : ''}spare-part-NAME), then spare-card builds the spare's card. Nothing was made.`,
+    );
+  const part = isPartHolder(holder);
   const paper = flags.paper === true;
   const out = typeof flags.out === 'string' ? path.resolve(flags.out) : undefined;
   if (paper === (out !== undefined))
@@ -221,8 +248,15 @@ const keygen = async (flags, io) => {
     io.say('PRACTICE KEY: for a rehearsal only. Its card is marked as practice and is refused on mainnet.');
   if (paper) {
     io.say('');
-    io.say('  YOUR COMMITTEE SIGNING KEY. Write it on paper now, twice, on two sheets. The spaces are only to');
-    io.say('  make copying easier. It is shown once and kept nowhere else: not on this computer, not in a log.');
+    if (part) {
+      io.say('  YOUR PART OF THE SPARE KEY. This is NOT your own committee key: it is one of the two parts of the');
+      io.say('  spare, and useless without the other founder\'s part. Write it on paper now, twice, on two sheets,');
+      io.say('  and label both "spare, my part". Keep them apart from the sheets of your own key. The spaces are');
+      io.say('  only to make copying easier. It is shown once and kept nowhere else: not on this computer, not in a log.');
+    } else {
+      io.say('  YOUR COMMITTEE SIGNING KEY. Write it on paper now, twice, on two sheets. The spaces are only to');
+      io.say('  make copying easier. It is shown once and kept nowhere else: not on this computer, not in a log.');
+    }
     io.say('');
     io.say(`  ${groupHex(key)}`);
     io.say('');
@@ -270,30 +304,113 @@ const keygen = async (flags, io) => {
   }
   writeNewFile(cardFile, `${JSON.stringify(card, null, 2)}\n`);
   io.say('');
+  if (part) {
+    io.say(`Your part's public card written to ${cardFile}. It holds no secret: send it to the other founder.`);
+    io.say(`Your part's public key: ${card.publicKey}`);
+    io.say(`Your part's fingerprint: ${fingerprint(card.publicKey)}`);
+    io.say("Next, once you have the other founder's part card: spare-card --mine <this card> --theirs <their card>.");
+    return;
+  }
   io.say(`Public key card written to ${cardFile}. It holds no secret: send it to the person installing the committee.`);
   io.say(`Your public key: ${card.publicKey}`);
   io.say(`Fingerprint to read out loud when you confirm it: ${fingerprint(card.publicKey)}`);
+};
+
+/**
+ * Build the spare's card from the two founders' part cards. Public data only: it adds the two
+ * parts' public keys and asks for no key. Both founders run it and must get the same
+ * fingerprint, which they read to each other on a call.
+ */
+const spareCard = async (flags, io) => {
+  if (typeof flags.mine !== 'string' || typeof flags.theirs !== 'string')
+    throw new Stop(
+      "Give both part cards: --mine FILE (the card keygen wrote for your part) and --theirs FILE (the other founder's). Nothing was made.",
+    );
+  const mine = readJson(flags.mine, 'mine');
+  const theirs = readJson(flags.theirs, 'theirs');
+  let card;
+  try {
+    card = makeSpareCard(mine, theirs);
+  } catch (e) {
+    throw new Stop(`${e instanceof Error ? e.message : String(e)} Nothing was made.`);
+  }
+  const out = path.resolve(typeof flags.out === 'string' ? flags.out : `committee-key-${card.holder}.json`);
+  if (existsSync(out)) throw new Stop(`${out} already exists. Nothing was made. Choose another --out name.`);
+  writeNewFile(out, `${JSON.stringify(card, null, 2)}\n`);
+  if (card.practice === true)
+    io.say('PRACTICE SPARE: for a rehearsal only. Its card is marked as practice and is refused on mainnet.');
+  io.say(`The spare key's public card written to ${out}. It holds no secret, and no key was asked for.`);
+  io.say('The spare is the sum of two parts, one made by each founder. It has not been put together:');
+  for (const p of card.parts) io.say(`  part ${p.holder}: ${fingerprint(p.publicKey)}`);
+  io.say(`The spare's public key: ${card.publicKey}`);
+  io.say(`Fingerprint to read out loud to the other founder: ${fingerprint(card.publicKey)}`);
+  io.say('Both of you must see the same fingerprint. If not, a part card was changed on the way: stop.');
 };
 
 const check = async (flags, io) => {
   const card = readJson(flags.card, 'card');
   const c = checkKeyCard(card);
   if (!c.ok) throw new Stop(c.problem);
+  if (c.parts !== undefined) {
+    // The spare's card: check ONE part against it. The spare is never put together to be checked.
+    const key =
+      typeof flags['key-file'] === 'string'
+        ? readKeyFile(flags['key-file'])
+        : await askKey(io, 'Your part of the spare key, from paper (nothing shows): ');
+    const place = partIndexOf(key, card);
+    if (place < 0)
+      throw new Stop(
+        `That is NOT either part of this spare (${fingerprint(c.publicKey)}). Check the copy for a typo, and that ` +
+          'it is the sheet labelled "spare, my part" and not your own key.',
+      );
+    io.say(
+      `OK: this copy is ${c.parts[place].holder} (${fingerprint(c.parts[place].publicKey)}), one of the two parts of ` +
+        `the spare key (${fingerprint(c.publicKey)}). The card's proofs are valid, and its key is the sum of its two parts.`,
+    );
+    io.say('Only your part was checked. The spare was not put together.');
+    if (c.practice) io.say('This is a PRACTICE card: for a rehearsal only. It is refused on mainnet.');
+    return;
+  }
+  const part = isPartHolder(c.holder);
   const key =
     typeof flags['key-file'] === 'string'
       ? readKeyFile(flags['key-file'])
-      : await askKey(io, 'Your committee key, from paper (nothing shows): ');
+      : await askKey(
+          io,
+          part ? 'Your part of the spare key, from paper (nothing shows): ' : 'Your committee key, from paper (nothing shows): ',
+        );
   if (!keyMatchesCard(key, card))
     throw new Stop(
-      `That key is NOT the one on ${c.holder}'s card (${fingerprint(c.publicKey)}). Check the copy for a typo.`,
+      `That key is NOT the one on ${c.holder}'s card (${fingerprint(c.publicKey)}). Check the copy for a typo.` +
+        (part ? ' Check it is the sheet labelled "spare, my part" and not your own key.' : ''),
     );
-  io.say(`OK: this copy is ${c.holder}'s committee key (${fingerprint(c.publicKey)}), and the card's proof is valid.`);
+  if (part)
+    io.say(
+      `OK: this copy is ${c.holder} (${fingerprint(c.publicKey)}), your part of the spare key, and the card's proof ` +
+        'is valid. Only your part was checked. The spare was not put together.',
+    );
+  else io.say(`OK: this copy is ${c.holder}'s committee key (${fingerprint(c.publicKey)}), and the card's proof is valid.`);
   if (c.practice) io.say('This is a PRACTICE card: for a rehearsal only. It is refused on mainnet.');
 };
 
+/**
+ * The mainnet contracts this tool signs and confirms for: version 1's main contract and
+ * version 2's main and claims contracts, each by its pinned address (pins.mjs). Empty when the
+ * pins cannot be read, so nothing on mainnet is signed.
+ */
 const pinned = () => {
-  const p = readMainnetPins();
-  return p.ok ? p.veilcore : undefined;
+  const p = mainnetPinnedContracts();
+  return p.ok ? p.contracts : [];
+};
+
+export const NOT_PINNED = (verb) =>
+  `Refused: on mainnet this tool ${verb} only for a pinned VeilCore contract (version 1's main contract, or ` +
+  "version 2's main or claims contract, by the addresses in deployments/mainnet.json). Nothing was signed.";
+
+/** Refuse a mainnet request for any contract but the pinned ones. */
+const mustBePinned = (req, verb) => {
+  if (req.network === 'mainnet' && !pinned().some((c) => c.address === req.contractAddress))
+    throw new Stop(NOT_PINNED(verb));
 };
 
 /**
@@ -315,17 +432,17 @@ const read = async (flags, io) => {
   const req = readJson(flags.request, 'request');
   const r = rebuildRequest(req);
   if (!r.ok) throw new Stop(`This request cannot be signed: ${r.problems.join(' ')}`);
-  for (const l of describeRequest(req, r, { pinnedMainnetAddress: pinned() })) io.say(l);
+  for (const l of describeRequest(req, r, { pinnedMainnet: pinned() })) io.say(l);
   warnRealCards(req, io);
   return { req, r };
 };
 
 const sign = async (flags, io) => {
+  if (flags['spare-card'] !== undefined) return signFromParts(flags, io);
+  if (flags['second-request'] !== undefined || flags['second-out'] !== undefined)
+    throw new Stop('--second-request and --second-out are for a recovery with --spare-card. Nothing was signed.');
   const { req } = await read(flags, io);
-  if (req.network === 'mainnet' && req.contractAddress !== pinned())
-    throw new Stop(
-      'Refused: on mainnet this tool signs only for the pinned VeilCore main contract. Nothing was signed.',
-    );
+  mustBePinned(req, 'signs');
   io.say('');
   io.say('Sign only if you agreed to exactly this change, for the reason given, and it was announced as the');
   io.say('maintenance policy requires (docs/maintenance-policy.md). Your signature is one of the two needed.');
@@ -347,6 +464,86 @@ const sign = async (flags, io) => {
 };
 
 /**
+ * A RECOVERY: the founder whose own key is lost or exposed puts the spare together from its two
+ * parts, in memory, and signs the one change it may sign (core.mjs spareUseProblems): his key
+ * replaced, and a new spare in two new parts installed, by the same change. The other founder
+ * signs with his own key, so it is still two signatures from two people.
+ *
+ * There are two contracts under the same three keys (version 2's main and claims), so one
+ * sitting may sign both: --second-request. Both must install the same new committee. Each part
+ * is typed once. The whole spare is never shown, written or kept.
+ */
+const signFromParts = async (flags, io) => {
+  if (flags['key-file'] !== undefined)
+    throw new Stop('With --spare-card the two parts are typed in, hidden; --key-file is not used. Nothing was signed.');
+  const spare = readJson(flags['spare-card'], 'spare-card');
+  const s = checkKeyCard(spare);
+  if (!s.ok) throw new Stop(`${s.problem} Nothing was signed.`);
+  if (s.parts === undefined)
+    throw new Stop(`"${s.holder}" is a one-key card, not a spare in two parts. Sign with that key the usual way (no --spare-card).`);
+  const files = [flags.request, ...(flags['second-request'] === undefined ? [] : [flags['second-request']])];
+  const reqs = [];
+  for (const [n, file] of files.entries()) {
+    const req = readJson(file, n === 0 ? 'request' : 'second-request');
+    const r = rebuildRequest(req);
+    if (!r.ok) throw new Stop(`This request cannot be signed: ${r.problems.join(' ')}`);
+    if (files.length > 1) io.say(`${n === 0 ? '' : '\n'}Request ${n + 1} of ${files.length}:`);
+    for (const l of describeRequest(req, r, { pinnedMainnet: pinned() })) io.say(l);
+    warnRealCards(req, io);
+    mustBePinned(req, 'signs');
+    const why = spareUseProblems(req, spare);
+    if (why.length > 0) throw new Stop(`Refused. ${why.join(' ')}`);
+    reqs.push(req);
+  }
+  if (reqs.length === 2) {
+    const keysOf = (req) => newCommittee(req).map((c) => `${c.holder}:${c.publicKey}`).join();
+    if (reqs[0].network !== reqs[1].network || reqs[0].contractAddress === reqs[1].contractAddress)
+      throw new Stop('The two requests must be for two different contracts on the same network. Nothing was signed.');
+    if (keysOf(reqs[0]) !== keysOf(reqs[1]))
+      throw new Stop('The two requests install different committees. Both contracts get the same three keys. Nothing was signed.');
+  }
+  io.say('');
+  if (reqs.length === 1) {
+    io.say('ONE REQUEST ONLY. If these three keys hold a second contract (contract version 2 has two: main and');
+    io.say('claims), stop and run this again with --second-request: the spare is put together once, and must be');
+    io.say('replaced on every contract it holds in the same sitting.');
+    io.say('');
+  }
+  io.say('RECOVERY. You are about to put the spare key together from its two parts, on this computer, in memory.');
+  io.say('Do this only if YOUR OWN committee key is lost or exposed, on the announced day, with the other founder on');
+  io.say('a live call. He reads his part to you; he never types yours. He signs this same change with his own key.');
+  io.say('After this, one person has held the spare whole, so it is spent: this change installs a new spare, and');
+  io.say('all four sheets of the old parts are shredded once the change shows on chain.');
+  if ((await io.ask('Type REBUILD SPARE to go on, anything else to stop: ')) !== 'REBUILD SPARE')
+    throw new Stop('Not signed. The spare was not put together.');
+  const typed = [];
+  for (const p of s.parts) {
+    const key = await askKey(io, `Part ${p.holder} (${fingerprint(p.publicKey)}), nothing shows: `);
+    if (partIndexOf(key, spare) !== s.parts.indexOf(p))
+      throw new Stop(
+        `That is NOT ${p.holder} (${fingerprint(p.publicKey)}). Check the copy for a typo, and that it is the part ` +
+          'and not a key. Nothing was signed.',
+      );
+    typed.push(key);
+  }
+  // Sign everything first, then write: a refusal on the second request leaves no signature for the first.
+  const signed = reqs.map((req) => signWithSpare(req, spare, typed[0], typed[1]));
+  const outs = [flags.out, flags['second-out']];
+  for (const [n, sig] of signed.entries()) {
+    const out = path.resolve(
+      typeof outs[n] === 'string' ? outs[n] : `signature-${sig.publicKey.slice(0, 8)}-${sig.dataToSignSha256.slice(0, 8)}.json`,
+    );
+    writeNewFile(out, `${JSON.stringify(sig, null, 2)}\n`);
+    signed[n] = { sig, out };
+  }
+  io.wipe();
+  for (const { sig, out } of signed)
+    io.say(`Signed by the spare ${fingerprint(sig.publicKey)} (committee place ${sig.index + 1}). Signature written to ${out}.`);
+  io.say('The signature holds no secret. Send it to the person who sends the change. Neither part and no whole key was stored.');
+  io.say('The old spare is spent. Once the change shows on chain, shred all four sheets of its two parts.');
+};
+
+/**
  * A holder of a NEW committee signs the dry run's check code with their stored key. The record
  * is only read for the request inside it: the change is rebuilt from that request and shown,
  * and the check code is worked out here, never taken from the file.
@@ -358,7 +555,7 @@ const confirm = async (flags, io) => {
   const req = record.request;
   const r = rebuildRequest(req);
   if (!r.ok) throw new Stop(`This change cannot be confirmed: ${r.problems.join(' ')}`);
-  for (const l of describeRequest(req, r, { pinnedMainnetAddress: pinned() })) io.say(l);
+  for (const l of describeRequest(req, r, { pinnedMainnet: pinned() })) io.say(l);
   warnRealCards(req, io);
   const digest = createHash('sha256').update(r.update.dataToSign).digest('hex');
   const code = digest.slice(0, 16);
@@ -369,28 +566,42 @@ const confirm = async (flags, io) => {
     );
   if (newCommittee(req).length === 0)
     throw new Stop('This change installs no new committee, so there is nothing to confirm. Nothing was signed.');
-  if (req.network === 'mainnet' && req.contractAddress !== pinned())
-    throw new Stop(
-      'Refused: on mainnet this tool confirms only for the pinned VeilCore main contract. Nothing was signed.',
-    );
+  mustBePinned(req, 'confirms');
   const card = readJson(flags.card, 'card');
   const c = checkKeyCard(card);
   if (!c.ok) throw new Stop(c.problem);
-  if (!newCommittee(req).some((m) => m.publicKey === c.publicKey && m.holder === c.holder))
+  if (c.parts !== undefined)
+    throw new Stop(
+      'The spare is confirmed by its two parts, never as a whole. Run confirm with the card of YOUR part ' +
+        '(the one keygen wrote for it); the other founder does the same with his. Nothing was signed.',
+    );
+  const spare = newCommittee(req).find((m) => isSpareCard(m));
+  const part = spare?.parts.some((p) => p.publicKey === c.publicKey && p.holder === c.holder) === true;
+  if (!part && !newCommittee(req).some((m) => m.publicKey === c.publicKey && m.holder === c.holder))
     throw new Stop(
       `"${c.holder}" (${fingerprint(c.publicKey)}) is not one of the keys this change installs. Check you have ` +
         'the right card and the right record. Nothing was signed.',
     );
   io.say('');
-  io.say(`You are confirming that you, ${c.holder}, hold the key ${fingerprint(c.publicKey)} and can sign with it,`);
-  io.say('and that the three keys above are the ones agreed. Compare the check code with the other holders, out');
-  io.say('loud. This does not approve or send anything by itself.');
+  if (part) {
+    io.say(`You are confirming that you hold ${c.holder} (${fingerprint(c.publicKey)}), one of the two parts of the`);
+    io.say(`spare key ${fingerprint(spare.publicKey)}, and can sign with it, and that the three keys above are the ones`);
+    io.say('agreed. Compare the check code with the other founder, out loud. The spare is not put together, and');
+    io.say('this does not approve or send anything by itself.');
+  } else {
+    io.say(`You are confirming that you, ${c.holder}, hold the key ${fingerprint(c.publicKey)} and can sign with it,`);
+    io.say('and that the three keys above are the ones agreed. Compare the check code with the other holders, out');
+    io.say('loud. This does not approve or send anything by itself.');
+  }
   if ((await io.ask('Type CONFIRM to sign the check code, anything else to stop: ')) !== 'CONFIRM')
     throw new Stop('Not confirmed. Nothing was signed.');
   const key =
     typeof flags['key-file'] === 'string'
       ? readKeyFile(flags['key-file'])
-      : await askKey(io, 'Your committee key, from paper (nothing shows): ');
+      : await askKey(
+          io,
+          part ? 'Your part of the spare key, from paper (nothing shows): ' : 'Your committee key, from paper (nothing shows): ',
+        );
   const s = makeConfirmation(req, card, key);
   const out = path.resolve(
     typeof flags.out === 'string' ? flags.out : `confirmation-${c.holder}-${s.dataToSignSha256.slice(0, 16)}.json`,
@@ -408,13 +619,18 @@ const USAGE = `Usage:
   node scripts/committee/cli.mjs read   --request FILE
   node scripts/committee/cli.mjs sign   --request FILE [--key-file FILE] [--out FILE]
   node scripts/committee/cli.mjs confirm --record FILE --card FILE [--key-file FILE] [--out FILE]
+The third key as a spare in two parts:
+  node scripts/committee/cli.mjs keygen --holder spare-part-NAME (--paper | --out FILE)   each founder's part
+  node scripts/committee/cli.mjs spare-card --mine FILE --theirs FILE [--out FILE]        the spare's public card
+  node scripts/committee/cli.mjs sign --request FILE --spare-card FILE [--second-request FILE] [--out FILE] [--second-out FILE]
+                                                                    a recovery only: both parts are typed in
 See docs/maintenance-committee.md.`;
 
 /** Run one command. Returns the exit code. */
 export const main = async (argv, io = makeIo()) => {
   try {
     const { command, flags } = parseArgs(argv);
-    const run = { keygen, check, read, sign, confirm }[command];
+    const run = { keygen, check, read, sign, confirm, 'spare-card': spareCard }[command];
     if (run === undefined) {
       io.say(USAGE);
       return command === undefined || command === 'help' ? 0 : 2;
