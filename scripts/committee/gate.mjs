@@ -94,7 +94,7 @@ export const gateProblems = ({ network, address, current, actions, pinnedV1Addre
     return refuse(
       isSingle(current)
         ? 'On v1 with its single key, the only change allowed is one retire (docs/contract-v2.md 6).'
-        : 'This contract is not held by a 2-of-3 committee.',
+        : 'This contract is not held by three keys with two needed.',
     );
   }
   if (v2 !== undefined && a === cleanHex(v2.address)) {
@@ -128,5 +128,5 @@ export const gateProblems = ({ network, address, current, actions, pinnedV1Addre
     }
     return p.length === 0 ? [] : refuse(p.join(' '));
   }
-  return refuse('This contract is not held by a 2-of-3 committee.');
+  return refuse('This contract is not held by three keys with two needed.');
 };
