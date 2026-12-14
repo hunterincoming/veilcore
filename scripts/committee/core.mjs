@@ -852,7 +852,7 @@ export const signRequest = (req, signingKey, opts = {}) => {
  * Why the rebuilt spare may NOT sign this request; empty when it may.
  *
  * Putting the spare together makes one person hold it whole, so it is for one thing only: the
- * founder who lost (or exposed) his own key replaces it, with the other founder signing with his
+ * founder who lost (or destroyed) his own key replaces it, with the other founder signing with his
  * own key, and that same change installs a NEW spare in two new parts. Checked here, before any
  * part is asked for:
  *  - the spare is on the contract's current committee;
@@ -878,7 +878,7 @@ export const spareUseProblems = (req, spareCard, opts = {}) => {
         'not count. Check you have the right spare card, and that the request is for the right contract.',
     ];
   const ONLY =
-    'The spare is put together for one change only: replacing a lost or exposed key, in a change that also ' +
+    'The spare is put together for one change only: replacing a lost or destroyed key, in a change that also ' +
     'installs a new spare. Nothing was signed.';
   const cards = newCommittee(req);
   if (cards.length === 0) return [`This request does not replace the committee. ${ONLY}`];

@@ -507,7 +507,7 @@ const mustHoldOwnPart = (reqs, flags, io) => {
 };
 
 /**
- * A RECOVERY: the founder whose own key is lost or exposed puts the spare together from its two
+ * A RECOVERY: the founder whose own key is lost or destroyed puts the spare together from its two
  * parts, in memory, and signs the one change it may sign (core.mjs spareUseProblems): his key
  * replaced, and a new spare in two new parts installed, by the same change. The other founder
  * signs with his own key, so it is still two signatures from two people.
@@ -554,7 +554,7 @@ const signFromParts = async (flags, io) => {
     io.say('');
   }
   io.say('RECOVERY. You are about to put the spare key together from its two parts, on this computer, in memory.');
-  io.say('Do this only if YOUR OWN committee key is lost or exposed, on the announced day, with the other founder on');
+  io.say('Do this only if YOUR OWN committee key is lost or destroyed, on the announced day, with the other founder on');
   io.say('a live call. He reads his part to you; he never types yours. He signs this same change with his own key.');
   io.say('After this, one person has held the spare whole, so it is spent: this change installs a new spare, and');
   io.say('all four sheets of the old parts are shredded once the change shows on chain.');

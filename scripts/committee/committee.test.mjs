@@ -2135,7 +2135,7 @@ test('spare: the rebuilt spare signs one change only, a recovery that installs a
   const c = chain();
   const h = spareHolders();
   install(c, h);
-  const ONLY = /The spare is put together for one change only: replacing a lost or exposed key, in a change that also installs a new spare\. Nothing was signed\./;
+  const ONLY = /The spare is put together for one change only: replacing a lost or destroyed key, in a change that also installs a new spare\. Nothing was signed\./;
   const refusedUse = (req, re) => {
     const problems = spareUseProblems(req, h.cards.spare).join(' ');
     assert.match(problems, re);
