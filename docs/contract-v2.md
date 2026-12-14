@@ -315,7 +315,7 @@ it may be in, each tied to the published `(counter, block)` where it began:
 |---|---|
 | v1 main | (a) all 24 keys matching [fingerprints.md](fingerprints.md), authority one key at counter 16. (b) After the seal: the same 24 keys, authority retired (empty committee), at the counter and block of the seal. |
 | v1 claims | 5 keys matching fingerprints.md, authority retired (since 8 Oct 2026). |
-| v2 main, v2 claims | Their keys matching `fingerprints-v2.md` (`V4` slot). Authority: (a) before the handover, the temporary single key, at the counter and block in the deployment record, shown by every checker as "one key, not yet handed to the committee"; (b) after it, the 2-of-3 committee at the counter and block of the handover. |
+| v2 main, v2 claims | Their keys matching `fingerprints-v2.md` (`V4` slot). Authority: (a) before the handover, the temporary single key, at the counter and block in the deployment record, shown by every checker as "one key, not yet handed to the committee"; (b) after it, three keys with two needed, at the counter and block of the handover, shown by every checker as "two of three keys: one with each founder and a spare split between them" ([committee-wording.md](committee-wording.md)). |
 
 Any other state is refused. The v1 seal removes no keys (section 6), so v1 never enters a
 state with keys missing. v2's table is its own, never `pinnedVerifierKeys('veilcore')`.
@@ -381,20 +381,33 @@ The public switch happens only after the audit closes (section 7). It is one rel
 
 ## 5. Governance of v2: a temporary key, then a 2-of-3 committee
 
-- **Who holds the keys (decision 2, pending the second founder's written approval).** The
-  decision now applies to v2: no committee is installed on v1 (section 6). The options are in
-  [runbooks/two-of-three.md](runbooks/two-of-three.md) (A: a named outside holder; B: a third
-  key sealed by both founders together; C: one founder holds two keys for now). Under C, say
-  openly which founder, and that this founder can act alone. Changing a holder later takes two
-  signatures **and the 14-day notice** the policy requires. **Book one call for all three key
-  holders across time zones** for the card checks and the confirmations of the handover.
+- **Who holds the keys (decision 2, pending both founders' written approval; section 9).** The
+  decision applies to v2: no committee is installed on v1 (section 6). **Option D, a spare in
+  two parts:** each founder holds one key, and the third key is a spare that exists only as two
+  parts, one with each founder. Each founder makes his part on his own computer; the spare's
+  public key is the sum of the two parts' public keys, so nobody holds the spare whole when it
+  is made (`scripts/committee/core.mjs`, "The spare key in two parts"). It is a two-person rule
+  with a spare: any change needs both founders, one lost key can be replaced, and the third key
+  adds no independent check. The options not chosen are in
+  [runbooks/two-of-three.md](runbooks/two-of-three.md) (A: a named outside holder, still the
+  aim once a suitable person exists; B: a third key sealed by both founders together, which
+  needs them in one room; C: one founder holds two keys, rejected because that founder could
+  act alone). Changing a key later takes two signatures **and the 14-day notice** the policy
+  requires. **Book one call for the two founders across time zones** for the card checks and
+  the confirmations of the handover.
+  - *What it does not give:* if a founder cannot be reached, nothing can be changed until he
+    can; and replacing a lost key rests on the other founder believing it is lost, because the
+    founder who replaces it puts the spare together. So the claim is "any change needs both
+    founders", never "no single person can ever act alone" and never "an independent third
+    holder" ([committee-wording.md](committee-wording.md)).
 - **The temporary key, and when it goes (maintainer decision, 23 November 2026).** There are
   29 keys to insert (24 main, 5 claims). Each maintenance update is one counter and one
   two-signature round, with a wallet sync. So:
   - **the route chosen:** a temporary deploy key, generated on the maintainer's Mac and kept
     age-encrypted on disk, never on paper or in a password manager. All inserts go in one
-    wallet session. The key then **stays on v2 until the third key holder is named**, and
-    `replace-authority` hands v2 to the committee. **The handover is a use of v2's key, so it
+    wallet session. The key then **stays on v2 until the third key holder is named** (since
+    decision 2 chose a spare in two parts: until both founders have approved that in writing),
+    and `replace-authority` hands v2 to the three keys. **The handover is a use of v2's key, so it
     needs the policy's 14-day notice: the earliest handover is 14 days after the notice is
     published.** Publish the notice as soon as the third holder is named. The temporary key
     is destroyed only after the handover is confirmed on chain. Until then, v2 has the same
@@ -713,7 +726,7 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 | # | Decision | Status |
 |---|---|---|
 | 1 | Build v2 on a realistic timeline | Approved. Team-only on mainnet the weekend of 28 and 29 Nov 2026 if the build and preprod pass (maintainer decision, 23 Nov 2026); public after the professional audit closes. |
-| 2 | Who holds the third key, now for **v2's** committee (A, B or C, and under C which founder) | **Pending the second founder's written approval** |
+| 2 | Who holds the third key of **v2's** three keys. **Option D, a spare in two parts:** Hunter Roberts holds one key, Mako Steiner holds one, and the third is a spare that exists only as two parts, one with each founder, both needed to use it. Each founder makes his part on his own computer, and the spare's public key is the sum of the two parts' public keys, so the spare is not put together when it is made. Any change needs both founders; one lost key can be replaced (the founder who lost his key puts the spare together on an announced day, and the same change installs a new spare). There is no independent holder yet; when there is one, the spare is replaced by that holder's key, with the 14-day notice. Options A, B and C were not chosen (section 5). This changes the approved maintenance policy, which said "an independent party named publicly when chosen" ([maintenance-policy.md](maintenance-policy.md), the change at the top). | **Pending both founders' written approval of the policy change.** Approved: Hunter Roberts, ____________ ; Mako Steiner, ____________ |
 | 3 | Freeze v1 on launch day | **Dropped** under the fresh start. Kept for v3 (Appendix A). |
 | 4 | Pre-approved undo | **Dropped.** Kept for v3. |
 | 5 | A 12-month window, then seal; licences re-issued | **Replaced:** no window and no re-issue. The seal becomes decision 9. |
@@ -727,9 +740,11 @@ key. The tool changes (Stage A item 7) are needed for the handover.
 
 Still open:
 
-- **How long the temporary key may stay on v2.** It stays until the third key holder is named
-  (decision 2). There is no fixed date. A deadline would bound the exposure, for example
-  "named before the first v2 record leaves the team, or the handover uses option C".
+- **How long the temporary key may stay on v2.** It stays until decision 2 is approved by both
+  founders in writing, the handover's 14-day notice has run, and the rehearsals have passed.
+  There is no fixed date. The bound that holds: the handover happens before any v2 record
+  leaves the team ([runbooks/deploy-v2.md](runbooks/deploy-v2.md), step 19). (An earlier draft
+  of this line offered option C as the fallback; option C is rejected.)
 - **If outside v1 records appear** before the switch (the re-count), how many reopen the carry
   design (Appendix A) for those identities only.
 
