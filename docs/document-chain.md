@@ -240,7 +240,11 @@ version can't be found in this browser"), never printed as if it stood: an autho
 sheet sees the gap rather than a version the holder has corrected. The same wording covers a
 correction deleted here before the next read, and a chain of corrections past the 20 followed.
 This holds for a record reached through a lot of origin, however far up, as for a direct link; a
-replaced grow batch's line under 12.12 says its planting date isn't printed. The pack for the authority reads links the same way, and lists
+replaced grow batch's line under 12.12 says its planting date isn't printed. In the pack, a discard
+about such a batch or lot is still listed and counted in the period's totals (the discard itself
+stands; its kind of subject is read from the version held), and the batch or lot is named among the
+gaps as replaced. A lot about another lot in that state stays on the "not marked combined or split
+(not added)" line. The pack for the authority reads links the same way, and lists
 such a record among its gaps on screen. A replaced lot has no sheet of its own: opened by its old
 address, the page says the lot was replaced and links to its latest version's sheet, or, when that
 version can't be found in the browser, says so and makes no sheet. A replaced record that isn't a

@@ -1622,6 +1622,41 @@ describe('the period’s totals: harvests, weights and discards', () => {
       );
   });
 
+  it('an earlier lot replaced by a correction that isn’t held: still on the not-added line, never in the harvest totals', () => {
+    const re = lotOf('L-RE', ['10', null, '800'], { about: ['B-RE', 'L-E1'], dateCreated: '2026-08-01' });
+    const oldE1 = { ...e1, supersededBy: 'L-E1c' };
+    const s = selectPack([batchB, oldE1, re], PERIOD);
+    expect(s.lots.map((r) => r.id)).toEqual(['L-RE']);
+    expect([...s.aboutOtherLots]).toEqual(['L-RE']);
+    expect(s.replaced).toEqual([{ id: 'L-E1', name: 'Named L-E1' }]);
+    const t = periodTotals(s);
+    expect(t).toMatchObject({ lots: 0, split: 0, combined: 0, unmarked: 1 });
+    expect(t.dryGrams).toMatchObject({ counted: 0, of: 0 });
+  });
+
+  it('a discard about a batch whose correction isn’t held: still listed and counted, the batch named as replaced', () => {
+    const c = chain();
+    const oldB1 = { ...c.b1, supersededBy: 'B-0042c' };
+    const d1 = discard('D-1', [c.b1.id], ['2', '450'], { dateCreated: '2026-07-01' });
+    // A lot names the batch.
+    const s = selectPack([c.source, oldB1, c.lot1, d1], PERIOD);
+    expect(s.discards.map((r) => r.id)).toEqual(['D-1']);
+    expect(s.batches).toEqual([]);
+    expect(s.replaced).toEqual([{ id: 'B-0042', name: 'Named B-0042' }]);
+    const t = periodTotals(s);
+    expect(t.discards).toBe(1);
+    expect(t.plantsDiscarded).toEqual({ sum: 2, counted: 1, of: 1 });
+    expect(t.gramsDiscarded).toEqual({ sum: 450, counted: 1, of: 1 });
+    expect(buildPack(s, noFacts, {}, ctx).gaps).toContainEqual({ kind: 'replaced', name: 'Named B-0042' });
+    // No lot names the batch: the discard is counted all the same, and the gap is still said.
+    const alone = selectPack([c.source, oldB1, d1], PERIOD);
+    expect(alone.discards.map((r) => r.id)).toEqual(['D-1']);
+    expect(alone.replaced).toEqual([{ id: 'B-0042', name: 'Named B-0042' }]);
+    expect(periodTotals(alone).plantsDiscarded).toEqual({ sum: 2, counted: 1, of: 1 });
+    expect(buildPack(alone, noFacts, {}, ctx).gaps).toContainEqual({ kind: 'replaced', name: 'Named B-0042' });
+    expect(packRecords(alone).map((r) => r.id)).not.toContain('B-0042');
+  });
+
   it('the same with two earlier lots: still not read as a combined lot', () => {
     const re = lotOf('L-RE', ['10', null, '800'], { about: ['B-RE', 'L-E1', 'L-E2'], dateCreated: '2026-08-01' });
     const t = periodTotals(selectPack([batchB, e1, e2, re], PERIOD));

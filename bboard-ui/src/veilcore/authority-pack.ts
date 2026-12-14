@@ -277,6 +277,11 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
   const isReplaced = replacedHere(records);
   const replaced = new Map<string, string>();
   const nameIn = (r: StrainRecord, id: string) => r.document?.about.find((a) => a.recordId === id)?.name || id;
+  // What kind of record a link names, from any version of it held here: a correction never
+  // changes a record's kind, so a version a correction replaced still says it, even when the
+  // correction itself isn't held and the record is left out.
+  const byId = new Map(records.map((r) => [r.id, r]));
+  const heldVersion = (id: string): StrainRecord | undefined => latest(id) ?? byId.get(id);
   const byDay = (a: StrainRecord, b: StrainRecord) =>
     dayOf(a).localeCompare(dayOf(b)) || a.loggedAt - b.loggedAt || a.id.localeCompare(b.id);
   const lots = live.filter((r) => documentKindOf(r) === 'harvest-lot' && inPeriod(dayOf(r), period)).sort(byDay);
@@ -307,11 +312,18 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
       const stated = parseDiscardDetails(r.notes).details.discarded;
       if (!inPeriod(stated && isCalendarDay(stated) ? stated : dayOf(r), period)) return false;
       return aboutIdsOf(r).some((id) => {
-        const k = documentKindOf(latest(id));
+        const k = documentKindOf(heldVersion(id));
         return k === 'grow-batch' || k === 'harvest-lot';
       });
     })
     .sort(byDay);
+  // A discard about a batch or lot whose latest version can't be found here is still listed and
+  // counted (the discard itself stands); the batch or lot is left out and named as replaced.
+  for (const d of discards)
+    for (const id of aboutIdsOf(d)) {
+      const k = documentKindOf(byId.get(id));
+      if (isReplaced(id) && (k === 'grow-batch' || k === 'harvest-lot')) replaced.set(id, nameIn(d, id));
+    }
   const derived = new Map<string, 'combined' | 'split'>();
   const aboutOtherLots = new Set<string>();
   for (const lot of lots) {
@@ -320,7 +332,9 @@ export const selectPack = (records: readonly StrainRecord[], period: PackPeriod,
     else if (d.splitFrom) derived.set(lot.id, 'split');
     else if (
       aboutIdsOf(lot).some((id) => {
-        const o = latest(id);
+        // Another lot, in any version held: one whose latest version can't be found still makes
+        // this lot one about another lot, so it is never added into the harvest totals.
+        const o = heldVersion(id);
         return !!o && o.id !== lot.id && documentKindOf(o) === 'harvest-lot';
       })
     )
