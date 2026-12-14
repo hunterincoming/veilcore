@@ -21,7 +21,7 @@ import {
   type StrainRecord,
 } from '../veilcore/records';
 import { dateForDelete } from '../veilcore/proofs';
-import { DELETE_WHY, deleteDateKey } from './delete-words';
+import { deleteDateKey, deleteFailedText } from './delete-words';
 import { labelOf, useGrantDifference } from '../veilcore/disclosure';
 import { useVaultNeedsBackup } from '../veilcore/vault';
 import { useRecordT } from '../i18n/app';
@@ -77,7 +77,7 @@ export const RecordSaveNotices: React.FC<{
       setBusy(true);
       const out = await deleteRecord(record.id);
       setBusy(false);
-      if ('error' in out) setLetGoProblem(t('app.plant.delete.failed', { reason: t(DELETE_WHY[out.error]) }));
+      if ('error' in out) setLetGoProblem(deleteFailedText(t, out.error));
       else void navigate('/records');
       return;
     }

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dateForDelete } from './proofs';
+import { DATE_FOR_DELETE_WAIT, dateForDelete } from './proofs';
 
 const FP = 'ab'.repeat(32);
 
@@ -26,6 +26,22 @@ describe('where a record’s date stands, for deleting it', () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response('{"commitment":"nope"}', { status: 200 })));
     expect(await dateForDelete(FP)).toBe('unknown');
     expect(await dateForDelete(undefined)).toBe('unknown');
+  });
+
+  it('a lookup the registry lets in and never answers is unknown once its time is up, and is stopped', async () => {
+    const was = DATE_FOR_DELETE_WAIT.ms;
+    DATE_FOR_DELETE_WAIT.ms = 40;
+    try {
+      let signal: AbortSignal | undefined;
+      vi.stubGlobal('fetch', (_u: string, init: RequestInit) => {
+        signal = init.signal ?? undefined;
+        return new Promise(() => {});
+      });
+      expect(await dateForDelete(FP)).toBe('unknown');
+      expect(signal?.aborted).toBe(true);
+    } finally {
+      DATE_FOR_DELETE_WAIT.ms = was;
+    }
   });
 
   it('asks the registry each time, past any cache', async () => {

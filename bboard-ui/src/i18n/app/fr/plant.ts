@@ -81,6 +81,8 @@ export const plant = {
     'VeilCore n’a pas pu vérifier s’il est déjà daté. Si son code de preuve est déjà dans un lot, il sera quand même daté sur Midnight ; sinon, il ne le sera pas.',
   'app.plant.delete.deleting': 'Suppression…',
   'app.plant.delete.failed': 'Il n’a pas été supprimé. {reason}',
+  'app.plant.delete.unanswered':
+    'VeilCore n’a pas répondu à temps : on ne sait donc pas s’il a été supprimé. Une fois en ligne, appuyez à nouveau sur « Supprimer cet enregistrement » pour vérifier : s’il était déjà supprimé, il quitte simplement votre liste.',
   'app.plant.delete.why.busy': 'Un enregistrement est encore en cours d’envoi. Réessayez dans un instant.',
   'app.plant.delete.why.offline': 'VeilCore n’a pas pu être joint. Rien n’a changé ; réessayez une fois en ligne.',
   'app.plant.delete.why.refused': 'VeilCore l’a refusé. Rien n’a changé.',

@@ -79,6 +79,8 @@ export const plant = {
     'VeilCore no pudo comprobar si ya está fechado. Si su código de prueba ya está en un lote, igual se fechará en Midnight; si no, no.',
   'app.plant.delete.deleting': 'Eliminando…',
   'app.plant.delete.failed': 'No se eliminó. {reason}',
+  'app.plant.delete.unanswered':
+    'VeilCore no respondió a tiempo, así que no se sabe si se eliminó. Cuando tenga conexión, toque de nuevo «Eliminar este registro» para comprobarlo: si ya se había eliminado, simplemente sale de su lista.',
   'app.plant.delete.why.busy': 'Todavía hay un guardado en camino. Inténtelo de nuevo en un momento.',
   'app.plant.delete.why.offline':
     'No se pudo contactar con VeilCore. No cambió nada; inténtelo de nuevo cuando tenga conexión.',

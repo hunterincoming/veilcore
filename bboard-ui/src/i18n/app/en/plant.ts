@@ -78,6 +78,8 @@ export const plant = {
     'VeilCore couldn’t check whether it’s dated yet. If its proof code is already in a batch, it will still be dated on Midnight; if not, it won’t be.',
   'app.plant.delete.deleting': 'Deleting…',
   'app.plant.delete.failed': 'It wasn’t deleted. {reason}',
+  'app.plant.delete.unanswered':
+    'VeilCore didn’t answer in time, so it isn’t known whether it was deleted. When you’re online, press “Delete this record” again to check: if it was already deleted, it simply leaves your list.',
   'app.plant.delete.why.busy': 'A save is still on its way. Try again in a moment.',
   'app.plant.delete.why.offline': 'VeilCore couldn’t be reached. Nothing changed; try again when you’re online.',
   'app.plant.delete.why.refused': 'VeilCore refused it. Nothing changed.',

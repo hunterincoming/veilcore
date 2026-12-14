@@ -46,7 +46,7 @@ import {
   datingRowOf,
   deleteLicenses,
   deleteRecords,
-  deletedOnRegistry,
+  deleteStateOnRegistry,
   integrityOf as storedIntegrityOf,
   isStoredAsIs,
   keepNewerCopy,
@@ -1898,8 +1898,27 @@ const discardHeld = async (id: string, confirmed: 'undo' | 'discard'): Promise<D
   return 'reload-failed';
 };
 
-/** Why deleting a record didn't happen; RecordDetail says each in the page's language. */
-export type DeleteFailure = 'busy' | 'offline' | 'refused' | 'not-removed' | 'device-only' | 'missing' | 'linked';
+/**
+ * Why deleting a record didn't happen; RecordDetail says each in the page's language.
+ * 'unanswered' is the one that isn't "nothing changed": VeilCore got the delete, or may have, and
+ * no answer came in time (api-store.ts DELETE_WAIT). Deleting again tells which.
+ */
+export type DeleteFailure =
+  | 'busy'
+  | 'offline'
+  | 'refused'
+  | 'not-removed'
+  | 'device-only'
+  | 'missing'
+  | 'linked'
+  | 'unanswered';
+
+/**
+ * How long the list's reload after a delete is waited for. The registry has already said it
+ * removed the record, and it is gone from this browser, so a reload that hangs only leaves the
+ * list as this browser has it; it goes on by itself.
+ */
+export const RELOAD_WAIT = { ms: 15_000 };
 
 /**
  * Delete one of the holder's records, from this browser and from VeilCore's registry (its row,
@@ -1925,19 +1944,19 @@ export const deleteRecord = async (id: string): Promise<{ ok: true } | { error: 
     // Only kept here, never taken by VeilCore (not even its proof code): nothing to delete there.
     const neverReachedRegistry = inOutbox(id) && rowStateOf(RECORDS_KEY, id) === undefined && !registryHasProofCode(id);
     const out = await deleteRecords([id]);
-    if ('error' in out) return { error: out.offline ? 'offline' : 'refused' };
+    if ('error' in out) return { error: out.unanswered ? 'unanswered' : out.offline ? 'offline' : 'refused' };
     // A correction of it exists on the registry (perhaps made on another device).
     if (out.refused?.some((x) => x.id === id && x.code === 'linked')) return { error: 'linked' };
     // Only what the registry says it removed counts; a record it never had is removed here only.
     // An earlier try whose answer was lost may have deleted it already: the registry then has it
-    // as deleted by its holder, with this record's proof code.
+    // as deleted by its holder, with this record's proof code. If that can't be looked up, nobody
+    // knows, and it is said that way, never as "nothing changed".
     // A copy's row never had the proof code in the clear (StrainRecord.copy), so its tombstone has none.
-    if (
-      !out.removed.includes(id) &&
-      !neverReachedRegistry &&
-      !(await deletedOnRegistry(id, r.copy ? undefined : r.recordFingerprint))
-    )
-      return { error: 'not-removed' };
+    if (!out.removed.includes(id) && !neverReachedRegistry) {
+      const state = await deleteStateOnRegistry(id, r.copy ? undefined : r.recordFingerprint);
+      if (state === 'unknown') return { error: 'unanswered' };
+      if (state === 'not-deleted') return { error: 'not-removed' };
+    }
     records = records.filter((x) => x.id !== id);
     takeFromOutbox([id]);
     forgetKeys(id);
@@ -1947,7 +1966,13 @@ export const deleteRecord = async (id: string): Promise<{ ok: true } | { error: 
     deleting.delete(id);
   }
   persist();
-  await hydrate();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    hydrate(),
+    new Promise<void>((r) => {
+      timer = setTimeout(r, RELOAD_WAIT.ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
   return { ok: true };
 };
 
