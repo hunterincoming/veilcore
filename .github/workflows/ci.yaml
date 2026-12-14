@@ -190,6 +190,10 @@ jobs:
           npm run build -w @veilcore/contract
           npm run ci -w @veilcore/ui
 
+      # The browser's system libraries come from Ubuntu's archive only, so a broken third-party
+      # apt source on the runner can't fail the install (.github/scripts/browser-system-deps.sh);
+      # `npm run e2e:setup` then installs the browser the pinned Playwright names. The same in
+      # site-browser below.
       # The unit tests include the built site under the production headers
       # (src/hardening-roundD.test.ts), so build it first, against the address those tests
       # stand in for. Nothing is deployed from here.
@@ -197,7 +201,8 @@ jobs:
         working-directory: bboard-ui
         run: |
           VITE_API_BASE=https://veilcore-api-production.up.railway.app npm run build
-          npm run e2e:setup -- --with-deps
+          bash ../.github/scripts/browser-system-deps.sh
+          npm run e2e:setup
           npm test
 
   # The built site in a real browser at phone size, with a stand-in registry and every
@@ -234,7 +239,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           npm run build -w @veilcore/contract
-          npm run e2e:setup -- --with-deps
+          bash ../.github/scripts/browser-system-deps.sh
+          npm run e2e:setup
           npm run e2e:build
           npm run e2e -- --shard="$SHARD/6"
 
