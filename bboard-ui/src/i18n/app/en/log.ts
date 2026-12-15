@@ -142,6 +142,7 @@ export const log = {
   'app.log.stampingAria': 'Adding the key date stamp',
   'app.log.stampLater': 'Go on without waiting',
   'app.log.stampNotYet': 'The key date stamp didn’t go through yet.',
+  'app.log.stampCannot': 'The key date stamp stopped and won’t try again by itself. {reason}',
   'app.log.keepOpen':
     "You don't need to wait here. It takes about a minute and keeps trying by itself while VeilCore is open. If it stops, nothing is lost: your plant's page offers the key date stamp again.",
 };

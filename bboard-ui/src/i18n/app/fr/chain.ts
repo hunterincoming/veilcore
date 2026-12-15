@@ -16,11 +16,11 @@ export const chain = {
   'app.chain.didntGoThroughBecause': 'Cela n’a pas abouti : {reason}.{nothingSent}',
   'app.chain.details': 'Détails',
   'app.chain.stampMayHaveGoneOut':
-    'Votre horodatage est peut-être déjà parti{tx}. Votre plante est enregistrée. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
+    'L’horodatage de la clé est peut-être déjà parti{tx}. Votre plante est enregistrée. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
   'app.chain.stampUnreachable':
-    'Impossible de joindre le réseau. Votre plante est enregistrée. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'Impossible de joindre le réseau. Votre plante est enregistrée. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.chain.stampDidntGoThrough':
-    'L’horodatage n’a pas abouti. Votre plante est enregistrée. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'L’horodatage de la clé n’a pas abouti. Votre plante est enregistrée. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.chain.progress.reading': 'Lecture du smart contract sur le réseau…',
   'app.chain.progress.checkingFiles': 'Vérification des fichiers de preuve de ce site par rapport au smart contract…',
   'app.chain.progress.preparing': 'Préparation de la transaction sur votre appareil…',

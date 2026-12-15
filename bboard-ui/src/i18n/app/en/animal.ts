@@ -117,11 +117,11 @@ export const animal = {
   'app.animal.v.app.log.keepOpen':
     "You don't need to wait here. It takes about a minute and keeps trying by itself while VeilCore is open. If it stops, nothing is lost: your animal's page offers the key date stamp again.",
   'app.animal.v.app.chain.stampMayHaveGoneOut':
-    "Your date stamp may already have gone out{tx}. Your animal is saved. Don't try again until that transaction has been checked on the network.",
+    "Your key date stamp may already have gone out{tx}. Your animal is saved. Don't try again until that transaction has been checked on the network.",
   'app.animal.v.app.chain.stampUnreachable':
-    "Couldn't reach the network. Your animal is saved. Try again {when}, or do the date stamp later.",
+    "Couldn't reach the network. Your animal is saved. Try again {when}, or do the key date stamp later.",
   'app.animal.v.app.chain.stampDidntGoThrough':
-    "The date stamp didn't go through. Your animal is saved. Try again {when}, or do the date stamp later.",
+    "The key date stamp didn't go through. Your animal is saved. Try again {when}, or do the key date stamp later.",
   'app.animal.v.app.pair.noPlant': 'Could not find the animal to save it to.',
   'app.animal.v.app.pair.savedTitle': 'DNA report saved to this animal',
   'app.animal.v.app.pair.noLabMatch':

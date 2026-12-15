@@ -135,6 +135,7 @@ export const log = {
   'app.log.stampingAria': '鍵の日付スタンプを付けています',
   'app.log.stampLater': '待たずに次へ',
   'app.log.stampNotYet': '鍵の日付スタンプはまだ完了していません。',
+  'app.log.stampCannot': '鍵の日付スタンプは止まりました。自動ではもう試しません。{reason}',
   'app.log.keepOpen':
     'ここで待つ必要はありません。1分ほどかかり、VeilCoreが開いている間は自動で試し続けます。止まっても何も失われません。植物のページで鍵の日付スタンプをもう一度行えます。',
 } satisfies Partial<AppTranslation>;

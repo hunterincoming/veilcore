@@ -69,6 +69,11 @@ describe('one name for the key date stamp (review of #388)', () => {
         'app.pickup.stamp.retrying',
         'app.plant.next.stamp.title',
         'app.plant.next.stamp.action',
+        'app.log.stampCannot',
+        'app.chain.stampMayHaveGoneOut',
+        'app.chain.stampDidntGoThrough',
+        'app.animal.v.app.chain.stampDidntGoThrough',
+        'app.strain.v.app.chain.stampDidntGoThrough',
       ])
         expect(d[key].toLowerCase(), `${lang} ${key}`).toContain(name.toLowerCase());
       expect(d['app.plant.next.stamp.title'], lang).not.toMatch(OPTIONAL);
@@ -79,16 +84,46 @@ describe('one name for the key date stamp (review of #388)', () => {
 });
 
 describe('the example check page never says it checked anything (review of #388)', () => {
-  const CHECKED = /checked|geprüft|comprob[óo]|vérifié|確認しました/i;
-  it('its plain lines describe what a real page checks', () => {
+  // "Checked …" said as done, per language ("(not verified)" / "(non vérifiée)" about a key's
+  // name is allowed: it says the opposite).
+  const CHECKED: Record<string, RegExp> = {
+    en: /\bchecked\b/i,
+    de: /geprüft/i,
+    es: /comprobad[oa]|comprobó|verificada en/i,
+    fr: /vérifiée? (dans|sur)|a été vérifié|a vérifié/i,
+    ja: /確認しました/,
+  };
+  const LINES = [
+    'app.verify.ex.plain1',
+    'app.verify.ex.plain2',
+    'app.verify.ex.plain3',
+    'app.verify.ex.plain4',
+    'app.verify.ex.fact1',
+    'app.verify.ex.fact2',
+    'app.verify.ex.fact3',
+    'app.verify.ex.fact4',
+    'app.verify.ex.fact5',
+  ];
+  it('its lines, plain and under "See the checks", describe what a real page checks', () => {
     for (const [lang, d] of Object.entries(APP))
-      for (const key of [
-        'app.verify.ex.plain1',
-        'app.verify.ex.plain2',
-        'app.verify.ex.plain3',
-        'app.verify.ex.plain4',
-      ])
-        expect(d[key], `${lang} ${key}`).not.toMatch(CHECKED);
+      for (const key of LINES) expect(d[key], `${lang} ${key}`).not.toMatch(CHECKED[lang]);
+    // The patterns do catch the old lines.
+    expect('Checked in this browser: this proof code is in batch 41').toMatch(CHECKED.en);
+    expect('このブラウザで確認しました：この証明コード').toMatch(CHECKED.ja);
+    expect('Vérifié dans ce navigateur : ce code').toMatch(CHECKED.fr);
+  });
+  it("its legend is about example ticks, not the real page's marks", () => {
+    const grey: Record<string, RegExp> = {
+      en: /^Grey ticks are examples\./,
+      de: /^Graue Haken/,
+      es: /^Las marcas grises/,
+      fr: /^Les coches grises/,
+      ja: /^灰色のチェックは例です/,
+    };
+    for (const [lang, d] of Object.entries(APP)) {
+      expect(d['app.verify.ex.marks'], lang).toMatch(grey[lang]);
+      expect(d['app.verify.ex.marks'], lang).not.toMatch(/[✓○⊗]/);
+    }
   });
   it('its answer starts by saying it is an example', () => {
     const start: Record<string, string> = { en: 'Example', de: 'Beispiel', es: 'Ejemplo', fr: 'Exemple', ja: '例' };

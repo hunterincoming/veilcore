@@ -31,11 +31,11 @@ export const strain = {
   'app.strain.v.app.log.keepOpen':
     'Inutile d’attendre ici. Cela prend environ une minute, et VeilCore réessaie tout seul tant qu’il est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre souche propose à nouveau l’horodatage de la clé.',
   'app.strain.v.app.chain.stampMayHaveGoneOut':
-    'Votre horodatage est peut-être déjà parti{tx}. Votre souche est enregistrée. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
+    'L’horodatage de la clé est peut-être déjà parti{tx}. Votre souche est enregistrée. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
   'app.strain.v.app.chain.stampUnreachable':
-    'Impossible de joindre le réseau. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'Impossible de joindre le réseau. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.strain.v.app.chain.stampDidntGoThrough':
-    'L’horodatage n’a pas abouti. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'L’horodatage de la clé n’a pas abouti. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.strain.v.app.pair.noPlant': 'Impossible de trouver la souche sur laquelle l’enregistrer.',
   'app.strain.v.app.pair.savedTitle': 'Rapport ADN enregistré sur cette souche',
   'app.strain.v.app.pair.noLabMatch':

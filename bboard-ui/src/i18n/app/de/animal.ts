@@ -104,11 +104,11 @@ export const animal = {
   'app.animal.v.app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihres Tieres bietet den Datumsstempel des Schlüssels wieder an.',
   'app.animal.v.app.chain.stampMayHaveGoneOut':
-    'Ihr Datumsstempel wurde möglicherweise schon gesendet{tx}. Ihr Tier ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
+    'Ihr Datumsstempel des Schlüssels wurde möglicherweise schon gesendet{tx}. Ihr Tier ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
   'app.animal.v.app.chain.stampUnreachable':
-    'Das Netzwerk war nicht erreichbar. Ihr Tier ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel später.',
+    'Das Netzwerk war nicht erreichbar. Ihr Tier ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel des Schlüssels später.',
   'app.animal.v.app.chain.stampDidntGoThrough':
-    'Der Datumsstempel hat nicht geklappt. Ihr Tier ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel später.',
+    'Der Datumsstempel des Schlüssels hat nicht geklappt. Ihr Tier ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel des Schlüssels später.',
   'app.animal.v.app.pair.noPlant': 'Das Tier, bei dem gespeichert werden soll, wurde nicht gefunden.',
   'app.animal.v.app.pair.savedTitle': 'DNA-Bericht bei diesem Tier gespeichert',
   'app.animal.v.app.pair.noLabMatch':

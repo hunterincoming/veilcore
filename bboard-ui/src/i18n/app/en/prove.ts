@@ -112,7 +112,7 @@ export const prove = {
   'app.prove.watch.controlsOwn':
     'Whoever answered controls this record’s own key, right now. The record named that key when it was sealed, so it can’t be swapped.',
   'app.prove.watch.controlsLink': 'Whoever answered controls the key named in this link, right now.',
-  'app.prove.watch.stampNotConfirmed': "The key's date stamp named in the link could not be confirmed.",
+  'app.prove.watch.stampNotConfirmed': 'The key date stamp named in the link could not be confirmed.',
   'app.prove.watch.notWho': "It doesn't show who they are or who bred the plant.",
   'app.prove.watch.olderRecord': 'Older record: key not bound to this record.',
   'app.prove.watch.holderStatement':

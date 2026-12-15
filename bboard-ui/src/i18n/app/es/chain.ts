@@ -16,11 +16,11 @@ export const chain = {
   'app.chain.didntGoThroughBecause': 'No se completó: {reason}.{nothingSent}',
   'app.chain.details': 'Detalles',
   'app.chain.stampMayHaveGoneOut':
-    'Puede que su sello de fecha ya se haya enviado{tx}. Su planta está guardada. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
+    'Puede que su sello de fecha de la clave ya se haya enviado{tx}. Su planta está guardada. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
   'app.chain.stampUnreachable':
-    'No se pudo conectar con la red. Su planta está guardada. Inténtelo de nuevo {when} o haga el sello de fecha más tarde.',
+    'No se pudo conectar con la red. Su planta está guardada. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
   'app.chain.stampDidntGoThrough':
-    'El sello de fecha no se completó. Su planta está guardada. Inténtelo de nuevo {when} o haga el sello de fecha más tarde.',
+    'El sello de fecha de la clave no se completó. Su planta está guardada. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
   'app.chain.progress.reading': 'Leyendo el contrato desde la red…',
   'app.chain.progress.checkingFiles': 'Comprobando los archivos de prueba de este sitio con el contrato…',
   'app.chain.progress.preparing': 'Preparando la transacción en su dispositivo…',

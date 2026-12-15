@@ -1293,7 +1293,13 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
               while a next try is really scheduled. The reason is under "Details". A stamp that may
               have gone out keeps its own words. */}
           <Alert severity="info" variant="outlined" data-error={failed}>
-            {problem.retry && stopped !== 'sent' ? t('app.log.stampNotYet') : problem.text}
+            {/* Stopped because this site can't make it (review of #388): said so, with the stamp's
+                own words on what will help ("Get it back from your backup file…"), never "not yet". */}
+            {stopped === 'cannot'
+              ? t('app.log.stampCannot', { reason: errorWords(failed, tr) })
+              : problem.retry && stopped !== 'sent'
+                ? t('app.log.stampNotYet')
+                : problem.text}
             {/* What went wrong, in the error's own first sentence (long hex taken out), so
                 it can be reported. Folded away: the sentence above is the answer. */}
             {problem.detail && (
@@ -1329,7 +1335,9 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
           <Button variant="contained" size="large" fullWidth onClick={onNext} sx={{ py: 1.6 }} data-stamp-go-on="">
             {t('app.log.stampLater')}
           </Button>
-          {problem.retry && stopped !== 'sent' && (
+          {/* No "Try again now" once it stopped: trying again can't help (it may have gone out, or this
+              site can't make it); the box says what will. */}
+          {problem.retry && !stopped && (
             <Button variant="outlined" fullWidth onClick={() => void stamp.tryNow()} sx={{ minHeight: 48 }}>
               {t('app.log.tryNow')}
             </Button>

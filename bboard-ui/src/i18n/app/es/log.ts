@@ -136,6 +136,7 @@ export const log = {
   'app.log.stampingAria': 'Agregando el sello de fecha de la clave',
   'app.log.stampLater': 'Seguir sin esperar',
   'app.log.stampNotYet': 'El sello de fecha de la clave aún no se completó.',
+  'app.log.stampCannot': 'El sello de fecha de la clave se detuvo y no se volverá a intentar solo. {reason}',
   'app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su planta vuelve a ofrecer el sello de fecha de la clave.',
 } satisfies Partial<AppTranslation>;

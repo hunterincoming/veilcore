@@ -138,6 +138,7 @@ export const log = {
   'app.log.stampingAria': 'Horodatage de la clé en cours',
   'app.log.stampLater': 'Continuer sans attendre',
   'app.log.stampNotYet': 'L’horodatage de la clé n’est pas encore passé.',
+  'app.log.stampCannot': 'L’horodatage de la clé s’est arrêté et ne sera pas réessayé tout seul. {reason}',
   'app.log.keepOpen':
     'Inutile d’attendre ici. Cela prend environ une minute, et VeilCore réessaie tout seul tant qu’il est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre plante propose à nouveau l’horodatage de la clé.',
 } satisfies Partial<AppTranslation>;

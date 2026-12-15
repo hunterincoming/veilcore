@@ -21,7 +21,6 @@ import LockIcon from '@mui/icons-material/LockOutlined';
 import { CODE_TEXT, LINK_SX } from '../../config/theme';
 import { color } from '../../config/tokens';
 import { IS_MAINNET } from '../../config/network';
-import { FactKey } from './DisclosedFacts';
 import { geneticsLabel } from '../../veilcore/disclosure';
 import { useT } from '../../i18n/app';
 import { networkWords } from '../../i18n/network-words';
@@ -131,8 +130,9 @@ export const VerifyExample: React.FC = () => {
               <Fact>{t('app.verify.ex.fact5')}</Fact>
               <Note>{t('app.verify.ex.note5')}</Note>
               <Divider sx={{ my: 0.5 }} />
-              <FactKey />
-              <Typography variant="body2" color="text.secondary">
+              {/* Not the real page's legend: its green "Checked in this browser" mark is never shown
+                  here, so one line says what the grey ticks are (review of #388). */}
+              <Typography variant="body2" color="text.secondary" data-example-marks="">
                 {t('app.verify.ex.marks')}
               </Typography>
             </Stack>

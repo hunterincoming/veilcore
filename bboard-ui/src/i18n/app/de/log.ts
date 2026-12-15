@@ -138,6 +138,8 @@ export const log = {
   'app.log.stampingAria': 'Datumsstempel des Schlüssels wird gesetzt',
   'app.log.stampLater': 'Weiter, ohne zu warten',
   'app.log.stampNotYet': 'Der Datumsstempel des Schlüssels ging noch nicht durch.',
+  'app.log.stampCannot':
+    'Der Datumsstempel des Schlüssels wurde angehalten und wird nicht von selbst wiederholt. {reason}',
   'app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihrer Pflanze bietet den Datumsstempel des Schlüssels wieder an.',
 } satisfies Partial<AppTranslation>;

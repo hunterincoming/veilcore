@@ -30,11 +30,11 @@ export const strain = {
   'app.strain.v.app.log.keepOpen':
     "You don't need to wait here. It takes about a minute and keeps trying by itself while VeilCore is open. If it stops, nothing is lost: your strain's page offers the key date stamp again.",
   'app.strain.v.app.chain.stampMayHaveGoneOut':
-    "Your date stamp may already have gone out{tx}. Your strain is saved. Don't try again until that transaction has been checked on the network.",
+    "Your key date stamp may already have gone out{tx}. Your strain is saved. Don't try again until that transaction has been checked on the network.",
   'app.strain.v.app.chain.stampUnreachable':
-    "Couldn't reach the network. Your strain is saved. Try again {when}, or do the date stamp later.",
+    "Couldn't reach the network. Your strain is saved. Try again {when}, or do the key date stamp later.",
   'app.strain.v.app.chain.stampDidntGoThrough':
-    "The date stamp didn't go through. Your strain is saved. Try again {when}, or do the date stamp later.",
+    "The key date stamp didn't go through. Your strain is saved. Try again {when}, or do the key date stamp later.",
   'app.strain.v.app.pair.noPlant': 'Could not find the strain to save it to.',
   'app.strain.v.app.pair.savedTitle': 'DNA report saved to this strain',
   'app.strain.v.app.pair.noLabMatch':

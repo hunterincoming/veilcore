@@ -292,21 +292,20 @@ export const verify = {
   'app.verify.ex.note1':
     "The proof code is in the link itself, so the page can't be fooled into showing another record's checks.",
   'app.verify.ex.fact2':
-    'Checked in this browser: this proof code is in batch 41, and its path folds to the batch root.',
+    'This proof code is in batch 41. On a real record, your browser checks that its path folds to the batch root.',
   'app.verify.ex.note2': 'Your own browser checks that the record is in the batch.',
   'app.verify.ex.fact3':
-    'Checked on Midnight: this batch root was written by transaction 9c41e0…b27d in block 2973563 at 2026-10-11 14:03 UTC.{test}',
+    'This batch root was written by transaction 9c41e0…b27d in block 2973563 at 2026-10-11 14:03 UTC. On a real record, your browser checks that on Midnight.{test}',
   'app.verify.ex.note3':
     "That transaction, on {network}, is what dates the record. On a real record your browser asks a Midnight indexer for it and checks it wrote this batch root to VeilCore's contract. If no indexer answers, the line says so and the date is only the registry's report: look the transaction up on a Midnight explorer, such as midnightexplorer.com, before relying on it.",
   'app.verify.ex.fact4':
-    'Lab report (file SHA-256 7c1e04d2…9b3a51), signature checked in this browser. Signed by a key calling itself “Example Lab” (not verified).',
+    'Lab report (file SHA-256 7c1e04d2…9b3a51), signed by a key calling itself “Example Lab” (not verified). On a real record, your browser checks the signature.',
   'app.verify.ex.note4':
     'A lab can sign its receipt for a sample, and its lab report, with its own key. Each line says which it is. The page checks the signature; whether the key is a lab you trust is your call.',
   'app.verify.ex.fact5':
-    'The holder saved a DNA report to this record. Its file (SHA-256 7c1e04d2…9b3a51) matches the lab report signed by a key calling itself “Example Lab” (not verified): signature checked in this browser.',
+    'The holder saved a DNA report to this record. Its file (SHA-256 7c1e04d2…9b3a51) matches the lab report signed by a key calling itself “Example Lab” (not verified). On a real record, your browser checks that signature.',
   'app.verify.ex.note5': 'The holder chooses which facts appear here. Anything not shared is listed as not shared.',
-  'app.verify.ex.marks':
-    "✓ this page checked the line itself, in your browser. ○ VeilCore's registry or the holder reports it; this page didn't check it. ⊗ a check failed, or a lab withdrew what it signed.",
+  'app.verify.ex.marks': 'Grey ticks are examples. On a real record, a green tick means your browser checked the line.',
   'app.verify.ex.checkReal': 'Check a real record',
   'app.verify.ex.what': 'What is VeilCore?',
   'app.verify.noNameInLink': "This link doesn't carry the name.",

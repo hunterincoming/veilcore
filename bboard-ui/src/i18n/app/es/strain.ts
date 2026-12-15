@@ -31,11 +31,11 @@ export const strain = {
   'app.strain.v.app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su cepa vuelve a ofrecer el sello de fecha de la clave.',
   'app.strain.v.app.chain.stampMayHaveGoneOut':
-    'Puede que su sello de fecha ya se haya enviado{tx}. Su cepa está guardada. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
+    'Puede que su sello de fecha de la clave ya se haya enviado{tx}. Su cepa está guardada. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
   'app.strain.v.app.chain.stampUnreachable':
-    'No se pudo conectar con la red. Su cepa está guardada. Inténtelo de nuevo {when} o haga el sello de fecha más tarde.',
+    'No se pudo conectar con la red. Su cepa está guardada. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
   'app.strain.v.app.chain.stampDidntGoThrough':
-    'El sello de fecha no se completó. Su cepa está guardada. Inténtelo de nuevo {when} o haga el sello de fecha más tarde.',
+    'El sello de fecha de la clave no se completó. Su cepa está guardada. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
   'app.strain.v.app.pair.noPlant': 'No se encontró la cepa donde guardarlo.',
   'app.strain.v.app.pair.savedTitle': 'Informe de ADN guardado en esta cepa',
   'app.strain.v.app.pair.noLabMatch':

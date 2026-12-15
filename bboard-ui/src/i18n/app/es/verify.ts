@@ -298,21 +298,21 @@ export const verify = {
   'app.verify.ex.note1':
     'El código de prueba está en el propio enlace, así que no se puede engañar a la página para que muestre las comprobaciones de otro registro.',
   'app.verify.ex.fact2':
-    'Comprobado en este navegador: este código de prueba está en el lote 41, y su camino llega a la raíz del lote.',
+    'Este código de prueba está en el lote 41. En un registro real, su navegador comprueba que su camino llega a la raíz del lote.',
   'app.verify.ex.note2': 'Su propio navegador comprueba que el registro está en el lote.',
   'app.verify.ex.fact3':
-    'Comprobado en Midnight: la raíz de este lote la escribió la transacción 9c41e0…b27d en el bloque 2973563 el 2026-10-11 14:03 UTC.{test}',
+    'La raíz de este lote la escribió la transacción 9c41e0…b27d en el bloque 2973563 el 2026-10-11 14:03 UTC. En un registro real, su navegador lo comprueba en Midnight.{test}',
   'app.verify.ex.note3':
     'Esa transacción, en {network}, es lo que fecha el registro. En un registro real, su navegador la pide a un indexador de Midnight y comprueba que escribió esta raíz de lote en el contrato de VeilCore. Si ningún indexador responde, la línea lo dice y la fecha es solo lo que informa el servidor de registros: consulte la transacción en un explorador de Midnight, como midnightexplorer.com, antes de confiar en ella.',
   'app.verify.ex.fact4':
-    'Informe de laboratorio (SHA-256 del archivo 7c1e04d2…9b3a51), firma verificada en este navegador. Firmado por una clave que se presenta como “Example Lab” (no verificada).',
+    'Informe de laboratorio (SHA-256 del archivo 7c1e04d2…9b3a51), firmado por una clave que se presenta como “Example Lab” (no verificada). En un registro real, su navegador comprueba la firma.',
   'app.verify.ex.note4':
     'Un laboratorio puede firmar con su propia clave su acuse de recibo de una muestra y su informe de laboratorio. Cada línea dice cuál es. La página comprueba la firma; si la clave es de un laboratorio en el que confía, lo decide usted.',
   'app.verify.ex.fact5':
-    'El titular guardó un informe de ADN en este registro. Su archivo (SHA-256 7c1e04d2…9b3a51) coincide con el informe de laboratorio firmado por una clave que se presenta como “Example Lab” (no verificada): firma comprobada en este navegador.',
+    'El titular guardó un informe de ADN en este registro. Su archivo (SHA-256 7c1e04d2…9b3a51) coincide con el informe de laboratorio firmado por una clave que se presenta como “Example Lab” (no verificada). En un registro real, su navegador comprueba esa firma.',
   'app.verify.ex.note5': 'El titular elige qué datos aparecen aquí. Lo que no se comparte aparece como no compartido.',
   'app.verify.ex.marks':
-    '✓ esta página comprobó la línea por sí misma, en su navegador. ○ lo informa el servidor de registros de VeilCore o el titular; esta página no lo comprobó. ⊗ una comprobación falló, o un laboratorio retiró lo que firmó.',
+    'Las marcas grises son de ejemplo. En un registro real, una marca verde significa que su navegador comprobó la línea.',
   'app.verify.ex.checkReal': 'Comprobar un registro real',
   'app.verify.ex.what': '¿Qué es VeilCore?',
   'app.verify.noNameInLink': 'Este enlace no lleva el nombre.',

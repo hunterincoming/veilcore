@@ -303,22 +303,22 @@ export const verify = {
   'app.verify.ex.note1':
     'Der Prüfcode steht im Link selbst, daher lässt sich die Seite nicht dazu bringen, die Prüfungen eines anderen Datensatzes anzuzeigen.',
   'app.verify.ex.fact2':
-    'In diesem Browser geprüft: Dieser Prüfcode ist in Stapel 41, und sein Pfad führt zur Stapelwurzel.',
+    'Dieser Prüfcode ist in Stapel 41. Bei einem echten Datensatz prüft Ihr Browser, dass sein Pfad zur Stapelwurzel führt.',
   'app.verify.ex.note2': 'Ihr eigener Browser prüft, dass der Datensatz im Stapel ist.',
   'app.verify.ex.fact3':
-    'Auf Midnight geprüft: Diese Stapelwurzel wurde durch die Transaktion 9c41e0…b27d in Block 2973563 am 2026-10-11 14:03 UTC geschrieben.{test}',
+    'Diese Stapelwurzel wurde durch die Transaktion 9c41e0…b27d in Block 2973563 am 2026-10-11 14:03 UTC geschrieben. Bei einem echten Datensatz prüft Ihr Browser das auf Midnight.{test}',
   'app.verify.ex.note3':
     'Diese Transaktion auf {network} datiert den Datensatz. Bei einem echten Datensatz fragt Ihr Browser einen Midnight-Indexer danach und prüft, dass sie diese Stapelwurzel in den VeilCore-Smart-Contract geschrieben hat. Antwortet kein Indexer, sagt die Zeile das, und das Datum ist nur die Meldung des Registers: Schlagen Sie die Transaktion in einem Midnight-Explorer wie midnightexplorer.com nach, bevor Sie sich darauf verlassen.',
   'app.verify.ex.fact4':
-    'Laborbericht (SHA-256 der Datei 7c1e04d2…9b3a51), Signatur in diesem Browser geprüft. Signiert von einem Schlüssel, der sich „Example Lab“ nennt (nicht verifiziert).',
+    'Laborbericht (SHA-256 der Datei 7c1e04d2…9b3a51), signiert von einem Schlüssel, der sich „Example Lab“ nennt (nicht verifiziert). Bei einem echten Datensatz prüft Ihr Browser die Signatur.',
   'app.verify.ex.note4':
     'Ein Labor kann seine Empfangsbestätigung für eine Probe und seinen Laborbericht mit seinem eigenen Schlüssel signieren. Jede Zeile sagt, welches von beiden es ist. Die Seite prüft die Signatur; ob der Schlüssel zu einem Labor gehört, dem Sie vertrauen, entscheiden Sie.',
   'app.verify.ex.fact5':
-    'Der Inhaber hat einen DNA-Bericht zu diesem Datensatz gespeichert. Seine Datei (SHA-256 7c1e04d2…9b3a51) passt zum Laborbericht, signiert von einem Schlüssel, der sich „Example Lab“ nennt (nicht verifiziert): Signatur in diesem Browser geprüft.',
+    'Der Inhaber hat einen DNA-Bericht zu diesem Datensatz gespeichert. Seine Datei (SHA-256 7c1e04d2…9b3a51) passt zum Laborbericht, signiert von einem Schlüssel, der sich „Example Lab“ nennt (nicht verifiziert). Bei einem echten Datensatz prüft Ihr Browser diese Signatur.',
   'app.verify.ex.note5':
     'Der Inhaber wählt, welche Angaben hier erscheinen. Alles nicht Geteilte wird als nicht geteilt aufgeführt.',
   'app.verify.ex.marks':
-    '✓ Diese Seite hat die Zeile selbst geprüft, in Ihrem Browser. ○ Das VeilCore-Register oder der Inhaber meldet es; diese Seite hat es nicht geprüft. ⊗ Eine Prüfung ist fehlgeschlagen, oder ein Labor hat zurückgezogen, was es signiert hat.',
+    'Graue Haken sind Beispiele. Bei einem echten Datensatz heißt ein grüner Haken: Ihr Browser hat die Zeile geprüft.',
   'app.verify.ex.checkReal': 'Einen echten Datensatz prüfen',
   'app.verify.ex.what': 'Was ist VeilCore?',
   'app.verify.noNameInLink': 'Dieser Link enthält den Namen nicht.',
