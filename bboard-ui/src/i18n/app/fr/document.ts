@@ -264,7 +264,7 @@ export const document = {
     'Ce qui est sorti de cet appareil : l’identifiant de l’enregistrement, son code de preuve et sa liaison de clé, envoyés à VeilCore pour le dater. Chaque requête montre à VeilCore votre adresse réseau et l’heure. Si vous avez une copie avec clé d’accès, elle contient l’identifiant et les clés de cet enregistrement, verrouillés, sur le serveur de VeilCore ; en aucun cas ce que vous avez saisi.',
   'app.doc.local.stamp':
     'Horodater la clé de cet enregistrement est votre choix, et seul le bouton ci-dessous le lance. Si vous le faites, un code tiré de la clé part vers Midnight par le service de frais de VeilCore. Rien de ce que vous avez saisi ne l’accompagne.',
-  'app.doc.stamp.title': 'Horodater la clé de cet enregistrement sur {network}',
+  'app.doc.stamp.title': 'Horodatage de la clé de cet enregistrement sur {network}',
   'app.doc.stamp.button': 'Ajouter l’horodatage de la clé',
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':

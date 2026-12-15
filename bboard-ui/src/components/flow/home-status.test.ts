@@ -30,7 +30,7 @@ describe('Home’s line for a plant (test builds, where keys are date stamped fr
   it('a missing backup is not a label on the record: Home says it once, above the list', () => {
     // BackupNeeded.tsx (easy-mode review, 19 Nov). The line is the record's own: sealed, key note.
     expect(homeStatusLine({ loggedAt }, keys(), on)).toEqual({
-      text: `${sealed} · key not date stamped yet`,
+      text: `${sealed} · no key date stamp yet`,
       unfinished: false,
     });
   });
@@ -44,7 +44,7 @@ describe('Home’s line for a plant (test builds, where keys are date stamped fr
 
   it('a plant logged by hand without its key stamp is done too, with a quiet note', () => {
     expect(homeStatusLine({ loggedAt }, keys({ backedUpAt: loggedAt }), on)).toEqual({
-      text: `${sealed} · key not date stamped yet`,
+      text: `${sealed} · no key date stamp yet`,
       unfinished: false,
     });
   });

@@ -103,8 +103,34 @@ describe('one name for the key date stamp (review of #388)', () => {
         'app.job.approve.stampTomorrow',
         'app.job.step.stamp',
         'app.home.paste.noneStamped',
-      ])
+        // Review of #390.
+        'app.doc.stamp.title',
+        'app.home.keyNotStamped',
+        'app.job.btn.stamp',
+        'app.job.no.noChain',
+        'app.log.stampReload',
+      ]) {
+        // Home's French status stays "clé pas encore horodatée": the name adds a word, and Home's
+        // French budget (complexity-budget.json home.records) has none to spare.
+        if (lang === 'fr' && key === 'app.home.keyNotStamped') continue;
         expect(d[key].toLowerCase(), `${lang} ${key}`).toMatch(NAME[lang]);
+      }
+  });
+
+  it('a stamp stopped on a mismatch offers "Reload and try again", in plain words (review of #390)', () => {
+    for (const [lang, d] of Object.entries(APP)) {
+      expect(d['app.log.stampReloadButton'], lang).toBeTruthy();
+      // No "if it stops again" without a way it can: the button lifts the stop and tries once more.
+      expect(d['app.log.stampReload'], lang).not.toMatch(
+        /^Reload this page|^Laden Sie diese Seite neu|^Recargue|^Rechargez|^このページを再読み込み/,
+      );
+      // The reason above it says "contract" in plain words, never "Smart Contract".
+      for (const key of ['app.err.chain.filesMismatch', 'app.err.chain.otherContract'])
+        expect(d[key], `${lang} ${key}`).not.toMatch(/smart contract/i);
+    }
+    expect(appDe['app.log.stampReload']).toContain('Wird der Datumsstempel danach wieder angehalten');
+    expect(appEs['app.log.stampReload']).toContain('comuníquese con VeilCore');
+    expect(appFr['app.log.stampReload']).toContain('s’arrête de nouveau');
   });
 
   it('German says "Der Datumsstempel Ihres Schlüssels", never "Ihr Datumsstempel des Schlüssels"', () => {

@@ -28,11 +28,11 @@ export const errors = {
   'app.err.chain.demoNotFound': 'Le smart contract de démonstration est introuvable sur le réseau.',
   'app.err.chain.claimsNotFound': 'Le contrat des preuves est introuvable sur le réseau.',
   'app.err.chain.otherContract':
-    'Le smart contract du réseau n’est pas celui pour lequel ce site a été conçu. Rien n’a été envoyé.',
+    'Le programme de VeilCore sur le réseau n’est pas celui pour lequel ce site a été conçu. Rien n’a été envoyé.',
   'app.err.chain.otherClaimsContract':
     'Le contrat des preuves du réseau n’est pas celui pour lequel ce site a été conçu. Rien n’a été envoyé.',
   'app.err.chain.filesMismatch':
-    'Les fichiers de preuve de ce site ne sont pas ceux qu’utilise le smart contract du réseau. Rien n’a été envoyé.',
+    'Les fichiers de preuve de ce site ne sont pas ceux qu’utilise le programme de VeilCore sur le réseau. Rien n’a été envoyé.',
   'app.err.chain.claimsFilesMismatch':
     'Les fichiers de preuve de ce site ne sont pas ceux qu’utilise le contrat des preuves. Rien n’a été envoyé.',
   'app.err.chain.circuitFilesMismatch':

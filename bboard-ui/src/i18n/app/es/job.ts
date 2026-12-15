@@ -51,7 +51,7 @@ export const job = {
     'Vencen {n} informes: más de los que envío a la vez (5). Abra cada acuerdo para informar.',
   'app.job.no.offline':
     'Los últimos mensajes de sus acuerdos no se pueden leer sin conexión. Vuelva a intentarlo cuando esté en línea.',
-  'app.job.no.noChain': 'Este sitio no puede poner sellos de fecha ahora mismo.',
+  'app.job.no.noChain': 'Este sitio no puede poner el sello de fecha de la clave ahora mismo.',
   'app.job.no.noKey': 'La clave de este registro no está en este navegador. Restaure primero su copia de seguridad.',
   'app.job.no.readyNow': 'Ese registro ya está listo para dar en licencia.',
   'app.job.no.file': 'No se pudo usar ese archivo.',
@@ -158,7 +158,7 @@ export const job = {
   'app.job.btn.records.other': 'Aprobar: guardar {count} registros',
   'app.job.btn.reports.one': 'Aprobar: enviar {count} informe, total a pagar {total}',
   'app.job.btn.reports.other': 'Aprobar: enviar {count} informes, total a pagar {total}',
-  'app.job.btn.stamp': 'Aprobar: sellar {name}',
+  'app.job.btn.stamp': 'Aprobar: sello de fecha de la clave de {name}',
   'app.job.btn.ready': 'Aprobar',
   'app.job.btn.backup': 'Guardar copia de seguridad',
   'app.job.btn.change': 'Cambiar algo',

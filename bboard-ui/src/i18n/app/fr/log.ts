@@ -141,7 +141,8 @@ export const log = {
   'app.log.stampCannot': 'L’horodatage de la clé s’est arrêté et ne sera pas réessayé tout seul. {reason}',
   // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
   'app.log.stampReload':
-    'Rechargez cette page : une version plus récente de VeilCore est peut-être sortie. Si l’horodatage s’arrête encore, copiez les détails ci-dessous et contactez VeilCore.',
+    'Une version plus récente de VeilCore est peut-être sortie : ceci ouvre la page de l’enregistrement avec elle et réessaie l’horodatage de la clé. Si l’horodatage s’arrête de nouveau, copiez les détails ci-dessous et contactez VeilCore.',
+  'app.log.stampReloadButton': 'Recharger et réessayer',
   'app.log.keepOpen':
     'Inutile d’attendre ici. Cela prend environ une minute, et VeilCore réessaie tout seul tant qu’il est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre plante propose à nouveau l’horodatage de la clé.',
 } satisfies Partial<AppTranslation>;

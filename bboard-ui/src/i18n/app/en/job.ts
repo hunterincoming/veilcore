@@ -43,7 +43,7 @@ export const job = {
   'app.job.no.tooManyReports': '{n} reports are due: more than I send at once (5). Open each agreement to report.',
   'app.job.no.offline':
     'Your agreements’ latest messages can’t be read without a connection. Try again when you’re online.',
-  'app.job.no.noChain': 'This site can’t make date stamps right now.',
+  'app.job.no.noChain': 'This site can’t make key date stamps right now.',
   'app.job.no.noKey': 'This record’s key isn’t in this browser. Restore your backup first.',
   'app.job.no.readyNow': 'That record is ready to license already.',
   'app.job.no.file': 'That file couldn’t be used.',
@@ -145,7 +145,7 @@ export const job = {
   'app.job.btn.records.other': 'Approve: save {count} records',
   'app.job.btn.reports.one': 'Approve: send {count} report, {total} owed in total',
   'app.job.btn.reports.other': 'Approve: send {count} reports, {total} owed in total',
-  'app.job.btn.stamp': 'Approve: stamp {name}',
+  'app.job.btn.stamp': 'Approve: key date stamp for {name}',
   'app.job.btn.ready': 'Approve',
   'app.job.btn.backup': 'Save backup',
   'app.job.btn.change': 'Change something',

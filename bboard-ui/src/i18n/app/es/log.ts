@@ -139,7 +139,8 @@ export const log = {
   'app.log.stampCannot': 'El sello de fecha de la clave se detuvo y no se volverá a intentar solo. {reason}',
   // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
   'app.log.stampReload':
-    'Recargue esta página: puede que haya una versión más reciente de VeilCore. Si el sello se vuelve a detener, copie los detalles de abajo y contacte con VeilCore.',
+    'Puede que haya una versión más reciente de VeilCore: esto abre la página del registro con ella y vuelve a intentar el sello de fecha de la clave. Si el sello se vuelve a detener, copie los detalles de abajo y comuníquese con VeilCore.',
+  'app.log.stampReloadButton': 'Recargar y volver a intentarlo',
   'app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su planta vuelve a ofrecer el sello de fecha de la clave.',
 } satisfies Partial<AppTranslation>;

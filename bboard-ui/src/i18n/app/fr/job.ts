@@ -53,7 +53,7 @@ export const job = {
     '{n} rapports sont dus : plus que je n’en envoie d’un coup (5). Ouvrez chaque accord pour faire le rapport.',
   'app.job.no.offline':
     'Les derniers messages de vos accords ne se lisent pas sans connexion. Réessayez une fois en ligne.',
-  'app.job.no.noChain': 'Ce site ne peut pas faire d’horodatage pour l’instant.',
+  'app.job.no.noChain': 'Ce site ne peut pas faire l’horodatage de la clé pour l’instant.',
   'app.job.no.noKey': 'La clé de cet enregistrement n’est pas dans ce navigateur. Restaurez d’abord votre sauvegarde.',
   'app.job.no.readyNow': 'Cet enregistrement est déjà prêt pour une licence.',
   'app.job.no.file': 'Ce fichier n’a pas pu être utilisé.',
@@ -161,7 +161,7 @@ export const job = {
   'app.job.btn.records.other': 'Valider : créer {count} enregistrements',
   'app.job.btn.reports.one': 'Valider : envoyer {count} rapport, {total} dû au total',
   'app.job.btn.reports.other': 'Valider : envoyer {count} rapports, {total} dû au total',
-  'app.job.btn.stamp': 'Valider : horodater {name}',
+  'app.job.btn.stamp': 'Valider : horodatage de la clé de {name}',
   'app.job.btn.ready': 'Valider',
   'app.job.btn.backup': 'Enregistrer la sauvegarde',
   'app.job.btn.change': 'Changer quelque chose',

@@ -141,7 +141,8 @@ export const log = {
     'Der Datumsstempel des Schlüssels wurde angehalten und wird nicht von selbst wiederholt. {reason}',
   // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
   'app.log.stampReload':
-    'Laden Sie diese Seite neu: Vielleicht gibt es eine neuere Version von VeilCore. Hält der Datumsstempel danach wieder an, kopieren Sie die Angaben unten und wenden Sie sich an VeilCore.',
+    'Vielleicht gibt es eine neuere Version von VeilCore: Damit öffnet sich die Seite des Datensatzes in dieser Version, und der Datumsstempel des Schlüssels wird noch einmal versucht. Wird der Datumsstempel danach wieder angehalten, kopieren Sie die Angaben unten und wenden Sie sich an VeilCore.',
+  'app.log.stampReloadButton': 'Neu laden und erneut versuchen',
   'app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihrer Pflanze bietet den Datumsstempel des Schlüssels wieder an.',
 } satisfies Partial<AppTranslation>;

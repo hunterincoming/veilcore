@@ -258,7 +258,7 @@ export const document = {
     'この端末から送信されたもの：記録のID、証明コード、鍵の紐付け。日付を付けるためにVeilCoreへ送信されました。どのリクエストでも、VeilCoreにはあなたのネットワークアドレスと時刻が伝わります。パスキーのコピーを使っている場合、そこにはこの記録のIDと鍵が、鍵をかけた状態でVeilCoreのサーバーに保管されます。入力した内容が入ることはありません。',
   'app.doc.local.stamp':
     'この記録の鍵に日付スタンプを付けるかどうかは、あなたが決めます。始まるのは下のボタンを押したときだけです。付ける場合、鍵から作ったコードがVeilCoreの手数料サービスを通ってMidnightに送られます。入力した内容は一緒に送られません。',
-  'app.doc.stamp.title': 'この記録の鍵に{network}で日付スタンプを付ける',
+  'app.doc.stamp.title': 'この記録の鍵の日付スタンプ（{network}）',
   'app.doc.stamp.button': '鍵の日付スタンプを付ける',
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':

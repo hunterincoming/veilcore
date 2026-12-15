@@ -258,7 +258,7 @@ export const document = {
     'Lo que ha salido de este dispositivo: el identificador del registro, su código de prueba y su vínculo de clave, enviados a VeilCore para fecharlo. Cada solicitud muestra a VeilCore su dirección de red y la hora. Si tiene una copia con llave de acceso, esta guarda el identificador y las claves de este registro, cifrados, en el servidor de VeilCore; en ningún caso lo que usted escribió.',
   'app.doc.local.stamp':
     'Poner un sello de fecha a la clave de este registro es decisión suya, y solo lo inicia el botón de abajo. Si lo hace, un código hecho con la clave va a Midnight a través del servicio de tarifas de VeilCore. Nada de lo que usted escribió va con él.',
-  'app.doc.stamp.title': 'Poner un sello de fecha a la clave de este registro en {network}',
+  'app.doc.stamp.title': 'Sello de fecha de la clave de este registro en {network}',
   'app.doc.stamp.button': 'Agregar el sello de fecha de la clave',
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':

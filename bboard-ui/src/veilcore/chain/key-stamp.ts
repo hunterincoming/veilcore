@@ -198,6 +198,22 @@ export const retryStampNow = (recordId: string, now = Date.now()): void => {
 };
 
 /**
+ * "Reload and try again" (LogFlow.tsx), for a stamp stopped because this page's contract or
+ * proving files don't match Midnight's: the stop is lifted and the stamp made due now, then the
+ * record's page is loaded afresh (a full page load: pages come from the network first, so a newer
+ * release's files are used, docs/offline.md). There the record page's stamp, or the background
+ * (stamp-background.ts dueStamps), tries it once more. Left stopped, nothing would ever retry it.
+ */
+export const reloadToRetryStamp = (
+  recordId: string,
+  load: (url: string) => void = (url) => window.location.assign(url),
+  now = Date.now(),
+): void => {
+  retryStampNow(recordId, now);
+  load(`/record/${encodeURIComponent(recordId)}`);
+};
+
+/**
  * A stamp stopped because it may have gone out, once Midnight has answered (pending-calls.ts):
  * its words become Midnight's answer. Unless `keepStopped` (its result couldn't be read), the stop
  * is lifted and it is due now, so the screen offers "Try again now" and the background goes on.

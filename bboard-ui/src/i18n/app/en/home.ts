@@ -167,7 +167,7 @@ export const home = {
   'app.home.sealedOn': 'Sealed {date}',
   'app.home.labReportSaved': 'lab report saved',
   'app.home.keyStampQueued': 'key date stamp queued',
-  'app.home.keyNotStamped': 'key not date stamped yet',
+  'app.home.keyNotStamped': 'no key date stamp yet',
   'app.home.reportsSent.one': '{count} lab report sent',
   'app.home.reportsSent.other': '{count} lab reports sent',
   'app.home.reportWithdrawn': 'lab report withdrawn',

@@ -46,7 +46,7 @@ export const job = {
   'app.job.no.tooManyReports':
     '報告が{n}件あります。一度に送れる数（5件）を超えています。契約ごとに開いて報告してください。',
   'app.job.no.offline': '接続がないと、契約の最新メッセージを読めません。オンラインのときにもう一度試してください。',
-  'app.job.no.noChain': 'このサイトはいま日付スタンプを押せません。',
+  'app.job.no.noChain': 'このサイトはいま鍵の日付スタンプを押せません。',
   'app.job.no.noKey': 'この記録の鍵がこのブラウザにありません。先にバックアップから復元してください。',
   'app.job.no.readyNow': 'その記録はすでにライセンスできる状態です。',
   'app.job.no.file': 'そのファイルは使えませんでした。',
@@ -139,7 +139,7 @@ export const job = {
 
   'app.job.btn.records.other': '承認：記録{count}件を保存',
   'app.job.btn.reports.other': '承認：報告{count}件を送信（支払額合計{total}）',
-  'app.job.btn.stamp': '承認：{name}にスタンプ',
+  'app.job.btn.stamp': '承認：{name}の鍵の日付スタンプ',
   'app.job.btn.ready': '承認',
   'app.job.btn.backup': 'バックアップを保存',
   'app.job.btn.change': '変更する',

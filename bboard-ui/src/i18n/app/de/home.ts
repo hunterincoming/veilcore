@@ -168,7 +168,7 @@ export const home = {
   'app.home.sealedOn': 'Versiegelt am {date}',
   'app.home.labReportSaved': 'Laborbericht gespeichert',
   'app.home.keyStampQueued': 'Datumsstempel des Schlüssels in der Warteschlange',
-  'app.home.keyNotStamped': 'Schlüssel noch ohne Datumsstempel',
+  'app.home.keyNotStamped': 'noch ohne Datumsstempel des Schlüssels',
   'app.home.reportsSent.one': '{count} Laborbericht gesendet',
   'app.home.reportsSent.other': '{count} Laborberichte gesendet',
   'app.home.reportWithdrawn': 'Laborbericht zurückgezogen',

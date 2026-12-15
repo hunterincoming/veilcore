@@ -259,7 +259,7 @@ export const document = {
     'What has left this device: the record’s ID, its proof code and its key binding, sent to VeilCore to date it. Every request shows VeilCore your network address and the time. If you keep a passkey copy, it holds this record’s ID and its keys, locked, on VeilCore’s server; never what you typed.',
   'app.doc.local.stamp':
     'Date-stamping this record’s key is your choice, and nothing starts it but the button below. If you do it, a code made from the key goes to Midnight through VeilCore’s fee service. Nothing you typed goes with it.',
-  'app.doc.stamp.title': 'Date-stamp this record’s key on {network}',
+  'app.doc.stamp.title': 'Key date stamp for this record on {network}',
   'app.doc.stamp.button': 'Add the key date stamp',
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':

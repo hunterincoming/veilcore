@@ -9,6 +9,7 @@ import {
   QUICK_RETRY_MS,
   clearStampRetry,
   noteStampFailure,
+  reloadToRetryStamp,
   retryStampNow,
   stampRetries,
   stampVerdict,
@@ -135,5 +136,26 @@ describe('the proving worker under the site’s Trusted Types rule', () => {
     expect(proverScriptUrl('https://test.veilcore.org/', undefined)).toMatch(
       /^https:\/\/test\.veilcore\.org\/.*prover\.worker/,
     );
+  });
+});
+
+describe('“Reload and try again” after a stamp stopped on a contract or proving files that don’t match', () => {
+  const MISMATCH = 'This site’s proving files are not the ones the contract on the network uses. Nothing was sent.';
+  it('lifts the stop, makes it due now, and loads the record’s page afresh, where it is tried again', () => {
+    const t0 = 1_800_000_000_000;
+    expect(noteStampFailure('VEIL-R', MISMATCH, { now: t0 })).toMatchObject({ stopped: 'cannot', tries: 1 });
+    const keys = () => 'waiting' as const;
+    // Stopped: nothing would ever try it again, after a plain reload or not (review of #390).
+    expect(dueStamps(stampRetries(), t0 + 3_600_000, keys)).toEqual([]);
+    const loaded: string[] = [];
+    reloadToRetryStamp('VEIL-R', (url) => loaded.push(url), t0 + 60_000);
+    expect(loaded).toEqual(['/record/VEIL-R']);
+    const e = stampRetries()['VEIL-R'];
+    expect(e.stopped).toBeUndefined();
+    expect(e).toMatchObject({ tries: 1, nextAt: t0 + 60_000, lastError: MISMATCH });
+    // Due at once on the new page: the background (or the record page's own stamp) tries it.
+    expect(dueStamps(stampRetries(), t0 + 60_000, keys)).toEqual(['VEIL-R']);
+    // If it stops again there, it stops again: the box says to copy the details and contact us.
+    expect(noteStampFailure('VEIL-R', MISMATCH, { now: t0 + 61_000 })).toMatchObject({ stopped: 'cannot', tries: 2 });
   });
 });

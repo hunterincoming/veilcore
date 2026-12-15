@@ -1,0 +1,100 @@
+// A key date stamp that stopped because this page's proving files don't match the contract on
+// Midnight (a page left open across a release): the box offers "Reload and try again", which lifts
+// the stop and loads the record's page afresh, where the stamp is tried once more (review of #390).
+// A plain reload would not do: the stop is kept, and nothing tries a stopped stamp again.
+// The test build can't reach Midnight, so the prover's module is stood in for: on the first page
+// it refuses as a mismatched page does; after the reload it fails as an unreachable network does,
+// which is tried again by itself, so the stamp is no longer stopped.
+// SPDX-License-Identifier: Apache-2.0
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoErrors, isolate, json, watch } from './helpers';
+import { log as logEn } from '../src/i18n/app/en/log';
+import { log as logJa } from '../src/i18n/app/ja/log';
+
+const MISMATCH = 'This site’s proving files are not the ones the contract on the network uses. Nothing was sent.';
+const UNREACHABLE =
+  'Could not reach the Midnight network or the sponsor. Nothing was sent. Try again in a few minutes.';
+const STAMPS = 'veilcore.key-stamp-retry.v1';
+const starting = (s: string) => new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+
+/** The prover's module with anchorOnChain refusing with `error()`, counting its calls on the page. */
+const standIn = async (page: Page, error: () => string) => {
+  await page.route(/\/assets\/actions-[^/?]+\.js(\?.*)?$/, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has('real')) return route.continue();
+    const name = url.pathname.split('/').pop();
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `export * from './${name}?real';`,
+        `export const anchorOnChain = async () => {`,
+        `  globalThis.__anchorCalls = (globalThis.__anchorCalls ?? 0) + 1;`,
+        `  throw new Error(${JSON.stringify(error())});`,
+        `};`,
+      ].join('\n'),
+    });
+  });
+};
+
+type Entry = { tries: number; stopped?: string; nextAt?: number; lastError: string };
+const entries = (page: Page) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}') as Record<string, Entry>, STAMPS);
+
+for (const { lang, words } of [
+  { lang: 'en', words: logEn as Record<string, string> },
+  { lang: 'ja', words: logJa as Record<string, string> },
+]) {
+  test(`a stamp stopped on mismatched files: "Reload and try again" opens the record and tries it again (${lang})`, async ({
+    page,
+  }) => {
+    const errors = watch(page);
+    await isolate(page, {
+      'GET /api/records': (route) => json(route, 200, []),
+      'GET /api/licenses': (route) => json(route, 200, []),
+      'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+    });
+    let reloaded = false;
+    await standIn(page, () => (reloaded ? UNREACHABLE : MISMATCH));
+    if (lang !== 'en') await page.addInitScript((l) => localStorage.setItem('veilcore.lang', l), lang);
+
+    await page.goto('/new');
+    await page.locator('[data-screen-heading]').first().waitFor();
+    if (await page.locator('[data-start-choice]').isVisible()) await page.locator('[data-start="plant"]').click();
+    await page.getByRole('textbox', { name: starting(words['app.log.nameLabel']) }).fill('Reload plant (test data)');
+    await page.getByRole('textbox', { name: starting(words['app.log.bredBy']) }).fill('E2E');
+    await page.getByRole('button', { name: words['app.log.nextCheck'] }).click();
+    await page.getByRole('button', { name: words['app.log.seal'] }).click();
+
+    // Stopped: the reason, what to do, and the button. No "Try again now", no repeated "Details".
+    const button = page.locator('[data-stamp-reload-button]');
+    await expect(button).toBeVisible({ timeout: 90_000 });
+    await expect(button).toHaveText(words['app.log.stampReloadButton']);
+    await expect(page.locator('[data-stamp-reload]')).toHaveText(words['app.log.stampReload']);
+    await expect(page.locator('[data-stamp-detail]')).toHaveCount(0);
+    const [id] = Object.keys(await entries(page));
+    expect(id).toMatch(/^VEIL-/);
+    expect((await entries(page))[id]).toMatchObject({ tries: 1, stopped: 'cannot', lastError: MISMATCH });
+    if (process.env.E2E_SHOTS)
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/stamp-reload-button-${lang}.png`, fullPage: true });
+
+    // Pressed: a full page load of the record's page (a new document), the stop lifted.
+    reloaded = true;
+    await page.evaluate(() => ((window as unknown as { __before: boolean }).__before = true));
+    await button.click();
+    await expect(page).toHaveURL(new RegExp(`/record/${id}$`));
+    expect(await page.evaluate(() => (window as unknown as { __before?: boolean }).__before)).toBeUndefined();
+    // Tried again on the new page, with its files: this time it fails the ordinary way, which is
+    // tried again by itself, so it is no longer stopped.
+    await expect
+      .poll(() => page.evaluate(() => (globalThis as { __anchorCalls?: number }).__anchorCalls ?? 0), {
+        timeout: 60_000,
+      })
+      .toBeGreaterThan(0);
+    await expect.poll(async () => (await entries(page))[id]?.tries, { timeout: 30_000 }).toBe(2);
+    const after = (await entries(page))[id];
+    expect(after.stopped).toBeUndefined();
+    expect(after.lastError).toBe(UNREACHABLE);
+    expectNoErrors(errors);
+  });
+}

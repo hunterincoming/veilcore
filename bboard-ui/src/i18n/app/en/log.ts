@@ -144,7 +144,8 @@ export const log = {
   'app.log.stampCannot': 'The key date stamp stopped and won’t try again by itself. {reason}',
   // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
   'app.log.stampReload':
-    'Reload this page: a newer version of VeilCore may be out. If the stamp stops again, copy the details below and contact VeilCore.',
+    'A newer version of VeilCore may be out: this opens the record’s page on it and tries the key date stamp once more. If the stamp stops again, copy the details below and contact VeilCore.',
+  'app.log.stampReloadButton': 'Reload and try again',
   'app.log.keepOpen':
     "You don't need to wait here. It takes about a minute and keeps trying by itself while VeilCore is open. If it stops, nothing is lost: your plant's page offers the key date stamp again.",
 };

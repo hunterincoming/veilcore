@@ -69,6 +69,7 @@ import { localStamp } from '../../veilcore/time';
 import { forgetKeys, keysFor, storageKeeps, useRecordKeys } from '../../veilcore/record-keys';
 import { REAL_CHAIN, chainNotReady } from '../../veilcore/chain/config';
 import { useKeyStamp } from '../chain/useKeyStamp';
+import { reloadToRetryStamp } from '../../veilcore/chain/key-stamp';
 import { useMidnightReach } from '../chain/useMidnightReach';
 import { SupportDetails } from '../SupportDetails';
 import { nextBatchWords, useAnchorCadence } from './dating-words';
@@ -1304,11 +1305,26 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
                 : problem.text}
             {/* This page's contract or proving files don't match Midnight's: a reload brings the
                 newest release, and if that doesn't help, the details below are for us. */}
+            {/* Said in words only: nothing would restart a stopped stamp after a plain reload
+                (review of #390). The button below lifts the stop, then loads the record's page. */}
             {stopped === 'cannot' && reloadMayFix(failed) && (
               <Box component="span" data-stamp-reload="">
                 {/* Japanese runs sentences on with no space between them. */}
                 {tr.lang === 'ja' ? '' : ' '}
                 {t('app.log.stampReload')}
+              </Box>
+            )}
+            {stopped === 'cannot' && reloadMayFix(failed) && (
+              <Box sx={{ mt: 1 }}>
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  onClick={() => reloadToRetryStamp(recordId)}
+                  sx={{ minHeight: 44 }}
+                  data-stamp-reload-button=""
+                >
+                  {t('app.log.stampReloadButton')}
+                </Button>
               </Box>
             )}
             {/* What went wrong, in the error's own first sentence (long hex taken out), so

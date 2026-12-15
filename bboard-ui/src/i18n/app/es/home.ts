@@ -164,7 +164,7 @@ export const home = {
   'app.home.sealedOn': 'Sellada el {date}',
   'app.home.labReportSaved': 'informe de laboratorio guardado',
   'app.home.keyStampQueued': 'sello de fecha de la clave en cola',
-  'app.home.keyNotStamped': 'clave aún sin sello de fecha',
+  'app.home.keyNotStamped': 'sin sello de fecha de la clave',
   'app.home.reportsSent.one': '{count} informe de laboratorio enviado',
   'app.home.reportsSent.other': '{count} informes de laboratorio enviados',
   'app.home.reportWithdrawn': 'informe de laboratorio retirado',

@@ -55,7 +55,7 @@ export const job = {
     '{n} Berichte sind fällig: mehr, als ich auf einmal sende (5). Öffnen Sie jede Vereinbarung, um zu berichten.',
   'app.job.no.offline':
     'Die neuesten Nachrichten Ihrer Vereinbarungen lassen sich ohne Verbindung nicht lesen. Versuchen Sie es wieder, wenn Sie online sind.',
-  'app.job.no.noChain': 'Diese Website kann gerade keine Datumsstempel setzen.',
+  'app.job.no.noChain': 'Diese Website kann den Datumsstempel des Schlüssels gerade nicht setzen.',
   'app.job.no.noKey':
     'Der Schlüssel dieses Datensatzes ist nicht in diesem Browser. Stellen Sie zuerst Ihre Sicherungskopie wieder her.',
   'app.job.no.readyNow': 'Dieser Datensatz ist schon lizenzbereit.',
@@ -166,7 +166,7 @@ export const job = {
   'app.job.btn.records.other': 'Freigeben: {count} Datensätze speichern',
   'app.job.btn.reports.one': 'Freigeben: {count} Bericht senden, insgesamt {total} fällig',
   'app.job.btn.reports.other': 'Freigeben: {count} Berichte senden, insgesamt {total} fällig',
-  'app.job.btn.stamp': 'Freigeben: {name} stempeln',
+  'app.job.btn.stamp': 'Freigeben: Datumsstempel des Schlüssels für {name}',
   'app.job.btn.ready': 'Freigeben',
   'app.job.btn.backup': 'Sicherungskopie speichern',
   'app.job.btn.change': 'Etwas ändern',

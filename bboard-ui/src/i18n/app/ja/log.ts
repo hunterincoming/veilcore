@@ -137,7 +137,8 @@ export const log = {
   'app.log.stampCannot': '鍵の日付スタンプは止まりました。自動ではもう試しません。{reason}',
   // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
   'app.log.stampReload':
-    'このページを再読み込みしてください。VeilCoreの新しい版が出ているかもしれません。それでも止まる場合は、下の情報をコピーしてVeilCoreに連絡してください。',
+    'VeilCoreの新しい版が出ているかもしれません。このボタンで新しい版の記録ページを開き、鍵の日付スタンプをもう一度試します。それでも止まる場合は、下の情報をコピーしてVeilCoreに連絡してください。',
+  'app.log.stampReloadButton': '再読み込みしてもう一度試す',
   'app.log.keepOpen':
     'ここで待つ必要はありません。1分ほどかかり、VeilCoreが開いている間は自動で試し続けます。止まっても何も失われません。植物のページで鍵の日付スタンプをもう一度行えます。',
 } satisfies Partial<AppTranslation>;
