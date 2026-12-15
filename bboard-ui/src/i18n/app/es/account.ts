@@ -8,12 +8,12 @@ export const account = {
   'app.account.deviceLock.hint': 'El código, la cara o el dedo con que desbloquea su teléfono.',
   'app.account.deviceLock.hintComputer': 'La contraseña, el PIN, la cara o el dedo con que desbloquea su computadora.',
 
-  'app.account.sheet.title': 'Mantenga sus registros a salvo',
-  'app.account.sheet.lead': 'Para que pueda recuperarlos, aunque pierda este dispositivo.',
+  'app.account.sheet.title': 'Guarde su copia de seguridad',
+  'app.account.sheet.lead': 'Así recupera sus registros aunque pierda este dispositivo.',
   'app.account.sheet.how':
     'Sus registros se guardan con VeilCore, cifrados para que solo usted pueda abrirlos: VeilCore no tiene la clave. Sus otros teléfonos y computadoras con la misma cuenta de Apple o Google también los abren. Los registros que guarda solo en este dispositivo no se incluyen.',
   'app.account.sheet.usePhone':
-    'Esta computadora no puede desbloquear una llave de acceso por sí sola. Su navegador ofrecerá «Usar un teléfono»: escanee el código con su teléfono.',
+    'Este dispositivo no puede desbloquear una llave de acceso por sí solo. Su navegador ofrecerá «Usar un teléfono»: escanee el código con su teléfono.',
   'app.account.sheet.twice':
     'Su dispositivo pregunta dos veces: una para crear la llave de acceso y otra para comprobar que abre sus registros.',
   'app.account.sheet.otherWays': 'Otras formas',
@@ -29,8 +29,8 @@ export const account = {
   'app.account.saved.download': 'Descargar una copia',
   'app.account.saved.done': 'Listo',
 
-  'app.account.line.none': '<b>Aún no está guardado en su cuenta.</b>',
-  'app.account.line.fix': 'Arreglarlo',
+  'app.account.line.none': '<b>Copia de seguridad aún sin guardar.</b>',
+  'app.account.line.fix': 'Guardarla',
   'app.account.line.older': '<b>Desbloquee sus registros guardados una vez para seguir guardando.</b>',
   'app.account.line.locked':
     '<b>El guardado está en pausa en este dispositivo.</b> Abra sus registros una vez para continuar.',
@@ -41,7 +41,7 @@ export const account = {
     '<b>Una forma de abrir sus registros guardados falta o cambió en el servidor de VeilCore.</b> Configúrelo de nuevo.',
   'app.account.line.serverOlder':
     '<b>Algo no está bien en el servidor de VeilCore.</b> Sus registros en este dispositivo están bien y no se cambió nada. Descargue una copia por seguridad.',
-  'app.account.line.failing': '<b>No se pudo guardar en su cuenta.</b> {why} Se vuelve a intentar solo.',
+  'app.account.line.failing': '<b>No se pudo guardar su copia de seguridad.</b> {why} Se vuelve a intentar solo.',
   'app.account.line.tryNow': 'Intentar ahora',
   'app.account.line.bound':
     '<b>Solo este dispositivo puede abrir sus registros guardados.</b> Cree una hoja de recuperación para recuperarlos si lo pierde.',

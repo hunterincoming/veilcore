@@ -130,13 +130,13 @@ export const log = {
   'app.log.keyStamped':
     'Clave con sello de fecha. La clave de su planta también queda fechada, para que más adelante pueda demostrar que la tiene.{bound} No salió nada sobre la planta.',
   'app.log.keyBound': ' El registro sellado nombra esta clave, así que nadie puede cambiarla por otra.',
-  'app.log.stampFailedTitle': 'Registro sellado. Sello de fecha opcional de la clave: aún no',
-  'app.log.stampingTitle': 'Registro sellado. Agregando el sello de fecha opcional de la clave…',
+  'app.log.sealedTitle': 'Registro sellado.',
   'app.log.onlyFingerprint':
-    'Opcional, solo hace falta para probar que tiene este registro o para licenciarlo. Solo sale un código de su clave, nada sobre la planta. Gratis.',
+    'También agregamos el sello de fecha de la clave: fecha la clave de su planta para que luego pueda probar que tiene este registro. Solo sale un código de la clave. La fecha del registro no depende de esto.',
   'app.log.stampingAria': 'Agregando el sello de fecha de la clave',
   'app.log.stampLater': 'Seguir sin esperar',
-  'app.log.stampNotYet': 'El sello de fecha de la clave aún no se completó. Se sigue intentando solo.',
+  'app.log.stampNotYet': 'El sello de fecha de la clave aún no se completó.',
+  'app.log.stampCannot': 'El sello de fecha de la clave se detuvo y no se volverá a intentar solo. {reason}',
   'app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su planta vuelve a ofrecer el sello de fecha de la clave.',
 } satisfies Partial<AppTranslation>;

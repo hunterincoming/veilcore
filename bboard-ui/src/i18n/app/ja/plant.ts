@@ -279,7 +279,7 @@ export const plant = {
   'app.plant.next.noCurrent.title': '{lab}からの現在のDNA報告書はありません',
   'app.plant.next.open.title': '{lab}からの検査報告書を開く',
   'app.plant.next.label': '次のステップ',
-  'app.plant.next.stamp.title': '任意：鍵の日付スタンプを付ける（ライセンスを出す前に必要）',
+  'app.plant.next.stamp.title': '鍵の日付スタンプを付ける（後で保有を証明するため）',
   'app.plant.next.stamp.action': '鍵の日付スタンプを付ける',
   'app.plant.next.open.action': '開く',
   'app.plant.chain.sealed': '封印済み',

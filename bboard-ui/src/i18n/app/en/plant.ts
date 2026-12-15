@@ -284,7 +284,7 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'No current DNA report from {lab}',
   'app.plant.next.open.title': 'Open the lab report from {lab}',
   'app.plant.next.label': 'Next step',
-  'app.plant.next.stamp.title': 'Optional: add the key date stamp (needed before you license it)',
+  'app.plant.next.stamp.title': 'Add the key date stamp, to prove later you hold it',
   'app.plant.next.stamp.action': 'Add the key date stamp',
   'app.plant.next.open.action': 'Open',
   'app.plant.chain.sealed': 'Sealed',

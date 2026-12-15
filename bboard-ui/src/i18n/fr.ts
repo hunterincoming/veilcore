@@ -145,7 +145,7 @@ export const fr: Strings = {
   'app.frame.section.send': 'Envoyer et recevoir',
   'app.frame.section.license': 'Licences et redevances',
   'app.frame.section.prove': 'Prouver et vérifier',
-  'app.frame.home': 'Vos enregistrements (enregistré)',
+  'app.frame.home': 'Vos enregistrements',
   'title.founders': 'À propos',
   // Mako's site draft of 21 November 2026 (components/site/HowItWorks.tsx, Founders.tsx and the
   // home page): the strings it needed that the site had no words for.

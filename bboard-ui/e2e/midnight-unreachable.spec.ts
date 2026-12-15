@@ -323,6 +323,6 @@ test('the fee service in step: none of these words, and the date stamp is tried 
   expect(await failed.getAttribute('data-error')).toBe(
     'Could not reach the Midnight network or the sponsor. Nothing was sent. Try again in a few minutes.',
   );
-  await expect(failed).toContainText("The key date stamp didn't go through yet. It keeps trying by itself.");
+  await expect(failed).toContainText('The key date stamp didn’t go through yet.');
   await noRawError(page);
 });

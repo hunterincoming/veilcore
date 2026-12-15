@@ -284,7 +284,7 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'No hay un informe de ADN vigente de {lab}',
   'app.plant.next.open.title': 'Abrir el informe de laboratorio de {lab}',
   'app.plant.next.label': 'Siguiente paso',
-  'app.plant.next.stamp.title': 'Opcional: agregar el sello de fecha de la clave (necesario antes de licenciar)',
+  'app.plant.next.stamp.title': 'Agregue el sello de fecha de la clave para probar luego que lo tiene',
   'app.plant.next.stamp.action': 'Agregar el sello de fecha de la clave',
   'app.plant.next.open.action': 'Abrir',
   'app.plant.chain.sealed': 'Sellado',

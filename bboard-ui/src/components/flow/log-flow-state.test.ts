@@ -110,7 +110,7 @@ describe('Home, with a draft in this browser', () => {
 
 describe('a failed date stamp', () => {
   const unreachable =
-    "Couldn't reach the network. Your plant is saved. Try again in a few minutes, or do the date stamp later.";
+    "Couldn't reach the network. Your plant is saved. Try again in a few minutes, or do the key date stamp later.";
 
   it('says it plainly when the network or the fee service is out of reach', () => {
     for (const e of [
@@ -138,7 +138,7 @@ describe('a failed date stamp', () => {
 
   it('passes on how long to wait when it was told', () => {
     expect(stampProblem('Slow down. (try again in about 3 min)').text).toBe(
-      "The date stamp didn't go through. Your plant is saved. Try again in about 3 minutes, or do the date stamp later.",
+      "The key date stamp didn't go through. Your plant is saved. Try again in about 3 minutes, or do the key date stamp later.",
     );
   });
 
@@ -156,7 +156,7 @@ describe('a failed date stamp: Details, so it can be reported', () => {
   it("keeps the friendly sentence and adds the error's first sentence under Details", () => {
     const p = stampProblem('The contract on the network is not the one this site was built for. Nothing was sent.');
     expect(p.text).toBe(
-      "The date stamp didn't go through. Your plant is saved. Try again in a few minutes, or do the date stamp later.",
+      "The key date stamp didn't go through. Your plant is saved. Try again in a few minutes, or do the key date stamp later.",
     );
     expect(p.detail).toBe('The contract on the network is not the one this site was built for.');
   });

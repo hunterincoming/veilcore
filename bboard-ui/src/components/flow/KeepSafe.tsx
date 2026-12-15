@@ -417,7 +417,10 @@ type Line = {
 /** What the account line says, worst first; undefined when all is well (nothing is shown). */
 export const accountLine = (
   s: AccountState,
-  facts: { unbacked: boolean; deviceOnly: number },
+  /** `fresh`: every record on this device was sealed in the last day (site audit, 14 Dec 2026: a warning
+   *  triangle just after a first seal read as if something broke). Then the line is a calm
+   *  reminder; after a day it is a warning. */
+  facts: { unbacked: boolean; deviceOnly: number; fresh?: boolean },
   tr: Translator,
   act: {
     fix: () => void;
@@ -460,7 +463,7 @@ export const accountLine = (
           button: t('app.account.line.fix'),
           act: act.fix,
           mark: 'none',
-          severity: 'warning',
+          severity: facts.fresh ? 'info' : 'warning',
         }
       : facts.deviceOnly > 0
         ? {
@@ -594,6 +597,11 @@ export const accountLine = (
   return undefined;
 };
 
+/** Sealed in the last day, by this device's clock. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const isFresh = (loggedAt: number | undefined, now = Date.now()): boolean =>
+  loggedAt !== undefined && now - loggedAt < DAY_MS;
+
 /** How many documents kept on this device only aren't in a checked file yet. */
 const deviceOnlyWaiting = (records: ReturnType<typeof useRecords>): number =>
   records.filter((r) => isKeptOnDeviceOnly(r) && !deviceOnlyBackedUp(r)).length;
@@ -611,10 +619,13 @@ export const AccountStatusLine: React.FC = () => {
   const vaultUnbacked = useVaultNeedsBackup();
   // Documents kept on this device only have their own line (they need the file, whatever else is safe).
   const localOnly = new Set(records.filter((r) => isKeptOnDeviceOnly(r)).map((r) => r.id));
-  const unbacked = vaultUnbacked || keysOnlyHere(records).some((id) => !localOnly.has(id));
+  const atRisk = keysOnlyHere(records).filter((id) => !localOnly.has(id));
+  const unbacked = vaultUnbacked || atRisk.length > 0;
   const deviceOnly = deviceOnlyWaiting(records);
+  // A new user's first day: every record here was sealed in the last day.
+  const fresh = records.length > 0 && records.every((r) => isFresh(r.loggedAt));
   const [busy, setBusy] = useState(false);
-  const line = accountLine(state, { unbacked, deviceOnly }, tr, {
+  const line = accountLine(state, { unbacked, deviceOnly, fresh }, tr, {
     fix: openKeepSafe,
     file: () => void navigate('/backup'),
     settings: () => void navigate('/settings'),

@@ -687,7 +687,7 @@ test('stop saving on one device: the other says saving is off, stops trying, and
   await B.page.locator('[data-settings-save-again]').click();
   // The sheet: one button named for what it is, never "Face ID", one line under it, and the file under "Other ways".
   const sheet = B.page.locator('[data-keep-safe]');
-  await expect(sheet.getByRole('heading', { name: 'Keep your records safe' })).toBeVisible();
+  await expect(sheet.getByRole('heading', { name: 'Save your backup' })).toBeVisible();
   await expect(sheet.locator('[data-keep-safe-go]')).toHaveText('This device’s lock');
   await expect(sheet).toContainText('Records you keep on this device only aren’t included.');
   await sheet.getByRole('button', { name: 'Other ways' }).click();

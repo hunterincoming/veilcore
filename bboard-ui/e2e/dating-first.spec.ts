@@ -202,8 +202,8 @@ const datingFirst = async (page: Page, passkeys: boolean) => {
   const accountLine = page.locator('[data-account-line="none"]');
   const backupLine = page.locator('[data-backup-needed="line"]');
   if (passkeys) {
-    await expect(accountLine).toContainText('Not saved to your account yet.');
-    await expect(accountLine.getByRole('button', { name: 'Fix it' })).toBeVisible();
+    await expect(accountLine).toContainText('Backup not saved yet.');
+    await expect(accountLine.getByRole('button', { name: 'Save my backup' })).toBeVisible();
     await expect(page.locator('[data-backup-needed]')).toHaveCount(0);
     await expect(page.getByText(/Not in your backup yet/)).toHaveCount(0);
   } else {

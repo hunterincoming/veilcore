@@ -103,15 +103,15 @@ export const animal = {
   'app.animal.v.app.log.keyStamped':
     'Clé horodatée. La clé de votre animal est datée elle aussi, pour que vous puissiez prouver plus tard que vous détenez son enregistrement.{bound} Rien sur l’animal n’a été envoyé.',
   'app.animal.v.app.log.onlyFingerprint':
-    'Facultatif, nécessaire seulement pour prouver que vous détenez cet enregistrement ou pour le concéder sous licence. Seul un code de sa clé est envoyé, rien sur l’animal. Gratuit.',
+    'Nous ajoutons aussi l’horodatage de la clé. Il date la clé de votre animal, pour que vous puissiez prouver plus tard que vous détenez son enregistrement. Seul un code tiré de la clé est envoyé. La date de l’enregistrement n’en dépend pas.',
   'app.animal.v.app.log.keepOpen':
-    'Inutile d’attendre ici. Cela prend environ une minute et se réessaie tout seul tant que VeilCore est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre animal propose à nouveau l’horodatage de la clé.',
+    'Inutile d’attendre ici. Cela prend environ une minute, et VeilCore réessaie tout seul tant qu’il est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre animal propose à nouveau l’horodatage de la clé.',
   'app.animal.v.app.chain.stampMayHaveGoneOut':
-    'Votre horodatage est peut-être déjà parti{tx}. Votre animal est enregistré. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
+    'L’horodatage de la clé est peut-être déjà parti{tx}. Votre animal est enregistré. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
   'app.animal.v.app.chain.stampUnreachable':
-    'Impossible de joindre le réseau. Votre animal est enregistré. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'Impossible de joindre le réseau. Votre animal est enregistré. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.animal.v.app.chain.stampDidntGoThrough':
-    'L’horodatage n’a pas abouti. Votre animal est enregistré. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'L’horodatage de la clé n’a pas abouti. Votre animal est enregistré. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.animal.v.app.pair.noPlant': 'Impossible de trouver l’animal sur lequel l’enregistrer.',
   'app.animal.v.app.pair.savedTitle': 'Rapport ADN enregistré sur cet animal',
   'app.animal.v.app.pair.noLabMatch':
