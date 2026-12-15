@@ -38,7 +38,7 @@ export const log = {
   'app.log.nameLabel': 'Nom de la plante ou de la lignée',
   'app.log.namePlaceholder': 'p. ex. Harbour Pippin',
   'app.log.nameHelp':
-    'Verrouillé comme les autres détails. Un lien de vérification ne le porte après le # que si vous l’activez ; alors les personnes à qui vous envoyez le lien le voient, ainsi que toute personne à qui elles le transmettent.',
+    'Reste privé. Plus tard, vous choisissez de le montrer ou non, par exemple dans un lien que vous envoyez.',
   'app.log.eg': 'p. ex. {v}',
   'app.log.egNextSelection': 'p. ex. {name}, sélection suivante',
   'app.log.bredBy': 'Obtenteur',
@@ -90,7 +90,7 @@ export const log = {
   'app.log.readingYourPhotos': 'Lecture de vos photos…',
   'app.log.reviewTitle': 'Est-ce correct ?',
   'app.log.fixNow':
-    'Vérifiez-le. Une fois scellé, il ne peut plus changer. Vous pourrez ajouter une correction plus tard.',
+    'Vérifiez-le. Une fois scellé, il ne sera plus modifiable. Vous pourrez ajouter une correction plus tard.',
   'app.log.k.plant': 'Plante ou lignée',
   'app.log.k.made': 'Obtenue (votre note)',
   'app.log.k.more': 'Plus de détails',
@@ -106,7 +106,7 @@ export const log = {
   'app.log.x.registrationStated': 'Inscription de la variété, selon le détenteur : {v}',
   'app.log.x.notes': 'Notes ajoutées',
   'app.log.sealedWarn':
-    '<b>Une fois scellée, cette partie ne peut plus changer.</b> Vous pourrez ajouter des rapports et des corrections plus tard ; une correction est un nouvel enregistrement qui renvoie à celui-ci. C’est ce qui donne sa valeur à l’horodatage.',
+    '<b>Une fois scellée, cette partie ne sera plus modifiable.</b> Vous pourrez ajouter des rapports et des corrections plus tard ; une correction est un nouvel enregistrement qui renvoie à celui-ci. C’est ce qui donne sa valeur à l’horodatage.',
   'app.log.savedOn':
     'Les détails sont conservés verrouillés sur {server} pour que vous puissiez y revenir, et nous n’avons pas la clé. Le nom est verrouillé lui aussi ; un lien de vérification ne le porte après le # que si vous l’activez. Seul un code de preuve est daté, sur {datedOn}.',
   'app.log.sealing': 'Scellement…',

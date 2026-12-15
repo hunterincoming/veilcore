@@ -1,7 +1,7 @@
 // The one header, on every page: the public pages, the app and the check pages (fresh-eyes
 // review, 12 Nov: there were three, the app had no way back to the site, and "Home" meant two
 // different pages). The mark always goes to veilcore.org's home page; the same links follow it
-// everywhere (How it works, About, Check a record, Use it as a lab, Get my records back, and
+// everywhere (How it works, About, Check a record, For labs, Get my records back, and
 // "Make a record" or your records);
 // since the site design of 21 Nov, How it works and About are pages of their own (/how-it-works,
 // /founders), drawn on the night ground like the home page;
@@ -21,14 +21,14 @@
 // "Menu" (Ask is put there by AskLauncher.tsx; as a bubble or a header button it either
 // covered the page or took a line of its own).
 //
-// For labs (21 Nov): the public pages carry "Use it as a lab", to /for-labs (lab/LabDoor.tsx), a
+// For labs (21 Nov): the public pages carry "For labs", to /for-labs (lab/LabDoor.tsx), a
 // page for a lab owner whose button gives the lab view and opens the signing key screen; the
 // co-founder couldn't find a lab's way in from the site. On the app's pages the view menu
 // (ViewSwitch.tsx) is there instead, after the language: on a phone it starts the second line,
 // beside the network on a test build.
 //
 // By task (22 Nov): every link is something to read first (How it works, About) or something to
-// do (Check a record, Use it as a lab, Get my records back, Make a record). It had mixed an
+// do (Check a record, For labs, Get my records back, Make a record). It had mixed an
 // audience ("For labs"), a place ("Your records") and actions, and a lab read "Your records" as
 // the breeder's.
 // SPDX-License-Identifier: Apache-2.0
@@ -307,7 +307,7 @@ export const SiteHeader: React.FC<{
             <Link component={RouterLink} to="/verify" sx={{ ...linkSx, ...wide }}>
               {t('m.foot.verify')}
             </Link>
-            {/* Use it as a lab, on the public pages; the app's pages have the view menu, which
+            {/* For labs, on the public pages; the app's pages have the view menu, which
                 sets the same lab view, so a person never meets two pickers at once. */}
             {!app && (
               <Link component={RouterLink} to={LAB_DOOR} sx={{ ...linkSx, ...wide }} data-for-labs="nav">

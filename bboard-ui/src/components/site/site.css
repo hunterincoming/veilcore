@@ -1648,6 +1648,12 @@ html:has(.vcm) {
 .vcm .privacy-note dl.privacy-summary dd {
   color: var(--text);
 }
+/* Help's links under each answer: tall enough to tap on a phone (24 px, WCAG 2.5.8; site audit,
+   14 Dec 2026). */
+.vcm a.help-link {
+  display: inline-block;
+  padding-block: 4px;
+}
 .vcm .privacy-full {
   margin: 48px 0 24px;
   font-size: 1.5rem;

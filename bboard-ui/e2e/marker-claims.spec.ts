@@ -112,7 +112,7 @@ test.describe('the prove panel on a lab’s comparison', () => {
     const labErrors = watch(lab);
     await isolate(lab);
     await lab.goto('/records');
-    await lab.getByRole('button', { name: "I'm a lab" }).click();
+    await lab.getByRole('button', { name: 'For labs' }).click();
     await lab.getByRole('button', { name: /I run a lab/ }).click();
     await lab.getByRole('button', { name: /Set up your lab.s signing key/ }).click();
     await lab.getByLabel(/^Name/).fill('E2E Lab');

@@ -9,7 +9,8 @@
 //
 // Two lines say it on screens at their word budget (the landing page's step 1, m.home2.s1p, and
 // How it works' "The record's details", m.hiw.you2p). There the claim itself says it: "with the
-// website code we publish, we can't read them", in no more words than before, and the way to check
+// website code we publish, we can't read them" (the landing page, since the site audit of 14 Dec
+// 2026: "While the site runs our published code, we can't read it"), in no more words than before, and the way to check
 // is the fold above on How it works.
 //
 // In all five languages, one sentence each, and never more than the check page can show (it
@@ -96,11 +97,11 @@ describe('what "we can\'t read it" rests on', () => {
 
   /** The words for "the website code we publish" in each language, inside the claim itself. */
   const PUBLISHED_CODE: Record<string, RegExp> = {
-    en: /with the website code we publish, we can’t read (it|them)/i,
+    en: /(with the website code we publish|while the site runs our published code), we can’t read (it|them)/i,
     de: /veröffentlich.*Website-Code|Website-Code, den wir veröffentlichen/,
     es: /con nuestro código web publicado, no podemos leer/i,
     fr: /avec notre code web publié/i,
-    ja: /公開版のサイト/,
+    ja: /公開版のサイト|公開コードなら/,
   };
   for (const lang of Object.keys(SITE))
     it(`the claims on budgeted screens say it themselves (${lang})`, () => {

@@ -12,7 +12,7 @@ export const home = {
   'app.home.draftKept':
     'Was Sie eingegeben haben, ist in diesem Browser gespeichert. Machen Sie dort weiter, wo Sie aufgehört haben.',
   'app.home.aboutThreeMinutes':
-    'Etwa 3 Minuten. Danach hat er einen öffentlichen Datumsstempel, und nur Sie halten den Schlüssel.',
+    'Etwa 3 Minuten. Das öffentliche Datum folgt später von selbst; nur Sie haben den Schlüssel.',
   'app.home.aboutThreeMinutesBatch':
     'Etwa 3 Minuten. Danach ist der Datensatz versiegelt; sein öffentliches Datum kommt, sobald sein Stapel automatisch auf Midnight datiert wird. Nur Sie halten den Schlüssel.',
   'app.home.continue': 'Fortsetzen',
@@ -24,7 +24,7 @@ export const home = {
   'app.home.labShows':
     'Sie zeigt, dass Ihr Schlüssel signiert hat: dass eine Probe ankam oder welchen Bericht Sie geschickt haben. Sie zeigt nicht, wer den Schlüssel hält: Jeder kann einen Schlüssel unter jedem Namen registrieren.',
   'app.home.breederToo': 'Ich bin auch Züchter',
-  'app.home.imALab': 'Ich bin ein Labor',
+  'app.home.imALab': 'Für Labore',
   'app.home.whatStops': 'Was hindert jemanden daran, mein Material zuerst zu erfassen?',
   'app.home.samplesReceived': 'Erhaltene Proben',
   'app.home.yourRecords': 'Ihre Datensätze',

@@ -445,7 +445,7 @@ export const AppHome: React.FC = () => {
           {!pasteFirst && <PasteBox />}
           {/* A lab's own links (persona review, 17 Oct): no spreadsheet of plants, no "logging my plant first".
               Not here since 22 Nov: "New phone? Get your records back" while the card above says it
-              (and the header). "I'm a lab" stays beside the header's view button: on an empty Home
+              (and the header). "For labs" stays beside the header's view button: on an empty Home
               it is where a first-time lab looks. */}
           <Stack spacing={1} sx={{ alignItems: 'center', pt: 1 }}>
             {!labOnly && (
@@ -562,10 +562,6 @@ export const AppHome: React.FC = () => {
         {/* Saving with VeilCore on (easy mode step 2): the account line says whether records are
             kept safe, in place of the backup line above. */}
         {accountOn && <AccountStatusLine />}
-
-        {/* Once there is a record to keep: VeilCore on the Home Screen, so it opens with no
-            signal, worded so the iPhone's separate storage is no surprise (docs/offline.md). */}
-        {records.length > 0 && <InstallCard />}
 
         {vaultProblem === 'cant-store' && (
           <Alert severity="warning" variant="outlined" data-vault-cant-store="">
@@ -771,6 +767,12 @@ export const AppHome: React.FC = () => {
             );
           })}
         </Stack>
+
+        {/* Once there is a record to keep: VeilCore on the Home Screen, so it opens with no
+            signal, worded so the iPhone's separate storage is no surprise (docs/offline.md).
+            Under the records, never above them (site audit, 14 Dec 2026: after a first seal the
+            record itself was pushed below three cards). */}
+        {records.length > 0 && <InstallCard />}
 
         {!pasteFirst && <PasteBox />}
 

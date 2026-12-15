@@ -10,7 +10,7 @@ export const home = {
   'app.home.continueDraftNamed': '下書きの続き：{name}',
   'app.home.continueDraft': '下書きの続き',
   'app.home.draftKept': '入力した内容はこのブラウザに保存されています。続きから始められます。',
-  'app.home.aboutThreeMinutes': '約3分です。終わると公開の日付スタンプが付き、鍵を持つのはあなただけです。',
+  'app.home.aboutThreeMinutes': '封印まで約3分。公開の日付は後で自動で付き、鍵はあなただけが持ちます。',
   'app.home.aboutThreeMinutesBatch':
     '約3分です。終わると封印されます。公開の日付は、そのバッチがMidnightで自動的に日付付けされたときに付きます。鍵を持つのはあなただけです。',
   'app.home.continue': '続ける',
@@ -22,7 +22,7 @@ export const home = {
   'app.home.labShows':
     'あなたの鍵が署名したこと、つまりサンプルが届いたことや、どの報告書を送ったかがわかります。誰がその鍵を持っているかはわかりません。誰でも、どんな名前でも鍵を登録できるからです。',
   'app.home.breederToo': '育成者でもあります',
-  'app.home.imALab': 'ラボです',
+  'app.home.imALab': 'ラボ向け',
   'app.home.whatStops': '他の人が先に私の素材を記録してしまったら、どうなりますか？',
   'app.home.samplesReceived': '受け取ったサンプル',
   'app.home.yourRecords': 'あなたの記録',

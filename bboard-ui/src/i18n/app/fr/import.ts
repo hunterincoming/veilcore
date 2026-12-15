@@ -93,7 +93,7 @@ export const importing = {
     'Elles sont laissées de côté. Corrigez-les dans votre fichier et importez-le de nouveau plus tard : les lignes déjà scellées sont ignorées.',
   'app.import.check.more': 'Et {n} de plus. Le fichier de résultats les liste toutes.',
   'app.import.check.onceSealed':
-    '<b>Une fois scellés, ils ne peuvent plus changer.</b> Vous pourrez ajouter des rapports et des corrections plus tard ; une correction est un nouvel enregistrement qui renvoie à l’ancien.',
+    '<b>Une fois scellés, ils ne seront plus modifiables.</b> Vous pourrez ajouter des rapports et des corrections plus tard ; une correction est un nouvel enregistrement qui renvoie à l’ancien.',
   'app.import.check.savedOn':
     'Les informations ci-dessus sont conservées sur {server}, un enregistrement par ligne, verrouillées, les noms des plantes compris, et nous n’avons pas la clé. Les liens de vérification de votre fichier de résultats portent chaque nom, pour les personnes à qui vous les envoyez. Seul un code de preuve de chacun est daté sur {dated}. Un horodatage montre que les informations existaient déjà à cette date ; il ne confirme pas qu’elles sont exactes.',
   'app.import.check.sealN.one': 'Sceller {count} enregistrement',

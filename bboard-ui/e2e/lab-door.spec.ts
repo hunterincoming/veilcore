@@ -2,7 +2,7 @@
 // site had no way for labs, and in the app the lab view hid behind a small footer link. Against
 // the stand-in registry, at 390 and 1366px:
 //   - a new visitor on veilcore.org's home page reaches the signing key screen in 3 taps or
-//     fewer through "Use it as a lab" (the header, the home page's lab slide, How it works), in
+//     fewer through "For labs" (the header, the home page's lab slide, How it works), in
 //     all five languages: a page for a lab owner first, which changes nothing by being opened,
 //     then its "Set up your lab", and lands on the lab's home whose solid button is "Set up your
 //     lab's signing key";
@@ -45,11 +45,11 @@ const DESKTOP = { width: 1366, height: 900 };
 
 // The site's words (src/i18n/<lang>.ts, which can't be loaded outside the build), as they are there.
 const FOR_LABS = {
-  en: 'Use it as a lab',
-  de: 'Als Labor nutzen',
-  es: 'Usar como laboratorio',
-  fr: 'Utiliser comme laboratoire',
-  ja: 'ラボとして使う',
+  en: 'For labs',
+  de: 'Für Labore',
+  es: 'Para laboratorios',
+  fr: 'Pour les laboratoires',
+  ja: 'ラボ向け',
 };
 const SLIDE_LINK_EN = 'Run a lab? What VeilCore does for labs →';
 
@@ -244,7 +244,7 @@ test.describe("the header's view menu", () => {
     });
   }
 
-  test('the public pages have "Use it as a lab", not the view menu', async ({ page }) => {
+  test('the public pages have "For labs", not the view menu', async ({ page }) => {
     await standIn(page);
     await page.goto('/');
     await expect(page.locator('[data-view-switch]')).toHaveCount(0);

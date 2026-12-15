@@ -1,6 +1,6 @@
 // A first visit asks nothing about who you are: no "Which describes you?" over the page. A
 // newcomer is a breeder; the new-record page's one question is what they want to prove. A lab
-// says so itself, with "I'm a lab" on the home screen.
+// says so itself, with "For labs" on the home screen.
 // SPDX-License-Identifier: Apache-2.0
 import { expect, test } from '@playwright/test';
 import { expectNoErrors, isolate, json, watch } from './helpers';
@@ -18,7 +18,7 @@ test('a first visit goes straight in; a lab switches with one button', async ({ 
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.goto('/records');
-  await page.getByRole('button', { name: "I'm a lab" }).click();
+  await page.getByRole('button', { name: 'For labs' }).click();
   await expect(page.getByRole('dialog', { name: 'Which describes you?' })).toBeVisible();
   await page.getByRole('button', { name: /I run a lab/ }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

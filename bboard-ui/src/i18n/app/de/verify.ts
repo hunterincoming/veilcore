@@ -78,7 +78,7 @@ export const verify = {
   'app.verify.anchor.eventReported':
     'Stapel {batch}: Das Register meldet, dass die Stapelwurzel auf {where}{tx} festgehalten wurde. Das Datum ist {date}. {why} Verlassen Sie sich nicht auf das Datum, bis es geprüft ist.{test}',
   'app.verify.anchor.summaryAdd': '{summary} Auf Midnight geprüft: der Datumsstempel der Stapelwurzel.',
-  'app.verify.field.existence': 'Früheres Vorliegen (erst nach der Verankerung angezeigt)',
+  'app.verify.field.existence': 'Früheres Vorliegen (angezeigt, sobald sein Stapel datiert ist)',
   'app.verify.field.attestation-status': 'Ob ein DNA-Bericht gespeichert ist',
   'app.verify.field.descent-clean': 'Status der Abstammung, wie das Register meldet',
   'app.verify.field.sealed-at': 'Wann er versiegelt wurde (Uhr des Geräts des Inhabers)',

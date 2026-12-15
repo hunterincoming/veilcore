@@ -78,7 +78,7 @@ test.describe('round 6 against a real registry: the lab report hash and the name
     watchAll(lab, 'lab');
     await isolate(lab);
     await lab.goto('/records');
-    await lab.getByRole('button', { name: "I'm a lab" }).click();
+    await lab.getByRole('button', { name: 'For labs' }).click();
     await lab.getByRole('button', { name: /I run a lab/ }).click();
     await lab.getByRole('button', { name: /Set up your lab.s signing key/ }).click();
     await lab.getByLabel(/^Name/).fill('Round6 Lab');

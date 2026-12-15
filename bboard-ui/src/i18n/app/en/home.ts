@@ -10,7 +10,7 @@ export const home = {
   'app.home.continueDraft': 'Continue your draft',
   'app.home.draftKept': 'What you typed is kept in this browser. Pick up where you left off.',
   'app.home.aboutThreeMinutes':
-    'About 3 minutes. When you’re done it has a public date stamp, and you hold the only key.',
+    'About 3 minutes to seal. Its public date comes later, by itself. You hold the only key.',
   'app.home.aboutThreeMinutesBatch':
     "About 3 minutes. When you're done it's sealed; its public date comes when its batch is dated on Midnight, automatically. You hold the only key.",
   'app.home.continue': 'Continue',
@@ -22,7 +22,7 @@ export const home = {
   'app.home.labShows':
     "It shows that your key signed: that a sample arrived, or which report you sent. It doesn't show who holds the key: anyone can register a key under any name.",
   'app.home.breederToo': "I'm a breeder too",
-  'app.home.imALab': "I'm a lab",
+  'app.home.imALab': 'For labs',
   'app.home.whatStops': 'What stops someone logging my material first?',
   'app.home.samplesReceived': 'Samples received',
   'app.home.yourRecords': 'Your records',

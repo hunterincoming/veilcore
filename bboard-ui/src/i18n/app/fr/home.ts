@@ -12,7 +12,7 @@ export const home = {
   'app.home.draftKept':
     'Ce que vous avez saisi est conservé dans ce navigateur. Reprenez là où vous vous étiez arrêté.',
   'app.home.aboutThreeMinutes':
-    'Environ 3 minutes. À la fin, il a un horodatage public, et vous êtes seul à détenir la clé.',
+    'Environ 3 minutes pour sceller. La date publique suit d’elle-même. Vous êtes seul à détenir la clé.',
   'app.home.aboutThreeMinutesBatch':
     'Environ 3 minutes. À la fin, il est scellé ; sa date publique vient quand son lot est daté sur Midnight, automatiquement. Vous êtes seul à détenir la clé.',
   'app.home.continue': 'Reprendre',
@@ -24,7 +24,7 @@ export const home = {
   'app.home.labShows':
     'Elle montre que votre clé a signé : qu’un échantillon est arrivé, ou quel rapport vous avez envoyé. Elle ne montre pas qui détient la clé : n’importe qui peut enregistrer une clé sous n’importe quel nom.',
   'app.home.breederToo': 'Je suis aussi obtenteur',
-  'app.home.imALab': 'Je suis un laboratoire',
+  'app.home.imALab': 'Pour les laboratoires',
   'app.home.whatStops': 'Qu’est-ce qui empêche quelqu’un d’enregistrer mon matériel génétique en premier ?',
   'app.home.samplesReceived': 'Échantillons reçus',
   'app.home.yourRecords': 'Vos enregistrements',

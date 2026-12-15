@@ -410,7 +410,7 @@ test('a lab that backs up before its first code receives it without a second bac
   const lab = await labCtx.newPage();
   const labErrors = watch(lab);
   await lab.goto('/records');
-  await lab.getByRole('button', { name: "I'm a lab" }).click();
+  await lab.getByRole('button', { name: 'For labs' }).click();
   await lab.getByRole('button', { name: /I run a lab/ }).click();
   await lab.getByRole('button', { name: /Set up your lab.s signing key/ }).click();
   const keyDialog = lab.getByRole('dialog', { name: /signing key|signature/ });
