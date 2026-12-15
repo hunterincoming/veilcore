@@ -15,7 +15,7 @@ import { buildFacts, hashTree, headersFromConfig, proofFilesFor, secretSettingPr
 import { checkSite } from './check-site.mjs';
 import { newestList, watchSite } from './site-check-watch.mjs';
 import { checkRebuild } from './check-rebuild.mjs';
-import { APP_ROUTES, allMatch, checkFiles, isManifest, readRelease, routesToCheck } from './release-check.mjs';
+import { APP_ROUTES, RELEASE_FORMAT, allMatch, checkFiles, isManifest, isRelease, readRelease, routesToCheck } from './release-check.mjs';
 import { createHash } from 'node:crypto';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
@@ -499,4 +499,11 @@ test('scheduled check: a site that cannot be read is tried 3 times, then fails',
   } finally {
     w.done();
   }
+});
+
+test('a release.json date must be a date with no control characters (it is printed in check output)', () => {
+  const r = { format: RELEASE_FORMAT, network: 'mainnet', commit: 'a'.repeat(40), date: '2026-12-15T11:09:14.614Z' };
+  assert.equal(isRelease(r), true);
+  assert.equal(isRelease({ ...r, date: '2026-12-15T11:09:14.614Z\n::error::forged' }), false);
+  assert.equal(isRelease({ ...r, date: 'not a date' }), false);
 });
