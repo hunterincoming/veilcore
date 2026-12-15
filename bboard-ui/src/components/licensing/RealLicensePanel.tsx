@@ -25,6 +25,9 @@ import {
   issuerDealBackedUp,
   setOnChain,
   revokeLicense,
+  refuseRevokedBefore,
+  rememberRevokedLicense,
+  revokedBefore,
   type License,
 } from '../../veilcore/licenses';
 import { dealParty, sayOnce, useDeal } from '../../veilcore/deal-client';
@@ -118,6 +121,8 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
     [deal.entries],
   );
   const issued = Boolean(oc?.issueTx || oc?.issueSeenAt);
+  /** They answered with a license this issuer revoked before: refused, with a fresh start offered. */
+  const refused = Boolean(oc?.commitment && !issued && revokedBefore(oc.commitment));
   const live = Boolean(oc && (oc.activateTx || oc.activeSeenAt) && !gone);
 
   // The code, made here from what this page kept: never from the registry's answer alone.
@@ -346,6 +351,9 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
   const issue = () =>
     call.run(async (progress) => {
       if (!oc?.commitment || !oc.issuerRecord) throw new Error(tr.t('app.lic.real.notAccepted'));
+      // A license this issuer revoked is never issued again: the contract keeps no record of it,
+      // and the old license secret would work again (licenses.ts revokedBefore).
+      refuseRevokedBefore(oc.commitment, tr.t('app.lic.real.revokedBefore'));
       // Again just before sending: a key change since their answer would strand it.
       if ((await headNow(oc.identity)) !== oc.issuerRecord) throw new Error(tr.t('app.lic.real.keyChanged'));
       // The terms go to them first, over the deal's own channel: they read them before they
@@ -382,6 +390,8 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
       if (!oc?.commitment || !oc.issuerRecord) throw new Error(tr.t('app.lic.real.nothingToRevoke'));
       const wasActive = (await licenseStatusNow(oc.commitment, oc.issuerRecord)) === 'ACTIVE';
       if (wasActive && !meantLive) throw new Error(tr.t('app.lic.real.justActivated'));
+      // Remembered before it is sent: even a revocation whose answer is lost is never undone here.
+      rememberRevokedLicense(oc.commitment);
       const { revokeLicenseOnChain } = await import('../../veilcore/chain/actions');
       const r = await revokeLicenseOnChain(hexBytes(keys.recordSecret), oc.commitment, oc.issuerRecord, {
         progress,
@@ -418,6 +428,7 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
         (a) => a.kind === 'overdue' && a.report.statement.signature === r.statement.signature,
       );
       if (!alert?.revocable) throw new Error(tr.t('app.rpay.revoke.notYet'));
+      rememberRevokedLicense(oc.commitment);
       const { revokeLicenseOnChain } = await import('../../veilcore/chain/actions');
       const done = await revokeLicenseOnChain(hexBytes(keys.recordSecret), oc.commitment, oc.issuerRecord, {
         progress,
@@ -522,7 +533,22 @@ export const RealLicensePanel: React.FC<{ license: License; blocked: boolean; on
             </Stack>
           )}
 
-          {oc?.commitment && !issued && (
+          {refused && (
+            <Alert
+              severity="error"
+              variant="outlined"
+              data-license-revoked-before=""
+              action={
+                <Button color="inherit" onClick={startOver}>
+                  {tr.t('app.lic.real.freshLicense')}
+                </Button>
+              }
+            >
+              {tr.t('app.lic.real.revokedBefore')}
+            </Alert>
+          )}
+
+          {oc?.commitment && !issued && !refused && (
             <Stack spacing={1.25}>
               <Typography variant="body2">{tr.t('app.lic.real.callThem', { who })}</Typography>
               <Typography

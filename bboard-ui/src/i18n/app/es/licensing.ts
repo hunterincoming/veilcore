@@ -519,6 +519,8 @@ export const licensing = {
   'app.lic.real.cancelledBefore': 'Cancelada antes de activarse',
   'app.lic.real.sentAgain': 'Enviado de nuevo.',
   'app.lic.real.startOver': 'Empezar de nuevo con un enlace nuevo',
+  'app.lic.real.revokedBefore': 'Ya revocó esta licencia antes. No se envió nada. Emita una nueva en su lugar.',
+  'app.lic.real.freshLicense': 'Empezar una licencia nueva',
   'app.lic.real.them': 'la otra parte',
   'app.lic.real.whoFor': '¿Para quién es? (lo verá)',
   'app.lic.real.how':
@@ -652,6 +654,8 @@ export const licensing = {
   'app.lic.hi.errCommit':
     'Su respuesta no coincide con lo que enviaron primero. Cancele este traspaso y empiece de nuevo.',
   'app.lic.hi.errExists': 'Su respuesta indica una licencia que ya existe. Cancele este traspaso y empiece de nuevo.',
+  'app.lic.hi.revokedBefore': 'Ya revocó esta licencia antes. No se envió nada. Traspásela con una nueva en su lugar.',
+  'app.lic.hi.startAgain': 'Empezar el traspaso de nuevo',
   'app.lic.hi.notAnswered': 'Todavía no han respondido.',
   'app.lic.hi.nothing': 'Todavía no hay nada que aprobar.',
   'app.lic.hi.notProposed': 'El titular actual no la ha traspasado a la persona que usted comprobó. No se envió nada.',

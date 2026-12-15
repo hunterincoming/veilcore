@@ -507,6 +507,9 @@ export const licensing = {
   'app.lic.real.cancelledBefore': '有効化される前にキャンセル',
   'app.lic.real.sentAgain': '再送しました。',
   'app.lic.real.startOver': '新しいリンクでやり直す',
+  'app.lic.real.revokedBefore':
+    'このライセンスは以前に取り消しています。何も送信していません。代わりに新しいライセンスを発行してください。',
+  'app.lic.real.freshLicense': '新しいライセンスを始める',
   'app.lic.real.them': '相手',
   'app.lic.real.whoFor': '誰向けですか？（相手に表示されます）',
   'app.lic.real.how':
@@ -642,6 +645,9 @@ export const licensing = {
     '相手の答えが、最初に送られてきたものと一致しません。この引き継ぎをキャンセルしてやり直してください。',
   'app.lic.hi.errExists':
     '相手の答えが、すでに存在するライセンスを指しています。この引き継ぎをキャンセルしてやり直してください。',
+  'app.lic.hi.revokedBefore':
+    'このライセンスは以前に取り消しています。何も送信していません。代わりに新しいライセンスで引き継いでください。',
+  'app.lic.hi.startAgain': '引き継ぎをやり直す',
   'app.lic.hi.notAnswered': '相手はまだ答えていません。',
   'app.lic.hi.nothing': 'まだ承認するものはありません。',
   'app.lic.hi.notProposed': '現在の保有者は、あなたが確認した人に引き継いでいません。何も送信していません。',

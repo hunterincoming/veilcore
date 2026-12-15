@@ -663,10 +663,14 @@ offline copy. Option 32 shows the record secret; do not confuse them). Holders s
   pending proposal they did not make (`withdrawParent`, CLI option 18).
 - **The contract keeps no list of revoked licences.** On chain, a revoked commitment can
   be issued again, or be the target of another licensee's transfer. The API refuses both
-  for commitments revoked from the same client (remembered in its private state), but
+  for commitments revoked from the same client (remembered in its private state), and so
+  does the site (remembered in the issuer's browser and its backup file), but
   that does not stop a revoked licensee who makes a new licence secret: the new
   commitment cannot be linked to them. An issuer must know who it is issuing to or
   approving.
+  On the site the list lives in each browser: a revoke made on one device is unknown to
+  the issuer's other devices until a backup made after it is restored there, or until
+  they load the agreement from the registry once its saved copy says it was revoked.
 - **A retirement is visible; a live authority's custody is not.** Since round D both
   contracts retire by installing an empty committee (threshold 1), which anyone can read
   from the contract state and no key can satisfy. While the authority is live, the chain

@@ -522,6 +522,9 @@ export const licensing = {
   'app.lic.real.cancelledBefore': 'Annulée avant son activation',
   'app.lic.real.sentAgain': 'Renvoyé.',
   'app.lic.real.startOver': 'Recommencer avec un nouveau lien',
+  'app.lic.real.revokedBefore':
+    'Vous avez déjà révoqué cette licence. Rien n’a été envoyé. Émettez-en une nouvelle à la place.',
+  'app.lic.real.freshLicense': 'Commencer une nouvelle licence',
   'app.lic.real.them': 'l’autre partie',
   'app.lic.real.whoFor': 'Pour qui est-ce ? (la personne le verra)',
   'app.lic.real.how':
@@ -660,6 +663,9 @@ export const licensing = {
   'app.lic.hi.errCommit':
     'Sa réponse ne correspond pas à ce qui a été envoyé en premier. Annulez cette transmission et recommencez.',
   'app.lic.hi.errExists': 'Sa réponse désigne une licence qui existe déjà. Annulez cette transmission et recommencez.',
+  'app.lic.hi.revokedBefore':
+    'Vous avez déjà révoqué cette licence. Rien n’a été envoyé. Transmettez-la plutôt avec une nouvelle.',
+  'app.lic.hi.startAgain': 'Recommencer la transmission',
   'app.lic.hi.notAnswered': 'Pas encore de réponse.',
   'app.lic.hi.nothing': 'Rien à approuver pour l’instant.',
   'app.lic.hi.notProposed':

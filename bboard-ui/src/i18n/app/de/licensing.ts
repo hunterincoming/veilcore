@@ -529,6 +529,9 @@ export const licensing = {
   'app.lic.real.cancelledBefore': 'Vor der Aktivierung storniert',
   'app.lic.real.sentAgain': 'Erneut gesendet.',
   'app.lic.real.startOver': 'Mit einem neuen Link von vorn beginnen',
+  'app.lic.real.revokedBefore':
+    'Sie haben diese Lizenz schon einmal widerrufen. Es wurde nichts gesendet. Vergeben Sie stattdessen eine neue.',
+  'app.lic.real.freshLicense': 'Eine neue Lizenz beginnen',
   'app.lic.real.them': 'die andere Seite',
   'app.lic.real.whoFor': 'Für wen ist sie? (die Person sieht das)',
   'app.lic.real.how':
@@ -671,6 +674,9 @@ export const licensing = {
     'Die Antwort passt nicht zu dem, was zuerst gesendet wurde. Brechen Sie diese Weitergabe ab und beginnen Sie neu.',
   'app.lic.hi.errExists':
     'Die Antwort nennt eine Lizenz, die es bereits gibt. Brechen Sie diese Weitergabe ab und beginnen Sie neu.',
+  'app.lic.hi.revokedBefore':
+    'Sie haben diese Lizenz schon einmal widerrufen. Es wurde nichts gesendet. Geben Sie sie stattdessen mit einer neuen weiter.',
+  'app.lic.hi.startAgain': 'Die Weitergabe neu beginnen',
   'app.lic.hi.notAnswered': 'Noch keine Antwort.',
   'app.lic.hi.nothing': 'Noch nichts zuzustimmen.',
   'app.lic.hi.notProposed':
