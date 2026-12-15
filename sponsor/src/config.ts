@@ -614,7 +614,8 @@ export const proofServerRefusal = (url: string, mainnet: boolean): string | unde
   if (!parsed || !parsed.hostname)
     return "PROOF_SERVER_URL must be the address of a Midnight proof server this service can reach (http://…).";
   if (!mainnet || parsed.protocol === "https:") return undefined;
-  const host = parsed.hostname.toLowerCase();
+  // One trailing dot (a fully qualified name) is the same host.
+  const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
   const railwayPrivate = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.railway\.internal$/.test(host);
   const loopback = host === "localhost" || host === "[::1]" || /^127(\.\d{1,3}){3}$/.test(host);
   if (railwayPrivate || loopback) return undefined;

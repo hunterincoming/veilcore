@@ -250,10 +250,14 @@ update therefore sets off the alarm between step 2 and step 3; that is expected.
 how the alarm is cleared: the pull request puts the chain's new counter (and keys) in
 `deployments/mainnet.json` and `src/mainnet-pins.ts`, and the deploy of that build drops the
 alert. Nothing else clears it, not a restart and not a key put back: the counter never goes
-down, and the alert is kept in `STATE_DIR` (`authority-alert.json`). Contract version 2: add its
-entry to `MAINNET_AUTHORITY_WATCH`.
+down, and the alert is kept in `STATE_DIR` (`authority-alert.json`). A difference raises the
+alert only once two reads in a row show it (twenty minutes at most), so one bad indexer answer
+doesn't. Watched today: v1's main contract and the retired v1 claims contract. Contract
+version 2 needs a Ledger 9 reader for its state first (as `scripts/verify-deployment.mjs`
+`v2Facts` has), then its entry in `MAINNET_AUTHORITY_WATCH`.
 
-On Blockfrost (none of the three addresses set) none of this applies: the check does not run.
+On Blockfrost (none of the three addresses set), the start-up endpoint check does not run, and
+`MAINNET_KEY_CHANGEOVERS` is unused. The ten-minute `authority-changed` check above does run there.
 
 ## Setting it up on preprod (for the operator)
 

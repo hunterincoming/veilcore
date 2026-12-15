@@ -101,6 +101,11 @@ README, "When a verifier key changes", step 3), and the deploy with the new pins
 you didn't, treat it as a key compromise: Railway logs, search `authority-changed`, which names
 the contract and the circuit or counter; run `npm run verify:deployment`; then
 `docs/ops/incident-response.md`. A restart does not clear it, and a key put back doesn't either.
+It is raised only when two reads in a row, ten minutes apart, show the same difference.
+If `npm run verify:deployment` passes and the log's findings turn out to be a bad indexer
+answer (a confirmed false positive): Railway → `veilcore-sponsor-mainnet` → the volume at
+`/data`, delete `authority-alert.json`, then redeploy the sponsor (the same staged build). A
+restart alone keeps the file, and the file keeps the alert.
 
 **Budget used up for the day.** It resets at 00:00 UTC. Dating has its own share
 (`ANCHOR_RESERVE_DUST`) that visitors can't use. To raise the day's budget: Railway variable

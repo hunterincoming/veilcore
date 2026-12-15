@@ -111,9 +111,10 @@ export type AuthorityPin = { readonly pins: ContractPins; readonly counter: numb
 
 /**
  * What the sponsor watches every ten minutes for a maintenance key being used: any change to a
- * counter or a verifier key raises `authority-changed` on /sponsor/alerts. Contract version 2:
- * add one entry here (its ContractPins above, and its counter), once the sponsor can decode its
- * state (contract-state.ts).
+ * counter or a verifier key raises `authority-changed` on /sponsor/alerts. Only v1 today (the
+ * main contract, and the retired claims contract). Contract version 2 comes next: it needs a
+ * Ledger 9 reader for its state first (as scripts/verify-deployment.mjs v2Facts has), then its
+ * ContractPins and an entry here.
  */
 export const MAINNET_AUTHORITY_WATCH: readonly AuthorityPin[] = [
   { pins: MAINNET_VEILCORE_PINS, counter: 16 },

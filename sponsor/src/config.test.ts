@@ -178,6 +178,7 @@ describe("configuration", () => {
         "http://localhost:6300",
         "http://127.0.0.1:6300",
         "http://[::1]:6300",
+        "http://proof-server-ledger9.railway.internal.:6300", // one trailing dot: the same host
       ])
         expect(problems({ ...main, PROOF_SERVER_URL: url }), url).toEqual([]);
       for (const url of [
@@ -188,6 +189,7 @@ describe("configuration", () => {
         "http://proof-server.railway.internal.example.com:6300",
         "http://proof-server.railway.internal@evil.example.com:6300",
         "http://evil.example.com/proof-server.railway.internal",
+        "http://proof-server.railway.internal..:6300",
       ]) {
         const p = problems({ ...main, PROOF_SERVER_URL: url });
         expect(p, url).toHaveLength(1);

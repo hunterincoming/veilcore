@@ -114,6 +114,8 @@ describe('the maintenance-key alarm', () => {
     const chain = normalChain();
     chain.set(MAIN, state({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch') }, 17n));
     await tick(watch, chain);
+    expect(watch.raised()).toBe(false); // one read: not yet
+    await tick(watch, chain);
     expect(watch.raised()).toBe(true);
     expect(store.saved?.findings).toEqual([{ contract: 'aaaaaaaa…', what: 'counter', onRecord: 16, onChain: '17' }]);
     expect(alertsWith(watch.raised())).toEqual(['authority-changed']);
@@ -131,6 +133,7 @@ describe('the maintenance-key alarm', () => {
     const chain = normalChain();
     chain.set(MAIN, state({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch') }, 15n));
     await tick(watch, chain);
+    await tick(watch, chain);
     expect(watch.raised()).toBe(true);
   });
 
@@ -139,6 +142,7 @@ describe('the maintenance-key alarm', () => {
     const watch = new AuthorityWatch(WATCHED, store, log, () => 1);
     const chain = normalChain();
     chain.set(CLAIMS, state({ proveValue: vk('someone else') }, 0n));
+    await tick(watch, chain);
     await tick(watch, chain);
     expect(watch.raised()).toBe(true);
     expect(store.saved?.findings).toEqual([{ contract: 'cccccccc…', what: 'key-changed', circuit: 'proveValue' }]);
@@ -157,15 +161,18 @@ describe('the maintenance-key alarm', () => {
     const store = memoryStore();
     const watch = new AuthorityWatch(WATCHED, store, log, () => 1);
     const chain = normalChain();
-    // the swap: one maintenance update
+    // the swap: one maintenance update, seen by one read only
     chain.set(MAIN, state({ anchor: vk('evil'), anchorBatch: vk('anchorBatch') }, 17n));
     await tick(watch, chain);
-    expect(watch.raised()).toBe(true);
-    // the swap back: a second update. Every key matches again.
+    expect(watch.raised()).toBe(false);
+    // the swap back before the next read: a second update. Every key matches again, but the
+    // counter still differs from the record, on this read and the one before: raised.
     chain.set(MAIN, state({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch') }, 18n));
     await tick(watch, chain);
     expect(watch.raised()).toBe(true);
-    expect(store.saved?.findings.map((f) => f.what)).toEqual(['counter', 'key-changed', 'counter']);
+    expect(store.saved?.findings).toEqual([{ contract: 'aaaaaaaa…', what: 'counter', onRecord: 16, onChain: '18' }]);
+    await tick(watch, chain);
+    expect(watch.raised()).toBe(true);
     // Even if the counter could match again (it can't go down; this is the latch on its own),
     // the alert is not cleared by a matching read.
     await tick(watch, normalChain());
@@ -182,6 +189,7 @@ describe('the maintenance-key alarm', () => {
     const chain = normalChain();
     chain.set(MAIN, state({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch') }, 18n));
     await tick(watch, chain);
+    await tick(watch, chain);
     expect(store.saved?.pinsId).toBe(pinsIdOf(WATCHED));
     const accepted: AuthorityPin[] = [{ ...WATCHED[0], counter: 18 }, WATCHED[1]];
     const next = new AuthorityWatch(accepted, store, log, () => 2);
@@ -192,7 +200,77 @@ describe('the maintenance-key alarm', () => {
     // and a build with new pins that still differ from the chain raises it again
     const wrong = new AuthorityWatch([{ ...WATCHED[0], counter: 17 }, WATCHED[1]], store, log, () => 3);
     await tick(wrong, chain);
+    await tick(wrong, chain);
     expect(wrong.raised()).toBe(true);
+  });
+
+  it('one odd read raises nothing and saves nothing (a bad indexer answer can’t become a permanent alarm)', async () => {
+    const store = memoryStore();
+    const watch = new AuthorityWatch(WATCHED, store, log, () => 1);
+    const odd = normalChain();
+    odd.set(MAIN, state({ anchor: vk('garbled'), anchorBatch: vk('anchorBatch') }, 9n));
+    await tick(watch, odd);
+    expect(watch.raised()).toBe(false);
+    expect(store.saved).toBeUndefined();
+    await tick(watch, normalChain());
+    await tick(watch, normalChain());
+    expect(watch.raised()).toBe(false);
+    expect(store.saved).toBeUndefined();
+    // odd, normal, odd: never two in a row
+    await tick(watch, odd);
+    await tick(watch, normalChain());
+    await tick(watch, odd);
+    expect(watch.raised()).toBe(false);
+  });
+
+  it('two matching reads in a row raise and save', async () => {
+    const store = memoryStore();
+    const watch = new AuthorityWatch(WATCHED, store, log, () => 5);
+    const chain = normalChain();
+    chain.set(MAIN, state({ anchor: vk('evil'), anchorBatch: vk('anchorBatch') }, 16n));
+    await tick(watch, chain);
+    expect(store.saved).toBeUndefined();
+    await tick(watch, chain);
+    expect(watch.raised()).toBe(true);
+    expect(store.saved).toEqual({ pinsId: pinsIdOf(WATCHED), since: 5, findings: [{ contract: 'aaaaaaaa…', what: 'key-changed', circuit: 'anchor' }] });
+  });
+
+  it('findings that differ between the two reads: a key finding on another circuit does not raise; a counter that keeps moving does', async () => {
+    const watch = new AuthorityWatch(WATCHED, memoryStore(), log, () => 1);
+    const a = normalChain();
+    a.set(MAIN, state({ anchor: vk('evil'), anchorBatch: vk('anchorBatch') }, 16n));
+    const b = normalChain();
+    b.set(MAIN, state({ anchor: vk('anchor'), anchorBatch: vk('evil') }, 16n));
+    await tick(watch, a);
+    await tick(watch, b);
+    expect(watch.raised()).toBe(false);
+    await tick(watch, b); // anchorBatch twice in a row
+    expect(watch.raised()).toBe(true);
+
+    const moving = new AuthorityWatch(WATCHED, memoryStore(), log, () => 1);
+    const c17 = normalChain();
+    c17.set(MAIN, state({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch') }, 17n));
+    const c19 = normalChain();
+    c19.set(MAIN, state({ anchor: vk('anchor'), anchorBatch: vk('anchorBatch') }, 19n));
+    await tick(moving, c17);
+    await tick(moving, c19); // differs from the record on both reads: updates are still being made
+    expect(moving.raised()).toBe(true);
+  });
+
+  it('a saved alert for other pins that cannot be deleted does not stop start-up', () => {
+    const watch = new AuthorityWatch(
+      WATCHED,
+      {
+        load: () => ({ pinsId: 'other', since: 1, findings: [] }),
+        save: () => undefined,
+        clear: () => {
+          throw new Error('EROFS: read-only file system');
+        },
+      },
+      log,
+      () => 1,
+    );
+    expect(watch.raised()).toBe(false);
   });
 
   it('a saved alert that cannot be read keeps the alarm up', () => {
@@ -214,10 +292,12 @@ describe('the maintenance-key alarm', () => {
     expect(watch.raised()).toBe(false);
     const chain = normalChain();
     chain.set(CLAIMS, state({ proveValue: vk('other') }, 0n));
-    await watch.check(async (address) => {
+    const partly = async (address: string) => {
       if (address === MAIN) throw new Error('indexer down');
       return chain.get(address) ?? null;
-    });
+    };
+    await watch.check(partly);
+    await watch.check(partly);
     expect(watch.raised()).toBe(true);
   });
 
@@ -226,6 +306,7 @@ describe('the maintenance-key alarm', () => {
     const watch = new AuthorityWatch(WATCHED, memoryStore(), log, () => 1);
     const chain = normalChain();
     chain.set(MAIN, state({ anchor: vk('evil'), anchorBatch: vk('anchorBatch') }, 17n));
+    await tick(watch, chain);
     await tick(watch, chain);
     await tick(watch, chain);
     const errors = lines.filter((l) => l.level === 'error');

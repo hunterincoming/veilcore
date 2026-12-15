@@ -9,7 +9,7 @@
 // each contract in MAINNET_AUTHORITY_WATCH (mainnet-pins.ts) is compared with what is on record:
 //   - the counter with the one in deployments/mainnet.json;
 //   - each circuit's verifier key (SHA-256) with the pins, and no circuit missing or added.
-// Any difference raises the alert. It works on Blockfrost: it needs only the contract state the
+// A difference seen on two reads in a row raises the alert (below). It works on Blockfrost: it needs only the contract state the
 // indexer serves, which the fork check already reads there. (The start-up endpoint check is
 // about something else, whether endpoints given by settings are really mainnet, so it runs only
 // for those: endpoint-check.ts.)
@@ -21,7 +21,18 @@
 // and mainnet-pins.ts, and deploy the sponsor. A build with different pins drops the saved
 // alert, and raises it again at its next check if the chain still differs from its pins.
 //
-// A read that fails raises nothing: the fork check logs the failure. Nothing here is secret:
+// One odd read raises nothing. A finding raises the alert only when the same finding (contract,
+// what, and circuit; for the counter, "differs from the record", whatever value it read) shows
+// on two reads in a row, ten minutes apart. Detection loses nothing: the counter never goes
+// down, so a real update is still there on the next read, even a key swapped and put back
+// between two reads. A counter that keeps moving still raises (each read differs from the
+// record); a key finding that names a different circuit on each read does not, until one
+// repeats. Without this, one bad indexer answer would be saved as an alert that no build could
+// clear. A confirmed false positive is cleared by deleting authority-alert.json from the volume
+// and redeploying (docs/ops/outages.md).
+//
+// A read that fails raises nothing, and counts as not seeing the finding: the fork check logs
+// the failure. Nothing here is secret:
 // addresses, counters and key hashes are public. The alert itself says only the code.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -104,6 +115,10 @@ export const authorityFindings = (w: AuthorityPin, state: AuthorityState): Autho
   return out;
 };
 
+/** What makes two findings "the same" across reads: the counter's value read is left out. */
+const identity = (f: AuthorityFinding): string =>
+  f.what === 'counter' ? `${f.contract}|counter` : `${f.contract}|${f.what}|${f.circuit}`;
+
 export type AuthorityStore = {
   load(): SavedAuthorityAlert | undefined;
   save(a: SavedAuthorityAlert): void;
@@ -139,6 +154,8 @@ export class AuthorityWatch {
   private saved: SavedAuthorityAlert | undefined;
   /** The findings last logged, so a standing alert is logged once, not every ten minutes. */
   private lastLogged = '';
+  /** What the previous read found but did not yet raise (identities, see `identity`). */
+  private pending = new Set<string>();
 
   constructor(
     private readonly watched: readonly AuthorityPin[],
@@ -162,7 +179,14 @@ export class AuthorityWatch {
       this.saved = loaded;
       log('error', 'authority-changed: raised before this start and not cleared', { since: new Date(loaded.since).toISOString(), findings: loaded.findings });
     } else if (loaded) {
-      store.clear();
+      try {
+        store.clear();
+      } catch (e) {
+        // A read-only STATE_DIR must not stop start-up; the old alert is dropped in memory anyway.
+        log('warn', 'authority-changed: could not delete the saved alert for other pins', {
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
       log('info', 'authority-changed: the saved alert was for other pins; cleared by this build (its pins are the new record)');
     }
   }
@@ -204,9 +228,15 @@ export class AuthorityWatch {
         });
       }
     }
-    if (findings.length === 0) return;
-    const key = JSON.stringify(findings);
-    const merged = this.merge(findings);
+    // Raise only what the previous read found too (the module comment says why).
+    const previous = this.pending;
+    this.pending = new Set(findings.map(identity));
+    const confirmed = findings.filter((f) => previous.has(identity(f)));
+    if (findings.length > 0 && confirmed.length === 0 && this.saved === undefined)
+      this.log('warn', 'authority check: a difference from the record on this read; the alert is raised if the next read shows it too', { findings });
+    if (confirmed.length === 0) return;
+    const key = JSON.stringify(confirmed);
+    const merged = this.merge(confirmed);
     if (key !== this.lastLogged) {
       this.lastLogged = key;
       this.log('error', 'authority-changed: a maintenance key was used on a VeilCore contract (counter or verifier key differs from deployments/mainnet.json)', {
