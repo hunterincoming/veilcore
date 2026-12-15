@@ -753,7 +753,7 @@ export const checkBackup = async (
   if (
     heldMissingFrom(v.heldLicenses).length > 0 ||
     issuerDealsMissingFrom(v.issuerDeals).length > 0 ||
-    revokedLicensesMissingFrom(v.revokedLicenses).length > 0
+    revokedLicensesMissingFrom(v.revokedLicenses, v.issuerDeals).length > 0
   ) {
     return { ok: false, reason: "That backup doesn't hold your latest licenses. Save a new one and check that." };
   }
@@ -981,7 +981,7 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
   // (restore drill, 26 Nov: a licensee's file with no records was said to hold "nothing new").
   const licenses = mergeHeldLicenses(v.heldLicenses, { mark: opts.mark }) + mergeIssuerDeals(v.issuerDeals);
   // Licenses revoked before: never issued or approved again from this browser either.
-  mergeRevokedLicenses(v.revokedLicenses);
+  mergeRevokedLicenses(v.revokedLicenses, v.issuerDeals);
   mergeLender(v.lender, { mark: opts.mark });
   // Codes still being received: merged, never replacing one here, so the delivery can be
   // finished on this device.

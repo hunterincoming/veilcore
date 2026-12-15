@@ -99,3 +99,37 @@ describe('in the backup file', () => {
     expect(fresh.revokedLicensesForBackup()).toEqual([C1, C2].sort());
   });
 });
+
+describe('a backup file made before the revoked list existed', () => {
+  const ended = { inviteId: 'LI-1', partySecret: 'cd'.repeat(32), commitment: C1, revokeTx: 'tx-1' };
+  const gone = { inviteId: 'LI-2', partySecret: 'ef'.repeat(32), commitment: C2, goneSeenAt: 5 };
+
+  it('its deal entries that show a license revoked or gone count as holding it: no needless prompt', async () => {
+    const lic = await import('./licenses');
+    lic.rememberRevokedLicense(C1);
+    lic.rememberRevokedLicense(C2);
+    // No revokedLicenses at all, but both licenses ended in its deal entries.
+    expect(lic.revokedLicensesMissingFrom(undefined, { 'LIC-1': ended, 'LIC-2': gone })).toEqual([]);
+    // A deal entry that only says it was issued doesn't hold the revocation.
+    const live = { ...ended, revokeTx: undefined };
+    expect(lic.revokedLicensesMissingFrom(undefined, { 'LIC-1': live, 'LIC-2': gone })).toEqual([C1]);
+    // Junk in the file's deals is ignored.
+    expect(lic.revokedLicensesMissingFrom([], { x: { commitment: C1, revokeTx: 't' } })).toEqual([C1, C2].sort());
+
+    const backup = await import('./backup');
+    const { revokedLicenses: _r, ...older } = backup.backupContents();
+    void _r;
+    const file = { ...older, issuerDeals: { 'LIC-1': ended, 'LIC-2': gone } };
+    expect((await backup.checkBackup(fileOf(JSON.stringify(file)))).ok).toBe(true);
+    // Without those deal entries, the same file is missing them.
+    expect((await backup.checkBackup(fileOf(JSON.stringify(older)))).ok).toBe(false);
+  });
+
+  it('restoring it keeps the rule for the licenses its deal entries show ended', async () => {
+    const lic = await import('./licenses');
+    expect(lic.mergeRevokedLicenses(undefined, { 'LIC-1': ended, 'LIC-2': gone })).toBe(2);
+    expect(JSON.parse(local.get('veilcore.issuer-revoked.v1')!)).toEqual([C1, C2].sort());
+    expect(lic.revokedBefore(C1)).toBe(true);
+    expect(lic.revokedBefore(C2)).toBe(true);
+  });
+});

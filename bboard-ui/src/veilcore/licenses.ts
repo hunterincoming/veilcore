@@ -1161,24 +1161,33 @@ export const refuseRevokedBefore = (commitment: string, words: string): void => 
   if (revokedBefore(commitment)) throw new RevokedBeforeError(words);
 };
 
-/** Revoked commitments kept here that a backup file doesn't hold. */
-export const revokedLicensesMissingFrom = (fromFile: unknown): string[] => {
-  const file = new Set(
-    Array.isArray(fromFile)
-      ? fromFile.filter((x): x is string => typeof x === 'string').map((x) => x.toLowerCase())
-      : [],
+/**
+ * The revoked commitments a backup file holds: its `revokedLicenses`, and those its own deal
+ * entries (`issuerDeals`) show revoked or gone. A file made before `revokedLicenses` existed
+ * still holds the licenses that ended before then, in their deal entries.
+ */
+const revokedInFile = (list: unknown, deals: unknown): Set<string> => {
+  const out = new Set(
+    Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string').map((x) => x.toLowerCase()) : [],
   );
+  if (typeof deals === 'object' && deals !== null)
+    for (const d of Object.values(deals as Record<string, unknown>)) {
+      const c = isDealEntry(d) ? endedOnChain(d) : undefined;
+      if (c) out.add(c);
+    }
+  return out;
+};
+
+/** Revoked commitments kept here that a backup file doesn't hold (its list or its deal entries). */
+export const revokedLicensesMissingFrom = (fromFile: unknown, fileDeals?: unknown): string[] => {
+  const file = revokedInFile(fromFile, fileDeals);
   return revokedLicensesForBackup().filter((c) => !file.has(c));
 };
 
-/** Restore: add the file's revoked commitments to the ones kept here (never removing one). */
-export const mergeRevokedLicenses = (fromFile: unknown): number => {
-  if (!Array.isArray(fromFile)) return 0;
+/** Restore: add the file's revoked commitments (its list and its deal entries) to the ones kept here, never removing one. */
+export const mergeRevokedLicenses = (fromFile: unknown, fileDeals?: unknown): number => {
   const now = revokedHere();
-  const add = fromFile
-    .filter((x): x is string => typeof x === 'string')
-    .map((x) => x.toLowerCase())
-    .filter((x) => HEX64_RE.test(x) && !now.includes(x));
+  const add = [...revokedInFile(fromFile, fileDeals)].filter((x) => HEX64_RE.test(x) && !now.includes(x));
   if (add.length) keepRevoked([...now, ...add]);
   return new Set(add).size;
 };
