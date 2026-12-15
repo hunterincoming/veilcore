@@ -285,14 +285,15 @@ export const verify = {
     'Toujours affichés : l’identifiant de l’enregistrement, son code de preuve ({fp}), la date à laquelle le registre l’a conservé pour la première fois, et ce que cette page a pu vérifier sur son lot et sur les attestations signées montrées (un accusé de réception ou un rapport de laboratoire seulement si vous choisissez de le montrer). Le nom, seulement quand le lien le porte (les vôtres ne le portent que si vous l’activez) ou que vous choisissez de le montrer.',
   'app.verify.ex.title': 'Exemple : un enregistrement inventé.',
   'app.verify.ex.intro':
-    'Voici ce qu’affiche une page de vérification quand tout est validé. Ici, rien n’a été consulté ni vérifié.',
+    'Voici ce qu’affiche une page de vérification quand tout est validé. Ici, rien n’a été consulté ni vérifié : les coches grises sont des exemples.',
   'app.verify.ex.status': 'Exemple',
   'app.verify.ex.name': 'Harbour Pippin (exemple)',
+  'app.verify.ex.verdict': 'Exemple : « {verdict} »',
   'app.verify.ex.plain1': 'C’est bien l’enregistrement pour lequel ce lien a été créé.',
   'app.verify.ex.plain2':
-    'Sa date est inscrite sur Midnight, une blockchain publique, et votre navigateur l’y a vérifiée.',
+    'Sa date est inscrite sur Midnight, une blockchain publique. Sur un vrai enregistrement, votre navigateur va l’y chercher lui-même.',
   'app.verify.ex.plain3':
-    'Une clé qui se présente comme « Example Lab » a signé un rapport ADN à son sujet, et votre navigateur a vérifié la signature. À vous de juger si cette clé appartient à un laboratoire de confiance.',
+    'Une clé qui se présente comme « Example Lab » a signé un rapport ADN à son sujet. Sur un vrai enregistrement, votre navigateur vérifie cette signature ; à vous de juger si cette clé appartient à un laboratoire de confiance.',
   'app.verify.ex.plain4': 'Le détenteur a joint ce rapport ADN à l’enregistrement.',
   'app.verify.ex.fact1':
     'Ce lien a été créé pour le code de preuve 3f9a0c41e2b7…, et le registre signale le même code de preuve pour cet enregistrement.',

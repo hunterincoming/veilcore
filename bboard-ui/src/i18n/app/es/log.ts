@@ -132,10 +132,10 @@ export const log = {
   'app.log.keyBound': ' El registro sellado nombra esta clave, así que nadie puede cambiarla por otra.',
   'app.log.sealedTitle': 'Registro sellado.',
   'app.log.onlyFingerprint':
-    'También estamos fechando la clave de su planta, para que más adelante pueda probar que tiene este registro. Solo sale un código hecho con la clave. La fecha del registro no depende de esto.',
-  'app.log.stampingAria': 'Fechando la clave',
+    'También agregamos el sello de fecha de la clave: fecha la clave de su planta para que luego pueda probar que tiene este registro. Solo sale un código de la clave. La fecha del registro no depende de esto.',
+  'app.log.stampingAria': 'Agregando el sello de fecha de la clave',
   'app.log.stampLater': 'Seguir sin esperar',
-  'app.log.stampNotYet': 'Su clave aún no tiene fecha. Se sigue intentando solo.',
+  'app.log.stampNotYet': 'El sello de fecha de la clave aún no se completó.',
   'app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su planta vuelve a ofrecer el sello de fecha de la clave.',
 } satisfies Partial<AppTranslation>;

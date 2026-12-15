@@ -283,13 +283,15 @@ export const verify = {
     'Siempre se muestra: el ID del registro, su código de prueba ({fp}), cuándo lo guardó por primera vez el servidor de registros y lo que esta página pudo comprobar sobre su lote y las declaraciones firmadas mostradas (un acuse de recibo o un informe de laboratorio solo si usted decide mostrarlo). El nombre, solo cuando el enlace lo lleva (los suyos lo llevan solo si usted lo activa) o usted decide mostrarlo.',
   'app.verify.ex.title': 'Ejemplo: un registro inventado.',
   'app.verify.ex.intro':
-    'Así se ve una página de comprobación cuando todo sale bien. Aquí no se consultó ni comprobó nada.',
+    'Así se ve una página de comprobación cuando todo sale bien. Aquí no se consultó ni comprobó nada: las marcas grises son de ejemplo.',
   'app.verify.ex.status': 'Ejemplo',
   'app.verify.ex.name': 'Harbour Pippin (ejemplo)',
+  'app.verify.ex.verdict': 'Ejemplo: «{verdict}»',
   'app.verify.ex.plain1': 'Es el registro para el que se hizo este enlace.',
-  'app.verify.ex.plain2': 'Su fecha está en Midnight, una blockchain pública, y su navegador la comprobó allí.',
+  'app.verify.ex.plain2':
+    'Su fecha está en Midnight, una blockchain pública. En un registro real, su navegador la consulta allí por sí mismo.',
   'app.verify.ex.plain3':
-    'Una clave que se presenta como “Example Lab” firmó un informe de ADN sobre él, y su navegador comprobó la firma. Si esa clave es de un laboratorio de confianza, lo decide usted.',
+    'Una clave que se presenta como “Example Lab” firmó un informe de ADN sobre él. En un registro real, su navegador comprueba esa firma; si esa clave es de un laboratorio de confianza, lo decide usted.',
   'app.verify.ex.plain4': 'El titular guardó ese informe de ADN en este registro.',
   'app.verify.ex.fact1':
     'Este enlace se hizo para el código de prueba 3f9a0c41e2b7…, y el servidor de registros informa el mismo código de prueba para este registro.',

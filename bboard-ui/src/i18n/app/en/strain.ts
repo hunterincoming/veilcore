@@ -26,7 +26,7 @@ export const strain = {
   'app.strain.v.app.log.keyStamped':
     "Key date stamped. Your strain's key is dated too, so you can prove you hold it later.{bound} Nothing about the strain went out.",
   'app.strain.v.app.log.onlyFingerprint':
-    'We’re also dating your strain’s key, so you can prove later that you hold this record. Only a code made from the key goes out. The record’s date doesn’t need it.',
+    'We’re also adding the key date stamp. It dates your strain’s key, so you can prove later that you hold this record. Only a code made from the key goes out. The record’s date doesn’t need it.',
   'app.strain.v.app.log.keepOpen':
     "You don't need to wait here. It takes about a minute and keeps trying by itself while VeilCore is open. If it stops, nothing is lost: your strain's page offers the key date stamp again.",
   'app.strain.v.app.chain.stampMayHaveGoneOut':

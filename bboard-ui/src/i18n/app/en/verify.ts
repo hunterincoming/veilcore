@@ -277,13 +277,15 @@ export const verify = {
   // components/verify/VerifyExample.tsx: a made-up record, line by line.
   'app.verify.ex.title': 'Example: a made-up record.',
   'app.verify.ex.intro':
-    'This is what a check page shows when every check passes. Nothing here was looked up or checked.',
+    'This is what a check page shows when every check passes. Nothing here was looked up or checked: the grey ticks are examples.',
   'app.verify.ex.status': 'Example',
   'app.verify.ex.name': 'Harbour Pippin (example)',
+  'app.verify.ex.verdict': 'Example: “{verdict}”',
   'app.verify.ex.plain1': 'It’s the record this link was made for.',
-  'app.verify.ex.plain2': 'Its date is on Midnight, a public blockchain, and your browser checked it there.',
+  'app.verify.ex.plain2':
+    'Its date is on Midnight, a public blockchain. On a real record, your browser looks it up there itself.',
   'app.verify.ex.plain3':
-    'A key calling itself “Example Lab” signed a DNA report for it, and your browser checked the signature. Whether that key is a lab you trust is your call.',
+    'A key calling itself “Example Lab” signed a DNA report for it. On a real record, your browser checks that signature; whether that key is a lab you trust is your call.',
   'app.verify.ex.plain4': 'The holder saved that DNA report to this record.',
   'app.verify.ex.fact1':
     'This link was made for proof code 3f9a0c41e2b7…, and the registry reports the same proof code for this record.',

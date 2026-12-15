@@ -134,10 +134,10 @@ export const log = {
   'app.log.keyBound': ' L’enregistrement scellé désigne cette clé, donc personne ne peut la remplacer par une autre.',
   'app.log.sealedTitle': 'Enregistrement scellé.',
   'app.log.onlyFingerprint':
-    'Nous datons aussi la clé de votre plante, pour que vous puissiez prouver plus tard que vous détenez cet enregistrement. Seul un code tiré de la clé est envoyé. La date de l’enregistrement n’en dépend pas.',
-  'app.log.stampingAria': 'Datation de la clé en cours',
+    'Nous ajoutons aussi l’horodatage de la clé. Il date la clé de votre plante, pour que vous puissiez prouver plus tard que vous détenez cet enregistrement. Seul un code tiré de la clé est envoyé. La date de l’enregistrement n’en dépend pas.',
+  'app.log.stampingAria': 'Horodatage de la clé en cours',
   'app.log.stampLater': 'Continuer sans attendre',
-  'app.log.stampNotYet': 'Votre clé n’est pas encore datée. L’essai se refait tout seul.',
+  'app.log.stampNotYet': 'L’horodatage de la clé n’est pas encore passé.',
   'app.log.keepOpen':
-    'Inutile d’attendre ici. Cela prend environ une minute et se réessaie tout seul tant que VeilCore est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre plante propose à nouveau l’horodatage de la clé.',
+    'Inutile d’attendre ici. Cela prend environ une minute, et VeilCore réessaie tout seul tant qu’il est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre plante propose à nouveau l’horodatage de la clé.',
 } satisfies Partial<AppTranslation>;

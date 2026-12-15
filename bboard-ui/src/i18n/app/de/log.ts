@@ -134,10 +134,10 @@ export const log = {
   'app.log.keyBound': ' Der versiegelte Datensatz nennt diesen Schlüssel, also kann niemand einen anderen einsetzen.',
   'app.log.sealedTitle': 'Versiegelt.',
   'app.log.onlyFingerprint':
-    'Wir datieren auch den Schlüssel Ihrer Pflanze, damit Sie später beweisen können, dass Sie diesen Datensatz haben. Gesendet wird nur ein Code aus dem Schlüssel. Das Datum des Datensatzes hängt nicht davon ab.',
-  'app.log.stampingAria': 'Schlüssel wird datiert',
+    'Wir setzen auch den Datumsstempel des Schlüssels. Er datiert den Schlüssel Ihrer Pflanze, damit Sie später beweisen können, dass Sie diesen Datensatz haben. Gesendet wird nur ein Code aus dem Schlüssel. Das Datum des Datensatzes hängt nicht davon ab.',
+  'app.log.stampingAria': 'Datumsstempel des Schlüssels wird gesetzt',
   'app.log.stampLater': 'Weiter, ohne zu warten',
-  'app.log.stampNotYet': 'Ihr Schlüssel ist noch nicht datiert. Es wird von selbst weiter versucht.',
+  'app.log.stampNotYet': 'Der Datumsstempel des Schlüssels ging noch nicht durch.',
   'app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihrer Pflanze bietet den Datumsstempel des Schlüssels wieder an.',
 } satisfies Partial<AppTranslation>;

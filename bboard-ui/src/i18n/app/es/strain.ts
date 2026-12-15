@@ -27,7 +27,7 @@ export const strain = {
   'app.strain.v.app.log.keyStamped':
     'Clave con sello de fecha. La clave de su cepa también queda fechada, para que más adelante pueda demostrar que la tiene.{bound} No salió nada sobre la cepa.',
   'app.strain.v.app.log.onlyFingerprint':
-    'También estamos fechando la clave de su cepa, para que más adelante pueda probar que tiene este registro. Solo sale un código hecho con la clave. La fecha del registro no depende de esto.',
+    'También agregamos el sello de fecha de la clave: fecha la clave de su cepa para que luego pueda probar que tiene este registro. Solo sale un código de la clave. La fecha del registro no depende de esto.',
   'app.strain.v.app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su cepa vuelve a ofrecer el sello de fecha de la clave.',
   'app.strain.v.app.chain.stampMayHaveGoneOut':

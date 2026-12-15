@@ -287,7 +287,7 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'Kein aktueller DNA-Bericht von {lab}',
   'app.plant.next.open.title': 'Den Laborbericht von {lab} öffnen',
   'app.plant.next.label': 'Nächster Schritt',
-  'app.plant.next.stamp.title': 'Freiwillig: den Datumsstempel des Schlüssels setzen (nötig, bevor Sie lizenzieren)',
+  'app.plant.next.stamp.title': 'Datumsstempel des Schlüssels setzen – zum späteren Nachweis, dass Sie ihn haben',
   'app.plant.next.stamp.action': 'Datumsstempel des Schlüssels setzen',
   'app.plant.next.open.action': 'Öffnen',
   'app.plant.chain.sealed': 'Versiegelt',

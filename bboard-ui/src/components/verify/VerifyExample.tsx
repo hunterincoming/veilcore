@@ -5,29 +5,45 @@
 // Nothing here is fetched or checked, and the page says so at the top, in its overline and in
 // its title. It reads like the real page (site audit, 14 Dec 2026): the plain answer first, then
 // what passed in plain words, and the technical lines (batch, transaction, file hashes) under
-// "See the checks", each with a note on what it means. It shows the passing state, ticks and
-// all, because that is what a real record's page looks like; the made-up data is named as
-// made-up wherever it appears.
+// "See the checks", each with a note on what it means. It shows the passing state, because that
+// is what a real record's page looks like, but never as if anything were checked here (review of
+// #388): the answer starts "Example:" and is quoted, its mark and every tick are grey example
+// marks, not the real page's green ones, and the plain lines say what a real record's page
+// checks rather than that something was checked.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useState } from 'react';
 import { Alert, Box, Collapse, Container, Divider, Paper, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import EventIcon from '@mui/icons-material/EventOutlined';
+import CheckCircleIcon from '@mui/icons-material/CheckCircleOutlined';
 import LockIcon from '@mui/icons-material/LockOutlined';
 import { CODE_TEXT, LINK_SX } from '../../config/theme';
 import { color } from '../../config/tokens';
 import { IS_MAINNET } from '../../config/network';
-import { Fact, FactKey } from './DisclosedFacts';
+import { FactKey } from './DisclosedFacts';
 import { geneticsLabel } from '../../veilcore/disclosure';
 import { useT } from '../../i18n/app';
 import { networkWords } from '../../i18n/network-words';
 import { DatedNotOrigin } from './DatedNotOrigin';
-import { CheckVerdict, MakeYourOwn, SeeTheChecks } from './CheckParts';
+import { MakeYourOwn, SeeTheChecks } from './CheckParts';
 import { VERDICT_DATE } from './verdict';
 
 /** The made-up record's date: the transaction in fact 3. */
 const EXAMPLE_DATE = Date.UTC(2026, 9, 11, 14, 3);
+
+/** An example tick: grey, never the real page's green, and no "checked" label for a screen reader. */
+const ExampleMark: React.FC<{ size: number }> = ({ size }) => (
+  <CheckCircleIcon aria-hidden="true" sx={{ fontSize: size, color: 'text.disabled', mt: '2px', flexShrink: 0 }} />
+);
+
+/** A line as the real page shows it, with an example tick. */
+const Fact: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }} data-fact="example">
+    <ExampleMark size={18} />
+    <Typography variant="body2">{children}</Typography>
+  </Stack>
+);
 
 const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Typography variant="caption" sx={{ display: 'block', color: color.textMuted, pl: 3.25, mt: -0.5, mb: 0.5 }}>
@@ -48,11 +64,16 @@ export const VerifyExample: React.FC = () => {
           <Typography variant="body2">{t('app.verify.ex.intro')}</Typography>
         </Alert>
         {/* The answer first, in the real page's own words. */}
-        <CheckVerdict tone="ok">
-          {t(IS_MAINNET ? 'app.verify.verdict.dated' : 'app.verify.verdict.datedTest', {
-            date: tr.date(EXAMPLE_DATE, VERDICT_DATE),
-          })}
-        </CheckVerdict>
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', mb: 1.5 }} data-verdict="example">
+          <ExampleMark size={28} />
+          <Typography component="p" variant="h6" sx={{ lineHeight: 1.35, fontWeight: 700 }}>
+            {t('app.verify.ex.verdict', {
+              verdict: t(IS_MAINNET ? 'app.verify.verdict.dated' : 'app.verify.verdict.datedTest', {
+                date: tr.date(EXAMPLE_DATE, VERDICT_DATE),
+              }),
+            })}
+          </Typography>
+        </Stack>
         <DatedNotOrigin />
 
         <Paper sx={{ p: { xs: 3, md: 4 } }}>

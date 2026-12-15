@@ -50,3 +50,51 @@ describe('the sealed screen, first time', () => {
     for (const [lang, d] of Object.entries(SITE)) expect(d['app.frame.home'], lang).not.toMatch(/\(|（/);
   });
 });
+
+describe('one name for the key date stamp (review of #388)', () => {
+  // The name the record page's button uses, in each language.
+  const NAME: Record<string, string> = {
+    en: 'key date stamp',
+    de: 'Datumsstempel des Schlüssels',
+    es: 'sello de fecha de la clave',
+    fr: 'horodatage de la clé',
+    ja: '鍵の日付スタンプ',
+  };
+  it('the sealed screen, Home and the record page all use it, and none calls it optional', () => {
+    for (const [lang, d] of Object.entries(APP)) {
+      const name = NAME[lang];
+      for (const key of [
+        ...SEALED_LINES,
+        'app.log.stampNotYet',
+        'app.pickup.stamp.retrying',
+        'app.plant.next.stamp.title',
+        'app.plant.next.stamp.action',
+      ])
+        expect(d[key].toLowerCase(), `${lang} ${key}`).toContain(name.toLowerCase());
+      expect(d['app.plant.next.stamp.title'], lang).not.toMatch(OPTIONAL);
+      // The box doesn't say it keeps trying: the countdown under it does, only while a try is scheduled.
+      expect(d['app.log.stampNotYet'], lang).not.toMatch(/keeps trying|weiter versucht|intentando|réessai|試し続け/);
+    }
+  });
+});
+
+describe('the example check page never says it checked anything (review of #388)', () => {
+  const CHECKED = /checked|geprüft|comprob[óo]|vérifié|確認しました/i;
+  it('its plain lines describe what a real page checks', () => {
+    for (const [lang, d] of Object.entries(APP))
+      for (const key of [
+        'app.verify.ex.plain1',
+        'app.verify.ex.plain2',
+        'app.verify.ex.plain3',
+        'app.verify.ex.plain4',
+      ])
+        expect(d[key], `${lang} ${key}`).not.toMatch(CHECKED);
+  });
+  it('its answer starts by saying it is an example', () => {
+    const start: Record<string, string> = { en: 'Example', de: 'Beispiel', es: 'Ejemplo', fr: 'Exemple', ja: '例' };
+    for (const [lang, d] of Object.entries(APP)) {
+      expect(d['app.verify.ex.verdict'].startsWith(start[lang]), lang).toBe(true);
+      expect(d['app.verify.ex.verdict'], lang).toContain('{verdict}');
+    }
+  });
+});

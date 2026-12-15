@@ -283,8 +283,7 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'Aucun rapport ADN en vigueur de {lab}',
   'app.plant.next.open.title': 'Ouvrir le rapport de laboratoire de {lab}',
   'app.plant.next.label': 'Étape suivante',
-  'app.plant.next.stamp.title':
-    'Facultatif : ajouter l’horodatage de la clé (nécessaire avant de concéder une licence)',
+  'app.plant.next.stamp.title': 'Ajoutez l’horodatage de la clé pour prouver que vous détenez l’enregistrement',
   'app.plant.next.stamp.action': 'Ajouter l’horodatage de la clé',
   'app.plant.next.open.action': 'Ouvrir',
   'app.plant.chain.sealed': 'Scellé',

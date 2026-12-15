@@ -288,14 +288,15 @@ export const verify = {
     'Immer angezeigt: die Datensatz-ID, sein Prüfcode ({fp}), wann das Register ihn zuerst gespeichert hat, und was diese Seite über seinen Stapel und gezeigte signierte Bestätigungen (eine Empfangsbestätigung oder ein Bericht eines Labors nur, wenn Sie sie zeigen) prüfen konnte. Der Name nur, wenn der Link ihn trägt (Ihre Links tun das nur, wenn Sie es einschalten) oder Sie ihn zeigen möchten.',
   'app.verify.ex.title': 'Beispiel: ein erfundener Datensatz.',
   'app.verify.ex.intro':
-    'So sieht eine Prüfseite aus, wenn alle Prüfungen bestanden sind. Hier wurde nichts nachgeschlagen oder geprüft.',
+    'So sieht eine Prüfseite aus, wenn alle Prüfungen bestanden sind. Hier wurde nichts nachgeschlagen oder geprüft: Die grauen Haken sind Beispiele.',
   'app.verify.ex.status': 'Beispiel',
   'app.verify.ex.name': 'Harbour Pippin (Beispiel)',
+  'app.verify.ex.verdict': 'Beispiel: „{verdict}“',
   'app.verify.ex.plain1': 'Es ist der Datensatz, für den dieser Link erstellt wurde.',
   'app.verify.ex.plain2':
-    'Sein Datum steht auf Midnight, einer öffentlichen Blockchain, und Ihr Browser hat es dort geprüft.',
+    'Sein Datum steht auf Midnight, einer öffentlichen Blockchain. Bei einem echten Datensatz schlägt Ihr Browser es dort selbst nach.',
   'app.verify.ex.plain3':
-    'Ein Schlüssel, der sich „Example Lab“ nennt, hat einen DNA-Bericht dazu signiert, und Ihr Browser hat die Signatur geprüft. Ob dieser Schlüssel zu einem Labor gehört, dem Sie vertrauen, entscheiden Sie.',
+    'Ein Schlüssel, der sich „Example Lab“ nennt, hat einen DNA-Bericht dazu signiert. Bei einem echten Datensatz prüft Ihr Browser diese Signatur; ob der Schlüssel zu einem Labor gehört, dem Sie vertrauen, entscheiden Sie.',
   'app.verify.ex.plain4': 'Der Inhaber hat diesen DNA-Bericht zu diesem Datensatz gespeichert.',
   'app.verify.ex.fact1':
     'Dieser Link wurde für den Prüfcode 3f9a0c41e2b7… erstellt, und das Register meldet denselben Prüfcode für diesen Datensatz.',

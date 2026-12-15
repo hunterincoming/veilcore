@@ -138,10 +138,10 @@ export const log = {
   'app.log.keyBound': ' The sealed record names this key, so nobody can swap in another.',
   'app.log.sealedTitle': 'Sealed.',
   'app.log.onlyFingerprint':
-    'We’re also dating your plant’s key, so you can prove later that you hold this record. Only a code made from the key goes out. The record’s date doesn’t need it.',
-  'app.log.stampingAria': 'Dating the key',
+    'We’re also adding the key date stamp. It dates your plant’s key, so you can prove later that you hold this record. Only a code made from the key goes out. The record’s date doesn’t need it.',
+  'app.log.stampingAria': 'Adding the key date stamp',
   'app.log.stampLater': 'Go on without waiting',
-  'app.log.stampNotYet': 'Your key isn’t dated yet. It keeps trying by itself.',
+  'app.log.stampNotYet': 'The key date stamp didn’t go through yet.',
   'app.log.keepOpen':
     "You don't need to wait here. It takes about a minute and keeps trying by itself while VeilCore is open. If it stops, nothing is lost: your plant's page offers the key date stamp again.",
 };

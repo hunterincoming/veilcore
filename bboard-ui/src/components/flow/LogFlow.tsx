@@ -1286,9 +1286,12 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
       {problem && failed ? (
         <>
           {/* The raw error stays on the element for test scripts and support, not on screen. */}
-          {/* Calm: the key date stamp is optional, and nothing is lost (full review, 22 Nov: a red
-              box right after sealing). Said plainly when it retries by itself; the reason is
-              under "Details". A stamp that may have gone out keeps its own words. */}
+          {/* Calm: the record's own date doesn't need the key date stamp, and nothing is lost (full
+              review, 22 Nov: a red box right after sealing). The box no longer says "it keeps trying by
+              itself" (review of #388): it said so after the stamp stopped ("cannot", or may have
+              gone out) and after the tries ran out. The countdown under the box says it, and only
+              while a next try is really scheduled. The reason is under "Details". A stamp that may
+              have gone out keeps its own words. */}
           <Alert severity="info" variant="outlined" data-error={failed}>
             {problem.retry && stopped !== 'sent' ? t('app.log.stampNotYet') : problem.text}
             {/* What went wrong, in the error's own first sentence (long hex taken out), so
@@ -1332,7 +1335,7 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
             </Button>
           )}
           {/* Not under the countdown, which already says it tries again by itself (22 Nov). */}
-          {problem.retry && !stopped && stamp.nextInSeconds === undefined && (
+          {problem.retry && !stopped && stamp.nextInSeconds === undefined && stamp.entry?.nextAt !== undefined && (
             <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
               {t('app.log.keepsTrying')}
             </Typography>
