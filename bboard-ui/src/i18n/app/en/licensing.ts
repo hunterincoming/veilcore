@@ -523,6 +523,8 @@ export const licensing = {
   'app.lic.real.cancelledBefore': 'Cancelled before it was activated',
   'app.lic.real.sentAgain': 'Sent again.',
   'app.lic.real.startOver': 'Start over with a new link',
+  'app.lic.real.revokedBefore': 'You revoked this license before. Nothing was sent. Issue a new one instead.',
+  'app.lic.real.freshLicense': 'Start a fresh license',
   'app.lic.real.them': 'them',
   'app.lic.real.whoFor': 'Who is it for? (they’ll see this)',
   'app.lic.real.how':
@@ -653,6 +655,8 @@ export const licensing = {
     'Their answer names a different record than this license’s. Cancel this hand-on and start again.',
   'app.lic.hi.errCommit': 'Their answer doesn’t match what they first sent. Cancel this hand-on and start again.',
   'app.lic.hi.errExists': 'Their answer names a license that already exists. Cancel this hand-on and start again.',
+  'app.lic.hi.revokedBefore': 'You revoked this license before. Nothing was sent. Hand it on with a new one instead.',
+  'app.lic.hi.startAgain': 'Start the hand-on again',
   'app.lic.hi.notAnswered': 'They have not answered yet.',
   'app.lic.hi.nothing': 'Nothing to approve yet.',
   'app.lic.hi.notProposed': 'The current holder has not handed it on to the person you checked. Nothing was sent.',

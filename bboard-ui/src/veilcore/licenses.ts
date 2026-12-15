@@ -1092,3 +1092,93 @@ export const mergeIssuerDeals = (fromFile: unknown): number => {
   applyIssuerDeals();
   return added;
 };
+
+// ---- licenses this issuer revoked (CertiK class, gap 4) ----
+// The contract keeps no record of a revocation: revokeLicense deletes the entry, so the same
+// commitment could be issued again, or approved as a hand-on's new holder, and the old license
+// secret would then work again. The CLI refuses both from its private state (revokedLicenses,
+// contract/src/witnesses.ts); this is the same rule for the site. Kept in this browser only, and
+// in the backup file (backup.ts revokedLicenses), never sent to the registry. A revoked license's
+// own row (sealed at the registry) says so too, and is read as well.
+
+const REVOKED_KEY = 'veilcore.issuer-revoked.v1';
+
+const revokedHere = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(REVOKED_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && HEX64_RE.test(x)) : [];
+  } catch {
+    return [];
+  }
+};
+
+const keepRevoked = (list: readonly string[]): void => {
+  try {
+    localStorage.setItem(REVOKED_KEY, JSON.stringify([...new Set(list)].sort()));
+  } catch {
+    /* a private window: the license's own row still says it was revoked */
+  }
+};
+
+/** An agreement's chain state that says its license was revoked or cancelled. */
+const endedOnChain = (oc: OnChainLicense | undefined): string | undefined =>
+  oc?.commitment && (oc.revokeTx || oc.goneSeenAt || oc.revokedAt) ? oc.commitment.toLowerCase() : undefined;
+
+/**
+ * Remember a license commitment as revoked by this issuer. Called before the revocation is sent,
+ * as the CLI does: even a revocation whose answer is lost is never undone from here.
+ */
+export const rememberRevokedLicense = (commitment: string): void => {
+  const c = commitment.toLowerCase();
+  if (!HEX64_RE.test(c)) return;
+  const now = revokedHere();
+  if (!now.includes(c)) keepRevoked([...now, c]);
+};
+
+/** Every license commitment this issuer revoked: kept here, on its agreements, or from a restored file. */
+export const revokedLicensesForBackup = (): string[] => {
+  const out = new Set(revokedHere());
+  for (const l of licenses) {
+    const c = endedOnChain(l.onChain);
+    if (c) out.add(c);
+  }
+  for (const d of Object.values(storedDeals())) {
+    const c = endedOnChain(d);
+    if (c) out.add(c);
+  }
+  return [...out].sort();
+};
+
+/** Whether this issuer revoked this license commitment before: it is never issued or approved again. */
+export const revokedBefore = (commitment: string | undefined): boolean =>
+  !!commitment && revokedLicensesForBackup().includes(commitment.toLowerCase());
+
+/** Thrown when an issue or a hand-on approval names a license commitment this issuer revoked. */
+export class RevokedBeforeError extends Error {}
+
+/** Refuse a commitment this issuer revoked before. Nothing is sent. */
+export const refuseRevokedBefore = (commitment: string, words: string): void => {
+  if (revokedBefore(commitment)) throw new RevokedBeforeError(words);
+};
+
+/** Revoked commitments kept here that a backup file doesn't hold. */
+export const revokedLicensesMissingFrom = (fromFile: unknown): string[] => {
+  const file = new Set(
+    Array.isArray(fromFile)
+      ? fromFile.filter((x): x is string => typeof x === 'string').map((x) => x.toLowerCase())
+      : [],
+  );
+  return revokedLicensesForBackup().filter((c) => !file.has(c));
+};
+
+/** Restore: add the file's revoked commitments to the ones kept here (never removing one). */
+export const mergeRevokedLicenses = (fromFile: unknown): number => {
+  if (!Array.isArray(fromFile)) return 0;
+  const now = revokedHere();
+  const add = fromFile
+    .filter((x): x is string => typeof x === 'string')
+    .map((x) => x.toLowerCase())
+    .filter((x) => HEX64_RE.test(x) && !now.includes(x));
+  if (add.length) keepRevoked([...now, ...add]);
+  return new Set(add).size;
+};

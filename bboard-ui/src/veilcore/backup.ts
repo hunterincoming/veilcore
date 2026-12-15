@@ -98,6 +98,9 @@ import {
   issuerDealsNotBackedUp,
   markIssuerDealsBackedUp,
   mergeIssuerDeals,
+  mergeRevokedLicenses,
+  revokedLicensesForBackup,
+  revokedLicensesMissingFrom,
 } from './licenses';
 import { enT } from '../i18n/translate';
 import {
@@ -156,6 +159,12 @@ export type BackupContents = {
   readonly heldLicenses?: ReturnType<typeof heldLicensesForBackup>;
   /** The issuer's secret key for each real license's private channel, by license id (licenses.ts). */
   readonly issuerDeals?: ReturnType<typeof issuerDealsForBackup>;
+  /**
+   * License commitments this issuer revoked, as hex (licenses.ts): the contract keeps no record of
+   * a revocation, so this browser refuses to issue or approve any of them again, and a restore
+   * keeps that rule. Not secret. Optional: older files have none.
+   */
+  readonly revokedLicenses?: readonly string[];
   /**
    * A lender's identity on chain and each claim it made (lender.ts): the secrets that release a
    * claim, and the words and salt each claim was made from. Optional: most files have none.
@@ -476,6 +485,7 @@ export const backupContents = (now = Date.now(), keys?: KeysOverride): BackupCon
   const revs = revMarks();
   const held = heldLicensesForBackup();
   const deals = issuerDealsForBackup();
+  const revoked = revokedLicensesForBackup();
   const lenderEntry = lenderForBackup();
   return {
     format: BACKUP_FORMAT,
@@ -491,6 +501,7 @@ export const backupContents = (now = Date.now(), keys?: KeysOverride): BackupCon
     ...(Object.keys(revs).length ? { revs } : {}),
     ...(held.length ? { heldLicenses: held } : {}),
     ...(Object.keys(deals).length ? { issuerDeals: deals } : {}),
+    ...(revoked.length ? { revokedLicenses: revoked } : {}),
     ...(lenderEntry ? { lender: lenderEntry } : {}),
   };
 };
@@ -738,7 +749,12 @@ export const checkBackup = async (
     return { ok: false, reason: "That backup doesn't hold your latest deliveries. Save a new one and check that." };
   }
   // A license held here: without its secret on another device it can't be activated or shown.
-  if (heldMissingFrom(v.heldLicenses).length > 0 || issuerDealsMissingFrom(v.issuerDeals).length > 0) {
+  // A license this issuer revoked: without it a restored browser could issue it again.
+  if (
+    heldMissingFrom(v.heldLicenses).length > 0 ||
+    issuerDealsMissingFrom(v.issuerDeals).length > 0 ||
+    revokedLicensesMissingFrom(v.revokedLicenses).length > 0
+  ) {
     return { ok: false, reason: "That backup doesn't hold your latest licenses. Save a new one and check that." };
   }
   // A lender's identity: without its secret nobody can ever release a claim it made.
@@ -964,6 +980,8 @@ export const restoreAny = async (file: File, password?: string, opts: RestoreOpt
   // Licenses held here and the keys of licenses given: counted, so the page can say they came back
   // (restore drill, 26 Nov: a licensee's file with no records was said to hold "nothing new").
   const licenses = mergeHeldLicenses(v.heldLicenses, { mark: opts.mark }) + mergeIssuerDeals(v.issuerDeals);
+  // Licenses revoked before: never issued or approved again from this browser either.
+  mergeRevokedLicenses(v.revokedLicenses);
   mergeLender(v.lender, { mark: opts.mark });
   // Codes still being received: merged, never replacing one here, so the delivery can be
   // finished on this device.

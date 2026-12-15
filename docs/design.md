@@ -663,7 +663,8 @@ offline copy. Option 32 shows the record secret; do not confuse them). Holders s
   pending proposal they did not make (`withdrawParent`, CLI option 18).
 - **The contract keeps no list of revoked licences.** On chain, a revoked commitment can
   be issued again, or be the target of another licensee's transfer. The API refuses both
-  for commitments revoked from the same client (remembered in its private state), but
+  for commitments revoked from the same client (remembered in its private state), and so
+  does the site (remembered in the issuer's browser and its backup file), but
   that does not stop a revoked licensee who makes a new licence secret: the new
   commitment cannot be linked to them. An issuer must know who it is issuing to or
   approving.

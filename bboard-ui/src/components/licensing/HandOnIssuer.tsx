@@ -9,7 +9,13 @@ import { Alert, Button, Checkbox, FormControlLabel, Stack, TextField, Typography
 import ContentCopyIcon from '@mui/icons-material/ContentCopyOutlined';
 import { canonicalUrl } from '../../config/network';
 import { hexBytes } from '../../veilcore/record-keys';
-import { setOnChain, type License, type OnChainLicense } from '../../veilcore/licenses';
+import {
+  refuseRevokedBefore,
+  revokedBefore,
+  setOnChain,
+  type License,
+  type OnChainLicense,
+} from '../../veilcore/licenses';
 import { useDeal, type DealEntry, type DealParty } from '../../veilcore/deal-client';
 import {
   commitHashOf,
@@ -218,6 +224,7 @@ export const HandOnIssuer: React.FC<{
     try {
       const np = newHolderParty(oc);
       if (!np || !h?.commitment) throw new Error(tr.t('app.lic.hi.notAnswered'));
+      refuseRevokedBefore(h.commitment, tr.t('app.lic.hi.revokedBefore'));
       if (!license.agreementSalt) throw new Error(tr.t('app.lic.real.noSalt'));
       const { say } = await import('../../veilcore/deal-client');
       if (!h.termsSentAt) {
@@ -243,6 +250,9 @@ export const HandOnIssuer: React.FC<{
   const approve = () =>
     call.run(async (progress) => {
       if (!h?.commitment || !oc.commitment || !oc.issuerRecord) throw new Error(tr.t('app.lic.hi.nothing'));
+      // A license this issuer revoked is never approved as the new holder's: the contract keeps
+      // no record of it, and the old license secret would work again (licenses.ts revokedBefore).
+      refuseRevokedBefore(h.commitment, tr.t('app.lic.hi.revokedBefore'));
       const np = newHolderParty(oc);
       const { readAll } = await import('../../veilcore/deal-client');
       if (!np || !agreedBy(await readAll(np))) throw new Error(tr.t('app.lic.hi.notAgreed', { name: h.label }));
@@ -335,6 +345,8 @@ export const HandOnIssuer: React.FC<{
   const link = canonicalUrl(handOnPath(h.inviteId, h.acceptToken, oc.issuerRecord!));
   const holder = oc.label || tr.t('app.lic.hi.currentHolder');
   const wrongProposal = Boolean(proposed && proposed !== h.commitment);
+  /** The new holder answered with a license this issuer revoked before: refused, nothing more sent. */
+  const refused = Boolean(h.commitment && !h.approveTx && revokedBefore(h.commitment));
 
   return (
     <Stack spacing={1.5} data-hand-on="">
@@ -365,7 +377,22 @@ export const HandOnIssuer: React.FC<{
           </Stack>
         )}
 
-        {h.commitment && !h.askedAt && (
+        {refused && (
+          <Alert
+            severity="error"
+            variant="outlined"
+            data-license-revoked-before=""
+            action={
+              <Button color="inherit" disabled={call.busy} onClick={() => void cancel()}>
+                {tr.t('app.lic.hi.startAgain')}
+              </Button>
+            }
+          >
+            {tr.t('app.lic.hi.revokedBefore')}
+          </Alert>
+        )}
+
+        {h.commitment && !h.askedAt && !refused && (
           <Stack spacing={1.25}>
             <Typography variant="body2">{tr.t('app.lic.real.callThem', { who: h.label })}</Typography>
             <Typography
@@ -393,11 +420,11 @@ export const HandOnIssuer: React.FC<{
           </Stack>
         )}
 
-        {h.askedAt && (proposed !== h.commitment || !agreed) && (
+        {h.askedAt && !refused && (proposed !== h.commitment || !agreed) && (
           <Typography variant="body2">{tr.t('app.lic.hi.waiting', { holder, name: h.label })}</Typography>
         )}
 
-        {h.askedAt && proposed === h.commitment && agreed && (
+        {h.askedAt && !refused && proposed === h.commitment && agreed && (
           <Stack spacing={1.25}>
             <Typography variant="body2">{tr.t('app.lic.hi.ready', { holder, name: h.label })}</Typography>
             <DisclosureReceipt circuits={['approveTransfer']} />

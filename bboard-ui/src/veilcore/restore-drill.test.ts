@@ -2880,6 +2880,7 @@ const IN_THE_FILE: Readonly<Record<string, string>> = {
   'veilcore.rev.v1': 'revs',
   'veilcore.held-licenses.v1': 'heldLicenses',
   'veilcore.issuer-deals.v1': 'issuerDeals',
+  'veilcore.issuer-revoked.v1': 'revokedLicenses',
   'veilcore.lender.v1': 'lender',
   'veilcore.stamps.v1':
     'stamps and proofs (each batch’s Bitcoin stamp file and RFC 3161 tokens, each record’s own tokens)',
