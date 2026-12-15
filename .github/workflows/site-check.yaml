@@ -1,0 +1,53 @@
+# Checks veilcore.org against its published release list, four times a day and when run by hand
+# (CertiK master class, gap 2: until now `npm run check:site` ran only when someone ran it).
+# scripts/site-check-watch.mjs reads the release the site names in /release.json, requires it to
+# be a mainnet release and the NEWEST release list on main (releases/mainnet/), and runs
+# check:site against that list: every file, page and header the site serves. Anything else fails
+# the run, and GitHub emails the failure. No secrets: it only reads the public site and the
+# public repo.
+#
+# The timing of a deploy. `npm run deploy:mainnet` deploys from the Mac, then "Release list:
+# mainnet" is pushed (CLAUDE.md, Deploying). So for a short while the site can serve a release
+# whose list isn't on main yet, or still serve the older release just after a newer list is
+# pushed. Both are waited out, not skipped: the run fetches main every 5 minutes for up to 45
+# minutes in all and looks again. Only main (and the site catching up with it) can end the wait;
+# nothing the site says can (its release date is the host's to set). So a changed site, or one
+# serving an older release (a downgrade), still fails, at most 45 minutes later, on every run.
+# A file that differs is checked once more 2 minutes later, in case Vercel was moving its alias;
+# a real difference fails then. A site that can't be read is tried 3 times, 2 minutes apart.
+#
+# Its limit is the script's own: it shows what GitHub's runner was sent, not what everyone was
+# sent.
+name: Live site check
+
+on:
+  schedule:
+    - cron: "17 1,7,13,19 * * *"   # four times a day, off the hour
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-site-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: veilcore.org matches its release list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75   # up to 45 minutes of waiting for main, plus the checks themselves
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  #v7.0.1
+        with:
+          persist-credentials: false
+
+      # No npm install: site-check-watch.mjs and check-site.mjs use only Node's own modules and fetch.
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  #v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: veilcore.org is the newest release and matches its list
+        run: node scripts/site-check-watch.mjs https://veilcore.org

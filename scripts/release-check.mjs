@@ -50,7 +50,10 @@ export const isRelease = (v) =>
   NETWORK.test(v.network) &&
   typeof v.commit === 'string' &&
   COMMIT.test(v.commit) &&
-  typeof v.date === 'string';
+  typeof v.date === 'string' &&
+  // A date only: printed in check output, so no control characters (no injected log commands).
+  !/[\u0000-\u001f\u007f]/.test(v.date) &&
+  !Number.isNaN(Date.parse(v.date));
 
 /**
  * The response headers a manifest records and a check compares (round 6, finding 1): the
