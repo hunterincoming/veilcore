@@ -30,9 +30,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 - First visit, plainer. After sealing, the screen says "Sealed." with one line about the key date
   stamp. Until a backup is saved, a calm line says so while every record is under a day old, and a
   warning after that. The example check page labels itself as an example, with grey ticks and a
-  legend, so it can't be read as a real check. The record list comes before the card about
+  line saying they are examples, so it can't be read as a real check. The record list comes before the card about
   installing the app, "For labs" always goes to the same page, the time to seal and the later
-  public date are said plainly, and tap targets are at least 24 px. All five languages.
+  public date are said plainly, and the links in Help and the "What gets published?" link are at
+  least 24 px tall. All five languages.
 - Deleting a record: the Delete button no longer moves while the record's date is being checked,
   and shows "Checking…" until it can be pressed. When the registry doesn't answer in time, the
   page says it isn't known yet whether the record was deleted, instead of saying it wasn't. All
