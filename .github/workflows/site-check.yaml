@@ -1,0 +1,83 @@
+# Checks veilcore.org against its published release list, four times a day and when run by hand
+# (CertiK master class, gap 2: until now `npm run check:site` ran only when someone ran it).
+# The site's /release.json names a commit; scripts/check-site.mjs reads that commit's list from
+# THIS checkout of main (releases/mainnet/<commit>.json) and compares every file and page the
+# site serves. Any difference fails the run, and GitHub emails the failure. No secrets: it only
+# reads the public site and the public repo.
+#
+# The window after a deploy. `npm run deploy:mainnet` writes the release list on the Mac and
+# deploys; "Release list: mainnet" is committed and pushed right after (CLAUDE.md, Deploying).
+# A run in between sees a release with no list on main yet: check:site says "No manifest for
+# that release here" (exit 2). That is waited out, not skipped: the run fetches main every
+# 5 minutes for up to 45 minutes and checks again once the list is there. The site's own word
+# can't shorten the wait (its release date is the host's to set), and only a push to main ends
+# it, so a changed site that names a commit with no list still fails, 45 minutes later.
+#
+# Its limit is the script's own: it shows what GitHub's runner was sent, not what everyone was
+# sent.
+name: Live site check
+
+on:
+  schedule:
+    - cron: "17 1,7,13,19 * * *"   # four times a day, off the hour
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-site-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: veilcore.org matches its release list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  #v7.0.1
+        with:
+          persist-credentials: false
+
+      # No npm install: check-site.mjs uses only Node's own modules and fetch.
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  #v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: veilcore.org matches its release list
+        run: |
+          set +e -uo pipefail   # the default shell stops at the first failure; this loop reads each exit code itself
+          site=https://veilcore.org
+          waited=0     # minutes spent waiting for a release list to reach main
+          tries=0      # other answers that checked nothing (site unreachable): tried 3 times
+          while true; do
+            node scripts/check-site.mjs "$site" | tee "$RUNNER_TEMP/check.txt"
+            code=${PIPESTATUS[0]}
+            if [ "$code" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$code" -eq 1 ]; then
+              echo "::error title=veilcore.org differs from its release list::Something the site serves is not in its published release list. Read the lines above."
+              exit 1
+            fi
+            if grep -q '^No manifest for that release here' "$RUNNER_TEMP/check.txt"; then
+              if [ "$waited" -ge 45 ]; then
+                echo "::error title=No release list for the release veilcore.org serves::Waited 45 minutes. If you just deployed, push the release list (\"Release list: mainnet\") and run this again. If you didn't deploy, someone else changed the site."
+                exit 1
+              fi
+              echo "No release list on main yet for that release: a deploy may have just happened. Fetching main again in 5 minutes."
+              sleep 300
+              waited=$((waited + 5))
+              git fetch --no-tags --depth=1 origin main && git checkout FETCH_HEAD -- releases
+              continue
+            fi
+            tries=$((tries + 1))
+            if [ "$tries" -ge 3 ]; then
+              echo "::error title=veilcore.org could not be checked::Nothing could be checked three times in a row. Read the lines above."
+              exit 1
+            fi
+            echo "Nothing could be checked this time. Trying again in 2 minutes."
+            sleep 120
+          done

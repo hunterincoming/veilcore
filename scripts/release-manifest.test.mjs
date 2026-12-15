@@ -111,6 +111,12 @@ test('check:site against a locally served build: every file matches; a changed f
     r = await checkSite(url, { repoRoot: mkdtempSync(join(tmpdir(), 'vc-empty-')) });
     assert.equal(r.code, 2);
     assert.match(r.lines.join('\n'), /Run git pull and try again, or give one with --manifest <file>/);
+    // The scheduled check (.github/workflows/site-check.yaml) waits for a release list still on its
+    // way to main by this line's start, and fails on anything else: keep the two the same.
+    const workflow = readFileSync(join(ROOT, '.github/workflows/site-check.yaml'), 'utf8');
+    const waitsFor = /grep -q '\^([^']+)'/.exec(workflow)?.[1];
+    assert.ok(waitsFor, 'the workflow names the line it waits on');
+    assert.ok(r.lines.some((l) => l.startsWith(waitsFor)), `a line starts with "${waitsFor}"`);
     // A manifest for another release is never taken for this one.
     const other = join(repo, 'other.json');
     writeFileSync(other, JSON.stringify({ ...JSON.parse(readFileSync(join(repo, `releases/preprod/${COMMIT}.json`), 'utf8')), commit: 'f'.repeat(40) }));
