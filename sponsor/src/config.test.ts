@@ -111,6 +111,19 @@ describe("configuration", () => {
     );
   });
 
+  it("off mainnet, any http or https proof server is taken, as before", () => {
+    for (const url of [
+      "http://proof-server.railway.internal:6300",
+      "http://proof-server-production.up.railway.app:6300",
+      "http://proof-server:6300",
+      "https://prover.example.org",
+    ])
+      expect(problems({ ...base, PROOF_SERVER_URL: url }), url).toEqual([]);
+    expect(problems({ ...base, PROOF_SERVER_URL: "proof-server:6300" })).toEqual([
+      expect.stringMatching(/^PROOF_SERVER_URL must be/),
+    ]);
+  });
+
   it("requires the deployer wallet’s addresses, a seed, a contract and a proof server", () => {
     const p = problems({});
     expect(p.join("\n")).toMatch(/SPONSOR_SEED/);
@@ -153,6 +166,39 @@ describe("configuration", () => {
           ...(MAINNET_AGREEMENTS ? AGREEMENT_CIRCUITS : []),
         ].sort(),
       );
+    });
+
+    it("takes a proof server only on Railway's private network, localhost or https (it sees the DUST secret key)", () => {
+      for (const url of [
+        "http://proof-server-ledger9.railway.internal:6300", // what docs/mainnet-sponsor.md sets
+        "http://proof-server.railway.internal:6300",
+        "http://PROOF-SERVER-LEDGER9.RAILWAY.INTERNAL:6300",
+        "https://prover.example.org",
+        "https://prover.example.org:6300/",
+        "http://localhost:6300",
+        "http://127.0.0.1:6300",
+        "http://[::1]:6300",
+      ])
+        expect(problems({ ...main, PROOF_SERVER_URL: url }), url).toEqual([]);
+      for (const url of [
+        "http://proof-server-ledger9-production.up.railway.app:6300", // the old README fallback
+        "http://203.0.113.7:6300",
+        "http://proof-server:6300",
+        "http://railway.internal:6300",
+        "http://proof-server.railway.internal.example.com:6300",
+        "http://proof-server.railway.internal@evil.example.com:6300",
+        "http://evil.example.com/proof-server.railway.internal",
+      ]) {
+        const p = problems({ ...main, PROOF_SERVER_URL: url });
+        expect(p, url).toHaveLength(1);
+        expect(p[0]).toMatch(/^On mainnet PROOF_SERVER_URL must be a private \*\.railway\.internal address \(or https\): the proof server sees the sponsor wallet's DUST secret key/);
+        expect(p[0]).not.toContain(url); // never repeats the address
+        expect(p[0]).not.toContain("\n");
+      }
+      for (const url of ["", "proof-server.railway.internal:6300", "ftp://x:6300", "http://"])
+        expect(problems({ ...main, PROOF_SERVER_URL: url }), url).toEqual([
+          expect.stringMatching(/^PROOF_SERVER_URL must be the address of a Midnight proof server/),
+        ]);
     });
 
     it("pays only for VeilCore’s pinned contract, the one api/src/deploy-guard.ts pins", () => {

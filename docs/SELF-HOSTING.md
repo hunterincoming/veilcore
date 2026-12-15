@@ -196,7 +196,7 @@ one on chain. [mainnet-sponsor.md](mainnet-sponsor.md) is how VeilCore does it o
 | `VEILCORE_CONTRACT_ADDRESS` | The main contract for that network. |
 | `VEILCORE_CLAIMS_ADDRESS` | Optional: the claims contract, to pay for "prove a fact". |
 | `BLOCKFROST_PROJECT_ID` | Your Blockfrost Midnight project for this network. A secret. |
-| `PROOF_SERVER_URL` | The proof server's private address, e.g. `http://proof-server:6300`. |
+| `PROOF_SERVER_URL` | The proof server's private address, e.g. `http://proof-server:6300` on a test network. It sees the sponsor wallet's DUST secret key, so on mainnet the sponsor takes only a `*.railway.internal` address, `localhost` or https. |
 | `STATE_DIR` | A folder on a lasting disk: sync progress, the day's budget, the anchoring job's attempt. It needs no backup, but if it is lost the wallet syncs again from the start (an hour or more). |
 | `ALLOWED_ORIGINS` | **Your site's origin**, comma-separated (the default is veilcore.org's: always set it). |
 | `TRUST_PROXY_HOPS` | `0` if browsers connect straight to it; `1` behind one proxy (the default). Too high and it refuses every fee request ("did not come through the expected proxy"). |

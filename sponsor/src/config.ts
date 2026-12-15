@@ -594,6 +594,33 @@ const minTtl = (minutes: number, problems: string[]): number => {
   return minutes;
 };
 
+/**
+ * Why PROOF_SERVER_URL is refused, or undefined when it is accepted.
+ *
+ * The proof server receives each proof's inputs in the clear, and for the sponsor's own fee
+ * payments those include the wallet's DUST secret key (CertiK master class, 1 Dec 2026). So on
+ * mainnet it must not be reached over the open internet in plain http: only an https address,
+ * Railway's private network (`*.railway.internal`, how VeilCore runs it: docs/mainnet-sponsor.md)
+ * or this machine itself (localhost). Test networks take any http or https address, as before.
+ * The message never repeats the address.
+ */
+export const proofServerRefusal = (url: string, mainnet: boolean): string | undefined => {
+  let parsed: URL | undefined;
+  try {
+    parsed = /^https?:\/\//i.test(url) ? new URL(url) : undefined;
+  } catch {
+    parsed = undefined;
+  }
+  if (!parsed || !parsed.hostname)
+    return "PROOF_SERVER_URL must be the address of a Midnight proof server this service can reach (http://…).";
+  if (!mainnet || parsed.protocol === "https:") return undefined;
+  const host = parsed.hostname.toLowerCase();
+  const railwayPrivate = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.railway\.internal$/.test(host);
+  const loopback = host === "localhost" || host === "[::1]" || /^127(\.\d{1,3}){3}$/.test(host);
+  if (railwayPrivate || loopback) return undefined;
+  return "On mainnet PROOF_SERVER_URL must be a private *.railway.internal address (or https): the proof server sees the sponsor wallet's DUST secret key, so plain http over the open internet is refused.";
+};
+
 export const loadConfig = (env: Record<string, string | undefined>): Config => {
   const problems: string[] = [];
 
@@ -686,11 +713,8 @@ export const loadConfig = (env: Record<string, string | undefined>): Config => {
   }
 
   const proofServer = (env.PROOF_SERVER_URL ?? "").trim();
-  if (!/^https?:\/\//.test(proofServer)) {
-    problems.push(
-      "PROOF_SERVER_URL must be the address of a Midnight proof server this service can reach (http://…).",
-    );
-  }
+  const proofServerProblem = proofServerRefusal(proofServer, mainnet);
+  if (proofServerProblem) problems.push(proofServerProblem);
 
   let allowedCircuits: ReadonlySet<string> = new Set(defaultCircuits(mainnet));
   if (env.SPONSOR_CIRCUITS?.trim()) {

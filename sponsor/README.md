@@ -90,7 +90,7 @@ waiting.
 | Route | What |
 |---|---|
 | `GET /sponsor/status` | Synced or not, accepting or not, queue depth, the anchoring job's last outcome as a short code, and `agreements`: whether it pays for license and other agreement calls (`policy.ts`). No budget figures and no error text. With the header `x-operator-token: <SPONSOR_STATUS_TOKEN>`: also the exact budget, counters and the anchoring job's own messages |
-| `GET /sponsor/alerts` | For an outside monitor (`docs/mainnet-sponsor.md`, step 7): **200** `{ ok: true, problems: [] }` when nothing needs the operator, **503** with codes when something does: `fork-mismatch`, `anchoring-failing`, `sync-stalled`, `not-synced` (three hours after start), `fuel-low` (under `ALERT_DUST_LOW_DUST`, or under `ALERT_FUEL_RUNWAY_DAYS` days left at the rate DUST has been falling; then also `fuelRunwayDays`, whole days, when known). Codes only otherwise (`alerts.ts`, `fuel.ts`) |
+| `GET /sponsor/alerts` | For an outside monitor (`docs/mainnet-sponsor.md`, step 7): **200** `{ ok: true, problems: [] }` when nothing needs the operator, **503** with codes when something does: `authority-changed` (a maintenance key was used: a VeilCore contract's authority counter or a verifier key differs from `deployments/mainnet.json`; mainnet only; it stays until a build with the chain's values as its pins is deployed: `authority-watch.ts`), `fork-mismatch`, `anchoring-failing`, `sync-stalled`, `not-synced` (three hours after start), `fuel-low` (under `ALERT_DUST_LOW_DUST`, or under `ALERT_FUEL_RUNWAY_DAYS` days left at the rate DUST has been falling; then also `fuelRunwayDays`, whole days, when known). Codes only otherwise (`alerts.ts`, `fuel.ts`) |
 | `GET /sponsor/challenge` | A proof-of-work challenge |
 | `POST /sponsor` | `{ tx, ticket, challenge, nonce }` → `{ txId }` or a refusal with a plain reason |
 | `GET /health` | `{ ok: true }` |
@@ -127,7 +127,7 @@ Required:
 | `SPONSOR_FORBIDDEN_ADDRESSES` | The deployer wallet's addresses (`mn_addr_preprod1…` and `mn_dust_preprod1…`), comma-separated. The service refuses to start if its own wallet is one of them. |
 | `VEILCORE_CONTRACT_ADDRESS` | The demo contract's address on preprod (64 hex characters). |
 | `VEILCORE_CLAIMS_ADDRESS` | Optional. The claims contract's address (64 hex characters). When set, the sponsor also pays for `proveRange`, `proveValue`, `proveAttested`, `proveDistinct` and `proveUnchanged` on that contract, and nothing else there (`policy.ts` `CLAIMS_CIRCUITS`). On mainnet only VeilCore's pinned claims contract (`MAINNET_CLAIMS`, on since 2 Nov 2026; docs/claims-screen.md). `/sponsor/status` says `claims`, and lists the claims circuits it pays for in `claimsCircuits` (the site deploys refuse a build with the two-record claims switched on unless both are listed: `scripts/two-record-claims.mjs`). |
-| `PROOF_SERVER_URL` | The proof server this service uses for its own fee payments and for `anchorBatch` (see step 4 below). Nothing secret of a visitor's is ever sent to it. |
+| `PROOF_SERVER_URL` | The proof server this service uses for its own fee payments and for `anchorBatch` (see step 4 below). Nothing secret of a visitor's is ever sent to it, but it does see the sponsor wallet's DUST secret key: on mainnet only a `*.railway.internal` address, `localhost` or https is accepted (`config.ts` `proofServerRefusal`). |
 | `STATE_DIR` | Where the Railway volume is mounted, e.g. `/data`. Holds sync progress, the day's budget and the anchoring attempt. |
 | `ALLOWED_ORIGINS` | `https://veilcore.org,https://www.veilcore.org` (the default) |
 | `BLOCKFROST_PROJECT_ID` | On preprod: your Blockfrost **Midnight Preprod** project id (Midnight runs no public preprod indexer or node since 9 October 2026). Kept out of the service's logs. Not needed if you set all three of `INDEXER_URL`, `INDEXER_WS_URL`, `NODE_WS_URL`. |
@@ -242,6 +242,17 @@ that is not pinned now. A refused entry is never skipped quietly:
 An entry whose window is over is simply no longer accepted. If the key changed on chain and the
 pins were not updated by then, the sponsor on its own endpoints refuses to restart.
 
+Any maintenance update, planned or not, raises `authority-changed` on `/sponsor/alerts`
+(`src/authority-watch.ts`): every ten minutes, on Blockfrost too, the sponsor compares each
+contract in `MAINNET_AUTHORITY_WATCH` with its record, the authority counter
+(`maintenanceAuthority.counter` in `deployments/mainnet.json`) and every verifier key. A planned
+update therefore sets off the alarm between step 2 and step 3; that is expected. Step 3 is also
+how the alarm is cleared: the pull request puts the chain's new counter (and keys) in
+`deployments/mainnet.json` and `src/mainnet-pins.ts`, and the deploy of that build drops the
+alert. Nothing else clears it, not a restart and not a key put back: the counter never goes
+down, and the alert is kept in `STATE_DIR` (`authority-alert.json`). Contract version 2: add its
+entry to `MAINNET_AUTHORITY_WATCH`.
+
 On Blockfrost (none of the three addresses set) none of this applies: the check does not run.
 
 ## Setting it up on preprod (for the operator)
@@ -336,9 +347,13 @@ call, the fee, the DUST spends and the ledger's or node's reason (for error 138,
 shortfall).
 
 If the log says it cannot reach the proof server: Railway's private network may need the
-proof server to listen on IPv6. Give the proof server a public domain instead and set
-`PROOF_SERVER_URL` to it (the proof server then also takes requests from strangers; on a
-test network that only costs CPU).
+proof server to listen on IPv6. **On a test network only**, you can give the proof server a
+public domain instead and set `PROOF_SERVER_URL` to it (the proof server then also takes
+requests from strangers; on a test network that only costs CPU). **Never on mainnet**: the
+proof server sees the sponsor wallet's DUST secret key, so a mainnet sponsor refuses to start
+unless `PROOF_SERVER_URL` is a `*.railway.internal` address, `localhost`, or https. On mainnet,
+fix the private network instead: check the proof server is in the same Railway project and
+environment as the sponsor (docs/mainnet-sponsor.md, "What went wrong on 8 November").
 
 **7. First anchoring run.** Seal a record on the site (any record), then wait. Within an
 hour (or set `ANCHOR_EVERY_MINUTES=5` for the first test) the log shows

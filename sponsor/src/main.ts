@@ -41,7 +41,9 @@ import { protocolVersionToLedger } from "@midnight-ntwrk/midnight-js-protocol";
 import { log, scrubOutput, scrubber } from "./log.js";
 import { installWsDiagnostics, midnightJsWebSocket, setWsCompression } from "./ws-diagnostics.js";
 import { changeoverProblems, checkMainnetEndpoints, contractReader, endpointsStatus, startupEndpointCheck } from "./endpoint-check.js";
-import { MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
+import { MAINNET_AUTHORITY_WATCH, MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from "./mainnet-pins.js";
+import { AuthorityWatch, indexerAuthorityReader, isSavedAuthorityAlert, type SavedAuthorityAlert } from "./authority-watch.js";
+import { chainTick } from "./chain-tick.js";
 import { messageOf } from "./error-chain.js";
 import { buildInfo } from "./build-info.js";
 
@@ -124,7 +126,23 @@ const main = async (): Promise<void> => {
     }
     return { protocolVersion, stateEra, read };
   };
+  // Has a maintenance key been used (authority-watch.ts)? Checked on the same reads as the fork
+  // check, start-up's and every ten minutes after, on Blockfrost too. Mainnet only: the pins are
+  // mainnet's. Once raised, kept in STATE_DIR until a build with the chain's values as pins.
+  const authorityFile = new JsonFile<SavedAuthorityAlert>(join(cfg.stateDir, "authority-alert.json"), isSavedAuthorityAlert);
+  const authority = new AuthorityWatch(
+    cfg.network === "mainnet" ? MAINNET_AUTHORITY_WATCH : [],
+    { load: () => authorityFile.load(), save: (a) => authorityFile.save(a), clear: () => authorityFile.clear() },
+    log,
+    () => Date.now(),
+  );
+  const authorityReader = (mainRead: Awaited<ReturnType<typeof publicData.queryContractState>>) =>
+    indexerAuthorityReader(publicData, cfg.contractAddress, mainRead);
   const first = await readChain();
+  log("info", "authority check", { contracts: authority.size });
+  void authority.check(authorityReader(first.read)).catch((e: unknown) =>
+    log("warn", "authority check failed", { error: e instanceof Error ? e.message : String(e) }),
+  );
   let chainEra: Era | undefined = first.stateEra;
   if (chainEra === undefined) {
     try {
@@ -364,6 +382,7 @@ const main = async (): Promise<void> => {
       // the days left at the rate it has been going, fuel.ts).
       alerts: () =>
         alertReport({
+          authorityChanged: authority.raised(),
           forkMismatch: !fork.agree,
           anchoringFailing: anchorer
             ? anchorer.publicStatus().alert
@@ -407,11 +426,12 @@ const main = async (): Promise<void> => {
   };
   setInterval(noteFuel, 10 * MINUTE).unref();
   setTimeout(noteFuel, MINUTE).unref();
-  // The fork check again every ten minutes: a network can fork while this runs (preprod).
+  // The fork check again every ten minutes: a network can fork while this runs (preprod). Then
+  // the authority check on the same read (chain-tick.ts: it can't change the fork check).
   setInterval(
     () =>
-      void readChain()
-        .then((c) => {
+      void chainTick(readChain, {
+        fork: (c) => {
           const was = fork;
           fork = readFork(c.protocolVersion, wallet.forksV9, c.stateEra);
           if (!fork.agree || !was.agree) log(fork.agree ? "info" : "error", "fork check", forkLogFields(fork));
@@ -422,12 +442,15 @@ const main = async (): Promise<void> => {
             return;
           }
           wallet.setChainEra(fork.walletEra);
-        })
-        .catch((e: unknown) =>
+        },
+        authority: (c) => authority.check(authorityReader(c.read)),
+        onReadError: (e: unknown) =>
           log("warn", "fork check: could not read the chain", {
             error: e instanceof Error ? e.message : String(e),
           }),
-        ),
+        onAuthorityError: (e: unknown) =>
+          log("warn", "authority check failed", { error: e instanceof Error ? e.message : String(e) }),
+      }),
     10 * MINUTE,
   ).unref();
   setInterval(
