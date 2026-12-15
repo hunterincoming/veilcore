@@ -2960,6 +2960,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.role.v1': 'breeder or lab, asked again',
   'veilcore.lang': 'the language picked',
   'veilcore.units.v1': 'the units last picked for an area or a weight, a convenience',
+  'veilcore.fill-layouts.v1': 'which column fills which box, from a file: asked again on a new device',
   'veilcore.ask.seen.v1': 'a hint already shown',
   'veilcore.draft-notice-closed.v1': 'a notice already closed',
   'veilcore.homescreen.fresh': 'a Home Screen launch',

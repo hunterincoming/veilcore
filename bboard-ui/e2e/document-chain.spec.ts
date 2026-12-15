@@ -606,3 +606,320 @@ test('weights and area in the grower’s own units: each box its own unit, whole
   await expect(held.locator('[data-held-slot="2"]')).toHaveText('Dry weight, as packaged or stored: 2500 g');
   expectNoErrors(errors);
 });
+
+// "Fill from a file": a made-up export with Metrc's own column names (Plants > Harvested), read on
+// this device. Every value in it is invented test data.
+const METRC_HEADERS = [
+  'Harvest Batch',
+  'Strain',
+  'Location',
+  'Plants',
+  'Wet Wgt.',
+  'Waste',
+  "Total Pkg'd",
+  "Pkg's",
+  'Weight',
+  'Restored',
+  'Lab Testing',
+  'A.H.',
+  'Date',
+];
+const metrcCsv = () => {
+  const q = (v: string) => (/[",]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const rows = Array.from({ length: 10 }, (_, i) => {
+    const n = String(i + 1).padStart(3, '0');
+    const wet = i === 6 ? '27,951.7 g' : `${(1000 + i * 111).toLocaleString('en-US')}.5 g`;
+    return [
+      `TEST-HB-${n}`,
+      'Test Strain (test data)',
+      'Dry Room 1',
+      i === 6 ? '95' : String(10 + i),
+      wet,
+      '1,200 g',
+      '0 g',
+      '0',
+      '26,751.7 g',
+      '0 g',
+      'NotSubmitted',
+      '',
+      '11/14/2026',
+    ];
+  });
+  // A cell that would be a formula in a spreadsheet: shown as text, never run.
+  rows[2][1] = '=HYPERLINK("http://example.invalid","x")';
+  return Buffer.from([METRC_HEADERS, ...rows].map((r) => r.map(q).join(',')).join('\r\n') + '\r\n');
+};
+
+test('fill from a file: a Metrc-style export fills the lot’s boxes with their units, read on this device', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors = watch(page);
+  await page.addInitScript((holder) => {
+    localStorage.setItem('veilcore.holder.v1', holder);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, HOLDER);
+  await holdVaultKey(page, VAULT);
+  const reg = await standIn(page);
+  await page.goto('/documents/new');
+  await page.locator('[data-chain-start-kind="harvest-lot"]').click();
+  const lot = page.locator('[data-chain-numbers]');
+  // Every request any page in this browser makes while the file is open, to show nothing of it is sent.
+  const whileOpen: { url: string; method: string; body: string }[] = [];
+  let listening = false;
+  page.context().on('request', (r) => {
+    if (listening) whileOpen.push({ url: r.url(), method: r.method(), body: r.postData() ?? '' });
+  });
+  // One small link beside the numbers, not a primary button.
+  const link = lot.locator('[data-fill-link]');
+  await expect(link).toHaveText('Fill from a file');
+  await expect(link).not.toHaveClass(/MuiButton-contained/);
+  listening = true;
+  await lot
+    .locator('[data-fill-input]')
+    .setInputFiles({ name: 'harvested-test.csv', mimeType: 'text/csv', buffer: metrcCsv() });
+
+  // The columns: Metrc's names are recognised; the dry weight is asked, and "Weight" is said plainly.
+  const dialog = page.locator('[data-fill-dialog]');
+  await expect(dialog.locator('[data-fill-step="columns"]')).toBeVisible();
+  await expect(dialog).toContainText('read on this device only. Nothing is sent.');
+  await expect(dialog.locator('[data-fill-question="batch"] [role=combobox]')).toContainText('Harvest Batch');
+  await expect(dialog.locator('[data-fill-question="plantsHarvested"] [role=combobox]')).toContainText('Plants');
+  await expect(dialog.locator('[data-fill-question="wet"] [role=combobox]')).toContainText('Wet Wgt.');
+  await expect(dialog.locator('[data-fill-weight-left]')).toContainText('“Weight” is not always the dry weight.');
+  await expect(dialog.locator('[data-fill-next]')).toBeDisabled();
+  await dialog.locator('[data-fill-question="dry"] [role=combobox]').click();
+  await page.locator('[role=listbox] [data-fill-option="none"]').click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await dialog.locator('[data-fill-next]').click();
+
+  // The row: ten lots, so a search box.
+  await expect(dialog.locator('[data-fill-step="rows"]')).toBeVisible();
+  await expect(dialog.locator('[data-fill-entry]')).toHaveCount(10);
+  await dialog.locator('[data-fill-search]').fill('hb-007');
+  await expect(dialog.locator('[data-fill-entry]')).toHaveCount(1);
+  await dialog.locator('[data-fill-entry="TEST-HB-007"]').click();
+
+  // The check: what will be sealed, before anything is filled. Adding the file is off unless ticked.
+  await expect(dialog.locator('[data-fill-value="plantsHarvested"]')).toContainText('95');
+  await expect(dialog.locator('[data-fill-value="wet"]')).toContainText('27,952 g');
+  await expect(dialog.locator('[data-fill-value="wet"]')).toContainText('“27,951.7 g” in the file');
+  await expect(dialog.locator('[data-fill-value="dry"]')).toContainText('No column for it');
+  const addFile = dialog.locator('[data-fill-add-file] input[type=checkbox]');
+  await expect(addFile).not.toBeChecked();
+  await expect(dialog.locator('[data-fill-add-file]')).toContainText('sees every row in it');
+  await addFile.check();
+  await dialog.locator('[data-fill-go]').click();
+  await expect(dialog).toHaveCount(0);
+  listening = false;
+  // From picking the file to filling the boxes, nothing was sent: no request carries a body, and
+  // none names a lot, a strain or a weight from the file.
+  for (const q of whileOpen) {
+    expect(q.body, q.url).toBe('');
+    expect(q.method, q.url).toBe('GET');
+    for (const v of ['TEST-HB', 'Test Strain', 'Test%20Strain', '27,951', '27951', 'harvested-test'])
+      expect(q.url).not.toContain(v);
+  }
+
+  // The boxes: the plants, and the wet weight with its unit picker set to grams (this page starts in lb).
+  await expect(lot.locator('input[data-slot="0"]')).toHaveValue('95');
+  const wet = lot.locator('[data-quantity-slot="1"]');
+  await expect(wet).toHaveAttribute('data-sealed-value', '27952');
+  await expect(wet).toHaveAttribute('data-sealed-unit', 'g');
+  await expect(wet).toContainText('Sealed as 27,952 g');
+  await expect(lot.locator('[data-fill-filled]')).toHaveText(
+    'Filled from harvested-test.csv. Check each number before you seal.',
+  );
+  // The file was added because it was ticked.
+  await expect(page.locator('[data-picked-file]')).toContainText('harvested-test.csv');
+  // Everything stays editable: the dry weight typed by hand.
+  await lot.locator('input[data-slot="2"]').fill('6.2 kg');
+  await expect(lot.locator('[data-quantity-slot="2"]')).toHaveAttribute('data-sealed-value', '6200');
+  await page.getByLabel('Lot ID').fill('TEST-HB-007');
+  await page.getByLabel('Held by').fill(HELD_BY);
+  await page.getByLabel('Keep this record on this device and in my backup only').check();
+  const lotId = await sealOnDevice(page);
+
+  // Only the column names are remembered, nothing from the rows; nothing of the file was sent.
+  const kept = (await page.evaluate(() => localStorage.getItem('veilcore.fill-layouts.v1'))) ?? '';
+  expect(kept).toContain('harvest batch');
+  expect(kept).not.toContain('TEST-HB');
+  expect(kept).not.toContain('harvested-test');
+  for (const s of reg.seen) {
+    expect(s.text).not.toContain('Test Strain');
+    expect(s.text).not.toContain('27,951.7');
+  }
+
+  // The record holds whole grams.
+  await page.goto(`/record/${lotId}`);
+  const held = page.locator('[data-held-numbers]');
+  await expect(held.locator('[data-held-slot="0"]')).toContainText('95');
+  await expect(held.locator('[data-held-slot="1"]')).toHaveText('Wet weight at harvest: 27952 g');
+  await expect(held.locator('[data-held-slot="2"]')).toHaveText('Dry weight, as packaged or stored: 6200 g');
+  expectNoErrors(errors);
+});
+
+test('fill from a file: a spreadsheet with its own column names asks which column is which, once', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = watch(page);
+  await page.addInitScript((holder) => {
+    localStorage.setItem('veilcore.holder.v1', holder);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, HOLDER);
+  await holdVaultKey(page, VAULT);
+  await standIn(page);
+  // A grower's own sheet, written the European way: semicolons, decimal commas, no units in the cells.
+  const own = Buffer.from(
+    ['Grow room code;Heads cut;Fresh kilos;Cured kilos', 'GR-1;12;40,5;9,25', 'GR-2;30;101,75;22,4', 'GR-3;;20;'].join(
+      '\n',
+    ),
+  );
+  await page.goto('/documents/new');
+  await page.locator('[data-chain-start-kind="harvest-lot"]').click();
+  const lot = page.locator('[data-chain-numbers]');
+  await lot.locator('[data-fill-input]').setInputFiles({ name: 'my lots.csv', mimeType: 'text/csv', buffer: own });
+
+  const dialog = page.locator('[data-fill-dialog]');
+  const answer = async (question: string, option: string) => {
+    await dialog.locator(`[data-fill-question="${question}"] [role=combobox]`).click();
+    await page.locator(`[role=listbox] [data-fill-option="${option}"]`).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  };
+  await expect(dialog.locator('[data-fill-step="columns"]')).toBeVisible();
+  // Nothing recognised: one plain question per box, each with "None of these".
+  await expect(dialog.getByLabel('Which column names the lot?')).toBeVisible();
+  await expect(dialog.getByLabel('Which column is the number of plants harvested?')).toBeVisible();
+  await expect(dialog.getByLabel('Which column is the wet weight at harvest?')).toBeVisible();
+  await expect(dialog.getByLabel('Which column is the dry weight?')).toBeVisible();
+  await expect(dialog.locator('[data-fill-question="unit"]')).toHaveCount(0);
+  await answer('batch', 'Grow room code');
+  await answer('plantsHarvested', 'Heads cut');
+  await answer('wet', 'Fresh kilos');
+  await answer('dry', 'Cured kilos');
+  // The weights carry no unit: asked once for the file, never guessed.
+  await expect(dialog.locator('[data-fill-question="unit"]')).toBeVisible();
+  await expect(dialog.locator('[data-fill-next]')).toBeDisabled();
+  await answer('unit', 'kg');
+  await dialog.locator('[data-fill-next]').click();
+  await dialog.locator('[data-fill-entry="GR-2"]').click();
+  await expect(dialog.locator('[data-fill-value="wet"]')).toContainText('101,750 g');
+  await expect(dialog.locator('[data-fill-value="dry"]')).toContainText('22,400 g');
+  await dialog.locator('[data-fill-go]').click();
+
+  await expect(lot.locator('input[data-slot="0"]')).toHaveValue('30');
+  await expect(lot.locator('input[data-slot="1"]')).toHaveValue('101.75');
+  await expect(lot.locator('[data-unit-picker="1"] [role=combobox]')).toHaveText('kg');
+  await expect(lot.locator('[data-quantity-slot="1"]')).toHaveAttribute('data-sealed-value', '101750');
+  await expect(lot.locator('[data-quantity-slot="2"]')).toHaveAttribute('data-sealed-value', '22400');
+  // Not added to the record's files: that was not ticked.
+  await expect(page.locator('[data-picked-file]')).toHaveCount(0);
+
+  // The plants changed by hand after the fill.
+  await lot.locator('input[data-slot="0"]').fill('31');
+
+  // The same columns again: remembered on this device, straight to the rows. Cancel leaves the boxes.
+  await lot.locator('[data-fill-input]').setInputFiles({ name: 'my lots.csv', mimeType: 'text/csv', buffer: own });
+  await expect(dialog.locator('[data-fill-step="rows"]')).toBeVisible();
+  await expect(dialog.locator('[data-fill-remembered]')).toBeVisible();
+  await dialog.locator('[data-fill-cancel]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(lot.locator('[data-quantity-slot="2"]')).toHaveAttribute('data-sealed-value', '22400');
+
+  // A second fill, from a lot with no plants or dry weight in the file: GR-2's dry weight, left as
+  // the first fill set it, is cleared, never left behind; the plants typed by hand stay.
+  await lot.locator('[data-fill-input]').setInputFiles({ name: 'my lots.csv', mimeType: 'text/csv', buffer: own });
+  await dialog.locator('[data-fill-entry="GR-3"]').click();
+  await expect(dialog.locator('[data-fill-value="dry"]')).toContainText('Empty in the file');
+  await dialog.locator('[data-fill-go]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(lot.locator('input[data-slot="0"]')).toHaveValue('31');
+  await expect(lot.locator('input[data-slot="1"]')).toHaveValue('20');
+  await expect(lot.locator('[data-quantity-slot="1"]')).toHaveAttribute('data-sealed-value', '20000');
+  await expect(lot.locator('input[data-slot="2"]')).toHaveValue('');
+
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'lot sheet.txt', mimeType: 'text/plain', buffer: Buffer.from(`own sheet ${Date.now()}\n`) });
+  await page.getByLabel('Lot ID').fill('GR-3');
+  await page.getByLabel('Held by').fill(HELD_BY);
+  await page.getByLabel('Keep this record on this device and in my backup only').check();
+  const lotId = await sealOnDevice(page);
+  await page.goto(`/record/${lotId}`);
+  const held = page.locator('[data-held-numbers]');
+  await expect(held.locator('[data-held-slot="0"]')).toContainText('31');
+  await expect(held.locator('[data-held-slot="1"]')).toHaveText('Wet weight at harvest: 20000 g');
+  await expect(held.locator('[data-held-slot="2"]')).toHaveCount(0);
+  expectNoErrors(errors);
+});
+
+test('fill from a file: whole-gram weights that read two ways ask how the file writes numbers', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = watch(page);
+  await page.addInitScript((holder) => {
+    localStorage.setItem('veilcore.holder.v1', holder);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, HOLDER);
+  await holdVaultKey(page, VAULT);
+  await standIn(page);
+  // Whole grams, as a Metrc export writes them: no cell shows which mark is the decimal. Made-up data.
+  const whole = Buffer.from(
+    ['Harvest Batch,Plants,Wet Wgt.', 'TEST-HB-101,95,"27,952 g"', 'TEST-HB-102,40,"1,200 g"'].join('\n'),
+  );
+  const dialog = page.locator('[data-fill-dialog]');
+  const answer = async (question: string, option: string) => {
+    await dialog.locator(`[data-fill-question="${question}"] [role=combobox]`).click();
+    await page.locator(`[role=listbox] [data-fill-option="${option}"]`).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  };
+  await page.goto('/documents/new');
+  await page.locator('[data-chain-start-kind="harvest-lot"]').click();
+  const lot = page.locator('[data-chain-numbers]');
+  await lot
+    .locator('[data-fill-input]')
+    .setInputFiles({ name: 'whole-grams.csv', mimeType: 'text/csv', buffer: whole });
+  await expect(dialog.locator('[data-fill-question="style"]')).toBeVisible();
+  await expect(dialog.locator('[data-fill-style-why]')).toContainText('“27,952 g” in this file can be read two ways');
+  await answer('dry', 'none');
+  // Not answered yet: nothing can be filled.
+  await expect(dialog.locator('[data-fill-next]')).toBeDisabled();
+  await answer('style', 'en');
+  await dialog.locator('[data-fill-next]').click();
+  await dialog.locator('[data-fill-entry="TEST-HB-101"]').click();
+  await expect(dialog.locator('[data-fill-style-used="en"]')).toContainText('Numbers read as 1,234.5');
+  await expect(dialog.locator('[data-fill-value="wet"]')).toContainText('27,952 g');
+  await dialog.locator('[data-fill-go]').click();
+  await expect(lot.locator('[data-quantity-slot="1"]')).toHaveAttribute('data-sealed-value', '27952');
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'lot 101.txt', mimeType: 'text/plain', buffer: Buffer.from(`lot 101 ${Date.now()}\n`) });
+  await page.getByLabel('Lot ID').fill('TEST-HB-101');
+  await page.getByLabel('Held by').fill(HELD_BY);
+  await page.getByLabel('Keep this record on this device and in my backup only').check();
+  const lotId = await sealOnDevice(page);
+  expect(await page.evaluate(() => localStorage.getItem('veilcore.fill-layouts.v1'))).toContain('"style":"en"');
+  await page.goto(`/record/${lotId}`);
+  await expect(page.locator('[data-held-numbers] [data-held-slot="1"]')).toHaveText('Wet weight at harvest: 27952 g');
+
+  // The same columns again: the remembered answer is said on the check screen and can be changed.
+  // Read the other way, 27,952 g is 27.952 g: 28 g.
+  await page.goto('/documents/new');
+  await page.locator('[data-chain-start-kind="harvest-lot"]').click();
+  await lot
+    .locator('[data-fill-input]')
+    .setInputFiles({ name: 'whole-grams.csv', mimeType: 'text/csv', buffer: whole });
+  await expect(dialog.locator('[data-fill-step="rows"]')).toBeVisible();
+  await dialog.locator('[data-fill-entry="TEST-HB-101"]').click();
+  await expect(dialog.locator('[data-fill-style-used="en"]')).toBeVisible();
+  await dialog.locator('[data-fill-style-change]').click();
+  await expect(dialog.locator('[data-fill-step="columns"]')).toBeVisible();
+  await answer('style', 'de');
+  await dialog.locator('[data-fill-next]').click();
+  await dialog.locator('[data-fill-entry="TEST-HB-101"]').click();
+  await expect(dialog.locator('[data-fill-style-used="de"]')).toContainText('Numbers read as 1.234,5');
+  await expect(dialog.locator('[data-fill-value="wet"]')).toContainText('28 g');
+  await dialog.locator('[data-fill-go]').click();
+  await expect(lot.locator('[data-quantity-slot="1"]')).toHaveAttribute('data-sealed-value', '28');
+  expectNoErrors(errors);
+});

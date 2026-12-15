@@ -570,9 +570,10 @@ export type XlsxRead = {
 
 /**
  * The first sheet of an .xlsx, as rows of text: the filled rows only, at most
- * MAX_XLSX_ROWS of them and MAX_COLUMNS columns.
+ * MAX_XLSX_ROWS of them (or `maxRows`, for a reader that seals nothing: fill-from-file.ts) and
+ * MAX_COLUMNS columns. The caps on file size, unpacked size, tags and shared strings hold either way.
  */
-export const readXlsx = (bytes: Uint8Array): XlsxRead => {
+export const readXlsx = (bytes: Uint8Array, maxRows: number = MAX_XLSX_ROWS): XlsxRead => {
   const wanted = (name: string) =>
     name === 'xl/workbook.xml' ||
     name === 'xl/_rels/workbook.xml.rels' ||
@@ -678,7 +679,7 @@ export const readXlsx = (bytes: Uint8Array): XlsxRead => {
       cells[col] = value;
     }
     if (!isFilled(cells)) continue;
-    if (rows.length >= MAX_XLSX_ROWS) return { rows, warnings, moreRows: true };
+    if (rows.length >= maxRows) return { rows, warnings, moreRows: true };
     rows.push({ line, cells });
   }
   return { rows, warnings, moreRows: false };
@@ -691,7 +692,10 @@ const isXlsx = (name: string, bytes: Uint8Array) =>
   /\.xlsx$/i.test(name) || (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04);
 
 /** Read a picked file into a sheet, in the browser. Throws with a plain sentence when it can't. */
-export const readSheet = async (file: Pick<File, 'name' | 'size' | 'arrayBuffer'>): Promise<Sheet> => {
+export const readSheet = async (
+  file: Pick<File, 'name' | 'size' | 'arrayBuffer'>,
+  opts: { readonly xlsxRows?: number } = {},
+): Promise<Sheet> => {
   if (file.size > MAX_FILE_BYTES) {
     throw new Error(
       `That file is larger than ${MAX_FILE_BYTES / (1024 * 1024)} MB. Import up to ${MAX_ROWS} rows at a time.`,
@@ -702,7 +706,7 @@ export const readSheet = async (file: Pick<File, 'name' | 'size' | 'arrayBuffer'
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (isXlsx(file.name, bytes)) {
-    const x = readXlsx(bytes);
+    const x = readXlsx(bytes, opts.xlsxRows);
     return toSheet(x.rows, 'xlsx', ',', x.warnings, { moreRows: x.moreRows });
   }
   const { rows, delimiter, warnings, moreRows } = parseCsv(decodeText(bytes));
