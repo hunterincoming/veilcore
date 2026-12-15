@@ -3,12 +3,16 @@
 // go through" on the test site until 17 Oct 2026.
 // SPDX-License-Identifier: Apache-2.0
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BACKGROUND_RETRY_MS,
   QUICK_RETRY_MS,
   clearStampRetry,
+  LEAVE_GIVE_UP_MS,
+  PAGE_LEAVING_TEXT,
+  PageLeavingError,
   noteStampFailure,
+  onLeavingChange,
   pageLeaving,
   reloadToRetryStamp,
   retryStampNow,
@@ -143,10 +147,17 @@ describe('the proving worker under the site’s Trusted Types rule', () => {
 
 describe('“Reload and try again” after a stamp stopped on a contract or proving files that don’t match', () => {
   const MISMATCH = 'This site’s proving files are not the ones the contract on the network uses. Nothing was sent.';
+  const keys = () => 'waiting' as const;
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    // Whatever a test left, this page is no longer being left once the wait is over.
+    vi.advanceTimersByTime(LEAVE_GIVE_UP_MS);
+    vi.useRealTimers();
+  });
+
   it('lifts the stop, makes it due now, and loads the record’s page afresh, where it is tried again', () => {
     const t0 = 1_800_000_000_000;
     expect(noteStampFailure('VEIL-R', MISMATCH, { now: t0 })).toMatchObject({ stopped: 'cannot', tries: 1 });
-    const keys = () => 'waiting' as const;
     // Stopped: nothing would ever try it again, after a plain reload or not (review of #390).
     expect(dueStamps(stampRetries(), t0 + 3_600_000, keys)).toEqual([]);
     const loaded: string[] = [];
@@ -162,16 +173,54 @@ describe('“Reload and try again” after a stamp stopped on a contract or prov
   it('the page being left tries nothing more and stops nothing again (review of #390: a race)', async () => {
     const t0 = 1_800_000_000_000;
     noteStampFailure('VEIL-L', MISMATCH, { now: t0 });
-    expect(pageLeaving()).toBe(true); // set by the press above, for the rest of this page
+    expect(pageLeaving()).toBe(false);
     reloadToRetryStamp('VEIL-L', () => undefined, t0 + 1);
+    expect(pageLeaving()).toBe(true);
     const due = { tries: 1, nextAt: t0 + 1, lastError: MISMATCH, lastAt: t0 };
     expect(stampRetries()['VEIL-L']).toEqual(due);
     // This page's screen or background, told it's due, would try once more with the old files and
     // record the same mismatch: that write is refused, so the record's page still finds it due.
-    expect(noteStampFailure('VEIL-L', MISMATCH, { now: t0 + 2 })).toEqual(due);
+    noteStampFailure('VEIL-L', MISMATCH, { now: t0 + 2 });
     expect(stampRetries()['VEIL-L']).toEqual(due);
-    // And no stamp starts here at all: stampKey returns before reading keys or the prover.
-    await expect(stampKey('VEIL-L')).resolves.toBeUndefined();
+    // Nor is anything written for a record with no entry yet.
+    noteStampFailure('VEIL-NONE', MISMATCH, { now: t0 + 2 });
+    expect(stampRetries()['VEIL-NONE']).toBeUndefined();
+    // And no stamp starts here: stampKey refuses, with its own error, never as if it worked.
+    await expect(stampKey('VEIL-L')).rejects.toBeInstanceOf(PageLeavingError);
     expect(stampRetries()['VEIL-L']).toEqual(due);
+    // That refusal is no failure even after the page stops being left.
+    vi.advanceTimersByTime(LEAVE_GIVE_UP_MS);
+    noteStampFailure('VEIL-NONE', PAGE_LEAVING_TEXT, { now: t0 + 3 });
+    expect(stampRetries()['VEIL-NONE']).toBeUndefined();
+  });
+
+  it('a page still here 10 s later (Stay on a “Leave this page?” prompt) stamps again, and is told so', () => {
+    const told: boolean[] = [];
+    const off = onLeavingChange(() => told.push(pageLeaving()));
+    reloadToRetryStamp('VEIL-S', () => undefined);
+    expect(pageLeaving()).toBe(true);
+    vi.advanceTimersByTime(LEAVE_GIVE_UP_MS - 1);
+    expect(pageLeaving()).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(pageLeaving()).toBe(false);
+    // Told both ways: the screen's stamp and the background run what is due once it clears.
+    expect(told).toEqual([true, false]);
+    off();
+  });
+
+  it('a page brought back from the browser’s cache (Back) stamps again at once', () => {
+    const win = new EventTarget();
+    vi.stubGlobal('window', win);
+    reloadToRetryStamp('VEIL-B', () => undefined);
+    expect(pageLeaving()).toBe(true);
+    const back = new Event('pageshow') as Event & { persisted: boolean };
+    Object.defineProperty(back, 'persisted', { value: false });
+    win.dispatchEvent(back);
+    expect(pageLeaving()).toBe(true); // a fresh show is not a return from the cache
+    const cached = new Event('pageshow');
+    Object.defineProperty(cached, 'persisted', { value: true });
+    win.dispatchEvent(cached);
+    expect(pageLeaving()).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

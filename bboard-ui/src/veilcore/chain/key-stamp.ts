@@ -144,10 +144,10 @@ export const noteStampFailure = (
 ): StampRetryEntry => {
   const now = opts.now ?? Date.now();
   const all = readAll();
-  // This page is being left for the record's page, which tries the stamp itself (reloadToRetryStamp):
-  // nothing from here may stop it again.
+  // This page is being left for the record's page, which tries the stamp itself (reloadToRetryStamp),
+  // or a try refused for that reason: nothing from here is recorded, so nothing stops it again.
   const kept = all[recordId];
-  if (leaving && kept) return kept;
+  if (leaving || error === PAGE_LEAVING_TEXT) return kept ?? { tries: 0, lastError: error, lastAt: now };
   // A refusal that sent nothing because an earlier one may still land, or because dating on
   // Midnight is paused (midnight-reach.ts: it turned paused between the screen's check and the
   // call), uses up no try.
@@ -201,11 +201,54 @@ export const retryStampNow = (recordId: string, now = Date.now()): void => {
   });
 };
 
-/** Set once "Reload and try again" is pressed: this page tries no stamp, and records no failure. */
+/**
+ * Set once "Reload and try again" is pressed: this page tries no stamp, and records no failure.
+ * Cleared if the page is still here LEAVE_GIVE_UP_MS later (a "Leave this page?" prompt answered
+ * Stay, or a load that never came), or when the browser brings this page back from its cache
+ * (Back): otherwise this page would never stamp again. Anything due then runs (onLeavingChange).
+ */
 let leaving = false;
+let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+const leavingListeners = new Set<() => void>();
+
+/** How long a page that was asked to leave waits before it takes it as not having left. */
+export const LEAVE_GIVE_UP_MS = 10_000;
+
+/** What a stamp refused because this page is being left says (stampKey throws it). */
+export const PAGE_LEAVING_TEXT = 'This page is being left for a fresh load; the key date stamp is tried there.';
+
+/** A stamp not started because this page is being left: nothing was sent, and it is no failure. */
+export class PageLeavingError extends Error {
+  constructor() {
+    super(PAGE_LEAVING_TEXT);
+    this.name = 'PageLeavingError';
+  }
+}
 
 /** Whether this page is being left for a fresh load (reloadToRetryStamp): no stamp starts here. */
 export const pageLeaving = (): boolean => leaving;
+
+/** Told when this page starts or stops being left. */
+export const onLeavingChange = (l: () => void): (() => void) => {
+  leavingListeners.add(l);
+  return () => leavingListeners.delete(l);
+};
+
+let hooked = false;
+const setLeaving = (on: boolean): void => {
+  // Back to this page from the browser's cache: it is here after all, so it stamps again.
+  if (on && !hooked && typeof window !== 'undefined') {
+    hooked = true;
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) setLeaving(false);
+    });
+  }
+  if (leaveTimer !== undefined) clearTimeout(leaveTimer);
+  leaveTimer = on ? setTimeout(() => setLeaving(false), LEAVE_GIVE_UP_MS) : undefined;
+  if (leaving === on) return;
+  leaving = on;
+  leavingListeners.forEach((l) => l());
+};
 
 /**
  * "Reload and try again" (LogFlow.tsx), for a stamp stopped because this page's contract or
@@ -222,7 +265,7 @@ export const reloadToRetryStamp = (
   // Set first (review of #390): lifting the stop tells this page's own screen and background that
   // the stamp is due now, and until the browser swaps pages they would try it once more with this
   // page's old files, hit the same mismatch and stop it again, so the record's page never would.
-  leaving = true;
+  setLeaving(true);
   retryStampNow(recordId, now);
   load(`/record/${encodeURIComponent(recordId)}`);
 };
@@ -266,12 +309,13 @@ export const stampInProgress = (): string | undefined => busyWith;
 export const stampKey = (recordId: string, progress: (msg: string) => void = () => undefined): Promise<void> => {
   const job = running.then(async () => {
     // Leaving for a fresh load (reloadToRetryStamp): the new page tries it, with its own files.
-    if (leaving) return;
+    // Thrown, never a quiet return: a caller must not take it as done (ask-job senders.ts).
+    if (leaving) throw new PageLeavingError();
     busyWith = recordId;
     try {
       const k = ensureKeysFor(getRecord(recordId) ?? { id: recordId });
       const { anchorOnChain, identityOf } = await import('./actions');
-      if (leaving) return;
+      if (leaving) throw new PageLeavingError();
       const secret = hexBytes(k.recordSecret);
       const identity = identityOf(secret);
       const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), {

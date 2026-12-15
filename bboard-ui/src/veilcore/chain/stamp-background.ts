@@ -15,6 +15,8 @@ import { SponsorRefusal } from './sponsor-client';
 import {
   clearStampRetry,
   noteStampFailure,
+  onLeavingChange,
+  PageLeavingError,
   pageLeaving,
   stampErrorText,
   stampInProgress,
@@ -76,6 +78,8 @@ export const stampRetryTick = async (): Promise<void> => {
     if ((await checkMidnightReach()) === 'unreachable') return;
     await stampKey(next);
   } catch (e) {
+    // Not started because this page is being left: no failure (key-stamp.ts).
+    if (e instanceof PageLeavingError) return;
     noteStampFailure(next, stampErrorText(e), {
       background: true,
       ...(e instanceof SponsorRefusal && e.retryAfterSeconds ? { retryAfterSeconds: e.retryAfterSeconds } : {}),
@@ -92,4 +96,8 @@ export const startStampRetries = (): void => {
   window.setTimeout(() => void stampRetryTick(), 5_000);
   // Signal back: the most overdue stamp is tried now, not at the next tick.
   window.addEventListener('online', () => window.setTimeout(() => void stampRetryTick(), 2_000));
+  // No longer being left (the page stayed, or came back from the cache): the most overdue goes now.
+  onLeavingChange(() => {
+    if (!pageLeaving()) window.setTimeout(() => void stampRetryTick(), 500);
+  });
 };

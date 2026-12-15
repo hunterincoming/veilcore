@@ -28,7 +28,14 @@ import { SponsorRefusal } from '../veilcore/chain/sponsor-client';
 import { DATING_PAUSED } from '../veilcore/chain/paused';
 import { chainNotReady } from '../veilcore/chain/config';
 import { holderRequestsPaused } from '../veilcore/holder-guard';
-import { noteStampFailure, stampErrorText, stampKey, stampRetries } from '../veilcore/chain/key-stamp';
+import {
+  LEAVE_GIVE_UP_MS,
+  PageLeavingError,
+  noteStampFailure,
+  stampErrorText,
+  stampKey,
+  stampRetries,
+} from '../veilcore/chain/key-stamp';
 import { holdStamp } from '../veilcore/chain/stamp-background';
 import { stampsLookUsed, tomorrowAt } from './capacity';
 import type { Senders, StepOutcome } from './run';
@@ -172,6 +179,9 @@ export const sendStamp: Senders['stamp'] = async (job, recordId, resumed) => {
     await stampKey(recordId);
     return { kind: 'done' };
   } catch (e) {
+    // Not started because this page is being left for a fresh load (key-stamp.ts): nothing was
+    // sent, so not done and no failure; tried again soon, here or on the next page.
+    if (e instanceof PageLeavingError) return { kind: 'waiting', at: Date.now() + LEAVE_GIVE_UP_MS + 5_000 };
     noteStampFailure(recordId, stampErrorText(e), {
       background: true,
       byJob: job.id,

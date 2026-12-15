@@ -42,7 +42,7 @@ type Entry = { tries: number; stopped?: string; nextAt?: number; lastError: stri
 const entries = (page: Page) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}') as Record<string, Entry>, STAMPS);
 
-const scenario = async (page: Page, lang: string, words: Record<string, string>, delayRecordMs = 0) => {
+const scenario = async (page: Page, lang: string, words: Record<string, string>, delayRecordMs = 0, stay = false) => {
   const errors = watch(page);
   await isolate(page, {
     'GET /api/records': (route) => json(route, 200, []),
@@ -85,6 +85,38 @@ const scenario = async (page: Page, lang: string, words: Record<string, string>,
   if (process.env.E2E_SHOTS)
     await page.screenshot({ path: `${process.env.E2E_SHOTS}/stamp-reload-button-${lang}.png`, fullPage: true });
 
+  if (stay) {
+    // A "Leave this page?" prompt is up (as mark-files.ts asks while a file isn't downloaded), and
+    // the person picks Stay: the page isn't left, so after the wait it stamps again by itself.
+    await page.evaluate(() =>
+      window.addEventListener('beforeunload', (e) => {
+        e.preventDefault();
+        e.returnValue = '';
+      }),
+    );
+    const asked: string[] = [];
+    page.on('dialog', (d) => {
+      asked.push(d.type());
+      void d.dismiss();
+    });
+    const pressedAt = Date.now();
+    await button.click();
+    await expect.poll(() => asked, { timeout: 10_000 }).toEqual(['beforeunload']);
+    await expect(page).toHaveURL(/\/new$/);
+    // Meanwhile nothing is tried here (it would stop it again before the record page could try).
+    await page.waitForTimeout(5_000);
+    expect(calls.filter((c) => c === '/new')).toHaveLength(1);
+    // About 10 s on, still here: no longer leaving, and the due stamp runs again on this page.
+    await expect.poll(() => calls.filter((c) => c === '/new').length, { timeout: 30_000 }).toBe(2);
+    expect(Date.now() - pressedAt).toBeGreaterThanOrEqual(9_000);
+    await expect.poll(async () => (await entries(page))[id]?.tries, { timeout: 30_000 }).toBe(2);
+    // This page's files still don't match, so it stops again and the button is offered again.
+    expect((await entries(page))[id]).toMatchObject({ stopped: 'cannot', lastError: MISMATCH });
+    await expect(button).toBeVisible();
+    expectNoErrors(errors);
+    return;
+  }
+
   // Pressed: a full page load of the record's page (a new document), the stop lifted.
   reloaded = true;
   await page.evaluate(() => ((window as unknown as { __before: boolean }).__before = true));
@@ -119,3 +151,7 @@ for (const { lang, words } of [
 test('the same with a slow record page: the old page tries nothing meanwhile, and the record page’s try isn’t stopped', ({
   page,
 }) => scenario(page, 'en', logEn, 1500));
+
+test('Stay on a “Leave this page?” prompt: this page isn’t left, and stamps again by itself about 10 s on', ({
+  page,
+}) => scenario(page, 'en', logEn, 0, true));
