@@ -80,9 +80,10 @@ export const plant = {
   'app.plant.delete.datedUnknown':
     'VeilCore konnte nicht prüfen, ob er schon datiert ist. Ist sein Prüfcode schon in einem Stapel, wird er trotzdem auf Midnight datiert; sonst nicht.',
   'app.plant.delete.deleting': 'Wird gelöscht …',
+  'app.plant.delete.checkingButton': 'Wird geprüft…',
   'app.plant.delete.failed': 'Er wurde nicht gelöscht. {reason}',
   'app.plant.delete.unanswered':
-    'VeilCore hat nicht rechtzeitig geantwortet, daher ist nicht bekannt, ob er gelöscht wurde. Tippen Sie online erneut auf „Diesen Datensatz löschen“, um es zu prüfen: Wurde er schon gelöscht, verschwindet er einfach aus Ihrer Liste.',
+    'VeilCore hat nicht rechtzeitig geantwortet, daher ist nicht bekannt, ob er gelöscht wurde. Sobald Sie online sind, tippen Sie erneut auf „Diesen Datensatz löschen“, um es zu prüfen: Wurde er schon gelöscht, verschwindet er einfach aus Ihrer Liste.',
   'app.plant.delete.why.busy': 'Eine Speicherung ist noch unterwegs. Versuchen Sie es gleich noch einmal.',
   'app.plant.delete.why.offline':
     'VeilCore war nicht erreichbar. Nichts wurde geändert; versuchen Sie es wieder, wenn Sie online sind.',

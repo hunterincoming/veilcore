@@ -32,7 +32,7 @@ const LockedRowLine: React.FC<{
   row: LockedRow;
   name: string;
   confirm: string;
-  remove: (id: string) => Promise<{ ok: true } | { error: string }>;
+  remove: (id: string) => Promise<{ ok: true } | { error: string; unanswered?: true }>;
   kind: 'record' | 'agreement';
   note?: string;
   /** For an older copy (L2): take it as the record. */
@@ -47,7 +47,13 @@ const LockedRowLine: React.FC<{
     setProblem(undefined);
     const out = await removeRow(row.id);
     setBusy(false);
-    if ('error' in out) setProblem(t('app.sealed.locked.deleteFailed', { error: out.error }));
+    // No answer in time: it may have been deleted, so it is never said as "It wasn't deleted".
+    if ('error' in out)
+      setProblem(
+        out.unanswered
+          ? t('app.sealed.locked.deleteUnknown')
+          : t('app.sealed.locked.deleteFailed', { error: out.error }),
+      );
   };
   return (
     <Box {...(kind === 'record' ? { 'data-locked-record': row.id } : { 'data-locked-agreement': row.id })}>
@@ -163,7 +169,14 @@ const LostKeyButton: React.FC = () => {
     setSaid(undefined);
     const out = await abandonLostKey();
     setBusy(false);
-    setSaid('error' in out ? t('app.sealed.lost.failed', { error: out.error }) : t('app.sealed.lost.done'));
+    // No answer in time: some may have gone, so never "Nothing was deleted".
+    setSaid(
+      !('error' in out)
+        ? t('app.sealed.lost.done')
+        : out.unanswered
+          ? t('app.sealed.lost.unknown')
+          : t('app.sealed.lost.failed', { error: out.error }),
+    );
   };
   return (
     <Box>

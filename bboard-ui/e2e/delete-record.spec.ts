@@ -281,6 +281,22 @@ test('the Delete button stays where it is while “Checking…” turns into the
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if (process.env.E2E_SHOTS)
       await fold.screenshot({ path: path.join(process.env.E2E_SHOTS, `delete-answered-${lang}-390.png`) });
+
+    // Pressed: its date is read again before the confirm, and the button says so meanwhile, so a
+    // second tap isn't met with nothing. Turned down, nothing is deleted.
+    let asked = '';
+    page.once('dialog', (d) => {
+      asked = d.message();
+      void d.dismiss();
+    });
+    await button.click();
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText(lang === 'en' ? 'Checking…' : '確認中…');
+    expect(await onPage()).toMatchObject({ x: before.x, y: before.y });
+    answer();
+    await expect.poll(() => asked).not.toBe('');
+    await expect(button).toBeEnabled();
+    expect(held.records.length).toBe(1);
   }
   expectNoErrors(errors);
 });

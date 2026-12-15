@@ -1588,9 +1588,12 @@ export const TOO_LARGE_REASON = 'it’s too large to save. Shorten its notes and
  */
 export const DELETE_WAIT = { ms: 30_000 };
 
-/** Said when a delete got no answer in time: it may have landed, so nobody can say it didn't. */
-export const UNANSWERED_REASON =
-  'the registry didn’t answer in time, so whether it was deleted isn’t known. Check again in a moment';
+/**
+ * A delete with no answer in time, for logs and tests only. It is never shown: every caller
+ * checks `unanswered` and says it in the page's language (records.ts deleteRecord,
+ * deleteLockedRecord, abandonLostKey; licenses.ts deleteLockedLicense).
+ */
+export const UNANSWERED_REASON = 'no answer in time; it may or may not have been deleted';
 
 /**
  * Remove records (DELETE /api/records) or licences (DELETE /api/licenses) from the registry.
@@ -1644,6 +1647,11 @@ const deleteRows = async (
 export const deleteStateOnRegistry = async (
   id: string,
   fingerprint?: string,
+  /**
+   * A locked row this browser can't open may not know its proof code: any tombstone for its id
+   * is then its own (the id came from this holder's own rows, and only its holder deletes one).
+   */
+  opts: { anyProofCode?: boolean } = {},
 ): Promise<'deleted' | 'not-deleted' | 'unknown'> => {
   try {
     const answer = await inTime(DELETE_WAIT.ms, async (signal) => {
@@ -1655,7 +1663,12 @@ export const deleteStateOnRegistry = async (
     if (!isObject(body)) return 'unknown';
     if (body.deleted !== true) return status === 200 || status === 404 ? 'not-deleted' : 'unknown';
     // A tombstone with a proof code must be this record's; one without says nothing either way.
-    const mine = isString(body.recordFingerprint) ? body.recordFingerprint === fingerprint : fingerprint === undefined;
+    const mine =
+      opts.anyProofCode && fingerprint === undefined
+        ? true
+        : isString(body.recordFingerprint)
+          ? body.recordFingerprint === fingerprint
+          : fingerprint === undefined;
     return mine ? 'deleted' : 'not-deleted';
   } catch {
     return 'unknown';
@@ -1667,5 +1680,19 @@ export const deleteRecords = (
 ): Promise<
   { removed: string[]; refused?: { id: string; code: string }[] } | { error: string; offline?: true; unanswered?: true }
 > => deleteRows('records', ids);
-export const deleteLicenses = (ids: readonly string[]): Promise<{ removed: string[] } | { error: string }> =>
-  deleteRows('licenses', ids);
+export const deleteLicenses = (
+  ids: readonly string[],
+): Promise<{ removed: string[] } | { error: string; unanswered?: true }> => deleteRows('licenses', ids);
+
+/**
+ * Whether this holder's own set on the registry still has this licence, read afresh: 'gone' once
+ * it has been deleted (an earlier delete whose answer was lost). Licences have no public look-up
+ * like /verify, so the holder's own list is asked. 'unknown' when it can't be read in time.
+ */
+export const licenseStateOnRegistry = async (id: string): Promise<'there' | 'gone' | 'unknown'> => {
+  const k = holderKeyIfAny();
+  if (!k) return 'unknown';
+  const rows = await inTime(DELETE_WAIT.ms, () => readWholeSet('licenses', k));
+  if (rows === 'late' || rows === null) return 'unknown';
+  return rows.some((r) => isObject(r) && r.id === id) ? 'there' : 'gone';
+};

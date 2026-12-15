@@ -35,6 +35,9 @@ export const DeleteRecord: React.FC<{
   const { t } = useT();
   const [dateNow, setDateNow] = useState<DateForDelete | 'checking'>('checking');
   const [busy, setBusy] = useState(false);
+  // Reading its date again before the confirm (up to proofs.ts DATE_FOR_DELETE_WAIT): said on
+  // the button, so a second tap meanwhile isn't met with nothing.
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inCorrection = !!record.supersedes?.recordId || !!record.supersededBy;
   const blocked = licensed ? 'app.plant.delete.blocked' : inCorrection ? 'app.plant.delete.blockedCorrection' : null;
@@ -68,7 +71,8 @@ export const DeleteRecord: React.FC<{
       ? t('app.plant.delete.named', { list: namedBy.map((x) => x.strainName || x.id).join(', ') })
       : '';
     // Its date read again now, past any cache: a batch may have been sealed since the page opened.
-    const now = await dateForDelete(record.recordFingerprint);
+    setReading(true);
+    const now = await dateForDelete(record.recordFingerprint).finally(() => setReading(false));
     setDateNow(now);
     const dated = t(deleteDateKey(now, copy));
     const name = record.strainName || record.id;
@@ -128,12 +132,16 @@ export const DeleteRecord: React.FC<{
           <Button
             color="error"
             variant="outlined"
-            disabled={busy}
+            disabled={busy || reading}
             onClick={() => void go()}
             sx={{ minHeight: 44 }}
             data-delete-record-button=""
           >
-            {busy ? t('app.plant.delete.deleting') : t('app.plant.delete.button')}
+            {busy
+              ? t('app.plant.delete.deleting')
+              : reading
+                ? t('app.plant.delete.checkingButton')
+                : t('app.plant.delete.button')}
           </Button>
         </Box>
       )}

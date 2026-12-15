@@ -36,6 +36,8 @@ export const sealed = {
     '{name}をVeilCoreから削除しますか？このブラウザでは開けず、削除すると誰も元に戻せません。',
   'app.sealed.locked.deleted': '削除しました。',
   'app.sealed.locked.deleteFailed': '削除できませんでした：{error}',
+  'app.sealed.locked.deleteUnknown':
+    'VeilCoreから時間内に応答がなかったため、削除されたかどうかはまだわかりません。オンラインのときに「削除」をもう一度押して確認してください。',
   'app.sealed.lockedAgreements.title.other': '鍵のかかった契約 {count}件',
   'app.sealed.lockedAgreements.text':
     'このブラウザにはこれらの契約（ライセンス、ラボへの送付、育成者との共有）を開く鍵がありません。最新のバックアップファイルを復元してください。VeilCoreが代わりに開くことはできません。',
@@ -135,6 +137,8 @@ export const sealed = {
   'app.sealed.lost.done':
     '削除しました。新しい鍵の準備ができました。バックアップを保存して確認すると、新しい記録が保存されます。',
   'app.sealed.lost.failed': '何も削除していません：{error}',
+  'app.sealed.lost.unknown':
+    'VeilCoreから時間内に応答がなかったため、何が削除されたかはまだわかりません。オンラインのときに「そのバックアップを持っていない」をもう一度押してください。残っているものが削除されます。',
   'app.sealed.lost.nothing': 'なくした鍵で鍵がかけられたものはここにありません',
   'app.sealed.older.use': 'このコピーを使う',
   'app.sealed.older.deleteConfirm':
