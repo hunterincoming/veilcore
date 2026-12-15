@@ -12,7 +12,7 @@ export const home = {
   'app.home.draftKept':
     'Ce que vous avez saisi est conservé dans ce navigateur. Reprenez là où vous vous étiez arrêté.',
   'app.home.aboutThreeMinutes':
-    'Environ 3 minutes pour sceller. La date publique suit d’elle-même. Vous êtes seul à détenir la clé.',
+    'Environ 3 minutes pour sceller. La date publique arrive ensuite d’elle-même. Vous êtes seul à détenir la clé.',
   'app.home.aboutThreeMinutesBatch':
     'Environ 3 minutes. À la fin, il est scellé ; sa date publique vient quand son lot est daté sur Midnight, automatiquement. Vous êtes seul à détenir la clé.',
   'app.home.continue': 'Reprendre',

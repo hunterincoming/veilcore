@@ -40,6 +40,7 @@ import { outboxRecords } from '../../veilcore/outbox';
 import { importedRecordIds } from '../../veilcore/bulk-import-ledger';
 import { importStampsOn } from '../../veilcore/bulk-import';
 import { useRole, isBreeder, isLab, requestRoleChange } from '../../veilcore/role';
+import { LAB_DOOR } from '../SiteHeader';
 import { loadAttester } from '../../veilcore/attester-keys';
 import { LAB_CHANGED_EVENT } from '../../veilcore/lab-results';
 import { LAB_SIGNING_ENABLED, PAID_PLANS_ENABLED } from '../../config/network';
@@ -459,9 +460,18 @@ export const AppHome: React.FC = () => {
                 {labOnly ? t('app.home.newPhoneLab') : t('app.home.newPhone')}
               </Button>
             )}
-            <Button onClick={requestRoleChange} color="inherit" sx={{ minHeight: 44 }}>
-              {labOnly ? t('app.home.breederToo') : t('app.home.imALab')}
-            </Button>
+            {/* "For labs" goes where the header's "For labs" goes: the page for a lab owner, which
+                changes nothing until its one button is pressed (review of #389: the same label led
+                to two places). A lab's own "I'm a breeder too" still opens the view picker. */}
+            {labOnly ? (
+              <Button onClick={requestRoleChange} color="inherit" sx={{ minHeight: 44 }}>
+                {t('app.home.breederToo')}
+              </Button>
+            ) : (
+              <Button component={RouterLink} to={LAB_DOOR} color="inherit" sx={{ minHeight: 44 }} data-home-for-labs="">
+                {t('app.home.imALab')}
+              </Button>
+            )}
             {/* Settings, where "Remove VeilCore from this device" is, once this browser holds
                 anything: a lab's key, a holder key, a code being received (security review B2).
                 A new device has nothing to remove, and its Home stays as it was. */}

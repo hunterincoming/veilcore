@@ -12,7 +12,7 @@ export const home = {
   'app.home.draftKept':
     'Was Sie eingegeben haben, ist in diesem Browser gespeichert. Machen Sie dort weiter, wo Sie aufgehört haben.',
   'app.home.aboutThreeMinutes':
-    'Etwa 3 Minuten. Das öffentliche Datum folgt später von selbst; nur Sie haben den Schlüssel.',
+    'Etwa 3 Minuten zum Versiegeln. Das öffentliche Datum folgt später von selbst; nur Sie haben den Schlüssel.',
   'app.home.aboutThreeMinutesBatch':
     'Etwa 3 Minuten. Danach ist der Datensatz versiegelt; sein öffentliches Datum kommt, sobald sein Stapel automatisch auf Midnight datiert wird. Nur Sie halten den Schlüssel.',
   'app.home.continue': 'Fortsetzen',

@@ -97,9 +97,9 @@ test('a lab signs a before/after kill-step pair; the producer checks them togeth
   const labErrors = watch(lab);
   await isolate(lab);
   await lab.goto('/records');
-  await lab.getByRole('button', { name: 'For labs' }).click();
-  await lab.getByRole('button', { name: /I run a lab/ }).click();
-  await lab.getByRole('button', { name: /Set up your lab.s signing key/ }).click();
+  // "For labs" on Home opens the page for a lab owner; its one button sets the lab up.
+  await lab.getByRole('link', { name: 'For labs' }).click();
+  await lab.locator('[data-lab-set-up]').first().click();
   await lab.getByLabel(/^Name/).fill('E2E Micro Lab');
   await lab.getByRole('button', { name: /Create my key/ }).click();
   await lab.getByRole('button', { name: /^(Continue|Done)$/ }).click();

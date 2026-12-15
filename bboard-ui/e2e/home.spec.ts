@@ -122,7 +122,9 @@ test.describe('the home page', () => {
     await expect(page.locator('#technical details')).toHaveAttribute('open', '');
   });
 
-  test('is short: hero, three steps with pictures, who it is for, the jar, use it your way, links', async ({ page }) => {
+  test('is short: hero, three steps with pictures, who it is for, the jar, use it your way, links', async ({
+    page,
+  }) => {
     await isolate(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');

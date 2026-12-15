@@ -652,7 +652,7 @@ export const de: Strings = {
     'Ihr Gerät berechnet einen Code aus dem Datensatz. Nur dieser Code wird datiert, auf Midnight, und niemand kann daraus auf das Geschriebene zurückschließen.',
   'm.home2.s2t': '2. Versiegeln.',
   'm.home2.s1p':
-    'Was es ist und woher es kommt. Ihr Gerät verschlüsselt die Angaben vor dem Senden: Mit dem Website-Code, den wir veröffentlichen, können wir sie nicht lesen.',
+    'Was es ist und woher es kommt. Ihr Gerät verschlüsselt es vor dem Senden. Solange die Website unseren veröffentlichten Code ausführt, können wir es nicht lesen.',
   'm.home2.s1t': '1. Aufschreiben.',
   'm.home2.stepsTitle': 'So funktioniert es, in drei Schritten',
   'm.home2.lede':

@@ -98,10 +98,10 @@ describe('what "we can\'t read it" rests on', () => {
   /** The words for "the website code we publish" in each language, inside the claim itself. */
   const PUBLISHED_CODE: Record<string, RegExp> = {
     en: /(with the website code we publish|while the site runs our published code), we can’t read (it|them)/i,
-    de: /veröffentlich.*Website-Code|Website-Code, den wir veröffentlichen/,
+    de: /veröffentlich.*Website-Code|Website-Code, den wir veröffentlichen|Solange die Website unseren veröffentlichten Code ausführt/,
     es: /con nuestro código web publicado, no podemos leer/i,
     fr: /avec notre code web publié/i,
-    ja: /公開版のサイト|公開コードなら/,
+    ja: /公開版のサイト|公開しているコードのままなら/,
   };
   for (const lang of Object.keys(SITE))
     it(`the claims on budgeted screens say it themselves (${lang})`, () => {
