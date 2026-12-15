@@ -516,6 +516,10 @@ export const document = {
   'app.doc.fill.opt.eachRow': 'None of these: each row is one',
   'app.doc.fill.opt.count': 'Count the rows for that batch',
   'app.doc.fill.opt.unitNone': 'I don’t know: I’ll type the weights',
+  'app.doc.fill.q.style': 'How does this file write numbers?',
+  'app.doc.fill.opt.style.en': '1,234.5: a point before the decimals',
+  'app.doc.fill.opt.style.de': '1.234,5: a comma before the decimals',
+  'app.doc.fill.styleWhy': '“{v}” in this file can be read two ways, so the weights depend on this.',
   'app.doc.fill.like': 'like “{v}”',
   'app.doc.fill.weightLeftNow':
     '“{col}” is not always the dry weight. In a Metrc harvest export it is the weight left now: the wet weight minus waste and what was packaged. Pick it only if it is this lot’s dry weight.',

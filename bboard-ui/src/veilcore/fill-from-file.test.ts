@@ -15,7 +15,10 @@ import {
   isComplete,
   isWeightLeftNow,
   loadFillLayouts,
+  mergeFill,
+  needsStyle,
   needsUnit,
+  FILL_MAX_ROWS,
   numberStyle,
   readCount,
   readFillFile,
@@ -550,5 +553,162 @@ describe('remembered columns', () => {
       false,
     );
     expect(startMapping(s, 'harvest-lot').remembered).toBe(false);
+  });
+});
+
+describe('how the file writes numbers, whatever the page’s language', () => {
+  const PAGES = ['en', 'de', 'es', 'fr'] as const;
+  // Whole-gram weights, as a Metrc export writes them: nothing in the file says which mark is which.
+  const wholeGrams = () =>
+    sheetOf([
+      ['Harvest Batch', 'Plants', 'Wet Wgt.'],
+      ['TEST-HB-1', '1,234', '27,952 g'],
+      ['TEST-HB-2', '40', '1,200 g'],
+    ]);
+  const m: FillMapping = { batch: 0, fields: { plantsHarvested: 1, wet: 2, dry: 'none' } };
+
+  it('asks, when a weight reads two ways and no cell shows the file’s way; until then nothing is guessed', () => {
+    const s = wholeGrams();
+    expect(needsStyle(s, m)).toBe(true);
+    expect(isComplete(s, m, 'harvest-lot')).toBe(false);
+    for (const lang of PAGES)
+      expect(valueFor(s, m, entriesOf(s, 0)[0], 'wet', lang), lang).toMatchObject({ ok: false, problem: 'ambiguous' });
+    expect(isComplete(s, { ...m, style: 'en' }, 'harvest-lot')).toBe(true);
+  });
+
+  it('seals the same grams on every page once the file’s way is known', () => {
+    const s = wholeGrams();
+    const [first] = entriesOf(s, 0);
+    for (const lang of PAGES) {
+      const en = valueFor(s, { ...m, style: 'en' }, first, 'wet', lang);
+      expect(en, lang).toMatchObject({ ok: true, sealed: 27952n });
+      // What goes in the box reads back the same on that page.
+      if (en?.ok)
+        expect(readQuantity(en.text, 'weight', en.unit ?? 'g', lang), lang).toMatchObject({ ok: true, sealed: 27952n });
+      expect(valueFor(s, { ...m, style: 'de' }, first, 'wet', lang), lang).toMatchObject({ ok: true, sealed: 28n });
+      // The plant count the file's way too: "1,234" is 1234 plants in a 1,234.5 file, not whole in a 1.234,5 one.
+      expect(valueFor(s, { ...m, style: 'en' }, first, 'plantsHarvested', lang), lang).toMatchObject({
+        ok: true,
+        sealed: 1234n,
+      });
+      expect(valueFor(s, { ...m, style: 'de' }, first, 'plantsHarvested', lang), lang).toMatchObject({
+        ok: false,
+        problem: 'notWhole',
+      });
+    }
+  });
+
+  it('a pound column on any page: "1.234" is 1.234 lb or 1234 lb, as the grower says, never as the page reads it', () => {
+    const s = sheetOf([
+      ['Lot', 'Wet weight (lb)'],
+      ['L-1', '1.234'],
+    ]);
+    const lm: FillMapping = { batch: 0, fields: { wet: 1, plantsHarvested: 'none', dry: 'none' } };
+    expect(needsStyle(s, lm)).toBe(true);
+    for (const lang of PAGES) {
+      expect(valueFor(s, { ...lm, style: 'en' }, entriesOf(s, 0)[0], 'wet', lang), lang).toMatchObject({
+        ok: true,
+        sealed: 560n,
+      });
+      expect(valueFor(s, { ...lm, style: 'de' }, entriesOf(s, 0)[0], 'wet', lang), lang).toMatchObject({
+        ok: true,
+        sealed: 559_733n,
+      });
+    }
+  });
+
+  it('doesn’t ask when a cell shows the way, or when no weight reads two ways', () => {
+    const shows = sheetOf([
+      ['Lot', 'Wet weight'],
+      ['L-1', '1,234 g'],
+      ['L-2', '27,951.7 g'],
+    ]);
+    const wm: FillMapping = { batch: 0, fields: { wet: 1 } };
+    expect(needsStyle(shows, wm)).toBe(false);
+    for (const lang of PAGES)
+      expect(valueFor(shows, wm, entriesOf(shows, 0)[0], 'wet', lang), lang).toMatchObject({ ok: true, sealed: 1234n });
+    const plain = sheetOf([
+      ['Lot', 'Wet weight'],
+      ['L-1', '27952 g'],
+    ]);
+    expect(needsStyle(plain, wm)).toBe(false);
+    // A plant count alone never asks: it can't have a fraction.
+    const counts = sheetOf([
+      ['Lot', 'Plants'],
+      ['L-1', '1,234'],
+    ]);
+    expect(needsStyle(counts, { batch: 0, fields: { plantsHarvested: 1 } })).toBe(false);
+  });
+
+  it('remembers the answer with the columns', () => {
+    const s = wholeGrams();
+    expect(rememberFill(s, { ...m, style: 'en' }, 'harvest-lot')).toBe(true);
+    const again = startMapping(wholeGrams(), 'harvest-lot');
+    expect(again.mapping.style).toBe('en');
+    expect(isComplete(again.sheet, again.mapping, 'harvest-lot')).toBe(true);
+  });
+
+  it('reads counts the file’s way', () => {
+    expect(readCount('1,234', 'en')).toBe(1234n);
+    expect(readCount('1.234', 'en')).toBe('notWhole');
+    expect(readCount('1.234', 'de')).toBe(1234n);
+    expect(readCount('1,234', 'de')).toBe('notWhole');
+    expect(readCount('95,0', 'de')).toBe(95n);
+    expect(readCount('1 234', 'de')).toBe(1234n);
+    expect(readCount('12,5', 'de')).toBe('notWhole');
+  });
+});
+
+describe('a second fill', () => {
+  it('clears what the first fill set and this one doesn’t; keeps what was typed by hand', () => {
+    const first = mergeFill<string>({}, {}, undefined, {
+      typed: { 0: '30', 1: '101.75', 2: '22.4' },
+      units: { 1: 'kg', 2: 'kg' },
+    });
+    expect(first.typed).toEqual({ 0: '30', 1: '101.75', 2: '22.4' });
+    // The plants changed by hand after the fill.
+    const typed = { ...first.typed, 0: '31' };
+    const second = mergeFill<string>(typed, first.picked, first.last, { typed: { 1: '20' }, units: { 1: 'kg' } });
+    expect(second.typed).toEqual({ 0: '31', 1: '20' });
+    expect(second.picked).toEqual({ 1: 'kg' });
+    expect(second.last).toEqual({ 1: '20' });
+    // A box typed by hand before any fill is kept too.
+    expect(mergeFill<string>({ 2: '5' }, {}, { 1: '20' }, { typed: { 0: '8' }, units: {} }).typed).toEqual({
+      0: '8',
+      2: '5',
+    });
+  });
+});
+
+describe('a long list', () => {
+  it('reads an .xlsx with one row per plant past the lab import’s 500 rows', async () => {
+    const n = 2000;
+    let rows =
+      '<row r="1"><c r="A1" t="inlineStr"><is><t>Tag</t></is></c><c r="B1" t="inlineStr"><is><t>Plant Batch</t></is></c></row>';
+    for (let i = 2; i <= n + 1; i++)
+      rows += `<row r="${i}"><c r="A${i}" t="inlineStr"><is><t>T${i}</t></is></c><c r="B${i}" t="inlineStr"><is><t>TEST-PB-01</t></is></c></row>`;
+    const xml = (x: string) => strToU8(`<?xml version="1.0" encoding="UTF-8"?>${x}`);
+    const zip = zipSync({
+      'xl/workbook.xml': xml(
+        '<workbook xmlns:r="r"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      ),
+      'xl/_rels/workbook.xml.rels': xml(
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+      ),
+      'xl/worksheets/sheet1.xml': xml(`<worksheet><sheetData>${rows}</sheetData></worksheet>`),
+    });
+    const s = await readFillFile({
+      name: 'flowering.xlsx',
+      size: zip.length,
+      arrayBuffer: () => Promise.resolve(zip.slice().buffer),
+    });
+    expect(s.moreRows).toBeFalsy();
+    expect(s.rows).toHaveLength(n);
+    expect(FILL_MAX_ROWS).toBeGreaterThanOrEqual(n);
+    const e = entriesOf(s, 1)[0];
+    expect(valueFor(s, { batch: 1, fields: { plantsInFlower: 'count' } }, e, 'plantsInFlower', 'en')).toMatchObject({
+      ok: true,
+      sealed: 2000n,
+    });
   });
 });

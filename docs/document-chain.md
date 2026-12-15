@@ -98,12 +98,18 @@ spreadsheet), as CSV or .xlsx (`bboard-ui/src/veilcore/fill-from-file.ts`,
 - A weight carries its unit ("27,951.7 g"), or the column's name does ("Wet weight (lb)"), or a
   unit column does, or the grower says it once for the file. A bare number is never given a unit
   by guessing. The unit picker beside the box is set to it.
-- Numbers are read the way the file writes them, when the file shows it (a comma and a point in
-  one number, or a decimal part that isn't three digits); otherwise the page's language decides,
-  and a number that reads two ways is refused, with both readings, as when typed.
+- Numbers are read the way the file writes them, never the way the page's language does: the same
+  file seals the same grams on any page. The cells show it when a number has a comma and a point,
+  or a decimal part that isn't three digits. When none does and a weight reads two ways ("27,952 g"
+  is 27952 g or 27.952 g), the grower is asked once how the file writes 1,234.5, with both ways
+  shown, and the answer is remembered with the columns. Plant counts are read the same way.
+- A second fill clears the boxes the first one set, and nobody changed since, when it has nothing
+  for them, so another lot's number is never left behind. Boxes typed by hand stay.
 - Several rows for one batch (one plant per row) are added up exactly and rounded once, and a
   plant count can be the number of rows for that batch (plants in flower from a Flowering list).
-  A file read only in part (more rows than are read) is never counted or added up.
+  Up to 20,000 rows are read, CSV or .xlsx (the lab import's caps on file size, unpacked size,
+  tags and shared strings still hold); a file read only in part is never counted or added up, and
+  the screen says so when picking the row and again before filling.
 - Cells are shown as plain text only, cut short, with control and direction characters taken out;
   .xlsx formulas are read as their saved value. Every box stays editable after the fill, and the
   form says "Filled from <file>. Check each number before you seal."

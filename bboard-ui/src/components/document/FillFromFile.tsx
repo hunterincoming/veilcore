@@ -40,7 +40,9 @@ import {
   isComplete,
   isWeight,
   isWeightLeftNow,
+  needsStyle,
   needsUnit,
+  twoWayExample,
   readFillFile,
   rememberFill,
   searchEntries,
@@ -53,6 +55,7 @@ import {
   type FillField,
   type FillKind,
   type FillMapping,
+  type NumberStyle,
 } from '../../veilcore/fill-from-file';
 import { UNITS, sealedWords, type Unit, type WeightUnit } from '../../veilcore/units';
 import { quantityWords, unitWords } from './NumbersFields';
@@ -216,6 +219,8 @@ export const FillFromFile: React.FC<{
   const columnsStep = (s: Sheet) => {
     const batchNamed = typeof mapping.batch === 'number';
     const unitAsked = needsUnit(s, mapping, kind);
+    const styleAsked = needsStyle(s, mapping);
+    const twoWay = styleAsked ? twoWayExample(s, mapping) : undefined;
     const dryPick = mapping.fields.dry;
     const leftNow = kind === 'harvest-lot' ? s.headers.find(isWeightLeftNow) : undefined;
     return (
@@ -279,6 +284,31 @@ export const FillFromFile: React.FC<{
               {t('app.doc.fill.opt.unitNone')}
             </MenuItem>
           </TextField>
+        )}
+        {styleAsked && (
+          <Box>
+            <TextField
+              select
+              id={`${inputId}-style`}
+              label={t('app.doc.fill.q.style')}
+              value={mapping.style ?? ''}
+              onChange={(e) => setMapping((m) => ({ ...m, style: e.target.value as NumberStyle }))}
+              fullWidth
+              data-fill-question="style"
+            >
+              <MenuItem value="en" data-fill-option="en">
+                {t('app.doc.fill.opt.style.en')}
+              </MenuItem>
+              <MenuItem value="de" data-fill-option="de">
+                {t('app.doc.fill.opt.style.de')}
+              </MenuItem>
+            </TextField>
+            {twoWay && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }} data-fill-style-why="">
+                {t('app.doc.fill.styleWhy', { v: shown(twoWay) })}
+              </Typography>
+            )}
+          </Box>
         )}
         <Typography variant="body2" color="text.secondary">
           {t('app.doc.fill.kept')}
@@ -382,6 +412,11 @@ export const FillFromFile: React.FC<{
 
   const checkStep = (e: Entry) => (
     <Stack spacing={1.5} data-fill-step="check">
+      {sheet?.moreRows && (
+        <Alert severity="warning" variant="outlined" data-fill-cut="">
+          {t('app.doc.fill.cut', { n: sheet.rows.length.toLocaleString(tr.locale) })}
+        </Alert>
+      )}
       <Typography variant="subtitle2" component="p" sx={{ overflowWrap: 'anywhere' }} data-fill-picked="">
         {e.name ?? t('app.doc.fill.row', { line: String(e.line) })}
       </Typography>

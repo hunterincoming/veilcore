@@ -532,6 +532,10 @@ export const document = {
   'app.doc.fill.opt.eachRow': 'Keine davon: jede Zeile ist eine eigene',
   'app.doc.fill.opt.count': 'Die Zeilen dieser Charge zählen',
   'app.doc.fill.opt.unitNone': 'Weiß ich nicht: Ich tippe die Gewichte selbst',
+  'app.doc.fill.q.style': 'Wie schreibt diese Datei Zahlen?',
+  'app.doc.fill.opt.style.en': '1,234.5: ein Punkt vor den Nachkommastellen',
+  'app.doc.fill.opt.style.de': '1.234,5: ein Komma vor den Nachkommastellen',
+  'app.doc.fill.styleWhy': '„{v}“ in dieser Datei lässt sich zweifach lesen, daher hängen die Gewichte davon ab.',
   'app.doc.fill.like': 'z. B. „{v}“',
   'app.doc.fill.weightLeftNow':
     '„{col}“ ist nicht immer das Trockengewicht. In einem Metrc-Ernteexport ist es das jetzt verbleibende Gewicht: das Frischgewicht abzüglich Abfall und Verpacktem. Wählen Sie es nur, wenn es das Trockengewicht dieses Loses ist.',

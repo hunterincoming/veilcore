@@ -80,7 +80,15 @@ export type FillMapping = {
   readonly unitColumn?: number;
   /** The unit of the file's weights, when neither the cells nor the columns say it: asked once. */
   readonly unit?: WeightUnit | 'none';
+  /**
+   * How the file writes numbers, when its cells don't show it and a weight reads two ways
+   * ("1,234 g"): asked once. "en" is 1,234.5 (a point before the decimals), "de" is 1.234,5.
+   */
+  readonly style?: NumberStyle;
 };
+
+/** How a file writes numbers: "en" 1,234.5 (a decimal point), "de" 1.234,5 (a decimal comma). */
+export type NumberStyle = 'en' | 'de';
 
 // ── Column names ─────────────────────────────────────────────────────────────────────────────
 
@@ -360,7 +368,7 @@ const MACHINE_NUMBER = /^-?\d+(\.\d+)?$/;
  * decimal mark), the same mark twice (it groups thousands), or one mark not followed by exactly
  * three digits (a decimal mark). Evidence both ways is no evidence.
  */
-export const numberStyle = (cells: readonly string[], xlsx: boolean): 'en' | 'de' | undefined => {
+export const numberStyle = (cells: readonly string[], xlsx: boolean): NumberStyle | undefined => {
   let point = false;
   let comma = false;
   for (const raw of cells) {
@@ -418,16 +426,58 @@ export type FieldValue =
       readonly cell?: string;
     };
 
-/** A plant count: whole, perhaps with thousands marks ("1,234", "1.234", "1 234"), or a saved .xlsx "95.0". */
-export const readCount = (cell: string): bigint | 'notWhole' | 'format' => {
+/**
+ * A plant count: whole, perhaps with thousands marks, or a saved .xlsx "95.0". Read the way the
+ * file writes numbers when that is known ("1.234" is 1234 in a 1.234,5 file and not whole in a
+ * 1,234.5 one). When it isn't, a single group of three after one mark can only be thousands in a
+ * count ("1,234" or "1.234" is 1234: a plant count has no fraction).
+ */
+export const readCount = (cell: string, style?: NumberStyle): bigint | 'notWhole' | 'format' => {
   const c = cell.trim().replace(/[\u00a0\u202f'’]/g, ' ');
   if (/^\d{1,15}$/.test(c)) return BigInt(c);
-  if (/^\d{1,3}([ ,.]\d{3}){1,4}$/.test(c) && new Set(c.replace(/\d/g, '')).size === 1)
-    return BigInt(c.replace(/\D/g, ''));
-  if (/^\d{1,15}\.0+$/.test(c)) return BigInt(c.split('.')[0]);
-  if (/^\d+[.,]\d+$/.test(c)) return 'notWhole';
-  return 'format';
+  if (/^\d{1,3}( \d{3}){1,4}$/.test(c)) return BigInt(c.replace(/\D/g, ''));
+  if (!style) {
+    if (/^\d{1,3}([,.]\d{3}){1,4}$/.test(c) && new Set(c.replace(/\d/g, '')).size === 1)
+      return BigInt(c.replace(/\D/g, ''));
+    if (/^\d{1,15}\.0+$/.test(c)) return BigInt(c.split('.')[0]);
+    if (/^\d+[.,]\d+$/.test(c)) return 'notWhole';
+    return 'format';
+  }
+  const [group, point] = style === 'en' ? [',', '.'] : ['.', ','];
+  const m = new RegExp(`^(\\d{1,3}(?:\\${group}\\d{3}){1,4}|\\d{1,15})(?:\\${point}(\\d+))?$`).exec(c);
+  if (!m) return 'format';
+  if (m[2] !== undefined && /[1-9]/.test(m[2])) return 'notWhole';
+  return BigInt(m[1].split(group).join(''));
 };
+
+/** The number part of a cell that reads two ways: one mark, then exactly three digits ("1,234 g", "1.234"). */
+const TWO_WAYS = /^(\d{1,3})[.,](\d{3})(?![\d.,])/;
+
+/** The cells of the columns that fill a number box. */
+const numberCells = (sheet: Pick<Sheet, 'rows'>, mapping: FillMapping, weightsOnly = false): string[] =>
+  (Object.entries(mapping.fields) as [FillField, ColumnPick][])
+    .filter(([f, c]) => typeof c === 'number' && (!weightsOnly || isWeight(f)))
+    .flatMap(([, c]) => sheet.rows.map((r) => (r.cells[c as number] ?? '').trim()));
+
+const savedNumber = (sheet: Pick<Sheet, 'kind'>, cell: string): boolean =>
+  sheet.kind === 'xlsx' && MACHINE_NUMBER.test(cell.trim());
+
+/** How the file writes numbers, from its number columns, else as the grower said. */
+export const styleOf = (sheet: Pick<Sheet, 'rows' | 'kind'>, mapping: FillMapping): NumberStyle | undefined =>
+  numberStyle(numberCells(sheet, mapping), sheet.kind === 'xlsx') ?? mapping.style;
+
+/**
+ * Whether to ask how the file writes numbers: its cells don't show it, and a weight reads two ways
+ * ("1,234 g" is 1234 g or 1.234 g). Never left to the page's language: the same file must seal the
+ * same grams whatever language the page is in.
+ */
+export const needsStyle = (sheet: Pick<Sheet, 'rows' | 'kind'>, mapping: FillMapping): boolean =>
+  numberStyle(numberCells(sheet, mapping), sheet.kind === 'xlsx') === undefined &&
+  numberCells(sheet, mapping, true).some((c) => !savedNumber(sheet, c) && TWO_WAYS.test(c));
+
+/** A weight in the file that reads two ways, as the page would say it: "1234" or "1.234" ("1,234" in de, es, fr). */
+export const twoWayExample = (sheet: Pick<Sheet, 'rows' | 'kind'>, mapping: FillMapping): string | undefined =>
+  numberCells(sheet, mapping, true).find((c) => !savedNumber(sheet, c) && TWO_WAYS.test(c));
 
 const gcd = (a: bigint, b: bigint): bigint => {
   while (b) [a, b] = [b, a % b];
@@ -489,10 +539,15 @@ export const needsUnit = (sheet: Pick<Sheet, 'headers' | 'rows'>, mapping: FillM
 };
 
 /** Whether every box has an answer, and the unit too if it is needed. */
-export const isComplete = (sheet: Pick<Sheet, 'headers' | 'rows'>, mapping: FillMapping, kind: FillKind): boolean =>
+export const isComplete = (
+  sheet: Pick<Sheet, 'headers' | 'rows' | 'kind'>,
+  mapping: FillMapping,
+  kind: FillKind,
+): boolean =>
   mapping.batch !== undefined &&
   FIELDS_OF[kind].every((f) => mapping.fields[f] !== undefined) &&
-  (!needsUnit(sheet, mapping, kind) || mapping.unit !== undefined);
+  (!needsUnit(sheet, mapping, kind) || mapping.unit !== undefined) &&
+  (!needsStyle(sheet, mapping) || mapping.style !== undefined);
 
 /**
  * What one box is filled with, for the batch picked: its row's cell, the rows added up when the
@@ -518,27 +573,37 @@ export const valueFor = (
   const one = filled.length === 1 ? shown(filled[0]) : undefined;
   if (filled.length === 0) return { ok: false, problem: 'empty' };
   if (filled.length > 1 && sheet.moreRows) return { ok: false, problem: 'cut' };
+  const style = styleOf(sheet, mapping);
   if (!isWeight(field)) {
     let total = 0n;
     for (const c of filled) {
-      const n = readCount(c);
+      const n = readCount(c, savedNumber(sheet, c) ? 'en' : style);
       if (n === 'notWhole' || n === 'format') return { ok: false, problem: n, cell: shown(c) };
       total += n;
     }
     return { ok: true, text: total.toString(), sealed: total, cell: one, rows: filled.length, counted: false };
   }
-  // A weight: each row's number exactly, in its own unit.
-  const style = numberStyle(
-    sheet.rows.map((r) => r.cells[pick] ?? ''),
-    sheet.kind === 'xlsx',
-  );
+  // A weight: each row's number exactly, in its own unit, read the file's way.
   const parts: { d: Decimal; unit: WeightUnit }[] = [];
   for (const r of entry.rows) {
     const c = (r.cells[pick] ?? '').trim();
     if (!c) continue;
-    const readLang = sheet.kind === 'xlsx' && MACHINE_NUMBER.test(c) ? 'en' : (style ?? lang);
+    const two = TWO_WAYS.exec(c);
+    if (!style && two && !savedNumber(sheet, c)) {
+      // Not known how the file writes numbers (isComplete asks first): refused, never guessed.
+      const point = ['de', 'es', 'fr'].includes(lang) ? ',' : '.';
+      return { ok: false, problem: 'ambiguous', a: two[1] + two[2], b: `${two[1]}${point}${two[2]}`, cell: shown(c) };
+    }
+    // With no mark that reads two ways, every language reads the number alike. With one, the file's
+    // way says which it is: a thousands mark is taken out, so only a decimal mark is left to read.
+    const readLang = savedNumber(sheet, c) ? 'en' : (style ?? lang);
+    const groupMark = readLang === 'en' ? ',' : '.';
+    const text =
+      two && style && !savedNumber(sheet, c) && c[two[1].length] === groupMark
+        ? two[1] + c.slice(two[1].length + 1)
+        : c;
     const fallback = fallbackUnit(sheet, mapping, pick, r);
-    const p = parseQuantity(c, 'weight', fallback ?? 'g', readLang);
+    const p = parseQuantity(text, 'weight', fallback ?? 'g', readLang);
     if (!p.ok) return { ...p, ok: false, cell: shown(c) };
     if (!p.said && !fallback) return { ok: false, problem: 'noUnit', cell: shown(c) };
     parts.push({ d: p.d, unit: p.unit as WeightUnit });
@@ -582,7 +647,10 @@ export const valueFor = (
 
 // ── Reading the file ─────────────────────────────────────────────────────────────────────────
 
-/** The most rows looked through. A list with one plant per row can be long; .xlsx stops sooner (bulk-import.ts). */
+/**
+ * The most rows looked through, CSV or .xlsx: a Flowering list has one row per plant. The lab
+ * import's caps on file size (5 MB), unpacked size, tags and shared strings still hold.
+ */
 export const FILL_MAX_ROWS = 20_000;
 
 export class FillFileError extends Error {
@@ -608,7 +676,10 @@ export const readFillFile = async (file: Pick<File, 'name' | 'size' | 'arrayBuff
   const utf16 = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff);
   if (!zip && !utf16 && bytes.subarray(0, 4096).includes(0)) throw new FillFileError('notSheet');
   if (!zip && /\.xlsx$/i.test(file.name)) throw new FillFileError('notSheet');
-  const sheet = await readSheet({ name: file.name, size: file.size, arrayBuffer: () => Promise.resolve(bytes.buffer) });
+  const sheet = await readSheet(
+    { name: file.name, size: file.size, arrayBuffer: () => Promise.resolve(bytes.buffer) },
+    { xlsxRows: FILL_MAX_ROWS },
+  );
   const rows = sheet.rows.length > FILL_MAX_ROWS ? sheet.rows.slice(0, FILL_MAX_ROWS) : sheet.rows;
   const cut = { ...sheet, rows, moreRows: sheet.moreRows || sheet.rows.length > FILL_MAX_ROWS || undefined };
   if (cut.headers.length === 0 || cut.rows.length === 0) throw new FillFileError('empty');
@@ -633,6 +704,7 @@ export type FillLayout = {
   readonly batch: string;
   readonly fields: Readonly<Partial<Record<FillField, StoredPick>>>;
   readonly unit?: WeightUnit | 'none';
+  readonly style?: NumberStyle;
   readonly usedAt: number;
 };
 
@@ -671,7 +743,7 @@ export const loadFillLayouts = (): FillLayout[] => {
 
 /** The answers, kept by column name. Nothing from the rows, and not the file's name. False when this browser won't keep it. */
 export const rememberFill = (
-  sheet: Pick<Sheet, 'headers' | 'headerLine' | 'rows'>,
+  sheet: Pick<Sheet, 'headers' | 'headerLine' | 'rows' | 'kind'>,
   mapping: FillMapping,
   kind: FillKind,
   now = Date.now(),
@@ -690,6 +762,7 @@ export const rememberFill = (
     batch: name(mapping.batch),
     fields,
     ...(mapping.unit ? { unit: mapping.unit } : {}),
+    ...(mapping.style ? { style: mapping.style } : {}),
     usedAt: now,
   };
   try {
@@ -723,6 +796,7 @@ const mappingFrom = (headers: readonly string[], l: FillLayout, kind: FillKind):
     fields,
     ...(guessed.unitColumn !== undefined ? { unitColumn: guessed.unitColumn } : {}),
     ...(l.unit === 'none' || (l.unit && (UNITS.weight as readonly string[]).includes(l.unit)) ? { unit: l.unit } : {}),
+    ...(l.style === 'en' || l.style === 'de' ? { style: l.style } : {}),
   };
 };
 
@@ -745,4 +819,32 @@ export const startMapping = (
         return { sheet: s, mapping: mappingFrom(s.headers, l, kind), remembered: true };
   }
   return { sheet, mapping: guessFill(sheet.headers, kind), remembered: false };
+};
+
+// ── Filling the boxes ────────────────────────────────────────────────────────────────────────
+
+/** What the last fill put in each box, by slot: a box still holding it was not changed by hand. */
+export type LastFill = Readonly<Record<number, string>>;
+
+/**
+ * The form's boxes after a fill. A box the last fill set, still as it set it, is cleared when this
+ * fill has nothing for it, so another lot's number is never left behind. A box typed or changed
+ * by hand is left as it is. The boxes this fill has a number for get it, and their unit.
+ */
+export const mergeFill = <U>(
+  typed: Readonly<Record<number, string>>,
+  picked: Readonly<Partial<Record<number, U>>>,
+  last: LastFill | undefined,
+  fill: { readonly typed: Readonly<Record<number, string>>; readonly units: Readonly<Record<number, U>> },
+): { typed: Record<number, string>; picked: Partial<Record<number, U>>; last: LastFill } => {
+  const t: Record<number, string> = { ...typed };
+  const p: Partial<Record<number, U>> = { ...picked };
+  for (const [k, text] of Object.entries(last ?? {})) {
+    const slot = Number(k);
+    if (fill.typed[slot] === undefined && t[slot] === text) {
+      delete t[slot];
+      delete p[slot];
+    }
+  }
+  return { typed: { ...t, ...fill.typed }, picked: { ...p, ...fill.units }, last: { ...fill.typed } };
 };

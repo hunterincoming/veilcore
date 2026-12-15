@@ -530,6 +530,10 @@ export const document = {
   'app.doc.fill.opt.eachRow': 'Aucune de celles-ci : chaque ligne est un lot',
   'app.doc.fill.opt.count': 'Compter les lignes de ce lot',
   'app.doc.fill.opt.unitNone': 'Je ne sais pas : je tape les poids',
+  'app.doc.fill.q.style': 'Comment ce fichier écrit-il les nombres ?',
+  'app.doc.fill.opt.style.en': '1,234.5 : un point avant les décimales',
+  'app.doc.fill.opt.style.de': '1.234,5 : une virgule avant les décimales',
+  'app.doc.fill.styleWhy': '« {v} » dans ce fichier peut se lire de deux façons : les poids en dépendent.',
   'app.doc.fill.like': 'par ex. « {v} »',
   'app.doc.fill.weightLeftNow':
     '« {col} » n’est pas toujours le poids sec. Dans un export de récolte Metrc, c’est le poids restant : le poids frais moins les déchets et ce qui a été emballé. Ne la choisissez que si c’est le poids sec de ce lot.',

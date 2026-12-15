@@ -516,6 +516,10 @@ export const document = {
   'app.doc.fill.opt.eachRow': '該当なし（1行ごとに1つ）',
   'app.doc.fill.opt.count': 'そのバッチの行数を数える',
   'app.doc.fill.opt.unitNone': 'わからない（重量は自分で入力する）',
+  'app.doc.fill.q.style': 'このファイルでは数値をどう書いていますか？',
+  'app.doc.fill.opt.style.en': '1,234.5（小数の前に点）',
+  'app.doc.fill.opt.style.de': '1.234,5（小数の前にコンマ）',
+  'app.doc.fill.styleWhy': 'このファイルの「{v}」は2通りに読めるため、重量はこの答えで決まります。',
   'app.doc.fill.like': '例：「{v}」',
   'app.doc.fill.weightLeftNow':
     '「{col}」は乾燥重量とは限りません。Metrcの収穫データの書き出しでは、今残っている重量（生重量から廃棄分と包装済みの分を引いたもの）です。このロットの乾燥重量である場合にだけ選んでください。',

@@ -664,10 +664,17 @@ test('fill from a file: a Metrc-style export fills the lot’s boxes with their 
   await page.goto('/documents/new');
   await page.locator('[data-chain-start-kind="harvest-lot"]').click();
   const lot = page.locator('[data-chain-numbers]');
+  // Every request any page in this browser makes while the file is open, to show nothing of it is sent.
+  const whileOpen: { url: string; method: string; body: string }[] = [];
+  let listening = false;
+  page.context().on('request', (r) => {
+    if (listening) whileOpen.push({ url: r.url(), method: r.method(), body: r.postData() ?? '' });
+  });
   // One small link beside the numbers, not a primary button.
   const link = lot.locator('[data-fill-link]');
   await expect(link).toHaveText('Fill from a file');
   await expect(link).not.toHaveClass(/MuiButton-contained/);
+  listening = true;
   await lot
     .locator('[data-fill-input]')
     .setInputFiles({ name: 'harvested-test.csv', mimeType: 'text/csv', buffer: metrcCsv() });
@@ -704,6 +711,15 @@ test('fill from a file: a Metrc-style export fills the lot’s boxes with their 
   await addFile.check();
   await dialog.locator('[data-fill-go]').click();
   await expect(dialog).toHaveCount(0);
+  listening = false;
+  // From picking the file to filling the boxes, nothing was sent: no request carries a body, and
+  // none names a lot, a strain or a weight from the file.
+  for (const q of whileOpen) {
+    expect(q.body, q.url).toBe('');
+    expect(q.method, q.url).toBe('GET');
+    for (const v of ['TEST-HB', 'Test Strain', 'Test%20Strain', '27,951', '27951', 'harvested-test'])
+      expect(q.url).not.toContain(v);
+  }
 
   // The boxes: the plants, and the wet weight with its unit picker set to grams (this page starts in lb).
   await expect(lot.locator('input[data-slot="0"]')).toHaveValue('95');
@@ -754,12 +770,9 @@ test('fill from a file: a spreadsheet with its own column names asks which colum
   await standIn(page);
   // A grower's own sheet, written the European way: semicolons, decimal commas, no units in the cells.
   const own = Buffer.from(
-    [
-      'Grow room code;Heads cut;Fresh kilos;Cured kilos',
-      'GR-1;12;40,5;9,25',
-      'GR-2;30;101,75;22,4',
-      'GR-3;8;20;4',
-    ].join('\n'),
+    ['Grow room code;Heads cut;Fresh kilos;Cured kilos', 'GR-1;12;40,5;9,25', 'GR-2;30;101,75;22,4', 'GR-3;;20;'].join(
+      '\n',
+    ),
   );
   await page.goto('/documents/new');
   await page.locator('[data-chain-start-kind="harvest-lot"]').click();
@@ -801,25 +814,41 @@ test('fill from a file: a spreadsheet with its own column names asks which colum
   // Not added to the record's files: that was not ticked.
   await expect(page.locator('[data-picked-file]')).toHaveCount(0);
 
-  // The same columns again: remembered on this device, straight to the rows.
+  // The plants changed by hand after the fill.
+  await lot.locator('input[data-slot="0"]').fill('31');
+
+  // The same columns again: remembered on this device, straight to the rows. Cancel leaves the boxes.
   await lot.locator('[data-fill-input]').setInputFiles({ name: 'my lots.csv', mimeType: 'text/csv', buffer: own });
   await expect(dialog.locator('[data-fill-step="rows"]')).toBeVisible();
   await expect(dialog.locator('[data-fill-remembered]')).toBeVisible();
   await dialog.locator('[data-fill-cancel]').click();
   await expect(dialog).toHaveCount(0);
+  await expect(lot.locator('[data-quantity-slot="2"]')).toHaveAttribute('data-sealed-value', '22400');
+
+  // A second fill, from a lot with no plants or dry weight in the file: GR-2's dry weight, left as
+  // the first fill set it, is cleared, never left behind; the plants typed by hand stay.
+  await lot.locator('[data-fill-input]').setInputFiles({ name: 'my lots.csv', mimeType: 'text/csv', buffer: own });
+  await dialog.locator('[data-fill-entry="GR-3"]').click();
+  await expect(dialog.locator('[data-fill-value="dry"]')).toContainText('Empty in the file');
+  await dialog.locator('[data-fill-go]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(lot.locator('input[data-slot="0"]')).toHaveValue('31');
+  await expect(lot.locator('input[data-slot="1"]')).toHaveValue('20');
+  await expect(lot.locator('[data-quantity-slot="1"]')).toHaveAttribute('data-sealed-value', '20000');
+  await expect(lot.locator('input[data-slot="2"]')).toHaveValue('');
 
   await page
     .locator('input[type=file]')
     .first()
     .setInputFiles({ name: 'lot sheet.txt', mimeType: 'text/plain', buffer: Buffer.from(`own sheet ${Date.now()}\n`) });
-  await page.getByLabel('Lot ID').fill('GR-2');
+  await page.getByLabel('Lot ID').fill('GR-3');
   await page.getByLabel('Held by').fill(HELD_BY);
   await page.getByLabel('Keep this record on this device and in my backup only').check();
   const lotId = await sealOnDevice(page);
   await page.goto(`/record/${lotId}`);
   const held = page.locator('[data-held-numbers]');
-  await expect(held.locator('[data-held-slot="0"]')).toContainText('30');
-  await expect(held.locator('[data-held-slot="1"]')).toHaveText('Wet weight at harvest: 101750 g');
-  await expect(held.locator('[data-held-slot="2"]')).toHaveText('Dry weight, as packaged or stored: 22400 g');
+  await expect(held.locator('[data-held-slot="0"]')).toContainText('31');
+  await expect(held.locator('[data-held-slot="1"]')).toHaveText('Wet weight at harvest: 20000 g');
+  await expect(held.locator('[data-held-slot="2"]')).toHaveCount(0);
   expectNoErrors(errors);
 });
