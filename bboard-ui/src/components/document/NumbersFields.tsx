@@ -82,6 +82,8 @@ export const quantityWords = (
 };
 
 export const NumbersFields: React.FC<{
+  /** The box's id: where "Still needed" sends the holder for a number (DocumentNew.tsx). */
+  id?: string;
   schema: string;
   onSchema: (id: string) => void;
   typed: TypedNumbers;
@@ -105,6 +107,7 @@ export const NumbersFields: React.FC<{
   picked?: PickedUnits;
   onPick?: (slot: number, unit: Unit) => void;
 }> = ({
+  id: boxId,
   schema,
   onSchema,
   typed,
@@ -128,7 +131,7 @@ export const NumbersFields: React.FC<{
   const above =
     !!s && s.slots.some((slot) => slot.type === 'uint' && (labelAbove(slotWords(slot.path, tr)) || !!kindOf(slot)));
   return (
-    <Box data-document-numbers="">
+    <Box data-document-numbers="" id={boxId}>
       {!bare && (
         <>
           <Typography variant="overline" sx={{ display: 'block' }}>
@@ -143,8 +146,11 @@ export const NumbersFields: React.FC<{
         <TextField
           select
           label={t('app.doc.nums.which')}
+          // Until one is picked, it says what picking does: the boxes for its numbers open below.
+          helperText={s ? undefined : t('app.doc.nums.whichHelp')}
           value={schema}
           onChange={(e) => onSchema(e.target.value)}
+          slotProps={{ htmlInput: { 'data-numbers-which': '' } }}
           fullWidth
           sx={{ mb: s ? 2 : 0 }}
         >

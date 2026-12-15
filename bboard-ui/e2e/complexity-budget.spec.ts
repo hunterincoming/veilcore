@@ -502,7 +502,7 @@ test.describe('on an iPhone 14, after a choice is made', () => {
     // Two certificates with numbers, so the second one's page offers both claim panels.
     const seal = async (file: string, thc: string) => {
       await pick(file);
-      await page.getByLabel('Which numbers').click();
+      await page.getByLabel('What they measure').click();
       await page.getByRole('option', { name: 'Cannabinoid potency' }).click();
       await page.getByLabel('Total THC').fill(thc);
       await page.getByLabel('Total CBD').fill('11.4');

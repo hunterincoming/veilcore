@@ -270,7 +270,7 @@ for (const [lang, by] of [
         });
       await page.getByLabel('Type').click();
       await page.getByRole('option', { name: 'Certificate of analysis (COA)' }).click();
-      await page.getByLabel('Which numbers').click();
+      await page.getByLabel('What they measure').click();
       await page.getByRole('option', { name: 'Cannabinoid potency' }).click();
       await page.getByLabel('Total THC').fill('0.21');
       await page.getByLabel('Total CBD').fill('11.4');
