@@ -11,6 +11,9 @@ import {
   LEAVE_GIVE_UP_MS,
   PAGE_LEAVING_TEXT,
   PageLeavingError,
+  RELOAD_HANDOFF_KEY,
+  RELOAD_HANDOFF_MS,
+  takeStampReloadHandoff,
   noteStampFailure,
   onLeavingChange,
   pageLeaving,
@@ -222,5 +225,101 @@ describe('“Reload and try again” after a stamp stopped on a contract or prov
     win.dispatchEvent(cached);
     expect(pageLeaving()).toBe(false);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('the handoff from “Reload and try again” to the page it loads (a slow load: review of #390)', () => {
+  const MISMATCH = 'This site’s proving files are not the ones the contract on the network uses. Nothing was sent.';
+  const session = new Map<string, string>();
+  const t0 = 1_800_000_000_000;
+  beforeEach(() => {
+    session.clear();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => session.get(k) ?? null,
+      setItem: (k: string, v: string) => void session.set(k, v),
+      removeItem: (k: string) => void session.delete(k),
+    });
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.advanceTimersByTime(LEAVE_GIVE_UP_MS);
+    vi.useRealTimers();
+  });
+  const handOff = (recordId: string, at: number) => session.set(RELOAD_HANDOFF_KEY, JSON.stringify({ recordId, at }));
+
+  it('the button leaves it for the next page; that page lifts a stop the page before wrote, once', () => {
+    noteStampFailure('VEIL-H', MISMATCH, { now: t0 });
+    reloadToRetryStamp('VEIL-H', () => undefined, t0);
+    expect(JSON.parse(session.get(RELOAD_HANDOFF_KEY) ?? '{}')).toEqual({ recordId: 'VEIL-H', at: t0 });
+    // The old page's timer ran out before the slow load landed, and it stopped the stamp again.
+    vi.advanceTimersByTime(LEAVE_GIVE_UP_MS);
+    noteStampFailure('VEIL-H', MISMATCH, { now: t0 + 11_000 });
+    expect(stampRetries()['VEIL-H']).toMatchObject({ stopped: 'cannot', tries: 2 });
+    // The new page starts, 14 s on: the stop is lifted and it is due now, for this page to try.
+    expect(takeStampReloadHandoff(t0 + 14_000)).toBe('VEIL-H');
+    expect(stampRetries()['VEIL-H']).toEqual({
+      tries: 2,
+      nextAt: t0 + 14_000,
+      lastError: MISMATCH,
+      lastAt: t0 + 11_000,
+    });
+    expect(dueStamps(stampRetries(), t0 + 14_000, () => 'waiting')).toEqual(['VEIL-H']);
+    // Consumed: read once and gone.
+    expect(session.has(RELOAD_HANDOFF_KEY)).toBe(false);
+    noteStampFailure('VEIL-H', MISMATCH, { now: t0 + 15_000 });
+    expect(takeStampReloadHandoff(t0 + 16_000)).toBeUndefined();
+    expect(stampRetries()['VEIL-H'].stopped).toBe('cannot');
+  });
+
+  it('does nothing for a missing, stale or garbled handoff, or a stamp not stopped on a mismatch, and still removes it', () => {
+    noteStampFailure('VEIL-M', MISMATCH, { now: t0 });
+    expect(takeStampReloadHandoff(t0)).toBeUndefined();
+    handOff('VEIL-M', t0);
+    expect(takeStampReloadHandoff(t0 + RELOAD_HANDOFF_MS + 1)).toBeUndefined();
+    expect(session.has(RELOAD_HANDOFF_KEY)).toBe(false);
+    expect(stampRetries()['VEIL-M'].stopped).toBe('cannot');
+    session.set(RELOAD_HANDOFF_KEY, '{not json');
+    expect(takeStampReloadHandoff(t0)).toBeUndefined();
+    expect(session.has(RELOAD_HANDOFF_KEY)).toBe(false);
+    // Stopped for another reason (a missing key): a reload can't fix it, so it stays stopped.
+    noteStampFailure(
+      'VEIL-K',
+      'This plant’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
+      { now: t0 },
+    );
+    handOff('VEIL-K', t0);
+    expect(takeStampReloadHandoff(t0 + 1)).toBeUndefined();
+    expect(stampRetries()['VEIL-K'].stopped).toBe('cannot');
+    // Not stopped at all (already due, or waiting its turn): left as it is.
+    noteStampFailure(
+      'VEIL-W',
+      'Could not reach the Midnight network or the sponsor. Nothing was sent. Try again in a few minutes.',
+      { now: t0 },
+    );
+    const before = stampRetries()['VEIL-W'];
+    handOff('VEIL-W', t0);
+    expect(takeStampReloadHandoff(t0 + 1)).toBeUndefined();
+    expect(stampRetries()['VEIL-W']).toEqual(before);
+    // No entry at all.
+    handOff('VEIL-NOTHING', t0);
+    expect(takeStampReloadHandoff(t0 + 1)).toBeUndefined();
+    expect(stampRetries()['VEIL-NOTHING']).toBeUndefined();
+  });
+
+  it('without session storage, the button still works and nothing is handed off', () => {
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+      removeItem: () => undefined,
+    });
+    noteStampFailure('VEIL-X', MISMATCH, { now: t0 });
+    const loaded: string[] = [];
+    reloadToRetryStamp('VEIL-X', (u) => loaded.push(u), t0);
+    expect(loaded).toEqual(['/record/VEIL-X']);
+    expect(takeStampReloadHandoff(t0 + 1)).toBeUndefined();
   });
 });

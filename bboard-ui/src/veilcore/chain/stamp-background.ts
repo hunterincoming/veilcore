@@ -22,6 +22,7 @@ import {
   stampInProgress,
   stampKey,
   stampRetries,
+  takeStampReloadHandoff,
   type StampRetryEntry,
 } from './key-stamp';
 import { DATING_PAUSED } from './paused';
@@ -92,6 +93,8 @@ export const stampRetryTick = async (): Promise<void> => {
 /** Start trying in the background (App.tsx, on app pages). Test-network builds only. */
 export const startStampRetries = (): void => {
   if (timer !== undefined || typeof window === 'undefined' || !REAL_CHAIN || chainNotReady()) return;
+  // "Reload and try again" landed here: this page owns the retry, whatever the page before wrote.
+  takeStampReloadHandoff();
   timer = setInterval(() => void stampRetryTick(), 30_000);
   window.setTimeout(() => void stampRetryTick(), 5_000);
   // Signal back: the most overdue stamp is tried now, not at the next tick.

@@ -6,6 +6,7 @@
 // stored. The draft goes once the plant is sealed.
 // SPDX-License-Identifier: Apache-2.0
 
+import { isMismatch } from '../../veilcore/chain/mismatch';
 import type { ParentRef, StrainRecord } from '../../veilcore/records';
 import type { SealInput } from '../../veilcore/seal-record';
 import { parseStageHeader, stageNotes } from '../stage/stage-notes';
@@ -545,10 +546,7 @@ export { errorDetail };
  * come from the network first (docs/offline.md), so a page left open across a release is fixed
  * by reloading it. If the release itself doesn't match, reloading can't help: then it's for us.
  */
-export const reloadMayFix = (error: string): boolean =>
-  /The contract on the network is not the one this site was built for|This site’s proving files are not the ones the contract on the network uses/.test(
-    error,
-  );
+export const reloadMayFix = (error: string): boolean => isMismatch(error);
 
 export const stampProblem = (
   error: string,

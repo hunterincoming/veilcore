@@ -20,6 +20,7 @@ import { NETWORK } from '../../config/network';
 import { CHAIN_CONTRACT } from './config';
 import { SponsorRefusal } from './sponsor-client';
 import { isMidnightPaused } from './midnight-reach';
+import { isMismatch } from './mismatch';
 import { ensureKeysFor, hexBytes, setAnchor } from '../record-keys';
 import { getRecord } from '../records';
 
@@ -231,7 +232,9 @@ export const pageLeaving = (): boolean => leaving;
 /** Told when this page starts or stops being left. */
 export const onLeavingChange = (l: () => void): (() => void) => {
   leavingListeners.add(l);
-  return () => leavingListeners.delete(l);
+  return () => {
+    leavingListeners.delete(l);
+  };
 };
 
 let hooked = false;
@@ -267,7 +270,50 @@ export const reloadToRetryStamp = (
   // page's old files, hit the same mismatch and stop it again, so the record's page never would.
   setLeaving(true);
   retryStampNow(recordId, now);
+  // Handed to the next page in this tab (takeStampReloadHandoff): if this page's timer runs out
+  // before a slow load lands, its background may try again with the old files and stop it again,
+  // and the new page lifts that stop once more. sessionStorage is this tab's and outlasts the load.
+  try {
+    sessionStorage.setItem(RELOAD_HANDOFF_KEY, JSON.stringify({ recordId, at: now }));
+  } catch {
+    // No session storage (blocked site data): the record page still finds it due, unless stopped meanwhile.
+  }
   load(`/record/${encodeURIComponent(recordId)}`);
+};
+
+/** The handoff from "Reload and try again" to the page it loads (this tab only). */
+export const RELOAD_HANDOFF_KEY = 'veilcore.stamp-reload';
+/** How old a handoff may be and still count: a load, however slow, not a visit days later. */
+export const RELOAD_HANDOFF_MS = 2 * 60_000;
+
+/**
+ * On a page's start (stamp-background.ts startStampRetries, before its first try): the handoff,
+ * read once and removed. If it is fresh and its record's stamp is stopped on a contract or proving
+ * files that don't match (mismatch.ts), whatever the page before wrote, the stop is lifted and it
+ * is due now, so this page, with this release's files, tries it. Returns the record id if so.
+ * Nothing else changes: a leftover handoff costs at most one more try.
+ */
+export const takeStampReloadHandoff = (now = Date.now()): string | undefined => {
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(RELOAD_HANDOFF_KEY);
+    if (raw !== null) sessionStorage.removeItem(RELOAD_HANDOFF_KEY);
+  } catch {
+    return undefined;
+  }
+  if (raw === null) return undefined;
+  let h: { recordId?: unknown; at?: unknown };
+  try {
+    h = JSON.parse(raw) as typeof h;
+  } catch {
+    return undefined;
+  }
+  if (typeof h.recordId !== 'string' || typeof h.at !== 'number') return undefined;
+  if (now - h.at > RELOAD_HANDOFF_MS || h.at - now > 60_000) return undefined;
+  const e = readAll()[h.recordId];
+  if (!e || e.stopped !== 'cannot' || !isMismatch(e.lastError)) return undefined;
+  retryStampNow(h.recordId, now);
+  return h.recordId;
 };
 
 /**

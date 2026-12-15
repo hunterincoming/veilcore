@@ -121,7 +121,7 @@ const scenario = async (page: Page, lang: string, words: Record<string, string>,
   reloaded = true;
   await page.evaluate(() => ((window as unknown as { __before: boolean }).__before = true));
   await button.click();
-  await expect(page).toHaveURL(new RegExp(`/record/${id}$`), { timeout: 30_000 });
+  await expect(page).toHaveURL(new RegExp(`/record/${id}$`), { timeout: 30_000 + delayRecordMs });
   expect(await page.evaluate(() => (window as unknown as { __before?: boolean }).__before)).toBeUndefined();
   // Tried again on the new page, with its files: this time it fails the ordinary way, which is
   // tried again by itself, so it is no longer stopped.
@@ -130,12 +130,15 @@ const scenario = async (page: Page, lang: string, words: Record<string, string>,
       timeout: 60_000,
     })
     .toBeGreaterThan(0);
-  await expect.poll(async () => (await entries(page))[id]?.tries, { timeout: 30_000 }).toBe(2);
+  await expect.poll(async () => (await entries(page))[id]?.lastError, { timeout: 30_000 }).toBe(UNREACHABLE);
   const after = (await entries(page))[id];
   expect(after.stopped).toBeUndefined();
-  expect(after.lastError).toBe(UNREACHABLE);
+  // Each anchor call is one try: none lost, none counted twice.
+  expect(after.tries).toBe(calls.length);
   // /new made its one try, before the press, and none after it: only the record page tried again.
-  expect(calls.filter((c) => c === '/new')).toHaveLength(1);
+  // (A record page slower than the old page's 10 s wait may let the old page try once more and
+  // stop it again; the record page then lifts that stop itself: takeStampReloadHandoff.)
+  if (delayRecordMs <= 5_000) expect(calls.filter((c) => c === '/new')).toHaveLength(1);
   expect(calls.filter((c) => c.startsWith('/record/')).length).toBeGreaterThan(0);
   expectNoErrors(errors);
 };
@@ -155,3 +158,8 @@ test('the same with a slow record page: the old page tries nothing meanwhile, an
 test('Stay on a “Leave this page?” prompt: this page isn’t left, and stamps again by itself about 10 s on', ({
   page,
 }) => scenario(page, 'en', logEn, 0, true));
+
+test('a record page slower than the 10 s wait: the record page still tries it, and it ends not stopped', ({ page }) => {
+  test.setTimeout(240_000);
+  return scenario(page, 'en', logEn, 14_000);
+});
