@@ -78,6 +78,36 @@ screen takes other units and converts them on the device, before sealing
   "at most" rounds up, "at least" rounds down (`limitInSealed`). "Prove a fact" takes its limit
   in the sealed unit today, so nothing rounds there yet.
 
+### Fill from a file
+
+Beside a grow batch's or a harvest lot's numbers, a small "Fill from a file" link takes the
+grower's own export from their tracking system (Metrc, another seed-to-sale tool, or their own
+spreadsheet), as CSV or .xlsx (`bboard-ui/src/veilcore/fill-from-file.ts`,
+`components/document/FillFromFile.tsx`):
+
+- The file is read in the browser with the lab import's reader (`bulk-import.ts readSheet`). It is
+  never uploaded, kept or sealed by this step. Adding it to the record's files is a separate
+  choice, off unless ticked; the screen says anyone the file is later sent to sees every row.
+- Columns are found by their names in the five languages (Metrc's grid and API names among them).
+  A box whose column isn't found is asked about once ("Which column is the wet weight at
+  harvest?"), with "None of these". The answers are remembered in this browser for files with the
+  same column names (`veilcore.fill-layouts.v1`): column names only, nothing from the rows.
+- Metrc's "Weight" column is the weight left now (wet weight minus waste and what was packaged).
+  It is never taken as the dry weight by itself: the dry weight is asked, and the screen says
+  what that column means.
+- A weight carries its unit ("27,951.7 g"), or the column's name does ("Wet weight (lb)"), or a
+  unit column does, or the grower says it once for the file. A bare number is never given a unit
+  by guessing. The unit picker beside the box is set to it.
+- Numbers are read the way the file writes them, when the file shows it (a comma and a point in
+  one number, or a decimal part that isn't three digits); otherwise the page's language decides,
+  and a number that reads two ways is refused, with both readings, as when typed.
+- Several rows for one batch (one plant per row) are added up exactly and rounded once, and a
+  plant count can be the number of rows for that batch (plants in flower from a Flowering list).
+  A file read only in part (more rows than are read) is never counted or added up.
+- Cells are shown as plain text only, cut short, with control and direction characters taken out;
+  .xlsx formulas are read as their saved value. Every box stays editable after the fill, and the
+  form says "Filled from <file>. Check each number before you seal."
+
 ## Sealing one
 
 "Seal a document" (`/documents/new`) starts with three choices: **Grow batch**, **Harvest lot**,

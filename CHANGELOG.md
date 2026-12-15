@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Grow batch and harvest lot: "Fill from a file". A small link beside the numbers takes the
+  grower's own export from their tracking system or spreadsheet (CSV or .xlsx), read on the device
+  only and never sent. Columns are found by name, or asked once per set of columns and remembered
+  in this browser; the grower picks their batch or lot, checks what will be filled, and the boxes
+  are filled with their units, all still editable. A column of Metrc's current weight is never
+  taken as the dry weight without asking. Adding the file to the record's files is a separate
+  choice, off by default. All five languages. Not yet run on mainnet.
 - Grow batch and harvest lot: weights and area in the grower's own units. Each area or weight
   box has a unit beside it (sq ft or m²; g, kg, lb or oz), starting at sq ft and lb in US English
   and metric elsewhere, remembered in this browser only. A unit typed after the number is read

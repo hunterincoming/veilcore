@@ -137,7 +137,7 @@ const COMMA_DECIMAL = new Set(['de', 'es', 'fr']);
 const DOT_GROUPS = new Set(['de', 'es']);
 
 /** A typed decimal, exactly: digits / 10^places. */
-type Decimal = { readonly digits: bigint; readonly places: number };
+export type Decimal = { readonly digits: bigint; readonly places: number };
 
 // Up to 30 digits are read, so a number too large for a box is said to be too large (readQuantity),
 // not "not a number".
@@ -240,6 +240,40 @@ export const readQuantity = (
   lang: string,
   rounding: Rounding = 'nearest',
 ): ReadQuantity => {
+  const p = parseQuantity(typed, kind, picked, lang);
+  if (!p.ok) return p;
+  const { d, unit } = p;
+  if (!p.said && unit === SEALED_UNIT[kind] && d.places > SEALED_PLACES[kind] && rounding === 'nearest')
+    return { ok: false, problem: 'places', places: SEALED_PLACES[kind] };
+  return sealedOf(d, unit, rounding);
+};
+
+/** A quantity, exactly, in a unit, as the number sealed: refused when too large, or too small to seal. */
+export const sealedOf = (d: Decimal, unit: Unit, rounding: Rounding = 'nearest'): ReadQuantity => {
+  if (d.digits.toString().length - d.places > 12) return { ok: false, problem: 'tooBig' };
+  const sealed = toSealed(d, unit, rounding);
+  if (sealed > MAX_SEALED) return { ok: false, problem: 'tooBig' };
+  if (sealed === 0n && d.digits > 0n) return { ok: false, problem: 'tooSmall' };
+  return { ok: true, sealed, unit };
+};
+
+export type ParsedQuantity =
+  | {
+      readonly ok: true;
+      /** The number, exactly as written. */
+      readonly d: Decimal;
+      /** The unit written after it, else the one picked. */
+      readonly unit: Unit;
+      /** Whether a unit was written after the number. */
+      readonly said: boolean;
+    }
+  | Extract<ReadQuantity, { ok: false; problem: 'format' | 'ambiguous' | 'unit' }>;
+
+/**
+ * The number and unit in what was written, exactly, before any rounding: readQuantity's first
+ * half. A file read on the device (fill-from-file.ts) adds rows up from these, then rounds once.
+ */
+export const parseQuantity = (typed: string, kind: UnitKind, picked: Unit, lang: string): ParsedQuantity => {
   const m = NUMBER_AND_UNIT.exec(typed.trim());
   if (!m) return { ok: false, problem: 'format' };
   let unit = picked;
@@ -251,26 +285,30 @@ export const readQuantity = (
   }
   const read = readDecimal(m[1], lang);
   if (!read) return { ok: false, problem: 'format' };
-  let d: Decimal;
   if ('two' in read) {
     const [a, b] = read.two;
     // Whole grams typed as grams can't have three decimals, so "51.200" g (Spanish) and "1,234" g
     // (English) are thousands. Anywhere a fraction could be meant, both readings are said.
-    if (unit === 'g') d = a;
-    else {
-      const point = COMMA_DECIMAL.has(lang) ? ',' : '.';
-      const frac = b.digits.toString().slice(-3);
-      const whole = b.digits.toString().slice(0, -3);
-      return { ok: false, problem: 'ambiguous', a: a.digits.toString(), b: `${whole}${point}${frac}` };
-    }
-  } else d = read.one;
-  if (m[2] === undefined && unit === SEALED_UNIT[kind] && d.places > SEALED_PLACES[kind] && rounding === 'nearest')
-    return { ok: false, problem: 'places', places: SEALED_PLACES[kind] };
-  if (d.digits.toString().length - d.places > 12) return { ok: false, problem: 'tooBig' };
-  const sealed = toSealed(d, unit, rounding);
-  if (sealed > MAX_SEALED) return { ok: false, problem: 'tooBig' };
-  if (sealed === 0n && d.digits > 0n) return { ok: false, problem: 'tooSmall' };
-  return { ok: true, sealed, unit };
+    if (unit === 'g') return { ok: true, d: a, unit, said: m[2] !== undefined };
+    const point = COMMA_DECIMAL.has(lang) ? ',' : '.';
+    const frac = b.digits.toString().slice(-3);
+    const whole = b.digits.toString().slice(0, -3);
+    return { ok: false, problem: 'ambiguous', a: a.digits.toString(), b: `${whole}${point}${frac}` };
+  }
+  return { ok: true, d: read.one, unit, said: m[2] !== undefined };
+};
+
+/** A word for a unit, as written after a number or in a column name ("lbs", "Gramm", "kg"), or undefined. */
+export const unitFromWord = (word: string): Unit | undefined => suffixUnit(word);
+
+/** Which kind of quantity a unit measures. */
+export const kindOfUnit = (u: Unit): UnitKind => KIND_OF[u];
+
+/** A decimal written plainly in a language, with no thousands marks: "27951.7", "27951,7". */
+export const decimalText = (d: Decimal, lang: string): string => {
+  if (d.places === 0) return d.digits.toString();
+  const s = d.digits.toString().padStart(d.places + 1, '0');
+  return `${s.slice(0, -d.places)}${COMMA_DECIMAL.has(lang) ? ',' : '.'}${s.slice(-d.places)}`;
 };
 
 /** A number, then perhaps a unit after it. */

@@ -81,6 +81,7 @@ import {
   productFormValue,
 } from '../../veilcore/chain-details';
 import { NumbersFields, slotWords } from './NumbersFields';
+import { FillFromFile, FilledLine, type Filled } from './FillFromFile';
 import { PersonalDataWarning } from '../PersonalDataWarning';
 import { BackupStep } from '../flow/BackupStep';
 import { FlowFrame } from '../flow/FlowFrame';
@@ -204,6 +205,8 @@ export const DocumentNew: React.FC = () => {
   // kind is remembered in this browser, as where the next new box starts.
   const [units] = useState<Units>(() => startingUnits(tr.lang));
   const [picked, setPicked] = useState<PickedUnits>({});
+  // The file the numbers were last filled from (FillFromFile.tsx): its name only, for the line under them.
+  const [filledFrom, setFilledFrom] = useState<string>();
   const pickUnit = (slot: number, u: Unit) => {
     setPicked((was) => ({ ...was, [slot]: u }));
     rememberUnits({ ...startingUnits(tr.lang), [(UNITS.area as readonly Unit[]).includes(u) ? 'area' : 'weight']: u });
@@ -311,6 +314,7 @@ export const DocumentNew: React.FC = () => {
     if (fromBox) formRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     setTyped({});
     setPicked({});
+    setFilledFrom(undefined);
     setSchema(k ? KIND_SCHEMA[k] : '');
     if (k) setType('other');
     setSheet(undefined);
@@ -354,7 +358,7 @@ export const DocumentNew: React.FC = () => {
     setSheet(f.name);
   };
 
-  const addFiles = async (picked: FileList | null) => {
+  const addFiles = async (picked: FileList | readonly File[] | null) => {
     if (!picked) return;
     setFileProblem(undefined);
     let next = files;
@@ -387,6 +391,18 @@ export const DocumentNew: React.FC = () => {
     // The title starts as the first file's name, without its extension, until the holder writes one.
     // Not for a discard: its title is "Discarded from <lot>" unless the holder writes one.
     if (!kind && !discardFor && !title && next[0]) setTitle(line(next[0].name.replace(/\.[^.]{1,8}$/, '')));
+  };
+
+  /**
+   * Numbers filled from the grower's own export, read on this device (FillFromFile.tsx): only the
+   * boxes the file had a number for change, each box's unit picker is set to the file's unit, and
+   * everything stays editable. The file is added to the record's files only when they ticked it.
+   */
+  const fillNumbers = (filled: Filled, name: string, file?: File) => {
+    setTyped((was) => ({ ...was, ...filled.typed }));
+    setPicked((was) => ({ ...was, ...filled.units }));
+    setFilledFrom(name);
+    if (file) void addFiles([file]);
   };
 
   const numbers = schema ? numbersWithUnits(schema, typed, tr.lang, units, picked) : undefined;
@@ -719,9 +735,13 @@ export const DocumentNew: React.FC = () => {
               <Typography variant="overline" sx={{ display: 'block' }}>
                 {t('app.doc.chain.f.numbers')}
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
                 {t('app.doc.chain.f.numbersHelp')}
               </Typography>
+              {/* Secondary, beside the numbers: the grower's tracking-system export, read on this device. */}
+              <Box sx={{ mb: 1 }}>
+                <FillFromFile kind={kind} disabled={busy} onFill={fillNumbers} />
+              </Box>
               <NumbersFields
                 schema={schema}
                 onSchema={() => undefined}
@@ -735,6 +755,7 @@ export const DocumentNew: React.FC = () => {
                 picked={picked}
                 onPick={pickUnit}
               />
+              {filledFrom && <FilledLine name={filledFrom} />}
             </Box>
           )}
           {discardFor && !kind && (
