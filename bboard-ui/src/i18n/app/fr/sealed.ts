@@ -38,6 +38,8 @@ export const sealed = {
     'Supprimer {name} de VeilCore ? Il ne peut pas être ouvert dans ce navigateur, et une fois supprimé, personne ne pourra le récupérer.',
   'app.sealed.locked.deleted': 'Supprimé.',
   'app.sealed.locked.deleteFailed': 'Il n’a pas été supprimé : {error}',
+  'app.sealed.locked.deleteUnknown':
+    'VeilCore n’a pas répondu à temps, on ne sait donc pas encore si la suppression a eu lieu. Une fois en ligne, appuyez à nouveau sur « Supprimer » pour vérifier.',
   'app.sealed.lockedAgreements.title.one': '{count} accord verrouillé',
   'app.sealed.lockedAgreements.title.other': '{count} accords verrouillés',
   'app.sealed.lockedAgreements.text':
@@ -156,6 +158,8 @@ export const sealed = {
   'app.sealed.lost.done':
     'Supprimés. Une nouvelle clé est prête : enregistrez une sauvegarde et vérifiez-la, et vos nouveaux enregistrements seront enregistrés.',
   'app.sealed.lost.failed': 'Rien n’a été supprimé : {error}',
+  'app.sealed.lost.unknown':
+    'VeilCore n’a pas répondu à temps, on ne sait donc pas encore ce qui a été supprimé. Une fois en ligne, appuyez à nouveau sur « Je n’ai pas cette sauvegarde » : cela supprime ce qui reste.',
   'app.sealed.lost.nothing': 'rien ici n’est verrouillé avec une clé perdue',
   'app.sealed.older.use': 'Utiliser cette copie',
   'app.sealed.older.deleteConfirm':

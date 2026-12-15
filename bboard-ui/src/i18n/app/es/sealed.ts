@@ -37,6 +37,8 @@ export const sealed = {
     '¿Borrar {name} de VeilCore? No se puede abrir en este navegador y, una vez borrado, nadie podrá recuperarlo.',
   'app.sealed.locked.deleted': 'Borrado.',
   'app.sealed.locked.deleteFailed': 'No se borró: {error}',
+  'app.sealed.locked.deleteUnknown':
+    'VeilCore no respondió a tiempo, así que todavía no se sabe si se borró. Cuando tenga conexión, toque «Borrar» de nuevo para comprobarlo.',
   'app.sealed.lockedAgreements.title.one': '{count} acuerdo bloqueado',
   'app.sealed.lockedAgreements.title.other': '{count} acuerdos bloqueados',
   'app.sealed.lockedAgreements.text':
@@ -152,6 +154,8 @@ export const sealed = {
   'app.sealed.lost.done':
     'Borrados. Hay una clave nueva: guarde una copia de seguridad y compruébela, y sus registros nuevos se guardarán.',
   'app.sealed.lost.failed': 'No se borró nada: {error}',
+  'app.sealed.lost.unknown':
+    'VeilCore no respondió a tiempo, así que todavía no se sabe qué se borró. Cuando tenga conexión, toque de nuevo «No tengo esa copia de seguridad»: se borra lo que quede.',
   'app.sealed.lost.nothing': 'aquí no hay nada cifrado con una clave perdida',
   'app.sealed.older.use': 'Usar esta copia',
   'app.sealed.older.deleteConfirm':

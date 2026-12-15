@@ -75,7 +75,10 @@ export const plant = {
   'app.plant.delete.datedUnknown':
     '日付が付いているかどうか、VeilCoreは確認できませんでした。証明コードがすでにバッチに入っていれば、Midnightで日付が付きます。入っていなければ付きません。',
   'app.plant.delete.deleting': '削除しています…',
+  'app.plant.delete.checkingButton': '確認中…',
   'app.plant.delete.failed': '削除されませんでした。{reason}',
+  'app.plant.delete.unanswered':
+    'VeilCoreから時間内に応答がなかったため、削除されたかどうかはわかりません。オンラインのときに「この記録を削除」をもう一度押して確認してください。すでに削除されていれば、一覧から消えるだけです。',
   'app.plant.delete.why.busy': '保存がまだ送信中です。少ししてからもう一度お試しください。',
   'app.plant.delete.why.offline':
     'VeilCoreに接続できませんでした。何も変更されていません。オンラインになってから再度お試しください。',

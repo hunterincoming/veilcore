@@ -553,6 +553,106 @@ describe('locked rows', () => {
     expect('error' in (await lic2.deleteLockedLicense(lic2.allLicenses()[0].id))).toBe(true);
   });
 
+  // A delete the registry lets in and never answers (api-store.ts DELETE_WAIT) may have landed:
+  // said as not known yet, never "It wasn't deleted" or "Nothing was deleted", and pressing again
+  // tells. The fetches here hang until the test's time limit, which is shortened.
+  const hangDelete = (land: boolean) => (input: RequestInfo | URL, init?: RequestInit) =>
+    (init?.method ?? 'GET').toUpperCase() === 'DELETE'
+      ? (land ? registry(input, init) : Promise.resolve()).then(() => new Promise<Response>(() => {}))
+      : registry(input, init);
+  const urlOf = (input: RequestInfo | URL) =>
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  /** The registry, with /verify answering a deleted id as deleted by its holder (tombstones.js). */
+  const withTombstones = (gone: Set<string>) => (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = urlOf(input);
+    const m = /^\/verify\/([^/?]+)/.exec(new URL(url).pathname);
+    if (!m) return registry(input, init);
+    const id = decodeURIComponent(m[1]);
+    return gone.has(id)
+      ? json({ found: false, deleted: true, deletedBy: 'record-holder' }, 404)
+      : json({ found: false }, 404);
+  };
+  const lockedRecordHere = async () => {
+    const { records, api } = await modules();
+    records.createRecord(await plantInput());
+    await settle();
+    rows.set('VEIL-LOCKED', foreignRow('VEIL-LOCKED', 'Old plant'));
+    await records.hydrate();
+    expect(records.lockedRecords().map((l) => l.id)).toEqual(['VEIL-LOCKED']);
+    api.DELETE_WAIT.ms = 60;
+    return { records, api };
+  };
+
+  it('a locked record whose delete gets no answer: not known yet, and pressing again deletes it', async () => {
+    const { records } = await lockedRecordHere();
+    vi.stubGlobal('fetch', hangDelete(false));
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toMatchObject({ unanswered: true });
+    expect(rows.has('VEIL-LOCKED')).toBe(true);
+    vi.stubGlobal('fetch', registry);
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toEqual({ ok: true });
+    expect(rows.has('VEIL-LOCKED')).toBe(false);
+  });
+
+  it('a locked record deleted by a try whose answer was lost: pressing again finds it deleted, never “no such record”', async () => {
+    const { records } = await lockedRecordHere();
+    vi.stubGlobal('fetch', hangDelete(true));
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toMatchObject({ unanswered: true });
+    expect(rows.has('VEIL-LOCKED')).toBe(false);
+    // The registry removes nothing now; its /verify says the id was deleted by its holder.
+    vi.stubGlobal('fetch', withTombstones(new Set(['VEIL-LOCKED'])));
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toEqual({ ok: true });
+    expect(records.lockedRecords()).toEqual([]);
+  });
+
+  it('a locked record the registry removed nothing of: “no such record” only when it says so, unknown when it can’t', async () => {
+    const { records } = await lockedRecordHere();
+    rows.delete('VEIL-LOCKED');
+    vi.stubGlobal('fetch', withTombstones(new Set()));
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toEqual({ error: 'no such record under this holder key' });
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      urlOf(input).includes('/verify/') ? new Promise<Response>(() => {}) : registry(input, init),
+    );
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toMatchObject({ unanswered: true });
+  });
+
+  it('“I don’t have that backup” with no answer to its delete: not known yet, never “Nothing was deleted”', async () => {
+    const { records } = await lockedRecordHere();
+    vi.stubGlobal('fetch', hangDelete(true));
+    expect(await records.abandonLostKey()).toMatchObject({ unanswered: true });
+    // Pressed again with the registry answering: done, what was left is deleted.
+    vi.stubGlobal('fetch', registry);
+    expect(await records.abandonLostKey()).toEqual({ removed: 0 });
+    expect(records.lockedRecords()).toEqual([]);
+  });
+
+  it('a locked agreement: no answer is not known yet; one already gone from the holder’s set is done; unreadable is unknown', async () => {
+    const { records } = await modules();
+    records.createRecord(await plantInput());
+    await settle();
+    licenses.set('LIC-LOCKED', { id: 'LIC-LOCKED', sealed: foreignRow('LIC-LOCKED', '').sealed });
+    vi.resetModules();
+    const lic = await import('./licenses');
+    const api = await import('./api-store');
+    api.DELETE_WAIT.ms = 60;
+    lic.startLicenseSync();
+    await vi.waitFor(() => expect(lic.lockedLicenses().map((l) => l.id)).toEqual(['LIC-LOCKED']), { timeout: 5000 });
+
+    vi.stubGlobal('fetch', hangDelete(true));
+    expect(await lic.deleteLockedLicense('LIC-LOCKED')).toMatchObject({ unanswered: true });
+    expect(licenses.has('LIC-LOCKED')).toBe(false);
+    // Its set can't be read: still unknown, never "no such agreement".
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      (init?.method ?? 'GET').toUpperCase() === 'GET' && urlOf(input).includes('/api/licenses')
+        ? json({ error: 'down' }, 503)
+        : registry(input, init),
+    );
+    expect(await lic.deleteLockedLicense('LIC-LOCKED')).toMatchObject({ unanswered: true });
+    // Read: it isn't in the holder's set any more, so the earlier try deleted it.
+    vi.stubGlobal('fetch', registry);
+    expect(await lic.deleteLockedLicense('LIC-LOCKED')).toEqual({ ok: true });
+    expect(lic.lockedLicenses()).toEqual([]);
+  });
+
   it('with sealed rows and no key here, no key is made and nothing is saved', async () => {
     const { records, vault } = await modules({ noKey: true });
     const holder = await import('./holder');

@@ -5,11 +5,11 @@
 // only has its own delete (records.ts deleteDeviceOnly).
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { deleteRecord, type StrainRecord } from '../veilcore/records';
 import { dateForDelete, type DateForDelete } from '../veilcore/proofs';
-import { DELETE_WHY, deleteDateKey } from './delete-words';
+import { DELETE_DATE_KEYS, deleteDateKey, deleteFailedText } from './delete-words';
 import { useT } from '../i18n/app';
 
 /**
@@ -35,6 +35,9 @@ export const DeleteRecord: React.FC<{
   const { t } = useT();
   const [dateNow, setDateNow] = useState<DateForDelete | 'checking'>('checking');
   const [busy, setBusy] = useState(false);
+  // Reading its date again before the confirm (up to proofs.ts DATE_FOR_DELETE_WAIT): said on
+  // the button, so a second tap meanwhile isn't met with nothing.
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inCorrection = !!record.supersedes?.recordId || !!record.supersededBy;
   const blocked = licensed ? 'app.plant.delete.blocked' : inCorrection ? 'app.plant.delete.blockedCorrection' : null;
@@ -51,12 +54,25 @@ export const DeleteRecord: React.FC<{
       live = false;
     };
   }, [record.recordFingerprint, blocked, open]);
+  // One press at a time: a second tap while the first is still reading the date or asking would
+  // otherwise ask twice.
+  const pressed = useRef(false);
   const go = async () => {
+    if (pressed.current) return;
+    pressed.current = true;
+    try {
+      await confirmAndDelete();
+    } finally {
+      pressed.current = false;
+    }
+  };
+  const confirmAndDelete = async () => {
     const named = namedBy.length
       ? t('app.plant.delete.named', { list: namedBy.map((x) => x.strainName || x.id).join(', ') })
       : '';
     // Its date read again now, past any cache: a batch may have been sealed since the page opened.
-    const now = await dateForDelete(record.recordFingerprint);
+    setReading(true);
+    const now = await dateForDelete(record.recordFingerprint).finally(() => setReading(false));
     setDateNow(now);
     const dated = t(deleteDateKey(now, copy));
     const name = record.strainName || record.id;
@@ -68,7 +84,7 @@ export const DeleteRecord: React.FC<{
     setError(null);
     const out = await deleteRecord(record.id);
     setBusy(false);
-    if ('error' in out) setError(t('app.plant.delete.failed', { reason: t(DELETE_WHY[out.error]) }));
+    if ('error' in out) setError(deleteFailedText(t, out.error));
     else onDeleted();
   };
   const body = (
@@ -88,22 +104,44 @@ export const DeleteRecord: React.FC<{
           {t('app.doc.delete.linkStays')}
         </Typography>
       )}
+      {/* What happens to its date. Every line it can say sits in the same place, only the true one
+          seen, so the place is as tall as the longest and the button below never moves while
+          "Checking…" turns into the answer (delete-words.ts DELETE_DATE_KEYS). */}
       {!blocked && (
-        <Typography variant="body2" color="text.secondary" data-delete-date="">
-          {t(deleteDateKey(dateNow, copy))}
-        </Typography>
+        <Box sx={{ display: 'grid' }} data-delete-date-place="">
+          {(copy ? [deleteDateKey(dateNow, true)] : DELETE_DATE_KEYS).map((k) => {
+            const now = k === deleteDateKey(dateNow, copy);
+            return (
+              <Typography
+                key={k}
+                variant="body2"
+                color="text.secondary"
+                // The one said now inherits its visibility, so a closed fold still hides it.
+                sx={{ gridArea: '1 / 1', ...(now ? {} : { visibility: 'hidden' }) }}
+                aria-hidden={now ? undefined : true}
+                {...(now ? { 'data-delete-date': '' } : {})}
+              >
+                {t(k)}
+              </Typography>
+            );
+          })}
+        </Box>
       )}
       {!blocked && (
         <Box>
           <Button
             color="error"
             variant="outlined"
-            disabled={busy}
+            disabled={busy || reading}
             onClick={() => void go()}
             sx={{ minHeight: 44 }}
             data-delete-record-button=""
           >
-            {busy ? t('app.plant.delete.deleting') : t('app.plant.delete.button')}
+            {busy
+              ? t('app.plant.delete.deleting')
+              : reading
+                ? t('app.plant.delete.checkingButton')
+                : t('app.plant.delete.button')}
           </Button>
         </Box>
       )}

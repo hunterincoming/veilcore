@@ -14,6 +14,8 @@ import { holderPartyId, holderRequestsPaused } from './holder';
 import { canonicalise, newNonce } from './commitment';
 import {
   deleteLicenses,
+  licenseStateOnRegistry,
+  UNANSWERED_REASON,
   lockedRowsOf,
   makeVaultIfSafe,
   onSealedStateChange,
@@ -363,11 +365,17 @@ export const adoptOlderLicense = (id: string): boolean => {
 };
 
 /** Delete a locked agreement from VeilCore's registry: the one thing a locked agreement allows. */
-export const deleteLockedLicense = async (id: string): Promise<{ ok: true } | { error: string }> => {
+export const deleteLockedLicense = async (id: string): Promise<{ ok: true } | { error: string; unanswered?: true }> => {
   if (!locked.some((l) => l.id === id)) return { error: 'that agreement isn’t locked' };
   const out = await deleteLicenses([id]);
-  if ('error' in out) return out;
-  if (!out.removed.includes(id)) return { error: 'no such agreement under this holder key' };
+  if ('error' in out) return out.unanswered ? { error: out.error, unanswered: true } : { error: out.error };
+  // Not removed now: an earlier try whose answer was lost may have deleted it already, and then
+  // it is no longer in this holder's set. If that can't be read, nobody knows.
+  if (!out.removed.includes(id)) {
+    const state = await licenseStateOnRegistry(id);
+    if (state === 'unknown') return { error: UNANSWERED_REASON, unanswered: true };
+    if (state === 'there') return { error: 'no such agreement under this holder key' };
+  }
   await hydrate();
   return { ok: true };
 };

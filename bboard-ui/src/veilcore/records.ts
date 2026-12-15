@@ -46,7 +46,8 @@ import {
   datingRowOf,
   deleteLicenses,
   deleteRecords,
-  deletedOnRegistry,
+  deleteStateOnRegistry,
+  UNANSWERED_REASON,
   integrityOf as storedIntegrityOf,
   isStoredAsIs,
   keepNewerCopy,
@@ -1898,8 +1899,38 @@ const discardHeld = async (id: string, confirmed: 'undo' | 'discard'): Promise<D
   return 'reload-failed';
 };
 
-/** Why deleting a record didn't happen; RecordDetail says each in the page's language. */
-export type DeleteFailure = 'busy' | 'offline' | 'refused' | 'not-removed' | 'device-only' | 'missing' | 'linked';
+/**
+ * Why deleting a record didn't happen; RecordDetail says each in the page's language.
+ * 'unanswered' is the one that isn't "nothing changed": VeilCore got the delete, or may have, and
+ * no answer came in time (api-store.ts DELETE_WAIT). Deleting again tells which.
+ */
+export type DeleteFailure =
+  | 'busy'
+  | 'offline'
+  | 'refused'
+  | 'not-removed'
+  | 'device-only'
+  | 'missing'
+  | 'linked'
+  | 'unanswered';
+
+/**
+ * How long the list's reload after a delete is waited for. The registry has already said it
+ * removed the record, and it is gone from this browser, so a reload that hangs only leaves the
+ * list as this browser has it; it goes on by itself.
+ */
+export const RELOAD_WAIT = { ms: 15_000 };
+
+/** hydrate, waited for at most RELOAD_WAIT; past it, it goes on by itself. */
+export const reloadInTime = async (): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    hydrate(),
+    new Promise<void>((r) => {
+      timer = setTimeout(r, RELOAD_WAIT.ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+};
 
 /**
  * Delete one of the holder's records, from this browser and from VeilCore's registry (its row,
@@ -1925,19 +1956,19 @@ export const deleteRecord = async (id: string): Promise<{ ok: true } | { error: 
     // Only kept here, never taken by VeilCore (not even its proof code): nothing to delete there.
     const neverReachedRegistry = inOutbox(id) && rowStateOf(RECORDS_KEY, id) === undefined && !registryHasProofCode(id);
     const out = await deleteRecords([id]);
-    if ('error' in out) return { error: out.offline ? 'offline' : 'refused' };
+    if ('error' in out) return { error: out.unanswered ? 'unanswered' : out.offline ? 'offline' : 'refused' };
     // A correction of it exists on the registry (perhaps made on another device).
     if (out.refused?.some((x) => x.id === id && x.code === 'linked')) return { error: 'linked' };
     // Only what the registry says it removed counts; a record it never had is removed here only.
     // An earlier try whose answer was lost may have deleted it already: the registry then has it
-    // as deleted by its holder, with this record's proof code.
+    // as deleted by its holder, with this record's proof code. If that can't be looked up, nobody
+    // knows, and it is said that way, never as "nothing changed".
     // A copy's row never had the proof code in the clear (StrainRecord.copy), so its tombstone has none.
-    if (
-      !out.removed.includes(id) &&
-      !neverReachedRegistry &&
-      !(await deletedOnRegistry(id, r.copy ? undefined : r.recordFingerprint))
-    )
-      return { error: 'not-removed' };
+    if (!out.removed.includes(id) && !neverReachedRegistry) {
+      const state = await deleteStateOnRegistry(id, r.copy ? undefined : r.recordFingerprint);
+      if (state === 'unknown') return { error: 'unanswered' };
+      if (state === 'not-deleted') return { error: 'not-removed' };
+    }
     records = records.filter((x) => x.id !== id);
     takeFromOutbox([id]);
     forgetKeys(id);
@@ -1947,7 +1978,7 @@ export const deleteRecord = async (id: string): Promise<{ ok: true } | { error: 
     deleting.delete(id);
   }
   persist();
-  await hydrate();
+  await reloadInTime();
   return { ok: true };
 };
 
@@ -2000,24 +2031,26 @@ export const olderCopyOfRecord = (id: string): StrainRecord | undefined => {
  * key is made for what comes next (it waits for a checked backup like any new key). Rows the
  * purge emptied and older copies are not this key's, and stay.
  */
-export const abandonLostKey = async (): Promise<{ removed: number } | { error: string }> => {
+export const abandonLostKey = async (): Promise<{ removed: number } | { error: string; unanswered?: true }> => {
   const kid = await vaultKid();
   const dead = (rows: readonly LockedRow[]) => rows.filter((l) => l.kid && l.kid !== kid && !l.older).map((l) => l.id);
   const recordIds = dead(lockedRecords());
   const licenseIds = dead(lockedRowsOf('veilcore.licenses.v1'));
   if (recordIds.length + licenseIds.length === 0) return { error: enT.t('app.sealed.lost.nothing') };
   let removed = 0;
+  // No answer in time: some may have gone, so it is said as not known yet (LockedRecords.tsx), never
+  // as "nothing was deleted". Pressing again deletes what is left.
   if (recordIds.length) {
     const out = await deleteRecords(recordIds);
-    if ('error' in out) return out;
+    if ('error' in out) return out.unanswered ? { error: out.error, unanswered: true } : { error: out.error };
     removed += out.removed.length;
   }
   if (licenseIds.length) {
     const out = await deleteLicenses(licenseIds);
-    if ('error' in out) return out;
+    if ('error' in out) return out.unanswered ? { error: out.error, unanswered: true } : { error: out.error };
     removed += out.removed.length;
   }
-  await hydrate();
+  await reloadInTime();
   if (!vaultKeyIfAny()) await makeVaultIfSafe();
   if (Object.keys(outboxRecords()).length) void saveAll();
   return { removed };
@@ -2641,12 +2674,19 @@ export const startOver = (): void => {
  * Delete a locked record from VeilCore's registry (CONTRACT.md #11). The only thing a
  * locked record allows: this browser can't open, edit or send it.
  */
-export const deleteLockedRecord = async (id: string): Promise<{ ok: true } | { error: string }> => {
-  if (!lockedRecords().some((l) => l.id === id)) return { error: 'that record isn’t locked' };
+export const deleteLockedRecord = async (id: string): Promise<{ ok: true } | { error: string; unanswered?: true }> => {
+  const row = lockedRecords().find((l) => l.id === id);
+  if (!row) return { error: 'that record isn’t locked' };
   const out = await deleteRecords([id]);
-  if ('error' in out) return out;
-  if (!out.removed.includes(id)) return { error: 'no such record under this holder key' };
-  await hydrate();
+  if ('error' in out) return out.unanswered ? { error: out.error, unanswered: true } : { error: out.error };
+  // Not removed now: an earlier try whose answer was lost may have deleted it already. Only the
+  // registry saying "deleted by its holder" counts; if it can't say, nobody knows.
+  if (!out.removed.includes(id)) {
+    const state = await deleteStateOnRegistry(id, row.recordFingerprint, { anyProofCode: true });
+    if (state === 'unknown') return { error: UNANSWERED_REASON, unanswered: true };
+    if (state === 'not-deleted') return { error: 'no such record under this holder key' };
+  }
+  await reloadInTime();
   return { ok: true };
 };
 

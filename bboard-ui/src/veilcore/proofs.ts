@@ -28,6 +28,7 @@ import { verifyInclusion } from 'veilcore-records';
 import { isObject, isString, isBoolean } from './json';
 import { batchIdOrNone } from './batch-id-rule';
 import { anchorFormOk } from './anchor-form';
+import { inTime } from './in-time';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
@@ -161,15 +162,23 @@ export const proofFor = async (commitment?: string): Promise<ProofState> => {
  * have been sealed a moment ago.
  */
 export type DateForDelete = 'dated' | 'pending' | 'none' | 'unknown';
+/**
+ * How long dateForDelete waits: past it, 'unknown', which the delete panel says plainly. The
+ * panel's line says "Checking…" until then, and Delete asks again before its confirm.
+ */
+export const DATE_FOR_DELETE_WAIT = { ms: 15_000 };
 export const dateForDelete = async (commitment?: string): Promise<DateForDelete> => {
   if (!commitment || !HEX64.test(commitment)) return 'unknown';
   try {
-    const res = await fetch(`${BASE}/proof/${encodeURIComponent(commitment)}`, { cache: 'no-store' });
-    // The registry's own answer for a proof code it holds but hasn't batched.
-    if (res.status === 404) return 'none';
-    if (!res.ok) return 'unknown';
-    const s = await checkProof(commitment, (await res.json()) as unknown);
-    return s.status === 'anchor-reported' ? 'dated' : s.status === 'pending' ? 'pending' : 'unknown';
+    const out = await inTime(DATE_FOR_DELETE_WAIT.ms, async (signal): Promise<DateForDelete> => {
+      const res = await fetch(`${BASE}/proof/${encodeURIComponent(commitment)}`, { cache: 'no-store', signal });
+      // The registry's own answer for a proof code it holds but hasn't batched.
+      if (res.status === 404) return 'none';
+      if (!res.ok) return 'unknown';
+      const s = await checkProof(commitment, (await res.json()) as unknown);
+      return s.status === 'anchor-reported' ? 'dated' : s.status === 'pending' ? 'pending' : 'unknown';
+    });
+    return out === 'late' ? 'unknown' : out;
   } catch {
     return 'unknown';
   }

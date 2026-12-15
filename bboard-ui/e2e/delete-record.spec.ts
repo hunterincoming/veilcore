@@ -215,3 +215,88 @@ test('delete a document from its page: gone from the registry, and a check link 
   await expect(check.locator('[data-document-facts]')).toContainText('Kept in the blue folder (test data)');
   expectNoErrors(errors);
 });
+
+test('the Delete button stays where it is while “Checking…” turns into the answer, in English and Japanese', async ({
+  page,
+}) => {
+  const errors = watch(page);
+  const { held } = await standIn(page);
+  // The delete panel's date check, asked once its fold is opened, is answered only when the test
+  // says so ("not in a batch yet"), so the panel is seen while it is still checking and the button
+  // measured before and after. The page's own date line, read as the page opens, answers at once.
+  let hold = false;
+  let answer = () => {};
+  await page.route(
+    (u) => u.pathname.startsWith('/proof/'),
+    async (route) => {
+      if (hold) await new Promise<void>((r) => (answer = r));
+      await json(route, 404, { error: 'not in a batch yet' });
+    },
+  );
+
+  await page.goto('/documents/new?lang=en');
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'permit.txt', mimeType: 'text/plain', buffer: Buffer.from(`Permit ${Date.now()}`) });
+  await expect(page.locator('[data-picked-file]')).toHaveCount(1);
+  await page.getByLabel('Type').click();
+  await page.getByRole('option', { name: /^Lab report/ }).click();
+  await page.getByLabel('Title').fill('Button stays put (test data)');
+  await page.getByLabel('Held by').fill('E2E association (test data)');
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
+  await expect.poll(() => held.records.length, { timeout: 30_000 }).toBe(1);
+  const id = held.records[0].id;
+
+  for (const [lang, open, checking, answered] of [
+    ['en', 'Delete this record', 'Checking whether it is dated on Midnight', 'It isn’t in a batch yet'],
+    ['ja', 'この記録を削除', 'Midnightで日付が記録されているか確認', 'まだバッチに入っていない'],
+  ] as const) {
+    hold = false;
+    await page.goto(`/record/${id}?lang=${lang}`);
+    await page.waitForLoadState('networkidle');
+    const fold = page.locator('[data-document-delete]');
+    hold = true;
+    await fold.getByRole('button', { name: open }).click();
+    const panel = fold.locator('[data-delete-record]');
+    const button = panel.locator('[data-delete-record-button]');
+    await untilSettled(page, button, fold);
+    const date = panel.locator('[data-delete-date]');
+    await expect(date).toContainText(checking);
+    // Where the button is on the page, not in the window: a screenshot may scroll the window.
+    const onPage = () =>
+      button.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height };
+      });
+    const before = await onPage();
+    if (process.env.E2E_SHOTS)
+      await fold.screenshot({ path: path.join(process.env.E2E_SHOTS, `delete-checking-${lang}-390.png`) });
+    answer();
+    await expect(date).toContainText(answered);
+    expect(await onPage()).toEqual(before);
+    // One line said at a time; the others only hold the place.
+    await expect(panel.locator('[data-delete-date-place] > :visible')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (process.env.E2E_SHOTS)
+      await fold.screenshot({ path: path.join(process.env.E2E_SHOTS, `delete-answered-${lang}-390.png`) });
+
+    // Pressed: its date is read again before the confirm, and the button says so meanwhile, so a
+    // second tap isn't met with nothing. Turned down, nothing is deleted.
+    let asked = '';
+    page.once('dialog', (d) => {
+      asked = d.message();
+      void d.dismiss();
+    });
+    await button.click();
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText(lang === 'en' ? 'Checking…' : '確認中…');
+    expect(await onPage()).toMatchObject({ x: before.x, y: before.y });
+    answer();
+    await expect.poll(() => asked).not.toBe('');
+    await expect(button).toBeEnabled();
+    expect(held.records.length).toBe(1);
+  }
+  expectNoErrors(errors);
+});

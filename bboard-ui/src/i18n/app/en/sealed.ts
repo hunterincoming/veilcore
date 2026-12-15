@@ -39,6 +39,8 @@ export const sealed = {
     'Delete {name} from VeilCore? It can’t be opened in this browser, and once it’s deleted nobody can bring it back.',
   'app.sealed.locked.deleted': 'Deleted.',
   'app.sealed.locked.deleteFailed': 'It wasn’t deleted: {error}',
+  'app.sealed.locked.deleteUnknown':
+    'VeilCore didn’t answer in time, so it isn’t known yet whether it was deleted. When you’re online, press Delete again to check.',
   // LockedRecords.tsx LockedAgreements (Home and the agreements page)
   'app.sealed.lockedAgreements.title.one': '{count} locked agreement',
   'app.sealed.lockedAgreements.title.other': '{count} locked agreements',
@@ -160,6 +162,8 @@ export const sealed = {
   'app.sealed.lost.done':
     'Deleted. A new key is ready: save a backup and check it, and your new records will be saved.',
   'app.sealed.lost.failed': 'Nothing was deleted: {error}',
+  'app.sealed.lost.unknown':
+    'VeilCore didn’t answer in time, so it isn’t known yet what was deleted. When you’re online, press “I don’t have that backup” again: it deletes whatever is left.',
   'app.sealed.lost.nothing': 'nothing here is locked with a lost key',
   'app.sealed.older.use': 'Use this copy',
   'app.sealed.older.deleteConfirm':

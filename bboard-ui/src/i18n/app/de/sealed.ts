@@ -38,6 +38,8 @@ export const sealed = {
     'Datensatz {name} aus VeilCore löschen? Er lässt sich in diesem Browser nicht öffnen, und nach dem Löschen kann ihn niemand zurückholen.',
   'app.sealed.locked.deleted': 'Gelöscht.',
   'app.sealed.locked.deleteFailed': 'Er wurde nicht gelöscht: {error}',
+  'app.sealed.locked.deleteUnknown':
+    'VeilCore hat nicht rechtzeitig geantwortet, daher ist noch nicht bekannt, ob es gelöscht wurde. Sobald Sie online sind, tippen Sie erneut auf „Löschen“, um es zu prüfen.',
   'app.sealed.lockedAgreements.title.one': '{count} verschlossene Vereinbarung',
   'app.sealed.lockedAgreements.title.other': '{count} verschlossene Vereinbarungen',
   'app.sealed.lockedAgreements.text':
@@ -157,6 +159,8 @@ export const sealed = {
   'app.sealed.lost.done':
     'Gelöscht. Ein neuer Schlüssel ist bereit: Speichern und prüfen Sie eine Sicherungskopie, dann werden Ihre neuen Datensätze gespeichert.',
   'app.sealed.lost.failed': 'Es wurde nichts gelöscht: {error}',
+  'app.sealed.lost.unknown':
+    'VeilCore hat nicht rechtzeitig geantwortet, daher ist noch nicht bekannt, was gelöscht wurde. Sobald Sie online sind, tippen Sie erneut auf „Ich habe diese Sicherungskopie nicht“: Dann wird gelöscht, was noch übrig ist.',
   'app.sealed.lost.nothing': 'hier ist nichts mit einem verlorenen Schlüssel verschlossen',
   'app.sealed.older.use': 'Diese Kopie verwenden',
   'app.sealed.older.deleteConfirm':

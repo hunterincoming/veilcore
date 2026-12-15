@@ -82,6 +82,73 @@ describe('deleting a record', () => {
     expect(reg.rowsOf(H).some((r) => r.id === record.id)).toBe(true);
   });
 
+  it('VeilCore letting the delete in and never answering: unknown, said as unknown, and stopped in time', async () => {
+    const { A, record, H } = await withRecord('del-t1');
+    A.m.api.DELETE_WAIT.ms = 60;
+    let signal: AbortSignal | undefined;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (init?.method !== 'DELETE') return reg.fetch(url, init);
+      signal = init.signal ?? undefined;
+      return new Promise(() => {});
+    });
+    const started = Date.now();
+    expect(await A.run(() => A.m.records.deleteRecord(record.id))).toEqual({ error: 'unanswered' });
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(signal?.aborted).toBe(true);
+    // Nothing is taken off here on a guess, and the registry, which never got it, still has it.
+    expect(await A.run(() => A.m.records.getRecord(record.id))).toBeDefined();
+    expect(reg.rowsOf(H).some((r) => r.id === record.id)).toBe(true);
+    // Pressing Delete again with VeilCore answering deletes it.
+    vi.stubGlobal('fetch', reg.fetch);
+    expect(await A.run(() => A.m.records.deleteRecord(record.id))).toEqual({ ok: true });
+    expect(reg.rowsOf(H).some((r) => r.id === record.id)).toBe(false);
+  });
+
+  it('a delete that landed but whose answer was lost: unknown first, then pressing again finds it deleted', async () => {
+    const { A, record, H } = await withRecord('del-t2');
+    A.m.api.DELETE_WAIT.ms = 60;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method !== 'DELETE') return reg.fetch(url, init);
+      await reg.fetch(url, init);
+      return new Promise(() => {});
+    });
+    expect(await A.run(() => A.m.records.deleteRecord(record.id))).toEqual({ error: 'unanswered' });
+    expect(reg.rowsOf(H).some((r) => r.id === record.id)).toBe(false);
+    expect(await A.run(() => A.m.records.getRecord(record.id))).toBeDefined();
+    vi.stubGlobal('fetch', reg.fetch);
+    expect(await A.run(() => A.m.records.deleteRecord(record.id))).toEqual({ ok: true });
+    expect(await A.run(() => A.m.records.getRecord(record.id))).toBeUndefined();
+  });
+
+  it('removed nothing, and whether it was deleted before can’t be looked up: unknown, never “nothing changed”', async () => {
+    const { A, record } = await withRecord('del-t3');
+    A.m.api.DELETE_WAIT.ms = 60;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      init?.method === 'DELETE'
+        ? Promise.resolve(new Response(JSON.stringify({ ok: true, removed: [] }), { status: 200 }))
+        : new URL(url).pathname.startsWith('/verify/')
+          ? new Promise(() => {})
+          : reg.fetch(url, init),
+    );
+    expect(await A.run(() => A.m.records.deleteRecord(record.id))).toEqual({ error: 'unanswered' });
+    expect(await A.run(() => A.m.records.getRecord(record.id))).toBeDefined();
+  });
+
+  it('deleted, and the list’s reload after it never answers: still said as deleted, in time', async () => {
+    const { A, record, H } = await withRecord('del-t4');
+    A.m.records.RELOAD_WAIT.ms = 60;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      (init?.method ?? 'GET') === 'GET' && new URL(url).pathname.startsWith('/api/')
+        ? new Promise(() => {})
+        : reg.fetch(url, init),
+    );
+    const started = Date.now();
+    expect(await A.run(() => A.m.records.deleteRecord(record.id))).toEqual({ ok: true });
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(reg.rowsOf(H).some((r) => r.id === record.id)).toBe(false);
+    expect(await A.run(() => A.m.records.getRecord(record.id))).toBeUndefined();
+  });
+
   it('an id this browser doesn’t hold is refused', async () => {
     const A = await browser('del-c');
     expect(await A.run(() => A.m.records.deleteRecord('VEIL-00000000000000000000000000000000'))).toEqual({
