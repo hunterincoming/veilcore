@@ -31,7 +31,7 @@ export const strain = {
   'app.strain.v.app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihrer Linie bietet den Datumsstempel des Schlüssels wieder an.',
   'app.strain.v.app.chain.stampMayHaveGoneOut':
-    'Ihr Datumsstempel des Schlüssels wurde möglicherweise schon gesendet{tx}. Ihre Linie ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
+    'Der Datumsstempel Ihres Schlüssels wurde möglicherweise schon gesendet{tx}. Ihre Linie ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
   'app.strain.v.app.chain.stampUnreachable':
     'Das Netzwerk war nicht erreichbar. Ihre Linie ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel des Schlüssels später.',
   'app.strain.v.app.chain.stampDidntGoThrough':
@@ -51,7 +51,7 @@ export const strain = {
   'app.strain.v.app.pair.replacesChain':
     '<b>Bei dieser Linie ist schon ein DNA-Bericht gespeichert: „{name}“{saved}.</b> Wenn Sie diesen speichern, ersetzt er ihn. Ihre Linienseite, ihr Zertifikat und Links, die Sie teilen, zeigen den neuen, nicht den alten. Auf Ihrem Gerät wird nichts gelöscht. Wenn Sie die alte Kopplung im Netzwerk datiert haben, bleibt dieses Datum dort.',
   'app.strain.v.app.pair.chain.stampFirst':
-    'Setzen Sie zuerst den Datumsstempel Ihrer Linie (auf ihrer Seite), wenn Sie diesen Laborbericht auch im Netzwerk datieren möchten.',
+    'Setzen Sie zuerst den Datumsstempel des Schlüssels Ihrer Linie (auf ihrer Seite), wenn Sie diesen Laborbericht auch im Netzwerk datieren möchten.',
   'app.strain.v.app.plant.notHereText':
     'Wenn Sie ihn in einem anderen Browser versiegelt haben, speichern Sie dort eine Sicherungskopie und öffnen Sie sie hier (Linien zurückholen). Wenn es der Datensatz einer anderen Person ist, öffnen Sie stattdessen den Prüflink, den sie Ihnen gegeben hat.',
   'app.strain.v.app.plant.bredByName': 'Erzeugt oder isoliert von {name}',

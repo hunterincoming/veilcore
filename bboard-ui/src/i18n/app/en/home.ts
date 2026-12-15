@@ -151,7 +151,7 @@ export const home = {
   'app.home.paste.ownCode': "That's your own code. Send it to the lab; don't receive it here.",
   'app.home.paste.cutOff': 'That code looks cut off. Copy the whole lab code they sent you.',
   'app.home.paste.noneStamped':
-    "That's a request to prove you hold a record, but none of the records on this device has a date stamp yet. On a new device? Get your records back from your backup first.",
+    "That's a request to prove you hold a record, but none of the records on this device has a key date stamp yet. On a new device? Get your records back from your backup first.",
   'app.home.paste.unknown':
     "That doesn't look like a VeilCore code or link. Copy the whole thing they sent you and try again.",
   'app.home.paste.label': 'Someone sent you a code or link?',

@@ -267,7 +267,10 @@ export const document = {
   'app.doc.local.stamp':
     'Ob Sie den Schlüssel dieses Datensatzes mit einem Datum stempeln, entscheiden Sie; gestartet wird das nur über die Schaltfläche unten. Tun Sie es, geht ein Code aus dem Schlüssel über den Gebührendienst von VeilCore an Midnight. Nichts von dem, was Sie eingegeben haben, geht mit.',
   'app.doc.stamp.title': 'Den Schlüssel dieses Datensatzes auf {network} mit einem Datum stempeln',
-  'app.doc.stamp.button': 'Den Schlüssel mit einem Datum stempeln',
+  'app.doc.stamp.button': 'Datumsstempel des Schlüssels setzen',
+  // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
+  'app.doc.keysNotHere':
+    'Der Schlüssel dieses Datensatzes ist nicht in diesem Browser. Holen Sie ihn aus Ihrer Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
   'app.doc.local.conflict':
     'Der Server von VeilCore hat mit etwas anderem geantwortet als nur mit dem Prüfcode dieses Datensatzes. Was Sie sehen, ist die eigene Kopie dieses Geräts. Es wird nichts weiter gesendet, und die Antwort des Servers ändert hier nichts.',
   'app.doc.local.homeNotBacked': 'Nur auf diesem Gerät · noch in keiner Sicherungskopie',

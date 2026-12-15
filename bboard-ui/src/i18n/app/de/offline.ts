@@ -13,7 +13,7 @@ export const offline = {
     'Eine neuere Version von VeilCore ist bereit. Laden Sie neu, wenn Sie gerade keinen Datensatz bearbeiten; nichts Versiegeltes geht verloren.',
   'app.offline.reload': 'Neu laden',
   'app.offline.stampWaits':
-    'Der Datumsstempel Ihres Schlüssels wartet und startet von selbst, sobald Sie wieder online sind.',
+    'Der Datumsstempel des Schlüssels wartet und startet von selbst, sobald Sie wieder online sind.',
 
   'app.install.title': 'VeilCore ohne Netz nutzen',
   'app.install.text':

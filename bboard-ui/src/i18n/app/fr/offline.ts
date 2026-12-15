@@ -12,8 +12,7 @@ export const offline = {
   'app.offline.updated':
     'Une version plus récente de VeilCore est prête. Rechargez entre deux enregistrements ; rien de scellé n’est perdu.',
   'app.offline.reload': 'Recharger',
-  'app.offline.stampWaits':
-    'L’horodatage de votre clé attend, et démarre tout seul quand vous êtes de nouveau en ligne.',
+  'app.offline.stampWaits': 'L’horodatage de la clé attend, et démarre tout seul quand vous êtes de nouveau en ligne.',
 
   'app.install.title': 'Utiliser VeilCore sans réseau',
   'app.install.text':

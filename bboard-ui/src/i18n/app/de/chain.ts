@@ -16,7 +16,7 @@ export const chain = {
   'app.chain.didntGoThroughBecause': 'Das hat nicht geklappt: {reason}.{nothingSent}',
   'app.chain.details': 'Details',
   'app.chain.stampMayHaveGoneOut':
-    'Ihr Datumsstempel des Schlüssels wurde möglicherweise schon gesendet{tx}. Ihre Pflanze ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
+    'Der Datumsstempel Ihres Schlüssels wurde möglicherweise schon gesendet{tx}. Ihre Pflanze ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
   'app.chain.stampUnreachable':
     'Das Netzwerk war nicht erreichbar. Ihre Pflanze ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel des Schlüssels später.',
   'app.chain.stampDidntGoThrough':

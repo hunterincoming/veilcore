@@ -137,7 +137,7 @@ export const animal = {
   'app.animal.v.app.pair.replacesChain':
     '<b>This animal already has a DNA report saved: “{name}”{saved}.</b> Saving this one replaces it. Your animal’s page, its certificate and links you share will show the new one, not the old one. Nothing is deleted from your device. If you dated the old pairing on the network, that date stays there.',
   'app.animal.v.app.pair.chain.stampFirst':
-    "Add your animal's date stamp first (from its page) if you also want to date this lab report on the network.",
+    "Add your animal's key date stamp first (from its page) if you also want to date this lab report on the network.",
   'app.animal.v.app.plant.notHereText':
     "If you sealed it in another browser, save a backup there and open it here (Get your records back). If it is someone else's record, open the verify link they gave you instead.",
   'app.animal.v.app.plant.bredByName': 'Breeder or holder: {name}',

@@ -31,7 +31,7 @@ export const strain = {
   'app.strain.v.app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su cepa vuelve a ofrecer el sello de fecha de la clave.',
   'app.strain.v.app.chain.stampMayHaveGoneOut':
-    'Puede que su sello de fecha de la clave ya se haya enviado{tx}. Su cepa está guardada. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
+    'Puede que el sello de fecha de la clave ya se haya enviado{tx}. Su cepa está guardada. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
   'app.strain.v.app.chain.stampUnreachable':
     'No se pudo conectar con la red. Su cepa está guardada. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
   'app.strain.v.app.chain.stampDidntGoThrough':
@@ -51,7 +51,7 @@ export const strain = {
   'app.strain.v.app.pair.replacesChain':
     '<b>Esta cepa ya tiene un informe de ADN guardado: “{name}”{saved}.</b> Guardar este lo reemplaza. La página de su cepa, su certificado y los enlaces que comparta mostrarán el nuevo, no el anterior. No se borra nada de su dispositivo. Si fechó el vínculo anterior en la red, esa fecha se queda allí.',
   'app.strain.v.app.pair.chain.stampFirst':
-    'Ponga primero el sello de fecha de su cepa (desde su página) si también quiere fechar este informe en la red.',
+    'Ponga primero el sello de fecha de la clave de su cepa (desde su página) si también quiere fechar este informe en la red.',
   'app.strain.v.app.plant.notHereText':
     'Si lo selló en otro navegador, guarde allí una copia de seguridad y ábrala aquí (Recuperar sus cepas). Si es el registro de otra persona, abra el enlace de comprobación que le dio.',
   'app.strain.v.app.plant.bredByName': 'Obtenida o aislada por {name}',

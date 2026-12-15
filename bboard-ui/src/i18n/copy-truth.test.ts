@@ -1859,8 +1859,10 @@ describe('what a walk of the live veilcore.org found (18 Nov 2026)', () => {
       expect(a['app.plant.anchor.makeKeys']).not.toMatch(/^\d\./);
       expect(a['app.doc.stamp.button']).toBeTruthy();
     }
-    expect(appEn['app.doc.stamp.button']).toBe('Put a date stamp on this record’s key');
-    expect(appEs['app.doc.stamp.button']).toBe('Poner un sello de fecha a la clave');
+    // The same name as the record page's own button (one name for the key date stamp, #389 review).
+    expect(appEn['app.doc.stamp.button']).toBe('Add the key date stamp');
+    expect(appEn['app.doc.stamp.button']).toBe(appEn['app.plant.next.stamp.action']);
+    expect(appEs['app.doc.stamp.button']).toBe('Agregar el sello de fecha de la clave');
     expect(appEn['app.doc.stamp.title']).not.toMatch(/anchor/i);
     const panel = fs.readFileSync(path.join(SRC, 'components/chain/AnchorOnChainPanel.tsx'), 'utf8');
     expect(panel).toMatch(/variant=\{forDocument \? 'outlined' : 'contained'\}/);

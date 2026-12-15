@@ -106,6 +106,7 @@ import {
   originSourceOf,
   parseDraft,
   plantReady,
+  reloadMayFix,
   saveDraft,
   sealInputOf,
   stampProblem,
@@ -1301,9 +1302,20 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
               : problem.retry && stopped !== 'sent'
                 ? t('app.log.stampNotYet')
                 : problem.text}
+            {/* This page's contract or proving files don't match Midnight's: a reload brings the
+                newest release, and if that doesn't help, the details below are for us. */}
+            {stopped === 'cannot' && reloadMayFix(failed) && (
+              <Box component="span" data-stamp-reload="">
+                {/* Japanese runs sentences on with no space between them. */}
+                {tr.lang === 'ja' ? '' : ' '}
+                {t('app.log.stampReload')}
+              </Box>
+            )}
             {/* What went wrong, in the error's own first sentence (long hex taken out), so
-                it can be reported. Folded away: the sentence above is the answer. */}
-            {problem.detail && (
+                it can be reported. Folded away: the sentence above is the answer. Not when the
+                box already says the reason itself (a stamp that stopped): that was the same
+                sentence twice. "Copy details for support" below still carries it. */}
+            {problem.detail && stopped !== 'cannot' && (
               <Box component="details" sx={{ mt: 1 }} data-stamp-detail="">
                 <Box component="summary" sx={{ cursor: 'pointer', minHeight: 32 }}>
                   {t('app.chain.details')}

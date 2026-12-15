@@ -539,6 +539,17 @@ export const chainProblem = (error: string, tr: Translator = enT): { text: strin
 // The first sentence of an error, for "Details": i18n/error-words.ts, where errors are worded.
 export { errorDetail };
 
+/**
+ * A stamp stopped because this page's contract or proving files don't match the contract on
+ * Midnight (chain/actions.ts). Both are pinned in the build this page was loaded from, and pages
+ * come from the network first (docs/offline.md), so a page left open across a release is fixed
+ * by reloading it. If the release itself doesn't match, reloading can't help: then it's for us.
+ */
+export const reloadMayFix = (error: string): boolean =>
+  /The contract on the network is not the one this site was built for|This site’s proving files are not the ones the contract on the network uses/.test(
+    error,
+  );
+
 export const stampProblem = (
   error: string,
   tr: Translator = enT,

@@ -1648,8 +1648,10 @@ export const deleteStateOnRegistry = async (
   id: string,
   fingerprint?: string,
   /**
-   * A locked row this browser can't open may not know its proof code: any tombstone for its id
-   * is then its own (the id came from this holder's own rows, and only its holder deletes one).
+   * A locked row this browser can't open: any tombstone for its id is its own, whether or not the
+   * row or the tombstone names a proof code. Record ids are unique across the registry, the id
+   * came from this holder's own rows, and only its holder deletes one. Matching proof codes here
+   * once read a tombstone that named none as "not deleted", and a retry said "no such record".
    */
   opts: { anyProofCode?: boolean } = {},
 ): Promise<'deleted' | 'not-deleted' | 'unknown'> => {
@@ -1663,12 +1665,11 @@ export const deleteStateOnRegistry = async (
     if (!isObject(body)) return 'unknown';
     if (body.deleted !== true) return status === 200 || status === 404 ? 'not-deleted' : 'unknown';
     // A tombstone with a proof code must be this record's; one without says nothing either way.
-    const mine =
-      opts.anyProofCode && fingerprint === undefined
-        ? true
-        : isString(body.recordFingerprint)
-          ? body.recordFingerprint === fingerprint
-          : fingerprint === undefined;
+    const mine = opts.anyProofCode
+      ? true
+      : isString(body.recordFingerprint)
+        ? body.recordFingerprint === fingerprint
+        : fingerprint === undefined;
     return mine ? 'deleted' : 'not-deleted';
   } catch {
     return 'unknown';

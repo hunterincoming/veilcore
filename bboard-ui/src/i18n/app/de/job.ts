@@ -122,8 +122,8 @@ export const job = {
   'app.job.made.file': 'Aus {file}',
   'app.job.made.report': 'Bericht für {from} bis {to}',
   'app.job.made.namedBy': '„{label}“, von der Gegenseite benannt',
-  'app.job.made.stamp': 'Ein Datumsstempel auf Midnight für {name}, nötig zum Lizenzieren',
-  'app.job.made.stamped': '{name} hat seinen Datumsstempel schon.',
+  'app.job.made.stamp': 'Der Datumsstempel des Schlüssels auf Midnight für {name}, nötig zum Lizenzieren',
+  'app.job.made.stamped': '{name} hat den Datumsstempel des Schlüssels schon.',
 
   'app.job.approve.title': 'Wenn Sie freigeben',
   'app.job.approve.before':
@@ -136,9 +136,9 @@ export const job = {
   'app.job.approve.reports':
     'Gesendete Berichte lassen sich nicht zurücknehmen. Ist einer falsch, bitten Sie den Lizenzgeber, ihn mit „Korrektur erbitten“ zu markieren, und senden Sie dann einen korrigierten.',
   'app.job.approve.stampToday':
-    '{name} bekommt heute einen Datumsstempel auf Midnight. Er ist nötig, um zu lizenzieren. Bis zu 3 am Tag sind kostenlos.',
+    '{name} bekommt heute den Datumsstempel des Schlüssels auf Midnight. Er ist nötig, um zu lizenzieren. Bis zu 3 am Tag sind kostenlos.',
   'app.job.approve.stampTomorrow':
-    'Der Stempel für {name} wird morgen gesetzt: Die kostenlosen Stempel für heute sind offenbar aufgebraucht.',
+    'Der Datumsstempel des Schlüssels für {name} wird morgen gesetzt: Die kostenlosen Stempel für heute sind offenbar aufgebraucht.',
   'app.job.approve.public': 'Was öffentlich wird',
   'app.job.approve.publicStamp':
     'Öffentlich: ein Code, der zeigt, dass dieser Datensatz existierte, und das Datum. Nie der Name, die Genetik oder Dateien.',
@@ -208,7 +208,7 @@ export const job = {
   'app.job.step.records.one': '{count} Datensatz speichern',
   'app.job.step.records.other': '{count} Datensätze speichern',
   'app.job.step.report': 'Den Bericht für {from} bis {to} senden',
-  'app.job.step.stamp': '{name} mit Datum stempeln',
+  'app.job.step.stamp': 'Datumsstempel des Schlüssels für {name}',
   'app.job.state.todo': 'Wartet',
   'app.job.state.running': 'Wird gesendet…',
   'app.job.state.done': 'Erledigt',

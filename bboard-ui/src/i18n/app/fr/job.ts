@@ -119,8 +119,8 @@ export const job = {
   'app.job.made.file': 'Depuis {file}',
   'app.job.made.report': 'Rapport du {from} au {to}',
   'app.job.made.namedBy': '« {label} », nommé par l’autre partie',
-  'app.job.made.stamp': 'Un horodatage sur Midnight pour {name}, nécessaire pour la licence',
-  'app.job.made.stamped': '{name} a déjà son horodatage.',
+  'app.job.made.stamp': 'L’horodatage de la clé sur Midnight pour {name}, nécessaire pour la licence',
+  'app.job.made.stamped': '{name} a déjà l’horodatage de la clé.',
 
   'app.job.approve.title': 'Quand vous validez',
   'app.job.approve.before': 'Avant de valider, « Abandonner » retire tout : rien n’a été envoyé.',
@@ -132,9 +132,9 @@ export const job = {
   'app.job.approve.reports':
     'Un rapport envoyé ne peut pas être repris. S’il est faux, demandez au concédant de le marquer « Demander une correction », puis envoyez-en un corrigé.',
   'app.job.approve.stampToday':
-    '{name} reçoit aujourd’hui un horodatage sur Midnight. Il est nécessaire pour accorder une licence. Jusqu’à 3 par jour sont gratuits.',
+    '{name} reçoit aujourd’hui l’horodatage de la clé sur Midnight. Il est nécessaire pour accorder une licence. Jusqu’à 3 par jour sont gratuits.',
   'app.job.approve.stampTomorrow':
-    'L’horodatage de {name} partira demain : les horodatages gratuits du jour semblent épuisés.',
+    'L’horodatage de la clé de {name} partira demain : les horodatages gratuits du jour semblent épuisés.',
   'app.job.approve.public': 'Ce qui devient public',
   'app.job.approve.publicStamp':
     'Public : un code qui prouve que cet enregistrement existait, et la date. Jamais le nom, la génétique ni les fichiers.',
@@ -203,7 +203,7 @@ export const job = {
   'app.job.step.records.one': 'Créer {count} enregistrement',
   'app.job.step.records.other': 'Créer {count} enregistrements',
   'app.job.step.report': 'Envoyer le rapport du {from} au {to}',
-  'app.job.step.stamp': 'Horodater {name}',
+  'app.job.step.stamp': 'Horodatage de la clé de {name}',
   'app.job.state.todo': 'En attente',
   'app.job.state.running': 'Envoi…',
   'app.job.state.done': 'Terminé',

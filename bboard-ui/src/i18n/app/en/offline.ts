@@ -14,7 +14,7 @@ export const offline = {
     'No signal. You can still make and seal records; each gets its date once it’s sent. Checking, sharing, lab hand-overs and key date stamps wait for signal.',
   'app.offline.updated': 'A newer VeilCore is ready. Reload when you’re between records; nothing sealed is lost.',
   'app.offline.reload': 'Reload',
-  'app.offline.stampWaits': 'Your key’s date stamp waits, and starts by itself when you’re back online.',
+  'app.offline.stampWaits': 'The key date stamp waits, and starts by itself when you’re back online.',
 
   'app.install.title': 'Use VeilCore with no signal',
   'app.install.text':

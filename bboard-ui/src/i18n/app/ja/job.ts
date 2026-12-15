@@ -104,8 +104,8 @@ export const job = {
   'app.job.made.file': '{file}から',
   'app.job.made.report': '{from}〜{to}の報告',
   'app.job.made.namedBy': '「{label}」（相手側の名前）',
-  'app.job.made.stamp': '{name}にMidnightで日付スタンプ（ライセンスに必要）',
-  'app.job.made.stamped': '{name}にはすでに日付スタンプがあります。',
+  'app.job.made.stamp': '{name}にMidnightで鍵の日付スタンプ（ライセンスに必要）',
+  'app.job.made.stamped': '{name}にはすでに鍵の日付スタンプがあります。',
 
   'app.job.approve.title': '承認すると',
   'app.job.approve.before': '承認するまでは「破棄」ですべて取り消せます。まだ何も送信していません。',
@@ -115,8 +115,8 @@ export const job = {
   'app.job.approve.reports':
     '送った報告は取り消せません。誤りがあれば、ライセンス元に「修正を依頼」と付けてもらい、訂正版を送ってください。',
   'app.job.approve.stampToday':
-    '{name}に今日、Midnightで日付スタンプを押します。ライセンスに必要です。1日3回まで無料です。',
-  'app.job.approve.stampTomorrow': '{name}のスタンプは明日押します。今日の無料分は使い切ったようです。',
+    '{name}に今日、Midnightで鍵の日付スタンプを押します。ライセンスに必要です。1日3回まで無料です。',
+  'app.job.approve.stampTomorrow': '{name}の鍵の日付スタンプは明日押します。今日の無料分は使い切ったようです。',
   'app.job.approve.public': '公開されること',
   'app.job.approve.publicStamp':
     '公開：この記録があったことを示すコードと日付。名前、遺伝情報、ファイルは公開しません。',
@@ -178,7 +178,7 @@ export const job = {
   'app.job.progress.discarded': '破棄：何も送信していません',
   'app.job.step.records.other': '記録{count}件を保存',
   'app.job.step.report': '{from}〜{to}の報告を送信',
-  'app.job.step.stamp': '{name}に日付スタンプ',
+  'app.job.step.stamp': '{name}の鍵の日付スタンプ',
   'app.job.state.todo': '待機中',
   'app.job.state.running': '送信中…',
   'app.job.state.done': '完了',

@@ -68,7 +68,7 @@ export const pair = {
   'app.pair.chain.noKeys':
     'Ce navigateur ne détient pas les clés de l’enregistrement : il ne peut donc pas dater l’association. Restaurez-les depuis votre sauvegarde.',
   'app.pair.chain.stampFirst':
-    'Ajoutez d’abord l’horodatage de votre plante (depuis sa page) si vous voulez aussi dater ce rapport de laboratoire sur le réseau.',
+    'Ajoutez d’abord l’horodatage de la clé de votre plante (depuis sa page) si vous voulez aussi dater ce rapport de laboratoire sur le réseau.',
   'app.pair.chain.other':
     'Cet enregistrement a déjà une association datée d’un autre rapport. Dater une seconde association n’est pas encore possible : ce rapport n’est donc pas daté. Conservez le fichier de preuve et la sauvegarde de la première.',
   'app.pair.chain.dated': 'Cette association est datée sur le réseau de test, pour cet enregistrement.',

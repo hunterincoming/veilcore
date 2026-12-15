@@ -61,7 +61,7 @@ export const pair = {
   'app.pair.chain.noKeys':
     'This browser does not hold the record’s keys, so it cannot date the pairing. Restore them from your backup.',
   'app.pair.chain.stampFirst':
-    "Add your plant's date stamp first (from its page) if you also want to date this lab report on the network.",
+    "Add your plant's key date stamp first (from its page) if you also want to date this lab report on the network.",
   'app.pair.chain.other':
     'This record already has a dated pairing of a different report. Dating a second one is not supported yet, so this report is not dated. Keep the first one’s evidence file and backup.',
   'app.pair.chain.dated': 'This pairing is dated on the test network against this record.',

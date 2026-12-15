@@ -106,8 +106,8 @@ export const job = {
   'app.job.made.file': 'From {file}',
   'app.job.made.report': 'Report for {from} to {to}',
   'app.job.made.namedBy': '“{label}”, named by them',
-  'app.job.made.stamp': 'A date stamp on Midnight for {name}, needed to license it',
-  'app.job.made.stamped': '{name} has its date stamp already.',
+  'app.job.made.stamp': 'A key date stamp on Midnight for {name}, needed to license it',
+  'app.job.made.stamped': '{name} has its key date stamp already.',
 
   'app.job.approve.title': 'When you approve',
   'app.job.approve.before': 'Until you approve, Discard drops all of it: nothing has been sent.',
@@ -119,8 +119,8 @@ export const job = {
   'app.job.approve.reports':
     'Sent reports can’t be taken back. If one is wrong, ask the licensor to mark it “Ask to fix”, then send a corrected one.',
   'app.job.approve.stampToday':
-    '{name} gets a date stamp on Midnight today. It’s needed to license it. Up to 3 a day are free.',
-  'app.job.approve.stampTomorrow': '{name}’s stamp goes out tomorrow: today’s free stamps look used up.',
+    '{name} gets its key date stamp on Midnight today. It’s needed to license it. Up to 3 a day are free.',
+  'app.job.approve.stampTomorrow': '{name}’s key date stamp goes out tomorrow: today’s free stamps look used up.',
   'app.job.approve.public': 'What goes public',
   'app.job.approve.publicStamp':
     'Public: a code that proves this record existed, and the date. Never the name, genetics or files.',
@@ -184,7 +184,7 @@ export const job = {
   'app.job.step.records.one': 'Save {count} record',
   'app.job.step.records.other': 'Save {count} records',
   'app.job.step.report': 'Send the report for {from} to {to}',
-  'app.job.step.stamp': 'Date stamp {name}',
+  'app.job.step.stamp': 'Key date stamp for {name}',
   'app.job.state.todo': 'Waiting',
   'app.job.state.running': 'Sending…',
   'app.job.state.done': 'Done',

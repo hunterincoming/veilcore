@@ -12,6 +12,7 @@ import {
   stampProblem,
   errorDetail,
   isMidnightPaused,
+  reloadMayFix,
 } from './log-flow-state';
 import { MIDNIGHT_PAUSED_TEXT, RELAY_PAUSED_TEXT } from '../../veilcore/chain/midnight-reach';
 
@@ -242,5 +243,28 @@ describe('any other failed network call (chainProblem)', () => {
     expect(p.retry).toBe(false);
     expect(p.text).toContain('abc123');
     expect(p.text).not.toMatch(/sponsor/i);
+  });
+});
+
+describe('a stamp stopped by a contract or proving files that don’t match', () => {
+  // Both are pinned in the build the page came from, and a reload fetches the newest release
+  // (docs/offline.md, network first). Nothing else that stops a stamp is helped by a reload.
+  it('offers a reload only for those two', async () => {
+    const { stampVerdict } = await import('../../veilcore/chain/key-stamp');
+    const reloadable = [
+      'The contract on the network is not the one this site was built for. Nothing was sent.',
+      'This site’s proving files are not the ones the contract on the network uses. Nothing was sent.',
+      'Error: This site’s proving files are not the ones the contract on the network uses. Nothing was sent.',
+    ];
+    for (const e of reloadable) {
+      expect(stampVerdict(e, 1).kind, e).toBe('cannot');
+      expect(reloadMayFix(e), e).toBe(true);
+    }
+    for (const e of [
+      'This plant’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
+      'Could not reach the Midnight network or the sponsor. Nothing was sent. Try again in a few minutes.',
+      'The proving files could not be downloaded right now. Nothing was sent. Try again in a few minutes.',
+    ])
+      expect(reloadMayFix(e), e).toBe(false);
   });
 });

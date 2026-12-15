@@ -107,7 +107,7 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
                 {/* This record named its key when it was sealed: a new key would never match. */}
                 <RecordKeysPanel record={record} />
                 <Typography variant="body2" color="text.secondary">
-                  {t('app.plant.anchor.keysNotHere')}
+                  {t(forDocument ? 'app.doc.keysNotHere' : 'app.plant.anchor.keysNotHere')}
                 </Typography>
               </>
             ) : !keys ? (

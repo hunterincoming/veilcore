@@ -1,8 +1,8 @@
 // The view, in the header of every app page: "Breeder view ▾", and Breeder, Lab or Both one tap
 // away. The co-founder looked for a lab's tools and didn't find them (21 Nov): the only way was a
-// small "· change" link at the foot of the page (RoleChangeLink.tsx, still there), or "For labs"
-// on an empty Home. Switching here changes only what is put in front of someone (role.ts); no
-// record changes.
+// small "· change" link at the foot of the page (RoleChangeLink.tsx, still there; it opens the
+// view picker, RolePicker.tsx). Home's "For labs" now goes to /for-labs (lab/LabDoor.tsx).
+// Switching here changes only what is put in front of someone (role.ts); no record changes.
 //
 // Drawn by the one header (SiteHeader.tsx) on the app's pages only, where the role matters, so
 // the public pages and the check pages a stranger opens stay as they are.

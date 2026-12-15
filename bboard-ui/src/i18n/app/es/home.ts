@@ -148,7 +148,7 @@ export const home = {
   'app.home.paste.ownCode': 'Ese es su propio código. Envíelo al laboratorio; no lo reciba aquí.',
   'app.home.paste.cutOff': 'Ese código parece incompleto. Copie el código de laboratorio completo que le enviaron.',
   'app.home.paste.noneStamped':
-    'Es una solicitud para demostrar que tiene un registro, pero ninguno de los registros de este dispositivo tiene todavía sello de fecha. ¿Está en un dispositivo nuevo? Recupere primero sus registros desde su copia de seguridad.',
+    'Es una solicitud para demostrar que tiene un registro, pero ninguno de los registros de este dispositivo tiene todavía sello de fecha de la clave. ¿Está en un dispositivo nuevo? Recupere primero sus registros desde su copia de seguridad.',
   'app.home.paste.unknown':
     'No parece un código ni un enlace de VeilCore. Copie todo lo que le enviaron e inténtelo de nuevo.',
   'app.home.paste.label': '¿Alguien le envió un código o un enlace?',

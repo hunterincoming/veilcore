@@ -65,7 +65,7 @@ export const pair = {
   'app.pair.chain.noKeys':
     'Este navegador no tiene las claves del registro, así que no puede fechar el vínculo. Restáurelas desde su copia de seguridad.',
   'app.pair.chain.stampFirst':
-    'Ponga primero el sello de fecha de su planta (desde su página) si también quiere fechar este informe en la red.',
+    'Ponga primero el sello de fecha de la clave de su planta (desde su página) si también quiere fechar este informe en la red.',
   'app.pair.chain.other':
     'Este registro ya tiene un vínculo fechado con otro informe. Todavía no se puede fechar un segundo, así que este informe no está fechado. Conserve el archivo de evidencia y la copia de seguridad del primero.',
   'app.pair.chain.dated': 'Este vínculo está fechado en la red de pruebas para este registro.',

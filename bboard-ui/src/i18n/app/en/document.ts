@@ -260,7 +260,10 @@ export const document = {
   'app.doc.local.stamp':
     'Date-stamping this record’s key is your choice, and nothing starts it but the button below. If you do it, a code made from the key goes to Midnight through VeilCore’s fee service. Nothing you typed goes with it.',
   'app.doc.stamp.title': 'Date-stamp this record’s key on {network}',
-  'app.doc.stamp.button': 'Put a date stamp on this record’s key',
+  'app.doc.stamp.button': 'Add the key date stamp',
+  // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
+  'app.doc.keysNotHere':
+    'This record’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
   'app.doc.local.conflict':
     'VeilCore’s server answered with something other than this record’s proof code alone. What you see is this device’s own copy. Nothing more is sent, and the server’s answer changes nothing here.',
   'app.doc.local.homeNotBacked': 'On this device only · not in a backup yet',
