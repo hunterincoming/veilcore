@@ -52,13 +52,14 @@ describe('the sealed screen, first time', () => {
 });
 
 describe('one name for the key date stamp (review of #388)', () => {
-  // The name the record page's button uses, in each language.
-  const NAME: Record<string, string> = {
-    en: 'key date stamp',
-    de: 'Datumsstempel des Schlüssels',
-    es: 'sello de fecha de la clave',
-    fr: 'horodatage de la clé',
-    ja: '鍵の日付スタンプ',
+  // The name the record page's button uses, in each language (lower case). German may say
+  // "your key" where a sentence is about the person's own: "Der Datumsstempel Ihres Schlüssels".
+  const NAME: Record<string, RegExp> = {
+    en: /key date stamp/,
+    de: /datumsstempel (des|ihres) schlüssels/,
+    es: /sello de fecha de la clave/,
+    fr: /horodatage de la clé/,
+    ja: /鍵の日付スタンプ/,
   };
   it('the sealed screen, Home and the record page all use it, and none calls it optional', () => {
     for (const [lang, d] of Object.entries(APP)) {
@@ -75,11 +76,71 @@ describe('one name for the key date stamp (review of #388)', () => {
         'app.animal.v.app.chain.stampDidntGoThrough',
         'app.strain.v.app.chain.stampDidntGoThrough',
       ])
-        expect(d[key].toLowerCase(), `${lang} ${key}`).toContain(name.toLowerCase());
+        expect(d[key].toLowerCase(), `${lang} ${key}`).toMatch(name);
       expect(d['app.plant.next.stamp.title'], lang).not.toMatch(OPTIONAL);
       // The box doesn't say it keeps trying: the countdown under it does, only while a try is scheduled.
       expect(d['app.log.stampNotYet'], lang).not.toMatch(/keeps trying|weiter versucht|intentando|réessai|試し続け/);
     }
+  });
+
+  // The other places that meant the key's stamp and said only "date stamp" (review of #388 and
+  // #389): the private-window and offline notes on the sealed screen, the lab report's "first"
+  // line, a document's button, the licence job and Home's paste box. Lines about the record's own
+  // public date ("Its public date stamp comes when its batch is dated") are left as they are.
+  it('the other key stamp lines use it too', () => {
+    for (const [lang, d] of Object.entries(APP))
+      for (const key of [
+        'app.log.privateWindow',
+        'app.log.nowStamp',
+        'app.offline.stampWaits',
+        'app.pair.chain.stampFirst',
+        'app.animal.v.app.pair.chain.stampFirst',
+        'app.strain.v.app.pair.chain.stampFirst',
+        'app.doc.stamp.button',
+        'app.job.made.stamp',
+        'app.job.made.stamped',
+        'app.job.approve.stampToday',
+        'app.job.approve.stampTomorrow',
+        'app.job.step.stamp',
+        'app.home.paste.noneStamped',
+        // Review of #390.
+        'app.doc.stamp.title',
+        'app.home.keyNotStamped',
+        'app.job.btn.stamp',
+        'app.job.no.noChain',
+        'app.log.stampReload',
+      ]) {
+        // Home's French status stays "clé pas encore horodatée": the name adds a word, and Home's
+        // French budget (complexity-budget.json home.records) has none to spare.
+        if (lang === 'fr' && key === 'app.home.keyNotStamped') continue;
+        expect(d[key].toLowerCase(), `${lang} ${key}`).toMatch(NAME[lang]);
+      }
+  });
+
+  it('a stamp stopped on a mismatch offers "Reload and try again", in plain words (review of #390)', () => {
+    for (const [lang, d] of Object.entries(APP)) {
+      expect(d['app.log.stampReloadButton'], lang).toBeTruthy();
+      // No "if it stops again" without a way it can: the button lifts the stop and tries once more.
+      expect(d['app.log.stampReload'], lang).not.toMatch(
+        /^Reload this page|^Laden Sie diese Seite neu|^Recargue|^Rechargez|^このページを再読み込み/,
+      );
+      // The reason above it says "contract" in plain words, never "Smart Contract".
+      for (const key of ['app.err.chain.filesMismatch', 'app.err.chain.otherContract'])
+        expect(d[key], `${lang} ${key}`).not.toMatch(/smart contract/i);
+    }
+    expect(appDe['app.log.stampReload']).toContain('Wird der Datumsstempel danach wieder angehalten');
+    expect(appEs['app.log.stampReload']).toContain('comuníquese con VeilCore');
+    expect(appFr['app.log.stampReload']).toContain('s’arrête de nouveau');
+  });
+
+  it('German says "Der Datumsstempel Ihres Schlüssels", never "Ihr Datumsstempel des Schlüssels"', () => {
+    for (const [k, v] of Object.entries(appDe as Record<string, string>)) expect(v, k).not.toMatch(/Ihr Datumsstempel/);
+    for (const key of [
+      'app.chain.stampMayHaveGoneOut',
+      'app.animal.v.app.chain.stampMayHaveGoneOut',
+      'app.strain.v.app.chain.stampMayHaveGoneOut',
+    ])
+      expect((appDe as Record<string, string>)[key], key).toMatch(/^Der Datumsstempel Ihres Schlüssels wurde/);
   });
 });
 

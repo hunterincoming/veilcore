@@ -845,7 +845,7 @@ test('get a record ready to license; an approved job sends nothing on a check or
   await doIt(page, 'get Blue Dream ready to license');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check this: get Blue Dream ready to license');
   await expect(page.locator('[data-job-permanent]')).toContainText(
-    'Blue Dream gets a date stamp on Midnight today. It’s needed to license it. Up to 3 a day are free.',
+    'Blue Dream gets its key date stamp on Midnight today. It’s needed to license it. Up to 3 a day are free.',
   );
   await page.getByRole('button', { name: 'What goes public' }).click();
   await expect(page.locator('[data-receipt="anchor"]')).toBeVisible();

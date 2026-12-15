@@ -67,7 +67,7 @@ export const pair = {
   'app.pair.chain.noKeys':
     'Dieser Browser hat die Schlüssel des Datensatzes nicht, daher kann er die Kopplung nicht datieren. Stellen Sie sie aus Ihrer Sicherungskopie wieder her.',
   'app.pair.chain.stampFirst':
-    'Setzen Sie zuerst den Datumsstempel Ihrer Pflanze (auf ihrer Seite), wenn Sie diesen Laborbericht auch im Netzwerk datieren möchten.',
+    'Setzen Sie zuerst den Datumsstempel des Schlüssels Ihrer Pflanze (auf ihrer Seite), wenn Sie diesen Laborbericht auch im Netzwerk datieren möchten.',
   'app.pair.chain.other':
     'Dieser Datensatz hat schon eine datierte Kopplung mit einem anderen Bericht. Einen zweiten zu datieren ist noch nicht möglich, daher ist dieser Bericht nicht datiert. Bewahren Sie die Nachweisdatei und die Sicherungskopie des ersten auf.',
   'app.pair.chain.dated': 'Diese Kopplung ist im Testnetz für diesen Datensatz datiert.',

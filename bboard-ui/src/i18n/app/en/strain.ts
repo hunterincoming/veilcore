@@ -50,7 +50,7 @@ export const strain = {
   'app.strain.v.app.pair.replacesChain':
     '<b>This strain already has a DNA report saved: “{name}”{saved}.</b> Saving this one replaces it. Your strain page, its certificate and links you share will show the new one, not the old one. Nothing is deleted from your device. If you dated the old pairing on the network, that date stays there.',
   'app.strain.v.app.pair.chain.stampFirst':
-    "Add your strain's date stamp first (from its page) if you also want to date this lab report on the network.",
+    "Add your strain's key date stamp first (from its page) if you also want to date this lab report on the network.",
   'app.strain.v.app.plant.notHereText':
     "If you sealed it in another browser, save a backup there and open it here (Get your strains back). If it is someone else's record, open the verify link they gave you instead.",
   'app.strain.v.app.plant.bredByName': 'Made or isolated by {name}',

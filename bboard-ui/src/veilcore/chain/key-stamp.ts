@@ -20,6 +20,7 @@ import { NETWORK } from '../../config/network';
 import { CHAIN_CONTRACT } from './config';
 import { SponsorRefusal } from './sponsor-client';
 import { isMidnightPaused } from './midnight-reach';
+import { isMismatch } from './mismatch';
 import { ensureKeysFor, hexBytes, setAnchor } from '../record-keys';
 import { getRecord } from '../records';
 
@@ -144,6 +145,10 @@ export const noteStampFailure = (
 ): StampRetryEntry => {
   const now = opts.now ?? Date.now();
   const all = readAll();
+  // This page is being left for the record's page, which tries the stamp itself (reloadToRetryStamp),
+  // or a try refused for that reason: nothing from here is recorded, so nothing stops it again.
+  const kept = all[recordId];
+  if (leaving || error === PAGE_LEAVING_TEXT) return kept ?? { tries: 0, lastError: error, lastAt: now };
   // A refusal that sent nothing because an earlier one may still land, or because dating on
   // Midnight is paused (midnight-reach.ts: it turned paused between the screen's check and the
   // call), uses up no try.
@@ -198,6 +203,120 @@ export const retryStampNow = (recordId: string, now = Date.now()): void => {
 };
 
 /**
+ * Set once "Reload and try again" is pressed: this page tries no stamp, and records no failure.
+ * Cleared if the page is still here LEAVE_GIVE_UP_MS later (a "Leave this page?" prompt answered
+ * Stay, or a load that never came), or when the browser brings this page back from its cache
+ * (Back): otherwise this page would never stamp again. Anything due then runs (onLeavingChange).
+ */
+let leaving = false;
+let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+const leavingListeners = new Set<() => void>();
+
+/** How long a page that was asked to leave waits before it takes it as not having left. */
+export const LEAVE_GIVE_UP_MS = 10_000;
+
+/** What a stamp refused because this page is being left says (stampKey throws it). */
+export const PAGE_LEAVING_TEXT = 'This page is being left for a fresh load; the key date stamp is tried there.';
+
+/** A stamp not started because this page is being left: nothing was sent, and it is no failure. */
+export class PageLeavingError extends Error {
+  constructor() {
+    super(PAGE_LEAVING_TEXT);
+    this.name = 'PageLeavingError';
+  }
+}
+
+/** Whether this page is being left for a fresh load (reloadToRetryStamp): no stamp starts here. */
+export const pageLeaving = (): boolean => leaving;
+
+/** Told when this page starts or stops being left. */
+export const onLeavingChange = (l: () => void): (() => void) => {
+  leavingListeners.add(l);
+  return () => {
+    leavingListeners.delete(l);
+  };
+};
+
+let hooked = false;
+const setLeaving = (on: boolean): void => {
+  // Back to this page from the browser's cache: it is here after all, so it stamps again.
+  if (on && !hooked && typeof window !== 'undefined') {
+    hooked = true;
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) setLeaving(false);
+    });
+  }
+  if (leaveTimer !== undefined) clearTimeout(leaveTimer);
+  leaveTimer = on ? setTimeout(() => setLeaving(false), LEAVE_GIVE_UP_MS) : undefined;
+  if (leaving === on) return;
+  leaving = on;
+  leavingListeners.forEach((l) => l());
+};
+
+/**
+ * "Reload and try again" (LogFlow.tsx), for a stamp stopped because this page's contract or
+ * proving files don't match Midnight's: the stop is lifted and the stamp made due now, then the
+ * record's page is loaded afresh (a full page load: pages come from the network first, so a newer
+ * release's files are used, docs/offline.md). There the record page's stamp, or the background
+ * (stamp-background.ts dueStamps), tries it once more. Left stopped, nothing would ever retry it.
+ */
+export const reloadToRetryStamp = (
+  recordId: string,
+  load: (url: string) => void = (url) => window.location.assign(url),
+  now = Date.now(),
+): void => {
+  // Set first (review of #390): lifting the stop tells this page's own screen and background that
+  // the stamp is due now, and until the browser swaps pages they would try it once more with this
+  // page's old files, hit the same mismatch and stop it again, so the record's page never would.
+  setLeaving(true);
+  retryStampNow(recordId, now);
+  // Handed to the next page in this tab (takeStampReloadHandoff): if this page's timer runs out
+  // before a slow load lands, its background may try again with the old files and stop it again,
+  // and the new page lifts that stop once more. sessionStorage is this tab's and outlasts the load.
+  try {
+    sessionStorage.setItem(RELOAD_HANDOFF_KEY, JSON.stringify({ recordId, at: now }));
+  } catch {
+    // No session storage (blocked site data): the record page still finds it due, unless stopped meanwhile.
+  }
+  load(`/record/${encodeURIComponent(recordId)}`);
+};
+
+/** The handoff from "Reload and try again" to the page it loads (this tab only). */
+export const RELOAD_HANDOFF_KEY = 'veilcore.stamp-reload';
+/** How old a handoff may be and still count: a load, however slow, not a visit days later. */
+export const RELOAD_HANDOFF_MS = 2 * 60_000;
+
+/**
+ * On a page's start (stamp-background.ts startStampRetries, before its first try): the handoff,
+ * read once and removed. If it is fresh and its record's stamp is stopped on a contract or proving
+ * files that don't match (mismatch.ts), whatever the page before wrote, the stop is lifted and it
+ * is due now, so this page, with this release's files, tries it. Returns the record id if so.
+ * Nothing else changes: a leftover handoff costs at most one more try.
+ */
+export const takeStampReloadHandoff = (now = Date.now()): string | undefined => {
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(RELOAD_HANDOFF_KEY);
+    if (raw !== null) sessionStorage.removeItem(RELOAD_HANDOFF_KEY);
+  } catch {
+    return undefined;
+  }
+  if (raw === null) return undefined;
+  let h: { recordId?: unknown; at?: unknown };
+  try {
+    h = JSON.parse(raw) as typeof h;
+  } catch {
+    return undefined;
+  }
+  if (typeof h.recordId !== 'string' || typeof h.at !== 'number') return undefined;
+  if (now - h.at > RELOAD_HANDOFF_MS || h.at - now > 60_000) return undefined;
+  const e = readAll()[h.recordId];
+  if (!e || e.stopped !== 'cannot' || !isMismatch(e.lastError)) return undefined;
+  retryStampNow(h.recordId, now);
+  return h.recordId;
+};
+
+/**
  * A stamp stopped because it may have gone out, once Midnight has answered (pending-calls.ts):
  * its words become Midnight's answer. Unless `keepStopped` (its result couldn't be read), the stop
  * is lifted and it is due now, so the screen offers "Try again now" and the background goes on.
@@ -235,10 +354,14 @@ export const stampInProgress = (): string | undefined => busyWith;
  */
 export const stampKey = (recordId: string, progress: (msg: string) => void = () => undefined): Promise<void> => {
   const job = running.then(async () => {
+    // Leaving for a fresh load (reloadToRetryStamp): the new page tries it, with its own files.
+    // Thrown, never a quiet return: a caller must not take it as done (ask-job senders.ts).
+    if (leaving) throw new PageLeavingError();
     busyWith = recordId;
     try {
       const k = ensureKeysFor(getRecord(recordId) ?? { id: recordId });
       const { anchorOnChain, identityOf } = await import('./actions');
+      if (leaving) throw new PageLeavingError();
       const secret = hexBytes(k.recordSecret);
       const identity = identityOf(secret);
       const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), {

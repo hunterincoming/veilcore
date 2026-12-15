@@ -120,9 +120,9 @@ export const log = {
   'app.log.publicStampLater':
     'Den öffentlichen Datumsstempel bekommt sie, wenn ihr Stapel auf {datedOn} datiert wird. Die Seite Ihrer Pflanze zeigt, wann das geschehen ist. Sie müssen nichts tun.',
   'app.log.privateWindow':
-    'Dieser Browser behält nichts, wenn Sie ihn schließen (ein privates Fenster, oder Website-Daten sind blockiert). Speichern Sie zuerst Ihre Sicherungskopie, dann setzen wir den Datumsstempel.',
+    'Dieser Browser behält nichts, wenn Sie ihn schließen (ein privates Fenster, oder Website-Daten sind blockiert). Speichern Sie zuerst Ihre Sicherungskopie, dann setzen wir den Datumsstempel des Schlüssels.',
   'app.log.backupFirstTitle': 'Zuerst die Sicherungskopie speichern',
-  'app.log.nowStamp': 'Jetzt den Datumsstempel setzen',
+  'app.log.nowStamp': 'Jetzt den Datumsstempel des Schlüssels setzen',
   'app.log.recordDatedWaiting': 'Datensatz datiert: wartet auf einen Stapel',
   'app.log.publicDateLater':
     'Das öffentliche Datum kommt, wenn ihr Stapel auf {datedOn} datiert wird. Die Seite Ihrer Pflanze zeigt es dann.',
@@ -139,6 +139,10 @@ export const log = {
   'app.log.stampNotYet': 'Der Datumsstempel des Schlüssels ging noch nicht durch.',
   'app.log.stampCannot':
     'Der Datumsstempel des Schlüssels wurde angehalten und wird nicht von selbst wiederholt. {reason}',
+  // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
+  'app.log.stampReload':
+    'Vielleicht gibt es eine neuere Version von VeilCore: Damit öffnet sich die Seite des Datensatzes in dieser Version, und der Datumsstempel des Schlüssels wird noch einmal versucht. Wird der Datumsstempel danach wieder angehalten, kopieren Sie die Angaben unten und wenden Sie sich an VeilCore.',
+  'app.log.stampReloadButton': 'Neu laden und erneut versuchen',
   'app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihrer Pflanze bietet den Datumsstempel des Schlüssels wieder an.',
 } satisfies Partial<AppTranslation>;

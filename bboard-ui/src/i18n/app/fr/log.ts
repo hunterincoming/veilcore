@@ -121,9 +121,9 @@ export const log = {
   'app.log.publicStampLater':
     'Son horodatage public arrive quand son lot est daté sur {datedOn}. La page de votre plante indique quand cela a eu lieu. Vous n’avez rien à faire.',
   'app.log.privateWindow':
-    'Ce navigateur ne gardera rien une fois fermé (une fenêtre privée, ou les données du site sont bloquées). Enregistrez d’abord votre sauvegarde, puis nous ajouterons l’horodatage.',
+    'Ce navigateur ne gardera rien une fois fermé (une fenêtre privée, ou les données du site sont bloquées). Enregistrez d’abord votre sauvegarde, puis nous ajouterons l’horodatage de la clé.',
   'app.log.backupFirstTitle': 'Enregistrez d’abord votre sauvegarde',
-  'app.log.nowStamp': 'Ajouter maintenant l’horodatage',
+  'app.log.nowStamp': 'Ajouter maintenant l’horodatage de la clé',
   'app.log.recordDatedWaiting': 'Enregistrement daté : en attente d’un lot',
   'app.log.publicDateLater':
     'Sa date publique arrive quand son lot est daté sur {datedOn}. La page de votre plante l’affichera alors.',
@@ -139,6 +139,10 @@ export const log = {
   'app.log.stampLater': 'Continuer sans attendre',
   'app.log.stampNotYet': 'L’horodatage de la clé n’est pas encore passé.',
   'app.log.stampCannot': 'L’horodatage de la clé s’est arrêté et ne sera pas réessayé tout seul. {reason}',
+  // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
+  'app.log.stampReload':
+    'Une version plus récente de VeilCore est peut-être sortie : ceci ouvre la page de l’enregistrement avec elle et réessaie l’horodatage de la clé. Si l’horodatage s’arrête de nouveau, copiez les détails ci-dessous et contactez VeilCore.',
+  'app.log.stampReloadButton': 'Recharger et réessayer',
   'app.log.keepOpen':
     'Inutile d’attendre ici. Cela prend environ une minute, et VeilCore réessaie tout seul tant qu’il est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre plante propose à nouveau l’horodatage de la clé.',
 } satisfies Partial<AppTranslation>;

@@ -30,11 +30,11 @@ export const errors = {
   'app.err.chain.demoNotFound': 'Der Demo-Smart-Contract wurde im Netzwerk nicht gefunden.',
   'app.err.chain.claimsNotFound': 'Der Beleg-Smart-Contract wurde im Netzwerk nicht gefunden.',
   'app.err.chain.otherContract':
-    'Der Smart Contract im Netzwerk ist nicht der, für den diese Website gebaut wurde. Es wurde nichts gesendet.',
+    'Das Programm von VeilCore im Netzwerk ist nicht das, für das diese Website gebaut wurde. Es wurde nichts gesendet.',
   'app.err.chain.otherClaimsContract':
     'Der Beleg-Smart-Contract im Netzwerk ist nicht der, für den diese Website gebaut wurde. Es wurde nichts gesendet.',
   'app.err.chain.filesMismatch':
-    'Die Beweisdateien dieser Website passen nicht zum Smart Contract im Netzwerk. Es wurde nichts gesendet.',
+    'Die Beweisdateien dieser Website passen nicht zum Programm von VeilCore im Netzwerk. Es wurde nichts gesendet.',
   'app.err.chain.claimsFilesMismatch':
     'Die Beweisdateien dieser Website passen nicht zum Beleg-Smart-Contract. Es wurde nichts gesendet.',
   'app.err.chain.circuitFilesMismatch':

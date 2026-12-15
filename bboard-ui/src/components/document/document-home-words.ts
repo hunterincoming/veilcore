@@ -1,6 +1,6 @@
 // A document's line on the records list (AppHome.tsx): one plain status, dated or waiting for
 // its date (secretary walkthrough, 18 Nov). The key's date stamp is not on it: a document's
-// date comes from its batch, and "key not date stamped yet" on every row made finished
+// date comes from its batch, and "no key date stamp yet" on every row made finished
 // documents look unfinished. The key stamp is under "Technical details" on the document's page.
 // Kept apart from the components so it loads without the UI library.
 // SPDX-License-Identifier: Apache-2.0

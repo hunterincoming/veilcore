@@ -15,10 +15,14 @@ import { SponsorRefusal } from './sponsor-client';
 import {
   clearStampRetry,
   noteStampFailure,
+  onLeavingChange,
+  PageLeavingError,
+  pageLeaving,
   stampErrorText,
   stampInProgress,
   stampKey,
   stampRetries,
+  takeStampReloadHandoff,
   type StampRetryEntry,
 } from './key-stamp';
 import { DATING_PAUSED } from './paused';
@@ -60,6 +64,8 @@ let busy = false;
 export const stampRetryTick = async (): Promise<void> => {
   // Dating paused (DATING_PAUSED): nothing is tried, so no record runs out of retries meanwhile.
   if (busy || stampInProgress() || holderRequestsPaused() || DATING_PAUSED) return;
+  // Leaving for the record's page, which tries it with the new release's files (key-stamp.ts).
+  if (pageLeaving()) return;
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
   // No signal (docs/offline.md): nothing is tried, so no record runs out of retries meanwhile.
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -73,6 +79,8 @@ export const stampRetryTick = async (): Promise<void> => {
     if ((await checkMidnightReach()) === 'unreachable') return;
     await stampKey(next);
   } catch (e) {
+    // Not started because this page is being left: no failure (key-stamp.ts).
+    if (e instanceof PageLeavingError) return;
     noteStampFailure(next, stampErrorText(e), {
       background: true,
       ...(e instanceof SponsorRefusal && e.retryAfterSeconds ? { retryAfterSeconds: e.retryAfterSeconds } : {}),
@@ -85,8 +93,14 @@ export const stampRetryTick = async (): Promise<void> => {
 /** Start trying in the background (App.tsx, on app pages). Test-network builds only. */
 export const startStampRetries = (): void => {
   if (timer !== undefined || typeof window === 'undefined' || !REAL_CHAIN || chainNotReady()) return;
+  // "Reload and try again" landed here: this page owns the retry, whatever the page before wrote.
+  takeStampReloadHandoff();
   timer = setInterval(() => void stampRetryTick(), 30_000);
   window.setTimeout(() => void stampRetryTick(), 5_000);
   // Signal back: the most overdue stamp is tried now, not at the next tick.
   window.addEventListener('online', () => window.setTimeout(() => void stampRetryTick(), 2_000));
+  // No longer being left (the page stayed, or came back from the cache): the most overdue goes now.
+  onLeavingChange(() => {
+    if (!pageLeaving()) window.setTimeout(() => void stampRetryTick(), 500);
+  });
 };

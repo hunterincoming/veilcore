@@ -117,9 +117,9 @@ export const log = {
   'app.log.publicStampLater':
     '公開の日付スタンプは、{datedOn}でバッチに日付が付いたときに付きます。それがいつかは植物のページに表示されます。あなたがすることはありません。',
   'app.log.privateWindow':
-    'このブラウザは、閉じると何も残しません（プライベートウィンドウか、サイトデータがブロックされています）。先にバックアップを保存してください。その後で日付スタンプを押します。',
+    'このブラウザは、閉じると何も残しません（プライベートウィンドウか、サイトデータがブロックされています）。先にバックアップを保存してください。その後で鍵の日付スタンプを押します。',
   'app.log.backupFirstTitle': '先にバックアップを保存する',
-  'app.log.nowStamp': '日付スタンプを押す',
+  'app.log.nowStamp': '鍵の日付スタンプを押す',
   'app.log.recordDatedWaiting': '記録の日付：バッチを待っています',
   'app.log.publicDateLater':
     '公開の日付は、バッチに{datedOn}上で日付が付いたときに付きます。そのとき植物のページに表示されます。',
@@ -135,6 +135,10 @@ export const log = {
   'app.log.stampLater': '待たずに次へ',
   'app.log.stampNotYet': '鍵の日付スタンプはまだ完了していません。',
   'app.log.stampCannot': '鍵の日付スタンプは止まりました。自動ではもう試しません。{reason}',
+  // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
+  'app.log.stampReload':
+    'VeilCoreの新しい版が出ているかもしれません。このボタンで新しい版の記録ページを開き、鍵の日付スタンプをもう一度試します。それでも止まる場合は、下の情報をコピーしてVeilCoreに連絡してください。',
+  'app.log.stampReloadButton': '再読み込みしてもう一度試す',
   'app.log.keepOpen':
     'ここで待つ必要はありません。1分ほどかかり、VeilCoreが開いている間は自動で試し続けます。止まっても何も失われません。植物のページで鍵の日付スタンプをもう一度行えます。',
 } satisfies Partial<AppTranslation>;

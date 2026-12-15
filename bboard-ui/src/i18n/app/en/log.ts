@@ -124,9 +124,9 @@ export const log = {
   'app.log.publicStampLater':
     "Its public date stamp comes when its batch is dated on {datedOn}. Your plant's page shows when that has happened. Nothing for you to do.",
   'app.log.privateWindow':
-    "This browser won't keep anything after you close it (a private window, or site data is blocked). Save your backup first, then we'll add the date stamp.",
+    "This browser won't keep anything after you close it (a private window, or site data is blocked). Save your backup first, then we'll add the key date stamp.",
   'app.log.backupFirstTitle': 'Save your backup first',
-  'app.log.nowStamp': 'Now add the date stamp',
+  'app.log.nowStamp': 'Now add the key date stamp',
   'app.log.recordDatedWaiting': 'Record dated: waiting for a batch',
   'app.log.publicDateLater':
     "Its public date comes when its batch is dated on {datedOn}. Your plant's page shows it then.",
@@ -142,6 +142,10 @@ export const log = {
   'app.log.stampLater': 'Go on without waiting',
   'app.log.stampNotYet': 'The key date stamp didn’t go through yet.',
   'app.log.stampCannot': 'The key date stamp stopped and won’t try again by itself. {reason}',
+  // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
+  'app.log.stampReload':
+    'A newer version of VeilCore may be out: this opens the record’s page on it and tries the key date stamp once more. If the stamp stops again, copy the details below and contact VeilCore.',
+  'app.log.stampReloadButton': 'Reload and try again',
   'app.log.keepOpen':
     "You don't need to wait here. It takes about a minute and keeps trying by itself while VeilCore is open. If it stops, nothing is lost: your plant's page offers the key date stamp again.",
 };

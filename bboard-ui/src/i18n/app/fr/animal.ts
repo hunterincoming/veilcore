@@ -127,7 +127,7 @@ export const animal = {
   'app.animal.v.app.pair.replacesChain':
     '<b>Cet animal a déjà un rapport ADN enregistré : « {name} »{saved}.</b> Enregistrer celui-ci le remplace. La page de votre animal, son certificat et les liens que vous partagez montreront le nouveau, pas l’ancien. Rien n’est supprimé de votre appareil. Si vous avez daté l’ancienne association sur le réseau, cette date y reste.',
   'app.animal.v.app.pair.chain.stampFirst':
-    'Ajoutez d’abord l’horodatage de votre animal (depuis sa page) si vous voulez aussi dater ce rapport de laboratoire sur le réseau.',
+    'Ajoutez d’abord l’horodatage de la clé de votre animal (depuis sa page) si vous voulez aussi dater ce rapport de laboratoire sur le réseau.',
   'app.animal.v.app.plant.notHereText':
     'Si vous l’avez scellé dans un autre navigateur, enregistrez-y une sauvegarde et ouvrez-la ici (Récupérer vos enregistrements). Si c’est l’enregistrement de quelqu’un d’autre, ouvrez plutôt le lien de vérification qu’il vous a donné.',
   'app.animal.v.app.plant.bredByName': 'Éleveur ou détenteur : {name}',

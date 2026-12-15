@@ -2938,6 +2938,7 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.proof-underway.v1.':
     'a claim this browser is proving, kept only to say on return that it stopped (a day at most); another device never proved it',
   'veilcore.key-stamp-retry.v1': 'date stamps to try again on this device (the stamps themselves are in the keys)',
+  'veilcore.stamp-reload': 'this tab only: a key date stamp handed to the page a reload opens, read once (2 minutes)',
   'veilcore.deal-outbox.v1.': 'a signed money message on its way, kept minutes until the registry has it',
   'veilcore.outbox-names.v1': 'a delivery’s recipient name, waiting for its record’s next save',
   'veilcore.outbox-offer-keys.v1': 'a delivery’s offer key, waiting; its lab code is in the file (sentCodes)',

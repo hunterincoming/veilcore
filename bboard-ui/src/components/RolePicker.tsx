@@ -1,6 +1,8 @@
-// Opened only when someone asks: "For labs" on the home screen, or the footer's "change"
-// link. It used to open on its own on first use; a newcomer then met two questions before
-// doing anything, so it no longer does (30 Oct): everyone starts as a breeder.
+// Opened only when someone asks: the footer's link ("Breeder or lab? Choose your view", or
+// "… · change" once a view is set; RoleChangeLink.tsx), or a lab's "I'm a breeder too" on Home.
+// Home's "For labs" goes to /for-labs instead (lab/LabDoor.tsx). It used to open on its own on
+// first use; a newcomer then met two questions before doing anything, so it no longer does
+// (30 Oct): everyone starts as a breeder.
 //
 // Without this the app has to guess from record fields, which is how a lab ended up
 // being told to send its own sample to a lab. One question removes the guesswork and

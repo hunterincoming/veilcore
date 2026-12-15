@@ -8,7 +8,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { SponsorRefusal } from '../../veilcore/chain/sponsor-client';
 import {
   noteStampFailure,
+  onLeavingChange,
   onStampRetriesChange,
+  PageLeavingError,
+  pageLeaving,
   retryStampNow,
   stampErrorText,
   stampKey,
@@ -60,6 +63,8 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
   const [error, setError] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
   const entry = useStampRetries()[recordId];
+  // Leaving for the record's page (key-stamp.ts): no try here until that is over; then a due one runs.
+  const leaving = useSyncExternalStore(onLeavingChange, pageLeaving, pageLeaving);
   const alive = useRef(true);
   const running = useRef(false);
   const pending = usePendingCalls();
@@ -84,6 +89,8 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
 
   const run = useCallback(async () => {
     if (running.current || pausedRef.current) return;
+    // Leaving for the record's page, which tries it with the new release's files (key-stamp.ts).
+    if (pageLeaving()) return;
     // The last one may still land (pending-calls.ts): nothing is tried until Midnight answers.
     if (heldRef.current) return;
     // No signal (docs/offline.md): proving needs the network, so it waits, without spending a
@@ -96,6 +103,8 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
     try {
       await stampKey(recordId, (p) => alive.current && setProgress(p));
     } catch (e) {
+      // Not started because this page is being left: no failure, and nothing to show.
+      if (e instanceof PageLeavingError) return;
       const text = stampErrorText(e);
       // Ask VeilCore's services again (not sooner than 15 s): if dating is paused, the screen says so.
       void checkMidnightReach({ fresh: true });
@@ -123,7 +132,9 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
   // closed the background goes on with it.
   const quickTries = QUICK_RETRY_MS.length + 1;
   const autoNext =
-    opts.auto && !paused && !busy && entry && !entry.stopped && entry.nextAt !== undefined ? entry.nextAt : undefined;
+    opts.auto && !paused && !busy && !leaving && entry && !entry.stopped && entry.nextAt !== undefined
+      ? entry.nextAt
+      : undefined;
   useEffect(() => {
     if (autoNext === undefined) return;
     const tick = window.setInterval(() => setNow(Date.now()), 1000);

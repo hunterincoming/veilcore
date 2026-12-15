@@ -12,7 +12,7 @@ export const offline = {
   'app.offline.updated':
     'Hay una versión más nueva de VeilCore lista. Vuelva a cargar entre un registro y otro; no se pierde nada sellado.',
   'app.offline.reload': 'Volver a cargar',
-  'app.offline.stampWaits': 'El sello de fecha de su clave espera y empieza solo cuando vuelva a tener conexión.',
+  'app.offline.stampWaits': 'El sello de fecha de la clave espera y empieza solo cuando vuelva a tener conexión.',
 
   'app.install.title': 'Usar VeilCore sin señal',
   'app.install.text':

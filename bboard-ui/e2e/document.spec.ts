@@ -155,9 +155,9 @@ test('seal a document from its files, compare a file, and check it from the link
   // The key's date stamp is folded under "Technical details", and one tap opens it.
   const tech = page.locator('[data-document-technical]');
   await expect(tech).toBeVisible();
-  await expect(tech.getByText(/^Date-stamp this record’s key on/)).toBeHidden();
+  await expect(tech.getByText(/^Key date stamp for this record on/)).toBeHidden();
   await tech.getByRole('button', { name: 'Technical details' }).click();
-  await expect(tech.getByText(/^Date-stamp this record’s key on/)).toBeVisible();
+  await expect(tech.getByText(/^Key date stamp for this record on/)).toBeVisible();
   // A plain choice, named for what it does: no "2." with no step 1, not the page's main button.
   // (Its words before a backup of the key are "Download the backup first"; after, "Put a date
   // stamp on this record's key": copy-truth.test.ts pins both.)
@@ -319,7 +319,7 @@ test('seal a document from its files, compare a file, and check it from the link
   const card = page.getByRole('link', { name: /Practice permit 0042/ });
   await expect(card).toContainText('Document · Permit or licence · ');
   await expect(card.locator('[data-home-document-date]')).not.toHaveAttribute('data-home-document-date', 'checking');
-  await expect(card).not.toContainText('key not date stamped');
+  await expect(card).not.toContainText('no key date stamp');
   expectNoErrors(errors);
 });
 

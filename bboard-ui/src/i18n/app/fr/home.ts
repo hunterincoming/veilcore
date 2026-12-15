@@ -150,7 +150,7 @@ export const home = {
   'app.home.paste.ownCode': 'C’est votre propre code. Envoyez-le au laboratoire ; ne le recevez pas ici.',
   'app.home.paste.cutOff': 'Ce code semble coupé. Copiez le code laboratoire complet qu’on vous a envoyé.',
   'app.home.paste.noneStamped':
-    'C’est une demande de prouver que vous détenez un enregistrement, mais aucun enregistrement de cet appareil n’a encore d’horodatage. Sur un nouvel appareil ? Récupérez d’abord vos enregistrements depuis votre sauvegarde.',
+    'C’est une demande de prouver que vous détenez un enregistrement, mais aucun enregistrement de cet appareil n’a encore d’horodatage de la clé. Sur un nouvel appareil ? Récupérez d’abord vos enregistrements depuis votre sauvegarde.',
   'app.home.paste.unknown':
     'Cela ne ressemble pas à un code ou un lien VeilCore. Copiez tout ce qu’on vous a envoyé et réessayez.',
   'app.home.paste.label': 'Quelqu’un vous a envoyé un code ou un lien ?',

@@ -104,7 +104,7 @@ export const animal = {
   'app.animal.v.app.log.keepOpen':
     'Sie müssen hier nicht warten. Es dauert etwa eine Minute und wird von selbst weiter versucht, solange VeilCore offen ist. Bricht es ab, geht nichts verloren: Die Seite Ihres Tieres bietet den Datumsstempel des Schlüssels wieder an.',
   'app.animal.v.app.chain.stampMayHaveGoneOut':
-    'Ihr Datumsstempel des Schlüssels wurde möglicherweise schon gesendet{tx}. Ihr Tier ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
+    'Der Datumsstempel Ihres Schlüssels wurde möglicherweise schon gesendet{tx}. Ihr Tier ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
   'app.animal.v.app.chain.stampUnreachable':
     'Das Netzwerk war nicht erreichbar. Ihr Tier ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel des Schlüssels später.',
   'app.animal.v.app.chain.stampDidntGoThrough':
@@ -124,7 +124,7 @@ export const animal = {
   'app.animal.v.app.pair.replacesChain':
     '<b>Bei diesem Tier ist schon ein DNA-Bericht gespeichert: „{name}“{saved}.</b> Wenn Sie diesen speichern, ersetzt er ihn. Die Seite Ihres Tieres, sein Zertifikat und Links, die Sie teilen, zeigen den neuen, nicht den alten. Auf Ihrem Gerät wird nichts gelöscht. Wenn Sie die alte Kopplung im Netzwerk datiert haben, bleibt dieses Datum dort.',
   'app.animal.v.app.pair.chain.stampFirst':
-    'Setzen Sie zuerst den Datumsstempel Ihres Tieres (auf seiner Seite), wenn Sie diesen Laborbericht auch im Netzwerk datieren möchten.',
+    'Setzen Sie zuerst den Datumsstempel des Schlüssels Ihres Tieres (auf seiner Seite), wenn Sie diesen Laborbericht auch im Netzwerk datieren möchten.',
   'app.animal.v.app.plant.notHereText':
     'Wenn Sie ihn in einem anderen Browser versiegelt haben, speichern Sie dort eine Sicherungskopie und öffnen Sie sie hier (Datensätze zurückholen). Wenn es der Datensatz einer anderen Person ist, öffnen Sie stattdessen den Prüflink, den sie Ihnen gegeben hat.',
   'app.animal.v.app.plant.bredByName': 'Züchter oder Inhaber: {name}',

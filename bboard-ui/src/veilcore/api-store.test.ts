@@ -604,6 +604,36 @@ describe('locked rows', () => {
     expect(records.lockedRecords()).toEqual([]);
   });
 
+  it('a locked row that knows its proof code, deleted by a lost try, and a tombstone naming none: deleted, never “no such record”', async () => {
+    const { records, api } = await modules();
+    records.createRecord(await plantInput());
+    await settle();
+    rows.set('VEIL-LOCKED', { ...foreignRow('VEIL-LOCKED', 'Old plant'), recordFingerprint: 'ab'.repeat(32) });
+    await records.hydrate();
+    expect(records.lockedRecords().map((l) => [l.id, l.recordFingerprint])).toEqual([['VEIL-LOCKED', 'ab'.repeat(32)]]);
+    api.DELETE_WAIT.ms = 60;
+    vi.stubGlobal('fetch', hangDelete(true));
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toMatchObject({ unanswered: true });
+    expect(rows.has('VEIL-LOCKED')).toBe(false);
+    // Its tombstone names no proof code: still its own id, so the earlier try deleted it.
+    vi.stubGlobal('fetch', withTombstones(new Set(['VEIL-LOCKED'])));
+    expect(await records.deleteLockedRecord('VEIL-LOCKED')).toEqual({ ok: true });
+    expect(records.lockedRecords()).toEqual([]);
+    // And with another proof code named: the id is still its own (ids are unique, only the holder deletes).
+    expect(await api.deleteStateOnRegistry('VEIL-LOCKED', 'ab'.repeat(32), { anyProofCode: true })).toBe('deleted');
+  });
+
+  it('an open record keeps matching proof codes: a tombstone naming another one is not its own', async () => {
+    const { api } = await modules();
+    const tomb = (body: Record<string, unknown>) => () => json({ found: false, deleted: true, ...body }, 404);
+    vi.stubGlobal('fetch', tomb({ recordFingerprint: 'cd'.repeat(32) }));
+    expect(await api.deleteStateOnRegistry('VEIL-X', 'ab'.repeat(32))).toBe('not-deleted');
+    expect(await api.deleteStateOnRegistry('VEIL-X', 'ab'.repeat(32), { anyProofCode: true })).toBe('deleted');
+    vi.stubGlobal('fetch', tomb({}));
+    expect(await api.deleteStateOnRegistry('VEIL-X', 'ab'.repeat(32))).toBe('not-deleted');
+    expect(await api.deleteStateOnRegistry('VEIL-X', 'ab'.repeat(32), { anyProofCode: true })).toBe('deleted');
+  });
+
   it('a locked record the registry removed nothing of: “no such record” only when it says so, unknown when it can’t', async () => {
     const { records } = await lockedRecordHere();
     rows.delete('VEIL-LOCKED');

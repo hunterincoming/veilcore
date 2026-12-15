@@ -191,6 +191,41 @@ describe('a record that names its own key', () => {
     // An older record (no binding) gets keys made, as before.
     expect(ensureKeysFor({ id: 'VEIL-OLDER' }).recordId).toBe('VEIL-OLDER');
   });
+
+  it('a missing key is named for what the record is, in every language', async () => {
+    const { ensureKeysFor, keysNotThisRecords, KEYS_NOT_THIS_RECORDS } = await import('./record-keys');
+    const { stampVerdict } = await import('./chain/key-stamp');
+    const { errorWords } = await import('../i18n/error-words');
+    const { makeTranslator } = await import('../i18n/translate');
+    const { ANIMAL_PROFILE } = await import('./animal-profile');
+    const { STRAIN_PROFILE } = await import('./strain-profile');
+    const { DOCUMENT_PROFILE } = await import('./document-profile');
+    const { appEn } = await import('../i18n/app/en');
+    const dicts = {
+      de: (await import('../i18n/app/de')).appDe,
+      es: (await import('../i18n/app/es')).appEs,
+      fr: (await import('../i18n/app/fr')).appFr,
+      ja: (await import('../i18n/app/ja')).appJa,
+    } as Record<string, Record<string, string>>;
+    const kinds = [
+      [undefined, 'app.plant.anchor.keysNotHere', 'This plant’s key'],
+      [ANIMAL_PROFILE, 'app.animal.v.app.plant.anchor.keysNotHere', 'This animal’s key'],
+      [STRAIN_PROFILE, 'app.strain.v.app.plant.anchor.keysNotHere', 'This strain’s key'],
+      [DOCUMENT_PROFILE, 'app.doc.keysNotHere', 'This record’s key'],
+    ] as const;
+    expect(KEYS_NOT_THIS_RECORDS).toBe((appEn as Record<string, string>)['app.plant.anchor.keysNotHere']);
+    for (const [profile, key, lead] of kinds) {
+      const record = { id: `VEIL-${key}`, keyBinding: 'ff'.repeat(32), ...(profile ? { profile } : {}) };
+      expect(() => ensureKeysFor(record)).toThrow(lead);
+      const said = keysNotThisRecords(record);
+      // The app's own sentence, word for word, so each language says it whole.
+      expect(said, key).toBe((appEn as Record<string, string>)[key]);
+      for (const [lang, d] of Object.entries(dicts))
+        expect(errorWords(new Error(said), makeTranslator(lang as 'de', d as never)), `${lang} ${key}`).toBe(d[key]);
+      // Still a stamp this site can't make: not tried again by itself.
+      expect(stampVerdict(said, 1).kind, key).toBe('cannot');
+    }
+  });
 });
 
 describe('record keys', () => {

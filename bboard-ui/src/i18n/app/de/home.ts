@@ -151,7 +151,7 @@ export const home = {
   'app.home.paste.cutOff':
     'Dieser Code scheint abgeschnitten. Kopieren Sie den ganzen Laborcode, den man Ihnen geschickt hat.',
   'app.home.paste.noneStamped':
-    'Das ist eine Anfrage, nachzuweisen, dass Sie einen Datensatz halten, aber kein Datensatz auf diesem Gerät hat bisher einen Datumsstempel. Neues Gerät? Stellen Sie zuerst Ihre Datensätze aus der Sicherungskopie wieder her.',
+    'Das ist eine Anfrage, nachzuweisen, dass Sie einen Datensatz halten, aber kein Datensatz auf diesem Gerät hat bisher einen Datumsstempel des Schlüssels. Neues Gerät? Stellen Sie zuerst Ihre Datensätze aus der Sicherungskopie wieder her.',
   'app.home.paste.unknown':
     'Das sieht nicht nach einem Code oder Link von VeilCore aus. Kopieren Sie alles, was man Ihnen geschickt hat, und versuchen Sie es erneut.',
   'app.home.paste.label': 'Hat Ihnen jemand einen Code oder Link geschickt?',
@@ -168,7 +168,7 @@ export const home = {
   'app.home.sealedOn': 'Versiegelt am {date}',
   'app.home.labReportSaved': 'Laborbericht gespeichert',
   'app.home.keyStampQueued': 'Datumsstempel des Schlüssels in der Warteschlange',
-  'app.home.keyNotStamped': 'Schlüssel noch ohne Datumsstempel',
+  'app.home.keyNotStamped': 'noch ohne Datumsstempel des Schlüssels',
   'app.home.reportsSent.one': '{count} Laborbericht gesendet',
   'app.home.reportsSent.other': '{count} Laborberichte gesendet',
   'app.home.reportWithdrawn': 'Laborbericht zurückgezogen',

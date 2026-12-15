@@ -51,7 +51,7 @@ export const strain = {
   'app.strain.v.app.pair.replacesChain':
     '<b>Cette souche a déjà un rapport ADN enregistré : « {name} »{saved}.</b> Enregistrer celui-ci le remplace. La page de votre souche, son certificat et les liens que vous partagez montreront le nouveau, pas l’ancien. Rien n’est supprimé de votre appareil. Si vous avez daté l’ancienne association sur le réseau, cette date y reste.',
   'app.strain.v.app.pair.chain.stampFirst':
-    'Ajoutez d’abord l’horodatage de votre souche (depuis sa page) si vous voulez aussi dater ce rapport de laboratoire sur le réseau.',
+    'Ajoutez d’abord l’horodatage de la clé de votre souche (depuis sa page) si vous voulez aussi dater ce rapport de laboratoire sur le réseau.',
   'app.strain.v.app.plant.notHereText':
     'Si vous l’avez scellé dans un autre navigateur, enregistrez-y une sauvegarde et ouvrez-la ici (Récupérer vos souches). Si c’est l’enregistrement de quelqu’un d’autre, ouvrez plutôt le lien de vérification qu’il vous a donné.',
   'app.strain.v.app.plant.bredByName': 'Obtenue ou isolée par {name}',

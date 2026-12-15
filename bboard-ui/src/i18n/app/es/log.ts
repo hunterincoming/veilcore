@@ -119,9 +119,9 @@ export const log = {
   'app.log.publicStampLater':
     'Su sello de fecha público llega cuando su lote se fecha en {datedOn}. La página de su planta muestra cuándo ocurrió. No tiene que hacer nada.',
   'app.log.privateWindow':
-    'Este navegador no conservará nada cuando lo cierre (una ventana privada, o los datos del sitio están bloqueados). Guarde primero su copia de seguridad y después agregaremos el sello de fecha.',
+    'Este navegador no conservará nada cuando lo cierre (una ventana privada, o los datos del sitio están bloqueados). Guarde primero su copia de seguridad y después agregaremos el sello de fecha de la clave.',
   'app.log.backupFirstTitle': 'Guarde primero su copia de seguridad',
-  'app.log.nowStamp': 'Ahora agregue el sello de fecha',
+  'app.log.nowStamp': 'Ahora agregue el sello de fecha de la clave',
   'app.log.recordDatedWaiting': 'Registro fechado: esperando un lote',
   'app.log.publicDateLater':
     'Su fecha pública llega cuando su lote se fecha en {datedOn}. La página de su planta la mostrará entonces.',
@@ -137,6 +137,10 @@ export const log = {
   'app.log.stampLater': 'Seguir sin esperar',
   'app.log.stampNotYet': 'El sello de fecha de la clave aún no se completó.',
   'app.log.stampCannot': 'El sello de fecha de la clave se detuvo y no se volverá a intentar solo. {reason}',
+  // The stamp stopped because this page's contract or proving files don't match (LogFlow.tsx).
+  'app.log.stampReload':
+    'Puede que haya una versión más reciente de VeilCore: esto abre la página del registro con ella y vuelve a intentar el sello de fecha de la clave. Si el sello se vuelve a detener, copie los detalles de abajo y comuníquese con VeilCore.',
+  'app.log.stampReloadButton': 'Recargar y volver a intentarlo',
   'app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su planta vuelve a ofrecer el sello de fecha de la clave.',
 } satisfies Partial<AppTranslation>;

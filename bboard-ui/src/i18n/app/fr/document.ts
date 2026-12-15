@@ -264,8 +264,11 @@ export const document = {
     'Ce qui est sorti de cet appareil : l’identifiant de l’enregistrement, son code de preuve et sa liaison de clé, envoyés à VeilCore pour le dater. Chaque requête montre à VeilCore votre adresse réseau et l’heure. Si vous avez une copie avec clé d’accès, elle contient l’identifiant et les clés de cet enregistrement, verrouillés, sur le serveur de VeilCore ; en aucun cas ce que vous avez saisi.',
   'app.doc.local.stamp':
     'Horodater la clé de cet enregistrement est votre choix, et seul le bouton ci-dessous le lance. Si vous le faites, un code tiré de la clé part vers Midnight par le service de frais de VeilCore. Rien de ce que vous avez saisi ne l’accompagne.',
-  'app.doc.stamp.title': 'Horodater la clé de cet enregistrement sur {network}',
-  'app.doc.stamp.button': 'Horodater la clé de cet enregistrement',
+  'app.doc.stamp.title': 'Horodatage de la clé de cet enregistrement sur {network}',
+  'app.doc.stamp.button': 'Ajouter l’horodatage de la clé',
+  // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
+  'app.doc.keysNotHere':
+    'La clé de cet enregistrement n’est pas dans ce navigateur. Récupérez-la depuis votre fichier de sauvegarde : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
   'app.doc.local.conflict':
     'Le serveur de VeilCore a répondu par autre chose que le seul code de preuve de cet enregistrement. Ce que vous voyez est la copie propre à cet appareil. Rien de plus n’est envoyé, et la réponse du serveur ne change rien ici.',
   'app.doc.local.homeNotBacked': 'Uniquement sur cet appareil · pas encore sauvegardé',

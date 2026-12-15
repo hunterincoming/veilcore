@@ -35,6 +35,9 @@
 import { useSyncExternalStore } from 'react';
 import { bindingForSecret } from './key-binding';
 import { vaultBackedUpVia } from './vault';
+import { isAnimal } from './animal-profile';
+import { isDocument } from './document-profile';
+import { isStrain } from './strain-profile';
 
 const KEY = 'veilcore.record-keys.v1';
 
@@ -250,18 +253,27 @@ export const ensureKeys = (recordId: string, now = Date.now()): RecordKeys => {
 export const keysFitRecord = (keys: Pick<RecordKeys, 'recordSecret'>, record: { keyBinding?: string }): boolean =>
   record.keyBinding === undefined || bindingForSecret(keys.recordSecret).keyBinding === record.keyBinding;
 
-export const KEYS_NOT_THIS_RECORDS =
-  'This plant’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.';
+/**
+ * "This plant's key isn't in this browser…", naming what the record is. Each sentence is an
+ * app key's English word for word (app.plant.anchor.keysNotHere, its animal and strain
+ * versions, app.doc.keysNotHere), so error-words.ts says it in the visitor's language.
+ */
+export const keysNotThisRecords = (record: { readonly profile?: string } = {}): string => {
+  const noun = isAnimal(record) ? 'animal' : isStrain(record) ? 'strain' : isDocument(record) ? 'record' : 'plant';
+  return `This ${noun}’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.`;
+};
+/** The plant's sentence (a record with no profile is a plant). */
+export const KEYS_NOT_THIS_RECORDS = keysNotThisRecords();
 
 /**
  * The record's keys for an on-chain step. A record that names its key gets only that key:
  * new keys would be a key the record never named, and every proof made with them would be
  * refused. Older records get theirs made now if they have none, as before.
  */
-export const ensureKeysFor = (record: { id: string; keyBinding?: string }): RecordKeys => {
+export const ensureKeysFor = (record: { id: string; keyBinding?: string; profile?: string }): RecordKeys => {
   if (record.keyBinding === undefined) return ensureKeys(record.id);
   const k = keysFor(record.id);
-  if (!k || !keysFitRecord(k, record)) throw new Error(KEYS_NOT_THIS_RECORDS);
+  if (!k || !keysFitRecord(k, record)) throw new Error(keysNotThisRecords(record));
   return k;
 };
 

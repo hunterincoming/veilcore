@@ -51,7 +51,7 @@ export const job = {
     'Vencen {n} informes: más de los que envío a la vez (5). Abra cada acuerdo para informar.',
   'app.job.no.offline':
     'Los últimos mensajes de sus acuerdos no se pueden leer sin conexión. Vuelva a intentarlo cuando esté en línea.',
-  'app.job.no.noChain': 'Este sitio no puede poner sellos de fecha ahora mismo.',
+  'app.job.no.noChain': 'Este sitio no puede poner el sello de fecha de la clave ahora mismo.',
   'app.job.no.noKey': 'La clave de este registro no está en este navegador. Restaure primero su copia de seguridad.',
   'app.job.no.readyNow': 'Ese registro ya está listo para dar en licencia.',
   'app.job.no.file': 'No se pudo usar ese archivo.',
@@ -116,8 +116,8 @@ export const job = {
   'app.job.made.file': 'De {file}',
   'app.job.made.report': 'Informe del {from} al {to}',
   'app.job.made.namedBy': '«{label}», nombrado por la otra parte',
-  'app.job.made.stamp': 'Un sello de fecha en Midnight para {name}, necesario para darlo en licencia',
-  'app.job.made.stamped': '{name} ya tiene su sello de fecha.',
+  'app.job.made.stamp': 'El sello de fecha de la clave en Midnight para {name}, necesario para darlo en licencia',
+  'app.job.made.stamped': '{name} ya tiene el sello de fecha de la clave.',
 
   'app.job.approve.title': 'Cuando lo apruebe',
   'app.job.approve.before': 'Hasta que lo apruebe, «Descartar» lo quita todo: no se ha enviado nada.',
@@ -129,9 +129,9 @@ export const job = {
   'app.job.approve.reports':
     'Los informes enviados no se pueden retirar. Si uno está mal, pida al licenciante que lo marque como «Pedir corrección» y luego envíe uno corregido.',
   'app.job.approve.stampToday':
-    '{name} recibe hoy un sello de fecha en Midnight. Hace falta para darlo en licencia. Hasta 3 al día son gratis.',
+    '{name} recibe hoy el sello de fecha de la clave en Midnight. Hace falta para darlo en licencia. Hasta 3 al día son gratis.',
   'app.job.approve.stampTomorrow':
-    'El sello de {name} se pondrá mañana: parece que los sellos gratuitos de hoy ya se agotaron.',
+    'El sello de fecha de la clave de {name} se pondrá mañana: parece que los sellos gratuitos de hoy ya se agotaron.',
   'app.job.approve.public': 'Qué se hace público',
   'app.job.approve.publicStamp':
     'Público: un código que demuestra que este registro existía, y la fecha. Nunca el nombre, la genética ni los archivos.',
@@ -158,7 +158,7 @@ export const job = {
   'app.job.btn.records.other': 'Aprobar: guardar {count} registros',
   'app.job.btn.reports.one': 'Aprobar: enviar {count} informe, total a pagar {total}',
   'app.job.btn.reports.other': 'Aprobar: enviar {count} informes, total a pagar {total}',
-  'app.job.btn.stamp': 'Aprobar: sellar {name}',
+  'app.job.btn.stamp': 'Aprobar: sello de fecha de la clave de {name}',
   'app.job.btn.ready': 'Aprobar',
   'app.job.btn.backup': 'Guardar copia de seguridad',
   'app.job.btn.change': 'Cambiar algo',
@@ -200,7 +200,7 @@ export const job = {
   'app.job.step.records.one': 'Guardar {count} registro',
   'app.job.step.records.other': 'Guardar {count} registros',
   'app.job.step.report': 'Enviar el informe del {from} al {to}',
-  'app.job.step.stamp': 'Sellar con fecha {name}',
+  'app.job.step.stamp': 'Sello de fecha de la clave de {name}',
   'app.job.state.todo': 'En espera',
   'app.job.state.running': 'Enviando…',
   'app.job.state.done': 'Hecho',

@@ -103,7 +103,7 @@ export const animal = {
   'app.animal.v.app.log.keepOpen':
     'No hace falta esperar aquí. Tarda alrededor de un minuto y se sigue intentando solo mientras VeilCore está abierto. Si se detiene, no se pierde nada: la página de su animal vuelve a ofrecer el sello de fecha de la clave.',
   'app.animal.v.app.chain.stampMayHaveGoneOut':
-    'Puede que su sello de fecha de la clave ya se haya enviado{tx}. Su animal está guardado. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
+    'Puede que el sello de fecha de la clave ya se haya enviado{tx}. Su animal está guardado. No lo intente de nuevo hasta que esa transacción se haya comprobado en la red.',
   'app.animal.v.app.chain.stampUnreachable':
     'No se pudo conectar con la red. Su animal está guardado. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
   'app.animal.v.app.chain.stampDidntGoThrough':
@@ -123,7 +123,7 @@ export const animal = {
   'app.animal.v.app.pair.replacesChain':
     '<b>Este animal ya tiene un informe de ADN guardado: “{name}”{saved}.</b> Guardar este lo reemplaza. La página de su animal, su certificado y los enlaces que comparta mostrarán el nuevo, no el anterior. No se borra nada de su dispositivo. Si fechó el vínculo anterior en la red, esa fecha se queda allí.',
   'app.animal.v.app.pair.chain.stampFirst':
-    'Ponga primero el sello de fecha de su animal (desde su página) si también quiere fechar este informe en la red.',
+    'Ponga primero el sello de fecha de la clave de su animal (desde su página) si también quiere fechar este informe en la red.',
   'app.animal.v.app.plant.notHereText':
     'Si lo selló en otro navegador, guarde allí una copia de seguridad y ábrala aquí (Recuperar sus registros). Si es el registro de otra persona, abra el enlace de comprobación que le dio.',
   'app.animal.v.app.plant.bredByName': 'Criador o titular: {name}',
