@@ -172,7 +172,7 @@ describe('the choice on a device-only record’s page', () => {
     // "Exactly": the number itself is named, the box is unticked, and the button can't be pressed.
     expect(html.exact).toContain('data-device-only-publish="exactly"');
     expect(html.exact).toContain(
-      'the form “Grow batch”, the field “Plants in this batch on the record’s date” and the number itself, 120, with a code that stands for this record.',
+      'the form “Grow batch”, the field “Plants in the batch” and the number itself, 120, with a code that stands for this record.',
     );
     expect(html.exact).toContain('Yes, publish the number itself: 120, on Midnight, for good.');
     expect(html.exact).toMatch(

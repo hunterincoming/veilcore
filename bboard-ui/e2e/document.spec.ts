@@ -416,7 +416,7 @@ test('seal a certificate with its numbers: refused until each one fits, then kep
   const nums = page.locator('[data-held-numbers]');
   await expect(nums).toContainText('Total THC: 0.210 %');
   await expect(nums).toContainText('Total CBD: 11.400 %');
-  await expect(nums).toContainText('Sealed with this document as Cannabinoid potency');
+  await expect(nums).toContainText('Sealed with this record as Cannabinoid potency. Only you can see them.');
   // Proving a fact: offered on the page, and said plainly when this build can't make claims.
   await expect(page.locator('[data-prove-number]')).toContainText('Prove a fact');
   await expect(page.locator('[data-claims-not-ready]')).toBeVisible();

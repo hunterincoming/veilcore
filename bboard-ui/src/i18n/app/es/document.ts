@@ -77,15 +77,15 @@ export const document = {
   'app.doc.fileSize': '{size} bytes',
   'app.doc.share.title': 'Demostrar que tenía este archivo',
   'app.doc.share.text':
-    'Envíele el archivo y este enlace. Su navegador comprueba que el archivo es, byte por byte, uno de los sellados aquí, y cuándo se fechó: no se sube nada, y la respuesta no depende de la palabra de VeilCore.',
+    'Envíele el archivo y este enlace. Su propio navegador comprueba que el archivo es exactamente uno de los sellados aquí, y su fecha. No se sube nada, y no tiene que fiarse de la palabra de VeilCore.',
   'app.doc.share.warn':
-    'El enlace muestra a quien lo tenga todo lo que hay en este registro de documento: título, tipo, emisor, referencia, fecha, el nombre y el SHA-256 de cada archivo, los nombres de los registros a los que se refiere y sus notas. Nunca el archivo en sí.',
+    'Quien tenga el enlace ve el título, tipo, emisor, referencia y fecha de este registro, quién lo tiene, los nombres, tamaños y códigos de los archivos, los nombres de los registros vinculados, el formulario de sus números y sus notas. Nunca el archivo en sí, ni los números.',
   'app.doc.share.copy': 'Copiar enlace: demuestra que tenía este archivo',
   'app.doc.share.notDatedYet':
     'Aún sin fecha. Quien abra el enlace ahora verá que no debe confiar en él. Envíelo cuando esta página muestre una fecha.',
   'app.doc.share.copied': 'Copiado.',
   'app.doc.compare.title': '¿Es el mismo archivo?',
-  'app.doc.compare.text': 'Elija un archivo para compararlo con los sellados aquí. No se sube.',
+  'app.doc.compare.text': 'Elija un archivo para comprobar si es exactamente uno de los sellados aquí. No se sube.',
   'app.doc.compare.pick': 'Elegir un archivo',
   'app.doc.compare.match': '<b>{name}</b> es, byte por byte, {sealed}, sellado aquí.',
   'app.doc.compare.matchSame': '<b>{name}</b> es, byte por byte, el archivo sellado aquí.',
@@ -151,11 +151,10 @@ export const document = {
   'app.doc.slot.weedSeed': 'Semilla de malezas',
   'app.doc.slot.inertMatter': 'Materia inerte',
   'app.doc.nums.heldTitle': 'Sus números',
-  'app.doc.nums.heldText':
-    'Sellados con este documento como {schema}. Solo usted los ve: el registro guarda un código que los compromete, no los números.',
+  'app.doc.nums.heldText': 'Sellados con este registro como {schema}. Solo usted puede verlos.',
   'app.claim.title': 'Probar un hecho',
   'app.claim.text':
-    'Pruebe ante cualquiera un hecho sin mostrar el número que hay detrás, ni los demás números ni el certificado: que un número que usted selló está dentro de un límite, o que un resultado es «no detectado». La prueba va a Midnight, donde cualquiera puede comprobarla.',
+    'Pruebe una sola cosa sobre un número, como «THC total como máximo 0,3 %», o que un resultado fue «no detectado». El número, los demás números y el documento quedan ocultos. Cualquiera puede comprobar la prueba en Midnight.',
   'app.claim.example':
     'Por ejemplo: muestre a un comprador que la germinación de un lote de semillas es de al menos un 85 %, o que una prueba de patógenos dio «no detectado», sin darle la cifra ni el resto del registro. Usted elige el número y el límite. Él recibe un enlace que lo comprueba.',
   'app.claim.notReady': 'Las pruebas aún no están activadas en este sitio.',
@@ -169,14 +168,14 @@ export const document = {
   'app.claim.wontMeet': 'Su número sellado no cumple eso, así que no se puede probar. No se envió nada.',
   'app.claim.exactWarn': 'Esto publica {label}: {value} {unit}, a la vista de todos, para siempre.',
   'app.claim.already': 'Ya es público sobre {label}: {list}.',
-  'app.claim.leak': 'Cada límite que prueba es público para siempre, y juntos acotan el número.',
+  'app.claim.leak': 'Cada límite que prueba queda público, y juntos acotan su número.',
   'app.claim.computer':
-    'Probarlo lleva uno o dos minutos en una computadora portátil y mucha memoria: use una computadora. Los teléfonos aún no se han probado.',
+    'Para probarlo hace falta una computadora: lleva uno o dos minutos y mucha memoria. Los teléfonos aún no se probaron.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.claim.public.range':
-    'Se hace público en Midnight, para siempre: el código de prueba del certificado, qué formulario usa, qué línea, si es al menos o como máximo, el límite que eligió, qué paso fue y la fecha. Nunca su número.',
+    'Se hace público en Midnight, para siempre: un código de este registro, el formulario y la línea, «como máximo» o «al menos», su límite, un número de paso y la fecha. Nunca su número.',
   'app.claim.public.value':
-    'Se hace público en Midnight, para siempre: el código de prueba del certificado, qué formulario usa, qué línea, el valor de esa línea, qué paso fue y la fecha.',
+    'Se hace público en Midnight, para siempre: un código de este registro, el formulario y la línea, el número de esa línea, un número de paso y la fecha.',
   'app.claim.go': 'Probarlo en Midnight',
   'app.claim.going': 'Probando…',
   'app.claim.done': 'Probado en Midnight:',
@@ -300,12 +299,12 @@ export const document = {
   'app.doc.chain.kind.harvest-lot': 'Lote de cosecha',
   'app.doc.schema.grow-batch': 'Lote de cultivo',
   'app.doc.schema.harvest-lot': 'Lote de cosecha',
-  'app.doc.slot.plants': 'Plantas en este lote en la fecha del registro',
-  'app.doc.slot.plantsInFlower': 'De ellas, plantas en fase de floración en la fecha del registro',
-  'app.doc.slot.areaSquareMetres': 'Superficie de suelo en cultivo para este lote, en metros cuadrados',
-  'app.doc.slot.plantsHarvested': 'Plantas cosechadas para este lote',
-  'app.doc.slot.wetWeightGrams': 'Peso fresco en la cosecha, plantas enteras tal como se cortaron, en gramos',
-  'app.doc.slot.dryWeightGrams': 'Peso seco del lote tal como se almacena, en gramos',
+  'app.doc.slot.plants': 'Plantas del lote',
+  'app.doc.slot.plantsInFlower': 'De ellas, plantas en floración',
+  'app.doc.slot.areaSquareMetres': 'Superficie de cultivo',
+  'app.doc.slot.plantsHarvested': 'Plantas cosechadas',
+  'app.doc.slot.wetWeightGrams': 'Peso húmedo en la cosecha',
+  'app.doc.slot.dryWeightGrams': 'Peso seco, envasado o almacenado',
   'app.doc.chain.start.title': '¿Registrar una cadena de producción?',
   'app.doc.chain.start.text':
     'Selle cada paso como un registro aparte, cada uno sobre el anterior: la planta o cepa de origen, un lote de cultivo, un lote de cosecha, el informe de laboratorio. Cada uno recibe su fecha.',
@@ -314,27 +313,26 @@ export const document = {
     'Opcional. Si se deja vacío, es el tipo y el identificador. No ponga recuentos ni pesos en él.',
   'app.doc.chain.f.reference.grow-batch': 'Identificador del lote',
   'app.doc.chain.f.reference.harvest-lot': 'Identificador del lote',
-  'app.doc.chain.f.referenceHelp': 'Tal como lo escribe en sus propios registros.',
-  'app.doc.chain.f.site': 'Etiqueta del sitio (opcional)',
-  'app.doc.chain.f.siteHelp': 'Su propia etiqueta para una sala, un campo o una instalación. Va en las notas.',
+  'app.doc.chain.f.referenceHelp': 'El mismo identificador que en su sistema de trazabilidad.',
+  'app.doc.chain.f.site': 'Sala o sitio (opcional)',
+  'app.doc.chain.f.siteHelp': 'Por ejemplo, «Sala de floración 2».',
   'app.doc.chain.f.variety': 'Variedad (opcional)',
-  'app.doc.chain.f.varietyHelp': 'Va en las notas.',
+  'app.doc.chain.f.varietyHelp': 'El nombre de la cepa o variedad.',
   'app.doc.chain.f.numbers': 'Sus números',
   'app.doc.chain.f.numbersHelp':
-    'Los recuentos y los pesos van aquí y en ningún otro sitio: no los repita en el título ni en las notas. Se sellan tal como usted los escribe, no como alguien los midió, para que después pueda probar uno, como «como máximo 100 plantas», sin mostrar los demás.',
+    'Solo usted puede verlos. Son sus propias cifras, a la fecha del registro: nadie las pesa ni las controla. Después puede probar una, como «como máximo 100 plantas», sin mostrar las demás. Todo lo demás de este formulario lo ve cualquiera con quien comparta el registro.',
   'app.doc.chain.note.site': 'Sitio',
   'app.doc.chain.note.variety': 'Variedad',
   'app.doc.chain.more.harvest-lot':
     'Fecha de cosecha, forma del producto, número de licencia, integración o fraccionamiento (opcional)',
   'app.doc.chain.more.grow-batch': 'Qué se plantó, cuándo, versión del plan y número de licencia (opcional)',
   'app.doc.chain.f.harvested': 'Fecha de cosecha',
-  'app.doc.chain.f.harvestedHelp':
-    'El día de la cosecha, según lo declara usted. Va en las notas. No puede ser posterior a hoy: la fecha del registro es el día en que lo sella.',
+  'app.doc.chain.f.harvestedHelp': 'Su propia fecha. No puede ser posterior a hoy.',
   'app.doc.chain.f.form': 'Forma del producto',
-  'app.doc.chain.f.formHelp': 'Cómo está el lote ahora. Va en las notas.',
+  'app.doc.chain.f.formHelp': 'Cómo está el lote ahora.',
   'app.doc.chain.f.formOther': 'Qué forma',
   'app.doc.chain.f.plan': 'Versión del plan de cultivo',
-  'app.doc.chain.f.planHelp': 'Tal como la nombra su plan de cultivo, por ejemplo «v3» o «2026-A». Va en las notas.',
+  'app.doc.chain.f.planHelp': 'Tal como la nombra su plan de cultivo, por ejemplo «v3» o «2026-A».',
   'app.doc.chain.form.none': 'Sin indicar',
   'app.doc.chain.form.driedFlower': 'Flor seca',
   'app.doc.chain.form.trim': 'Recorte',
@@ -343,17 +341,14 @@ export const document = {
   'app.doc.chain.form.seed': 'Semilla',
   'app.doc.chain.form.other': 'Otra',
   'app.doc.chain.f.planted': 'Fecha de siembra o plantación',
-  'app.doc.chain.f.plantedHelp':
-    'El día en que se sembraron las semillas o se plantaron los esquejes o plantines. Es su propia declaración; va en las notas.',
+  'app.doc.chain.f.plantedHelp': 'El día en que se plantaron.',
   'app.doc.chain.f.material': 'Material de propagación',
-  'app.doc.chain.f.materialHelp': 'Semillas, esquejes o plantines. Va en las notas.',
   'app.doc.chain.f.materialOther': 'Qué fue',
   'app.doc.chain.f.materialFrom': 'De dónde vino',
   'app.doc.chain.f.materialFromHelp':
-    'De sus propias plantas madre, o quién se lo proveyó y su número de inscripción (por ejemplo, en el RNCyFS), como figura en su documentación. Va en las notas.',
+    'Sus propias plantas madre, o el proveedor y su número de inscripción (por ejemplo, en el RNCyFS).',
   'app.doc.chain.f.materialLot': 'Número de lote o estampilla',
-  'app.doc.chain.f.materialLotHelp':
-    'Como figura en el envase, el rótulo o el remito, para poder vincular este lote de cultivo con él. Va en las notas.',
+  'app.doc.chain.f.materialLotHelp': 'Como figura en el envase, el rótulo o el remito.',
   'app.doc.chain.prop.seeds': 'Semillas',
   'app.doc.chain.prop.cuttings': 'Esquejes',
   'app.doc.chain.prop.seedlings': 'Plantines',
@@ -361,10 +356,12 @@ export const document = {
   'app.doc.chain.need.planted':
     'La fecha de siembra o plantación no puede ser posterior a hoy, el día en que se sella este registro.',
   'app.doc.chain.f.license': 'Número de licencia',
-  'app.doc.chain.f.licenseHelp':
-    'La licencia o el permiso bajo el que se cultiva este lote, tal como figura en ella. Va en las notas.',
+  'app.doc.chain.f.licenseHelp': 'La licencia bajo la que se cultiva.',
   'app.doc.chain.f.lotIdHint':
-    'Como lo escribe en sus propios registros. Cada lote lleva su propio identificador, que no se reutiliza. Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5) recomienda la licencia, la fecha de conformación del lote y un número correlativo, como en su ejemplo LCH-000123-2026-0008. Las normas del REPROCANN no fijan un formato: para una asociación es solo una opción práctica.',
+    'Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5) recomienda la licencia, la fecha de conformación del lote y un número correlativo, como en su ejemplo LCH-000123-2026-0008. Las normas del REPROCANN no fijan un formato: para una asociación es solo una opción práctica.',
+  'app.doc.chain.f.lotIdHelp':
+    'El mismo identificador que en su sistema de trazabilidad. Use cada identificador de lote una sola vez.',
+  'app.doc.chain.f.lotIdRules': 'Reglas del identificador de lote (Argentina)',
   'app.doc.chain.idReused.harvest-lot':
     'Este identificador de lote ya figura en {name}, en este dispositivo. Un identificador de lote es para un solo lote (si tiene licencia de cáñamo: Res. ARICCAME 69/2026, Anexo V, art. 5). Revíselo antes de sellar; igual puede sellarlo.',
   'app.doc.chain.idReused.grow-batch':
@@ -389,6 +386,23 @@ export const document = {
     'Creada y guardada como {name}. Conserve ese archivo: hace falta para comprobar el registro y debe seguir igual byte por byte. Si cambia lo que escribió arriba, la hoja no cambia con ello.',
   'app.doc.chain.aboutHelp':
     'Registros suyos a los que se refiere: un certificado de análisis con la planta analizada, un lote de cosecha con su lote de cultivo. Es su declaración. Nada la coteja con el registro que elija.',
+  'app.doc.chain.about.grow-batch': 'Cultivado a partir de (opcional)',
+  'app.doc.chain.about.harvest-lot': 'Del lote de cultivo (opcional)',
+  'app.doc.chain.about.lots': 'Lotes de origen (opcional)',
+  'app.doc.chain.aboutHelpKind': 'Su registro del que proviene. Nadie comprueba este vínculo.',
+  'app.doc.units.label': 'Unidad',
+  'app.doc.units.sqft': 'pies²',
+  'app.doc.units.m2': 'm²',
+  'app.doc.units.g': 'g',
+  'app.doc.units.kg': 'kg',
+  'app.doc.units.lb': 'lb',
+  'app.doc.units.oz': 'oz',
+  'app.doc.units.sealedAs': 'Se sella como {value}',
+  'app.doc.units.ambiguous': '«{v}» puede ser {a} o {b}. Escriba {a} o {b}.',
+  'app.doc.units.unknown': '«{u}» no es una unidad para esta casilla. Use {list}.',
+  'app.doc.units.badFormat': 'Escriba un número, como {a} o {b}.',
+  'app.doc.units.tooSmall': 'Demasiado pequeño para sellar: menos de {min}.',
+  'app.doc.units.tooBig': 'Demasiado grande para esta casilla.',
   'app.doc.chain.aboutNote':
     '«Sobre» es la declaración del propio titular, sellada con este registro. Ni VeilCore ni Midnight la cotejan con el registro que nombra. Una cadena de registros solo es tan fuerte como la fecha y el código de prueba de cada registro.',
   'app.doc.chain.carried':
@@ -471,14 +485,15 @@ export const document = {
   'app.doc.chain.formed.help.none':
     'Solo para un lote que resulta de integrar lotes, o una fracción de un lote que se dividió.',
   'app.doc.chain.formed.help.combined':
-    'Elija en «Sobre qué es», más abajo, cada lote que se integró, y dé a este lote su propio identificador. Si tiene licencia de cáñamo, la integración solo puede hacerse si se preserva la trazabilidad de los lotes de origen y el lote resultante tiene un identificador único (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9). Las normas del REPROCANN no fijan un procedimiento: para una asociación es una ayuda práctica.',
+    'Elija en «Lotes de origen», más abajo, cada lote que se integró, y dé a este lote su propio identificador. Si tiene licencia de cáñamo, la integración solo puede hacerse si se preserva la trazabilidad de los lotes de origen y el lote resultante tiene un identificador único (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9). Las normas del REPROCANN no fijan un procedimiento: para una asociación es una ayuda práctica.',
   'app.doc.chain.formed.help.split':
-    'Elija en «Sobre qué es», más abajo, el lote del que es fracción. Una fracción suele conservar el identificador de ese lote con un sufijo, como -A o -B (si tiene licencia de cáñamo: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8). Las normas del REPROCANN no fijan un procedimiento: para una asociación es una ayuda práctica.',
+    'Elija en «Lotes de origen», más abajo, el lote del que es fracción. Una fracción suele conservar el identificador de ese lote con un sufijo, como -A o -B (si tiene licencia de cáñamo: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8). Las normas del REPROCANN no fijan un procedimiento: para una asociación es una ayuda práctica.',
   'app.doc.chain.formed.sealedCombined': 'Se sella en las notas como: integrado a partir de los lotes {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Se sella en las notas como: fracción del lote {lot}.',
   'app.doc.chain.formed.useId': 'Usar {id} como identificador de este lote',
-  'app.doc.chain.need.combined': 'Un lote integrado necesita al menos dos lotes de origen, elegidos en «Sobre qué es».',
-  'app.doc.chain.need.split': 'Una fracción necesita el lote del que proviene, elegido en «Sobre qué es».',
+  'app.doc.chain.need.combined':
+    'Un lote integrado necesita al menos dos lotes de origen, elegidos en «Lotes de origen».',
+  'app.doc.chain.need.split': 'Una fracción necesita el lote del que proviene, elegido en «Lotes de origen».',
   'app.doc.k.combinedFrom': 'Integrado a partir de los lotes',
   'app.doc.k.splitFrom': 'Fracción del lote',
 } satisfies Partial<AppTranslation>;

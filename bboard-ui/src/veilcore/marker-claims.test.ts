@@ -639,10 +639,8 @@ describe('the prove panel on a lab’s comparison', () => {
     // What goes public, in one line, and the warning about bounds: above the fold.
     expect(at('data-claim-public="range"')).toBeGreaterThan(-1);
     expect(at('data-claim-public="range"')).toBeLessThan(fold);
-    expect(html).toContain(
-      'Goes public on Midnight, for good: the certificate’s proof code, which form it uses, which line',
-    );
-    expect(at('Each bound you prove is public for good')).toBeLessThan(fold);
+    expect(html).toContain('Made public on Midnight, for good: a code for this record, the form and line');
+    expect(at('Every limit you prove stays public')).toBeLessThan(fold);
     // The fold: a visible button with the shared label, closed, right above the button.
     const toggle = html.match(/<button[^>]*data-details-toggle="claim"[^>]*>Details and limits/)?.[0] ?? '';
     expect(toggle).toContain('aria-expanded="false"');

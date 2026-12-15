@@ -33,8 +33,13 @@ export const DetailsFold: React.FC<{
   sheet?: boolean;
   /** Opens when this turns true (a choice that makes the folded warnings matter); it can still be closed. */
   openWhen?: boolean;
+  /**
+   * The button's words, where "Details and limits" alone wouldn't say what is inside because the
+   * fold sits under one box rather than a panel (the lot ID rules under the Lot ID box).
+   */
+  label?: string;
   children: React.ReactNode;
-}> = ({ name, id, sheet = false, openWhen = false, children }) => {
+}> = ({ name, id, sheet = false, openWhen = false, label, children }) => {
   const { t } = useT();
   const made = useId();
   const textId = id ?? made;
@@ -101,7 +106,7 @@ export const DetailsFold: React.FC<{
         endIcon={shown ? <ExpandLessIcon /> : <ExpandMoreIcon />}
         data-details-kind="fold"
       >
-        {t('app.common.details')}
+        {label ?? t('app.common.details')}
       </Button>
       <Collapse in={shown} id={textId} data-details={name} data-details-open={shown ? 'open' : 'closed'}>
         <Stack spacing={2} sx={{ pt: 1 }}>

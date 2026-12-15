@@ -79,16 +79,16 @@ export const document = {
   'app.doc.fileSize': '{size} Byte',
   'app.doc.share.title': 'Belegen, dass Sie diese Datei hatten',
   'app.doc.share.text':
-    'Senden Sie die Datei und diesen Link. Der Browser der anderen Person prüft, ob die Datei Byte für Byte eine der hier versiegelten ist und wann sie datiert wurde: Nichts wird hochgeladen, und die Antwort beruht nicht auf dem Wort von VeilCore.',
+    'Senden Sie die Datei und diesen Link. Der Browser der anderen Person prüft selbst, ob die Datei genau eine der hier versiegelten ist, und ihr Datum. Nichts wird hochgeladen, und niemand muss sich auf das Wort von VeilCore verlassen.',
   'app.doc.share.warn':
-    'Der Link zeigt jedem, der ihn hat, alles in diesem Dokument-Datensatz: Titel, Art, Aussteller, Referenz, Datum, Name und SHA-256 jeder Datei, die Namen der Datensätze, die es betrifft, und Ihre Notizen. Nie die Datei selbst.',
+    'Wer den Link hat, sieht Titel, Art, Aussteller, Referenz und Datum dieses Datensatzes, wer ihn hält, Namen, Größen und Codes der Dateien, die Namen verknüpfter Datensätze, das Formular seiner Zahlen und Ihre Notizen. Nie die Datei selbst und nie die Zahlen.',
   'app.doc.share.copy': 'Link kopieren: belegt, dass Sie diese Datei hatten',
   'app.doc.share.notDatedYet':
     'Noch nicht datiert. Wer den Link jetzt öffnet, liest, dass er sich nicht darauf verlassen soll. Senden Sie ihn, sobald diese Seite ein Datum zeigt.',
   'app.doc.share.copied': 'Kopiert.',
   'app.doc.compare.title': 'Ist das dieselbe Datei?',
   'app.doc.compare.text':
-    'Wählen Sie eine Datei, um sie mit den hier versiegelten zu vergleichen. Sie wird nicht hochgeladen.',
+    'Wählen Sie eine Datei, um zu prüfen, ob sie genau eine der hier versiegelten ist. Sie wird nicht hochgeladen.',
   'app.doc.compare.pick': 'Eine Datei wählen',
   'app.doc.compare.match': '<b>{name}</b> ist Byte für Byte {sealed}, hier versiegelt.',
   'app.doc.compare.matchSame': '<b>{name}</b> ist Byte für Byte die hier versiegelte Datei.',
@@ -154,12 +154,11 @@ export const document = {
   'app.doc.slot.otherCropSeed': 'Fremdkultursamen',
   'app.doc.slot.weedSeed': 'Unkrautsamen',
   'app.doc.slot.inertMatter': 'Inerte Bestandteile',
-  'app.doc.nums.heldTitle': 'Seine Zahlen',
-  'app.doc.nums.heldText':
-    'Mit diesem Dokument versiegelt als {schema}. Nur Sie sehen sie: Der Datensatz enthält einen Code, der sie bindet, nicht die Zahlen.',
+  'app.doc.nums.heldTitle': 'Ihre Zahlen',
+  'app.doc.nums.heldText': 'Mit diesem Datensatz versiegelt als {schema}. Nur Sie sehen sie.',
   'app.claim.title': 'Eine Tatsache belegen',
   'app.claim.text':
-    'Belegen Sie jedem eine Tatsache, ohne die Zahl dahinter, die anderen Zahlen oder das Zertifikat zu zeigen: dass eine Zahl, die Sie versiegelt haben, innerhalb eines Grenzwerts liegt oder dass ein Ergebnis „nicht nachgewiesen“ ist. Der Beleg kommt auf Midnight, wo jeder ihn prüfen kann.',
+    'Belegen Sie eine Aussage über eine Zahl, etwa „Gesamt-THC höchstens 0,3 %“, oder dass ein Ergebnis „nicht nachgewiesen“ war. Die Zahl, die anderen Zahlen und das Dokument bleiben verborgen. Jeder kann den Beleg auf Midnight prüfen.',
   'app.claim.example':
     'Zum Beispiel: Zeigen Sie einem Käufer, dass die Keimfähigkeit einer Saatgutpartie mindestens 85 % beträgt oder dass ein Erregertest „nicht nachgewiesen“ ergab, ohne ihm die Zahl oder den Rest des Datensatzes zu geben. Sie wählen die Zahl und die Grenze. Er bekommt einen Link, der es prüft.',
   'app.claim.notReady': 'Belege sind auf dieser Website noch nicht eingeschaltet.',
@@ -174,14 +173,14 @@ export const document = {
     'Ihre versiegelte Zahl erfüllt das nicht, daher lässt es sich nicht belegen. Es wurde nichts gesendet.',
   'app.claim.exactWarn': 'Damit wird {label}: {value} {unit} für alle sichtbar, dauerhaft.',
   'app.claim.already': 'Über {label} bereits öffentlich: {list}.',
-  'app.claim.leak': 'Jede belegte Grenze ist dauerhaft öffentlich, und zusammen grenzen sie die Zahl ein.',
+  'app.claim.leak': 'Jede belegte Grenze bleibt öffentlich, und zusammen grenzen sie Ihre Zahl ein.',
   'app.claim.computer':
-    'Der Beleg dauert auf einem Laptop ein bis zwei Minuten und braucht viel Speicher: Nutzen Sie einen Computer. Handys wurden noch nicht getestet.',
+    'Für den Beleg brauchen Sie einen Computer: Er dauert ein bis zwei Minuten und braucht viel Speicher. Handys sind noch nicht getestet.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.claim.public.range':
-    'Wird dauerhaft auf Midnight öffentlich: der Prüfcode des Zertifikats, welches Formular es nutzt, welche Zeile, mindestens oder höchstens, die gewählte Grenze, welcher Schritt es war und das Datum. Nie Ihre Zahl.',
+    'Wird dauerhaft auf Midnight öffentlich: ein Code für diesen Datensatz, Formular und Zeile, „höchstens“ oder „mindestens“, Ihre Grenze, eine Schrittnummer und das Datum. Nie Ihre Zahl.',
   'app.claim.public.value':
-    'Wird dauerhaft auf Midnight öffentlich: der Prüfcode des Zertifikats, welches Formular es nutzt, welche Zeile, der Wert auf dieser Zeile, welcher Schritt es war und das Datum.',
+    'Wird dauerhaft auf Midnight öffentlich: ein Code für diesen Datensatz, Formular und Zeile, die Zahl auf dieser Zeile, eine Schrittnummer und das Datum.',
   'app.claim.go': 'Auf Midnight belegen',
   'app.claim.going': 'Wird belegt…',
   'app.claim.done': 'Auf Midnight belegt:',
@@ -309,12 +308,12 @@ export const document = {
   'app.doc.chain.kind.harvest-lot': 'Erntelos',
   'app.doc.schema.grow-batch': 'Anbaucharge',
   'app.doc.schema.harvest-lot': 'Erntelos',
-  'app.doc.slot.plants': 'Pflanzen in dieser Charge am Datum des Datensatzes',
-  'app.doc.slot.plantsInFlower': 'Davon Pflanzen in der Blütephase am Datum des Datensatzes',
-  'app.doc.slot.areaSquareMetres': 'Anbaufläche (Bodenfläche) dieser Charge, in Quadratmetern',
-  'app.doc.slot.plantsHarvested': 'In dieses Los geerntete Pflanzen',
-  'app.doc.slot.wetWeightGrams': 'Frischgewicht bei der Ernte, ganze Pflanzen wie geschnitten, in Gramm',
-  'app.doc.slot.dryWeightGrams': 'Trockengewicht des Loses wie eingelagert, in Gramm',
+  'app.doc.slot.plants': 'Pflanzen in der Charge',
+  'app.doc.slot.plantsInFlower': 'Davon Pflanzen in der Blüte',
+  'app.doc.slot.areaSquareMetres': 'Anbaufläche',
+  'app.doc.slot.plantsHarvested': 'Geerntete Pflanzen',
+  'app.doc.slot.wetWeightGrams': 'Frischgewicht bei der Ernte',
+  'app.doc.slot.dryWeightGrams': 'Trockengewicht, verpackt oder gelagert',
   'app.doc.chain.start.title': 'Eine Produktionskette festhalten?',
   'app.doc.chain.start.text':
     'Versiegeln Sie jeden Schritt als eigenen Datensatz, der den vorherigen nennt: die Ausgangspflanze oder den Stamm, eine Anbaucharge, ein Erntelos, den Laborbericht. Jeder erhält sein eigenes Datum.',
@@ -323,27 +322,25 @@ export const document = {
     'Optional. Bleibt er leer, besteht er aus Art und Kennung. Keine Stückzahlen oder Gewichte hineinschreiben.',
   'app.doc.chain.f.reference.grow-batch': 'Chargenkennung',
   'app.doc.chain.f.reference.harvest-lot': 'Loskennung',
-  'app.doc.chain.f.referenceHelp': 'So, wie Sie sie in Ihren eigenen Unterlagen schreiben.',
-  'app.doc.chain.f.site': 'Standortbezeichnung (optional)',
-  'app.doc.chain.f.siteHelp':
-    'Ihre eigene Bezeichnung für einen Raum, ein Feld oder eine Anlage. Sie kommt in die Notizen.',
+  'app.doc.chain.f.referenceHelp': 'Dieselbe ID wie in Ihrem Rückverfolgungssystem.',
+  'app.doc.chain.f.site': 'Raum oder Standort (optional)',
+  'app.doc.chain.f.siteHelp': 'Etwa „Blüteraum 2“.',
   'app.doc.chain.f.variety': 'Sorte (optional)',
-  'app.doc.chain.f.varietyHelp': 'Sie kommt in die Notizen.',
-  'app.doc.chain.f.numbers': 'Seine Zahlen',
+  'app.doc.chain.f.varietyHelp': 'Name der Sorte oder des Strains.',
+  'app.doc.chain.f.numbers': 'Ihre Zahlen',
   'app.doc.chain.f.numbersHelp':
-    'Stückzahlen und Gewichte gehören hierher und nirgendwo sonst: Wiederholen Sie sie nicht im Titel oder in den Notizen. Sie werden so versiegelt, wie Sie sie eingeben, nicht wie jemand sie gemessen hat. So können Sie später eine davon belegen, etwa „höchstens 100 Pflanzen“, ohne die anderen zu zeigen.',
+    'Nur Sie sehen diese Zahlen. Es sind Ihre eigenen Angaben zum Datum des Datensatzes: Niemand wiegt oder prüft sie nach. Später können Sie eine davon belegen, etwa „höchstens 100 Pflanzen“, ohne die anderen zu zeigen. Alles andere in diesem Formular sieht jeder, mit dem Sie den Datensatz teilen.',
   'app.doc.chain.note.site': 'Standort',
   'app.doc.chain.note.variety': 'Sorte',
   'app.doc.chain.more.harvest-lot': 'Erntedatum, Produktform, Lizenznummer, zusammengeführt oder geteilt (optional)',
   'app.doc.chain.more.grow-batch': 'Was gepflanzt wurde, wann, Planversion und Lizenznummer (optional)',
   'app.doc.chain.f.harvested': 'Erntedatum',
-  'app.doc.chain.f.harvestedHelp':
-    'Der Tag der Ernte, nach Ihrer Angabe. Es kommt in die Notizen. Es darf nicht nach heute liegen: Das Datum des Datensatzes ist der Tag, an dem Sie ihn versiegeln.',
+  'app.doc.chain.f.harvestedHelp': 'Ihre eigene Angabe. Nicht nach heute.',
   'app.doc.chain.f.form': 'Produktform',
-  'app.doc.chain.f.formHelp': 'Was das Los jetzt ist. Sie kommt in die Notizen.',
+  'app.doc.chain.f.formHelp': 'Was das Los jetzt ist.',
   'app.doc.chain.f.formOther': 'Welche Form',
   'app.doc.chain.f.plan': 'Version des Anbauplans',
-  'app.doc.chain.f.planHelp': 'So, wie Ihr Anbauplan sie nennt, etwa „v3“ oder „2026-A“. Sie kommt in die Notizen.',
+  'app.doc.chain.f.planHelp': 'So, wie Ihr Anbauplan sie nennt, etwa „v3“ oder „2026-A“.',
   'app.doc.chain.form.none': 'Nicht angegeben',
   'app.doc.chain.form.driedFlower': 'Getrocknete Blüten',
   'app.doc.chain.form.trim': 'Trim (Blattschnitt)',
@@ -352,17 +349,13 @@ export const document = {
   'app.doc.chain.form.seed': 'Saatgut',
   'app.doc.chain.form.other': 'Sonstige',
   'app.doc.chain.f.planted': 'Pflanzdatum',
-  'app.doc.chain.f.plantedHelp':
-    'Der Tag, an dem Samen, Stecklinge oder Jungpflanzen gesetzt wurden. Ihre eigene Angabe; sie kommt in die Notizen.',
+  'app.doc.chain.f.plantedHelp': 'Der Tag, an dem gepflanzt wurde.',
   'app.doc.chain.f.material': 'Gepflanzt aus',
-  'app.doc.chain.f.materialHelp': 'Samen, Stecklinge oder Jungpflanzen. Es kommt in die Notizen.',
   'app.doc.chain.f.materialOther': 'Was es war',
   'app.doc.chain.f.materialFrom': 'Woher es kam',
-  'app.doc.chain.f.materialFromHelp':
-    'Von Ihren eigenen Mutterpflanzen, oder wer es geliefert hat und dessen Registriernummer, wie in dessen Unterlagen. Es kommt in die Notizen.',
+  'app.doc.chain.f.materialFromHelp': 'Ihre eigenen Mutterpflanzen, oder der Lieferant und seine Lizenznummer.',
   'app.doc.chain.f.materialLot': 'Chargennummer oder Etikett',
-  'app.doc.chain.f.materialLotHelp':
-    'Wie auf Packung, Etikett oder Lieferschein gedruckt, damit sich diese Charge darauf zurückführen lässt. Es kommt in die Notizen.',
+  'app.doc.chain.f.materialLotHelp': 'Wie auf Packung, Etikett oder Lieferschein.',
   'app.doc.chain.prop.seeds': 'Samen',
   'app.doc.chain.prop.cuttings': 'Stecklinge',
   'app.doc.chain.prop.seedlings': 'Jungpflanzen',
@@ -370,10 +363,11 @@ export const document = {
   'app.doc.chain.need.planted':
     'Das Pflanzdatum darf nicht nach heute liegen, dem Tag, an dem dieser Datensatz versiegelt wird.',
   'app.doc.chain.f.license': 'Lizenznummer',
-  'app.doc.chain.f.licenseHelp':
-    'Die Lizenz oder Genehmigung, unter der diese Charge oder dieses Los angebaut wird, so wie sie darauf steht. Sie kommt in die Notizen.',
+  'app.doc.chain.f.licenseHelp': 'Die Lizenz, unter der angebaut wird.',
   'app.doc.chain.f.lotIdHint':
-    'So, wie Sie es in Ihren eigenen Unterlagen schreiben. Jedes Los bekommt eine eigene ID, die nie wiederverwendet wird. Für Inhaber einer Hanflizenz empfiehlt Res. ARICCAME 69/2026 (Anexo V, art. 5) die Lizenz, das Datum, an dem das Los gebildet wurde, und eine laufende Nummer, wie in ihrem Beispiel LCH-000123-2026-0008. Die REPROCANN-Regeln geben kein ID-Format vor: Für einen Verein ist es nur eine praktische Wahl.',
+    'Für Inhaber einer Hanflizenz empfiehlt Res. ARICCAME 69/2026 (Anexo V, art. 5) die Lizenz, das Datum, an dem das Los gebildet wurde, und eine laufende Nummer, wie in ihrem Beispiel LCH-000123-2026-0008. Die REPROCANN-Regeln geben kein ID-Format vor: Für einen Verein ist es nur eine praktische Wahl.',
+  'app.doc.chain.f.lotIdHelp': 'Dieselbe ID wie in Ihrem Rückverfolgungssystem. Jede Los-ID nur einmal verwenden.',
+  'app.doc.chain.f.lotIdRules': 'Regeln für Los-IDs (Argentinien)',
   'app.doc.chain.idReused.harvest-lot':
     'Diese Los-ID steht schon auf {name} auf diesem Gerät. Eine Los-ID gilt nur für ein Los (für Inhaber einer Hanflizenz: Res. ARICCAME 69/2026, Anexo V, art. 5). Prüfen Sie das vor dem Versiegeln; versiegeln können Sie trotzdem.',
   'app.doc.chain.idReused.grow-batch':
@@ -398,6 +392,23 @@ export const document = {
     'Erstellt und gespeichert als {name}. Bewahren Sie diese Datei auf: Sie wird gebraucht, um den Datensatz zu prüfen, und muss Byte für Byte gleich bleiben. Wenn Sie Ihre Eingaben oben ändern, ändert sich das Blatt nicht mit.',
   'app.doc.chain.aboutHelp':
     'Ihre Datensätze, die es betrifft: ein Analysezertifikat mit der getesteten Pflanze, ein Erntelos mit seiner Anbaucharge. Das ist Ihre Angabe. Nichts gleicht sie mit dem gewählten Datensatz ab.',
+  'app.doc.chain.about.grow-batch': 'Gezogen aus (optional)',
+  'app.doc.chain.about.harvest-lot': 'Aus Anbaucharge (optional)',
+  'app.doc.chain.about.lots': 'Ausgangslose (optional)',
+  'app.doc.chain.aboutHelpKind': 'Ihr Datensatz, aus dem dies stammt. Niemand prüft diese Verknüpfung.',
+  'app.doc.units.label': 'Einheit',
+  'app.doc.units.sqft': 'ft²',
+  'app.doc.units.m2': 'm²',
+  'app.doc.units.g': 'g',
+  'app.doc.units.kg': 'kg',
+  'app.doc.units.lb': 'lb',
+  'app.doc.units.oz': 'oz',
+  'app.doc.units.sealedAs': 'Versiegelt als {value}',
+  'app.doc.units.ambiguous': '„{v}“ kann {a} oder {b} bedeuten. Geben Sie {a} oder {b} ein.',
+  'app.doc.units.unknown': '„{u}“ ist keine Einheit für dieses Feld. Möglich: {list}.',
+  'app.doc.units.badFormat': 'Geben Sie eine Zahl ein, etwa {a} oder {b}.',
+  'app.doc.units.tooSmall': 'Zu klein zum Versiegeln: unter {min}.',
+  'app.doc.units.tooBig': 'Zu groß für dieses Feld.',
   'app.doc.chain.aboutNote':
     '„Betrifft“ ist die eigene Angabe des Inhabers, mit diesem Datensatz versiegelt. Weder VeilCore noch Midnight gleicht sie mit dem genannten Datensatz ab. Eine Kette von Datensätzen ist nur so stark wie das eigene Datum und der eigene Prüfcode jedes Datensatzes.',
   'app.doc.chain.carried':
@@ -483,16 +494,16 @@ export const document = {
   'app.doc.chain.formed.help.none':
     'Nur für ein Los, das aus Losen zusammengeführt wurde, oder einen Teil eines geteilten Loses.',
   'app.doc.chain.formed.help.combined':
-    'Wählen Sie unten unter „Worum es geht“ jedes Los, aus dem es zusammengeführt wurde, und geben Sie diesem Los eine eigene ID. Inhaber einer Hanflizenz dürfen Lose nur zusammenführen, wenn jedes Ausgangslos rückverfolgbar bleibt und das neue Los eine eigene ID hat (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9). Die REPROCANN-Regeln geben dafür kein Verfahren vor: Für einen Verein ist es eine praktische Hilfe.',
+    'Wählen Sie unten unter „Ausgangslose“ jedes Los, aus dem es zusammengeführt wurde, und geben Sie diesem Los eine eigene ID. Inhaber einer Hanflizenz dürfen Lose nur zusammenführen, wenn jedes Ausgangslos rückverfolgbar bleibt und das neue Los eine eigene ID hat (Res. ARICCAME 69/2026, Anexo I, art. 83; Anexo V, art. 9). Die REPROCANN-Regeln geben dafür kein Verfahren vor: Für einen Verein ist es eine praktische Hilfe.',
   'app.doc.chain.formed.help.split':
-    'Wählen Sie unten unter „Worum es geht“ das Los, aus dem es geteilt wurde. Ein Teil behält meist die ID dieses Loses mit einem Zusatz wie -A oder -B (für Inhaber einer Hanflizenz: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8). Die REPROCANN-Regeln geben dafür kein Verfahren vor: Für einen Verein ist es eine praktische Hilfe.',
+    'Wählen Sie unten unter „Ausgangslose“ das Los, aus dem es geteilt wurde. Ein Teil behält meist die ID dieses Loses mit einem Zusatz wie -A oder -B (für Inhaber einer Hanflizenz: Res. ARICCAME 69/2026, Anexo I, art. 82; Anexo V, art. 8). Die REPROCANN-Regeln geben dafür kein Verfahren vor: Für einen Verein ist es eine praktische Hilfe.',
   'app.doc.chain.formed.sealedCombined': 'Wird in den Notizen so versiegelt: Zusammengeführt aus den Losen {lots}.',
   'app.doc.chain.formed.sealedSplit': 'Wird in den Notizen so versiegelt: Geteilt aus Los {lot}.',
   'app.doc.chain.formed.useId': '{id} als ID dieses Loses verwenden',
   'app.doc.chain.need.combined':
-    'Ein zusammengeführtes Los braucht mindestens zwei Ausgangslose, gewählt unter „Worum es geht“.',
+    'Ein zusammengeführtes Los braucht mindestens zwei Ausgangslose, gewählt unter „Ausgangslose“.',
   'app.doc.chain.need.split':
-    'Ein Teil eines geteilten Loses braucht das eine Los, aus dem er stammt, gewählt unter „Worum es geht“.',
+    'Ein Teil eines geteilten Loses braucht das eine Los, aus dem er stammt, gewählt unter „Ausgangslose“.',
   'app.doc.k.combinedFrom': 'Zusammengeführt aus den Losen',
   'app.doc.k.splitFrom': 'Geteilt aus Los',
 } satisfies Partial<AppTranslation>;

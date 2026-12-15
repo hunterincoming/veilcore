@@ -17,6 +17,17 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Grow batch and harvest lot: weights and area in the grower's own units. Each area or weight
+  box has a unit beside it (sq ft or m²; g, kg, lb or oz), starting at sq ft and lb in US English
+  and metric elsewhere, remembered in this browser only. A unit typed after the number is read
+  too ("12.5 lb", "1234.5 g"), as a scale or a copy from a tracking system gives it. The number is
+  converted on the device and sealed as before (m² with two decimals, whole grams); what will be
+  sealed is said under the box. A number that could be read two ways is refused, with both
+  readings. Shorter wording on the grow batch and harvest lot forms and on a certificate's prove
+  panel: who sees the numbers is said once, and "proof code" and "SHA-256" are no longer in the
+  prove panel's or the sharing lines' text. The hemp lot ID rules are under Details. All five
+  languages. Not yet run on mainnet.
+
 ## 15 Dec 2026: veilcore.org release `a7492fd`
 
 - Lot sheet and pack for the authority, three fixes. A lot received from another holder can now be

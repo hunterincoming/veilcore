@@ -132,7 +132,9 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   // The general reference and date boxes are named for the acta.
   await expect(page.getByLabel('Número de acta (opcional)')).toBeVisible();
   await expect(page.getByLabel('Fecha del acta (opcional)')).toBeVisible();
-  await expect(page.locator('[data-discard-weight-help]')).toHaveText('El peso en gramos enteros: 3,4 kg son 3.400.');
+  await expect(page.locator('[data-discard-weight-help]')).toHaveText(
+    'Elija la unidad junto a la casilla. Se sella en gramos enteros.',
+  );
   // "Otro documento" below is not shown as chosen: this is a discard.
   await expect(page.locator('[data-chain-start-kind="plain"]')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-discard-numbers] input[data-slot="0"]')).toBeVisible();
@@ -162,7 +164,7 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   const plants = page.locator('[data-discard-numbers] input[data-slot="0"]');
   const grams = page.locator('[data-discard-numbers] input[data-slot="1"]');
   await grams.fill('3,4');
-  await expect(needs).toContainText('Peso descartado, en gramos');
+  await expect(needs).toContainText('Peso descartado');
   // All zero is nothing discarded.
   await plants.fill('0');
   await grams.fill('0');
@@ -209,7 +211,7 @@ test('plants discarded from a lot: recorded from the lot’s page, shown in its 
   await expect(page.locator('[data-discard-fact="weightHow"]')).toContainText('Pesado');
   await expect(page.locator('[data-discard-fact="method"]')).toContainText(METHOD);
   await expect(page.locator('[data-document-facts]')).not.toContainText('Discard date:');
-  await expect(page.locator('body')).toContainText('Peso descartado, en gramos: 3.400 g');
+  await expect(page.locator('body')).toContainText('Peso descartado: 3.400 g');
   await shot('4-discard-page');
 
   // 5. The lot's chain lists it, named as a discard.
@@ -250,8 +252,12 @@ test('the discard form in English', async ({ page }) => {
   await expect(guide).toContainText('Discarded from lot L-EN-1');
   await expect(guide).toContainText('It doesn’t notify or report anything to anyone.');
   await expect(page.getByLabel('Plants discarded', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Weight discarded, in grams', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-discard-weight-help]')).toHaveText('Weight in whole grams: 3.4 kg is 3400.');
+  await expect(page.getByRole('textbox', { name: 'Weight discarded', exact: true })).toBeVisible();
+  // The unit beside it, named with the box it is for.
+  await expect(page.getByRole('combobox', { name: 'Unit Weight discarded' })).toBeVisible();
+  await expect(page.locator('[data-discard-weight-help]')).toHaveText(
+    'Pick the unit beside the box. It is sealed in whole grams.',
+  );
   await expect(page.getByLabel('Destruction record no. (optional)')).toBeVisible();
   await expect(guide).toContainText('the two reports a year (art. 16)');
   await expect(guide).toContainText('Hemp licensees (Res. ARICCAME 69/2026, Anexo VI)');

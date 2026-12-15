@@ -54,6 +54,30 @@ Counts and weights go in the field set and nowhere else: not in the title, not i
 (SPEC 4.5: a value in a field set shall not also be in the committed fields). The screen says
 so; it cannot check free text.
 
+### Units on the device
+
+The forms don't change: area is sealed in m² with two decimals, weights in whole grams. The
+screen takes other units and converts them on the device, before sealing
+(`bboard-ui/src/veilcore/units.ts`):
+
+- A unit picker beside each area or weight box: sq ft or m² for area; g, kg, lb or oz for a
+  weight (a harvest lot's two weights and a discard's). It starts at sq ft and lb in US English
+  and metric elsewhere, and the last choice is remembered in this browser only
+  (`veilcore.units.v1`), never in a record.
+- A unit typed after the number wins over the picker ("12.5 lb", "1234.5 g", "2 kg"), as a scale
+  typing into the box or a copy from a tracking system gives it.
+- Conversions are exact (1 ft² = 0.09290304 m², 1 lb = 453.59237 g, 1 oz = 28.349523125 g) and
+  rounded once to the nearest sealed step. What will be sealed is said under the box ("Sealed as
+  929.03 m²").
+- A bare number in the sealed unit with more decimals than it holds ("3,4" in a grams box) is
+  refused, not rounded: it is most likely another unit. Typed with its unit ("3,4 g"), it is
+  rounded and shown.
+- A number that could be read two ways ("1,234 kg": 1234 or 1.234) is refused, and both readings
+  are said. In grams typed as grams, a single group of three is thousands, as before ("51.200").
+- A limit to prove in the holder's unit rounds so the claim is never stronger than the truth:
+  "at most" rounds up, "at least" rounds down (`limitInSealed`). "Prove a fact" takes its limit
+  in the sealed unit today, so nothing rounds there yet.
+
 ## Sealing one
 
 "Seal a document" (`/documents/new`) starts with three choices: **Grow batch**, **Harvest lot**,

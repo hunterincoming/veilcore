@@ -6,7 +6,7 @@ export const discard = {
   'app.discard.kind': 'Discarded plants or material',
   'app.doc.schema.discard': 'Discarded plants or material',
   'app.doc.slot.plantsDiscarded': 'Plants discarded',
-  'app.doc.slot.weightDiscardedGrams': 'Weight discarded, in grams',
+  'app.doc.slot.weightDiscardedGrams': 'Weight discarded',
   // On a batch's or a lot's page, under "Next in its chain".
   'app.discard.next': 'Record discarded plants or material',
   // At the top of the document form, arriving from there.
@@ -20,7 +20,7 @@ export const discard = {
     'This puts a date on your own record. It doesn’t notify or report anything to anyone. Hemp licensees (Res. ARICCAME 69/2026, Anexo VI) still send ARICCAME the notice before destroying and the destruction record, or, for routine small discards ARICCAME has accepted, the two reports a year (art. 16). Propagation-material licensees (Res. ARICCAME 41/2026) keep their destruction records on file. For an association under REPROCANN, the rules say nothing specific on discards beyond its cultivation plan and production record (Res. MS 800/2021, art. 4 ter, item h).',
   'app.discard.titleFor': 'Discarded from {id}',
   'app.discard.f.numbers': 'How much',
-  'app.discard.f.weightHelp': 'Weight in whole grams: 3.4 kg is 3400.',
+  'app.discard.f.weightHelp': 'Pick the unit beside the box. It is sealed in whole grams.',
   'app.discard.f.date': 'Date discarded',
   'app.discard.f.dateHelp': 'The day it was thrown out or destroyed, as you state it. It can’t be after today.',
   // The general "Reference number" and "Date on the document" boxes, named for the destruction record.

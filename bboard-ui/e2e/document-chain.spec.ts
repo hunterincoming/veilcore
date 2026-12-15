@@ -179,9 +179,9 @@ const sealOnDevice = async (page: Page): Promise<string> => {
   return id;
 };
 
-/** Pick one record in "What it’s about" on the sealing screen. */
+/** Pick one record in "What it’s about" (a batch's "Grown from", a lot's "From grow batch") on the sealing screen. */
 const pickAbout = async (page: Page, name: RegExp) => {
-  await page.getByLabel('What it’s about (optional)').click();
+  await page.getByLabel(/(What it’s about|Grown from|From grow batch|Lots it came from) \(optional\)/).click();
   await page.getByRole('option', { name }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -212,12 +212,15 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await expect(page.locator('[data-chain-start]')).toHaveAttribute('data-chain-start', 'plain');
   await page.locator('[data-chain-start-kind="grow-batch"]').click();
   await expect(page.locator('[data-chain-start]')).toHaveAttribute('data-chain-start', 'grow-batch');
-  // Its numbers: the form is chosen, and says counts go here and nowhere else.
+  // Its numbers: the form is chosen, and says once who sees them and that nobody checks them.
   const numbers = page.locator('[data-chain-numbers]');
-  await expect(numbers).toContainText('Counts and weights go here and nowhere else');
+  await expect(numbers).toContainText('Only you can see these.');
+  await expect(numbers).toContainText('Everything else on this form is shown to anyone you share the record with.');
   await numbers.locator('input[data-slot="0"]').fill('120');
   await numbers.locator('input[data-slot="1"]').fill('80');
-  await numbers.locator('input[data-slot="2"]').fill('12.50');
+  // The area, typed in m² on a page that starts in square feet (US English): the unit typed wins.
+  await numbers.locator('input[data-slot="2"]').fill('12.50 m²');
+  await expect(numbers.locator('[data-quantity-slot="2"]')).toContainText('Sealed as 12.50 m²');
   await page.getByLabel('Batch ID').fill('B-0042');
   await page.locator('input[type=date]').fill('2026-11-10');
   await page.locator('input[data-chain-site]').fill(SITE_LABEL);
@@ -318,8 +321,8 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
     .setInputFiles({ name: 'lot L-0007.txt', mimeType: 'text/plain', buffer: LOT_FILE });
   const lotNumbers = page.locator('[data-chain-numbers]');
   await lotNumbers.locator('input[data-slot="0"]').fill('118');
-  await lotNumbers.locator('input[data-slot="1"]').fill('51200');
-  await lotNumbers.locator('input[data-slot="2"]').fill('10400');
+  await lotNumbers.locator('input[data-slot="1"]').fill('51200 g');
+  await lotNumbers.locator('input[data-slot="2"]').fill('10400 g');
   await page.getByLabel('Lot ID').fill('L-0007');
   // The harvest date and product form, under the fold. A harvest date after today is refused,
   // since the record's own date is the day it is sealed.
@@ -341,7 +344,7 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await expect(page.locator('[data-about-local-only]')).toContainText(
     'an ordinary record would send that record’s name and ID to VeilCore',
   );
-  await page.getByLabel('What it’s about (optional)').click();
+  await page.getByLabel('From grow batch (optional)').click();
   await expect(page.getByRole('option', { name: /Grow batch B-0042/ })).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -515,5 +518,91 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
     expect(row?.bodyPending).toBe(true);
     expect(row?.sealed).toBeUndefined();
   }
+  expectNoErrors(errors);
+});
+
+test('weights and area in the grower’s own units: each box its own unit, whole grams sealed', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = watch(page);
+  await page.addInitScript((holder) => {
+    localStorage.setItem('veilcore.holder.v1', holder);
+    localStorage.setItem('veilcore.role.v1', 'breeder');
+  }, HOLDER);
+  await holdVaultKey(page, VAULT);
+  await standIn(page);
+
+  // A grow batch: this browser is set to US English, so the area starts in square feet.
+  await page.goto('/documents/new');
+  await page.locator('[data-chain-start-kind="grow-batch"]').click();
+  const batch = page.locator('[data-chain-numbers]');
+  await expect(batch.locator('[data-unit-picker="2"] [role=combobox]')).toHaveText('sq ft');
+  await batch.locator('input[data-slot="2"]').fill('10000');
+  await expect(batch.locator('[data-quantity-slot="2"]')).toContainText('Sealed as 929.03 m²');
+  await expect(batch.locator('[data-quantity-slot="2"]')).toHaveAttribute('data-sealed-value', '92903');
+
+  // A harvest lot: pounds to start with. Typed as a scale or a copy gives it, the unit after the
+  // number is the one used; converted on this device and said under the box before anything is sealed.
+  await page.locator('[data-chain-start-kind="harvest-lot"]').click();
+  const lot = page.locator('[data-chain-numbers]');
+  const wet = lot.locator('[data-quantity-slot="1"]');
+  const dry = lot.locator('[data-quantity-slot="2"]');
+  const picker = (slot: number) => lot.locator(`[data-unit-picker="${slot}"] [role=combobox]`);
+  const pick = async (slot: number, unit: string) => {
+    await picker(slot).click();
+    await page.locator(`[data-unit-option="${unit}"]`).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  };
+  await expect(picker(1)).toHaveText('lb');
+  await expect(picker(2)).toHaveText('lb');
+  await lot.locator('input[data-slot="0"]').fill('95');
+  await lot.locator('input[data-slot="1"]').fill('12.5 lb');
+  await expect(wet).toContainText('Sealed as 5,670 g');
+  await expect(wet).toHaveAttribute('data-sealed-value', '5670');
+  await lot.locator('input[data-slot="1"]').fill('200');
+  await expect(wet).toHaveAttribute('data-sealed-value', '90718');
+  // Each box has its own unit: setting the dry weight's never changes the wet weight's.
+  await pick(2, 'g');
+  await expect(picker(2)).toHaveText('g');
+  await expect(picker(1)).toHaveText('lb');
+  await expect(wet).toHaveAttribute('data-sealed-value', '90718');
+  await pick(2, 'lb');
+  // "2.5 kg" typed with the picker on lb: the picker says kg at once, and when the box is left the
+  // unit moves from the text to the picker, so the picker always says what will be sealed.
+  const dryBox = lot.locator('input[data-slot="2"]');
+  await dryBox.fill('2.5 kg');
+  await expect(picker(2)).toHaveText('kg');
+  await expect(dry).toHaveAttribute('data-sealed-value', '2500');
+  await dryBox.blur();
+  await expect(dryBox).toHaveValue('2.5');
+  await expect(picker(2)).toHaveText('kg');
+  await expect(dry).toContainText('Sealed as 2,500 g');
+  await expect(picker(1)).toHaveText('lb');
+  // A number that could be read two ways is refused, with both readings; nothing is guessed.
+  await lot.locator('input[data-slot="1"]').fill('1,234');
+  await page.getByLabel('Lot ID').fill('L-UNITS-1');
+  await page.getByLabel('Held by').fill(HELD_BY);
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'lot units.txt', mimeType: 'text/plain', buffer: Buffer.from(`units ${Date.now()}\n`) });
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(wet).toContainText('“1,234” could be 1234 or 1.234. Type 1234 or 1.234 instead.');
+  await expect(page.locator('[data-document-missing]')).toContainText('Wet weight at harvest');
+  // Under the smallest step the form seals: refused, never sealed as 0.
+  await lot.locator('input[data-slot="1"]').fill('0.4 g');
+  await expect(wet).toContainText('Too small to seal: under 1 g.');
+  await lot.locator('input[data-slot="1"]').fill('200');
+  await expect(page.locator('[data-document-missing]')).toHaveCount(0);
+  await page.getByLabel('Keep this record on this device and in my backup only').check();
+  const lotId = await sealOnDevice(page);
+  // Remembered in this browser only, as where a new box starts: the last unit picked of each kind.
+  expect(await page.evaluate(() => localStorage.getItem('veilcore.units.v1'))).toBe('{"area":"sqft","weight":"kg"}');
+
+  // The record holds whole grams: 200 lb is 90718 g, 2.5 kg is 2500 g.
+  await page.goto(`/record/${lotId}`);
+  const held = page.locator('[data-held-numbers]');
+  await expect(held.locator('[data-held-slot="0"]')).toContainText('95');
+  await expect(held.locator('[data-held-slot="1"]')).toHaveText('Wet weight at harvest: 90718 g');
+  await expect(held.locator('[data-held-slot="2"]')).toHaveText('Dry weight, as packaged or stored: 2500 g');
   expectNoErrors(errors);
 });

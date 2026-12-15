@@ -370,43 +370,54 @@ describe('every step a screen can send has a receipt', () => {
 describe('the one line above a folded receipt', () => {
   type Lang = 'en' | 'de' | 'es' | 'fr' | 'ja';
   const LANGS: Record<Lang, Record<string, string>> = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa };
-  /** The words for a fact: every one of them is on the line. */
-  const SAYS: Partial<Record<ReceiptFact, Record<Lang, string[]>>> = {
+  /**
+   * The words for a fact: every one of them is on the line. A list inside the list is a choice
+   * of wordings, any one of which says it (the number panel's shorter line, 15 Dec 2026, says
+   * "a code for this record, the form and line"; the other lines keep their wording).
+   */
+  type Words = readonly (string | readonly string[])[];
+  const SAYS: Partial<Record<ReceiptFact, Record<Lang, Words>>> = {
     certificate: {
-      en: ['the certificate’s proof code'],
-      de: ['der Prüfcode des Zertifikats'],
-      es: ['el código de prueba del certificado'],
-      fr: ['le code de preuve du certificat'],
-      ja: ['証明書の証明コード'],
+      en: [['the certificate’s proof code', 'a code for this record']],
+      de: [['der Prüfcode des Zertifikats', 'ein Code für diesen Datensatz']],
+      es: [['el código de prueba del certificado', 'un código de este registro']],
+      fr: [['le code de preuve du certificat', 'un code pour cet enregistrement']],
+      ja: [['証明書の証明コード', 'この記録を表すコード']],
     },
     certKind: {
-      en: ['which form it uses'],
-      de: ['welches Formular es nutzt'],
-      es: ['qué formulario usa'],
-      fr: ['le formulaire utilisé'],
-      ja: ['使っているフォームの種類'],
+      en: [['which form it uses', 'the form and line']],
+      de: [['welches Formular es nutzt', 'Formular und Zeile']],
+      es: [['qué formulario usa', 'el formulario y la línea']],
+      fr: [['le formulaire utilisé', 'le formulaire et la ligne']],
+      ja: [['使っているフォームの種類', 'フォームと行']],
     },
-    line: { en: ['which line'], de: ['welche Zeile'], es: ['qué línea'], fr: ['quelle ligne'], ja: ['どの行か'] },
+    line: {
+      en: [['which line', 'the form and line']],
+      de: [['welche Zeile', 'Formular und Zeile']],
+      es: [['qué línea', 'el formulario y la línea']],
+      fr: [['quelle ligne', 'le formulaire et la ligne']],
+      ja: [['どの行か', 'フォームと行']],
+    },
     comparison: {
-      en: ['at most or at least'],
-      de: ['mindestens oder höchstens'],
-      es: ['si es al menos o como máximo'],
-      fr: ['au moins ou au plus'],
-      ja: ['以上か以下か'],
+      en: [['at most or at least', '“at most” or “at least”']],
+      de: [['mindestens oder höchstens', '„höchstens“ oder „mindestens“']],
+      es: [['si es al menos o como máximo', '«como máximo» o «al menos»']],
+      fr: [['au moins ou au plus', '« au plus » ou « au moins »']],
+      ja: [['以上か以下か', '「以下」か「以上」か']],
     },
     limit: {
-      en: ['the limit you chose'],
-      de: ['die gewählte Grenze'],
-      es: ['el límite que eligió'],
-      fr: ['la limite choisie'],
-      ja: ['選んだ基準値'],
+      en: [['the limit you chose', 'your limit']],
+      de: [['die gewählte Grenze', 'Ihre Grenze']],
+      es: [['el límite que eligió', 'su límite']],
+      fr: [['la limite choisie', 'votre limite']],
+      ja: [['選んだ基準値', 'あなたの基準値']],
     },
     value: {
-      en: ['the value on that line'],
-      de: ['der Wert auf dieser Zeile'],
-      es: ['el valor de esa línea'],
-      fr: ['la valeur de cette ligne'],
-      ja: ['その行の値'],
+      en: [['the value on that line', 'the number on that line']],
+      de: [['der Wert auf dieser Zeile', 'die Zahl auf dieser Zeile']],
+      es: [['el valor de esa línea', 'el número de esa línea']],
+      fr: [['la valeur de cette ligne', 'le chiffre de cette ligne']],
+      ja: [['その行の値', 'その行の数値']],
     },
     labKey: {
       en: ['the lab’s public key', 'names the lab'],
@@ -502,13 +513,16 @@ describe('the one line above a folded receipt', () => {
     },
     // "Which step this was, and that it ties the codes above together."
     step: {
-      en: ['which step this was'],
-      de: ['welcher Schritt es war'],
-      es: ['qué paso fue'],
-      fr: ['de quelle étape il s’agit'],
-      ja: ['どの手順か'],
+      en: [['which step this was', 'a step number']],
+      de: [['welcher Schritt es war', 'eine Schrittnummer']],
+      es: [['qué paso fue', 'un número de paso']],
+      fr: [['de quelle étape il s’agit', 'un numéro d’étape']],
+      ja: [['どの手順か', '手順番号']],
     },
   };
+  /** Whether the line says it: the words, or any one of a choice of wordings. */
+  const says = (line: string, w: string | readonly string[]): boolean =>
+    typeof w === 'string' ? line.includes(w) : w.some((x) => line.includes(x));
   // Not a receipt row, and on every line: the block's date.
   const DATE: Record<Lang, string> = { en: 'the date', de: 'das Datum', es: 'la fecha', fr: 'la date', ja: '日付' };
   const LINES: Record<string, { circuit: ReceiptCircuit; file: string }> = {
@@ -528,12 +542,12 @@ describe('the one line above a folded receipt', () => {
         for (const fact of facts) {
           const words = SAYS[fact];
           expect(words, `no words for the receipt's "${fact}"`).toBeDefined();
-          for (const w of words![lang]) expect(line, `${lang} ${key}: "${fact}"`).toContain(w);
+          for (const w of words![lang]) expect(says(line, w), `${lang} ${key}: "${fact}" (${String(w)})`).toBe(true);
         }
         expect(line, `${lang} ${key}`).toContain(DATE[lang]);
         // Nothing the receipt doesn't have: a range claim never says the value, a value claim never a limit.
-        if (circuit === 'proveRange') for (const w of SAYS.value![lang]) expect(line, lang).not.toContain(w);
-        if (circuit === 'proveValue') for (const w of SAYS.limit![lang]) expect(line, lang).not.toContain(w);
+        if (circuit === 'proveRange') for (const w of SAYS.value![lang].flat()) expect(line, lang).not.toContain(w);
+        if (circuit === 'proveValue') for (const w of SAYS.limit![lang].flat()) expect(line, lang).not.toContain(w);
       }
       // Shown, with the full receipt under the fold beside it.
       const src = fs.readFileSync(path.join(SRC, file), 'utf8');
@@ -543,7 +557,9 @@ describe('the one line above a folded receipt', () => {
 
   it('a fact a receipt gains fails until its line says it (the check is not vacuous)', () => {
     const facts = receiptFacts(['proveRange']);
-    const without = LANGS.en['app.claim.public.range'].replace(SAYS.certKind!.en[0], '');
-    expect(facts.some((f) => SAYS[f]!.en.some((w) => !without.includes(w)))).toBe(true);
+    const without = [SAYS.certificate!.en[0]]
+      .flat()
+      .reduce((line, w) => line.replace(w, ''), LANGS.en['app.claim.public.range']);
+    expect(facts.some((f) => SAYS[f]!.en.some((w) => !says(without, w)))).toBe(true);
   });
 });
