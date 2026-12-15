@@ -252,7 +252,7 @@ export const de: Strings = {
   'm.nav.demo': 'Demo testen',
   'm.nav.yours': 'Ihre Datensätze',
   'm.nav.menu': 'Menü',
-  'm.nav.forLabs': 'Als Labor nutzen',
+  'm.nav.forLabs': 'Für Labore',
   'm.nav.getBack': 'Meine Datensätze zurückholen',
   'm.hero.title1': 'Datieren Sie Ihren Datensatz.',
   'm.hero.title2': 'Ihre Genetik bleibt privat.',
@@ -652,11 +652,11 @@ export const de: Strings = {
     'Ihr Gerät berechnet einen Code aus dem Datensatz. Nur dieser Code wird datiert, auf Midnight, und niemand kann daraus auf das Geschriebene zurückschließen.',
   'm.home2.s2t': '2. Versiegeln.',
   'm.home2.s1p':
-    'Was es ist und woher es kommt. Ihr Gerät verschlüsselt die Angaben vor dem Senden: Mit dem Website-Code, den wir veröffentlichen, können wir sie nicht lesen.',
+    'Was es ist und woher es kommt. Ihr Gerät verschlüsselt es vor dem Senden. Solange die Website unseren veröffentlichten Code ausführt, können wir es nicht lesen.',
   'm.home2.s1t': '1. Aufschreiben.',
   'm.home2.stepsTitle': 'So funktioniert es, in drei Schritten',
   'm.home2.lede':
-    'Zeigen Sie, dass Sie einen Datensatz zu Pflanze, Tier oder Linie zu einem Datum hatten, ohne dass Ihre Genetik Ihr Gerät verlässt.',
+    'Zeigen Sie, dass Sie an einem Datum einen Datensatz über Pflanze, Tier oder Linie hatten, ohne dass Ihre Genetik Ihr Gerät verlässt.',
   'm.home.tlDated': 'Datensatz datiert',
   'm.home.tlAsks': 'Jemand fragt nach',
   'm.home.matters': 'Wo es zählt.',

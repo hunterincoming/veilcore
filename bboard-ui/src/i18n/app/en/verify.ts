@@ -74,7 +74,7 @@ export const verify = {
     'Batch {batch}: the registry reports the batch root was recorded on {where}{tx}. The date is {date}. {why} Don’t rely on the date until it is checked.{test}',
   'app.verify.anchor.summaryAdd': '{summary} Checked on Midnight: the batch root’s date stamp.',
   // veilcore/disclosure.ts: the facts a holder can share (Show someone and the check page).
-  'app.verify.field.existence': 'Prior possession (shown only once anchored)',
+  'app.verify.field.existence': 'Prior possession (shown once its batch is dated)',
   'app.verify.field.attestation-status': 'Whether a DNA report is saved',
   'app.verify.field.descent-clean': 'Lineage status, as the registry reports it',
   'app.verify.field.sealed-at': 'When it was sealed (the holder’s device clock)',

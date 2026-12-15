@@ -1,4 +1,4 @@
-// Opened only when someone asks: "I'm a lab" on the home screen, or the footer's "change"
+// Opened only when someone asks: "For labs" on the home screen, or the footer's "change"
 // link. It used to open on its own on first use; a newcomer then met two questions before
 // doing anything, so it no longer does (30 Oct): everyone starts as a breeder.
 //

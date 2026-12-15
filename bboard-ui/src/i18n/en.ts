@@ -277,7 +277,7 @@ export const en = {
   'm.nav.demo': 'Try the demo',
   'm.nav.yours': 'Your records',
   'm.nav.menu': 'Menu',
-  'm.nav.forLabs': 'Use it as a lab',
+  'm.nav.forLabs': 'For labs',
   'm.nav.getBack': 'Get my records back',
 
   // Round 3 (CTO decision, 14 Oct): not "Prove you had it first." A record shows you had
@@ -343,7 +343,7 @@ export const en = {
     'Your device makes a code from the record. Only that code is dated, on Midnight, and nobody can work back from it to what you wrote.',
   'm.home2.s2t': '2. Seal it.',
   'm.home2.s1p':
-    'What it is and where it came from. Your device locks it before sending: with the website code we publish, we can’t read it.',
+    'What it is and where it came from. Your device locks it before sending. While the site runs our published code, we can’t read it.',
   'm.home2.s1t': '1. Write it down.',
   'm.home2.stepsTitle': 'How it works, in three steps',
   'm.home2.lede':

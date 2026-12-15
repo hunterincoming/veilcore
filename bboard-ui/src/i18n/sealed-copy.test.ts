@@ -265,8 +265,11 @@ describe('the English privacy copy (sealed records round 2)', () => {
       'app.plant.dated.nameLabel',
     ])
       expect(a[k], k).not.toMatch(/public/i);
+    // Under the name field, plainly (site audit, 14 Dec 2026); the precise version, a check link
+    // carrying it after the # only when switched on, is on the review's "What gets published?"
+    // (app.log.savedOn, below).
     expect(a['app.log.nameHelp']).toMatch(
-      /^Locked like the other details\. A check link carries it after the # only if you switch that on; then the people you send the link to see it, and anyone they pass it on to\.$/,
+      /^Kept private\. Later you choose whether to show it, for example in a link you send\.$/,
     );
     expect(a['app.plant.dated.nameHelp']).toMatch(/^Locked like the rest\./);
     expect(a['app.log.savedOn']).toMatch(

@@ -36,8 +36,7 @@ export const log = {
   'app.log.startOver': 'やり直す',
   'app.log.nameLabel': '植物名または系統名',
   'app.log.namePlaceholder': '例：Harbour Pippin',
-  'app.log.nameHelp':
-    'ほかの詳細と同じく鍵がかけられます。確認リンクの#の後ろに名前が入るのは、そうすると選んだときだけです。その場合、リンクを送った相手と、その相手がリンクを転送した人には見えます。',
+  'app.log.nameHelp': '非公開のままです。見せるかどうかは後で選べます（送るリンクに入れるなど）。',
   'app.log.eg': '例：{v}',
   'app.log.egNextSelection': '例：{name}、次の選抜',
   'app.log.bredBy': '育成者',

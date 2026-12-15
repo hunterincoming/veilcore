@@ -76,7 +76,7 @@ export const verify = {
   'app.verify.anchor.eventReported':
     'Lot {batch} : le registre indique que la racine du lot a été inscrite sur {where}{tx}. La date est {date}. {why} Ne vous fiez pas à la date tant qu’elle n’est pas vérifiée.{test}',
   'app.verify.anchor.summaryAdd': '{summary} Vérifié sur Midnight : l’horodatage de la racine du lot.',
-  'app.verify.field.existence': 'Détention antérieure (affichée seulement une fois ancré)',
+  'app.verify.field.existence': 'Détention antérieure (affichée une fois son lot daté)',
   'app.verify.field.attestation-status': 'Si un rapport ADN est enregistré',
   'app.verify.field.descent-clean': 'État de la lignée, selon le registre',
   'app.verify.field.sealed-at': 'Quand il a été scellé (horloge de l’appareil du détenteur)',

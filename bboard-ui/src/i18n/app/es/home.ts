@@ -11,7 +11,7 @@ export const home = {
   'app.home.continueDraft': 'Continúe su borrador',
   'app.home.draftKept': 'Lo que escribió se guarda en este navegador. Siga donde lo dejó.',
   'app.home.aboutThreeMinutes':
-    'Unos 3 minutos. Al terminar, su registro tendrá un sello de fecha público y usted tendrá la única clave.',
+    'Unos 3 minutos para sellarlo. Su fecha pública llega después, sin que haga nada. Solo usted tiene la clave.',
   'app.home.aboutThreeMinutesBatch':
     'Unos 3 minutos. Al terminar queda sellado; su fecha pública llega cuando su lote se fecha en Midnight, de forma automática. Usted tiene la única clave.',
   'app.home.continue': 'Continuar',
@@ -23,7 +23,7 @@ export const home = {
   'app.home.labShows':
     'Muestra que su clave firmó: que llegó una muestra, o qué informe envió. No muestra quién tiene la clave: cualquiera puede registrar una clave con cualquier nombre.',
   'app.home.breederToo': 'También soy obtentor',
-  'app.home.imALab': 'Soy un laboratorio',
+  'app.home.imALab': 'Para laboratorios',
   'app.home.whatStops': '¿Qué impide que alguien registre mi material primero?',
   'app.home.samplesReceived': 'Muestras recibidas',
   'app.home.yourRecords': 'Sus registros',

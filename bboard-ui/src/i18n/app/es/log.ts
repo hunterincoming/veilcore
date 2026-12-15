@@ -37,7 +37,7 @@ export const log = {
   'app.log.nameLabel': 'Nombre de la planta o línea',
   'app.log.namePlaceholder': 'p. ej., Harbour Pippin',
   'app.log.nameHelp':
-    'Bloqueado como los demás detalles. Un enlace de comprobación lo lleva después del # solo si usted lo activa; entonces lo ven las personas a las que envía el enlace, y cualquiera a quien ellas se lo pasen.',
+    'Se mantiene privado. Más adelante usted decide si lo muestra, por ejemplo en un enlace que envíe.',
   'app.log.eg': 'p. ej., {v}',
   'app.log.egNextSelection': 'p. ej., {name}, siguiente selección',
   'app.log.bredBy': 'Obtentor',
