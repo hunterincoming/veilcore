@@ -98,6 +98,9 @@ test('a lot with its license number, a lot ID used twice, and a transfer documen
   // The hemp rules are not every grower's: under Details, one tap away, right under the ID.
   const rules = page.locator('[data-lot-id-rules]');
   await expect(rules.getByText('Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026')).toBeHidden();
+  await expect(rules.locator('[data-details-toggle="lot-id"]')).toHaveText(
+    'Reglas del identificador de lote (Argentina)',
+  );
   await rules.locator('[data-details-toggle="lot-id"]').click();
   await expect(rules).toContainText('Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5)');
   await expect(rules).toContainText('Las normas del REPROCANN no fijan un formato');

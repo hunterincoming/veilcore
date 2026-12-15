@@ -139,8 +139,10 @@ const DOT_GROUPS = new Set(['de', 'es']);
 /** A typed decimal, exactly: digits / 10^places. */
 type Decimal = { readonly digits: bigint; readonly places: number };
 
+// Up to 30 digits are read, so a number too large for a box is said to be too large (readQuantity),
+// not "not a number".
 const decimal = (whole: string, frac = ''): Decimal | undefined =>
-  whole.length > 12 || frac.length > 9 ? undefined : { digits: BigInt(whole + frac), places: frac.length };
+  whole.length > 30 || frac.length > 9 ? undefined : { digits: BigInt(whole + frac), places: frac.length };
 
 /**
  * The number part, read the way the page's language writes numbers. One reading, two (a single
@@ -197,7 +199,7 @@ export const toSealed = (d: Decimal, unit: Unit, rounding: Rounding = 'nearest')
 
 const MAX_SEALED = (1n << 64n) - 1n;
 
-export type QuantityProblem = 'format' | 'places' | 'ambiguous' | 'unit';
+export type QuantityProblem = 'format' | 'places' | 'ambiguous' | 'unit' | 'tooSmall' | 'tooBig';
 export type ReadQuantity =
   | {
       readonly ok: true;
@@ -207,6 +209,13 @@ export type ReadQuantity =
       readonly unit: Unit;
     }
   | { readonly ok: false; readonly problem: 'format' }
+  /**
+   * More than zero, but less than the smallest step the form can seal (1 g, 0.01 m²): "0.4 g" or
+   * "0.05 sq ft" would be sealed as 0, a different statement, so it is refused.
+   */
+  | { readonly ok: false; readonly problem: 'tooSmall' }
+  /** More than 12 digits before the point, or more than a slot can hold. */
+  | { readonly ok: false; readonly problem: 'tooBig' }
   /**
    * A bare number in the sealed unit with more decimals than it holds ("3,4" in a grams box): most
    * likely another unit, so refused, never rounded (Argentina walkthrough). Typed with its unit
@@ -231,13 +240,12 @@ export const readQuantity = (
   lang: string,
   rounding: Rounding = 'nearest',
 ): ReadQuantity => {
-  const t = typed.trim();
-  const m = /^([0-9][0-9.,'’ \u00a0\u202f]*?)\s*([^0-9.,'’\s\u00a0\u202f].*)?$/u.exec(t);
+  const m = NUMBER_AND_UNIT.exec(typed.trim());
   if (!m) return { ok: false, problem: 'format' };
   let unit = picked;
   if (m[2] !== undefined) {
     const said = m[2].trim();
-    const u = SUFFIX[said.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim()];
+    const u = suffixUnit(said);
     if (!u || KIND_OF[u] !== kind) return { ok: false, problem: 'unit', u: said };
     unit = u;
   }
@@ -258,9 +266,43 @@ export const readQuantity = (
   } else d = read.one;
   if (m[2] === undefined && unit === SEALED_UNIT[kind] && d.places > SEALED_PLACES[kind] && rounding === 'nearest')
     return { ok: false, problem: 'places', places: SEALED_PLACES[kind] };
+  if (d.digits.toString().length - d.places > 12) return { ok: false, problem: 'tooBig' };
   const sealed = toSealed(d, unit, rounding);
-  if (sealed > MAX_SEALED) return { ok: false, problem: 'format' };
+  if (sealed > MAX_SEALED) return { ok: false, problem: 'tooBig' };
+  if (sealed === 0n && d.digits > 0n) return { ok: false, problem: 'tooSmall' };
   return { ok: true, sealed, unit };
+};
+
+/** A number, then perhaps a unit after it. */
+const NUMBER_AND_UNIT = /^([0-9][0-9.,'’ \u00a0\u202f]*?)\s*([^0-9.,'’\s\u00a0\u202f].*)?$/u;
+const suffixUnit = (said: string): Unit | undefined =>
+  SUFFIX[said.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim()];
+
+/** The number part of what was typed, without any unit after it ("2.5 kg" → "2.5"). */
+export const numberPart = (typed: string): string => {
+  const m = NUMBER_AND_UNIT.exec(typed.trim());
+  return m ? m[1].trim() : typed;
+};
+
+/**
+ * A box left with a unit typed after its number ("2.5 kg"): the number alone and that unit, so
+ * the picker beside the box can be set to it and always say what will be sealed. Only when the
+ * number alone, in that unit, seals exactly the same; otherwise (like "1234.5 g", which as a bare
+ * number in grams would be refused) undefined for the text, and the unit still given.
+ */
+export const splitUnit = (
+  typed: string,
+  kind: UnitKind,
+  lang: string,
+): { readonly unit: Unit; readonly number?: string } | undefined => {
+  const m = NUMBER_AND_UNIT.exec(typed.trim());
+  if (!m || m[2] === undefined) return undefined;
+  const unit = suffixUnit(m[2].trim());
+  if (!unit || KIND_OF[unit] !== kind) return undefined;
+  const whole = readQuantity(typed, kind, unit, lang);
+  if (!whole.ok) return undefined;
+  const bare = readQuantity(m[1], kind, unit, lang);
+  return bare.ok && bare.sealed === whole.sealed ? { unit, number: m[1].trim() } : { unit };
 };
 
 /**
@@ -337,14 +379,27 @@ export const rememberUnits = (units: Units): void => {
 };
 
 /**
- * numbersOf (field-set.ts), with each area or weight slot read in its unit and converted to the
- * sealed unit. Every other slot is read exactly as before.
+ * The unit each box was set to, by slot. A box nobody set starts at the default (startingUnits);
+ * each box keeps its own, so setting one never changes another.
+ */
+export type PickedUnits = Readonly<Partial<Record<number, Unit>>>;
+
+/** The unit a box is in: the one set for it, else the default for its kind. */
+export const unitOfSlot = (picked: PickedUnits, defaults: Units, slot: number, kind: UnitKind): Unit => {
+  const u = picked[slot];
+  return u && KIND_OF[u] === kind ? u : defaults[kind];
+};
+
+/**
+ * numbersOf (field-set.ts), with each area or weight slot read in its box's unit and converted to
+ * the sealed unit. Every other slot is read exactly as before.
  */
 export const numbersWithUnits = (
   schemaDocId: string,
   typed: TypedNumbers,
   lang: string,
   units: Units,
+  picked: PickedUnits = {},
 ): { values: (bigint | null)[]; bad: number[]; why: Partial<Record<number, NumberProblem>>; any: boolean } => {
   const base = numbersOf(schemaDocId, typed, lang);
   const values = [...base.values];
@@ -360,7 +415,7 @@ export const numbersWithUnits = (
     values[s.slot] = null;
     const text = (typed[s.slot] ?? '').trim();
     if (!text) continue;
-    const q = readQuantity(text, kind, units[kind], lang);
+    const q = readQuantity(text, kind, unitOfSlot(picked, units, s.slot, kind), lang);
     if (q.ok) values[s.slot] = q.sealed;
     else {
       bad.push(s.slot);

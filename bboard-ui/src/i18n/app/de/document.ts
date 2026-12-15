@@ -81,7 +81,7 @@ export const document = {
   'app.doc.share.text':
     'Senden Sie die Datei und diesen Link. Der Browser der anderen Person prüft selbst, ob die Datei genau eine der hier versiegelten ist, und ihr Datum. Nichts wird hochgeladen, und niemand muss sich auf das Wort von VeilCore verlassen.',
   'app.doc.share.warn':
-    'Wer den Link hat, sieht Titel, Art, Aussteller, Referenz und Datum dieses Datensatzes, Dateinamen und Dateicodes, die Namen verknüpfter Datensätze und Ihre Notizen. Nie die Datei selbst.',
+    'Wer den Link hat, sieht Titel, Art, Aussteller, Referenz und Datum dieses Datensatzes, wer ihn hält, Namen, Größen und Codes der Dateien, die Namen verknüpfter Datensätze, das Formular seiner Zahlen und Ihre Notizen. Nie die Datei selbst und nie die Zahlen.',
   'app.doc.share.copy': 'Link kopieren: belegt, dass Sie diese Datei hatten',
   'app.doc.share.notDatedYet':
     'Noch nicht datiert. Wer den Link jetzt öffnet, liest, dass er sich nicht darauf verlassen soll. Senden Sie ihn, sobald diese Seite ein Datum zeigt.',
@@ -364,6 +364,7 @@ export const document = {
   'app.doc.chain.f.lotIdHint':
     'Für Inhaber einer Hanflizenz empfiehlt Res. ARICCAME 69/2026 (Anexo V, art. 5) die Lizenz, das Datum, an dem das Los gebildet wurde, und eine laufende Nummer, wie in ihrem Beispiel LCH-000123-2026-0008. Die REPROCANN-Regeln geben kein ID-Format vor: Für einen Verein ist es nur eine praktische Wahl.',
   'app.doc.chain.f.lotIdHelp': 'Dieselbe ID wie in Ihrem Rückverfolgungssystem. Jede Los-ID nur einmal verwenden.',
+  'app.doc.chain.f.lotIdRules': 'Regeln für Los-IDs (Argentinien)',
   'app.doc.chain.idReused.harvest-lot':
     'Diese Los-ID steht schon auf {name} auf diesem Gerät. Eine Los-ID gilt nur für ein Los (für Inhaber einer Hanflizenz: Res. ARICCAME 69/2026, Anexo V, art. 5). Prüfen Sie das vor dem Versiegeln; versiegeln können Sie trotzdem.',
   'app.doc.chain.idReused.grow-batch':
@@ -403,6 +404,8 @@ export const document = {
   'app.doc.units.ambiguous': '„{v}“ kann {a} oder {b} bedeuten. Geben Sie {a} oder {b} ein.',
   'app.doc.units.unknown': '„{u}“ ist keine Einheit für dieses Feld. Möglich: {list}.',
   'app.doc.units.badFormat': 'Geben Sie eine Zahl ein, etwa {a} oder {b}.',
+  'app.doc.units.tooSmall': 'Zu klein zum Versiegeln: unter {min}.',
+  'app.doc.units.tooBig': 'Zu groß für dieses Feld.',
   'app.doc.chain.aboutNote':
     '„Betrifft“ ist die eigene Angabe des Inhabers, mit diesem Datensatz versiegelt. Weder VeilCore noch Midnight gleicht sie mit dem genannten Datensatz ab. Eine Kette von Datensätzen ist nur so stark wie das eigene Datum und der eigene Prüfcode jedes Datensatzes.',
   'app.doc.chain.carried':

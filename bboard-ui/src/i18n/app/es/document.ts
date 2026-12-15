@@ -79,7 +79,7 @@ export const document = {
   'app.doc.share.text':
     'Envíele el archivo y este enlace. Su propio navegador comprueba que el archivo es exactamente uno de los sellados aquí, y su fecha. No se sube nada, y no tiene que fiarse de la palabra de VeilCore.',
   'app.doc.share.warn':
-    'Quien tenga el enlace ve el título, tipo, emisor, referencia y fecha de este registro, los nombres y códigos de los archivos, los nombres de los registros vinculados y sus notas. Nunca el archivo en sí.',
+    'Quien tenga el enlace ve el título, tipo, emisor, referencia y fecha de este registro, quién lo tiene, los nombres, tamaños y códigos de los archivos, los nombres de los registros vinculados, el formulario de sus números y sus notas. Nunca el archivo en sí, ni los números.',
   'app.doc.share.copy': 'Copiar enlace: demuestra que tenía este archivo',
   'app.doc.share.notDatedYet':
     'Aún sin fecha. Quien abra el enlace ahora verá que no debe confiar en él. Envíelo cuando esta página muestre una fecha.',
@@ -358,6 +358,7 @@ export const document = {
     'Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5) recomienda la licencia, la fecha de conformación del lote y un número correlativo, como en su ejemplo LCH-000123-2026-0008. Las normas del REPROCANN no fijan un formato: para una asociación es solo una opción práctica.',
   'app.doc.chain.f.lotIdHelp':
     'El mismo identificador que en su sistema de trazabilidad. Use cada identificador de lote una sola vez.',
+  'app.doc.chain.f.lotIdRules': 'Reglas del identificador de lote (Argentina)',
   'app.doc.chain.idReused.harvest-lot':
     'Este identificador de lote ya figura en {name}, en este dispositivo. Un identificador de lote es para un solo lote (si tiene licencia de cáñamo: Res. ARICCAME 69/2026, Anexo V, art. 5). Revíselo antes de sellar; igual puede sellarlo.',
   'app.doc.chain.idReused.grow-batch':
@@ -397,6 +398,8 @@ export const document = {
   'app.doc.units.ambiguous': '«{v}» puede ser {a} o {b}. Escriba {a} o {b}.',
   'app.doc.units.unknown': '«{u}» no es una unidad para esta casilla. Use {list}.',
   'app.doc.units.badFormat': 'Escriba un número, como {a} o {b}.',
+  'app.doc.units.tooSmall': 'Demasiado pequeño para sellar: menos de {min}.',
+  'app.doc.units.tooBig': 'Demasiado grande para esta casilla.',
   'app.doc.chain.aboutNote':
     '«Sobre» es la declaración del propio titular, sellada con este registro. Ni VeilCore ni Midnight la cotejan con el registro que nombra. Una cadena de registros solo es tan fuerte como la fecha y el código de prueba de cada registro.',
   'app.doc.chain.carried':

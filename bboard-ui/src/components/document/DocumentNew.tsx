@@ -85,7 +85,15 @@ import { PersonalDataWarning } from '../PersonalDataWarning';
 import { BackupStep } from '../flow/BackupStep';
 import { FlowFrame } from '../flow/FlowFrame';
 import { SCHEMAS, makeFieldSet, type TypedNumbers } from '../../veilcore/field-set';
-import { numbersWithUnits, rememberUnits, startingUnits, type Units } from '../../veilcore/units';
+import {
+  UNITS,
+  numbersWithUnits,
+  rememberUnits,
+  startingUnits,
+  type PickedUnits,
+  type Unit,
+  type Units,
+} from '../../veilcore/units';
 import { errorWords } from '../../i18n/error-words';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
 import {
@@ -192,10 +200,13 @@ export const DocumentNew: React.FC = () => {
   const [typed, setTyped] = useState<TypedNumbers>({});
   // The units an area or a weight is typed in (units.ts): sq ft and lb in US English, metric
   // elsewhere, or what was picked last in this browser. Converted before sealing; never sealed.
-  const [units, setUnits] = useState<Units>(() => startingUnits(tr.lang));
-  const pickUnits = (u: Units) => {
-    setUnits(u);
-    rememberUnits(u);
+  // Each box keeps its own unit: setting one never changes another. The last one picked of each
+  // kind is remembered in this browser, as where the next new box starts.
+  const [units] = useState<Units>(() => startingUnits(tr.lang));
+  const [picked, setPicked] = useState<PickedUnits>({});
+  const pickUnit = (slot: number, u: Unit) => {
+    setPicked((was) => ({ ...was, [slot]: u }));
+    rememberUnits({ ...startingUnits(tr.lang), [(UNITS.area as readonly Unit[]).includes(u) ? 'area' : 'weight']: u });
   };
   const [issuer, setIssuer] = useState('');
   const [reference, setReference] = useState('');
@@ -299,6 +310,7 @@ export const DocumentNew: React.FC = () => {
     // The choice sits under the form, so the form it changes is brought back into view.
     if (fromBox) formRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     setTyped({});
+    setPicked({});
     setSchema(k ? KIND_SCHEMA[k] : '');
     if (k) setType('other');
     setSheet(undefined);
@@ -377,7 +389,7 @@ export const DocumentNew: React.FC = () => {
     if (!kind && !discardFor && !title && next[0]) setTitle(line(next[0].name.replace(/\.[^.]{1,8}$/, '')));
   };
 
-  const numbers = schema ? numbersWithUnits(schema, typed, tr.lang, units) : undefined;
+  const numbers = schema ? numbersWithUnits(schema, typed, tr.lang, units, picked) : undefined;
   // A harvest date can't be later than today, the day the record is sealed (chain-details.ts).
   const today = localDay();
   // The same ID on another of this kind here (lot-id.ts): a warning, never a refusal. Nothing is sent.
@@ -720,7 +732,8 @@ export const DocumentNew: React.FC = () => {
                 bare
                 fixed
                 units={units}
-                onUnits={pickUnits}
+                picked={picked}
+                onPick={pickUnit}
               />
             </Box>
           )}
@@ -743,7 +756,8 @@ export const DocumentNew: React.FC = () => {
                   bare
                   fixed
                   units={units}
-                  onUnits={pickUnits}
+                  picked={picked}
+                  onPick={pickUnit}
                 />
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-discard-weight-help="">
                   {t('app.discard.f.weightHelp')}
@@ -851,30 +865,43 @@ export const DocumentNew: React.FC = () => {
             />
           )}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <TextField
-              label={t(
-                kind
-                  ? `app.doc.chain.f.reference.${kind}`
-                  : discardFor
-                    ? 'app.discard.f.reference'
-                    : 'app.doc.f.reference',
-              )}
-              required={!!kind}
-              error={tried && !!kind && !line(reference)}
-              helperText={t(
-                kind === 'harvest-lot'
-                  ? 'app.doc.chain.f.lotIdHelp'
-                  : kind
-                    ? 'app.doc.chain.f.referenceHelp'
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <TextField
+                label={t(
+                  kind
+                    ? `app.doc.chain.f.reference.${kind}`
                     : discardFor
-                      ? 'app.discard.f.referenceHelp'
-                      : 'app.doc.f.referenceHelp',
+                      ? 'app.discard.f.reference'
+                      : 'app.doc.f.reference',
+                )}
+                required={!!kind}
+                error={tried && !!kind && !line(reference)}
+                helperText={t(
+                  kind === 'harvest-lot'
+                    ? 'app.doc.chain.f.lotIdHelp'
+                    : kind
+                      ? 'app.doc.chain.f.referenceHelp'
+                      : discardFor
+                        ? 'app.discard.f.referenceHelp'
+                        : 'app.doc.f.referenceHelp',
+                )}
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                slotProps={{ htmlInput: { maxLength: 200, 'data-chain-reference': '' } }}
+                fullWidth
+              />
+              {/* The hemp rules for a lot ID (Argentina): not every grower's, so folded right under
+                  the box they are about, behind a button that names them. */}
+              {kind === 'harvest-lot' && (
+                <Box data-lot-id-rules="">
+                  <DetailsFold name="lot-id" label={t('app.doc.chain.f.lotIdRules')}>
+                    <Typography variant="body2" color="text.secondary">
+                      {t('app.doc.chain.f.lotIdHint')}
+                    </Typography>
+                  </DetailsFold>
+                </Box>
               )}
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              slotProps={{ htmlInput: { maxLength: 200, 'data-chain-reference': '' } }}
-              fullWidth
-            />
+            </Box>
             <TextField
               label={t(!kind && discardFor ? 'app.discard.f.issued' : 'app.doc.f.issued')}
               type="date"
@@ -884,16 +911,6 @@ export const DocumentNew: React.FC = () => {
               fullWidth
             />
           </Stack>
-          {/* The hemp rules for a lot ID (Argentina): not every grower's, so under Details, one tap away. */}
-          {kind === 'harvest-lot' && (
-            <Box sx={{ mt: -1.5 }} data-lot-id-rules="">
-              <DetailsFold name="lot-id">
-                <Typography variant="body2" color="text.secondary">
-                  {t('app.doc.chain.f.lotIdHint')}
-                </Typography>
-              </DetailsFold>
-            </Box>
-          )}
           {kind && idUsedBy.length > 0 && (
             <Alert severity="warning" variant="outlined" data-lot-id-reused={idUsedBy.length}>
               {t(`app.doc.chain.idReused.${kind}`, {

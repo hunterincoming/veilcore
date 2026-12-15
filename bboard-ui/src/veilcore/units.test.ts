@@ -13,6 +13,9 @@ import {
   sealedWords,
   startingUnits,
   unitKindOf,
+  unitOfSlot,
+  splitUnit,
+  numberPart,
   type ReadQuantity,
 } from './units';
 import { KIND_SCHEMA } from './document-kind';
@@ -190,7 +193,10 @@ describe('numbers written the way the language writes them', () => {
   it('not a number at all', () => {
     for (const bad of ['', 'abc', '-5', '12.', '1,2,3', '1.2.3', '12..5', '1,23.4', '1 23', 'lb'])
       expect(readQuantity(bad, 'weight', 'g', 'en'), bad).toMatchObject({ ok: false });
-    expect(readQuantity('1234567890123', 'weight', 'g', 'en')).toEqual({ ok: false, problem: 'format' });
+    // Too large is said as too large, not as "not a number".
+    expect(readQuantity('1234567890123', 'weight', 'g', 'en')).toEqual({ ok: false, problem: 'tooBig' });
+    expect(readQuantity('999999999999 lb', 'weight', 'g', 'en')).toMatchObject({ ok: true });
+    expect(readQuantity('99999999999999999999 oz', 'weight', 'g', 'en')).toEqual({ ok: false, problem: 'tooBig' });
   });
 });
 
@@ -265,5 +271,96 @@ describe('the numbers sealed', () => {
     const r = numbersWithUnits(batch, { 0: '120', 2: '10000' }, 'en', { area: 'sqft', weight: 'lb' });
     expect(r.values.slice(0, 3)).toEqual([120n, null, 92903n]);
     expect(r.any).toBe(true);
+  });
+});
+
+describe('nothing above zero is sealed as zero', () => {
+  it('an amount under the smallest sealed step is refused, not sealed as 0', () => {
+    expect(readQuantity('0.4 g', 'weight', 'g', 'en')).toEqual({ ok: false, problem: 'tooSmall' });
+    expect(readQuantity('0.01 oz', 'weight', 'g', 'en')).toEqual({ ok: false, problem: 'tooSmall' });
+    expect(readQuantity('0.0001', 'weight', 'kg', 'en')).toEqual({ ok: false, problem: 'tooSmall' });
+    expect(readQuantity('0.05 sq ft', 'area', 'm2', 'en')).toEqual({ ok: false, problem: 'tooSmall' });
+    expect(readQuantity('0.004', 'area', 'm2', 'en')).toMatchObject({ ok: false }); // bare: too many decimals
+    // At least one step, or zero itself, is sealed.
+    expect(weight('0.5 g')).toBe(1n);
+    expect(weight('0.02', 'oz')).toBe(1n);
+    expect(area('0.06 sq ft')).toBe(1n);
+    expect(weight('0')).toBe(0n);
+    expect(weight('0', 'lb')).toBe(0n);
+    // A limit too: "at least 0.4 g" would be published as at least 0 g.
+    expect(limitInSealed('0.4 g', 'weight', 'g', 'en', 'at-least')).toEqual({ ok: false, problem: 'tooSmall' });
+  });
+});
+
+describe('each box keeps its own unit', () => {
+  it('setting one box never changes another', () => {
+    const lot = KIND_SCHEMA['harvest-lot'];
+    const defaults = { area: 'sqft', weight: 'lb' } as const;
+    // Wet still in pounds (the default); dry set to grams.
+    const r = numbersWithUnits(lot, { 1: '200', 2: '200' }, 'en', defaults, { 2: 'g' });
+    expect(r.values.slice(1, 3)).toEqual([90718n, 200n]);
+    expect(unitOfSlot({ 2: 'g' }, defaults, 1, 'weight')).toBe('lb');
+    expect(unitOfSlot({ 2: 'g' }, defaults, 2, 'weight')).toBe('g');
+    // A unit of the wrong kind for a box is ignored.
+    expect(unitOfSlot({ 2: 'm2' }, defaults, 2, 'weight')).toBe('lb');
+  });
+
+  it('a box left with a unit after its number moves the unit to the picker', () => {
+    expect(splitUnit('2.5 kg', 'weight', 'en')).toEqual({ unit: 'kg', number: '2.5' });
+    expect(splitUnit('12.5lb', 'weight', 'en')).toEqual({ unit: 'lb', number: '12.5' });
+    expect(splitUnit('2500 sq ft', 'area', 'en')).toEqual({ unit: 'sqft', number: '2500' });
+    // Bare, "1234.5" in grams would be refused: the unit moves to the picker, the text stays.
+    expect(splitUnit('1234.5 g', 'weight', 'en')).toEqual({ unit: 'g' });
+    // Nothing to move: no unit, a unit of the other kind, or not a number.
+    expect(splitUnit('2.5', 'weight', 'en')).toBeUndefined();
+    expect(splitUnit('2.5 m²', 'weight', 'en')).toBeUndefined();
+    expect(splitUnit('1,234 kg', 'weight', 'en')).toBeUndefined();
+    expect(numberPart('2.5 kg')).toBe('2.5');
+    expect(numberPart('2.5')).toBe('2.5');
+  });
+});
+
+describe('the share link’s warning names everything the link carries', () => {
+  it('every field of a document record the link carries is named, in English', async () => {
+    const { documentFieldsOf } = await import('./document-profile');
+    const { appEn } = await import('../i18n/app/en');
+    const warn = (appEn as Record<string, string>)['app.doc.share.warn'];
+    // Each field the link carries, and the words that name it. Plumbing (the profile, the nonce,
+    // the key binding, the time on this device's clock) is not something a reader would look for.
+    const NAMED: Record<string, string[]> = {
+      title: ['title'],
+      type: ['type'],
+      issuer: ['issuer'],
+      reference: ['reference'],
+      issued: ['date'],
+      holder: ['who holds it'],
+      files: ['file names', 'sizes', 'codes'],
+      about: ['linked records'],
+      notes: ['notes'],
+      fieldSchema: ['the form its numbers use'],
+      fieldSetRoot: ['never the numbers'],
+    };
+    const PLUMBING = ['loggedAt', 'nonce', 'profile', 'keyBinding'];
+    const fields = Object.keys(
+      documentFieldsOf({
+        profile: 'p',
+        strainName: 't',
+        bredBy: 'h',
+        dateCreated: '2026-01-01',
+        notes: 'n',
+        loggedAt: 1,
+        nonce: 'x',
+        keyBinding: 'k',
+        refId: 'r',
+        document: { type: 'other', issuer: 'i', files: [], about: [] },
+        fieldSchema: 'a'.repeat(64),
+        fieldSetRoot: 'b'.repeat(64),
+      }),
+    );
+    for (const f of fields) {
+      if (PLUMBING.includes(f)) continue;
+      expect(NAMED[f], `no words for "${f}"`).toBeDefined();
+      for (const w of NAMED[f]) expect(warn.toLowerCase(), f).toContain(w);
+    }
   });
 });

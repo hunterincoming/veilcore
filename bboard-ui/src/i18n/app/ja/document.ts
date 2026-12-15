@@ -77,7 +77,7 @@ export const document = {
   'app.doc.share.text':
     '相手にファイルとこのリンクを送ってください。相手のブラウザ自身が、ファイルがここで封印したものとまったく同じか、その日付を確認します。何もアップロードされず、VeilCoreの言い分を信じる必要はありません。',
   'app.doc.share.warn':
-    'リンクを持つ人には、この記録のタイトル、種類、発行者、参照番号、日付、ファイル名とファイルのコード、つながっている記録の名前、メモが見えます。ファイルそのものは含まれません。',
+    'リンクを持つ人には、この記録のタイトル、種類、発行者、参照番号、日付、保有者、ファイル名・サイズ・ファイルのコード、つながっている記録の名前、数値に使うフォーム、メモが見えます。ファイルそのものと数値は含まれません。',
   'app.doc.share.copy': 'リンクをコピー：このファイルを保有していたことの証明',
   'app.doc.share.notDatedYet':
     'まだ日付がありません。今このリンクを開いた人には、まだ頼らないよう注意が表示されます。このページに日付が表示されてから送ってください。',
@@ -354,6 +354,7 @@ export const document = {
   'app.doc.chain.f.lotIdHint':
     'ヘンプの免許保有者向けに、Res. ARICCAME 69/2026（Anexo V, art. 5）は、免許、ロットを作った日付、通し番号の組み合わせを勧めています（規則の例：LCH-000123-2026-0008）。REPROCANN の規則にIDの書式の定めはなく、団体にとっては実用上の選択にすぎません。',
   'app.doc.chain.f.lotIdHelp': '追跡管理システムと同じID。ロットIDは1回だけ使ってください。',
+  'app.doc.chain.f.lotIdRules': 'ロットIDの規則（アルゼンチン）',
   'app.doc.chain.idReused.harvest-lot':
     'このロットIDは、この端末の{name}ですでに使われています。ロットIDは1つのロットにだけ使うものです（ヘンプの免許保有者：Res. ARICCAME 69/2026, Anexo V, art. 5）。封印する前に確認してください。このまま封印することもできます。',
   'app.doc.chain.idReused.grow-batch':
@@ -392,6 +393,8 @@ export const document = {
   'app.doc.units.ambiguous': '「{v}」は{a}とも{b}とも読めます。{a}または{b}と入力してください。',
   'app.doc.units.unknown': '「{u}」はこの欄で使える単位ではありません。使える単位：{list}。',
   'app.doc.units.badFormat': '数値を入力してください（例：{a}、{b}）。',
+  'app.doc.units.tooSmall': '小さすぎて封印できません（{min}未満）。',
+  'app.doc.units.tooBig': 'この欄には大きすぎます。',
   'app.doc.chain.aboutNote':
     '「対象」は保有者自身の申告で、この記録と一緒に封印されています。VeilCoreもMidnightも、名指しされた記録との照合は行いません。記録の連なりの強さは、それぞれの記録の日付と証明コードで決まります。',
   'app.doc.chain.carried':

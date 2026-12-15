@@ -12,9 +12,13 @@ import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
 import {
   UNITS,
+  numberPart,
   readQuantity,
   sealedWords,
+  splitUnit,
   unitKindOf,
+  unitOfSlot,
+  type PickedUnits,
   type ReadQuantity,
   type Unit,
   type UnitKind,
@@ -67,6 +71,8 @@ export const quantityWords = (
   if (q.problem === 'ambiguous') return tr.t('app.doc.units.ambiguous', { v: typed.trim(), a: q.a, b: q.b });
   if (q.problem === 'places')
     return q.places === 0 ? tr.t('app.doc.nums.badWhole') : tr.t('app.doc.nums.bad', { places: String(q.places) });
+  if (q.problem === 'tooSmall') return tr.t('app.doc.units.tooSmall', { min: sealedWords(1n, kind, tr.lang) });
+  if (q.problem === 'tooBig') return tr.t('app.doc.units.tooBig');
   if (q.problem === 'unit')
     return tr.t('app.doc.units.unknown', { u: q.u, list: UNITS[kind].map((u) => unitWords(u, tr)).join(' / ') });
   const point = tr.lang === 'de' || tr.lang === 'es' || tr.lang === 'fr' ? ',' : '.';
@@ -90,12 +96,14 @@ export const NumbersFields: React.FC<{
   /** The form is already chosen and can't be changed here (a grow batch, a harvest lot): no list. */
   fixed?: boolean;
   /**
-   * The units picked for an area or a weight (units.ts): given, each such box gets a unit
-   * picker beside it and says under it what will be sealed. Without it, boxes are typed in the
-   * sealed unit as before.
+   * The units a new area or weight box starts in (units.ts): given, each such box gets its own
+   * unit picker beside it and says under it what will be sealed. Without it, boxes are typed in
+   * the sealed unit as before.
    */
   units?: Units;
-  onUnits?: (units: Units) => void;
+  /** The unit each box was set to, by slot; a box not in it is in the starting unit. */
+  picked?: PickedUnits;
+  onPick?: (slot: number, unit: Unit) => void;
 }> = ({
   schema,
   onSchema,
@@ -107,7 +115,8 @@ export const NumbersFields: React.FC<{
   bare = false,
   fixed = false,
   units,
-  onUnits,
+  picked = {},
+  onPick,
 }) => {
   const tr = useT();
   const { t } = tr;
@@ -165,8 +174,8 @@ export const NumbersFields: React.FC<{
                     slot={slot.slot}
                     label={label}
                     kind={kind}
-                    units={units}
-                    onUnits={onUnits}
+                    unit={unitOfSlot(picked, units, slot.slot, kind)}
+                    onUnit={(u) => onPick?.(slot.slot, u)}
                     value={typed[slot.slot] ?? ''}
                     onValue={(v) => onTyped({ ...typed, [slot.slot]: v })}
                     wrong={wrong}
@@ -211,24 +220,34 @@ export const NumbersFields: React.FC<{
 };
 
 /**
- * An area or a weight: the box, the unit beside it, and what will be sealed under it ("Sealed as
- * 929.03 m²"). A unit typed after the number ("12.5 lb") wins over the one picked. Why a number
- * was refused is said once the holder has tried to seal, as for every other box.
+ * An area or a weight: the box, its own unit beside it, and what will be sealed under it ("Sealed
+ * as 929.03 m²"). A unit typed after the number ("2.5 kg") is the one used: the picker shows it
+ * at once, and when the box is left the unit moves from the text to the picker ("2.5", kg), so
+ * the picker always says what will be sealed. Picking another unit then applies to the number
+ * alone. Why a number was refused is said once the holder has tried to seal, as for every other box.
  */
 const QuantityField: React.FC<{
   id: string;
   slot: number;
   label: string;
   kind: UnitKind;
-  units: Units;
-  onUnits?: (units: Units) => void;
+  unit: Unit;
+  onUnit: (unit: Unit) => void;
   value: string;
   onValue: (v: string) => void;
   wrong: boolean;
-}> = ({ id, slot, label, kind, units, onUnits, value, onValue, wrong }) => {
+}> = ({ id, slot, label, kind, unit, onUnit, value, onValue, wrong }) => {
   const tr = useT();
   const { t } = tr;
-  const q = value.trim() ? readQuantity(value, kind, units[kind], tr.lang) : undefined;
+  const q = value.trim() ? readQuantity(value, kind, unit, tr.lang) : undefined;
+  // What the picker shows: the unit that will be used, typed after the number or picked.
+  const shown = q?.ok ? q.unit : unit;
+  const leave = () => {
+    const split = splitUnit(value, kind, tr.lang);
+    if (!split) return;
+    if (split.unit !== unit) onUnit(split.unit);
+    if (split.number !== undefined) onValue(split.number);
+  };
   const helper =
     q && !q.ok
       ? wrong
@@ -258,6 +277,7 @@ const QuantityField: React.FC<{
           id={id}
           value={value}
           onChange={(e) => onValue(e.target.value)}
+          onBlur={leave}
           error={wrong}
           helperText={helper}
           slotProps={{
@@ -269,8 +289,12 @@ const QuantityField: React.FC<{
           select
           id={`${id}-unit`}
           label={t('app.doc.units.label')}
-          value={units[kind]}
-          onChange={(e) => onUnits?.({ ...units, [kind]: e.target.value as Unit })}
+          value={shown}
+          onChange={(e) => {
+            // A unit typed after the number gives way to the one picked now.
+            if (numberPart(value) !== value.trim()) onValue(numberPart(value));
+            onUnit(e.target.value as Unit);
+          }}
           slotProps={{
             select: { SelectDisplayProps: { 'aria-labelledby': `${id}-unit-label ${id}-label` } },
           }}

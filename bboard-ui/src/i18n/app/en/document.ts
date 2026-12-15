@@ -81,7 +81,7 @@ export const document = {
   'app.doc.share.text':
     'Send them the file and this link. Their own browser checks that the file is exactly one sealed here, and its date. Nothing is uploaded, and they don’t have to take VeilCore’s word for it.',
   'app.doc.share.warn':
-    'Anyone with the link sees this record’s title, type, issuer, reference, date, file names and file codes, the names of linked records, and your notes. Never the file itself.',
+    'Anyone with the link sees this record’s title, type, issuer, reference, date, who holds it, file names, sizes and codes, the names of linked records, the form its numbers use, and your notes. Never the file itself, and never the numbers.',
   'app.doc.share.copy': 'Copy link: proves you had this file',
   'app.doc.share.notDatedYet':
     'Not dated yet. Whoever opens the link now will be told not to rely on it. Send it once this page shows a date.',
@@ -356,6 +356,7 @@ export const document = {
   'app.doc.chain.f.lotIdHint':
     'For hemp licensees, Res. ARICCAME 69/2026 (Anexo V, art. 5) suggests the license, the date the lot was formed and a running number, as in its example LCH-000123-2026-0008. The REPROCANN rules set no ID format, so for an association this is just a practical choice.',
   'app.doc.chain.f.lotIdHelp': 'The same ID as in your tracking system. Use each lot ID only once.',
+  'app.doc.chain.f.lotIdRules': 'Lot ID rules (Argentina)',
   'app.doc.chain.idReused.harvest-lot':
     'This lot ID is already on {name} on this device. A lot ID is meant for one lot only (for hemp licensees: Res. ARICCAME 69/2026, Anexo V, art. 5). Check it before you seal; you can still seal it.',
   'app.doc.chain.idReused.grow-batch':
@@ -394,6 +395,8 @@ export const document = {
   'app.doc.units.ambiguous': '“{v}” could be {a} or {b}. Type {a} or {b} instead.',
   'app.doc.units.unknown': '“{u}” isn’t a unit this box takes. Use {list}.',
   'app.doc.units.badFormat': 'Type a number, like {a} or {b}.',
+  'app.doc.units.tooSmall': 'Too small to seal: under {min}.',
+  'app.doc.units.tooBig': 'Too large for this box.',
   'app.doc.chain.aboutNote':
     '“About” is the holder’s own statement, sealed with this record. Neither VeilCore nor Midnight checks it against the record it names. A chain of records is only as strong as each record’s own date and proof code.',
   'app.doc.chain.carried':

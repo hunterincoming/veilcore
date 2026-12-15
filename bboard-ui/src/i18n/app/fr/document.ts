@@ -80,7 +80,7 @@ export const document = {
   'app.doc.share.text':
     'Envoyez-lui le fichier et ce lien. Son propre navigateur vérifie que le fichier est exactement l’un de ceux scellés ici, et sa date. Rien n’est envoyé, et il n’a pas à croire VeilCore sur parole.',
   'app.doc.share.warn':
-    'Toute personne qui a le lien voit le titre, le type, l’émetteur, la référence et la date de cet enregistrement, les noms et codes des fichiers, les noms des enregistrements liés et vos notes. Jamais le fichier lui-même.',
+    'Toute personne qui a le lien voit le titre, le type, l’émetteur, la référence et la date de cet enregistrement, qui le détient, les noms, tailles et codes des fichiers, les noms des enregistrements liés, le formulaire de ses chiffres et vos notes. Jamais le fichier lui-même, ni les chiffres.',
   'app.doc.share.copy': 'Copier le lien : prouve que vous aviez ce fichier',
   'app.doc.share.notDatedYet':
     'Pas encore daté. Toute personne qui ouvre le lien maintenant lira qu’il ne faut pas s’y fier. Envoyez-le une fois que cette page affiche une date.',
@@ -178,7 +178,7 @@ export const document = {
     'La preuve demande un ordinateur : elle prend une ou deux minutes et beaucoup de mémoire. Les téléphones ne sont pas encore testés.',
   // One line on what goes public, above the button; the full receipt is under Details and limits.
   'app.claim.public.range':
-    'Devient public sur Midnight, pour toujours : un code pour cet enregistrement, le formulaire et la ligne, « au plus » ou « au moins », votre limite, un numéro d’étape et la date. Jamais votre nombre.',
+    'Devient public sur Midnight, pour toujours : un code pour cet enregistrement, le formulaire et la ligne, « au plus » ou « au moins », votre limite, un numéro d’étape et la date. Jamais votre chiffre.',
   'app.claim.public.value':
     'Devient public sur Midnight, pour toujours : un code pour cet enregistrement, le formulaire et la ligne, le chiffre de cette ligne, un numéro d’étape et la date.',
   'app.claim.go': 'Le prouver sur Midnight',
@@ -365,6 +365,7 @@ export const document = {
     'Pour les titulaires d’une licence de chanvre, la Res. ARICCAME 69/2026 (Anexo V, art. 5) suggère la licence, la date de constitution du lot et un numéro d’ordre, comme dans son exemple LCH-000123-2026-0008. Les règles du REPROCANN ne fixent aucun format : pour une association, c’est un simple choix pratique.',
   'app.doc.chain.f.lotIdHelp':
     'Le même identifiant que dans votre système de traçabilité. N’utilisez chaque identifiant de lot qu’une fois.',
+  'app.doc.chain.f.lotIdRules': 'Règles d’identifiant de lot (Argentine)',
   'app.doc.chain.idReused.harvest-lot':
     'Cet identifiant de lot figure déjà sur {name} sur cet appareil. Un identifiant de lot ne sert qu’à un seul lot (pour les titulaires d’une licence de chanvre : Res. ARICCAME 69/2026, Anexo V, art. 5). Vérifiez-le avant de sceller ; vous pouvez quand même sceller.',
   'app.doc.chain.idReused.grow-batch':
@@ -394,16 +395,18 @@ export const document = {
   'app.doc.chain.about.lots': 'Lots d’origine (facultatif)',
   'app.doc.chain.aboutHelpKind': 'Votre enregistrement d’où il provient. Personne ne vérifie ce lien.',
   'app.doc.units.label': 'Unité',
-  'app.doc.units.sqft': 'pi²',
+  'app.doc.units.sqft': 'ft²',
   'app.doc.units.m2': 'm²',
   'app.doc.units.g': 'g',
   'app.doc.units.kg': 'kg',
   'app.doc.units.lb': 'lb',
   'app.doc.units.oz': 'oz',
-  'app.doc.units.sealedAs': 'Scellé comme {value}',
+  'app.doc.units.sealedAs': 'Valeur scellée : {value}',
   'app.doc.units.ambiguous': '« {v} » peut vouloir dire {a} ou {b}. Saisissez {a} ou {b}.',
   'app.doc.units.unknown': '« {u} » n’est pas une unité pour cette case. Utilisez {list}.',
   'app.doc.units.badFormat': 'Saisissez un nombre, comme {a} ou {b}.',
+  'app.doc.units.tooSmall': 'Trop petit pour être scellé : moins de {min}.',
+  'app.doc.units.tooBig': 'Trop grand pour cette case.',
   'app.doc.chain.aboutNote':
     '« Concerne » est la déclaration du détenteur lui-même, scellée avec cet enregistrement. Ni VeilCore ni Midnight ne la comparent à l’enregistrement qu’elle nomme. Une chaîne d’enregistrements ne vaut que par la date et le code de preuve de chacun.',
   'app.doc.chain.carried':
