@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 15 Dec 2026: veilcore.org release `a7492fd`
+
 - Lot sheet and pack for the authority, three fixes. A lot received from another holder can now be
   a lot of origin (for hemp licensees, Res. ARICCAME 69/2026, Anexo V, art. 7, asks that a lot's
   origin can be traced); its lot sheet also shows the sender's own record, with its own check link
@@ -25,6 +27,17 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   latest correction can't be found in the browser is left out of the sheet and the pack and named
   as replaced, never printed as if it stood, including one reached through a lot of origin. All
   five languages. Not yet run on mainnet.
+- First visit, plainer. After sealing, the screen says "Sealed." with one line about the key date
+  stamp. Until a backup is saved, a calm line says so while every record is under a day old, and a
+  warning after that. The example check page labels itself as an example, with grey ticks and a
+  line saying they are examples, so it can't be read as a real check. The record list comes before the card about
+  installing the app, "For labs" always goes to the same page, the time to seal and the later
+  public date are said plainly, and the links in Help and the "What gets published?" link are at
+  least 24 px tall. All five languages.
+- Deleting a record: the Delete button no longer moves while the record's date is being checked,
+  and shows "Checking…" until it can be pressed. When the registry doesn't answer in time, the
+  page says it isn't known yet whether the record was deleted, instead of saying it wasn't. All
+  five languages.
 
 ## 14 Dec 2026: veilcore.org release `b520fb2`
 
