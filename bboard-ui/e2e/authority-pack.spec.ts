@@ -82,9 +82,9 @@ const pdfHeadings = (pdf: Buffer): string[] =>
     return Buffer.from(hex, 'hex').swap16().toString('utf16le');
   });
 
-/** Pick one record in "What it’s about" on the sealing screen. */
+/** Pick one record in "What it’s about" (a batch's "Grown from", a lot's "From grow batch") on the sealing screen. */
 const pickAbout = async (page: Page, name: RegExp) => {
-  await page.getByLabel('What it’s about (optional)').click();
+  await page.getByLabel(/(What it’s about|Grown from|From grow batch|Lots it came from) \(optional\)/).click();
   await page.getByRole('option', { name }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -210,14 +210,15 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   const batchId = await chainRecord(page, 'grow-batch', {
     ref: 'B-0042',
     date: '2026-06-02',
-    numbers: ['120', '80', '12.50'],
+    // Typed with their units: this browser is set to US English, which starts in sq ft and lb.
+    numbers: ['120', '80', '12.50 m²'],
     about: /Clone line 7/,
     plan: 'PC-2026 v3',
   });
   const lotWithReport = await chainRecord(page, 'harvest-lot', {
     ref: 'L-0007',
     date: '2026-09-10',
-    numbers: ['118', '51200', '10400'],
+    numbers: ['118', '51200 g', '10400 g'],
     about: /Grow batch B-0042/,
     harvested: '2026-09-08',
     form: 'Dried flower',
@@ -225,7 +226,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
   const lotWithout = await chainRecord(page, 'harvest-lot', {
     ref: 'L-0008',
     date: '2026-10-01',
-    numbers: ['40', '17000', '3500'],
+    numbers: ['40', '17000 g', '3500 g'],
     about: /Grow batch B-0042/,
   });
   await page.goto('/documents/new?lang=en');
@@ -247,7 +248,7 @@ test('a pack for the authority in Spanish: the missing chromatography first, and
     .first()
     .setInputFiles({ name: 'discard B-0042.txt', mimeType: 'text/plain', buffer: file('discard from B-0042') });
   await page.locator('[data-discard-numbers] input[data-slot="0"]').fill('2');
-  await page.locator('[data-discard-numbers] input[data-slot="1"]').fill('450');
+  await page.locator('[data-discard-numbers] input[data-slot="1"]').fill('450 g');
   await page.locator('input[data-discard-date]').fill('2026-08-01');
   await page.locator('input[data-discard-reason]').fill('Mould (test data)');
   await page.locator('[data-discard-material]').getByRole('combobox').click();

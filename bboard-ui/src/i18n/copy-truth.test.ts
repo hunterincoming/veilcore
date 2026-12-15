@@ -768,19 +768,27 @@ describe("what's live where", () => {
     expect(fs.readFileSync(path.join(SRC, 'components/document/DocumentParts.tsx'), 'utf8')).toMatch(
       /!checker \? ` \$\{t\('app\.doc\.chain\.aboutHolderNote'\)\}` : ''/,
     );
-    // The slots' labels say exactly what each number is.
+    const appE0 = appEn as Record<string, string>;
+    // The slots' labels, short, in a grower's words; the unit is picked beside the box and the
+    // sealed value is said under it (units.ts), so a label no longer names one. "Grow area", not
+    // "Canopy": the sealed field is the floor area under cultivation.
     expect(
       ['plants', 'plantsInFlower', 'areaSquareMetres', 'plantsHarvested', 'wetWeightGrams', 'dryWeightGrams'].map(
         (k) => (appEn as Record<string, string>)[`app.doc.slot.${k}`],
       ),
     ).toEqual([
-      'Plants in this batch on the record’s date',
-      'Of those, plants in the flowering stage on the record’s date',
-      'Floor area under cultivation for this batch, in square metres',
-      'Plants harvested into this lot',
-      'Fresh weight at harvest, whole plants as cut, in grams',
-      'Dry weight of the lot as stored, in grams',
+      'Plants in the batch',
+      'Of those, plants in flower',
+      'Grow area',
+      'Plants harvested',
+      'Wet weight at harvest',
+      'Dry weight, as packaged or stored',
     ]);
+    // Said once, above the numbers: only the holder sees them, nobody checks them, and the rest of the form is shown.
+    expect(appE0['app.doc.chain.f.numbersHelp']).toMatch(/^Only you can see these\./);
+    expect(appE0['app.doc.chain.f.numbersHelp']).toMatch(
+      /Everything else on this form is shown to anyone you share the record with\.$/,
+    );
     const appE = appEn as Record<string, string>;
     expect(appE['app.doc.local.prove.text']).toMatch(/^Off unless you turn it on here\./);
     expect(appE['app.doc.local.prove.text']).toMatch(/Nothing is sent to VeilCore’s registry\./);
@@ -805,7 +813,7 @@ describe("what's live where", () => {
     expect(appE['app.doc.chain.aboutNote']).toBe(
       '“About” is the holder’s own statement, sealed with this record. Neither VeilCore nor Midnight checks it against the record it names. A chain of records is only as strong as each record’s own date and proof code.',
     );
-    expect(appE['app.doc.chain.f.numbersHelp']).toMatch(/not as anyone measured them/);
+    expect(appE['app.doc.chain.f.numbersHelp']).toMatch(/nobody weighs or checks them/);
     // No ownership words in what was added, and nothing called compliance with any rule.
     for (const [k, v] of Object.entries(appE))
       if (/^app\.doc\.(chain|local\.prove)/.test(k))

@@ -8,7 +8,7 @@ export const discard = {
   'app.discard.kind': 'Plantas o material descartado',
   'app.doc.schema.discard': 'Plantas o material descartado',
   'app.doc.slot.plantsDiscarded': 'Plantas descartadas',
-  'app.doc.slot.weightDiscardedGrams': 'Peso descartado, en gramos',
+  'app.doc.slot.weightDiscardedGrams': 'Peso descartado',
   'app.discard.next': 'Registrar plantas o material descartado',
   'app.discard.guide.title.grow-batch': 'Descartado del lote de cultivo {id}',
   'app.discard.guide.title.harvest-lot': 'Descartado del lote {id}',
@@ -18,7 +18,7 @@ export const discard = {
     'VeilCore le pone fecha a su propio registro. No avisa ni informa nada a nadie. Si tiene licencia de cáñamo (Res. ARICCAME 69/2026, Anexo VI), el aviso previo a la destrucción y el acta de inutilización se siguen presentando ante ARICCAME o, para los descartes menores habituales que ARICCAME haya admitido, los dos reportes anuales (art. 16). Si tiene licencia de material de propagación (Res. ARICCAME 41/2026), las actas se conservan en el establecimiento. Para una asociación del REPROCANN, las normas no dicen nada específico sobre descartes más allá del plan de cultivo y su registro de producción (Res. MS 800/2021, art. 4° ter, inc. h).',
   'app.discard.titleFor': 'Descartado de {id}',
   'app.discard.f.numbers': 'Cuánto',
-  'app.discard.f.weightHelp': 'El peso en gramos enteros: 3,4 kg son 3.400.',
+  'app.discard.f.weightHelp': 'Elija la unidad junto a la casilla. Se sella en gramos enteros.',
   'app.discard.f.date': 'Fecha del descarte',
   'app.discard.f.dateHelp':
     'El día en que se descartó o destruyó, según lo declara usted. No puede ser posterior a hoy.',

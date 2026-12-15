@@ -10,6 +10,16 @@ import { OFFERED_SCHEMAS, SCHEMAS, slotKey, type NumberProblem, type TypedNumber
 import { useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
+import {
+  UNITS,
+  readQuantity,
+  sealedWords,
+  unitKindOf,
+  type ReadQuantity,
+  type Unit,
+  type UnitKind,
+  type Units,
+} from '../../veilcore/units';
 
 /** A schema's name in words. */
 export const schemaWords = (id: string, tr: Translator): string =>
@@ -44,6 +54,27 @@ export const problemWords = (
   return places === 0 ? tr.t('app.doc.nums.badWhole') : tr.t('app.doc.nums.bad', { places: String(places) });
 };
 
+/** A unit's words in the page's language ("sq ft", "pies²"). */
+export const unitWords = (u: Unit, tr: Translator): string => tr.t(`app.doc.units.${u}` as AppKey);
+
+/** Why an area or weight box was refused (units.ts readQuantity), in words, with examples to copy. */
+export const quantityWords = (
+  q: Exclude<ReadQuantity, { ok: true }>,
+  kind: UnitKind,
+  typed: string,
+  tr: Translator,
+): string => {
+  if (q.problem === 'ambiguous') return tr.t('app.doc.units.ambiguous', { v: typed.trim(), a: q.a, b: q.b });
+  if (q.problem === 'places')
+    return q.places === 0 ? tr.t('app.doc.nums.badWhole') : tr.t('app.doc.nums.bad', { places: String(q.places) });
+  if (q.problem === 'unit')
+    return tr.t('app.doc.units.unknown', { u: q.u, list: UNITS[kind].map((u) => unitWords(u, tr)).join(' / ') });
+  const point = tr.lang === 'de' || tr.lang === 'es' || tr.lang === 'fr' ? ',' : '.';
+  return kind === 'area'
+    ? tr.t('app.doc.units.badFormat', { a: '2500', b: `232${point}26 ${unitWords('m2', tr)}` })
+    : tr.t('app.doc.units.badFormat', { a: `1234${point}5`, b: `12${point}5 ${unitWords('lb', tr)}` });
+};
+
 export const NumbersFields: React.FC<{
   schema: string;
   onSchema: (id: string) => void;
@@ -58,13 +89,35 @@ export const NumbersFields: React.FC<{
   bare?: boolean;
   /** The form is already chosen and can't be changed here (a grow batch, a harvest lot): no list. */
   fixed?: boolean;
-}> = ({ schema, onSchema, typed, onTyped, bad, why = {}, forms = OFFERED_SCHEMAS, bare = false, fixed = false }) => {
+  /**
+   * The units picked for an area or a weight (units.ts): given, each such box gets a unit
+   * picker beside it and says under it what will be sealed. Without it, boxes are typed in the
+   * sealed unit as before.
+   */
+  units?: Units;
+  onUnits?: (units: Units) => void;
+}> = ({
+  schema,
+  onSchema,
+  typed,
+  onTyped,
+  bad,
+  why = {},
+  forms = OFFERED_SCHEMAS,
+  bare = false,
+  fixed = false,
+  units,
+  onUnits,
+}) => {
   const tr = useT();
   const { t } = tr;
   const s = SCHEMAS[schema];
   const ids = React.useId();
   // One long label puts every label of the form above its box, so the boxes line up alike.
-  const above = !!s && s.slots.some((slot) => slot.type === 'uint' && labelAbove(slotWords(slot.path, tr)));
+  // A box with a unit picker beside it is narrower, so its form's labels go above too.
+  const kindOf = (slot: { unit?: string; scale?: number }) => (units ? unitKindOf(schema, slot) : undefined);
+  const above =
+    !!s && s.slots.some((slot) => slot.type === 'uint' && (labelAbove(slotWords(slot.path, tr)) || !!kindOf(slot)));
   return (
     <Box data-document-numbers="">
       {!bare && (
@@ -103,12 +156,29 @@ export const NumbersFields: React.FC<{
               const wrong = bad.includes(slot.slot);
               const label = slotWords(slot.path, tr);
               const id = `${ids}-slot-${String(slot.slot)}`;
+              const kind = kindOf(slot);
+              if (kind && units)
+                return (
+                  <QuantityField
+                    key={slot.slot}
+                    id={id}
+                    slot={slot.slot}
+                    label={label}
+                    kind={kind}
+                    units={units}
+                    onUnits={onUnits}
+                    value={typed[slot.slot] ?? ''}
+                    onValue={(v) => onTyped({ ...typed, [slot.slot]: v })}
+                    wrong={wrong}
+                  />
+                );
               return (
                 <Box key={slot.slot}>
                   {above && (
                     <Typography
                       component="label"
                       htmlFor={id}
+                      id={`${id}-label`}
                       variant="body2"
                       sx={{ display: 'block', mb: 0.75, fontWeight: 600 }}
                       data-slot-label=""
@@ -136,6 +206,84 @@ export const NumbersFields: React.FC<{
             })}
         </Stack>
       )}
+    </Box>
+  );
+};
+
+/**
+ * An area or a weight: the box, the unit beside it, and what will be sealed under it ("Sealed as
+ * 929.03 m²"). A unit typed after the number ("12.5 lb") wins over the one picked. Why a number
+ * was refused is said once the holder has tried to seal, as for every other box.
+ */
+const QuantityField: React.FC<{
+  id: string;
+  slot: number;
+  label: string;
+  kind: UnitKind;
+  units: Units;
+  onUnits?: (units: Units) => void;
+  value: string;
+  onValue: (v: string) => void;
+  wrong: boolean;
+}> = ({ id, slot, label, kind, units, onUnits, value, onValue, wrong }) => {
+  const tr = useT();
+  const { t } = tr;
+  const q = value.trim() ? readQuantity(value, kind, units[kind], tr.lang) : undefined;
+  const helper =
+    q && !q.ok
+      ? wrong
+        ? quantityWords(q, kind, value, tr)
+        : undefined
+      : q?.ok
+        ? t('app.doc.units.sealedAs', { value: sealedWords(q.sealed, kind, tr.lang) })
+        : undefined;
+  return (
+    <Box
+      data-quantity={kind}
+      data-quantity-slot={slot}
+      {...(q?.ok ? { 'data-sealed-value': q.sealed.toString(), 'data-sealed-unit': q.unit } : {})}
+    >
+      <Typography
+        component="label"
+        htmlFor={id}
+        id={`${id}-label`}
+        variant="body2"
+        sx={{ display: 'block', mb: 0.75, fontWeight: 600 }}
+        data-slot-label=""
+      >
+        {label}
+      </Typography>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+        <TextField
+          id={id}
+          value={value}
+          onChange={(e) => onValue(e.target.value)}
+          error={wrong}
+          helperText={helper}
+          slotProps={{
+            htmlInput: { inputMode: 'decimal', 'data-slot': slot },
+          }}
+          sx={{ flex: 1, minWidth: 0 }}
+        />
+        <TextField
+          select
+          id={`${id}-unit`}
+          label={t('app.doc.units.label')}
+          value={units[kind]}
+          onChange={(e) => onUnits?.({ ...units, [kind]: e.target.value as Unit })}
+          slotProps={{
+            select: { SelectDisplayProps: { 'aria-labelledby': `${id}-unit-label ${id}-label` } },
+          }}
+          data-unit-picker={slot}
+          sx={{ width: kind === 'area' && tr.lang === 'ja' ? 148 : 112, flexShrink: 0 }}
+        >
+          {UNITS[kind].map((u) => (
+            <MenuItem key={u} value={u} data-unit-option={u}>
+              {unitWords(u, tr)}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
     </Box>
   );
 };

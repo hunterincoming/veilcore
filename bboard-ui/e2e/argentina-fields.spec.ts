@@ -135,9 +135,7 @@ test('a grow batch typed the Argentine way, in Spanish', async ({ page }) => {
   // "12.345" m² could be 12345 or 12,345: refused, both readings said, and the field named.
   await expect(page.locator('[data-document-missing]')).toContainText('no cabe en este formulario');
   await expect(page.locator('[data-document-missing]')).toContainText('Superficie');
-  await expect(
-    page.getByText('«12.345» puede ser 12345 o 12,345. Escriba 12345 sin puntos de miles, o 12,345 con coma decimal.'),
-  ).toBeVisible();
+  await expect(page.getByText('«12.345» puede ser 12345 o 12,345. Escriba 12345 o 12,345.')).toBeVisible();
   // The dot-grouped counts were read as thousands: no error under them.
   await expect(plants).not.toHaveAttribute('aria-invalid', 'true');
   await area.fill('12,5');

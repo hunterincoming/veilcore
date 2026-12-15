@@ -68,7 +68,8 @@ const startLot = async (page: Page, file: string) => {
 };
 
 const pickAbout = async (page: Page, names: string[]) => {
-  await page.getByRole('combobox', { name: 'Sobre qué es (opcional)' }).click();
+  // A lot names its grow batch, or, combined or split, the lots it came from.
+  await page.getByRole('combobox', { name: /(Del lote de cultivo|Lotes de origen) \(opcional\)/ }).click();
   for (const n of names) await page.getByRole('option', { name: new RegExp(`Lote de cosecha ${n}`) }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);

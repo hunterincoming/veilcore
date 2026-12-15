@@ -7,7 +7,7 @@ export const discard = {
   'app.discard.kind': 'Verworfene Pflanzen oder verworfenes Material',
   'app.doc.schema.discard': 'Verworfene Pflanzen oder verworfenes Material',
   'app.doc.slot.plantsDiscarded': 'Verworfene Pflanzen',
-  'app.doc.slot.weightDiscardedGrams': 'Verworfenes Gewicht, in Gramm',
+  'app.doc.slot.weightDiscardedGrams': 'Verworfenes Gewicht',
   'app.discard.next': 'Verworfene Pflanzen oder verworfenes Material festhalten',
   'app.discard.guide.title.grow-batch': 'Verworfen aus der Anbaucharge {id}',
   'app.discard.guide.title.harvest-lot': 'Verworfen aus dem Los {id}',
@@ -17,7 +17,7 @@ export const discard = {
     'Damit erhält Ihr eigener Nachweis ein Datum. Es wird niemand benachrichtigt und nichts gemeldet. Inhaber einer Hanflizenz (Res. ARICCAME 69/2026, Anexo VI) reichen die Anzeige vor der Vernichtung und das Vernichtungsprotokoll weiterhin bei ARICCAME ein, oder, bei von ARICCAME zugelassenen regelmäßigen kleinen Mengen, die zwei Berichte pro Jahr (Art. 16). Inhaber einer Lizenz für Vermehrungsmaterial (Res. ARICCAME 41/2026) bewahren die Protokolle im Betrieb auf. Für einen Verein im REPROCANN sagen die Regeln über Vernichtungen nichts Besonderes, außer Anbauplan und Produktionsprotokoll (Res. MS 800/2021, Art. 4 ter, Buchst. h).',
   'app.discard.titleFor': 'Verworfen aus {id}',
   'app.discard.f.numbers': 'Wie viel',
-  'app.discard.f.weightHelp': 'Gewicht in ganzen Gramm: 3,4 kg sind 3400.',
+  'app.discard.f.weightHelp': 'Wählen Sie die Einheit neben dem Feld. Versiegelt wird in ganzen Gramm.',
   'app.discard.f.date': 'Vernichtet am',
   'app.discard.f.dateHelp':
     'Der Tag, an dem es weggeworfen oder vernichtet wurde, nach Ihrer Angabe. Er kann nicht nach heute liegen.',

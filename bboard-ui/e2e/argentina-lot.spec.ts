@@ -94,9 +94,15 @@ test('a lot with its license number, a lot ID used twice, and a transfer documen
   const idBox = page.locator('[data-document-new] .MuiFormControl-root', {
     has: page.locator('input[data-chain-reference]'),
   });
-  await expect(idBox).toContainText('Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5)');
-  await expect(idBox).toContainText('Las normas del REPROCANN no fijan un formato');
-  await expect(idBox).toContainText('LCH-000123-2026-0008');
+  await expect(idBox).toContainText('El mismo identificador que en su sistema de trazabilidad.');
+  // The hemp rules are not every grower's: under Details, one tap away, right under the ID.
+  const rules = page.locator('[data-lot-id-rules]');
+  await expect(rules.getByText('Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026')).toBeHidden();
+  await rules.locator('[data-details-toggle="lot-id"]').click();
+  await expect(rules).toContainText('Si tiene licencia de cáñamo, la Res. ARICCAME 69/2026 (Anexo V, art. 5)');
+  await expect(rules).toContainText('Las normas del REPROCANN no fijan un formato');
+  await expect(rules).toContainText('LCH-000123-2026-0008');
+  await expect(rules.getByText('LCH-000123-2026-0008')).toBeVisible();
   await expect(page.locator('[data-lot-id-reused]')).toHaveCount(0);
   await expect(page.locator('input[data-chain-license]')).toHaveCount(0);
   await expect(page.locator('[data-chain-more-toggle]')).toHaveText(

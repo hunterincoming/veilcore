@@ -204,11 +204,12 @@ describe('the numbers', () => {
     expect(allZero(typed('', '', 'en').values)).toBe(false);
   });
 
-  it('the weight help gives the kilogram example in each language’s own number style', () => {
-    expect(enT.t('app.discard.f.weightHelp')).toContain('3.4 kg is 3400');
-    expect(LANGS.es.t('app.discard.f.weightHelp')).toContain('3,4 kg son 3.400');
-    expect(LANGS.de.t('app.discard.f.weightHelp')).toContain('3,4 kg');
-    expect(LANGS.fr.t('app.discard.f.weightHelp')).toContain('3,4 kg');
+  it('the weight help points to the unit beside the box and says it is sealed in whole grams', () => {
+    // The box takes kg, lb or oz too (units.ts), converted to whole grams before sealing.
+    expect(enT.t('app.discard.f.weightHelp')).toContain('whole grams');
+    expect(LANGS.es.t('app.discard.f.weightHelp')).toContain('gramos enteros');
+    expect(LANGS.de.t('app.discard.f.weightHelp')).toContain('ganzen Gramm');
+    expect(LANGS.fr.t('app.discard.f.weightHelp')).toContain('grammes entiers');
   });
 });
 

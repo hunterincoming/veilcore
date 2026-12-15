@@ -84,7 +84,8 @@ import { NumbersFields, slotWords } from './NumbersFields';
 import { PersonalDataWarning } from '../PersonalDataWarning';
 import { BackupStep } from '../flow/BackupStep';
 import { FlowFrame } from '../flow/FlowFrame';
-import { SCHEMAS, makeFieldSet, numbersOf, type TypedNumbers } from '../../veilcore/field-set';
+import { SCHEMAS, makeFieldSet, type TypedNumbers } from '../../veilcore/field-set';
+import { numbersWithUnits, rememberUnits, startingUnits, type Units } from '../../veilcore/units';
 import { errorWords } from '../../i18n/error-words';
 import type { PdfCheck } from '../../veilcore/firma-digital/verify';
 import {
@@ -189,6 +190,13 @@ export const DocumentNew: React.FC = () => {
   // The numbers on it (field-set.ts): a published schema and what was typed into its slots.
   const [schema, setSchema] = useState('');
   const [typed, setTyped] = useState<TypedNumbers>({});
+  // The units an area or a weight is typed in (units.ts): sq ft and lb in US English, metric
+  // elsewhere, or what was picked last in this browser. Converted before sealing; never sealed.
+  const [units, setUnits] = useState<Units>(() => startingUnits(tr.lang));
+  const pickUnits = (u: Units) => {
+    setUnits(u);
+    rememberUnits(u);
+  };
   const [issuer, setIssuer] = useState('');
   const [reference, setReference] = useState('');
   const [issued, setIssued] = useState('');
@@ -369,7 +377,7 @@ export const DocumentNew: React.FC = () => {
     if (!kind && !discardFor && !title && next[0]) setTitle(line(next[0].name.replace(/\.[^.]{1,8}$/, '')));
   };
 
-  const numbers = schema ? numbersOf(schema, typed, tr.lang) : undefined;
+  const numbers = schema ? numbersWithUnits(schema, typed, tr.lang, units) : undefined;
   // A harvest date can't be later than today, the day the record is sealed (chain-details.ts).
   const today = localDay();
   // The same ID on another of this kind here (lot-id.ts): a warning, never a refusal. Nothing is sent.
@@ -711,6 +719,8 @@ export const DocumentNew: React.FC = () => {
                 why={numbers?.why}
                 bare
                 fixed
+                units={units}
+                onUnits={pickUnits}
               />
             </Box>
           )}
@@ -732,6 +742,8 @@ export const DocumentNew: React.FC = () => {
                   why={numbers?.why}
                   bare
                   fixed
+                  units={units}
+                  onUnits={pickUnits}
                 />
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }} data-discard-weight-help="">
                   {t('app.discard.f.weightHelp')}
@@ -851,7 +863,7 @@ export const DocumentNew: React.FC = () => {
               error={tried && !!kind && !line(reference)}
               helperText={t(
                 kind === 'harvest-lot'
-                  ? 'app.doc.chain.f.lotIdHint'
+                  ? 'app.doc.chain.f.lotIdHelp'
                   : kind
                     ? 'app.doc.chain.f.referenceHelp'
                     : discardFor
@@ -872,6 +884,16 @@ export const DocumentNew: React.FC = () => {
               fullWidth
             />
           </Stack>
+          {/* The hemp rules for a lot ID (Argentina): not every grower's, so under Details, one tap away. */}
+          {kind === 'harvest-lot' && (
+            <Box sx={{ mt: -1.5 }} data-lot-id-rules="">
+              <DetailsFold name="lot-id">
+                <Typography variant="body2" color="text.secondary">
+                  {t('app.doc.chain.f.lotIdHint')}
+                </Typography>
+              </DetailsFold>
+            </Box>
+          )}
           {kind && idUsedBy.length > 0 && (
             <Alert severity="warning" variant="outlined" data-lot-id-reused={idUsedBy.length}>
               {t(`app.doc.chain.idReused.${kind}`, {
@@ -1026,7 +1048,6 @@ export const DocumentNew: React.FC = () => {
                       <TextField
                         select
                         label={t('app.doc.chain.f.material')}
-                        helperText={t('app.doc.chain.f.materialHelp')}
                         value={materialChoice}
                         onChange={(e) => setMaterialChoice(e.target.value)}
                         fullWidth
@@ -1094,8 +1115,25 @@ export const DocumentNew: React.FC = () => {
           {aboutOptions.length > 0 && (
             <TextField
               select
-              label={t(discardFor && !kind ? 'app.discard.f.about' : 'app.doc.f.about')}
-              helperText={t(DOCUMENT_CHAIN_ENABLED ? 'app.doc.chain.aboutHelp' : 'app.doc.f.aboutHelp')}
+              // A batch says what it was grown from, a lot which batch (or, combined or split, which lots) it came from.
+              label={t(
+                discardFor && !kind
+                  ? 'app.discard.f.about'
+                  : kind === 'grow-batch'
+                    ? 'app.doc.chain.about.grow-batch'
+                    : kind === 'harvest-lot'
+                      ? formed
+                        ? 'app.doc.chain.about.lots'
+                        : 'app.doc.chain.about.harvest-lot'
+                      : 'app.doc.f.about',
+              )}
+              helperText={t(
+                kind
+                  ? 'app.doc.chain.aboutHelpKind'
+                  : DOCUMENT_CHAIN_ENABLED
+                    ? 'app.doc.chain.aboutHelp'
+                    : 'app.doc.f.aboutHelp',
+              )}
               value={about}
               onChange={(e) => {
                 const v = e.target.value as unknown as string[] | string;
