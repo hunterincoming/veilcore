@@ -139,6 +139,8 @@ const scenario = async (page: Page, lang: string, words: Record<string, string>,
   // (A record page slower than the old page's 10 s wait may let the old page try once more and
   // stop it again; the record page then lifts that stop itself: takeStampReloadHandoff.)
   if (delayRecordMs <= 5_000) expect(calls.filter((c) => c === '/new')).toHaveLength(1);
+  // Slower than the wait: the old page did try once more (so this test really covers the race).
+  if (delayRecordMs > 10_000) expect(calls.filter((c) => c === '/new')).toHaveLength(2);
   expect(calls.filter((c) => c.startsWith('/record/')).length).toBeGreaterThan(0);
   expectNoErrors(errors);
 };
