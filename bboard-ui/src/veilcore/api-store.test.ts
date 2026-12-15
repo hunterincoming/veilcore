@@ -560,9 +560,11 @@ describe('locked rows', () => {
     (init?.method ?? 'GET').toUpperCase() === 'DELETE'
       ? (land ? registry(input, init) : Promise.resolve()).then(() => new Promise<Response>(() => {}))
       : registry(input, init);
+  const urlOf = (input: RequestInfo | URL) =>
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   /** The registry, with /verify answering a deleted id as deleted by its holder (tombstones.js). */
   const withTombstones = (gone: Set<string>) => (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const url = urlOf(input);
     const m = /^\/verify\/([^/?]+)/.exec(new URL(url).pathname);
     if (!m) return registry(input, init);
     const id = decodeURIComponent(m[1]);
@@ -608,7 +610,7 @@ describe('locked rows', () => {
     vi.stubGlobal('fetch', withTombstones(new Set()));
     expect(await records.deleteLockedRecord('VEIL-LOCKED')).toEqual({ error: 'no such record under this holder key' });
     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).includes('/verify/') ? new Promise<Response>(() => {}) : registry(input, init),
+      urlOf(input).includes('/verify/') ? new Promise<Response>(() => {}) : registry(input, init),
     );
     expect(await records.deleteLockedRecord('VEIL-LOCKED')).toMatchObject({ unanswered: true });
   });
@@ -640,7 +642,7 @@ describe('locked rows', () => {
     expect(licenses.has('LIC-LOCKED')).toBe(false);
     // Its set can't be read: still unknown, never "no such agreement".
     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
-      (init?.method ?? 'GET').toUpperCase() === 'GET' && String(input).includes('/api/licenses')
+      (init?.method ?? 'GET').toUpperCase() === 'GET' && urlOf(input).includes('/api/licenses')
         ? json({ error: 'down' }, 503)
         : registry(input, init),
     );
