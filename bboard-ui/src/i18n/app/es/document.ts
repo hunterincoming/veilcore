@@ -526,6 +526,9 @@ export const document = {
   'app.doc.fill.opt.style.en': '1,234.5: un punto antes de los decimales',
   'app.doc.fill.opt.style.de': '1.234,5: una coma antes de los decimales',
   'app.doc.fill.styleWhy': '«{v}» en este archivo se puede leer de dos maneras, así que los pesos dependen de esto.',
+  'app.doc.fill.styleUsed.en': 'Números leídos como 1,234.5 (un punto antes de los decimales).',
+  'app.doc.fill.styleUsed.de': 'Números leídos como 1.234,5 (una coma antes de los decimales).',
+  'app.doc.fill.styleChange': 'Cambiar cómo se leen los números',
   'app.doc.fill.like': 'por ejemplo «{v}»',
   'app.doc.fill.weightLeftNow':
     '«{col}» no siempre es el peso seco. En una exportación de cosecha de Metrc es el peso que queda ahora: el peso húmedo menos el desecho y lo envasado. Elíjala solo si es el peso seco de este lote.',

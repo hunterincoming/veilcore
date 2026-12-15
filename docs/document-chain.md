@@ -91,7 +91,8 @@ spreadsheet), as CSV or .xlsx (`bboard-ui/src/veilcore/fill-from-file.ts`,
 - Columns are found by their names in the five languages (Metrc's grid and API names among them).
   A box whose column isn't found is asked about once ("Which column is the wet weight at
   harvest?"), with "None of these". The answers are remembered in this browser for files with the
-  same column names (`veilcore.fill-layouts.v1`): column names only, nothing from the rows.
+  same column names (`veilcore.fill-layouts.v1`): which column fills which box, the weight unit
+  and how the file writes numbers when asked; column names only, nothing from the rows.
 - Metrc's "Weight" column is the weight left now (wet weight minus waste and what was packaged).
   It is never taken as the dry weight by itself: the dry weight is asked, and the screen says
   what that column means.
@@ -102,7 +103,9 @@ spreadsheet), as CSV or .xlsx (`bboard-ui/src/veilcore/fill-from-file.ts`,
   file seals the same grams on any page. The cells show it when a number has a comma and a point,
   or a decimal part that isn't three digits. When none does and a weight reads two ways ("27,952 g"
   is 27952 g or 27.952 g), the grower is asked once how the file writes 1,234.5, with both ways
-  shown, and the answer is remembered with the columns. Plant counts are read the same way.
+  shown, and the answer is remembered with the columns. The check screen says which way is in use
+  ("Numbers read as 1,234.5") with a way to change it, since the same columns can come the other
+  way. Plant counts are read the same way.
 - A second fill clears the boxes the first one set, and nobody changed since, when it has nothing
   for them, so another lot's number is never left behind. Boxes typed by hand stay.
 - Several rows for one batch (one plant per row) are added up exactly and rounded once, and a

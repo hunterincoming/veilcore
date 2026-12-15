@@ -536,6 +536,9 @@ export const document = {
   'app.doc.fill.opt.style.en': '1,234.5: ein Punkt vor den Nachkommastellen',
   'app.doc.fill.opt.style.de': '1.234,5: ein Komma vor den Nachkommastellen',
   'app.doc.fill.styleWhy': '„{v}“ in dieser Datei lässt sich zweifach lesen, daher hängen die Gewichte davon ab.',
+  'app.doc.fill.styleUsed.en': 'Zahlen gelesen als 1,234.5 (ein Punkt vor den Nachkommastellen).',
+  'app.doc.fill.styleUsed.de': 'Zahlen gelesen als 1.234,5 (ein Komma vor den Nachkommastellen).',
+  'app.doc.fill.styleChange': 'Ändern, wie Zahlen gelesen werden',
   'app.doc.fill.like': 'z. B. „{v}“',
   'app.doc.fill.weightLeftNow':
     '„{col}“ ist nicht immer das Trockengewicht. In einem Metrc-Ernteexport ist es das jetzt verbleibende Gewicht: das Frischgewicht abzüglich Abfall und Verpacktem. Wählen Sie es nur, wenn es das Trockengewicht dieses Loses ist.',

@@ -520,6 +520,9 @@ export const document = {
   'app.doc.fill.opt.style.en': '1,234.5: a point before the decimals',
   'app.doc.fill.opt.style.de': '1.234,5: a comma before the decimals',
   'app.doc.fill.styleWhy': '“{v}” in this file can be read two ways, so the weights depend on this.',
+  'app.doc.fill.styleUsed.en': 'Numbers read as 1,234.5 (a point before the decimals).',
+  'app.doc.fill.styleUsed.de': 'Numbers read as 1.234,5 (a comma before the decimals).',
+  'app.doc.fill.styleChange': 'Change how numbers are read',
   'app.doc.fill.like': 'like “{v}”',
   'app.doc.fill.weightLeftNow':
     '“{col}” is not always the dry weight. In a Metrc harvest export it is the weight left now: the wet weight minus waste and what was packaged. Pick it only if it is this lot’s dry weight.',

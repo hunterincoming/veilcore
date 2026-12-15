@@ -412,6 +412,23 @@ export const FillFromFile: React.FC<{
 
   const checkStep = (e: Entry) => (
     <Stack spacing={1.5} data-fill-step="check">
+      {/* The file's way of writing numbers, as answered (perhaps for an earlier file with the same
+          columns): said, with a way to change it, since the same columns can come the other way. */}
+      {sheet && mapping.style && needsStyle(sheet, mapping) && (
+        <Box data-fill-style-used={mapping.style}>
+          <Typography variant="body2" color="text.secondary">
+            {t(`app.doc.fill.styleUsed.${mapping.style}`)}
+          </Typography>
+          <Button
+            variant="text"
+            onClick={() => setStep('columns')}
+            sx={{ minHeight: 44, px: 1, ml: -1 }}
+            data-fill-style-change=""
+          >
+            {t('app.doc.fill.styleChange')}
+          </Button>
+        </Box>
+      )}
       {sheet?.moreRows && (
         <Alert severity="warning" variant="outlined" data-fill-cut="">
           {t('app.doc.fill.cut', { n: sheet.rows.length.toLocaleString(tr.locale) })}

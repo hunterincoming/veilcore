@@ -520,6 +520,9 @@ export const document = {
   'app.doc.fill.opt.style.en': '1,234.5（小数の前に点）',
   'app.doc.fill.opt.style.de': '1.234,5（小数の前にコンマ）',
   'app.doc.fill.styleWhy': 'このファイルの「{v}」は2通りに読めるため、重量はこの答えで決まります。',
+  'app.doc.fill.styleUsed.en': '数値は1,234.5（小数の前に点）として読んでいます。',
+  'app.doc.fill.styleUsed.de': '数値は1.234,5（小数の前にコンマ）として読んでいます。',
+  'app.doc.fill.styleChange': '数値の読み方を変更',
   'app.doc.fill.like': '例：「{v}」',
   'app.doc.fill.weightLeftNow':
     '「{col}」は乾燥重量とは限りません。Metrcの収穫データの書き出しでは、今残っている重量（生重量から廃棄分と包装済みの分を引いたもの）です。このロットの乾燥重量である場合にだけ選んでください。',

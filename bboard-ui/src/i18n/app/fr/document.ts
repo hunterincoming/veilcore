@@ -534,6 +534,9 @@ export const document = {
   'app.doc.fill.opt.style.en': '1,234.5 : un point avant les décimales',
   'app.doc.fill.opt.style.de': '1.234,5 : une virgule avant les décimales',
   'app.doc.fill.styleWhy': '« {v} » dans ce fichier peut se lire de deux façons : les poids en dépendent.',
+  'app.doc.fill.styleUsed.en': 'Nombres lus comme 1,234.5 (un point avant les décimales).',
+  'app.doc.fill.styleUsed.de': 'Nombres lus comme 1.234,5 (une virgule avant les décimales).',
+  'app.doc.fill.styleChange': 'Changer la lecture des nombres',
   'app.doc.fill.like': 'par ex. « {v} »',
   'app.doc.fill.weightLeftNow':
     '« {col} » n’est pas toujours le poids sec. Dans un export de récolte Metrc, c’est le poids restant : le poids frais moins les déchets et ce qui a été emballé. Ne la choisissez que si c’est le poids sec de ce lot.',
