@@ -69,7 +69,7 @@ export const verify = {
   'app.verify.anchor.eventReported':
     'バッチ {batch}：レジストリの報告では、バッチのルートは{where}に記録されました{tx}。日付は{date}です。{why}確認されるまで、日付に頼らないでください。{test}',
   'app.verify.anchor.summaryAdd': '{summary}Midnightで確認済み：バッチのルートの日付スタンプ。',
-  'app.verify.field.existence': 'ある日付までに保有していたこと（アンカー後にのみ表示）',
+  'app.verify.field.existence': 'ある日付までに保有していたこと（バッチに日付が付いてから表示）',
   'app.verify.field.attestation-status': 'DNA報告書が保存されているか',
   'app.verify.field.descent-clean': '系統の状態（レジストリの報告による）',
   'app.verify.field.sealed-at': '封印した日時（保有者の端末の時計）',

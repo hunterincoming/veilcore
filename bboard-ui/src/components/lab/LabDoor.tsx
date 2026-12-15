@@ -1,4 +1,4 @@
-// /for-labs: a lab's way in from the site ("Use it as a lab" in the header, the home page's lab
+// /for-labs: a lab's way in from the site ("For labs" in the header, the home page's lab
 // slide, How it works). The co-founder was asked how a lab sets up its signing key and couldn't
 // find it (21 Nov): the site had no way for labs, and in the app the lab view hid behind a footer
 // link.

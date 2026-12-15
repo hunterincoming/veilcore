@@ -58,9 +58,13 @@ export const Help: React.FC = () => {
                     <dt>{k(`m.help.${s.id}.${i.n}q`)}</dt>
                     <dd>
                       {i.answer === false ? null : <>{k(`m.help.${s.id}.${i.n}a`)} </>}
-                      {i.to && <RouterLink to={i.to}>{k(`m.help.${s.id}.${i.n}link`)}</RouterLink>}
+                      {i.to && (
+                        <RouterLink to={i.to} className="help-link">
+                          {k(`m.help.${s.id}.${i.n}link`)}
+                        </RouterLink>
+                      )}
                       {i.href && (
-                        <a href={i.href} rel="noopener noreferrer" target="_blank">
+                        <a href={i.href} rel="noopener noreferrer" target="_blank" className="help-link">
                           {k(`m.help.${s.id}.${i.n}link`)}
                         </a>
                       )}

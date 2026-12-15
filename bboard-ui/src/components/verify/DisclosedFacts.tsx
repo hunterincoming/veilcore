@@ -212,8 +212,15 @@ export const SharedFacts: React.FC<{ data: SharedFactsData; preview?: boolean }>
   const shared = new Set(data.disclosed);
   // A document's page lists no plant's or animal's fields as "not shared": it has none of them.
   const isDoc = data.subjectKind === 'document';
+  // Once the batch is dated, the page already shows the date above (always shown, whatever the
+  // holder shared), so "prior possession" is never listed as not shared under it (site audit,
+  // 14 Dec 2026). Before then it is, with when it would show.
+  const dated = !preview && !!(data.anchored ?? data.priorPossession);
   const notShared = (isDoc ? [] : fieldsFor(animal ? 'animal' : 'plant'))
-    .filter((f) => !shared.has(LEGACY_NAME[f.key]) && !(f.key === 'name' && data.nameInLink))
+    .filter(
+      (f) =>
+        !shared.has(LEGACY_NAME[f.key]) && !(f.key === 'name' && data.nameInLink) && !(f.key === 'existence' && dated),
+    )
     .map((f) => labelOf(f.key, tr));
   const clean = (p?: { name: string; individualId: string }) =>
     p ? parentWords({ name: displayName(p.name), individualId: displayName(p.individualId) }, tr) : '';

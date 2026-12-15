@@ -1100,7 +1100,8 @@ const Review: React.FC<{
             onClick={() => setShowSealed(!showSealed)}
             aria-expanded={showSealed}
             aria-controls="seal-details"
-            sx={{ fontWeight: 700, verticalAlign: 'baseline', fontSize: 'inherit' }}
+            // Tall enough to tap (24 px, WCAG 2.5.8; site audit, 14 Dec 2026).
+            sx={{ fontWeight: 700, verticalAlign: 'baseline', fontSize: 'inherit', display: 'inline-block', py: '2px' }}
             data-what-published=""
           >
             {t('app.log.sealDetails')}

@@ -211,7 +211,7 @@ const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
     >
       {/* Never asked up front (Hunter, 30 Oct): a newcomer is a breeder unless they say
         otherwise, and the first question is what they want to prove (flow/StartChoice.tsx).
-        A lab says so with "I'm a lab" on its home screen or the footer's "change" link,
+        A lab says so with "For labs" on its home screen or the footer's "change" link,
         which open this, or picks Lab in the header's view menu (ViewSwitch.tsx), or opens /for-labs. */}
       <RolePicker ask={false} />
       {/* Records saved with VeilCore, kept up to date by themselves; the "Keep your records safe"

@@ -37,8 +37,7 @@ export const log = {
   'app.log.startOver': 'Neu beginnen',
   'app.log.nameLabel': 'Name der Pflanze oder Linie',
   'app.log.namePlaceholder': 'z. B. Harbour Pippin',
-  'app.log.nameHelp':
-    'Verschlossen wie die anderen Angaben. Ein Prüflink trägt ihn nach dem # nur, wenn Sie das einschalten; dann sehen ihn die Menschen, denen Sie den Link schicken, und alle, an die sie ihn weitergeben.',
+  'app.log.nameHelp': 'Bleibt privat. Später entscheiden Sie, ob Sie ihn zeigen, etwa in einem Link, den Sie schicken.',
   'app.log.eg': 'z. B. {v}',
   'app.log.egNextSelection': 'z. B. {name}, nächste Selektion',
   'app.log.bredBy': 'Gezüchtet von',

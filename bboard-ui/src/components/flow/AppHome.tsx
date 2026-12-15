@@ -40,6 +40,7 @@ import { outboxRecords } from '../../veilcore/outbox';
 import { importedRecordIds } from '../../veilcore/bulk-import-ledger';
 import { importStampsOn } from '../../veilcore/bulk-import';
 import { useRole, isBreeder, isLab, requestRoleChange } from '../../veilcore/role';
+import { LAB_DOOR } from '../SiteHeader';
 import { loadAttester } from '../../veilcore/attester-keys';
 import { LAB_CHANGED_EVENT } from '../../veilcore/lab-results';
 import { LAB_SIGNING_ENABLED, PAID_PLANS_ENABLED } from '../../config/network';
@@ -445,7 +446,7 @@ export const AppHome: React.FC = () => {
           {!pasteFirst && <PasteBox />}
           {/* A lab's own links (persona review, 17 Oct): no spreadsheet of plants, no "logging my plant first".
               Not here since 22 Nov: "New phone? Get your records back" while the card above says it
-              (and the header). "I'm a lab" stays beside the header's view button: on an empty Home
+              (and the header). "For labs" stays beside the header's view button: on an empty Home
               it is where a first-time lab looks. */}
           <Stack spacing={1} sx={{ alignItems: 'center', pt: 1 }}>
             {!labOnly && (
@@ -459,9 +460,18 @@ export const AppHome: React.FC = () => {
                 {labOnly ? t('app.home.newPhoneLab') : t('app.home.newPhone')}
               </Button>
             )}
-            <Button onClick={requestRoleChange} color="inherit" sx={{ minHeight: 44 }}>
-              {labOnly ? t('app.home.breederToo') : t('app.home.imALab')}
-            </Button>
+            {/* "For labs" goes where the header's "For labs" goes: the page for a lab owner, which
+                changes nothing until its one button is pressed (review of #389: the same label led
+                to two places). A lab's own "I'm a breeder too" still opens the view picker. */}
+            {labOnly ? (
+              <Button onClick={requestRoleChange} color="inherit" sx={{ minHeight: 44 }}>
+                {t('app.home.breederToo')}
+              </Button>
+            ) : (
+              <Button component={RouterLink} to={LAB_DOOR} color="inherit" sx={{ minHeight: 44 }} data-home-for-labs="">
+                {t('app.home.imALab')}
+              </Button>
+            )}
             {/* Settings, where "Remove VeilCore from this device" is, once this browser holds
                 anything: a lab's key, a holder key, a code being received (security review B2).
                 A new device has nothing to remove, and its Home stays as it was. */}
@@ -562,10 +572,6 @@ export const AppHome: React.FC = () => {
         {/* Saving with VeilCore on (easy mode step 2): the account line says whether records are
             kept safe, in place of the backup line above. */}
         {accountOn && <AccountStatusLine />}
-
-        {/* Once there is a record to keep: VeilCore on the Home Screen, so it opens with no
-            signal, worded so the iPhone's separate storage is no surprise (docs/offline.md). */}
-        {records.length > 0 && <InstallCard />}
 
         {vaultProblem === 'cant-store' && (
           <Alert severity="warning" variant="outlined" data-vault-cant-store="">
@@ -771,6 +777,12 @@ export const AppHome: React.FC = () => {
             );
           })}
         </Stack>
+
+        {/* Once there is a record to keep: VeilCore on the Home Screen, so it opens with no
+            signal, worded so the iPhone's separate storage is no surprise (docs/offline.md).
+            Under the records, never above them (site audit, 14 Dec 2026: after a first seal the
+            record itself was pushed below three cards). */}
+        {records.length > 0 && <InstallCard />}
 
         {!pasteFirst && <PasteBox />}
 

@@ -114,9 +114,9 @@ test('(a) a plant with a marker in every field, sent to a lab: no marker is in t
   // The lab receives it: the sender's details reach its browser, through the sealed offer.
   const l = await newPage(browser);
   await l.page.goto('/records');
-  await l.page.getByRole('button', { name: "I'm a lab" }).click();
-  await l.page.getByRole('button', { name: /I run a lab/ }).click();
-  await l.page.getByRole('button', { name: /Set up your lab.s signing key/ }).click();
+  // "For labs" on Home opens the page for a lab owner; its one button sets the lab up.
+  await l.page.getByRole('link', { name: 'For labs' }).click();
+  await l.page.locator('[data-lab-set-up]').first().click();
   await l.page.getByLabel(/^Name/).fill('E2E Lab');
   await l.page.getByRole('button', { name: /Create my key/ }).click();
   await l.page.getByRole('button', { name: /^(Continue|Done)$/ }).click();

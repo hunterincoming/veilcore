@@ -42,8 +42,7 @@ export const log = {
   'app.log.namePlaceholder': 'e.g. Harbour Pippin',
   // LogFlow.tsx, AnimalForm.tsx, CorrectRecord.tsx: under the name field. The name is the
   // record's name: locked like the rest since round 5 (CONTRACT.md #28).
-  'app.log.nameHelp':
-    'Locked like the other details. A check link carries it after the # only if you switch that on; then the people you send the link to see it, and anyone they pass it on to.',
+  'app.log.nameHelp': 'Kept private. Later you choose whether to show it, for example in a link you send.',
   'app.log.eg': 'e.g. {v}',
   'app.log.egNextSelection': 'e.g. {name}, next selection',
   'app.log.bredBy': 'Bred by',

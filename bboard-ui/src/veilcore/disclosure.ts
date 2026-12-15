@@ -70,7 +70,7 @@ export const DISCLOSURE_FIELDS: { key: DisclosureKey; label: string; def: boolea
   // Labels say what the recipient is actually shown, not the best case. They are read by
   // the holder choosing and by the stranger on the verify page, so they say neither "you"
   // nor "the holder".
-  { key: 'existence', label: 'Prior possession (shown only once anchored)', def: true },
+  { key: 'existence', label: 'Prior possession (shown once its batch is dated)', def: true },
   // Off until the holder turns them on (round 3, P7): on, they publish the DNA report's
   // fingerprint and the date the record was sealed.
   { key: 'attestation-status', label: 'Whether a DNA report is saved', def: false },

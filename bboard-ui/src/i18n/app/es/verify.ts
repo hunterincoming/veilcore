@@ -77,7 +77,7 @@ export const verify = {
   'app.verify.anchor.eventReported':
     'Lote {batch}: el servidor de registros informa que la raíz del lote se registró en {where}{tx}. La fecha es {date}. {why} No confíe en la fecha hasta que se compruebe.{test}',
   'app.verify.anchor.summaryAdd': '{summary} Comprobado en Midnight: el sello de fecha de la raíz del lote.',
-  'app.verify.field.existence': 'Constancia de que ya lo tenía a una fecha (solo se muestra una vez anclado)',
+  'app.verify.field.existence': 'Constancia de que ya lo tenía a una fecha (se muestra cuando su lote tiene fecha)',
   'app.verify.field.attestation-status': 'Si hay un informe de ADN guardado',
   'app.verify.field.descent-clean': 'Estado del linaje, según el servidor de registros',
   'app.verify.field.sealed-at': 'Cuándo se selló (reloj del dispositivo del titular)',
