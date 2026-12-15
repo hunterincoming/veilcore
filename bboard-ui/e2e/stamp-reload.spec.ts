@@ -30,6 +30,7 @@ const standIn = async (page: Page, error: () => string) => {
         `export * from './${name}?real';`,
         `export const anchorOnChain = async () => {`,
         `  globalThis.__anchorCalls = (globalThis.__anchorCalls ?? 0) + 1;`,
+        `  void fetch('/__e2e-anchor-call?from=' + encodeURIComponent(location.pathname)).catch(() => {});`,
         `  throw new Error(${JSON.stringify(error())});`,
         `};`,
       ].join('\n'),
@@ -41,60 +42,80 @@ type Entry = { tries: number; stopped?: string; nextAt?: number; lastError: stri
 const entries = (page: Page) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}') as Record<string, Entry>, STAMPS);
 
+const scenario = async (page: Page, lang: string, words: Record<string, string>, delayRecordMs = 0) => {
+  const errors = watch(page);
+  await isolate(page, {
+    'GET /api/records': (route) => json(route, 200, []),
+    'GET /api/licenses': (route) => json(route, 200, []),
+    'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+  });
+  let reloaded = false;
+  await standIn(page, () => (reloaded ? UNREACHABLE : MISMATCH));
+  // Every anchor call, by the page it was made from.
+  const calls: string[] = [];
+  await page.route('**/__e2e-anchor-call?*', (route) => {
+    calls.push(new URL(route.request().url()).searchParams.get('from') ?? '');
+    return route.fulfill({ status: 204 });
+  });
+  // A slow record page (review of #390): the old page stays open meanwhile, and must not try it.
+  if (delayRecordMs)
+    await page.route(/\/record\/VEIL-[^/?]+$/, async (route) => {
+      if (route.request().resourceType() === 'document') await new Promise((r) => setTimeout(r, delayRecordMs));
+      return route.continue();
+    });
+  if (lang !== 'en') await page.addInitScript((l) => localStorage.setItem('veilcore.lang', l), lang);
+
+  await page.goto('/new');
+  await page.locator('[data-screen-heading]').first().waitFor();
+  if (await page.locator('[data-start-choice]').isVisible()) await page.locator('[data-start="plant"]').click();
+  await page.getByRole('textbox', { name: starting(words['app.log.nameLabel']) }).fill('Reload plant (test data)');
+  await page.getByRole('textbox', { name: starting(words['app.log.bredBy']) }).fill('E2E');
+  await page.getByRole('button', { name: words['app.log.nextCheck'] }).click();
+  await page.getByRole('button', { name: words['app.log.seal'] }).click();
+
+  // Stopped: the reason, what to do, and the button. No "Try again now", no repeated "Details".
+  const button = page.locator('[data-stamp-reload-button]');
+  await expect(button).toBeVisible({ timeout: 90_000 });
+  await expect(button).toHaveText(words['app.log.stampReloadButton']);
+  await expect(page.locator('[data-stamp-reload]')).toHaveText(words['app.log.stampReload']);
+  await expect(page.locator('[data-stamp-detail]')).toHaveCount(0);
+  const [id] = Object.keys(await entries(page));
+  expect(id).toMatch(/^VEIL-/);
+  expect((await entries(page))[id]).toMatchObject({ tries: 1, stopped: 'cannot', lastError: MISMATCH });
+  if (process.env.E2E_SHOTS)
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/stamp-reload-button-${lang}.png`, fullPage: true });
+
+  // Pressed: a full page load of the record's page (a new document), the stop lifted.
+  reloaded = true;
+  await page.evaluate(() => ((window as unknown as { __before: boolean }).__before = true));
+  await button.click();
+  await expect(page).toHaveURL(new RegExp(`/record/${id}$`), { timeout: 30_000 });
+  expect(await page.evaluate(() => (window as unknown as { __before?: boolean }).__before)).toBeUndefined();
+  // Tried again on the new page, with its files: this time it fails the ordinary way, which is
+  // tried again by itself, so it is no longer stopped.
+  await expect
+    .poll(() => page.evaluate(() => (globalThis as { __anchorCalls?: number }).__anchorCalls ?? 0), {
+      timeout: 60_000,
+    })
+    .toBeGreaterThan(0);
+  await expect.poll(async () => (await entries(page))[id]?.tries, { timeout: 30_000 }).toBe(2);
+  const after = (await entries(page))[id];
+  expect(after.stopped).toBeUndefined();
+  expect(after.lastError).toBe(UNREACHABLE);
+  // /new made its one try, before the press, and none after it: only the record page tried again.
+  expect(calls.filter((c) => c === '/new')).toHaveLength(1);
+  expect(calls.filter((c) => c.startsWith('/record/')).length).toBeGreaterThan(0);
+  expectNoErrors(errors);
+};
+
 for (const { lang, words } of [
   { lang: 'en', words: logEn as Record<string, string> },
   { lang: 'ja', words: logJa as Record<string, string> },
-]) {
-  test(`a stamp stopped on mismatched files: "Reload and try again" opens the record and tries it again (${lang})`, async ({
+])
+  test(`a stamp stopped on mismatched files: "Reload and try again" opens the record and tries it again (${lang})`, ({
     page,
-  }) => {
-    const errors = watch(page);
-    await isolate(page, {
-      'GET /api/records': (route) => json(route, 200, []),
-      'GET /api/licenses': (route) => json(route, 200, []),
-      'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
-    });
-    let reloaded = false;
-    await standIn(page, () => (reloaded ? UNREACHABLE : MISMATCH));
-    if (lang !== 'en') await page.addInitScript((l) => localStorage.setItem('veilcore.lang', l), lang);
+  }) => scenario(page, lang, words));
 
-    await page.goto('/new');
-    await page.locator('[data-screen-heading]').first().waitFor();
-    if (await page.locator('[data-start-choice]').isVisible()) await page.locator('[data-start="plant"]').click();
-    await page.getByRole('textbox', { name: starting(words['app.log.nameLabel']) }).fill('Reload plant (test data)');
-    await page.getByRole('textbox', { name: starting(words['app.log.bredBy']) }).fill('E2E');
-    await page.getByRole('button', { name: words['app.log.nextCheck'] }).click();
-    await page.getByRole('button', { name: words['app.log.seal'] }).click();
-
-    // Stopped: the reason, what to do, and the button. No "Try again now", no repeated "Details".
-    const button = page.locator('[data-stamp-reload-button]');
-    await expect(button).toBeVisible({ timeout: 90_000 });
-    await expect(button).toHaveText(words['app.log.stampReloadButton']);
-    await expect(page.locator('[data-stamp-reload]')).toHaveText(words['app.log.stampReload']);
-    await expect(page.locator('[data-stamp-detail]')).toHaveCount(0);
-    const [id] = Object.keys(await entries(page));
-    expect(id).toMatch(/^VEIL-/);
-    expect((await entries(page))[id]).toMatchObject({ tries: 1, stopped: 'cannot', lastError: MISMATCH });
-    if (process.env.E2E_SHOTS)
-      await page.screenshot({ path: `${process.env.E2E_SHOTS}/stamp-reload-button-${lang}.png`, fullPage: true });
-
-    // Pressed: a full page load of the record's page (a new document), the stop lifted.
-    reloaded = true;
-    await page.evaluate(() => ((window as unknown as { __before: boolean }).__before = true));
-    await button.click();
-    await expect(page).toHaveURL(new RegExp(`/record/${id}$`));
-    expect(await page.evaluate(() => (window as unknown as { __before?: boolean }).__before)).toBeUndefined();
-    // Tried again on the new page, with its files: this time it fails the ordinary way, which is
-    // tried again by itself, so it is no longer stopped.
-    await expect
-      .poll(() => page.evaluate(() => (globalThis as { __anchorCalls?: number }).__anchorCalls ?? 0), {
-        timeout: 60_000,
-      })
-      .toBeGreaterThan(0);
-    await expect.poll(async () => (await entries(page))[id]?.tries, { timeout: 30_000 }).toBe(2);
-    const after = (await entries(page))[id];
-    expect(after.stopped).toBeUndefined();
-    expect(after.lastError).toBe(UNREACHABLE);
-    expectNoErrors(errors);
-  });
-}
+test('the same with a slow record page: the old page tries nothing meanwhile, and the record page’s try isn’t stopped', ({
+  page,
+}) => scenario(page, 'en', logEn, 1500));

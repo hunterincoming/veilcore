@@ -144,6 +144,10 @@ export const noteStampFailure = (
 ): StampRetryEntry => {
   const now = opts.now ?? Date.now();
   const all = readAll();
+  // This page is being left for the record's page, which tries the stamp itself (reloadToRetryStamp):
+  // nothing from here may stop it again.
+  const kept = all[recordId];
+  if (leaving && kept) return kept;
   // A refusal that sent nothing because an earlier one may still land, or because dating on
   // Midnight is paused (midnight-reach.ts: it turned paused between the screen's check and the
   // call), uses up no try.
@@ -197,6 +201,12 @@ export const retryStampNow = (recordId: string, now = Date.now()): void => {
   });
 };
 
+/** Set once "Reload and try again" is pressed: this page tries no stamp, and records no failure. */
+let leaving = false;
+
+/** Whether this page is being left for a fresh load (reloadToRetryStamp): no stamp starts here. */
+export const pageLeaving = (): boolean => leaving;
+
 /**
  * "Reload and try again" (LogFlow.tsx), for a stamp stopped because this page's contract or
  * proving files don't match Midnight's: the stop is lifted and the stamp made due now, then the
@@ -209,6 +219,10 @@ export const reloadToRetryStamp = (
   load: (url: string) => void = (url) => window.location.assign(url),
   now = Date.now(),
 ): void => {
+  // Set first (review of #390): lifting the stop tells this page's own screen and background that
+  // the stamp is due now, and until the browser swaps pages they would try it once more with this
+  // page's old files, hit the same mismatch and stop it again, so the record's page never would.
+  leaving = true;
   retryStampNow(recordId, now);
   load(`/record/${encodeURIComponent(recordId)}`);
 };
@@ -251,10 +265,13 @@ export const stampInProgress = (): string | undefined => busyWith;
  */
 export const stampKey = (recordId: string, progress: (msg: string) => void = () => undefined): Promise<void> => {
   const job = running.then(async () => {
+    // Leaving for a fresh load (reloadToRetryStamp): the new page tries it, with its own files.
+    if (leaving) return;
     busyWith = recordId;
     try {
       const k = ensureKeysFor(getRecord(recordId) ?? { id: recordId });
       const { anchorOnChain, identityOf } = await import('./actions');
+      if (leaving) return;
       const secret = hexBytes(k.recordSecret);
       const identity = identityOf(secret);
       const receipt = await anchorOnChain(secret, hexBytes(k.recoverySecret), {

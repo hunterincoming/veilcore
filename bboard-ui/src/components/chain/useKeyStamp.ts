@@ -9,6 +9,7 @@ import { SponsorRefusal } from '../../veilcore/chain/sponsor-client';
 import {
   noteStampFailure,
   onStampRetriesChange,
+  pageLeaving,
   retryStampNow,
   stampErrorText,
   stampKey,
@@ -84,6 +85,8 @@ export const useKeyStamp = (recordId: string, opts: { auto: boolean }): KeyStamp
 
   const run = useCallback(async () => {
     if (running.current || pausedRef.current) return;
+    // Leaving for the record's page, which tries it with the new release's files (key-stamp.ts).
+    if (pageLeaving()) return;
     // The last one may still land (pending-calls.ts): nothing is tried until Midnight answers.
     if (heldRef.current) return;
     // No signal (docs/offline.md): proving needs the network, so it waits, without spending a

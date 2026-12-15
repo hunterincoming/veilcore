@@ -9,8 +9,10 @@ import {
   QUICK_RETRY_MS,
   clearStampRetry,
   noteStampFailure,
+  pageLeaving,
   reloadToRetryStamp,
   retryStampNow,
+  stampKey,
   stampRetries,
   stampVerdict,
 } from './key-stamp';
@@ -155,7 +157,21 @@ describe('“Reload and try again” after a stamp stopped on a contract or prov
     expect(e).toMatchObject({ tries: 1, nextAt: t0 + 60_000, lastError: MISMATCH });
     // Due at once on the new page: the background (or the record page's own stamp) tries it.
     expect(dueStamps(stampRetries(), t0 + 60_000, keys)).toEqual(['VEIL-R']);
-    // If it stops again there, it stops again: the box says to copy the details and contact us.
-    expect(noteStampFailure('VEIL-R', MISMATCH, { now: t0 + 61_000 })).toMatchObject({ stopped: 'cannot', tries: 2 });
+  });
+
+  it('the page being left tries nothing more and stops nothing again (review of #390: a race)', async () => {
+    const t0 = 1_800_000_000_000;
+    noteStampFailure('VEIL-L', MISMATCH, { now: t0 });
+    expect(pageLeaving()).toBe(true); // set by the press above, for the rest of this page
+    reloadToRetryStamp('VEIL-L', () => undefined, t0 + 1);
+    const due = { tries: 1, nextAt: t0 + 1, lastError: MISMATCH, lastAt: t0 };
+    expect(stampRetries()['VEIL-L']).toEqual(due);
+    // This page's screen or background, told it's due, would try once more with the old files and
+    // record the same mismatch: that write is refused, so the record's page still finds it due.
+    expect(noteStampFailure('VEIL-L', MISMATCH, { now: t0 + 2 })).toEqual(due);
+    expect(stampRetries()['VEIL-L']).toEqual(due);
+    // And no stamp starts here at all: stampKey returns before reading keys or the prover.
+    await expect(stampKey('VEIL-L')).resolves.toBeUndefined();
+    expect(stampRetries()['VEIL-L']).toEqual(due);
   });
 });

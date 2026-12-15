@@ -15,6 +15,7 @@ import { SponsorRefusal } from './sponsor-client';
 import {
   clearStampRetry,
   noteStampFailure,
+  pageLeaving,
   stampErrorText,
   stampInProgress,
   stampKey,
@@ -60,6 +61,8 @@ let busy = false;
 export const stampRetryTick = async (): Promise<void> => {
   // Dating paused (DATING_PAUSED): nothing is tried, so no record runs out of retries meanwhile.
   if (busy || stampInProgress() || holderRequestsPaused() || DATING_PAUSED) return;
+  // Leaving for the record's page, which tries it with the new release's files (key-stamp.ts).
+  if (pageLeaving()) return;
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
   // No signal (docs/offline.md): nothing is tried, so no record runs out of retries meanwhile.
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
