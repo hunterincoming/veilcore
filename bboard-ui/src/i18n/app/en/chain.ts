@@ -15,11 +15,11 @@ export const chain = {
   'app.chain.didntGoThroughBecause': "That didn't go through: {reason}.{nothingSent}",
   'app.chain.details': 'Details',
   'app.chain.stampMayHaveGoneOut':
-    "Your date stamp may already have gone out{tx}. Your plant is saved. Don't try again until that transaction has been checked on the network.",
+    "Your key date stamp may already have gone out{tx}. Your plant is saved. Don't try again until that transaction has been checked on the network.",
   'app.chain.stampUnreachable':
-    "Couldn't reach the network. Your plant is saved. Try again {when}, or do the date stamp later.",
+    "Couldn't reach the network. Your plant is saved. Try again {when}, or do the key date stamp later.",
   'app.chain.stampDidntGoThrough':
-    "The date stamp didn't go through. Your plant is saved. Try again {when}, or do the date stamp later.",
+    "The key date stamp didn't go through. Your plant is saved. Try again {when}, or do the key date stamp later.",
   // components/chain/progress-words.ts: the chain code's progress lines, word for word.
   'app.chain.progress.reading': 'Reading the contract from the network…',
   'app.chain.progress.checkingFiles': 'Checking this site’s proving files against the contract…',

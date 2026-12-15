@@ -9,12 +9,12 @@ export const account = {
   'app.account.deviceLock.hint': 'スマートフォンの解除に使うパスコード、顔、または指です。',
   'app.account.deviceLock.hintComputer': 'パソコンの解除に使うパスワード、PIN、顔、または指です。',
 
-  'app.account.sheet.title': '記録を安全に保管する',
-  'app.account.sheet.lead': 'この端末をなくしても、記録を取り戻せるように。',
+  'app.account.sheet.title': 'バックアップを保存する',
+  'app.account.sheet.lead': '端末をなくしても、記録を取り戻せます。',
   'app.account.sheet.how':
     '記録はVeilCoreに保存され、あなただけが開けるように鍵がかかります。VeilCoreはその鍵を持っていません。同じAppleまたはGoogleアカウントのほかのスマートフォンやパソコンでも開けます。この端末だけに保管している記録は含まれません。',
   'app.account.sheet.usePhone':
-    'このパソコンは、パスキーを自分では開けません。ブラウザに「スマートフォンを使う」が表示されたら、スマートフォンでコードを読み取ってください。',
+    'この端末は、パスキーを自分では開けません。ブラウザに「スマートフォンを使う」が表示されたら、スマートフォンでコードを読み取ってください。',
   'app.account.sheet.twice':
     '端末から2回確認されます。1回目はパスキーを作るため、2回目はそれで記録が開けることを確かめるためです。',
   'app.account.sheet.otherWays': 'ほかの方法',
@@ -29,8 +29,8 @@ export const account = {
   'app.account.saved.download': 'コピーをダウンロード',
   'app.account.saved.done': '完了',
 
-  'app.account.line.none': '<b>まだアカウントに保存されていません。</b>',
-  'app.account.line.fix': '直す',
+  'app.account.line.none': '<b>バックアップがまだです。</b>',
+  'app.account.line.fix': '保存する',
   'app.account.line.older': '<b>保存を続けるには、保存した記録を一度開いてください。</b>',
   'app.account.line.locked': '<b>この端末では保存が止まっています。</b>続けるには、記録を一度開いてください。',
   'app.account.line.continue': '続ける',
@@ -40,7 +40,7 @@ export const account = {
     '<b>保存した記録を開く方法の一つが、VeilCoreのサーバーから消えたか、変わっています。</b>もう一度設定してください。',
   'app.account.line.serverOlder':
     '<b>VeilCoreのサーバーに問題があるようです。</b>この端末の記録は無事で、何も変更していません。念のためコピーをダウンロードしてください。',
-  'app.account.line.failing': '<b>アカウントに保存できませんでした。</b>{why}自動でもう一度試します。',
+  'app.account.line.failing': '<b>バックアップを保存できませんでした。</b>{why}自動でもう一度試します。',
   'app.account.line.tryNow': '今すぐ試す',
   'app.account.line.bound':
     '<b>保存済みの記録を開けるのはこの端末だけです。</b>端末を失っても取り戻せるよう、復旧シートを作ってください。',

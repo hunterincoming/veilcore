@@ -152,7 +152,7 @@ export const ja: Strings = {
   'app.frame.section.send': '送付と受け取り',
   'app.frame.section.license': 'ライセンスとロイヤリティ',
   'app.frame.section.prove': '証明と確認',
-  'app.frame.home': 'あなたの記録へ（保存済み）',
+  'app.frame.home': 'あなたの記録へ',
   'title.founders': '私たちについて',
   // Mako's site draft of 21 November 2026 (components/site/HowItWorks.tsx, Founders.tsx and the
   // home page): the strings it needed that the site had no words for.

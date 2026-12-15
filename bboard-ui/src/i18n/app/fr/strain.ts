@@ -27,15 +27,15 @@ export const strain = {
   'app.strain.v.app.log.keyStamped':
     'Clé horodatée. La clé de votre souche est datée elle aussi, pour que vous puissiez prouver plus tard que vous la détenez.{bound} Rien sur la souche n’a été envoyé.',
   'app.strain.v.app.log.onlyFingerprint':
-    'Facultatif, nécessaire seulement pour prouver que vous détenez cet enregistrement ou pour le concéder sous licence. Seul un code de sa clé est envoyé, rien sur la souche. Gratuit.',
+    'Nous ajoutons aussi l’horodatage de la clé. Il date la clé de votre souche, pour que vous puissiez prouver plus tard que vous détenez cet enregistrement. Seul un code tiré de la clé est envoyé. La date de l’enregistrement n’en dépend pas.',
   'app.strain.v.app.log.keepOpen':
-    'Inutile d’attendre ici. Cela prend environ une minute et se réessaie tout seul tant que VeilCore est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre souche propose à nouveau l’horodatage de la clé.',
+    'Inutile d’attendre ici. Cela prend environ une minute, et VeilCore réessaie tout seul tant qu’il est ouvert. Si cela s’arrête, rien n’est perdu : la page de votre souche propose à nouveau l’horodatage de la clé.',
   'app.strain.v.app.chain.stampMayHaveGoneOut':
-    'Votre horodatage est peut-être déjà parti{tx}. Votre souche est enregistrée. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
+    'L’horodatage de la clé est peut-être déjà parti{tx}. Votre souche est enregistrée. Ne réessayez pas tant que cette transaction n’a pas été vérifiée sur le réseau.',
   'app.strain.v.app.chain.stampUnreachable':
-    'Impossible de joindre le réseau. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'Impossible de joindre le réseau. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.strain.v.app.chain.stampDidntGoThrough':
-    'L’horodatage n’a pas abouti. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage plus tard.',
+    'L’horodatage de la clé n’a pas abouti. Votre souche est enregistrée. Réessayez {when}, ou faites l’horodatage de la clé plus tard.',
   'app.strain.v.app.pair.noPlant': 'Impossible de trouver la souche sur laquelle l’enregistrer.',
   'app.strain.v.app.pair.savedTitle': 'Rapport ADN enregistré sur cette souche',
   'app.strain.v.app.pair.noLabMatch':

@@ -16,11 +16,11 @@ export const chain = {
   'app.chain.didntGoThroughBecause': 'Das hat nicht geklappt: {reason}.{nothingSent}',
   'app.chain.details': 'Details',
   'app.chain.stampMayHaveGoneOut':
-    'Ihr Datumsstempel wurde möglicherweise schon gesendet{tx}. Ihre Pflanze ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
+    'Ihr Datumsstempel des Schlüssels wurde möglicherweise schon gesendet{tx}. Ihre Pflanze ist gespeichert. Versuchen Sie es erst wieder, wenn diese Transaktion im Netzwerk geprüft wurde.',
   'app.chain.stampUnreachable':
-    'Das Netzwerk war nicht erreichbar. Ihre Pflanze ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel später.',
+    'Das Netzwerk war nicht erreichbar. Ihre Pflanze ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel des Schlüssels später.',
   'app.chain.stampDidntGoThrough':
-    'Der Datumsstempel hat nicht geklappt. Ihre Pflanze ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel später.',
+    'Der Datumsstempel des Schlüssels hat nicht geklappt. Ihre Pflanze ist gespeichert. Versuchen Sie es {when} erneut oder setzen Sie den Datumsstempel des Schlüssels später.',
   'app.chain.progress.reading': 'Smart Contract wird aus dem Netzwerk gelesen…',
   'app.chain.progress.checkingFiles': 'Die Beweisdateien dieser Website werden mit dem Smart Contract abgeglichen…',
   'app.chain.progress.preparing': 'Die Transaktion wird auf Ihrem Gerät vorbereitet…',

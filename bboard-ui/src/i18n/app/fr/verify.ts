@@ -285,31 +285,37 @@ export const verify = {
     'Toujours affichés : l’identifiant de l’enregistrement, son code de preuve ({fp}), la date à laquelle le registre l’a conservé pour la première fois, et ce que cette page a pu vérifier sur son lot et sur les attestations signées montrées (un accusé de réception ou un rapport de laboratoire seulement si vous choisissez de le montrer). Le nom, seulement quand le lien le porte (les vôtres ne le portent que si vous l’activez) ou que vous choisissez de le montrer.',
   'app.verify.ex.title': 'Exemple : un enregistrement inventé.',
   'app.verify.ex.intro':
-    'Ceci montre à quoi ressemble la page de vérification d’un enregistrement, avec une note sous chaque ligne. Rien n’y a été consulté ni vérifié.',
-  'app.verify.ex.status': 'Exemple · dans un lot scellé · ancrage signalé',
+    'Voici ce qu’affiche une page de vérification quand tout est validé. Ici, rien n’a été consulté ni vérifié : les coches grises sont des exemples.',
+  'app.verify.ex.status': 'Exemple',
   'app.verify.ex.name': 'Harbour Pippin (exemple)',
+  'app.verify.ex.verdict': 'Exemple : « {verdict} »',
+  'app.verify.ex.plain1': 'C’est bien l’enregistrement pour lequel ce lien a été créé.',
+  'app.verify.ex.plain2':
+    'Sa date est inscrite sur Midnight, une blockchain publique. Sur un vrai enregistrement, votre navigateur va l’y chercher lui-même.',
+  'app.verify.ex.plain3':
+    'Une clé qui se présente comme « Example Lab » a signé un rapport ADN à son sujet. Sur un vrai enregistrement, votre navigateur vérifie cette signature ; à vous de juger si cette clé appartient à un laboratoire de confiance.',
+  'app.verify.ex.plain4': 'Le détenteur a joint ce rapport ADN à l’enregistrement.',
   'app.verify.ex.fact1':
     'Ce lien a été créé pour le code de preuve 3f9a0c41e2b7…, et le registre signale le même code de preuve pour cet enregistrement.',
   'app.verify.ex.note1':
     'Le code de preuve est dans le lien lui-même : on ne peut donc pas tromper la page pour lui faire afficher les vérifications d’un autre enregistrement.',
   'app.verify.ex.fact2':
-    'Vérifié dans ce navigateur : ce code de preuve est dans le lot 41, et son chemin mène à la racine du lot.',
-  'app.verify.ex.note2':
-    'Sur un vrai enregistrement, cette ligne porte une coche : votre propre navigateur vérifie que l’enregistrement est dans le lot.',
+    'Ce code de preuve est dans le lot 41. Sur un vrai enregistrement, votre navigateur vérifie que son chemin mène à la racine du lot.',
+  'app.verify.ex.note2': 'Votre propre navigateur vérifie que l’enregistrement est dans le lot.',
   'app.verify.ex.fact3':
-    'Vérifié sur Midnight : cette racine de lot a été écrite par la transaction 9c41e0…b27d dans le bloc 2973563 le 2026-10-11 14:03 UTC.{test}',
+    'Cette racine de lot a été écrite par la transaction 9c41e0…b27d dans le bloc 2973563 le 2026-10-11 14:03 UTC. Sur un vrai enregistrement, votre navigateur le vérifie sur Midnight.{test}',
   'app.verify.ex.note3':
     'Cette transaction, sur {network}, est ce qui date l’enregistrement. Sur un vrai enregistrement, votre navigateur la demande à un indexeur Midnight et vérifie qu’elle a écrit cette racine de lot dans le smart contract de VeilCore. Si aucun indexeur ne répond, la ligne le dit et la date n’est que ce que signale le registre : consultez la transaction sur un explorateur Midnight, comme midnightexplorer.com, avant de vous y fier.',
   'app.verify.ex.fact4':
-    'Rapport de laboratoire (SHA-256 du fichier 7c1e04d2…9b3a51), signature vérifiée dans ce navigateur. Signé par une clé qui se présente comme « Example Lab » (non vérifiée).',
+    'Rapport de laboratoire (SHA-256 du fichier 7c1e04d2…9b3a51), signé par une clé qui se présente comme « Example Lab » (non vérifiée). Sur un vrai enregistrement, votre navigateur vérifie la signature.',
   'app.verify.ex.note4':
     'Un laboratoire peut signer avec sa propre clé son accusé de réception d’un échantillon et son rapport de laboratoire. Chaque ligne dit de quoi il s’agit. La page vérifie la signature ; c’est à vous de juger si la clé appartient à un laboratoire de confiance.',
   'app.verify.ex.fact5':
-    'Le détenteur a joint un rapport ADN à cet enregistrement. Son fichier (SHA-256 7c1e04d2…9b3a51) correspond au rapport de laboratoire signé par une clé qui se présente comme « Example Lab » (non vérifiée) : signature vérifiée dans ce navigateur.',
+    'Le détenteur a joint un rapport ADN à cet enregistrement. Son fichier (SHA-256 7c1e04d2…9b3a51) correspond au rapport de laboratoire signé par une clé qui se présente comme « Example Lab » (non vérifiée). Sur un vrai enregistrement, votre navigateur vérifie cette signature.',
   'app.verify.ex.note5':
     'Le détenteur choisit quelles informations apparaissent ici. Tout ce qui n’est pas partagé est indiqué comme non partagé.',
   'app.verify.ex.marks':
-    '✓ cette page a vérifié la ligne elle-même, dans votre navigateur. ○ le registre de VeilCore ou le détenteur le signale ; cette page ne l’a pas vérifié. ⊗ une vérification a échoué, ou un laboratoire a retiré ce qu’il avait signé.',
+    'Les coches grises sont des exemples. Sur un vrai enregistrement, une coche verte signifie que votre navigateur a vérifié la ligne.',
   'app.verify.ex.checkReal': 'Vérifier un vrai enregistrement',
   'app.verify.ex.what': 'Qu’est-ce que VeilCore ?',
   'app.verify.noNameInLink': 'Ce lien ne porte pas le nom.',

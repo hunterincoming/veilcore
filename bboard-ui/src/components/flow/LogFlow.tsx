@@ -1262,14 +1262,11 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
   return (
     <Stack spacing={2.5}>
       <Box>
-        <ScreenHeading step={step}>
-          {/* No signal: sealed, and nothing is being fetched now (docs/offline.md). */}
-          {problem
-            ? t('app.log.stampFailedTitle')
-            : stamp.offline && !stamp.busy
-              ? t('app.log.sealed')
-              : t('app.log.stampingTitle')}
-        </ScreenHeading>
+        {/* Just "Sealed.": the good news on its own (site audit, 14 Dec 2026). The key's date stamp
+            is said in plain words under it, never as "optional" in the heading. What it is: the
+            record's key, written on Midnight, so its holder can later answer "Prove it" and license
+            the record (docs/identity-in-record.md). The record's own date never waits for it. */}
+        <ScreenHeading step={step}>{t('app.log.sealedTitle')}</ScreenHeading>
         <Typography variant="body1" color="text.secondary">
           {t('app.log.onlyFingerprint')}
         </Typography>
@@ -1289,11 +1286,20 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
       {problem && failed ? (
         <>
           {/* The raw error stays on the element for test scripts and support, not on screen. */}
-          {/* Calm: the key date stamp is optional, and nothing is lost (full review, 22 Nov: a red
-              box right after sealing). Said plainly when it retries by itself; the reason is
-              under "Details". A stamp that may have gone out keeps its own words. */}
+          {/* Calm: the record's own date doesn't need the key date stamp, and nothing is lost (full
+              review, 22 Nov: a red box right after sealing). The box no longer says "it keeps trying by
+              itself" (review of #388): it said so after the stamp stopped ("cannot", or may have
+              gone out) and after the tries ran out. The countdown under the box says it, and only
+              while a next try is really scheduled. The reason is under "Details". A stamp that may
+              have gone out keeps its own words. */}
           <Alert severity="info" variant="outlined" data-error={failed}>
-            {problem.retry && stopped !== 'sent' ? t('app.log.stampNotYet') : problem.text}
+            {/* Stopped because this site can't make it (review of #388): said so, with the stamp's
+                own words on what will help ("Get it back from your backup file…"), never "not yet". */}
+            {stopped === 'cannot'
+              ? t('app.log.stampCannot', { reason: errorWords(failed, tr) })
+              : problem.retry && stopped !== 'sent'
+                ? t('app.log.stampNotYet')
+                : problem.text}
             {/* What went wrong, in the error's own first sentence (long hex taken out), so
                 it can be reported. Folded away: the sentence above is the answer. */}
             {problem.detail && (
@@ -1329,13 +1335,15 @@ const Stamp: React.FC<{ step: string; recordId: string; onNext: () => void }> = 
           <Button variant="contained" size="large" fullWidth onClick={onNext} sx={{ py: 1.6 }} data-stamp-go-on="">
             {t('app.log.stampLater')}
           </Button>
-          {problem.retry && stopped !== 'sent' && (
+          {/* No "Try again now" once it stopped: trying again can't help (it may have gone out, or this
+              site can't make it); the box says what will. */}
+          {problem.retry && !stopped && (
             <Button variant="outlined" fullWidth onClick={() => void stamp.tryNow()} sx={{ minHeight: 48 }}>
               {t('app.log.tryNow')}
             </Button>
           )}
           {/* Not under the countdown, which already says it tries again by itself (22 Nov). */}
-          {problem.retry && !stopped && stamp.nextInSeconds === undefined && (
+          {problem.retry && !stopped && stamp.nextInSeconds === undefined && stamp.entry?.nextAt !== undefined && (
             <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
               {t('app.log.keepsTrying')}
             </Typography>

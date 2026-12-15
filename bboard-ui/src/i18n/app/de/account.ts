@@ -9,12 +9,12 @@ export const account = {
   'app.account.deviceLock.hintComputer':
     'Das Passwort, die PIN, das Gesicht oder der Finger, mit dem Sie Ihren Computer entsperren.',
 
-  'app.account.sheet.title': 'Datensätze sicher aufbewahren',
-  'app.account.sheet.lead': 'Damit Sie sie zurückbekommen, auch wenn Sie dieses Gerät verlieren.',
+  'app.account.sheet.title': 'Sicherungskopie speichern',
+  'app.account.sheet.lead': 'Damit Sie Ihre Datensätze zurückbekommen, wenn Sie dieses Gerät verlieren.',
   'app.account.sheet.how':
     'Ihre Datensätze werden bei VeilCore gespeichert, so verschlossen, dass nur Sie sie öffnen können: VeilCore hat den Schlüssel nicht. Ihre anderen Handys und Computer mit demselben Apple- oder Google-Konto öffnen sie ebenfalls. Datensätze, die Sie nur auf diesem Gerät aufbewahren, sind nicht dabei.',
   'app.account.sheet.usePhone':
-    'Dieser Computer kann einen Passkey nicht selbst entsperren. Ihr Browser bietet „Handy verwenden“ an: Scannen Sie den Code mit Ihrem Handy.',
+    'Dieses Gerät kann einen Passkey nicht selbst entsperren. Ihr Browser bietet „Handy verwenden“ an: Scannen Sie den Code mit Ihrem Handy.',
   'app.account.sheet.twice':
     'Ihr Gerät fragt zweimal: einmal, um den Passkey anzulegen, und einmal, um zu prüfen, dass er Ihre Datensätze öffnet.',
   'app.account.sheet.otherWays': 'Andere Wege',
@@ -30,8 +30,8 @@ export const account = {
   'app.account.saved.download': 'Kopie herunterladen',
   'app.account.saved.done': 'Fertig',
 
-  'app.account.line.none': '<b>Noch nicht in Ihrem Konto gespeichert.</b>',
-  'app.account.line.fix': 'Beheben',
+  'app.account.line.none': '<b>Sicherungskopie noch nicht gespeichert.</b>',
+  'app.account.line.fix': 'Jetzt speichern',
   'app.account.line.older':
     '<b>Entsperren Sie Ihre gespeicherten Datensätze einmal, damit weiter gespeichert wird.</b>',
   'app.account.line.locked':
@@ -45,7 +45,7 @@ export const account = {
   'app.account.line.serverOlder':
     '<b>Auf dem Server von VeilCore stimmt etwas nicht.</b> Ihre Datensätze auf diesem Gerät sind in Ordnung, und es wurde nichts geändert. Laden Sie zur Sicherheit eine Kopie herunter.',
   'app.account.line.failing':
-    '<b>Speichern in Ihrem Konto hat nicht geklappt.</b> {why} Es wird von selbst erneut versucht.',
+    '<b>Die Sicherungskopie konnte nicht gespeichert werden.</b> {why} Es wird von selbst erneut versucht.',
   'app.account.line.tryNow': 'Jetzt versuchen',
   'app.account.line.bound':
     '<b>Nur dieses Gerät kann Ihre gespeicherten Datensätze öffnen.</b> Erstellen Sie ein Wiederherstellungsblatt, damit Sie sie zurückbekommen, falls Sie es verlieren.',
