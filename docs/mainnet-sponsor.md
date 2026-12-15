@@ -132,6 +132,10 @@ and **503** with codes when something does:
   (`null` in those two cases).
 - `fork-mismatch`: the wallet, midnight-js and the chain don't agree which side of Midnight's
   Ledger 9 fork the network is on (step 8.6). Fees would be built for the wrong ledger.
+- `authority-changed`: a maintenance key was used. A VeilCore contract's authority counter or
+  one of its verifier keys is not what `deployments/mainnet.json` says. Checked every ten
+  minutes, raised when two reads in a row show it; it stays up until a sponsor build with the chain's values as its pins is deployed
+  (sponsor/README.md, "When a verifier key changes"). What to do: docs/ops/outages.md.
 
 Codes only: no balances, no error text, no token.
 

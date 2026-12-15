@@ -14,12 +14,18 @@
 // `fork-mismatch`: the wallet's fork schedule, midnight-js and the contract state the indexer
 // serves do not name the same side of Midnight's Ledger 9 fork (fork.ts), so fee payments
 // would be built for the wrong ledger and fail. The log line "fork check" says which part.
+//
+// `authority-changed`: a VeilCore contract's maintenance authority counter or a verifier key
+// differs from deployments/mainnet.json (authority-watch.ts): a maintenance key was used. It
+// stays up, across restarts, until a build with the chain's values as its pins is deployed.
 // SPDX-License-Identifier: Apache-2.0
 
 /** The codes, in the order they're checked. */
-export type AlertCode = 'fork-mismatch' | 'anchoring-failing' | 'sync-stalled' | 'not-synced' | 'fuel-low';
+export type AlertCode = 'authority-changed' | 'fork-mismatch' | 'anchoring-failing' | 'sync-stalled' | 'not-synced' | 'fuel-low';
 
 export type AlertInput = {
+  /** A maintenance key was used: counter or verifier key differs from the record (authority-watch.ts). */
+  readonly authorityChanged?: boolean;
   /** The last fork check found the wallet, midnight-js and the chain disagreeing (fork.ts). */
   readonly forkMismatch?: boolean;
   /** The anchoring job has failed three runs in a row (anchorer.ts). Undefined: no anchoring job. */
@@ -45,6 +51,7 @@ export type AlertInput = {
 /** What needs attention now; empty when all is well. */
 export const alertsOf = (i: AlertInput): AlertCode[] => {
   const out: AlertCode[] = [];
+  if (i.authorityChanged === true) out.push('authority-changed');
   if (i.forkMismatch === true) out.push('fork-mismatch');
   if (i.anchoringFailing === true) out.push('anchoring-failing');
   if (i.syncStalled) out.push('sync-stalled');

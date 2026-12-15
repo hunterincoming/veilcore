@@ -94,6 +94,19 @@ sponsor needs the build and proof server for the new ledger (`docs/mainnet-spons
 step 8). If Blockfrost is serving an old indexer, wait for them. Don't redeploy over and over:
 a fresh sync can take an hour.
 
+**`authority-changed`.** A maintenance key was used on a VeilCore contract: its authority
+counter or a verifier key is not what `deployments/mainnet.json` says (the sponsor checks every
+ten minutes). If you made a maintenance update yourself, this is expected: finish it (sponsor
+README, "When a verifier key changes", step 3), and the deploy with the new pins clears it. If
+you didn't, treat it as a key compromise: Railway logs, search `authority-changed`, which names
+the contract and the circuit or counter; run `npm run verify:deployment`; then
+`docs/ops/incident-response.md`. A restart does not clear it, and a key put back doesn't either.
+It is raised only when two reads in a row, ten minutes apart, show the same difference.
+If `npm run verify:deployment` passes and the log's findings turn out to be a bad indexer
+answer (a confirmed false positive): Railway → `veilcore-sponsor-mainnet` → the volume at
+`/data`, delete `authority-alert.json`, then redeploy the sponsor (the same staged build). A
+restart alone keeps the file, and the file keeps the alert.
+
 **Budget used up for the day.** It resets at 00:00 UTC. Dating has its own share
 (`ANCHOR_RESERVE_DUST`) that visitors can't use. To raise the day's budget: Railway variable
 `DAILY_BUDGET_DUST`; a variable change redeploys (a Restart does not apply it).

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { MAINNET_CLAIMS_CONTRACT, MAINNET_CONTRACT } from './config.js';
 import { changeoverProblems } from './endpoint-check.js';
-import { MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from './mainnet-pins.js';
+import { MAINNET_AUTHORITY_WATCH, MAINNET_CLAIMS_PINS, MAINNET_KEY_CHANGEOVERS, MAINNET_MIN_HEIGHT, MAINNET_VEILCORE_PINS } from './mainnet-pins.js';
 
 type Published = {
   network: string;
@@ -11,6 +11,7 @@ type Published = {
     address: string;
     deployment: { transaction: string; block: number };
     circuits: Record<string, { verifierKey: string }>;
+    maintenanceAuthority: { counter: number | null; retired: boolean };
   }[];
 };
 
@@ -33,6 +34,18 @@ describe('what the sponsor knows about VeilCore on mainnet', () => {
       Object.fromEntries(Object.entries(c?.circuits ?? {}).map(([name, k]) => [name, k.verifierKey])),
     );
     expect(Object.keys(pins.verifierKeys).length).toBeGreaterThan(0);
+  });
+
+  it('the authority watch has each contract’s counter as deployments/mainnet.json has it (null only when retired)', () => {
+    expect(MAINNET_AUTHORITY_WATCH.length).toBeGreaterThan(0);
+    for (const w of MAINNET_AUTHORITY_WATCH) {
+      const c = published.contracts.find((x) => x.address === w.pins.address);
+      expect(c, w.pins.address).toBeDefined();
+      expect(w.counter).toBe(c?.maintenanceAuthority.counter);
+      if (w.counter === null) expect(c?.maintenanceAuthority.retired).toBe(true);
+      // the pins it compares keys with are this file's, so the check above covers them
+      expect([MAINNET_VEILCORE_PINS, MAINNET_CLAIMS_PINS]).toContain(w.pins);
+    }
   });
 
   it('the height no real mainnet is below is the newest deployment on record', () => {

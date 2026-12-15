@@ -100,3 +100,23 @@ export const MAINNET_CLAIMS_PINS: ContractPins = {
     ['af639a1af8e84cde7bf44c4df401db73ecd8ec46074e34e2d9e8a4679834c2ef', 'proveValue'],
   ]),
 };
+
+/**
+ * A contract whose maintenance authority the sponsor watches (authority-watch.ts): its pins,
+ * and the authority counter on record in deployments/mainnet.json (`maintenanceAuthority.counter`).
+ * `counter: null` is a retired contract (an empty committee: no update can ever be made), where
+ * only the keys are compared. mainnet-pins.test.ts checks both against deployments/mainnet.json.
+ */
+export type AuthorityPin = { readonly pins: ContractPins; readonly counter: number | null };
+
+/**
+ * What the sponsor watches every ten minutes for a maintenance key being used: any change to a
+ * counter or a verifier key raises `authority-changed` on /sponsor/alerts. Only v1 today (the
+ * main contract, and the retired claims contract). Contract version 2 comes next: it needs a
+ * Ledger 9 reader for its state first (as scripts/verify-deployment.mjs v2Facts has), then its
+ * ContractPins and an entry here.
+ */
+export const MAINNET_AUTHORITY_WATCH: readonly AuthorityPin[] = [
+  { pins: MAINNET_VEILCORE_PINS, counter: 16 },
+  { pins: MAINNET_CLAIMS_PINS, counter: null },
+];
