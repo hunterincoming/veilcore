@@ -13,6 +13,7 @@ import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFacts, hashTree, headersFromConfig, proofFilesFor, secretSettingProblem, writeRelease } from './release-manifest.mjs';
 import { checkSite } from './check-site.mjs';
+import { newestList, watchSite } from './site-check-watch.mjs';
 import { checkRebuild } from './check-rebuild.mjs';
 import { APP_ROUTES, allMatch, checkFiles, isManifest, readRelease, routesToCheck } from './release-check.mjs';
 import { createHash } from 'node:crypto';
@@ -111,12 +112,6 @@ test('check:site against a locally served build: every file matches; a changed f
     r = await checkSite(url, { repoRoot: mkdtempSync(join(tmpdir(), 'vc-empty-')) });
     assert.equal(r.code, 2);
     assert.match(r.lines.join('\n'), /Run git pull and try again, or give one with --manifest <file>/);
-    // The scheduled check (.github/workflows/site-check.yaml) waits for a release list still on its
-    // way to main by this line's start, and fails on anything else: keep the two the same.
-    const workflow = readFileSync(join(ROOT, '.github/workflows/site-check.yaml'), 'utf8');
-    const waitsFor = /grep -q '\^([^']+)'/.exec(workflow)?.[1];
-    assert.ok(waitsFor, 'the workflow names the line it waits on');
-    assert.ok(r.lines.some((l) => l.startsWith(waitsFor)), `a line starts with "${waitsFor}"`);
     // A manifest for another release is never taken for this one.
     const other = join(repo, 'other.json');
     writeFileSync(other, JSON.stringify({ ...JSON.parse(readFileSync(join(repo, `releases/preprod/${COMMIT}.json`), 'utf8')), commit: 'f'.repeat(40) }));
@@ -321,5 +316,187 @@ test('check:rebuild says plainly when it can’t rebuild: no build settings, or 
   } finally {
     rmSync(dir, { recursive: true, force: true });
     rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+// ---- the scheduled check (site-check-watch.mjs, .github/workflows/site-check.yaml) ----------
+
+const C1 = 'a1'.repeat(20);
+const C2 = 'b2'.repeat(20);
+const OLDER = '2026-12-01T00:00:00.000Z';
+const NEWER = '2026-12-10T00:00:00.000Z';
+
+/** A served site and a checkout, a fake clock: each sleep is noted and can change the world. */
+const watching = async (setUp) => {
+  const { dir, repo } = site();
+  const { server, url } = await serve(dir);
+  const slept = [];
+  let onSleep = () => {};
+  let refreshed = 0;
+  let onRefresh = () => {};
+  const extra = setUp({ dir, repo }) ?? {};
+  const run = () =>
+    watchSite(url, {
+      repoRoot: repo,
+      sleep: async (min) => {
+        slept.push(min);
+        onSleep(slept);
+      },
+      refresh: () => {
+        refreshed++;
+        onRefresh(refreshed);
+      },
+      ...extra,
+    });
+  return {
+    dir,
+    repo,
+    run,
+    slept,
+    refreshes: () => refreshed,
+    whenSleeping: (f) => (onSleep = f),
+    whenRefreshing: (f) => (onRefresh = f),
+    done: () => {
+      server.close();
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(repo, { recursive: true, force: true });
+    },
+  };
+};
+const total = (xs) => xs.reduce((a, b) => a + b, 0);
+
+test('scheduled check: the newest mainnet release, matching its list, passes at once', async () => {
+  const w = await watching(({ dir, repo }) => {
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: C1, date: OLDER, uncommittedChanges: false });
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: C2, date: NEWER, uncommittedChanges: false });
+  });
+  try {
+    assert.equal(newestList(w.repo).commit, C2);
+    const r = await w.run();
+    assert.equal(r.code, 0, r.lines.join('\n'));
+    assert.deepEqual(w.slept, []);
+  } finally {
+    w.done();
+  }
+});
+
+test('scheduled check: a release that is not mainnet fails at once', async () => {
+  const w = await watching(({ dir, repo }) => {
+    writeRelease({ network: 'preprod', staticDir: dir, repoRoot: repo, commit: C1, date: OLDER, uncommittedChanges: false });
+  });
+  try {
+    const r = await w.run();
+    assert.equal(r.code, 1);
+    assert.match(r.lines.join('\n'), /says it is a preprod release, not mainnet/);
+    assert.deepEqual(w.slept, []);
+  } finally {
+    w.done();
+  }
+});
+
+test('scheduled check: a release whose list reaches main during the wait passes; one that never does fails after 45 minutes', async () => {
+  // The deploy: the site serves C2; main has only C1's list until the push.
+  const later = mkdtempSync(join(tmpdir(), 'vc-later-'));
+  const w = await watching(({ dir, repo }) => {
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: C1, date: OLDER, uncommittedChanges: false });
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: later, commit: C2, date: NEWER, uncommittedChanges: false });
+  });
+  try {
+    w.whenRefreshing((n) => {
+      if (n === 2) {
+        mkdirSync(join(w.repo, 'releases/mainnet'), { recursive: true });
+        writeFileSync(join(w.repo, `releases/mainnet/${C2}.json`), readFileSync(join(later, `releases/mainnet/${C2}.json`)));
+      }
+    });
+    let r = await w.run();
+    assert.equal(r.code, 0, r.lines.join('\n'));
+    assert.deepEqual(w.slept, [5, 5]);
+    assert.match(r.lines.join('\n'), /main has no release list for it yet/);
+
+    // Never pushed (or someone else's release): fails, having fetched main 9 times.
+    unlinkSync(join(w.repo, `releases/mainnet/${C2}.json`));
+    w.slept.length = 0;
+    w.whenRefreshing(() => {});
+    const before = w.refreshes();
+    r = await w.run();
+    assert.equal(r.code, 1);
+    assert.equal(total(w.slept), 45);
+    assert.equal(w.refreshes() - before, 9);
+    assert.match(r.lines.at(-1), /still has no release list for it after 45 minutes/);
+  } finally {
+    w.done();
+    rmSync(later, { recursive: true, force: true });
+  }
+});
+
+test('scheduled check: an older release than the newest list is waited out while the site catches up, and fails as a downgrade if it never does', async () => {
+  let newer = '';
+  const w = await watching(({ dir, repo }) => {
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: C2, date: NEWER, uncommittedChanges: false });
+    newer = readFileSync(join(dir, 'release.json'), 'utf8');
+    // The site still serves the older (real, listed) release.
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: C1, date: OLDER, uncommittedChanges: false });
+  });
+  try {
+    let r = await w.run();
+    assert.equal(r.code, 1);
+    assert.equal(total(w.slept), 45);
+    assert.match(r.lines.at(-1), /still serves release a1a1.* not the newest release list on main \(b2b2.*An older release is a downgrade/);
+
+    // The newer list pushed just before Vercel moved its alias: the site catches up and passes.
+    w.slept.length = 0;
+    w.whenSleeping((s) => {
+      if (s.length === 1) writeFileSync(join(w.dir, 'release.json'), newer);
+    });
+    r = await w.run();
+    assert.equal(r.code, 0, r.lines.join('\n'));
+    assert.deepEqual(w.slept, [5]);
+  } finally {
+    w.done();
+  }
+});
+
+test('scheduled check: a differing file is checked once more 2 minutes later; still different, it fails', async () => {
+  const w = await watching(({ dir, repo }) => {
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: C1, date: OLDER, uncommittedChanges: false });
+  });
+  const app = join(w.dir, 'assets', 'app-1a2b.js');
+  const original = readFileSync(app);
+  try {
+    // Mid-swap: different at the first look, right at the second.
+    writeFileSync(app, 'console.log("half-swapped")');
+    w.whenSleeping(() => writeFileSync(app, original));
+    let r = await w.run();
+    assert.equal(r.code, 0, r.lines.join('\n'));
+    assert.deepEqual(w.slept, [2]);
+
+    // A real difference: still there 2 minutes later.
+    writeFileSync(app, 'console.log("changed")');
+    w.whenSleeping(() => {});
+    w.slept.length = 0;
+    r = await w.run();
+    assert.equal(r.code, 1);
+    assert.deepEqual(w.slept, [2]);
+    assert.match(r.lines.join('\n'), /differs: \/assets\/app-1a2b\.js/);
+    assert.match(r.lines.at(-1), /differs from its release list, twice, 2 minutes apart/);
+  } finally {
+    w.done();
+  }
+});
+
+test('scheduled check: a site that cannot be read is tried 3 times, then fails', async () => {
+  const w = await watching(({ dir, repo }) => {
+    writeRelease({ network: 'mainnet', staticDir: dir, repoRoot: repo, commit: C1, date: OLDER, uncommittedChanges: false });
+    return {
+      fetchImpl: () => Promise.reject(new Error('down')),
+    };
+  });
+  try {
+    const r = await w.run();
+    assert.equal(r.code, 1);
+    assert.deepEqual(w.slept, [2, 2]);
+    assert.match(r.lines.at(-1), /could not be checked 3 times in a row/);
+  } finally {
+    w.done();
   }
 });
