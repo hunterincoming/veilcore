@@ -469,7 +469,7 @@ export const es: Strings = {
   'm.postJ.tag': 'Privacidad',
   'm.postJ.title': 'Dos registros difieren. Los números quedan ocultos.',
   'm.postJ.text':
-    'Ahora puede probar que dos de sus registros difieren en al menos una cantidad fijada de valores, sin mostrar los números de ninguno. Se ejecutó por primera vez en la red principal de Midnight el 1 de diciembre de 2026, con dos registros de prueba nuestros. Probar que una corrección cambió solo algunos valores también está en veilcore.org, pero aún no se ha ejecutado en la red principal.',
+    'Ahora puede probar que dos de sus registros difieren en al menos una cantidad fijada de valores, sin mostrar los números de ninguno. Se ejecutó por primera vez en la red principal de Midnight el 1 de diciembre de 2026, con dos registros de prueba nuestros. Probar que una corrección cambió solo algunos valores también está en veilcore.org. Se ejecutó por primera vez en la red principal el 16 de diciembre de 2026.',
   'm.postI.date': '28 nov 2026',
   'm.postI.tag': 'Licencias',
   'm.postI.title': 'Una licencia, de principio a fin',

@@ -453,7 +453,8 @@ export const en = {
     "In at least a set number of marker values. Which ones differ stays private. Whether that makes a variety distinct is the examiner's call, not ours.",
   'm.claims.4t': 'A correction left the rest alone.',
   'm.claims.4p': "After you correct a record, prove the values you didn't touch are unchanged.",
-  // Shown after m.claims.4p while config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged is off.
+  // Shown after m.claims.4p while config/copy.ts TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged is off
+  // (on since 16 Dec 2026, so not shown; kept for the switch).
   'm.claims.4n': 'Not yet run on Midnight’s main network.',
   'm.claims.5t': 'A lab signed the values.',
   'm.claims.5p':
@@ -579,7 +580,8 @@ export const en = {
   // docs/deployment-record-revision-4.md ("Mainnet deployment").
   // postH to postK: CHANGELOG.md's release sections and docs/where-it-stands.md. Only the runs
   // recorded there are called runs on the main network (lab signing 18 Nov, a license's life and
-  // a live-license proof 28 Nov, two records differ 1 Dec); the rest says on veilcore.org.
+  // a live-license proof 28 Nov, two records differ 1 Dec, a correction 16 Dec); the rest says on
+  // veilcore.org.
   'm.postK.date': '10 Dec 2026',
   'm.postK.tag': 'Website',
   'm.postK.title': 'Lot details, and a stricter signature check',
@@ -589,7 +591,7 @@ export const en = {
   'm.postJ.tag': 'Privacy',
   'm.postJ.title': 'Two records differ. The numbers stay hidden.',
   'm.postJ.text':
-    "You can now prove two of your records differ in at least a set number of values, without showing either one's numbers. It first ran on Midnight's main network on 1 December 2026, with two of our own test records. Proving that a correction changed only some values is on veilcore.org too, but hasn't run on the main network yet.",
+    "You can now prove two of your records differ in at least a set number of values, without showing either one's numbers. It first ran on Midnight's main network on 1 December 2026, with two of our own test records. Proving that a correction changed only some values is on veilcore.org too. It first ran on the main network on 16 December 2026.",
   'm.postI.date': '28 Nov 2026',
   'm.postI.tag': 'Licenses',
   'm.postI.title': 'A license, start to finish',

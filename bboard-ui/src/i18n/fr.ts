@@ -474,7 +474,7 @@ export const fr: Strings = {
   'm.postJ.tag': 'Confidentialité',
   'm.postJ.title': 'Deux enregistrements diffèrent. Les chiffres restent cachés.',
   'm.postJ.text':
-    'Vous pouvez maintenant prouver que deux de vos enregistrements diffèrent sur au moins un nombre fixé de valeurs, sans montrer les chiffres de l’un ou de l’autre. Cela a fonctionné pour la première fois sur le réseau principal de Midnight le 1er décembre 2026, avec deux de nos propres enregistrements de test. Prouver qu’une correction n’a changé que certaines valeurs est aussi sur veilcore.org, mais n’a pas encore fonctionné sur le réseau principal.',
+    'Vous pouvez maintenant prouver que deux de vos enregistrements diffèrent sur au moins un nombre fixé de valeurs, sans montrer les chiffres de l’un ou de l’autre. Cela a fonctionné pour la première fois sur le réseau principal de Midnight le 1er décembre 2026, avec deux de nos propres enregistrements de test. Prouver qu’une correction n’a changé que certaines valeurs est aussi sur veilcore.org. Cela a fonctionné pour la première fois sur le réseau principal le 16 décembre 2026.',
   'm.postI.date': '28 nov. 2026',
   'm.postI.tag': 'Licences',
   'm.postI.title': 'Une licence, du début à la fin',

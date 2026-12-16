@@ -94,7 +94,7 @@ a fact" says so before the button, for every record, in five languages (`app.cla
 6. **Built (4 November 2026).** A laboratory signing a certificate's record (`proveAttested`), so
    a claim is about numbers a lab signed, not the holder's typing, with three genetic similarity
    forms (soybean, maize, any crop or strain): docs/lab-signing.md.
-7. **Built (26 November 2026). "Different" ran on Midnight's main network on 1 December 2026; "correction" not yet.** Two claims about a pair
+7. **Built (26 November 2026). "Different" ran on Midnight's main network on 1 December 2026; "correction" on 16 December 2026.** Two claims about a pair
    of the holder's own records (`bboard-ui/src/veilcore/two-record-claims.ts`, folded under
    "More ways to prove" on the page of a record with sealed numbers; not a page of its own):
    "Show these two records are different" (`proveDistinct`: they differ in at least k of the
@@ -107,7 +107,7 @@ a fact" says so before the button, for every record, in five languages (`app.cla
    list that covers every number the form describes (SPEC 4.5 check 8), dates both records and
    says what the claim doesn't show. Its top line, like the one-number claim page's, is a warning and never green while a record the claim names has no date confirmed on Midnight (SPEC 4.5 check 2). Before a correction is proved, the panel lists what earlier claims on the earlier record already made public, which then holds for the correction too for every number left unticked (SPEC 4.5, disclosure accounting). Not offered on a lab's copy of its own result. Checked here: the inputs pass the claims contract's compiled
    circuits and Midnight's own circuit checker, and a pair the contract would refuse is refused
-   in the browser first. **Switched on for veilcore.org, and for test.veilcore.org from its next deploy:** from 28 November 2026 the sponsor's
+   in the browser first. **Switched on for veilcore.org and test.veilcore.org:** from 28 November 2026 the sponsor's
    code pays for these two circuits (`sponsor/src/policy.ts` `CLAIMS_CIRCUITS`), their proving
    keys and the k=17 public parameters are pinned (`proof-files.json`, published on
    keys.veilcore.org with `npm run publish:proof-files`), and the site's build carries their
@@ -118,7 +118,7 @@ a fact" says so before the button, for every record, in five languages (`app.cla
    leaves either out, and every deploy checks its live sponsor again,
    `scripts/two-record-claims.mjs`). veilcore.org has had them since its release of 1 December
    2026 (`b814ee1`); test.veilcore.org was still on release `4728bed` that day, from before the
-   switch, and has them from its next deploy. A claim's switch in
+   switch, and has had them since its release of 3 December 2026 (`0825e32`). A claim's switch in
    `TWO_RECORD_CLAIMS_RUN_ON_MAINNET` goes on after its first run on veilcore.org, in its own
    change. The switch is one per circuit, so each claim's status line says its own state. Proving at k=17 in a browser
    was measured on 30 November 2026: about 5 minutes per proof in Chromium on a 2-CPU, 2.1 GHz
@@ -134,5 +134,13 @@ a fact" says so before the button, for every record, in five languages (`app.cla
    UTC, and the page said "Proved on Midnight". No run on the test site came before it: the test
    site did not have these claims yet. Whether the check link was opened in another browser was
    not recorded. Its status line now says "This has run on
-   Midnight's main network." `proveUnchanged` has not run on mainnet yet, and its status line still
-   says "Built, not yet run on Midnight's main network".
+   Midnight's main network." **"Correction" ran there on 16 December 2026:** `proveUnchanged` on
+   the same claims contract, two made-up test records sealed on veilcore.org by a scripted browser
+   run as a new user would, Total THC ticked as the one number allowed to change, transaction
+   `a21a47a51863501a110e2a5d750782ccc799e6634a6a1742ce800541d717c234`, block 3897619, 00:18:42
+   UTC, and the page said "Proved on Midnight". The same pair was proved different too
+   (`proveDistinct`, transaction
+   `c0816150a58b16f45ef70b88d52fe35256b11e4a1b4178c38d94360df05d6a70`, block 3897758, 00:33:30
+   UTC). Both check links opened in a new browser said "Proved"
+   ([evidence](evidence/two-record-proofs-2026-12.md), [log](log/mainnet-two-record-run-16dec.md)). From veilcore.org's next release its
+   status line says "This has run on Midnight's main network." too. No run on the test site is recorded.

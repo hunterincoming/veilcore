@@ -8,10 +8,11 @@
 // the words says what is shown and what stays sealed (his status line). Bar heights change by a
 // CSS transition, and not at all with reduced motion.
 //
-// "A correction left the rest alone" (proveUnchanged) is offered on veilcore.org but has not run
-// on Midnight's main network yet, so its caption says so (m.claims.4n) until config/copy.ts
-// TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged is turned on: nothing is called live before it
-// has worked once on mainnet.
+// "A correction left the rest alone" (proveUnchanged): its caption said it had not run on
+// Midnight's main network (m.claims.4n) while config/copy.ts
+// TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged was off. It ran on veilcore.org on 16 December
+// 2026 and the switch is on, so the note no longer shows; nothing is called live before it has
+// worked once on mainnet.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useState } from 'react';

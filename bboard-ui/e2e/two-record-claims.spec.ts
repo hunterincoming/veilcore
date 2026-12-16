@@ -194,8 +194,8 @@ test('two certificates: shown different, a correction shown to change only what 
   // "Correction": the changed number is ticked; unticking it is refused before anything is sent.
   await page.getByLabel('What to prove').click();
   await page.getByRole('option', { name: 'Show a correction only changed what it says' }).click();
-  // Its own status: not yet run on mainnet.
-  await expect(page.locator('[data-two-status="notYet"]')).toHaveText('Built, not yet run on Midnight’s main network.');
+  // Its own status: it has run on mainnet too (16 Dec 2026, block 3897619).
+  await expect(page.locator('[data-two-status="ran"]')).toHaveText('This has run on Midnight’s main network.');
   await expect(page.locator('[data-two-status]')).toHaveCount(1);
   await expect(page.locator('[data-two-mask="0"]')).toBeVisible();
   await expect(page.locator('[data-two-preview]')).toHaveText(
@@ -250,7 +250,7 @@ test('two certificates: shown different, a correction shown to change only what 
   expectNoErrors(errors);
 });
 
-test('in each language each claim says its own status: "different" has run on mainnet, "correction" not yet', async ({
+test('in each language each claim says its own status: "different" and "correction" have both run on mainnet', async ({
   page,
 }) => {
   const errors = watch(page);
@@ -282,7 +282,8 @@ test('in each language each claim says its own status: "different" has run on ma
     await expect(page.locator('[data-two-link="distinct"]')).toBeVisible();
     await expect(page.locator('[data-two-status]')).toHaveCount(0);
     await page.locator('[data-two-link="unchanged"]').click();
-    await expect(page.locator('[data-two-status="notYet"]')).toHaveText(words.notYet);
+    await expect(page.locator('[data-two-status="ran"]')).toHaveText(words.ran);
+    await expect(page.getByText(words.notYet)).toHaveCount(0);
     await page.goto(`/record/${id}?lang=${lang}`);
     await page.locator('[data-two-way-in] .MuiAccordionSummary-root').click();
     await page.locator('[data-two-link="distinct"]').click();

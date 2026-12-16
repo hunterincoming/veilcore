@@ -17,6 +17,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- "Show a correction only changed what it says" (`proveUnchanged`) has run once on Midnight's
+  main network: on veilcore.org, block 3897619, 16 December 2026, with made-up test records
+  ([log](docs/log/mainnet-two-record-run-16dec.md)). Its status line, How it works and the README
+  now say so, in all five languages.
 - Seal a document (any kind but grow batch and harvest lot): plainer form. It starts with "Start
   with the file"; who holds it is asked right after the numbers, before the optional extras. The
   numbers list is "What they measure" and says its boxes open below once one is picked. Help lines
