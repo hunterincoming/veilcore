@@ -43,7 +43,7 @@ script checks the one before and refuses if it is not ready.
    `"synced": true` before the site deploy.
 3. **Site**:
    `VITE_INDEXER_RELAY_URL=<relay>/indexer VEILCORE_MAINNET_SPONSOR=<sponsor> npm run deploy:mainnet`,
-   then commit `releases/` ("Release list: mainnet") and push.
+   then run `git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
 
 The test site deploys with `npm run deploy:test` and the preprod registry and sponsor
 (`docs/test-site.md`).
