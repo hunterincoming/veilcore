@@ -221,7 +221,7 @@ export const animal = {
     'Quelqu’un affirme avoir une licence pour faire reproduire ou vendre cet animal. Envoyez-lui un lien ; la personne répond depuis l’appareil qui détient sa licence, et cette page le vérifie sur Midnight. Vous apprenez seulement qu’elle détenait une licence valide issue de cet enregistrement au moment de sa réponse.',
   'app.animal.v.app.prove.own.title': 'Prouvez que vous détenez la clé de cet animal (réseau de test)',
   'app.animal.v.app.prove.own.stampFirst':
-    'Ajoutez d’abord l’horodatage de la clé : appuyez sur « Ajouter l’horodatage de la clé » sur la page de l’animal. La preuve porte sur l’identité sur la chaîne de l’enregistrement, que cette étape crée.',
+    'Ajoutez d’abord l’horodatage de la clé : appuyez sur « Ajouter l’horodatage de la clé » sur la page de l’animal. La preuve porte sur l’identifiant public de l’enregistrement sur Midnight, que cette étape crée.',
   // The lab report panels, a delivery and the saved report's sentence, for an animal.
   'app.animal.v.app.lab.sentence.none': 'Aucun rapport ADN n’est enregistré sur cet animal.',
   'app.animal.v.app.lab.sentence.self':

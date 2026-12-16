@@ -509,7 +509,7 @@ export const licensing = {
     'To license this record for real, first add the key date stamp on its page. The license is issued from the record’s own key.',
   'app.lic.real.openRecord': 'Open the record',
   'app.lic.real.inviteUnsure':
-    'We couldn’t tell whether the link was made: no clear answer came back. If it was, nobody can use it, because it never reached this page, and it runs out by itself in 30 days. Until then VeilCore’s server keeps the name you typed and this record’s on-chain identity with it. Make a new link only if you still need one.',
+    'We couldn’t tell whether the link was made: no clear answer came back. If it was, nobody can use it, because it never reached this page, and it runs out by itself in 30 days. Until then VeilCore’s server keeps the name you typed and this record’s public ID on Midnight with it. Make a new link only if you still need one.',
   'app.lic.real.inviteAgain': 'Make a new link',
   'app.lic.real.notAccepted': 'They have not accepted yet.',
   'app.lic.real.keyChanged':

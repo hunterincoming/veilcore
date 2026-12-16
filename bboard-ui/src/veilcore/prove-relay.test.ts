@@ -107,7 +107,7 @@ describe('the checker asks', () => {
     expect(await relay.askToProve({ identity: IDENTITY })).toMatchObject({ error: /could not reach/ });
     vi.stubGlobal('fetch', () => respond(200, { id: '../../etc' }));
     expect(await relay.askToProve({ identity: IDENTITY })).toMatchObject({ error: /unexpected/ });
-    expect(await relay.askToProve({ identity: 'nope' })).toMatchObject({ error: /no on-chain identity/ });
+    expect(await relay.askToProve({ identity: 'nope' })).toMatchObject({ error: /no public ID on Midnight/ });
     expect(relay.myAsks()).toHaveLength(0);
   });
 });

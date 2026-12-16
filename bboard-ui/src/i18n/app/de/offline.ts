@@ -24,8 +24,7 @@ export const offline = {
     'Lassen Sie zuerst, mit Netz, alles senden, was in Safari noch wartet. Das Symbol auf dem Home-Bildschirm hat einen eigenen Speicher und öffnet sich deshalb leer; Ihre Datensätze sind in Safari weiter sicher. Öffnen Sie das Symbol mit Netz und holen Sie sie dort mit der Sperre dieses Geräts oder Ihrer Sicherungsdatei zurück. Nutzen Sie danach das Symbol: In Safari angelegte Datensätze erscheinen dort nicht.',
   'app.install.iosKeep':
     'Safari kann eine Website löschen, die Sie 7 Tage nicht geöffnet haben. Das Symbol auf dem Home-Bildschirm bleibt. Behalten Sie Ihre Sicherungskopie trotzdem.',
-  'app.install.ready':
-    'Dieser Browser hält die VeilCore-App bereit, deshalb öffnet sie sich hier auch ohne Netz. Für Ihre Datensätze brauchen Sie weiter Ihre Sicherungskopie.',
+  'app.install.ready': 'Dieser Browser hält die VeilCore-App bereit, deshalb öffnet sie sich hier auch ohne Netz.',
   'app.install.dismiss': 'Nicht jetzt',
   'app.install.showHow': 'So geht’s',
   'app.install.gotIt': 'Verstanden',

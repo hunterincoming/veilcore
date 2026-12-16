@@ -215,7 +215,7 @@ export const animal = {
     '¿Alguien dice tener licencia para criar con este animal o venderlo? Envíele un enlace; responde desde el dispositivo que tiene su licencia, y esta página lo comprueba en Midnight. Usted solo sabrá que tenía una licencia vigente de este registro cuando respondió.',
   'app.animal.v.app.prove.own.title': 'Demuestre que tiene la clave de este animal (red de pruebas)',
   'app.animal.v.app.prove.own.stampFirst':
-    'Agregue primero el sello de fecha de la clave: pulse «Agregar el sello de fecha de la clave» en la página del animal. La prueba trata de la identidad en la cadena del registro, que crea ese paso.',
+    'Agregue primero el sello de fecha de la clave: pulse «Agregar el sello de fecha de la clave» en la página del animal. La prueba trata de la ID pública del registro en Midnight, que crea ese paso.',
   // The lab report panels, a delivery and the saved report's sentence, for an animal.
   'app.animal.v.app.lab.sentence.none': 'No hay ningún informe de ADN guardado en este animal.',
   'app.animal.v.app.lab.sentence.self':

@@ -25,8 +25,7 @@ export const offline = {
     'First, with signal, let anything waiting in Safari send. The Home Screen icon has its own storage, so it opens empty; your records are still safe in Safari. Open the icon with signal and bring them back with this device’s lock or your backup file. From then on, use the icon: records made in Safari won’t show there.',
   'app.install.iosKeep':
     'Safari can erase a site you haven’t opened for 7 days. The Home Screen icon is kept. Keep your backup anyway.',
-  'app.install.ready':
-    'This browser keeps the VeilCore app, so it opens here with no signal. Your records still need your backup.',
+  'app.install.ready': 'This browser keeps the VeilCore app, so it opens here with no signal.',
   'app.install.dismiss': 'Not now',
   'app.install.showHow': 'Show me how',
   'app.install.gotIt': 'Got it',

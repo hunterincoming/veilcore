@@ -87,10 +87,10 @@ export const errors = {
   'app.err.chain.noRecordKeys': 'Ce navigateur ne détient pas les clés de l’enregistrement.',
   'app.err.chain.pairingNotSaved':
     'Ce navigateur n’a pas pu garder le nombre aléatoire de l’appariement, donc rien n’a été envoyé.',
-  'app.err.chain.noIdentity': 'Cet enregistrement n’a pas encore d’identité sur la chaîne.',
+  'app.err.chain.noIdentity': 'Cet enregistrement n’a pas encore d’identifiant public sur Midnight.',
   'app.err.chain.notTx': 'Ce n’est pas un identifiant de transaction.',
   'app.err.chain.badRandom': 'Le générateur aléatoire a renvoyé une valeur inutilisable.',
-  'app.err.chain.noIdentityToCheck': 'Cet enregistrement n’a pas d’identité sur la chaîne à vérifier.',
+  'app.err.chain.noIdentityToCheck': 'Cet enregistrement n’a pas d’identifiant public sur Midnight à vérifier.',
   'app.err.chain.notOurChallenge': 'Cette page n’a pas créé ce défi. Créez-en un nouveau et envoyez-le.',
   'app.err.chain.challengeUsed': 'Ce défi a déjà reçu une réponse. Créez-en un nouveau.',
   'app.err.chain.notOurRequest': 'Cette page n’a pas créé ce défi. Faites une nouvelle demande.',

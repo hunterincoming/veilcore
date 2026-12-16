@@ -76,7 +76,7 @@ export const prove = {
   'app.prove.ask.make': 'Hacer un enlace para enviarle',
   'app.prove.ask.byHand': 'Hacerlo a mano',
   'app.prove.hand.intro':
-    'El enlace que le enviaron nombra una identidad en la cadena para este registro ({id}…). Cree un desafío, envíeselo y pegue aquí el ID de transacción que le den. La respuesta debe venir de esa identidad y responder a su desafío, y la identidad debe estar anclada y vigente. {bound}',
+    'El enlace que le enviaron nombra una ID pública en Midnight para este registro ({id}…). Cree un desafío, envíeselo y pegue aquí el ID de transacción que le den. La respuesta debe venir de esa ID y responder a su desafío, y la ID debe tener sello de fecha y estar vigente. {bound}',
   'app.prove.hand.bound':
     'El registro nombró esta clave al sellarse, y esta página lo comprobó con su código de prueba.',
   'app.prove.hand.older':
@@ -131,10 +131,10 @@ export const prove = {
     'Esa clave recibió antes un sello de fecha en la red. Eso fecha la clave, no el registro.',
   'app.prove.own.title': 'Demuestre que tiene la clave de esta planta (red de pruebas)',
   'app.prove.own.stampFirst':
-    'Agregue primero el sello de fecha de la clave: pulse «Agregar el sello de fecha de la clave» en la página de la planta. La prueba trata de la identidad en la cadena del registro, que crea ese paso.',
+    'Agregue primero el sello de fecha de la clave: pulse «Agregar el sello de fecha de la clave» en la página de la planta. La prueba trata de la ID pública del registro en Midnight, que crea ese paso.',
   'app.prove.own.intro':
     'Quien comprueba crea un desafío en la página de verificación del registro y se lo envía. Usted lo responde aquí; su navegador demuestra que usted tiene el secreto del registro sin revelarlo, y usted le envía el ID de transacción. Junto con el sello de fecha, eso muestra que la clave existía en el bloque {block} y que usted la controla ahora.',
-  'app.prove.own.copyChecker': 'Copiar el enlace para quien comprueba (nombra la identidad del registro en la cadena)',
+  'app.prove.own.copyChecker': 'Copiar el enlace para quien comprueba (nombra la ID pública del registro en Midnight)',
   'app.prove.own.tryIt': 'Pruébelo usted: ábralo como quien comprueba',
   'app.prove.own.challenge': 'El desafío de quien comprueba (64 caracteres)',
   'app.prove.own.answer': 'Responder al desafío',

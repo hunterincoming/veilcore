@@ -27,6 +27,8 @@ import { DOCUMENT_CHAIN_ENABLED } from '../../config/network';
 import { recordDateRow } from '../flow/plant-status-words';
 import { proofUnreachable } from '../../veilcore/proofs';
 import { useRecordDate } from '../verify/useAnchorCheck';
+import { nextBatchRow, useAnchorCadence } from '../flow/dating-words';
+import { proofCodeSent, waitsToBeSent } from '../../veilcore/records';
 import { rich, useT } from '../../i18n/app';
 import type { Translator } from '../../i18n/translate';
 import type { AppKey } from '../../i18n/app/en';
@@ -329,9 +331,20 @@ export const DocumentFacts: React.FC<{
  * The record's date on Midnight, read by its proof code: the same answer every record page
  * gives. For a checker, anything short of a checked date comes with "don't rely on it".
  */
-export const DocumentDate: React.FC<{ fingerprint: string; checker?: boolean }> = ({ fingerprint, checker }) => {
+export const DocumentDate: React.FC<{ fingerprint: string; checker?: boolean; recordId?: string }> = ({
+  fingerprint,
+  checker,
+  recordId,
+}) => {
   const { proof, anchor } = useRecordDate(fingerprint);
-  return <DocumentDateView proof={proof} anchor={anchor} checker={checker} />;
+  const tr = useT();
+  const cadence = useAnchorCadence();
+  // The holder's own page, once the proof code has gone: "with the next group of records" and
+  // how long that usually takes (dating-words.ts nextBatchRow), as a plant's page says it. A
+  // new-user run (15 Dec 2026) waited an hour on "waiting for a batch" with no idea how long.
+  const sent = !!recordId && (proofCodeSent(recordId) || !waitsToBeSent(recordId));
+  const nextBatch = !checker && sent ? nextBatchRow(tr, cadence) : undefined;
+  return <DocumentDateView proof={proof} anchor={anchor} checker={checker} nextBatch={nextBatch} />;
 };
 
 /** DocumentDate, for a page that already looked the date up (the check page: its "what each fact rests on" box reads the same). */
@@ -339,9 +352,11 @@ export const DocumentDateView: React.FC<{
   proof: ReturnType<typeof useRecordDate>['proof'];
   anchor: ReturnType<typeof useRecordDate>['anchor'];
   checker?: boolean;
-}> = ({ proof, anchor, checker }) => {
+  /** While the proof code waits for its batch: what to say instead of "waiting for a batch". */
+  nextBatch?: { value: string; sub?: string };
+}> = ({ proof, anchor, checker, nextBatch }) => {
   const tr = useT();
-  const row = recordDateRow(proof, anchor, tr);
+  const row = recordDateRow(proof, anchor, tr, nextBatch);
   // A lookup that hasn't started yet (the first render after the proof arrives) counts as
   // running: no "rests on VeilCore's word" flash before Midnight is even asked.
   const anchorLookupPending =

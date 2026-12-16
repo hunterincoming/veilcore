@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
 import { documentHomeDate } from './document-home-words';
+import { recordDateRow } from '../flow/plant-status-words';
 import { enT, makeTranslator } from '../../i18n/translate';
 import { appDe } from '../../i18n/app/de';
 import { appEn } from '../../i18n/app/en';
@@ -39,10 +40,21 @@ describe('a document on the records list', () => {
     });
   });
 
-  it('says "Dated" only once the date is checked on Midnight, with the block’s time', () => {
+  it('says "Dated" only once the date is checked on Midnight, with the block’s UTC day, labelled', () => {
     const blockTime = Date.parse('2026-11-19T04:00:00.000Z');
     const checked = { status: 'checked', txHash: 'c3', blockHeight: 1, blockTime, indexers: 1 } as const;
-    expect(line(reported, checked)).toEqual({ mark: 'dated', text: `Dated ${enT.date(blockTime)}` });
+    expect(line(reported, checked)).toEqual({ mark: 'dated', text: 'Dated 2026-11-19 UTC' });
+  });
+
+  it('reads the same row as the record’s page, so the two never disagree (new-user run, 15 Dec 2026)', () => {
+    const blockTime = Date.parse('2026-11-19T23:30:00.000Z');
+    const checked = { status: 'checked', txHash: 'c3', blockHeight: 1, blockTime, indexers: 1 } as const;
+    const page = recordDateRow(reported, checked);
+    expect(page.value).toBe('2026-11-19 UTC — checked on Midnight');
+    expect(line(reported, checked).text).toBe('Dated 2026-11-19 UTC');
+    // While Midnight is still being asked, the page shows the registry's report: so does the list.
+    expect(recordDateRow(reported, 'checking').mark).toBe('reported');
+    expect(line(reported, 'checking').mark).toBe('reported');
   });
 
   it('a date from a contract still in testing (any but version 1, on mainnet): its line, never plain "Dated"', () => {
@@ -64,18 +76,22 @@ describe('a document on the records list', () => {
     for (const v of ['v2', 'v3', undefined])
       expect(line(onMainnet, checked(v)), String(v)).toEqual({
         mark: 'testing',
-        text: `Dated ${enT.date(blockTime)}`,
+        text: 'Dated 2026-11-19 UTC',
         caution,
       });
-    expect(line(onMainnet, checked('v1'))).toEqual({ mark: 'dated', text: `Dated ${enT.date(blockTime)}` });
+    expect(line(onMainnet, checked('v1'))).toEqual({ mark: 'dated', text: 'Dated 2026-11-19 UTC' });
   });
 
   it('a report not yet checked is never "Dated" alone', () => {
-    expect(line(reported, 'checking')).toEqual({ mark: 'checking', text: `${sealed} · date reported, being checked` });
-    expect(line(reported, undefined).mark).toBe('checking');
-    expect(line(reported, { status: 'unreachable' } as never)).toEqual({
+    expect(line(reported, 'checking')).toEqual({ mark: 'reported', text: 'Dated 2026-11-19 UTC (VeilCore’s report)' });
+    expect(line(reported, undefined).mark).toBe('reported');
+    expect(line({ status: 'anchor-reported', proof: proof() }, 'checking')).toEqual({
+      mark: 'checking',
+      text: `${sealed} · date reported, being checked`,
+    });
+    expect(line(reported, { status: 'unreachable', reason: 'x' } as never)).toEqual({
       mark: 'reported',
-      text: `Dated ${enT.date(at)} (VeilCore’s report)`,
+      text: 'Dated 2026-11-19 UTC (VeilCore’s report)',
     });
     expect(line(reported, { status: 'failed', reason: 'x' } as never)).toEqual({
       mark: 'failed',
@@ -95,10 +111,10 @@ describe('a document on the records list', () => {
       for (const [p, a] of [
         ['checking', undefined],
         [{ status: 'none' }, undefined],
-        [reported, { status: 'unreachable' }],
+        [reported, { status: 'unreachable', reason: 'x' }],
         [reported, { status: 'failed', reason: 'x' }],
       ] as const) {
-        const { text } = documentHomeDate(p, a as never, loggedAt, tr);
+        const { text } = documentHomeDate(p, a, loggedAt, tr);
         expect(text, lang).not.toContain(tr.t('app.home.keyNotStamped'));
         expect(text, lang).not.toMatch(/\{|\}/);
       }

@@ -16,6 +16,7 @@ import { useOfflineState } from '../../offline/register';
 import { useStampRetries } from '../chain/useKeyStamp';
 import { useFeeServicePaused } from '../chain/useMidnightReach';
 import type { RecordKeys } from '../../veilcore/record-keys';
+import { keysInABackup } from './keys-only-here';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
 import { proofUnreachable } from '../../veilcore/proofs';
 import { LAB_RESULTS_ENABLED } from '../../config/network';
@@ -367,10 +368,16 @@ export const PlantStatus: React.FC<{
     ...(REAL_CHAIN && keys
       ? [
           {
-            done: Boolean(keys.backedUpAt),
+            // Held by a checked backup, or by the record's locked copy under a backed-up vault
+            // key: the same answer as the key section and Home (keys-only-here.ts keysInABackup).
+            done: keysInABackup(record, keys),
             id: 'Backup checked',
             label: t('app.plant.backupChecked'),
-            value: keys.backedUpAt ? tr.date(keys.backedUpAt) : t('app.plant.notYet'),
+            value: keys.backedUpAt
+              ? tr.date(keys.backedUpAt)
+              : keysInABackup(record, keys)
+                ? t('app.plant.inYourBackup')
+                : t('app.plant.notYet'),
           },
         ]
       : []),

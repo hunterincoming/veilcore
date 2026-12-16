@@ -157,7 +157,7 @@ export const setInviteUnsure = (what: string, unsure: boolean): void => {
  */
 export const createInvite = async (identity: string, label: string): Promise<IssuerInvite> => {
   const id = identity.trim().toLowerCase();
-  if (!HEX64.test(id)) throw new Error('This record has no on-chain identity yet.');
+  if (!HEX64.test(id)) throw new Error('This record has no public ID on Midnight yet.');
   const acceptToken = newAnswerToken();
   const issuerToken = newAnswerToken();
   const body = JSON.stringify({

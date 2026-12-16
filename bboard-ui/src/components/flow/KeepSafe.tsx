@@ -456,12 +456,16 @@ export const accountLine = (
       mark: 'older',
       severity: 'warning',
     };
+  // Nothing saved yet: "Save my backup" opens the same backup screen a new record ends on
+  // (BackupStep, on /backup): the file, with this device's lock beside it where the device
+  // unlocks a passkey itself. One way, the same everywhere (new-user run, 15 Dec 2026: the flow
+  // gave a file and Home a passkey dialog with the file folded under "Other ways").
   if (s.kind === 'none')
     return facts.unbacked
       ? {
           words: rich(t('app.account.line.none'), b),
           button: t('app.account.line.fix'),
-          act: act.fix,
+          act: act.file,
           mark: 'none',
           severity: facts.fresh ? 'info' : 'warning',
         }

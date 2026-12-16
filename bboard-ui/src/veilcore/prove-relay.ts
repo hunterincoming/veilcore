@@ -182,7 +182,7 @@ export const askToProve = async (input: {
   subject?: 'animal' | 'strain';
 }): Promise<{ ask: MyAsk; link: string } | { error: string }> => {
   const identity = input.identity.trim().toLowerCase();
-  if (!HEX64.test(identity)) return { error: 'this link names no on-chain identity to check' };
+  if (!HEX64.test(identity)) return { error: 'this link names no public ID on Midnight to check' };
   if (input.record && !keyMatchesRecord(identity, input.record))
     return { error: KEY_NOT_THIS_RECORDS.charAt(0).toLowerCase() + KEY_NOT_THIS_RECORDS.slice(1) };
   const challenge = newChallenge(Date.now(), { lasting: true });

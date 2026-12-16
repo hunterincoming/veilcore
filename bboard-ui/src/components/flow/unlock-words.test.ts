@@ -161,6 +161,19 @@ describe('the backup line on Home (site audit, 14 Dec 2026)', () => {
     expect(isFresh(now - 25 * 3600_000, now)).toBe(false);
     expect(isFresh(undefined, now)).toBe(false);
   });
+  it('"Save my backup" with nothing saved opens the same backup screen a new record ends on, never a passkey dialog (new-user run, 15 Dec 2026)', () => {
+    const tr = makeTranslator('en', appEn);
+    const called: string[] = [];
+    const spy = { ...acts, fix: () => void called.push('sheet'), file: () => void called.push('backup page') };
+    const line = accountLine({ kind: 'none' }, { unbacked: true, deviceOnly: 0 }, tr, spy);
+    expect(line?.button).toBe('Save my backup');
+    line?.act?.();
+    expect(called).toEqual(['backup page']);
+    // Unlocking a copy already saved with VeilCore still needs its passkey: that is the sheet.
+    called.length = 0;
+    accountLine({ kind: 'older' }, { unbacked: true, deviceOnly: 0 }, tr, spy)?.act?.();
+    expect(called).toEqual(['sheet']);
+  });
 });
 
 describe('one prompt after a seal', () => {

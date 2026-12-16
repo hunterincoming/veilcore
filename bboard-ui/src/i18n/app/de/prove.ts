@@ -78,7 +78,7 @@ export const prove = {
   'app.prove.ask.make': 'Einen Link zum Senden erstellen',
   'app.prove.ask.byHand': 'Stattdessen von Hand',
   'app.prove.hand.intro':
-    'Der Link, den Sie erhalten haben, nennt eine On-Chain-Identität für diesen Datensatz ({id}…). Erstellen Sie eine Herausforderung, senden Sie sie und fügen Sie die Transaktions-ID ein, die Sie zurückerhalten. Die Antwort muss von dieser Identität kommen und Ihre Herausforderung beantworten, und die Identität muss verankert und aktuell sein. {bound}',
+    'Der Link, den Sie erhalten haben, nennt eine öffentliche ID auf Midnight für diesen Datensatz ({id}…). Erstellen Sie eine Herausforderung, senden Sie sie und fügen Sie die Transaktions-ID ein, die Sie zurückerhalten. Die Antwort muss von dieser ID kommen und Ihre Herausforderung beantworten, und die ID muss einen Datumsstempel haben und aktuell sein. {bound}',
   'app.prove.hand.bound':
     'Der Datensatz hat diesen Schlüssel beim Versiegeln genannt, und diese Seite hat das mit seinem Prüfcode abgeglichen.',
   'app.prove.hand.older':
@@ -137,11 +137,11 @@ export const prove = {
     'Dieser Schlüssel erhielt schon früher einen Datumsstempel im Netzwerk. Das datiert den Schlüssel, nicht den Datensatz.',
   'app.prove.own.title': 'Beweisen Sie, dass Sie den Schlüssel dieser Pflanze halten (Testnetz)',
   'app.prove.own.stampFirst':
-    'Setzen Sie zuerst den Datumsstempel des Schlüssels: „Datumsstempel des Schlüssels setzen“ auf der Seite der Pflanze. Der Nachweis bezieht sich auf die On-Chain-Identität des Datensatzes, die dieser Schritt erzeugt.',
+    'Setzen Sie zuerst den Datumsstempel des Schlüssels: „Datumsstempel des Schlüssels setzen“ auf der Seite der Pflanze. Der Nachweis bezieht sich auf die öffentliche ID des Datensatzes auf Midnight, die dieser Schritt erzeugt.',
   'app.prove.own.intro':
     'Die prüfende Person erstellt auf der Prüfseite des Datensatzes eine Herausforderung und sendet sie Ihnen. Sie beantworten sie hier; Ihr Browser beweist, dass Sie das Geheimnis des Datensatzes halten, ohne es preiszugeben, und Sie senden die Transaktions-ID zurück. Zusammen mit dem Datumsstempel zeigt das, dass der Schlüssel bis Block {block} existierte und dass Sie ihn jetzt kontrollieren.',
   'app.prove.own.copyChecker':
-    'Link für die prüfende Person kopieren (er nennt die On-Chain-Identität des Datensatzes)',
+    'Link für die prüfende Person kopieren (er nennt die öffentliche ID des Datensatzes auf Midnight)',
   'app.prove.own.tryIt': 'Selbst ausprobieren: als prüfende Person öffnen',
   'app.prove.own.challenge': 'Die Herausforderung der prüfenden Person (64 Zeichen)',
   'app.prove.own.answer': 'Herausforderung beantworten',

@@ -212,7 +212,7 @@ export const animal = {
     '誰かがこの動物を繁殖に使う、または販売するライセンスを持っていると言っていますか？リンクを送ってください。相手はライセンスを保有する端末から答え、このページがMidnightで確認します。わかるのは、相手が答えた時点でこの記録からの有効なライセンスを保有していたことだけです。',
   'app.animal.v.app.prove.own.title': 'この動物の鍵を保有していることを証明する（テストネットワーク）',
   'app.animal.v.app.prove.own.stampFirst':
-    '先に鍵の日付スタンプを付けてください。動物のページで「鍵の日付スタンプを付ける」を押します。証明はその手順で作られる、記録のチェーン上のIDについてのものです。',
+    '先に鍵の日付スタンプを付けてください。動物のページで「鍵の日付スタンプを付ける」を押します。証明はその手順で作られる、記録のMidnight上の公開IDについてのものです。',
   // The lab report panels, a delivery and the saved report's sentence, for an animal.
   'app.animal.v.app.lab.sentence.none': 'この動物にはDNA報告書が保存されていません。',
   'app.animal.v.app.lab.sentence.self':

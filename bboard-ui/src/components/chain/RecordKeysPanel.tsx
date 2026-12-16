@@ -19,6 +19,8 @@ import { isKeptOnDeviceOnly, type StrainRecord } from '../../veilcore/records';
 import { NETWORK } from '../../config/network';
 import { CHAIN_CONTRACT } from '../../veilcore/chain/config';
 import { useT } from '../../i18n/app';
+import { keysInABackup } from '../flow/keys-only-here';
+import { useVaultNeedsBackup } from '../../veilcore/vault';
 import { errorWords } from '../../i18n/error-words';
 
 export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) => {
@@ -28,6 +30,11 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
   const tr = useT();
   const { t } = tr;
   const deviceOnly = isKeptOnDeviceOnly(record);
+  // One answer with Home and the key date stamp: a checked backup marked these keys, or the
+  // record's locked copy holds them under a backed-up vault key (keys-only-here.ts). Re-read
+  // when the vault key's backup changes.
+  useVaultNeedsBackup();
+  const inBackup = keysInABackup(record, keys);
 
   const extra = {
     cultivar: record.strainName,
@@ -52,7 +59,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
 
   const onForget = () => {
     if (!keys) return;
-    const warning = keys.backedUpAt ? t('app.plant.keys.removeBacked') : t('app.plant.keys.removeUnbacked');
+    const warning = inBackup ? t('app.plant.keys.removeBacked') : t('app.plant.keys.removeUnbacked');
     if (window.confirm(warning)) forgetKeys(record.id);
   };
 
@@ -66,7 +73,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
           <Typography variant="body2" color="text.secondary" data-record-keys-holds={deviceOnly ? 'device-only' : ''}>
             {t(deviceOnly ? 'app.plant.keys.holdsDeviceOnly' : 'app.plant.keys.holds')}
           </Typography>
-          {!keys.backedUpAt && (
+          {!inBackup && (
             <Alert severity="warning" variant="outlined">
               {t('app.plant.keys.noBackup')}
             </Alert>
@@ -78,7 +85,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
               startIcon={<DownloadIcon />}
               onClick={() => downloadBackup(keys, extra)}
             >
-              {keys.backedUpAt ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
+              {inBackup ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
             </Button>
             <Button size="small" variant="text" color="inherit" onClick={onForget}>
               {t('app.plant.keys.remove')}

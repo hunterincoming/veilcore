@@ -25,8 +25,8 @@ export const KNOWN: [string, AppKey][] = [
   ['Proving on your device…', 'app.chain.progress.proving'],
   ['Doing a little work to show this is a person, not a script…', 'app.chain.progress.work'],
   ['Sending it to VeilCore, which pays the network fee…', 'app.chain.progress.sending'],
-  ['Downloading the proving keys (first time only)…', 'app.chain.progress.keys'],
-  ['Downloading the public parameters (first time only)…', 'app.chain.progress.params'],
+  ['Getting the proving keys (downloaded once for each kind of proof)…', 'app.chain.progress.keys'],
+  ['Getting the public parameters (downloaded once for each kind of proof)…', 'app.chain.progress.params'],
   ['Sending the answer back…', 'app.chain.progress.answer'],
   ['Reading the answer from the network…', 'app.chain.progress.readingAnswer'],
 ];
@@ -37,8 +37,9 @@ export const UNCONFIRMED =
 
 /** How much of the proving files has arrived (veilcore/chain/zk-material.ts downloadedLine). */
 /** How much has arrived when the size isn't known (zk-material.ts downloadedSoFarLine). */
-export const DOWNLOADED_SO_FAR = /^Downloading the proving files \(first time only\): (\d+\.\d) MB so far…$/;
-export const DOWNLOADED = /^Downloading the proving files \(first time only\): (\d+\.\d) of (\d+\.\d) MB…$/;
+export const DOWNLOADED_SO_FAR =
+  /^Downloading the proving files \(once for each kind of proof\): (\d+\.\d) MB so far…$/;
+export const DOWNLOADED = /^Downloading the proving files \(once for each kind of proof\): (\d+\.\d) of (\d+\.\d) MB…$/;
 
 export const progressWords = (message: string | undefined, tr: Translator = enT): string | undefined => {
   if (message === undefined) return undefined;

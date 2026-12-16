@@ -77,7 +77,7 @@ describe('progress lines', () => {
     const line = downloadedSoFarLine(3_140_000);
     expect(line).toMatch(DOWNLOADED_SO_FAR);
     expect(progressWords(line, makeTranslator('es', appEs))).toBe(
-      'Descargando los archivos de prueba (solo la primera vez): 3,1 MB hasta ahora…',
+      'Descargando los archivos de prueba (una vez para cada tipo de prueba): 3,1 MB hasta ahora…',
     );
     for (const [lang, dict] of LANGS) {
       expect(dict['app.chain.progress.downloadedSoFar'], lang).toBeTruthy();
@@ -89,10 +89,10 @@ describe('progress lines', () => {
     const line = downloadedLine(3_140_000, 8_300_000);
     expect(line).toMatch(DOWNLOADED);
     expect(progressWords(line, makeTranslator('en', appEn as AppDict))).toBe(
-      'Downloading the proving files (first time only): 3.1 of 8.3 MB…',
+      'Downloading the proving files (once for each kind of proof): 3.1 of 8.3 MB…',
     );
     expect(progressWords(line, makeTranslator('es', appEs as AppDict))).toBe(
-      'Descargando los archivos de prueba (solo la primera vez): 3,1 de 8,3 MB…',
+      'Descargando los archivos de prueba (una vez para cada tipo de prueba): 3,1 de 8,3 MB…',
     );
     expect(progressWords(downloadedLine(3_000_000, 8_300_000), makeTranslator('de', appDe as AppDict))).toContain(
       '3,0 von 8,3 MB',

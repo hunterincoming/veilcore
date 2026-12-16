@@ -32,6 +32,7 @@ import { RecordSaveNotices } from './RecordSaveNotices';
 import { RecordChangedNotice } from './flow/RecordChanged';
 import { FinishReceiving } from './FinishReceiving';
 import { useRecordKeys } from '../veilcore/record-keys';
+import { keysInABackup } from './flow/keys-only-here';
 import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
 import { SectionBand, focusScreenHeading, type Section } from './flow/FlowFrame';
@@ -325,7 +326,7 @@ export const RecordDetail: React.FC = () => {
   // The backup is asked for once (22 Nov: it was the notice, the next step and a row, all on one
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.
   const datesReportHere = isLabReportRecord(record);
-  const backupIsNext = REAL_CHAIN && !!keys && !keys.backedUpAt && !datesReportHere;
+  const backupIsNext = REAL_CHAIN && !!keys && !keysInABackup(record, keys) && !datesReportHere;
 
   const back = () => setMode('overview');
   const openResult = (resultId?: string) => {

@@ -142,7 +142,7 @@ export const strain = {
     'Someone says they’re licensed to use or supply this strain. Send them a link; they answer from the device that holds their license, and this page checks it on Midnight. You learn only that they held a live license from this record when they answered.',
   'app.strain.v.app.prove.own.title': 'Prove you hold this strain’s key (test network)',
   'app.strain.v.app.prove.own.stampFirst':
-    'Add the key date stamp first: press “Add the key date stamp” on the strain’s page. The proof is about the record’s on-chain identity, which that step creates.',
+    'Add the key date stamp first: press “Add the key date stamp” on the strain’s page. The proof is about the record’s public ID on Midnight, which that step creates.',
   'app.strain.v.app.lab.sentence.none': 'No DNA report is saved to this strain.',
   'app.strain.v.app.lab.sentence.self':
     'A DNA report file is saved to this strain. No lab signature matches it, so it is the holder’s own statement.',

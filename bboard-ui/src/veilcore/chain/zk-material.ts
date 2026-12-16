@@ -5,7 +5,9 @@
 //   /zkir/<circuit>.bzkir (or .zkir, converted here)    the circuit, from this site
 // The keys and parameters come from the host this build names (proof-files.ts, VITE_PROOF_FILES_URL),
 // or, in a build without one, from this site's /keys and /params as before. Kept in the
-// browser's Cache Storage after the first download. Only the circuits this app calls are
+// browser's Cache Storage after the first download. Each circuit has its own keys (and its own
+// size of parameters), so a new kind of proof downloads again: the progress line says "once for
+// each kind of proof", never "first time only" (new-user run, 15 Dec 2026). Only the circuits this app calls are
 // served: a request for any other key is refused, so this prover cannot be used for anything else.
 // SPDX-License-Identifier: Apache-2.0
 
@@ -48,9 +50,9 @@ const mb = (bytes: number): string => (Math.round(bytes / 100_000) / 10).toFixed
 /** The progress line while proving files arrive: English, matched word for word in progress-words.ts. */
 /** The progress line when the files' size isn't known: matched word for word in progress-words.ts. */
 export const downloadedSoFarLine = (have: number): string =>
-  `Downloading the proving files (first time only): ${mb(have)} MB so far…`;
+  `Downloading the proving files (once for each kind of proof): ${mb(have)} MB so far…`;
 export const downloadedLine = (have: number, total: number): string =>
-  `Downloading the proving files (first time only): ${mb(Math.min(have, total))} of ${mb(total)} MB…`;
+  `Downloading the proving files (once for each kind of proof): ${mb(Math.min(have, total))} of ${mb(total)} MB…`;
 
 const isHtml = (r: Response): boolean => (r.headers.get('content-type') ?? '').includes('text/html');
 
@@ -127,7 +129,7 @@ export const makeKeyMaterialProvider = (
 
   const load = async (circuit: string): Promise<ProvingKeyMaterial | undefined> => {
     const cache = await opened;
-    progress('Downloading the proving keys (first time only)…');
+    progress('Getting the proving keys (downloaded once for each kind of proof)…');
     const [proverKey, verifierKey] = await Promise.all([
       bigFile(`keys/${circuit}.prover`, cache),
       bigFile(`keys/${circuit}.verifier`, cache),
@@ -169,7 +171,7 @@ export const makeKeyMaterialProvider = (
       let p = params.get(k);
       if (!p) {
         p = (async () => {
-          progress('Downloading the public parameters (first time only)…');
+          progress('Getting the public parameters (downloaded once for each kind of proof)…');
           const b = await bigFile(`params/bls_midnight_2p${k}`, await opened);
           if (!b) throw new Error(`The public parameters (k=${k}) are not on this site yet.`);
           return b;

@@ -23,6 +23,11 @@ export const dating = {
   'app.plant.nextBatch': 'mit der nächsten Gruppe von Datensätzen',
   'app.plant.nextBatchEvery.one': 'etwa jede {count} Minute im Testnetz',
   'app.plant.nextBatchEvery.other': 'etwa alle {count} Minuten im Testnetz',
+  'app.plant.nextBatchWithin.one': 'meist innerhalb von {count} Minute',
+  'app.plant.nextBatchWithin.other': 'meist innerhalb von {count} Minuten',
+  'app.plant.nextBatchHour': 'meist innerhalb einer Stunde',
+  'app.plant.nextBatchHours.one': 'meist innerhalb von {count} Stunde',
+  'app.plant.nextBatchHours.other': 'meist innerhalb von {count} Stunden',
   'app.plant.notSentYet': 'noch nicht an VeilCore gesendet; wird von selbst erneut versucht',
   'app.plant.keyStampRetrying':
     'Schlüssel mit Datumsstempel: noch nicht. Es ging nicht durch und wird von selbst erneut versucht.',

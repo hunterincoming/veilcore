@@ -67,7 +67,7 @@ export const checkOwnership = async (
   const identity = input.identity.trim().toLowerCase();
   const txId = input.txId.trim().toLowerCase().replace(/^0x/, '');
   if (!/^[0-9a-f]{64}$/.test(identity))
-    return { accepted: false, reason: 'This record has no on-chain identity to check.' };
+    return { accepted: false, reason: 'This record has no public ID on Midnight to check.' };
   // Before the network is asked anything: is this the key the record named?
   if (input.record && !keyMatchesRecord(identity, input.record))
     return { accepted: false, reason: KEY_NOT_THIS_RECORDS };

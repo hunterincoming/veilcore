@@ -505,7 +505,7 @@ export const licensing = {
     'Para licenciar este registro de verdad, agregue primero el sello de fecha de la clave en su página. La licencia se emite desde la propia clave del registro.',
   'app.lic.real.openRecord': 'Abrir el registro',
   'app.lic.real.inviteUnsure':
-    'No pudimos saber si se creó el enlace: no llegó una respuesta clara. Si se creó, nadie puede usarlo, porque nunca llegó a esta página, y caduca por sí solo en 30 días. Hasta entonces, el servidor de VeilCore guarda con él el nombre que escribió y la identidad on-chain de este registro. Cree un enlace nuevo solo si todavía lo necesita.',
+    'No pudimos saber si se creó el enlace: no llegó una respuesta clara. Si se creó, nadie puede usarlo, porque nunca llegó a esta página, y caduca por sí solo en 30 días. Hasta entonces, el servidor de VeilCore guarda con él el nombre que escribió y la ID pública de este registro en Midnight. Cree un enlace nuevo solo si todavía lo necesita.',
   'app.lic.real.inviteAgain': 'Crear un enlace nuevo',
   'app.lic.real.notAccepted': 'Todavía no la aceptaron.',
   'app.lic.real.keyChanged':

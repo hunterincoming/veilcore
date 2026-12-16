@@ -29,8 +29,8 @@ export const chain = {
   'app.chain.progress.proving': 'お使いの端末で証明を作成しています…',
   'app.chain.progress.work': 'スクリプトではなく人であることを示すため、少し計算をしています…',
   'app.chain.progress.sending': 'ネットワーク手数料を支払うVeilCoreに送信しています…',
-  'app.chain.progress.keys': '証明用の鍵をダウンロードしています（初回のみ）…',
-  'app.chain.progress.params': '公開パラメーターをダウンロードしています（初回のみ）…',
+  'app.chain.progress.keys': '証明用の鍵を用意しています（証明の種類ごとに一度ダウンロードします）…',
+  'app.chain.progress.params': '公開パラメーターを用意しています（証明の種類ごとに一度ダウンロードします）…',
   'app.chain.progress.answer': '回答を送り返しています…',
   'app.chain.progress.readingAnswer': 'ネットワークから回答を読み込んでいます…',
   'app.chain.progress.begin': '開始しています…',
@@ -38,8 +38,10 @@ export const chain = {
   'app.chain.progress.preparingClaim': 'お使いの端末でクレームを準備しています…',
   'app.chain.progress.provingClaim':
     'お使いの端末で証明を作成しています。クレームはほかの操作より重いため、数分かかることがあります…',
-  'app.chain.progress.downloaded': '証明用のファイルをダウンロードしています（初回のみ）：{have} / {total} MB…',
-  'app.chain.progress.downloadedSoFar': '証明用のファイルをダウンロードしています（初回のみ）：これまでに {have} MB…',
+  'app.chain.progress.downloaded':
+    '証明用のファイルをダウンロードしています（証明の種類ごとに一度）：{have} / {total} MB…',
+  'app.chain.progress.downloadedSoFar':
+    '証明用のファイルをダウンロードしています（証明の種類ごとに一度）：これまでに {have} MB…',
   'app.chain.progress.unconfirmed':
     '送信中に接続が切れたため、このページでMidnightに届いたかを確認しています。{time}までかかることがあります。このタブは開いたままにしてください。',
   'app.chain.working': '処理中…',

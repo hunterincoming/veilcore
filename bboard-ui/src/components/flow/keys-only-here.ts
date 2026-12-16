@@ -46,3 +46,15 @@ export const keysOnlyHere = (
         ),
     )
     .map((k) => k.recordId);
+
+/**
+ * Whether a backup holds this record's keys: a checked backup marked them (a file, or the account
+ * copy), or the record's own locked copy on VeilCore holds them under a vault key that is in a
+ * checked backup. The one answer the record's key section, its key date stamp and Home's backup
+ * line give (new-user run, 15 Dec 2026: a record sealed after a checked backup said "No backup
+ * yet" and kept its key date stamp off, while Home said all was well).
+ */
+export const keysInABackup = (
+  record: { readonly id: string; readonly secrets?: { readonly recordSecret?: string } } | undefined,
+  keys: { readonly backedUpAt?: number; readonly recordSecret: string } | undefined,
+): boolean => !!keys && (keys.backedUpAt !== undefined || keysHeldBySealedCopy(record, keys.recordSecret));

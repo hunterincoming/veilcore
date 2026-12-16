@@ -4,8 +4,11 @@
 // sealed, before its locked copy (which waits for a checked backup), so it is in the next
 // batch whatever else is still to do. How often a batch is dated is the anchoring job's own
 // setting, read from the fee service's public status (sponsor/src/anchorer.ts publicStatus:
-// `everyMinutes`) on a test build. Where that isn't known (a build with no fee service: on
-// veilcore.org batches are anchored by hand) the line says "in the next batch" and no time.
+// `everyMinutes`). On a test build it says how often; on Midnight's main network it says how
+// long a record usually waits, from the same setting ("usually within the hour" for the
+// hourly job veilcore.org runs: the job seals and dates a batch at most that long after the
+// last one, new-user run, 15 Dec 2026). Where that isn't known (no fee service, or its job is
+// off) the line says "with the next group of records" and no time.
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from 'react';
@@ -51,14 +54,31 @@ export const nextBatchWords = (tr: Translator = enT, minutes: number | undefined
     ? tr.tp('app.log.recordDatedNext', minutes)
     : tr.t('app.log.recordDatedNextPlain');
 
-/** The same, as the plant page's "Record dated" value and its small line. */
+/**
+ * How long a record usually waits for its date on the main network, from the job's interval:
+ * "usually within 30 minutes", "usually within the hour", "usually within 2 hours".
+ */
+export const usualWaitWords = (tr: Translator, minutes: number): string =>
+  minutes < 60
+    ? tr.tp('app.plant.nextBatchWithin', minutes)
+    : minutes === 60
+      ? tr.t('app.plant.nextBatchHour')
+      : tr.tp('app.plant.nextBatchHours', Math.ceil(minutes / 60));
+
+/**
+ * The same, as a record page's date value and its small line: how often on a test network,
+ * how long it usually takes on the main one.
+ */
 export const nextBatchRow = (
   tr: Translator = enT,
   minutes: number | undefined = cadence,
+  test: boolean = isTestNetwork(),
 ): { value: string; sub?: string } =>
-  minutes !== undefined && isTestNetwork()
-    ? { value: tr.t('app.plant.nextBatch'), sub: tr.tp('app.plant.nextBatchEvery', minutes) }
-    : { value: tr.t('app.plant.nextBatch') };
+  minutes === undefined
+    ? { value: tr.t('app.plant.nextBatch') }
+    : test
+      ? { value: tr.t('app.plant.nextBatch'), sub: tr.tp('app.plant.nextBatchEvery', minutes) }
+      : { value: tr.t('app.plant.nextBatch'), sub: usualWaitWords(tr, minutes) };
 
 /** For tests: forget what the fee service said. */
 export const __resetCadenceForTests = (): void => {

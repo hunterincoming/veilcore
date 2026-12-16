@@ -17,6 +17,9 @@ export const dating = {
 
   'app.plant.nextBatch': '次のまとまりで付きます',
   'app.plant.nextBatchEvery.other': 'テストネットワークでは約{count}分ごと',
+  'app.plant.nextBatchWithin.other': '通常{count}分以内',
+  'app.plant.nextBatchHour': '通常1時間以内',
+  'app.plant.nextBatchHours.other': '通常{count}時間以内',
   'app.plant.notSentYet': 'まだVeilCoreに送られていません。自動でもう一度試します',
   'app.plant.keyStampRetrying': '鍵の日付スタンプ：まだです。うまくいかなかったため、自動でもう一度試します。',
   'app.plant.keyStampMaySent':

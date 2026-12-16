@@ -11,7 +11,7 @@ import { Alert, Button, Checkbox, FormControlLabel, Paper, Stack, Typography } f
 import LinkIcon from '@mui/icons-material/LinkOutlined';
 import { ensureKeys, storageKeeps, useRecordKeys } from '../../veilcore/record-keys';
 import { deviceOnlyBackedUp, getRecord, isKeptOnDeviceOnly, useRecords } from '../../veilcore/records';
-import { localStamp } from '../../veilcore/time';
+import { utcStamp } from '../../veilcore/time';
 import { chainNotReady } from '../../veilcore/chain/config';
 import { useRecordT } from '../../i18n/app';
 import { networkWords } from '../../i18n/network-words';
@@ -19,6 +19,8 @@ import { useKeyStamp } from './useKeyStamp';
 import { ChainStatusLine, TxLine } from './ChainStatusLine';
 import { RecordKeysPanel } from './RecordKeysPanel';
 import { keyStampAllowed } from './stamp-gate';
+import { keysHeldBySealedCopy } from '../flow/keys-only-here';
+import { useVaultNeedsBackup } from '../../veilcore/vault';
 import { DatingPausedNotice } from '../DatingPausedNotice';
 
 /**
@@ -31,6 +33,8 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
   forDocument,
 }) => {
   useRecords();
+  // The vault key's backup decides whether the record's locked copy counts as one (keysSafe).
+  useVaultNeedsBackup();
   const record = getRecord(recordId);
   const keys = useRecordKeys()[recordId];
   const anchored = keys?.anchor;
@@ -46,6 +50,7 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
   const keysSafe = keyStampAllowed(keys, {
     deviceOnly: isKeptOnDeviceOnly(record),
     inCheckedFile: deviceOnlyBackedUp(record),
+    inSealedCopy: !!keys && keysHeldBySealedCopy(record, keys.recordSecret),
   });
 
   const notReady = chainNotReady();
@@ -73,7 +78,7 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
                 id: anchored.identity.slice(0, 16),
                 block: String(anchored.blockHeight),
                 when: anchored.anchoredAt
-                  ? t('app.plant.anchor.chainClock', { when: localStamp(anchored.anchoredAt, tr.locale) })
+                  ? t('app.plant.anchor.chainClock', { when: utcStamp(anchored.anchoredAt) })
                   : '',
               })}
               {/* Said of a test-network anchor only: on Midnight's main network its date is the evidence. */}

@@ -80,7 +80,7 @@ export const prove = {
   'app.prove.ask.make': 'Make a link to send them',
   'app.prove.ask.byHand': 'Do it by hand instead',
   'app.prove.hand.intro':
-    'The link you were sent names an on-chain identity for this record ({id}…). Make a challenge, send it to them, and paste back the transaction id they give you. The answer must come from that identity, answer your challenge, and the identity must be anchored and current. {bound}',
+    'The link you were sent names a public ID on Midnight for this record ({id}…). Make a challenge, send it to them, and paste back the transaction id they give you. The answer must come from that ID, answer your challenge, and the ID must be date stamped and current. {bound}',
   'app.prove.hand.bound':
     'The record named this key when it was sealed, and this page checked that against its proof code.',
   'app.prove.hand.older':
@@ -136,10 +136,10 @@ export const prove = {
   // chain/ProveOwnershipPanel.tsx: "Someone asked me to prove I hold its record" on the plant page.
   'app.prove.own.title': 'Prove you hold this plant’s key (test network)',
   'app.prove.own.stampFirst':
-    'Add the key date stamp first: press “Add the key date stamp” on the plant’s page. The proof is about the record’s on-chain identity, which that step creates.',
+    'Add the key date stamp first: press “Add the key date stamp” on the plant’s page. The proof is about the record’s public ID on Midnight, which that step creates.',
   'app.prove.own.intro':
     'The person checking makes a challenge on the record’s verify page and sends it to you. You answer it here; your browser proves you hold the record’s secret without revealing it, and you send them the transaction id. Together with the date stamp, that shows the key existed by block {block} and that you control it now.',
-  'app.prove.own.copyChecker': 'Copy the checker’s link (it names the record’s on-chain identity)',
+  'app.prove.own.copyChecker': 'Copy the checker’s link (it names the record’s public ID on Midnight)',
   'app.prove.own.tryIt': 'Try it yourself: open it as the checker',
   'app.prove.own.challenge': 'The checker’s challenge (64 characters)',
   'app.prove.own.answer': 'Answer the challenge',

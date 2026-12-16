@@ -23,6 +23,11 @@ export const dating = {
   'app.plant.nextBatch': 'avec le prochain groupe d’enregistrements',
   'app.plant.nextBatchEvery.one': 'environ toutes les {count} minute sur le réseau de test',
   'app.plant.nextBatchEvery.other': 'environ toutes les {count} minutes sur le réseau de test',
+  'app.plant.nextBatchWithin.one': 'en général d’ici {count} minute',
+  'app.plant.nextBatchWithin.other': 'en général d’ici {count} minutes',
+  'app.plant.nextBatchHour': 'en général dans l’heure',
+  'app.plant.nextBatchHours.one': 'en général d’ici {count} heure',
+  'app.plant.nextBatchHours.other': 'en général d’ici {count} heures',
   'app.plant.notSentYet': 'pas encore envoyé à VeilCore ; nouvel essai automatique',
   'app.plant.keyStampRetrying':
     'Clé horodatée : pas encore. Cela n’est pas passé, et un nouvel essai est fait tout seul.',

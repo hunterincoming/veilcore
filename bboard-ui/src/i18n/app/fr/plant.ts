@@ -182,6 +182,7 @@ export const plant = {
     'Clé horodatée : {when}. La clé de votre plante est datée elle aussi : vous pourrez prouver plus tard que vous la détenez.',
   'app.plant.done': 'fait',
   'app.plant.notYet': 'pas encore',
+  'app.plant.inYourBackup': 'dans votre sauvegarde',
   'app.plant.labReportSent': 'Rapport de laboratoire envoyé',
   'app.plant.nSent': '{n} envoyé(s)',
   'app.plant.withdrawnSendNew': 'retiré (vous pouvez en envoyer un nouveau)',
@@ -370,14 +371,14 @@ export const plant = {
   'app.plant.datingPage.notesAsSealed': 'Notes, telles que scellées',
   'app.plant.datingPage.bundleText':
     'L’enregistrement tel que scellé, sa preuve d’inclusion, la racine du lot et l’endroit où le lot a été inscrit, dans un seul .zip. Son verify.html le vérifie sans internet et sans rien de VeilCore.',
-  'app.plant.anchor.title': 'Ancrer cet enregistrement sur {network}',
+  'app.plant.anchor.title': 'Horodatage de la clé de cet enregistrement sur {network}',
   'app.plant.anchor.anchored':
-    'Ancré. Son identité sur la chaîne est {id}…, inscrite au bloc {block}{when}. L’identité est gardée dans ce navigateur et dans votre sauvegarde, pas sur le serveur de VeilCore : vous la partagez en envoyant à quelqu’un un lien de vérification.',
+    'Horodatage de la clé ajouté. Son identifiant public sur Midnight est {id}…, inscrit au bloc {block}{when}. L’identifiant est gardé dans ce navigateur et dans votre sauvegarde, pas sur le serveur de VeilCore : vous le partagez en envoyant à quelqu’un un lien de vérification.',
   // Only for an anchor on a test network (AnchorOnChainPanel.tsx), never on Midnight's main network.
   'app.plant.anchor.testNet':
     'C’est un réseau de test : il peut être réinitialisé, et ses dates n’ont aucune valeur de preuve.',
-  'app.plant.anchor.chainClock': ' ({when}, selon l’horloge de la chaîne)',
-  'app.plant.anchor.label': 'Ancrage',
+  'app.plant.anchor.chainClock': ' ({when}, selon l’horloge de Midnight)',
+  'app.plant.anchor.label': 'Horodatage de la clé',
   'app.plant.anchor.notAvailable': 'Indisponible dans cette version : {why}',
   'app.plant.anchor.intro':
     'Cela donne à l’enregistrement une identité sur le réseau au nom de laquelle seul ce navigateur peut agir. Votre navigateur construit et prouve lui-même la transaction ; VeilCore paie les frais du réseau et ne voit que ce que le réseau publie. Vous n’avez besoin ni de portefeuille ni de cryptomonnaie. Plus tard, vous pourrez montrer à qui vous le demande que votre clé existait à ce bloc et que vous la contrôlez toujours.',
@@ -389,13 +390,13 @@ export const plant = {
   'app.plant.anchor.onlyNew':
     'Uniquement pour un enregistrement qui n’a jamais eu de clés : si vous l’avez déjà ancré, ou créé ses clés dans un autre navigateur, restaurez-les plutôt depuis votre sauvegarde ci-dessus. De nouvelles clés seraient une autre identité.',
   'app.plant.anchor.makeKeys': 'Créer les clés de cet enregistrement (dans ce navigateur)',
-  'app.plant.anchor.anchorTest': 'Ancrer sur le réseau de test',
+  'app.plant.anchor.anchorTest': 'Ajouter l’horodatage de la clé sur le réseau de test',
   'app.plant.anchor.backupFirst': 'Télécharger d’abord la sauvegarde',
   'app.plant.keys.restoredFor': 'Clés restaurées pour {id}.',
   'app.plant.keys.notNamed':
     'Restaurées, mais ce ne sont pas les clés que nomme cet enregistrement. Vérifiez que vous avez choisi le bon fichier.',
   'app.plant.keys.notIdentity':
-    'Restaurées, mais ces clés ne sont pas l’identité sur la chaîne de cet enregistrement. Vérifiez que vous avez choisi le bon fichier.',
+    'Restaurées, mais ces clés ne correspondent pas à l’identifiant public de cet enregistrement sur Midnight. Vérifiez que vous avez choisi le bon fichier.',
   'app.plant.keys.restored': 'Clés restaurées dans ce navigateur.',
   'app.plant.keys.removeBacked':
     'Retirer les clés de cet enregistrement de ce navigateur ? Vous pourrez les restaurer depuis votre fichier de sauvegarde.',

@@ -21,6 +21,11 @@ export const dating = {
   'app.plant.nextBatch': 'with the next group of records',
   'app.plant.nextBatchEvery.one': 'about every {count} minute on the test network',
   'app.plant.nextBatchEvery.other': 'about every {count} minutes on the test network',
+  'app.plant.nextBatchWithin.one': 'usually within {count} minute',
+  'app.plant.nextBatchWithin.other': 'usually within {count} minutes',
+  'app.plant.nextBatchHour': 'usually within the hour',
+  'app.plant.nextBatchHours.one': 'usually within {count} hour',
+  'app.plant.nextBatchHours.other': 'usually within {count} hours',
   'app.plant.notSentYet': 'not sent to VeilCore yet; trying again by itself',
   'app.plant.keyStampRetrying': 'Key date stamped: not yet. It didn’t go through, and it’s tried again by itself.',
   'app.plant.keyStampMaySent':

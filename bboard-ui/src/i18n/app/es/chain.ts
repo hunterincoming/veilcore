@@ -29,8 +29,8 @@ export const chain = {
   'app.chain.progress.proving': 'Generando la prueba en su dispositivo…',
   'app.chain.progress.work': 'Haciendo un pequeño trabajo para mostrar que es una persona y no un script…',
   'app.chain.progress.sending': 'Enviándola a VeilCore, que paga la tarifa de la red…',
-  'app.chain.progress.keys': 'Descargando las claves de prueba (solo la primera vez)…',
-  'app.chain.progress.params': 'Descargando los parámetros públicos (solo la primera vez)…',
+  'app.chain.progress.keys': 'Obteniendo las claves de prueba (se descargan una vez para cada tipo de prueba)…',
+  'app.chain.progress.params': 'Obteniendo los parámetros públicos (se descargan una vez para cada tipo de prueba)…',
   'app.chain.progress.answer': 'Enviando la respuesta…',
   'app.chain.progress.readingAnswer': 'Leyendo la respuesta desde la red…',
   'app.chain.progress.begin': 'Empezando…',
@@ -38,9 +38,10 @@ export const chain = {
   'app.chain.progress.preparingClaim': 'Preparando la afirmación en su dispositivo…',
   'app.chain.progress.provingClaim':
     'Generando la prueba en su dispositivo. Una afirmación pesa más que otras operaciones: puede tardar unos minutos…',
-  'app.chain.progress.downloaded': 'Descargando los archivos de prueba (solo la primera vez): {have} de {total} MB…',
+  'app.chain.progress.downloaded':
+    'Descargando los archivos de prueba (una vez para cada tipo de prueba): {have} de {total} MB…',
   'app.chain.progress.downloadedSoFar':
-    'Descargando los archivos de prueba (solo la primera vez): {have} MB hasta ahora…',
+    'Descargando los archivos de prueba (una vez para cada tipo de prueba): {have} MB hasta ahora…',
   'app.chain.progress.unconfirmed':
     'La conexión se cortó durante el envío, así que esta página está comprobando si llegó a Midnight. Puede tardar hasta las {time}. Mantenga esta pestaña abierta.',
   'app.chain.working': 'Trabajando…',

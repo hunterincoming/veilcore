@@ -12,6 +12,7 @@
 import React from 'react';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import type { RecordKeys } from '../veilcore/record-keys';
+import { keysInABackup } from './flow/keys-only-here';
 import { REAL_CHAIN } from '../veilcore/chain/config';
 import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import ScienceIcon from '@mui/icons-material/ScienceOutlined';
@@ -108,7 +109,7 @@ export const NextStep: React.FC<{
 
   // Keys that live only in this browser come first: everything else can wait, a lost
   // browser can't be undone. Then the date stamp, which the logging flow normally did.
-  if (REAL_CHAIN && keys && !keys.backedUpAt && onBackup) {
+  if (REAL_CHAIN && keys && !keysInABackup(record, keys) && onBackup) {
     step = {
       title: t('app.plant.next.backup.title'),
       why: t('app.plant.next.backup.why'),

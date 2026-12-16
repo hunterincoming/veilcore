@@ -228,7 +228,7 @@ export const animal = {
     'Someone says they’re licensed to breed from or sell this animal. Send them a link; they answer from the device that holds their license, and this page checks it on Midnight. You learn only that they held a live license from this record when they answered.',
   'app.animal.v.app.prove.own.title': 'Prove you hold this animal’s key (test network)',
   'app.animal.v.app.prove.own.stampFirst':
-    'Add the key date stamp first: press “Add the key date stamp” on the animal’s page. The proof is about the record’s on-chain identity, which that step creates.',
+    'Add the key date stamp first: press “Add the key date stamp” on the animal’s page. The proof is about the record’s public ID on Midnight, which that step creates.',
   // The lab report panels, a delivery and the saved report's sentence, for an animal.
   'app.animal.v.app.lab.sentence.none': 'No DNA report is saved to this animal.',
   'app.animal.v.app.lab.sentence.self':
