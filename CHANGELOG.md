@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 16 Dec 2026: veilcore.org release `c4cfb77`
+
 - "Show a correction only changed what it says" (`proveUnchanged`) has run once on Midnight's
   main network: on veilcore.org, block 3897619, 16 December 2026, with made-up test records
   ([log](docs/log/mainnet-two-record-run-16dec.md)). Its status line, How it works and the README
