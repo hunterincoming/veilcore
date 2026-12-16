@@ -1,0 +1,14 @@
+{
+  "name": "@veilcore/research-two-party-compare",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Research prototype: compare two sealed genetic records held by two parties, yes/no at a threshold, without either side showing its markers. Not part of the site.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --import ./register.mjs --test --test-concurrency=1 \"test/*.test.ts\"",
+    "demo": "node --import ./register.mjs src/demo.ts",
+    "measure": "node --import ./register.mjs src/measure.ts"
+  }
+}
