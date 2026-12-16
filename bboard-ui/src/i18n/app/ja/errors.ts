@@ -202,4 +202,10 @@ export const errors = {
   'app.err.sheet.tooLarge':
     'そのスプレッドシートは大きすぎて、ここでは読めません。行を減らして保存し、もう一度お試しください。',
   'app.err.sheet.fileTooLarge': 'そのファイルは{mb} MBを超えています。一度に取り込めるのは{rows}行までです。',
+
+  // A proof request (veilcore/answer-request.ts).
+  'app.err.req.notLab': 'この記録は、依頼された品種とパネルについてのラボ結果ではありません。何も送信されていません。',
+  'app.err.req.notMet': 'この結果は依頼を満たさないため、証明できません。何も送信されていません。',
+  'app.err.req.labContract':
+    'この記録へのラボの署名は、同じ証明コントラクト上にありません。これ以上は何も送信されていません。',
 } satisfies Partial<AppTranslation>;

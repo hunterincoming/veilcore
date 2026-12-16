@@ -845,6 +845,7 @@ export const de: Strings = {
   'm.verify.home': 'Was ist VeilCore? →',
   'm.verify.scan': 'QR-Code eines Etiketts scannen',
   'm.verify.example': 'Nicht sicher, was Sie sehen werden? Sehen Sie sich zuerst ein Beispiel an →',
+  'm.verify.ask': 'Soll der Inhaber etwas beweisen, das Sie festlegen, etwa einen Schwellenwert gegenüber einer eingetragenen Sorte? Einen Nachweis anfordern →',
   // Round 5 (15 Oct 2026): landing page rework, keys added.
   'm.open.6t': 'Prüfen ohne uns.',
   'm.open.6p':

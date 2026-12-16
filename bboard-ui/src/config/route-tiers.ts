@@ -65,6 +65,11 @@ export const ROUTE_TIERS: Record<string, RouteTier> = {
   '/documents/new': { tier: 'advanced' },
   '/check-document': { tier: 'advanced' },
   '/check-claim': { tier: 'advanced' },
+  // Ask for a proof (an examiner, buyer or licensee): its way in is "Ask for a proof" on /verify,
+  // and on the check page of a lab's variety comparison.
+  '/request-proof': { tier: 'advanced' },
+  // A request opened by the holder: reached by the link the requester sends.
+  '/answer-request': { tier: 'advanced' },
   '/verify/example': { tier: 'advanced' },
   '/ask/job/:id': { tier: 'advanced' },
   '/docs/:doc': { tier: 'advanced' },

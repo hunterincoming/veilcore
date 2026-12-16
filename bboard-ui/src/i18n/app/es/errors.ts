@@ -205,4 +205,11 @@ export const errors = {
   'app.err.sheet.tooLarge':
     'Esa planilla es demasiado grande para leerla aquí. Guárdela con menos filas e inténtelo de nuevo.',
   'app.err.sheet.fileTooLarge': 'Ese archivo pesa más de {mb} MB. Importe hasta {rows} filas a la vez.',
+
+  // A proof request (veilcore/answer-request.ts).
+  'app.err.req.notLab':
+    'Este registro no es un resultado de laboratorio para la variedad y el panel pedidos. No se envió nada.',
+  'app.err.req.notMet': 'Este resultado no cumple la solicitud, así que no se puede probar. No se envió nada.',
+  'app.err.req.labContract':
+    'La firma del laboratorio en este registro no está en el mismo contrato de pruebas. No se envió nada más.',
 } satisfies Partial<AppTranslation>;

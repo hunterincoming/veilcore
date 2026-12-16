@@ -22,6 +22,7 @@ import { lab } from './lab';
 import { log } from './log';
 import { pair } from './pair';
 import { twoRecords } from './two-records';
+import { request } from './request';
 import { devicePlant } from './device-plant';
 import { partners } from './partners';
 import { plant } from './plant';
@@ -58,6 +59,7 @@ export const appFr: AppTranslation = {
   ...log,
   ...pair,
   ...twoRecords,
+  ...request,
   ...devicePlant,
   ...backup,
   ...home,

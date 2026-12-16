@@ -833,6 +833,7 @@ export const ja: Strings = {
   'm.verify.home': 'VeilCoreとは →',
   'm.verify.scan': 'ラベルのQRコードをスキャン',
   'm.verify.example': '何が表示されるか分からない場合は、まず例をご覧ください →',
+  'm.verify.ask': '登録品種に対するしきい値など、あなたが決めた内容を保有者に証明してほしい場合は、証明を依頼する →',
   // Round 5 (15 Oct 2026): landing page rework, keys added.
   'm.open.6t': 'VeilCoreを介さずに確認する。',
   'm.open.6p':

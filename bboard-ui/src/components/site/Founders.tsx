@@ -374,6 +374,10 @@ export const VerifyLookup: React.FC = () => {
         <p className="verify-what">
           <RouterLink to="/verify/example">{t('m.verify.example')}</RouterLink>
         </p>
+        {/* An examiner, buyer or licensee can name the proof themselves (/request-proof). */}
+        <p className="verify-what" data-req-way-in="verify">
+          <RouterLink to="/request-proof">{t('m.verify.ask')}</RouterLink>
+        </p>
       </header>
     </SiteShell>
   );

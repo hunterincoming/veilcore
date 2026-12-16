@@ -201,4 +201,10 @@ export const errors = {
     "That file couldn't be opened as an Excel (.xlsx) file. Save it as .xlsx or CSV and try again.",
   'app.err.sheet.tooLarge': 'That spreadsheet is too large to read here. Save it with fewer rows and try again.',
   'app.err.sheet.fileTooLarge': 'That file is larger than {mb} MB. Import up to {rows} rows at a time.',
+
+  // A proof request (veilcore/answer-request.ts).
+  'app.err.req.notLab': 'This record isn’t a lab result for the variety and panel asked about. Nothing was sent.',
+  'app.err.req.notMet': 'This result doesn’t meet the request, so it can’t be proved. Nothing was sent.',
+  'app.err.req.labContract':
+    'The lab’s signature on this record isn’t on the same claims contract. Nothing more was sent.',
 };

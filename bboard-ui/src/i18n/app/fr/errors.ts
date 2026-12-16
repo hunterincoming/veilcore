@@ -212,4 +212,11 @@ export const errors = {
   'app.err.sheet.tooLarge':
     'Ce tableur est trop grand pour être lu ici. Enregistrez-le avec moins de lignes et réessayez.',
   'app.err.sheet.fileTooLarge': 'Ce fichier dépasse {mb} Mo. Importez au plus {rows} lignes à la fois.',
+
+  // A proof request (veilcore/answer-request.ts).
+  'app.err.req.notLab':
+    'Cet enregistrement n’est pas un résultat de laboratoire pour la variété et le panel demandés. Rien n’a été envoyé.',
+  'app.err.req.notMet': 'Ce résultat ne répond pas à la demande, il ne peut donc pas être prouvé. Rien n’a été envoyé.',
+  'app.err.req.labContract':
+    'La signature du laboratoire sur cet enregistrement n’est pas sur le même contrat de preuves. Rien de plus n’a été envoyé.',
 } satisfies Partial<AppTranslation>;

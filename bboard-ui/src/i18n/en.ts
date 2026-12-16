@@ -821,6 +821,7 @@ export const en = {
   'm.verify.fpBad': 'A proof code is 64 characters, 0–9 and a–f. Leave it empty to check by the identifier alone.',
   'm.verify.scan': 'Scan a label’s QR code',
   'm.verify.example': 'Not sure what you will see? Look at an example first →',
+  'm.verify.ask': 'Want the holder to prove something you choose, such as a threshold against a registered variety? Ask for a proof →',
 
   'm.founders.label': 'Founders',
   'm.founders.lede':

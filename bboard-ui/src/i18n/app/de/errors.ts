@@ -220,4 +220,12 @@ export const errors = {
     'Diese Tabelle ist zu groß, um sie hier zu lesen. Speichern Sie sie mit weniger Zeilen und versuchen Sie es erneut.',
   'app.err.sheet.fileTooLarge':
     'Diese Datei ist größer als {mb} MB. Importieren Sie höchstens {rows} Zeilen auf einmal.',
+
+  // A proof request (veilcore/answer-request.ts).
+  'app.err.req.notLab':
+    'Dieser Datensatz ist kein Laborergebnis für die angefragte Sorte und das angefragte Panel. Nichts wurde gesendet.',
+  'app.err.req.notMet':
+    'Dieses Ergebnis erfüllt die Anfrage nicht, daher kann es nicht bewiesen werden. Nichts wurde gesendet.',
+  'app.err.req.labContract':
+    'Die Laborsignatur auf diesem Datensatz liegt nicht auf demselben Nachweisvertrag. Nichts weiter wurde gesendet.',
 } satisfies Partial<AppTranslation>;
