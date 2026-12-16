@@ -141,6 +141,6 @@ a fact" says so before the button, for every record, in five languages (`app.cla
    UTC, and the page said "Proved on Midnight". The same pair was proved different too
    (`proveDistinct`, transaction
    `c0816150a58b16f45ef70b88d52fe35256b11e4a1b4178c38d94360df05d6a70`, block 3897758, 00:33:30
-   UTC). Both share links are in [the evidence page](evidence/two-record-proofs-2026-12.md); the
-   run is in [the log](log/mainnet-two-record-run-16dec.md). From veilcore.org's next release its
+   UTC). Both check links opened in a new browser said "Proved"
+   ([evidence](evidence/two-record-proofs-2026-12.md), [log](log/mainnet-two-record-run-16dec.md)). From veilcore.org's next release its
    status line says "This has run on Midnight's main network." too. No run on the test site is recorded.

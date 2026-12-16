@@ -28,7 +28,7 @@ Claims contract (version 1):
 Both were confirmed through VeilCore's indexer relay. For each, the page said "Proved on
 Midnight", and its share link was then opened in a new browser with nothing saved in it. Both
 check pages said "Proved on December 16, 2026. Checked in your browser.", gave the block, and
-dated both records on Midnight. The links are in
+dated both records on Midnight. What each proof shows, for a reader outside the team:
 [the evidence page](../evidence/two-record-proofs-2026-12.md).
 
 `proveDistinct` first ran on mainnet on 1 December 2026 (transaction
