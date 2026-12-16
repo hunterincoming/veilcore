@@ -19,7 +19,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## 15 Dec 2026: veilcore.org release `174c53a`
 
-- Key date stamp: one name for it on every screen, in all five languages. When the stamp stops
+- Key date stamp: one name for it across the screens, in all five languages (Home's French status
+  line keeps its shorter wording). When the stamp stops
   because this page is an older version of the site (its proving files don't match the contract),
   the box shows a "Reload and try again" button: it opens the record's page on the current version
   and tries the stamp once more, also on a slow phone where the page takes long to load. If it
@@ -27,7 +28,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   in this browser now says which kind of record it is. Not yet run on mainnet.
 - Licenses: the issuer's browser refuses to issue or approve again a license it revoked before
   (as the command-line tool already did), with a plain message and a way to start a fresh one.
-  The revoked list is kept in this browser and in the backup. All five languages.
+  The revoked list is kept in this browser and in the backup. All five languages. Not yet run
+  on mainnet.
 - The fee sponsor raises an `authority-changed` alert on `/sponsor/alerts` when a maintenance
   key of the live contract is used (its counter or a circuit's verifier key differs from the
   deployment record on two reads in a row), and on mainnet refuses a proof server address that
@@ -35,7 +37,7 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   Deployed with this release.
 - A scheduled check compares veilcore.org with its release list four times a day, and fails if
   any file differs, if the site serves anything but the newest mainnet release, or if it can't
-  be reached.
+  be reached. First run after this release.
 - Grow batch and harvest lot: "Fill from a file". A small link beside the numbers takes the
   grower's own export from their tracking system or spreadsheet (CSV or .xlsx), read on the device
   only and never sent. Columns are found by name, or asked once per set of columns and remembered
