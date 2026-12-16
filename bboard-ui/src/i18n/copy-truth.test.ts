@@ -358,12 +358,13 @@ describe('what to keep if VeilCore is gone', () => {
       for (const v of Object.values(s)) expect(v).not.toMatch(/\b10[01](st)? (record-format )?(test )?vectors/);
   });
   it('the correction claim says it has not run on mainnet until it has (outside audit, 10 Dec 2026)', () => {
-    // How it works lists "A correction left the rest alone" (proveUnchanged) among the claims; it
-    // is offered on veilcore.org but has not run there (config/copy.ts), so its caption says so.
+    // How it works lists "A correction left the rest alone" (proveUnchanged) among the claims. Its
+    // caption said it had not run on mainnet until it did: on veilcore.org on 16 December 2026
+    // (transaction a21a47a5…, block 3897619; config/copy.ts). The note stays tied to the switch.
     expect(source('components/site/Claims.tsx')).toMatch(
       /mode === '4' && !TWO_RECORD_CLAIMS_RUN_ON_MAINNET\.proveUnchanged/,
     );
-    expect(source('config/copy.ts')).toMatch(/proveUnchanged: false,/);
+    expect(source('config/copy.ts')).toMatch(/proveUnchanged: true,/);
     const NOT_YET: Record<Lang, RegExp> = {
       en: /^Not yet run on Midnight’s main network\.$/,
       de: /^Im Hauptnetz von Midnight noch nicht ausgeführt\.$/,
@@ -1344,28 +1345,36 @@ describe('the updates', () => {
     expect(en['m.postJ.text']).toMatch(/It first ran on Midnight's main network on 1 December 2026/);
     expect(stands).toMatch(/On 1 December 2026 two of\s+our own test records were proved different/);
     expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveDistinct).toBe(true);
-    // Not run on mainnet: said so (proveUnchanged has not run on mainnet).
-    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged).toBe(false);
-    expect(en['m.postJ.text']).toMatch(/correction changed only some values .*hasn't run on the main network yet\.$/);
+    // proveUnchanged ran on veilcore.org on 16 December 2026 (block 3897619): the 1 Dec post says when.
+    expect(stands).toMatch(/On 16 December\s+2026 two made-up test records/);
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET.proveUnchanged).toBe(true);
+    expect(en['m.postJ.text']).toMatch(
+      /correction changed only some values is on veilcore\.org too\. It first ran on the main network on 16 December 2026\.$/,
+    );
+    expect(en['m.postJ.text']).not.toMatch(/hasn't run/);
     expect(en['m.postK.text']).toMatch(
       /On veilcore\.org since 10 December 2026\. The new fields haven't run on the main network yet\.$/,
     );
     const changelog = fs.readFileSync(path.resolve(SRC, '../../CHANGELOG.md'), 'utf8');
     expect(changelog).toMatch(/^## 10 Dec 2026: veilcore\.org release `6417fec`$/m);
     expect(changelog).toMatch(/Argentina's hemp rules[\s\S]*Not yet run on\s+mainnet \(docs\/document-chain\.md\)/);
-    // Every language keeps the "not yet on the main network" clause of the 1 Dec and 10 Dec posts.
+    // Every language ends the 1 Dec post with the correction's first mainnet run (16 Dec), and
+    // keeps the "not yet on the main network" clause of the 10 Dec post.
     const notYet: Record<Exclude<Lang, 'en'>, [RegExp, RegExp]> = {
-      de: [/im Hauptnetz ist es noch nicht gelaufen\.$/, /Die neuen Felder sind im Hauptnetz noch nicht gelaufen\.$/],
+      de: [
+        /Im Hauptnetz lief das zum ersten Mal am 16\. Dezember 2026\.$/,
+        /Die neuen Felder sind im Hauptnetz noch nicht gelaufen\.$/,
+      ],
       es: [
-        /aún no se ha ejecutado en la red principal\.$/,
+        /Se ejecutó por primera vez en la red principal el 16 de diciembre de 2026\.$/,
         /Los campos nuevos aún no se han ejecutado en la red principal\.$/,
       ],
       fr: [
-        /n’a pas encore fonctionné sur le réseau principal\.$/,
+        /Cela a fonctionné pour la première fois sur le réseau principal le 16 décembre 2026\.$/,
         /Les nouveaux champs n’ont pas encore fonctionné sur le réseau principal\.$/,
       ],
       ja: [
-        /メインネットワークではまだ実行していません。$/,
+        /2026年12月16日に、メインネットワーク上で初めて実行しました。$/,
         /新しい項目は、メインネットワークではまだ実行していません。$/,
       ],
     };

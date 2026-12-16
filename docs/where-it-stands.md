@@ -10,8 +10,7 @@ behind it.
 
 | Status | |
 |---|---|
-| **Live on veilcore.org** | Sealing records, dated in batches on Midnight mainnet · check pages · proving a record by link · dating a DNA report pairing · lab codes and signed receipts · licenses and royalty reports · handing a license on to another grower, with the breeder's approval · proving you hold a live license from a record · proving that two of your records differ, without showing their numbers · documents kept on the device only · proving a fact from a sealed document · production chains of linked document records · numbers and results a lab signs, one at a time or as a spreadsheet · adding a lab's result file to another breeder's records · five of ICAR 2023's parentage checks proved from a lab's result · microbe and cell-line records. No wallet needed: VeilCore's fee service pays the network fee. Every record so far is our own test data, and the lab runs of 21 November 2026 used a DEMO lab key and invented data. Dates and transactions: [Where it stands](#where-it-stands) and [What leaves your browser](#what-leaves-your-browser). |
-| **Built, not yet run on mainnet** | Proving that a correction changed only some values: switched on for veilcore.org, and on test.veilcore.org from its next deploy (`TWO_RECORD_CLAIMS_SPONSORED` in `bboard-ui/src/config/copy.ts`); not yet run on mainnet. |
+| **Live on veilcore.org** | Sealing records, dated in batches on Midnight mainnet · check pages · proving a record by link · dating a DNA report pairing · lab codes and signed receipts · licenses and royalty reports · handing a license on to another grower, with the breeder's approval · proving you hold a live license from a record · proving that two of your records differ, without showing their numbers · proving that a correction changed only some values · documents kept on the device only · proving a fact from a sealed document · production chains of linked document records · numbers and results a lab signs, one at a time or as a spreadsheet · adding a lab's result file to another breeder's records · five of ICAR 2023's parentage checks proved from a lab's result · microbe and cell-line records. No wallet needed: VeilCore's fee service pays the network fee. Every record so far is our own test data, and the lab runs of 21 November 2026 used a DEMO lab key and invented data. Dates and transactions: [Where it stands](#where-it-stands) and [What leaves your browser](#what-leaves-your-browser). |
 | **Test network only** | A lab's viability result for a sample before or after a kill step. |
 | **Built, switched off** | Paid plans for labs: built in the registry, switched off; not on veilcore.org (`veilcore-api` README, "Paid plans"). A plan that hides which records are a lab's is a design only ([docs/lab-plan.md](lab-plan.md)). |
 
@@ -68,9 +67,17 @@ Build fingerprints: [docs/fingerprints-v2.md](fingerprints-v2.md).
   said "Proved on Midnight" (transaction
   `575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f`, block 3693294,
   `proveDistinct` on the claims contract, version 1; `TWO_RECORD_CLAIMS_RUN_ON_MAINNET` in
-  `bboard-ui/src/config/copy.ts`). Proving that a correction changed only some values
-  (`proveUnchanged`) is switched on there too but has not run on mainnet yet. Neither has run on
-  test.veilcore.org: its current release is from before they were switched on.
+  `bboard-ui/src/config/copy.ts`).
+- **Proving that a correction changed only some values: live on veilcore.org.** On 16 December
+  2026 two made-up test records, sealed there by a scripted browser run as a new user would, were
+  proved to hold the same numbers apart from the one ticked as changed, and the page said "Proved
+  on Midnight" (transaction `a21a47a51863501a110e2a5d750782ccc799e6634a6a1742ce800541d717c234`,
+  block 3897619, 00:18:42 UTC, `proveUnchanged` on the claims contract, version 1). The same pair
+  was then proved different a second time (`proveDistinct`, transaction
+  `c0816150a58b16f45ef70b88d52fe35256b11e4a1b4178c38d94360df05d6a70`, block 3897758, 00:33:30
+  UTC). [Log](log/mainnet-two-record-run-16dec.md),
+  [evidence](evidence/two-record-proofs-2026-12.md). test.veilcore.org has had both claims since
+  its release of 3 December 2026 (`0825e32`); no run there is recorded.
 - **Licenses and royalties: live on veilcore.org.** On 8 November 2026 a license was accepted
   and a royalty report sent, answered, marked paid and confirmed received, end to end on
   mainnet. On 28 November 2026 the rest of a license's life ran there too, with invented test

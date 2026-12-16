@@ -473,7 +473,7 @@ export const de: Strings = {
   'm.postJ.tag': 'Datenschutz',
   'm.postJ.title': 'Zwei Datensätze unterscheiden sich. Die Zahlen bleiben verborgen.',
   'm.postJ.text':
-    'Sie können jetzt belegen, dass sich zwei Ihrer Datensätze in mindestens einer festgelegten Zahl von Werten unterscheiden, ohne die Zahlen eines der beiden zu zeigen. Am 1. Dezember 2026 lief das zum ersten Mal im Hauptnetz von Midnight, mit zwei unserer eigenen Testdatensätze. Belegen, dass eine Korrektur nur einige Werte geändert hat, gibt es auf veilcore.org ebenfalls, aber im Hauptnetz ist es noch nicht gelaufen.',
+    'Sie können jetzt belegen, dass sich zwei Ihrer Datensätze in mindestens einer festgelegten Zahl von Werten unterscheiden, ohne die Zahlen eines der beiden zu zeigen. Am 1. Dezember 2026 lief das zum ersten Mal im Hauptnetz von Midnight, mit zwei unserer eigenen Testdatensätze. Belegen, dass eine Korrektur nur einige Werte geändert hat, gibt es auf veilcore.org ebenfalls. Im Hauptnetz lief das zum ersten Mal am 16. Dezember 2026.',
   'm.postI.date': '28. Nov. 2026',
   'm.postI.tag': 'Lizenzen',
   'm.postI.title': 'Eine Lizenz, von Anfang bis Ende',

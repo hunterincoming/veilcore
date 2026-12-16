@@ -65,12 +65,12 @@ describe('each claim’s status line, held to its circuit’s flag', () => {
     ja: /メインネットワークではまだ実行していません/,
   };
 
-  it('in the source: switched on for veilcore.org and the test site; only "different" has run on mainnet', () => {
+  it('in the source: switched on for veilcore.org and the test site; both have run on mainnet', () => {
     const copy = fs.readFileSync(path.join(HERE, '../../config/copy.ts'), 'utf8');
     // proveDistinct ran on veilcore.org on 1 December 2026 (transaction 575a2b49…, block
-    // 3693294); proveUnchanged hasn't run there yet.
+    // 3693294); proveUnchanged on 16 December 2026 (transaction a21a47a5…, block 3897619).
     expect(copy).toMatch(
-      /export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: [^=]+= \{\n {2}proveDistinct: true,\n {2}proveUnchanged: false,\n\};/,
+      /export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: [^=]+= \{\n {2}proveDistinct: true,\n {2}\/\/ 16 Dec 2026, transaction a21a47a51863501a110e2a5d750782ccc799e6634a6a1742ce800541d717c234\.\n {2}proveUnchanged: true,\n\};/,
     );
     // Switched on for mainnet and preprod on 30 November 2026 (both sponsors listed both circuits
     // that day).
@@ -107,7 +107,7 @@ describe('each claim’s status line, held to its circuit’s flag', () => {
     }
   });
 
-  it('as built: "different" says it has run on mainnet, "correction" that it hasn’t yet', async () => {
+  it('as built: "different" and "correction" both say they have run on mainnet', async () => {
     const { TwoRecordStatus } = await import('./TwoRecordParts');
     for (const lang of Object.keys(LANGS) as Lang[]) {
       const d = LANGS[lang] as Record<string, string>;
@@ -115,8 +115,9 @@ describe('each claim’s status line, held to its circuit’s flag', () => {
       const unchanged = await render(lang, React.createElement(TwoRecordStatus, { kind: 'unchanged' }));
       expect(distinct, lang).toContain('data-two-status="ran"');
       expect(distinct, lang).toContain(escape(d['app.tworec.status.ran']));
-      expect(unchanged, lang).toContain('data-two-status="notYet"');
-      expect(unchanged, lang).toContain(escape(d['app.tworec.status.notYet']));
+      expect(unchanged, lang).toContain('data-two-status="ran"');
+      expect(unchanged, lang).toContain(escape(d['app.tworec.status.ran']));
+      expect(unchanged, lang).not.toContain(escape(d['app.tworec.status.notYet']));
     }
   });
 });

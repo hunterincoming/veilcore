@@ -264,11 +264,20 @@ export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(
  * 575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f, block 3693294, 11:20:48 UTC,
  * proveDistinct on claims contract version 1, result SUCCESS), and the page said "Proved on
  * Midnight". Whether its check link was opened in another browser was not recorded. No run on the
- * test site came before it: the test site did not have these claims yet. proveUnchanged, off: it has not run on mainnet yet.
+ * test site came before it: the test site did not have these claims yet.
+ *
+ * proveUnchanged, on: on 16 December 2026 it ran on veilcore.org for the first time, on two
+ * made-up test records sealed there by a scripted browser run, as a new user would (transaction
+ * a21a47a51863501a110e2a5d750782ccc799e6634a6a1742ce800541d717c234, block 3897619, 00:18:42 UTC,
+ * on claims contract ef763eb4ad1846b716dbfa90c00560a9a943ffb4d1fc638b0707df5adefd070d), and the
+ * page said "Proved on Midnight". proveDistinct ran a second time on the same pair (transaction
+ * c0816150a58b16f45ef70b88d52fe35256b11e4a1b4178c38d94360df05d6a70, block 3897758, 00:33:30 UTC).
+ * docs/log/mainnet-two-record-run-16dec.md.
  */
 export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: Readonly<Record<'proveDistinct' | 'proveUnchanged', boolean>> = {
   proveDistinct: true,
-  proveUnchanged: false,
+  // 16 Dec 2026, transaction a21a47a51863501a110e2a5d750782ccc799e6634a6a1742ce800541d717c234.
+  proveUnchanged: true,
 };
 
 /** The label agreements carry while AGREEMENTS_LIVE is false. */

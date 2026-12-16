@@ -17,6 +17,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- "Show a correction only changed what it says" (`proveUnchanged`) has run once on Midnight's
+  main network: on veilcore.org, block 3897619, 16 December 2026, with made-up test records
+  ([log](docs/log/mainnet-two-record-run-16dec.md)). Its status line, How it works and the README
+  now say so, in all five languages.
+
 ## 15 Dec 2026: veilcore.org release `174c53a`
 
 - Key date stamp: one name for it across the screens, in all five languages (Home's French status
