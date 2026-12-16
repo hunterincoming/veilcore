@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 16 Dec 2026: veilcore.org release `25352c5`
+
 - Two records a lab signed: when a lab signed both records in "Compare two of your records" and
   each signature is already on Midnight, the link also names both signatures, and the check page
   confirms in the viewer's browser that each one is on exactly the record the proof compared. It
