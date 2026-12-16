@@ -14,6 +14,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { COMMIT_COMMAND } from './changelog-release.mjs';
 
 export const REPO = 'hunterincoming/veilcore';
 export const CI_CHECK = 'install-and-test';
@@ -46,6 +47,13 @@ export const versionProblems = ({ node, nvmrc, npm, ciNpm }) => {
   return out;
 };
 
+/**
+ * What a mainnet deploy leaves for the maintainer to commit: its release list and CHANGELOG.md
+ * (scripts/changelog-release.mjs). Stashing or removing them would leave the release unnamed and
+ * every pull request failing the changelog check, so the gate says to commit them instead.
+ */
+const isReleaseFile = (path) => path === 'CHANGELOG.md' || path.startsWith('releases/mainnet/');
+
 /** @returns {string[]} one plain line per problem */
 export const gitProblems = ({ head, originMain, porcelain, requireMain }) => {
   const out = [];
@@ -53,7 +61,25 @@ export const gitProblems = ({ head, originMain, porcelain, requireMain }) => {
     out.push(
       `This checkout is at ${short(head)}, not origin/main (${short(originMain)}). Run \`git checkout --detach origin/main\` (or pull main), then run this again.`,
     );
-  if (String(porcelain ?? '').trim())
+  // `git status --porcelain`: two status letters (the first may be a space), a space, then the
+  // path (a rename: "old -> new"). Read so a line whose leading space was trimmed still gives
+  // the whole path.
+  const paths = String(porcelain ?? '')
+    .split('\n')
+    .filter((l) => l.trim())
+    .map((l) => l.replace(/^\s*\S{1,2}\s+/, '').split(' -> ').pop().replace(/^"|"$/g, ''));
+  const release = paths.filter(isReleaseFile);
+  if (release.length) {
+    let line = `If this is from the last mainnet deploy, its release list or changelog is not committed: run \`${COMMIT_COMMAND}\`, then run this again. If it is a change of your own, commit or undo it first.`;
+    // The changelog is only written once the site is live. A release list alone is from a deploy
+    // whose changelog step failed, or one that printed NOT DEPLOYED
+    // (docs/design/deploy-without-vercel-cli.md, step 5).
+    if (!release.includes('CHANGELOG.md'))
+      line +=
+        ' If that deploy said CHANGELOG.md WAS NOT UPDATED, name the release in CHANGELOG.md first (its header says how). Only if it printed NOT DEPLOYED, remove the release list it wrote instead (`git status` lists it).';
+    out.push(line);
+  }
+  if (paths.length > release.length)
     out.push('The checkout has uncommitted or untracked files (`git status` lists them). Commit, stash or remove them, then run this again.');
   return out;
 };
@@ -104,8 +130,15 @@ export const readCheckRuns = async (sha, { fetchImpl = fetch, gh } = {}) => {
   }
 };
 
+/**
+ * A git command's output without its trailing newline. Only the end is trimmed: `status
+ * --porcelain` starts a line with a space for a file changed but not staged (" M CHANGELOG.md").
+ */
+export const runGit = (args, { exec = execFileSync, cwd } = {}) =>
+  String(exec('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).trimEnd();
+
 const realDeps = () => ({
-  git: (args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(),
+  git: (args) => runGit(args),
   npmVersion: () => execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim(),
   node: process.version,
   read: (f) => readFileSync(f, 'utf8'),

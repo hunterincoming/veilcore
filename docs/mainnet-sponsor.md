@@ -96,7 +96,8 @@ VITE_INDEXER_RELAY_URL=https://<relay address>/indexer VEILCORE_MAINNET_SPONSOR=
 
 It checks the sponsor (mainnet, VeilCore's contract, synced, anchoring on) and the relay
 before building, and stops with the reason if anything is off. Then commit the release list
-as usual: `git add releases && git commit -m "Release list: mainnet" && git push`.
+and the changelog the deploy updated, as it prints:
+`git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
 
 ## 6. Test it together (20 minutes)
 
@@ -246,8 +247,8 @@ Do these in order. Each says how you know it worked.
    claims no cadence. Done 8 November (batch `B-20261108-0AF6`): the pages now say batches are
    anchored automatically, and still name no interval.
 10. **Site, live.** The step 8 command without `VITE_DATING_PAUSED=true`.
-11. **Commit the release list.** `git add releases && git commit -m "Release list: mainnet"`,
-    then push.
+11. **Commit the release list and the changelog.**
+    `git add releases CHANGELOG.md && git commit -m "Release list: mainnet"`, then push.
 
 **Fees after the fork.** Ledger 9 sets a minimum block price of 10. Midnight's starting
 parameters for both ledgers already price a full block at 10, and wallet SDK 2 charges the
