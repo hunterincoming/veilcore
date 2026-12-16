@@ -14,6 +14,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { COMMIT_COMMAND } from './changelog-release.mjs';
 
 export const REPO = 'hunterincoming/veilcore';
 export const CI_CHECK = 'install-and-test';
@@ -46,6 +47,13 @@ export const versionProblems = ({ node, nvmrc, npm, ciNpm }) => {
   return out;
 };
 
+/**
+ * What a mainnet deploy leaves for the maintainer to commit: its release list and CHANGELOG.md
+ * (scripts/changelog-release.mjs). Stashing or removing them would leave the release unnamed and
+ * every pull request failing the changelog check, so the gate says to commit them instead.
+ */
+const isReleaseFile = (path) => path === 'CHANGELOG.md' || path.startsWith('releases/mainnet/');
+
 /** @returns {string[]} one plain line per problem */
 export const gitProblems = ({ head, originMain, porcelain, requireMain }) => {
   const out = [];
@@ -53,7 +61,21 @@ export const gitProblems = ({ head, originMain, porcelain, requireMain }) => {
     out.push(
       `This checkout is at ${short(head)}, not origin/main (${short(originMain)}). Run \`git checkout --detach origin/main\` (or pull main), then run this again.`,
     );
-  if (String(porcelain ?? '').trim())
+  // `git status --porcelain`: two status letters, a space, then the path (a rename: "old -> new").
+  const paths = String(porcelain ?? '')
+    .split('\n')
+    .filter((l) => l.trim())
+    .map((l) => l.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''));
+  const release = paths.filter(isReleaseFile);
+  if (release.length) {
+    let line = `The last deploy's release list or changelog is not committed. Run: \`${COMMIT_COMMAND}\`, then run this again.`;
+    // The changelog is only written once the site is live; a release list alone may be from a
+    // deploy that printed NOT DEPLOYED (docs/design/deploy-without-vercel-cli.md, step 5).
+    if (!release.includes('CHANGELOG.md'))
+      line += ' Only if that deploy printed NOT DEPLOYED, remove the release list it wrote instead (`git status` lists it).';
+    out.push(line);
+  }
+  if (paths.length > release.length)
     out.push('The checkout has uncommitted or untracked files (`git status` lists them). Commit, stash or remove them, then run this again.');
   return out;
 };

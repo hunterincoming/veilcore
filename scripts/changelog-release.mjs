@@ -20,7 +20,7 @@
 // npm run deploy:test (releases/preprod) leaves CHANGELOG.md alone.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const CHANGELOG = 'CHANGELOG.md';
@@ -132,8 +132,13 @@ export const updateChangelog = ({ repoRoot = process.cwd(), commit, date }) => {
   const result = changelogWithRelease(before, { commit, date });
   if (result.text !== before) {
     const tmp = `${file}.${process.pid}.tmp`;
-    writeFileSync(tmp, result.text);
-    renameSync(tmp, file);
+    try {
+      writeFileSync(tmp, result.text);
+      renameSync(tmp, file);
+    } finally {
+      // Gone after the rename; left only if writing or renaming failed.
+      rmSync(tmp, { force: true });
+    }
   }
   return result;
 };

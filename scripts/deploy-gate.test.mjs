@@ -170,3 +170,24 @@ test('both deploy scripts run the gate before anything else', () => {
     assert.match(body.split('\n')[2], /if \(gate\.problems\.length\) fail\(/, file);
   }
 });
+
+test('a forgotten release list or changelog: commit them, never stash or remove them', () => {
+  const COMMIT = 'git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push';
+  const WANT = `The last deploy's release list or changelog is not committed. Run: \`${COMMIT}\`, then run this again.`;
+  const gate = (porcelain) => gitProblems({ head: SHA, originMain: SHA, porcelain, requireMain: true });
+  // The usual case: the deploy went live and named the release in the changelog.
+  assert.deepEqual(gate(` M CHANGELOG.md\n?? releases/mainnet/${SHA}.json\n`), [WANT]);
+  assert.deepEqual(gate(' M CHANGELOG.md\n'), [WANT]);
+  // A release list alone may be from a deploy that failed: the same advice, and when to remove it instead.
+  const [alone] = gate(`?? releases/mainnet/${SHA}.json\n`);
+  assert.ok(alone.startsWith(WANT));
+  assert.match(alone, /Only if that deploy printed NOT DEPLOYED, remove the release list/);
+  // Never the generic advice for these files; other files still get it, on its own line.
+  for (const p of [...gate(' M CHANGELOG.md\n'), ...gate(`?? releases/mainnet/${SHA}.json`)]) assert.doesNotMatch(p, /stash/);
+  const both = gate(' M CHANGELOG.md\n?? notes.txt\n');
+  assert.equal(both.length, 2);
+  assert.equal(both[0], WANT);
+  assert.match(both[1], /Commit, stash or remove them/);
+  // The test site's release list is not the changelog's business.
+  assert.deepEqual(gate(`?? releases/preprod/${SHA}.json\n`).map((p) => /stash/.test(p)), [true]);
+});
