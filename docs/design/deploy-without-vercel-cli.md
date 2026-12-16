@@ -199,8 +199,8 @@ runs. All commands are run in Terminal, in the veilcore folder, on an up-to-date
    - `npm run check:site -- https://veilcore.org` and
      `npm run check:site -- https://www.veilcore.org`: both pass against the same release list.
    - Vercel → Domains: both addresses on the new deployment, neither a redirect.
-   - Commit the release list and push, as always:
-     `git add releases && git commit -m "Release list: mainnet" && git push`
+   - Commit the release list and the changelog the deploy updated, and push:
+     `git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`
 5. **If step 3 or 4 fails** (the deploy prints `NOT DEPLOYED`): read the lines under it. If any
    says `COULD NOT`, do what that line says in Vercel first. Then remove the release list that
    run wrote, or the next run is refused for an untracked file:
