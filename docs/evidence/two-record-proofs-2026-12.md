@@ -26,8 +26,8 @@ Claims contract (version 1): `ef763eb4ad1846b716dbfa90c00560a9a943ffb4d1fc638b07
 | Two records are different (`proveDistinct`, first mainnet run, an earlier pair) | [`575a2b4914cf1c37a722997ac793bcb3847481243f6a928c9144c2b160de917f`](https://midnightexplorer.com/) | 3693294 | 1 Dec 2026, 11:20:48 |
 
 Each transaction links to [Midnight Explorer](https://midnightexplorer.com/), the explorer
-veilcore.org links to for mainnet. It opens on a test network: switch the network to mainnet, then
-search the transaction's hash.
+veilcore.org links to for mainnet. Open it, make sure it is showing mainnet (its test networks
+are on separate preview and preprod addresses), then search the transaction's hash.
 
 ## Check them yourself
 
