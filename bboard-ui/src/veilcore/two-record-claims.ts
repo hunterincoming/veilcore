@@ -490,6 +490,22 @@ export const compareTwoLabAt = (
 /** Both lab signatures checked, so the page may say a lab signed both records' numbers. */
 export const labsStand = (v: TwoVerdict | undefined): boolean => !!v?.ok && !!v.labs && v.labs[0].ok && v.labs[1].ok;
 
+/**
+ * The one lab verdict the page's top line goes by (components/verify/verdict.ts claimVerdict), as
+ * a one-number claim's `lab`: the first signature that didn't check, else the first whose lab
+ * withdrew its name or whose key two labs claim. Undefined when both stand with nothing to warn of.
+ */
+export const twoTopLab = (v: TwoVerdict | undefined): LabVerdict | undefined =>
+  !v?.ok || !v.labs
+    ? undefined
+    : (v.labs.find((l) => !l.ok) ??
+      v.labs.find((l) => l.ok && (l.signer?.kind === 'retracted' || l.signer?.kind === 'conflict')));
+
+/** The two-record verdict as claimVerdict reads one: with the lab verdict its top line goes by. */
+export const twoTopVerdict = (
+  v: TwoVerdict | undefined,
+): TwoVerdict | (TwoVerdict & { lab?: LabVerdict }) | undefined => (v?.ok && v.labs ? { ...v, lab: twoTopLab(v) } : v);
+
 /** The contract circuit each claim calls. */
 export const twoCircuit = (kind: TwoKind): 'proveDistinct' | 'proveUnchanged' =>
   kind === 'distinct' ? 'proveDistinct' : 'proveUnchanged';

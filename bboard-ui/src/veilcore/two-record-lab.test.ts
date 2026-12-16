@@ -23,6 +23,8 @@ import {
   compareTwoLab,
   distinctRefusal,
   labsStand,
+  twoTopLab,
+  twoTopVerdict,
   maskOf,
   readTwoClaimLink,
   reissueOf,
@@ -36,6 +38,7 @@ import { checkTwoClaim, type ClaimReader } from './chain/claim-check';
 import { readyTwoClaimLink, twoClaimLinkNow, twoTxIds } from './link-hashes';
 import { MATCH, POTENCY, potency } from './two-record-test-records';
 import type { StrainRecord } from './records';
+import { claimVerdict } from '../components/verify/verdict';
 
 const CONTRACT = 'c1'.repeat(32);
 const ORIGIN = 'https://test.veilcore.org';
@@ -225,6 +228,47 @@ describe('a link naming both lab signatures', () => {
     const link = withLabRefs({ ...held, mayChange: [0, 3] }, first.record, retest.record, signatureOk);
     const v = await checkTwoClaim(link, { read, contract: CONTRACT });
     expect(v).toEqual({ ok: false, reason: 'That claim allowed different numbers to change.' });
+  });
+});
+
+describe('the top line of the check page', () => {
+  const ok = (signer?: { kind: 'bound' | 'retracted' | 'conflict' | 'none'; attestation?: unknown }) => ({
+    ok: true as const,
+    attester: 'ab'.repeat(64),
+    ...(signer ? { signer: signer as never } : {}),
+  });
+  const top = (labs: readonly [unknown, unknown]) =>
+    claimVerdict({
+      readable: true,
+      off: false,
+      verdict: twoTopVerdict({ ok: true, blockHeight: 1, labs: labs as never }),
+      more: [],
+      dates: ['dated', 'dated'],
+    });
+
+  it('green only when both signatures stand with nothing to warn of', () => {
+    expect(top([ok({ kind: 'none' }), ok({ kind: 'none' })])?.tone).toBe('ok');
+    expect(twoTopLab({ ok: true, labs: [ok(), ok()] })).toBeUndefined();
+  });
+
+  it('a warning when a lab withdrew its name or two labs claim the key, as on a one-number claim', () => {
+    expect(top([ok({ kind: 'none' }), ok({ kind: 'retracted', attestation: {} })])).toMatchObject({
+      tone: 'warn',
+      key: 'app.claim.verdict.labWithdrawn',
+    });
+    expect(top([ok({ kind: 'conflict' }), ok({ kind: 'none' })])).toMatchObject({
+      tone: 'warn',
+      key: 'app.claim.verdict.labConflict',
+    });
+  });
+
+  it('a signature that didn’t check comes first', () => {
+    expect(top([ok({ kind: 'conflict' }), { ok: false, reason: 'x' }])).toMatchObject({
+      tone: 'warn',
+      key: 'app.claim.verdict.labFailed',
+    });
+    // No lab part at all: the two-record verdict as it is.
+    expect(twoTopVerdict({ ok: true })).toEqual({ ok: true });
   });
 });
 

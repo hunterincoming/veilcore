@@ -14,6 +14,7 @@ import {
   datedCodesOf,
   isLabForm,
   labsStand,
+  twoTopVerdict,
   readTwoClaimLink,
   type TwoVerdict,
 } from '../../veilcore/two-record-claims';
@@ -88,8 +89,9 @@ export const TwoClaimCheck: React.FC = () => {
   const top = claimVerdict({
     readable: !!link,
     off: false,
-    // A lab signature that didn't check is a warning on top, never green (as on a one-number claim).
-    verdict: verdict?.ok && verdict.labs ? { ...verdict, lab: verdict.labs.find((l) => !l.ok) } : verdict,
+    // A lab signature that didn't check, or whose lab withdrew its name, or whose key two labs
+    // claim: a warning on top, never green (as on a one-number claim; two-record-claims.ts twoTopLab).
+    verdict: twoTopVerdict(verdict),
     more: [],
     stillTesting: testingDate,
     dates: [namedRecordDate(firstDate), namedRecordDate(secondDate)],
