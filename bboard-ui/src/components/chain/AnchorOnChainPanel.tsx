@@ -19,8 +19,7 @@ import { useKeyStamp } from './useKeyStamp';
 import { ChainStatusLine, TxLine } from './ChainStatusLine';
 import { RecordKeysPanel } from './RecordKeysPanel';
 import { keyStampAllowed } from './stamp-gate';
-import { keysHeldBySealedCopy } from '../flow/keys-only-here';
-import { useVaultNeedsBackup } from '../../veilcore/vault';
+import { useSealedCopyHolds } from '../flow/useSealedCopyHolds';
 import { DatingPausedNotice } from '../DatingPausedNotice';
 
 /**
@@ -33,8 +32,6 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
   forDocument,
 }) => {
   useRecords();
-  // The vault key's backup decides whether the record's locked copy counts as one (keysSafe).
-  useVaultNeedsBackup();
   const record = getRecord(recordId);
   const keys = useRecordKeys()[recordId];
   const anchored = keys?.anchor;
@@ -42,6 +39,9 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
   // The stamp, tried again by itself after a failure while this page is open, and in the
   // background after (veilcore/chain/key-stamp.ts).
   const stamp = useKeyStamp(recordId, { auto: true });
+  // The record's locked copy covers its keys, as the registry holds it now: the strict check
+  // (no save in flight), because a date stamp on the key can't be undone.
+  const inSealedCopy = useSealedCopyHolds(record, keys);
   const tr = useRecordT(record);
   const { t } = tr;
   if (!record) return null;
@@ -50,7 +50,7 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
   const keysSafe = keyStampAllowed(keys, {
     deviceOnly: isKeptOnDeviceOnly(record),
     inCheckedFile: deviceOnlyBackedUp(record),
-    inSealedCopy: !!keys && keysHeldBySealedCopy(record, keys.recordSecret),
+    inSealedCopy,
   });
 
   const notReady = chainNotReady();

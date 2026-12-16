@@ -376,7 +376,7 @@ export const PlantStatus: React.FC<{
             value: keys.backedUpAt
               ? tr.date(keys.backedUpAt)
               : keysInABackup(record, keys)
-                ? t('app.plant.inYourBackup')
+                ? t('app.plant.coveredByBackup')
                 : t('app.plant.notYet'),
           },
         ]

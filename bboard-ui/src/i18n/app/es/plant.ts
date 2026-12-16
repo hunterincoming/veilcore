@@ -181,7 +181,7 @@ export const plant = {
     'Sello de fecha de la clave: {when}. La clave de su planta también está fechada, así que más adelante puede demostrar que la tiene.',
   'app.plant.done': 'hecho',
   'app.plant.notYet': 'todavía no',
-  'app.plant.inYourBackup': 'en su copia de seguridad',
+  'app.plant.coveredByBackup': 'cubiertas por su copia de seguridad',
   'app.plant.labReportSent': 'Informe de laboratorio enviado',
   'app.plant.nSent': '{n} enviados',
   'app.plant.withdrawnSendNew': 'retirado (puede enviar uno nuevo)',
@@ -405,6 +405,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'Este navegador guarda los dos secretos que demuestran que usted tiene este registro en la cadena. Este registro se guarda solo en este dispositivo, así que no va ninguna copia de ellos a VeilCore en una caja cifrada. Solo este navegador y su copia comprobada los tienen, y su copia con llave de acceso si la conserva, guardada cifrada en el servidor de VeilCore (guarda solo claves, nunca el registro). Borrar este navegador los elimina aquí; restaurar su copia de seguridad los recupera.',
   'app.plant.keys.noBackup': 'Todavía no hay copia de seguridad. Descárguela y guárdela sin conexión.',
+  'app.plant.keys.covered':
+    'Cubiertas por su copia de seguridad. Para recuperar estas claves por esa vía hacen falta las dos cosas: su archivo de copia de seguridad y la copia cifrada de este registro que guarda VeilCore. Para tenerlas en un archivo propio, descárguelo abajo.',
   'app.plant.keys.downloadAgain': 'Descargar de nuevo la copia de seguridad',
   'app.plant.keys.download': 'Descargar la copia de seguridad (secreta)',
   'app.plant.keys.remove': 'Quitar de este navegador',

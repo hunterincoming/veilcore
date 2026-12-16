@@ -5,8 +5,10 @@
 //
 // A holder's page asks again by itself while the date isn't settled (new-user run, 15 Dec 2026:
 // a record page and the records list sat on an old answer until reloaded, and could disagree
-// with each other): once a minute while the page is in view, and at once when it comes back
-// into view. A settled date (checked on Midnight, or contradicted there) is never asked again.
+// with each other): after a minute, then two, four, eight, then every fifteen, while the page is
+// in view and the device is online. A settled date (checked on Midnight, or contradicted there)
+// is never asked again; a check page stops for a proof code the registry doesn't know; and the
+// records list shares a small allowance however many rows are waiting.
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from 'react';
@@ -50,8 +52,11 @@ export const useAnchorCheck = (proof: ProofState | 'checking' | undefined): Anch
   return anchor;
 };
 
-/** How often a holder's page asks again while a record's date isn't settled. */
+/** The first wait before asking again; each later wait doubles, up to RECHECK_MAX_MS. */
 export const DATE_REFRESH_MS = 60_000;
+export const RECHECK_MAX_MS = 15 * 60_000;
+/** The wait before the nth re-ask (0 first): 1, 2, 4, 8, then every 15 minutes. Never once a minute for ever. */
+export const recheckDelay = (n: number): number => Math.min(DATE_REFRESH_MS * 2 ** Math.min(n, 10), RECHECK_MAX_MS);
 
 /**
  * Whether a record's date is settled: its batch root was found on Midnight (checked), or what
@@ -66,17 +71,60 @@ export const dateSettled = (proof: ProofState | 'checking', anchor: AnchorState 
   anchor !== 'checking' &&
   (anchor.status === 'checked' || (anchor.status === 'failed' && !anchor.notFound) || anchor.status === 'not-checked');
 
-const inView = (): boolean => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+/**
+ * Whether a page asks again for this record's date. Never once it is settled. A public check
+ * page stops when the registry has never heard of the proof code (a plain "not batched": a
+ * stranger's unknown or mistyped code would otherwise be asked about for as long as the page
+ * stays open); the holder's own pages keep asking, because their record is on its way to a batch.
+ */
+export const worthAskingAgain = (
+  proof: ProofState | 'checking',
+  anchor: AnchorState | undefined,
+  checker: boolean,
+): boolean => {
+  if (proof === 'checking' || dateSettled(proof, anchor)) return false;
+  return !(checker && proof.status === 'none' && !proof.unreachable);
+};
 
-/** A record's proof and its anchor's look-up, for the holder's own pages; asked again until settled. */
+/**
+ * The records list's share of re-asks: at most this many a minute across every row, so a list of
+ * a hundred waiting records (a bulk import) is a handful of requests a minute, not a hundred.
+ * A row that isn't let through waits for its next turn. A record's own page isn't counted.
+ */
+export const LIST_RECHECKS_PER_MINUTE = 6;
+const listGrants: number[] = [];
+export const listRecheckAllowed = (now = Date.now()): boolean => {
+  while (listGrants.length && now - listGrants[0] >= 60_000) listGrants.shift();
+  if (listGrants.length >= LIST_RECHECKS_PER_MINUTE) return false;
+  listGrants.push(now);
+  return true;
+};
+/** For tests: forget the list's grants. */
+export const __resetListRechecks = (): void => {
+  listGrants.length = 0;
+};
+
+const inView = (): boolean => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+const online = (): boolean => typeof navigator === 'undefined' || navigator.onLine !== false;
+
+/**
+ * A record's proof and its anchor's look-up; asked again until settled (the rules above).
+ * `checker`: a public check page (DocumentCheck, ClaimCheck, TwoClaimCheck, VerifyPage).
+ * `list`: a row of the records list, which shares the list's allowance.
+ */
 export const useRecordDate = (
   fingerprint?: string,
+  opts: { checker?: boolean; list?: boolean } = {},
 ): { proof: ProofState | 'checking'; anchor: AnchorState | undefined } => {
+  const { checker = false, list = false } = opts;
   const [proof, setProof] = useState<ProofState | 'checking'>('checking');
+  // `round` re-asks; `tries` counts the waits so far, whether or not one was let through.
   const [round, setRound] = useState(0);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     setProof('checking');
     setRound(0);
+    setTries(0);
   }, [fingerprint]);
   useEffect(() => {
     let live = true;
@@ -87,21 +135,31 @@ export const useRecordDate = (
     };
   }, [fingerprint, round]);
   const anchor = useAnchorCheck(proof);
-  const settled = dateSettled(proof, anchor);
+  const again = !!fingerprint && worthAskingAgain(proof, anchor, checker);
   useEffect(() => {
-    if (!fingerprint || proof === 'checking' || settled) return;
-    const again = () => setRound((n) => n + 1);
-    const timer = setTimeout(() => {
-      if (inView()) again();
-    }, DATE_REFRESH_MS);
-    const onShow = () => {
-      if (inView()) again();
+    if (!again) return;
+    // Not while the page is out of view or the device has no connection: it asks when either
+    // comes back (once, at this same pace).
+    const ask = () => {
+      if (!inView() || !online()) return;
+      setTries((n) => n + 1);
+      if (!list || listRecheckAllowed()) setRound((n) => n + 1);
     };
-    document.addEventListener('visibilitychange', onShow);
+    const timer = setTimeout(ask, recheckDelay(tries));
+    let last = Date.now();
+    const onBack = () => {
+      // Coming back into view (or online) asks at once, but not more often than the first wait.
+      if (Date.now() - last < DATE_REFRESH_MS) return;
+      last = Date.now();
+      ask();
+    };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('online', onBack);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onShow);
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('online', onBack);
     };
-  }, [fingerprint, proof, settled, round]);
+  }, [again, tries, list]);
   return { proof, anchor };
 };

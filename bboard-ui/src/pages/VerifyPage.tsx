@@ -363,7 +363,9 @@ export const useDeletedRecordDate = (
   storedFp?: string | null,
   registry?: { network?: string; contractAddress?: string } | null,
 ): DeletedDate => {
-  const { proof, anchor } = useRecordDate(deletedBound(fp, storedFp) ? (fp ?? undefined) : undefined);
+  const { proof, anchor } = useRecordDate(deletedBound(fp, storedFp) ? (fp ?? undefined) : undefined, {
+    checker: true,
+  });
   const fromProof = proof !== 'checking' && proof.status === 'anchor-reported' ? proof.proof.anchor : undefined;
   const network = fromProof?.network ?? '';
   return { anchor, network, reported: reportedAnchorOf(fromProof ?? registry) };

@@ -19,16 +19,38 @@ import { isTestNetwork } from '../../config/network';
 let cadence: number | undefined;
 let asked: Promise<number | undefined> | undefined;
 
-/** The anchoring job's interval in minutes, from the fee service's status, if it says. */
+/** The job looks at its queue every 5 minutes (sponsor/src/anchorer.ts ANCHOR_TICK_MINUTES); this long with no run is a stall. */
+export const JOB_STALLED_AFTER_MS = 30 * 60_000;
+
+/**
+ * The interval the fee service's status gives, or undefined when it gives none or the job isn't
+ * keeping it: switched off, raising its alert, the wallet's sync stalled, or no run for half an
+ * hour (`lastRunAt`). A page never says "usually within the hour" for a job that isn't running.
+ * A status with no `lastRunAt` yet (a service just started) is taken at its word.
+ */
+export const cadenceFromStatus = (status: unknown, now = Date.now()): number | undefined => {
+  const s = (status ?? {}) as {
+    syncStalled?: unknown;
+    anchorer?: { enabled?: unknown; everyMinutes?: unknown; lastRunAt?: unknown; alert?: unknown };
+  };
+  const a = s.anchorer;
+  if (a?.enabled !== true || a.alert === true || s.syncStalled === true) return undefined;
+  if (a.lastRunAt !== undefined) {
+    const last = typeof a.lastRunAt === 'string' ? Date.parse(a.lastRunAt) : Number.NaN;
+    if (Number.isNaN(last) || now - last > JOB_STALLED_AFTER_MS) return undefined;
+  }
+  const n = a.everyMinutes;
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 24 * 60 ? n : undefined;
+};
+
+/** The anchoring job's interval in minutes, from the fee service's status, if it says and the job is running. */
 export const anchorCadence = (fetchFn: typeof fetch = fetch): Promise<number | undefined> =>
   (asked ??= (async () => {
     if (!SPONSOR_URL) return undefined;
     try {
       const r = await fetchFn(`${SPONSOR_URL}/sponsor/status`, { signal: AbortSignal.timeout(8000) });
       if (!r.ok) return undefined;
-      const s = (await r.json()) as { anchorer?: { enabled?: unknown; everyMinutes?: unknown } };
-      const n = s.anchorer?.enabled === true ? s.anchorer.everyMinutes : undefined;
-      cadence = typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 24 * 60 ? n : undefined;
+      cadence = cadenceFromStatus(await r.json());
       return cadence;
     } catch {
       return undefined;

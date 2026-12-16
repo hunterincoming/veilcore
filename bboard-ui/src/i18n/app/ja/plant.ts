@@ -175,7 +175,7 @@ export const plant = {
     '鍵に日付スタンプを押しました：{when}。植物の鍵にも日付が付いたので、後で保有していることを証明できます。',
   'app.plant.done': '完了',
   'app.plant.notYet': 'まだ',
-  'app.plant.inYourBackup': 'バックアップに含まれています',
+  'app.plant.coveredByBackup': 'バックアップの対象です',
   'app.plant.labReportSent': '検査報告書を送付',
   'app.plant.nSent': '{n}件送付',
   'app.plant.withdrawnSendNew': '撤回済み（新しく送れます）',
@@ -395,6 +395,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'このブラウザには、あなたがチェーン上でこの記録を保有していることを証明する2つの秘密が入っています。この記録はこの端末だけに保管されているため、その写しが鍵付きの箱でVeilCoreに送られることはありません。持っているのはこのブラウザと確認済みのバックアップだけで、パスキーのコピーを使っている場合は、鍵をかけた状態でVeilCoreのサーバーに保管されるそのコピーにも入ります（入るのは鍵だけで、記録そのものは入りません）。このブラウザを消去するとここからは削除されますが、バックアップを復元すれば戻ります。',
   'app.plant.keys.noBackup': 'まだバックアップがありません。ダウンロードしてオフラインで保管してください。',
+  'app.plant.keys.covered':
+    'バックアップの対象です。この方法で鍵を取り戻すには、バックアップファイルと、VeilCoreが保管するこの記録の鍵のかかった写しの両方が必要です。鍵だけのファイルを持っておくには、下からダウンロードしてください。',
   'app.plant.keys.downloadAgain': 'バックアップをもう一度ダウンロード',
   'app.plant.keys.download': 'バックアップをダウンロード（秘密）',
   'app.plant.keys.remove': 'このブラウザから削除',

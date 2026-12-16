@@ -185,7 +185,7 @@ export const plant = {
     'Schlüssel mit Datumsstempel: {when}. Der Schlüssel Ihrer Pflanze ist auch datiert, sodass Sie später beweisen können, dass Sie sie halten.',
   'app.plant.done': 'erledigt',
   'app.plant.notYet': 'noch nicht',
-  'app.plant.inYourBackup': 'in Ihrer Sicherungskopie',
+  'app.plant.coveredByBackup': 'durch Ihre Sicherungskopie abgedeckt',
   'app.plant.labReportSent': 'Laborbericht gesendet',
   'app.plant.nSent': '{n} gesendet',
   'app.plant.withdrawnSendNew': 'zurückgezogen (Sie können einen neuen senden)',
@@ -413,6 +413,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'Dieser Browser enthält die zwei Geheimnisse, die beweisen, dass Sie diesen Datensatz auf der Chain halten. Dieser Datensatz wird nur auf diesem Gerät aufbewahrt, deshalb geht keine Kopie davon verschlossen an VeilCore. Nur dieser Browser und Ihre geprüfte Sicherungskopie enthalten sie, dazu Ihre Passkey-Kopie, falls Sie eine haben, verschlossen auf dem Server von VeilCore (sie enthält nur Schlüssel, nie den Datensatz). Das Leeren dieses Browsers löscht sie hier; das Wiederherstellen Ihrer Sicherungskopie bringt sie zurück.',
   'app.plant.keys.noBackup': 'Noch keine Sicherungskopie. Laden Sie sie herunter und bewahren Sie sie offline auf.',
+  'app.plant.keys.covered':
+    'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungsdatei und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
   'app.plant.keys.downloadAgain': 'Sicherungskopie erneut herunterladen',
   'app.plant.keys.download': 'Sicherungskopie herunterladen (geheim)',
   'app.plant.keys.remove': 'Aus diesem Browser entfernen',

@@ -43,7 +43,7 @@ export const DocumentCheck: React.FC = () => {
   // Another document's link starts with nothing picked, so one file's match never shows under it.
   useEffect(() => setPicked(null), [hash]);
   // The date, looked up once for the date line and the "what each fact rests on" box alike.
-  const date = useRecordDate(read?.ok ? read.fingerprint : undefined);
+  const date = useRecordDate(read?.ok ? read.fingerprint : undefined, { checker: true });
   useEffect(() => {
     let live = true;
     // A new link starts blank: the last link's document must never show under this one's.

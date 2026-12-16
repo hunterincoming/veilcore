@@ -33,28 +33,49 @@ export const keysHeldBySealedCopy = (
   !facts.kept &&
   record.secrets?.recordSecret === recordSecret;
 
+type KeysToCover = { readonly recordSecret: string; readonly dnaOnChain?: unknown };
+type RecordWithSecrets = { readonly id: string; readonly secrets?: { readonly recordSecret?: string } };
+
+/**
+ * Whether the record's locked copy covers everything these keys hold. The copy carries the two
+ * secrets and nothing else (record-keys.ts sealedSecretsOf), so keys with a DNA pairing on
+ * Midnight are never covered by it: the pairing's salt is only in this browser until a backup
+ * file or the account copy takes it, which is why setDnaOnChain clears the backup mark
+ * (independent review of #407).
+ */
+export const sealedCopyCovers = (
+  record: RecordWithSecrets | undefined,
+  keys: KeysToCover,
+  facts?: Parameters<typeof keysHeldBySealedCopy>[2],
+): boolean =>
+  keys.dnaOnChain === undefined &&
+  (facts ? keysHeldBySealedCopy(record, keys.recordSecret, facts) : keysHeldBySealedCopy(record, keys.recordSecret));
+
 /** The record ids whose keys are only in this browser. */
-export const keysOnlyHere = (
-  records: readonly { readonly id: string; readonly secrets?: { readonly recordSecret?: string } }[],
-): string[] =>
+export const keysOnlyHere = (records: readonly RecordWithSecrets[]): string[] =>
   keysWithoutBackup()
     .filter(
       (k) =>
-        !keysHeldBySealedCopy(
+        !sealedCopyCovers(
           records.find((r) => r.id === k.recordId),
-          k.recordSecret,
+          k,
         ),
     )
     .map((k) => k.recordId);
 
 /**
- * Whether a backup holds this record's keys: a checked backup marked them (a file, or the account
- * copy), or the record's own locked copy on VeilCore holds them under a vault key that is in a
- * checked backup. The one answer the record's key section, its key date stamp and Home's backup
- * line give (new-user run, 15 Dec 2026: a record sealed after a checked backup said "No backup
- * yet" and kept its key date stamp off, while Home said all was well).
+ * Whether a backup covers this record's keys: a checked backup marked them (a file, or the
+ * account copy), or the record's own locked copy on VeilCore covers them under a vault key that
+ * is in a checked backup. The one answer the record's key section, its next step and Home's
+ * backup line give (new-user run, 15 Dec 2026: a record sealed after a checked backup said "No
+ * backup yet" and kept its key date stamp off, while Home said all was well).
+ *
+ * "Covered" through the locked copy is not "in the file": getting the keys back that way needs
+ * both the backup file (for the vault key) and the copy VeilCore stores. So the words for it are
+ * "covered by your backup", and what depends on the file itself (the wording when keys are
+ * removed from this browser, "Download the backup again") still reads the file's own mark.
  */
 export const keysInABackup = (
-  record: { readonly id: string; readonly secrets?: { readonly recordSecret?: string } } | undefined,
-  keys: { readonly backedUpAt?: number; readonly recordSecret: string } | undefined,
-): boolean => !!keys && (keys.backedUpAt !== undefined || keysHeldBySealedCopy(record, keys.recordSecret));
+  record: RecordWithSecrets | undefined,
+  keys: (KeysToCover & { readonly backedUpAt?: number }) | undefined,
+): boolean => !!keys && (keys.backedUpAt !== undefined || sealedCopyCovers(record, keys));

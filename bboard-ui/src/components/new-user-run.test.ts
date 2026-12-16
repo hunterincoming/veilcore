@@ -5,11 +5,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { keysHeldBySealedCopy } from './flow/keys-only-here';
+import { keysHeldBySealedCopy, sealedCopyCovers } from './flow/keys-only-here';
 import { keyStampAllowed } from './chain/stamp-gate';
-import { nextBatchRow, usualWaitWords } from './flow/dating-words';
+import { JOB_STALLED_AFTER_MS, cadenceFromStatus, nextBatchRow, usualWaitWords } from './flow/dating-words';
 import { recordDateRow } from './flow/plant-status-words';
-import { dateSettled } from './verify/useAnchorCheck';
+import {
+  LIST_RECHECKS_PER_MINUTE,
+  __resetListRechecks,
+  dateSettled,
+  listRecheckAllowed,
+  recheckDelay,
+  worthAskingAgain,
+} from './verify/useAnchorCheck';
 import { makeTranslator, enT } from '../i18n/translate';
 import { appDe } from '../i18n/app/de';
 import { appEn } from '../i18n/app/en';
@@ -22,6 +29,7 @@ import type { ProofState } from '../veilcore/proofs';
 
 const APPS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as const;
 const SECRET = 'ab'.repeat(32);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 describe('a record sealed after the full backup was checked (items 2 and 5)', () => {
   const record = { id: 'VEIL-2', secrets: { recordSecret: SECRET } };
@@ -35,6 +43,40 @@ describe('a record sealed after the full backup was checked (items 2 and 5)', ()
     expect(keysHeldBySealedCopy(record, SECRET, { ...safe, kept: true })).toBe(false);
     expect(keysHeldBySealedCopy(record, SECRET, { ...safe, state: undefined })).toBe(false);
     expect(keysHeldBySealedCopy(record, 'cd'.repeat(32), safe)).toBe(false);
+  });
+
+  it('never with a DNA pairing on Midnight: the locked copy holds the two secrets, not the pairing’s salt (review of #407)', () => {
+    const paired = { recordSecret: SECRET, dnaOnChain: { salt: 'ee'.repeat(32), status: 'paired' } };
+    expect(sealedCopyCovers(record, { recordSecret: SECRET }, safe)).toBe(true);
+    expect(sealedCopyCovers(record, paired, safe)).toBe(false);
+    expect(sealedCopyCovers(record, { ...paired, dnaOnChain: { status: 'sending' } }, safe)).toBe(false);
+    // Home's rule and the page's rule are this one function (keysOnlyHere, keysInABackup).
+    const src = fs.readFileSync(path.join(HERE, 'flow/keys-only-here.ts'), 'utf8');
+    expect(src.match(/sealedCopyCovers\(/g)?.length).toBe(2);
+    expect(src).not.toMatch(/keysWithoutBackup\(\)[\s\S]{0,80}keysHeldBySealedCopy/);
+  });
+
+  it('removing keys and "Download the backup again" still go by the file’s own mark, not by "covered"', () => {
+    const panel = fs.readFileSync(path.join(HERE, 'chain/RecordKeysPanel.tsx'), 'utf8');
+    expect(panel).toMatch(/const inFile = keys\?\.backedUpAt !== undefined;/);
+    expect(panel).toMatch(/inFile \? t\('app\.plant\.keys\.removeBacked'\) : t\('app\.plant\.keys\.removeUnbacked'\)/);
+    expect(panel).toMatch(/inFile \? t\('app\.plant\.keys\.downloadAgain'\) : t\('app\.plant\.keys\.download'\)/);
+    // The stamp's gate asks the strict question (no save in flight).
+    expect(fs.readFileSync(path.join(HERE, 'flow/useSealedCopyHolds.ts'), 'utf8')).toMatch(/isStoredAsIs\(RECORDS_KEY/);
+    expect(fs.readFileSync(path.join(HERE, 'chain/AnchorOnChainPanel.tsx'), 'utf8')).toMatch(
+      /const inSealedCopy = useSealedCopyHolds\(record, keys\);/,
+    );
+  });
+
+  it('is worded "covered by your backup", with what getting the keys back needs, in all five languages', () => {
+    const BOTH =
+      /both your backup file and the locked copy|beides: Ihre Sicherungsdatei und die verschlossene Kopie|las dos cosas: su archivo de copia de seguridad y la copia cifrada|les deux : votre fichier de sauvegarde et la copie verrouillée|バックアップファイルと、VeilCoreが保管するこの記録の鍵のかかった写しの両方/;
+    for (const [lang, d] of Object.entries(APPS)) {
+      expect(d['app.plant.keys.covered'], lang).toMatch(BOTH);
+      expect(d['app.plant.coveredByBackup'], lang).toBeTruthy();
+    }
+    expect(appEn['app.plant.coveredByBackup']).toBe('covered by your backup');
+    expect(appEn['app.plant.keys.covered']).toMatch(/^Covered by your backup\./);
   });
 
   it('its key date stamp is allowed without a second, per-record file', () => {
@@ -73,6 +115,51 @@ describe('how long a record waits for its date (item 3)', () => {
     }
   });
 
+  it('no estimate when the job isn’t running: off, alerting, the wallet stalled, or no run for half an hour', () => {
+    const now = Date.parse('2026-12-16T22:20:00.000Z');
+    const ok = { enabled: true, everyMinutes: 60, lastRunAt: '2026-12-16T22:16:02.575Z', alert: false };
+    expect(cadenceFromStatus({ anchorer: ok }, now)).toBe(60);
+    expect(cadenceFromStatus({ anchorer: { enabled: true, everyMinutes: 60 } }, now)).toBe(60);
+    expect(cadenceFromStatus({ anchorer: { ...ok, enabled: false } }, now)).toBeUndefined();
+    expect(cadenceFromStatus({ anchorer: { ...ok, alert: true } }, now)).toBeUndefined();
+    expect(cadenceFromStatus({ syncStalled: true, anchorer: ok }, now)).toBeUndefined();
+    const stale = new Date(now - JOB_STALLED_AFTER_MS - 1000).toISOString();
+    expect(cadenceFromStatus({ anchorer: { ...ok, lastRunAt: stale } }, now)).toBeUndefined();
+    expect(cadenceFromStatus({ anchorer: { ...ok, lastRunAt: 'not a date' } }, now)).toBeUndefined();
+    expect(cadenceFromStatus(null, now)).toBeUndefined();
+  });
+
+  it('asks again less and less often, never once a minute for ever', () => {
+    expect([0, 1, 2, 3, 4, 5, 50].map(recheckDelay)).toEqual([1, 2, 4, 8, 15, 15, 15].map((m) => m * 60_000));
+  });
+
+  it('a check page stops for a proof code the registry doesn’t know; the holder’s own page keeps asking', () => {
+    const reported = {
+      status: 'anchor-reported',
+      proof: { root: 'ab', anchor: { txHash: 'cd' } },
+    } as never as ProofState;
+    expect(worthAskingAgain({ status: 'none' }, undefined, true)).toBe(false);
+    expect(worthAskingAgain({ status: 'none' }, undefined, false)).toBe(true);
+    // Couldn't be checked, in a batch, or reported and not yet confirmed: still worth asking, on both.
+    for (const checker of [true, false]) {
+      expect(worthAskingAgain({ status: 'none', unreachable: true }, undefined, checker)).toBe(true);
+      expect(worthAskingAgain({ status: 'pending', proof: {} } as never, undefined, checker)).toBe(true);
+      expect(worthAskingAgain(reported, { status: 'unreachable', reason: 'x' }, checker)).toBe(true);
+      expect(worthAskingAgain(reported, { status: 'checked' } as never, checker)).toBe(false);
+      expect(worthAskingAgain('checking', undefined, checker)).toBe(false);
+    }
+  });
+
+  it('the records list shares a small allowance: a hundred waiting rows are a handful of requests a minute', () => {
+    __resetListRechecks();
+    const t0 = 1_000_000;
+    const granted = Array.from({ length: 100 }, () => listRecheckAllowed(t0)).filter(Boolean).length;
+    expect(granted).toBe(LIST_RECHECKS_PER_MINUTE);
+    expect(listRecheckAllowed(t0 + 59_000)).toBe(false);
+    expect(listRecheckAllowed(t0 + 60_000)).toBe(true);
+    __resetListRechecks();
+  });
+
   it('a page asks again until the date is settled on Midnight', () => {
     const reported = {
       status: 'anchor-reported',
@@ -108,10 +195,7 @@ describe('plain words on the key date stamp (items 6 and 9)', () => {
         expect(d[k], `${lang} ${k}`).not.toMatch(JARGON);
   });
   it('the chain’s time is said in UTC, like the record’s dates', () => {
-    const panel = fs.readFileSync(
-      path.join(path.dirname(fileURLToPath(import.meta.url)), 'chain/AnchorOnChainPanel.tsx'),
-      'utf8',
-    );
+    const panel = fs.readFileSync(path.join(HERE, 'chain/AnchorOnChainPanel.tsx'), 'utf8');
     expect(panel).toMatch(/chainClock', \{ when: utcStamp\(anchored\.anchoredAt\) \}/);
     expect(panel).not.toMatch(/localStamp/);
   });

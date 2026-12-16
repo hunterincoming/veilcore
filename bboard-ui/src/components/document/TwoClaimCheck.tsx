@@ -135,8 +135,8 @@ export const TwoClaimCheck: React.FC = () => {
 
   const codes = link ? datedCodesOf(link) : undefined;
   // Both records' dates, looked up once for their cards and for whether to invite a record.
-  const firstDate = useRecordDate(codes?.first);
-  const secondDate = useRecordDate(codes?.second);
+  const firstDate = useRecordDate(codes?.first, { checker: true });
+  const secondDate = useRecordDate(codes?.second, { checker: true });
   const testingDate = testing(firstDate) || testing(secondDate);
   const top = claimVerdict({
     readable: !!link,

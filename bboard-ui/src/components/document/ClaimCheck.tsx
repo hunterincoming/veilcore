@@ -81,7 +81,7 @@ const OneClaimCheck: React.FC = () => {
   const isMarker = !!link && isMarkerSchema(link.schema);
   const more = link ? claimsOf(link).slice(1) : [];
   // The record's date, looked up once for its line below and for whether to invite a record.
-  const recordDate = useRecordDate(link ? anchoredFingerprintOf(link) : undefined);
+  const recordDate = useRecordDate(link ? anchoredFingerprintOf(link) : undefined, { checker: true });
   const dateNetwork =
     recordDate.proof !== 'checking' && recordDate.proof.status === 'anchor-reported'
       ? (recordDate.proof.proof.anchor?.network ?? NETWORK)

@@ -180,7 +180,7 @@ export const plant = {
     'Key date stamped: {when}. Your plant’s key is dated too, so you can prove you hold it later.',
   'app.plant.done': 'done',
   'app.plant.notYet': 'not yet',
-  'app.plant.inYourBackup': 'in your backup',
+  'app.plant.coveredByBackup': 'covered by your backup',
   'app.plant.labReportSent': 'Lab report sent',
   'app.plant.nSent': '{n} sent',
   'app.plant.withdrawnSendNew': 'withdrawn (you can send a new one)',
@@ -407,6 +407,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'This browser holds the two secrets that prove you hold this record on chain. This record is kept on this device only, so no copy of them goes to VeilCore in a locked box. Only this browser and your checked backup hold them, and your passkey copy if you keep one, kept locked on VeilCore’s server (it holds keys only, never the record). Clearing this browser deletes them here; restoring your backup brings them back.',
   'app.plant.keys.noBackup': 'No backup yet. Download it and keep it offline.',
+  'app.plant.keys.covered':
+    'Covered by your backup. Getting these keys back that way needs both your backup file and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
   'app.plant.keys.downloadAgain': 'Download the backup again',
   'app.plant.keys.download': 'Download the backup (secret)',
   'app.plant.keys.remove': 'Remove from this browser',

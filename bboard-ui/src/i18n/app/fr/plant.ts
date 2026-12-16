@@ -182,7 +182,7 @@ export const plant = {
     'Clé horodatée : {when}. La clé de votre plante est datée elle aussi : vous pourrez prouver plus tard que vous la détenez.',
   'app.plant.done': 'fait',
   'app.plant.notYet': 'pas encore',
-  'app.plant.inYourBackup': 'dans votre sauvegarde',
+  'app.plant.coveredByBackup': 'couvertes par votre sauvegarde',
   'app.plant.labReportSent': 'Rapport de laboratoire envoyé',
   'app.plant.nSent': '{n} envoyé(s)',
   'app.plant.withdrawnSendNew': 'retiré (vous pouvez en envoyer un nouveau)',
@@ -408,6 +408,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'Ce navigateur contient les deux secrets qui prouvent que vous détenez cet enregistrement sur la chaîne. Cet enregistrement est gardé uniquement sur cet appareil : aucune copie ne part donc vers VeilCore dans une boîte verrouillée. Seuls ce navigateur et votre sauvegarde vérifiée les contiennent, ainsi que votre copie avec clé d’accès si vous en avez une, gardée verrouillée sur le serveur de VeilCore (elle ne contient que des clés, jamais l’enregistrement). Effacer ce navigateur les supprime ici ; restaurer votre sauvegarde les ramène.',
   'app.plant.keys.noBackup': 'Pas encore de sauvegarde. Téléchargez-la et gardez-la hors ligne.',
+  'app.plant.keys.covered':
+    'Couvertes par votre sauvegarde. Pour récupérer ces clés de cette façon, il faut les deux : votre fichier de sauvegarde et la copie verrouillée de cet enregistrement que VeilCore conserve. Pour les avoir dans un fichier à part, téléchargez-le ci-dessous.',
   'app.plant.keys.downloadAgain': 'Télécharger de nouveau la sauvegarde',
   'app.plant.keys.download': 'Télécharger la sauvegarde (secrète)',
   'app.plant.keys.remove': 'Retirer de ce navigateur',

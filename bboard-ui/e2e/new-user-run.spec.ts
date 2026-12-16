@@ -65,9 +65,19 @@ const standIn = async (page: Page, { vault }: { vault: boolean }) => {
     'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
   };
   await isolate(page, handlers);
-  // The fee service's public status: the anchoring job runs every 60 minutes, as on veilcore.org.
+  // The fee service's public status: the anchoring job runs every 60 minutes, as on veilcore.org,
+  // and ran a few minutes ago.
   await page.route(`${SPONSOR}/**`, (route) =>
-    json(route, 200, { synced: true, accepting: true, anchorer: { enabled: true, everyMinutes: 60, alert: false } }),
+    json(route, 200, {
+      synced: true,
+      accepting: true,
+      anchorer: {
+        enabled: true,
+        everyMinutes: 60,
+        lastRunAt: new Date(Date.now() - 4 * 60_000).toISOString(),
+        alert: false,
+      },
+    }),
   );
   return {
     held,
@@ -143,7 +153,13 @@ for (const size of [
       const tech = page.locator('[data-document-technical]');
       await tech.getByRole('button', { name: 'Technical details' }).click();
       await expect(tech).not.toContainText('No backup yet');
-      await expect(tech.getByRole('button', { name: 'Download the backup again' })).toBeVisible();
+      // Said as what it is: covered through the locked copy, which needs the file and VeilCore's
+      // copy. No file of these keys was ever downloaded, so the button doesn't say "again".
+      await expect(tech.locator('[data-record-keys-covered]')).toContainText(
+        'Covered by your backup. Getting these keys back that way needs both your backup file and the locked copy',
+      );
+      await expect(tech.getByRole('button', { name: 'Download the backup (secret)' })).toBeVisible();
+      await expect(tech.getByRole('button', { name: 'Download the backup again' })).toHaveCount(0);
       const stamp = tech.locator('[data-key-stamp-button]');
       await expect(stamp).toHaveText('Add the key date stamp');
       await expect(stamp).toBeEnabled();
