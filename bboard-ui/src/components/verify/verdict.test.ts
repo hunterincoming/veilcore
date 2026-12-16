@@ -1,7 +1,7 @@
 // The one line at the top of a check page (verdict.ts): never kinder than the checks under it.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { checkProblems, claimDay, claimVerdict, namedRecordDate, recordVerdict } from './verdict';
+import { checkProblems, claimDay, claimTopLine, claimVerdict, namedRecordDate, recordVerdict } from './verdict';
 import { makeTranslator } from '../../i18n/translate';
 import { appEn } from '../../i18n/app/en';
 import { appJa } from '../../i18n/app/ja';
@@ -252,12 +252,23 @@ describe('a claim’s day (claimDay): the same UTC day at the top, in the lead a
     expect(claimDay(makeTranslator('en', appEn), late)).toBe('2026-12-16 UTC');
     expect(claimDay(makeTranslator('ja', appJa), late)).toBe('2026-12-16 UTC');
   });
+  it('says no day for a value that is not a date, and the top line then has none, never throwing', () => {
+    const en = makeTranslator('en', appEn);
+    expect(claimDay(en, 'not a date')).toBeUndefined();
+    expect(claimDay(en, Number.NaN)).toBeUndefined();
+    expect(claimTopLine(en, { tone: 'ok', key: 'app.claim.verdict.okWhen', date: 'not a date' })).toBe(
+      appEn['app.claim.verdict.ok'],
+    );
+    expect(claimTopLine(en, { tone: 'ok', key: 'app.claim.verdict.okWhen', date: late })).toBe(
+      appEn['app.claim.verdict.okWhen'].replace('{date}', '2026-12-16 UTC'),
+    );
+  });
   it('is the only way the claim pages write a claim’s day', async () => {
     const fs = await import('node:fs');
     const read = (f: string) => fs.readFileSync(new URL(`../document/${f}`, import.meta.url), 'utf8');
     for (const f of ['ClaimCheck.tsx', 'TwoClaimCheck.tsx']) {
       expect(read(f), f).not.toMatch(/tr\.date\(/);
-      expect(read(f), f).toMatch(/claimDay\(tr, top\.date\)/);
+      expect(read(f), f).toMatch(/claimTopLine\(tr, top\)/);
     }
   });
 });

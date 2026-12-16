@@ -88,7 +88,7 @@ export const twoRecords = {
   'app.tworec.check.intro':
     'Someone sent you this link to show a fact about the numbers in two of their sealed records, without showing the numbers. This page reads the proof on Midnight and checks it.',
   'app.tworec.lead.distinct':
-    'The holder holds these two records under the form “{form}”, and at least {k} of the numbers the form compares differ between them.',
+    'These two records, both under the form “{form}”, differ in at least {k} of the numbers the form compares.',
   'app.tworec.lead.unchanged':
     'Every number in the record dated {d2} is the same as in the record dated {d1}, apart from {list}, which may differ.',
   'app.tworec.lead.unchangedNone': 'Every number in the record dated {d2} is the same as in the record dated {d1}.',

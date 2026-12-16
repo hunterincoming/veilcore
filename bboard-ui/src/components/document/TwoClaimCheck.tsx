@@ -23,7 +23,7 @@ import {
 import { isOldClaimLink } from '../../veilcore/claim-link';
 import { DatedNotOrigin } from '../verify/DatedNotOrigin';
 import { CheckVerdict, CheckYourself, MakeYourOwn } from '../verify/CheckParts';
-import { claimDay, claimVerdict, namedRecordDate } from '../verify/verdict';
+import { claimDay, claimTopLine, claimVerdict, namedRecordDate } from '../verify/verdict';
 import { useT } from '../../i18n/app';
 import type { AppKey } from '../../i18n/app/en';
 import { DocumentDateView, Fact } from './DocumentParts';
@@ -67,7 +67,7 @@ export const datedOrder = (
   first: number | undefined,
   second: number | undefined,
 ): { swapped: boolean; earlier: number; later: number } | undefined =>
-  first === undefined || second === undefined || first === second
+  first === undefined || second === undefined || !Number.isFinite(first) || !Number.isFinite(second) || first === second
     ? undefined
     : { swapped: second < first, earlier: Math.min(first, second), later: Math.max(first, second) };
 
@@ -79,6 +79,13 @@ export const LEAD_LIMITS: Record<TwoKind, readonly AppKey[]> = {
   distinct: ['app.tworec.not.typed'],
   unchanged: ['app.tworec.not.correction', 'app.tworec.not.ticked', 'app.tworec.not.typed'],
 };
+
+/**
+ * The lead's limits for one link. A correction that allowed nothing to change has no list, so
+ * "a number on the list may or may not have changed" isn't said by its lead (it stays in the fold).
+ */
+export const leadLimits = (kind: TwoKind, mayChange: readonly number[]): readonly AppKey[] =>
+  LEAD_LIMITS[kind].filter((k) => !(k === 'app.tworec.not.ticked' && mayChange.length === 0));
 
 /** Whether a record's date comes from a contract VeilCore is still testing (ClaimCheck.tsx does the same). */
 const testing = (d: DateLookup): boolean =>
@@ -153,9 +160,9 @@ export const TwoClaimCheck: React.FC = () => {
             ]
       : [];
   // Each record's day, said only when both checked and they fall on different UTC days.
-  const d1 = order ? claimDay(tr, order.earlier) : '';
-  const d2 = order ? claimDay(tr, order.later) : '';
-  const dated = !!order && d1 !== d2;
+  const d1 = order ? claimDay(tr, order.earlier) : undefined;
+  const d2 = order ? claimDay(tr, order.later) : undefined;
+  const dated = d1 !== undefined && d2 !== undefined && d1 !== d2;
 
   // What was proved, with its values. It says no more than the proof: for a correction, which
   // record is which comes only from the dates, and a listed number may or may not differ.
@@ -166,8 +173,8 @@ export const TwoClaimCheck: React.FC = () => {
       ? t('app.tworec.lead.distinct', { form: schemaWords(link.schema, tr), k: String(comparedOf(link.schema).k) })
       : dated
         ? list.length === 0
-          ? t('app.tworec.lead.unchangedNone', { d1, d2 })
-          : t('app.tworec.lead.unchanged', { d1, d2, list: slotList(link.schema, list, tr) })
+          ? t('app.tworec.lead.unchangedNone', { d1: d1 ?? '', d2: d2 ?? '' })
+          : t('app.tworec.lead.unchanged', { d1: d1 ?? '', d2: d2 ?? '', list: slotList(link.schema, list, tr) })
         : list.length === 0
           ? t('app.tworec.lead.unchangedNoneUndated')
           : t('app.tworec.lead.unchangedUndated', { list: slotList(link.schema, list, tr) });
@@ -177,11 +184,7 @@ export const TwoClaimCheck: React.FC = () => {
   return (
     <Box sx={{ bgcolor: 'background.default' }} data-claim-check="" data-two-check={link?.kind ?? 'bad'}>
       <Container component="main" maxWidth="sm" sx={{ py: { xs: 5, md: 8 }, overflowWrap: 'anywhere' }}>
-        {top && (
-          <CheckVerdict tone={top.tone}>
-            {t(top.key, { date: top.date !== undefined ? claimDay(tr, top.date) : '' })}
-          </CheckVerdict>
-        )}
+        {top && <CheckVerdict tone={top.tone}>{claimTopLine(tr, top)}</CheckVerdict>}
         <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
           {t('app.tworec.check.title')}
         </Typography>
@@ -191,7 +194,7 @@ export const TwoClaimCheck: React.FC = () => {
               {t('app.tworec.check.intro')}
             </Typography>
             <CheckYourself sx={{ mt: -1.5, mb: 3 }} />
-            <DatedNotOrigin kind="document" />
+            <DatedNotOrigin kind="documents" />
             {/* Refused before anything is asked, as on a one-number claim's page (tx-hash-rule.ts). */}
             <Alert severity="error" variant="outlined" data-claim-link={isOldClaimLink(hash, 'p') ? 'old' : 'bad'}>
               {t(isOldClaimLink(hash, 'p') ? 'app.claim.check.oldLink' : 'app.claim.check.bad')}
@@ -222,7 +225,7 @@ export const TwoClaimCheck: React.FC = () => {
               )}
               {/* What a reader would otherwise read into it, said here, not only in the fold. */}
               <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 2.5 }} data-two-lead-limits={link.kind}>
-                {LEAD_LIMITS[link.kind].map((k) => (
+                {leadLimits(link.kind, list).map((k) => (
                   <Typography key={k} component="li" variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
                     {t(k)}
                   </Typography>
@@ -242,12 +245,12 @@ export const TwoClaimCheck: React.FC = () => {
               )}
               {verdict?.ok && (
                 <Alert severity="success" variant="outlined" data-claim-verdict="ok">
-                  {verdict.blockTime
-                    ? t('app.tworec.check.block', {
-                        block: String(verdict.blockHeight ?? '?'),
-                        date: claimDay(tr, verdict.blockTime),
-                      })
-                    : t('app.claim.check.okWhen', { block: String(verdict.blockHeight ?? '?'), date: '' })}
+                  {(() => {
+                    const day = verdict.blockTime !== undefined ? claimDay(tr, verdict.blockTime) : undefined;
+                    return day
+                      ? t('app.tworec.check.block', { block: String(verdict.blockHeight ?? '?'), date: day })
+                      : t('app.claim.check.okWhen', { block: String(verdict.blockHeight ?? '?'), date: '' });
+                  })()}
                 </Alert>
               )}
               {/* Couldn't read it from Midnight: a warning, never the failure's cross (chain/read-failure.ts). */}
@@ -268,7 +271,7 @@ export const TwoClaimCheck: React.FC = () => {
               </Typography>
               <CheckYourself />
             </Box>
-            <DatedNotOrigin kind="document" />
+            <DatedNotOrigin kind="documents" />
             {cards.map((c) => (
               <RecordDated key={c.code} label={c.label} code={c.code} date={c.date} />
             ))}
@@ -276,7 +279,7 @@ export const TwoClaimCheck: React.FC = () => {
                 words stay in the page (DetailsFold keeps them mounted). A new link starts it closed. */}
             <Paper key={hash} sx={{ px: { xs: 2.5, md: 3 }, py: 1 }} data-two-limits-fold={link.kind}>
               <DetailsFold name="two-limits" label={t('app.tworec.not.title')}>
-                <TwoRecordLimits kind={link.kind} heading={false} skip={LEAD_LIMITS[link.kind]} />
+                <TwoRecordLimits kind={link.kind} heading={false} skip={leadLimits(link.kind, list)} />
               </DetailsFold>
             </Paper>
           </Stack>

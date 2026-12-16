@@ -55,6 +55,8 @@ export const origin = {
   // Every check page (VerifyPage.tsx, VerifyExample.tsx, ClaimCheck.tsx).
   'app.origin.datedNotOrigin':
     'The date shows the holder had this record by then. It doesn’t show who bred or made it, where it came from, or that what it says is true.',
+  'app.origin.datedNotOriginTwo':
+    'The dates show the holder had these records by then. They don’t show who bred or made them, where they came from, or that what they say is true.',
   // The same line on a plant's, an animal's or a strain's check page (DatedNotOrigin.tsx).
   'app.origin.datedNotOriginLiving':
     'The date shows the holder had this record by then, not who bred it, where it’s from, or that it’s accurate. The plant or animal may be much older.',

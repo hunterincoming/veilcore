@@ -30,7 +30,7 @@ import {
 import { isMarkerSchema, joinedPlacement, markerSourceKey, offerOf } from '../../veilcore/marker-claims';
 import { DatedNotOrigin } from '../verify/DatedNotOrigin';
 import { CheckVerdict, CheckYourself, MakeYourOwn, NoLinkYet, isBareAddress } from '../verify/CheckParts';
-import { claimDay, claimVerdict, namedRecordDate } from '../verify/verdict';
+import { claimDay, claimTopLine, claimVerdict, namedRecordDate } from '../verify/verdict';
 import { useT } from '../../i18n/app';
 import { DocumentDateView, Fact } from './DocumentParts';
 import { useRecordDate } from '../verify/useAnchorCheck';
@@ -59,6 +59,12 @@ import { TwoClaimCheck } from './TwoClaimCheck';
 export const ClaimCheck: React.FC = () => {
   const { hash } = useLocation();
   return isTwoClaimHash(hash) ? <TwoClaimCheck /> : <OneClaimCheck />;
+};
+
+/** " (2026-12-16 UTC)" after a block number, or nothing when there is no readable day. */
+const withDay = (tr: Parameters<typeof claimDay>[0], when: number | string | undefined): string => {
+  const day = when !== undefined ? claimDay(tr, when) : undefined;
+  return day ? ` (${day})` : '';
 };
 
 const OneClaimCheck: React.FC = () => {
@@ -167,11 +173,7 @@ const OneClaimCheck: React.FC = () => {
     <Box sx={{ bgcolor: 'background.default' }} data-claim-check="">
       <Container component="main" maxWidth="sm" sx={{ py: { xs: 5, md: 8 }, overflowWrap: 'anywhere' }}>
         {/* Opened with no link at all: nothing was checked and nothing failed, so no verdict line. */}
-        {top && !bare && (
-          <CheckVerdict tone={top.tone}>
-            {t(top.key, { date: top.date !== undefined ? claimDay(tr, top.date) : '' })}
-          </CheckVerdict>
-        )}
+        {top && !bare && <CheckVerdict tone={top.tone}>{claimTopLine(tr, top)}</CheckVerdict>}
         <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
           {t('app.claim.check.title')}
         </Typography>
@@ -238,7 +240,7 @@ const OneClaimCheck: React.FC = () => {
                 <Alert severity="success" variant="outlined" data-claim-verdict="ok">
                   {t('app.claim.check.okWhen', {
                     block: String(verdict.blockHeight ?? '?'),
-                    date: verdict.blockTime ? ` (${claimDay(tr, verdict.blockTime)})` : '',
+                    date: withDay(tr, verdict.blockTime),
                   })}
                 </Alert>
               )}
@@ -293,7 +295,7 @@ const OneClaimCheck: React.FC = () => {
                             : v.ok
                               ? t('app.claim.check.okWhen', {
                                   block: String(v.blockHeight ?? '?'),
-                                  date: v.blockTime ? ` (${claimDay(tr, v.blockTime)})` : '',
+                                  date: withDay(tr, v.blockTime),
                                 })
                               : v.unreadable
                                 ? t('app.claim.verdict.unreadable')
@@ -317,7 +319,7 @@ const OneClaimCheck: React.FC = () => {
                       {t('app.claim.check.labOk', {
                         key: keyShort(verdict.lab.attester),
                         block: String(verdict.lab.blockHeight ?? '?'),
-                        date: verdict.lab.blockTime ? ` (${claimDay(tr, verdict.lab.blockTime)})` : '',
+                        date: withDay(tr, verdict.lab.blockTime),
                       })}{' '}
                       {signerWords ? (
                         <>

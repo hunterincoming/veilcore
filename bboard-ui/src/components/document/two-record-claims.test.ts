@@ -361,7 +361,11 @@ describe('the check page for a link about two records, in all five languages', (
       '',
     );
     const { ClaimCheck } = await import('./ClaimCheck');
-    const { LEAD_LIMITS } = await import('./TwoClaimCheck');
+    const { LEAD_LIMITS, leadLimits } = await import('./TwoClaimCheck');
+    // A correction that allowed nothing to change has no list to speak of in its lead.
+    expect(leadLimits('unchanged', [])).toEqual(['app.tworec.not.correction', 'app.tworec.not.typed']);
+    expect(leadLimits('unchanged', [0])).toEqual(LEAD_LIMITS.unchanged);
+    expect(leadLimits('distinct', [])).toEqual(LEAD_LIMITS.distinct);
     expect(LEAD_LIMITS.unchanged).toEqual([
       'app.tworec.not.correction',
       'app.tworec.not.ticked',
@@ -372,6 +376,9 @@ describe('the check page for a link about two records, in all five languages', (
       const d = LANGS[lang] as Record<string, string>;
       const html = await render(lang, React.createElement(ClaimCheck), link);
       expect(html, lang).toContain('data-two-check="unchanged"');
+      // The date line is said of both records.
+      expect(html, lang).toContain(escape(d['app.origin.datedNotOriginTwo']));
+      expect(html, lang).not.toContain(escape(d['app.origin.datedNotOrigin']));
       // First what was proved, with its values, and that no number is shown. Neither record's date
       // has checked yet: no dates in it, and the holder's order and words.
       const lead = escape(d['app.tworec.lead.unchangedUndated'].replace('{list}', d['app.doc.slot.totalThc']));

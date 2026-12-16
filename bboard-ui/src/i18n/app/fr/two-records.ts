@@ -93,7 +93,7 @@ export const twoRecords = {
   'app.tworec.check.intro':
     'Quelqu’un vous a envoyé ce lien pour montrer un fait sur les chiffres de deux de ses enregistrements scellés, sans montrer les chiffres. Cette page lit la preuve sur Midnight et la vérifie.',
   'app.tworec.lead.distinct':
-    'Le détenteur détient ces deux enregistrements sous le formulaire « {form} », et au moins {k} des chiffres que le formulaire compare diffèrent entre eux.',
+    'Ces deux enregistrements, tous deux sous le formulaire « {form} », diffèrent sur au moins {k} des chiffres que le formulaire compare.',
   'app.tworec.lead.unchanged':
     'Chaque chiffre de l’enregistrement daté du {d2} est le même que dans l’enregistrement daté du {d1}. Seuls les chiffres suivants peuvent différer : {list}.',
   'app.tworec.lead.unchangedNone':

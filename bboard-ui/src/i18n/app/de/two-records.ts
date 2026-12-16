@@ -93,7 +93,7 @@ export const twoRecords = {
   'app.tworec.check.intro':
     'Jemand hat Ihnen diesen Link geschickt, um eine Tatsache über die Zahlen in zwei seiner versiegelten Datensätze zu zeigen, ohne die Zahlen zu zeigen. Diese Seite liest den Beleg auf Midnight und prüft ihn.',
   'app.tworec.lead.distinct':
-    'Der Inhaber hält diese zwei Datensätze unter dem Formular „{form}“, und mindestens {k} der Zahlen, die das Formular vergleicht, unterscheiden sich zwischen ihnen.',
+    'Diese zwei Datensätze, beide unter dem Formular „{form}“, unterscheiden sich in mindestens {k} der Zahlen, die das Formular vergleicht.',
   'app.tworec.lead.unchanged':
     'Jede Zahl im am {d2} datierten Datensatz ist dieselbe wie im am {d1} datierten Datensatz. Nur bei {list} kann es Abweichungen geben.',
   'app.tworec.lead.unchangedNone':

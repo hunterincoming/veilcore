@@ -240,9 +240,12 @@ test('two certificates: shown different, a correction shown to change only what 
   await expect(page.locator('[data-verdict]')).toContainText('no date on Midnight was confirmed for a record it names');
   await expect(page.locator('[data-claim-verdict="ok"]')).toHaveText('Block 3700001 on Midnight, 2026-11-26 UTC.');
   await expect(page.locator('[data-claim-statement]')).toHaveText(
-    'The holder holds these two records under the form “Cannabinoid potency”, and at least 1 of the numbers the form compares differ between them.',
+    'These two records, both under the form “Cannabinoid potency”, differ in at least 1 of the numbers the form compares.',
   );
   await expect(page.locator('[data-two-lead-more]')).toHaveText('Neither record’s numbers are shown.');
+  await expect(page.locator('[data-dated-not-origin]')).toHaveText(
+    'The dates show the holder had these records by then. They don’t show who bred or made them, where they came from, or that what they say is true.',
+  );
   await expect(page.locator('[data-two-why="distinct"]')).toHaveText(
     'Shows that one record isn’t simply the other copied under a new date.',
   );

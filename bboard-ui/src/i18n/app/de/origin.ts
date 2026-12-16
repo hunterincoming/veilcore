@@ -50,6 +50,8 @@ export const origin = {
   'app.origin.x.collSrc': 'Sammelquelle (MCPD): {v}',
   'app.origin.datedNotOrigin':
     'Das Datum zeigt, dass der Inhaber diesen Datensatz spätestens zu diesem Zeitpunkt hatte. Es zeigt nicht, wer es gezüchtet oder erstellt hat, woher es stammt oder ob stimmt, was darin steht.',
+  'app.origin.datedNotOriginTwo':
+    'Die Daten zeigen, dass der Inhaber diese Datensätze spätestens zu diesen Zeitpunkten hatte. Sie zeigen nicht, wer sie gezüchtet oder erstellt hat, woher sie stammen oder ob stimmt, was darin steht.',
   'app.origin.datedNotOriginLiving':
     'Das Datum zeigt, dass der Inhaber diesen Datensatz spätestens dann hatte, nicht, wer es gezüchtet hat, woher es stammt oder ob die Angaben stimmen. Pflanze oder Tier können viel älter sein.',
   'app.origin.import.show': '+ Herkunft (Passdaten-Spalten)',

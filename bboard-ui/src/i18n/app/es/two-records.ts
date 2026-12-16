@@ -89,7 +89,7 @@ export const twoRecords = {
   'app.tworec.check.intro':
     'Alguien le envió este enlace para mostrar un hecho sobre los números de dos de sus registros sellados, sin mostrar los números. Esta página lee la prueba en Midnight y la comprueba.',
   'app.tworec.lead.distinct':
-    'El titular tiene estos dos registros con el formulario «{form}», y al menos {k} de los números que compara el formulario difieren entre ellos.',
+    'Estos dos registros, ambos con el formulario «{form}», difieren en al menos {k} de los números que compara el formulario.',
   'app.tworec.lead.unchanged':
     'Cada número del registro fechado el {d2} es igual que en el registro fechado el {d1}. Solo puede haber diferencias en {list}.',
   'app.tworec.lead.unchangedNone':

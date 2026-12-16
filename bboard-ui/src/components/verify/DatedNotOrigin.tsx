@@ -13,12 +13,13 @@ import { Typography } from '@mui/material';
 import { useT } from '../../i18n/app';
 import { forKind, type RecordKind } from '../../i18n/translate';
 
-export const DatedNotOrigin: React.FC<{ center?: boolean; kind?: RecordKind | 'document' }> = ({
+/** `documents`: a page about two records at once (the two-record check page), said of both. */
+export const DatedNotOrigin: React.FC<{ center?: boolean; kind?: RecordKind | 'document' | 'documents' }> = ({
   center,
   kind = 'plant',
 }) => {
   const tr = useT();
-  const { t } = kind === 'document' ? tr : forKind(tr, kind);
+  const { t } = kind === 'document' || kind === 'documents' ? tr : forKind(tr, kind);
   return (
     <Typography
       variant="body2"
@@ -26,7 +27,13 @@ export const DatedNotOrigin: React.FC<{ center?: boolean; kind?: RecordKind | 'd
       data-dated-not-origin=""
       sx={{ mb: 3, fontWeight: 600, ...(center ? { textAlign: 'center', maxWidth: 460, mx: 'auto' } : {}) }}
     >
-      {t(kind === 'document' ? 'app.origin.datedNotOrigin' : 'app.origin.datedNotOriginLiving')}
+      {t(
+        kind === 'documents'
+          ? 'app.origin.datedNotOriginTwo'
+          : kind === 'document'
+            ? 'app.origin.datedNotOrigin'
+            : 'app.origin.datedNotOriginLiving',
+      )}
     </Typography>
   );
 };
