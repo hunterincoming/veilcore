@@ -1,0 +1,201 @@
+{
+  "note": "Test data: a test lab key and invented numbers, for e2e/lab-signed-two-record.spec.ts. Not a real lab or result.",
+  "records": [
+    {
+      "profile": "veilcore/profile/document/v1",
+      "strainName": "LAB-26-0901",
+      "bredBy": "Example Test Lab (test data)",
+      "dateCreated": "2026-12-02",
+      "notes": "",
+      "loggedAt": 1797425519549,
+      "nonce": "090d5e66b508d3b6d920aef152a068f4b3b426bfafa34d1339f531f62c5dc5c3",
+      "refId": "LAB-26-0901",
+      "document": {
+        "type": "lab-report",
+        "issuer": "Example Test Lab (test data)",
+        "files": [
+          {
+            "name": "lab-result.json",
+            "sha256": "dc611d870e030012b1646cffc6f6136217fe3bab832a8d0f8a35c688ee9850b2",
+            "size": 416
+          }
+        ],
+        "about": [
+          {
+            "name": "S-0901 (test data)"
+          }
+        ]
+      },
+      "fieldSchema": "b287933bb4e93c58fa45b1f58d0ca71827d5965268376e72a7f90a5e52a57788",
+      "fieldSetRoot": "1357f8bf4a2ccfedb4c57e76963fa91a9a55068f723fc06be2c9751913591c51",
+      "fieldSet": {
+        "schema": "veilcore/schema/potency/v1",
+        "values": ["210", null, null, "11400", null, null, null, null, null, null, null, null, null, null, null, null],
+        "fieldSecret": "24f2a83b8d7ac051bef33c751ecb09c4a4a3a34f99ab2dd9be00d8c00a11d90e"
+      },
+      "id": "VEIL-1AB00000000000000000000000000001",
+      "copy": true,
+      "labSignature": {
+        "kind": "veilcore-lab-signature",
+        "v": 1,
+        "record": "25f5d144fd5d85127ca1c9a1ed1dbdd1f9b6cc70e0b1069101bff2da3707f588",
+        "key": "6cc39c31dc9d6fdfeb22ba9bd98c3129e5e3460b92922bae35041fcda3fd61a13ef323c0a4dd7058d4d7f5af82b4b73a7cb6484efcbae981d722fa803fc8d8de",
+        "rx": "14986251273701547570794795284936356733592767098081161184856251205511009969171",
+        "ry": "50476917855969595788001628716226375016097048540623028682400243521943691804835",
+        "s": "1116488348848852952977965447255076328500154733376022912701807713341789731888",
+        "about": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "labResult": {
+        "statement": {
+          "format": "veilcore/lab-result/v2",
+          "subject": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "sampleId": "S-0901 (test data)",
+          "accession": "LAB-26-0901",
+          "method": {
+            "id": "HPLC SOP-7 (test data)",
+            "version": "2"
+          },
+          "received": "2026-12-01",
+          "tested": "2026-12-02",
+          "kind": "numbers",
+          "result": {
+            "form": "veilcore/schema/potency/v1"
+          },
+          "bindingSalt": "2556532dacee18b7f9d43907d2395f20a10921deb5a8e143c0a45a8c8b70c040"
+        }
+      },
+      "labOnChain": {
+        "contract": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+        "txId": "6565656565656565656565656565656565656565656565656565656565656565"
+      },
+      "recordFingerprint": "25f5d144fd5d85127ca1c9a1ed1dbdd1f9b6cc70e0b1069101bff2da3707f588",
+      "parents": [],
+      "photoFingerprints": []
+    },
+    {
+      "profile": "veilcore/profile/document/v1",
+      "strainName": "LAB-26-0951",
+      "bredBy": "Example Test Lab (test data)",
+      "dateCreated": "2026-12-09",
+      "notes": "",
+      "loggedAt": 1797425519554,
+      "nonce": "60dda4da306504b93bfad20def8898886f3bdbb68dd48208fd3a489ae19febe8",
+      "refId": "LAB-26-0951",
+      "document": {
+        "type": "lab-report",
+        "issuer": "Example Test Lab (test data)",
+        "files": [
+          {
+            "name": "lab-result.json",
+            "sha256": "a8a3e263117d8fe41a730f556358f58017cca2c24c9b91149e9a176ad38fec40",
+            "size": 524
+          }
+        ],
+        "about": [
+          {
+            "name": "S-0901 (test data)"
+          }
+        ]
+      },
+      "fieldSchema": "b287933bb4e93c58fa45b1f58d0ca71827d5965268376e72a7f90a5e52a57788",
+      "fieldSetRoot": "2ca7a046c84d04b7acbc98e389a5d032fa88fac8b01944497717e9eba22eec0e",
+      "fieldSet": {
+        "schema": "veilcore/schema/potency/v1",
+        "values": ["300", null, null, "11400", null, null, null, null, null, null, null, null, null, null, null, null],
+        "fieldSecret": "0076813c1362c11f84091c2b5e50e452faf8cb8dc69b2a0c7c7126266dba8624"
+      },
+      "id": "VEIL-1AB00000000000000000000000000002",
+      "copy": true,
+      "labSignature": {
+        "kind": "veilcore-lab-signature",
+        "v": 1,
+        "record": "ff0923372c40549b16dafa33acc4f383fb2d28f21e97f96348c071ece390abc3",
+        "key": "6cc39c31dc9d6fdfeb22ba9bd98c3129e5e3460b92922bae35041fcda3fd61a13ef323c0a4dd7058d4d7f5af82b4b73a7cb6484efcbae981d722fa803fc8d8de",
+        "rx": "50884367251131637592220025502182851719985884055042485372834810770395150726605",
+        "ry": "47814796991698145177010540831671620754775587686073054852517785511063299543054",
+        "s": "1462559801157270517309538411061787172327864216672932116413465511799270529541",
+        "about": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      "labResult": {
+        "statement": {
+          "format": "veilcore/lab-result/v2",
+          "subject": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "sampleId": "S-0901 (test data)",
+          "accession": "LAB-26-0951",
+          "method": {
+            "id": "HPLC SOP-7 (test data)",
+            "version": "2"
+          },
+          "received": "2026-12-01",
+          "tested": "2026-12-09",
+          "kind": "numbers",
+          "result": {
+            "form": "veilcore/schema/potency/v1"
+          },
+          "replaces": {
+            "result": "25f5d144fd5d85127ca1c9a1ed1dbdd1f9b6cc70e0b1069101bff2da3707f588",
+            "reason": "re-test"
+          },
+          "bindingSalt": "53b2af7e3e446c331b34226b81360c48b7b6cfad96c6ef536a854c4bcadde644"
+        }
+      },
+      "labOnChain": {
+        "contract": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+        "txId": "6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "recordFingerprint": "ff0923372c40549b16dafa33acc4f383fb2d28f21e97f96348c071ece390abc3",
+      "parents": [],
+      "photoFingerprints": []
+    }
+  ],
+  "onChain": {
+    "unchanged": {
+      "kind": "unchanged",
+      "record": "25f5d144fd5d85127ca1c9a1ed1dbdd1f9b6cc70e0b1069101bff2da3707f588",
+      "schema": "b287933bb4e93c58fa45b1f58d0ca71827d5965268376e72a7f90a5e52a57788",
+      "other": "ff0923372c40549b16dafa33acc4f383fb2d28f21e97f96348c071ece390abc3",
+      "mayChange": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "distinct": {
+      "kind": "distinct",
+      "record": "ff0923372c40549b16dafa33acc4f383fb2d28f21e97f96348c071ece390abc3",
+      "schema": "b287933bb4e93c58fa45b1f58d0ca71827d5965268376e72a7f90a5e52a57788",
+      "other": "25f5d144fd5d85127ca1c9a1ed1dbdd1f9b6cc70e0b1069101bff2da3707f588"
+    },
+    "first": {
+      "kind": "attested",
+      "record": "25f5d144fd5d85127ca1c9a1ed1dbdd1f9b6cc70e0b1069101bff2da3707f588",
+      "schema": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attester": {
+        "x": "49195400841325510903559489828947055280283712148625725302481961053681021182369",
+        "y": "28472987203697871728990434695559754002999936098462747806305538335731717036254"
+      }
+    },
+    "second": {
+      "kind": "attested",
+      "record": "ff0923372c40549b16dafa33acc4f383fb2d28f21e97f96348c071ece390abc3",
+      "schema": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attester": {
+        "x": "49195400841325510903559489828947055280283712148625725302481961053681021182369",
+        "y": "28472987203697871728990434695559754002999936098462747806305538335731717036254"
+      }
+    }
+  }
+}

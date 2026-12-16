@@ -10,6 +10,7 @@ export const twoRecords = {
     'Compare los números sellados en este registro con otro de sus registros, sin mostrar los números.',
   'app.tworec.more.distinct': 'Mostrar que estos dos registros son diferentes',
   'app.tworec.more.unchanged': 'Mostrar que una corrección solo cambió lo que dice',
+  'app.tworec.more.reissue': 'Mostrar solo lo que el laboratorio cambió al repetir la prueba',
 
   'app.tworec.status.notYet': 'Construido, aún no usado en la red principal de Midnight.',
   'app.tworec.status.ran': 'Esto ya se usó en la red principal de Midnight.',
@@ -39,6 +40,8 @@ export const twoRecords = {
   'app.tworec.refuse.sameRecord': 'Es el mismo registro. Elija otro.',
   'app.tworec.refuse.otherForm':
     'Los dos registros usan formularios diferentes, así que sus números no se pueden comparar.',
+  'app.tworec.refuse.notReissue':
+    'En un formulario de resultados de laboratorio, esto solo sirve para la repetición con la que el laboratorio sustituye su propio resultado anterior sobre el mismo registro, firmada con la misma clave.',
   'app.tworec.refuse.tooFew':
     'Estos dos registros se diferencian en {n} de los números comparados y se necesitan al menos {k}, así que no se puede probar. No se envió nada.',
   'app.tworec.refuse.undeclared':
@@ -75,6 +78,10 @@ export const twoRecords = {
     'Es un recuento, no una decisión. Si dos variedades o lotes son distintos lo decide quien los examina, por ejemplo una oficina examinadora. Esto no sustituye ese examen.',
   'app.tworec.not.which': 'No muestra qué números son diferentes, en cuánto ni cuántos.',
   'app.tworec.not.typed': 'Esto no muestra que un laboratorio haya medido o firmado los números.',
+  'app.tworec.not.labKey':
+    'No muestra quién tiene la clave de firma más allá de lo dicho arriba, ni que la muestra analizada viniera del registro que nombra el laboratorio.',
+  'app.tworec.not.sameSample':
+    'No muestra que ambos resultados sean de la misma muestra, planta, objetivo o método: eso está en la declaración firmada de cada laboratorio, no en los números comparados.',
   'app.tworec.not.reference':
     'El titular eligió el otro registro. Para una comparación justa, alguien que no sea el titular debería decir con qué registro comparar.',
   'app.tworec.not.oneParty':
@@ -108,4 +115,18 @@ export const twoRecords = {
   'app.tworec.check.datedEarlier': 'El registro fechado antes en Midnight',
   'app.tworec.check.datedLater': 'El registro fechado después en Midnight',
   'app.tworec.check.block': 'Bloque {block} en Midnight, {date}.',
+
+  // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
+  'app.tworec.lab.title': 'Firmado con una clave de laboratorio',
+  'app.tworec.lab.both':
+    'Los números de ambos registros los firmó {who}. Las firmas se publicaron en Midnight en el bloque {first} y el bloque {second}.',
+  'app.tworec.lab.each':
+    'Los números del primer registro los firmó {first}, y los del segundo, {second}. Las firmas se publicaron en Midnight en el bloque {firstBlock} y el bloque {secondBlock}.',
+  'app.tworec.lab.key': 'la clave {key}',
+  'app.tworec.lab.binding':
+    'Comprobado en este navegador: cada firma está exactamente sobre el registro que esta prueba comparó, así que los números comparados son los que firmó esa clave.',
+  'app.tworec.lab.whose':
+    'De quién es la clave: lo que la clave dice de sí misma, y cualquier listado que se muestre con ella, hasta que exista una lista publicada de claves de laboratorio. Compárela con la clave que el laboratorio publica en su propio sitio web o en sus informes.',
+  'app.tworec.lab.failed':
+    'Una firma de laboratorio de este enlace no está confirmada ({which}): {reason} Lea los números como propios del titular.',
 } satisfies Partial<AppTranslation>;

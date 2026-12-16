@@ -2,7 +2,8 @@
 // The claim is read from the claims contract's state for that one call and must match the link
 // exactly (chain/claim-check.ts checkTwoClaim); each record it names is dated by its own proof
 // code. What the claim does not show is said every time, and the numbers are said to be the
-// holder's own: these forms are typed in by the holder, never signed by a laboratory.
+// holder's own, unless the link names both records' laboratory signatures and both check
+// (TwoLabSigned.tsx: each signature on exactly the record the proof compared).
 //
 // The page leads with what was proved, in one plain sentence with the real values, and one line
 // on why it matters, then whether it checked. Everything it doesn't show follows, in full, under
@@ -16,7 +17,10 @@ import { Alert, CircularProgress, Container, Paper, Stack, Typography, Box } fro
 import {
   comparedOf,
   datedCodesOf,
+  isLabForm,
+  labsStand,
   readTwoClaimLink,
+  twoTopVerdict,
   type TwoKind,
   type TwoVerdict,
 } from '../../veilcore/two-record-claims';
@@ -32,7 +36,8 @@ import { stillTesting } from '../verify/anchor-words';
 import { NETWORK } from '../../config/network';
 import { schemaWords } from './NumbersFields';
 import { errorReason, messageOf } from '../../i18n/error-words';
-import { TwoRecordLimits, slotList } from './TwoRecordParts';
+import { TwoRecordLimits, limitKeys, slotList } from './TwoRecordParts';
+import { TwoLabSigned } from './TwoLabSigned';
 import { DetailsFold } from '../DetailsFold';
 
 type DateLookup = ReturnType<typeof useRecordDate>;
@@ -84,8 +89,19 @@ export const LEAD_LIMITS: Record<TwoKind, readonly AppKey[]> = {
  * The lead's limits for one link. A correction that allowed nothing to change has no list, so
  * "a number on the list may or may not have changed" isn't said by its lead (it stays in the fold).
  */
-export const leadLimits = (kind: TwoKind, mayChange: readonly number[]): readonly AppKey[] =>
-  LEAD_LIMITS[kind].filter((k) => !(k === 'app.tworec.not.ticked' && mayChange.length === 0));
+export const leadLimits = (
+  kind: TwoKind,
+  mayChange: readonly number[],
+  lab: { labSigned?: boolean; labForm?: boolean } = {},
+): readonly AppKey[] => {
+  // On a lab's result form, what its numbers don't say (the sample, plant, target, method) leads;
+  // where both lab signatures checked, "no lab signed them" gives way to what a lab key doesn't show.
+  const all = limitKeys(kind, lab);
+  const lead = LEAD_LIMITS[kind]
+    .filter((k) => !(k === 'app.tworec.not.ticked' && mayChange.length === 0))
+    .map((k) => (lab.labSigned && k === 'app.tworec.not.typed' ? 'app.tworec.not.labKey' : k));
+  return [...(lab.labForm ? (['app.tworec.not.sameSample'] as const) : []), ...lead].filter((k) => all.includes(k));
+};
 
 /** Whether a record's date comes from a contract VeilCore is still testing (ClaimCheck.tsx does the same). */
 const testing = (d: DateLookup): boolean =>
@@ -125,7 +141,9 @@ export const TwoClaimCheck: React.FC = () => {
   const top = claimVerdict({
     readable: !!link,
     off: false,
-    verdict,
+    // A lab signature that didn't check, or whose lab withdrew its name, or whose key two labs
+    // claim: a warning on top, never green (as on a one-number claim; two-record-claims.ts twoTopLab).
+    verdict: twoTopVerdict(verdict),
     more: [],
     stillTesting: testingDate,
     dates: [namedRecordDate(firstDate), namedRecordDate(secondDate)],
@@ -167,6 +185,8 @@ export const TwoClaimCheck: React.FC = () => {
   // What was proved, with its values. It says no more than the proof: for a correction, which
   // record is which comes only from the dates, and a listed number may or may not differ.
   const list = link ? (link.mayChange ?? []) : [];
+  // The lab part of the limits: a lab's result form, and both lab signatures checked.
+  const lab = { labSigned: labsStand(verdict), labForm: !!link && isLabForm(link.schema) };
   const claim = !link
     ? ''
     : link.kind === 'distinct'
@@ -224,8 +244,14 @@ export const TwoClaimCheck: React.FC = () => {
                 </Typography>
               )}
               {/* What a reader would otherwise read into it, said here, not only in the fold. */}
-              <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 2.5 }} data-two-lead-limits={link.kind}>
-                {leadLimits(link.kind, list).map((k) => (
+              <Box
+                component="ul"
+                sx={{ m: 0, mb: 1.5, pl: 2.5 }}
+                data-two-lead-limits={link.kind}
+                data-two-lead-limits-lab={lab.labSigned ? '' : undefined}
+                data-two-lead-limits-lab-form={lab.labForm ? '' : undefined}
+              >
+                {leadLimits(link.kind, list, lab).map((k) => (
                   <Typography key={k} component="li" variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
                     {t(k)}
                   </Typography>
@@ -265,6 +291,7 @@ export const TwoClaimCheck: React.FC = () => {
                 </Alert>
               )}
             </Paper>
+            <TwoLabSigned link={link} verdict={verdict} kind={link.kind} />
             <Box>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                 {t('app.tworec.check.intro')}
@@ -279,7 +306,13 @@ export const TwoClaimCheck: React.FC = () => {
                 words stay in the page (DetailsFold keeps them mounted). A new link starts it closed. */}
             <Paper key={hash} sx={{ px: { xs: 2.5, md: 3 }, py: 1 }} data-two-limits-fold={link.kind}>
               <DetailsFold name="two-limits" label={t('app.tworec.not.title')}>
-                <TwoRecordLimits kind={link.kind} heading={false} skip={leadLimits(link.kind, list)} />
+                <TwoRecordLimits
+                  kind={link.kind}
+                  heading={false}
+                  skip={leadLimits(link.kind, list, lab)}
+                  labSigned={lab.labSigned}
+                  labForm={lab.labForm}
+                />
               </DetailsFold>
             </Paper>
           </Stack>

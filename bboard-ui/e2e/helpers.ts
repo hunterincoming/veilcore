@@ -314,9 +314,11 @@ const seal = (kind: 'records' | 'licenses', id: string, value: Record<string, un
 export const sealedRecordRow = (r: Record<string, unknown> & { id: string }, key: string): Record<string, unknown> => {
   const open: Record<string, unknown> = {};
   const hidden: Record<string, unknown> = {};
+  // A lab's copy keeps its proof code in the sealed part only (api-store.ts privatePart).
+  const copy = r.copy === true && typeof r.labSignature === 'object' && r.labSignature !== null;
   for (const [k, v] of Object.entries(r)) {
     if (v === undefined) continue;
-    if (PUBLIC_FIELDS.includes(k)) open[k] = v;
+    if (PUBLIC_FIELDS.includes(k) && !(copy && k === 'recordFingerprint')) open[k] = v;
     else hidden[k] = v;
   }
   const s = r.supersedes as Record<string, unknown> | undefined;

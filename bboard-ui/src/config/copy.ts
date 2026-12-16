@@ -274,6 +274,15 @@ export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(
  * c0816150a58b16f45ef70b88d52fe35256b11e4a1b4178c38d94360df05d6a70, block 3897758, 00:33:30 UTC).
  * docs/log/mainnet-two-record-run-16dec.md.
  */
+/**
+ * A two-record claim whose link names both records' lab signatures (two-record-claims.ts
+ * `attestedFirst`, `attestedSecond`; docs/lab-signing.md "Two records a lab signed"): off until
+ * one such link has been made on veilcore.org and checked there. Until then the panel, for a pair
+ * a lab signed both of, and the check page's lab part say "Built, not yet run on Midnight's main
+ * network", whatever the circuits' own flags below say.
+ */
+export const TWO_RECORD_LAB_RUN_ON_MAINNET = false;
+
 export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: Readonly<Record<'proveDistinct' | 'proveUnchanged', boolean>> = {
   proveDistinct: true,
   // 16 Dec 2026, transaction a21a47a51863501a110e2a5d750782ccc799e6634a6a1742ce800541d717c234.

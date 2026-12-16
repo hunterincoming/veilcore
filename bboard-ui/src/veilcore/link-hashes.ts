@@ -20,7 +20,7 @@
 import type { Claim } from '../../../contract/src/verify-claims';
 import { txHashOf } from './chain/tx-hash';
 import { claimLink, claimsOf, compareAttested, compareClaim, readClaimLink, type MadeClaim } from './claim-link';
-import { compareTwoClaim, readTwoClaimLink, twoClaimLink, type TwoClaim } from './two-record-claims';
+import { compareTwoClaim, compareTwoLabAt, readTwoClaimLink, twoClaimLink, type TwoClaim } from './two-record-claims';
 import { isTxHash } from './tx-hash-rule';
 
 /** Asks for the hash of a transaction named by its hash or one of its identifiers. */
@@ -77,9 +77,25 @@ export const claimWithHashes = (c: MadeClaim, map: ReadonlyMap<string, string>):
         ...(c.more ? { more: c.more.map((m) => ({ ...m, txId: swap(m.txId, map) })) } : {}),
       };
 
-/** A two-record claim with its transaction by its hash, from `map`. */
+/** The transaction ids a two-record claim link carries: its own, and each record's lab signature. */
+export const twoTxIds = (c: TwoClaim): string[] => [
+  c.txId,
+  ...(c.attestedFirst ? [c.attestedFirst.txId] : []),
+  ...(c.attestedSecond ? [c.attestedSecond.txId] : []),
+];
+
+/** A two-record claim with every transaction it names by its hash, from `map`. */
 export const twoWithHashes = <T extends TwoClaim>(c: T, map: ReadonlyMap<string, string>): T =>
-  map.has(c.txId) ? { ...c, txId: swap(c.txId, map) } : c;
+  !twoTxIds(c).some((id) => map.has(id))
+    ? c
+    : {
+        ...c,
+        txId: swap(c.txId, map),
+        ...(c.attestedFirst ? { attestedFirst: { ...c.attestedFirst, txId: swap(c.attestedFirst.txId, map) } } : {}),
+        ...(c.attestedSecond
+          ? { attestedSecond: { ...c.attestedSecond, txId: swap(c.attestedSecond.txId, map) } }
+          : {}),
+      };
 
 const hashPart = (link: string) => link.slice(link.indexOf('#'));
 
@@ -142,7 +158,7 @@ export const claimLinkNow = (c: MadeClaim, origin: string): string | undefined =
 
 /** The same for a claim about two records. */
 export const twoClaimLinkNow = (c: TwoClaim, origin: string): string | undefined => {
-  if (!isTxHash(c.txId)) return undefined;
+  if (!twoTxIds(c).every(isTxHash)) return undefined;
   const link = twoClaimLink(c, origin);
   return readTwoClaimLink(hashPart(link)) ? link : undefined;
 };
@@ -174,12 +190,25 @@ export const readyClaimLink = async (c: MadeClaim, origin: string, deps: LinkDep
 
 /** The same for a claim about two records. */
 export const readyTwoClaimLink = async (c: TwoClaim, origin: string, deps: LinkDeps = {}): Promise<string> => {
-  const map = await hashesFor([c.txId], deps.lookup);
+  const map = await hashesFor(twoTxIds(c), deps.lookup);
   const after = twoWithHashes(c, map);
   if (map.size > 0) {
     const read = deps.read ?? claimAtFromIndexer;
-    if (!(await holdsAt(read, after.contract, after.txId, true, (on) => compareTwoClaim(after, on).ok)))
+    if (
+      map.has(c.txId) &&
+      !(await holdsAt(read, after.contract, after.txId, true, (on) => compareTwoClaim(after, on).ok))
+    )
       throw new LinkNotReady();
+    // Each lab signature looked up: a signature on exactly that record, by that key (compareTwoLabAt).
+    const labs = [c.attestedFirst, c.attestedSecond];
+    const now = [after.attestedFirst, after.attestedSecond];
+    for (const i of [0, 1] as const) {
+      const was = labs[i];
+      const is = now[i];
+      if (!was || !is || !map.has(was.txId)) continue;
+      if (!(await holdsAt(read, after.contract, is.txId, false, (on) => compareTwoLabAt(after, i, on).ok)))
+        throw new LinkNotReady();
+    }
     deps.save?.(map);
   }
   const link = twoClaimLink(after, origin);

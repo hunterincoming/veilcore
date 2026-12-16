@@ -57,3 +57,11 @@ paths = ['''^bboard-ui/src/veilcore/chain/proof-files\.json$''']
 description = "named sign-off conformance vectors: public test keys, signatures and ids"
 targetRules = ["generic-api-key"]
 paths = ['''^bboard-ui/src/veilcore/fixtures/signoffs-v1\.json$''']
+
+[[allowlists]]
+# Test data: two invented lab results for e2e/lab-signed-two-record.spec.ts (two-record-lab.test.ts
+# makes and checks it). A test lab's PUBLIC key, and the field secrets of invented numbers; the
+# test key's private half was never kept.
+description = "lab-signed two-record fixture: a test lab's public key and invented test data"
+targetRules = ["generic-api-key"]
+paths = ['''^bboard-ui/src/veilcore/fixtures/lab-two-record\.json$''']

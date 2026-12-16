@@ -10,6 +10,7 @@ export const twoRecords = {
     'Comparez les chiffres scellés dans cet enregistrement avec un autre de vos enregistrements, sans montrer les chiffres.',
   'app.tworec.more.distinct': 'Montrer que ces deux enregistrements sont différents',
   'app.tworec.more.unchanged': 'Montrer qu’une correction n’a changé que ce qu’elle indique',
+  'app.tworec.more.reissue': 'Montrer seulement ce que le laboratoire a changé en refaisant l’analyse',
 
   'app.tworec.status.notYet': 'Construit, pas encore utilisé sur le réseau principal de Midnight.',
   'app.tworec.status.ran': 'Cela a été utilisé sur le réseau principal de Midnight.',
@@ -41,6 +42,8 @@ export const twoRecords = {
   'app.tworec.refuse.sameRecord': 'C’est le même enregistrement. Choisissez-en un autre.',
   'app.tworec.refuse.otherForm':
     'Les deux enregistrements utilisent des formulaires différents : leurs chiffres ne peuvent pas être comparés.',
+  'app.tworec.refuse.notReissue':
+    'Sur un formulaire de résultat de laboratoire, cela ne vaut que pour la nouvelle analyse par laquelle le laboratoire remplace son propre résultat antérieur sur le même enregistrement, signée avec la même clé.',
   'app.tworec.refuse.tooFew':
     'Ces deux enregistrements diffèrent sur {n} des chiffres comparés et il en faut au moins {k} : cela ne peut pas être prouvé. Rien n’a été envoyé.',
   'app.tworec.refuse.undeclared':
@@ -77,6 +80,10 @@ export const twoRecords = {
     'C’est un comptage, pas une décision. C’est à qui les examine, par exemple un office d’examen, de décider si deux variétés ou lots sont distincts. Ceci ne remplace pas cet examen.',
   'app.tworec.not.which': 'Cela ne montre pas quels chiffres diffèrent, de combien, ni combien.',
   'app.tworec.not.typed': 'Cela ne montre pas qu’un laboratoire a mesuré ou signé les chiffres.',
+  'app.tworec.not.labKey':
+    'Cela ne montre pas qui détient la clé de signature au-delà de ce qui est dit ci-dessus, ni que l’échantillon analysé provenait de l’enregistrement que le laboratoire nomme.',
+  'app.tworec.not.sameSample':
+    'Cela ne montre pas que les deux résultats portent sur le même échantillon, la même plante, la même cible ou la même méthode : ces éléments sont dans la déclaration signée de chaque laboratoire, pas dans les chiffres comparés.',
   'app.tworec.not.reference':
     'Le détenteur a choisi l’autre enregistrement. Pour une comparaison loyale, quelqu’un d’autre que le détenteur devrait indiquer avec quel enregistrement comparer.',
   'app.tworec.not.oneParty':
@@ -112,4 +119,18 @@ export const twoRecords = {
   'app.tworec.check.datedEarlier': 'L’enregistrement daté plus tôt sur Midnight',
   'app.tworec.check.datedLater': 'L’enregistrement daté plus tard sur Midnight',
   'app.tworec.check.block': 'Bloc {block} sur Midnight, {date}.',
+
+  // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
+  'app.tworec.lab.title': 'Signé avec une clé de laboratoire',
+  'app.tworec.lab.both':
+    'Les chiffres des deux enregistrements ont été signés par {who}. Les signatures ont été publiées sur Midnight au bloc {first} et au bloc {second}.',
+  'app.tworec.lab.each':
+    'Les chiffres du premier enregistrement ont été signés par {first}, et ceux du second par {second}. Les signatures ont été publiées sur Midnight au bloc {firstBlock} et au bloc {secondBlock}.',
+  'app.tworec.lab.key': 'la clé {key}',
+  'app.tworec.lab.binding':
+    'Vérifié dans ce navigateur : chaque signature porte exactement sur l’enregistrement que cette preuve a comparé, donc les chiffres comparés sont ceux que cette clé a signés.',
+  'app.tworec.lab.whose':
+    'À qui est la clé : ce que la clé dit d’elle-même, et toute inscription affichée avec elle, tant qu’aucune liste publiée de clés de laboratoire n’existe. Comparez-la avec la clé que le laboratoire publie sur son propre site ou dans ses rapports.',
+  'app.tworec.lab.failed':
+    'Une signature de laboratoire de ce lien n’est pas confirmée ({which}) : {reason} Lisez les chiffres comme ceux du détenteur.',
 } satisfies Partial<AppTranslation>;

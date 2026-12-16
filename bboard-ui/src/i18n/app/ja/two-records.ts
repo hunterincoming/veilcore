@@ -8,6 +8,7 @@ export const twoRecords = {
   'app.tworec.more.text': 'この記録に封印した数値を、数値を見せずに、あなたの別の記録と比べます。',
   'app.tworec.more.distinct': 'この二つの記録が異なることを示す',
   'app.tworec.more.unchanged': '訂正が、記載した項目だけを変えたことを示す',
+  'app.tworec.more.reissue': 'ラボが再検査で変えた項目だけを示す',
 
   'app.tworec.status.notYet': '作成済みですが、Midnightのメインネットワークではまだ実行していません。',
   'app.tworec.status.ran': 'これはMidnightのメインネットワークで実行済みです。',
@@ -35,6 +36,8 @@ export const twoRecords = {
     'この種類の記録は、この方法では比べられません。使えるのは、次のフォームであなた自身が入力した数値です：{forms}。',
   'app.tworec.refuse.sameRecord': '同じ記録です。別の記録を選んでください。',
   'app.tworec.refuse.otherForm': '二つの記録は別のフォームを使っているため、数値を比べられません。',
+  'app.tworec.refuse.notReissue':
+    'ラボの結果フォームでは、同じ記録について、同じ鍵で署名した、ラボ自身の以前の結果を置き換える再検査にのみ使えます。',
   'app.tworec.refuse.tooFew':
     'この二つの記録で異なる比較対象の数値は{n}個で、少なくとも{k}個必要なため、証明できません。何も送信していません。',
   'app.tworec.refuse.undeclared':
@@ -70,6 +73,10 @@ export const twoRecords = {
     'これは数であって、判断ではありません。二つの品種やロットが区別できるかどうかは、審査機関など、それを審査する人が判断します。これはその審査に代わるものではありません。',
   'app.tworec.not.which': 'どの数値が、どれだけ、いくつ異なるかは示しません。',
   'app.tworec.not.typed': 'ラボが数値を測定または署名したことは示しません。',
+  'app.tworec.not.labKey':
+    '上に記載した以上に、誰が署名鍵を持っているかは示しません。また、検査した試料がラボの示す記録から採られたことも示しません。',
+  'app.tworec.not.sameSample':
+    '二つの結果が同じ試料、植物、検査対象、方法についてのものであることは示しません。それらは比較した数値ではなく、各ラボの署名した記載に含まれています。',
   'app.tworec.not.reference':
     'もう一方の記録は保有者が選びました。公正に比べるには、保有者以外の人が比べる記録を指定するべきです。',
   'app.tworec.not.oneParty':
@@ -101,4 +108,18 @@ export const twoRecords = {
   'app.tworec.check.datedEarlier': 'Midnight上の日付が早い記録',
   'app.tworec.check.datedLater': 'Midnight上の日付が遅い記録',
   'app.tworec.check.block': 'Midnightのブロック{block}、{date}。',
+
+  // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
+  'app.tworec.lab.title': 'ラボの鍵による署名',
+  'app.tworec.lab.both':
+    '二つの記録の数値はどちらも{who}が署名しました。署名はMidnightのブロック{first}とブロック{second}で公開されました。',
+  'app.tworec.lab.each':
+    '一つ目の記録の数値は{first}が、二つ目の記録の数値は{second}が署名しました。署名はMidnightのブロック{firstBlock}とブロック{secondBlock}で公開されました。',
+  'app.tworec.lab.key': '鍵 {key}',
+  'app.tworec.lab.binding':
+    'このブラウザで確認済み：各署名は、この証明が比較した記録そのものに対するものです。したがって、比較した数値はその鍵が署名した数値です。',
+  'app.tworec.lab.whose':
+    '鍵の持ち主：ラボの鍵の公開リストができるまでは、鍵自身の表明と、ここに表示される掲載情報だけが根拠です。ラボが自社のウェブサイトや報告書で公開している鍵と照らし合わせてください。',
+  'app.tworec.lab.failed':
+    'このリンクのラボ署名は確認できません（{which}）：{reason} 数値は保有者自身が入力したものとして扱ってください。',
 } satisfies Partial<AppTranslation>;

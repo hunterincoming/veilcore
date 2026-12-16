@@ -11,6 +11,9 @@
 //   proveTwo  what a claim about two records answers (prove-two.ts), in place of a proof and a
 //           transaction, so "Compare two of your records" can be used (e2e/two-record-claims.spec.ts);
 //   twoClaim  what checkTwoClaim answers for such a link (claim-check.ts), or 'checking';
+//   claimAt what the claims contract recorded for one transaction (a claim about two records, or
+//           a lab signature's proveAttested), in plain JSON: with it and no `twoClaim`, the check
+//           page runs its own comparison, lab signatures included (e2e/lab-signed-two-record.spec.ts);
 //   watch   what the app-open check reads for a record it date stamped (record-watch.ts), in place
 //           of the contract's state, so its warning can be shown (e2e/record-watch.spec.ts).
 // In every other build the condition below is a constant false, so this returns undefined and
@@ -20,6 +23,7 @@
 import type { ClaimVerdict } from '../claim-link';
 import type { ChainView } from '../record-watch';
 import type { TwoVerdict } from '../two-record-claims';
+import type { Claim } from '../../../../contract/src/verify-claims';
 
 export type E2EChain = {
   readonly status?: (commitment: string, issuerRecord: string) => 'PENDING' | 'ACTIVE' | 'none';
@@ -33,6 +37,7 @@ export type E2EChain = {
     blockTime?: number;
   };
   readonly twoClaim?: (link: unknown) => TwoVerdict | 'checking';
+  readonly claimAt?: (txId: string) => StandInClaim;
   readonly prove?: (call: { circuit: 'proveRange' | 'proveValue'; slot: number; op?: string; bound?: string }) => {
     contract: string;
     txId: string;
@@ -40,6 +45,28 @@ export type E2EChain = {
     blockTime?: number;
   };
 };
+
+/** One call's recorded claim as a test writes it: hex for bytes, decimal strings for a key's coordinates. */
+export type StandInClaim = {
+  readonly kind: Claim['kind'];
+  readonly record: string;
+  readonly other?: string;
+  readonly schema: string;
+  readonly mayChange?: boolean[];
+  readonly attester?: { readonly x: string; readonly y: string };
+};
+
+const bytes = (h: string): Uint8Array => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+
+/** A stand-in's claim as the check reads one from Midnight (verify-claims.ts Claim). */
+export const claimFromStandIn = (c: StandInClaim): Claim => ({
+  kind: c.kind,
+  record: bytes(c.record),
+  schema: bytes(c.schema),
+  ...(c.other ? { other: bytes(c.other) } : {}),
+  ...(c.mayChange ? { mayChange: [...c.mayChange] } : {}),
+  ...(c.attester ? { attester: { x: BigInt(c.attester.x), y: BigInt(c.attester.y) } } : {}),
+});
 
 export const e2eChain = (): E2EChain | undefined =>
   import.meta.env.VITE_E2E_FIXTURES === '1'

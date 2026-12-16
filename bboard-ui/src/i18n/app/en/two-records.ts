@@ -11,6 +11,7 @@ export const twoRecords = {
     'Compare the numbers sealed in this record with another of your records, without showing the numbers.',
   'app.tworec.more.distinct': 'Show these two records are different',
   'app.tworec.more.unchanged': 'Show a correction only changed what it says',
+  'app.tworec.more.reissue': 'Show only what the lab changed in its re-test',
 
   // The panel inside it (TwoRecordClaims.tsx).
   'app.tworec.status.notYet': 'Built, not yet run on Midnight’s main network.',
@@ -40,6 +41,8 @@ export const twoRecords = {
     'This kind of record can’t be compared this way. It works for numbers you typed in yourself, under these forms: {forms}.',
   'app.tworec.refuse.sameRecord': 'That is the same record. Pick a different one.',
   'app.tworec.refuse.otherForm': 'The two records use different forms, so their numbers can’t be compared.',
+  'app.tworec.refuse.notReissue':
+    'On a lab’s result form this works only for the lab’s re-test of its own earlier result about the same record, signed with the same key.',
   'app.tworec.refuse.tooFew':
     'These two records differ in {n} of the compared numbers and at least {k} are needed, so this can’t be proved. Nothing was sent.',
   'app.tworec.refuse.undeclared':
@@ -74,6 +77,10 @@ export const twoRecords = {
     'It is a count, not a decision. Whether two varieties or lots are distinct is for whoever examines them, such as an examining office. This doesn’t replace that examination.',
   'app.tworec.not.which': 'It doesn’t show which numbers differ, by how much, or how many.',
   'app.tworec.not.typed': 'This doesn’t show that a laboratory measured or signed the numbers.',
+  'app.tworec.not.labKey':
+    'It doesn’t show who holds the signing key beyond what is said above, or that the sample tested came from the record the lab names.',
+  'app.tworec.not.sameSample':
+    'It doesn’t show that both results are about the same sample, plant, target or method: those are in each lab’s signed statement, not in the numbers compared.',
   'app.tworec.not.reference':
     'The holder chose the other record. For a fair comparison, someone other than the holder should say which record to compare with.',
   'app.tworec.not.oneParty':
@@ -106,4 +113,18 @@ export const twoRecords = {
   'app.tworec.check.datedEarlier': 'The record dated earlier on Midnight',
   'app.tworec.check.datedLater': 'The record dated later on Midnight',
   'app.tworec.check.block': 'Block {block} on Midnight, {date}.',
+
+  // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
+  'app.tworec.lab.title': 'Signed by a laboratory key',
+  'app.tworec.lab.both':
+    'Both records’ numbers were signed by {who}. The signatures were published on Midnight in block {first} and block {second}.',
+  'app.tworec.lab.each':
+    'The first record’s numbers were signed by {first}, and the second record’s by {second}. The signatures were published on Midnight in block {firstBlock} and block {secondBlock}.',
+  'app.tworec.lab.key': 'key {key}',
+  'app.tworec.lab.binding':
+    'Checked in this browser: each signature is on exactly the record this proof compared, so the numbers compared are the numbers that key signed.',
+  'app.tworec.lab.whose':
+    'Whose key it is: what the key says about itself, and any listing shown with it, until a published list of laboratory keys exists. Compare it with the key the lab publishes on its own website or reports.',
+  'app.tworec.lab.failed':
+    'A laboratory signature in this link isn’t confirmed ({which}): {reason} Read the numbers as the holder’s own.',
 };

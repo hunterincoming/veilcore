@@ -17,9 +17,9 @@ import {
   type MadeClaim,
 } from '../claim-link';
 import { findBinding, type BindingCandidate } from '../claims-key';
-import { compareTwoClaim, type TwoClaim, type TwoVerdict } from '../two-record-claims';
+import { compareTwoClaim, compareTwoLabAt, type TwoClaim, type TwoLabRef, type TwoVerdict } from '../two-record-claims';
 import { attestationsFor } from '../attesters';
-import { e2eChain } from './e2e-chain';
+import { claimFromStandIn, e2eChain } from './e2e-chain';
 import { indexerTip, linkReadFailure, type IndexerTip } from './read-failure';
 
 /** What a claim check asks besides the claim itself: the indexer's latest block, and the clock. */
@@ -72,6 +72,53 @@ export const readClaimAt = async (
 ): Promise<ReturnType<typeof claimFromCells>> =>
   (await (two ? readTwoFromIndexer : readFromIndexer)(contract, txId)).claim;
 
+/** Where a link's laboratory signatures are read about (see `attestations` on checkClaim). */
+type Attestations = (record: string) => Promise<readonly BindingCandidate[]>;
+
+/**
+ * Whose key signed `record`: only from a binding checked here, about the record the link names
+ * (claims-key.ts findBinding). The plant's list holds the lab signatures its holder shows.
+ */
+const signerFor = async (
+  record: string,
+  attested: TwoLabRef,
+  attester: { x: bigint; y: bigint } | undefined,
+  attestations: Attestations | undefined,
+): Promise<LabSigner> => {
+  if (!attested.about || !attester) return { kind: 'none' };
+  try {
+    const get = attestations ?? ((r: string) => attestationsFor(r, { claimsKeyBindings: true }));
+    const about = attested.about;
+    const [list, aboutList] = await Promise.all([get(record), get(about)]);
+    return findBinding(list, record, attester, about, aboutList, attested.bindingSalt);
+  } catch {
+    return { kind: 'none' };
+  }
+};
+
+/**
+ * One laboratory signature a link names, read for its own call and compared with the record the
+ * link says it is on (`compare`), then whose key it is. Never throws.
+ */
+const labVerdictOf = async (
+  read: ClaimReader,
+  contract: string,
+  record: string,
+  attested: TwoLabRef,
+  compare: (onChain: ReturnType<typeof claimFromCells>) => LabVerdict,
+  attestations: Attestations | undefined,
+): Promise<LabVerdict> => {
+  try {
+    const a = await read(contract, attested.txId);
+    const c = compare(a.claim);
+    if (!c.ok) return c;
+    const signer = await signerFor(record, attested, a.claim.attester, attestations);
+    return { ...c, blockHeight: a.blockHeight, blockTime: a.blockTime, signer };
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error ? e.message : String(e) };
+  }
+};
+
 /** Check a claim link against the chain. Never throws: a failure is a verdict with a reason. */
 export const checkClaim = async (
   link: MadeClaim,
@@ -105,36 +152,14 @@ export const checkClaim = async (
     const v = compareClaim(link, claim);
     if (!v.ok) return v;
     if (!link.attested) return { ok: true, blockHeight, blockTime };
-    let lab: LabVerdict;
-    try {
-      const a = await read(contract, link.attested.txId);
-      const c = compareAttested(link, a.claim);
-      if (c.ok) {
-        // Whose key: only from a binding checked here, about the record the link names.
-        let signer: LabSigner = { kind: 'none' };
-        if (link.attested.about && a.claim.attester) {
-          try {
-            const get = deps.attestations ?? ((r: string) => attestationsFor(r, { claimsKeyBindings: true }));
-            const about = link.attested.about;
-            // The plant's list holds the lab signatures its holder shows (see `attestations`).
-            const [list, aboutList] = await Promise.all([get(link.record), get(about)]);
-            signer = findBinding(
-              list,
-              link.record,
-              a.claim.attester,
-              link.attested.about,
-              aboutList,
-              link.attested.bindingSalt,
-            );
-          } catch {
-            signer = { kind: 'none' };
-          }
-        }
-        lab = { ...c, blockHeight: a.blockHeight, blockTime: a.blockTime, signer };
-      } else lab = c;
-    } catch (e) {
-      lab = { ok: false, reason: e instanceof Error ? e.message : String(e) };
-    }
+    const lab = await labVerdictOf(
+      read,
+      contract,
+      link.record,
+      link.attested,
+      (on) => compareAttested(link, on),
+      deps.attestations,
+    );
     return { ok: true, blockHeight, blockTime, lab };
   } catch (e) {
     // Only what Midnight contradicts fails the claim; a transaction the indexer doesn't have
@@ -160,27 +185,50 @@ const readTwoFromIndexer: ClaimReader = async (contract, txId) => {
 
 /**
  * Check a link to a claim about two records (two-record-claims.ts) against the chain: read for
- * that one call, on this site's claims contract only, and compared exactly with the link. Never
- * throws: a failure is a verdict with a reason.
+ * that one call, on this site's claims contract only, and compared exactly with the link. When the
+ * link names both records' laboratory signatures, each proveAttested call is read too and must be
+ * on exactly the record commitment the proof published in its place (compareTwoLab): that check is
+ * made here, in the checker's browser. Never throws: a failure is a verdict with a reason.
  */
 export const checkTwoClaim = async (
   link: TwoClaim,
-  deps: { read?: ClaimReader; contract?: string } & ReadDeps = {},
+  deps: {
+    read?: ClaimReader;
+    /** Reads a lab signature's call (proveAttested); `read` when not given, then the indexer. */
+    readLab?: ClaimReader;
+    contract?: string;
+    attestations?: Attestations;
+  } & ReadDeps = {},
 ): Promise<TwoVerdict> => {
   // The end-to-end build's stand-in for Midnight (e2e-chain.ts); undefined in every other build.
-  const stub = e2eChain()?.twoClaim;
+  const e2e = e2eChain();
+  const stub = e2e?.twoClaim;
   if (stub) {
     const v = stub(link);
     return v === 'checking' ? new Promise<TwoVerdict>(() => undefined) : v;
   }
-  const contract = deps.contract ?? CLAIMS_CONTRACT;
+  // The stand-in's per-transaction answers, so the real comparison below runs in the e2e build.
+  const at = e2e?.claimAt;
+  const stand: ClaimReader | undefined = at
+    ? (_contract, txId) => Promise.resolve({ claim: claimFromStandIn(at(txId)), blockHeight: 3700001 })
+    : undefined;
+  const contract = deps.contract ?? (stand ? link.contract : CLAIMS_CONTRACT);
   if (!contract) return { ok: false, reason: 'This site can’t read claims: no claims contract is configured.' };
   if (link.contract !== contract)
     return { ok: false, reason: 'The link names a claims contract that isn’t VeilCore’s on this network.' };
   try {
-    const { claim, blockHeight, blockTime } = await (deps.read ?? readTwoFromIndexer)(contract, link.txId);
+    const { claim, blockHeight, blockTime } = await (deps.read ?? stand ?? readTwoFromIndexer)(contract, link.txId);
     const v = compareTwoClaim(link, claim);
-    return v.ok ? { ok: true, blockHeight, blockTime } : v;
+    if (!v.ok) return v;
+    if (!link.attestedFirst || !link.attestedSecond) return { ok: true, blockHeight, blockTime };
+    const readLab = deps.readLab ?? deps.read ?? stand ?? readFromIndexer;
+    const attestations = deps.attestations ?? (stand ? () => Promise.resolve([]) : undefined);
+    const [first, second] = [link.attestedFirst, link.attestedSecond];
+    const labs = await Promise.all([
+      labVerdictOf(readLab, contract, link.record, first, (on) => compareTwoLabAt(link, 0, on), attestations),
+      labVerdictOf(readLab, contract, link.other, second, (on) => compareTwoLabAt(link, 1, on), attestations),
+    ]);
+    return { ok: true, blockHeight, blockTime, labs: [labs[0], labs[1]] };
   } catch (e) {
     // The same as a claim about one record: couldn't read is never a failure, missing is.
     return readFailed(e, link, deps);
