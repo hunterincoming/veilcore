@@ -48,7 +48,9 @@ export const memoryPair = (): [Channel, Channel] => {
         outbox.push({ tag, payload: new Uint8Array(payload) });
       },
       recv: (tag: string) => inbox.next(tag),
-      close() {},
+      close() {
+        outbox.fail(new Error("the other side closed the connection"));
+      },
     };
     return ch;
   };

@@ -4,6 +4,9 @@
 
 import { createHash } from "node:crypto";
 import { type FieldSchema, type FieldSetFile, sealFieldSetFile } from "../../../contract/src/field-schema.ts";
+import type { Comparison } from "./compare-circuit.ts";
+import { type LabProof, type Point, type Signature, keyId, proofOf } from "./lab-check.ts";
+import { type CompareRequest, REQUEST_TYPE } from "./request.ts";
 
 export const PANEL_SCHEMA: FieldSchema = {
   id: "veilcore/research/example-ssr-panel-16/v0",
@@ -27,7 +30,7 @@ const REFERENCE_LOCI = [
 
 const secret = (label: string): string => createHash("sha256").update(`example:${label}`).digest("hex");
 
-const file = (label: string, loci: (string | null)[]): FieldSetFile => ({
+export const file = (label: string, loci: (string | null)[]): FieldSetFile => ({
   schema: PANEL_SCHEMA,
   values: loci.map((l) => (l === null ? null : { text: l })),
   fieldSecret: secret(`${label}:fields`),
@@ -36,6 +39,7 @@ const file = (label: string, loci: (string | null)[]): FieldSetFile => ({
 
 /** The registered (reference) variety, sealed by a lab. */
 export const reference = (): FieldSetFile => file("reference", REFERENCE_LOCI);
+export const referenceLoci = (): string[] => REFERENCE_LOCI.slice();
 
 /** A different plant: 4 loci differ from the reference. */
 export const distinctCandidate = (): FieldSetFile => {
@@ -60,3 +64,34 @@ export const nearCandidate = (): FieldSetFile => {
 
 export const commitmentHex = (f: FieldSetFile): string =>
   Buffer.from(sealFieldSetFile(f).commitment).toString("hex");
+
+/** A request naming these two records (made-up requester). */
+export const requestFor = (
+  ref: FieldSetFile,
+  cand: FieldSetFile,
+  comparison: Comparison,
+  extra: Partial<CompareRequest> = {},
+): CompareRequest => ({
+  type: REQUEST_TYPE,
+  reference: commitmentHex(ref),
+  candidate: commitmentHex(cand),
+  schemaId: Buffer.from(sealFieldSetFile(ref).schemaId).toString("hex"),
+  comparison,
+  minPresent: 12,
+  firstLook: "candidate",
+  requester: "EXAMPLE examining office (made up)",
+  nonce: secret(`request:${commitmentHex(ref)}:${commitmentHex(cand)}:${JSON.stringify(comparison)}`),
+  ...extra,
+});
+
+type Attest = { sign: (secret: bigint, record: Uint8Array) => Signature; keyOf: (secret: bigint) => Point };
+
+/** A made-up laboratory key for the examples. Not a real key; derived from a public label. */
+export const exampleLab = (attest: Attest, label = "example laboratory") => {
+  const secretScalar = (BigInt(`0x${secret(`lab:${label}`)}`) % (2n ** 250n)) + 1n;
+  const key = attest.keyOf(secretScalar);
+  return {
+    id: keyId(key),
+    sign: (f: FieldSetFile): LabProof => proofOf(key, attest.sign(secretScalar, sealFieldSetFile(f).commitment)),
+  };
+};

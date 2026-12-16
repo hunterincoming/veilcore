@@ -1,8 +1,15 @@
 # Two-party genetic comparison: design
 
-Research design, 16 Dec 2026. Status: **research, not built for the site.** The prototype is
-in this folder. Nothing here
+Research design, 16 Dec 2026, revised the same day after an independent attack review.
+Status: **research, not built for the site.** The prototype is in this folder. Nothing here
 touches `contract/`, the site's default screens, the registry or the sponsor.
+
+**Read this first.** The first version of this document said a side that feeds in other
+values "is caught". The review showed that was true only of a side running the program
+unchanged. With the prototype's engine, **a reference side that changes the program can make
+the other side read and seal any answer**, and that is still so. Section 4 says exactly what
+holds and against whom; section 13 lists what the review found, what was fixed and what is
+left.
 
 Labels like A2, A4, B and C0-C3 are sections of the team's plan for examiner-grade two-record
 proofs: A2 the examiner request, A4 a lab-only marker-panel form, C0 the neutral lab, C1 a public
@@ -19,9 +26,14 @@ Read with: `docs/claims-design.md`,
 One party holds a reference variety's marker profile. Another holds a candidate's. Someone (an
 examining office, a licensee, a court) wants a yes/no answer: "do these differ in at least k
 markers" (distinctness) or "are they at least t % similar" (identity, essential derivation).
-Neither holder will show its markers to the other or to the asker. The answer has to be
-something a third party can check later without trusting VeilCore, and neither holder can be
-able to steer it by typing in made-up markers.
+Neither holder will show its markers to the other or to the asker. Neither holder should be
+able to steer the answer by typing in made-up markers.
+
+What a third party can check later, and what it cannot: it can check that two laboratories
+signed the two records and that both holders signed the answer. It **cannot check that the
+answer is true** without both profiles. Two holders who both want the same answer (a licensor
+and a licensee in front of an office, say) can sign it without computing anything. The
+co-signed result is evidence only as far as the two signers' interests are opposed.
 
 ## 2. Recommendation
 
@@ -37,13 +49,16 @@ able to steer it by typing in made-up markers.
    holder keeps its own lab-signed record on its own device. The two devices run a two-party
    computation (2PC) over a circuit that:
    - recomputes, from each side's private values and salts, the **leaves of that side's
-     lab-signed record** and checks them against leaves the *other* side has already checked
-     against the record's commitment, so **a side that feeds in anything but its sealed values
-     is caught and gets no answer**;
-   - computes the same comparison `proveDistinct` does on chain (count of comparable slots that
-     differ, both present), or a similarity score for SNP panels;
-   - outputs three bits only: "reference side's input was bound", "candidate side's input was
-     bound", and "the comparison holds".
+     lab-signed record** and compares them with the record's real leaves, which are public
+     constants of the circuit (both sides saw them and checked them against the lab-signed
+     commitment). Under an engine that forces both sides to run this circuit, a side that feeds
+     in anything but its sealed values gets no answer. **The prototype's engine does not force
+     the reference side to** (section 4);
+   - requires a public minimum number of markers present on both sides;
+   - counts comparable slots that differ with both present (for "at least n" this is what
+     `proveDistinct` does on chain), or a similarity score for SNP panels;
+   - outputs two bits only: `valid` (inputs matched and enough markers were present) and
+     `result`. `valid = 0` does not say why, or whose input it was.
 
    The result becomes an ordinary sealed record (a research schema, no genotype in it) that
    both sides seal identically, both sign with their claims keys, and both publish with the
@@ -68,119 +83,134 @@ binding, is a well-studied boolean circuit that every garbled-circuit engine alr
 Two roles: **reference holder** and **candidate holder**. Either one may also be the examiner's
 own office, if the office holds the reference.
 
-0. **Before.** Both records exist and are lab-signed: a lab sealed each profile under the same
-   published marker-panel form (plan A4) and signed its commitment; each holder has published
-   `proveAttested(record)` on Midnight, which puts the commitment and the lab's key on chain.
-   An examiner request (A2, `feat/examiner-request`) names the two proof codes, the form and the
-   comparison, and is itself dated on Midnight. Its hash travels with the session.
-1. **Agree.** Each side sends: protocol version, its role, the form's schema id, the comparison
-   (`at least n differ` or `at most n differ`), its own record's commitment, the record it
-   expects from the other side, the request hash, and a random nonce. Each side refuses unless
-   everything matches the request and the other side offers exactly the record named. Nothing
-   private is sent. The session id is the hash of both messages.
-2. **Show leaves.** Each side sends its 16 leaves (`SHA-256(value || salt)`) and the record's
-   JSON digest. The other side recomputes `fieldSetRoot` and the record commitment and checks it
-   equals the lab-signed commitment on Midnight. Leaves are salted with 184 random bits per slot
-   and disclose nothing about the values (the same reasoning `openSlot` relies on today).
-3. **Same circuit.** Both build the circuit from the form's comparable slots and the comparison,
-   hash its Bristol-format text, and check the two ids agree. The circuit is a deterministic
-   function of public parameters, so anyone can rebuild it and get the same id.
-4. **Compute.** The 2PC runs. Each side's private input: its own values and salts for the
-   comparable slots, plus the other side's leaves (so the leaves in the check are the ones *the
-   checker* verified, not ones the cheater picks). Output: `okRef`, `okCand`,
-   `result = okRef AND okCand AND comparison`.
-5. **Seal and sign.** If either `ok` bit is 0 the session ends with no result, naming the side
-   whose input did not match. Otherwise both sides build the same result field set (schema
-   `veilcore/research/two-party-compare-result/v0`): the answer, the comparison, the two record
-   commitments, the schema id, the circuit id, the request hash and the session id. Same input,
-   same bytes, same commitment. Each side signs that commitment with its claims key (the Jubjub
-   key labs already use, derived from an attester key, `claims-key.ts`), and `proveAttested` is
-   called once per signature. Optionally `proveValue(slot 0)` publishes the answer bit.
-
-What a checker sees later: request dated D1; two lab signatures on the two records; a result
-record dated D2 > D1, signed by both holders; its contents (no genotype, so the file can be
-shown in full); and a circuit id it can regenerate itself.
+0. **Before.** A lab sealed each profile under the same published marker-panel form (plan A4)
+   and signed its commitment. A **request** names the two record commitments, the form, the
+   comparison, the minimum number of markers that must be present on both sides, and which
+   side sees the answer first. In the prototype the request is a JSON file; in the full design
+   it is the examiner request (A2, `feat/examiner-request`), dated on Midnight. *Prototype:
+   the request's date and the requester's identity are not checked.*
+1. **Own checks.** Each side loads the request and refuses unless: it is well formed and not
+   trivial (no "at least 0", no "at most n" that can hold with nothing compared, no
+   self-comparison); it names this side's record in this side's role; this record has at least
+   the minimum markers present; and this side's own log holds no *different* question about the
+   same pair (unless the holder consents again). The comparison is read from the request,
+   never typed.
+2. **Agree.** Each side sends its protocol version, role, the request's hash, its record's
+   commitment, a nonce and a key-exchange key. Each refuses unless the other side's request hash
+   and record match the request. Both compute the session id (hash of both messages in
+   canonical form) and **compare it before anything is opened or computed**. The session is
+   then written to this side's log, so a session the other side abandons still counts.
+3. **Show leaves and the lab signature.** Each side sends its 16 leaves (`SHA-256(value ||
+   salt)`), the record's JSON digest and the lab's signature on the record (the data
+   `proveAttested` publishes). The other side recomputes the commitment and checks that it is
+   the one the request names, and that the signature verifies under a lab key **on its own
+   allow-list**, using the claims contract's own off-chain check. Leaves are salted with 184
+   random bits per slot and disclose nothing about the values. *Prototype: whether the
+   `proveAttested` call is on Midnight, and its date, are not checked.*
+4. **Same circuit.** Both build the circuit from the form's comparable slots, the comparison,
+   the minimum and **both records' leaves as constants**, hash its Bristol-format text, and
+   check the two ids agree. Anyone with the request and the two sets of leaves can rebuild it.
+5. **Compute.** Each side's private input is only its own values and salts. The candidate
+   side returns its output **labels**; the reference side accepts only labels it made itself,
+   so the candidate cannot report an answer it did not compute. The decode bits, the labels
+   and the result commitment travel encrypted between the two sides.
+6. **Seal.** If `valid` is 0 the session ends with "no result" and names nobody. Otherwise
+   both sides build the same result field set (schema
+   `veilcore/research/two-party-compare-result/v1`) and compare commitments. *Not wired in the
+   prototype:* each side signing that commitment with its claims key, and `proveAttested`
+   once per signature.
 
 ## 4. Threat model
 
 **Parties.** Reference holder R, candidate holder C, examiner/asker E, the relay that carries
-messages, the labs L1/L2 that signed the records, VeilCore's site and registry, and anyone who
+messages, the labs that signed the records, VeilCore's site and registry, and anyone who
 reads Midnight.
 
 **What each must not learn.** R and C must not learn each other's markers beyond the one answer
-bit. E learns the bit and that the comparison happened. The relay and VeilCore learn nothing
-(the relay sees ciphertext and garbled labels; nothing reaches VeilCore's servers at all).
-Midnight readers learn: two record commitments, lab keys, the two holders' claims keys, the
-result commitment, and the answer bit if published.
+bit. E learns the bit and that the comparison happened. Nothing reaches VeilCore's servers.
 
-### Attacks and what stops them
+**Two kinds of cheat.** A side can cheat by *choosing inputs* (which record, which request,
+what it types) while running the program as written. Or it can *change the program*. The
+prototype's engine (semi-honest garbling and oblivious transfer) is only safe against the
+first kind from the reference side. The table says which is which. "Shown" means there is a
+test.
 
-| # | Attack | Stopped by | Residual |
+| # | Attack | In the prototype | Needs |
 |---|---|---|---|
-| 1 | **C feeds junk** (or the reference's own values, or a tweaked profile) to get "distinct" | In-circuit binding: C's values must hash to the leaves R checked against the lab-signed commitment. Any change to any comparable value changes its leaf (SHA-256 preimage/collision resistance). `okCand = 0`, no result. Tested: junk, and a one-repeat nudge on one locus. | None for the values. C can still choose *which* of its own lab-signed records to offer, which the request pins (E names the proof code). |
-| 2 | **R feeds junk** to get "same" (EDV) | Same binding, the other way round. Tested. | Same. |
-| 3 | **Probing**: run many sessions with chosen inputs to reconstruct the other profile one bit at a time | Binding fixes each side's input to a lab-signed record, so repeated sessions return the same bit. Without binding, 16 loci x ~4 bits each is roughly 64 adaptive queries; with binding it needs 64 different real, lab-genotyped plants. | A party with many genuinely different lab-signed plants could still learn something across many sessions. Mitigation: R consents per session, sessions are dated and visible, and a request is required. The neutral-lab route has the same exposure. |
-| 4 | **Garbler builds a different circuit** (e.g. one that ignores its own binding check) | Semi-honest garbling does NOT stop this, so the prototype is not enough on its own. The real build needs a **maliciously secure** 2PC: authenticated garbling (Wang-Ranellucci-Katz 2017; or the newer Cui-Wang-Yang-Yu 2023 at about 1.17x the communication of semi-honest half-gates), where both sides check the garbling. Dual execution (DEAP, as in TLSNotary) is a fallback that leaks at most one bit. | Engine choice and its audit (section 8). |
-| 5 | **Evaluator lies about the output bit** | Malicious-secure 2PC authenticates outputs. And the result only counts once **both** sign the same commitment, so a side that reports a different bit produces a different result commitment and the session ends unsigned. | — |
-| 6 | **Selective abort**: the side that learns the bit first walks away if it is unfavourable | Fairness is impossible in general 2PC. A walked-away session produces no signed result; the request stays dated and unanswered, which the asker sees. | A side can refuse an unfavourable answer, exactly as it can refuse to send material to a neutral lab. |
-| 7 | **Selective-failure on OT** (garbler corrupts one label to learn an input bit from whether C aborts) | Authenticated garbling / OT with consistency checks. | Prototype is exposed; real engine must not be. |
-| 8 | **Wrong record**: offer a different (e.g. older, more favourable) lab-signed record | Step 1 refuses any record other than the one named in the request; step 2 checks the leaves recompute to it. Tested. | Which record is "the variety" is the request's job (A2) and, ultimately, sample custody (SPEC 11.12). |
-| 9 | **The lab values were never the plant's** (sample swap before genotyping) | Out of scope for the cryptography: same as every lab-signed claim. Custody records and lab identity levels. | Stated on the check page. |
-| 10 | **Forged lab** | `proveAttested` publishes the lab key; who that key belongs to is the checker's decision (lab-identity levels, domain keys). | Same as today. |
-| 11 | **Replay** of an old result for a new request | The request hash is inside the signed result, and the session id covers both nonces. | — |
-| 12 | **Relay or network observer** | Sees only garbled labels, OT messages, leaves (salted hashes) and public ids. Use TLS/WebRTC DTLS anyway. | Learns that R and C talked, and when. |
-| 13 | **VeilCore itself** | Holds nothing: no server sees a value, salt or label. The circuit generator is open source and its id is in the result. | — |
+| 1 | **C feeds other values** (junk, the reference's own, a one-repeat nudge) | **Stopped, whatever C does to its program.** C's values must hash to its record's leaves, which are constants in R's garbling; C can only return labels R made, so it cannot claim the check passed. Shown. | — |
+| 2 | **R feeds other values** | Stopped only if R runs the program unchanged. **An R that changes it feeds junk, flips two decode bits, and C reads and seals any answer.** Shown (attack test, KNOWN LIMIT C2). | A maliciously secure engine. No patch to this one closes it. |
+| 3 | **R garbles a different circuit**, so the answer bit is any yes/no question about C's markers | Not stopped. Same class as 2. | Same. |
+| 4 | **C reports a different answer** | Stopped: output labels, not bits. Shown, three ways of forging. | — |
+| 5 | **A stranger poses as a holder** using leaves, JSON digest and lab signature seen elsewhere | Stopped in the candidate role (shown). **Not in the reference role** (class 2). | Both sides sign the session id with the key that will co-sign the result. Not built. |
+| 6 | **Framing**: make the honest side look like the cheat | Stopped. Leaves are circuit constants, not the other side's input, and no message names a side. Shown for both roles. | — |
+| 7 | **Sparse record**: one marker present turns the answer into a test of that marker; an all-absent record is "at most 0 differ" from anything | Stopped: below the request's minimum present on both sides there is no answer, and the prototype refuses a minimum under three quarters of the form's comparable slots. Shown. | A minimum set per crop by whoever sets thresholds; ours is our own number. |
+| 8 | **Guess one more marker**: someone who already knows 12 of 16 markers tests a guess at a 13th | **Not stopped.** One answer is one bit about the other record. Shown (KNOWN LIMIT H2). Each try needs its own record signed by a lab on the other side's list, and shows in the other side's log. | Inherent to any yes/no comparison, including a neutral lab's. |
+| 9 | **Threshold search**: ask at several thresholds and get the exact distance in about four answers | Stopped for a side that keeps its log and does not consent: a second, different question about the same pair is refused before anything is sent. Shown. **Not stopped** if the holder consents each time, deletes the log, or runs two devices. | A log that travels with the holder's records. |
+| 10 | **No lab signed the record**, or a self-made "lab" did | Stopped: each side checks the other record's signature against its own allow-list, with the contract's own verification code. Shown. | Reading the `proveAttested` call and its date from Midnight; lab identity levels. |
+| 11 | **Wrong record or wrong request** | Stopped before anything is computed. Shown. | Which record is "the variety" is the request's job and, in the end, sample custody. |
+| 12 | **Walk away after seeing the answer** | Not preventable in any two-party computation. The request says which side looks first; the other side's log has the session. An unanswered request is visible to the asker. | A rule for who looks first (the side with less to gain). |
+| 13 | **Selective failure on the oblivious transfer; attacks on the unchecked OT extension** to recover the other side's inputs | Not stopped. Not built as an attack either. | A maliciously secure engine. |
+| 14 | **Someone watching the connection** | Sees the hello fields, leaves, lab signatures, circuit id, garbled tables and labels. Does not see the decode bits, output labels or result commitment (encrypted), and cannot work out the result commitment (its secret comes from the key exchange). Shown. | — |
+| 15 | **A relay that alters messages** | Not stopped: the key exchange is not authenticated. | Session signed with claims keys; an end-to-end encrypted channel. |
+| 16 | **Malformed messages** | Every field is validated; anything else ends the session with a plain reason. Shown. | — |
+| 17 | **Replay** of an old result for a new request | The request hash and session id are inside the result. | — |
+| 18 | **Collusion**: both holders want the same answer and sign it without computing | **Not stopped, and cannot be by cryptography between two parties.** | Say it wherever a result is shown. A neutral lab, or an office that holds the reference itself. |
+| 19 | **The lab values were never the plant's** (sample swap) | Out of scope: same as every lab-signed claim. | Custody records. |
 
-**Why binding is the point.** In the plan's words, "in 2PC with no check on inputs, the
-candidate side can feed in junk and always get distinct". Binding turns the two lab signatures
-into a guarantee about the 2PC inputs. It also closes attack 3, which is the bigger privacy
-risk with low-entropy genotypes.
+**What "no result" means.** `valid = 0`: the values put in did not match the two records, or
+fewer than the minimum markers were present on both sides. It does not say which, and with
+this engine it cannot be trusted to mean either, since a cheating reference side sets it at
+will.
 
-**What is leaked by design.** The answer bit; that R and C compared these two records; the
-leaves (salted, non-informative); the number of comparable slots (public in the form).
+**What is leaked by design.** The answer bit; that R and C compared these two records under
+this request; the leaves, JSON digest and lab signature of each record to the other side
+(what an existing single-slot opening already shows); the number of comparable slots.
 
 ## 5. The output
 
-- A **yes/no at a threshold**, nothing else. "At least n differ" for distinctness (the same
-  function as `checkDistinct`: a slot counts when both values are present and they differ), "at
-  most n differ" for identity. For SNP panels, "similarity from Rogers' distance at least p/q",
-  as the ISF maize EDV guideline uses (91 % and 95 % on a 3,072-SNP panel).
-- **The threshold is per request**, not fixed in the schema. `proveDistinct` takes k from the
-  schema id (the record was sealed under it); the 2PC circuit takes it from the request, so an
-  examiner can set its own bound. Every threshold tried is one more bit given away, which the
-  holders see before they agree.
-- **Sealed as a record**: schema `veilcore/research/two-party-compare-result/v0`, slots: answer
-  (uint 0/1), comparison kind, n, number compared, reference commitment, candidate commitment,
-  schema id, circuit id, request hash, session id. Field secret and JSON digest derive from the
-  session id, so both sides produce identical bytes (tested: both processes print the same
-  commitment).
-- **Signed by both and dated on Midnight with the existing `proveAttested`**: one call per
-  holder's signature over the result commitment. The claims contract takes any Jubjub key, so no
-  contract change. Optionally `proveValue(slot 0)` publishes the answer. A third signature from
-  the asker (E) acknowledging receipt is possible the same way.
-- **Independently recomputable**: everything a checker needs is public or in the result file:
-  SHA-256 for the commitments, Schnorr/Jubjub for the signatures, the circuit generator for the
-  circuit id, indexer reads for dates. The comparison itself can be recomputed only with both
-  profiles; in a dispute both holders open their field-set files to the court, which reruns the
-  plain function (the prototype's `evaluate`, or simply `proveDistinct` on chain, which is the
-  same function when n equals the form's k). The 2PC transcript is never the evidence; the two
-  signatures and the recomputable function are.
+- A **yes/no at a threshold**, with a stated minimum of markers present on both sides.
+  "At least n differ" is the rule `proveDistinct` uses on chain (`checkDistinct`): a slot
+  counts when both values are present and they differ, and there a missing marker can only
+  hurt the prover. **"At most n differ" (identity) has no on-chain twin.** In that direction a
+  missing marker helps whoever wants "same", which is why the minimum is in the circuit and in
+  the result. For SNP panels: similarity from Rogers' distance at least p/q, with a minimum
+  number of SNPs called on both sides.
+- **The threshold comes from the request**, not from the schema and not from either holder.
+  Every different question answered is one more bit given away; the log refuses a second one
+  without fresh consent.
+- **Sealed as a record** (schema `veilcore/research/two-party-compare-result/v1`): answer,
+  comparison kind, n, the number of comparable slots in the form, the minimum present that was
+  enforced, reference commitment, candidate commitment, schema id, circuit id, request hash,
+  session id. It does not say how many markers were actually present; only that the minimum
+  was met. Both sides produce identical bytes (tested across two processes). Its field secret
+  comes from the two sides' key exchange, so an onlooker cannot compute the commitment; anyone
+  given the result file can.
+- **Signing and dating are not wired.** The design is one `proveAttested` per holder's
+  signature over the result commitment (the claims contract takes any Jubjub key, so no
+  contract change), and optionally `proveValue(slot 0)`.
+- **What a checker can recompute alone:** the result commitment from the result file
+  (SHA-256); both signatures (Schnorr/Jubjub); the circuit id, given the request and the two
+  records' leaves; dates from the indexer. **What it cannot:** the comparison. That needs both
+  profiles. In a dispute both holders can open their field-set files to a court, which reruns
+  the plain function; for "at least n" with n equal to the form's k that is `proveDistinct`
+  itself. The two signatures show the holders agreed, not that the answer is true (section 4,
+  row 18).
 
 ## 6. Performance
 
 Measured on this machine: Node 22, one 2.1 GHz Xeon vCPU, both sides in one process, the
 prototype's own semi-honest engine (JavaScript, fixed-key AES half-gates, IKNP OT extension).
 
-| | 16 SSR loci, "at least 3 differ" | 1,000 SNPs, Rogers similarity >= 91 % |
+| | 16 SSR loci, "at least 3 differ", 12 present | 1,000 SNPs, Rogers similarity >= 91 %, 900 called |
 |---|---|---|
 | Slots bound per side (SHA-256 blocks) | 16 | 8 (2 bits per SNP, 128 per slot) |
-| AND gates | 727,498 | 419,163 |
+| AND gates | 727,555 | 419,161 |
 | of which input binding | ~715,000 (98 %) | ~357,000 (85 %) |
-| Inputs per side (bits, sent by OT) | 11,136 | 5,568 |
-| Build circuit | 0.6 s | 0.2 s |
-| Garble (reference side) | 1.5 s | 0.8 s |
-| OT (mostly 128 base OTs) | 1.0 s | 1.0 s |
-| Evaluate (candidate side) | 1.0 s | 0.5 s |
+| Inputs per side (bits; the candidate's go by OT) | 7,040 | 3,520 |
+| Build circuit | 0.7 s | 0.2 s |
+| Garble (reference side) | 1.6 s | 0.8 s |
+| OT (mostly 128 base OTs) | 1.1 s | 1.1 s |
+| Evaluate (candidate side) | 1.0 s | 0.6 s |
 | Bytes on the wire, semi-honest | 24 MB (candidate sends ~0.2 MB) | 14 MB |
 | Full session, two processes on one machine | ~7 s wall, both sides sharing CPU | — |
 
@@ -196,7 +226,7 @@ is not a contract change, but no form uses it yet.
 - Cui-Wang-Yang-Yu 2023 brings malicious communication to about 1.17x semi-honest half-gates:
   **about 28 MB / 16 MB**, plus silent VOLE preprocessing. Whether a maintained browser build
   exists is unknown (section 8).
-- **Measured once, for scale: the 1,000-SNP circuit under emp-wasm** (a WASM build of emp's
+- **Measured once, for scale: the 1,000-SNP circuit (its first version, 419,163 AND gates) under emp-wasm** (a WASM build of emp's
   authenticated garbling, malicious security, its default multi-party mode), both sides in one
   Node process on this machine: **45 s, 237 MB on the wire, about 4.4 GB of memory** for the two
   sides together. The output matched the plain evaluation. The 16-locus circuit was not run (it
@@ -225,17 +255,20 @@ a less-studied hash and is research on top of research.
 ## 7. How it composes with what exists
 
 - **Lab-signed records (built, on mainnet).** The 2PC binds to exactly the commitment a lab
-  signs and `proveAttested` publishes. Labs do nothing new, except sealing marker panels under a
+  signs and `proveAttested` publishes, and the prototype verifies that signature with the
+  contract's own code (off-chain; it does not read Midnight). Labs do nothing new, except sealing marker panels under a
   lab-only panel form (plan A4), which this needs as much as A1 does.
-- **Examiner request (`feat/examiner-request`, being built).** The request record names the two
-  proof codes, the form and the comparison; its hash is a session input that both sides must
-  match, and it is sealed inside the co-signed result. That **binds the request inside the
-  signed statement without the v3 `context` field**, which plan B lists as the only way to do it
-  for on-chain claims. The check page can show "Comparison chosen by {requester} on {D1}; both
-  holders signed the answer on {D2}" with the same date-order rule as A2.
-- **Two-record claims (`proveDistinct` / `proveUnchanged`).** Same comparison function. When one
-  party holds both records it stays the right tool. The 2PC is for when they are held apart.
-  `proveDistinct` is also the court's recompute path if both holders open their records.
+- **Examiner request (`feat/examiner-request`, being built).** The request names the two
+  records, the form, the comparison, the minimum present and who looks first. Both sides read
+  the comparison from it; its hash must match on both sides and is sealed inside the result.
+  The prototype uses a stand-in JSON file and does not check that the request is dated on
+  Midnight or who made it. Once the result is co-signed (not wired), the request would be bound
+  inside the signed statement without the v3 `context` field, which plan B lists as the only
+  way to do it for on-chain claims.
+- **Two-record claims (`proveDistinct` / `proveUnchanged`).** "At least n differ" is the same
+  rule as `proveDistinct`; "at most n differ" is new here and has no on-chain twin. When one
+  party holds both records `proveDistinct` stays the right tool. It is also a court's recompute
+  path for "at least" if both holders open their records.
 - **Evidence bundle / examiner summary.** The result file, both `proveAttested` transactions,
   the request record and the circuit id fit the existing bundle; the summary needs a two-party
   section (wording in all five languages before anything ships).
@@ -252,7 +285,8 @@ a less-studied hash and is research on top of research.
 | Neutral-lab comparison + examiner request (C0 + A2) | Built / being built, mainnet circuits | **Yes**, it is the 2027 answer |
 | Lab-only marker-panel form (A4) | Not built, a published schema | Yes, needed by both routes |
 | Result record schema, co-signing with `proveAttested` | Prototype seals it; signing not wired | Yes once the 2PC is real; no contract change |
-| Comparison circuit with in-circuit binding | **Prototype, tested** (clear and garbled) | The circuit is the shippable artifact: deterministic, Bristol format, runs on any engine |
+| Comparison circuit: binding to public leaves, minimum present, two output bits | **Prototype, tested** (clear and garbled), revised after the attack review | The circuit is the shippable artifact: deterministic, Bristol format, runs on any engine |
+| Request file, lab-signature and allow-list check, session log, output labels, encrypted answer | Prototype, tested, including the review's attacks | The checks carry over to any engine |
 | Semi-honest garbling + OT engine (prototype's own) | Research code, unaudited | **Never.** Exists to test the circuit and protocol |
 | Malicious-secure engine in the browser | Not chosen | Only an audited one. Candidates: emp-ag2pc via WASM (emp-wasm's own README says its port "needs some checking", single maintainer, last release mid-2025: not acceptable as is); SINE's polytune (Rust/WASM, authenticated garbling, active, alpha, unaudited); TLSNotary's mpz (Rust/WASM, dual execution, used by TLSNotary). Needs an independent review whichever is picked |
 | Phone support | Not started | Needs streaming garbling; estimate only |
@@ -300,7 +334,9 @@ page, per the complexity budget.
   arrays need the packed slot type.
 
 So the circuit supports: count-of-differing-loci at a threshold (SSR, matches `proveDistinct`),
-and Rogers-similarity at a fractional threshold (SNP arrays). Missing calls never count.
+and Rogers-similarity at a fractional threshold (SNP arrays). Missing calls are never counted as a
+difference. That is safe for distinctness and unsafe for identity unless a minimum number present
+on both sides is enforced, which the circuit now does.
 
 ## 11. Build plan for the research branch
 
@@ -309,22 +345,25 @@ default screens.
 
 | Step | What | Exit check |
 |---|---|---|
-| 1 (done) | Circuit builder, SHA-256 leaf circuit checked against the conformance vectors, comparison circuit with binding, Bristol export, circuit id | Tests pass in the clear and garbled |
-| 2 (done) | Prototype protocol: agree, show leaves, same circuit, garble/OT/evaluate, seal the result; in-memory and two-process | Junk, nudged values, wrong record, fake leaves and mismatched requests all refused; both processes seal the same commitment |
+| 1 (done) | Circuit builder, SHA-256 leaf circuit checked against the conformance vectors, comparison circuit, Bristol export, circuit id | Tests pass in the clear and garbled |
+| 2 (done) | Prototype protocol, two-process run, result record | Two honest sides seal the same commitment |
 | 3 (done) | 1,000-SNP Rogers-similarity circuit, measured | Agrees with the plain computation |
-| 4 | Pick the malicious-secure engine: run the same Bristol circuit on emp-ag2pc (native and WASM), polytune and mpz; measure time, bytes, memory, on a laptop and a real phone | A table of real numbers; an engine with a maintainer and an audit path |
-| 5 | Streaming garbling so memory stays flat (needed for phones) | Under 200 MB peak on a phone browser |
-| 6 | Browser transport: WebRTC with a relay that sees only ciphertext; two tabs on two machines | Session completes across networks |
-| 7 | Sign and date on preprod: both holders sign the result commitment with claims keys, `proveAttested` twice, optional `proveValue(slot 0)`; check page reads all of it | A verifier with only the result file and Midnight confirms everything but the comparison |
-| 8 | Wire to the examiner request (after `feat/examiner-request` merges): request hash as the session input; "answer this request with the other holder" under Technical details | The examiner sees one answer, dated after the request |
-| 9 | Attack review by a separate agent and then a human: input substitution, wrong circuit, selective abort, replay, probing; then an external review of the engine choice | Written review, findings fixed |
-| 10 | Decide: ship behind a flag on the test network, or keep as research | The maintainer's call |
+| 4 (done) | Independent attack review, and its "before a public demo" list plus what could be done without a new engine (section 13) | The review's attacks are tests: each fails, or is named a known limit |
+| 5 | **A maliciously secure engine.** Run the same Bristol circuit on emp-ag2pc (native and WASM), polytune and mpz; measure time, bytes, memory on a laptop and a real phone | The C2 attack test fails. An engine with a maintainer and an audit path |
+| 6 | Both sides sign the session id with their claims keys before computing; end-to-end encrypted channel | A stranger cannot take either role; a relay that alters messages is caught |
+| 7 | Streaming garbling so memory stays flat (needed for phones) | Under 200 MB peak on a phone browser |
+| 8 | Browser transport: WebRTC with a relay; two tabs on two machines | Session completes across networks |
+| 9 | Sign and date on preprod: both holders sign the result commitment, `proveAttested` twice; read each record's `proveAttested` and its date from Midnight instead of taking the signature from the peer | A verifier with only the result file and Midnight confirms everything but the comparison |
+| 10 | Wire to the examiner request (after `feat/examiner-request` merges): the real request record, checked as dated before the session; "answer this request with the other holder" under Technical details | The examiner sees one answer, dated after the request |
+| 11 | A second attack review of steps 5-10, then an external review of the engine | Written review, findings fixed |
+| 12 | Decide: ship behind a flag on the test network, or keep as research | The maintainer's call |
 
-Exit criteria from the plan stand: under a minute on a laptop (met by the prototype,
-semi-honest, about 7 s; malicious-secure measured at 45 s for 1,000 SNPs under emp-wasm and
-estimated at about 80 s for 16 loci, so not yet met), binding measured (done), attack review of input
-substitution (step 9). Until all three hold for a malicious-secure engine it says "research,
-not built".
+Exit criteria from the plan: under a minute on a laptop (met only by the semi-honest
+prototype; a malicious-secure run was 45 s for 1,000 SNPs under emp-wasm and is estimated at
+about 80 s for 16 loci, so not met); binding measured (done); attack review of input
+substitution (done once, and it found the reference side can substitute at will with this
+engine). Until step 5 is done it says "research, not built", and it is not a demonstration of
+a trustworthy two-party result.
 
 ## 12. Honest unknowns
 
@@ -333,14 +372,52 @@ not built".
 - Which engine has a maintainer and an audit path. None of the three candidates is audited for
   this use.
 - Whether examining offices would accept "both holders signed, function recomputable on court
-  order" as evidence, versus a neutral lab's signature. This is a policy question no code
-  answers; the neutral-lab route stays the default.
-- Breeders' claims keys: who vouches for a breeder's key the way lab identity levels vouch for a
-  lab's.
+  order" as evidence, given the collusion limit. A policy question; the neutral-lab route
+  stays the default.
+- What the minimum number of markers present should be for a given crop and panel. Three
+  quarters of the form's slots is the prototype's own number.
+- Breeders' claims keys: who vouches for a breeder's key the way lab identity levels vouch for
+  a lab's.
 - The packed-SNP slot type and the lab-only panel form both need agreed schemas.
-- Leaves and the JSON digest are shown to the counterparty. They are salted hashes and the
-  design already treats them as non-sensitive, but this is a new disclosure to a new party, and
-  the attack review should look at it.
+- Leaf privacy rests on records sealed by software that follows the spec (fresh field secret,
+  random nonce in the committed JSON). The other side cannot tell if a third-party sealer did
+  not.
+
+## 13. What the attack review found, what is fixed, what is left
+
+An agent that did not build the prototype reviewed commits `c4d892d3` and `d8d49368` and wrote
+seven passing attack tests. Its findings, by its own labels:
+
+| Finding | Was | Now |
+|---|---|---|
+| C1 Candidate reports any answer | Output sent as plain bits | **Closed.** Output labels; the reference accepts only labels it made |
+| C2 Reference forges any answer (junk values, two decode bits) | Possible | **Open.** Still possible, and kept as a passing test. Needs a maliciously secure engine |
+| C3 A stranger with a record's leaves poses as its holder | Possible in both roles | **Closed for the candidate role. Open for the reference role** (same as C2). Signing the session with claims keys is not built |
+| H1 The "which side cheated" bits frame the honest side | Leaves were the other side's private input | **Closed.** Leaves are circuit constants; one `valid` bit; no side is ever named |
+| H2 A record with one marker present tests that marker | Possible | **Closed** by a public minimum present on both sides, in the request, circuit and result. **Left:** one answer is still one bit; someone who knows most of a profile can test a guess |
+| H3 An all-absent record is "at most 0 differ"; result said 16 compared | Possible | **Closed.** Same minimum; the result now states the form's slot count and the enforced minimum, not a count compared |
+| H4 Thresholds search the exact distance; threshold not tied to the request | Possible | **Closed for a side that keeps its log:** comparison read from the request file; a second, different question refused without fresh consent; logged before computing. **Left:** consent each time, a deleted log, or a second device defeats it; the request's date and author are not checked |
+| H5 Two holders can co-sign without computing | Not stated | **Stated** (sections 1, 4, 5, README). Cannot be closed between two parties |
+| M1 The candidate always looks first | Fixed role | **Partly:** the request now says which side looks first. Someone still does |
+| M2 Session id checked last, not canonical, not bound to the engine | — | **Closed.** Canonical, compared before anything is opened, and used as the garbling key and OT tag |
+| M3 Relay sees the answer and can compute the result commitment | — | **Closed against a watcher** (answer, labels and commitment encrypted; result secret from the key exchange). **Open against a relay that alters messages** (unauthenticated key exchange) |
+| M4 No lab signature checked | — | **Closed off-chain:** signature verified with the contract's code against this side's allow-list. **Left:** the `proveAttested` call and date on Midnight are not read |
+| M5 Malformed messages throw | — | **Closed.** Fields validated; clean refusal |
+| L-a, L-b, L-c Empty request, trivial comparisons, self-comparison | Allowed | **Closed.** Refused |
+| L-d OT has no element or consistency checks | — | **Open.** Semi-honest by design; replaced with the engine |
+
+Of the review's "before real data" list: done without a new engine are leaves as public
+constants (2), the public minimum (3), the request-derived comparison with one question per
+pair and a local log (4), the lab allow-list check (5), the canonical session id agreed first
+and used as the engine tag (part of 6), an onlooker-proof result commitment (part of 7), and
+the first-look choice (8), with the collusion limit stated (9). Not done: the engine (1),
+claims-key authentication of both sides (rest of 6), and an authenticated end-to-end channel
+(rest of 7).
+
+**Bottom line.** The checks around the computation are now sound against the attacks that
+were tried. The computation itself is not: until the engine is replaced, a reference side
+that edits the program decides the answer. This prototype shows the circuit, the binding and
+the protocol's shape. It does not show a result anyone should rely on.
 
 ## Sources
 

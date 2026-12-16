@@ -1,0 +1,60 @@
+// A side's own log of the comparisons it has started, per pair of records. A yes/no answer
+// at one threshold is one bit; asking again at another threshold is another bit, and a few
+// of those give the exact distance. So this side refuses a second, different comparison for
+// the same pair unless its holder says yes again. The entry is written BEFORE anything is
+// computed, so a session the other side abandons after seeing the answer still counts.
+//
+// It protects the side that keeps it. It cannot stop a side that deletes its own log.
+// SPDX-License-Identifier: Apache-2.0
+
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import type { Comparison } from "./compare-circuit.ts";
+
+export type LogEntry = {
+  reference: string;
+  candidate: string;
+  comparison: Comparison;
+  minPresent: number;
+  request: string;
+  session: string;
+  at: string;
+};
+
+export interface SessionLog {
+  forPair(reference: string, candidate: string): LogEntry[];
+  add(e: LogEntry): void;
+}
+
+export class MemoryLog implements SessionLog {
+  readonly entries: LogEntry[] = [];
+  forPair(reference: string, candidate: string): LogEntry[] {
+    return this.entries.filter((e) => e.reference === reference && e.candidate === candidate);
+  }
+  add(e: LogEntry): void {
+    this.entries.push(e);
+  }
+}
+
+/** One JSON object per line, appended. */
+export class FileLog implements SessionLog {
+  private readonly path: string;
+  constructor(path: string) {
+    this.path = path;
+  }
+  private read(): LogEntry[] {
+    if (!existsSync(this.path)) return [];
+    return readFileSync(this.path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as LogEntry);
+  }
+  forPair(reference: string, candidate: string): LogEntry[] {
+    return this.read().filter((e) => e.reference === reference && e.candidate === candidate);
+  }
+  add(e: LogEntry): void {
+    appendFileSync(this.path, `${JSON.stringify(e)}\n`);
+  }
+}
+
+/** An earlier comparison of this pair that asked something else, if any. */
+export const differentEarlier = (log: SessionLog, e: Omit<LogEntry, "session" | "at">): LogEntry | undefined =>
+  log.forPair(e.reference, e.candidate).find(
+    (p) => p.comparison.op !== e.comparison.op || p.comparison.n !== e.comparison.n || p.minPresent !== e.minPresent,
+  );

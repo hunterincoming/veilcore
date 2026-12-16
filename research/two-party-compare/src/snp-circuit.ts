@@ -3,10 +3,13 @@
 // Each side's SNP calls are packed 2 bits per SNP, 128 per 32-byte slot (0 = no call,
 // 1 = AA, 2 = AB, 3 = BB), so 1,000 SNPs fill 8 slots. No VeilCore form packs SNPs today:
 // this would need a new slot type in the SDK (not a contract change). Input binding is the
-// same leaf check as the 16-locus circuit.
+// same leaf check as the 16-locus circuit: leaves are public constants, and a minimum number
+// of SNPs called on both sides is part of the answer (with one SNP called, the similarity is
+// 1, 0.5 or 0, which would read that SNP).
 // SPDX-License-Identifier: Apache-2.0
 
 import { Circuit, type Wire, ZERO } from "./circuit.ts";
+import { constantWires } from "./compare-circuit.ts";
 import { leafCircuit } from "./sha256-circuit.ts";
 
 export type SnpParams = {
@@ -14,6 +17,11 @@ export type SnpParams = {
   /** Similarity threshold as a fraction p/q: holds when similarity >= p/q. */
   p: number;
   q: number;
+  /** At least this many SNPs must be called on both sides, or there is no answer. */
+  minCalled: number;
+  /** The packed slots' leaves of each record (public). */
+  referenceLeaves: Uint8Array[];
+  candidateLeaves: Uint8Array[];
 };
 
 /** Multiply a little-endian vector by a small constant (shift and add), widening to `bits`. */
@@ -39,21 +47,22 @@ const geq = (c: Circuit, x: Wire[], y: Wire[]): Wire => {
   return carry;
 };
 
-export const buildSnpCircuit = ({ snps, p, q }: SnpParams) => {
+export const buildSnpCircuit = ({ snps, p, q, minCalled, referenceLeaves, candidateLeaves }: SnpParams) => {
   const slots = Math.ceil(snps / 128);
   const c = new Circuit();
   const take = (party: 0 | 1) => {
     const values = Array.from({ length: slots }, () => c.input(party, 256));
     const salts = Array.from({ length: slots }, () => c.input(party, 184));
-    const peerLeaves = Array.from({ length: slots }, () => c.input(party, 256));
-    return { values, salts, peerLeaves };
+    return { values, salts };
   };
   const A = take(0);
   const B = take(1);
-  const bound = (own: typeof A, checker: typeof B): Wire =>
-    c.all(own.values.map((v, i) => c.equal(leafCircuit(c, v, own.salts[i]), checker.peerLeaves[i])));
-  const okA = bound(A, B);
-  const okB = bound(B, A);
+  if (referenceLeaves.length !== slots || candidateLeaves.length !== slots) throw new Error("one leaf per packed slot");
+  if (!Number.isInteger(minCalled) || minCalled < 1 || minCalled > snps) throw new Error("minCalled is 1 to the number of SNPs");
+  const bound = (own: typeof A, leaves: Uint8Array[]): Wire =>
+    c.all(own.values.map((v, i) => c.equal(leafCircuit(c, v, own.salts[i]), constantWires(leaves[i]))));
+  const okA = bound(A, referenceLeaves);
+  const okB = bound(B, candidateLeaves);
 
   const called: Wire[] = [];
   const one: Wire[] = [];
@@ -78,13 +87,13 @@ export const buildSnpCircuit = ({ snps, p, q }: SnpParams) => {
   // similarity = 1 - D / (2N) >= p/q   <=>   2(q - p) N >= q D
   const lhs = mulConst(c, N, 2 * (q - p), bits);
   const rhs = mulConst(c, D, q, bits);
-  const holds = c.and(c.nonzero(N), geq(c, lhs, rhs));
-  c.outputs = [okA, okB, c.and(c.and(okA, okB), holds)];
+  const valid = c.and(c.and(okA, okB), c.atLeast(N, minCalled));
+  c.outputs = [valid, c.and(valid, geq(c, lhs, rhs))];
   return { circuit: c, slots };
 };
 
 /** The same comparison in the clear, for tests. Calls are 0..3 per SNP. */
-export const snpReference = (a: number[], b: number[], p: number, q: number): boolean => {
+export const snpReference = (a: number[], b: number[], p: number, q: number, minCalled: number): [number, number] => {
   let N = 0;
   let D = 0;
   for (let i = 0; i < a.length; i++) {
@@ -92,7 +101,8 @@ export const snpReference = (a: number[], b: number[], p: number, q: number): bo
     N++;
     D += Math.abs(a[i] - b[i]) === 0 ? 0 : (a[i] === 2 || b[i] === 2 ? 1 : 2);
   }
-  return N > 0 && 2 * (q - p) * N >= q * D;
+  const valid = N >= minCalled;
+  return [valid ? 1 : 0, valid && 2 * (q - p) * N >= q * D ? 1 : 0];
 };
 
 /** Pack 2-bit calls into 32-byte slot values. */
