@@ -93,22 +93,23 @@ export const twoRecords = {
   'app.tworec.check.intro':
     'Jemand hat Ihnen diesen Link geschickt, um eine Tatsache über die Zahlen in zwei seiner versiegelten Datensätze zu zeigen, ohne die Zahlen zu zeigen. Diese Seite liest den Beleg auf Midnight und prüft ihn.',
   'app.tworec.lead.distinct':
-    'Der Inhaber hat diese zwei Datensätze unter dem Formular „{form}“ versiegelt, und mindestens {k} der Zahlen, die das Formular vergleicht, unterscheiden sich zwischen ihnen.',
+    'Der Inhaber hält diese zwei Datensätze unter dem Formular „{form}“, und mindestens {k} der Zahlen, die das Formular vergleicht, unterscheiden sich zwischen ihnen.',
   'app.tworec.lead.unchanged':
-    'Der am {d2} datierte Datensatz behält jede Zahl des am {d1} datierten Datensatzes, außer {list}.',
-  'app.tworec.lead.unchangedNone': 'Der am {d2} datierte Datensatz behält jede Zahl des am {d1} datierten Datensatzes.',
-  'app.tworec.lead.unchangedUndated': 'Diese zwei versiegelten Datensätze enthalten dieselben Zahlen, außer {list}.',
-  'app.tworec.lead.unchangedNoneUndated': 'Diese zwei versiegelten Datensätze enthalten genau dieselben Zahlen.',
-  'app.tworec.lead.when': 'Auf Midnight belegt am {date}.',
+    'Jede Zahl im am {d2} datierten Datensatz ist dieselbe wie im am {d1} datierten Datensatz. Nur bei {list} kann es Abweichungen geben.',
+  'app.tworec.lead.unchangedNone':
+    'Jede Zahl im am {d2} datierten Datensatz ist dieselbe wie im am {d1} datierten Datensatz.',
+  'app.tworec.lead.unchangedUndated':
+    'Jede Zahl im einen Datensatz ist dieselbe wie im anderen. Nur bei {list} kann es Abweichungen geben.',
+  'app.tworec.lead.unchangedNoneUndated': 'Jede Zahl im einen Datensatz ist dieselbe wie im anderen.',
   'app.tworec.lead.hidden': 'Die Zahlen beider Datensätze bleiben verborgen.',
-  'app.tworec.why.distinct':
-    'Zeigt, dass der eine Datensatz nicht einfach der andere ist, mit neuem Datum kopiert. Der Inhaber hat beide selbst eingetragen, daher zeigt es nicht, dass die Zahlen stimmen. Um Sorten zu vergleichen, nutzen Sie einen von einem Labor signierten Vergleich.',
+  'app.tworec.why.distinct': 'Zeigt, dass der eine Datensatz nicht einfach der andere ist, mit neuem Datum kopiert.',
   'app.tworec.why.unchanged':
-    'Zeigt, dass die Berichtigung nur das geändert hat, was sie angibt. Nach dem früheren Datum wurde nichts anderes stillschweigend geändert.',
+    'Zeigt, dass sich außerhalb der Liste keine Zahl zwischen den beiden Datensätzen unterscheidet. Andere Angaben oder Dateien der Datensätze sind nicht erfasst.',
   'app.tworec.check.first': 'Der erste Datensatz',
   'app.tworec.check.second': 'Der zweite Datensatz',
   'app.tworec.check.earlier': 'Der frühere Datensatz (laut Inhaber)',
   'app.tworec.check.correction': 'Die Berichtigung (laut Inhaber)',
-  'app.tworec.check.datedEarlier': 'Der frühere Datensatz (auf Midnight früher datiert)',
-  'app.tworec.check.datedLater': 'Die Berichtigung (auf Midnight später datiert)',
+  'app.tworec.check.datedEarlier': 'Der auf Midnight früher datierte Datensatz',
+  'app.tworec.check.datedLater': 'Der auf Midnight später datierte Datensatz',
+  'app.tworec.check.block': 'Block {block} auf Midnight, {date}.',
 } satisfies Partial<AppTranslation>;

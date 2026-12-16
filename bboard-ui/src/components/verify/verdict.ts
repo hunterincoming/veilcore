@@ -205,9 +205,10 @@ export const VERDICT_DATE: Intl.DateTimeFormatOptions = {
 };
 
 /**
- * A claim's day on a claim page, in UTC and said to be ("16 December 2026 UTC"): the line at the
- * top and the block line below give the same day for the same block, wherever the visitor is
- * (16 Dec 2026: the block line used the visitor's own date and could say the day before).
+ * A claim's day on a claim page, in UTC and said to be ("2026-12-16 UTC"), written the way the
+ * record cards on the same page write theirs: the line at the top, the lead and the block line give
+ * the same day for the same block, wherever the visitor is (16 Dec 2026: the block line used the
+ * visitor's own date and could say the day before, in another format from the cards).
  */
-export const claimDay = (tr: Pick<Translator, 't' | 'date'>, when: number | string): string =>
-  tr.t('app.claim.dayUtc', { date: tr.date(when, VERDICT_DATE) });
+export const claimDay = (tr: Pick<Translator, 't'>, when: number | string): string =>
+  tr.t('app.claim.dayUtc', { date: new Date(when).toISOString().slice(0, 10) });

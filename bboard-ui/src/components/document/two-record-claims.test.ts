@@ -347,8 +347,7 @@ describe('the panel, in all five languages', () => {
 });
 
 describe('the check page for a link about two records, in all five languages', () => {
-  it('leads with what was proved and why it matters, then both records, then every limit under its own fold', async () => {
-    const { ClaimCheck } = await import('./ClaimCheck');
+  it('leads with what was proved, the limits a reader would read into it, then both records, then the rest under a fold', async () => {
     const link = twoClaimLink(
       {
         kind: 'unchanged',
@@ -361,60 +360,82 @@ describe('the check page for a link about two records, in all five languages', (
       },
       '',
     );
+    const { ClaimCheck } = await import('./ClaimCheck');
+    const { LEAD_LIMITS } = await import('./TwoClaimCheck');
+    expect(LEAD_LIMITS.unchanged).toEqual([
+      'app.tworec.not.correction',
+      'app.tworec.not.ticked',
+      'app.tworec.not.typed',
+    ]);
+    expect(LEAD_LIMITS.distinct).toEqual(['app.tworec.not.typed']);
     for (const lang of Object.keys(LANGS) as Lang[]) {
       const d = LANGS[lang] as Record<string, string>;
       const html = await render(lang, React.createElement(ClaimCheck), link);
       expect(html, lang).toContain('data-two-check="unchanged"');
-      // First what was proved, with its values, and that no number is shown; no day before
-      // Midnight has answered.
+      // First what was proved, with its values, and that no number is shown. Neither record's date
+      // has checked yet: no dates in it, and the holder's order and words.
       const lead = escape(d['app.tworec.lead.unchangedUndated'].replace('{list}', d['app.doc.slot.totalThc']));
       expect(html, lang).toContain(`data-claim-statement="">${lead}</`);
       expect(html, lang).toContain(`data-two-lead-more="">${escape(d['app.tworec.lead.hidden'])}</`);
-      const when = d['app.tworec.lead.when'].split('{date}');
-      expect(html, lang).not.toContain(escape(when[0] || when[1]));
-      // Then why it matters, then the records, then the limits.
-      const why = html.indexOf(escape(d['app.tworec.why.unchanged']));
+      // Not a fact until Midnight says so: no "why it matters" and no check line while it is read.
+      expect(html, lang).not.toContain('data-two-why');
+      expect(html, lang).not.toContain(escape(d['app.tworec.why.unchanged']));
+      expect(html, lang).not.toContain('data-claim-verdict="ok"');
+      // Then the limits a reader would otherwise read into it, outside the fold; then the
+      // records; then the fold, with every other limit; each limit said once.
+      const leadLimits = html.indexOf('data-two-lead-limits="unchanged"');
       const records = html.indexOf(escape(d['app.tworec.check.earlier']));
       const fold = html.indexOf('data-details-toggle="two-limits"');
-      expect(html.indexOf(lead), lang).toBeLessThan(why);
-      expect(why, lang).toBeLessThan(records);
+      expect(html.indexOf(lead), lang).toBeLessThan(leadLimits);
+      expect(leadLimits, lang).toBeLessThan(records);
       expect(html, lang).toContain(escape(d['app.tworec.check.correction']));
       expect(records, lang).toBeLessThan(fold);
-      // The fold is a visible button named for what is in it, and every limit is in the page, in full.
       expect(html, lang).toContain(`data-details-kind="fold">${escape(d['app.tworec.not.title'])}`);
-      for (const k of [
-        'app.tworec.not.correction',
-        'app.tworec.not.ticked',
-        'app.tworec.not.onlyNumbers',
-        'app.tworec.not.typed',
-        'app.tworec.not.oneParty',
-        'app.tworec.not.sealed',
-      ])
+      for (const k of LEAD_LIMITS.unchanged) {
+        const at = html.indexOf(escape(d[k]));
+        expect(at, `${lang} ${k}`).toBeGreaterThan(leadLimits);
+        expect(at, `${lang} ${k}`).toBeLessThan(records);
+        expect(html.indexOf(escape(d[k]), at + 1), `${lang} ${k} said once`).toBe(-1);
+      }
+      for (const k of ['app.tworec.not.onlyNumbers', 'app.tworec.not.oneParty', 'app.tworec.not.sealed'])
         expect(html.indexOf(escape(d[k])), `${lang} ${k}`).toBeGreaterThan(fold);
-      // Not a fact until Midnight says so: still being read.
-      expect(html, lang).not.toContain('data-claim-verdict="ok"');
     }
   });
 
-  it('names a correction’s records by their dates on Midnight, never by what the holder says', async () => {
+  it('names a correction’s records only by their dates on Midnight, and never calls either one the correction', async () => {
     const { datedOrder } = await import('./TwoClaimCheck');
     const dec15 = Date.UTC(2026, 11, 15, 22);
     const dec16 = Date.UTC(2026, 11, 16, 3);
-    // Not yet checked, either one: no order from dates (the holder's words stay, said to be theirs).
+    // Not yet checked, either one, or both at the same time: no order from dates (the holder's
+    // order and words stay, said to be theirs).
     expect(datedOrder(undefined, dec16)).toBeUndefined();
     expect(datedOrder(dec15, undefined)).toBeUndefined();
+    expect(datedOrder(dec16, dec16)).toBeUndefined();
     expect(datedOrder(dec15, dec16)).toEqual({ swapped: false, earlier: dec15, later: dec16 });
-    // The link names the later-dated record first: it is shown second, as the correction.
+    // The link names the later-dated record first: it is shown second.
     expect(datedOrder(dec16, dec15)).toEqual({ swapped: true, earlier: dec15, later: dec16 });
     const d = appEn as Record<string, string>;
     expect(
       d['app.tworec.lead.unchanged']
-        .replace('{d2}', '16 December 2026 UTC')
-        .replace('{d1}', '15 December 2026 UTC')
+        .replace('{d2}', '2026-12-16 UTC')
+        .replace('{d1}', '2026-12-15 UTC')
         .replace('{list}', d['app.doc.slot.totalThc']),
     ).toBe(
-      'The record dated 16 December 2026 UTC keeps every number from the record dated 15 December 2026 UTC, except Total THC.',
+      'Every number in the record dated 2026-12-16 UTC is the same as in the record dated 2026-12-15 UTC, apart from Total THC, which may differ.',
     );
+    // The date-ordered names say only the date, in every language.
+    const CORRECTION: Record<Lang, RegExp> = {
+      en: /correct/i,
+      de: /berichtig|korrektur/i,
+      es: /correcci/i,
+      fr: /correction/i,
+      ja: /訂正/,
+    };
+    for (const lang of Object.keys(LANGS) as Lang[]) {
+      const w = LANGS[lang] as Record<string, string>;
+      for (const k of ['app.tworec.check.datedEarlier', 'app.tworec.check.datedLater'])
+        expect(w[k], `${lang} ${k}`).not.toMatch(CORRECTION[lang]);
+    }
   });
 
   it('a link about one number still opens the one-number page', async () => {

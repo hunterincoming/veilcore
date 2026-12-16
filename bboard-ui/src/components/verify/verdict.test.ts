@@ -245,13 +245,12 @@ describe('the green line never stands over something that didn’t pass (review 
   });
 });
 
-describe('a claim’s day (claimDay): the same UTC day at the top and on the block line, said to be UTC', () => {
+describe('a claim’s day (claimDay): the same UTC day at the top, in the lead and on the block line, said to be UTC', () => {
   // Block 3897758 on mainnet, 16 Dec 2026 at 03:12 UTC: still 15 Dec in New York.
   const late = Date.UTC(2026, 11, 16, 3, 12);
-  it('is the UTC day, labelled, wherever the visitor is', () => {
-    expect(claimDay(makeTranslator('en', appEn), late)).toMatch(/16.*2026 UTC$/);
-    expect(claimDay(makeTranslator('en', appEn), late)).not.toMatch(/15/);
-    expect(claimDay(makeTranslator('ja', appJa), late)).toBe('2026年12月16日 UTC');
+  it('is the UTC day, labelled, wherever the visitor is, written as the record cards write theirs', () => {
+    expect(claimDay(makeTranslator('en', appEn), late)).toBe('2026-12-16 UTC');
+    expect(claimDay(makeTranslator('ja', appJa), late)).toBe('2026-12-16 UTC');
   });
   it('is the only way the claim pages write a claim’s day', async () => {
     const fs = await import('node:fs');

@@ -229,28 +229,30 @@ test('two certificates: shown different, a correction shown to change only what 
   await page.locator('[data-two-copy="unchanged"]').click();
   const unchangedLink = await page.evaluate(() => navigator.clipboard.readText());
 
-  // Each link on its check page: first what was proved, with its values, and why it matters; then
-  // whether it checked, on the same UTC day as the line at the top; then both records; and every
-  // limit, in full, under its own visible fold.
+  // Each link on its check page: first what was proved, with its values, and, once Midnight has
+  // confirmed it, why it matters; the limits a reader would read into it, beside it; whether it
+  // checked, on the same UTC day as the line at the top, written as the record cards write theirs;
+  // then both records; and every other limit, in full, under its own visible fold.
   await page.goto(new URL(distinctLink).pathname + new URL(distinctLink).hash);
   await expect(page.locator('[data-two-check="distinct"]')).toBeVisible();
   // Proved, but neither record is dated on Midnight here: a warning on top, never green.
   await expect(page.locator('[data-verdict]')).toHaveAttribute('data-verdict', 'warn');
   await expect(page.locator('[data-verdict]')).toContainText('no date on Midnight was confirmed for a record it names');
-  await expect(page.locator('[data-claim-verdict="ok"]')).toHaveText(
-    'Proved on Midnight in block 3700001 (November 26, 2026 UTC).',
-  );
+  await expect(page.locator('[data-claim-verdict="ok"]')).toHaveText('Block 3700001 on Midnight, 2026-11-26 UTC.');
   await expect(page.locator('[data-claim-statement]')).toHaveText(
-    'The holder sealed these two records under the form “Cannabinoid potency”, and at least 1 of the numbers the form compares differ between them.',
+    'The holder holds these two records under the form “Cannabinoid potency”, and at least 1 of the numbers the form compares differ between them.',
   );
-  await expect(page.locator('[data-two-lead-more]')).toHaveText(
-    'Proved on Midnight on November 26, 2026 UTC. Neither record’s numbers are shown.',
-  );
+  await expect(page.locator('[data-two-lead-more]')).toHaveText('Neither record’s numbers are shown.');
   await expect(page.locator('[data-two-why="distinct"]')).toHaveText(
-    'Shows that one record isn’t simply the other copied under a new date. The holder typed both, so it doesn’t show either set of numbers is true. To compare varieties, use a lab-signed comparison.',
+    'Shows that one record isn’t simply the other copied under a new date.',
+  );
+  // "Proved" is said once, at the top.
+  await expect(page.locator('main').getByText(/Proved/)).toHaveCount(0);
+  await expect(page.locator('[data-two-lead-limits="distinct"]')).toHaveText(
+    'This doesn’t show that a laboratory measured or signed the numbers.',
   );
   await expect(page.locator('[data-two-record]')).toHaveCount(2);
-  // The lead comes before the records, and the records before the limits.
+  // The lead comes before the records, and the records before the fold.
   const top = async (sel: string) => (await page.locator(sel).first().boundingBox())?.y ?? -1;
   expect(await top('[data-claim-statement]')).toBeLessThan(await top('[data-two-record]'));
   expect(await top('[data-two-record]')).toBeLessThan(await top('[data-details-toggle="two-limits"]'));
@@ -265,24 +267,28 @@ test('two certificates: shown different, a correction shown to change only what 
   for (const line of [
     'It is a count, not a decision.',
     'It doesn’t show which numbers differ, by how much, or how many.',
-    'This doesn’t show that a laboratory measured or signed the numbers.',
     'The holder chose the other record.',
     'The holder holds both records.',
     'It is about both records as they were sealed, not whether either is still current.',
   ])
     await expect(page.locator('[data-two-limits="distinct"]')).toContainText(line);
+  // Said by the lead, so not again in the fold.
+  await expect(page.locator('[data-two-limits="distinct"]')).not.toContainText('laboratory');
   await shot(page, 'two-check-distinct-limits');
   await page.goto(new URL(unchangedLink).pathname + new URL(unchangedLink).hash);
-  // Neither record's date checked here: the holder's order and words, said to be theirs.
+  // Neither record's date checked here: no dates in the lead, and the holder's order and words.
   await expect(page.locator('[data-claim-statement]')).toHaveText(
-    'These two sealed records hold the same numbers, except Total THC.',
-  );
-  await expect(page.locator('[data-two-lead-more]')).toHaveText(
-    'Proved on Midnight on November 26, 2026 UTC. Neither record’s numbers are shown.',
+    'Every number in one record is the same as in the other, apart from Total THC, which may differ.',
   );
   await expect(page.locator('[data-two-why="unchanged"]')).toHaveText(
-    'Shows the correction changed only what it says. Nothing else was quietly changed after the earlier date.',
+    'Shows no number outside the list differs between the two records. It doesn’t cover the records’ other details or files.',
   );
+  for (const line of [
+    'It doesn’t show which record is the correction, or that one replaced the other.',
+    'A number on the list may or may not have changed.',
+    'This doesn’t show that a laboratory measured or signed the numbers.',
+  ])
+    await expect(page.locator('[data-two-lead-limits="unchanged"]')).toContainText(line);
   await expect(page.getByText('The correction (as the holder says)')).toBeVisible();
   await expect(page.locator('[data-details-toggle="two-limits"]')).toHaveText('What this doesn’t show');
   await expect(page.locator('[data-two-limits="unchanged"]')).toBeHidden();

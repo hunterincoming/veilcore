@@ -89,23 +89,23 @@ export const twoRecords = {
   'app.tworec.check.intro':
     'Alguien le envió este enlace para mostrar un hecho sobre los números de dos de sus registros sellados, sin mostrar los números. Esta página lee la prueba en Midnight y la comprueba.',
   'app.tworec.lead.distinct':
-    'El titular selló estos dos registros con el formulario «{form}», y al menos {k} de los números que compara el formulario difieren entre ellos.',
+    'El titular tiene estos dos registros con el formulario «{form}», y al menos {k} de los números que compara el formulario difieren entre ellos.',
   'app.tworec.lead.unchanged':
-    'El registro fechado el {d2} conserva todos los números del registro fechado el {d1}, salvo {list}.',
+    'Cada número del registro fechado el {d2} es igual que en el registro fechado el {d1}. Solo puede haber diferencias en {list}.',
   'app.tworec.lead.unchangedNone':
-    'El registro fechado el {d2} conserva todos los números del registro fechado el {d1}.',
-  'app.tworec.lead.unchangedUndated': 'Estos dos registros sellados tienen los mismos números, salvo {list}.',
-  'app.tworec.lead.unchangedNoneUndated': 'Estos dos registros sellados tienen exactamente los mismos números.',
-  'app.tworec.lead.when': 'Probado en Midnight el {date}.',
+    'Cada número del registro fechado el {d2} es igual que en el registro fechado el {d1}.',
+  'app.tworec.lead.unchangedUndated':
+    'Cada número de un registro es igual que en el otro. Solo puede haber diferencias en {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'Cada número de un registro es igual que en el otro.',
   'app.tworec.lead.hidden': 'No se muestran los números de ninguno de los dos registros.',
-  'app.tworec.why.distinct':
-    'Muestra que un registro no es simplemente el otro copiado con una fecha nueva. El titular escribió ambos, así que no muestra que los números sean ciertos. Para comparar variedades, use una comparación firmada por un laboratorio.',
+  'app.tworec.why.distinct': 'Muestra que un registro no es simplemente el otro copiado con una fecha nueva.',
   'app.tworec.why.unchanged':
-    'Muestra que la corrección cambió solo lo que indica. Nada más se modificó a escondidas después de la fecha anterior.',
+    'Muestra que ningún número fuera de la lista es diferente entre los dos registros. No abarca los demás datos ni los archivos de los registros.',
   'app.tworec.check.first': 'El primer registro',
   'app.tworec.check.second': 'El segundo registro',
   'app.tworec.check.earlier': 'El registro anterior (según el titular)',
   'app.tworec.check.correction': 'La corrección (según el titular)',
-  'app.tworec.check.datedEarlier': 'El registro anterior (fechado antes en Midnight)',
-  'app.tworec.check.datedLater': 'La corrección (fechada después en Midnight)',
+  'app.tworec.check.datedEarlier': 'El registro fechado antes en Midnight',
+  'app.tworec.check.datedLater': 'El registro fechado después en Midnight',
+  'app.tworec.check.block': 'Bloque {block} en Midnight, {date}.',
 } satisfies Partial<AppTranslation>;

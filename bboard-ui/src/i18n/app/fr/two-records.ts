@@ -93,23 +93,23 @@ export const twoRecords = {
   'app.tworec.check.intro':
     'Quelqu’un vous a envoyé ce lien pour montrer un fait sur les chiffres de deux de ses enregistrements scellés, sans montrer les chiffres. Cette page lit la preuve sur Midnight et la vérifie.',
   'app.tworec.lead.distinct':
-    'Le détenteur a scellé ces deux enregistrements sous le formulaire « {form} », et au moins {k} des chiffres que le formulaire compare diffèrent entre eux.',
+    'Le détenteur détient ces deux enregistrements sous le formulaire « {form} », et au moins {k} des chiffres que le formulaire compare diffèrent entre eux.',
   'app.tworec.lead.unchanged':
-    'L’enregistrement daté du {d2} conserve tous les chiffres de l’enregistrement daté du {d1}, sauf {list}.',
+    'Chaque chiffre de l’enregistrement daté du {d2} est le même que dans l’enregistrement daté du {d1}. Seuls les chiffres suivants peuvent différer : {list}.',
   'app.tworec.lead.unchangedNone':
-    'L’enregistrement daté du {d2} conserve tous les chiffres de l’enregistrement daté du {d1}.',
-  'app.tworec.lead.unchangedUndated': 'Ces deux enregistrements scellés ont les mêmes chiffres, sauf {list}.',
-  'app.tworec.lead.unchangedNoneUndated': 'Ces deux enregistrements scellés ont exactement les mêmes chiffres.',
-  'app.tworec.lead.when': 'Prouvé sur Midnight le {date}.',
+    'Chaque chiffre de l’enregistrement daté du {d2} est le même que dans l’enregistrement daté du {d1}.',
+  'app.tworec.lead.unchangedUndated':
+    'Chaque chiffre d’un enregistrement est le même que dans l’autre. Seuls les chiffres suivants peuvent différer : {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'Chaque chiffre d’un enregistrement est le même que dans l’autre.',
   'app.tworec.lead.hidden': 'Les chiffres des deux enregistrements restent cachés.',
-  'app.tworec.why.distinct':
-    'Montre qu’un enregistrement n’est pas simplement l’autre recopié sous une nouvelle date. Le détenteur a saisi les deux : cela ne montre pas que les chiffres sont exacts. Pour comparer des variétés, utilisez une comparaison signée par un laboratoire.',
+  'app.tworec.why.distinct': 'Montre qu’un enregistrement n’est pas simplement l’autre recopié sous une nouvelle date.',
   'app.tworec.why.unchanged':
-    'Montre que la correction n’a changé que ce qu’elle indique. Rien d’autre n’a été discrètement modifié après la date antérieure.',
+    'Montre qu’aucun chiffre hors de la liste ne diffère entre les deux enregistrements. Cela ne couvre pas les autres informations ni les fichiers des enregistrements.',
   'app.tworec.check.first': 'Le premier enregistrement',
   'app.tworec.check.second': 'Le second enregistrement',
   'app.tworec.check.earlier': 'L’enregistrement antérieur (selon le détenteur)',
   'app.tworec.check.correction': 'La correction (selon le détenteur)',
-  'app.tworec.check.datedEarlier': 'L’enregistrement antérieur (daté plus tôt sur Midnight)',
-  'app.tworec.check.datedLater': 'La correction (datée plus tard sur Midnight)',
+  'app.tworec.check.datedEarlier': 'L’enregistrement daté plus tôt sur Midnight',
+  'app.tworec.check.datedLater': 'L’enregistrement daté plus tard sur Midnight',
+  'app.tworec.check.block': 'Bloc {block} sur Midnight, {date}.',
 } satisfies Partial<AppTranslation>;

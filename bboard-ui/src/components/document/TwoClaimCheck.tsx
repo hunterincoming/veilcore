@@ -13,12 +13,19 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Alert, CircularProgress, Container, Paper, Stack, Typography, Box } from '@mui/material';
-import { comparedOf, datedCodesOf, readTwoClaimLink, type TwoVerdict } from '../../veilcore/two-record-claims';
+import {
+  comparedOf,
+  datedCodesOf,
+  readTwoClaimLink,
+  type TwoKind,
+  type TwoVerdict,
+} from '../../veilcore/two-record-claims';
 import { isOldClaimLink } from '../../veilcore/claim-link';
 import { DatedNotOrigin } from '../verify/DatedNotOrigin';
 import { CheckVerdict, CheckYourself, MakeYourOwn } from '../verify/CheckParts';
 import { claimDay, claimVerdict, namedRecordDate } from '../verify/verdict';
 import { useT } from '../../i18n/app';
+import type { AppKey } from '../../i18n/app/en';
 import { DocumentDateView, Fact } from './DocumentParts';
 import { useRecordDate } from '../verify/useAnchorCheck';
 import { stillTesting } from '../verify/anchor-words';
@@ -53,15 +60,25 @@ const checkedTime = (d: DateLookup): number | undefined =>
 
 /**
  * Which of two records is earlier on Midnight, by their checked block times; undefined until both
- * have checked. `swapped`: the link's second record is the earlier one.
+ * have checked, and when both have the same time (then the holder's order and words stay).
+ * `swapped`: the link's second record is the earlier one.
  */
 export const datedOrder = (
   first: number | undefined,
   second: number | undefined,
 ): { swapped: boolean; earlier: number; later: number } | undefined =>
-  first === undefined || second === undefined
+  first === undefined || second === undefined || first === second
     ? undefined
     : { swapped: second < first, earlier: Math.min(first, second), later: Math.max(first, second) };
+
+/**
+ * The limits said by the lead, outside the fold: what a reader would otherwise read into the claim.
+ * Every one is also in TwoRecordParts NOT_SHOWN; the fold says the rest.
+ */
+export const LEAD_LIMITS: Record<TwoKind, readonly AppKey[]> = {
+  distinct: ['app.tworec.not.typed'],
+  unchanged: ['app.tworec.not.correction', 'app.tworec.not.ticked', 'app.tworec.not.typed'],
+};
 
 /** Whether a record's date comes from a contract VeilCore is still testing (ClaimCheck.tsx does the same). */
 const testing = (d: DateLookup): boolean =>
@@ -140,8 +157,8 @@ export const TwoClaimCheck: React.FC = () => {
   const d2 = order ? claimDay(tr, order.later) : '';
   const dated = !!order && d1 !== d2;
 
-  // What was proved, with its values: the claim, the day Midnight has it (only once this browser
-  // has checked it), and that no number is shown.
+  // What was proved, with its values. It says no more than the proof: for a correction, which
+  // record is which comes only from the dates, and a listed number may or may not differ.
   const list = link ? (link.mayChange ?? []) : [];
   const claim = !link
     ? ''
@@ -154,14 +171,8 @@ export const TwoClaimCheck: React.FC = () => {
         : list.length === 0
           ? t('app.tworec.lead.unchangedNoneUndated')
           : t('app.tworec.lead.unchangedUndated', { list: slotList(link.schema, list, tr) });
-  // The claim alone in the large line; when Midnight has it and that no number is shown, just under it.
+  // "Proved" is said once, in the line at the top; the block line below gives the block and day.
   const statement = claim;
-  const leadMore = [
-    verdict?.ok && verdict.blockTime ? t('app.tworec.lead.when', { date: claimDay(tr, verdict.blockTime) }) : '',
-    t('app.tworec.lead.hidden'),
-  ]
-    .filter(Boolean)
-    .join(t('app.common.sentenceSep'));
 
   return (
     <Box sx={{ bgcolor: 'background.default' }} data-claim-check="" data-two-check={link?.kind ?? 'bad'}>
@@ -200,12 +211,23 @@ export const TwoClaimCheck: React.FC = () => {
                 {statement}
               </Typography>
               <Typography variant="body1" sx={{ mb: 1, fontWeight: 600 }} data-two-lead-more="">
-                {leadMore}
+                {t('app.tworec.lead.hidden')}
               </Typography>
-              {/* Why it matters, in one line. */}
-              <Typography variant="body1" sx={{ mb: 1 }} data-two-why={link.kind}>
-                {t(link.kind === 'distinct' ? 'app.tworec.why.distinct' : 'app.tworec.why.unchanged')}
-              </Typography>
+              {/* Why it matters, only once Midnight has confirmed the claim: before, or after a
+                  failed check, it must not read as a fact. */}
+              {verdict?.ok && (
+                <Typography variant="body1" sx={{ mb: 1 }} data-two-why={link.kind}>
+                  {t(link.kind === 'distinct' ? 'app.tworec.why.distinct' : 'app.tworec.why.unchanged')}
+                </Typography>
+              )}
+              {/* What a reader would otherwise read into it, said here, not only in the fold. */}
+              <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 2.5 }} data-two-lead-limits={link.kind}>
+                {LEAD_LIMITS[link.kind].map((k) => (
+                  <Typography key={k} component="li" variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+                    {t(k)}
+                  </Typography>
+                ))}
+              </Box>
               {/* The distinct sentence names the form itself. */}
               {link.kind === 'unchanged' && (
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -220,10 +242,12 @@ export const TwoClaimCheck: React.FC = () => {
               )}
               {verdict?.ok && (
                 <Alert severity="success" variant="outlined" data-claim-verdict="ok">
-                  {t('app.claim.check.okWhen', {
-                    block: String(verdict.blockHeight ?? '?'),
-                    date: verdict.blockTime ? ` (${claimDay(tr, verdict.blockTime)})` : '',
-                  })}
+                  {verdict.blockTime
+                    ? t('app.tworec.check.block', {
+                        block: String(verdict.blockHeight ?? '?'),
+                        date: claimDay(tr, verdict.blockTime),
+                      })
+                    : t('app.claim.check.okWhen', { block: String(verdict.blockHeight ?? '?'), date: '' })}
                 </Alert>
               )}
               {/* Couldn't read it from Midnight: a warning, never the failure's cross (chain/read-failure.ts). */}
@@ -252,7 +276,7 @@ export const TwoClaimCheck: React.FC = () => {
                 words stay in the page (DetailsFold keeps them mounted). A new link starts it closed. */}
             <Paper key={hash} sx={{ px: { xs: 2.5, md: 3 }, py: 1 }} data-two-limits-fold={link.kind}>
               <DetailsFold name="two-limits" label={t('app.tworec.not.title')}>
-                <TwoRecordLimits kind={link.kind} heading={false} />
+                <TwoRecordLimits kind={link.kind} heading={false} skip={LEAD_LIMITS[link.kind]} />
               </DetailsFold>
             </Paper>
           </Stack>
