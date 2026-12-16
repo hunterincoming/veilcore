@@ -21,6 +21,7 @@ import { errorReason } from '../../i18n/error-words';
 import { NameCheckText } from '../NameCheckText';
 import { withdrawnWords } from '../lab/signer-words';
 import { Fact } from './DocumentParts';
+import { claimDay } from '../verify/verdict';
 
 type OkLab = Extract<LabVerdict, { ok: true }>;
 
@@ -30,9 +31,11 @@ const whoOf = (lab: OkLab, tr: Translator): string =>
     ? signerLabel(lab.signer.attestation as ResolvedAttestation, 'Signed by', Date.now(), tr).who
     : tr.t('app.tworec.lab.key', { key: keyShort(lab.attester) });
 
-/** Where a signature was published: its block, and its date when known. */
-const blockOf = (lab: OkLab, tr: Translator): string =>
-  `${lab.blockHeight ?? '?'}${lab.blockTime ? ` (${tr.date(lab.blockTime)})` : ''}`;
+/** Where a signature was published: its block, and its UTC day when known (as the rest of the page). */
+const blockOf = (lab: OkLab, tr: Translator): string => {
+  const day = lab.blockTime !== undefined ? claimDay(tr, lab.blockTime) : undefined;
+  return `${lab.blockHeight ?? '?'}${day ? ` (${day})` : ''}`;
+};
 
 /** One record's signer, in the one-number check page's words (ClaimCheck.tsx). */
 const SignerLine: React.FC<{ label: string; lab: OkLab; v2: boolean }> = ({ label, lab, v2 }) => {

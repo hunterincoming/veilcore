@@ -99,14 +99,26 @@ export const twoRecords = {
   'app.tworec.check.title': 'Einen Beleg über zwei Datensätze prüfen',
   'app.tworec.check.intro':
     'Jemand hat Ihnen diesen Link geschickt, um eine Tatsache über die Zahlen in zwei seiner versiegelten Datensätze zu zeigen, ohne die Zahlen zu zeigen. Diese Seite liest den Beleg auf Midnight und prüft ihn.',
-  'app.tworec.check.distinct':
-    'Diese zwei Datensätze unterscheiden sich, so wie sie versiegelt wurden, in mindestens {k} der Zahlen, die ihr Formular vergleicht.',
-  'app.tworec.check.unchanged': 'Abgesehen von {list} hat der zweite Datensatz dieselben Zahlen wie der erste.',
-  'app.tworec.check.unchangedNone': 'Der zweite Datensatz hat dieselben Zahlen wie der erste.',
+  'app.tworec.lead.distinct':
+    'Diese zwei Datensätze, beide unter dem Formular „{form}“, unterscheiden sich in mindestens {k} der Zahlen, die das Formular vergleicht.',
+  'app.tworec.lead.unchanged':
+    'Jede Zahl im am {d2} datierten Datensatz ist dieselbe wie im am {d1} datierten Datensatz. Nur bei {list} kann es Abweichungen geben.',
+  'app.tworec.lead.unchangedNone':
+    'Jede Zahl im am {d2} datierten Datensatz ist dieselbe wie im am {d1} datierten Datensatz.',
+  'app.tworec.lead.unchangedUndated':
+    'Jede Zahl im einen Datensatz ist dieselbe wie im anderen. Nur bei {list} kann es Abweichungen geben.',
+  'app.tworec.lead.unchangedNoneUndated': 'Jede Zahl im einen Datensatz ist dieselbe wie im anderen.',
+  'app.tworec.lead.hidden': 'Die Zahlen beider Datensätze bleiben verborgen.',
+  'app.tworec.why.distinct': 'Zeigt, dass der eine Datensatz nicht einfach der andere ist, mit neuem Datum kopiert.',
+  'app.tworec.why.unchanged':
+    'Zeigt, dass sich außerhalb der Liste keine Zahl zwischen den beiden Datensätzen unterscheidet. Andere Angaben oder Dateien der Datensätze sind nicht erfasst.',
   'app.tworec.check.first': 'Der erste Datensatz',
   'app.tworec.check.second': 'Der zweite Datensatz',
   'app.tworec.check.earlier': 'Der frühere Datensatz (laut Inhaber)',
   'app.tworec.check.correction': 'Die Berichtigung (laut Inhaber)',
+  'app.tworec.check.datedEarlier': 'Der auf Midnight früher datierte Datensatz',
+  'app.tworec.check.datedLater': 'Der auf Midnight später datierte Datensatz',
+  'app.tworec.check.block': 'Block {block} auf Midnight, {date}.',
 
   // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
   'app.tworec.lab.title': 'Von einem Laborschlüssel signiert',

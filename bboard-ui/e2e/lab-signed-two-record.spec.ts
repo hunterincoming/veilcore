@@ -156,13 +156,16 @@ test('a lab re-test: "only what the lab changed" filled in, both signatures in t
   // Whose key: no lab names it here, and the page says the gap.
   await expect(lab.locator('[data-two-lab-signer="none"]')).toHaveCount(2);
   await expect(lab.locator('[data-two-lab-whose]')).toContainText('until a published list of laboratory keys exists');
-  // "No lab signed them" gives way to what a lab key still doesn't show.
-  const limits = page.locator('[data-two-limits="unchanged"]');
-  await expect(limits).toHaveAttribute('data-two-limits-lab', '');
-  await expect(limits).not.toContainText('This doesn’t show that a laboratory measured or signed the numbers.');
-  await expect(limits).toContainText('who holds the signing key');
-  // A holder-typed form: the lab-form limit (what was tested) isn't on it.
-  await expect(limits).not.toHaveAttribute('data-two-limits-lab-form', '');
+  // By the lead: "no lab signed them" gives way to what a lab key still doesn't show.
+  const lead = page.locator('[data-two-lead-limits="unchanged"]');
+  await expect(lead).toHaveAttribute('data-two-lead-limits-lab', '');
+  await expect(lead).not.toContainText('This doesn’t show that a laboratory measured or signed the numbers.');
+  await expect(lead).toContainText('who holds the signing key');
+  // A holder-typed form: the lab-form limit (what was tested) isn't on it, by the lead or in the fold.
+  await expect(lead).not.toHaveAttribute('data-two-lead-limits-lab-form', '');
+  await expect(page.locator('[data-two-limits="unchanged"]')).not.toContainText('same sample, plant, target');
+  // The lab part sits right under the lead, before the records' dates.
+  await expect(page.locator('[data-two-lead] ~ [data-two-lab]')).toHaveCount(1);
   await shot(page, 'lab-two-check');
 
   // The same signatures, swapped between the two records: each is real, but on the other record.
@@ -179,8 +182,8 @@ test('a lab re-test: "only what the lab changed" filled in, both signatures in t
   await expect(page.locator('[data-two-lab-failed]').first()).toContainText(
     'That laboratory signature is on a different record.',
   );
-  await expect(page.locator('[data-two-limits-lab]')).toHaveCount(0);
-  await expect(page.locator('[data-two-limits="unchanged"]')).toContainText(
+  await expect(page.locator('[data-two-limits-lab], [data-two-lead-limits-lab]')).toHaveCount(0);
+  await expect(page.locator('[data-two-lead-limits="unchanged"]')).toContainText(
     'This doesn’t show that a laboratory measured or signed the numbers.',
   );
   await shot(page, 'lab-two-swapped');

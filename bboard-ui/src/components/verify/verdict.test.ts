@@ -1,7 +1,10 @@
 // The one line at the top of a check page (verdict.ts): never kinder than the checks under it.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { checkProblems, claimVerdict, namedRecordDate, recordVerdict } from './verdict';
+import { checkProblems, claimDay, claimTopLine, claimVerdict, namedRecordDate, recordVerdict } from './verdict';
+import { makeTranslator } from '../../i18n/translate';
+import { appEn } from '../../i18n/app/en';
+import { appJa } from '../../i18n/app/ja';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
 import type { ProofState } from '../../veilcore/proofs';
 import type { AnchorState } from './anchor-words';
@@ -239,5 +242,33 @@ describe('the green line never stands over something that didn’t pass (review 
     const read = (f: string) => fs.readFileSync(new URL(`../document/${f}`, import.meta.url), 'utf8');
     expect(read('ClaimCheck.tsx')).toMatch(/dates: \[namedRecordDate\(recordDate\)\]/);
     expect(read('TwoClaimCheck.tsx')).toMatch(/dates: \[namedRecordDate\(firstDate\), namedRecordDate\(secondDate\)\]/);
+  });
+});
+
+describe('a claim’s day (claimDay): the same UTC day at the top, in the lead and on the block line, said to be UTC', () => {
+  // Block 3897758 on mainnet, 16 Dec 2026 at 03:12 UTC: still 15 Dec in New York.
+  const late = Date.UTC(2026, 11, 16, 3, 12);
+  it('is the UTC day, labelled, wherever the visitor is, written as the record cards write theirs', () => {
+    expect(claimDay(makeTranslator('en', appEn), late)).toBe('2026-12-16 UTC');
+    expect(claimDay(makeTranslator('ja', appJa), late)).toBe('2026-12-16 UTC');
+  });
+  it('says no day for a value that is not a date, and the top line then has none, never throwing', () => {
+    const en = makeTranslator('en', appEn);
+    expect(claimDay(en, 'not a date')).toBeUndefined();
+    expect(claimDay(en, Number.NaN)).toBeUndefined();
+    expect(claimTopLine(en, { tone: 'ok', key: 'app.claim.verdict.okWhen', date: 'not a date' })).toBe(
+      appEn['app.claim.verdict.ok'],
+    );
+    expect(claimTopLine(en, { tone: 'ok', key: 'app.claim.verdict.okWhen', date: late })).toBe(
+      appEn['app.claim.verdict.okWhen'].replace('{date}', '2026-12-16 UTC'),
+    );
+  });
+  it('is the only way the claim pages write a claim’s day', async () => {
+    const fs = await import('node:fs');
+    const read = (f: string) => fs.readFileSync(new URL(`../document/${f}`, import.meta.url), 'utf8');
+    for (const f of ['ClaimCheck.tsx', 'TwoClaimCheck.tsx']) {
+      expect(read(f), f).not.toMatch(/tr\.date\(/);
+      expect(read(f), f).toMatch(/claimTopLine\(tr, top\)/);
+    }
   });
 });

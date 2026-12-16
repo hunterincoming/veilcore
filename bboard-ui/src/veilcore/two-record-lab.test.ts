@@ -39,6 +39,8 @@ import { readyTwoClaimLink, twoClaimLinkNow, twoTxIds } from './link-hashes';
 import { MATCH, POTENCY, potency } from './two-record-test-records';
 import type { StrainRecord } from './records';
 import { claimVerdict } from '../components/verify/verdict';
+import { leadLimits } from '../components/document/TwoClaimCheck';
+import { limitKeys } from '../components/document/TwoRecordParts';
 
 const CONTRACT = 'c1'.repeat(32);
 const ORIGIN = 'https://test.veilcore.org';
@@ -269,6 +271,27 @@ describe('the top line of the check page', () => {
     });
     // No lab part at all: the two-record verdict as it is.
     expect(twoTopVerdict({ ok: true })).toEqual({ ok: true });
+  });
+});
+
+describe('the limits said by the lead and in the fold', () => {
+  it('a lab’s result form leads with what its numbers don’t say; both signatures checked, the lab-key limit', () => {
+    const plain = leadLimits('unchanged', [0]);
+    expect(plain).toContain('app.tworec.not.typed');
+    expect(plain).not.toContain('app.tworec.not.sameSample');
+    const lab = leadLimits('unchanged', [0], { labSigned: true, labForm: true });
+    expect(lab[0]).toBe('app.tworec.not.sameSample');
+    expect(lab).toContain('app.tworec.not.labKey');
+    expect(lab).not.toContain('app.tworec.not.typed');
+    // A lab form whose signatures didn't check: what its numbers don't say, and "no lab signed them".
+    expect(leadLimits('unchanged', [0], { labForm: true })).toEqual(
+      expect.arrayContaining(['app.tworec.not.sameSample', 'app.tworec.not.typed']),
+    );
+    // Everything the lead says is in the full list too, so the fold, skipping it, says the rest once.
+    for (const o of [{}, { labSigned: true }, { labForm: true }, { labSigned: true, labForm: true }]) {
+      const all = limitKeys('unchanged', o);
+      for (const k of leadLimits('unchanged', [0], o)) expect(all).toContain(k);
+    }
   });
 });
 

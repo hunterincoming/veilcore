@@ -99,14 +99,26 @@ export const twoRecords = {
   'app.tworec.check.title': 'Vérifier une preuve sur deux enregistrements',
   'app.tworec.check.intro':
     'Quelqu’un vous a envoyé ce lien pour montrer un fait sur les chiffres de deux de ses enregistrements scellés, sans montrer les chiffres. Cette page lit la preuve sur Midnight et la vérifie.',
-  'app.tworec.check.distinct':
-    'Ces deux enregistrements, tels que scellés, diffèrent sur au moins {k} des chiffres que leur formulaire compare.',
-  'app.tworec.check.unchanged': 'Hormis {list}, le second enregistrement a les mêmes chiffres que le premier.',
-  'app.tworec.check.unchangedNone': 'Le second enregistrement a les mêmes chiffres que le premier.',
+  'app.tworec.lead.distinct':
+    'Ces deux enregistrements, tous deux sous le formulaire « {form} », diffèrent sur au moins {k} des chiffres que le formulaire compare.',
+  'app.tworec.lead.unchanged':
+    'Chaque chiffre de l’enregistrement daté du {d2} est le même que dans l’enregistrement daté du {d1}. Seuls les chiffres suivants peuvent différer : {list}.',
+  'app.tworec.lead.unchangedNone':
+    'Chaque chiffre de l’enregistrement daté du {d2} est le même que dans l’enregistrement daté du {d1}.',
+  'app.tworec.lead.unchangedUndated':
+    'Chaque chiffre d’un enregistrement est le même que dans l’autre. Seuls les chiffres suivants peuvent différer : {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'Chaque chiffre d’un enregistrement est le même que dans l’autre.',
+  'app.tworec.lead.hidden': 'Les chiffres des deux enregistrements restent cachés.',
+  'app.tworec.why.distinct': 'Montre qu’un enregistrement n’est pas simplement l’autre recopié sous une nouvelle date.',
+  'app.tworec.why.unchanged':
+    'Montre qu’aucun chiffre hors de la liste ne diffère entre les deux enregistrements. Cela ne couvre pas les autres informations ni les fichiers des enregistrements.',
   'app.tworec.check.first': 'Le premier enregistrement',
   'app.tworec.check.second': 'Le second enregistrement',
   'app.tworec.check.earlier': 'L’enregistrement antérieur (selon le détenteur)',
   'app.tworec.check.correction': 'La correction (selon le détenteur)',
+  'app.tworec.check.datedEarlier': 'L’enregistrement daté plus tôt sur Midnight',
+  'app.tworec.check.datedLater': 'L’enregistrement daté plus tard sur Midnight',
+  'app.tworec.check.block': 'Bloc {block} sur Midnight, {date}.',
 
   // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
   'app.tworec.lab.title': 'Signé avec une clé de laboratoire',

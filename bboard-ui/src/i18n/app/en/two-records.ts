@@ -94,14 +94,25 @@ export const twoRecords = {
   'app.tworec.check.title': 'Check a proof about two records',
   'app.tworec.check.intro':
     'Someone sent you this link to show a fact about the numbers in two of their sealed records, without showing the numbers. This page reads the proof on Midnight and checks it.',
-  'app.tworec.check.distinct':
-    'These two records, as sealed, differ in at least {k} of the numbers their form compares.',
-  'app.tworec.check.unchanged': 'Apart from {list}, the second record holds the same numbers as the first.',
-  'app.tworec.check.unchangedNone': 'The second record holds the same numbers as the first.',
+  'app.tworec.lead.distinct':
+    'These two records, both under the form “{form}”, differ in at least {k} of the numbers the form compares.',
+  'app.tworec.lead.unchanged':
+    'Every number in the record dated {d2} is the same as in the record dated {d1}, apart from {list}, which may differ.',
+  'app.tworec.lead.unchangedNone': 'Every number in the record dated {d2} is the same as in the record dated {d1}.',
+  'app.tworec.lead.unchangedUndated':
+    'Every number in one record is the same as in the other, apart from {list}, which may differ.',
+  'app.tworec.lead.unchangedNoneUndated': 'Every number in one record is the same as in the other.',
+  'app.tworec.lead.hidden': 'Neither record’s numbers are shown.',
+  'app.tworec.why.distinct': 'Shows that one record isn’t simply the other copied under a new date.',
+  'app.tworec.why.unchanged':
+    'Shows no number outside the list differs between the two records. It doesn’t cover the records’ other details or files.',
   'app.tworec.check.first': 'The first record',
   'app.tworec.check.second': 'The second record',
   'app.tworec.check.earlier': 'The earlier record (as the holder says)',
   'app.tworec.check.correction': 'The correction (as the holder says)',
+  'app.tworec.check.datedEarlier': 'The record dated earlier on Midnight',
+  'app.tworec.check.datedLater': 'The record dated later on Midnight',
+  'app.tworec.check.block': 'Block {block} on Midnight, {date}.',
 
   // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
   'app.tworec.lab.title': 'Signed by a laboratory key',

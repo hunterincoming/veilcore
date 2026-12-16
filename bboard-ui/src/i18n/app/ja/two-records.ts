@@ -89,14 +89,25 @@ export const twoRecords = {
   'app.tworec.check.title': '二つの記録についての証明を確認する',
   'app.tworec.check.intro':
     '封印された二つの記録の数値について、数値を見せずに事実を示すため、このリンクが送られてきました。このページはMidnight上の証明を読み取り、確認します。',
-  'app.tworec.check.distinct':
-    'この二つの記録は、封印した時点で、そのフォームで比べる数値のうち少なくとも{k}個で異なります。',
-  'app.tworec.check.unchanged': '{list}を除き、二つ目の記録の数値は一つ目と同じです。',
-  'app.tworec.check.unchangedNone': '二つ目の記録の数値は一つ目と同じです。',
+  'app.tworec.lead.distinct':
+    'フォーム「{form}」によるこの二つの記録は、そのフォームで比べる数値のうち少なくとも{k}個が異なります。',
+  'app.tworec.lead.unchanged':
+    '{d2}付の記録の数値は、{d1}付の記録とすべて同じです。ただし、{list}は異なる場合があります。',
+  'app.tworec.lead.unchangedNone': '{d2}付の記録の数値は、{d1}付の記録とすべて同じです。',
+  'app.tworec.lead.unchangedUndated':
+    '一方の記録の数値は、もう一方とすべて同じです。ただし、{list}は異なる場合があります。',
+  'app.tworec.lead.unchangedNoneUndated': '一方の記録の数値は、もう一方とすべて同じです。',
+  'app.tworec.lead.hidden': 'どちらの記録の数値も表示されません。',
+  'app.tworec.why.distinct': '一方の記録が、もう一方を新しい日付で写しただけのものではないことを示します。',
+  'app.tworec.why.unchanged':
+    'リスト以外の数値が二つの記録の間で異ならないことを示します。記録のほかの内容やファイルは対象外です。',
   'app.tworec.check.first': '一つ目の記録',
   'app.tworec.check.second': '二つ目の記録',
   'app.tworec.check.earlier': '以前の記録（保有者の申告による）',
   'app.tworec.check.correction': '訂正（保有者の申告による）',
+  'app.tworec.check.datedEarlier': 'Midnight上の日付が早い記録',
+  'app.tworec.check.datedLater': 'Midnight上の日付が遅い記録',
+  'app.tworec.check.block': 'Midnightのブロック{block}、{date}。',
 
   // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
   'app.tworec.lab.title': 'ラボの鍵による署名',

@@ -50,6 +50,8 @@ export const origin = {
   'app.origin.x.collSrc': 'Fuente de recolección (MCPD): {v}',
   'app.origin.datedNotOrigin':
     'La fecha muestra que quien lo selló ya tenía este registro a esa fecha. No muestra quién lo obtuvo o lo hizo, de dónde viene, ni que lo que dice sea cierto.',
+  'app.origin.datedNotOriginTwo':
+    'Las fechas muestran que quien los selló ya tenía estos registros a esas fechas. No muestran quién los obtuvo o los hizo, de dónde vienen, ni que lo que dicen sea cierto.',
   'app.origin.datedNotOriginLiving':
     'La fecha muestra que el titular ya tenía este registro entonces, no quién lo obtuvo, de dónde viene ni si es cierto. La planta o el animal pueden ser mucho más antiguos.',
   'app.origin.import.show': '+ De dónde viene (columnas de pasaporte)',
