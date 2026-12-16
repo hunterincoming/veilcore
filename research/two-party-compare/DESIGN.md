@@ -175,7 +175,7 @@ prototype's own semi-honest engine (JavaScript, fixed-key AES half-gates, IKNP O
 |---|---|---|
 | Slots bound per side (SHA-256 blocks) | 16 | 8 (2 bits per SNP, 128 per slot) |
 | AND gates | 727,498 | 419,163 |
-| of which input binding | ~707,000 (97 %) | ~353,000 (84 %) |
+| of which input binding | ~715,000 (98 %) | ~357,000 (85 %) |
 | Inputs per side (bits, sent by OT) | 11,136 | 5,568 |
 | Build circuit | 0.6 s | 0.2 s |
 | Garble (reference side) | 1.5 s | 0.8 s |
@@ -188,26 +188,34 @@ The 1,000-SNP comparison costs **less** than 16 SSR loci: binding is per 32-byte
 1,000 SNPs pack into 8 slots. That packing needs a new slot type in the SDK (raw 32 bytes); it
 is not a contract change, but no form uses it yet.
 
-**Malicious security, estimated (not measured):**
+**Malicious security** (the real build needs it):
 - Authenticated garbling as in Wang-Ranellucci-Katz 2017 (emp-ag2pc): their SHA-256 runs in
-  0.16 s native on a LAN and 2.4 s on a WAN, and their AES numbers work out to roughly 400 bytes
-  per AND gate in all. Scaled to our circuits: **about 5 s native, roughly 300 MB** (16 loci) and
-  about 170 MB (1,000 SNPs). Too much for a phone on mobile data.
+  0.16 s native on a LAN and 2.4 s on a WAN, and their AES numbers work out to roughly 500 bytes
+  per AND gate in all. Scaled to our circuits: **about 5 s native, roughly 350 MB** (16 loci) and
+  about 210 MB (1,000 SNPs). Too much for a phone on mobile data.
 - Cui-Wang-Yang-Yu 2023 brings malicious communication to about 1.17x semi-honest half-gates:
   **about 28 MB / 16 MB**, plus silent VOLE preprocessing. Whether a maintained browser build
   exists is unknown (section 8).
-- A measurement run of the same Bristol circuit under emp-wasm (a WASM build of emp's
-  authenticated garbling) was attempted on this machine as a measurement only; see the
-  prototype README for whether it completed.
+- **Measured once, for scale: the 1,000-SNP circuit under emp-wasm** (a WASM build of emp's
+  authenticated garbling, malicious security, its default multi-party mode), both sides in one
+  Node process on this machine: **45 s, 237 MB on the wire, about 4.4 GB of memory** for the two
+  sides together. The output matched the plain evaluation. The 16-locus circuit was not run (it
+  is 1.7x bigger; by scale about 80 s and 400 MB, and more memory than this machine has).
+  emp-wasm was installed in a scratch folder for this one measurement only; it is not a
+  dependency of anything (its README says its port "needs some checking").
+  So the older malicious protocol in a browser is **feasible on a laptop but heavy, and not
+  feasible on a phone**. The newer protocol, or a lighter binding (below), is what makes it
+  practical.
 
-**Laptop vs phone.** Laptop browser: JavaScript garbling is about the speed above; a WASM engine
-is several times faster. Estimate: 16 loci in **5-15 s** malicious-secure on a laptop. Phone:
-estimate **2-4x slower** than a laptop, so 15-60 s, and memory is the real limit: the prototype
-holds the whole circuit (~600-860 MB RSS), which a phone tab will not allow. A phone build must
-stream the circuit (generate, garble and send gate by gate, as emp does), which brings memory to
-a few MB. These phone numbers are estimates; nothing was run on a phone.
+**Laptop vs phone.** Laptop: the semi-honest prototype takes about 7 s for 16 loci; emp-wasm
+(malicious) took 45 s for 1,000 SNPs and would take about 80 s for 16 loci. A newer protocol in
+WASM should bring that to seconds, but that is not measured. Phone: nothing was run on a phone.
+Phones usually run this kind of code 2-4x slower than a laptop, and memory is the hard limit:
+emp-wasm needed about 2 GB per side and the prototype holds the whole circuit (600-860 MB). A
+phone build has to stream the circuit (generate, garble and send gate by gate), which brings
+memory down to a few MB, and has to use the lighter protocol or the lighter binding below.
 
-**The obvious lever.** 97 % of the work is SHA-256 for binding. Two ways to cut it, both later:
+**The obvious lever.** 98 % of the work is SHA-256 for binding. Two ways to cut it, both later:
 (a) bind only the slots that are compared (done); (b) have the lab also sign a second commitment
 built from a hash designed for garbled circuits, carried in the record's committed JSON (a form
 and SDK change, not a contract change). That would take binding from about 22,000 AND gates per
@@ -246,7 +254,7 @@ a less-studied hash and is research on top of research.
 | Result record schema, co-signing with `proveAttested` | Prototype seals it; signing not wired | Yes once the 2PC is real; no contract change |
 | Comparison circuit with in-circuit binding | **Prototype, tested** (clear and garbled) | The circuit is the shippable artifact: deterministic, Bristol format, runs on any engine |
 | Semi-honest garbling + OT engine (prototype's own) | Research code, unaudited | **Never.** Exists to test the circuit and protocol |
-| Malicious-secure engine in the browser | Not chosen | Only an audited one. Candidates: emp-ag2pc via WASM (emp-wasm's own README says its port "needs some checking", single maintainer, last release mid-2025: not acceptable as is); SINE's polytune (Rust/WASM, authenticated garbling, active, alpha, unaudited); TLSNotary's mpz (Rust/WASM, DEAP, used in production by TLSNotary). Needs an independent review whichever is picked |
+| Malicious-secure engine in the browser | Not chosen | Only an audited one. Candidates: emp-ag2pc via WASM (emp-wasm's own README says its port "needs some checking", single maintainer, last release mid-2025: not acceptable as is); SINE's polytune (Rust/WASM, authenticated garbling, active, alpha, unaudited); TLSNotary's mpz (Rust/WASM, dual execution, used by TLSNotary). Needs an independent review whichever is picked |
 | Phone support | Not started | Needs streaming garbling; estimate only |
 | Packed SNP slot type | Not built | SDK + spec change, no contract change |
 | co-SNARK on Midnight | Not possible today | Watch |
@@ -313,13 +321,15 @@ default screens.
 | 10 | Decide: ship behind a flag on the test network, or keep as research | The maintainer's call |
 
 Exit criteria from the plan stand: under a minute on a laptop (met by the prototype,
-semi-honest; malicious to be measured), binding measured (done), attack review of input
+semi-honest, about 7 s; malicious-secure measured at 45 s for 1,000 SNPs under emp-wasm and
+estimated at about 80 s for 16 loci, so not yet met), binding measured (done), attack review of input
 substitution (step 9). Until all three hold for a malicious-secure engine it says "research,
 not built".
 
 ## 12. Honest unknowns
 
-- Real malicious-secure timings and bandwidth in a browser, and on a phone, for these circuits.
+- Malicious-secure timings in a real browser and on a real phone. Only one Node measurement
+  exists (emp-wasm, 1,000 SNPs, 45 s, 237 MB, 4.4 GB memory), and nothing has run on a phone.
 - Which engine has a maintainer and an audit path. None of the three candidates is audited for
   this use.
 - Whether examining offices would accept "both holders signed, function recomputable on court
