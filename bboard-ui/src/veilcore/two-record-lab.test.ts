@@ -18,6 +18,7 @@ import type { StandInClaim } from './chain/e2e-chain';
 import { makeLabResult, type LabResultInput } from './lab-result';
 import { labSignatureChecks, signatureParts } from './lab-attest';
 import {
+  changedSlots,
   compareTwoClaim,
   compareTwoLab,
   distinctRefusal,
@@ -353,6 +354,129 @@ describe('which pairs are offered', () => {
   it('compareTwoClaim on a lab pair is the same check as on any pair', async () => {
     const { onChain, held } = await reissued();
     expect(compareTwoClaim(held, onChain.get(held.txId)!)).toEqual({ ok: true });
+  });
+});
+
+describe('"only these changed" on a lab’s result form (pathogen/v1)', () => {
+  const PATHOGEN = 'veilcore/schema/pathogen/v1';
+
+  /** A pathogen result the test lab signs (invented), kept as the holder's copy with its signature on Midnight. */
+  const pathogenResult = async (
+    lab: Lab,
+    result: { detected: boolean; ct?: string },
+    over: Partial<LabResultInput['statement']> = {},
+    n = 1,
+  ) => {
+    const { bundle, commitment } = await makeLabResult(lab.privateKey, {
+      labName: 'Example Test Lab (test data)',
+      statement: {
+        ...base,
+        method: { id: 'RT-qPCR HLVd SOP-14 (test data)', version: '3' },
+        tested: '2026-12-02',
+        kind: 'pathogen',
+        result: { target: 'HLVd', sampleType: 'leaf', ...result },
+        ...over,
+      },
+    });
+    const subject = over.subject ?? PLANT;
+    const record = {
+      ...bundle.record,
+      id: `VEIL-PAT-${n}`,
+      copy: true,
+      labSignature: { ...bundle.signature, about: subject },
+      labResult: { statement: bundle.statement },
+      labOnChain: { contract: CONTRACT, txId: tx(150 + n) },
+    } as unknown as StrainRecord;
+    return { bundle, commitment, record };
+  };
+
+  const reader =
+    (onChain: Map<string, Claim>): ClaimReader =>
+    (_c, id) => {
+      const claim = onChain.get(id);
+      return claim
+        ? Promise.resolve({ claim, blockHeight: 4000000 })
+        : Promise.reject(new Error('no such transaction'));
+    };
+
+  it('a lab’s correction of its own result: offered, proved by the circuits, and checked with both signatures', async () => {
+    const lab = await generateKeypair();
+    const first = await pathogenResult(lab, { detected: true, ct: '31.5' }, {}, 1);
+    const fixed = await pathogenResult(
+      lab,
+      { detected: true, ct: '32.1' },
+      { tested: '2026-12-09', replaces: { result: first.commitment, reason: 'correction' } },
+      2,
+    );
+    expect(first.record.fieldSet!.schema).toBe(PATHOGEN);
+    const changed = changedSlots(first.record, fixed.record);
+    expect(changed.length).toBe(1);
+    expect(unchangedRefusal(first.record, fixed.record, changed)).toBeUndefined();
+    const onChain = new Map<string, Claim>([
+      [tx(7), await unchangedOnChain(first.record, fixed.record, [...changed])],
+      [tx(151), await attestedOnChain(first.record)],
+      [tx(152), await attestedOnChain(fixed.record)],
+    ]);
+    const held: TwoClaim = {
+      kind: 'unchanged',
+      contract: CONTRACT,
+      txId: tx(7),
+      record: first.commitment,
+      other: fixed.commitment,
+      schema: PATHOGEN,
+      mayChange: [...changed],
+    };
+    const link = withLabRefs(held, first.record, fixed.record, signatureOk);
+    expect(readTwoClaimLink(hashOf(twoClaimLink(link, ORIGIN)))).toEqual(link);
+    const v = await checkTwoClaim(link, {
+      read: reader(onChain),
+      contract: CONTRACT,
+      attestations: () => Promise.resolve([]),
+    });
+    expect(labsStand(v)).toBe(true);
+    // Without its signatures, a link on a lab's result form can't be read at all.
+    expect(readTwoClaimLink(hashOf(twoClaimLink(held, ORIGIN)))).toBeUndefined();
+  });
+
+  it('two unrelated "not detected" results: the circuit accepts them, so the site refuses them', async () => {
+    const labA = await generateKeypair();
+    const labB = await generateKeypair();
+    // Different plants, different labs, both "not detected": the 16 numbers are the same.
+    const a = await pathogenResult(labA, { detected: false }, {}, 3);
+    const b = await pathogenResult(labB, { detected: false }, { subject: 'b2'.repeat(32), tested: '2026-12-09' }, 4);
+    expect(changedSlots(a.record, b.record)).toEqual([]);
+    // The circuit compares the numbers only, so "the same apart from the call" would prove.
+    const onChain = await unchangedOnChain(a.record, b.record, [0]);
+    expect(onChain.kind).toBe('unchanged');
+    // The site doesn't offer it: not one lab's re-test of its own result about the same record.
+    expect(unchangedRefusal(a.record, b.record, [0])?.key).toBe('app.tworec.refuse.notReissue');
+    // The same lab, but about another record, or not naming the earlier result: refused too.
+    const sameLabOther = await pathogenResult(
+      labA,
+      { detected: false },
+      { subject: 'b2'.repeat(32), tested: '2026-12-09' },
+      5,
+    );
+    expect(unchangedRefusal(a.record, sameLabOther.record, [0])?.key).toBe('app.tworec.refuse.notReissue');
+    const notNamed = await pathogenResult(labA, { detected: false }, { tested: '2026-12-09' }, 6);
+    expect(unchangedRefusal(a.record, notNamed.record, [0])?.key).toBe('app.tworec.refuse.notReissue');
+    // A link made anyway, by another client, with two different keys: the check page won't read it.
+    const forged: TwoClaim = {
+      kind: 'unchanged',
+      contract: CONTRACT,
+      txId: tx(8),
+      record: a.commitment,
+      other: b.commitment,
+      schema: PATHOGEN,
+      mayChange: [0],
+    };
+    const both = withLabRefs({ ...forged }, a.record, b.record, signatureOk);
+    expect(both.attestedFirst!.attester).not.toBe(both.attestedSecond!.attester);
+    expect(readTwoClaimLink(hashOf(twoClaimLink(both, ORIGIN)))).toBeUndefined();
+    // With one key, the page can't tell an unrelated pair from a re-test (the subject is private),
+    // so it reads, and the page says what it doesn't show (app.tworec.not.sameSample).
+    const same = withLabRefs({ ...forged, other: sameLabOther.commitment }, a.record, sameLabOther.record, signatureOk);
+    expect(readTwoClaimLink(hashOf(twoClaimLink(same, ORIGIN)))).toBeDefined();
   });
 });
 

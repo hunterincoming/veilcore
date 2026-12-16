@@ -41,6 +41,8 @@ export const twoRecords = {
   'app.tworec.refuse.sameRecord': 'Das ist derselbe Datensatz. Wählen Sie einen anderen.',
   'app.tworec.refuse.otherForm':
     'Die zwei Datensätze nutzen verschiedene Formulare, daher lassen sich ihre Zahlen nicht vergleichen.',
+  'app.tworec.refuse.notReissue':
+    'Bei einem Ergebnisformular eines Labors geht das nur für die Wiederholung, mit der das Labor sein eigenes früheres Ergebnis zum selben Datensatz ersetzt, signiert mit demselben Schlüssel.',
   'app.tworec.refuse.tooFew':
     'Diese zwei Datensätze unterscheiden sich in {n} der verglichenen Zahlen, nötig sind mindestens {k}. Daher lässt sich das nicht belegen. Es wurde nichts gesendet.',
   'app.tworec.refuse.undeclared':
@@ -80,6 +82,8 @@ export const twoRecords = {
   'app.tworec.not.typed': 'Das zeigt nicht, dass ein Labor die Zahlen gemessen oder signiert hat.',
   'app.tworec.not.labKey':
     'Es zeigt nicht, wer den Signaturschlüssel hält, über das oben Gesagte hinaus, und nicht, dass die getestete Probe von dem Datensatz stammt, den das Labor nennt.',
+  'app.tworec.not.sameSample':
+    'Es zeigt nicht, dass beide Ergebnisse dieselbe Probe, Pflanze, Zielgröße oder Methode betreffen: Diese stehen in der signierten Erklärung des jeweiligen Labors, nicht in den verglichenen Zahlen.',
   'app.tworec.not.reference':
     'Der Inhaber hat den anderen Datensatz gewählt. Für einen fairen Vergleich sollte jemand anderes als der Inhaber angeben, mit welchem Datensatz verglichen wird.',
   'app.tworec.not.oneParty':

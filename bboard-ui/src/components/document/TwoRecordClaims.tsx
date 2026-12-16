@@ -53,10 +53,12 @@ import {
   comparedOf,
   formSlots,
   distinctRefusal,
+  isLabForm,
   labPair,
   labSignedOnChain,
   pairCandidates,
   reissueOf,
+  twoCircuit,
   twoKindOffered,
   twoRecordFormOffered,
   unchangedRefusal,
@@ -67,6 +69,7 @@ import {
 import { proveDistinct, proveUnchanged, twoClaimsReadyHere } from '../../veilcore/prove-two';
 import { withLabRefs, type LabHeld } from '../../veilcore/two-record-lab';
 import { CANONICAL_ORIGIN } from '../../config/network';
+import { TWO_RECORD_CLAIMS_RUN_ON_MAINNET, TWO_RECORD_LAB_RUN_ON_MAINNET } from '../../config/copy';
 import { useT } from '../../i18n/app';
 import { schemaWords, slotWords } from './NumbersFields';
 import { TwoRecordLimits, TwoRecordStatus, refusalWords, slotList, slotName, twoClaimWords } from './TwoRecordParts';
@@ -85,18 +88,24 @@ import { ProvingStatus } from './ProvingStatus';
  * or, for a record a lab signed with its signature on Midnight, on the forms "only these changed"
  * is offered on for a lab-signed pair. Never for a record kept on this device only.
  */
-const wayInOffered = (record: StrainRecord): boolean =>
+const wayInOffered = (record: StrainRecord, all: readonly StrainRecord[]): boolean =>
   !isKeptOnDeviceOnly(record) &&
   ((twoRecordFormOffered(record.fieldSet?.schema) && record.copy !== true) ||
-    (labSignedOnChain(record) && twoKindOffered('unchanged', record.fieldSet?.schema, true)));
+    (labSignedOnChain(record) &&
+      twoKindOffered('unchanged', record.fieldSet?.schema, true) &&
+      // A lab's own result form: only on a lab's re-test of an earlier result held here (isLabForm).
+      (!isLabForm(record.fieldSet?.schema) || !!reissueOf(record, all))));
 
 /** The other records this one can be compared with: a lab's copy only in a pair a lab signed both of. */
 const candidatesFor = (record: StrainRecord, all: readonly StrainRecord[]): StrainRecord[] =>
-  pairCandidates(
-    record,
-    all,
-    (r) => isKeptOnDeviceOnly(r) || ((r.copy === true || record.copy === true) && !labPair(record, r)),
-  );
+  isLabForm(record.fieldSet?.schema)
+    ? // A lab's result form: only the earlier result this re-test replaces.
+      [reissueOf(record, all)].filter((r): r is StrainRecord => !!r)
+    : pairCandidates(
+        record,
+        all,
+        (r) => isKeptOnDeviceOnly(r) || ((r.copy === true || record.copy === true) && !labPair(record, r)),
+      );
 
 /**
  * The way in, on a record's page: "More ways to prove", folded. Inside, the claims as plain
@@ -116,7 +125,7 @@ export const TwoRecordWayIn: React.FC<{
   const [otherId, setOtherId] = useState<string>();
   const [open, setOpen] = useState(initialOpen || initialKind !== undefined);
   // A lab's copy (records.ts StrainRecord.copy) only where a lab signed it: its numbers are the lab's.
-  if (!wayInOffered(record)) return null;
+  if (!wayInOffered(record, all)) return null;
   const reissue = reissueOf(record, all);
   // "Different" only on the forms a holder types in (marker-claims.ts rule 4).
   const kinds = (['distinct', 'unchanged'] as const).filter((k) =>
@@ -240,7 +249,7 @@ export const TwoRecordPanel: React.FC<{
   // The details' id, its own on every panel, so two panels on one page never share one.
   const detailsId = useId();
 
-  if (!wayInOffered(record) || kinds.length === 0)
+  if (!wayInOffered(record, all) || kinds.length === 0)
     return (
       <Alert severity="info" variant="outlined" data-two-not-offered="">
         {refusalWords({ key: 'app.tworec.refuse.notOffered' }, tr)}
@@ -340,7 +349,13 @@ export const TwoRecordPanel: React.FC<{
         ))}
       </TextField>
       {/* Its own status line: one claim can have run on mainnet while the other hasn't. */}
-      <TwoRecordStatus kind={kind} />
+      {/* A pair a lab signed both of: its own flag, since that version hasn't run on mainnet yet. */}
+      <TwoRecordStatus
+        kind={kind}
+        {...(other && labPair(record, other)
+          ? { ranOnMainnet: TWO_RECORD_LAB_RUN_ON_MAINNET && TWO_RECORD_CLAIMS_RUN_ON_MAINNET[twoCircuit(kind)] }
+          : {})}
+      />
       <Typography variant="body2">
         {t('app.tworec.this')}: <b>{nameOf(record)}</b>
       </Typography>
@@ -449,7 +464,7 @@ export const TwoRecordPanel: React.FC<{
             {kind === 'distinct' ? t('app.tworec.distinct.text', { k: String(k) }) : t('app.tworec.unchanged.text')}
           </Typography>
         )}
-        <TwoRecordLimits kind={kind} />
+        <TwoRecordLimits kind={kind} labForm={isLabForm(schema)} />
         <Typography variant="body2" color="text.secondary" data-two-tie="">
           {t('app.tworec.tie')}
         </Typography>

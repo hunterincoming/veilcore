@@ -42,6 +42,8 @@ export const twoRecords = {
   'app.tworec.refuse.sameRecord': 'C’est le même enregistrement. Choisissez-en un autre.',
   'app.tworec.refuse.otherForm':
     'Les deux enregistrements utilisent des formulaires différents : leurs chiffres ne peuvent pas être comparés.',
+  'app.tworec.refuse.notReissue':
+    'Sur un formulaire de résultat de laboratoire, cela ne vaut que pour la nouvelle analyse par laquelle le laboratoire remplace son propre résultat antérieur sur le même enregistrement, signée avec la même clé.',
   'app.tworec.refuse.tooFew':
     'Ces deux enregistrements diffèrent sur {n} des chiffres comparés et il en faut au moins {k} : cela ne peut pas être prouvé. Rien n’a été envoyé.',
   'app.tworec.refuse.undeclared':
@@ -80,6 +82,8 @@ export const twoRecords = {
   'app.tworec.not.typed': 'Cela ne montre pas qu’un laboratoire a mesuré ou signé les chiffres.',
   'app.tworec.not.labKey':
     'Cela ne montre pas qui détient la clé de signature au-delà de ce qui est dit ci-dessus, ni que l’échantillon analysé provenait de l’enregistrement que le laboratoire nomme.',
+  'app.tworec.not.sameSample':
+    'Cela ne montre pas que les deux résultats portent sur le même échantillon, la même plante, la même cible ou la même méthode : ces éléments sont dans la déclaration signée de chaque laboratoire, pas dans les chiffres comparés.',
   'app.tworec.not.reference':
     'Le détenteur a choisi l’autre enregistrement. Pour une comparaison loyale, quelqu’un d’autre que le détenteur devrait indiquer avec quel enregistrement comparer.',
   'app.tworec.not.oneParty':

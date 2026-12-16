@@ -41,6 +41,8 @@ export const twoRecords = {
     'This kind of record can’t be compared this way. It works for numbers you typed in yourself, under these forms: {forms}.',
   'app.tworec.refuse.sameRecord': 'That is the same record. Pick a different one.',
   'app.tworec.refuse.otherForm': 'The two records use different forms, so their numbers can’t be compared.',
+  'app.tworec.refuse.notReissue':
+    'On a lab’s result form this works only for the lab’s re-test of its own earlier result about the same record, signed with the same key.',
   'app.tworec.refuse.tooFew':
     'These two records differ in {n} of the compared numbers and at least {k} are needed, so this can’t be proved. Nothing was sent.',
   'app.tworec.refuse.undeclared':
@@ -77,6 +79,8 @@ export const twoRecords = {
   'app.tworec.not.typed': 'This doesn’t show that a laboratory measured or signed the numbers.',
   'app.tworec.not.labKey':
     'It doesn’t show who holds the signing key beyond what is said above, or that the sample tested came from the record the lab names.',
+  'app.tworec.not.sameSample':
+    'It doesn’t show that both results are about the same sample, plant, target or method: those are in each lab’s signed statement, not in the numbers compared.',
   'app.tworec.not.reference':
     'The holder chose the other record. For a fair comparison, someone other than the holder should say which record to compare with.',
   'app.tworec.not.oneParty':

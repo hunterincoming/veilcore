@@ -36,6 +36,8 @@ export const twoRecords = {
     'この種類の記録は、この方法では比べられません。使えるのは、次のフォームであなた自身が入力した数値です：{forms}。',
   'app.tworec.refuse.sameRecord': '同じ記録です。別の記録を選んでください。',
   'app.tworec.refuse.otherForm': '二つの記録は別のフォームを使っているため、数値を比べられません。',
+  'app.tworec.refuse.notReissue':
+    'ラボの結果フォームでは、同じ記録について、同じ鍵で署名した、ラボ自身の以前の結果を置き換える再検査にのみ使えます。',
   'app.tworec.refuse.tooFew':
     'この二つの記録で異なる比較対象の数値は{n}個で、少なくとも{k}個必要なため、証明できません。何も送信していません。',
   'app.tworec.refuse.undeclared':
@@ -73,6 +75,8 @@ export const twoRecords = {
   'app.tworec.not.typed': 'ラボが数値を測定または署名したことは示しません。',
   'app.tworec.not.labKey':
     '上に記載した以上に、誰が署名鍵を持っているかは示しません。また、検査した試料がラボの示す記録から採られたことも示しません。',
+  'app.tworec.not.sameSample':
+    '二つの結果が同じ試料、植物、検査対象、方法についてのものであることは示しません。それらは比較した数値ではなく、各ラボの署名した記載に含まれています。',
   'app.tworec.not.reference':
     'もう一方の記録は保有者が選びました。公正に比べるには、保有者以外の人が比べる記録を指定するべきです。',
   'app.tworec.not.oneParty':

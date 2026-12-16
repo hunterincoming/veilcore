@@ -40,6 +40,8 @@ export const twoRecords = {
   'app.tworec.refuse.sameRecord': 'Es el mismo registro. Elija otro.',
   'app.tworec.refuse.otherForm':
     'Los dos registros usan formularios diferentes, así que sus números no se pueden comparar.',
+  'app.tworec.refuse.notReissue':
+    'En un formulario de resultados de laboratorio, esto solo sirve para la repetición con la que el laboratorio sustituye su propio resultado anterior sobre el mismo registro, firmada con la misma clave.',
   'app.tworec.refuse.tooFew':
     'Estos dos registros se diferencian en {n} de los números comparados y se necesitan al menos {k}, así que no se puede probar. No se envió nada.',
   'app.tworec.refuse.undeclared':
@@ -78,6 +80,8 @@ export const twoRecords = {
   'app.tworec.not.typed': 'Esto no muestra que un laboratorio haya medido o firmado los números.',
   'app.tworec.not.labKey':
     'No muestra quién tiene la clave de firma más allá de lo dicho arriba, ni que la muestra analizada viniera del registro que nombra el laboratorio.',
+  'app.tworec.not.sameSample':
+    'No muestra que ambos resultados sean de la misma muestra, planta, objetivo o método: eso está en la declaración firmada de cada laboratorio, no en los números comparados.',
   'app.tworec.not.reference':
     'El titular eligió el otro registro. Para una comparación justa, alguien que no sea el titular debería decir con qué registro comparar.',
   'app.tworec.not.oneParty':

@@ -12,6 +12,7 @@ import { Alert, CircularProgress, Container, Paper, Stack, Typography, Box } fro
 import {
   comparedOf,
   datedCodesOf,
+  isLabForm,
   labsStand,
   readTwoClaimLink,
   type TwoVerdict,
@@ -87,7 +88,8 @@ export const TwoClaimCheck: React.FC = () => {
   const top = claimVerdict({
     readable: !!link,
     off: false,
-    verdict,
+    // A lab signature that didn't check is a warning on top, never green (as on a one-number claim).
+    verdict: verdict?.ok && verdict.labs ? { ...verdict, lab: verdict.labs.find((l) => !l.ok) } : verdict,
     more: [],
     stillTesting: testingDate,
     dates: [namedRecordDate(firstDate), namedRecordDate(secondDate)],
@@ -175,7 +177,7 @@ export const TwoClaimCheck: React.FC = () => {
               date={secondDate}
             />
             <Paper sx={{ p: { xs: 2.5, md: 3 } }}>
-              <TwoRecordLimits kind={link.kind} labSigned={labsStand(verdict)} />
+              <TwoRecordLimits kind={link.kind} labSigned={labsStand(verdict)} labForm={isLabForm(link.schema)} />
             </Paper>
           </Stack>
         )}

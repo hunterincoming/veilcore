@@ -119,6 +119,9 @@ test('a lab re-test: "only what the lab changed" filled in, both signatures in t
   await expect(page.locator('[data-two-panel="unchanged"]')).toBeVisible();
   await expect(page.locator('[data-two-other]')).toHaveAttribute('data-two-other', FIRST.id);
   await expect(page.locator('[data-two-mask="0"]')).toBeVisible();
+  // A lab-signed pair has its own status: not run on mainnet yet, though proveUnchanged alone has.
+  await expect(page.locator('[data-two-status]')).toHaveCount(1);
+  await expect(page.locator('[data-two-status="notYet"]')).toHaveText('Built, not yet run on Midnight’s main network.');
   await expect(page.locator('[data-two-preview]')).toHaveText(
     'This proves: apart from Total THC, every number in this record is the same as in the earlier one.',
   );
@@ -141,6 +144,9 @@ test('a lab re-test: "only what the lab changed" filled in, both signatures in t
   await expect(page.locator('[data-claim-verdict="ok"]')).toBeVisible();
   const lab = page.locator('[data-two-lab="ok"]');
   await expect(lab).toBeVisible();
+  await expect(lab.locator('[data-two-lab-status="notYet"]')).toHaveText(
+    'Built, not yet run on Midnight’s main network.',
+  );
   await expect(lab.locator('[data-two-lab-statement]')).toHaveText(
     `Both records’ numbers were signed by key ${KEY_SHORT}. The signatures were published on Midnight in block 3700001 and block 3700001.`,
   );
@@ -155,6 +161,8 @@ test('a lab re-test: "only what the lab changed" filled in, both signatures in t
   await expect(limits).toHaveAttribute('data-two-limits-lab', '');
   await expect(limits).not.toContainText('This doesn’t show that a laboratory measured or signed the numbers.');
   await expect(limits).toContainText('who holds the signing key');
+  // A holder-typed form: the lab-form limit (what was tested) isn't on it.
+  await expect(limits).not.toHaveAttribute('data-two-limits-lab-form', '');
   await shot(page, 'lab-two-check');
 
   // The same signatures, swapped between the two records: each is real, but on the other record.
@@ -163,6 +171,10 @@ test('a lab re-test: "only what the lab changed" filled in, both signatures in t
   );
   await expect(page.locator('[data-claim-verdict="ok"]')).toBeVisible();
   await expect(page.locator('[data-two-lab="failed"]')).toBeVisible();
+  // A lab signature that didn't check: a warning on top, never green.
+  await expect(page.locator('[data-verdict]')).toHaveAttribute('data-verdict', 'warn');
+  await expect(page.locator('[data-verdict]')).not.toHaveAttribute('data-verdict', 'ok');
+  await expect(page.locator('[data-verdict]')).toContainText('the lab’s signature on it didn’t');
   await expect(page.locator('[data-two-lab-failed]')).toHaveCount(2);
   await expect(page.locator('[data-two-lab-failed]').first()).toContainText(
     'That laboratory signature is on a different record.',

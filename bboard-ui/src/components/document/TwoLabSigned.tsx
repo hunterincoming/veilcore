@@ -10,7 +10,8 @@
 import React from 'react';
 import { Alert, Box, Paper, Stack, Typography } from '@mui/material';
 import type { LabVerdict } from '../../veilcore/claim-link';
-import type { TwoClaim, TwoKind, TwoVerdict } from '../../veilcore/two-record-claims';
+import { twoRecordStatusKey, type TwoClaim, type TwoKind, type TwoVerdict } from '../../veilcore/two-record-claims';
+import { TWO_RECORD_LAB_RUN_ON_MAINNET } from '../../config/copy';
 import { signerLabel, type ResolvedAttestation } from '../../veilcore/attesters';
 import { labIdentitySeverity } from '../../veilcore/lab-identity-words';
 import { keyShort } from '../../veilcore/lab-key-text';
@@ -87,6 +88,15 @@ export const TwoLabSigned: React.FC<{ link: TwoClaim; verdict: TwoVerdict | unde
       <Typography variant="overline" sx={{ display: 'block', mb: 1 }}>
         {t('app.tworec.lab.title')}
       </Typography>
+      {/* Its own status: a link naming both lab signatures hasn't run on mainnet yet (config/copy.ts). */}
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ mb: 1 }}
+        data-two-lab-status={twoRecordStatusKey(TWO_RECORD_LAB_RUN_ON_MAINNET).split('.').pop()}
+      >
+        {t(twoRecordStatusKey(TWO_RECORD_LAB_RUN_ON_MAINNET))}
+      </Typography>
       {failed.length > 0 || !a.ok || !b.ok ? (
         <Stack spacing={1}>
           {failed.map((f) => (
@@ -98,7 +108,9 @@ export const TwoLabSigned: React.FC<{ link: TwoClaim; verdict: TwoVerdict | unde
       ) : (
         <Stack spacing={1.5}>
           <Typography variant="body1" data-two-lab-statement="">
-            {a.attester === b.attester
+            {/* One name for both only when both are named the same way (a binding on one record only
+                names the lab there, not on the other). */}
+            {a.attester === b.attester && whoOf(a, tr) === whoOf(b, tr)
               ? t('app.tworec.lab.both', { who: whoOf(a, tr), first: blockOf(a, tr), second: blockOf(b, tr) })
               : t('app.tworec.lab.each', {
                   first: whoOf(a, tr),

@@ -69,6 +69,18 @@ export const twoKindOffered = (kind: TwoKind, schema: string | undefined, labSig
   twoRecordFormOffered(schema) ||
   (kind === 'unchanged' && labSigned && !!schema && TWO_RECORD_LAB_FORMS.includes(schema) && !!SCHEMAS[schema]);
 
+/**
+ * A lab's own result form (not one a holder types in). "Only these changed" compares the 16
+ * numbers only; what was tested (the sample, plant, target, method) is in each result's signed
+ * statement, in the committed JSON, which the circuit doesn't compare. Two unrelated "not
+ * detected" results would pass as "unchanged". So on these forms it is offered only for a lab's
+ * re-test of its own earlier result about the same record (reissueOf: same key, same subject), a
+ * link is read only when one key signed both, and the page says what it doesn't show
+ * (app.tworec.not.sameSample).
+ */
+export const isLabForm = (schema: string | undefined): boolean =>
+  !!schema && !twoRecordFormOffered(schema) && TWO_RECORD_LAB_FORMS.includes(schema) && !!SCHEMAS[schema];
+
 /** One record's lab signature as a link names it: the same shape as a one-number claim's (claim-link.ts). */
 export type TwoLabRef = NonNullable<MadeClaim['attested']>;
 
@@ -181,6 +193,9 @@ const pairRefusal = (a: PairRecord, b: PairRecord, kind: TwoKind): TwoRefusal | 
     return { key: 'app.tworec.refuse.notOffered' };
   if (samePair(a, b)) return { key: 'app.tworec.refuse.sameRecord' };
   if (a.fieldSet.schema !== b.fieldSet.schema) return { key: 'app.tworec.refuse.otherForm' };
+  // A lab's result form: only the lab's re-test of its own earlier result (isLabForm). `a` is the
+  // earlier record, `b` the re-test.
+  if (isLabForm(a.fieldSet.schema) && reissueOf(b, [a, b])?.id !== a.id) return { key: 'app.tworec.refuse.notReissue' };
   return undefined;
 };
 
@@ -369,6 +384,8 @@ export const readTwoClaimLink = (hash: string): TwoClaim | undefined => {
   }
   // Only a form this site offers these claims on: its words are the only ones the page can say.
   if (!schema || !twoKindOffered(kind, schema, !!attestedFirst)) return undefined;
+  // On a lab's result form, only one key's re-test of its own result (isLabForm): one key signed both.
+  if (isLabForm(schema) && attestedFirst?.attester !== attestedSecond?.attester) return undefined;
   const keyBinding = str('keyBinding');
   const otherKeyBinding = str('otherKeyBinding');
   if (keyBinding !== undefined && !HEX64.test(keyBinding)) return undefined;

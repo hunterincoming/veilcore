@@ -250,9 +250,17 @@ signatures were published on Midnight in block … and block …". The lab does 
 A lab re-test that replaces an earlier result the holder also holds (SPEC 11.12 "Replacing": same
 key, same record tested, not tested earlier, a re-test or correction) is offered as "Show only what
 the lab changed in its re-test", with the earlier result and the changed numbers filled in
-(`reissueOf`). On such a pair "only these changed" is offered on the lab's own result forms too
-(pathogen, comparison, parentage check, variety similarity and identity, animal parentage); "these
-two are different" stays on the holder-typed forms only (marker-claims.ts rule 4). A lab's copy
+(`reissueOf`). On the lab's own result forms (pathogen, comparison, parentage check, variety
+similarity and identity, animal parentage) "only these changed" is offered for that re-test only,
+and a check link on those forms is read only when one key signed both. The reason: the circuit
+compares the 16 numbers, while what was tested (sample, plant, target, method) is in each
+result's signed statement, which it doesn't compare, so two unrelated "not detected" results would
+otherwise pass as "unchanged". The page also says so on those forms ("It doesn't show that both
+results are about the same sample, plant, target or method"), since a checker can't see the
+statement. "These two are different" stays on the holder-typed forms only (marker-claims.ts rule 4).
+Until a link naming both signatures has run on veilcore.org (`TWO_RECORD_LAB_RUN_ON_MAINNET` in
+`config/copy.ts`), the panel for a lab-signed pair and the check page's lab part say "Built, not
+yet run on Midnight's main network". A lab's copy
 (`StrainRecord.copy`) can be used only in a pair a lab signed both of. Code:
 `two-record-claims.ts`, `two-record-lab.ts`, `chain/claim-check.ts checkTwoClaim`,
 `components/document/TwoLabSigned.tsx`.
