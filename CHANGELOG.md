@@ -25,6 +25,10 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   is offered as "Show only what the lab changed in its re-test", filled in. Built, not yet run on
   Midnight's main network; no contract change. All five languages
   ([docs](docs/lab-signing.md#two-records-a-lab-signed-16-december-2026)).
+- Maintenance: `vite` 8.1.7 in the lockfile (was 8.1.6), with the `rolldown` 1.1.7 and
+  `@napi-rs/wasm-runtime` 1.1.6 it needs (CVE-2026-140097, GHSA-p4f5-76q4-ffq7). The flaw is in
+  vite's development server when it is open to the network; veilcore.org never runs it, because
+  the site is built once and served as static files.
 
 ## 16 Dec 2026: veilcore.org release `c4cfb77`
 
