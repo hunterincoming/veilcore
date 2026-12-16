@@ -39,8 +39,12 @@ refuses anything that is not a plain https address, before building anything.
 
 The deploy points both veilcore.org and www.veilcore.org at the new deployment (a test checks it).
 
-Then commit the release list (`git add releases && git commit -m "Release list: mainnet"`)
-and push. More in [`docs/ops/mainnet-day-site.md`](mainnet-day-site.md) and `CLAUDE.md`,
+Once the site is live, the deploy names the release in `CHANGELOG.md` (a heading over the
+`[Unreleased]` entries, or one "carried no change listed here" line when there are none;
+`scripts/changelog-release.mjs`), so the pull requests after it pass the changelog check. It
+checks the changelog can be updated before building, and refuses if not. Then commit the
+release list and the changelog together, as it prints:
+`git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`. More in [`docs/ops/mainnet-day-site.md`](mainnet-day-site.md) and `CLAUDE.md`,
 "Deploying veilcore.org". test.veilcore.org is published with `npm run deploy:test`
 ([`docs/test-site.md`](../test-site.md)).
 

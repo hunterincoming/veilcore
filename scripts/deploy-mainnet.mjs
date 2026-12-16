@@ -37,10 +37,16 @@
 // The upload: scripts/vercel-api-deploy.mjs sends the files straight to Vercel's REST API (no
 // Vercel CLI, docs/design/deploy-without-vercel-cli.md), as a production deployment, and points
 // both veilcore.org and www.veilcore.org at it.
+//
+// The changelog (scripts/changelog-release.mjs): before building, it checks CHANGELOG.md can name
+// this release, and refuses if it can't. Once veilcore.org serves the release, it names it there
+// (a heading over the [Unreleased] entries, or one "carried no change" line), with the release
+// list's date and commit, and prints the one command that commits both (COMMIT_COMMAND). It
+// commits and pushes nothing itself.
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { normaliseAddress, readMainnetPins } from './mainnet-pins.mjs';
 import { vercelToken } from './vercel-token.mjs';
@@ -50,6 +56,8 @@ import { deployGate } from './deploy-gate.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
 import { PROOF_FILES_HOST, PROOF_FILES_TABLE, bigFilesInBuild, proofFilesReady } from './proof-files.mjs';
 import { twoRecordClaimsOn, twoRecordProblem } from './two-record-claims.mjs';
+import { CHANGELOG, COMMIT_COMMAND, changelogWithRelease, updateChangelog } from './changelog-release.mjs';
+import { manifestPath } from './release-check.mjs';
 
 /** The production registry: what the site talks to when VEILCORE_MAINNET_REGISTRY is unset. */
 export const MAINNET_REGISTRY = 'https://veilcore-api-production.up.railway.app';
@@ -137,6 +145,39 @@ export const mainnetClaims = (status, pinnedClaims, pinned) => {
 /** The registry address for the build: VEILCORE_MAINNET_REGISTRY, or the production one. Throws a plain problem. */
 export const registryAddress = (value) => httpsOrigin('VEILCORE_MAINNET_REGISTRY', value) ?? MAINNET_REGISTRY;
 
+/**
+ * After the upload: name the release in CHANGELOG.md, from its release list in `repoRoot`, and
+ * say what to commit. Never throws: veilcore.org is live by then, so a problem is printed with
+ * what to do by hand.
+ * @returns {string[]} the lines to print
+ */
+export const changelogAfterDeploy = ({ commit, repoRoot = process.cwd(), update = updateChangelog }) => {
+  const out = [];
+  try {
+    const list = JSON.parse(readFileSync(`${repoRoot}/${manifestPath('mainnet', commit)}`, 'utf8'));
+    if (list.commit !== commit) throw new Error(`${manifestPath('mainnet', commit)} is for commit ${list.commit}, not ${commit}.`);
+    const r = update({ repoRoot, commit, date: list.date });
+    if (r.change === 'heading') out.push(`${CHANGELOG}: added the release's heading over the [Unreleased] entries:`, `  ${r.line}`);
+    else if (r.change === 'no-change-line') out.push(`${CHANGELOG}: [Unreleased] was empty, so added to the newest release's section:`, `  ${r.line}`);
+    else if (r.change === 'date-updated') out.push(`${CHANGELOG}: ${r.line}.`);
+    else out.push(`${CHANGELOG}: unchanged, ${r.line}.`);
+  } catch (e) {
+    out.push(
+      `${CHANGELOG} WAS NOT UPDATED (veilcore.org is live all the same). ${e instanceof Error ? e.message : String(e)}`,
+      `Name release \`${commit.slice(0, 7)}\` in ${CHANGELOG} by hand (its header says how) before committing, or every pull request fails the changelog check.`,
+    );
+  }
+  out.push(
+    '',
+    'Now commit the release list and the changelog together, and push (both files, in one commit):',
+    '',
+    `  ${COMMIT_COMMAND}`,
+    '',
+    `Leave ${CHANGELOG} out and every pull request fails the changelog check, and the next deploy is refused for an uncommitted file.`,
+  );
+  return out;
+};
+
 const getJson = async (url) => {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(20_000) });
@@ -210,6 +251,14 @@ const main = async () => {
   const proof = await proofFilesReady();
   if (!proof.ok) fail(proof.problem);
   console.log(proof.line);
+
+  // The changelog must be able to name this release once it is live (scripts/changelog-release.mjs).
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  try {
+    changelogWithRelease(readFileSync(CHANGELOG, 'utf8'), { commit: head, date: new Date().toISOString() });
+  } catch (e) {
+    fail(e.message);
+  }
   const pinned = (f) => Object.hasOwn(proof.files, f);
 
   // Always set, so an address left in this shell never reaches the build.
@@ -268,8 +317,8 @@ const main = async () => {
   run('node', ['scripts/vercel-config.mjs']);
   run('node', ['scripts/release-manifest.mjs', 'mainnet', '.vercel/output/static']);
   // The token goes to the API calls only, never to the build (read here, after it).
+  const commit = head;
   try {
-    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     const { url } = await deployPrebuilt({
       token: vercelToken(process.env),
       production: true,
@@ -286,6 +335,8 @@ const main = async () => {
   }
   rmSync('bboard-ui/dist', { recursive: true, force: true });
   console.log('\nveilcore.org is live.\n');
+  for (const line of changelogAfterDeploy({ commit })) console.log(line);
+  console.log('');
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

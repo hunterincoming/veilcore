@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { MAINNET_DOMAINS, MAINNET_REGISTRY, chainEnv, httpsOrigin, mainnetClaims, registryAddress, sponsorProblem } from './deploy-mainnet.mjs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { MAINNET_DOMAINS, MAINNET_REGISTRY, chainEnv, changelogAfterDeploy, httpsOrigin, mainnetClaims, registryAddress, sponsorProblem } from './deploy-mainnet.mjs';
+import { COMMIT_COMMAND, changelogWithRelease, updateChangelog } from './changelog-release.mjs';
 import { readProofFiles } from './proof-files.mjs';
 
 const PIN = 'a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347';
@@ -150,4 +153,146 @@ test('the deploy points both veilcore.org and www.veilcore.org at the new deploy
   assert.deepEqual(MAINNET_DOMAINS, ['veilcore.org', 'www.veilcore.org']);
   // The one upload names exactly that list (vercel-api-deploy.test.mjs checks it moves and reads back both).
   assert.match(code, /await deployPrebuilt\(\{[^}]*production: true,\s*domains: MAINNET_DOMAINS,/);
+});
+
+// The changelog after a deploy (scripts/changelog-release.mjs), on the fixtures in
+// scripts/fixtures/changelog. The rules are bboard-ui/src/changelog-releases.test.ts's.
+const FIX = new URL('./fixtures/changelog/', import.meta.url);
+const fixture = (name) => readFileSync(new URL(name, FIX), 'utf8');
+// 02:10 UTC on 17 Dec is still 16 Dec in New Jersey: the changelog takes the UTC date.
+const REL = { commit: 'c'.repeat(40), date: '2026-12-17T02:10:00.000Z' };
+const HEADING = '## 17 Dec 2026: veilcore.org release `ccccccc`';
+/** How the changelog test finds a release named anywhere. */
+const named = (text) => [...text.matchAll(/\brelease `([0-9a-f]{7})`/g)].map((m) => m[1]);
+const count = (text, s) => text.split(s).length - 1;
+
+test('changelog: entries under [Unreleased] get the release heading directly under it, in UTC', () => {
+  const before = fixture('entries.md');
+  const r = changelogWithRelease(before, REL);
+  assert.equal(r.change, 'heading');
+  assert.equal(r.line, HEADING);
+  assert.ok(
+    r.text.includes(`## [Unreleased]\n\n${HEADING}\n\n- Seal a document: plainer form.\n- Licenses: a revoked license is refused.\n  Second line of the same entry.\n\n## 15 Dec 2026`),
+    r.text,
+  );
+  // Nothing else moved: take the heading out and it is the file as it was.
+  assert.equal(r.text.replace(`\n${HEADING}\n`, ''), before);
+  assert.deepEqual(named(r.text), ['ccccccc', 'aaaaaaa']);
+});
+
+test('changelog: no entries under [Unreleased] adds one line at the end of the newest release section', () => {
+  const before = fixture('no-entries.md');
+  const r = changelogWithRelease(before, REL);
+  assert.equal(r.change, 'no-change-line');
+  assert.equal(r.line, 'The release `ccccccc` (17 Dec 2026) carried no change listed here.');
+  assert.ok(r.text.includes(`release \`aaaaaaa\`\n\n- Something older.\n\n${r.line}\n\n## 14 Dec 2026`), r.text);
+  assert.equal(count(r.text, '## '), count(before, '## '), 'no heading added');
+  assert.deepEqual(named(r.text).sort(), ['aaaaaaa', 'bbbbbbb', 'ccccccc']);
+  // A second release with nothing listed goes after it, in the same section.
+  const D = { commit: 'd'.repeat(40), date: '2026-12-18T09:00:00.000Z' };
+  const r2 = changelogWithRelease(r.text, D);
+  assert.ok(r2.text.includes(`${r.line}\n\nThe release \`ddddddd\` (18 Dec 2026) carried no change listed here.\n\n## 14 Dec`), r2.text);
+});
+
+test('changelog: run twice, or the same commit deployed again, never adds a second heading or line', () => {
+  for (const name of ['entries.md', 'no-entries.md']) {
+    const once = changelogWithRelease(fixture(name), REL).text;
+    const twice = changelogWithRelease(once, REL);
+    assert.equal(twice.change, 'already', name);
+    assert.equal(twice.text, once, name);
+    assert.equal(count(twice.text, 'release `ccccccc`'), 1, name);
+  }
+  const headed = fixture('already-headed.md');
+  const same = changelogWithRelease(headed, { ...REL, date: '2026-12-16T15:00:00.000Z' });
+  assert.equal(same.change, 'already');
+  assert.equal(same.text, headed);
+  // Deployed again on a later day: the release list's date changed, and the test checks the heading against it.
+  const later = changelogWithRelease(headed, REL);
+  assert.equal(later.change, 'date-updated');
+  assert.equal(later.text, headed.replace('## 16 Dec 2026: veilcore.org release `ccccccc`', HEADING));
+  const line = changelogWithRelease(fixture('no-entries.md'), { ...REL, date: '2026-12-16T15:00:00.000Z' }).text;
+  assert.equal(changelogWithRelease(line, REL).text, line.replace('(16 Dec 2026) carried', '(17 Dec 2026) carried'));
+});
+
+test('changelog: a malformed changelog is refused with the reason, and the file is not touched', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'changelog-'));
+  try {
+    const cases = [
+      ['malformed-no-unreleased.md', /exactly one "## \[Unreleased\]" heading, and has 0/],
+      ['malformed-heading.md', /line \d+, "## 15 December 2026, release aaaaaaa", is not written like/],
+    ];
+    for (const [name, why] of cases) {
+      const before = fixture(name);
+      writeFileSync(join(dir, 'CHANGELOG.md'), before);
+      assert.throws(() => updateChangelog({ repoRoot: dir, ...REL }), (e) => /^CHANGELOG\.md was not changed: /.test(e.message) && why.test(e.message), name);
+      assert.equal(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), before, name);
+      assert.deepEqual(readdirSync(dir), ['CHANGELOG.md'], 'no half-written file left beside it');
+    }
+    const entries = fixture('entries.md');
+    for (const [text, why] of [
+      [entries.replace('## [Unreleased]', '## [Unreleased]\n\n## [Unreleased]'), /has 2/],
+      [entries.replace('## [Unreleased]\n', '').replace('# Changelog\n', `# Changelog\n\n## 1 Dec 2026: veilcore.org release \`eeeeeee\`\n\n## [Unreleased]\n`), /must come before every release section/],
+      [entries.replace(/\n/g, '\r\n'), /Windows line endings/],
+      [entries.replace(/- Seal[^\n]*\n- Licenses[^\n]*\n  Second[^\n]*\n/, 'Nothing yet.\n'), /has text but no list of changes/],
+      ['# Changelog\n\n## [Unreleased]\n', /no release section/],
+    ])
+      assert.throws(() => changelogWithRelease(text, REL), why);
+    assert.throws(() => changelogWithRelease(entries, { commit: 'ccccccc', date: REL.date }), /not a git commit/);
+    assert.throws(() => changelogWithRelease(entries, { commit: REL.commit, date: 'soon' }), /not a date/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('changelog: the file is written, and the repo CHANGELOG.md is one the deploy can update', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'changelog-'));
+  try {
+    writeFileSync(join(dir, 'CHANGELOG.md'), fixture('entries.md'));
+    assert.equal(updateChangelog({ repoRoot: dir, ...REL }).change, 'heading');
+    assert.equal(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), changelogWithRelease(fixture('entries.md'), REL).text);
+    assert.equal(updateChangelog({ repoRoot: dir, ...REL }).change, 'already');
+    assert.deepEqual(readdirSync(dir), ['CHANGELOG.md']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  // The deploy refuses before building if this throws, so keep it readable.
+  const repo = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+  assert.doesNotThrow(() => changelogWithRelease(repo, { commit: 'f'.repeat(40), date: new Date().toISOString() }));
+});
+
+test('after the deploy: the changelog is named from the release list, and the command commits both', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'changelog-'));
+  try {
+    mkdirSync(join(dir, 'releases', 'mainnet'), { recursive: true });
+    writeFileSync(join(dir, 'releases', 'mainnet', `${REL.commit}.json`), JSON.stringify({ network: 'mainnet', ...REL }));
+    writeFileSync(join(dir, 'CHANGELOG.md'), fixture('entries.md'));
+    const out = changelogAfterDeploy({ commit: REL.commit, repoRoot: dir }).join('\n');
+    assert.match(out, /added the release's heading/);
+    assert.ok(out.includes(HEADING));
+    assert.ok(out.includes(`  ${COMMIT_COMMAND}`));
+    assert.equal(COMMIT_COMMAND, 'git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push');
+    assert.ok(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8').includes(HEADING));
+    // A problem never throws (the site is live by then): it says so, and still prints the command.
+    writeFileSync(join(dir, 'CHANGELOG.md'), fixture('malformed-heading.md'));
+    const bad = changelogAfterDeploy({ commit: REL.commit, repoRoot: dir }).join('\n');
+    assert.match(bad, /CHANGELOG\.md WAS NOT UPDATED \(veilcore\.org is live all the same\)/);
+    assert.ok(bad.includes(COMMIT_COMMAND));
+    assert.equal(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), fixture('malformed-heading.md'));
+    assert.match(changelogAfterDeploy({ commit: 'e'.repeat(40), repoRoot: dir }).join('\n'), /WAS NOT UPDATED/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the deploy checks the changelog before building, and names the release only after the upload', () => {
+  const src = readFileSync(new URL('./deploy-mainnet.mjs', import.meta.url), 'utf8');
+  const code = src.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+  const at = (s) => {
+    const i = code.indexOf(s);
+    assert.ok(i >= 0, s);
+    return i;
+  };
+  assert.ok(at('changelogWithRelease(readFileSync(CHANGELOG') < at("run('npm', ['run', 'build:mainnet']"));
+  assert.ok(at('await deployPrebuilt(') < at('changelogAfterDeploy({ commit })'));
+  assert.ok(at("console.log('\\nveilcore.org is live.\\n');") < at('changelogAfterDeploy({ commit })'));
 });
