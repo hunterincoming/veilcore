@@ -17,6 +17,15 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Seal a document (any kind but grow batch and harvest lot): plainer form. It starts with "Start
+  with the file"; who holds it is asked right after the numbers, before the optional extras. The
+  numbers list is "What they measure" and says its boxes open below once one is picked. Help lines
+  are shorter, and each honesty point is said once: the issuer and links are the holder's own
+  statement, nothing checks them, and what the record does and doesn't show. Why a record kept on
+  this device only can link only to such records is under "Details and limits". Each line under
+  "Still needed" names its box and goes to it when tapped, and Seal goes to the first one. All five
+  languages. Not yet run on mainnet.
+
 ## 15 Dec 2026: veilcore.org release `174c53a`
 
 - Key date stamp: one name for it across the screens, in all five languages (Home's French status

@@ -121,7 +121,9 @@ test('seal a document from its files, compare a file, and check it from the link
 
   // 2. Nothing is sealed without a file; two files are hashed here.
   await page.getByRole('button', { name: 'Seal it' }).click();
-  await expect(page.locator('[data-document-missing]')).toContainText('Add the file first.');
+  await expect(page.locator('[data-document-missing]')).toContainText('Add the file: “Add a file”, at the top.');
+  // Pressing Seal goes to the first thing still needed: the file button, at the top.
+  await expect(page.getByRole('button', { name: 'Add a file', exact: true })).toBeFocused();
   await page.locator('input[type=file]').setInputFiles([
     { name: 'permit 0042.pdf', mimeType: 'application/pdf', buffer: PERMIT },
     { name: 'annex.pdf', mimeType: 'application/pdf', buffer: ANNEX },
@@ -398,17 +400,33 @@ test('seal a certificate with its numbers: refused until each one fits, then kep
     .setInputFiles({ name: 'coa-7.pdf', mimeType: 'application/pdf', buffer: PERMIT });
   await page.getByLabel('Type').click();
   await page.getByRole('option', { name: 'Certificate of analysis (COA)' }).click();
-  await page.getByLabel('Which numbers').click();
+  // The list says what picking does: nothing to type until a form is picked, then a box per number below.
+  await expect(page.getByText('Pick one, and a box for each number opens below.')).toBeVisible();
+  await expect(page.getByLabel('Total THC')).toHaveCount(0);
+  await page.getByLabel('What they measure').click();
   // The genetic forms are a lab's to fill, with its report: never offered here.
   await expect(page.getByRole('option', { name: 'Genetic similarity to one named variety' })).toHaveCount(0);
   await page.getByRole('option', { name: 'Cannabinoid potency' }).click();
   // Four decimals where the form holds three: refused, never rounded.
   await page.getByLabel('Total THC').fill('0.2105');
   await page.getByLabel('Total CBD').fill('11.4');
+  await expect(page.getByText('Pick one, and a box for each number opens below.')).toHaveCount(0);
+  // Who holds it is asked right after the numbers, before the optional extras.
+  const heldBox = await page.getByLabel('Held by').boundingBox();
+  const issuerBox = await page.getByLabel('Issued by (optional)').boundingBox();
+  expect(heldBox!.y).toBeLessThan(issuerBox!.y);
+  // Each line under "Still needed" names its box, and tapping it goes there.
+  await page
+    .locator('[data-document-needs]')
+    .getByRole('button', { name: 'Say who holds it under “Held by”.' })
+    .click();
+  await expect(page.getByLabel('Held by')).toBeFocused();
   await page.getByLabel('Held by').fill('E2E grower (test data)');
   await page.getByRole('button', { name: 'Seal it' }).click();
   await expect(page.locator('[data-document-missing]')).toContainText('isn’t one this form can hold');
   await expect(page.getByText('A number with at most 3 decimals, like 0.21.')).toBeVisible();
+  // Seal goes to the number typed wrong, its own box, not the list of forms above it.
+  await expect(page.getByLabel('Total THC')).toBeFocused();
   await page.getByLabel('Total THC').fill('0.21');
   await page.getByRole('button', { name: 'Seal it' }).click();
 
@@ -451,5 +469,42 @@ test('a claim link: a damaged one says so; a whole one is not believed when noth
   // This build names no claims contract: the claim is not confirmed, and the page says not to rely on it.
   await expect(page.locator('[data-claim-verdict="failed"]')).toContainText('Don’t rely on it');
   await expect(page.locator('[data-document-not-dated]')).toBeVisible();
+  expectNoErrors(errors);
+});
+
+// Live run, 16 Dec: on a wide screen the date box took the whole row and squeezed "Reference
+// number" to about 28 px, its help printed one letter per line. Both share the row; on a phone
+// each is the form's full width.
+test('the reference and date boxes share their row on a desktop and are full width on a phone', async ({ page }) => {
+  const errors = watch(page);
+  await standIn(page);
+  const widths = async () => {
+    const ref = await page.locator('[data-document-reference]').boundingBox();
+    const date = await page.locator('[data-document-issued]').boundingBox();
+    const help = await page.getByText('A permit, invoice or lot number.').boundingBox();
+    return { ref: ref!, date: date!, help: help! };
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/documents/new');
+  const check = async () => {
+    const { ref, date, help } = await widths();
+    expect(ref.width).toBeGreaterThanOrEqual(200);
+    expect(date.width).toBeGreaterThanOrEqual(200);
+    // Its help is one line, not a letter a line.
+    expect(help.height).toBeLessThan(40);
+  };
+  await check();
+  // The same with a certificate and its numbers open.
+  await page.getByLabel('Type').click();
+  await page.getByRole('option', { name: 'Certificate of analysis (COA)' }).click();
+  await page.getByLabel('What they measure').click();
+  await page.getByRole('option', { name: 'Cannabinoid potency' }).click();
+  await check();
+  // On a phone: one above the other, each the form's full width.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { ref, date } = await widths();
+  expect(ref.width).toBeGreaterThanOrEqual(300);
+  expect(Math.abs(ref.width - date.width)).toBeLessThan(2);
+  expect(date.y).toBeGreaterThan(ref.y);
   expectNoErrors(errors);
 });

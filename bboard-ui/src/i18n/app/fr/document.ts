@@ -11,9 +11,9 @@ export const document = {
   'app.doc.new.intro':
     'Choisissez le fichier. Il reste sur cet appareil. Seuls un code calculé à partir de son contenu, son nom et sa taille sont scellés, avec une date que personne ne peut avancer. Si un seul caractère du fichier change, le code ne correspond plus.',
   'app.doc.new.proves':
-    'Ce que cela montrera : un fichier avec exactement ces octets était entre vos mains au plus tard à la date où il est scellé. Pas que le document est authentique, que l’émetteur l’a émis, ni que ce qu’il dit est vrai.',
-  'app.doc.f.files': 'Fichiers',
-  'app.doc.f.filesHelp': 'Jusqu’à {max} : un contrat et ses annexes, un certificat d’analyse et ses chromatogrammes.',
+    'Ce que cela montre : ce fichier exact était entre vos mains au plus tard le jour où il est scellé. Pas que le document est authentique, que l’émetteur l’a émis, ni que ce qu’il dit est vrai.',
+  'app.doc.f.files': 'Commencez par le fichier',
+  'app.doc.f.filesHelp': 'Jusqu’à {max}, comme un certificat d’analyse et ses chromatogrammes.',
   'app.doc.f.add': 'Ajouter un fichier',
   'app.doc.f.addMore': 'Ajouter un autre fichier',
   'app.doc.f.reading': 'Lecture de {name}…',
@@ -25,20 +25,21 @@ export const document = {
   'app.doc.f.titleHelp': 'Comment vous l’appelleriez : « Document de transport 0042 », « Certificat d’analyse lot 7 ».',
   'app.doc.f.type': 'Type',
   'app.doc.f.issuer': 'Émis par (facultatif)',
-  'app.doc.f.issuerHelp': 'Tel qu’indiqué dessus. C’est votre déclaration ; cela ne montre pas qu’ils l’ont émis.',
+  'app.doc.f.issuerHelp': 'Tel qu’indiqué dessus. C’est votre déclaration : rien ne la vérifie.',
   'app.doc.f.reference': 'Numéro de référence (facultatif)',
-  'app.doc.f.referenceHelp': 'Un numéro de permis, de facture, un lot.',
+  'app.doc.f.referenceHelp': 'Un numéro de permis, de facture ou de lot.',
   'app.doc.f.issued': 'Date sur le document (facultatif)',
   'app.doc.f.about': 'Ce qu’il concerne (facultatif)',
-  'app.doc.f.aboutHelp': 'Vos enregistrements qu’il concerne : un certificat d’analyse avec la plante testée.',
+  'app.doc.f.aboutHelp':
+    'Vos enregistrements qu’il concerne, comme la plante testée par un certificat d’analyse. C’est votre déclaration : rien ne vérifie ce lien.',
   'app.doc.f.aboutNone': 'Aucun',
   'app.doc.f.holder': 'Détenu par',
   'app.doc.f.holderHelp': 'Vous, ou votre organisation.',
   'app.doc.f.notes': 'Notes (facultatif)',
-  'app.doc.need.file': 'Ajoutez d’abord le fichier.',
-  'app.doc.need.title': 'Donnez-lui un titre.',
-  'app.doc.need.holder': 'Indiquez qui le détient.',
-  'app.doc.need.heading': 'Il manque encore, avant de pouvoir le sceller :',
+  'app.doc.need.file': 'Ajoutez le fichier : « {field} », tout en haut.',
+  'app.doc.need.title': 'Donnez-lui un titre dans « {field} ».',
+  'app.doc.need.holder': 'Indiquez qui le détient dans « {field} ».',
+  'app.doc.need.heading': 'Il manque encore (touchez-en un pour y aller) :',
   'app.doc.seal': 'Le sceller',
   'app.doc.sealing': 'Scellement…',
   'app.doc.type.permit': 'Permis ou licence',
@@ -129,16 +130,17 @@ export const document = {
   'app.doc.check.inLink': 'Dans le lien (les propres mots du détenteur)',
   'app.doc.nums.title': 'Les chiffres qui y figurent (facultatif)',
   'app.doc.nums.help':
-    'Saisissez-les tels qu’imprimés. Ils sont scellés avec le document pour que vous puissiez plus tard en prouver un, comme « germination d’au moins 85 % », sans montrer les autres ni le certificat.',
-  'app.doc.nums.which': 'Quels chiffres',
-  'app.doc.nums.none': 'Aucun',
+    'Saisissez-les tels qu’imprimés. Plus tard, vous pourrez en prouver un, comme « germination d’au moins 85 % », sans montrer les autres ni le fichier.',
+  'app.doc.nums.which': 'Ce qu’ils mesurent',
+  'app.doc.nums.whichHelp': 'Choisissez-en un : une case pour chaque chiffre s’ouvre en dessous.',
+  'app.doc.nums.none': 'Aucun chiffre',
   'app.doc.nums.bad': 'Un nombre avec au plus {places} décimales, comme 0,21.',
   'app.doc.need.numbers':
     'L’un des chiffres ne peut pas être enregistré par ce formulaire ({fields}). Corrigez-le ou effacez-le.',
   'app.doc.nums.ambiguous':
     '« {v} » peut vouloir dire {a} ou {b}. Écrivez {a} sans point, ou {b} avec une virgule décimale.',
   'app.doc.nums.badFormat': 'Seulement le nombre, comme 51200 ou 12,5.',
-  'app.doc.need.aNumber': 'Saisissez au moins un chiffre, ou choisissez « Aucun ».',
+  'app.doc.need.aNumber': 'Saisissez au moins un chiffre, ou mettez « {field} » sur « {none} ».',
   'app.doc.schema.potency': 'Teneur en cannabinoïdes',
   'app.doc.schema.seed-quality': 'Qualité des semences',
   'app.doc.slot.totalThc': 'THC total',
@@ -392,7 +394,7 @@ export const document = {
   'app.doc.chain.sheet.made':
     'Créée et enregistrée sous {name}. Gardez ce fichier : il est nécessaire pour vérifier l’enregistrement et doit rester identique octet pour octet. Si vous modifiez votre saisie ci-dessus, la fiche ne change pas avec elle.',
   'app.doc.chain.aboutHelp':
-    'Vos enregistrements qu’il concerne : un certificat d’analyse avec la plante testée, un lot de récolte avec son lot de culture. C’est votre déclaration. Rien ne la compare à l’enregistrement choisi.',
+    'Vos enregistrements qu’il concerne, comme la plante testée par un certificat d’analyse. C’est votre déclaration : rien ne vérifie ce lien.',
   'app.doc.chain.about.grow-batch': 'Cultivé à partir de (facultatif)',
   'app.doc.chain.about.harvest-lot': 'Du lot de culture (facultatif)',
   'app.doc.chain.about.lots': 'Lots d’origine (facultatif)',
@@ -469,7 +471,9 @@ export const document = {
   'app.doc.local.aboutStaysHere':
     'Cet enregistrement nomme un enregistrement gardé uniquement sur cet appareil ; il doit donc lui aussi être gardé uniquement sur cet appareil. Sinon, le nom et l’identifiant de cet autre enregistrement partiraient vers VeilCore dans la copie verrouillée de celui-ci. Rien n’a été enregistré ni envoyé.',
   'app.doc.chain.aboutLocalOnly':
-    'Un enregistrement gardé uniquement sur cet appareil ne peut être choisi que si cet enregistrement est lui aussi gardé uniquement sur cet appareil (la case ci-dessous). Ce qu’un enregistrement concerne est scellé dans sa copie verrouillée : un enregistrement ordinaire enverrait donc à VeilCore le nom et l’identifiant de cet autre enregistrement.',
+    'Pour lier un enregistrement gardé uniquement sur cet appareil, gardez aussi celui-ci uniquement sur cet appareil (la case ci-dessous).',
+  'app.doc.chain.aboutLocalOnlyWhy':
+    'Ce à quoi un enregistrement est lié est scellé dans sa copie verrouillée, et la copie verrouillée d’un enregistrement ordinaire va à VeilCore. Le nom et l’identifiant de l’enregistrement lié quitteraient donc cet appareil.',
   'app.doc.check.tooLarge':
     'Ce lien porte plus que ce qu’un lien de vérification peut porter. Demandez à l’expéditeur le lien propre à chaque enregistrement.',
   'app.doc.chain.share.warnLocal':
