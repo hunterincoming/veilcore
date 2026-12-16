@@ -226,6 +226,7 @@ export const document = {
   'app.claim.check.bad': 'Este enlace no se puede leer. Pídalo de nuevo.',
   'app.claim.check.checking': 'Leyendo la afirmación en Midnight…',
   'app.claim.check.okWhen': 'Probado en Midnight en el bloque {block}{date}.',
+  'app.claim.dayUtc': '{date} UTC',
   'app.claim.check.failed': 'No confirmado: {reason} No confíe en ello.',
   'app.claim.check.record': 'El registro al que se refiere',
   'app.claim.check.what':

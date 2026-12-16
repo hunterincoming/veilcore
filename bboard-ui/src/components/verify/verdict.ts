@@ -16,6 +16,8 @@ import type { AppKey } from '../../i18n/app/en';
 import { proofUnreachable, type ProofState } from '../../veilcore/proofs';
 import type { AnchorState } from './anchor-words';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
+import type { Translator } from '../../i18n/translate';
+import { utcDay } from '../../veilcore/time';
 
 export type VerdictTone = 'ok' | 'wait' | 'warn' | 'fail';
 
@@ -201,4 +203,28 @@ export const VERDICT_DATE: Intl.DateTimeFormatOptions = {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
+};
+
+/**
+ * A claim's day on a claim page, in UTC and said to be ("2026-12-16 UTC"), written the way the
+ * record cards on the same page write theirs: the line at the top, the lead and the block line give
+ * the same day for the same block, wherever the visitor is (16 Dec 2026: the block line used the
+ * visitor's own date and could say the day before, in another format from the cards).
+ * Undefined for a value that is not a date (veilcore/time.ts utcDay): the page then says no day,
+ * never throws and never prints "Invalid Date".
+ */
+export const claimDay = (tr: Pick<Translator, 't'>, when: number | string): string | undefined => {
+  const day = utcDay(when);
+  return day === undefined ? undefined : tr.t('app.claim.dayUtc', { date: day });
+};
+
+/**
+ * The line at the top of a claim page, with its day. A day that can't be read is said as the
+ * claim's line without one ("Proved. Checked in your browser.").
+ */
+export const claimTopLine = (tr: Pick<Translator, 't'>, top: Verdict & { date?: string | number }): string => {
+  const day = top.date !== undefined ? claimDay(tr, top.date) : undefined;
+  return top.key === 'app.claim.verdict.okWhen' && day === undefined
+    ? tr.t('app.claim.verdict.ok')
+    : tr.t(top.key, { date: day ?? '' });
 };

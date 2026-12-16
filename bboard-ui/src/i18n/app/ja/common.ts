@@ -16,6 +16,7 @@ export const common = {
   'app.common.cancel': 'キャンセル',
   'app.common.back': '戻る',
   'app.common.close': '閉じる',
+  'app.common.closeDetails': '詳細と注意点を閉じる',
   'app.common.sentenceSep': '',
   // The one label of every "Details and limits" fold (components/DetailsFold.tsx).
   'app.common.details': '詳細と注意点',

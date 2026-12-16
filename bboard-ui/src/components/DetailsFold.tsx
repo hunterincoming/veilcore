@@ -7,7 +7,8 @@
 // (CLAUDE.md, "Anything kept out of the default view still needs an obvious way in"). The text
 // stays in the page while it is closed (kept mounted), so the unit tests still reach it. Error and
 // refusal messages never go in here, and the check pages outsiders rely on keep their limits in
-// full.
+// full: on the two-record check page they sit, every word, under a fold of their own named "What
+// this doesn't show" (TwoClaimCheck.tsx), below what was proved.
 //
 // A fold never sits inside another fold (docs/complexity-budget.md, levels of "More": a screen's
 // budget is one). On a panel that is on the page as it loads, the text opens in place. On a panel
@@ -89,7 +90,14 @@ export const DetailsFold: React.FC<{
             <Stack spacing={2}>{children}</Stack>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button variant="outlined" onClick={() => setShown(false)} sx={{ minHeight: 44 }} data-details-close={name}>
+            {/* Its name says what it closes; it starts with the word on the button (WCAG 2.5.3). */}
+            <Button
+              variant="outlined"
+              onClick={() => setShown(false)}
+              sx={{ minHeight: 44 }}
+              aria-label={t('app.common.closeDetails')}
+              data-details-close={name}
+            >
               {t('app.common.close')}
             </Button>
           </DialogActions>

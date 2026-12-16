@@ -45,6 +45,9 @@ export const localSeconds = (t: number | string, locale?: string): string => {
     : 'an unknown time';
 };
 
+/** "2020-01-01", the UTC day, or undefined for a value that is not a date (the caller says it its own way). */
+export const utcDay = (t: number | string): string | undefined => parse(t)?.toISOString().slice(0, 10);
+
 /** "2020-01-01 (UTC)", or "an unknown date" for a value that is not a date. */
 export const utcDate = (t: number | string): string => {
   const d = parse(t);

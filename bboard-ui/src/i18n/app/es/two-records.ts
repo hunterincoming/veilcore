@@ -88,12 +88,24 @@ export const twoRecords = {
   'app.tworec.check.title': 'Comprobar una prueba sobre dos registros',
   'app.tworec.check.intro':
     'Alguien le envió este enlace para mostrar un hecho sobre los números de dos de sus registros sellados, sin mostrar los números. Esta página lee la prueba en Midnight y la comprueba.',
-  'app.tworec.check.distinct':
-    'Estos dos registros, tal como se sellaron, se diferencian en al menos {k} de los números que compara su formulario.',
-  'app.tworec.check.unchanged': 'Salvo {list}, el segundo registro tiene los mismos números que el primero.',
-  'app.tworec.check.unchangedNone': 'El segundo registro tiene los mismos números que el primero.',
+  'app.tworec.lead.distinct':
+    'Estos dos registros, ambos con el formulario «{form}», difieren en al menos {k} de los números que compara el formulario.',
+  'app.tworec.lead.unchanged':
+    'Cada número del registro fechado el {d2} es igual que en el registro fechado el {d1}. Solo puede haber diferencias en {list}.',
+  'app.tworec.lead.unchangedNone':
+    'Cada número del registro fechado el {d2} es igual que en el registro fechado el {d1}.',
+  'app.tworec.lead.unchangedUndated':
+    'Cada número de un registro es igual que en el otro. Solo puede haber diferencias en {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'Cada número de un registro es igual que en el otro.',
+  'app.tworec.lead.hidden': 'No se muestran los números de ninguno de los dos registros.',
+  'app.tworec.why.distinct': 'Muestra que un registro no es simplemente el otro copiado con una fecha nueva.',
+  'app.tworec.why.unchanged':
+    'Muestra que ningún número fuera de la lista es diferente entre los dos registros. No abarca los demás datos ni los archivos de los registros.',
   'app.tworec.check.first': 'El primer registro',
   'app.tworec.check.second': 'El segundo registro',
   'app.tworec.check.earlier': 'El registro anterior (según el titular)',
   'app.tworec.check.correction': 'La corrección (según el titular)',
+  'app.tworec.check.datedEarlier': 'El registro fechado antes en Midnight',
+  'app.tworec.check.datedLater': 'El registro fechado después en Midnight',
+  'app.tworec.check.block': 'Bloque {block} en Midnight, {date}.',
 } satisfies Partial<AppTranslation>;
