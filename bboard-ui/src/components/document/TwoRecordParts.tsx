@@ -58,19 +58,25 @@ export const NOT_SHOWN: Record<TwoKind, readonly AppKey[]> = {
   ],
 };
 
-export const TwoRecordLimits: React.FC<{ kind: TwoKind }> = ({ kind }) => {
+/**
+ * `labSigned`: a check page where both records' lab signatures checked (two-record-claims.ts
+ * labsStand). "No lab signed them" is then untrue, so it gives way to what a lab key still doesn't show.
+ */
+export const TwoRecordLimits: React.FC<{ kind: TwoKind; labSigned?: boolean }> = ({ kind, labSigned = false }) => {
   const { t } = useT();
   return (
-    <Box data-two-limits={kind}>
+    <Box data-two-limits={kind} data-two-limits-lab={labSigned ? '' : undefined}>
       <Typography variant="subtitle2" component="h3" sx={{ mb: 0.5 }}>
         {t('app.tworec.not.title')}
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-        {NOT_SHOWN[kind].map((k) => (
-          <Typography key={k} component="li" variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-            {t(k)}
-          </Typography>
-        ))}
+        {NOT_SHOWN[kind]
+          .map((key) => (labSigned && key === 'app.tworec.not.typed' ? 'app.tworec.not.labKey' : key))
+          .map((k) => (
+            <Typography key={k} component="li" variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+              {t(k)}
+            </Typography>
+          ))}
       </Box>
     </Box>
   );

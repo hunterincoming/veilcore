@@ -2,13 +2,20 @@
 // The claim is read from the claims contract's state for that one call and must match the link
 // exactly (chain/claim-check.ts checkTwoClaim); each record it names is dated by its own proof
 // code. What the claim does not show is said every time, and the numbers are said to be the
-// holder's own: these forms are typed in by the holder, never signed by a laboratory.
+// holder's own, unless the link names both records' laboratory signatures and both check
+// (TwoLabSigned.tsx: each signature on exactly the record the proof compared).
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Alert, CircularProgress, Container, Paper, Stack, Typography, Box } from '@mui/material';
-import { comparedOf, datedCodesOf, readTwoClaimLink, type TwoVerdict } from '../../veilcore/two-record-claims';
+import {
+  comparedOf,
+  datedCodesOf,
+  labsStand,
+  readTwoClaimLink,
+  type TwoVerdict,
+} from '../../veilcore/two-record-claims';
 import { isOldClaimLink } from '../../veilcore/claim-link';
 import { DatedNotOrigin } from '../verify/DatedNotOrigin';
 import { CheckVerdict, CheckYourself, MakeYourOwn } from '../verify/CheckParts';
@@ -21,6 +28,7 @@ import { NETWORK } from '../../config/network';
 import { schemaWords } from './NumbersFields';
 import { errorReason, messageOf } from '../../i18n/error-words';
 import { TwoRecordLimits, slotList } from './TwoRecordParts';
+import { TwoLabSigned } from './TwoLabSigned';
 
 type DateLookup = ReturnType<typeof useRecordDate>;
 
@@ -155,6 +163,7 @@ export const TwoClaimCheck: React.FC = () => {
                 </Alert>
               )}
             </Paper>
+            <TwoLabSigned link={link} verdict={verdict} kind={link.kind} />
             <RecordDated
               label={t(link.kind === 'distinct' ? 'app.tworec.check.first' : 'app.tworec.check.earlier')}
               code={codes.first}
@@ -166,7 +175,7 @@ export const TwoClaimCheck: React.FC = () => {
               date={secondDate}
             />
             <Paper sx={{ p: { xs: 2.5, md: 3 } }}>
-              <TwoRecordLimits kind={link.kind} />
+              <TwoRecordLimits kind={link.kind} labSigned={labsStand(verdict)} />
             </Paper>
           </Stack>
         )}

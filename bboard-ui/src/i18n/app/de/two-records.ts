@@ -10,6 +10,7 @@ export const twoRecords = {
     'Vergleichen Sie die in diesem Datensatz versiegelten Zahlen mit einem anderen Ihrer Datensätze, ohne die Zahlen zu zeigen.',
   'app.tworec.more.distinct': 'Zeigen, dass diese zwei Datensätze verschieden sind',
   'app.tworec.more.unchanged': 'Zeigen, dass eine Berichtigung nur das geändert hat, was sie angibt',
+  'app.tworec.more.reissue': 'Nur zeigen, was das Labor bei der Wiederholung geändert hat',
 
   'app.tworec.status.notYet': 'Gebaut, im Hauptnetz von Midnight noch nicht ausgeführt.',
   'app.tworec.status.ran': 'Das ist im Hauptnetz von Midnight gelaufen.',
@@ -77,6 +78,8 @@ export const twoRecords = {
     'Es ist eine Zählung, keine Entscheidung. Ob zwei Sorten oder Lose unterscheidbar sind, entscheidet, wer sie prüft, etwa eine Prüfstelle. Dies ersetzt diese Prüfung nicht.',
   'app.tworec.not.which': 'Es zeigt nicht, welche Zahlen sich unterscheiden, um wie viel oder wie viele.',
   'app.tworec.not.typed': 'Das zeigt nicht, dass ein Labor die Zahlen gemessen oder signiert hat.',
+  'app.tworec.not.labKey':
+    'Es zeigt nicht, wer den Signaturschlüssel hält, über das oben Gesagte hinaus, und nicht, dass die getestete Probe von dem Datensatz stammt, den das Labor nennt.',
   'app.tworec.not.reference':
     'Der Inhaber hat den anderen Datensatz gewählt. Für einen fairen Vergleich sollte jemand anderes als der Inhaber angeben, mit welchem Datensatz verglichen wird.',
   'app.tworec.not.oneParty':
@@ -100,4 +103,18 @@ export const twoRecords = {
   'app.tworec.check.second': 'Der zweite Datensatz',
   'app.tworec.check.earlier': 'Der frühere Datensatz (laut Inhaber)',
   'app.tworec.check.correction': 'Die Berichtigung (laut Inhaber)',
+
+  // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
+  'app.tworec.lab.title': 'Von einem Laborschlüssel signiert',
+  'app.tworec.lab.both':
+    'Die Zahlen beider Datensätze wurden von {who} signiert. Die Signaturen wurden auf Midnight in Block {first} und Block {second} veröffentlicht.',
+  'app.tworec.lab.each':
+    'Die Zahlen des ersten Datensatzes wurden von {first} signiert, die des zweiten von {second}. Die Signaturen wurden auf Midnight in Block {firstBlock} und Block {secondBlock} veröffentlicht.',
+  'app.tworec.lab.key': 'Schlüssel {key}',
+  'app.tworec.lab.binding':
+    'In diesem Browser geprüft: Jede Signatur gilt genau dem Datensatz, den dieser Nachweis verglichen hat. Die verglichenen Zahlen sind also die, die dieser Schlüssel signiert hat.',
+  'app.tworec.lab.whose':
+    'Wem der Schlüssel gehört: das, was der Schlüssel über sich sagt, und jeder hier gezeigte Eintrag, bis es eine veröffentlichte Liste von Laborschlüsseln gibt. Vergleichen Sie ihn mit dem Schlüssel, den das Labor auf seiner eigenen Website oder in seinen Berichten veröffentlicht.',
+  'app.tworec.lab.failed':
+    'Eine Laborsignatur in diesem Link ist nicht bestätigt ({which}): {reason} Lesen Sie die Zahlen als Eingaben des Inhabers.',
 } satisfies Partial<AppTranslation>;

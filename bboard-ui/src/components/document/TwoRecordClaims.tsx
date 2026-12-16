@@ -20,9 +20,15 @@
 // 30 November 2026, after the sponsors that pay for these two calls were deployed;
 // scripts/two-record-claims.mjs checks it at every deploy). Proving one takes a few minutes, so the
 // panel has its own time line (app.tworec.computer) and says to use a computer, as the other claims do.
+//
+// A pair a lab signed both of (16 Dec 2026; docs/lab-signing.md "Two records a lab signed"): a lab's
+// copy can be compared too, and "only these changed" is offered on the lab's own result forms. When
+// a lab's re-test replaces an earlier result the holder also holds (two-record-claims.ts reissueOf),
+// the way in leads with "Show only what the lab changed", with the earlier result and the changed
+// numbers already filled in. Each link then also names both lab signatures (two-record-lab.ts).
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import {
   Accordion,
   AccordionDetails,
@@ -47,15 +53,19 @@ import {
   comparedOf,
   formSlots,
   distinctRefusal,
+  labPair,
+  labSignedOnChain,
   pairCandidates,
+  reissueOf,
+  twoKindOffered,
   twoRecordFormOffered,
   unchangedRefusal,
   type HeldTwoClaim,
-  type TwoClaim,
   type TwoKind,
   type TwoRefusal,
 } from '../../veilcore/two-record-claims';
 import { proveDistinct, proveUnchanged, twoClaimsReadyHere } from '../../veilcore/prove-two';
+import { withLabRefs, type LabHeld } from '../../veilcore/two-record-lab';
 import { CANONICAL_ORIGIN } from '../../config/network';
 import { useT } from '../../i18n/app';
 import { schemaWords, slotWords } from './NumbersFields';
@@ -71,9 +81,27 @@ import { claimRawWords } from './ProveNumber';
 import { ProvingStatus } from './ProvingStatus';
 
 /**
- * The way in, on a record's page: "More ways to prove", folded. Inside, the two claims as plain
- * sentences; either opens the panel. Shown only on the forms these claims are offered on, and
- * never for a record kept on this device only or a lab's copy.
+ * Whether the way in is shown for a record: on the forms a holder types in (never a lab's copy),
+ * or, for a record a lab signed with its signature on Midnight, on the forms "only these changed"
+ * is offered on for a lab-signed pair. Never for a record kept on this device only.
+ */
+const wayInOffered = (record: StrainRecord): boolean =>
+  !isKeptOnDeviceOnly(record) &&
+  ((twoRecordFormOffered(record.fieldSet?.schema) && record.copy !== true) ||
+    (labSignedOnChain(record) && twoKindOffered('unchanged', record.fieldSet?.schema, true)));
+
+/** The other records this one can be compared with: a lab's copy only in a pair a lab signed both of. */
+const candidatesFor = (record: StrainRecord, all: readonly StrainRecord[]): StrainRecord[] =>
+  pairCandidates(
+    record,
+    all,
+    (r) => isKeptOnDeviceOnly(r) || ((r.copy === true || record.copy === true) && !labPair(record, r)),
+  );
+
+/**
+ * The way in, on a record's page: "More ways to prove", folded. Inside, the claims as plain
+ * sentences; each opens the panel. A lab re-test of an earlier result the holder holds leads with
+ * "Show only what the lab changed", already filled in. Shown only where wayInOffered says.
  */
 export const TwoRecordWayIn: React.FC<{
   record: StrainRecord;
@@ -85,9 +113,15 @@ export const TwoRecordWayIn: React.FC<{
 }> = ({ record, all, initialOpen = false, initialKind, ready }) => {
   const { t } = useT();
   const [kind, setKind] = useState<TwoKind | undefined>(initialKind);
+  const [otherId, setOtherId] = useState<string>();
   const [open, setOpen] = useState(initialOpen || initialKind !== undefined);
-  // Never on a lab's copy (records.ts StrainRecord.copy): its numbers are the lab's, not this holder's.
-  if (!twoRecordFormOffered(record.fieldSet?.schema) || isKeptOnDeviceOnly(record) || record.copy === true) return null;
+  // A lab's copy (records.ts StrainRecord.copy) only where a lab signed it: its numbers are the lab's.
+  if (!wayInOffered(record)) return null;
+  const reissue = reissueOf(record, all);
+  // "Different" only on the forms a holder types in (marker-claims.ts rule 4).
+  const kinds = (['distinct', 'unchanged'] as const).filter((k) =>
+    twoKindOffered(k, record.fieldSet?.schema, labSignedOnChain(record)),
+  );
   return (
     <Accordion
       disableGutters
@@ -110,14 +144,33 @@ export const TwoRecordWayIn: React.FC<{
             <Typography variant="body2" color="text.secondary" sx={{ pb: 0.5 }}>
               {t('app.tworec.more.text')}
             </Typography>
-            {(['distinct', 'unchanged'] as const).map((k) => (
+            {reissue && (
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setOtherId(reissue.id);
+                  setKind('unchanged');
+                }}
+                data-two-link="reissue"
+                sx={{ minHeight: 44 }}
+              >
+                {t('app.tworec.more.reissue')}
+              </Button>
+            )}
+            {kinds.map((k) => (
               <Button key={k} variant="outlined" onClick={() => setKind(k)} data-two-link={k} sx={{ minHeight: 44 }}>
                 {t(k === 'distinct' ? 'app.tworec.more.distinct' : 'app.tworec.more.unchanged')}
               </Button>
             ))}
           </Stack>
         ) : (
-          <TwoRecordPanel record={record} all={all} initialKind={kind} {...(ready !== undefined ? { ready } : {})} />
+          <TwoRecordPanel
+            record={record}
+            all={all}
+            initialKind={kind}
+            {...(otherId ? { initialOtherId: otherId } : {})}
+            {...(ready !== undefined ? { ready } : {})}
+          />
         )}
       </AccordionDetails>
     </Accordion>
@@ -126,23 +179,50 @@ export const TwoRecordWayIn: React.FC<{
 
 const nameOf = (r: StrainRecord | undefined): string => seen(r?.strainName || r?.id || '');
 
+/** The check of a kept lab signature against the commitment it names (lab-attest.ts), loaded when needed. */
+const loadSigCheck = async (): Promise<(r: LabHeld) => boolean> => {
+  const { labSignatureChecks } = await import('../../veilcore/lab-attest');
+  return (r) =>
+    !!r.labSignature &&
+    labSignatureChecks(r.labSignature as Parameters<typeof labSignatureChecks>[0], r.labSignature.record);
+};
+
 /** The panel itself: what to prove, the other record, the list for a correction, and the button. */
 export const TwoRecordPanel: React.FC<{
   record: StrainRecord;
   all: readonly StrainRecord[];
   initialKind?: TwoKind;
+  /** The other record to start with (a lab re-test: the result it replaces). */
+  initialOtherId?: string;
   /** Tests: whether this build can send them (prove-two.ts twoClaimsReadyHere). */
   ready?: boolean;
-}> = ({ record, all, initialKind = 'distinct', ready = twoClaimsReadyHere() }) => {
+}> = ({ record, all, initialKind = 'distinct', initialOtherId, ready = twoClaimsReadyHere() }) => {
   const tr = useT();
   // Dating on Midnight paused (by the build or now): nothing is sent, and the notice says why.
   const chainPaused = useChainPaused();
   const feePaused = useFeeServicePaused();
   const { t } = tr;
   const schema = record.fieldSet?.schema ?? '';
-  const candidates = pairCandidates(record, all, (r) => isKeptOnDeviceOnly(r) || r.copy === true);
-  const [kind, setKind] = useState<TwoKind>(initialKind);
-  const [otherId, setOtherId] = useState<string>(candidates[0]?.id ?? '');
+  const candidates = candidatesFor(record, all);
+  const labHere = labSignedOnChain(record);
+  // "Different" only on the forms a holder types in; on a lab's result form only "only these changed".
+  const kinds = (['distinct', 'unchanged'] as const).filter((k) => twoKindOffered(k, schema, labHere));
+  const [kind, setKind] = useState<TwoKind>(kinds.includes(initialKind) ? initialKind : (kinds[0] ?? initialKind));
+  const [otherId, setOtherId] = useState<string>(initialOtherId ?? candidates[0]?.id ?? '');
+  // Each lab signature is checked again against its record before a link names it (lab-attest.ts),
+  // loaded only where a lab signed a record here.
+  const [sigCheck, setSigCheck] = useState<(r: LabHeld) => boolean>();
+  const anyLab = labHere || candidates.some(labSignedOnChain);
+  useEffect(() => {
+    if (!anyLab) return;
+    let live = true;
+    void loadSigCheck()
+      .then((f) => live && setSigCheck(() => f))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [anyLab]);
   const other = candidates.find((c) => c.id === otherId) ?? candidates[0];
   // A correction: the numbers allowed to change start as the ones that did; the holder may add more.
   const changed = other ? changedSlots(other, record) : [];
@@ -160,7 +240,7 @@ export const TwoRecordPanel: React.FC<{
   // The details' id, its own on every panel, so two panels on one page never share one.
   const detailsId = useId();
 
-  if (!twoRecordFormOffered(schema) || isKeptOnDeviceOnly(record) || record.copy === true)
+  if (!wayInOffered(record) || kinds.length === 0)
     return (
       <Alert severity="info" variant="outlined" data-two-not-offered="">
         {refusalWords({ key: 'app.tworec.refuse.notOffered' }, tr)}
@@ -203,12 +283,23 @@ export const TwoRecordPanel: React.FC<{
     a: nameOf(all.find((r) => r.id === c.ids[0]) ?? (c.ids[0] === record.id ? record : undefined)),
     b: nameOf(all.find((r) => r.id === c.ids[1]) ?? (c.ids[1] === record.id ? record : undefined)),
   });
-  const copy = async (c: TwoClaim) => {
-    // Its transaction by its hash, an older build's identifier looked up, checked and saved back
+  const copy = async (c: HeldTwoClaim) => {
+    // Both records' lab signatures, when a lab signed both and each is on Midnight (two-record-lab.ts).
+    const [a, b] = c.ids.map((id) => all.find((r) => r.id === id) ?? (id === record.id ? record : undefined));
+    const lab = !!a && !!b && labPair(a, b);
+    const withLab = (check: (r: LabHeld) => boolean) => withLabRefs(c, a, b, check);
+    // Its transactions by their hash, an older build's identifier looked up, checked and saved back
     // first (link-hashes.ts); no link at all when that can't be done right now. The clipboard is
     // asked inside the tap, before anything waits (copy-link.ts).
-    const done = copyLink(twoClaimLinkNow(c, CANONICAL_ORIGIN), () =>
-      readyTwoClaimLink(c, CANONICAL_ORIGIN, { save: renameTransactions }),
+    const now = !lab
+      ? twoClaimLinkNow(c, CANONICAL_ORIGIN)
+      : sigCheck
+        ? twoClaimLinkNow(withLab(sigCheck), CANONICAL_ORIGIN)
+        : undefined;
+    const done = copyLink(now, async () =>
+      readyTwoClaimLink(lab ? withLab(sigCheck ?? (await loadSigCheck())) : c, CANONICAL_ORIGIN, {
+        save: renameTransactions,
+      }),
     );
     setCopied(false);
     setReadyLink(undefined);
@@ -242,8 +333,11 @@ export const TwoRecordPanel: React.FC<{
         }}
         slotProps={{ htmlInput: { 'data-two-kind': kind } }}
       >
-        <MenuItem value="distinct">{t('app.tworec.more.distinct')}</MenuItem>
-        <MenuItem value="unchanged">{t('app.tworec.more.unchanged')}</MenuItem>
+        {kinds.map((k) => (
+          <MenuItem key={k} value={k}>
+            {t(k === 'distinct' ? 'app.tworec.more.distinct' : 'app.tworec.more.unchanged')}
+          </MenuItem>
+        ))}
       </TextField>
       {/* Its own status line: one claim can have run on mainnet while the other hasn't. */}
       <TwoRecordStatus kind={kind} />

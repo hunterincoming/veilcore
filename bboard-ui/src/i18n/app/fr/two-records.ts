@@ -10,6 +10,7 @@ export const twoRecords = {
     'Comparez les chiffres scellés dans cet enregistrement avec un autre de vos enregistrements, sans montrer les chiffres.',
   'app.tworec.more.distinct': 'Montrer que ces deux enregistrements sont différents',
   'app.tworec.more.unchanged': 'Montrer qu’une correction n’a changé que ce qu’elle indique',
+  'app.tworec.more.reissue': 'Montrer seulement ce que le laboratoire a changé en refaisant l’analyse',
 
   'app.tworec.status.notYet': 'Construit, pas encore utilisé sur le réseau principal de Midnight.',
   'app.tworec.status.ran': 'Cela a été utilisé sur le réseau principal de Midnight.',
@@ -77,6 +78,8 @@ export const twoRecords = {
     'C’est un comptage, pas une décision. C’est à qui les examine, par exemple un office d’examen, de décider si deux variétés ou lots sont distincts. Ceci ne remplace pas cet examen.',
   'app.tworec.not.which': 'Cela ne montre pas quels chiffres diffèrent, de combien, ni combien.',
   'app.tworec.not.typed': 'Cela ne montre pas qu’un laboratoire a mesuré ou signé les chiffres.',
+  'app.tworec.not.labKey':
+    'Cela ne montre pas qui détient la clé de signature au-delà de ce qui est dit ci-dessus, ni que l’échantillon analysé provenait de l’enregistrement que le laboratoire nomme.',
   'app.tworec.not.reference':
     'Le détenteur a choisi l’autre enregistrement. Pour une comparaison loyale, quelqu’un d’autre que le détenteur devrait indiquer avec quel enregistrement comparer.',
   'app.tworec.not.oneParty':
@@ -100,4 +103,18 @@ export const twoRecords = {
   'app.tworec.check.second': 'Le second enregistrement',
   'app.tworec.check.earlier': 'L’enregistrement antérieur (selon le détenteur)',
   'app.tworec.check.correction': 'La correction (selon le détenteur)',
+
+  // The check page, when the link names both records' laboratory signatures (TwoLabSigned.tsx).
+  'app.tworec.lab.title': 'Signé avec une clé de laboratoire',
+  'app.tworec.lab.both':
+    'Les chiffres des deux enregistrements ont été signés par {who}. Les signatures ont été publiées sur Midnight au bloc {first} et au bloc {second}.',
+  'app.tworec.lab.each':
+    'Les chiffres du premier enregistrement ont été signés par {first}, et ceux du second par {second}. Les signatures ont été publiées sur Midnight au bloc {firstBlock} et au bloc {secondBlock}.',
+  'app.tworec.lab.key': 'la clé {key}',
+  'app.tworec.lab.binding':
+    'Vérifié dans ce navigateur : chaque signature porte exactement sur l’enregistrement que cette preuve a comparé, donc les chiffres comparés sont ceux que cette clé a signés.',
+  'app.tworec.lab.whose':
+    'À qui est la clé : ce que la clé dit d’elle-même, et toute inscription affichée avec elle, tant qu’aucune liste publiée de clés de laboratoire n’existe. Comparez-la avec la clé que le laboratoire publie sur son propre site ou dans ses rapports.',
+  'app.tworec.lab.failed':
+    'Une signature de laboratoire de ce lien n’est pas confirmée ({which}) : {reason} Lisez les chiffres comme ceux du détenteur.',
 } satisfies Partial<AppTranslation>;

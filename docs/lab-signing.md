@@ -234,6 +234,71 @@ The same shape fits inactivated vaccines and cell lines, heat-treated seed and s
   with the lab's signature. The claims contract is unchanged.
 - **Where:** `/lab/results` (one result; not in the CSV) and the delivery flow's result form.
 
+## Two records a lab signed (16 December 2026)
+
+Status: built, not yet run on Midnight's main network. Nothing new is sent to Midnight: it uses
+calls that have each run there (`proveAttested` on 18 Nov, `proveDistinct` on 1 Dec,
+`proveUnchanged` on 16 Dec), but never together in one link. It is called live only once a link
+naming both signatures has been made and checked on veilcore.org.
+
+**What it does.** When a lab signed both records in "Compare two of your records" and the holder
+has already published each signature on Midnight (`proveAttested`, done when the result was added),
+the two-record link also names both signature calls (`attestedFirst`, `attestedSecond`, the same
+shape as a one-number claim's `attested`). The check page reads them on Midnight and says, for
+example, "Both records' numbers were signed by {the lab, as its binding names it, or the key}. The
+signatures were published on Midnight in block … and block …". The lab does nothing more.
+A lab re-test that replaces an earlier result the holder also holds (SPEC 11.12 "Replacing": same
+key, same record tested, not tested earlier, a re-test or correction) is offered as "Show only what
+the lab changed in its re-test", with the earlier result and the changed numbers filled in
+(`reissueOf`). On such a pair "only these changed" is offered on the lab's own result forms too
+(pathogen, comparison, parentage check, variety similarity and identity, animal parentage); "these
+two are different" stays on the holder-typed forms only (marker-claims.ts rule 4). A lab's copy
+(`StrainRecord.copy`) can be used only in a pair a lab signed both of. Code:
+`two-record-claims.ts`, `two-record-lab.ts`, `chain/claim-check.ts checkTwoClaim`,
+`components/document/TwoLabSigned.tsx`.
+
+**How the binding works, from the circuits (`contract/src/veilcore-claims.compact`, v1, unchanged).**
+
+1. `proveAttested(r)` verifies a Schnorr signature over `attestationMessage(r)`: the tag
+   `fattest`, `r` as a field element, and `H("fattest2", r)`, which covers the byte the field drops.
+   It publishes `r` (all 32 bytes, `lastClaimRecord`) and the key.
+2. `proveDistinct(a, b)` and `proveUnchanged(a, b, s, mask)` take both field sets as private input,
+   assert `recordOf(s, fa) == a` and `recordOf(s, fb) == b`, count or compare `fa.values` and
+   `fb.values`, and publish `a`, `b`, `s` (and the mask).
+3. `recordOf(s, fs) = H(frecord, H(fset, s, leaf_0 … leaf_15), jsonDigest)`, with
+   `leaf_i = H(value_i, salt_i)`. So `a` binds the schema id, all 16 values and the committed JSON
+   (which, for a v2 result, holds the signed statement).
+4. So when the signed `r` equals the `a` (or `b`) the two-record call published, the values the
+   circuit counted are the values in the record the key signed, under SHA-256 collision resistance.
+   The check page makes exactly that comparison, in the viewer's browser: each signature call must
+   be an attested claim, on the record commitment in its own place (first on `a`, second on `b`),
+   by the key the link names (`compareTwoLab`). A signature on the pair's other record, on a third
+   record, by another key, or a call that isn't a signature is refused, and a link naming one
+   signature only can't be read. The two-record claim is compared first, so a signature can't
+   rescue a wrong claim.
+5. The calls are separate transactions. The indexer is read per call (`singleCallState`); equality
+   of commitments is what joins them, which is what `claims-design.md` already specifies for a
+   distinct claim over two signed records.
+
+The unit tests run all of it through the compiled circuits (`two-record-lab.test.ts`): two results
+signed by a test key, `proveAttested` on each, `proveUnchanged` and `proveDistinct` on the pair,
+and the page's check against what they recorded, including each refusal.
+
+**What it still doesn't show (said on the page).**
+- *Whose key.* The page names the lab only through the lab's own binding, with its level, as the
+  one-number check page does. A holder can make a key and sign their own records; until a published
+  list of lab keys exists, whose key it is rests on what the key says, plus any website or name check
+  shown with it.
+- *That the sample came from the record.* SPEC 11.12: the sender's word unless a custody record shows more.
+- *Which is the re-test.* The `replaces` link is inside the private result file, so the check page
+  doesn't see it. It shows both signatures and their blocks, and the limit "it doesn't show which
+  record is the correction" stays. When the lab replaced the earlier result, the earlier record's
+  binding reads as replaced ("The lab replaced this result with a later one…").
+- *The lab knows the numbers and field secret* and could prove things about them itself.
+- The v1 Schnorr check has no response range check (fixed in v2, `contract-v2.md` 1.3). That lets
+  a signature be re-encoded, not forged, and no circuit publishes the signature, so it changes
+  nothing here.
+
 ## The forms (public, at `/schemas/`)
 
 - `variety-similarity/v1`: similarity to ONE named variety (% × 100), markers compared, markers

@@ -17,6 +17,14 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Two records a lab signed: when a lab signed both records in "Compare two of your records" and
+  each signature is already on Midnight, the link also names both signatures, and the check page
+  confirms in the viewer's browser that each one is on exactly the record the proof compared. It
+  says who signed as far as the lab's own binding names it, and that until a published list of lab
+  keys exists, whose key it is rests on what the key says. A lab re-test that replaces an earlier result
+  is offered as "Show only what the lab changed in its re-test", filled in. Built, not yet run on
+  Midnight's main network; no contract change. All five languages
+  ([docs](docs/lab-signing.md#two-records-a-lab-signed-16-december-2026)).
 - "Show a correction only changed what it says" (`proveUnchanged`) has run once on Midnight's
   main network: on veilcore.org, block 3897619, 16 December 2026, with made-up test records
   ([log](docs/log/mainnet-two-record-run-16dec.md)). Its status line, How it works and the README
