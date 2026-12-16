@@ -471,3 +471,40 @@ test('a claim link: a damaged one says so; a whole one is not believed when noth
   await expect(page.locator('[data-document-not-dated]')).toBeVisible();
   expectNoErrors(errors);
 });
+
+// Live run, 16 Dec: on a wide screen the date box took the whole row and squeezed "Reference
+// number" to about 28 px, its help printed one letter per line. Both share the row; on a phone
+// each is the form's full width.
+test('the reference and date boxes share their row on a desktop and are full width on a phone', async ({ page }) => {
+  const errors = watch(page);
+  await standIn(page);
+  const widths = async () => {
+    const ref = await page.locator('[data-document-reference]').boundingBox();
+    const date = await page.locator('[data-document-issued]').boundingBox();
+    const help = await page.getByText('A permit, invoice or lot number.').boundingBox();
+    return { ref: ref!, date: date!, help: help! };
+  };
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/documents/new');
+  const check = async () => {
+    const { ref, date, help } = await widths();
+    expect(ref.width).toBeGreaterThanOrEqual(200);
+    expect(date.width).toBeGreaterThanOrEqual(200);
+    // Its help is one line, not a letter a line.
+    expect(help.height).toBeLessThan(40);
+  };
+  await check();
+  // The same with a certificate and its numbers open.
+  await page.getByLabel('Type').click();
+  await page.getByRole('option', { name: 'Certificate of analysis (COA)' }).click();
+  await page.getByLabel('What they measure').click();
+  await page.getByRole('option', { name: 'Cannabinoid potency' }).click();
+  await check();
+  // On a phone: one above the other, each the form's full width.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { ref, date } = await widths();
+  expect(ref.width).toBeGreaterThanOrEqual(300);
+  expect(Math.abs(ref.width - date.width)).toBeLessThan(2);
+  expect(date.y).toBeGreaterThan(ref.y);
+  expectNoErrors(errors);
+});

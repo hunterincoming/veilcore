@@ -955,7 +955,7 @@ export const DocumentNew: React.FC = () => {
             />
           )}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }} data-document-reference="">
               <TextField
                 id={REFERENCE_ID}
                 label={t(
@@ -1000,6 +1000,10 @@ export const DocumentNew: React.FC = () => {
               onChange={(e) => setIssued(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
               fullWidth
+              // Shares the row with the reference box: without its own flex, its width of 100% took the
+              // whole row on a wide screen and squeezed the reference to one letter per line.
+              sx={{ flex: 1, minWidth: 0 }}
+              data-document-issued=""
             />
           </Stack>
           {kind && idUsedBy.length > 0 && (
