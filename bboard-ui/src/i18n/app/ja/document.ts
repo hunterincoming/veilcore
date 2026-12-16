@@ -29,12 +29,13 @@ export const document = {
   'app.doc.f.referenceHelp': '許可番号、請求書番号、ロット番号など。',
   'app.doc.f.issued': '書類の日付（任意）',
   'app.doc.f.about': '対象（任意）',
-  'app.doc.f.aboutHelp': '関係するあなたの記録。分析証明書なら検査した植物など。このつながりは照合されません。',
+  'app.doc.f.aboutHelp':
+    '関係するあなたの記録。分析証明書なら検査した植物など。あなたの申告で、このつながりは照合されません。',
   'app.doc.f.aboutNone': 'なし',
   'app.doc.f.holder': '保有者',
   'app.doc.f.holderHelp': 'あなた、またはあなたの組織。',
   'app.doc.f.notes': 'メモ（任意）',
-  'app.doc.need.file': '一番上の「{field}」でファイルを追加してください。',
+  'app.doc.need.file': '一番上の「{field}」を押してください。',
   'app.doc.need.title': '「{field}」にタイトルを入力してください。',
   'app.doc.need.holder': '「{field}」に保有者を入力してください。',
   'app.doc.need.heading': 'まだ必要なもの（タップするとその欄へ移動）：',
@@ -380,7 +381,8 @@ export const document = {
   'app.doc.chain.sheet.make': '入力した内容から記録票を作る',
   'app.doc.chain.sheet.made':
     '作成し、{name}として保存しました。このファイルは保管してください。記録の確認に必要で、1バイトも変えてはいけません。上の入力を変えても、記録票は変わりません。',
-  'app.doc.chain.aboutHelp': '関係するあなたの記録。分析証明書なら検査した植物など。このつながりは照合されません。',
+  'app.doc.chain.aboutHelp':
+    '関係するあなたの記録。分析証明書なら検査した植物など。あなたの申告で、このつながりは照合されません。',
   'app.doc.chain.about.grow-batch': '栽培の元（任意）',
   'app.doc.chain.about.harvest-lot': '元の栽培バッチ（任意）',
   'app.doc.chain.about.lots': '元のロット（任意）',

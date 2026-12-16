@@ -31,7 +31,8 @@ export const document = {
   'app.doc.f.referenceHelp': 'A permit, invoice or lot number.',
   'app.doc.f.issued': 'Date on the document (optional)',
   'app.doc.f.about': 'What it’s about (optional)',
-  'app.doc.f.aboutHelp': 'Your records it concerns, like the plant a COA tested. Nothing checks this link.',
+  'app.doc.f.aboutHelp':
+    'Your records it concerns, like the plant a COA tested. Your own statement: nothing checks this link.',
   'app.doc.f.aboutNone': 'None',
   'app.doc.f.holder': 'Held by',
   'app.doc.f.holderHelp': 'You, or your organisation.',
@@ -382,7 +383,8 @@ export const document = {
   'app.doc.chain.sheet.make': 'Make a sheet from what I typed',
   'app.doc.chain.sheet.made':
     'Made and saved as {name}. Keep that file: it is needed to check the record, and it must stay byte for byte the same. If you change what you typed above, the sheet is not changed with it.',
-  'app.doc.chain.aboutHelp': 'Your records it concerns, like the plant a COA tested. Nothing checks this link.',
+  'app.doc.chain.aboutHelp':
+    'Your records it concerns, like the plant a COA tested. Your own statement: nothing checks this link.',
   'app.doc.chain.about.grow-batch': 'Grown from (optional)',
   'app.doc.chain.about.harvest-lot': 'From grow batch (optional)',
   'app.doc.chain.about.lots': 'Lots it came from (optional)',

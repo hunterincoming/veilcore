@@ -425,6 +425,8 @@ test('seal a certificate with its numbers: refused until each one fits, then kep
   await page.getByRole('button', { name: 'Seal it' }).click();
   await expect(page.locator('[data-document-missing]')).toContainText('isn’t one this form can hold');
   await expect(page.getByText('A number with at most 3 decimals, like 0.21.')).toBeVisible();
+  // Seal goes to the number typed wrong, its own box, not the list of forms above it.
+  await expect(page.getByLabel('Total THC')).toBeFocused();
   await page.getByLabel('Total THC').fill('0.21');
   await page.getByRole('button', { name: 'Seal it' }).click();
 

@@ -438,9 +438,12 @@ export const DocumentNew: React.FC = () => {
   const moreShown = moreOpen || (tried && (harvestBad || plantedBad)) || (tried && formedBad);
   // Everything still needed before sealing, in the order the form asks for it. It shows above the Seal button from
   // the start, so nobody has to press Seal to find out what is missing. Each line names the box and, tapped, goes
-  // to it (`to`: the id of what to scroll to and focus); pressing Seal goes to the first one.
-  const needs: { readonly text: string; readonly to?: string }[] = [];
-  const need = (text: string, to?: string) => needs.push(to ? { text, to } : { text });
+  // to it (`to`: the id of what to scroll to and focus; `slot`: for a number typed wrong, that number's own box
+  // inside it, not the list of forms above it); pressing Seal goes to the first one.
+  type Need = { readonly text: string; readonly to?: string; readonly slot?: number };
+  const needs: Need[] = [];
+  const need = (text: string, to?: string, slot?: number) =>
+    needs.push({ text, ...(to ? { to } : {}), ...(slot !== undefined ? { slot } : {}) });
   if (!files.length) need(t('app.doc.need.file', { field: t('app.doc.f.add') }), FILE_ID);
   // A batch or lot takes its title from its ID when none is typed, so the ID is the only one of the two to ask for.
   if (kind && !line(reference)) need(t('app.doc.chain.need.reference'), REFERENCE_ID);
@@ -463,6 +466,7 @@ export const DocumentNew: React.FC = () => {
           .join(t('app.pii.sep')),
       }),
       NUMBERS_ID,
+      numbers.bad[0],
     );
   else if (schema && !numbers?.any)
     need(
@@ -484,9 +488,11 @@ export const DocumentNew: React.FC = () => {
   if (!kind) holderNeed();
   const missing = needs[0];
   /** Brings a box into view and puts the cursor in it (or on the button, for the file). */
-  const goTo = (to: string | undefined) => {
-    const el = to ? document.getElementById(to) : null;
-    if (!el) return;
+  const goTo = (n: Need | undefined) => {
+    const box = n?.to ? document.getElementById(n.to) : null;
+    if (!box) return;
+    // A number typed wrong: its own box (NumbersFields.tsx marks each with data-slot).
+    const el = (n?.slot !== undefined && box.querySelector<HTMLElement>(`input[data-slot="${n.slot}"]`)) || box;
     el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     const focusable = el.matches('input, textarea, button, [tabindex]')
       ? el
@@ -502,7 +508,7 @@ export const DocumentNew: React.FC = () => {
 
   const seal = async () => {
     setTried(true);
-    if (missing) goTo(missing.to);
+    if (missing) goTo(missing);
     if (missing || busy) return;
     setBusy(true);
     setError(undefined);
@@ -1395,7 +1401,7 @@ export const DocumentNew: React.FC = () => {
                         component="button"
                         type="button"
                         variant="body2"
-                        onClick={() => goTo(n.to)}
+                        onClick={() => goTo(n)}
                         sx={{ display: 'block', textAlign: 'start', py: 0.5 }}
                         data-need-to={n.to}
                       >

@@ -31,14 +31,14 @@ export const document = {
   'app.doc.f.issued': 'Fecha del documento (opcional)',
   'app.doc.f.about': 'Sobre qué es (opcional)',
   'app.doc.f.aboutHelp':
-    'Registros suyos a los que se refiere, como la planta que analizó un certificado de análisis. Nada verifica este vínculo.',
+    'Registros suyos a los que se refiere, como la planta que analizó un certificado de análisis. Es su declaración: nada verifica este vínculo.',
   'app.doc.f.aboutNone': 'Ninguno',
   'app.doc.f.holder': 'En poder de',
   'app.doc.f.holderHelp': 'Usted, o su organización.',
   'app.doc.f.notes': 'Notas (opcional)',
-  'app.doc.need.file': 'Agregue el archivo: «{field}», arriba de todo.',
+  'app.doc.need.file': 'Agregue el archivo: «{field}», en la parte superior.',
   'app.doc.need.title': 'Póngale un título en «{field}».',
-  'app.doc.need.holder': 'Indique quién lo tiene en «{field}».',
+  'app.doc.need.holder': 'Indique quién lo tiene (campo «{field}»).',
   'app.doc.need.heading': 'Falta esto (toque uno para ir ahí):',
   'app.doc.seal': 'Sellarlo',
   'app.doc.sealing': 'Sellando…',
@@ -387,7 +387,7 @@ export const document = {
   'app.doc.chain.sheet.made':
     'Creada y guardada como {name}. Conserve ese archivo: hace falta para comprobar el registro y debe seguir igual byte por byte. Si cambia lo que escribió arriba, la hoja no cambia con ello.',
   'app.doc.chain.aboutHelp':
-    'Registros suyos a los que se refiere, como la planta que analizó un certificado de análisis. Nada verifica este vínculo.',
+    'Registros suyos a los que se refiere, como la planta que analizó un certificado de análisis. Es su declaración: nada verifica este vínculo.',
   'app.doc.chain.about.grow-batch': 'Cultivado a partir de (opcional)',
   'app.doc.chain.about.harvest-lot': 'Del lote de cultivo (opcional)',
   'app.doc.chain.about.lots': 'Lotes de origen (opcional)',

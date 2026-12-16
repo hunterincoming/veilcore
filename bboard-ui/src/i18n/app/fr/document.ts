@@ -31,7 +31,7 @@ export const document = {
   'app.doc.f.issued': 'Date sur le document (facultatif)',
   'app.doc.f.about': 'Ce qu’il concerne (facultatif)',
   'app.doc.f.aboutHelp':
-    'Vos enregistrements qu’il concerne, comme la plante testée par un certificat d’analyse. Rien ne vérifie ce lien.',
+    'Vos enregistrements qu’il concerne, comme la plante testée par un certificat d’analyse. C’est votre déclaration : rien ne vérifie ce lien.',
   'app.doc.f.aboutNone': 'Aucun',
   'app.doc.f.holder': 'Détenu par',
   'app.doc.f.holderHelp': 'Vous, ou votre organisation.',
@@ -394,7 +394,7 @@ export const document = {
   'app.doc.chain.sheet.made':
     'Créée et enregistrée sous {name}. Gardez ce fichier : il est nécessaire pour vérifier l’enregistrement et doit rester identique octet pour octet. Si vous modifiez votre saisie ci-dessus, la fiche ne change pas avec elle.',
   'app.doc.chain.aboutHelp':
-    'Vos enregistrements qu’il concerne, comme la plante testée par un certificat d’analyse. Rien ne vérifie ce lien.',
+    'Vos enregistrements qu’il concerne, comme la plante testée par un certificat d’analyse. C’est votre déclaration : rien ne vérifie ce lien.',
   'app.doc.chain.about.grow-batch': 'Cultivé à partir de (facultatif)',
   'app.doc.chain.about.harvest-lot': 'Du lot de culture (facultatif)',
   'app.doc.chain.about.lots': 'Lots d’origine (facultatif)',

@@ -31,7 +31,7 @@ export const document = {
   'app.doc.f.issued': 'Datum auf dem Dokument (optional)',
   'app.doc.f.about': 'Worum es geht (optional)',
   'app.doc.f.aboutHelp':
-    'Ihre Datensätze, die es betrifft, etwa die Pflanze, die ein Analysezertifikat getestet hat. Nichts prüft diese Verknüpfung.',
+    'Ihre Datensätze, die es betrifft, etwa die Pflanze, die ein Analysezertifikat getestet hat. Ihre eigene Angabe: Nichts prüft diese Verknüpfung.',
   'app.doc.f.aboutNone': 'Keine',
   'app.doc.f.holder': 'Gehalten von',
   'app.doc.f.holderHelp': 'Sie oder Ihre Organisation.',
@@ -392,7 +392,7 @@ export const document = {
   'app.doc.chain.sheet.made':
     'Erstellt und gespeichert als {name}. Bewahren Sie diese Datei auf: Sie wird gebraucht, um den Datensatz zu prüfen, und muss Byte für Byte gleich bleiben. Wenn Sie Ihre Eingaben oben ändern, ändert sich das Blatt nicht mit.',
   'app.doc.chain.aboutHelp':
-    'Ihre Datensätze, die es betrifft, etwa die Pflanze, die ein Analysezertifikat getestet hat. Nichts prüft diese Verknüpfung.',
+    'Ihre Datensätze, die es betrifft, etwa die Pflanze, die ein Analysezertifikat getestet hat. Ihre eigene Angabe: Nichts prüft diese Verknüpfung.',
   'app.doc.chain.about.grow-batch': 'Gezogen aus (optional)',
   'app.doc.chain.about.harvest-lot': 'Aus Anbaucharge (optional)',
   'app.doc.chain.about.lots': 'Ausgangslose (optional)',
