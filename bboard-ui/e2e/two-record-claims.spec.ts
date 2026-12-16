@@ -114,7 +114,7 @@ const sealCoa = async (page: Page, file: string, thc: string, cbd: string): Prom
     });
   await page.getByLabel('Type').click();
   await page.getByRole('option', { name: 'Certificate of analysis (COA)' }).click();
-  await page.getByLabel('Which numbers').click();
+  await page.getByLabel('What they measure').click();
   await page.getByRole('option', { name: 'Cannabinoid potency' }).click();
   await page.getByLabel('Total THC').fill(thc);
   await page.getByLabel('Total CBD').fill(cbd);

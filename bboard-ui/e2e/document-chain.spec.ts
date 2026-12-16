@@ -252,7 +252,7 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await page.getByLabel('Held by').fill(HELD_BY);
   // A file is still needed: nothing is sealed without one.
   await page.getByRole('button', { name: 'Seal it' }).click();
-  await expect(page.locator('[data-document-missing]')).toContainText('Add the file first.');
+  await expect(page.locator('[data-document-missing]')).toContainText('Add the file: “Add a file”, at the top.');
   // No batch sheet of their own: one is made from what was typed, saved, and added as the file.
   const sheetDownload = page.waitForEvent('download');
   await page.locator('[data-chain-sheet-make]').click();
@@ -341,9 +341,13 @@ test('a chain of records: source, grow batch, harvest lot, lab report, followed 
   await page.getByRole('combobox', { name: 'Product form' }).click();
   await page.getByRole('option', { name: 'Other', exact: true }).click();
   await page.locator('input[data-chain-form-other]').fill(FORM_OTHER);
-  await expect(page.locator('[data-about-local-only]')).toContainText(
-    'an ordinary record would send that record’s name and ID to VeilCore',
-  );
+  // What to do is in view; why is one tap away under "Details and limits", right under it.
+  const localOnly = page.locator('[data-about-local-only]');
+  await expect(localOnly).toContainText('keep this one on this device only too (the box below)');
+  const why = localOnly.getByText(/the linked record’s name and ID would leave this device/);
+  await expect(why).toBeHidden();
+  await localOnly.locator('[data-details-toggle="about-local-only"]').click();
+  await expect(why).toBeVisible();
   await page.getByLabel('From grow batch (optional)').click();
   await expect(page.getByRole('option', { name: /Grow batch B-0042/ })).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');

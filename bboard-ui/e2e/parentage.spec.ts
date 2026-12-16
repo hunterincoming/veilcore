@@ -175,7 +175,7 @@ const signAndAdd = async (browser: Browser, numbers: Numbers) => {
   await form.getByLabel('Method version').fill('2023');
   await form.getByLabel(/Marker panel/).fill('ISAG bovine');
   await form.getByLabel('Panel version').fill('195');
-  await choose(lab, 'Which numbers', 'Animal parentage (SNP, ICAR)');
+  await choose(lab, 'What they measure', 'Animal parentage (SNP, ICAR)');
   for (const [label, v] of Object.entries(numbers)) await form.getByLabel(label, { exact: true }).fill(v);
   await lab.getByRole('button', { name: 'Sign this result' }).click();
   await expect(lab.getByRole('heading', { name: 'Signed and kept' })).toBeVisible({ timeout: 60_000 });

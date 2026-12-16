@@ -10,9 +10,9 @@ export const document = {
   'app.doc.new.intro':
     'ファイルを選んでください。ファイルはこの端末から出ません。封印されるのは、内容から計算したコード、名前、サイズだけで、誰にも過去にずらせない日付が付きます。ファイルが1文字でも変わると、コードは一致しなくなります。',
   'app.doc.new.proves':
-    'これで示せること：まったく同じバイトのファイルが、封印された日付までにあなたの手元にあったこと。書類が本物であること、発行者が発行したこと、内容が正しいことは示しません。',
-  'app.doc.f.files': 'ファイル',
-  'app.doc.f.filesHelp': '{max}件まで：契約書とその付属書、分析証明書とそのクロマトグラムなど。',
+    'これで示せること：まったく同じファイルが、封印された日までにあなたの手元にあったこと。書類が本物であること、発行者が発行したこと、内容が正しいことは示しません。',
+  'app.doc.f.files': 'まずはファイルから',
+  'app.doc.f.filesHelp': '{max}件まで：分析証明書とそのクロマトグラムなど。',
   'app.doc.f.add': 'ファイルを追加',
   'app.doc.f.addMore': '別のファイルを追加',
   'app.doc.f.reading': '{name}を読み込み中…',
@@ -24,20 +24,21 @@ export const document = {
   'app.doc.f.titleHelp': 'あなたが呼ぶ名前：「輸送書類0042」「分析証明書ロット7」など。',
   'app.doc.f.type': '種類',
   'app.doc.f.issuer': '発行者（任意）',
-  'app.doc.f.issuerHelp': '書類に書かれているとおりに。これはあなたの申告で、相手が発行したことは示しません。',
+  'app.doc.f.issuerHelp': '書類に書かれているとおりに。あなたの申告で、照合はされません。',
   'app.doc.f.reference': '参照番号（任意）',
-  'app.doc.f.referenceHelp': '許可番号、請求書番号、ロットなど。',
+  'app.doc.f.referenceHelp': '許可番号、請求書番号、ロット番号など。',
   'app.doc.f.issued': '書類の日付（任意）',
   'app.doc.f.about': '対象（任意）',
-  'app.doc.f.aboutHelp': '関係するあなたの記録：分析証明書なら検査した植物など。',
+  'app.doc.f.aboutHelp':
+    '関係するあなたの記録。分析証明書なら検査した植物など。あなたの申告で、このつながりは照合されません。',
   'app.doc.f.aboutNone': 'なし',
   'app.doc.f.holder': '保有者',
   'app.doc.f.holderHelp': 'あなた、またはあなたの組織。',
   'app.doc.f.notes': 'メモ（任意）',
-  'app.doc.need.file': 'まずファイルを追加してください。',
-  'app.doc.need.title': 'タイトルを付けてください。',
-  'app.doc.need.holder': '保有者を入力してください。',
-  'app.doc.need.heading': '封印する前に、まだ必要なもの：',
+  'app.doc.need.file': '一番上の「{field}」を押してください。',
+  'app.doc.need.title': '「{field}」にタイトルを入力してください。',
+  'app.doc.need.holder': '「{field}」に保有者を入力してください。',
+  'app.doc.need.heading': 'まだ必要なもの（タップするとその欄へ移動）：',
   'app.doc.seal': '封印する',
   'app.doc.sealing': '封印中…',
   'app.doc.type.permit': '許可証・免許',
@@ -125,15 +126,16 @@ export const document = {
   'app.doc.check.inLink': 'リンク内（保有者自身の言葉）',
   'app.doc.nums.title': '記載されている数値（任意）',
   'app.doc.nums.help':
-    '印刷されているとおりに入力してください。書類と一緒に封印されるので、あとで「発芽率は85 %以上」のように1つだけを、ほかの数値や証明書を見せずに証明できます。',
-  'app.doc.nums.which': 'どの数値',
-  'app.doc.nums.none': 'なし',
+    '印刷されているとおりに入力してください。あとで「発芽率は85 %以上」のように1つだけを、ほかの数値やファイルを見せずに証明できます。',
+  'app.doc.nums.which': '何を測った数値か',
+  'app.doc.nums.whichHelp': '選ぶと、数値ごとの入力欄が下に開きます。',
+  'app.doc.nums.none': '数値なし',
   'app.doc.nums.bad': '小数点以下{places}桁までの数値（例：0.21）。',
   'app.doc.need.numbers': 'この欄に入れられない数値があります（{fields}）。直すか、消してください。',
   'app.doc.nums.ambiguous':
     '「{v}」は{a}とも{b}とも読めます。{a}ならピリオドを入れずに、{b}なら小数点をコンマにして入力してください。',
   'app.doc.nums.badFormat': '数値だけを入力してください（例：51200、12.5）。',
-  'app.doc.need.aNumber': '少なくとも1つ数値を入力するか、「なし」を選んでください。',
+  'app.doc.need.aNumber': '少なくとも1つ数値を入力するか、「{field}」を「{none}」にしてください。',
   'app.doc.schema.potency': 'カンナビノイド含有量',
   'app.doc.schema.seed-quality': '種子品質',
   'app.doc.slot.totalThc': '総THC',
@@ -380,7 +382,7 @@ export const document = {
   'app.doc.chain.sheet.made':
     '作成し、{name}として保存しました。このファイルは保管してください。記録の確認に必要で、1バイトも変えてはいけません。上の入力を変えても、記録票は変わりません。',
   'app.doc.chain.aboutHelp':
-    '関係するあなたの記録：分析証明書なら検査した植物、収穫ロットならその栽培バッチ。これはあなたの申告です。選んだ記録と照合されることはありません。',
+    '関係するあなたの記録。分析証明書なら検査した植物など。あなたの申告で、このつながりは照合されません。',
   'app.doc.chain.about.grow-batch': '栽培の元（任意）',
   'app.doc.chain.about.harvest-lot': '元の栽培バッチ（任意）',
   'app.doc.chain.about.lots': '元のロット（任意）',
@@ -456,7 +458,9 @@ export const document = {
   'app.doc.local.aboutStaysHere':
     'この記録は、この端末だけに保管している記録を名指ししているため、この記録もこの端末だけに保管する必要があります。そうしないと、相手の記録の名前とIDが、この記録の鍵をかけたコピーに入ってVeilCoreに送信されます。何も保存も送信もされていません。',
   'app.doc.chain.aboutLocalOnly':
-    'この端末だけに保管している記録は、この記録もこの端末だけに保管する場合（下のチェックボックス）にだけ選べます。記録の対象は鍵をかけたコピーに封印されるため、通常の記録では、相手の記録の名前とIDがVeilCoreに送信されてしまいます。',
+    'この端末だけに保管している記録とつなぐには、この記録もこの端末だけに保管してください（下のチェックボックス）。',
+  'app.doc.chain.aboutLocalOnlyWhy':
+    '記録のつながり先は、その記録の鍵をかけたコピーに封印されます。通常の記録では、そのコピーがVeilCoreに送られるため、つないだ記録の名前とIDがこの端末の外に出てしまいます。',
   'app.doc.check.tooLarge':
     'このリンクには、確認リンクに入れられる量を超える内容が入っています。送り主に、記録ごとのリンクを求めてください。',
   'app.doc.chain.share.warnLocal':

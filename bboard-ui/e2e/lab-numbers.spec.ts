@@ -72,7 +72,7 @@ test('a lab signs numbers with its report; the breeder adds them; the record nam
   await box.getByLabel(/Your accession number/).fill('GT-2026-0412');
   await box.getByLabel('Method or SOP').fill('ISTA germination');
   await box.getByLabel('Method version').fill('2026');
-  await box.getByLabel('Which numbers').click();
+  await box.getByLabel('What they measure').click();
   // A lab is offered the genetic forms; a holder typing their own numbers never is.
   await expect(lab.getByRole('option', { name: 'Genetic similarity to one named variety' })).toBeVisible();
   await expect(lab.getByRole('option', { name: 'Animal parentage (SNP, ICAR)' })).toBeVisible();

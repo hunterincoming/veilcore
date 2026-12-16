@@ -19,6 +19,7 @@ import {
   Chip,
   CircularProgress,
   FormControlLabel,
+  Link,
   MenuItem,
   Paper,
   Stack,
@@ -143,6 +144,14 @@ export const DocumentNew: React.FC = () => {
   const navigate = useNavigate();
   const records = useRecords();
   const inputId = useId();
+  // Where each "Still needed" line goes when tapped.
+  const FILE_ID = `${inputId}-file`;
+  const TITLE_ID = `${inputId}-title`;
+  const HOLDER_ID = `${inputId}-holder`;
+  const REFERENCE_ID = `${inputId}-reference`;
+  const NUMBERS_ID = `${inputId}-numbers`;
+  const DISCARD_DATE_ID = `${inputId}-discard-date`;
+  const DISCARD_REASON_ID = `${inputId}-discard-reason`;
   const [files, setFiles] = useState<DocumentFile[]>([]);
   const [reading, setReading] = useState<string>();
   const [fileProblem, setFileProblem] = useState<string>();
@@ -428,18 +437,27 @@ export const DocumentNew: React.FC = () => {
   const splitId = formed === 'split' && origins.length === 1 ? splitIdFor(origins[0].refId ?? '', records) : undefined;
   const moreShown = moreOpen || (tried && (harvestBad || plantedBad)) || (tried && formedBad);
   // Everything still needed before sealing, in the order the form asks for it. It shows above the Seal button from
-  // the start, so nobody has to press Seal to find out what is missing.
-  const needs: string[] = [];
-  if (!files.length) needs.push(t('app.doc.need.file'));
+  // the start, so nobody has to press Seal to find out what is missing. Each line names the box and, tapped, goes
+  // to it (`to`: the id of what to scroll to and focus; `slot`: for a number typed wrong, that number's own box
+  // inside it, not the list of forms above it); pressing Seal goes to the first one.
+  type Need = { readonly text: string; readonly to?: string; readonly slot?: number };
+  const needs: Need[] = [];
+  const need = (text: string, to?: string, slot?: number) =>
+    needs.push({ text, ...(to ? { to } : {}), ...(slot !== undefined ? { slot } : {}) });
+  if (!files.length) need(t('app.doc.need.file', { field: t('app.doc.f.add') }), FILE_ID);
   // A batch or lot takes its title from its ID when none is typed, so the ID is the only one of the two to ask for.
-  if (kind && !line(reference)) needs.push(t('app.doc.chain.need.reference'));
-  else if (!sealedTitle()) needs.push(t('app.doc.need.title'));
-  if (!line(holder)) needs.push(t('app.doc.need.holder'));
-  if (harvestBad) needs.push(t('app.doc.chain.need.harvested'));
-  if (plantedBad) needs.push(t('app.doc.chain.need.planted'));
-  if (formedBad) needs.push(t(formed === 'combined' ? 'app.doc.chain.need.combined' : 'app.doc.chain.need.split'));
+  if (kind && !line(reference)) need(t('app.doc.chain.need.reference'), REFERENCE_ID);
+  else if (!sealedTitle()) need(t('app.doc.need.title', { field: t('app.doc.f.title') }), TITLE_ID);
+  // Any other document asks for its holder right after its numbers (the form's own order); a batch or lot further down.
+  const holderNeed = () => {
+    if (!line(holder)) need(t('app.doc.need.holder', { field: t('app.doc.f.holder') }), HOLDER_ID);
+  };
+  if (kind) holderNeed();
+  if (harvestBad) need(t('app.doc.chain.need.harvested'));
+  if (plantedBad) need(t('app.doc.chain.need.planted'));
+  if (formedBad) need(t(formed === 'combined' ? 'app.doc.chain.need.combined' : 'app.doc.chain.need.split'));
   if (numbers?.bad.length)
-    needs.push(
+    need(
       t('app.doc.need.numbers', {
         fields: numbers.bad
           .map((n) => SCHEMAS[schema]?.slots.find((sl) => sl.slot === n))
@@ -447,20 +465,40 @@ export const DocumentNew: React.FC = () => {
           .filter(Boolean)
           .join(t('app.pii.sep')),
       }),
+      NUMBERS_ID,
+      numbers.bad[0],
     );
   else if (schema && !numbers?.any)
-    needs.push(t(kind || discardFor ? 'app.doc.chain.need.aNumber' : 'app.doc.need.aNumber'));
+    need(
+      kind || discardFor
+        ? t('app.doc.chain.need.aNumber')
+        : t('app.doc.need.aNumber', { field: t('app.doc.nums.which'), none: t('app.doc.nums.none') }),
+      NUMBERS_ID,
+    );
   // A discard (discard.ts): the day, not after today, and why.
   const discarding = !!discardFor && !kind;
   // Nothing discarded is nothing to record: 0 plants and 0 g are refused like no number at all.
   if (discarding && numbers?.any && !numbers.bad.length && allZero(numbers.values))
-    needs.push(t('app.discard.need.zero'));
+    need(t('app.discard.need.zero'), NUMBERS_ID);
   const discardDateBad = discarding && !discardDateOk(discarded, today);
-  if (discardDateBad) needs.push(t('app.discard.need.date'));
+  if (discardDateBad) need(t('app.discard.need.date'), DISCARD_DATE_ID);
   // Dated before the batch or lot it came from: a warning only (it may have been sealed late).
   const discardEarly = discarding && !discardDateBad && discardBeforeSource(discarded, discardFor?.day);
-  if (discardFor && !kind && !line(discardReason)) needs.push(t('app.discard.need.reason'));
+  if (discardFor && !kind && !line(discardReason)) need(t('app.discard.need.reason'), DISCARD_REASON_ID);
+  if (!kind) holderNeed();
   const missing = needs[0];
+  /** Brings a box into view and puts the cursor in it (or on the button, for the file). */
+  const goTo = (n: Need | undefined) => {
+    const box = n?.to ? document.getElementById(n.to) : null;
+    if (!box) return;
+    // A number typed wrong: its own box (NumbersFields.tsx marks each with data-slot).
+    const el = (n?.slot !== undefined && box.querySelector<HTMLElement>(`input[data-slot="${n.slot}"]`)) || box;
+    el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    const focusable = el.matches('input, textarea, button, [tabindex]')
+      ? el
+      : el.querySelector<HTMLElement>('input:not([type=hidden]):not([aria-hidden=true]), [role=combobox], button');
+    focusable?.focus({ preventScroll: true });
+  };
 
   // A signed PDF among the files: only then is there anything to choose.
   const signedPicked = hasFirmaToSeal(files, firma);
@@ -470,6 +508,7 @@ export const DocumentNew: React.FC = () => {
 
   const seal = async () => {
     setTried(true);
+    if (missing) goTo(missing);
     if (missing || busy) return;
     setBusy(true);
     setError(undefined);
@@ -586,6 +625,20 @@ export const DocumentNew: React.FC = () => {
       </Box>
     );
 
+  const holderField = (
+    <TextField
+      id={HOLDER_ID}
+      label={t('app.doc.f.holder')}
+      required
+      error={tried && !line(holder)}
+      helperText={t('app.doc.f.holderHelp')}
+      value={holder}
+      onChange={(e) => setHolder(e.target.value)}
+      slotProps={{ htmlInput: { maxLength: 200 } }}
+      fullWidth
+    />
+  );
+
   return (
     <Box sx={{ maxWidth: 680, mx: 'auto' }} data-document-new="">
       <AppHeader />
@@ -643,6 +696,7 @@ export const DocumentNew: React.FC = () => {
               ))}
             </Stack>
             <Button
+              id={FILE_ID}
               variant={files.length ? 'text' : 'contained'}
               component="label"
               htmlFor={inputId}
@@ -714,6 +768,7 @@ export const DocumentNew: React.FC = () => {
             )}
           </Box>
           <TextField
+            id={TITLE_ID}
             label={t('app.doc.f.title')}
             required={!kind && !discardFor}
             error={tried && !kind && !sealedTitle()}
@@ -739,7 +794,7 @@ export const DocumentNew: React.FC = () => {
             </TextField>
           )}
           {kind && (
-            <Box data-chain-numbers="">
+            <Box data-chain-numbers="" id={NUMBERS_ID}>
               <Typography variant="overline" sx={{ display: 'block' }}>
                 {t('app.doc.chain.f.numbers')}
               </Typography>
@@ -768,7 +823,7 @@ export const DocumentNew: React.FC = () => {
           )}
           {discardFor && !kind && (
             <Stack spacing={2} data-discard-fields="">
-              <Box data-discard-numbers="">
+              <Box data-discard-numbers="" id={NUMBERS_ID}>
                 <Typography variant="overline" sx={{ display: 'block' }}>
                   {t('app.discard.f.numbers')}
                 </Typography>
@@ -793,6 +848,7 @@ export const DocumentNew: React.FC = () => {
                 </Typography>
               </Box>
               <TextField
+                id={DISCARD_DATE_ID}
                 label={t('app.discard.f.date')}
                 type="date"
                 required
@@ -809,6 +865,7 @@ export const DocumentNew: React.FC = () => {
                 </Alert>
               )}
               <TextField
+                id={DISCARD_REASON_ID}
                 label={t('app.discard.f.reason')}
                 required
                 value={discardReason}
@@ -872,6 +929,7 @@ export const DocumentNew: React.FC = () => {
           )}
           {!kind && !discardFor && (type === 'certificate-of-analysis' || type === 'lab-report' || schema) && (
             <NumbersFields
+              id={NUMBERS_ID}
               schema={schema}
               onSchema={(id) => {
                 setSchema(id);
@@ -883,6 +941,9 @@ export const DocumentNew: React.FC = () => {
               why={numbers?.why}
             />
           )}
+          {/* Any other document: who holds it comes right after what it is and its numbers, so
+              everything it needs is asked before the optional extras (a batch or lot: further down). */}
+          {!kind && holderField}
           {!kind && !discardFor && (
             <TextField
               label={t('app.doc.f.issuer')}
@@ -894,8 +955,9 @@ export const DocumentNew: React.FC = () => {
             />
           )}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }} data-document-reference="">
               <TextField
+                id={REFERENCE_ID}
                 label={t(
                   kind
                     ? `app.doc.chain.f.reference.${kind}`
@@ -938,6 +1000,10 @@ export const DocumentNew: React.FC = () => {
               onChange={(e) => setIssued(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
               fullWidth
+              // Shares the row with the reference box: without its own flex, its width of 100% took the
+              // whole row on a wide screen and squeezed the reference to one letter per line.
+              sx={{ flex: 1, minWidth: 0 }}
+              data-document-issued=""
             />
           </Stack>
           {kind && idUsedBy.length > 0 && (
@@ -1206,21 +1272,20 @@ export const DocumentNew: React.FC = () => {
               {t('app.discard.aboutLocked', { name: discardFor.name })}
             </Typography>
           )}
+          {/* Why only in "Details and limits" right under the line (DetailsFold.tsx): what to do stays in view. */}
           {anyBlocked && (
-            <Typography variant="body2" color="text.secondary" data-about-local-only="">
-              {t('app.doc.chain.aboutLocalOnly')}
-            </Typography>
+            <Box data-about-local-only="">
+              <Typography variant="body2" color="text.secondary">
+                {t('app.doc.chain.aboutLocalOnly')}
+              </Typography>
+              <DetailsFold name="about-local-only">
+                <Typography variant="body2" color="text.secondary">
+                  {t('app.doc.chain.aboutLocalOnlyWhy')}
+                </Typography>
+              </DetailsFold>
+            </Box>
           )}
-          <TextField
-            label={t('app.doc.f.holder')}
-            required
-            error={tried && !line(holder)}
-            helperText={t('app.doc.f.holderHelp')}
-            value={holder}
-            onChange={(e) => setHolder(e.target.value)}
-            slotProps={{ htmlInput: { maxLength: 200 } }}
-            fullWidth
-          />
+          {kind && holderField}
           <TextField
             label={t('app.doc.f.notes')}
             value={notes}
@@ -1331,10 +1396,24 @@ export const DocumentNew: React.FC = () => {
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 {t('app.doc.need.heading')}
               </Typography>
-              <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+              {/* No bullets: each line is a link of its own, one under the other (a bullet sat by a link's last line). */}
+              <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
                 {needs.map((n) => (
-                  <Typography key={n} component="li" variant="body2">
-                    {n}
+                  <Typography key={n.text} component="li" variant="body2" sx={{ mt: 0.75 }}>
+                    {n.to ? (
+                      <Link
+                        component="button"
+                        type="button"
+                        variant="body2"
+                        onClick={() => goTo(n)}
+                        sx={{ display: 'block', textAlign: 'start', py: 0.5 }}
+                        data-need-to={n.to}
+                      >
+                        {n.text}
+                      </Link>
+                    ) : (
+                      n.text
+                    )}
                   </Typography>
                 ))}
               </Box>

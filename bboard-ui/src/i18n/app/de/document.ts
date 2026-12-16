@@ -11,9 +11,9 @@ export const document = {
   'app.doc.new.intro':
     'Wählen Sie die Datei. Sie bleibt auf diesem Gerät. Versiegelt werden nur ein aus ihrem Inhalt berechneter Code, ihr Name und ihre Größe, mit einem Datum, das niemand vorverlegen kann. Ändert sich auch nur ein Zeichen der Datei, passt der Code nicht mehr.',
   'app.doc.new.proves':
-    'Was das zeigen wird: Eine Datei mit genau diesen Bytes war spätestens zu dem Datum, an dem sie versiegelt wird, in Ihren Händen. Nicht, dass das Dokument echt ist, dass der Aussteller es ausgestellt hat oder dass stimmt, was darin steht.',
-  'app.doc.f.files': 'Dateien',
-  'app.doc.f.filesHelp': 'Bis zu {max}: ein Vertrag und seine Anlagen, ein Analysezertifikat und seine Chromatogramme.',
+    'Was es zeigt: Genau diese Datei war spätestens an dem Tag, an dem sie versiegelt wird, in Ihren Händen. Nicht, dass das Dokument echt ist, dass der Aussteller es ausgestellt hat oder dass stimmt, was darin steht.',
+  'app.doc.f.files': 'Beginnen Sie mit der Datei',
+  'app.doc.f.filesHelp': 'Bis zu {max}, etwa ein Analysezertifikat und seine Chromatogramme.',
   'app.doc.f.add': 'Eine Datei hinzufügen',
   'app.doc.f.addMore': 'Noch eine Datei hinzufügen',
   'app.doc.f.reading': '{name} wird gelesen…',
@@ -25,21 +25,21 @@ export const document = {
   'app.doc.f.titleHelp': 'Wie Sie es nennen würden: „Transportdokument 0042“, „Analysezertifikat Charge 7“.',
   'app.doc.f.type': 'Art',
   'app.doc.f.issuer': 'Ausgestellt von (optional)',
-  'app.doc.f.issuerHelp':
-    'So, wie es darauf steht. Das ist Ihre Angabe; sie zeigt nicht, dass die Stelle es ausgestellt hat.',
+  'app.doc.f.issuerHelp': 'So, wie es darauf steht. Ihre eigene Angabe: Nichts prüft sie.',
   'app.doc.f.reference': 'Referenznummer (optional)',
-  'app.doc.f.referenceHelp': 'Eine Genehmigungsnummer, eine Rechnungsnummer, eine Charge.',
+  'app.doc.f.referenceHelp': 'Eine Genehmigungs-, Rechnungs- oder Chargennummer.',
   'app.doc.f.issued': 'Datum auf dem Dokument (optional)',
   'app.doc.f.about': 'Worum es geht (optional)',
-  'app.doc.f.aboutHelp': 'Ihre Datensätze, die es betrifft: ein Analysezertifikat mit der Pflanze, die getestet wurde.',
+  'app.doc.f.aboutHelp':
+    'Ihre Datensätze, die es betrifft, etwa die Pflanze, die ein Analysezertifikat getestet hat. Ihre eigene Angabe: Nichts prüft diese Verknüpfung.',
   'app.doc.f.aboutNone': 'Keine',
   'app.doc.f.holder': 'Gehalten von',
   'app.doc.f.holderHelp': 'Sie oder Ihre Organisation.',
   'app.doc.f.notes': 'Notizen (optional)',
-  'app.doc.need.file': 'Fügen Sie zuerst die Datei hinzu.',
-  'app.doc.need.title': 'Geben Sie ihm einen Titel.',
-  'app.doc.need.holder': 'Geben Sie an, wer es hält.',
-  'app.doc.need.heading': 'Das fehlt noch vor dem Versiegeln:',
+  'app.doc.need.file': 'Fügen Sie die Datei hinzu: „{field}“, ganz oben.',
+  'app.doc.need.title': 'Geben Sie unter „{field}“ einen Titel ein.',
+  'app.doc.need.holder': 'Geben Sie unter „{field}“ an, wer es hält.',
+  'app.doc.need.heading': 'Das fehlt noch (antippen, um dorthin zu springen):',
   'app.doc.seal': 'Versiegeln',
   'app.doc.sealing': 'Wird versiegelt…',
   'app.doc.type.permit': 'Genehmigung oder Lizenz',
@@ -129,16 +129,17 @@ export const document = {
   'app.doc.check.inLink': 'Im Link (die eigenen Worte des Inhabers)',
   'app.doc.nums.title': 'Die Zahlen darauf (optional)',
   'app.doc.nums.help':
-    'Geben Sie sie so ein, wie sie gedruckt sind. Sie werden mit dem Dokument versiegelt, damit Sie später eine davon belegen können, etwa „Keimfähigkeit mindestens 85 %“, ohne die anderen oder das Zertifikat zu zeigen.',
-  'app.doc.nums.which': 'Welche Zahlen',
-  'app.doc.nums.none': 'Keine',
+    'Geben Sie sie so ein, wie sie gedruckt sind. Später können Sie eine davon belegen, etwa „Keimfähigkeit mindestens 85 %“, ohne die anderen oder die Datei zu zeigen.',
+  'app.doc.nums.which': 'Was sie messen',
+  'app.doc.nums.whichHelp': 'Wählen Sie eines aus, dann öffnet sich unten ein Feld für jede Zahl.',
+  'app.doc.nums.none': 'Keine Zahlen',
   'app.doc.nums.bad': 'Eine Zahl mit höchstens {places} Nachkommastellen, etwa 0,21.',
   'app.doc.need.numbers':
     'Eine der Zahlen kann dieses Formular nicht aufnehmen ({fields}). Korrigieren oder löschen Sie sie.',
   'app.doc.nums.ambiguous':
     '„{v}“ kann {a} oder {b} bedeuten. Schreiben Sie {a} ohne Tausenderpunkt oder {b} mit Dezimalkomma.',
   'app.doc.nums.badFormat': 'Nur die Zahl, etwa 51200 oder 12,5.',
-  'app.doc.need.aNumber': 'Geben Sie mindestens eine Zahl ein oder wählen Sie „Keine“.',
+  'app.doc.need.aNumber': 'Geben Sie mindestens eine Zahl ein oder setzen Sie „{field}“ auf „{none}“.',
   'app.doc.schema.potency': 'Cannabinoidgehalt',
   'app.doc.schema.seed-quality': 'Saatgutqualität',
   'app.doc.slot.totalThc': 'Gesamt-THC',
@@ -391,7 +392,7 @@ export const document = {
   'app.doc.chain.sheet.made':
     'Erstellt und gespeichert als {name}. Bewahren Sie diese Datei auf: Sie wird gebraucht, um den Datensatz zu prüfen, und muss Byte für Byte gleich bleiben. Wenn Sie Ihre Eingaben oben ändern, ändert sich das Blatt nicht mit.',
   'app.doc.chain.aboutHelp':
-    'Ihre Datensätze, die es betrifft: ein Analysezertifikat mit der getesteten Pflanze, ein Erntelos mit seiner Anbaucharge. Das ist Ihre Angabe. Nichts gleicht sie mit dem gewählten Datensatz ab.',
+    'Ihre Datensätze, die es betrifft, etwa die Pflanze, die ein Analysezertifikat getestet hat. Ihre eigene Angabe: Nichts prüft diese Verknüpfung.',
   'app.doc.chain.about.grow-batch': 'Gezogen aus (optional)',
   'app.doc.chain.about.harvest-lot': 'Aus Anbaucharge (optional)',
   'app.doc.chain.about.lots': 'Ausgangslose (optional)',
@@ -468,7 +469,9 @@ export const document = {
   'app.doc.local.aboutStaysHere':
     'Dieser Datensatz nennt einen Datensatz, der nur auf diesem Gerät aufbewahrt wird, und muss deshalb selbst nur auf diesem Gerät aufbewahrt werden. Sonst gingen Name und Kennung jenes Datensatzes in der verschlossenen Kopie dieses Datensatzes an VeilCore. Nichts wurde gespeichert oder gesendet.',
   'app.doc.chain.aboutLocalOnly':
-    'Ein Datensatz, der nur auf diesem Gerät aufbewahrt wird, lässt sich nur wählen, wenn auch dieser Datensatz nur auf diesem Gerät aufbewahrt wird (das Kästchen unten). Was ein Datensatz betrifft, wird in seiner verschlossenen Kopie versiegelt; ein gewöhnlicher Datensatz würde also Name und Kennung jenes Datensatzes an VeilCore senden.',
+    'Um einen Datensatz zu verknüpfen, der nur auf diesem Gerät aufbewahrt wird, bewahren Sie auch diesen nur auf diesem Gerät auf (das Kästchen unten).',
+  'app.doc.chain.aboutLocalOnlyWhy':
+    'Womit ein Datensatz verknüpft ist, wird in seiner verschlossenen Kopie versiegelt, und die verschlossene Kopie eines gewöhnlichen Datensatzes geht an VeilCore. Name und Kennung des verknüpften Datensatzes würden also dieses Gerät verlassen.',
   'app.doc.check.tooLarge':
     'Dieser Link enthält mehr, als ein Prüflink enthalten kann. Bitten Sie den Absender um den eigenen Link jedes Datensatzes.',
   'app.doc.chain.share.warnLocal':

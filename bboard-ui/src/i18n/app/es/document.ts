@@ -11,9 +11,9 @@ export const document = {
   'app.doc.new.intro':
     'Elija el archivo. Se queda en este dispositivo. Solo se sellan un código calculado a partir de su contenido, su nombre y su tamaño, con una fecha que nadie puede adelantar. Si cambia un solo carácter del archivo, el código deja de coincidir.',
   'app.doc.new.proves':
-    'Lo que esto mostrará: un archivo con exactamente estos bytes estaba en sus manos a más tardar en la fecha en que se sella. No que el documento sea auténtico, que el emisor lo haya emitido ni que lo que dice sea cierto.',
-  'app.doc.f.files': 'Archivos',
-  'app.doc.f.filesHelp': 'Hasta {max}: un contrato y sus anexos, un certificado de análisis y sus cromatogramas.',
+    'Lo que muestra: este archivo exacto estaba en sus manos a más tardar el día en que se sella. No que el documento sea auténtico, que el emisor lo haya emitido ni que lo que dice sea cierto.',
+  'app.doc.f.files': 'Empiece por el archivo',
+  'app.doc.f.filesHelp': 'Hasta {max}, como un certificado de análisis y sus cromatogramas.',
   'app.doc.f.add': 'Agregar un archivo',
   'app.doc.f.addMore': 'Agregar otro archivo',
   'app.doc.f.reading': 'Leyendo {name}…',
@@ -25,20 +25,21 @@ export const document = {
   'app.doc.f.titleHelp': 'Cómo lo llamaría: «Carta de porte 0042», «Certificado de análisis lote 7».',
   'app.doc.f.type': 'Tipo',
   'app.doc.f.issuer': 'Emitido por (opcional)',
-  'app.doc.f.issuerHelp': 'Tal como figura en él. Es su declaración; no muestra que lo hayan emitido.',
+  'app.doc.f.issuerHelp': 'Tal como figura en él. Es su declaración: nada la verifica.',
   'app.doc.f.reference': 'Número de referencia (opcional)',
-  'app.doc.f.referenceHelp': 'Un número de permiso, de factura, un lote.',
+  'app.doc.f.referenceHelp': 'Un número de permiso, de factura o de lote.',
   'app.doc.f.issued': 'Fecha del documento (opcional)',
   'app.doc.f.about': 'Sobre qué es (opcional)',
-  'app.doc.f.aboutHelp': 'Registros suyos a los que se refiere: un certificado de análisis con la planta analizada.',
+  'app.doc.f.aboutHelp':
+    'Registros suyos a los que se refiere, como la planta que analizó un certificado de análisis. Es su declaración: nada verifica este vínculo.',
   'app.doc.f.aboutNone': 'Ninguno',
   'app.doc.f.holder': 'En poder de',
   'app.doc.f.holderHelp': 'Usted, o su organización.',
   'app.doc.f.notes': 'Notas (opcional)',
-  'app.doc.need.file': 'Agregue primero el archivo.',
-  'app.doc.need.title': 'Póngale un título.',
-  'app.doc.need.holder': 'Indique quién lo tiene.',
-  'app.doc.need.heading': 'Falta esto antes de poder sellarlo:',
+  'app.doc.need.file': 'Agregue el archivo: «{field}», en la parte superior.',
+  'app.doc.need.title': 'Póngale un título en «{field}».',
+  'app.doc.need.holder': 'Indique quién lo tiene (campo «{field}»).',
+  'app.doc.need.heading': 'Falta esto (toque uno para ir ahí):',
   'app.doc.seal': 'Sellarlo',
   'app.doc.sealing': 'Sellando…',
   'app.doc.type.permit': 'Permiso o licencia',
@@ -127,14 +128,15 @@ export const document = {
   'app.doc.check.inLink': 'En el enlace (las palabras de quien lo selló)',
   'app.doc.nums.title': 'Los números que figuran (opcional)',
   'app.doc.nums.help':
-    'Escríbalos tal como están impresos. Se sellan con el documento para que más adelante pueda probar uno, como «germinación de al menos un 85 %», sin mostrar los demás ni el certificado.',
-  'app.doc.nums.which': 'Qué números',
-  'app.doc.nums.none': 'Ninguno',
+    'Escríbalos tal como están impresos. Más adelante podrá probar uno, como «germinación de al menos un 85 %», sin mostrar los demás ni el archivo.',
+  'app.doc.nums.which': 'Qué miden',
+  'app.doc.nums.whichHelp': 'Elija uno y debajo se abre una casilla para cada número.',
+  'app.doc.nums.none': 'Sin números',
   'app.doc.nums.bad': 'Un número con como máximo {places} decimales, como 0,21.',
   'app.doc.need.numbers': 'Uno de los números no cabe en este formulario ({fields}). Corríjalo o bórrelo.',
   'app.doc.nums.ambiguous': '«{v}» puede ser {a} o {b}. Escriba {a} sin puntos de miles, o {b} con coma decimal.',
   'app.doc.nums.badFormat': 'Escriba solo el número, sin puntos de miles: 51200, o 12,5.',
-  'app.doc.need.aNumber': 'Escriba al menos un número, o elija «Ninguno».',
+  'app.doc.need.aNumber': 'Escriba al menos un número, o ponga «{field}» en «{none}».',
   'app.doc.schema.potency': 'Potencia de cannabinoides',
   'app.doc.schema.seed-quality': 'Calidad de semilla',
   'app.doc.slot.totalThc': 'THC total',
@@ -385,7 +387,7 @@ export const document = {
   'app.doc.chain.sheet.made':
     'Creada y guardada como {name}. Conserve ese archivo: hace falta para comprobar el registro y debe seguir igual byte por byte. Si cambia lo que escribió arriba, la hoja no cambia con ello.',
   'app.doc.chain.aboutHelp':
-    'Registros suyos a los que se refiere: un certificado de análisis con la planta analizada, un lote de cosecha con su lote de cultivo. Es su declaración. Nada la coteja con el registro que elija.',
+    'Registros suyos a los que se refiere, como la planta que analizó un certificado de análisis. Es su declaración: nada verifica este vínculo.',
   'app.doc.chain.about.grow-batch': 'Cultivado a partir de (opcional)',
   'app.doc.chain.about.harvest-lot': 'Del lote de cultivo (opcional)',
   'app.doc.chain.about.lots': 'Lotes de origen (opcional)',
@@ -460,7 +462,9 @@ export const document = {
   'app.doc.local.aboutStaysHere':
     'Este registro nombra un registro guardado solo en este dispositivo, así que también debe guardarse solo en este dispositivo. De lo contrario, el nombre y el identificador de aquel registro irían a VeilCore dentro de la copia cifrada de este. No se guardó ni se envió nada.',
   'app.doc.chain.aboutLocalOnly':
-    'Un registro guardado solo en este dispositivo solo puede elegirse si este registro también se guarda solo en este dispositivo (la casilla de abajo). Aquello a lo que se refiere un registro se sella en su copia cifrada, así que un registro corriente enviaría a VeilCore el nombre y el identificador de aquel registro.',
+    'Para vincular un registro guardado solo en este dispositivo, guarde también este solo en este dispositivo (la casilla de abajo).',
+  'app.doc.chain.aboutLocalOnlyWhy':
+    'Aquello con lo que se vincula un registro se sella en su copia cifrada, y la copia cifrada de un registro corriente va a VeilCore. Así, el nombre y el identificador del registro vinculado saldrían de este dispositivo.',
   'app.doc.check.tooLarge':
     'Este enlace lleva más de lo que puede llevar un enlace de comprobación. Pida al remitente el enlace propio de cada registro.',
   'app.doc.chain.share.warnLocal':
