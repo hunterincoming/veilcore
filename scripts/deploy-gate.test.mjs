@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   ACTIONS_APP_ID,
   CI_CHECK,
@@ -13,6 +15,7 @@ import {
   gitProblems,
   nvmrcVersion,
   readCheckRuns,
+  runGit,
   versionProblems,
 } from './deploy-gate.mjs';
 
@@ -173,7 +176,7 @@ test('both deploy scripts run the gate before anything else', () => {
 
 test('a forgotten release list or changelog: commit them, never stash or remove them', () => {
   const COMMIT = 'git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push';
-  const WANT = `The last deploy's release list or changelog is not committed. Run: \`${COMMIT}\`, then run this again.`;
+  const WANT = `If this is from the last mainnet deploy, its release list or changelog is not committed: run \`${COMMIT}\`, then run this again. If it is a change of your own, commit or undo it first.`;
   const gate = (porcelain) => gitProblems({ head: SHA, originMain: SHA, porcelain, requireMain: true });
   // The usual case: the deploy went live and named the release in the changelog.
   assert.deepEqual(gate(` M CHANGELOG.md\n?? releases/mainnet/${SHA}.json\n`), [WANT]);
@@ -181,7 +184,11 @@ test('a forgotten release list or changelog: commit them, never stash or remove 
   // A release list alone may be from a deploy that failed: the same advice, and when to remove it instead.
   const [alone] = gate(`?? releases/mainnet/${SHA}.json\n`);
   assert.ok(alone.startsWith(WANT));
-  assert.match(alone, /Only if that deploy printed NOT DEPLOYED, remove the release list/);
+  assert.match(alone, /Only if it printed NOT DEPLOYED, remove the release list it wrote instead/);
+  assert.match(alone, /If that deploy said CHANGELOG\.md WAS NOT UPDATED, name the release in CHANGELOG\.md first/);
+  // A line whose leading space was trimmed (as `.trim()` on the whole output once did) still reads.
+  assert.deepEqual(gate(`M CHANGELOG.md\n?? releases/mainnet/${SHA}.json`), [WANT]);
+  assert.deepEqual(gate('MM CHANGELOG.md\nM  releases/mainnet/x.json\nR  a.md -> CHANGELOG.md'), [WANT]);
   // Never the generic advice for these files; other files still get it, on its own line.
   for (const p of [...gate(' M CHANGELOG.md\n'), ...gate(`?? releases/mainnet/${SHA}.json`)]) assert.doesNotMatch(p, /stash/);
   const both = gate(' M CHANGELOG.md\n?? notes.txt\n');
@@ -190,4 +197,39 @@ test('a forgotten release list or changelog: commit them, never stash or remove 
   assert.match(both[1], /Commit, stash or remove them/);
   // The test site's release list is not the changelog's business.
   assert.deepEqual(gate(`?? releases/preprod/${SHA}.json\n`).map((p) => /stash/.test(p)), [true]);
+});
+
+test('through the whole gate: an unstaged CHANGELOG.md and an untracked release list get only the commit command', async () => {
+  const RAW = ` M CHANGELOG.md\n?? releases/mainnet/${SHA}.json\n`;
+  // git as the gate really runs it (runGit), with only the process stood in for.
+  const exec = (_cmd, args) =>
+    args[0] === 'status' ? RAW : args[0] === 'fetch' ? '' : `${SHA}\n`;
+  const r = await deployGate({ requireMain: true, command: 'npm run deploy:mainnet', deps: deps({ git: (a) => runGit(a, { exec }) }) });
+  assert.equal(r.problems.length, 1, r.problems.join('\n'));
+  assert.ok(r.problems[0].startsWith('If this is from the last mainnet deploy, its release list or changelog is not committed: run `git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`'));
+  assert.doesNotMatch(r.problems[0], /NOT DEPLOYED|stash/);
+  // Output whose first line starts with a space keeps it; only the end is trimmed.
+  assert.equal(runGit(['status', '--porcelain'], { exec }), RAW.trimEnd());
+  assert.ok(runGit(['status', '--porcelain'], { exec }).startsWith(' M CHANGELOG.md'));
+});
+
+test('through real git: the porcelain status of a real checkout reads as the deploy left it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-'));
+  try {
+    const g = (...a) => runGit(['-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'commit.gpgSign=false', ...a], { cwd: dir });
+    g('init', '-q');
+    writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n');
+    g('add', 'CHANGELOG.md');
+    g('commit', '-q', '-m', 'start');
+    writeFileSync(join(dir, 'CHANGELOG.md'), '# Changelog\n\nchanged\n');
+    mkdirSync(join(dir, 'releases', 'mainnet'), { recursive: true });
+    writeFileSync(join(dir, 'releases', 'mainnet', `${SHA}.json`), '{}\n');
+    const porcelain = runGit(['status', '--porcelain', '--untracked-files=all'], { cwd: dir });
+    assert.ok(porcelain.startsWith(' M CHANGELOG.md'), porcelain);
+    const problems = gitProblems({ head: SHA, originMain: SHA, porcelain, requireMain: true });
+    assert.equal(problems.length, 1);
+    assert.doesNotMatch(problems[0], /NOT DEPLOYED|stash/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

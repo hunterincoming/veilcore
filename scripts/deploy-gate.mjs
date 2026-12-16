@@ -61,18 +61,22 @@ export const gitProblems = ({ head, originMain, porcelain, requireMain }) => {
     out.push(
       `This checkout is at ${short(head)}, not origin/main (${short(originMain)}). Run \`git checkout --detach origin/main\` (or pull main), then run this again.`,
     );
-  // `git status --porcelain`: two status letters, a space, then the path (a rename: "old -> new").
+  // `git status --porcelain`: two status letters (the first may be a space), a space, then the
+  // path (a rename: "old -> new"). Read so a line whose leading space was trimmed still gives
+  // the whole path.
   const paths = String(porcelain ?? '')
     .split('\n')
     .filter((l) => l.trim())
-    .map((l) => l.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''));
+    .map((l) => l.replace(/^\s*\S{1,2}\s+/, '').split(' -> ').pop().replace(/^"|"$/g, ''));
   const release = paths.filter(isReleaseFile);
   if (release.length) {
-    let line = `The last deploy's release list or changelog is not committed. Run: \`${COMMIT_COMMAND}\`, then run this again.`;
-    // The changelog is only written once the site is live; a release list alone may be from a
-    // deploy that printed NOT DEPLOYED (docs/design/deploy-without-vercel-cli.md, step 5).
+    let line = `If this is from the last mainnet deploy, its release list or changelog is not committed: run \`${COMMIT_COMMAND}\`, then run this again. If it is a change of your own, commit or undo it first.`;
+    // The changelog is only written once the site is live. A release list alone is from a deploy
+    // whose changelog step failed, or one that printed NOT DEPLOYED
+    // (docs/design/deploy-without-vercel-cli.md, step 5).
     if (!release.includes('CHANGELOG.md'))
-      line += ' Only if that deploy printed NOT DEPLOYED, remove the release list it wrote instead (`git status` lists it).';
+      line +=
+        ' If that deploy said CHANGELOG.md WAS NOT UPDATED, name the release in CHANGELOG.md first (its header says how). Only if it printed NOT DEPLOYED, remove the release list it wrote instead (`git status` lists it).';
     out.push(line);
   }
   if (paths.length > release.length)
@@ -126,8 +130,15 @@ export const readCheckRuns = async (sha, { fetchImpl = fetch, gh } = {}) => {
   }
 };
 
+/**
+ * A git command's output without its trailing newline. Only the end is trimmed: `status
+ * --porcelain` starts a line with a space for a file changed but not staged (" M CHANGELOG.md").
+ */
+export const runGit = (args, { exec = execFileSync, cwd } = {}) =>
+  String(exec('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).trimEnd();
+
 const realDeps = () => ({
-  git: (args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(),
+  git: (args) => runGit(args),
   npmVersion: () => execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim(),
   node: process.version,
   read: (f) => readFileSync(f, 'utf8'),
