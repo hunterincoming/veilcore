@@ -226,6 +226,7 @@ export const document = {
   'app.claim.check.bad': 'このリンクは読み取れません。もう一度送ってもらってください。',
   'app.claim.check.checking': 'Midnight上のクレームを読み取っています…',
   'app.claim.check.okWhen': 'Midnight上のブロック{block}{date}で証明されました。',
+  'app.claim.dayUtc': '{date} UTC',
   'app.claim.check.failed': '確認できません：{reason}頼らないでください。',
   'app.claim.check.record': '対象の記録',
   'app.claim.check.what':

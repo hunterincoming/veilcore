@@ -16,6 +16,7 @@ import type { AppKey } from '../../i18n/app/en';
 import { proofUnreachable, type ProofState } from '../../veilcore/proofs';
 import type { AnchorState } from './anchor-words';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
+import type { Translator } from '../../i18n/translate';
 
 export type VerdictTone = 'ok' | 'wait' | 'warn' | 'fail';
 
@@ -202,3 +203,11 @@ export const VERDICT_DATE: Intl.DateTimeFormatOptions = {
   year: 'numeric',
   timeZone: 'UTC',
 };
+
+/**
+ * A claim's day on a claim page, in UTC and said to be ("16 December 2026 UTC"): the line at the
+ * top and the block line below give the same day for the same block, wherever the visitor is
+ * (16 Dec 2026: the block line used the visitor's own date and could say the day before).
+ */
+export const claimDay = (tr: Pick<Translator, 't' | 'date'>, when: number | string): string =>
+  tr.t('app.claim.dayUtc', { date: tr.date(when, VERDICT_DATE) });

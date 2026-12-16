@@ -232,6 +232,7 @@ export const document = {
   'app.claim.check.bad': 'Ce lien est illisible. Redemandez-le.',
   'app.claim.check.checking': 'Lecture de la preuve sur Midnight…',
   'app.claim.check.okWhen': 'Prouvé sur Midnight dans le bloc {block}{date}.',
+  'app.claim.dayUtc': '{date} UTC',
   'app.claim.check.failed': 'Non confirmé : {reason} Ne vous y fiez pas.',
   'app.claim.check.record': 'L’enregistrement concerné',
   'app.claim.check.what':

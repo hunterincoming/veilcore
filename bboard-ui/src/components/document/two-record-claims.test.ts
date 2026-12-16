@@ -347,7 +347,7 @@ describe('the panel, in all five languages', () => {
 });
 
 describe('the check page for a link about two records, in all five languages', () => {
-  it('says the claim plainly, both records, and what it doesn’t show, before the chain answers', async () => {
+  it('leads with what was proved and why it matters, then both records, then every limit under its own fold', async () => {
     const { ClaimCheck } = await import('./ClaimCheck');
     const link = twoClaimLink(
       {
@@ -365,16 +365,56 @@ describe('the check page for a link about two records, in all five languages', (
       const d = LANGS[lang] as Record<string, string>;
       const html = await render(lang, React.createElement(ClaimCheck), link);
       expect(html, lang).toContain('data-two-check="unchanged"');
-      expect(html, lang).toContain(
-        escape(d['app.tworec.check.unchanged'].replace('{list}', d['app.doc.slot.totalThc'])),
-      );
-      expect(html, lang).toContain(escape(d['app.tworec.check.earlier']));
+      // First what was proved, with its values, and that no number is shown; no day before
+      // Midnight has answered.
+      const lead = escape(d['app.tworec.lead.unchangedUndated'].replace('{list}', d['app.doc.slot.totalThc']));
+      expect(html, lang).toContain(`data-claim-statement="">${lead}</`);
+      expect(html, lang).toContain(`data-two-lead-more="">${escape(d['app.tworec.lead.hidden'])}</`);
+      const when = d['app.tworec.lead.when'].split('{date}');
+      expect(html, lang).not.toContain(escape(when[0] || when[1]));
+      // Then why it matters, then the records, then the limits.
+      const why = html.indexOf(escape(d['app.tworec.why.unchanged']));
+      const records = html.indexOf(escape(d['app.tworec.check.earlier']));
+      const fold = html.indexOf('data-details-toggle="two-limits"');
+      expect(html.indexOf(lead), lang).toBeLessThan(why);
+      expect(why, lang).toBeLessThan(records);
       expect(html, lang).toContain(escape(d['app.tworec.check.correction']));
-      expect(html, lang).toContain(escape(d['app.tworec.not.correction']));
-      expect(html, lang).toContain(escape(d['app.tworec.not.typed']));
+      expect(records, lang).toBeLessThan(fold);
+      // The fold is a visible button named for what is in it, and every limit is in the page, in full.
+      expect(html, lang).toContain(`data-details-kind="fold">${escape(d['app.tworec.not.title'])}`);
+      for (const k of [
+        'app.tworec.not.correction',
+        'app.tworec.not.ticked',
+        'app.tworec.not.onlyNumbers',
+        'app.tworec.not.typed',
+        'app.tworec.not.oneParty',
+        'app.tworec.not.sealed',
+      ])
+        expect(html.indexOf(escape(d[k])), `${lang} ${k}`).toBeGreaterThan(fold);
       // Not a fact until Midnight says so: still being read.
       expect(html, lang).not.toContain('data-claim-verdict="ok"');
     }
+  });
+
+  it('names a correction’s records by their dates on Midnight, never by what the holder says', async () => {
+    const { datedOrder } = await import('./TwoClaimCheck');
+    const dec15 = Date.UTC(2026, 11, 15, 22);
+    const dec16 = Date.UTC(2026, 11, 16, 3);
+    // Not yet checked, either one: no order from dates (the holder's words stay, said to be theirs).
+    expect(datedOrder(undefined, dec16)).toBeUndefined();
+    expect(datedOrder(dec15, undefined)).toBeUndefined();
+    expect(datedOrder(dec15, dec16)).toEqual({ swapped: false, earlier: dec15, later: dec16 });
+    // The link names the later-dated record first: it is shown second, as the correction.
+    expect(datedOrder(dec16, dec15)).toEqual({ swapped: true, earlier: dec15, later: dec16 });
+    const d = appEn as Record<string, string>;
+    expect(
+      d['app.tworec.lead.unchanged']
+        .replace('{d2}', '16 December 2026 UTC')
+        .replace('{d1}', '15 December 2026 UTC')
+        .replace('{list}', d['app.doc.slot.totalThc']),
+    ).toBe(
+      'The record dated 16 December 2026 UTC keeps every number from the record dated 15 December 2026 UTC, except Total THC.',
+    );
   });
 
   it('a link about one number still opens the one-number page', async () => {

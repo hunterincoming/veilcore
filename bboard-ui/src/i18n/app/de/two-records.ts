@@ -92,12 +92,23 @@ export const twoRecords = {
   'app.tworec.check.title': 'Einen Beleg über zwei Datensätze prüfen',
   'app.tworec.check.intro':
     'Jemand hat Ihnen diesen Link geschickt, um eine Tatsache über die Zahlen in zwei seiner versiegelten Datensätze zu zeigen, ohne die Zahlen zu zeigen. Diese Seite liest den Beleg auf Midnight und prüft ihn.',
-  'app.tworec.check.distinct':
-    'Diese zwei Datensätze unterscheiden sich, so wie sie versiegelt wurden, in mindestens {k} der Zahlen, die ihr Formular vergleicht.',
-  'app.tworec.check.unchanged': 'Abgesehen von {list} hat der zweite Datensatz dieselben Zahlen wie der erste.',
-  'app.tworec.check.unchangedNone': 'Der zweite Datensatz hat dieselben Zahlen wie der erste.',
+  'app.tworec.lead.distinct':
+    'Der Inhaber hat diese zwei Datensätze unter dem Formular „{form}“ versiegelt, und mindestens {k} der Zahlen, die das Formular vergleicht, unterscheiden sich zwischen ihnen.',
+  'app.tworec.lead.unchanged':
+    'Der am {d2} datierte Datensatz behält jede Zahl des am {d1} datierten Datensatzes, außer {list}.',
+  'app.tworec.lead.unchangedNone': 'Der am {d2} datierte Datensatz behält jede Zahl des am {d1} datierten Datensatzes.',
+  'app.tworec.lead.unchangedUndated': 'Diese zwei versiegelten Datensätze enthalten dieselben Zahlen, außer {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'Diese zwei versiegelten Datensätze enthalten genau dieselben Zahlen.',
+  'app.tworec.lead.when': 'Auf Midnight belegt am {date}.',
+  'app.tworec.lead.hidden': 'Die Zahlen beider Datensätze bleiben verborgen.',
+  'app.tworec.why.distinct':
+    'Zeigt, dass der eine Datensatz nicht einfach der andere ist, mit neuem Datum kopiert. Der Inhaber hat beide selbst eingetragen, daher zeigt es nicht, dass die Zahlen stimmen. Um Sorten zu vergleichen, nutzen Sie einen von einem Labor signierten Vergleich.',
+  'app.tworec.why.unchanged':
+    'Zeigt, dass die Berichtigung nur das geändert hat, was sie angibt. Nach dem früheren Datum wurde nichts anderes stillschweigend geändert.',
   'app.tworec.check.first': 'Der erste Datensatz',
   'app.tworec.check.second': 'Der zweite Datensatz',
   'app.tworec.check.earlier': 'Der frühere Datensatz (laut Inhaber)',
   'app.tworec.check.correction': 'Die Berichtigung (laut Inhaber)',
+  'app.tworec.check.datedEarlier': 'Der frühere Datensatz (auf Midnight früher datiert)',
+  'app.tworec.check.datedLater': 'Die Berichtigung (auf Midnight später datiert)',
 } satisfies Partial<AppTranslation>;

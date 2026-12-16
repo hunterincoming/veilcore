@@ -92,12 +92,24 @@ export const twoRecords = {
   'app.tworec.check.title': 'Vérifier une preuve sur deux enregistrements',
   'app.tworec.check.intro':
     'Quelqu’un vous a envoyé ce lien pour montrer un fait sur les chiffres de deux de ses enregistrements scellés, sans montrer les chiffres. Cette page lit la preuve sur Midnight et la vérifie.',
-  'app.tworec.check.distinct':
-    'Ces deux enregistrements, tels que scellés, diffèrent sur au moins {k} des chiffres que leur formulaire compare.',
-  'app.tworec.check.unchanged': 'Hormis {list}, le second enregistrement a les mêmes chiffres que le premier.',
-  'app.tworec.check.unchangedNone': 'Le second enregistrement a les mêmes chiffres que le premier.',
+  'app.tworec.lead.distinct':
+    'Le détenteur a scellé ces deux enregistrements sous le formulaire « {form} », et au moins {k} des chiffres que le formulaire compare diffèrent entre eux.',
+  'app.tworec.lead.unchanged':
+    'L’enregistrement daté du {d2} conserve tous les chiffres de l’enregistrement daté du {d1}, sauf {list}.',
+  'app.tworec.lead.unchangedNone':
+    'L’enregistrement daté du {d2} conserve tous les chiffres de l’enregistrement daté du {d1}.',
+  'app.tworec.lead.unchangedUndated': 'Ces deux enregistrements scellés ont les mêmes chiffres, sauf {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'Ces deux enregistrements scellés ont exactement les mêmes chiffres.',
+  'app.tworec.lead.when': 'Prouvé sur Midnight le {date}.',
+  'app.tworec.lead.hidden': 'Les chiffres des deux enregistrements restent cachés.',
+  'app.tworec.why.distinct':
+    'Montre qu’un enregistrement n’est pas simplement l’autre recopié sous une nouvelle date. Le détenteur a saisi les deux : cela ne montre pas que les chiffres sont exacts. Pour comparer des variétés, utilisez une comparaison signée par un laboratoire.',
+  'app.tworec.why.unchanged':
+    'Montre que la correction n’a changé que ce qu’elle indique. Rien d’autre n’a été discrètement modifié après la date antérieure.',
   'app.tworec.check.first': 'Le premier enregistrement',
   'app.tworec.check.second': 'Le second enregistrement',
   'app.tworec.check.earlier': 'L’enregistrement antérieur (selon le détenteur)',
   'app.tworec.check.correction': 'La correction (selon le détenteur)',
+  'app.tworec.check.datedEarlier': 'L’enregistrement antérieur (daté plus tôt sur Midnight)',
+  'app.tworec.check.datedLater': 'La correction (datée plus tard sur Midnight)',
 } satisfies Partial<AppTranslation>;

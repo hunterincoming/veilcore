@@ -1,7 +1,10 @@
 // The one line at the top of a check page (verdict.ts): never kinder than the checks under it.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
-import { checkProblems, claimVerdict, namedRecordDate, recordVerdict } from './verdict';
+import { checkProblems, claimDay, claimVerdict, namedRecordDate, recordVerdict } from './verdict';
+import { makeTranslator } from '../../i18n/translate';
+import { appEn } from '../../i18n/app/en';
+import { appJa } from '../../i18n/app/ja';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
 import type { ProofState } from '../../veilcore/proofs';
 import type { AnchorState } from './anchor-words';
@@ -239,5 +242,23 @@ describe('the green line never stands over something that didn’t pass (review 
     const read = (f: string) => fs.readFileSync(new URL(`../document/${f}`, import.meta.url), 'utf8');
     expect(read('ClaimCheck.tsx')).toMatch(/dates: \[namedRecordDate\(recordDate\)\]/);
     expect(read('TwoClaimCheck.tsx')).toMatch(/dates: \[namedRecordDate\(firstDate\), namedRecordDate\(secondDate\)\]/);
+  });
+});
+
+describe('a claim’s day (claimDay): the same UTC day at the top and on the block line, said to be UTC', () => {
+  // Block 3897758 on mainnet, 16 Dec 2026 at 03:12 UTC: still 15 Dec in New York.
+  const late = Date.UTC(2026, 11, 16, 3, 12);
+  it('is the UTC day, labelled, wherever the visitor is', () => {
+    expect(claimDay(makeTranslator('en', appEn), late)).toMatch(/16.*2026 UTC$/);
+    expect(claimDay(makeTranslator('en', appEn), late)).not.toMatch(/15/);
+    expect(claimDay(makeTranslator('ja', appJa), late)).toBe('2026年12月16日 UTC');
+  });
+  it('is the only way the claim pages write a claim’s day', async () => {
+    const fs = await import('node:fs');
+    const read = (f: string) => fs.readFileSync(new URL(`../document/${f}`, import.meta.url), 'utf8');
+    for (const f of ['ClaimCheck.tsx', 'TwoClaimCheck.tsx']) {
+      expect(read(f), f).not.toMatch(/tr\.date\(/);
+      expect(read(f), f).toMatch(/claimDay\(tr, top\.date\)/);
+    }
   });
 });

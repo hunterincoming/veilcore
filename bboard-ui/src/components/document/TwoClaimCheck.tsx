@@ -3,6 +3,11 @@
 // exactly (chain/claim-check.ts checkTwoClaim); each record it names is dated by its own proof
 // code. What the claim does not show is said every time, and the numbers are said to be the
 // holder's own: these forms are typed in by the holder, never signed by a laboratory.
+//
+// The page leads with what was proved, in one plain sentence with the real values, and one line
+// on why it matters, then whether it checked. Everything it doesn't show follows, in full, under
+// its own visible fold ("What this doesn't show"). Before (16 Dec 2026) the limits came first and
+// a reader couldn't tell what had been proved at all. Every day on the page is the UTC day.
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
@@ -12,7 +17,7 @@ import { comparedOf, datedCodesOf, readTwoClaimLink, type TwoVerdict } from '../
 import { isOldClaimLink } from '../../veilcore/claim-link';
 import { DatedNotOrigin } from '../verify/DatedNotOrigin';
 import { CheckVerdict, CheckYourself, MakeYourOwn } from '../verify/CheckParts';
-import { claimVerdict, namedRecordDate, VERDICT_DATE } from '../verify/verdict';
+import { claimDay, claimVerdict, namedRecordDate } from '../verify/verdict';
 import { useT } from '../../i18n/app';
 import { DocumentDateView, Fact } from './DocumentParts';
 import { useRecordDate } from '../verify/useAnchorCheck';
@@ -21,6 +26,7 @@ import { NETWORK } from '../../config/network';
 import { schemaWords } from './NumbersFields';
 import { errorReason, messageOf } from '../../i18n/error-words';
 import { TwoRecordLimits, slotList } from './TwoRecordParts';
+import { DetailsFold } from '../DetailsFold';
 
 type DateLookup = ReturnType<typeof useRecordDate>;
 
@@ -40,6 +46,22 @@ const RecordDated: React.FC<{ label: string; code: string; date: DateLookup }> =
     </Paper>
   );
 };
+
+/** A record's block time, only once this browser has checked its date on Midnight. */
+const checkedTime = (d: DateLookup): number | undefined =>
+  d.anchor !== undefined && d.anchor !== 'checking' && d.anchor.status === 'checked' ? d.anchor.blockTime : undefined;
+
+/**
+ * Which of two records is earlier on Midnight, by their checked block times; undefined until both
+ * have checked. `swapped`: the link's second record is the earlier one.
+ */
+export const datedOrder = (
+  first: number | undefined,
+  second: number | undefined,
+): { swapped: boolean; earlier: number; later: number } | undefined =>
+  first === undefined || second === undefined
+    ? undefined
+    : { swapped: second < first, earlier: Math.min(first, second), later: Math.max(first, second) };
 
 /** Whether a record's date comes from a contract VeilCore is still testing (ClaimCheck.tsx does the same). */
 const testing = (d: DateLookup): boolean =>
@@ -84,38 +106,89 @@ export const TwoClaimCheck: React.FC = () => {
     stillTesting: testingDate,
     dates: [namedRecordDate(firstDate), namedRecordDate(secondDate)],
   });
-  const statement = !link
+  // A correction's two records, earlier and later by their checked dates on Midnight, never by
+  // what the holder says. The claim holds either way round (the numbers outside the list are equal),
+  // so only the names and the order follow the dates. Until both dates have checked, the holder's
+  // order and words stay, said to be the holder's.
+  const order = datedOrder(checkedTime(firstDate), checkedTime(secondDate));
+  const swapped = !!order?.swapped;
+  const cards =
+    link && codes
+      ? link.kind === 'distinct'
+        ? [
+            { label: t('app.tworec.check.first'), code: codes.first, date: firstDate },
+            { label: t('app.tworec.check.second'), code: codes.second, date: secondDate },
+          ]
+        : order
+          ? [
+              {
+                label: t('app.tworec.check.datedEarlier'),
+                ...(swapped ? { code: codes.second, date: secondDate } : { code: codes.first, date: firstDate }),
+              },
+              {
+                label: t('app.tworec.check.datedLater'),
+                ...(swapped ? { code: codes.first, date: firstDate } : { code: codes.second, date: secondDate }),
+              },
+            ]
+          : [
+              { label: t('app.tworec.check.earlier'), code: codes.first, date: firstDate },
+              { label: t('app.tworec.check.correction'), code: codes.second, date: secondDate },
+            ]
+      : [];
+  // Each record's day, said only when both checked and they fall on different UTC days.
+  const d1 = order ? claimDay(tr, order.earlier) : '';
+  const d2 = order ? claimDay(tr, order.later) : '';
+  const dated = !!order && d1 !== d2;
+
+  // What was proved, with its values: the claim, the day Midnight has it (only once this browser
+  // has checked it), and that no number is shown.
+  const list = link ? (link.mayChange ?? []) : [];
+  const claim = !link
     ? ''
     : link.kind === 'distinct'
-      ? t('app.tworec.check.distinct', { k: String(comparedOf(link.schema).k) })
-      : (link.mayChange ?? []).length === 0
-        ? t('app.tworec.check.unchangedNone')
-        : t('app.tworec.check.unchanged', { list: slotList(link.schema, link.mayChange ?? [], tr) });
+      ? t('app.tworec.lead.distinct', { form: schemaWords(link.schema, tr), k: String(comparedOf(link.schema).k) })
+      : dated
+        ? list.length === 0
+          ? t('app.tworec.lead.unchangedNone', { d1, d2 })
+          : t('app.tworec.lead.unchanged', { d1, d2, list: slotList(link.schema, list, tr) })
+        : list.length === 0
+          ? t('app.tworec.lead.unchangedNoneUndated')
+          : t('app.tworec.lead.unchangedUndated', { list: slotList(link.schema, list, tr) });
+  // The claim alone in the large line; when Midnight has it and that no number is shown, just under it.
+  const statement = claim;
+  const leadMore = [
+    verdict?.ok && verdict.blockTime ? t('app.tworec.lead.when', { date: claimDay(tr, verdict.blockTime) }) : '',
+    t('app.tworec.lead.hidden'),
+  ]
+    .filter(Boolean)
+    .join(t('app.common.sentenceSep'));
 
   return (
     <Box sx={{ bgcolor: 'background.default' }} data-claim-check="" data-two-check={link?.kind ?? 'bad'}>
       <Container component="main" maxWidth="sm" sx={{ py: { xs: 5, md: 8 }, overflowWrap: 'anywhere' }}>
         {top && (
           <CheckVerdict tone={top.tone}>
-            {t(top.key, { date: top.date !== undefined ? tr.date(top.date, VERDICT_DATE) : '' })}
+            {t(top.key, { date: top.date !== undefined ? claimDay(tr, top.date) : '' })}
           </CheckVerdict>
         )}
-        <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
+        <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
           {t('app.tworec.check.title')}
         </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-          {t('app.tworec.check.intro')}
-        </Typography>
-        <CheckYourself sx={{ mt: -1.5, mb: 3 }} />
-        <DatedNotOrigin kind="document" />
         {!link || !codes ? (
-          // Refused before anything is asked, as on a one-number claim's page (tx-hash-rule.ts).
-          <Alert severity="error" variant="outlined" data-claim-link={isOldClaimLink(hash, 'p') ? 'old' : 'bad'}>
-            {t(isOldClaimLink(hash, 'p') ? 'app.claim.check.oldLink' : 'app.claim.check.bad')}
-          </Alert>
+          <>
+            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+              {t('app.tworec.check.intro')}
+            </Typography>
+            <CheckYourself sx={{ mt: -1.5, mb: 3 }} />
+            <DatedNotOrigin kind="document" />
+            {/* Refused before anything is asked, as on a one-number claim's page (tx-hash-rule.ts). */}
+            <Alert severity="error" variant="outlined" data-claim-link={isOldClaimLink(hash, 'p') ? 'old' : 'bad'}>
+              {t(isOldClaimLink(hash, 'p') ? 'app.claim.check.oldLink' : 'app.claim.check.bad')}
+            </Alert>
+          </>
         ) : (
           <Stack spacing={2.5}>
-            <Paper sx={{ p: { xs: 2.5, md: 3 } }}>
+            <Paper sx={{ p: { xs: 2.5, md: 3 } }} data-two-lead={link.kind}>
               {/* What the link says: plain until the chain confirms it, never styled as a fact before. */}
               <Typography
                 variant="h6"
@@ -126,9 +199,19 @@ export const TwoClaimCheck: React.FC = () => {
               >
                 {statement}
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-                {t('app.claim.check.schema', { schema: schemaWords(link.schema, tr) })}
+              <Typography variant="body1" sx={{ mb: 1, fontWeight: 600 }} data-two-lead-more="">
+                {leadMore}
               </Typography>
+              {/* Why it matters, in one line. */}
+              <Typography variant="body1" sx={{ mb: 1 }} data-two-why={link.kind}>
+                {t(link.kind === 'distinct' ? 'app.tworec.why.distinct' : 'app.tworec.why.unchanged')}
+              </Typography>
+              {/* The distinct sentence names the form itself. */}
+              {link.kind === 'unchanged' && (
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                  {t('app.claim.check.schema', { schema: schemaWords(link.schema, tr) })}
+                </Typography>
+              )}
               {!verdict && (
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                   <CircularProgress size={18} />
@@ -139,7 +222,7 @@ export const TwoClaimCheck: React.FC = () => {
                 <Alert severity="success" variant="outlined" data-claim-verdict="ok">
                   {t('app.claim.check.okWhen', {
                     block: String(verdict.blockHeight ?? '?'),
-                    date: verdict.blockTime ? ` (${tr.date(verdict.blockTime)})` : '',
+                    date: verdict.blockTime ? ` (${claimDay(tr, verdict.blockTime)})` : '',
                   })}
                 </Alert>
               )}
@@ -155,18 +238,22 @@ export const TwoClaimCheck: React.FC = () => {
                 </Alert>
               )}
             </Paper>
-            <RecordDated
-              label={t(link.kind === 'distinct' ? 'app.tworec.check.first' : 'app.tworec.check.earlier')}
-              code={codes.first}
-              date={firstDate}
-            />
-            <RecordDated
-              label={t(link.kind === 'distinct' ? 'app.tworec.check.second' : 'app.tworec.check.correction')}
-              code={codes.second}
-              date={secondDate}
-            />
-            <Paper sx={{ p: { xs: 2.5, md: 3 } }}>
-              <TwoRecordLimits kind={link.kind} />
+            <Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                {t('app.tworec.check.intro')}
+              </Typography>
+              <CheckYourself />
+            </Box>
+            <DatedNotOrigin kind="document" />
+            {cards.map((c) => (
+              <RecordDated key={c.code} label={c.label} code={c.code} date={c.date} />
+            ))}
+            {/* Every limit, word for word, under a visible fold named for what is in it. Closed, the
+                words stay in the page (DetailsFold keeps them mounted). A new link starts it closed. */}
+            <Paper key={hash} sx={{ px: { xs: 2.5, md: 3 }, py: 1 }} data-two-limits-fold={link.kind}>
+              <DetailsFold name="two-limits" label={t('app.tworec.not.title')}>
+                <TwoRecordLimits kind={link.kind} heading={false} />
+              </DetailsFold>
             </Paper>
           </Stack>
         )}

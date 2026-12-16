@@ -88,12 +88,24 @@ export const twoRecords = {
   'app.tworec.check.title': 'Comprobar una prueba sobre dos registros',
   'app.tworec.check.intro':
     'Alguien le envió este enlace para mostrar un hecho sobre los números de dos de sus registros sellados, sin mostrar los números. Esta página lee la prueba en Midnight y la comprueba.',
-  'app.tworec.check.distinct':
-    'Estos dos registros, tal como se sellaron, se diferencian en al menos {k} de los números que compara su formulario.',
-  'app.tworec.check.unchanged': 'Salvo {list}, el segundo registro tiene los mismos números que el primero.',
-  'app.tworec.check.unchangedNone': 'El segundo registro tiene los mismos números que el primero.',
+  'app.tworec.lead.distinct':
+    'El titular selló estos dos registros con el formulario «{form}», y al menos {k} de los números que compara el formulario difieren entre ellos.',
+  'app.tworec.lead.unchanged':
+    'El registro fechado el {d2} conserva todos los números del registro fechado el {d1}, salvo {list}.',
+  'app.tworec.lead.unchangedNone':
+    'El registro fechado el {d2} conserva todos los números del registro fechado el {d1}.',
+  'app.tworec.lead.unchangedUndated': 'Estos dos registros sellados tienen los mismos números, salvo {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'Estos dos registros sellados tienen exactamente los mismos números.',
+  'app.tworec.lead.when': 'Probado en Midnight el {date}.',
+  'app.tworec.lead.hidden': 'No se muestran los números de ninguno de los dos registros.',
+  'app.tworec.why.distinct':
+    'Muestra que un registro no es simplemente el otro copiado con una fecha nueva. El titular escribió ambos, así que no muestra que los números sean ciertos. Para comparar variedades, use una comparación firmada por un laboratorio.',
+  'app.tworec.why.unchanged':
+    'Muestra que la corrección cambió solo lo que indica. Nada más se modificó a escondidas después de la fecha anterior.',
   'app.tworec.check.first': 'El primer registro',
   'app.tworec.check.second': 'El segundo registro',
   'app.tworec.check.earlier': 'El registro anterior (según el titular)',
   'app.tworec.check.correction': 'La corrección (según el titular)',
+  'app.tworec.check.datedEarlier': 'El registro anterior (fechado antes en Midnight)',
+  'app.tworec.check.datedLater': 'La corrección (fechada después en Midnight)',
 } satisfies Partial<AppTranslation>;

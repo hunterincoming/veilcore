@@ -168,7 +168,10 @@ test('two certificates: shown different, a correction shown to change only what 
   // Nothing further to open inside it, and one way out.
   await expect(sheet.locator('[aria-expanded], details')).toHaveCount(0);
   await shot(page, 'two-distinct-details');
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  // Its one way out says what it closes, and starts with the word on it.
+  await expect(sheet.locator('[data-details-close="two"]')).toHaveAccessibleName('Close details and limits');
+  await expect(sheet.locator('[data-details-close="two"]')).toHaveText('Close');
+  await sheet.getByRole('button', { name: 'Close details and limits', exact: true }).click();
   await expect(sheet).toBeHidden();
   // Its own time line: a k=17 proof takes a few minutes, on a computer.
   await expect(page.locator('[data-two-computer]')).toHaveText(
@@ -213,7 +216,7 @@ test('two certificates: shown different, a correction shown to change only what 
   await expect(page.locator('[data-two-limits="unchanged"]')).toBeHidden();
   await details.click();
   await expect(sheet.locator('[data-two-limits="unchanged"]')).toBeVisible();
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  await sheet.getByRole('button', { name: 'Close details and limits', exact: true }).click();
   await expect(sheet).toBeHidden();
   await expect(page.locator('[data-two-limits="unchanged"]')).toContainText(
     'It doesn’t show which record is the correction, or that one replaced the other.',
@@ -226,26 +229,63 @@ test('two certificates: shown different, a correction shown to change only what 
   await page.locator('[data-two-copy="unchanged"]').click();
   const unchangedLink = await page.evaluate(() => navigator.clipboard.readText());
 
-  // Each link on its check page: the claim in plain words, both records, what it doesn't show.
+  // Each link on its check page: first what was proved, with its values, and why it matters; then
+  // whether it checked, on the same UTC day as the line at the top; then both records; and every
+  // limit, in full, under its own visible fold.
   await page.goto(new URL(distinctLink).pathname + new URL(distinctLink).hash);
   await expect(page.locator('[data-two-check="distinct"]')).toBeVisible();
   // Proved, but neither record is dated on Midnight here: a warning on top, never green.
   await expect(page.locator('[data-verdict]')).toHaveAttribute('data-verdict', 'warn');
   await expect(page.locator('[data-verdict]')).toContainText('no date on Midnight was confirmed for a record it names');
-  await expect(page.locator('[data-claim-verdict="ok"]')).toBeVisible();
+  await expect(page.locator('[data-claim-verdict="ok"]')).toHaveText(
+    'Proved on Midnight in block 3700001 (November 26, 2026 UTC).',
+  );
   await expect(page.locator('[data-claim-statement]')).toHaveText(
-    'These two records, as sealed, differ in at least 1 of the numbers their form compares.',
+    'The holder sealed these two records under the form “Cannabinoid potency”, and at least 1 of the numbers the form compares differ between them.',
+  );
+  await expect(page.locator('[data-two-lead-more]')).toHaveText(
+    'Proved on Midnight on November 26, 2026 UTC. Neither record’s numbers are shown.',
+  );
+  await expect(page.locator('[data-two-why="distinct"]')).toHaveText(
+    'Shows that one record isn’t simply the other copied under a new date. The holder typed both, so it doesn’t show either set of numbers is true. To compare varieties, use a lab-signed comparison.',
   );
   await expect(page.locator('[data-two-record]')).toHaveCount(2);
+  // The lead comes before the records, and the records before the limits.
+  const top = async (sel: string) => (await page.locator(sel).first().boundingBox())?.y ?? -1;
+  expect(await top('[data-claim-statement]')).toBeLessThan(await top('[data-two-record]'));
+  expect(await top('[data-two-record]')).toBeLessThan(await top('[data-details-toggle="two-limits"]'));
+  const limits = page.locator('[data-details-toggle="two-limits"]');
+  await expect(limits).toBeVisible();
+  await expect(limits).toHaveText('What this doesn’t show');
+  await expect(limits).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('[data-two-limits="distinct"]')).toBeHidden();
   await shot(page, 'two-check-distinct');
-  await expect(page.locator('[data-two-limits="distinct"]')).toContainText(
+  await limits.click();
+  await expect(page.locator('[data-two-limits="distinct"]')).toBeVisible();
+  for (const line of [
+    'It is a count, not a decision.',
+    'It doesn’t show which numbers differ, by how much, or how many.',
     'This doesn’t show that a laboratory measured or signed the numbers.',
-  );
+    'The holder chose the other record.',
+    'The holder holds both records.',
+    'It is about both records as they were sealed, not whether either is still current.',
+  ])
+    await expect(page.locator('[data-two-limits="distinct"]')).toContainText(line);
+  await shot(page, 'two-check-distinct-limits');
   await page.goto(new URL(unchangedLink).pathname + new URL(unchangedLink).hash);
+  // Neither record's date checked here: the holder's order and words, said to be theirs.
   await expect(page.locator('[data-claim-statement]')).toHaveText(
-    'Apart from Total THC, the second record holds the same numbers as the first.',
+    'These two sealed records hold the same numbers, except Total THC.',
+  );
+  await expect(page.locator('[data-two-lead-more]')).toHaveText(
+    'Proved on Midnight on November 26, 2026 UTC. Neither record’s numbers are shown.',
+  );
+  await expect(page.locator('[data-two-why="unchanged"]')).toHaveText(
+    'Shows the correction changed only what it says. Nothing else was quietly changed after the earlier date.',
   );
   await expect(page.getByText('The correction (as the holder says)')).toBeVisible();
+  await expect(page.locator('[data-details-toggle="two-limits"]')).toHaveText('What this doesn’t show');
+  await expect(page.locator('[data-two-limits="unchanged"]')).toBeHidden();
   await shot(page, 'two-check-unchanged');
   expectNoErrors(errors);
 });

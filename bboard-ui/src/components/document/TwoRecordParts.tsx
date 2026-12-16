@@ -58,13 +58,19 @@ export const NOT_SHOWN: Record<TwoKind, readonly AppKey[]> = {
   ],
 };
 
-export const TwoRecordLimits: React.FC<{ kind: TwoKind }> = ({ kind }) => {
+export const TwoRecordLimits: React.FC<{
+  kind: TwoKind;
+  /** Off where a fold's button already carries the same words (the check page, TwoClaimCheck.tsx). */
+  heading?: boolean;
+}> = ({ kind, heading = true }) => {
   const { t } = useT();
   return (
     <Box data-two-limits={kind}>
-      <Typography variant="subtitle2" component="h3" sx={{ mb: 0.5 }}>
-        {t('app.tworec.not.title')}
-      </Typography>
+      {heading && (
+        <Typography variant="subtitle2" component="h3" sx={{ mb: 0.5 }}>
+          {t('app.tworec.not.title')}
+        </Typography>
+      )}
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {NOT_SHOWN[kind].map((k) => (
           <Typography key={k} component="li" variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>

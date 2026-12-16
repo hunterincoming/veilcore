@@ -87,12 +87,22 @@ export const twoRecords = {
   'app.tworec.check.title': 'Check a proof about two records',
   'app.tworec.check.intro':
     'Someone sent you this link to show a fact about the numbers in two of their sealed records, without showing the numbers. This page reads the proof on Midnight and checks it.',
-  'app.tworec.check.distinct':
-    'These two records, as sealed, differ in at least {k} of the numbers their form compares.',
-  'app.tworec.check.unchanged': 'Apart from {list}, the second record holds the same numbers as the first.',
-  'app.tworec.check.unchangedNone': 'The second record holds the same numbers as the first.',
+  'app.tworec.lead.distinct':
+    'The holder sealed these two records under the form “{form}”, and at least {k} of the numbers the form compares differ between them.',
+  'app.tworec.lead.unchanged': 'The record dated {d2} keeps every number from the record dated {d1}, except {list}.',
+  'app.tworec.lead.unchangedNone': 'The record dated {d2} keeps every number from the record dated {d1}.',
+  'app.tworec.lead.unchangedUndated': 'These two sealed records hold the same numbers, except {list}.',
+  'app.tworec.lead.unchangedNoneUndated': 'These two sealed records hold exactly the same numbers.',
+  'app.tworec.lead.when': 'Proved on Midnight on {date}.',
+  'app.tworec.lead.hidden': 'Neither record’s numbers are shown.',
+  'app.tworec.why.distinct':
+    'Shows that one record isn’t simply the other copied under a new date. The holder typed both, so it doesn’t show either set of numbers is true. To compare varieties, use a lab-signed comparison.',
+  'app.tworec.why.unchanged':
+    'Shows the correction changed only what it says. Nothing else was quietly changed after the earlier date.',
   'app.tworec.check.first': 'The first record',
   'app.tworec.check.second': 'The second record',
   'app.tworec.check.earlier': 'The earlier record (as the holder says)',
   'app.tworec.check.correction': 'The correction (as the holder says)',
+  'app.tworec.check.datedEarlier': 'The earlier record (dated earlier on Midnight)',
+  'app.tworec.check.datedLater': 'The correction (dated later on Midnight)',
 };

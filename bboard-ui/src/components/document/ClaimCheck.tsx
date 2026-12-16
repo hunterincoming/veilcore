@@ -30,7 +30,7 @@ import {
 import { isMarkerSchema, joinedPlacement, markerSourceKey, offerOf } from '../../veilcore/marker-claims';
 import { DatedNotOrigin } from '../verify/DatedNotOrigin';
 import { CheckVerdict, CheckYourself, MakeYourOwn, NoLinkYet, isBareAddress } from '../verify/CheckParts';
-import { claimVerdict, namedRecordDate, VERDICT_DATE } from '../verify/verdict';
+import { claimDay, claimVerdict, namedRecordDate } from '../verify/verdict';
 import { useT } from '../../i18n/app';
 import { DocumentDateView, Fact } from './DocumentParts';
 import { useRecordDate } from '../verify/useAnchorCheck';
@@ -169,7 +169,7 @@ const OneClaimCheck: React.FC = () => {
         {/* Opened with no link at all: nothing was checked and nothing failed, so no verdict line. */}
         {top && !bare && (
           <CheckVerdict tone={top.tone}>
-            {t(top.key, { date: top.date !== undefined ? tr.date(top.date, VERDICT_DATE) : '' })}
+            {t(top.key, { date: top.date !== undefined ? claimDay(tr, top.date) : '' })}
           </CheckVerdict>
         )}
         <Typography variant="h4" component="h1" sx={{ mb: 1 }}>
@@ -238,7 +238,7 @@ const OneClaimCheck: React.FC = () => {
                 <Alert severity="success" variant="outlined" data-claim-verdict="ok">
                   {t('app.claim.check.okWhen', {
                     block: String(verdict.blockHeight ?? '?'),
-                    date: verdict.blockTime ? ` (${tr.date(verdict.blockTime)})` : '',
+                    date: verdict.blockTime ? ` (${claimDay(tr, verdict.blockTime)})` : '',
                   })}
                 </Alert>
               )}
@@ -293,7 +293,7 @@ const OneClaimCheck: React.FC = () => {
                             : v.ok
                               ? t('app.claim.check.okWhen', {
                                   block: String(v.blockHeight ?? '?'),
-                                  date: v.blockTime ? ` (${tr.date(v.blockTime)})` : '',
+                                  date: v.blockTime ? ` (${claimDay(tr, v.blockTime)})` : '',
                                 })
                               : v.unreadable
                                 ? t('app.claim.verdict.unreadable')
@@ -317,7 +317,7 @@ const OneClaimCheck: React.FC = () => {
                       {t('app.claim.check.labOk', {
                         key: keyShort(verdict.lab.attester),
                         block: String(verdict.lab.blockHeight ?? '?'),
-                        date: verdict.lab.blockTime ? ` (${tr.date(verdict.lab.blockTime)})` : '',
+                        date: verdict.lab.blockTime ? ` (${claimDay(tr, verdict.lab.blockTime)})` : '',
                       })}{' '}
                       {signerWords ? (
                         <>
