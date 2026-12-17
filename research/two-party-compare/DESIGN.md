@@ -1,12 +1,15 @@
 # Two-party genetic comparison: design
 
-Research design, 16 Dec 2026, revised the same day after an independent attack review.
-Status: **research, not built for the site.** The prototype is in this folder. Nothing here
+Research design, 16-17 Dec 2026. Status: **RESEARCH DEMO: not for real breeders' markers,
+not audited, not built for the site.** The prototype is in this folder. Nothing here
 touches `contract/`, the site's default screens, the registry or the sponsor.
 
 ## 0. Where this stands (17 Dec 2026)
 
-The comparison runs behind one engine interface (`src/engine.ts`) with three engines:
+Each side can now run a command-line helper (`bin/veilcore-compare`, section 16) that reaches
+the other side through a relay that only forwards bytes, over TLS 1.3 with both sides' keys
+pinned from the request. The comparison runs behind one engine interface (`src/engine.ts`)
+with three engines:
 **emp-ag** (`src/engine-emp.ts`, `engine-emp/`), which is the direction; **Polytune**
 (`src/engine-polytune.ts`, `engine/`), kept as a comparison only; and this folder's own
 semi-honest engine, kept only to show the forgery a malicious-secure engine is for.
@@ -16,8 +19,8 @@ semi-honest engine, kept only to show the forgery a malicious-secure engine is f
 1. **Nothing here is audited.** emp-ag's author says of it "AI-assisted rewrite, not yet
    audited ... do not deploy it without your own audit"; its libraries say "reviewed by its
    maintainer and by automated tooling, not by an independent security audit" and "no
-   systematic constant-time guarantee". Our wrapper (`engine-emp/main.cpp`, about 100 lines)
-   is unreviewed. Every statement below is "the engine states X; our tests show A, B, C",
+   systematic constant-time guarantee". Our wrapper (`engine-emp/main.cpp`), the helper, the
+   tunnel and the relay are unreviewed; an independent attacker has not yet seen the helper. Every statement below is "the engine states X; our tests show A, B, C",
    never more.
 2. **The tests are about the answer not being forged. They say nothing about what a cheating
    side can learn about the other side's markers.** No test here measures that.
@@ -25,16 +28,18 @@ semi-honest engine, kept only to show the forgery a malicious-secure engine is f
    its preprocessing was confirmed by an independent read and reported privately to its
    maintainers on 17 Dec. The details are deliberately not in this repository. Polytune stays
    only as a second implementation to compare numbers and behaviour against.
-4. **No browser run.** emp-ag is native C++ with no WASM build; both engines talk over a
-   loopback socket between two processes on one machine. Scoping a browser build is the next
-   step and has not started.
+4. **No browser, and no run across two machines yet.** emp-ag is native C++ with no WASM
+   build. The helper is built to work across machines but has only run with both helpers and
+   the relay on one Linux machine; macOS is untested.
 5. **Lab-binding is the working mode and is the weaker guarantee** (section 14): it ties a
    side's input to a second commitment its laboratory signed, not to the record's own
    leaves. Leaves stay as the fallback.
-6. Unchanged limits: one answer is one bit; the side with the first look can walk away; two
-   holders who want the same answer can sign it without computing (collusion); the session is
-   not authenticated with claims keys, so a relay that alters messages can sit in the middle;
-   nothing is signed or read from Midnight; the request's date and author are not checked.
+6. Unchanged limits: one answer is one bit; the side with the first look can walk away (and a
+   relay that cuts the last bytes can do the same: one tamper case ended with one side holding
+   the true answer and the other none); two holders who want the same answer can sign it
+   without computing (collusion); nothing is signed or read from Midnight; the request's date
+   and author are not checked. The relay operator still sees who talks to whom, when, and how
+   many bytes (section 16). Nothing ties a helper's key to a person; the request names keys.
 7. emp-ag's statistical security parameter is 40 bits by default (as is Polytune's).
 
 **What a test shows for emp-ag** (two engine processes per session):
@@ -694,6 +699,74 @@ give the right outputs against emp's own test vectors, does it run in a worker w
 without threads, and how long does the lab-binding circuit take in a real browser. Decide on
 the 4-to-8-week build from those numbers. Do not promise a phone until that trial has run on
 one.
+
+## 16. The helper and the relay (17 Dec): research demo
+
+Built: the native-helper option from section 15. Not for real breeders' markers, not audited.
+
+**Pieces.**
+- `src/veilcore-compare.ts` (`bin/veilcore-compare`): `key`, `run`, `relay`. English only, as
+  a command-line research tool; nothing is shown on veilcore.org, so the five-language rule
+  does not apply. A side runs it with its own request, record and binding files and a home
+  folder holding its key (`key.pem`, Ed25519, mode 0600), its list of laboratory keys and its
+  session log. Its role comes from which of the request's two keys is its own.
+- `src/relay.ts`: pairs two connections that name the same room (a hash of the request's
+  hash) and opposite roles, writes one byte to each when paired, then copies bytes. About 140
+  lines including comments. The command-line relay has no tamper options; the test-only `tap`
+  hook is set only by tests.
+- `src/tunnel.ts`: out to the relay, then TLS 1.3 (Node's built-in TLS, which is OpenSSL),
+  the reference side as TLS server, both sides presenting a certificate, then several streams
+  over that one connection: our protocol's messages, and the two connections emp-ag opens to
+  the other party.
+- `src/identity.ts`: the Ed25519 key, and a minimal self-signed certificate around it,
+  written by hand in DER (TLS needs a certificate; nothing trusts it as one).
+- `engine-emp/main.cpp`, new `--connect-local` mode: the emp-ag process listens on nothing; it
+  dials its own helper on 127.0.0.1 twice, each time presenting a one-time token the helper
+  gave it on standard input. (In emp-ag's own networking each party listens on all
+  interfaces; that mode is now only used by tests.)
+
+**Why TLS in the helper rather than emp-tool's own TLS channel.** Everything that crosses has
+to be protected, our protocol's messages as well as the engine's bytes, and emp-ag's network
+mesh takes its own TCP class. Using emp-tool's TLS would mean changing emp-ag and would still
+leave our messages outside. Node's TLS is OpenSSL's, which emp already depends on.
+
+**How the keys are checked.** Each side's Ed25519 public key is in the request. TLS 1.3 runs
+with certificate checking switched off (`rejectUnauthorized: false`, since the certificates
+are self-signed) and, before anything else is sent, each side compares the other side's
+certificate public key with the one the request names and stops if it differs. TLS 1.3's
+CertificateVerify is a signature by that key over the handshake, so the other side must hold
+the private key. The TLS exporter value (RFC 5705) is bound into the session id, so a session
+cannot be carried onto another connection.
+
+**What a test shows** (`test/relay.test.ts`, and the suites run with
+`VC2PC_TEST_TRANSPORT=relay`):
+- Two helpers and the relay as three processes: both modes give the true answer and the same
+  sealed result on both sides; a "no" answer too.
+- A stranger with another key, in either role, gets no message from the honest side, and the
+  honest side stops with "the other side's key is not the one the request names". A helper
+  whose own key the request does not name refuses before connecting.
+- A relay that flips a bit, drops a chunk, sends a chunk twice or swaps two chunks, in either
+  direction, at five places from the TLS handshake to the last bytes (40 cases): no helper
+  ever reported a wrong answer. Of the 34 cases where the change was applied, 32 gave no
+  result on either side (TLS refused the record, or a side waited and timed out); 1, a flipped
+  bit in the last 60 bytes, left the reference with the true answer and the candidate with
+  none; 1, dropping the last bytes after both sides had sealed, changed nothing.
+- The protocol and forging tests on emp-ag, run through the relay over TLS: The protocol and forging suites on emp-ag with every session carried through the relay over TLS (`npm run test:relay`): 18 pass, 0 fail, 1 skipped (the ignore-the-check test, which needs the separately patched emp build, not rebuilt this time). Two tests in that run do not go through the relay: the bit-flip sweep (it uses its own tampering proxy on emp-ag's own connections) and the old two-process demo.
+
+**Measured** (one Linux machine, 2 vCPUs, three processes): see `STATUS.md`. Lab-binding: 5.6
+MB through the relay, about 1.3 s from start to result, helper 0.2 GB and engine 55 MB of
+memory per side. Leaves: 72.5 MB, 7.5 s, helper 1.2 GB and engine 0.6 GB per side.
+
+**What the relay operator still sees**: both IP addresses; the room id, a hash of the request,
+so it can link sessions that answer the same request; which side is which; when each
+connected and left; and how many bytes went each way, which shows which mode ran and whether
+the computation reached the end. Anyone who knows the request can take a side's place in the
+room first: they get nothing, but the honest run fails (denial of service).
+
+**Open in this part:** no run across two machines or on macOS; no installer; no flow control
+inside the connection (a side buffers up to the size of the run); the key file is not
+encrypted at rest; nothing ties a key to a person; the hand-written certificate code and the
+pinning after a handshake with checking off are exactly what a reviewer should read first.
 
 ## Sources
 

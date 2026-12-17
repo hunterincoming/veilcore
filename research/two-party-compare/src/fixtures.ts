@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { type FieldSchema, type FieldSetFile, sealFieldSetFile } from "../../../contract/src/field-schema.ts";
 import type { Comparison } from "./compare-circuit.ts";
 import { type BindingStatement, bindingOf, bindingRecordFile, lociOf, packAlleles } from "./binding.ts";
+import { newIdentity } from "./identity.ts";
 import { type LabProof, type Point, type Signature, keyId, proofOf } from "./lab-check.ts";
 import { type CompareRequest, REQUEST_TYPE } from "./request.ts";
 
@@ -66,6 +67,9 @@ export const nearCandidate = (): FieldSetFile => {
 export const commitmentHex = (f: FieldSetFile): string =>
   Buffer.from(sealFieldSetFile(f).commitment).toString("hex");
 
+/** Two made-up identities for the examples, fresh each run. */
+export const EXAMPLE_KEYS = { reference: newIdentity(), candidate: newIdentity() };
+
 /** A request naming these two records (made-up requester). */
 export const requestFor = (
   ref: FieldSetFile,
@@ -81,6 +85,8 @@ export const requestFor = (
   minPresent: 12,
   binding: "leaves",
   firstLook: "candidate",
+  referenceKey: EXAMPLE_KEYS.reference.publicKey,
+  candidateKey: EXAMPLE_KEYS.candidate.publicKey,
   requester: "EXAMPLE examining office (made up)",
   nonce: secret(`request:${commitmentHex(ref)}:${commitmentHex(cand)}:${JSON.stringify(comparison)}`),
   ...extra,

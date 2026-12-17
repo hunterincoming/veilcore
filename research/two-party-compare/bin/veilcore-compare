@@ -1,0 +1,4 @@
+#!/bin/sh
+# veilcore-compare: RESEARCH DEMO. Not for real breeders' markers. Not audited.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+exec node --import "$here/register.mjs" "$here/src/veilcore-compare.ts" "$@"

@@ -1,6 +1,11 @@
 // One party of VeilCore's two-party comparison circuit under emp-ag.
-//   vc2pc-emp <party 1|2> --port <base> --first <1|2> --circuit <bristol file>
-//             --session <32 hex> --first-look <1|2>
+//   vc2pc-emp <party 1|2> (--port <base> | --connect-local <port>) --first <1|2>
+//             --circuit <bristol file> --session <32 hex> --first-look <1|2>
+// --port: emp-ag's own networking (listen on base+party, dial base+peer). Tests only.
+// --connect-local: this process listens on nothing. It dials 127.0.0.1:<port> twice (the
+//   local helper, which carries the bytes to the other side) and starts each connection
+//   with a 16-byte token and one byte naming the slot ('D' dialed, 'A' accepted). The token
+//   is the first line on stdin (32 hex), the input bits the second line.
 // Party 1 is emp-ag's evaluator. --first says which emp party holds the circuit's FIRST
 // input block (the reference record). --session is bound into emp-ag's session id, so two
 // processes started for different sessions fail at setup. --first-look names the party the
@@ -10,6 +15,12 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <emp-tool/emp-tool.h>
 #include <emp-ag/emp-ag.h>
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <memory>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -25,6 +36,24 @@ static std::string arg(int argc, char **argv, const char *name, const char *dflt
   for (int i = 2; i + 1 < argc; ++i) if (std::string(argv[i]) == name) return argv[i + 1];
   return dflt;
 }
+// Dial the local helper and name the slot. Returns the socket, or -1.
+static int dial_local(int port, const unsigned char token[16], char slot) {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  if (s < 0) return -1;
+  sockaddr_in a{};
+  a.sin_family = AF_INET;
+  a.sin_port = htons((uint16_t)port);
+  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  if (connect(s, (sockaddr *)&a, sizeof(a)) != 0) { close(s); return -1; }
+  int one = 1;
+  setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+  unsigned char hello[17];
+  memcpy(hello, token, 16);
+  hello[16] = (unsigned char)slot;
+  if (write(s, hello, sizeof(hello)) != (ssize_t)sizeof(hello)) { close(s); return -1; }
+  return s;
+}
+
 static long peak_rss_kb() {
   std::ifstream f("/proc/self/status"); std::string l;
   while (std::getline(f, l)) if (l.rfind("VmHWM:", 0) == 0) return std::stol(l.substr(6));
@@ -34,6 +63,7 @@ static long peak_rss_kb() {
 int main(int argc, char **argv) {
   int party = parse_party(argv, nP);
   int port = std::stoi(arg(argc, argv, "--port", "12345"));
+  int localPort = std::stoi(arg(argc, argv, "--connect-local", "0"));
   int first = std::stoi(arg(argc, argv, "--first", "2"));
   std::string path = arg(argc, argv, "--circuit");
   std::string sid = arg(argc, argv, "--session");
@@ -44,7 +74,17 @@ int main(int argc, char **argv) {
     return 2;
   }
   block session_id = makeBlock(std::stoull(sid.substr(0, 16), nullptr, 16), std::stoull(sid.substr(16), nullptr, 16));
-  std::string line; std::getline(std::cin, line);
+  std::string line;
+  unsigned char token[16] = {};
+  if (localPort > 0) {
+    std::string tok; std::getline(std::cin, tok);
+    if (tok.size() != 32 || tok.find_first_not_of("0123456789abcdef") != std::string::npos) {
+      printf("{\"ok\":false,\"error\":\"the first stdin line is a 32-hex token\"}\n");
+      return 2;
+    }
+    for (int i = 0; i < 16; ++i) token[i] = (unsigned char)std::stoul(tok.substr(2 * i, 2), nullptr, 16);
+  }
+  std::getline(std::cin, line);
 
   std::ifstream in(path);
   if (!in) { printf("{\"ok\":false,\"error\":\"cannot read the circuit\"}\n"); return 2; }
@@ -55,7 +95,21 @@ int main(int argc, char **argv) {
 
   auto t0 = std::chrono::steady_clock::now();
   ThreadPool pool(ag::default_pool_size(nP));
-  AGMPCSession<nP> sess(party, port, nullptr, &pool, 40, 1, session_id);
+  std::unique_ptr<NetIOMP<nP>> mesh;
+  if (localPort > 0) {
+    // Both connections go to the local helper; nothing here listens.
+    int d = dial_local(localPort, token, 'D');
+    int a = dial_local(localPort, token, 'A');
+    if (d < 0 || a < 0) { printf("{\"ok\":false,\"error\":\"could not reach the local helper\"}\n"); return 2; }
+    std::array<NetIO *, nP + 1> dialed{}, accepted{};
+    dialed[3 - party] = new NetIO(d);
+    accepted[3 - party] = new NetIO(a);
+    mesh = std::make_unique<NetIOMP<nP>>(party, dialed, accepted);
+  }
+  std::unique_ptr<AGMPCSession<nP>> owned;
+  if (localPort > 0) owned = std::make_unique<AGMPCSession<nP>>(mesh.get(), &pool, party, 40, nullptr, session_id);
+  else owned = std::make_unique<AGMPCSession<nP>>(party, port, nullptr, &pool, 40, 1, session_id);
+  AGMPCSession<nP> &sess = *owned;
   using Ctx = AGMPCSession<nP>::ctx_t;
   using Bit = Bit_T<Ctx>;
 

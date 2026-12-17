@@ -174,7 +174,7 @@ test("requests: self-comparison, trivial comparisons, a missing requester and ex
   assert.match(refuseRequest({ ...good, comparison: { op: "atMost", n: 0 } }, 16) ?? "", /every comparable marker present/);
   assert.equal(refuseRequest({ ...good, comparison: { op: "atMost", n: 0 }, minPresent: 16 }, 16), undefined);
   assert.match(refuseRequest({ ...good, requester: " " }, 16) ?? "", /names who asks/);
-  assert.match(refuseRequest({ ...good, extra: 1 }, 16) ?? "", /exactly its ten fields/);
+  assert.match(refuseRequest({ ...good, extra: 1 }, 16) ?? "", /exactly its twelve fields/);
   assert.match(refuseRequest({ ...good, comparison: { op: "atLeast", n: 3, also: 1 } }, 16) ?? "", /op and n/);
   assert.match(refuseRequest({ ...good, reference: "AB".repeat(32) }, 16) ?? "", /lowercase hex/);
   for (const bad of [null, "", "none", [], 7]) assert.match(refuseRequest(bad, 16) ?? "", /a request is an object/);

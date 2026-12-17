@@ -157,7 +157,11 @@ const run = async (
   if (peer.record !== peerRecord) stop("the other side offered a record other than the one the request names");
   const [hr, hc] = input.role === "reference" ? [hello, peer] : [peer, hello];
   // Canonical JSON of the checked fields only, so the id does not depend on key order.
-  const session = createHash("sha256").update(canonicalise({ reference: hr, candidate: hc })).digest("hex");
+  // When the connection is TLS (tunnel.ts), its exporter value is in the session id too, so
+  // the session cannot be carried onto another connection.
+  const session = createHash("sha256")
+    .update(canonicalise({ reference: hr, candidate: hc, ...(ch.binding ? { channel: hex(ch.binding) } : {}) }))
+    .digest("hex");
   // The session id is compared BEFORE anything is opened or computed.
   ch.send("session", json({ id: session }));
   if (parse(await ch.recv("session")).id !== session) stop("the two sides did not agree on the session");

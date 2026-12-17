@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bristolLines } from "./circuit.ts";
 import { type Engine, type EngineContext, Refused, json, parse } from "./engine.ts";
+import type { Tunnel } from "./tunnel.ts";
 
 /** The commits engine-emp/README.md says to build from. */
 export const EMP_COMMITS = {
@@ -27,17 +28,22 @@ export const EMP_ENGINE_ID =
   `emp-ag@${EMP_COMMITS["emp-ag"]} (emp-ot@${EMP_COMMITS["emp-ot"].slice(0, 12)}, emp-tool@${EMP_COMMITS["emp-tool"].slice(0, 12)}) ` +
   "via vc2pc-emp/v1 (authenticated garbling; not audited)";
 
-export const EMP_BIN = process.env.VC2PC_EMP ?? "";
+/** The engine binary, from VC2PC_EMP (read when used). */
+export const empBin = (): string => process.env.VC2PC_EMP ?? "";
 /** Whether a built engine-emp binary was named in VC2PC_EMP. */
-export const empBuilt = (): boolean => EMP_BIN !== "" && existsSync(EMP_BIN);
+export const empBuilt = (): boolean => empBin() !== "" && existsSync(empBin());
 
 export type EmpRun = { ok: boolean; output?: string; error?: string } & Record<string, unknown>;
 
 export type EmpArgs = {
   /** emp-ag's party: 1 evaluates, 2 garbles. */
   party: 1 | 2;
-  /** This party listens on port + party and dials port + (the other party) on loopback. */
-  port: number;
+  /**
+   * Either: emp-ag's own networking, listening on port + party and dialing port + (the other
+   * party) on loopback (tests only); or: dial a local bridge (tunnel.ts) and listen on nothing.
+   */
+  port?: number;
+  bridge?: { port: number; token: string };
   circuitPath: string;
   /** 32 hex characters, bound into emp-ag's session id. */
   sessionId: string;
@@ -53,8 +59,8 @@ export type EmpArgs = {
 export const runEmp = (a: EmpArgs): Promise<EmpRun> =>
   new Promise((resolve) => {
     const proc = spawn(
-      a.bin ?? EMP_BIN,
-      [String(a.party), "--port", String(a.port), "--first", "2", "--circuit", a.circuitPath, "--session", a.sessionId, "--first-look", String(a.firstLook)],
+      a.bin ?? empBin(),
+      [String(a.party), ...(a.bridge ? ["--connect-local", String(a.bridge.port)] : ["--port", String(a.port)]), "--first", "2", "--circuit", a.circuitPath, "--session", a.sessionId, "--first-look", String(a.firstLook)],
       { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...(a.env ?? {}) } },
     );
     let out = "";
@@ -82,7 +88,7 @@ export const runEmp = (a: EmpArgs): Promise<EmpRun> =>
         resolve({ ok: false, error: killed ? "killed after waiting" : last || "stopped without a result" });
       }
     });
-    proc.stdin.end(`${Array.from(a.bits).join("")}\n`);
+    proc.stdin.end(`${a.bridge ? `${a.bridge.token}\n` : ""}${Array.from(a.bits).join("")}\n`);
   });
 
 /** A base port whose +1 and +2 are free on loopback right now. */
@@ -129,7 +135,16 @@ export const empEngine = (): Engine => ({
         bits: ctx.bits,
       };
       let run: EmpRun;
-      if (ctx.role === "reference") {
+      const tunnel = ctx.ch as Partial<Tunnel>;
+      if (tunnel.engineBridge) {
+        // Over the encrypted connection between the helpers: nothing listens on a network.
+        const bridge = await tunnel.engineBridge();
+        try {
+          run = await runEmp({ ...common, party: ctx.role === "reference" ? 2 : 1, bridge });
+        } finally {
+          bridge.close();
+        }
+      } else if (ctx.role === "reference") {
         const port = await freeBase();
         ctx.ch.send("engine", json({ port }));
         run = await runEmp({ ...common, party: 2, port });

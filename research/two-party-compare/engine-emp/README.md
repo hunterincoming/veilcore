@@ -7,6 +7,13 @@ party 2 its garbler (the reference side). `--session` is bound into emp-ag's ses
 The outputs are opened to the `--first-look` party first, then to the other. Input bits come
 on standard input.
 
+Two ways to connect. `--port P` (tests only): emp-ag's own networking, in which each party
+listens on all interfaces. `--connect-local P` (the helper): this process listens on nothing;
+it reads a 32-hex-character token as the first line of standard input (the bits follow on
+the second), dials 127.0.0.1:P twice, sends the token and a slot letter each time, and uses
+those two connections as emp-ag's two channels to the other party. The helper carries them
+through its TLS connection.
+
 emp-ag is by Xiao Wang, a co-author of the authenticated-garbling papers. Its README says:
 "AI-assisted rewrite, not yet audited. This branch is under active refactoring and review; do
 not deploy it without your own audit." emp-tool and emp-ot say of themselves: "reviewed by

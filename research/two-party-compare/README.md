@@ -1,7 +1,7 @@
 # Two-party comparison (research)
 
-**Research only. Not part of the site, not on any network, not audited. Never use this to
-protect real data.**
+**RESEARCH DEMO. Not for real breeders' markers, not part of the site, not audited. Never use
+this to protect real data.**
 
 The comparison runs under emp-ag, an authenticated-garbling engine by a co-author of the
 protocol, which its author calls an "AI-assisted rewrite, not yet audited". In our tests the
@@ -9,6 +9,11 @@ forgery that broke the first prototype fails against it, and a bit flipped in tr
 produced a wrong answer. Those are test results about an unaudited engine, not a guarantee,
 and they are about the answer not being forged: nothing here tests what a cheating side can
 learn. `DESIGN.md` section 0 lists what is open, first.
+
+Each side can run a command-line helper, `bin/veilcore-compare`, that reaches the other side
+through a relay that only forwards bytes, over TLS 1.3 with both sides' keys pinned from the
+request file (`DESIGN.md` section 16). It has run with both helpers and the relay on one
+Linux machine; not yet across two machines, and not on macOS.
 
 Numbers for 16 markers, two processes on one machine: 5.6 MB and about a second when each
 side's input is tied to a compact commitment its laboratory also signs ("lab-binding",
@@ -45,7 +50,7 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
 | The question (comparison, threshold, minimum present) comes from the request file, not from what a side types | Either side. That the request is dated on Midnight, and who the requester is, is not checked. |
 | A second, different question about the same two records (in either role order) is refused without fresh consent | Protects the side that keeps its log. The same plant sealed again as a new record gets past it. |
 | A record with too few markers present gets no answer. A "same" (identity) question needs every marker present on both sides | Either side (it is part of the circuit). For a "distinct" question the floor is three quarters of the panel, so up to a quarter can go uncompared. |
-| Someone watching the connection does not see the answer or the result commitment | A watcher. **Not** a relay that alters messages: the key exchange is not authenticated. |
+| Someone watching the connection does not see the answer or the result commitment | A watcher. Through the helper and relay, also a relay that alters, drops, replays or reorders bytes (tested); it can still stop the run, including after one side has its answer. In the in-memory test transport the key exchange is not authenticated. |
 
 ## What does not hold
 
@@ -64,7 +69,10 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
   without computing anything.
 - **The side with the first look can walk away.** The request says which side that is. The
   other side's log still records the session.
-- **Smaller known limits.** A relay that alters messages can hand a side its own encrypted
+- **The relay operator sees** both IP addresses, a room id that links sessions for the same
+  request, which side is which, timing and bytes each way. Anyone holding the request can
+  take a room first and stop a run (they get nothing).
+- **Smaller known limits** (the in-memory test channel, not the helper). A relay that alters messages can hand a side its own encrypted
   message back (one key for both directions). Someone watching can tell "no result" from
   "some result", though not the answer. Anyone holding the request file can cause a harmless
   entry in a side's log by starting a session. With exactly the minimum present, `valid` also
@@ -113,7 +121,22 @@ are skipped, and say so, when it is missing:
 npm test          # circuits, whole sessions, and the attack tests
 npm run demo      # two processes, made-up data
 npm run measure   # sizes and timings
+npm run demo:relay # two helpers and a relay as three processes (needs VC2PC_EMP)
+npm run test:relay # the protocol and forging tests on emp-ag, through the relay
 ```
+
+The helper, one machine per side (English only: a command-line research tool, nothing on
+the site):
+
+```sh
+bin/veilcore-compare key                       # this side's public key, for the request file
+bin/veilcore-compare relay --port 7700         # the relay, on a machine both can reach
+bin/veilcore-compare run --request request.json --record record.json \
+    --binding binding.json --relay host:7700   # each side, with its own files
+```
+
+The home folder (`~/.veilcore-compare`, or `--home`) holds this side's key, its list of
+laboratory keys (`labs.json`) and its session log. `STATUS.md` has the file formats.
 
 The attack tests are named CLOSED (the attack now fails) or KNOWN LIMIT (it still works, and
 the test proves it).
@@ -135,6 +158,10 @@ the test proves it).
 - `src/protocol.ts`: one session.
 - `src/result-record.ts`: the result as a sealed field set.
 - `src/channel.ts`, `src/cli.ts`, `src/demo.ts`: transport, one side per process.
+- `src/veilcore-compare.ts`, `bin/veilcore-compare`: the helper. `src/relay.ts`: the relay.
+  `src/tunnel.ts`: TLS through the relay, with pinned keys, and the streams inside it.
+  `src/identity.ts`: the helper's key and certificate. `src/demo-relay.ts`: three-process demo.
+  `test/relay.test.ts`: three processes, a stranger, and a tampering relay.
 - `src/fixtures.ts`: an example 16-locus panel form, made-up plants, a made-up lab key.
 - `attack/engine-emp.test.ts`, `attack/tamper-proxy.ts`, `attack/who-stopped.ts`,
   `attack/emp-test-ignore-check.patch`: the emp-ag forging tests and bit-flip sweep.

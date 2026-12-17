@@ -13,6 +13,12 @@
     "demo": "node --import ./register.mjs src/demo.ts",
     "measure": "node --import ./register.mjs src/measure.ts",
     "build:engine": "cargo build --release --locked --manifest-path engine/Cargo.toml",
-    "test:emp": "node attack/make-evil.mjs && VC2PC_TEST_ENGINE=emp-ag node --import ./register.mjs --test --test-concurrency=1 \"test/session.test.ts\""
+    "test:emp": "node attack/make-evil.mjs && VC2PC_TEST_ENGINE=emp-ag node --import ./register.mjs --test --test-concurrency=1 \"test/session.test.ts\"",
+    "test:relay": "node attack/make-evil.mjs && VC2PC_TEST_ENGINE=emp-ag VC2PC_TEST_TRANSPORT=relay node --import ./register.mjs --test --test-concurrency=1 \"test/session.test.ts\" \"attack/engine-emp.test.ts\"",
+    "demo:relay": "node --import ./register.mjs src/demo-relay.ts",
+    "compare": "node --import ./register.mjs src/veilcore-compare.ts"
+  },
+  "bin": {
+    "veilcore-compare": "./bin/veilcore-compare"
   }
 }

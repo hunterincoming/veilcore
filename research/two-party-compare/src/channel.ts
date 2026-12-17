@@ -10,6 +10,8 @@ export interface Channel {
   recv(tag: string): Promise<Uint8Array>;
   /** Bytes sent so far, by this side. */
   readonly sent: number;
+  /** When set, 32 bytes both sides derive from the connection; bound into the session id. */
+  readonly binding?: Uint8Array;
   close(): void;
 }
 

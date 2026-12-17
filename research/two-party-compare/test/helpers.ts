@@ -4,7 +4,10 @@
 import type { FieldSetFile } from "../../../contract/src/field-schema.ts";
 import { type Channel, memoryPair } from "../src/channel.ts";
 import type { Comparison } from "../src/compare-circuit.ts";
-import { exampleLab, requestFor } from "../src/fixtures.ts";
+import { EXAMPLE_KEYS, exampleLab, requestFor } from "../src/fixtures.ts";
+import { startRelay } from "../src/relay.ts";
+import { openTunnel } from "../src/tunnel.ts";
+import { requestHash } from "../src/request.ts";
 import { loadContractAttest } from "../src/lab-check.ts";
 import { type SessionInput, type SessionOutput, runSession } from "../src/protocol.ts";
 import type { CompareRequest } from "../src/request.ts";
@@ -29,6 +32,28 @@ export const SKIP: string | false = attest
   ? false
   : "needs `npm ci` at the repo root and the claims contract compiled (contract/src/managed)";
 export const lab = attest ? exampleLab(attest) : undefined;
+
+/**
+ * How the two sides of a test session talk: VC2PC_TEST_TRANSPORT = memory (default) or relay
+ * (a relay in this process, and TLS between the two sides through it, as the helper does).
+ */
+export const TRANSPORT = process.env.VC2PC_TEST_TRANSPORT ?? "memory";
+if (TRANSPORT !== "memory" && TRANSPORT !== "relay") throw new Error("VC2PC_TEST_TRANSPORT is memory or relay");
+let relayPort: Promise<number> | undefined;
+const relayFor = () => {
+  // One relay for the whole test file; it does not keep the process alive.
+  relayPort ??= startRelay({ port: 0, unref: true }).then((r) => r.port);
+  return relayPort;
+};
+/** Two connected channels over the relay, keyed by the example identities. */
+export const tunnelPair = async (roomOf: string): Promise<[Channel, Channel]> => {
+  const relay = `127.0.0.1:${await relayFor()}`;
+  const [a, b] = await Promise.all([
+    openTunnel({ relay, requestHash: roomOf, role: "reference", me: EXAMPLE_KEYS.reference, peerKey: EXAMPLE_KEYS.candidate.publicKey, timeoutMs: 60_000 }),
+    openTunnel({ relay, requestHash: roomOf, role: "candidate", me: EXAMPLE_KEYS.candidate, peerKey: EXAMPLE_KEYS.reference.publicKey, timeoutMs: 60_000 }),
+  ]);
+  return [a, b];
+};
 export const otherLab = attest ? exampleLab(attest, "a key nobody listed") : undefined;
 
 type Run = (ch: Channel, input: SessionInput) => Promise<SessionOutput>;
@@ -54,17 +79,19 @@ export const session = async (
   comparison: Comparison,
   o: { reference?: Extra; candidate?: Extra; request?: Partial<CompareRequest>; runReference?: Run; runCandidate?: Run; tap?: (from: string, tag: string, payload: Uint8Array) => void } = {},
 ): Promise<[SessionOutput, SessionOutput]> => {
-  let [a, b] = memoryPair();
+  const request = requestFor(ref, cand, comparison, o.request);
+  let [a, b] = TRANSPORT === "relay" ? await tunnelPair(requestHash(request)) : memoryPair();
   if (o.tap) {
     const wrap = (ch: Channel, from: string): Channel => ({
+      ...(ch as object),
       get sent() { return ch.sent; },
+      binding: ch.binding,
       send(tag, payload) { o.tap!(from, tag, payload); ch.send(tag, payload); },
       recv: (tag) => ch.recv(tag),
       close: () => ch.close(),
     });
     [a, b] = [wrap(a, "reference"), wrap(b, "candidate")];
   }
-  const request = requestFor(ref, cand, comparison, o.request);
   return Promise.all([
     (o.runReference ?? runSession)(a, sideInput("reference", ref, request, o.reference)),
     (o.runCandidate ?? runSession)(b, sideInput("candidate", cand, request, o.candidate)),
