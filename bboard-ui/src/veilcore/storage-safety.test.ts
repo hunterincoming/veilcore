@@ -347,7 +347,14 @@ describe('Start over on the home page', () => {
     const dialog = readFileSync(new URL('../components/flow/WipeDialog.tsx', import.meta.url), 'utf8');
     const state = readFileSync(new URL('../components/flow/wipe-state.ts', import.meta.url), 'utf8');
     expect(dialog).toMatch(/wipeLostLines\(s, tr\)/);
-    expect(state).toMatch(/backupParts\(\{ recordKeysOnlyHere: keysOnlyHere\(records\) \}\)/);
+    // The strict rule (a wipe can't be undone): the dialog asks it, and until it answers every
+    // record with no backup mark of its own counts as not covered (third review of #407).
+    expect(state).toMatch(/backupParts\(\{ recordKeysOnlyHere: \[\.\.\.recordKeysOnlyHere\] \}\)/);
+    expect(state).toMatch(
+      /recordKeysOnlyHere: readonly string\[\] = keysWithoutBackup\(\)\.map\(\(k\) => k\.recordId\)/,
+    );
+    expect(dialog).toMatch(/keysOnlyHereStrict\(records\)\.then/);
+    expect(dialog).toMatch(/wipeState\(records, onlyHere\)/);
     expect(state).toMatch(/unsure: unsureCount\(\)/);
     // Nothing is cleared until the person confirms: the clearing is in `go`, which the button runs.
     const go = dialog.slice(dialog.indexOf('const go = async'), dialog.indexOf('return (\n    <Dialog'));
