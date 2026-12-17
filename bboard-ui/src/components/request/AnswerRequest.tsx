@@ -293,29 +293,33 @@ export const AnswerRequest: React.FC = () => {
                   {t(refusal.key, refusal.vars)}
                 </Alert>
               )}
+              {/* Everything said before the ticks, as one short list: what goes public and to whom, the
+                  route it takes and what is saved after, who can tie it to the record, and that each
+                  answer narrows the number. */}
               {chosen && !refusal && (
-                <Typography variant="body2" data-answer-public={request.route}>
-                  {request.route === 'lab'
-                    ? t('app.req.ans.publicLab', labVars(request, tr))
-                    : t('app.req.ans.publicDistinct', { k: String(distinctK(request.schema)) })}
-                </Typography>
-              )}
-              {/* What "Prove a fact" says before anything is published: who sees it, and who can tie it to this record. */}
-              {chosen && !refusal && (
-                <>
-                  <Typography variant="body2" data-answer-route="">
-                    {t('app.doc.local.prove.publish.route')}
-                  </Typography>
-                  <Typography variant="body2" data-answer-tie="">
-                    {t('app.claim.tie')}
-                  </Typography>
-                </>
+                <Alert severity="warning" variant="outlined" icon={false} data-answer-before="">
+                  <Box component="ul" sx={{ m: 0, pl: 2.25, '& li': { mb: 0.5 } }}>
+                    <Typography component="li" variant="body2" data-answer-public={request.route}>
+                      {request.route === 'lab'
+                        ? t('app.req.ans.publicLab', labVars(request, tr))
+                        : t('app.req.ans.publicDistinct', { k: String(distinctK(request.schema)) })}
+                    </Typography>
+                    <Typography component="li" variant="body2" data-answer-route="">
+                      {t('app.req.ans.route')}
+                    </Typography>
+                    <Typography component="li" variant="body2" data-answer-tie="">
+                      {t('app.claim.tie')}
+                    </Typography>
+                    {request.route === 'lab' && (
+                      <Typography component="li" variant="body2" data-answer-narrow="">
+                        {t('app.req.ans.narrow')}
+                      </Typography>
+                    )}
+                  </Box>
+                </Alert>
               )}
               {request.route === 'lab' && chosen && (
                 <>
-                  <Alert severity="warning" variant="outlined" data-answer-narrow="">
-                    {t('app.req.ans.narrow')}
-                  </Alert>
                   {localOnly && (
                     <FormControlLabel
                       control={

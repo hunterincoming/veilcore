@@ -211,9 +211,9 @@ export const request = {
   'app.req.check.replay':
     'Cette preuve n’est pas liée à cette seule demande : elle correspondrait à toute demande aux mêmes conditions datée avant elle.',
   'app.req.check.lead.similarityKey':
-    'L’enregistrement {record}, un résultat signé avec la clé {key}, montre que la plante testée est similaire à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}. Aucun laboratoire n’est lié à cette clé.',
+    'L’enregistrement {record}, un résultat signé par {signer}, montre que la plante testée est similaire à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
   'app.req.check.lead.identityKey':
-    'L’enregistrement {record}, un résultat signé avec la clé {key}, montre une correspondance de {op} {pct} % entre le lot de semences ou la plante testés et la variété enregistrée {variety}, sur le panel de marqueurs {panel}. Aucun laboratoire n’est lié à cette clé.',
+    'L’enregistrement {record}, un résultat signé par {signer}, montre une correspondance de {op} {pct} % entre le lot de semences ou la plante testés et la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
   'app.req.check.mine': 'Cette demande a été scellée sur cet appareil.',
   'app.req.check.notMine':
     'Cette demande n’a pas été scellée sur cet appareil. Si vous avez fait la demande, comparez le code de preuve ci-dessous à celui de votre demande avant de vous y fier.',
@@ -226,9 +226,14 @@ export const request = {
     'Chaque demande à laquelle vous répondez publie une borne de plus sur ce même enregistrement. Plusieurs demandes à des seuils différents peuvent cerner le chiffre.',
   'app.req.made.next':
     'Étape suivante : envoyez ce lien au détenteur et gardez-le ; il contient toute la demande. Le détenteur peut répondre dès que la demande a sa date sur Midnight, pour que la preuve vienne après.',
-  'app.req.made.silence':
-    'Sans réponse, son résultat ne répond peut-être pas à vos conditions, il a peut-être refusé, ou il n’a pas un tel résultat. On ne vous dit pas lequel.',
   'app.req.made.codeHelp': 'Quand une réponse revient, sa page de vérification montre ce code de preuve. Comparez-les.',
   'app.req.sum.practice': 'Ceci est un réseau de test : données d’exercice, pas de vraies dates.',
   'app.req.sum.notProved': 'Rien n’est listé ici comme prouvé, car toutes les vérifications n’ont pas réussi.',
+  'app.req.signer.unbound': 'la clé {key}, à laquelle aucun laboratoire n’est lié',
+  'app.req.check.v.labNotVerified':
+    'Prouvé, et cela correspond aux conditions de cette demande, mais la clé qui a signé les chiffres n’est pas vérifiée comme celle d’un laboratoire. N’importe qui peut créer une clé avec n’importe quel nom.',
+  'app.req.check.v.labWebsite':
+    'Prouvé, et cela correspond aux conditions de cette demande. La clé qui a signé les chiffres figure sur un site web, elle n’est pas vérifiée auprès d’une liste publique. Lisez ci-dessous.',
+  'app.req.ans.route':
+    'Cela part de ce navigateur vers Midnight par le service de frais de VeilCore, qui voit ce qui est publié et votre adresse réseau. Ensuite, ce navigateur enregistre de nouveau votre enregistrement dans le registre de VeilCore, verrouillé, avec ces preuves notées à l’intérieur ; VeilCore n’a pas la clé. Un enregistrement gardé sur cet appareil seulement n’est pas envoyé.',
 } satisfies Partial<AppTranslation>;

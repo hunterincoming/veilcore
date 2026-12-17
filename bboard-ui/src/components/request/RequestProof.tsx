@@ -224,9 +224,6 @@ export const RequestProof: React.FC = () => {
           <Typography variant="body2" sx={{ mb: 1 }} data-req-made-next="">
             {t('app.req.made.next')}
           </Typography>
-          <Typography variant="body2" sx={{ mb: 1 }} data-req-made-silence="">
-            {t('app.req.made.silence')}
-          </Typography>
           <Typography variant="body2" sx={{ mb: 2 }} data-req-made-pick="">
             {t('app.req.gap.pick')}
           </Typography>

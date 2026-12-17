@@ -206,9 +206,9 @@ export const request = {
   'app.req.check.replay':
     'Esta prueba no está atada a esta única solicitud: coincidiría con cualquier solicitud con las mismas condiciones fechada antes.',
   'app.req.check.lead.similarityKey':
-    'El registro {record}, un resultado firmado con la clave {key}, muestra que la planta analizada es {op} un {pct} % similar a la variedad registrada {variety}, en el panel de marcadores {panel}. Ningún laboratorio está vinculado a esa clave.',
+    'El registro {record}, un resultado firmado por {signer}, muestra que la planta analizada es {op} un {pct} % similar a la variedad registrada {variety}, en el panel de marcadores {panel}.',
   'app.req.check.lead.identityKey':
-    'El registro {record}, un resultado firmado con la clave {key}, muestra una coincidencia de {op} {pct} % entre el lote de semillas o la planta analizados y la variedad registrada {variety}, en el panel de marcadores {panel}. Ningún laboratorio está vinculado a esa clave.',
+    'El registro {record}, un resultado firmado por {signer}, muestra una coincidencia de {op} {pct} % entre el lote de semillas o la planta analizados y la variedad registrada {variety}, en el panel de marcadores {panel}.',
   'app.req.check.mine': 'Esta solicitud se selló en este dispositivo.',
   'app.req.check.notMine':
     'Esta solicitud no se selló en este dispositivo. Si usted hizo la solicitud, compare el código de prueba de abajo con el de su solicitud antes de confiar en esto.',
@@ -221,10 +221,15 @@ export const request = {
     'Cada solicitud que responde publica un límite más sobre este mismo registro. Varias solicitudes con umbrales distintos pueden acotar el número.',
   'app.req.made.next':
     'Siguiente paso: envíe este enlace al titular y guárdelo; contiene toda la solicitud. El titular puede responder cuando la solicitud tenga su fecha en Midnight, para que la prueba venga después.',
-  'app.req.made.silence':
-    'Si no recibe respuesta, puede que su resultado no cumpla sus condiciones, que haya rechazado o que no tenga tal resultado. No se le dice cuál.',
   'app.req.made.codeHelp':
     'Cuando llegue una respuesta, su página de comprobación muestra este código de prueba. Compárelos.',
   'app.req.sum.practice': 'Esta es una red de prueba: datos de práctica, no fechas reales.',
   'app.req.sum.notProved': 'Aquí no se lista nada como probado, porque no pasaron todas las comprobaciones.',
+  'app.req.signer.unbound': 'la clave {key}, a la que ningún laboratorio está vinculado',
+  'app.req.check.v.labNotVerified':
+    'Probado, y coincide con las condiciones de esta solicitud, pero la clave que firmó los números no está verificada como de un laboratorio. Cualquiera puede crear una clave con cualquier nombre.',
+  'app.req.check.v.labWebsite':
+    'Probado, y coincide con las condiciones de esta solicitud. La clave que firmó los números figura en un sitio web, no está verificada con un listado público. Lea abajo.',
+  'app.req.ans.route':
+    'Va de este navegador a Midnight a través del servicio de tarifas de VeilCore, que ve lo que se publica y su dirección de red. Después, este navegador vuelve a guardar su registro en el servidor de registros de VeilCore, cifrado, con estas pruebas anotadas dentro; VeilCore no tiene la clave. Un registro guardado solo en este dispositivo no se envía.',
 } satisfies Partial<AppTranslation>;

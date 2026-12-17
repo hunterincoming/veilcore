@@ -44,7 +44,7 @@ type Rec = Record<string, unknown> & { id: string; labOnChain: { contract: strin
 type StandIn = Record<string, unknown>;
 type Fixture = {
   record: Rec;
-  binding: Record<string, unknown>;
+  bindings: Record<'none' | 'website' | 'listing', Record<string, unknown>>;
   onChain: Record<'attested' | 'range' | 'variety' | 'panel', StandIn>;
 };
 /**
@@ -270,7 +270,6 @@ const askFor = async (page: Page, dating: Record<string, unknown>[], percent: st
   await expect(page.locator('[data-req-made] [data-req-link]')).toHaveCount(1);
   await expect(page.locator('[data-req-made-date]')).toBeVisible();
   await expect(page.locator('[data-req-made-next]')).toContainText('They can answer once the request has its date');
-  await expect(page.locator('[data-req-made-silence]')).toContainText('You aren’t told which.');
   await expect(page.locator('[data-req-made-pick]')).toContainText('answers with one that passes');
   await expect(page.locator('[data-req-made]')).toContainText('The holder can scan this code to open the request.');
   const link = (await page.locator('[data-req-made] [data-req-link]').getAttribute('data-req-link')) ?? '';
@@ -309,7 +308,7 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   await holdVaultKey(examiner.page, newVaultKey());
   await standInChain(examiner.page);
   const dating: Record<string, unknown>[] = [];
-  await registry(examiner.page, [], dating, [FIXTURE.binding]);
+  await registry(examiner.page, [], dating, [FIXTURE.bindings.listing]);
   const asked = await askFor(examiner.page, dating, '90');
   await shot(examiner.page, 'request-sealed-en-phone');
   // Only the dating row left the device: no words of the request.
@@ -353,7 +352,11 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   await expect(holder.page.locator('[data-answer-public="lab"]')).toContainText('public on Midnight to anyone');
   await expect(holder.page.locator('[data-answer-public="lab"]')).not.toContainText('answer link');
   await expect(holder.page.locator('[data-answer-tie]')).toContainText('can tie to this record');
-  await expect(holder.page.locator('[data-answer-route]')).toBeVisible();
+  await expect(holder.page.locator('[data-answer-route]')).toContainText(
+    'saves your record to VeilCore’s registry again, locked',
+  );
+  await expect(holder.page.locator('[data-answer-route]')).not.toContainText('Nothing is sent');
+  await expect(holder.page.locator('[data-answer-route]')).not.toContainText('what you typed');
   await expect(holder.page.locator('[data-answer-narrow]')).toContainText('one more bound on this same record');
   // Nothing is proved until the holder confirms publishing the two values themselves.
   await expect(holder.page.locator('[data-answer-prove]')).toBeDisabled();
@@ -391,22 +394,63 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   );
   await expect(stranger.page.locator('[data-claim-statement]')).toHaveAttribute('data-req-state', 'key-only');
   await expect(stranger.page.locator('[data-claim-statement]')).toContainText(
-    `a result signed by key ${KEY_SHORT}, shows the plant tested is at most 90 % similar`,
+    `a result signed by key ${KEY_SHORT}, which no lab is tied to, shows the plant tested is at most 90 % similar`,
   );
   await expect(stranger.page.locator('[data-claim-statement]')).not.toContainText('a lab signed');
   await expect(stranger.page.locator('[data-req-why]')).toHaveCount(0);
-  await shot(stranger.page, 'check-warning-en-phone');
-  const warned = await savedSummary(stranger, 'summary-warning-en');
+  await shot(stranger.page, 'check-amber-nokey-en-phone');
+  const warned = await savedSummary(stranger, 'summary-nokey-en');
   expect(warned).toContain('no lab is tied to the key that signed the numbers');
   expect(warned).toContain(`a result signed by key ${KEY_SHORT}`);
   expect(warned).not.toContain('a result a lab signed');
   expect(warned).toContain('This page found no laboratory saying this key is theirs');
 
-  // 4. The same link where the registry serves the lab's own binding of that key to this result: green.
+  // 3b. A key that registered itself under a lab's name and posted a binding (anyone can): amber,
+  // "a key calling itself … (not verified)". The same key listed on a website: still amber, and the
+  // page says what was checked. Green is only for a key verified against a public listing.
+  for (const [level, headline, who] of [
+    [
+      'none',
+      'Proved, and it matches this request’s terms, but the key that signed the numbers is not verified as a lab’s. Anyone can make a key with any name.',
+      'a result signed by a key calling itself “Example Test Lab (test data)” (not verified), shows the plant tested',
+    ],
+    [
+      'website',
+      'Proved, and it matches this request’s terms. The key that signed the numbers is listed on a website, not verified against a public listing. Read below.',
+      'a result signed by a key calling itself “Example Test Lab (test data)”, listed by example-test-lab.example, shows the plant tested',
+    ],
+  ] as const) {
+    const amber = await as(browser, randomBytes(32).toString('hex'));
+    await standInChain(amber.page);
+    await registry(amber.page, [], [], [FIXTURE.bindings[level]]);
+    await amber.page.goto(pathOf(answer));
+    const line = amber.page.locator('[data-verdict]');
+    await expect(line).toHaveAttribute('data-verdict', 'warn', { timeout: 30_000 });
+    await expect(line).toHaveText(headline);
+    await expect(amber.page.locator('[data-claim-statement]')).toContainText(who);
+    await expect(amber.page.locator('[data-claim-statement]')).not.toContainText('a lab signed');
+    await expect(amber.page.locator(`[data-req-lab-level="${level}"]`)).toBeVisible();
+    await expect(amber.page.locator('[data-req-why]')).toHaveCount(0);
+    await shot(amber.page, `check-amber-${level}-en-phone`);
+    const sum = await savedSummary(amber, `summary-${level}-en`);
+    expect(sum).toContain(headline);
+    expect(sum).toContain(who);
+    // Under "What is proved" and "What was checked": the key's own words, never "a lab signed"
+    // (the request's own terms, quoted further down, still ask for a lab-signed result).
+    expect(sum.slice(sum.indexOf('What is proved'), sum.indexOf('What this doesn’t show'))).not.toContain(
+      'a lab signed',
+    );
+    expect(sum).toContain(
+      level === 'none' ? 'Anyone can make a key with any name.' : 'VeilCore doesn’t check who runs the website',
+    );
+    await amber.ctx.close();
+  }
+
+  // 4. The same link where the registry says the key is verified against a public listing: green.
   const named = await as(browser, randomBytes(32).toString('hex'));
   const namedErrors = watch(named.page);
   await standInChain(named.page);
-  await registry(named.page, [], [], [FIXTURE.binding]);
+  await registry(named.page, [], [], [FIXTURE.bindings.listing]);
   await named.page.goto(pathOf(answer));
   const green = named.page.locator('[data-verdict]');
   await expect(green).toHaveAttribute('data-verdict', 'ok', { timeout: 30_000 });
@@ -423,7 +467,7 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   await expect(named.page.locator('[data-claim-statement]')).toHaveText(
     `Record ${CODE.slice(0, 8)}…${CODE.slice(-8)}, a result a lab signed, shows the plant tested is at most 90 % similar to registered variety 201900123, on marker panel BARCSoySNP6K (soybean).`,
   );
-  await expect(named.page.locator('[data-req-lab="bound"]')).toBeVisible();
+  await expect(named.page.locator('[data-req-lab-level="listing"]')).toContainText('Verified against');
   // The requester's name: their own statement, beside the dates, never in the lead.
   await expect(named.page.locator('[data-req-lead] [data-req-asked]')).toHaveCount(0);
   await expect(named.page.locator('[data-req-who] [data-req-asked]')).toHaveText(
@@ -444,9 +488,11 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   await shot(named.page, 'check-green-en-phone');
 
   // The one-page summary, green: what is proved, what was checked, what isn't shown, the transactions.
-  const html = await savedSummary(named, 'summary-green-en');
+  const html = await savedSummary(named, 'summary-listing-en');
   expect(html).toContain('Proved, and it matches this request’s terms.');
   expect(html).toContain('a result a lab signed, shows the plant tested is at most 90 % similar');
+  expect(html).not.toContain('not verified');
+  expect(html).toContain('Verified against seed-labs.example.gov');
   expect(html).toContain('What this doesn’t show');
   expect(html).toContain('How to check this without VeilCore');
   expect(html).toContain(CLAIM_TX[0]);
@@ -473,7 +519,7 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   await shot(named.page, 'check-green-ja-phone');
   const desk = await as(browser, randomBytes(32).toString('hex'), DESKTOP);
   await standInChain(desk.page);
-  await registry(desk.page, [], [], [FIXTURE.binding]);
+  await registry(desk.page, [], [], [FIXTURE.bindings.listing]);
   await desk.page.goto(pathOf(answer));
   await expect(desk.page.locator('[data-verdict]')).toHaveAttribute('data-verdict', 'ok', { timeout: 30_000 });
   await shot(desk.page, 'check-green-en-desktop');

@@ -22,7 +22,9 @@ import { DetailsFold } from '../DetailsFold';
 import { schemaWords } from '../document/NumbersFields';
 import { errorReason, messageOf } from '../../i18n/error-words';
 import { keyShort } from '../../veilcore/lab-key-text';
-import { signerLabel, type ResolvedAttestation } from '../../veilcore/attesters';
+import { labIdentity, signerLabel, type ResolvedAttestation } from '../../veilcore/attesters';
+import { labIdentityText } from '../../veilcore/lab-identity-words';
+import { LabIdentityBadge } from '../LabIdentityBadge';
 import { EXAMINER_REQUEST_RUN_ON_MAINNET } from '../../config/copy';
 import { CLAIMS_CONTRACT } from '../../veilcore/chain/config';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
@@ -35,7 +37,7 @@ import {
   answerState,
   answerTop,
   distinctK,
-  labNamed,
+  labVerified,
   leadKey,
   matchesRequest,
   readAnswerLink,
@@ -167,10 +169,19 @@ export const RequestAnswerCheck: React.FC = () => {
     : undefined;
   const proofAts = verdicts.map(blockOf);
   const order = requestOrder(requestAt, proofAts);
-  const top = answerTop({ route: request.route, match, verdicts, requestDate: named, order });
   const first = verdicts[0];
   const labV = request.route === 'lab' && first?.ok && 'lab' in first ? first.lab : undefined;
   const signer = labV?.ok ? labV.signer : undefined;
+  // How far the signing key is known to be a lab's: green and "a lab signed" only at `listing`.
+  const identity = signer?.kind === 'bound' ? labIdentity(signer.attestation as ResolvedAttestation) : undefined;
+  const top = answerTop({
+    route: request.route,
+    match,
+    verdicts,
+    requestDate: named,
+    order,
+    labLevel: identity?.level,
+  });
   const signerWords =
     signer?.kind === 'bound'
       ? signerLabel(signer.attestation as ResolvedAttestation, 'Signed by', Date.now(), tr)
@@ -185,7 +196,7 @@ export const RequestAnswerCheck: React.FC = () => {
   const claimsFailed = verdicts.some((v) => v && !v.ok && !v.unreadable);
 
   const state = answerState(top);
-  const labIsNamed = request.route === 'lab' && labNamed(first);
+  const labIsNamed = request.route === 'lab' && labVerified(identity?.level);
   // The record the claims are about, by its dated proof code (never "this plant", unnamed).
   const recordCode = answer.route === 'lab' ? anchoredFingerprintOf(answer.claims[0]) : datedCodesOf(answer.two).first;
   // What the link says was proved, with the real values: "a lab signed" only when a lab is tied
@@ -195,7 +206,16 @@ export const RequestAnswerCheck: React.FC = () => {
       ? t(leadKey(request, labIsNamed), {
           ...labVars(request, tr),
           record: short(recordCode),
-          key: answer.route === 'lab' && answer.claims[0].attested ? keyShort(answer.claims[0].attested.attester) : '',
+          // Below `listing`: the key in the doc's own text-only words ("a key calling itself … (not
+          // verified)", "…, listed by acme.com"), or the bare key when no lab is tied to it.
+          signer: signerWords
+            ? signerWords.who
+            : t('app.req.signer.unbound', {
+                key:
+                  answer.route === 'lab' && answer.claims[0].attested
+                    ? keyShort(answer.claims[0].attested.attester)
+                    : '',
+              }),
         })
       : t(leadKey(request, false), {
           form: schemaWords(request.schema, tr),
@@ -255,8 +275,8 @@ export const RequestAnswerCheck: React.FC = () => {
       : []),
   ];
   const lists = summaryLists(state, lead, checks);
-  const whoseKey = signerWords
-    ? signerWords.lead
+  const whoseKey = identity
+    ? labIdentityText(identity, tr)
     : signer?.kind === 'conflict'
       ? t('app.claim.check.labConflict')
       : signer?.kind === 'retracted'
@@ -425,8 +445,14 @@ export const RequestAnswerCheck: React.FC = () => {
                   block: String(labV.blockHeight ?? '?'),
                   date: labV.blockTime !== undefined ? ` (${claimDay(tr, labV.blockTime) ?? ''})` : '',
                 })}{' '}
-                {whoseKey}
+                {identity ? '' : whoseKey}
               </Typography>
+              {/* The key's identity level, in its own words and colour (docs/lab-identity-levels.md). */}
+              {identity && (
+                <Box sx={{ mb: 1 }} data-req-lab-level={identity.level}>
+                  <LabIdentityBadge identity={identity} />
+                </Box>
+              )}
               <Fact label={t('app.claim.check.labKey')} mono>
                 {labV.attester}
               </Fact>

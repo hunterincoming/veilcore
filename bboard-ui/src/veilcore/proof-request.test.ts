@@ -13,7 +13,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { generateKeypair, signAttestation } from 'veilcore-records';
 import { bindingIdSuffix, claimsKeyFor, resultBindingHash } from './claims-key';
-import { checkAttestations } from './attesters';
+import { checkAttestations, labIdentity, signerLabel, type ResolvedAttestation } from './attesters';
+import { enT } from '../i18n/translate';
 import { ClaimsSimulator } from '../../../contract/src/test/claims-simulator';
 import { RangeOp } from '../../../contract/src/managed/veilcore-claims/contract/index.js';
 import { claimFromCells, type Claim } from '../../../contract/src/verify-claims';
@@ -32,7 +33,9 @@ import {
   answerLink,
   answerState,
   answerTop,
-  labNamed,
+  labBound,
+  labVerified,
+  type AnswerTop,
   leadKey,
   summaryLists,
   labSteps,
@@ -66,6 +69,7 @@ const CONTRACT = 'c1'.repeat(32);
 const ORIGIN = 'https://test.veilcore.org';
 const PLANT = 'a1'.repeat(32);
 const VARIETY = '201900123';
+const DOMAIN = 'example-test-lab.example';
 const hashOf = (link: string) => link.slice(link.indexOf('#'));
 const tx = (n: number) => n.toString(16).padStart(2, '0').repeat(32);
 const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -149,8 +153,57 @@ const heldResult = async (pct = 8725n, n = 1) => {
     lab.privateKey,
   );
   // As the registry serves it: the signed attestation, with the strength the registry gives an unvetted key.
-  const binding = { ...signedBinding, strength: 'signed', retraction: null, registeredAs: null };
-  return { record, commitment, binding };
+  const row = (vettedAttester: boolean, reg: Record<string, unknown>) => ({
+    ...signedBinding,
+    strength: 'signed',
+    retraction: null,
+    vettedAttester,
+    registeredAs: { displayName: 'Example Test Lab (test data)', ...reg },
+  });
+  // What the registry says about the key at each identity level (docs/lab-identity-levels.md), as
+  // e2e/lab-identity-levels.spec.ts builds it. The website claim is signed with the lab's own key.
+  const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const issuedAt = Date.now() - 86_400_000;
+  const signingKey = await crypto.subtle.importKey(
+    'pkcs8',
+    Buffer.from(lab.privateKey, 'hex'),
+    { name: 'Ed25519' },
+    false,
+    ['sign'],
+  );
+  const claim = {
+    issuedAt,
+    signature: Buffer.from(
+      await crypto.subtle.sign(
+        'Ed25519',
+        signingKey,
+        new TextEncoder().encode(`veilcore:lab-domain:v1\n${lab.publicKey}\n${DOMAIN}\n${String(issuedAt)}`),
+      ),
+    ).toString('hex'),
+  };
+  const check = {
+    source: 'licence-listing',
+    sourceUrl: 'https://seed-labs.example.gov/accredited',
+    licenceNo: 'TL-000123',
+    emailDomain: DOMAIN,
+    checkedAt: day(-30),
+    checkedBy: 'HR',
+    expiresAt: day(300),
+    checkedName: 'Example Test Lab (test data)',
+  };
+  const bindings = {
+    none: row(false, { nameCheckStatus: 'not-checked' }),
+    expired: row(false, { nameCheckStatus: 'expired' }),
+    'listing-withdrawn': row(false, { nameCheckStatus: 'withdrawn' }),
+    website: row(false, {
+      domainCheck: { domain: DOMAIN, method: 'file', checkedAt: new Date().toISOString(), claim },
+    }),
+    'website-withdrawn': row(false, {
+      domainWithdrawn: { domain: DOMAIN, method: 'file', withdrawnAt: new Date().toISOString(), claim },
+    }),
+    listing: row(true, { vetted: true, nameCheck: check, nameCheckStatus: 'checked' }),
+  };
+  return { record, commitment, binding: bindings.listing, bindings };
 };
 
 /** What the claims contract records for the lab's signature, and for each of the three claims, run in its circuits. */
@@ -226,6 +279,12 @@ const checkAll = async (a: Answer, read: ClaimReader, bindings: readonly unknown
         ),
       )
     : [];
+
+/** The identity level of the lab key a checked claim found, as the page works it out. */
+const levelOf = (v: Awaited<ReturnType<typeof checkAll>>[number] | undefined): string | undefined =>
+  v?.ok && v.lab?.ok && v.lab.signer?.kind === 'bound'
+    ? labIdentity(v.lab.signer.attestation as ResolvedAttestation).level
+    : undefined;
 
 describe('a request’s terms', () => {
   it('read back only as the exact text this site seals', () => {
@@ -366,7 +425,16 @@ describe('the binding, in the circuits', () => {
       verdicts.map((v) => (v.ok ? v : undefined)),
     );
     expect(order).toBe('before');
-    expect(answerTop({ route: 'lab', match: { ok: true }, verdicts, requestDate: 'dated', order })).toEqual({
+    expect(
+      answerTop({
+        route: 'lab',
+        match: { ok: true },
+        verdicts,
+        requestDate: 'dated',
+        order,
+        labLevel: levelOf(verdicts[0]),
+      }),
+    ).toEqual({
       tone: 'ok',
       key: 'app.req.check.v.ok',
     });
@@ -402,9 +470,9 @@ describe('what the page and the summary may say', () => {
     { name: 'order', state: 'ok' as const, text: 'order' },
   ];
 
-  it('green needs a lab tied to the signing key; with none it is a warning that says "a key signed"', async () => {
+  it('green and "a lab signed" only for a key verified against a public listing; every lower level is amber', async () => {
     const r = labRequest();
-    const { record, binding } = await heldResult();
+    const { record, bindings } = await heldResult();
     const { answer, read } = await answered(r, record);
     const base = {
       route: 'lab' as const,
@@ -412,31 +480,75 @@ describe('what the page and the summary may say', () => {
       requestDate: 'dated' as const,
       order: 'before' as const,
     };
-    const bound = await checkAll(answer, read, [binding]);
-    expect(answerTop({ ...base, verdicts: bound })).toEqual({ tone: 'ok', key: 'app.req.check.v.ok' });
-    expect(labNamed(bound[0])).toBe(true);
-    expect(leadKey(r, true)).toBe('app.req.check.lead.similarity');
-    // The same proof, with no binding the page can find: a key signed, no lab named.
+    const EXPECT: Record<keyof typeof bindings, [AnswerTop['tone'], AnswerTop['key'], RegExp]> = {
+      listing: ['ok', 'app.req.check.v.ok', /^Example Test Lab \(test data\)$/],
+      website: [
+        'warn',
+        'app.req.check.v.labWebsite',
+        /^a key calling itself “Example Test Lab \(test data\)”, listed by example-test-lab\.example$/,
+      ],
+      none: [
+        'warn',
+        'app.req.check.v.labNotVerified',
+        /^a key calling itself “Example Test Lab \(test data\)” \(not verified\)$/,
+      ],
+      expired: ['warn', 'app.req.check.v.labNotVerified', /\(not verified\)$/],
+      'listing-withdrawn': ['warn', 'app.req.check.v.labNotVerified', /\(not verified\)$/],
+      'website-withdrawn': ['warn', 'app.req.check.v.labNotVerified', /\(withdrawn by example-test-lab\.example\)$/],
+    };
+    for (const [level, [tone, key, who]] of Object.entries(EXPECT) as [
+      keyof typeof bindings,
+      (typeof EXPECT)['none'],
+    ][]) {
+      const verdicts = await checkAll(answer, read, [bindings[level]]);
+      const first = verdicts[0];
+      const att =
+        first.ok && first.lab?.ok && first.lab.signer?.kind === 'bound' ? first.lab.signer.attestation : undefined;
+      expect(att, level).toBeDefined();
+      const id = labIdentity(att as ResolvedAttestation);
+      expect(id.level, level).toBe(level);
+      const top = answerTop({ ...base, verdicts, labLevel: id.level });
+      expect(top, level).toEqual({ tone, key });
+      expect(answerState(top), level).toBe(level === 'listing' ? 'proved' : 'key-only');
+      // The lead says "a lab signed" at listing only; below it, the key in the doc's own words.
+      const lead = leadKey(r, labVerified(id.level));
+      expect(lead, level).toBe(
+        level === 'listing' ? 'app.req.check.lead.similarity' : 'app.req.check.lead.similarityKey',
+      );
+      expect(signerLabel(att as ResolvedAttestation, '', Date.now(), enT).who, level).toMatch(who);
+      const said = enT.t(lead, {
+        record: 'r',
+        op: 'at most',
+        pct: '90',
+        variety: '1',
+        panel: 'p',
+        signer: signerLabel(att as ResolvedAttestation, '', Date.now(), enT).who,
+      });
+      // "a lab signed" never sits beside "(not verified)".
+      expect(/a lab signed/.test(said) && /not verified|calling itself/.test(said), level).toBe(false);
+      expect(/a lab signed/.test(said), level).toBe(level === 'listing');
+    }
+    // No binding the page can find: the bare key, no lab named.
     const unnamed = await checkAll(answer, read);
     expect(unnamed[0].ok && unnamed[0].lab?.ok && unnamed[0].lab.signer?.kind).toBe('none');
     const top = answerTop({ ...base, verdicts: unnamed });
     expect(top).toEqual({ tone: 'warn', key: 'app.req.check.v.labUnnamed' });
     expect(answerState(top)).toBe('key-only');
-    expect(labNamed(unnamed[0])).toBe(false);
-    expect(leadKey(r, false)).toBe('app.req.check.lead.similarityKey');
+    // A binding without a level (never green on `bound` alone), and one about another record.
+    expect(answerTop({ ...base, verdicts: await checkAll(answer, read, [bindings.none]) }).tone).toBe('warn');
+    const other = await heldResult(8725n, 2);
+    expect(labBound((await checkAll(answer, read, [other.bindings.listing]))[0])).toBe(false);
     expect(leadKey({ ...r, schema: 'veilcore/schema/variety-identity/v1' }, false)).toBe(
       'app.req.check.lead.identityKey',
     );
-    // A binding about another record names nobody.
-    const other = await heldResult(8725n, 2);
-    const wrong = await checkAll(answer, read, [other.binding]);
-    expect(labNamed(wrong[0])).toBe(false);
-    // The key-worded sentences name the key and never say a lab signed, in any language.
+    // The key-worded sentences take the signer's words and never say a lab signed, in any language.
     for (const dict of [appEn, appDe, appEs, appFr, appJa] as Record<string, string>[])
       for (const k of ['app.req.check.lead.similarityKey', 'app.req.check.lead.identityKey'])
-        expect(dict[k]).toMatch(/\{key\}/);
+        expect(dict[k]).toMatch(/\{signer\}/);
     expect(appEn['app.req.check.lead.similarityKey']).not.toMatch(/lab-signed|a lab signed/);
     expect(appEn['app.req.check.v.labUnnamed']).toMatch(/no lab is tied to the key/);
+    // The website level never says "verified" as a level, in any language's headline.
+    expect(appEn['app.req.check.v.labWebsite']).toMatch(/listed on a website, not verified against a public listing/);
   });
 
   it('the summary lists as proved only what was proved, and is not offered while checking', () => {
@@ -538,6 +650,7 @@ describe('the words, in all five languages', () => {
     expect(DICTS.es['app.req.status.notYet']).toMatch(/aún no ejecutado/);
     expect(DICTS.fr['app.req.status.notYet']).toMatch(/pas encore exécuté/);
     expect(DICTS.de['app.req.f.variety']).toMatch(/^Eintragungs-/);
+    expect(DICTS.de['app.req.sum.practice']).toMatch(/keine echten Datumsangaben/);
   });
 
   it('the limits name cherry-picking and silence, the public trail, and repeated requests', () => {
@@ -570,7 +683,16 @@ describe('what the pages do, read from their source', () => {
     expect(page).not.toMatch(/optedIn:\s*true|confirmedExact:\s*true/);
     expect(page).toMatch(/optedIn: optIn, confirmedExact: confirmExact/);
     expect(page).toContain("t('app.claim.tie')");
-    expect(page).toContain("t('app.doc.local.prove.publish.route')");
+    // Its own sentence about the route: the fee service and network address, and what is saved to
+    // the registry afterwards. Never "Prove a fact"'s, which is false here (a lab measured these
+    // numbers, and the record's locked copy is saved again).
+    expect(page).toContain("t('app.req.ans.route')");
+    expect(page).not.toContain('app.doc.local.prove.publish.route');
+    for (const d of [appEn, appDe, appEs, appFr, appJa] as Record<string, string>[])
+      expect(d['app.req.ans.route'].length).toBeGreaterThan(80);
+    expect(appEn['app.req.ans.route']).toMatch(/fee service, which sees what is published, and your network address/);
+    expect(appEn['app.req.ans.route']).toMatch(/saves your record to VeilCore’s registry again, locked/);
+    expect(appEn['app.req.ans.route']).not.toMatch(/Nothing is sent|what you typed/);
     expect(page).toContain("t('app.req.ans.narrow')");
   });
 
@@ -594,7 +716,10 @@ describe('what the pages do, read from their source', () => {
 
   it('the sealed screen shows the date, the next step and what silence means, with one link', () => {
     const page = src('request/RequestProof.tsx');
-    for (const k of ['app.req.made.next', 'app.req.made.silence', 'app.req.made.codeHelp', 'app.req.gap.pick'])
+    // What silence can mean is said once (the limit line), not twice in a row.
+    expect(page.match(/app\.req\.gap\.pick/g)).toHaveLength(2);
+    expect(page).not.toContain('made.silence');
+    for (const k of ['app.req.made.next', 'app.req.made.codeHelp', 'app.req.gap.pick'])
       expect(page).toContain(`t('${k}')`);
     expect(page).toContain('r.recordFingerprint !== made.code');
     expect(page).toContain('<DocumentDateView proof={madeDate.proof}');
@@ -784,8 +909,8 @@ const standIn = (c: Claim): StandInClaim => ({
 type Fixture = {
   readonly note: string;
   readonly record: Record<string, unknown>;
-  /** The lab's binding of its key to this result, as the registry serves it (public, signed). */
-  readonly binding: unknown;
+  /** The lab's binding of its key to this result, as the registry serves it at each identity level (public, signed). */
+  readonly bindings: Record<string, unknown>;
   readonly onChain: Readonly<Record<'attested' | 'range' | 'variety' | 'panel', StandInClaim>>;
 };
 
@@ -796,7 +921,7 @@ describe('what the end-to-end test reads', () => {
     const f: Fixture = {
       note: 'Test data: a test lab key and invented numbers, for e2e/proof-request.spec.ts. Not a real lab, variety or result.',
       record: made.record,
-      binding: made.binding,
+      bindings: made.bindings,
       onChain: {
         attested: standIn(chain.attested),
         range: standIn(chain.range),

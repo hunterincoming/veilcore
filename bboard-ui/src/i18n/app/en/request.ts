@@ -212,9 +212,9 @@ export const request = {
   'app.req.check.replay':
     'This proof isn’t tied to this one request: it would match any request with the same terms dated before it.',
   'app.req.check.lead.similarityKey':
-    'Record {record}, a result signed by key {key}, shows the plant tested is {op} {pct} % similar to registered variety {variety}, on marker panel {panel}. No lab is tied to that key.',
+    'Record {record}, a result signed by {signer}, shows the plant tested is {op} {pct} % similar to registered variety {variety}, on marker panel {panel}.',
   'app.req.check.lead.identityKey':
-    'Record {record}, a result signed by key {key}, shows a match of {op} {pct} % between the seed lot or plant tested and registered variety {variety}, on marker panel {panel}. No lab is tied to that key.',
+    'Record {record}, a result signed by {signer}, shows a match of {op} {pct} % between the seed lot or plant tested and registered variety {variety}, on marker panel {panel}.',
   'app.req.check.mine': 'This request was sealed on this device.',
   'app.req.check.notMine':
     'This request wasn’t sealed on this device. If you made the request, compare the proof code below with the one on your request before you rely on this.',
@@ -227,9 +227,14 @@ export const request = {
     'Each request you answer publishes one more bound on this same record. Several requests with different thresholds can close in on the number.',
   'app.req.made.next':
     'Next: send this link to the holder and keep it; it holds the whole request. They can answer once the request has its date on Midnight, so the proof comes after it.',
-  'app.req.made.silence':
-    'If you hear nothing back, their result may not meet your terms, they may have declined, or they may have no such result. You aren’t told which.',
   'app.req.made.codeHelp': 'When an answer comes back, its check page shows this proof code. Compare them.',
   'app.req.sum.practice': 'This is a test network: practice data, not real dates.',
   'app.req.sum.notProved': 'Nothing is listed as proved here, because not every check passed.',
+  'app.req.signer.unbound': 'key {key}, which no lab is tied to',
+  'app.req.check.v.labNotVerified':
+    'Proved, and it matches this request’s terms, but the key that signed the numbers is not verified as a lab’s. Anyone can make a key with any name.',
+  'app.req.check.v.labWebsite':
+    'Proved, and it matches this request’s terms. The key that signed the numbers is listed on a website, not verified against a public listing. Read below.',
+  'app.req.ans.route':
+    'It goes from this browser to Midnight through VeilCore’s fee service, which sees what is published, and your network address. Afterwards this browser saves your record to VeilCore’s registry again, locked, with these claims noted inside it; VeilCore doesn’t have the key. A record kept on this device only is not sent.',
 };

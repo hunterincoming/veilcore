@@ -213,9 +213,9 @@ export const request = {
   'app.req.check.replay':
     'Dieser Nachweis ist nicht an genau diese Anfrage gebunden: Er würde zu jeder früher datierten Anfrage mit denselben Bedingungen passen.',
   'app.req.check.lead.similarityKey':
-    'Datensatz {record}, ein mit dem Schlüssel {key} signiertes Ergebnis, zeigt, dass die getestete Pflanze der eingetragenen Sorte {variety} zu {op} {pct} % ähnlich ist, auf dem Markerpanel {panel}. Diesem Schlüssel ist kein Labor zugeordnet.',
+    'Datensatz {record}, ein Ergebnis, signiert von {signer}, zeigt, dass die getestete Pflanze der eingetragenen Sorte {variety} zu {op} {pct} % ähnlich ist, auf dem Markerpanel {panel}.',
   'app.req.check.lead.identityKey':
-    'Datensatz {record}, ein mit dem Schlüssel {key} signiertes Ergebnis, zeigt eine Übereinstimmung von {op} {pct} % zwischen der getesteten Saatgutpartie oder Pflanze und der eingetragenen Sorte {variety}, auf dem Markerpanel {panel}. Diesem Schlüssel ist kein Labor zugeordnet.',
+    'Datensatz {record}, ein Ergebnis, signiert von {signer}, zeigt eine Übereinstimmung von {op} {pct} % zwischen der getesteten Saatgutpartie oder Pflanze und der eingetragenen Sorte {variety}, auf dem Markerpanel {panel}.',
   'app.req.check.mine': 'Diese Anfrage wurde auf diesem Gerät versiegelt.',
   'app.req.check.notMine':
     'Diese Anfrage wurde nicht auf diesem Gerät versiegelt. Wenn Sie die Anfrage gestellt haben, vergleichen Sie den Prüfcode unten mit dem Ihrer Anfrage, bevor Sie sich darauf stützen.',
@@ -228,9 +228,14 @@ export const request = {
     'Jede Anfrage, die Sie beantworten, veröffentlicht eine weitere Grenze zu demselben Datensatz. Mehrere Anfragen mit verschiedenen Schwellenwerten können die Zahl eingrenzen.',
   'app.req.made.next':
     'Als Nächstes: Senden Sie diesen Link an den Inhaber und bewahren Sie ihn auf; er enthält die ganze Anfrage. Der Inhaber kann antworten, sobald die Anfrage ihr Datum auf Midnight hat, damit der Nachweis danach kommt.',
-  'app.req.made.silence':
-    'Wenn Sie nichts hören, erfüllt sein Ergebnis vielleicht Ihre Bedingungen nicht, er hat abgelehnt, oder er hat kein solches Ergebnis. Welches davon, erfahren Sie nicht.',
   'app.req.made.codeHelp': 'Kommt eine Antwort zurück, zeigt ihre Prüfseite diesen Prüfcode. Vergleichen Sie beide.',
-  'app.req.sum.practice': 'Dies ist ein Testnetz: Übungsdaten, keine echten Daten.',
+  'app.req.sum.practice': 'Dies ist ein Testnetz: Übungsdaten, keine echten Datumsangaben.',
   'app.req.sum.notProved': 'Hier ist nichts als bewiesen aufgeführt, weil nicht jede Prüfung bestanden wurde.',
+  'app.req.signer.unbound': 'Schlüssel {key}, dem kein Labor zugeordnet ist',
+  'app.req.check.v.labNotVerified':
+    'Bewiesen, und es entspricht den Bedingungen dieser Anfrage, aber der Schlüssel, der die Zahlen signiert hat, ist nicht als der eines Labors verifiziert. Jeder kann einen Schlüssel mit beliebigem Namen erstellen.',
+  'app.req.check.v.labWebsite':
+    'Bewiesen, und es entspricht den Bedingungen dieser Anfrage. Der Schlüssel, der die Zahlen signiert hat, ist auf einer Website gelistet, nicht gegen ein öffentliches Verzeichnis verifiziert. Lesen Sie unten weiter.',
+  'app.req.ans.route':
+    'Es geht von diesem Browser über den Gebührendienst von VeilCore an Midnight; der Dienst sieht, was veröffentlicht wird, und Ihre Netzwerkadresse. Danach speichert dieser Browser Ihren Datensatz erneut im Register von VeilCore, verschlossen, mit diesen Nachweisen darin vermerkt; VeilCore hat den Schlüssel nicht. Ein nur auf diesem Gerät aufbewahrter Datensatz wird nicht gesendet.',
 } satisfies Partial<AppTranslation>;

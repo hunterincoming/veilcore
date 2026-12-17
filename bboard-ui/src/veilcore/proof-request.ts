@@ -501,6 +501,11 @@ export const answerTop = (o: {
   /** The request record's date (verify/verdict.ts NamedRecordDate). */
   readonly requestDate: 'checking' | 'dated' | 'unconfirmed' | 'failed';
   readonly order: 'before' | 'not-before' | 'unknown';
+  /**
+   * How far the signing key is known to be a lab's (attesters.ts labIdentity, on the binding the
+   * registry ties to it; docs/lab-identity-levels.md). Undefined when no lab is tied to the key.
+   */
+  readonly labLevel?: string;
 }): AnswerTop => {
   if (!o.match.ok) return { tone: 'fail', key: 'app.req.check.v.mismatch' };
   if (o.verdicts.some((v) => v && !v.ok && !v.unreadable)) return { tone: 'fail', key: 'app.req.check.v.failed' };
@@ -520,31 +525,46 @@ export const answerTop = (o: {
     return { tone: 'warn', key: 'app.req.check.v.labWho' };
   if (o.requestDate !== 'dated') return { tone: 'warn', key: 'app.req.check.v.undated' };
   if (o.order !== 'before') return { tone: 'wait', key: 'app.req.check.v.checking' };
-  // A key signed the numbers, but no lab is tied to it here: never green, never "a lab-signed result".
-  if (o.route === 'lab' && !labNamed(first)) return { tone: 'warn', key: 'app.req.check.v.labUnnamed' };
+  // Green only for a key verified against a public listing (docs/lab-identity-levels.md: "green
+  // only for the listing"). Anyone can register a key with any name and post a binding, so every
+  // lower level is amber and is worded as a key, never as "a lab signed".
+  if (o.route === 'lab') {
+    if (!labBound(first)) return { tone: 'warn', key: 'app.req.check.v.labUnnamed' };
+    if (o.labLevel === 'website') return { tone: 'warn', key: 'app.req.check.v.labWebsite' };
+    if (!labVerified(o.labLevel)) return { tone: 'warn', key: 'app.req.check.v.labNotVerified' };
+  }
   return { tone: 'ok', key: 'app.req.check.v.ok' };
 };
 
-/** Whether the registry ties one lab to the key that signed (claim-link.ts LabSigner `bound`). */
-export const labNamed = (first: ChainAnswer | undefined): boolean =>
+/** Whether the registry ties one key binding to the key that signed (claim-link.ts LabSigner `bound`). */
+export const labBound = (first: ChainAnswer | undefined): boolean =>
   !!first?.ok && !!first.lab?.ok && first.lab.signer?.kind === 'bound';
+
+/** The one level that may be called "a lab": a current match to a public listing. */
+export const labVerified = (level: string | undefined): boolean => level === 'listing';
+
+const KEY_ONLY: readonly AppKey[] = [
+  'app.req.check.v.labUnnamed',
+  'app.req.check.v.labNotVerified',
+  'app.req.check.v.labWebsite',
+];
 
 /**
  * What the page and the summary may say was proved: `proved` only under a green line; `key-only`
- * when everything checked but no lab is tied to the signing key (said as "a key signed", with the
- * warning); otherwise nothing is listed as proved, only what was checked and what failed.
+ * when everything checked but the signing key isn't verified as a lab's (said as "signed by a key
+ * calling itself …", with the warning); otherwise nothing is listed as proved, only what was checked and what failed.
  */
 export type AnswerState = 'proved' | 'key-only' | 'checking' | 'not-proved';
 export const answerState = (top: AnswerTop): AnswerState =>
   top.tone === 'ok'
     ? 'proved'
-    : top.key === 'app.req.check.v.labUnnamed'
+    : KEY_ONLY.includes(top.key)
       ? 'key-only'
       : top.tone === 'wait'
         ? 'checking'
         : 'not-proved';
 
-/** The sentence that says what was proved: "a lab signed" only when a lab is tied to the key. */
+/** The sentence that says what was proved: "a lab signed" only for a key verified against a public listing. */
 export const leadKey = (r: ProofRequest, named: boolean): AppKey =>
   r.route === 'distinct'
     ? 'app.req.check.lead.distinct'

@@ -70,9 +70,12 @@ The holder proves exactly that, or declines.
 - **Cherry-picking and silence.** The holder may hold several results and answers with one that
   passes. No answer can mean a failed result, a decline, or no result at all; the requester isn't
   told which. The holder's page still sends nothing when a result doesn't meet the request.
-- **A lab is named only when the registry ties one lab to the signing key.** With no such binding
-  the check page's headline is a warning and it says "a result signed by key …", never "a lab-signed
-  result". The summary carries the same finding.
+- **A lab is named only for a key verified against a public listing** (`docs/lab-identity-levels.md`,
+  the one green level). Anyone can register a key under any name and post a binding, so at every
+  lower level the headline is amber and the page says "a result signed by a key calling itself
+  "…" (not verified)", or "…, listed by <website>" with what was checked. With no binding at all it
+  says "signed by key …, which no lab is tied to". "A lab signed" never appears beside those, on
+  the page or in the summary.
 - Each answered request publishes one more bound on the same record, so repeated requests with
   different thresholds can close in on the number. The holder's page says so before proving.
 - It is a measurement, not a decision. The examining office decides.
