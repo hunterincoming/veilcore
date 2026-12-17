@@ -17,9 +17,9 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
-- How it works says three things truly, in all five languages. A parent link is made on Midnight
-  and both steps, proposing and confirming, are public there for good (it said the registry
-  records it, "not the chain"). Proving that two of your records differ, and that a correction
+- How it works and the home page say three things truly, in all five languages. A parent link
+  is made on Midnight and both steps, proposing and confirming, are public there for good (it
+  said the registry records it, "not the chain"). Proving that two of your records differ, and that a correction
   changed only some numbers, are on veilcore.org and have run on Midnight's main network; the
   link that also names a lab's signature on both records is built, not yet run there (it said
   these "aren't on this website yet"). Lab reports locked to you read "Built, not yet tried on
