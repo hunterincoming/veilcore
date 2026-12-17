@@ -89,7 +89,10 @@ redeploying it.
 
 **1. A Blockfrost mainnet project.** On blockfrost.io, create a project for **Midnight
 Mainnet** and copy its project id. It is a secret: it goes only into Railway, never into the
-website or this repository. A preprod id does not work on mainnet.
+website or this repository. A preprod id does not work on mainnet. Blockfrost has taken no new
+accounts since 1 December 2026, and is closing, so a new project can no longer be made: keep
+the existing one, or give the relay another indexer's addresses
+([ops/own-midnight-endpoints.md](ops/own-midnight-endpoints.md)).
 
 **2. A new Railway service** in the VeilCore project, named `veilcore-indexer-relay`.
 
@@ -161,6 +164,7 @@ back. Saving a record to the registry does not go through the relay.
 
 `VITE_INDEXER_SECOND_URL=https://…` adds a second indexer; then both must give the same
 answer, or the page shows a failure. It only adds anything if it is independent: a second
-relay to the same Blockfrost project is the same source twice. Today there is no other
-mainnet indexer to point it at; one would be a Midnight indexer VeilCore runs, or another
-provider when one exists.
+relay to the same Blockfrost project is the same source twice. As of 13 December 2026 we found
+no other hosted mainnet indexer to point it at, and Blockfrost is closing
+([ops/own-midnight-endpoints.md](ops/own-midnight-endpoints.md)); one would be a Midnight
+indexer VeilCore runs, or another provider when one exists.

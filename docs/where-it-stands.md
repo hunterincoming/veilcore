@@ -16,6 +16,16 @@ behind it.
 
 Details and dates: [Where it stands](#where-it-stands). No formal security audit yet: [the reviews so far](#current-status).
 
+**Reaching Midnight (as of 13 December 2026).** veilcore.org reads Midnight through VeilCore's
+relay, which asks one provider's indexer (Blockfrost), and the fee service uses the same
+provider. That provider is closing; as of that date it had given no date for Midnight, and we
+plan as if mainnet access through it ends on 31 January 2027. If access stops before a
+replacement is ready, records are still saved and still get their Bitcoin and
+timestamp-service dates, and the Midnight date catches up later; until then, among other
+things, batches are not dated on Midnight, proving a key, claims and licenses stop, and check
+pages show the registry's report and say so (the plan has the full list). Nothing is deployed
+to replace it yet (plan of 13 December 2026: [ops/own-midnight-endpoints.md](ops/own-midnight-endpoints.md)).
+
 ## Contract version 2
 
 **Contract version 2, since 25 November 2026: deployed on mainnet for testing by VeilCore; not
@@ -363,6 +373,9 @@ for anyone, person or agent, working here) and the roles in
   deploys: nothing reaches veilcore.org until he deploys it from his own machine.
 - This split is a written rule, not something GitHub enforces: the branch rules require a pull
   request and two CI checks (`install-and-test` and `scan`), not a human approval.
+
+The maintainer is also the only custodian of VeilCore's servers and backups today; a second
+custodian is planned, not done ([legal/lawful-requests.md](legal/lawful-requests.md)).
 
 No person outside the team has reviewed the code on mainnet, and there has been no audit
 ([Current status](#current-status)). The attack rounds in [`docs/`](README.md) cover the
