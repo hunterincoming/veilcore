@@ -75,7 +75,7 @@ const REMOVE_LOCKED_PASSKEY =
 const REMOVE_LOCKED_FILE =
   'Another device brings them back with a backup file. This browser won’t take them back on its own.';
 const REMOVE_GONE = 'Kept on this device only. To keep them, download a backup file now.';
-const REMOVE_PENDING = 'Not finished saving yet. Without a backup file, they may be lost.';
+const REMOVE_PENDING = 'Not finished saving yet. Download a backup file now, or they may be lost.';
 const NOT_WIPE = 'To clear VeilCore from this browser: Settings';
 
 /** Everything this page's origin stores: localStorage, sessionStorage and every IndexedDB store. */

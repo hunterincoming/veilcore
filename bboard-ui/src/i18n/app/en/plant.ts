@@ -406,7 +406,7 @@ export const plant = {
   'app.plant.keys.removeLockedPasskey':
     'Another device brings them back with {how} or a backup file. This browser won’t take them back on its own.',
   'app.plant.keys.removeGone': 'Kept on this device only. To keep them, download a backup file now.',
-  'app.plant.keys.removePending': 'Not finished saving yet. Without a backup file, they may be lost.',
+  'app.plant.keys.removePending': 'Not finished saving yet. Download a backup file now, or they may be lost.',
   'app.plant.keys.removeNotWipe': 'To clear VeilCore from this browser: {settings}',
   'app.plant.keys.title': 'Record keys',
   'app.plant.keys.holds':

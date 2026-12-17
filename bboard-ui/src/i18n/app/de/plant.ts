@@ -413,7 +413,8 @@ export const plant = {
     'Ein anderes Gerät holt sie mit {how} oder einer Sicherungsdatei zurück. Dieser Browser holt sie nicht von selbst zurück.',
   'app.plant.keys.removeGone':
     'Nur auf diesem Gerät gespeichert. Um sie zu behalten, laden Sie jetzt eine Sicherungsdatei herunter.',
-  'app.plant.keys.removePending': 'Noch nicht fertig gespeichert. Ohne Sicherungsdatei können sie verloren gehen.',
+  'app.plant.keys.removePending':
+    'Noch nicht fertig gespeichert. Laden Sie jetzt eine Sicherungsdatei herunter, sonst können sie verloren gehen.',
   'app.plant.keys.removeNotWipe': 'Um VeilCore aus diesem Browser zu entfernen: {settings}',
   'app.plant.keys.title': 'Datensatzschlüssel',
   'app.plant.keys.holds':

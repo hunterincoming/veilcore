@@ -109,7 +109,7 @@ describe('removing a record’s keys from this browser', () => {
       'Kept on this device only. To keep them, download a backup file now.',
     );
     expect(appEn['app.plant.keys.removePending']).toBe(
-      'Not finished saving yet. Without a backup file, they may be lost.',
+      'Not finished saving yet. Download a backup file now, or they may be lost.',
     );
     expect(appEn['app.plant.keys.removeNotWipe']).toBe('To clear VeilCore from this browser: {settings}');
     for (const k of [

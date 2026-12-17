@@ -409,7 +409,7 @@ export const plant = {
   'app.plant.keys.removeGone':
     'Gardé sur cet appareil seulement. Pour les garder, téléchargez maintenant un fichier de sauvegarde.',
   'app.plant.keys.removePending':
-    'Pas encore fini d’être sauvegardé. Sans fichier de sauvegarde, vous pourriez les perdre.',
+    'Pas encore fini d’être sauvegardé. Téléchargez maintenant un fichier de sauvegarde, sinon vous pourriez les perdre.',
   'app.plant.keys.removeNotWipe': 'Pour effacer VeilCore de ce navigateur : {settings}',
   'app.plant.keys.title': 'Clés de l’enregistrement',
   'app.plant.keys.holds':

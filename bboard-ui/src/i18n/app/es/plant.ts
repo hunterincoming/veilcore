@@ -406,7 +406,7 @@ export const plant = {
   'app.plant.keys.removeGone':
     'Guardado solo en este dispositivo. Para conservarlas, descargue ahora un archivo de copia de seguridad.',
   'app.plant.keys.removePending':
-    'Aún no ha terminado de guardarse. Sin un archivo de copia de seguridad, pueden perderse.',
+    'Aún no ha terminado de guardarse. Descargue ahora un archivo de copia de seguridad, o pueden perderse.',
   'app.plant.keys.removeNotWipe': 'Para borrar VeilCore de este navegador: {settings}',
   'app.plant.keys.title': 'Claves del registro',
   'app.plant.keys.holds':

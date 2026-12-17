@@ -396,7 +396,8 @@ export const plant = {
     '別の端末では、{how}かバックアップファイルで取り戻せます。このブラウザが自動で取り戻すことはありません。',
   'app.plant.keys.removeGone':
     'この端末だけに保管されています。残すには、今バックアップファイルをダウンロードしてください。',
-  'app.plant.keys.removePending': 'まだ保存が終わっていません。バックアップファイルがないと、失われることがあります。',
+  'app.plant.keys.removePending':
+    'まだ保存が終わっていません。今バックアップファイルをダウンロードしないと、失われることがあります。',
   'app.plant.keys.removeNotWipe': 'このブラウザからVeilCoreを消すには：{settings}',
   'app.plant.keys.title': '記録の鍵',
   'app.plant.keys.holds':
