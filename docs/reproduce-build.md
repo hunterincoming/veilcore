@@ -33,8 +33,8 @@ only: not yet independently reviewed, not for your records. Its compiler is 0.36
 (`contract-v2/compiler-version`), its Compact runtime 0.21.0 (Ledger 9), and its build hashes
 are in [`docs/fingerprints-v2.md`](fingerprints-v2.md). The check in part 1 covers all four.
 
-Neither version 1 contract's source (`contract/src/*.compact`) has changed since those commits, so the
-current `main` builds the same contracts. Both are Ledger 8 contracts (Compact runtime 0.16.0);
+Neither version 1 contract's source (`contract/src/*.compact`) has changed since those commits,
+so the current `main` builds the same contracts. Both are Ledger 8 contracts (Compact runtime 0.16.0);
 mainnet has run Ledger 9 since 6 November 2026, and the indexer now serves their state in
 Ledger 9's format with the same verifier keys. The check reads both formats.
 

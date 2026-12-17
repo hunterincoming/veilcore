@@ -297,7 +297,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   a correction changed only some values. All five languages.
 - Lab reports locked to you, the landing page's earlier paragraph: "On veilcore.org since
   16 October 2026", in place of "Since 16 October" alone, like the table. All five languages.
-- Stale public facts found by a weekly review by AI agents we directed (not an audit), brought up to date. The published documents are
+- Stale public facts found by a weekly review by AI agents we directed (not an audit), brought
+  up to date. The published documents are
   now the SDK's text at commit `76f9a60`, byte for byte: main just after release 0.19.0 (on npm
   since 10 December 2026), with editorial fixes only (US spelling in SPEC 9.4, the integration
   sample's network line). The page header says "SDK main after 0.19.0, commit 76f9a60", and

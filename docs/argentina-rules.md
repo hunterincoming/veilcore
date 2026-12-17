@@ -2,9 +2,9 @@
 
 VeilCore's lot features (lot IDs, combined and split lots, transfer documents, the lot sheet,
 discards) cite Argentine rules. Two different regimes are in play, and a sentence must say which
-one it means and who it binds. A review by an AI reviewer agent (13 Dec 2026; not a lawyer) found app text stating
-hemp licensees' duties as if they bound anyone in Argentina. This page is the reference;
-`bboard-ui/src/veilcore/argentina-regimes.test.ts` keeps the app text to it.
+one it means and who it binds. A review by an AI reviewer agent (13 Dec 2026; not a lawyer)
+found app text stating hemp licensees' duties as if they bound anyone in Argentina. This page is
+the reference; `bboard-ui/src/veilcore/argentina-regimes.test.ts` keeps the app text to it.
 
 ## Hemp licensees: Res. ARICCAME 69/2026
 

@@ -55,14 +55,15 @@ VeilCore doesn't vouch for any record, holder or lab
   in Argentina, where the Spanish terms govern.
 - **No token.** VeilCore has never sold a token or coin, and has never held a presale.
 
-**Reaching Midnight (17 December 2026).** veilcore.org reads Midnight through VeilCore's relay,
-which asks one provider's indexer (Blockfrost), and the fee service uses the same provider.
-That provider is closing; it has given no date for Midnight, and we plan as if mainnet access
-through it ends on 31 January 2027. If access stops before a replacement is ready, records are
-still saved and still get their Bitcoin and timestamp-service dates, and the Midnight date
-catches up later; until then batches are not dated on Midnight, proving a key, claims and
-licenses stop, and check pages show the registry's report and say so. Nothing is deployed to
-replace it yet (plan of 13 December 2026: [docs/ops/own-midnight-endpoints.md](docs/ops/own-midnight-endpoints.md)).
+**Reaching Midnight (as of 13 December 2026).** veilcore.org reads Midnight through VeilCore's
+relay, which asks one provider's indexer (Blockfrost), and the fee service uses the same
+provider. That provider is closing; as of that date it had given no date for Midnight, and we
+plan as if mainnet access through it ends on 31 January 2027. If access stops before a
+replacement is ready, records are still saved and still get their Bitcoin and
+timestamp-service dates, and the Midnight date catches up later; until then, among other
+things, batches are not dated on Midnight, proving a key, claims and licenses stop, and check
+pages show the registry's report and say so (the plan has the full list). Nothing is deployed
+to replace it yet (plan of 13 December 2026: [docs/ops/own-midnight-endpoints.md](docs/ops/own-midnight-endpoints.md)).
 
 Dates, transactions and blocks for each run: [docs/where-it-stands.md](docs/where-it-stands.md).
 Release notes: [CHANGELOG.md](CHANGELOG.md).
