@@ -266,6 +266,8 @@ export const document = {
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':
     'この記録の鍵はこのブラウザにありません。バックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
+  'app.doc.keysNotHerePasskey':
+    'この記録の鍵はこのブラウザにありません。{how}か、保存したバックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
   'app.doc.local.conflict':
     'VeilCoreのサーバーが、この記録の証明コードだけではない内容を返しました。表示されているのは、この端末にある写しです。これ以上は何も送信されず、サーバーの返答によってここの内容が変わることはありません。',
   'app.doc.local.homeNotBacked': 'この端末だけに保管 · まだバックアップなし',

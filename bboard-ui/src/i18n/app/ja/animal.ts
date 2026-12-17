@@ -174,6 +174,8 @@ export const animal = {
   'app.animal.v.app.plant.tree.none': 'まだ父と母が記録されていません。',
   'app.animal.v.app.plant.anchor.keysNotHere':
     'この動物の鍵はこのブラウザにありません。バックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
+  'app.animal.v.app.plant.anchor.keysNotHerePasskey':
+    'この動物の鍵はこのブラウザにありません。{how}か、保存したバックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
   'app.animal.v.app.plant.bundle.keyIs':
     '（記録の鍵とは、封印したときにこの動物のために作った鍵の公開IDです。秘密の部分はバックアップに残り、バンドルには決して入りません。）',
   'app.animal.v.app.plant.bundle.checkedAgainst': '入れる前に、この動物に保存されたものと照合します。',

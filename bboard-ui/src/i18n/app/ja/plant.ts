@@ -375,6 +375,8 @@ export const plant = {
   'app.plant.anchor.understand': '理解しました。バックアップをダウンロードします',
   'app.plant.anchor.keysNotHere':
     'この植物の鍵はこのブラウザにありません。バックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
+  'app.plant.anchor.keysNotHerePasskey':
+    'この植物の鍵はこのブラウザにありません。{how}か、保存したバックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
   'app.plant.anchor.onlyNew':
     '一度も鍵を持ったことのない記録専用です。以前アンカーした、または別のブラウザで鍵を作った場合は、代わりに上でバックアップから復元してください。新しい鍵は別のIDになります。',
   'app.plant.anchor.makeKeys': 'この記録の鍵を作る（このブラウザで）',
@@ -406,7 +408,10 @@ export const plant = {
   'app.plant.keys.remove': 'このブラウザから削除',
   'app.plant.keys.notHeld':
     'このブラウザにはこの記録の鍵がありません。別の場所で作った場合は、バックアップファイルから復元してください。',
+  'app.plant.keys.notHeldPasskey':
+    'このブラウザにはこの記録の鍵がありません。別の場所で作った場合は、{how}で取り戻すか、保存したバックアップファイルから復元してください。',
   'app.plant.keys.restore': 'バックアップファイルから鍵を復元',
+  'app.plant.keys.restorePasskey': '{how}で取り戻す',
   'app.plant.bundle.download': '証拠バンドルをダウンロード',
   'app.plant.bundle.chooseOrUntick': 'DNA報告書のファイルを選ぶか、チェックを外してください。',
   'app.plant.bundle.tooBig': '{name}は200 MBを超えているため、読み込みませんでした。',

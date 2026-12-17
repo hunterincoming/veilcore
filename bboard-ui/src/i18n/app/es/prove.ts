@@ -31,6 +31,8 @@ export const prove = {
   'app.prove.someoneWants': 'Alguien quiere que demuestre que tiene un registro',
   'app.prove.noRecordsHere':
     'Sus registros no están en este teléfono o computadora. Abra este enlace donde los guarda, o recupérelos aquí desde su archivo de copia de seguridad, y luego vuelva a abrir el enlace.',
+  'app.prove.noRecordsHerePasskey':
+    'Sus registros no están en este teléfono o computadora. Abra este enlace donde los guarda, o recupérelos aquí con {how} o con el archivo de copia de seguridad que guardó, y luego vuelva a abrir el enlace.',
   'app.prove.notThisRecord':
     'Ninguno de los registros de aquí es el que le preguntaron. Si lo guarda en otro teléfono o computadora, abra allí este enlace. Si solo lo tiene en un archivo de copia de seguridad, restáurelo aquí y vuelva a abrir el enlace.',
   'app.prove.getBack': 'Recuperar mis registros desde una copia de seguridad',

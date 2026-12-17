@@ -7,6 +7,8 @@ import type { AppTranslation } from '../../translate';
 export const sealed = {
   'app.sealed.refuse.noKey':
     'dieser Browser hat den Schlüssel für Ihre Datensätze nicht, daher wurde nichts gespeichert. Stellen Sie zuerst Ihre Sicherungsdatei wieder her.',
+  'app.sealed.refuse.noKeyPasskey':
+    'dieser Browser hat den Schlüssel für Ihre Datensätze nicht, daher wurde nichts gespeichert. Holen Sie zuerst Ihre Datensätze zurück: mit {how} oder mit der gespeicherten Sicherungsdatei.',
   'app.sealed.refuse.mismatch': 'er passt nicht zu seinem Prüfcode und wurde daher nicht gespeichert',
   'app.sealed.refuse.namesKept':
     'er nennt einen Datensatz, der nur auf diesem Gerät aufbewahrt wird, und wurde daher nicht gespeichert. Seine verschlossene Kopie enthielte Name und Kennung jenes Datensatzes',
@@ -27,8 +29,12 @@ export const sealed = {
   'app.sealed.locked.pageTitle': 'Dieser Datensatz ist verschlossen',
   'app.sealed.locked.text':
     'Dieser Browser hat den Schlüssel für diese Datensätze nicht. Stellen Sie die Sicherungsdatei wieder her, die Sie nach dem {date} gespeichert haben. VeilCore kann sie nicht für Sie öffnen.',
+  'app.sealed.locked.textPasskey':
+    'Dieser Browser hat den Schlüssel für diese Datensätze nicht. Holen Sie sie mit {how} zurück, oder stellen Sie die Sicherungsdatei wieder her, die Sie nach dem {date} gespeichert haben. VeilCore kann sie nicht für Sie öffnen.',
   'app.sealed.locked.textNoDate':
     'Dieser Browser hat den Schlüssel für diese Datensätze nicht. Stellen Sie Ihre neueste Sicherungsdatei wieder her. VeilCore kann sie nicht für Sie öffnen.',
+  'app.sealed.locked.textNoDatePasskey':
+    'Dieser Browser hat den Schlüssel für diese Datensätze nicht. Holen Sie sie mit {how} zurück, oder stellen Sie Ihre neueste Sicherungsdatei wieder her. VeilCore kann sie nicht für Sie öffnen.',
   'app.sealed.locked.cantChange':
     'Ein verschlossener Datensatz kann nicht geändert oder gesendet werden. Sie können ihn löschen.',
   'app.sealed.locked.restore': 'Sicherungskopie wiederherstellen',
@@ -44,6 +50,8 @@ export const sealed = {
   'app.sealed.lockedAgreements.title.other': '{count} verschlossene Vereinbarungen',
   'app.sealed.lockedAgreements.text':
     'Dieser Browser hat den Schlüssel für diese Vereinbarungen (Lizenzen, Laborübergaben oder Weitergaben an Züchter) nicht. Stellen Sie Ihre neueste Sicherungsdatei wieder her. VeilCore kann sie nicht für Sie öffnen.',
+  'app.sealed.lockedAgreements.textPasskey':
+    'Dieser Browser hat den Schlüssel für diese Vereinbarungen (Lizenzen, Laborübergaben oder Weitergaben an Züchter) nicht. Holen Sie sie mit {how} zurück, oder stellen Sie Ihre neueste Sicherungsdatei wieder her. VeilCore kann sie nicht für Sie öffnen.',
   'app.sealed.lockedAgreements.cantChange':
     'Eine verschlossene Vereinbarung kann nicht geändert oder gesendet werden. Sie können sie löschen.',
   'app.sealed.lockedAgreements.name': 'Verschlossene Vereinbarung',
@@ -113,6 +121,8 @@ export const sealed = {
     'Diese Seite passt nicht zum Server von VeilCore. Laden Sie die Seite neu und versuchen Sie es erneut.',
   'app.sealed.recv.restoreFirst':
     'Dieser Browser hat den Schlüssel für Ihre Datensätze nicht und kann daher nicht speichern, was Sie empfangen. Stellen Sie zuerst Ihre Sicherungsdatei wieder her und verwenden Sie dann den Code.',
+  'app.sealed.recv.restoreFirstPasskey':
+    'Dieser Browser hat den Schlüssel für Ihre Datensätze nicht und kann daher nicht speichern, was Sie empfangen. Holen Sie zuerst Ihre Datensätze zurück, mit {how} oder mit der gespeicherten Sicherungsdatei, und verwenden Sie dann den Code.',
   'app.sealed.recv.cantCheck':
     'VeilCore war nicht erreichbar, um Ihre Datensätze zu prüfen, daher wurde nichts empfangen. Versuchen Sie es gleich noch einmal.',
   'app.sealed.recv.cantStore':

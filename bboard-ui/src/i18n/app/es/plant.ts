@@ -384,6 +384,8 @@ export const plant = {
   'app.plant.anchor.understand': 'Entiendo, y descargaré la copia de seguridad',
   'app.plant.anchor.keysNotHere':
     'La clave de esta planta no está en este navegador. Recupérela desde su archivo de copia de seguridad: una clave nueva no coincidiría con el registro sellado.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'La clave de esta planta no está en este navegador. Recupérela con {how} o desde el archivo de copia de seguridad que guardó: una clave nueva no coincidiría con el registro sellado.',
   'app.plant.anchor.onlyNew':
     'Solo para un registro que nunca tuvo claves: si ya lo ancló, o creó sus claves en otro navegador, restáurelas desde su copia de seguridad arriba. Unas claves nuevas serían otra identidad.',
   'app.plant.anchor.makeKeys': 'Crear las claves de este registro (en este navegador)',
@@ -417,7 +419,10 @@ export const plant = {
   'app.plant.keys.remove': 'Quitar de este navegador',
   'app.plant.keys.notHeld':
     'Este navegador no tiene las claves de este registro. Si las creó en otro lugar, restáurelas desde su archivo de copia de seguridad.',
+  'app.plant.keys.notHeldPasskey':
+    'Este navegador no tiene las claves de este registro. Si las creó en otro lugar, recupérelas con {how}, o restáurelas desde el archivo de copia de seguridad que guardó.',
   'app.plant.keys.restore': 'Restaurar las claves desde una copia de seguridad',
+  'app.plant.keys.restorePasskey': 'Recuperarlas con {how}',
   'app.plant.bundle.download': 'Descargar el paquete de evidencia',
   'app.plant.bundle.chooseOrUntick': 'Elija el archivo del informe de ADN, o desmarque la opción.',
   'app.plant.bundle.tooBig': '{name} pesa más de 200 MB, así que no se leyó.',

@@ -118,6 +118,7 @@ import { labSentPhrase } from './plant-status-words';
 import { rich, useRecordT, useT } from '../../i18n/app';
 import { enT, type Translator } from '../../i18n/translate';
 import { errorWords } from '../../i18n/error-words';
+import { useWayBack } from './useWayBack';
 
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 /** Every time on a lab report screen: local, with the zone's short name (round 5). */
@@ -849,6 +850,7 @@ export const ReceivedFacts: React.FC<{ record: StrainRecord }> = ({ record }) =>
   const differs = custody && hasDetails(custody.arrival) ? custodyDifferences(custody.sample, custody.arrival) : [];
   const qty = quantityPhrase(record.quantity);
   const tr = useT();
+  const wayBack = useWayBack();
   const { t } = tr;
   const b = (c: React.ReactNode) => <b>{c}</b>;
   const save = () => {
@@ -875,7 +877,7 @@ export const ReceivedFacts: React.FC<{ record: StrainRecord }> = ({ record }) =>
         </Typography>
         {custody?.locked && (
           <Typography variant="body2" color="text.secondary" data-custody-locked="">
-            {t('app.lab.custody.locked')}
+            {wayBack.say('app.lab.custody.locked')}
           </Typography>
         )}
         {custody && hasDetails(custody.sample) && (

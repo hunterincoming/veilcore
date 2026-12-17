@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import type { SaveRefusal, SaveResult } from './store';
 import { enT, type Translator } from '../i18n/translate';
+import { restoreKey, wayBackHere } from './way-back';
 
 export type SaveProblem = { readonly what: string; readonly refused: readonly SaveRefusal[] };
 
@@ -45,7 +46,10 @@ export const describeRefusals = (refused: readonly SaveRefusal[], tr: Translator
   refused
     .slice(0, 3)
     .map((r) => {
-      const reason = r.words ? tr.t(r.words) : r.reason;
+      // A restore line in the person's way back (a passkey user is told both routes).
+      const reason = r.words
+        ? tr.t(restoreKey(r.words, wayBackHere()), { how: tr.t('app.account.how.passkey') })
+        : r.reason;
       return r.id === '*' ? reason : `${r.id}: ${reason}`;
     })
     .join(' · ') + (refused.length > 3 ? ` · and ${String(refused.length - 3)} more` : '');

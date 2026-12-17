@@ -432,6 +432,8 @@ export const es: Strings = {
   'm.homescreen.text':
     'Esto es VeilCore en su pantalla de inicio. Guarda sus datos en un espacio propio, separado de Safari.',
   'm.homescreen.lost': 'No se ha perdido nada. Traiga aquí sus registros con su archivo de copia de seguridad.',
+  'm.homescreen.lostPasskey':
+    'No se ha perdido nada. Traiga aquí sus registros con su llave de acceso o con el archivo de copia de seguridad que guardó.',
   'm.homescreen.restore': 'Traer mis registros',
   'm.homescreen.fresh': '¿Es nuevo en VeilCore? Empiece aquí',
   'm.homescreen.safari':

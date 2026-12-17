@@ -178,6 +178,8 @@ export const animal = {
   'app.animal.v.app.plant.tree.none': 'Noch kein Vater und keine Mutter erfasst.',
   'app.animal.v.app.plant.anchor.keysNotHere':
     'Der Schlüssel dieses Tieres ist nicht in diesem Browser. Holen Sie ihn aus Ihrer Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
+  'app.animal.v.app.plant.anchor.keysNotHerePasskey':
+    'Der Schlüssel dieses Tieres ist nicht in diesem Browser. Holen Sie ihn mit {how} oder aus der gespeicherten Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
   'app.animal.v.app.plant.bundle.keyIs':
     '(Der Schlüssel des Datensatzes ist die öffentliche ID des Schlüssels, der beim Versiegeln für dieses Tier erstellt wurde. Sein geheimer Teil bleibt in Ihrer Sicherungskopie und kommt nie in das Paket.)',
   'app.animal.v.app.plant.bundle.checkedAgainst':

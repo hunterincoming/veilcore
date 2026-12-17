@@ -125,6 +125,8 @@ export const lab = {
   'app.lab.custody.joinSentences': '',
   'app.lab.custody.locked':
     'サンプルの詳細には鍵がかかっていて、このブラウザにはその鍵がありません。見るには、ここでバックアップファイルを復元してください。',
+  'app.lab.custody.lockedPasskey':
+    'サンプルの詳細には鍵がかかっていて、このブラウザにはその鍵がありません。見るには、{how}か保存したバックアップファイルで、ここに記録を取り戻してください。',
   'app.lab.custody.sealedSigned':
     'ラボの受領書はサンプルの詳細に触れています。詳細は鍵をかけた状態で保存され、VeilCoreはその鍵を持っていないため、このページでは確認できません。保有者のアプリなら確認できます。',
   'app.lab.custody.holderMatch':

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useRef, useState } from 'react';
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Alert, Button, Link, Stack, Typography } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadIcon from '@mui/icons-material/FileUploadOutlined';
 import {
@@ -21,6 +21,8 @@ import { CHAIN_CONTRACT } from '../../veilcore/chain/config';
 import { useT } from '../../i18n/app';
 import { useSealedCopyHolds } from '../flow/useSealedCopyHolds';
 import { keyBackupWords } from '../flow/keys-only-here';
+import { useWayBack } from '../flow/useWayBack';
+import { Link as RouterLink } from 'react-router-dom';
 import { vaultBackedUpVia } from '../../veilcore/vault';
 import { errorWords } from '../../i18n/error-words';
 
@@ -40,6 +42,10 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
   const covered = useSealedCopyHolds(record, keys) && !inFile;
   // A passkey user's backup is their saved copy, not a file: "your backup", never "your backup file".
   const words = keyBackupWords(keys?.backedUpVia, vaultBackedUpVia());
+  // How this person gets keys back: a passkey user is given both routes (veilcore/way-back.ts).
+  const wayBack = useWayBack();
+  // "Download the backup again" only to someone who downloaded a file: a passkey copy's mark isn't one.
+  const downloadedFile = inFile && keys?.backedUpVia !== 'copy';
 
   const extra = {
     cultivar: record.strainName,
@@ -96,7 +102,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
               startIcon={<DownloadIcon />}
               onClick={() => downloadBackup(keys, extra)}
             >
-              {inFile ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
+              {downloadedFile ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
             </Button>
             <Button size="small" variant="text" color="inherit" onClick={onForget}>
               {t('app.plant.keys.remove')}
@@ -105,12 +111,20 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
         </>
       ) : (
         <>
-          <Typography variant="body2" color="text.secondary">
-            {t('app.plant.keys.notHeld')}
+          <Typography variant="body2" color="text.secondary" data-record-keys-not-held={wayBack.way}>
+            {wayBack.say('app.plant.keys.notHeld')}
           </Typography>
           <Button size="small" variant="outlined" startIcon={<UploadIcon />} onClick={() => fileRef.current?.click()}>
             {t('app.plant.keys.restore')}
           </Button>
+          {/* The passkey route, visible beside the file button: it restores at /restore. */}
+          {wayBack.way === 'passkey' && (
+            <Typography variant="body2">
+              <Link component={RouterLink} to="/restore" data-record-keys-passkey-restore="">
+                {t('app.plant.keys.restorePasskey', { how: wayBack.how })}
+              </Link>
+            </Typography>
+          )}
         </>
       )}
       <input

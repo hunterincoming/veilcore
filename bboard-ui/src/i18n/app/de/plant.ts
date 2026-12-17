@@ -392,6 +392,8 @@ export const plant = {
   'app.plant.anchor.understand': 'Verstanden, ich lade die Sicherungskopie herunter',
   'app.plant.anchor.keysNotHere':
     'Der Schlüssel dieser Pflanze ist nicht in diesem Browser. Holen Sie ihn aus Ihrer Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'Der Schlüssel dieser Pflanze ist nicht in diesem Browser. Holen Sie ihn mit {how} oder aus der gespeicherten Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
   'app.plant.anchor.onlyNew':
     'Nur für einen Datensatz, der nie Schlüssel hatte: Wenn Sie ihn schon verankert oder seine Schlüssel in einem anderen Browser erstellt haben, stellen Sie sie stattdessen oben aus Ihrer Sicherungskopie wieder her. Neue Schlüssel wären eine andere Identität.',
   'app.plant.anchor.makeKeys': 'Die Schlüssel dieses Datensatzes erstellen (in diesem Browser)',
@@ -425,7 +427,10 @@ export const plant = {
   'app.plant.keys.remove': 'Aus diesem Browser entfernen',
   'app.plant.keys.notHeld':
     'Dieser Browser hat die Schlüssel dieses Datensatzes nicht. Wenn Sie sie anderswo erstellt haben, stellen Sie sie aus Ihrer Sicherungsdatei wieder her.',
+  'app.plant.keys.notHeldPasskey':
+    'Dieser Browser hat die Schlüssel dieses Datensatzes nicht. Wenn Sie sie anderswo erstellt haben, holen Sie sie mit {how} zurück, oder stellen Sie sie aus der gespeicherten Sicherungsdatei wieder her.',
   'app.plant.keys.restore': 'Schlüssel aus einer Sicherungsdatei wiederherstellen',
+  'app.plant.keys.restorePasskey': 'Mit {how} zurückholen',
   'app.plant.bundle.download': 'Nachweispaket herunterladen',
   'app.plant.bundle.chooseOrUntick': 'Wählen Sie die Datei des DNA-Berichts, oder entfernen Sie das Häkchen.',
   'app.plant.bundle.tooBig': '{name} ist größer als 200 MB und wurde daher nicht gelesen.',

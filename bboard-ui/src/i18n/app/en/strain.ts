@@ -104,6 +104,8 @@ export const strain = {
     'No lineage recorded yet. Add parent strains when logging to build the family tree.',
   'app.strain.v.app.plant.anchor.keysNotHere':
     'This strain’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
+  'app.strain.v.app.plant.anchor.keysNotHerePasskey':
+    'This strain’s key isn’t in this browser. Get it back with {how}, or from the backup file you saved: a new key wouldn’t match the sealed record.',
   'app.strain.v.app.plant.bundle.keyIs':
     '(The record’s key is the public ID of the key made for this strain when you sealed it. Its secret part stays in your backup and never goes in the bundle.)',
   'app.strain.v.app.plant.bundle.checkedAgainst':

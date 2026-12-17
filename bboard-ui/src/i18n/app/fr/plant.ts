@@ -387,6 +387,8 @@ export const plant = {
   'app.plant.anchor.understand': 'Je comprends, et je téléchargerai la sauvegarde',
   'app.plant.anchor.keysNotHere':
     'La clé de cette plante n’est pas dans ce navigateur. Récupérez-la depuis votre fichier de sauvegarde : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'La clé de cette plante n’est pas dans ce navigateur. Récupérez-la avec {how}, ou depuis le fichier de sauvegarde que vous avez enregistré : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
   'app.plant.anchor.onlyNew':
     'Uniquement pour un enregistrement qui n’a jamais eu de clés : si vous l’avez déjà ancré, ou créé ses clés dans un autre navigateur, restaurez-les plutôt depuis votre sauvegarde ci-dessus. De nouvelles clés seraient une autre identité.',
   'app.plant.anchor.makeKeys': 'Créer les clés de cet enregistrement (dans ce navigateur)',
@@ -420,7 +422,10 @@ export const plant = {
   'app.plant.keys.remove': 'Retirer de ce navigateur',
   'app.plant.keys.notHeld':
     'Ce navigateur n’a pas les clés de cet enregistrement. Si vous les avez créées ailleurs, restaurez-les depuis votre fichier de sauvegarde.',
+  'app.plant.keys.notHeldPasskey':
+    'Ce navigateur n’a pas les clés de cet enregistrement. Si vous les avez créées ailleurs, récupérez-les avec {how}, ou restaurez-les depuis le fichier de sauvegarde que vous avez enregistré.',
   'app.plant.keys.restore': 'Restaurer les clés depuis une sauvegarde',
+  'app.plant.keys.restorePasskey': 'Les récupérer avec {how}',
   'app.plant.bundle.download': 'Télécharger le dossier de preuve',
   'app.plant.bundle.chooseOrUntick': 'Choisissez le fichier du rapport ADN, ou décochez la case.',
   'app.plant.bundle.tooBig': '{name} dépasse 200 Mo : il n’a donc pas été lu.',

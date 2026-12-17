@@ -14,6 +14,8 @@ import type { LockedRow } from '../veilcore/api-store';
 import { useT } from '../i18n/app';
 import type { Translator } from '../i18n/translate';
 import { CODE_FONT } from '../config/theme';
+import type { AppKey } from '../i18n/app/en';
+import { useWayBack } from './flow/useWayBack';
 
 /**
  * What a locked record needs, in words: a backup saved after the key that locked it was made,
@@ -21,11 +23,16 @@ import { CODE_FONT } from '../config/theme';
  * received or corrected date: a backup from after one of those can still predate the key
  * (review L8).
  */
-export const lockedWords = (rows: readonly LockedRow[], tr: Translator): string => {
+export const lockedWords = (
+  rows: readonly LockedRow[],
+  tr: Translator,
+  /** The person's way back (useWayBack): a passkey user is told both routes. The file only, otherwise. */
+  say: (key: AppKey, vars?: Record<string, string>) => string = (k, v) => tr.t(k, v),
+): string => {
   const dates = rows.map((r) => r.since).filter((d): d is number => d !== undefined);
   return dates.length
-    ? tr.t('app.sealed.locked.text', { date: tr.date(Math.min(...dates)) })
-    : tr.t('app.sealed.locked.textNoDate');
+    ? say('app.sealed.locked.text', { date: tr.date(Math.min(...dates)) })
+    : say('app.sealed.locked.textNoDate');
 };
 
 const LockedRowLine: React.FC<{
@@ -95,6 +102,7 @@ const LockedRowLine: React.FC<{
 export const LockedRecords: React.FC<{ only?: string }> = ({ only }) => {
   const { locked } = useSealedView();
   const tr = useT();
+  const wayBack = useWayBack();
   const { t, tp } = tr;
   const rows = only ? locked.filter((l) => l.id === only) : locked;
   if (rows.length === 0) return null;
@@ -116,7 +124,7 @@ export const LockedRecords: React.FC<{ only?: string }> = ({ only }) => {
       </Stack>
       {keyless.length > 0 && (
         <Typography variant="body2" sx={{ mb: 0.5 }}>
-          {lockedWords(keyless, tr)}
+          {lockedWords(keyless, tr, wayBack.say)}
         </Typography>
       )}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -200,6 +208,7 @@ const LostKeyButton: React.FC = () => {
 export const LockedAgreements: React.FC = () => {
   const rows = useLockedLicenses();
   const tr = useT();
+  const wayBack = useWayBack();
   const { t, tp } = tr;
   if (rows.length === 0) return null;
   return (
@@ -211,7 +220,7 @@ export const LockedAgreements: React.FC = () => {
         </Typography>
       </Stack>
       <Typography variant="body2" sx={{ mb: 0.5 }}>
-        {t('app.sealed.lockedAgreements.text')}
+        {wayBack.say('app.sealed.lockedAgreements.text')}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
         {t('app.sealed.lockedAgreements.cantChange')}

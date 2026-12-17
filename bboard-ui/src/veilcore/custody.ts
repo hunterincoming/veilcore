@@ -32,6 +32,7 @@ import { countsAsSigned, nameChecked, signerLabel, type ResolvedAttestation } fr
 import { utcDate } from './time';
 import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
+import { restoreKey, wayBackHere } from './way-back';
 
 const custodyOn = (atts: readonly ResolvedAttestation[]) =>
   atts.filter((a) => a.type === 'chain-of-custody' && countsAsSigned(a));
@@ -181,7 +182,8 @@ export const differenceWords = (d: string, tr: Translator = enT): string => {
  */
 export const custodyLines = (v: CustodyView | undefined, tr: Translator = enT): string[] => {
   if (!v) return [];
-  if (v.locked) return [tr.t('app.lab.custody.locked')];
+  if (v.locked)
+    return [tr.t(restoreKey('app.lab.custody.locked', wayBackHere()), { how: tr.t('app.account.how.passkey') })];
   const sent = hasDetails(v.sample) ? [tr.t('app.lab.custody.sent', { v: sampleLine(v.sample, tr) })] : [];
   if (v.signed === 'not-covered') return [...sent, tr.t('app.lab.custody.notCovered')];
   if (v.signed === 'changed') return [...sent, tr.t('app.lab.custody.changed')];

@@ -437,6 +437,8 @@ export const fr: Strings = {
   'm.homescreen.title': 'Ouvrir vos enregistrements',
   'm.homescreen.text': 'Voici VeilCore sur votre écran d’accueil. Il a son propre stockage, séparé de Safari.',
   'm.homescreen.lost': 'Rien n’a été perdu. Récupérez ici vos enregistrements avec votre fichier de sauvegarde.',
+  'm.homescreen.lostPasskey':
+    'Rien n’a été perdu. Récupérez ici vos enregistrements avec votre clé d’accès, ou avec le fichier de sauvegarde que vous avez enregistré.',
   'm.homescreen.restore': 'Récupérer mes enregistrements',
   'm.homescreen.fresh': 'Nouveau sur VeilCore ? Commencer ici',
   'm.homescreen.safari':

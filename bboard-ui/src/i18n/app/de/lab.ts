@@ -131,6 +131,8 @@ export const lab = {
   'app.lab.custody.joinSentences': ' ',
   'app.lab.custody.locked':
     'Die Probenangaben sind verschlossen, und dieser Browser hat ihren Schlüssel nicht. Stellen Sie hier Ihre Sicherungsdatei wieder her, um sie zu sehen.',
+  'app.lab.custody.lockedPasskey':
+    'Die Probenangaben sind verschlossen, und dieser Browser hat ihren Schlüssel nicht. Holen Sie Ihre Datensätze hier zurück, mit {how} oder mit der gespeicherten Sicherungsdatei, um sie zu sehen.',
   'app.lab.custody.sealedSigned':
     'Die Empfangsbestätigung des Labors nennt Probenangaben. Sie sind verschlossen gespeichert, und VeilCore hat den Schlüssel nicht, daher kann diese Seite sie nicht prüfen; die App des Inhabers kann es.',
   'app.lab.custody.holderMatch':

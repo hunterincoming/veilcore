@@ -107,6 +107,8 @@ export const strain = {
     'Aucune lignée enregistrée pour l’instant. Ajoutez les souches parentes lors de l’enregistrement pour construire l’arbre généalogique.',
   'app.strain.v.app.plant.anchor.keysNotHere':
     'La clé de cette souche n’est pas dans ce navigateur. Récupérez-la depuis votre fichier de sauvegarde : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
+  'app.strain.v.app.plant.anchor.keysNotHerePasskey':
+    'La clé de cette souche n’est pas dans ce navigateur. Récupérez-la avec {how}, ou depuis le fichier de sauvegarde que vous avez enregistré : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
   'app.strain.v.app.plant.bundle.keyIs':
     '(La clé de l’enregistrement est l’identifiant public de la clé créée pour cette souche quand vous l’avez scellée. Sa partie secrète reste dans votre sauvegarde et ne va jamais dans le dossier.)',
   'app.strain.v.app.plant.bundle.checkedAgainst':

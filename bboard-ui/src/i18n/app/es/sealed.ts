@@ -7,6 +7,8 @@ import type { AppTranslation } from '../../translate';
 export const sealed = {
   'app.sealed.refuse.noKey':
     'este navegador no tiene la clave de sus registros, así que no se guardó nada. Restaure primero su archivo de copia de seguridad.',
+  'app.sealed.refuse.noKeyPasskey':
+    'este navegador no tiene la clave de sus registros, así que no se guardó nada. Recupere primero sus registros: con {how} o con el archivo de copia de seguridad que guardó.',
   'app.sealed.refuse.mismatch': 'no coincide con su código de prueba, así que no se guardó',
   'app.sealed.refuse.namesKept':
     'nombra un registro guardado solo en este dispositivo, así que no se guardó. Su copia cifrada llevaría el nombre y el identificador de ese registro',
@@ -27,8 +29,12 @@ export const sealed = {
   'app.sealed.locked.pageTitle': 'Este registro está bloqueado',
   'app.sealed.locked.text':
     'Este navegador no tiene la clave de estos registros. Restaure el archivo de copia de seguridad guardado después del {date}. VeilCore no puede abrirlos por usted.',
+  'app.sealed.locked.textPasskey':
+    'Este navegador no tiene la clave de estos registros. Recupérelos con {how}, o restaure el archivo de copia de seguridad guardado después del {date}. VeilCore no puede abrirlos por usted.',
   'app.sealed.locked.textNoDate':
     'Este navegador no tiene la clave de estos registros. Restaure su archivo de copia de seguridad más reciente. VeilCore no puede abrirlos por usted.',
+  'app.sealed.locked.textNoDatePasskey':
+    'Este navegador no tiene la clave de estos registros. Recupérelos con {how}, o restaure su archivo de copia de seguridad más reciente. VeilCore no puede abrirlos por usted.',
   'app.sealed.locked.cantChange': 'Un registro bloqueado no se puede cambiar ni enviar. Puede borrarlo.',
   'app.sealed.locked.restore': 'Restaurar mi copia de seguridad',
   'app.sealed.locked.unnamed': 'Nombre bloqueado',
@@ -43,6 +49,8 @@ export const sealed = {
   'app.sealed.lockedAgreements.title.other': '{count} acuerdos bloqueados',
   'app.sealed.lockedAgreements.text':
     'Este navegador no tiene la clave de estos acuerdos (licencias, envíos a laboratorio o material compartido con obtentores). Restaure su archivo de copia de seguridad más reciente. VeilCore no puede abrirlos por usted.',
+  'app.sealed.lockedAgreements.textPasskey':
+    'Este navegador no tiene la clave de estos acuerdos (licencias, envíos a laboratorio o material compartido con obtentores). Recupérelos con {how}, o restaure su archivo de copia de seguridad más reciente. VeilCore no puede abrirlos por usted.',
   'app.sealed.lockedAgreements.cantChange': 'Un acuerdo bloqueado no se puede cambiar ni enviar. Puede borrarlo.',
   'app.sealed.lockedAgreements.name': 'Acuerdo bloqueado',
   'app.sealed.lockedAgreements.deleteConfirm':
@@ -108,6 +116,8 @@ export const sealed = {
     'Esta página y el servidor de VeilCore no coinciden. Vuelva a cargar la página e inténtelo de nuevo.',
   'app.sealed.recv.restoreFirst':
     'Este navegador no tiene la clave de sus registros, así que no puede guardar lo que reciba. Restaure primero su archivo de copia de seguridad y luego use el código.',
+  'app.sealed.recv.restoreFirstPasskey':
+    'Este navegador no tiene la clave de sus registros, así que no puede guardar lo que reciba. Recupere primero sus registros, con {how} o con el archivo de copia de seguridad que guardó, y luego use el código.',
   'app.sealed.recv.cantCheck':
     'No se pudo contactar con VeilCore para comprobar sus registros, así que no se recibió nada. Inténtelo de nuevo en un momento.',
   'app.sealed.recv.cantStore':

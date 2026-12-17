@@ -104,6 +104,8 @@ export const strain = {
   'app.strain.v.app.plant.tree.none': 'まだ系統が記録されていません。記録するときに親株を加えると、系統図ができます。',
   'app.strain.v.app.plant.anchor.keysNotHere':
     'この系統の鍵はこのブラウザにありません。バックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
+  'app.strain.v.app.plant.anchor.keysNotHerePasskey':
+    'この系統の鍵はこのブラウザにありません。{how}か、保存したバックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
   'app.strain.v.app.plant.bundle.keyIs':
     '（記録の鍵とは、封印したときにこの系統のために作った鍵の公開IDです。秘密の部分はバックアップに残り、バンドルには決して入りません。）',
   'app.strain.v.app.plant.bundle.checkedAgainst': '入れる前に、この系統に保存されたものと照合します。',

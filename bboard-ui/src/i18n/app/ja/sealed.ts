@@ -7,6 +7,8 @@ import type { AppTranslation } from '../../translate';
 export const sealed = {
   'app.sealed.refuse.noKey':
     'このブラウザには記録を開く鍵がないため、何も保存していません。先にバックアップファイルを復元してください。',
+  'app.sealed.refuse.noKeyPasskey':
+    'このブラウザには記録を開く鍵がないため、何も保存していません。先に記録を取り戻してください。{how}か、保存したバックアップファイルを使います。',
   'app.sealed.refuse.mismatch': '証明コードと一致しないため、保存していません',
   'app.sealed.refuse.namesKept':
     'この端末だけに保管している記録を名指ししているため、保存していません。鍵をかけたコピーに、その記録の名前とIDが入ってしまいます',
@@ -26,8 +28,12 @@ export const sealed = {
   'app.sealed.locked.pageTitle': 'この記録には鍵がかかっています',
   'app.sealed.locked.text':
     'このブラウザにはこれらの記録を開く鍵がありません。{date}より後に保存したバックアップファイルを復元してください。VeilCoreが代わりに開くことはできません。',
+  'app.sealed.locked.textPasskey':
+    'このブラウザにはこれらの記録を開く鍵がありません。{how}で取り戻すか、{date}より後に保存したバックアップファイルを復元してください。VeilCoreが代わりに開くことはできません。',
   'app.sealed.locked.textNoDate':
     'このブラウザにはこれらの記録を開く鍵がありません。最新のバックアップファイルを復元してください。VeilCoreが代わりに開くことはできません。',
+  'app.sealed.locked.textNoDatePasskey':
+    'このブラウザにはこれらの記録を開く鍵がありません。{how}で取り戻すか、最新のバックアップファイルを復元してください。VeilCoreが代わりに開くことはできません。',
   'app.sealed.locked.cantChange': '鍵のかかった記録は変更も送付もできません。削除はできます。',
   'app.sealed.locked.restore': 'バックアップを復元する',
   'app.sealed.locked.unnamed': '名前には鍵がかかっています',
@@ -41,6 +47,8 @@ export const sealed = {
   'app.sealed.lockedAgreements.title.other': '鍵のかかった契約 {count}件',
   'app.sealed.lockedAgreements.text':
     'このブラウザにはこれらの契約（ライセンス、ラボへの送付、育成者との共有）を開く鍵がありません。最新のバックアップファイルを復元してください。VeilCoreが代わりに開くことはできません。',
+  'app.sealed.lockedAgreements.textPasskey':
+    'このブラウザにはこれらの契約（ライセンス、ラボへの送付、育成者との共有）を開く鍵がありません。{how}で取り戻すか、最新のバックアップファイルを復元してください。VeilCoreが代わりに開くことはできません。',
   'app.sealed.lockedAgreements.cantChange': '鍵のかかった契約は変更も送付もできません。削除はできます。',
   'app.sealed.lockedAgreements.name': '鍵のかかった契約',
   'app.sealed.lockedAgreements.deleteConfirm':
@@ -94,6 +102,8 @@ export const sealed = {
     'このページとVeilCoreのサーバーが合っていません。ページを再読み込みしてもう一度お試しください。',
   'app.sealed.recv.restoreFirst':
     'このブラウザには記録を開く鍵がないため、受け取ったものを保存できません。先にバックアップファイルを復元してから、コードを使ってください。',
+  'app.sealed.recv.restoreFirstPasskey':
+    'このブラウザには記録を開く鍵がないため、受け取ったものを保存できません。先に{how}か保存したバックアップファイルで記録を取り戻してから、コードを使ってください。',
   'app.sealed.recv.cantCheck':
     '記録を確認するためにVeilCoreに接続できなかったため、何も受け取っていません。少し後でもう一度お試しください。',
   'app.sealed.recv.cantStore':

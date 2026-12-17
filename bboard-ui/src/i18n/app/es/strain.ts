@@ -106,6 +106,8 @@ export const strain = {
     'Todavía no hay linaje registrado. Agregue las cepas progenitoras al registrar para construir el árbol genealógico.',
   'app.strain.v.app.plant.anchor.keysNotHere':
     'La clave de esta cepa no está en este navegador. Recupérela desde su archivo de copia de seguridad: una clave nueva no coincidiría con el registro sellado.',
+  'app.strain.v.app.plant.anchor.keysNotHerePasskey':
+    'La clave de esta cepa no está en este navegador. Recupérela con {how} o desde el archivo de copia de seguridad que guardó: una clave nueva no coincidiría con el registro sellado.',
   'app.strain.v.app.plant.bundle.keyIs':
     '(La clave del registro es el ID público de la clave creada para esta cepa cuando la selló. Su parte secreta se queda en su copia de seguridad y nunca va en el paquete.)',
   'app.strain.v.app.plant.bundle.checkedAgainst': 'Se compara con el guardado en esta cepa antes de incluirlo.',

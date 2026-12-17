@@ -31,6 +31,8 @@ export const prove = {
   'app.prove.someoneWants': 'Quelqu’un veut que vous prouviez que vous détenez un enregistrement',
   'app.prove.noRecordsHere':
     'Vos enregistrements ne sont pas sur ce téléphone ou cet ordinateur. Ouvrez ce lien là où vous les gardez, ou récupérez-les ici depuis votre fichier de sauvegarde, puis ouvrez de nouveau le lien.',
+  'app.prove.noRecordsHerePasskey':
+    'Vos enregistrements ne sont pas sur ce téléphone ou cet ordinateur. Ouvrez ce lien là où vous les gardez, ou récupérez-les ici avec {how} ou avec le fichier de sauvegarde que vous avez enregistré, puis ouvrez de nouveau le lien.',
   'app.prove.notThisRecord':
     'Aucun des enregistrements présents ici n’est celui demandé. Si vous le gardez sur un autre téléphone ou ordinateur, ouvrez-y ce lien. Si vous ne l’avez que dans un fichier de sauvegarde, restaurez-le ici, puis ouvrez de nouveau le lien.',
   'app.prove.getBack': 'Récupérer mes enregistrements depuis une sauvegarde',

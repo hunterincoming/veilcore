@@ -386,6 +386,8 @@ export const plant = {
   'app.plant.anchor.understand': 'I understand, and I will download the backup',
   'app.plant.anchor.keysNotHere':
     'This plant’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'This plant’s key isn’t in this browser. Get it back with {how}, or from the backup file you saved: a new key wouldn’t match the sealed record.',
   'app.plant.anchor.onlyNew':
     'Only for a record that has never had keys: if you anchored it before, or made its keys in another browser, restore them from your backup above instead. New keys would be a different identity.',
   'app.plant.anchor.makeKeys': 'Make this record’s keys (in this browser)',
@@ -419,7 +421,10 @@ export const plant = {
   'app.plant.keys.remove': 'Remove from this browser',
   'app.plant.keys.notHeld':
     'This browser does not hold this record’s keys. If you made them elsewhere, restore them from your backup file.',
+  'app.plant.keys.notHeldPasskey':
+    'This browser does not hold this record’s keys. If you made them elsewhere, get them back with {how}, or restore them from the backup file you saved.',
   'app.plant.keys.restore': 'Restore keys from a backup file',
+  'app.plant.keys.restorePasskey': 'Get them back with {how}',
   // EvidenceBundle.tsx: the evidence bundle's dialog (the bundle itself is in English).
   'app.plant.bundle.download': 'Download evidence bundle',
   'app.plant.bundle.chooseOrUntick': 'Choose the DNA report file, or untick it.',
