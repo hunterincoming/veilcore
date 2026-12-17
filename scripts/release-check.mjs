@@ -235,6 +235,8 @@ export const APP_ROUTES = Object.freeze([
   '/documents/new',
   '/check-document',
   '/check-claim',
+  '/request-proof',
+  '/answer-request',
   '/check-lab-result',
   '/for-labs',
   '/lab/results',
