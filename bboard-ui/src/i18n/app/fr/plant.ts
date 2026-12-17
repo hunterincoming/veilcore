@@ -409,7 +409,7 @@ export const plant = {
   'app.plant.keys.removeGone':
     'Retirer ces clés de ce navigateur ? Cet enregistrement est gardé sur cet appareil seulement, sans copie verrouillée chez VeilCore. Pour les garder, téléchargez d’abord un fichier de sauvegarde.',
   'app.plant.keys.removePending':
-    'Retirer ces clés de ce navigateur ? Cet enregistrement n’a pas fini d’être sauvegardé chez VeilCore : les retirer maintenant peut les perdre pour de bon. Un fichier de sauvegarde téléchargé avant les récupère.',
+    'Retirer ces clés de ce navigateur ? Cet enregistrement n’a pas fini d’être sauvegardé chez VeilCore : les retirer maintenant peut vous les faire perdre pour de bon. Un fichier de sauvegarde téléchargé avant les récupère.',
   'app.plant.keys.removeNotWipe':
     'Retirer les clés d’un enregistrement ne vide pas VeilCore de ce navigateur. Pour cela, utilisez « Retirer VeilCore de cet appareil » dans les Réglages.',
   'app.plant.keys.title': 'Clés de l’enregistrement',

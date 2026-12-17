@@ -406,7 +406,7 @@ export const plant = {
   'app.plant.keys.removeGone':
     '¿Quitar estas claves de este navegador? Este registro se guarda solo en este dispositivo, sin copia cifrada en VeilCore. Para conservarlas, descargue antes un archivo de copia de seguridad.',
   'app.plant.keys.removePending':
-    '¿Quitar estas claves de este navegador? Este registro aún no ha terminado de guardarse en VeilCore, así que quitarlas ahora puede perderlas para siempre. Un archivo de copia de seguridad descargado antes las recupera.',
+    '¿Quitar estas claves de este navegador? Este registro aún no ha terminado de guardarse en VeilCore, así que quitarlas ahora puede hacer que se pierdan para siempre. Un archivo de copia de seguridad descargado antes las recupera.',
   'app.plant.keys.removeNotWipe':
     'Quitar las claves de un registro no borra VeilCore de este navegador. Para eso, use «Quitar VeilCore de este dispositivo» en Ajustes.',
   'app.plant.keys.title': 'Claves del registro',
