@@ -20,6 +20,8 @@ export type LogEntry = {
   request: string;
   session: string;
   at: string;
+  /** This side's own public key for the session, when the caller gives it. */
+  key?: string;
 };
 
 export interface SessionLog {
@@ -52,6 +54,10 @@ export class FileLog implements SessionLog {
   }
   add(e: LogEntry): void {
     appendFileSync(this.path, `${JSON.stringify(e)}\n`);
+  }
+  /** Sessions this side ran with the given key of its own. */
+  withKey(key: string): LogEntry[] {
+    return this.read().filter((e) => e.key === key);
   }
 }
 

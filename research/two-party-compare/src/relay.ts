@@ -9,9 +9,11 @@
 //   - the room id, a hash of the request, so it can link sessions that answer the same request;
 //   - the roles;
 //   - how many bytes went each way, which shows which mode ran and whether it ran to the end;
-//   - if it plays the other side itself, the public key of the side that is the TLS server
-//     (the reference side): that key goes to whoever answers its handshake. With a separate
-//     key per request (`key --for NAME`) that does not link one holder across requests.
+//   - if it plays the other side itself, either side's public key: the reference side's (the
+//     TLS server's certificate goes to whoever answers its handshake), and the candidate's,
+//     protected by timing only (the client sends its certificate with its Finished message,
+//     before it checks the server). With a separate key per request on both sides
+//     (`key --for NAME`) that does not link one holder across requests.
 // It can also refuse or cut any run, including after one side has its answer.
 //
 // Greeting, client to relay: 32-byte room id, then 1 byte, 1 = reference, 2 = candidate.
@@ -19,9 +21,11 @@
 // "T" the room already has a connection waiting in that role; "F" the relay is full or this
 // address has too many connections. After "T" or "F" the relay closes the connection.
 //
-// Limits, so one client cannot take the relay down for everyone (it still can with many
-// addresses): connections per source address, connections waiting at once, a deadline for
-// the greeting, a deadline for the partner, and caps on a session's time and bytes. The relay
+// Limits, so one client cannot take the relay down for everyone: connections per source
+// address, connections waiting per source address and in all, a deadline for the greeting, a
+// deadline for the partner, and caps on a session's time and bytes. An IPv6 address counts by
+// its /64 (one machine usually has a whole /64). Someone with 32 addresses (or 32 IPv6 /64s)
+// can still fill every waiting place for everyone, at the default limits. The relay
 // reads from one side only as fast as the other side takes the bytes (backpressure).
 // SPDX-License-Identifier: Apache-2.0
 
@@ -38,6 +42,8 @@ export type RelayOptions = {
   maxWaiting?: number;
   /** How many connections one source address may hold at once, waiting or paired. */
   maxPerAddress?: number;
+  /** How many connections one source address may have waiting for a partner at once. */
+  maxWaitingPerAddress?: number;
   /** How many connections in all, at any stage. */
   maxConnections?: number;
   /** A paired session is cut after this long. */
@@ -57,19 +63,44 @@ export type RelayOptions = {
 export type Relay = { port: number; close(): Promise<void> };
 
 const GREETING = 33;
-type Waiting = { sock: Socket; role: number; rest: Buffer; timer?: NodeJS.Timeout };
+type Waiting = { sock: Socket; role: number; rest: Buffer; timer?: NodeJS.Timeout; addr?: string };
+
+/** The unit a limit counts by: an IPv4 address, or an IPv6 address's /64. */
+export const addressGroup = (ip: string | undefined): string => {
+  if (!ip) return "?";
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1];
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.split("%")[0].toLowerCase().split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...h, ...Array(8 - h.length - t.length).fill("0"), ...t] : h;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+};
 
 export const startRelay = (o: RelayOptions): Promise<Relay> =>
   new Promise((resolve, reject) => {
     const waiting = new Map<string, Waiting>();
     const all = new Set<Socket>();
     const perAddress = new Map<string, number>();
+    const waitingPer = new Map<string, number>();
+    const count = (m: Map<string, number>, k: string, d: number) => {
+      const n = (m.get(k) ?? 0) + d;
+      if (n > 0) m.set(k, n);
+      else m.delete(k);
+    };
     const log = o.log ?? (() => {});
     const maxBytes = o.maxSessionBytes ?? 512 * 1024 * 1024;
 
+    const unwait = (w: Waiting) => {
+      if (w.addr !== undefined) count(waitingPer, w.addr, -1);
+      w.addr = undefined;
+    };
     const pair = (a: Waiting, b: Waiting, room: string) => {
       clearTimeout(a.timer);
       clearTimeout(b.timer);
+      unwait(a);
+      unwait(b);
       const started = Date.now();
       const bytes = [0, 0];
       let done = false;
@@ -114,16 +145,14 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
     const refuse = (sock: Socket, code: "T" | "F") => sock.end(code, () => sock.destroy());
 
     const server: Server = createServer((sock) => {
-      const addr = sock.remoteAddress ?? "?";
+      const addr = addressGroup(sock.remoteAddress);
       sock.on("error", () => sock.destroy());
       if (all.size >= (o.maxConnections ?? 1024) || (perAddress.get(addr) ?? 0) >= (o.maxPerAddress ?? 16)) return refuse(sock, "F");
       all.add(sock);
-      perAddress.set(addr, (perAddress.get(addr) ?? 0) + 1);
+      count(perAddress, addr, 1);
       sock.on("close", () => {
         all.delete(sock);
-        const n = (perAddress.get(addr) ?? 1) - 1;
-        if (n > 0) perAddress.set(addr, n);
-        else perAddress.delete(addr);
+        count(perAddress, addr, -1);
       });
       let buf = Buffer.alloc(0);
       const greetingTimer = setTimeout(() => sock.destroy(), o.greetingMs ?? 10_000);
@@ -146,12 +175,14 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
           const [ref, cand] = role === 1 ? [me, other] : [other, me];
           return pair(ref, cand, room);
         }
-        if (waiting.size >= (o.maxWaiting ?? 64)) return refuse(sock, "F");
+        if (waiting.size >= (o.maxWaiting ?? 64) || (waitingPer.get(addr) ?? 0) >= (o.maxWaitingPerAddress ?? 2)) return refuse(sock, "F");
         // The wait timer belongs to the waiting entry, and pair() clears it.
-        const entry: Waiting = { sock, role, rest, timer: setTimeout(() => sock.destroy(), o.waitMs ?? 300_000) };
+        const entry: Waiting = { sock, role, rest, timer: setTimeout(() => sock.destroy(), o.waitMs ?? 300_000), addr };
+        count(waitingPer, addr, 1);
         waiting.set(room, entry);
         sock.on("close", () => {
           clearTimeout(entry.timer);
+          unwait(entry);
           if (waiting.get(room) === entry) waiting.delete(room);
         });
       };

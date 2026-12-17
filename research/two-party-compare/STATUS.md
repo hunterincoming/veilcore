@@ -8,9 +8,11 @@ site, not on any network. `DESIGN.md` has the detail.
 - **Nothing is audited**: not emp-ag, not our wrapper, not the helper, the relay or the binding
   format. One independent attacker review of the helper and relay was done on 17 Dec (at
   `1f64aad9`): no wrong answer and no leak found, five should-fix findings, all fixed with a
-  test each (below). The fixes themselves have not been reviewed yet. Never reviewed by
-  anyone outside: emp-ag, emp-ot, emp-tool, the circuits, the binding format, and Node's
-  TLS settings as we use them.
+  test each (below). A second attacker pass (at `c81adcb2`) found all five fixes hold and
+  raised five smaller items, fixed here with tests; those last fixes have not had a pass.
+  Nothing has been reviewed by anyone outside the team's own agents: not emp-ag, emp-ot or
+  emp-tool, the helper, the relay, the circuits, the binding format, or Node's TLS settings
+  as we use them.
 - **No test measures what a cheating side can learn.** The tests are about the answer not
   being forged and about the relay not being able to read or change the connection.
 - **Both helpers have only run on one machine**, through a relay on that machine. Nothing has
@@ -18,14 +20,16 @@ site, not on any network. `DESIGN.md` has the detail.
 - **The side that gets its answer first can leave the other with none.** A relay that cuts the
   very last bytes does the same: in the tamper test one run ended with one side holding the
   true answer and the other none. No two-party protocol prevents this.
-- **Anyone can block the relay for everyone else** with connections from many addresses: the
-  limits (16 connections per address, 64 waiting, 1,024 in all, a 10 s greeting deadline)
-  stop one address, not many. And anyone holding the request can take its room first and
-  stop that one run (they get nothing; the helper now says the room is taken).
-- **The relay operator can learn the reference side's public key** by answering its
-  handshake itself (the TLS server's certificate goes to whoever answers). It still cannot
-  connect. A separate key per request (`key --for NAME`) stops that linking one holder's
-  requests; the default is still one key per home folder.
+- **Anyone with a few dozen addresses can block the relay for everyone else.** The limits
+  (16 connections and 2 waiting per IPv4 address or IPv6 /64, 64 waiting in all, 1,024
+  connections in all, a 10 s greeting deadline) mean 32 addresses fill every waiting place.
+  And anyone holding the request can take its room first and stop that one run (they get
+  nothing; the helper says the room is taken).
+- **The relay operator can learn either side's public key** by playing the other side. The
+  reference side's certificate goes to whoever answers its handshake. The candidate's key is protected only by timing, not by design: as the TLS client it sends its certificate with its Finished message, before it checks the server's key, so a relay playing the server can capture it too.
+  Neither lets the relay connect. A separate key per request (`key --for NAME`), on both
+  sides, stops a key linking one holder's requests; the default is still one key per home
+  folder, and the helper warns when a `--for` name's key was already used.
 - The rest are under "Open limits" below.
 
 ## What it does
@@ -61,7 +65,9 @@ least 12 present on both sides"), without either side showing its markers to the
   The helper's memory is Node with the contract's code loaded, plus, in leaf mode, the whole
   circuit built in memory. That is too much for a small machine in leaf mode.
 - **Test counts** (17 Dec, this machine):
-  - `test/hardening.test.ts`, 11 tests, all passing: one or more per attacker finding (a
+  - `test/hardening.test.ts`, 16 tests, all passing (5 added after the second pass: the
+    waiting cap per address and IPv6 grouping, a broken key file skipped, a refused key name
+    as JSON, the warning on a reused key name, and the log recording each session's key): one or more per attacker finding (a
     missing or invalid key is refused before connecting; small-order and non-canonical keys
     refused; a paired session outlives the waiting deadline; the relay stops reading when the
     other side does not, and its memory stays flat; per-address cap, greeting deadline, full
@@ -78,7 +84,11 @@ least 12 present on both sides"), without either side showing its markers to the
     last 60 bytes) left one side with the true answer and the other with none; 1 (dropping
     the last bytes, after both sides had sealed) changed nothing. In the other 6 the run had
     ended before that byte. Re-run after the fixes: 32 no result on either side, 8 not
-    applied, none one-sided, no wrong answer.
+    applied, none one-sided, no wrong answer. Re-run after the second pass: 33 no result on
+    either side; 5 left one side with the true answer and the other with none (all at the
+    last-60-bytes position, in either direction, either side ending up with the answer); 1
+    both true; 1 not applied; no wrong answer. How many end-of-run cases are reached varies
+    from run to run.
   - The protocol and forging suites on emp-ag with every session carried through the relay over
     TLS (`npm run test:relay`): 18 pass, 0 fail, 1 skipped (the ignore-the-check test, which
     needs the separately patched emp build, not rebuilt this time). Two tests in that run do not
@@ -126,12 +136,14 @@ least 12 present on both sides"), without either side showing its markers to the
 8. **What the relay operator still sees**: both IP addresses, the room id (a hash of the
    request, so it can link sessions that answer the same request), which side is which, when
    each connected and left, and how many bytes went each way. The byte counts show which mode
-   ran and whether the computation ran to the end. If it answers the reference side's
-   handshake itself, it also learns the reference side's public key (use a key per request
-   so that does not link requests). It can stop any run, including after one side has its
-   answer. Anyone who knows the request can take a side's place in the room first; they get
-   nothing, but that run fails. Many addresses together can fill the relay for everyone.
-   Those are denials of service, not leaks.
+   ran and whether the computation ran to the end. By playing the other side it can learn
+   either side's public key: the reference's goes to whoever answers its handshake, and the
+   candidate's goes out with its Finished message before it checks the server (protected by
+   timing, not design). Use a key per request on both sides so that does not link requests.
+   It can stop any run, including after one side has its answer. Anyone who knows the
+   request can take a side's place in the room first; they get nothing, but that run fails.
+   A few dozen addresses together (32 at the default limits) can fill the relay for
+   everyone. Those are denials of service, not leaks.
 8a. **Inside the encrypted connection there is no flow control**: a side buffers in memory
    whatever the other sends, up to the size of the run (about 72 MB in leaf mode).
 8b. **Keys**: each side's key sits in its home folder, unencrypted, readable only by its

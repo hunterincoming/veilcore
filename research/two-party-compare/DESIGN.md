@@ -21,8 +21,9 @@ semi-honest engine, kept only to show the forgery a malicious-secure engine is f
    maintainer and by automated tooling, not by an independent security audit" and "no
    systematic constant-time guarantee". Our wrapper (`engine-emp/main.cpp`) is unreviewed.
    The helper, tunnel and relay had one independent attacker review on 17 Dec: no wrong
-   answer and no leak found, five should-fix findings, all fixed with tests (section 16);
-   the fixes are not yet reviewed. Every statement below is "the engine states X; our tests
+   answer and no leak found, five should-fix findings, all fixed with tests (section 16). A
+   second pass found the fixes hold and raised five smaller items, fixed with tests and not
+   yet re-checked. Nothing has been reviewed outside the team's own agents. Every statement below is "the engine states X; our tests
    show A, B, C", never more.
 2. **The tests are about the answer not being forged. They say nothing about what a cheating
    side can learn about the other side's markers.** No test here measures that.
@@ -754,7 +755,9 @@ cannot be carried onto another connection.
   ever reported a wrong answer. Of the 34 cases where the change was applied, 32 gave no
   result on either side (TLS refused the record, or a side waited and timed out); 1, a flipped
   bit in the last 60 bytes, left the reference with the true answer and the candidate with
-  none; 1, dropping the last bytes after both sides had sealed, changed nothing.
+  none; 1, dropping the last bytes after both sides had sealed, changed nothing. In a later
+  run (after the second attacker pass) 5 cases ended one-sided, all in the last 60 bytes and
+  in either direction; still no wrong answer.
 - The protocol and forging suites on emp-ag with every session carried through the relay
   over TLS (`npm run test:relay`): 18 pass, 0 fail, 1 skipped (the ignore-the-check test, which needs the separately patched emp build, not rebuilt this time). Two tests in that run do not go through the relay: the bit-flip sweep (it uses its own tampering proxy on emp-ag's own connections) and the old two-process demo.
 
@@ -765,14 +768,27 @@ memory per side. Leaves: 72.5 MB, 7.5 s, helper 1.2 GB and engine 0.6 GB per sid
 **What the relay operator still sees**: both IP addresses; the room id, a hash of the request,
 so it can link sessions that answer the same request; which side is which; when each
 connected and left; and how many bytes went each way, which shows which mode ran and whether
-the computation reached the end. If it answers the reference side's TLS handshake itself, it
-also learns the reference side's public key (the server's certificate goes to whoever answers;
-the relay still cannot connect, because the candidate's key is pinned too). With one key per
-home folder that links one holder across requests, so `key --for NAME` makes a key for one
-request; it is not the default. It can stop any run, including after one side has its answer.
+the computation reached the end. By playing the other side it can learn either side's public
+key. The reference side is the TLS server, and its certificate goes to whoever answers its
+handshake. The candidate side's key is protected only by timing, not by design: as the TLS
+client it sends its certificate with its Finished message, and the helper checks the server's
+key only after the handshake, so a relay playing the server can capture the candidate's
+certificate before the candidate hangs up. Neither lets the relay connect (both keys are
+pinned). With one key per home folder that links one holder across requests, so per-request
+keys matter for both sides: `key --for NAME` makes a key for one request, and the helper warns
+if that name's key is already in its session log. It is not the default. It can stop any run, including after one side has its answer.
 Anyone who knows the request can take a side's place in the room first: they get nothing, but
-that run fails. Connections from many addresses can fill the relay for everyone: the limits
-stop one address, not many. These are denials of service, not leaks.
+that run fails. A few dozen addresses can fill the relay for everyone: each IPv4 address or
+IPv6 /64 may have 2 connections waiting and 64 may wait in all, so 32 addresses are enough.
+These are denials of service, not leaks.
+
+**The second attacker pass (17 Dec, at `c81adcb2`).** All five fixes held. Five smaller items,
+fixed with tests: 4 addresses could fill the 64 waiting places (now 2 waiting per address,
+IPv6 counted by /64); the candidate's key exposure above was undocumented; one broken key file
+in `keys/` stopped every run (now skipped, with the file named); a refused `key --for` name
+printed a stack trace (now the JSON error the other commands use); and reusing a `--for` name
+silently reused its key (now a warning when that key is in the session log, which records
+this side's key for each session).
 
 **The first attacker review (17 Dec, at `1f64aad9`) and the fixes.** No wrong answer and no
 leak found. Five should-fix findings, each fixed with a test in `test/hardening.test.ts`:
@@ -796,8 +812,10 @@ ours found while testing: about one certificate in 128 was invalid DER and refus
 
 **Open in this part:** no run across two machines or on macOS; no installer; no flow control
 inside the connection (a side buffers up to the size of the run); the key file is not
-encrypted at rest; nothing ties a key to a person; the relay-wide denial of service from many
-addresses; per-request keys are not the default; the fixes above are unreviewed. The
+encrypted at rest; nothing ties a key to a person; the relay-wide denial of service from a few
+dozen addresses; per-request keys are not the default; the candidate's key is protected by
+timing only; the last five fixes have not had an attacker pass, and nothing here has had an
+outside review. The
 hand-written certificate code, the small-order check and the pinning after a handshake with
 checking off are what a reviewer should read first.
 

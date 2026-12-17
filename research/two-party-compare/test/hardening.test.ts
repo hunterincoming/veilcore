@@ -7,21 +7,22 @@
 
 import assert from "node:assert/strict";
 import { createPublicKey, randomBytes, verify } from "node:crypto";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { type Socket, connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { after, test } from "node:test";
 import tls from "node:tls";
 import { runHelper, writeDemo } from "../src/demo-relay.ts";
 import { empBuilt } from "../src/engine-emp.ts";
 import { reference, distinctCandidate, requestFor } from "../src/fixtures.ts";
 import { decodeForTest, identityFor, isPublicKeyHex, isSmallOrder, loadOrCreateIdentity, newIdentity } from "../src/identity.ts";
-import { startRelay } from "../src/relay.ts";
+import { addressGroup, startRelay } from "../src/relay.ts";
 import { refuseRequest } from "../src/request.ts";
 import { openTunnel, roomOf } from "../src/tunnel.ts";
-import { SKIP } from "./helpers.ts";
+import { MemoryLog } from "../src/session-log.ts";
+import { SKIP, session } from "./helpers.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "vc-compare-hardening-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -190,7 +191,7 @@ test("finding 4: the relay stops reading when the other side does not, and its m
 
 test("finding 4: a cap per source address, a greeting deadline, a full relay says so, and caps on session time and bytes", async () => {
   // Per address: one address cannot fill the relay for everyone.
-  const relay = await startRelay({ port: 0, maxPerAddress: 4, maxWaiting: 6, greetingMs: 300, unref: true });
+  const relay = await startRelay({ port: 0, maxPerAddress: 4, maxWaitingPerAddress: 4, maxWaiting: 6, greetingMs: 300, unref: true });
   const mine = [];
   for (let i = 0; i < 4; i++) mine.push(await join_(relay.port, randomBytes(32), 1));
   const fifth = await join_(relay.port, randomBytes(32), 1);
@@ -302,4 +303,92 @@ test("a key file other users can read gets a warning", () => {
   chmodSync(join(home, "key.pem"), 0o644);
   loadOrCreateIdentity(home, undefined, (l) => lines.push(l));
   assert.match(lines.join("\n"), /can be read by other users.*chmod 600/);
+});
+
+// ── Second attacker pass (17 Dec, at c81adcb2) ─────────────────────────────────────────
+
+test("second pass, 1: four addresses can no longer fill the waiting places: 2 waiting per address, IPv6 counted by /64", async () => {
+  const relay = await startRelay({ port: 0, unref: true }); // the default limits
+  const junk = [];
+  let refused = 0;
+  for (const ip of ["127.0.0.1", "127.0.0.2", "127.0.0.3", "127.0.0.4"])
+    for (let i = 0; i < 16; i++) {
+      const c = await join_(relay.port, randomBytes(32), 1, ip);
+      junk.push(c);
+    }
+  await sleep(200);
+  for (const c of junk) if (c.got().toString() === "F") refused++;
+  assert.equal(refused, 4 * 14, "each address may have 2 waiting, the rest are told the relay is full");
+  // An honest pair from another address still gets through.
+  const room = randomBytes(32);
+  const x = await join_(relay.port, room, 1, "127.0.0.9");
+  const y = await join_(relay.port, room, 2, "127.0.0.10");
+  await sleep(100);
+  assert.equal(x.got().toString(), "P");
+  assert.equal(y.got().toString(), "P");
+  for (const c of [...junk, x, y]) c.s.destroy();
+  await relay.close();
+  // How addresses are grouped.
+  assert.equal(addressGroup("::ffff:10.0.0.5"), "10.0.0.5");
+  assert.equal(addressGroup("2001:db8:1:2:3:4:5:6"), addressGroup("2001:db8:1:2::9"));
+  assert.equal(addressGroup("2001:0db8:0001:0002:ffff::1"), "2001:db8:1:2::/64");
+  assert.notEqual(addressGroup("2001:db8:1:2::1"), addressGroup("2001:db8:1:3::1"));
+});
+
+test("second pass, 3: one broken key file in keys/ is skipped, named, and does not stop the run", () => {
+  const home = join(dir, "home-broken");
+  const good = loadOrCreateIdentity(home, "good");
+  mkdirSync(join(home, "keys"), { recursive: true });
+  writeFileSync(join(home, "keys", "a-broken.pem"), "not a key", { mode: 0o600 });
+  const lines: string[] = [];
+  const found = identityFor(home, { referenceKey: "x", candidateKey: good.publicKey }, (l) => lines.push(l));
+  assert.equal(found?.me.publicKey, good.publicKey);
+  assert.equal(found?.role, "candidate");
+  assert.match(lines.join("\n"), /skipped .*a-broken\.pem/);
+});
+
+const cli = (...args: string[]) => {
+  const r = spawnSync(process.execPath, ["--import", REGISTER, CLI, ...args], { encoding: "utf8" });
+  const last = r.stdout.trim().split("\n").pop() ?? "";
+  return { code: r.status, json: JSON.parse(last) as Record<string, unknown>, stderr: r.stderr };
+};
+
+test("second pass, 4: a refused key name gives the usual JSON error, not a stack trace", { skip: SKIP }, () => {
+  const home = join(dir, "home-cli4");
+  for (const name of ["../escape", ".hidden", "a b"]) {
+    const r = cli("key", "--home", home, "--for", name);
+    assert.equal(r.code, 1, name);
+    assert.equal(r.json.ok, false);
+    assert.match(String(r.json.reason), /a key name is/);
+    assert.doesNotMatch(r.stderr, /\n\s+at /, "a stack trace was printed");
+  }
+});
+
+test("second pass, 5: reusing a --for name whose key is already in the session log warns", { skip: SKIP }, () => {
+  const home = join(dir, "home-cli5");
+  const first = cli("key", "--home", home, "--for", "request-1");
+  assert.equal(first.json.ok, true);
+  assert.equal(first.json.warning, undefined);
+  const again = cli("key", "--home", home, "--for", "request-1");
+  assert.equal(again.json.publicKey, first.json.publicKey, "the same name gives the same key");
+  assert.equal(again.json.warning, undefined, "not used yet, so no warning");
+  // A session that used this key, as the helper logs it.
+  appendFileSync(join(home, "sessions.log"), `${JSON.stringify({ reference: "r", candidate: "c", comparison: { op: "atLeast", n: 3 }, minPresent: 12, request: "q", session: "s", at: "2026-12-17T00:00:00Z", key: first.json.publicKey })}\n`);
+  const used = cli("key", "--home", home, "--for", "request-1");
+  assert.match(String(used.json.warning), /already used in 1 session/);
+  assert.match(used.stderr, /warning: the key named request-1/);
+  const other = cli("key", "--home", home, "--for", "request-2");
+  assert.equal(other.json.warning, undefined);
+  assert.notEqual(other.json.publicKey, first.json.publicKey);
+});
+
+test("second pass, 5: the session log records this side's own key for each session, which the warning reads", { skip: SKIP }, async () => {
+  const [logR, logC] = [new MemoryLog(), new MemoryLog()];
+  const [r, c] = await session(reference(), distinctCandidate(), { op: "atLeast", n: 3 }, {
+    reference: { log: logR, ownKey: "reference-key" },
+    candidate: { log: logC, ownKey: "candidate-key" },
+  });
+  assert.ok(r.ok && c.ok);
+  assert.equal(logR.entries[0]?.key, "reference-key");
+  assert.equal(logC.entries[0]?.key, "candidate-key");
 });

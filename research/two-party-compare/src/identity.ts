@@ -17,6 +17,12 @@
 // the other side's key is pinned too). With one long-term key that links one holder across
 // requests. So a home folder can hold a separate key per request (`key --for NAME`, kept in
 // keys/NAME.pem), and `run` uses whichever of its keys the request names.
+//
+// The candidate side (the TLS client) is protected by timing, not by design: in TLS 1.3 the
+// client sends its certificate with its Finished message, and this helper checks the
+// server's key only after the handshake completes. A relay that plays the server therefore
+// receives the candidate's certificate too before the candidate hangs up. So per-request keys
+// matter for both sides.
 // SPDX-License-Identifier: Apache-2.0
 
 import { X509Certificate, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
@@ -132,9 +138,21 @@ export const identityFor = (
   if (existsSync(dir)) for (const f of readdirSync(dir).sort()) if (f.endsWith(".pem")) paths.push(join(dir, f));
   for (const path of paths) {
     if (!existsSync(path)) continue;
-    const pub = publicKeyHex(readFileSync(path, "utf8"));
+    // One unreadable or broken key file must not stop every run: skip it and say which.
+    let pub: string;
+    try {
+      pub = publicKeyHex(readFileSync(path, "utf8"));
+    } catch (e) {
+      warn(`warning: skipped ${path}: not a readable private key (${(e as Error).message})`);
+      continue;
+    }
     const role = request.referenceKey === pub ? "reference" : request.candidateKey === pub ? "candidate" : undefined;
-    if (role) return { me: readIdentity(path, warn), role };
+    if (!role) continue;
+    try {
+      return { me: readIdentity(path, warn), role };
+    } catch (e) {
+      warn(`warning: skipped ${path}: ${(e as Error).message}`);
+    }
   }
   return undefined;
 };

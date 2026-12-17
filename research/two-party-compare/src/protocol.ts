@@ -46,6 +46,8 @@ export type SessionInput = {
   verifyLab: LabVerifier;
   /** This side's own log of earlier comparisons. */
   log: SessionLog;
+  /** This side's own public key for the connection, recorded in the log (optional). */
+  ownKey?: string;
   /** What runs the computation. Both sides must use the same one. */
   engine: Engine;
   /** The holder agreed to ask a different comparison of a pair already compared. */
@@ -172,7 +174,7 @@ const run = async (
   const sharedSecret = createHash("sha256").update(`veilcore:2pc:shared:${session}:`).update(shared).digest("hex");
   const chanKey = createHash("sha256").update(`veilcore:2pc:channel:${sharedSecret}`).digest();
   // Logged before anything is computed: a session the other side abandons still counts.
-  input.log.add({ ...asked, session, at: new Date().toISOString() });
+  input.log.add({ ...asked, session, at: new Date().toISOString(), ...(input.ownKey ? { key: input.ownKey } : {}) });
   lap("agree");
 
   // 2. Show what ties this side's input to its record, and the lab signature. The other

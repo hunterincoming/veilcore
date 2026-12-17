@@ -107,6 +107,7 @@ const run = async (): Promise<Record<string, unknown>> => {
       labAllowList,
       verifyLab: attest.verify,
       log: new FileLog(join(home, "sessions.log")),
+      ownKey: me.publicKey,
       engine: empEngine(),
       consentToDifferentComparison: a["consent-different-comparison"],
     });
@@ -128,7 +129,19 @@ const run = async (): Promise<Record<string, unknown>> => {
 const main = async () => {
   const cmd = positionals[0];
   if (cmd === "key") {
-    out({ publicKey: loadOrCreateIdentity(home, a.for).publicKey, home, ...(a.for ? { for: a.for } : {}) });
+    try {
+      const existed = a.for !== undefined && existsSync(join(home, "keys", `${a.for}.pem`));
+      const { publicKey } = loadOrCreateIdentity(home, a.for);
+      // A key for one request should not be used for a second one: a relay that learns it
+      // could link the two. Say so if this name's key has already been used in a session.
+      const used = existed ? new FileLog(join(home, "sessions.log")).withKey(publicKey).length : 0;
+      const warning = used ? `the key named ${a.for} was already used in ${used} session(s) in this side's log; a new name gives a new key` : undefined;
+      if (warning) console.error(`warning: ${warning}`);
+      out({ ok: true, publicKey, home, ...(a.for ? { for: a.for } : {}), ...(warning ? { warning } : {}) });
+    } catch (e) {
+      out({ ok: false, reason: (e as Error).message });
+      process.exit(1);
+    }
   } else if (cmd === "relay") {
     const port = Number(a.port ?? "0");
     const r = await startRelay({ port, host: a.host, log: (l) => console.error(l) });

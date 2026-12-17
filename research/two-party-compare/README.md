@@ -15,7 +15,8 @@ through a relay that only forwards bytes, over TLS 1.3 with both sides' keys pin
 request file (`DESIGN.md` section 16). It has run with both helpers and the relay on one
 Linux machine; not yet across two machines, and not on macOS. One independent attacker
 review of the helper and relay (17 Dec) found no wrong answer and no leak, and five
-should-fix findings, now fixed with tests; the fixes are not yet reviewed.
+should-fix findings, now fixed with tests. A second pass found the fixes hold; its five
+smaller items are fixed with tests and not yet re-checked. Nothing has had an outside review.
 
 Numbers for 16 markers, two processes on one machine: 5.6 MB and about a second when each
 side's input is tied to a compact commitment its laboratory also signs ("lab-binding",
@@ -72,10 +73,11 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
 - **The side with the first look can walk away.** The request says which side that is. The
   other side's log still records the session.
 - **The relay operator sees** both IP addresses, a room id that links sessions for the same
-  request, which side is which, timing and bytes each way, and, if it answers the reference
-  side's handshake itself, the reference side's public key (use `key --for` to keep a key per
-  request). It can stop any run. Anyone holding the request can take a room first and stop a
-  run (they get nothing); many addresses together can fill the relay for everyone.
+  request, which side is which, timing and bytes each way, and, by playing the other side,
+  either side's public key (the candidate's only by timing: its certificate goes out before
+  it checks the server). Use `key --for` on both sides to keep a key per request. It can stop
+  any run. Anyone holding the request can take a room first and stop a run (they get
+  nothing); a few dozen addresses (32 at the default limits) can fill the relay for everyone.
 - **Smaller known limits** (the in-memory test channel, not the helper). A relay that alters messages can hand a side its own encrypted
   message back (one key for both directions). Someone watching can tell "no result" from
   "some result", though not the answer. Anyone holding the request file can cause a harmless

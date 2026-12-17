@@ -130,6 +130,10 @@ const secure = (raw: Socket, role: Role, me: Identity, peerKey: string, timeoutM
       clearTimeout(timer);
       reject(new Error(`the encrypted connection failed: ${e.message}`));
     });
+    // The check comes after the handshake. On the candidate side (the TLS client) that means
+    // its certificate has already gone out with its Finished message, so a relay playing the
+    // server can capture the candidate's public key: protected by timing, not design. Hence a
+    // key per request on both sides (identity.ts).
     s.once(role === "reference" ? "secure" : "secureConnect", () => {
       clearTimeout(timer);
       const peer = s.getPeerX509Certificate();
