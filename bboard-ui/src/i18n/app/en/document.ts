@@ -266,6 +266,8 @@ export const document = {
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':
     'This record’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
+  'app.doc.keysNotHerePasskey':
+    'This record’s key isn’t in this browser. Get it back with {how}, or from the backup file you saved: a new key wouldn’t match the sealed record.',
   'app.doc.local.conflict':
     'VeilCore’s server answered with something other than this record’s proof code alone. What you see is this device’s own copy. Nothing more is sent, and the server’s answer changes nothing here.',
   'app.doc.local.homeNotBacked': 'On this device only · not in a backup yet',

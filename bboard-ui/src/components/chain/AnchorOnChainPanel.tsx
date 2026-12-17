@@ -21,6 +21,7 @@ import { RecordKeysPanel } from './RecordKeysPanel';
 import { keyStampAllowed } from './stamp-gate';
 import { useSealedCopyHolds } from '../flow/useSealedCopyHolds';
 import { DatingPausedNotice } from '../DatingPausedNotice';
+import { useWayBack } from '../flow/useWayBack';
 
 /**
  * `forDocument`: a document's page, where this sits folded under "Technical details" and is not
@@ -43,6 +44,9 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
   // (no save in flight), because a date stamp on the key can't be undone.
   const inSealedCopy = useSealedCopyHolds(record, keys);
   const tr = useRecordT(record);
+  // How this person gets the key back: a passkey user is given both routes (veilcore/way-back.ts).
+  // For this record: keys removed from this browser come back here only from a file that holds them.
+  const wayBack = useWayBack(recordId);
   const { t } = tr;
   if (!record) return null;
   // The key's date stamp waits for a backup that holds it; for a document kept on this device
@@ -112,7 +116,7 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
                 {/* This record named its key when it was sealed: a new key would never match. */}
                 <RecordKeysPanel record={record} />
                 <Typography variant="body2" color="text.secondary">
-                  {t(forDocument ? 'app.doc.keysNotHere' : 'app.plant.anchor.keysNotHere')}
+                  {wayBack.say(forDocument ? 'app.doc.keysNotHere' : 'app.plant.anchor.keysNotHere', undefined, tr)}
                 </Typography>
               </>
             ) : !keys ? (

@@ -73,6 +73,7 @@ import { MAX_BATCH, type Handoff } from '../../ask/handoff';
 import { sireAndDam } from '../../ask/prefill';
 import { AskFilledBanner } from '../ask/AskFill';
 import { errorWords } from '../../i18n/error-words';
+import { useWayBack } from './useWayBack';
 
 type Screen = 'review' | 'backup' | 'saving' | 'done';
 
@@ -126,6 +127,7 @@ const VAULT_WORDS: Record<string, AppKey> = {
 export const BatchFlow: React.FC<{ handoff: Handoff }> = ({ handoff }) => {
   const preset: BatchPreset = handoff.preset === 'offspring' ? 'offspring' : 'clones';
   const tr = useT();
+  const wayBack = useWayBack();
   const { t } = tr;
   const navigate = useNavigate();
   const records = useRecords();
@@ -295,7 +297,7 @@ export const BatchFlow: React.FC<{ handoff: Handoff }> = ({ handoff }) => {
       holderKey();
       const vault = await makeVaultIfSafe();
       if (VAULT_WORDS[vault]) {
-        setError(t(VAULT_WORDS[vault]));
+        setError(wayBack.say(VAULT_WORDS[vault]));
         return;
       }
       // Numbered again against what this browser holds now (another tab may have made some).

@@ -132,6 +132,8 @@ export const lab = {
   'app.lab.custody.joinSentences': ' ',
   'app.lab.custody.locked':
     'Les détails de l’échantillon sont verrouillés, et ce navigateur n’a pas leur clé. Restaurez ici votre fichier de sauvegarde pour les voir.',
+  'app.lab.custody.lockedPasskey':
+    'Les détails de l’échantillon sont verrouillés, et ce navigateur n’a pas leur clé. Récupérez ici vos enregistrements, avec {how} ou avec le fichier de sauvegarde que vous avez enregistré, pour les voir.',
   'app.lab.custody.sealedSigned':
     'L’accusé de réception du laboratoire mentionne des détails d’échantillon. Ils sont conservés verrouillés, et VeilCore n’a pas la clé : cette page ne peut donc pas les vérifier ; l’application du détenteur le peut.',
   'app.lab.custody.holderMatch':

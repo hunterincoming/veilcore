@@ -435,6 +435,8 @@ export const ja: Strings = {
   'm.homescreen.title': '記録を開く',
   'm.homescreen.text': 'これはホーム画面に追加したVeilCoreです。Safariとは別の、専用の保存場所を使います。',
   'm.homescreen.lost': '何も失われていません。バックアップファイルで記録を取り込んでください。',
+  'm.homescreen.lostPasskey':
+    '何も失われていません。パスキーか、保存したバックアップファイルで記録を取り込んでください。',
   'm.homescreen.restore': '記録を取り込む',
   'm.homescreen.fresh': 'VeilCoreは初めてですか？ここから始める',
   'm.homescreen.safari':

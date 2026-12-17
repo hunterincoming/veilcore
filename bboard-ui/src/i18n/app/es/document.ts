@@ -265,6 +265,8 @@ export const document = {
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':
     'La clave de este registro no está en este navegador. Recupérela desde su archivo de copia de seguridad: una clave nueva no coincidiría con el registro sellado.',
+  'app.doc.keysNotHerePasskey':
+    'La clave de este registro no está en este navegador. Recupérela con {how} o desde el archivo de copia de seguridad que guardó: una clave nueva no coincidiría con el registro sellado.',
   'app.doc.local.conflict':
     'El servidor de VeilCore respondió con algo que no es únicamente el código de prueba de este registro. Lo que ve es la copia propia de este dispositivo. No se envía nada más, y la respuesta del servidor no cambia nada aquí.',
   'app.doc.local.homeNotBacked': 'Solo en este dispositivo · aún sin copia de seguridad',

@@ -375,6 +375,8 @@ export const plant = {
   'app.plant.anchor.understand': '理解しました。バックアップをダウンロードします',
   'app.plant.anchor.keysNotHere':
     'この植物の鍵はこのブラウザにありません。バックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
+  'app.plant.anchor.keysNotHerePasskey':
+    'この植物の鍵はこのブラウザにありません。{how}か、保存したバックアップファイルから取り戻してください。新しい鍵は、封印された記録と一致しません。',
   'app.plant.anchor.onlyNew':
     '一度も鍵を持ったことのない記録専用です。以前アンカーした、または別のブラウザで鍵を作った場合は、代わりに上でバックアップから復元してください。新しい鍵は別のIDになります。',
   'app.plant.anchor.makeKeys': 'この記録の鍵を作る（このブラウザで）',
@@ -386,9 +388,17 @@ export const plant = {
   'app.plant.keys.notIdentity':
     '復元しましたが、この鍵はこの記録のMidnight上の公開IDと一致しません。正しいファイルを選んだか確認してください。',
   'app.plant.keys.restored': '鍵をこのブラウザに復元しました。',
-  'app.plant.keys.removeBacked': 'この記録の鍵をこのブラウザから削除しますか？バックアップファイルから復元できます。',
-  'app.plant.keys.removeUnbacked':
-    'これらの鍵のバックアップをダウンロードしていません。削除すると、このブラウザは鍵を取り戻しません。新しいブラウザでバックアップファイルを復元した場合にだけ戻せます。それでも削除しますか？',
+  'app.plant.keys.removeAsk': 'この鍵をこのブラウザから削除しますか？',
+  'app.plant.keys.removeBacked': 'バックアップファイルから復元できます。',
+  'app.plant.keys.removeLocked':
+    '別の端末では、バックアップファイルで取り戻せます。このブラウザが自動で取り戻すことはありません。',
+  'app.plant.keys.removeLockedPasskey':
+    '別の端末では、{how}かバックアップファイルで取り戻せます。このブラウザが自動で取り戻すことはありません。',
+  'app.plant.keys.removeGone':
+    'この端末だけに保管されています。残すには、今バックアップファイルをダウンロードしてください。',
+  'app.plant.keys.removePending':
+    'まだ保存が終わっていません。今バックアップファイルをダウンロードしないと、失われることがあります。',
+  'app.plant.keys.removeNotWipe': 'このブラウザからVeilCoreを消すには：{settings}',
   'app.plant.keys.title': '記録の鍵',
   'app.plant.keys.holds':
     'このブラウザには、あなたがチェーン上でこの記録を保有していることを証明する2つの秘密が入っています。写しはVeilCore上の記録の鍵付きの箱にも入り、それを開けるのは、あなたの記録に鍵をかける鍵だけです。このブラウザを消去するとここからは削除されますが、バックアップを復元すれば戻ります。',
@@ -397,12 +407,24 @@ export const plant = {
   'app.plant.keys.noBackup': 'まだバックアップがありません。ダウンロードしてオフラインで保管してください。',
   'app.plant.keys.covered':
     'バックアップの対象です。この方法で鍵を取り戻すには、バックアップファイルと、VeilCoreが保管するこの記録の鍵のかかった写しの両方が必要です。鍵だけのファイルを持っておくには、下からダウンロードしてください。',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.coveredPasskey':
+    'バックアップの対象です。この方法で鍵を取り戻すには、バックアップと、VeilCoreが保管するこの記録の鍵のかかった写しの両方が必要です。鍵だけのファイルを持っておくには、下からダウンロードしてください。',
   'app.plant.keys.downloadAgain': 'バックアップをもう一度ダウンロード',
   'app.plant.keys.download': 'バックアップをダウンロード（秘密）',
   'app.plant.keys.remove': 'このブラウザから削除',
   'app.plant.keys.notHeld':
     'このブラウザにはこの記録の鍵がありません。別の場所で作った場合は、バックアップファイルから復元してください。',
+  'app.plant.keys.notHeldPasskey':
+    'このブラウザにはこの記録の鍵がありません。別の場所で作った場合は、{how}で取り戻すか、保存したバックアップファイルから復元してください。',
+  'app.plant.keys.notHeldRemoved':
+    'この鍵をこのブラウザから削除しました。ここでは、鍵を含むバックアップファイルでしか取り戻せません。別の端末では、バックアップファイルで取り戻せます。',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'この鍵をこのブラウザから削除しました。ここでは、鍵を含むバックアップファイルでしか取り戻せません。別の端末では、{how}かバックアップファイルで取り戻せます。',
+  'app.plant.keys.notHeldRemovedGone':
+    'この鍵をこのブラウザから削除しました。鍵を含むバックアップファイルで取り戻せます。',
   'app.plant.keys.restore': 'バックアップファイルから鍵を復元',
+  'app.plant.keys.restorePasskey': '{how}で取り戻す',
   'app.plant.bundle.download': '証拠バンドルをダウンロード',
   'app.plant.bundle.chooseOrUntick': 'DNA報告書のファイルを選ぶか、チェックを外してください。',
   'app.plant.bundle.tooBig': '{name}は200 MBを超えているため、読み込みませんでした。',

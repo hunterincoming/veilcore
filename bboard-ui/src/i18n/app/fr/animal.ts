@@ -182,6 +182,8 @@ export const animal = {
   'app.animal.v.app.plant.tree.none': 'Ni père ni mère enregistrés pour l’instant.',
   'app.animal.v.app.plant.anchor.keysNotHere':
     'La clé de cet animal n’est pas dans ce navigateur. Récupérez-la depuis votre fichier de sauvegarde : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
+  'app.animal.v.app.plant.anchor.keysNotHerePasskey':
+    'La clé de cet animal n’est pas dans ce navigateur. Récupérez-la avec {how}, ou depuis le fichier de sauvegarde que vous avez enregistré : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
   'app.animal.v.app.plant.bundle.keyIs':
     '(La clé de l’enregistrement est l’identifiant public de la clé créée pour cet animal quand vous l’avez scellé. Sa partie secrète reste dans votre sauvegarde et ne va jamais dans le dossier.)',
   'app.animal.v.app.plant.bundle.checkedAgainst':

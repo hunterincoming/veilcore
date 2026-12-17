@@ -392,6 +392,8 @@ export const plant = {
   'app.plant.anchor.understand': 'Verstanden, ich lade die Sicherungskopie herunter',
   'app.plant.anchor.keysNotHere':
     'Der Schlüssel dieser Pflanze ist nicht in diesem Browser. Holen Sie ihn aus Ihrer Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'Der Schlüssel dieser Pflanze ist nicht in diesem Browser. Holen Sie ihn mit {how} oder aus der gespeicherten Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
   'app.plant.anchor.onlyNew':
     'Nur für einen Datensatz, der nie Schlüssel hatte: Wenn Sie ihn schon verankert oder seine Schlüssel in einem anderen Browser erstellt haben, stellen Sie sie stattdessen oben aus Ihrer Sicherungskopie wieder her. Neue Schlüssel wären eine andere Identität.',
   'app.plant.anchor.makeKeys': 'Die Schlüssel dieses Datensatzes erstellen (in diesem Browser)',
@@ -403,10 +405,17 @@ export const plant = {
   'app.plant.keys.notIdentity':
     'Wiederhergestellt, aber diese Schlüssel passen nicht zur öffentlichen ID dieses Datensatzes auf Midnight. Prüfen Sie, ob Sie die richtige Datei gewählt haben.',
   'app.plant.keys.restored': 'Schlüssel in diesem Browser wiederhergestellt.',
-  'app.plant.keys.removeBacked':
-    'Die Schlüssel dieses Datensatzes aus diesem Browser entfernen? Sie können sie aus Ihrer Sicherungsdatei wiederherstellen.',
-  'app.plant.keys.removeUnbacked':
-    'Sie haben KEINE Sicherungskopie dieser Schlüssel heruntergeladen. Wenn Sie sie entfernen, holt dieser Browser sie nicht zurück, und nur Ihre Sicherungsdatei, in einem neuen Browser wiederhergestellt, kann sie zurückbringen. Trotzdem entfernen?',
+  'app.plant.keys.removeAsk': 'Diese Schlüssel aus diesem Browser entfernen?',
+  'app.plant.keys.removeBacked': 'Sie können sie aus Ihrer Sicherungsdatei wiederherstellen.',
+  'app.plant.keys.removeLocked':
+    'Ein anderes Gerät holt sie mit einer Sicherungsdatei zurück. Dieser Browser holt sie nicht von selbst zurück.',
+  'app.plant.keys.removeLockedPasskey':
+    'Ein anderes Gerät holt sie mit {how} oder einer Sicherungsdatei zurück. Dieser Browser holt sie nicht von selbst zurück.',
+  'app.plant.keys.removeGone':
+    'Nur auf diesem Gerät gespeichert. Um sie zu behalten, laden Sie jetzt eine Sicherungsdatei herunter.',
+  'app.plant.keys.removePending':
+    'Noch nicht fertig gespeichert. Laden Sie jetzt eine Sicherungsdatei herunter, sonst können sie verloren gehen.',
+  'app.plant.keys.removeNotWipe': 'Um VeilCore aus diesem Browser zu entfernen: {settings}',
   'app.plant.keys.title': 'Datensatzschlüssel',
   'app.plant.keys.holds':
     'Dieser Browser enthält die zwei Geheimnisse, die beweisen, dass Sie diesen Datensatz auf der Chain halten. Eine Kopie steckt auch im verschlossenen Datensatz bei VeilCore, den nur der Schlüssel öffnet, der Ihre Datensätze verschließt. Das Leeren dieses Browsers löscht sie hier; das Wiederherstellen Ihrer Sicherungskopie bringt sie zurück.',
@@ -415,12 +424,24 @@ export const plant = {
   'app.plant.keys.noBackup': 'Noch keine Sicherungskopie. Laden Sie sie herunter und bewahren Sie sie offline auf.',
   'app.plant.keys.covered':
     'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungsdatei und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.coveredPasskey':
+    'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungskopie und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
   'app.plant.keys.downloadAgain': 'Sicherungskopie erneut herunterladen',
   'app.plant.keys.download': 'Sicherungskopie herunterladen (geheim)',
   'app.plant.keys.remove': 'Aus diesem Browser entfernen',
   'app.plant.keys.notHeld':
     'Dieser Browser hat die Schlüssel dieses Datensatzes nicht. Wenn Sie sie anderswo erstellt haben, stellen Sie sie aus Ihrer Sicherungsdatei wieder her.',
+  'app.plant.keys.notHeldPasskey':
+    'Dieser Browser hat die Schlüssel dieses Datensatzes nicht. Wenn Sie sie anderswo erstellt haben, holen Sie sie mit {how} zurück, oder stellen Sie sie aus der gespeicherten Sicherungsdatei wieder her.',
+  'app.plant.keys.notHeldRemoved':
+    'Sie haben diese Schlüssel aus diesem Browser entfernt. Hier bringt sie nur eine Sicherungsdatei zurück, die sie enthält. Ein anderes Gerät holt sie mit einer Sicherungsdatei zurück.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'Sie haben diese Schlüssel aus diesem Browser entfernt. Hier bringt sie nur eine Sicherungsdatei zurück, die sie enthält. Ein anderes Gerät holt sie mit {how} oder einer Sicherungsdatei zurück.',
+  'app.plant.keys.notHeldRemovedGone':
+    'Sie haben diese Schlüssel aus diesem Browser entfernt. Eine Sicherungsdatei, die sie enthält, bringt sie zurück.',
   'app.plant.keys.restore': 'Schlüssel aus einer Sicherungsdatei wiederherstellen',
+  'app.plant.keys.restorePasskey': 'Mit {how} zurückholen',
   'app.plant.bundle.download': 'Nachweispaket herunterladen',
   'app.plant.bundle.chooseOrUntick': 'Wählen Sie die Datei des DNA-Berichts, oder entfernen Sie das Häkchen.',
   'app.plant.bundle.tooBig': '{name} ist größer als 200 MB und wurde daher nicht gelesen.',

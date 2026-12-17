@@ -31,6 +31,8 @@ export const prove = {
   'app.prove.someoneWants': 'Someone wants you to prove you hold a record',
   'app.prove.noRecordsHere':
     'Your records aren’t on this phone or computer. Open this link where you keep them, or get them back here from your backup file, then open the link again.',
+  'app.prove.noRecordsHerePasskey':
+    'Your records aren’t on this phone or computer. Open this link where you keep them, or get them back here with {how} or the backup file you saved, then open the link again.',
   'app.prove.notThisRecord':
     'None of the records here is the one they asked about. If you keep it on another phone or computer, open this link there. If you only have it in a backup file, restore it here, then open the link again.',
   'app.prove.getBack': 'Get my records back from a backup',

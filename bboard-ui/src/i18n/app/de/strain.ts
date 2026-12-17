@@ -106,6 +106,8 @@ export const strain = {
     'Noch keine Abstammung erfasst. Fügen Sie beim Erfassen Elternstämme hinzu, um den Stammbaum aufzubauen.',
   'app.strain.v.app.plant.anchor.keysNotHere':
     'Der Schlüssel dieser Linie ist nicht in diesem Browser. Holen Sie ihn aus Ihrer Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
+  'app.strain.v.app.plant.anchor.keysNotHerePasskey':
+    'Der Schlüssel dieser Linie ist nicht in diesem Browser. Holen Sie ihn mit {how} oder aus der gespeicherten Sicherungsdatei zurück: Ein neuer Schlüssel würde nicht zum versiegelten Datensatz passen.',
   'app.strain.v.app.plant.bundle.keyIs':
     '(Der Schlüssel des Datensatzes ist die öffentliche ID des Schlüssels, der beim Versiegeln für diese Linie erstellt wurde. Sein geheimer Teil bleibt in Ihrer Sicherungskopie und kommt nie in das Paket.)',
   'app.strain.v.app.plant.bundle.checkedAgainst':

@@ -30,6 +30,8 @@ export const prove = {
   'app.prove.someoneWants': 'Jemand möchte, dass Sie beweisen, dass Sie einen Datensatz halten',
   'app.prove.noRecordsHere':
     'Ihre Datensätze sind nicht auf diesem Handy oder Computer. Öffnen Sie diesen Link dort, wo Sie sie aufbewahren, oder holen Sie sie hier aus Ihrer Sicherungsdatei zurück und öffnen Sie den Link dann erneut.',
+  'app.prove.noRecordsHerePasskey':
+    'Ihre Datensätze sind nicht auf diesem Handy oder Computer. Öffnen Sie diesen Link dort, wo Sie sie aufbewahren, oder holen Sie sie hier mit {how} oder mit der gespeicherten Sicherungsdatei zurück und öffnen Sie den Link dann erneut.',
   'app.prove.notThisRecord':
     'Keiner der Datensätze hier ist der, nach dem gefragt wurde. Wenn Sie ihn auf einem anderen Handy oder Computer aufbewahren, öffnen Sie diesen Link dort. Wenn Sie ihn nur in einer Sicherungsdatei haben, stellen Sie ihn hier wieder her und öffnen Sie den Link dann erneut.',
   'app.prove.getBack': 'Meine Datensätze aus einer Sicherungskopie zurückholen',

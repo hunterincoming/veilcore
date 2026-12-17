@@ -384,6 +384,8 @@ export const plant = {
   'app.plant.anchor.understand': 'Entiendo, y descargaré la copia de seguridad',
   'app.plant.anchor.keysNotHere':
     'La clave de esta planta no está en este navegador. Recupérela desde su archivo de copia de seguridad: una clave nueva no coincidiría con el registro sellado.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'La clave de esta planta no está en este navegador. Recupérela con {how} o desde el archivo de copia de seguridad que guardó: una clave nueva no coincidiría con el registro sellado.',
   'app.plant.anchor.onlyNew':
     'Solo para un registro que nunca tuvo claves: si ya lo ancló, o creó sus claves en otro navegador, restáurelas desde su copia de seguridad arriba. Unas claves nuevas serían otra identidad.',
   'app.plant.anchor.makeKeys': 'Crear las claves de este registro (en este navegador)',
@@ -395,10 +397,17 @@ export const plant = {
   'app.plant.keys.notIdentity':
     'Restauradas, pero estas claves no coinciden con la ID pública de este registro en Midnight. Compruebe que eligió el archivo correcto.',
   'app.plant.keys.restored': 'Claves restauradas en este navegador.',
-  'app.plant.keys.removeBacked':
-    '¿Quitar las claves de este registro de este navegador? Puede restaurarlas desde su archivo de copia de seguridad.',
-  'app.plant.keys.removeUnbacked':
-    'NO ha descargado una copia de seguridad de estas claves. Si las quita, este navegador no las recuperará, y solo su archivo de copia de seguridad, restaurado en un navegador nuevo, puede recuperarlas. ¿Quitarlas de todos modos?',
+  'app.plant.keys.removeAsk': '¿Quitar estas claves de este navegador?',
+  'app.plant.keys.removeBacked': 'Puede restaurarlas desde su archivo de copia de seguridad.',
+  'app.plant.keys.removeLocked':
+    'Otro dispositivo las recupera con un archivo de copia de seguridad. Este navegador no las recuperará por sí solo.',
+  'app.plant.keys.removeLockedPasskey':
+    'Otro dispositivo las recupera con {how} o un archivo de copia de seguridad. Este navegador no las recuperará por sí solo.',
+  'app.plant.keys.removeGone':
+    'Guardado solo en este dispositivo. Para conservarlas, descargue ahora un archivo de copia de seguridad.',
+  'app.plant.keys.removePending':
+    'Aún no ha terminado de guardarse. Descargue ahora un archivo de copia de seguridad, o pueden perderse.',
+  'app.plant.keys.removeNotWipe': 'Para borrar VeilCore de este navegador: {settings}',
   'app.plant.keys.title': 'Claves del registro',
   'app.plant.keys.holds':
     'Este navegador guarda los dos secretos que demuestran que usted tiene este registro en la cadena. Una copia va también dentro de la caja cifrada del registro en VeilCore, que solo abre la clave que cifra sus registros. Borrar este navegador los elimina aquí; restaurar su copia de seguridad los recupera.',
@@ -407,12 +416,24 @@ export const plant = {
   'app.plant.keys.noBackup': 'Todavía no hay copia de seguridad. Descárguela y guárdela sin conexión.',
   'app.plant.keys.covered':
     'Cubiertas por su copia de seguridad. Para recuperar estas claves por esa vía hacen falta las dos cosas: su archivo de copia de seguridad y la copia cifrada de este registro que guarda VeilCore. Para tenerlas en un archivo propio, descárguelo abajo.',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.coveredPasskey':
+    'Cubiertas por su copia de seguridad. Para recuperar estas claves por esa vía hacen falta las dos cosas: su copia de seguridad y la copia cifrada de este registro que guarda VeilCore. Para tenerlas en un archivo propio, descárguelo abajo.',
   'app.plant.keys.downloadAgain': 'Descargar de nuevo la copia de seguridad',
   'app.plant.keys.download': 'Descargar la copia de seguridad (secreta)',
   'app.plant.keys.remove': 'Quitar de este navegador',
   'app.plant.keys.notHeld':
     'Este navegador no tiene las claves de este registro. Si las creó en otro lugar, restáurelas desde su archivo de copia de seguridad.',
+  'app.plant.keys.notHeldPasskey':
+    'Este navegador no tiene las claves de este registro. Si las creó en otro lugar, recupérelas con {how}, o restáurelas desde el archivo de copia de seguridad que guardó.',
+  'app.plant.keys.notHeldRemoved':
+    'Quitó estas claves de este navegador. Aquí solo las recupera un archivo de copia de seguridad que las contenga. Otro dispositivo las recupera con un archivo de copia de seguridad.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'Quitó estas claves de este navegador. Aquí solo las recupera un archivo de copia de seguridad que las contenga. Otro dispositivo las recupera con {how} o un archivo de copia de seguridad.',
+  'app.plant.keys.notHeldRemovedGone':
+    'Quitó estas claves de este navegador. Un archivo de copia de seguridad que las contenga las recupera.',
   'app.plant.keys.restore': 'Restaurar las claves desde una copia de seguridad',
+  'app.plant.keys.restorePasskey': 'Recuperarlas con {how}',
   'app.plant.bundle.download': 'Descargar el paquete de evidencia',
   'app.plant.bundle.chooseOrUntick': 'Elija el archivo del informe de ADN, o desmarque la opción.',
   'app.plant.bundle.tooBig': '{name} pesa más de 200 MB, así que no se leyó.',

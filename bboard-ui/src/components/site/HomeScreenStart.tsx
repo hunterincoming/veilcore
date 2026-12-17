@@ -9,6 +9,7 @@ import { useI18n } from '../../i18n';
 import { SiteShell } from './SiteShell';
 import { hasRecordsHere } from './returning';
 import { HOME_SCREEN_DISMISSED, isIosHomeScreenApp, keepsAnything, showHomeScreenStart } from './home-screen';
+import { wayBackHere } from '../../veilcore/way-back';
 
 const dismissedThisLaunch = (): boolean => {
   try {
@@ -43,7 +44,8 @@ export const HomeScreenStart: React.FC<{ children: React.ReactNode }> = ({ child
       <header className="wrap page" data-home-screen-start="">
         <h1>{t('m.homescreen.title')}</h1>
         <p>{t('m.homescreen.text')}</p>
-        <p>{t('m.homescreen.lost')}</p>
+        {/* A passkey user is told both routes (veilcore/way-back.ts). */}
+        <p>{t(wayBackHere() === 'passkey' ? 'm.homescreen.lostPasskey' : 'm.homescreen.lost')}</p>
         <div className="contact">
           <RouterLink className="btn solid" to="/restore">
             {t('m.homescreen.restore')}

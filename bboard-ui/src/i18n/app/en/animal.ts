@@ -190,6 +190,8 @@ export const animal = {
   'app.animal.v.app.plant.tree.none': 'No sire or dam recorded yet.',
   'app.animal.v.app.plant.anchor.keysNotHere':
     'This animal’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
+  'app.animal.v.app.plant.anchor.keysNotHerePasskey':
+    'This animal’s key isn’t in this browser. Get it back with {how}, or from the backup file you saved: a new key wouldn’t match the sealed record.',
   'app.animal.v.app.plant.bundle.keyIs':
     '(The record’s key is the public ID of the key made for this animal when you sealed it. Its secret part stays in your backup and never goes in the bundle.)',
   'app.animal.v.app.plant.bundle.checkedAgainst':

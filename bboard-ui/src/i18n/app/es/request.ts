@@ -233,5 +233,5 @@ export const request = {
   'app.req.ans.route':
     'Va de este navegador a Midnight a través del servicio de tarifas de VeilCore, que ve lo que se publica y su dirección de red. Después, este navegador vuelve a guardar su registro en el servidor de registros de VeilCore, cifrado, con estas pruebas anotadas dentro; VeilCore no tiene la clave. Un registro guardado solo en este dispositivo no se envía.',
   'app.req.gap.labKeyListing':
-    'De quién es la clave del laboratorio: el operador de VeilCore cotejó el nombre de esta clave con un listado público de licencias o acreditaciones. Eso vincula la clave a un laboratorio listado. No muestra qué muestra analizó el laboratorio, ni nada sobre la calidad de su trabajo.',
+    'De quién es la clave del laboratorio: el operador de VeilCore cotejó el nombre de esta clave con un listado público de licencias o acreditaciones. Eso vincula la clave a un laboratorio listado. No indica qué muestra analizó el laboratorio, ni nada sobre la calidad de su trabajo.',
 } satisfies Partial<AppTranslation>;

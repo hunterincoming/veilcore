@@ -177,6 +177,8 @@ export const animal = {
   'app.animal.v.app.plant.tree.none': 'Todavía no hay padre ni madre registrados.',
   'app.animal.v.app.plant.anchor.keysNotHere':
     'La clave de este animal no está en este navegador. Recupérela desde su archivo de copia de seguridad: una clave nueva no coincidiría con el registro sellado.',
+  'app.animal.v.app.plant.anchor.keysNotHerePasskey':
+    'La clave de este animal no está en este navegador. Recupérela con {how} o desde el archivo de copia de seguridad que guardó: una clave nueva no coincidiría con el registro sellado.',
   'app.animal.v.app.plant.bundle.keyIs':
     '(La clave del registro es el ID público de la clave creada para este animal cuando lo selló. Su parte secreta se queda en su copia de seguridad y nunca va en el paquete.)',
   'app.animal.v.app.plant.bundle.checkedAgainst': 'Se compara con el guardado en este animal antes de incluirlo.',

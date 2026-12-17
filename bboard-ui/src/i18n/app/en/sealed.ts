@@ -7,6 +7,8 @@ export const sealed = {
   // api-store.ts: a save the browser refused itself (save-status.ts describeRefusals)
   'app.sealed.refuse.noKey':
     'this browser doesn’t have the key for your records, so nothing was saved. Restore your backup file first.',
+  'app.sealed.refuse.noKeyPasskey':
+    'this browser doesn’t have the key for your records, so nothing was saved. Get your records back first: with {how}, or the backup file you saved.',
   'app.sealed.refuse.mismatch': 'it doesn’t match its proof code, so it wasn’t saved',
   'app.sealed.refuse.namesKept':
     'it names a record kept on this device only, so it wasn’t saved. Its locked copy would carry that record’s name and ID',
@@ -29,8 +31,12 @@ export const sealed = {
   'app.sealed.locked.pageTitle': 'This record is locked',
   'app.sealed.locked.text':
     'This browser doesn’t have the key for these records. Restore the backup file saved after {date}. VeilCore can’t open them for you.',
+  'app.sealed.locked.textPasskey':
+    'This browser doesn’t have the key for these records. Get them back with {how}, or restore the backup file saved after {date}. VeilCore can’t open them for you.',
   'app.sealed.locked.textNoDate':
     'This browser doesn’t have the key for these records. Restore your latest backup file. VeilCore can’t open them for you.',
+  'app.sealed.locked.textNoDatePasskey':
+    'This browser doesn’t have the key for these records. Get them back with {how}, or restore your latest backup file. VeilCore can’t open them for you.',
   'app.sealed.locked.cantChange': 'A locked record can’t be changed or sent. You can delete it.',
   'app.sealed.locked.restore': 'Restore my backup',
   'app.sealed.locked.unnamed': 'Name locked',
@@ -46,6 +52,8 @@ export const sealed = {
   'app.sealed.lockedAgreements.title.other': '{count} locked agreements',
   'app.sealed.lockedAgreements.text':
     'This browser doesn’t have the key for these agreements (licenses, lab transfers or breeder shares). Restore your latest backup file. VeilCore can’t open them for you.',
+  'app.sealed.lockedAgreements.textPasskey':
+    'This browser doesn’t have the key for these agreements (licenses, lab transfers or breeder shares). Get them back with {how}, or restore your latest backup file. VeilCore can’t open them for you.',
   'app.sealed.lockedAgreements.cantChange': 'A locked agreement can’t be changed or sent. You can delete it.',
   'app.sealed.lockedAgreements.name': 'Locked agreement',
   'app.sealed.lockedAgreements.deleteConfirm':
@@ -117,6 +125,8 @@ export const sealed = {
   // ClaimTransfer.tsx, FinishReceiving.tsx, receive.ts
   'app.sealed.recv.restoreFirst':
     'This browser doesn’t have the key for your records, so it can’t save what you receive. Restore your backup file first, then use the code.',
+  'app.sealed.recv.restoreFirstPasskey':
+    'This browser doesn’t have the key for your records, so it can’t save what you receive. Get your records back first, with {how} or the backup file you saved, then use the code.',
   'app.sealed.recv.cantCheck':
     'VeilCore couldn’t be reached to check your records, so nothing was received. Try again soon.',
   'app.sealed.recv.cantStore':

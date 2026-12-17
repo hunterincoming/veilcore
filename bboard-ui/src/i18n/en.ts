@@ -913,6 +913,8 @@ export const en = {
   'm.homescreen.title': 'Open your records',
   'm.homescreen.text': 'This is VeilCore on your Home Screen. It keeps its own storage, separate from Safari.',
   'm.homescreen.lost': 'Nothing has been lost. Bring your records in with your backup file.',
+  'm.homescreen.lostPasskey':
+    'Nothing has been lost. Bring your records in with your passkey, or the backup file you saved.',
   'm.homescreen.restore': 'Bring in my records',
   'm.homescreen.fresh': 'New to VeilCore? Start here',
   'm.homescreen.safari':

@@ -93,6 +93,7 @@ import { OPEN_SIGNING_KEY_EVENT } from './AttesterSetup';
 import { errorReason } from '../i18n/error-words';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
+import { useWayBack } from './flow/useWayBack';
 
 /** Opens the header's receive dialog from elsewhere on the page (a lab's first screen). */
 export const OPEN_RECEIVE_EVENT = 'veilcore:open-receive';
@@ -542,6 +543,7 @@ export const SignReceiptPanel: React.FC<{
   const [unlinked, setUnlinked] = useState<string>();
   const transferId = record.transferId ?? deliveryForRecord(record.id)?.transferId;
   const tr = useT();
+  const wayBack = useWayBack();
   const { t } = tr;
   // The delivery's sample details (null while loading; undefined when the registry can't say,
   // or they are sealed and this browser has no key for them).
@@ -646,7 +648,7 @@ export const SignReceiptPanel: React.FC<{
       </Typography>
       {custodyLocked && (
         <Alert severity="info" variant="outlined" data-custody-locked="">
-          {t('app.lab.custody.locked')}
+          {wayBack.say('app.lab.custody.locked')}
         </Alert>
       )}
       <ReceiptChoice
@@ -730,6 +732,7 @@ export const ClaimTransfer: React.FC<{
   const [needsBackup, setNeedsBackup] = useState(false);
   const navigate = useNavigate();
   const tr = useT();
+  const wayBack = useWayBack();
   const { t } = tr;
 
   // One dialog, in the header, which stays mounted while the page under it changes (a
@@ -769,7 +772,7 @@ export const ClaimTransfer: React.FC<{
       // backup (round 3, L1).
       const ready = await readyToReceive();
       if ('words' in ready) {
-        setError(t(ready.words));
+        setError(wayBack.say(ready.words));
         setNeedsBackup(ready.words === 'app.sealed.recv.backupFirstClaim');
         return;
       }
@@ -987,7 +990,7 @@ export const ClaimTransfer: React.FC<{
             <Box sx={{ pt: 1 }}>
               {stage.locked && (
                 <Alert severity="info" variant="outlined" sx={{ mb: 1.5 }} data-custody-locked="">
-                  {t('app.lab.custody.locked')}
+                  {wayBack.say('app.lab.custody.locked')}
                 </Alert>
               )}
               <ReceiptChoice

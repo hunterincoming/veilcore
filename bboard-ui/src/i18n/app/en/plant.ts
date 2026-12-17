@@ -386,6 +386,8 @@ export const plant = {
   'app.plant.anchor.understand': 'I understand, and I will download the backup',
   'app.plant.anchor.keysNotHere':
     'This plant’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'This plant’s key isn’t in this browser. Get it back with {how}, or from the backup file you saved: a new key wouldn’t match the sealed record.',
   'app.plant.anchor.onlyNew':
     'Only for a record that has never had keys: if you anchored it before, or made its keys in another browser, restore them from your backup above instead. New keys would be a different identity.',
   'app.plant.anchor.makeKeys': 'Make this record’s keys (in this browser)',
@@ -397,10 +399,15 @@ export const plant = {
   'app.plant.keys.notIdentity':
     'Restored, but these keys don’t match this record’s public ID on Midnight. Check you chose the right file.',
   'app.plant.keys.restored': 'Keys restored to this browser.',
-  'app.plant.keys.removeBacked':
-    'Remove this record’s keys from this browser? You can restore them from your backup file.',
-  'app.plant.keys.removeUnbacked':
-    'You have NOT downloaded a backup of these keys. If you remove them, this browser won’t take them back, and only your backup file, restored in a new browser, can bring them back. Remove them anyway?',
+  'app.plant.keys.removeAsk': 'Remove these keys from this browser?',
+  'app.plant.keys.removeBacked': 'You can restore them from your backup file.',
+  'app.plant.keys.removeLocked':
+    'Another device brings them back with a backup file. This browser won’t take them back on its own.',
+  'app.plant.keys.removeLockedPasskey':
+    'Another device brings them back with {how} or a backup file. This browser won’t take them back on its own.',
+  'app.plant.keys.removeGone': 'Kept on this device only. To keep them, download a backup file now.',
+  'app.plant.keys.removePending': 'Not finished saving yet. Download a backup file now, or they may be lost.',
+  'app.plant.keys.removeNotWipe': 'To clear VeilCore from this browser: {settings}',
   'app.plant.keys.title': 'Record keys',
   'app.plant.keys.holds':
     'This browser holds the two secrets that prove you hold this record on chain. A copy also goes inside the record’s locked box on VeilCore, which only the key that locks your records opens. Clearing this browser deletes them here; restoring your backup brings them back.',
@@ -409,12 +416,24 @@ export const plant = {
   'app.plant.keys.noBackup': 'No backup yet. Download it and keep it offline.',
   'app.plant.keys.covered':
     'Covered by your backup. Getting these keys back that way needs both your backup file and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.coveredPasskey':
+    'Covered by your backup. Getting these keys back that way needs both your backup and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
   'app.plant.keys.downloadAgain': 'Download the backup again',
   'app.plant.keys.download': 'Download the backup (secret)',
   'app.plant.keys.remove': 'Remove from this browser',
   'app.plant.keys.notHeld':
     'This browser does not hold this record’s keys. If you made them elsewhere, restore them from your backup file.',
+  'app.plant.keys.notHeldPasskey':
+    'This browser does not hold this record’s keys. If you made them elsewhere, get them back with {how}, or restore them from the backup file you saved.',
+  'app.plant.keys.notHeldRemoved':
+    'You removed these keys from this browser. Only a backup file that holds them brings them back here. Another device brings them back with a backup file.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'You removed these keys from this browser. Only a backup file that holds them brings them back here. Another device brings them back with {how} or a backup file.',
+  'app.plant.keys.notHeldRemovedGone':
+    'You removed these keys from this browser. A backup file that holds them brings them back.',
   'app.plant.keys.restore': 'Restore keys from a backup file',
+  'app.plant.keys.restorePasskey': 'Get them back with {how}',
   // EvidenceBundle.tsx: the evidence bundle's dialog (the bundle itself is in English).
   'app.plant.bundle.download': 'Download evidence bundle',
   'app.plant.bundle.chooseOrUntick': 'Choose the DNA report file, or untick it.',

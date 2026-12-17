@@ -33,6 +33,7 @@ import { isStrain } from '../../veilcore/strain-profile';
 import { DatingPausedNotice } from '../DatingPausedNotice';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { CODE_FONT } from '../../config/theme';
+import { useWayBack } from './useWayBack';
 
 /** The prove page's frame; the language picker and the draft notice are in the one header (SiteHeader.tsx). */
 const ProveFrame: React.FC<React.PropsWithChildren> = ({ children }) => (
@@ -56,6 +57,7 @@ export const ProvePage: React.FC = () => {
   useRecords();
   const allKeys = useRecordKeys();
   const { t } = useT();
+  const wayBack = useWayBack();
   // The asker's own record, when this browser has it: its page says animal or strain, not plant.
   const asked = mine?.recordId ? getRecord(mine.recordId) : undefined;
   // The asker's words: the record's kind as its check page saw it when the request was made
@@ -140,7 +142,7 @@ export const ProvePage: React.FC = () => {
         <>
           <Title>{t('app.prove.someoneWants')}</Title>
           <Typography variant="body1" sx={{ mb: 2 }}>
-            {Object.keys(allKeys).length === 0 ? t('app.prove.noRecordsHere') : t('app.prove.notThisRecord')}
+            {Object.keys(allKeys).length === 0 ? wayBack.say('app.prove.noRecordsHere') : t('app.prove.notThisRecord')}
           </Typography>
           <Button variant="outlined" size="large" component={RouterLink} to="/restore" sx={{ py: 1.2 }}>
             {t('app.prove.getBack')}

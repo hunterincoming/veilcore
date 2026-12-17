@@ -130,6 +130,8 @@ export const lab = {
   'app.lab.custody.joinSentences': ' ',
   'app.lab.custody.locked':
     'The sample details are locked, and this browser doesn’t have their key. Restore your backup file here to see them.',
+  'app.lab.custody.lockedPasskey':
+    'The sample details are locked, and this browser doesn’t have their key. Get your records back here, with {how} or the backup file you saved, to see them.',
   'app.lab.custody.sealedSigned':
     'The lab’s receipt names sample details. They are stored locked, and VeilCore doesn’t have the key, so this page can’t check them; the holder’s app can.',
   'app.lab.custody.holderMatch':

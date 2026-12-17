@@ -7,6 +7,8 @@ import type { AppTranslation } from '../../translate';
 export const sealed = {
   'app.sealed.refuse.noKey':
     'ce navigateur n’a pas la clé de vos enregistrements, donc rien n’a été enregistré. Restaurez d’abord votre fichier de sauvegarde.',
+  'app.sealed.refuse.noKeyPasskey':
+    'ce navigateur n’a pas la clé de vos enregistrements, donc rien n’a été enregistré. Récupérez d’abord vos enregistrements : avec {how}, ou avec le fichier de sauvegarde que vous avez enregistré.',
   'app.sealed.refuse.mismatch': 'il ne correspond pas à son code de preuve, donc il n’a pas été enregistré',
   'app.sealed.refuse.namesKept':
     'il nomme un enregistrement gardé uniquement sur cet appareil, donc il n’a pas été enregistré. Sa copie verrouillée porterait le nom et l’identifiant de cet enregistrement',
@@ -27,8 +29,12 @@ export const sealed = {
   'app.sealed.locked.pageTitle': 'Cet enregistrement est verrouillé',
   'app.sealed.locked.text':
     'Ce navigateur n’a pas la clé de ces enregistrements. Restaurez le fichier de sauvegarde enregistré après le {date}. VeilCore ne peut pas les ouvrir pour vous.',
+  'app.sealed.locked.textPasskey':
+    'Ce navigateur n’a pas la clé de ces enregistrements. Récupérez-les avec {how}, ou restaurez le fichier de sauvegarde enregistré après le {date}. VeilCore ne peut pas les ouvrir pour vous.',
   'app.sealed.locked.textNoDate':
     'Ce navigateur n’a pas la clé de ces enregistrements. Restaurez votre fichier de sauvegarde le plus récent. VeilCore ne peut pas les ouvrir pour vous.',
+  'app.sealed.locked.textNoDatePasskey':
+    'Ce navigateur n’a pas la clé de ces enregistrements. Récupérez-les avec {how}, ou restaurez votre fichier de sauvegarde le plus récent. VeilCore ne peut pas les ouvrir pour vous.',
   'app.sealed.locked.cantChange':
     'Un enregistrement verrouillé ne peut être ni modifié ni envoyé. Vous pouvez le supprimer.',
   'app.sealed.locked.restore': 'Restaurer ma sauvegarde',
@@ -44,6 +50,8 @@ export const sealed = {
   'app.sealed.lockedAgreements.title.other': '{count} accords verrouillés',
   'app.sealed.lockedAgreements.text':
     'Ce navigateur n’a pas la clé de ces accords (licences, envois à un laboratoire ou partages avec un obtenteur). Restaurez votre dernier fichier de sauvegarde. VeilCore ne peut pas les ouvrir pour vous.',
+  'app.sealed.lockedAgreements.textPasskey':
+    'Ce navigateur n’a pas la clé de ces accords (licences, envois à un laboratoire ou partages avec un obtenteur). Récupérez-les avec {how}, ou restaurez votre dernier fichier de sauvegarde. VeilCore ne peut pas les ouvrir pour vous.',
   'app.sealed.lockedAgreements.cantChange':
     'Un accord verrouillé ne peut être ni modifié ni envoyé. Vous pouvez le supprimer.',
   'app.sealed.lockedAgreements.name': 'Accord verrouillé',
@@ -112,6 +120,8 @@ export const sealed = {
     'Cette page et le serveur de VeilCore ne correspondent pas. Rechargez la page et réessayez.',
   'app.sealed.recv.restoreFirst':
     'Ce navigateur n’a pas la clé de vos enregistrements, il ne peut donc pas enregistrer ce que vous recevez. Restaurez d’abord votre fichier de sauvegarde, puis utilisez le code.',
+  'app.sealed.recv.restoreFirstPasskey':
+    'Ce navigateur n’a pas la clé de vos enregistrements, il ne peut donc pas enregistrer ce que vous recevez. Récupérez d’abord vos enregistrements, avec {how} ou avec le fichier de sauvegarde que vous avez enregistré, puis utilisez le code.',
   'app.sealed.recv.cantCheck':
     'VeilCore n’a pas pu être joint pour vérifier vos enregistrements, donc rien n’a été reçu. Réessayez dans un instant.',
   'app.sealed.recv.cantStore':

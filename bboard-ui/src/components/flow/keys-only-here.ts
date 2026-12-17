@@ -79,3 +79,62 @@ export const keysInABackup = (
   record: RecordWithSecrets | undefined,
   keys: (KeysToCover & { readonly backedUpAt?: number }) | undefined,
 ): boolean => !!keys && (keys.backedUpAt !== undefined || sealedCopyCovers(record, keys));
+
+/**
+ * The words on a record's key section that name the backup. Someone whose backup is their passkey
+ * copy (the account copy) has no backup file, so for them "covered by your backup" is "your
+ * backup", never "your backup file". `vaultVia` is where the vault key's mark came from (vault.ts
+ * vaultBackedUpVia), which is what "covered by your backup" rests on.
+ */
+export const keyBackupWords = (
+  vaultVia: 'file' | 'copy' | undefined,
+): {
+  readonly covered: 'app.plant.keys.covered' | 'app.plant.keys.coveredPasskey';
+} => ({
+  covered: vaultVia === 'copy' ? 'app.plant.keys.coveredPasskey' : 'app.plant.keys.covered',
+});
+
+/**
+ * What "Remove from this browser" asks, by what is true after it (removed-keys.test.ts):
+ *   - This browser never takes removed keys back by itself: not from the passkey copy, which
+ *     drops them at its next save, and not from the record's locked copy (wasForgotten). Only a
+ *     backup file that holds them brings them back here, for a passkey user too.
+ *   - `lockedCopy`: the record's locked copy on VeilCore holds these keys under a vault key in a
+ *     checked backup (useSealedCopyHolds, the strict answer). Then another device gets them back
+ *     from it, with the passkey or a backup file: removeLocked (its passkey version names both).
+ *   - Otherwise, keys in a backup file the person downloaded (`inFile`, never the passkey copy's
+ *     mark: that copy drops them): removeBacked.
+ *   - Otherwise a record kept on this device only (`deviceOnly`) has no locked copy at all, and
+ *     its secret is taken out of this browser with the keys (records.ts onKeysForgotten):
+ *     removeGone says so, and to download a file to keep them.
+ *   - Otherwise the record's locked copy isn't known to be saved yet (a save on its way, or no
+ *     backup checked): removing them now may lose them for good, which is true whichever way the
+ *     save goes (removePending). Never "gone" while a save could still carry them.
+ * The dialog offers the download first, and says that this doesn't clear VeilCore from the browser.
+ */
+export const removeWordsFor = (o: {
+  readonly lockedCopy: boolean;
+  readonly inFile: boolean;
+  readonly deviceOnly: boolean;
+}):
+  | 'app.plant.keys.removeLocked'
+  | 'app.plant.keys.removeBacked'
+  | 'app.plant.keys.removeGone'
+  | 'app.plant.keys.removePending' =>
+  o.lockedCopy
+    ? 'app.plant.keys.removeLocked'
+    : o.inFile
+      ? 'app.plant.keys.removeBacked'
+      : o.deviceOnly
+        ? 'app.plant.keys.removeGone'
+        : 'app.plant.keys.removePending';
+
+/**
+ * The no-keys line for a record whose keys were removed from this browser: another device gets
+ * them back from the record's locked copy when there is one (removed-keys.test.ts); otherwise only
+ * a backup file that holds them does.
+ */
+export const removedHereWords = (
+  lockedCopy: boolean,
+): 'app.plant.keys.notHeldRemoved' | 'app.plant.keys.notHeldRemovedGone' =>
+  lockedCopy ? 'app.plant.keys.notHeldRemoved' : 'app.plant.keys.notHeldRemovedGone';

@@ -272,6 +272,8 @@ export const document = {
   // A document's key missing (record-keys.ts keysNotThisRecords): says "record", not "plant".
   'app.doc.keysNotHere':
     'La clé de cet enregistrement n’est pas dans ce navigateur. Récupérez-la depuis votre fichier de sauvegarde : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
+  'app.doc.keysNotHerePasskey':
+    'La clé de cet enregistrement n’est pas dans ce navigateur. Récupérez-la avec {how}, ou depuis le fichier de sauvegarde que vous avez enregistré : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
   'app.doc.local.conflict':
     'Le serveur de VeilCore a répondu par autre chose que le seul code de preuve de cet enregistrement. Ce que vous voyez est la copie propre à cet appareil. Rien de plus n’est envoyé, et la réponse du serveur ne change rien ici.',
   'app.doc.local.homeNotBacked': 'Uniquement sur cet appareil · pas encore sauvegardé',

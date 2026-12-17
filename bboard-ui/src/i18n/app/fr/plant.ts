@@ -387,6 +387,8 @@ export const plant = {
   'app.plant.anchor.understand': 'Je comprends, et je téléchargerai la sauvegarde',
   'app.plant.anchor.keysNotHere':
     'La clé de cette plante n’est pas dans ce navigateur. Récupérez-la depuis votre fichier de sauvegarde : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
+  'app.plant.anchor.keysNotHerePasskey':
+    'La clé de cette plante n’est pas dans ce navigateur. Récupérez-la avec {how}, ou depuis le fichier de sauvegarde que vous avez enregistré : une nouvelle clé ne correspondrait pas à l’enregistrement scellé.',
   'app.plant.anchor.onlyNew':
     'Uniquement pour un enregistrement qui n’a jamais eu de clés : si vous l’avez déjà ancré, ou créé ses clés dans un autre navigateur, restaurez-les plutôt depuis votre sauvegarde ci-dessus. De nouvelles clés seraient une autre identité.',
   'app.plant.anchor.makeKeys': 'Créer les clés de cet enregistrement (dans ce navigateur)',
@@ -398,10 +400,17 @@ export const plant = {
   'app.plant.keys.notIdentity':
     'Restaurées, mais ces clés ne correspondent pas à l’identifiant public de cet enregistrement sur Midnight. Vérifiez que vous avez choisi le bon fichier.',
   'app.plant.keys.restored': 'Clés restaurées dans ce navigateur.',
-  'app.plant.keys.removeBacked':
-    'Retirer les clés de cet enregistrement de ce navigateur ? Vous pourrez les restaurer depuis votre fichier de sauvegarde.',
-  'app.plant.keys.removeUnbacked':
-    'Vous n’avez PAS téléchargé de sauvegarde de ces clés. Si vous les retirez, ce navigateur ne les reprendra pas, et seul votre fichier de sauvegarde, restauré dans un nouveau navigateur, peut les ramener. Les retirer quand même ?',
+  'app.plant.keys.removeAsk': 'Retirer ces clés de ce navigateur ?',
+  'app.plant.keys.removeBacked': 'Vous pourrez les restaurer depuis votre fichier de sauvegarde.',
+  'app.plant.keys.removeLocked':
+    'Un autre appareil les récupère avec un fichier de sauvegarde. Ce navigateur ne les reprendra pas de lui-même.',
+  'app.plant.keys.removeLockedPasskey':
+    'Un autre appareil les récupère avec {how} ou un fichier de sauvegarde. Ce navigateur ne les reprendra pas de lui-même.',
+  'app.plant.keys.removeGone':
+    'Gardé sur cet appareil seulement. Pour les garder, téléchargez maintenant un fichier de sauvegarde.',
+  'app.plant.keys.removePending':
+    'Pas encore fini d’être sauvegardé. Téléchargez maintenant un fichier de sauvegarde, sinon vous pourriez les perdre.',
+  'app.plant.keys.removeNotWipe': 'Pour effacer VeilCore de ce navigateur : {settings}',
   'app.plant.keys.title': 'Clés de l’enregistrement',
   'app.plant.keys.holds':
     'Ce navigateur contient les deux secrets qui prouvent que vous détenez cet enregistrement sur la chaîne. Une copie part aussi dans la boîte verrouillée de l’enregistrement sur VeilCore, que seule la clé qui verrouille vos enregistrements ouvre. Effacer ce navigateur les supprime ici ; restaurer votre sauvegarde les ramène.',
@@ -410,12 +419,24 @@ export const plant = {
   'app.plant.keys.noBackup': 'Pas encore de sauvegarde. Téléchargez-la et gardez-la hors ligne.',
   'app.plant.keys.covered':
     'Couvertes par votre sauvegarde. Pour récupérer ces clés de cette façon, il faut les deux : votre fichier de sauvegarde et la copie verrouillée de cet enregistrement que VeilCore conserve. Pour les avoir dans un fichier à part, téléchargez-le ci-dessous.',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.coveredPasskey':
+    'Couvertes par votre sauvegarde. Pour récupérer ces clés de cette façon, il faut les deux : votre sauvegarde et la copie verrouillée de cet enregistrement que VeilCore conserve. Pour les avoir dans un fichier à part, téléchargez-le ci-dessous.',
   'app.plant.keys.downloadAgain': 'Télécharger de nouveau la sauvegarde',
   'app.plant.keys.download': 'Télécharger la sauvegarde (secrète)',
   'app.plant.keys.remove': 'Retirer de ce navigateur',
   'app.plant.keys.notHeld':
     'Ce navigateur n’a pas les clés de cet enregistrement. Si vous les avez créées ailleurs, restaurez-les depuis votre fichier de sauvegarde.',
+  'app.plant.keys.notHeldPasskey':
+    'Ce navigateur n’a pas les clés de cet enregistrement. Si vous les avez créées ailleurs, récupérez-les avec {how}, ou restaurez-les depuis le fichier de sauvegarde que vous avez enregistré.',
+  'app.plant.keys.notHeldRemoved':
+    'Vous avez retiré ces clés de ce navigateur. Ici, seul un fichier de sauvegarde qui les contient les récupère. Un autre appareil les récupère avec un fichier de sauvegarde.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'Vous avez retiré ces clés de ce navigateur. Ici, seul un fichier de sauvegarde qui les contient les récupère. Un autre appareil les récupère avec {how} ou un fichier de sauvegarde.',
+  'app.plant.keys.notHeldRemovedGone':
+    'Vous avez retiré ces clés de ce navigateur. Un fichier de sauvegarde qui les contient les récupère.',
   'app.plant.keys.restore': 'Restaurer les clés depuis une sauvegarde',
+  'app.plant.keys.restorePasskey': 'Les récupérer avec {how}',
   'app.plant.bundle.download': 'Télécharger le dossier de preuve',
   'app.plant.bundle.chooseOrUntick': 'Choisissez le fichier du rapport ADN, ou décochez la case.',
   'app.plant.bundle.tooBig': '{name} dépasse 200 Mo : il n’a donc pas été lu.',

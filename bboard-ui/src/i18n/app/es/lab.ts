@@ -129,6 +129,8 @@ export const lab = {
   'app.lab.custody.joinSentences': ' ',
   'app.lab.custody.locked':
     'Los detalles de la muestra están cifrados y este navegador no tiene su clave. Restaure aquí su archivo de copia de seguridad para verlos.',
+  'app.lab.custody.lockedPasskey':
+    'Los detalles de la muestra están cifrados y este navegador no tiene su clave. Recupere aquí sus registros, con {how} o con el archivo de copia de seguridad que guardó, para verlos.',
   'app.lab.custody.sealedSigned':
     'El acuse de recibo del laboratorio menciona detalles de la muestra. Se guardan cifrados y VeilCore no tiene la clave, así que esta página no puede comprobarlos; la aplicación del titular sí puede.',
   'app.lab.custody.holderMatch':
