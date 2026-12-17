@@ -99,6 +99,10 @@ only custodian of VeilCore's servers and backups
 custodian is planned, not done. Until then there is no one to cover for the maintainer if he
 is away.
 
+The veilcore.org domain registration and the email accounts are held by the other founder.
+So a lapsed domain (step 4) and a lost server are in different hands, and neither founder can
+stand in for the other on those today.
+
 ### 6. Restore drill (20 minutes, then once a month)
 
 A backup nobody has restored is a hope, not a backup.
