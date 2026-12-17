@@ -73,6 +73,11 @@ import { checkPresentation } from '@veilcore/contracts';
 const verdict = await checkPresentation({ network: 'preprod', blockfrostProjectId, txId, issuer, challenge, issuedAt });
 ```
 
+Blockfrost has taken no new accounts since 1 December 2026, and is closing, so a project id
+works only if you already hold one: see
+[own-midnight-endpoints.md](https://github.com/hunterincoming/veilcore/blob/main/docs/ops/own-midnight-endpoints.md) and "Without Blockfrost" in
+[PARTNERS.md](https://github.com/hunterincoming/veilcore/blob/main/docs/PARTNERS.md).
+
 - Node 24, ES modules. A proof server on your own machine, the one for your network (mainnet, preprod and preview, all on Midnight Ledger 9: `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64 midnight-proof-server -v`; the local chain in `partner-kit/local`, still Ledger 8: `docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:8.1.3@sha256:0f4ab0716985eaebbe55a970348f52ff05ffd8a96631ed7232bd0c4ba02c115c midnight-proof-server -v`; `proofServerImageFor(network)` names it; bound to
   127.0.0.1 so nothing else on your network can reach it). Every proof sends it record and
   licence secrets. `connect` and `seedWallet` refuse a proof server that is not on this
@@ -145,7 +150,9 @@ const verdict = await checkPresentation({ network: 'preprod', blockfrostProjectI
 
 **0.3.0**
 - Preprod is reached through Blockfrost (pass `blockfrostProjectId`): Midnight's own preprod
-  endpoints closed on 9 October 2026, so 0.2.0 can no longer reach preprod.
+  endpoints closed on 9 October 2026, so 0.2.0 can no longer reach preprod. (Later note:
+  Blockfrost has taken no new accounts since 1 December 2026, and is closing;
+  [own-midnight-endpoints.md](https://github.com/hunterincoming/veilcore/blob/main/docs/ops/own-midnight-endpoints.md).)
 - `pairReport`, `pairingEvidence`, `checkPairing` and `findPairingTransactions`: a report paired
   as a salted binding to the record, checked with the pairing's history; weak salts refused.
 - `claimLink`: the link a lender sends a holder to record a claim on a record

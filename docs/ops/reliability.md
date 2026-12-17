@@ -93,8 +93,11 @@ A lapsed domain is the one outage that can be permanent.
 
 ### 5. Access
 
-Access to the hosting, registry, domain and email accounts is held by both founders and
-reviewed privately.
+Today one person, the maintainer, runs the registry, the fee sponsor and the site, and is the
+only custodian of VeilCore's servers and backups
+([legal/lawful-requests.md](../legal/lawful-requests.md), "Who answers today"). A second
+custodian is planned, not done. Until then there is no one to cover for the maintainer if he
+is away.
 
 ### 6. Restore drill (20 minutes, then once a month)
 
