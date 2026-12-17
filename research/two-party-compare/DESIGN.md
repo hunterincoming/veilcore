@@ -23,19 +23,32 @@ engine is kept only to show the attack the new one is for.
    section 14), the same comparison is **16 times smaller: 88 MB, about 2 s of engine time,
    64 MB of memory**. That mode needs laboratories to issue one more signed record, and it
    has not run in a browser.
-3. **The engine's preprocessing is not settled.** 14 of 86 single-bit changes to an engine
-   message went unnoticed in our sweep (all in the base-OT, OT-extension and leaky-AND
-   messages), and in every one the honest side still got the true answer. Reading the code
-   for those messages, some are what the protocol expects (the changed value is only used
-   for one value of a secret bit of the side that receives it, the classic case the checks
-   are designed around). But the reading also raised a question about the authenticated-bit
-   step that we could not settle and that bears on whether a cheating side could learn
-   something about the other side's input. It is not confirmed, it is not written up here,
-   and it is to be raised with Polytune's maintainers. **Until it is answered, do not treat
-   this engine as protecting a side's markers from a cheating counterparty.** What the tests
-   show is about the ANSWER not being forged, not about what a cheat can learn.
-   Also: in the sweep, "stopped" does not say which side noticed. The side that made the
-   change runs otherwise unchanged code, and its own checks may be what stopped the run.
+3. **Polytune's preprocessing is not settled, and the tests say nothing about privacy.** An
+   open question about its authenticated-bit step, which bears on whether a cheating side
+   could learn something about the other side's input, is with an independent reader. It is
+   not confirmed and not written up here. **Until it is answered, do not treat Polytune as
+   protecting a side's markers from a cheating counterparty.** Every test here is about the
+   ANSWER not being forged, not about what a cheat can learn.
+   The bit-flip sweep now records which side noticed. The counts vary from run to run, since
+   each run uses fresh randomness; two runs of 86 applied changes gave: the other side
+   refused by one of its own checks in 51 and 44; refused a message it could no longer parse
+   in 24 and 23 (which says nothing about the checks); got the true answer with nobody
+   noticing in 9 and 15; and in 2 and 4 only the changing side's own, unchanged check stopped
+   the run. Read against the code, the unnoticed ones are: a value used only for one value of a secret bit of the receiver (base-OT
+   replies; the two leaky-AND messages, where the protocol names this leak and bucketing is
+   there to remove it); a commitment that is never opened; and, in the `fashare comm`
+   message, a third commitment that the pinned code never checks against the value later
+   opened. In the `KOS_OT_corr` message the other side never noticed by itself in any run.
+   The last two are with the independent reader.
+3a. **A second engine, emp-ag, is far lighter but is measured only, not wired in.** Same
+   circuits, two processes: lab-binding 5.6 MB and 0.34 s (Polytune: 88 MB, 1.9 s); leaves
+   72 MB and 2.2 s (Polytune: 1.38 GB, 24-36 s). Its author says of it "AI-assisted rewrite,
+   not yet audited ... do not deploy it without your own audit". In its sweep (101 changes
+   applied by a proxy between the two processes; two runs) the receiving side refused by a
+   check in 51 and 53 and could not parse the message in 26 both times; in the other 24 and
+   22 the receiving side noticed nothing itself before the SENDING side's own unchanged check
+   stopped the run, so those say nothing about a sender that cheats on purpose. No change went unnoticed and none
+   produced a wrong answer. It has no browser build.
 4. **No browser run yet** (step (c) of the job). The two engines talk over a loopback TCP
    socket, not through a relay.
 5. Unchanged limits: one answer is one bit; the side with the first look can walk away; two
@@ -88,12 +101,20 @@ Polytune's, not ours:
   who evaluates. The result is still not signed, and each record's lab signature is still
   checked off-chain only.
 
-**Engines compared** (read 16-17 Dec 2026; commits in `engine/README.md`):
+**Measured, 16 loci, two processes on this machine** (2 vCPUs; total bytes both ways):
+
+| | Polytune | emp-ag | semi-honest prototype |
+|---|---|---|---|
+| lab-binding, 45,757 AND gates | 88 MB, 1.9 s, 64 MB memory | 5.6 MB, 0.34 s, 55 MB | about 1.5 MB, under 1 s (estimated from the leaf run) |
+| leaves, 727,555 AND gates | 1.38 GB, 24-36 s, 0.9 GB | 72 MB, 2.2 s, 0.6 GB | 24 MB, about 3 s |
+
+**Engines compared** (read 16-17 Dec 2026; commits in `engine/README.md` and `engine-emp/README.md`):
 
 | Engine | What it states | Activity | Verdict |
 |---|---|---|---|
 | **Polytune** (SINE Foundation, Rust) | Implements the multi-party WRK17 protocol; "secure against malicious adversaries that can control up to all-but-one of the parties". "Being actively developed, so expect breaking changes." No audit claimed. Its HTTP server does not authenticate parties (we do not use it) | Commits within the week; a WASM example in the repo | **Used.** Fits the setting (2 parties, boolean circuit, both get output or abort), takes our circuit unchanged, builds here, has a browser path. Cost: very heavy traffic |
-| **emp-ag2pc** (the protocol authors' C++) | Malicious two-party authenticated garbling with the KRRW18 improvements | **Archived 24 Nov 2026**: "no longer maintained and receives no fixes, including security fixes" | **Out.** Its successor **emp-ag** (same authors, n >= 2 parties, commits within two weeks, has adversarial tests) says of itself "AI-assisted rewrite, not yet audited ... do not deploy it without your own audit". Not built or measured yet. It should be: it is likely far lighter on traffic, and it is the reference implementation. No WASM build exists for it; the older emp-wasm port is unmaintained |
+| **emp-ag2pc** (the protocol authors' C++) | Malicious two-party authenticated garbling with the KRRW18 improvements | **Archived 24 Nov 2026**: "no longer maintained and receives no fixes, including security fixes" | **Out.** Replaced by emp-ag |
+| **emp-ag** (Xiao Wang, co-author of the protocol; C++) | Authenticated garbling for n >= 2 parties (WRK17b with the KRRW18 leaky AND, half-gates, SoftSpoken OT, CSW base OT). "AI-assisted rewrite, not yet audited ... do not deploy it without your own audit"; its libraries say "reviewed by its maintainer and by automated tooling, not by an independent security audit" and "no systematic constant-time guarantee". It does not say which parts the AI assistance covers | One author, commits within two weeks, its own adversarial tests | **Measured, not wired in** (`engine-emp/`). 16 to 19 times less traffic than Polytune and 6 to 10 times faster on our circuits. No WASM build; the older emp-wasm port is unmaintained. The strongest candidate if a browser build can be made and it is reviewed |
 | **mpz** (TLSNotary, Rust) | "Limited to being used to implement TLSNotary. It is not intended for general public use"; "should not be used in production". Its garbling crate ships only a `semihonest` protocol; malicious security in TLSNotary comes from its own surrounding design, in which one side's inputs are opened at the end | Very active (commits daily) | **Out.** Does not offer malicious two-party computation with both inputs kept private, which is exactly our setting |
 
 If none of these survives review, the fallback is dual execution (each side garbles once, the

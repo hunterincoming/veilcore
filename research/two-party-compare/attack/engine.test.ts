@@ -25,6 +25,7 @@ import { lociOf, packAlleles } from "../src/binding.ts";
 import { commitmentHex, distinctCandidate, reference, sameCandidate } from "../src/fixtures.ts";
 import { NO_RESULT } from "../src/protocol.ts";
 import { SKIP, reasonOf, session } from "../test/helpers.ts";
+import { type Side, verdict, whoNoticed } from "./who-stopped.ts";
 
 const NO_ENGINE: string | false = engineBuilt() ? false : "the Polytune engine is not built (cargo build --release in engine/)";
 const o = { skip: SKIP || NO_ENGINE };
@@ -143,10 +144,11 @@ const PHASES = [
   "preprocessed gates", "wire shares", "masked inputs", "labels", "output wire shares", "lambda",
 ];
 
-test("Polytune engine: one flipped bit in the first message of each kind, from either side, never makes the honest side accept a wrong answer", { skip: NO_ENGINE }, async () => {
+test("Polytune engine: one flipped bit in the first message of each kind, from either side, never makes the other side accept a wrong answer; and which side noticed", { skip: NO_ENGINE }, async () => {
   const { path, bits, truth } = small();
+  const want = truth.join("");
   let port = 5200 + Math.floor(Math.random() * 300);
-  const tally = { stopped: 0, unaffected: 0, notSent: 0 };
+  const tally: Record<string, number> = {};
   const log: string[] = [];
   for (const cheat of [0, 1] as const) {
     for (const phase of PHASES) {
@@ -162,17 +164,18 @@ test("Polytune engine: one flipped bit in the first message of each kind, from e
             timeoutMs: 120_000,
           });
         const res = await Promise.all([run(0), run(1)]);
-        const honest = res[1 - cheat];
-        if (!hit) tally.notSent++;
-        else if (!honest.ok) tally.stopped++;
-        else tally.unaffected++;
-        // The one thing that must never happen: the honest side accepts a wrong answer.
-        if (honest.ok) assert.deepEqual(Array.from(honest.output), truth, `party ${cheat} changed "${phase}" (${how}) and the honest side accepted a wrong answer`);
-        log.push(`${cheat === 0 ? "reference" : "candidate"} | ${phase} | ${how} | ${!hit ? "that side sends no such message" : honest.ok ? "honest side: true answer" : "honest side stopped"}`);
+        const side = (r: (typeof res)[number]): Side => (r.ok ? { ok: true, output: Array.from(r.output).join("") } : { ok: false, error: r.error });
+        // The side that changed its message runs otherwise unchanged code: it is the "sender".
+        const [rv, sv] = [verdict(side(res[1 - cheat]), want), verdict(side(res[cheat]), want)];
+        const who = hit ? whoNoticed(rv, sv) : "that side sends no such message";
+        tally[who] = (tally[who] ?? 0) + 1;
+        const msg = (r: (typeof res)[number]) => (r.ok ? "" : ` (${r.error})`);
+        log.push(`${cheat === 0 ? "reference" : "candidate"} changes | ${phase} | ${how} | noticed by: ${who} | other side: ${rv}${msg(res[1 - cheat])} | changing side: ${sv}${msg(res[cheat])}`);
+        // The one thing that must never happen: the other side accepts a wrong answer.
+        assert.notEqual(rv, "WRONG ANSWER", log[log.length - 1]);
       }
     }
   }
   console.log(log.map((l) => `  ${l}`).join("\n"));
-  console.log(`  ${JSON.stringify(tally)}`);
-  assert.ok(tally.stopped > 20, "most changes are noticed");
+  console.log(`  TALLY ${JSON.stringify(tally)}`);
 });

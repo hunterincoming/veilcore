@@ -13,6 +13,12 @@ the record's laboratory also signs: 88 MB and about 3 s for the same comparison,
 of relying on the laboratory for that second commitment. `DESIGN.md` section 0 lists what is
 open, section 14 the options.
 
+Two things to know before relying on any of it. The tests are about the answer not being
+forged; they say nothing about what a cheating side can learn, and a question about that in
+Polytune's preprocessing is open. And a second engine, emp-ag, runs the same circuits with
+about 16 times less traffic (5.6 MB for the lab-binding comparison); it is measured in
+`engine-emp/` but not wired in, and its author calls it an unaudited AI-assisted rewrite.
+
 This folder's first, semi-honest engine is kept (`--engine prototype-semi-honest`) only to
 show that attack succeeding (`attack/poc.test.ts`); against it, a reference side that
 changes the program can make the other side read and seal any answer.
@@ -131,6 +137,7 @@ the test proves it).
 - `src/result-record.ts`: the result as a sealed field set.
 - `src/channel.ts`, `src/cli.ts`, `src/demo.ts`: transport, one side per process.
 - `src/fixtures.ts`: an example 16-locus panel form, made-up plants, a made-up lab key.
+- `engine-emp/`, `attack/engine-emp.test.ts`, `attack/tamper-proxy.ts`: emp-ag, measured only.
 - `attack/poc.test.ts`: the reviewer's attacks against the semi-honest engine; `make-evil.mjs`
   builds the attacker's program. `attack/engine.test.ts`: cheats against the Polytune engine.
 
