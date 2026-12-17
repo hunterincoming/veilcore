@@ -444,7 +444,7 @@ export const es: Strings = {
     'Envíe material con un código de laboratorio. El laboratorio firma un acuse de recibo con su propia clave, así el registro muestra a una segunda parte. El acuse es una firma real, guardada por el servidor de registros de VeilCore, no en la cadena. Condiciones como no propagar son solo de práctica en la demo web.',
   'm.get.1b': 'para un registro de lo que usted tiene, sin mostrar su genética.',
   'm.get.3b':
-    'Un vínculo de parentesco cuenta solo cuando ambos titulares lo confirman. En este sitio lo anota el servidor de registros de VeilCore, no la cadena.',
+    'Un vínculo de parentesco necesita a ambos titulares: uno propone, el otro confirma. Ambos pasos son públicos en Midnight, para siempre.',
   'm.open.2t': 'Guarde un solo archivo.',
   'm.open.2p':
     'En la página de su registro, en «Detalles técnicos»: «Descargar el paquete de evidencia». Un solo .zip con el registro tal como se selló, su prueba de inclusión, la raíz del lote, dónde se registró el lote, el archivo de sello de Bitcoin si lo hay, y una página que lo comprueba todo sin conexión. Su archivo de copia de seguridad contiene sus claves, no estos archivos. Los archivos sueltos siguen en «Detalles técnicos»: «Exportar el registro», «Descargar la prueba de inclusión», «Descargar el archivo de sello de Bitcoin».',
@@ -534,7 +534,8 @@ export const es: Strings = {
     'Sí. El laboratorio firma con su propia clave. El servidor de registros de VeilCore guarda el acuse, no la cadena.',
   'm.live.lab.test': 'Sí, de la misma forma.',
   'm.live.results.t': 'Informes de laboratorio que solo usted abre',
-  'm.live.results.main': 'Sí, desde el 16 de octubre. Aún no se ha probado en la red principal.',
+  'm.live.results.main':
+    'Construido, pero aún no se ha probado en la red principal. En veilcore.org desde el 16 de octubre.',
   'm.live.results.test': 'Sí.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.
@@ -710,7 +711,7 @@ export const es: Strings = {
   'm.for.3t': 'Material en manos de un laboratorio.',
   'm.for.4t': 'Resultados de laboratorio, de vuelta a usted.',
   'm.for.4p':
-    'El laboratorio firma su informe y lo cifra para que solo usted pueda abrirlo. Ningún PDF queda en la bandeja de entrada de nadie. El archivo cifrado espera en el servidor de VeilCore a que usted lo abra, y nosotros no tenemos su clave. VeilCore anota quién firmó; no responde por el resultado. En veilcore.org desde el 16 de octubre de 2026. Aún no se ha probado en la red principal.',
+    'El laboratorio firma su informe y lo cifra para que solo usted pueda abrirlo. Ningún PDF queda en la bandeja de entrada de nadie. El archivo cifrado espera en el servidor de VeilCore a que usted lo abra, y nosotros no tenemos su clave. VeilCore anota quién firmó; no responde por el resultado. En veilcore.org desde el 16 de octubre de 2026. Construido, pero aún no se ha probado en la red principal.',
   'm.for.6t': 'Alguien le pide una prueba.',
   'm.for.6p':
     'Le envían un enlace. Usted toca una vez, y la página de la otra persona comprueba en la red que usted controla la clave propia de su registro. Su registro nombró esa clave al sellarse, así que no se puede cambiar por otra. No dice nada sobre quién es usted ni sobre quién obtuvo la planta. Por ahora esto funciona en una red de pruebas de Midnight.',

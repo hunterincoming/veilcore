@@ -17,6 +17,19 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- How it works and the home page say three things truly, in all five languages. A parent link
+  is made on Midnight and both steps, proposing and confirming, are public there for good (it
+  said the registry records it, "not the chain"). Proving that two of your records differ, and
+  that a correction changed only some numbers, are on veilcore.org and have run on Midnight's
+  main network; the
+  link that also names a lab's signature on both records is built, not yet run there (it said
+  these "aren't on this website yet"). Lab reports locked to you read "Built, not yet tried on
+  the main network. On veilcore.org since 16 October." in place of "Yes, since 16 October".
+  The app's "Show someone" line no longer says two-record proofs are missing (#410).
+- The breeding-history file's two sentences on US variety protection now start "For cannabis,":
+  they were printed for every plant and are true only for cannabis (#410).
+- llms.txt says what the Rust implementation checks: the record-format vectors, not the animal
+  and strain profiles' own rules (#410).
 - Maintenance: `vite` 8.1.7 in the lockfile (was 8.1.6), with the `rolldown` 1.1.7 and
   `@napi-rs/wasm-runtime` 1.1.6 it needs (CVE-2026-140097, GHSA-p4f5-76q4-ffq7). The flaw is in
   vite's development server when it is open to the network; veilcore.org never runs it, because

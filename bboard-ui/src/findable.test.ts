@@ -122,6 +122,18 @@ describe('being found', () => {
     }
   });
 
+  it('llms.txt says what the Rust implementation checks and what it does not, as the README does', () => {
+    const t = llmsTxt(OFF);
+    expect(t).not.toMatch(/passes the same vectors/);
+    expect(t).toMatch(
+      /veilcore-rs\): a Rust implementation\. It passes the record-format vectors and computes animal and strain records' fingerprints, but does not check those two profiles' own rules\.$/m,
+    );
+    const readme = fs.readFileSync(path.resolve(ROOT, '..', 'README.md'), 'utf8');
+    expect(readme).toMatch(/does not check those two profiles' own rules/);
+    // llms-full.txt holds the first three of the seven documents listed, not "the three above".
+    expect(t).toMatch(/this summary followed by the first three documents above\.$/m);
+  });
+
   it('llms-full.txt carries the three documents the site serves', () => {
     const full = llmsFullTxt(ROOT, OFF);
     expect(full).toContain('# The VeilCore Record Format');

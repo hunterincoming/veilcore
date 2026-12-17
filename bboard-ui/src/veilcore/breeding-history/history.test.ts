@@ -333,8 +333,15 @@ describe('the pages', () => {
     const { g3, all } = await threeGens();
     const h = walkHistory(g3, lookupIn(all));
     const cover = coverNoteHtml({ history: h, facts: new Map(), madeAt: NOW });
-    expect(cover).toContain('covers hemp only: 0.3% or less delta-9 THC');
-    expect(cover).toContain('USPTO plant patent');
+    // Printed for every plant record, so both lines say they are about cannabis.
+    expect(cover).toContain(
+      'For cannabis, US Plant Variety Protection (USDA) covers hemp only: 0.3% or less delta-9 THC',
+    );
+    expect(cover).toContain('one federal option is a USPTO plant patent');
+    expect(cover).not.toContain('the federal option');
+    const page = breedingHistoryHtml({ history: h, facts: new Map(), madeAt: NOW });
+    expect(page).toContain('For cannabis, US Plant Variety Protection covers hemp only (0.3% or less delta-9 THC)');
+    expect(page).toContain('one federal route is a USPTO plant patent');
     expect(cover).toContain('VeilCore doesn’t vouch');
     expect(cover).toContain('Records held by someone else (1), parents named without a record (1)');
     for (const html of [cover, breedingHistoryHtml({ history: h, facts: new Map(), madeAt: NOW })]) {

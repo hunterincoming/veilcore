@@ -405,7 +405,7 @@ export const en = {
     "Send material with a lab code. The lab signs a receipt with its own key, so the record shows a second party. The receipt is a real signature, kept by VeilCore's registry, not on the chain. Terms such as no propagation are practice only in the web demo.",
   'm.for.4t': 'Lab results, back to you.',
   'm.for.4p':
-    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. On veilcore.org since 16 October 2026. Not yet tried on the main network.",
+    "The lab signs your report and locks it so only you can open it. No PDF sits in anyone's inbox. The locked file waits on VeilCore's server for you to open, and we don't have its key. VeilCore records who signed; it doesn't vouch for the result. On veilcore.org since 16 October 2026. Built, not yet tried on the main network.",
   'm.for.6t': 'Someone asks for proof.',
   'm.for.6p':
     "They send you a link. You tap once, and their page checks on the network that you control your record's own key. Your record named that key when it was sealed, so it can't be swapped. It says nothing about who you are or who bred the plant. This works on a Midnight test network for now.",
@@ -476,7 +476,7 @@ export const en = {
     "They attach to the record. A licensee can prove they hold a live license without showing which one. A royalty or other obligation on a parent shows on every offspring both holders confirmed; VeilCore records it and doesn't collect it. Tested on a Midnight test network; simulated in the web demo.",
   'm.get.3a': 'Lineage both sides agreed to.',
   'm.get.3b':
-    "A parent link counts only when both holders confirm it. On this website, VeilCore's registry records it, not the chain.",
+    'A parent link needs both holders: one proposes, one confirms. Both steps are public on Midnight, for good.',
   'm.stops.title': 'Where it stops, and what covers the rest',
   'm.stops.1a': "It's evidence, not a title.",
   'm.stops.1b': 'It creates no new legal right. It backs up the rights and contracts you already have.',
@@ -718,7 +718,7 @@ export const en = {
   'm.live.lab.main': "Yes. The lab signs with its own key. VeilCore's registry keeps the receipt, not the chain.",
   'm.live.lab.test': 'Yes, the same way.',
   'm.live.results.t': 'Lab reports locked to you',
-  'm.live.results.main': 'Yes, since 16 October. Not yet tried on the main network.',
+  'm.live.results.main': 'Built, not yet tried on the main network. On veilcore.org since 16 October.',
   'm.live.results.test': 'Yes.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.

@@ -249,7 +249,9 @@ test.describe('breeding history (draft)', () => {
       'body[data-history="veilcore-breeding-history-cover/v1"]',
     );
     await expect(c.page.locator('body')).toContainText('Draft. Not legal advice.');
-    await expect(c.page.locator('body')).toContainText('covers hemp only: 0.3% or less delta-9 THC');
+    await expect(c.page.locator('body')).toContainText(
+      'For cannabis, US Plant Variety Protection (USDA) covers hemp only: 0.3% or less delta-9 THC',
+    );
     await expect(c.page.locator('body')).toContainText('USPTO plant patent');
     await expect(c.page.locator('body')).toContainText('1 of the 3 records has no Midnight date in this history.');
     expect(c.requests).toEqual([]);

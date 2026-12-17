@@ -1,5 +1,5 @@
 // A license commitment the issuer revoked is never issued or approved again from this browser
-// (CertiK class, gap 4): the contract keeps no record of a revocation, so the issuer's browser
+// (our own check, 1 Dec 2026, gap 4): the contract keeps no record of a revocation, so the issuer's browser
 // does, and the backup file carries it so a restore keeps the rule. Nothing is sent anywhere.
 // SPDX-License-Identifier: Apache-2.0
 import { beforeEach, describe, expect, it, vi } from 'vitest';
