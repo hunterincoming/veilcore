@@ -3,7 +3,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useRef, useState } from 'react';
-import { Alert, Button, Link, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  Link,
+  Stack,
+  Typography,
+} from '@mui/material';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadIcon from '@mui/icons-material/FileUploadOutlined';
 import {
@@ -20,7 +30,7 @@ import { NETWORK } from '../../config/network';
 import { CHAIN_CONTRACT } from '../../veilcore/chain/config';
 import { useT } from '../../i18n/app';
 import { useSealedCopyHolds } from '../flow/useSealedCopyHolds';
-import { keyBackupWords } from '../flow/keys-only-here';
+import { keyBackupWords, keysHeldBySealedCopy, removedHereWords, removeWordsFor } from '../flow/keys-only-here';
 import { useWayBack } from '../flow/useWayBack';
 import { Link as RouterLink } from 'react-router-dom';
 import { vaultBackedUpVia } from '../../veilcore/vault';
@@ -39,13 +49,23 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
   // backup file": what depends on the file itself (the words when keys are removed, "Download
   // the backup again") reads the file's own mark, as before (independent review of #407).
   const inFile = keys?.backedUpAt !== undefined;
-  const covered = useSealedCopyHolds(record, keys) && !inFile;
+  // The record's locked copy on VeilCore holds these keys under a vault key in a checked backup.
+  const lockedCopy = useSealedCopyHolds(record, keys);
+  const covered = lockedCopy && !inFile;
   // A passkey user's backup is their saved copy, not a file: "your backup", never "your backup file".
-  const words = keyBackupWords(keys?.backedUpVia, vaultBackedUpVia());
+  const words = keyBackupWords(vaultBackedUpVia());
   // How this person gets keys back: a passkey user is given both routes (veilcore/way-back.ts).
-  const wayBack = useWayBack();
+  // For this record: keys removed from this browser come back here only from a file that holds them.
+  const wayBack = useWayBack(record.id);
   // "Download the backup again" only to someone who downloaded a file: a passkey copy's mark isn't one.
   const downloadedFile = inFile && keys?.backedUpVia !== 'copy';
+  // "Remove from this browser" asks what is true after it (keys-only-here.ts removeWordsFor).
+  const [asking, setAsking] = useState(false);
+  const removeWords = removeWordsFor({ lockedCopy, inFile: downloadedFile });
+  // No keys here: removed from this browser on purpose, with or without a locked copy elsewhere.
+  const removedWords = removedHereWords(
+    keysHeldBySealedCopy(record, record.secrets?.recordSecret ?? '') && !deviceOnly,
+  );
 
   const extra = {
     cultivar: record.strainName,
@@ -69,9 +89,8 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
   };
 
   const onForget = () => {
-    if (!keys) return;
-    const warning = inFile ? t(words.remove) : t('app.plant.keys.removeUnbacked');
-    if (window.confirm(warning)) forgetKeys(record.id);
+    setAsking(false);
+    if (keys) forgetKeys(record.id);
   };
 
   return (
@@ -104,20 +123,49 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
             >
               {downloadedFile ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
             </Button>
-            <Button size="small" variant="text" color="inherit" onClick={onForget}>
+            <Button size="small" variant="text" color="inherit" onClick={() => setAsking(true)}>
               {t('app.plant.keys.remove')}
             </Button>
           </Stack>
+          {/* Asked first, with the download offered before the keys go (fix A on #413). */}
+          <Dialog open={asking} onClose={() => setAsking(false)} data-record-keys-remove-ask={removeWords}>
+            <DialogContent>
+              <DialogContentText>{wayBack.sayHome(removeWords)}</DialogContentText>
+            </DialogContent>
+            <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+              <Button onClick={() => setAsking(false)}>{t('app.common.cancel')}</Button>
+              <Button variant="outlined" startIcon={<DownloadIcon />} onClick={() => downloadBackup(keys, extra)}>
+                {downloadedFile ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
+              </Button>
+              <Button color="error" onClick={onForget}>
+                {t('app.plant.keys.remove')}
+              </Button>
+            </DialogActions>
+          </Dialog>
         </>
       ) : (
         <>
-          <Typography variant="body2" color="text.secondary" data-record-keys-not-held={wayBack.way}>
-            {wayBack.say('app.plant.keys.notHeld')}
-          </Typography>
+          {wayBack.removedHere ? (
+            // Removed here: this browser won't take them back except from a file that holds them;
+            // another device may, from the record's locked copy (removed-keys.test.ts).
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-record-keys-not-held={wayBack.home}
+              data-record-keys-removed-here={removedWords}
+            >
+              {wayBack.sayHome(removedWords)}
+            </Typography>
+          ) : (
+            <Typography variant="body2" color="text.secondary" data-record-keys-not-held={wayBack.way}>
+              {wayBack.say('app.plant.keys.notHeld')}
+            </Typography>
+          )}
           <Button size="small" variant="outlined" startIcon={<UploadIcon />} onClick={() => fileRef.current?.click()}>
             {t('app.plant.keys.restore')}
           </Button>
-          {/* The passkey route, visible beside the file button: it restores at /restore. */}
+          {/* The passkey route, visible beside the file button: it restores at /restore. Never for
+              keys removed here: the passkey restore doesn't bring them back in this browser. */}
           {wayBack.way === 'passkey' && (
             <Typography variant="body2">
               <Link component={RouterLink} to="/restore" data-record-keys-passkey-restore="">

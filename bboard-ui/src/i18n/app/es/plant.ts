@@ -399,8 +399,12 @@ export const plant = {
   'app.plant.keys.restored': 'Claves restauradas en este navegador.',
   'app.plant.keys.removeBacked':
     '¿Quitar las claves de este registro de este navegador? Puede restaurarlas desde su archivo de copia de seguridad.',
-  'app.plant.keys.removeUnbacked':
-    'NO ha descargado una copia de seguridad de estas claves. Si las quita, este navegador no las recuperará, y solo su archivo de copia de seguridad, restaurado en un navegador nuevo, puede recuperarlas. ¿Quitarlas de todos modos?',
+  'app.plant.keys.removeLocked':
+    '¿Quitar estas claves de este navegador? Este navegador no las recuperará, salvo desde un archivo de copia de seguridad que las contenga. En otro dispositivo, su archivo de copia de seguridad las recupera de la copia cifrada del registro.',
+  'app.plant.keys.removeLockedPasskey':
+    '¿Quitar estas claves de este navegador? Este navegador no las recuperará, salvo desde un archivo de copia de seguridad que las contenga. En otro dispositivo, {how} o su archivo de copia de seguridad las recupera de la copia cifrada del registro.',
+  'app.plant.keys.removeGone':
+    '¿Quitar estas claves de este navegador? Una vez quitadas, se pierden: solo un archivo de copia de seguridad descargado antes las recupera.',
   'app.plant.keys.title': 'Claves del registro',
   'app.plant.keys.holds':
     'Este navegador guarda los dos secretos que demuestran que usted tiene este registro en la cadena. Una copia va también dentro de la caja cifrada del registro en VeilCore, que solo abre la clave que cifra sus registros. Borrar este navegador los elimina aquí; restaurar su copia de seguridad los recupera.',
@@ -410,8 +414,6 @@ export const plant = {
   'app.plant.keys.covered':
     'Cubiertas por su copia de seguridad. Para recuperar estas claves por esa vía hacen falta las dos cosas: su archivo de copia de seguridad y la copia cifrada de este registro que guarda VeilCore. Para tenerlas en un archivo propio, descárguelo abajo.',
   // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
-  'app.plant.keys.removeBackedPasskey':
-    '¿Quitar las claves de este registro de este navegador? Puede restaurarlas desde su copia de seguridad.',
   'app.plant.keys.coveredPasskey':
     'Cubiertas por su copia de seguridad. Para recuperar estas claves por esa vía hacen falta las dos cosas: su copia de seguridad y la copia cifrada de este registro que guarda VeilCore. Para tenerlas en un archivo propio, descárguelo abajo.',
   'app.plant.keys.downloadAgain': 'Descargar de nuevo la copia de seguridad',
@@ -421,6 +423,12 @@ export const plant = {
     'Este navegador no tiene las claves de este registro. Si las creó en otro lugar, restáurelas desde su archivo de copia de seguridad.',
   'app.plant.keys.notHeldPasskey':
     'Este navegador no tiene las claves de este registro. Si las creó en otro lugar, recupérelas con {how}, o restáurelas desde el archivo de copia de seguridad que guardó.',
+  'app.plant.keys.notHeldRemoved':
+    'Quitó las claves de este registro de este navegador. Este navegador no las recuperará, salvo desde un archivo de copia de seguridad que las contenga. En otro dispositivo, su archivo de copia de seguridad las recupera.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'Quitó las claves de este registro de este navegador. Este navegador no las recuperará, salvo desde un archivo de copia de seguridad que las contenga. En otro dispositivo, {how} o su archivo de copia de seguridad las recupera.',
+  'app.plant.keys.notHeldRemovedGone':
+    'Quitó las claves de este registro de este navegador. Solo un archivo de copia de seguridad que las contenga las recupera.',
   'app.plant.keys.restore': 'Restaurar las claves desde una copia de seguridad',
   'app.plant.keys.restorePasskey': 'Recuperarlas con {how}',
   'app.plant.bundle.download': 'Descargar el paquete de evidencia',

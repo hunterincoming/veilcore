@@ -45,7 +45,8 @@ export const AnchorOnChainPanel: React.FC<{ recordId: string; forDocument?: bool
   const inSealedCopy = useSealedCopyHolds(record, keys);
   const tr = useRecordT(record);
   // How this person gets the key back: a passkey user is given both routes (veilcore/way-back.ts).
-  const wayBack = useWayBack();
+  // For this record: keys removed from this browser come back here only from a file that holds them.
+  const wayBack = useWayBack(recordId);
   const { t } = tr;
   if (!record) return null;
   // The key's date stamp waits for a backup that holds it; for a document kept on this device

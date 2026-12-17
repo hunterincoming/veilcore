@@ -402,8 +402,12 @@ export const plant = {
   'app.plant.keys.restored': 'Clés restaurées dans ce navigateur.',
   'app.plant.keys.removeBacked':
     'Retirer les clés de cet enregistrement de ce navigateur ? Vous pourrez les restaurer depuis votre fichier de sauvegarde.',
-  'app.plant.keys.removeUnbacked':
-    'Vous n’avez PAS téléchargé de sauvegarde de ces clés. Si vous les retirez, ce navigateur ne les reprendra pas, et seul votre fichier de sauvegarde, restauré dans un nouveau navigateur, peut les ramener. Les retirer quand même ?',
+  'app.plant.keys.removeLocked':
+    'Retirer ces clés de ce navigateur ? Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, votre fichier de sauvegarde les récupère depuis la copie verrouillée de l’enregistrement.',
+  'app.plant.keys.removeLockedPasskey':
+    'Retirer ces clés de ce navigateur ? Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou votre fichier de sauvegarde les récupère depuis la copie verrouillée de l’enregistrement.',
+  'app.plant.keys.removeGone':
+    'Retirer ces clés de ce navigateur ? Une fois retirées, elles sont perdues : seul un fichier de sauvegarde téléchargé avant les récupère.',
   'app.plant.keys.title': 'Clés de l’enregistrement',
   'app.plant.keys.holds':
     'Ce navigateur contient les deux secrets qui prouvent que vous détenez cet enregistrement sur la chaîne. Une copie part aussi dans la boîte verrouillée de l’enregistrement sur VeilCore, que seule la clé qui verrouille vos enregistrements ouvre. Effacer ce navigateur les supprime ici ; restaurer votre sauvegarde les ramène.',
@@ -413,8 +417,6 @@ export const plant = {
   'app.plant.keys.covered':
     'Couvertes par votre sauvegarde. Pour récupérer ces clés de cette façon, il faut les deux : votre fichier de sauvegarde et la copie verrouillée de cet enregistrement que VeilCore conserve. Pour les avoir dans un fichier à part, téléchargez-le ci-dessous.',
   // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
-  'app.plant.keys.removeBackedPasskey':
-    'Retirer les clés de cet enregistrement de ce navigateur ? Vous pourrez les restaurer depuis votre sauvegarde.',
   'app.plant.keys.coveredPasskey':
     'Couvertes par votre sauvegarde. Pour récupérer ces clés de cette façon, il faut les deux : votre sauvegarde et la copie verrouillée de cet enregistrement que VeilCore conserve. Pour les avoir dans un fichier à part, téléchargez-le ci-dessous.',
   'app.plant.keys.downloadAgain': 'Télécharger de nouveau la sauvegarde',
@@ -424,6 +426,12 @@ export const plant = {
     'Ce navigateur n’a pas les clés de cet enregistrement. Si vous les avez créées ailleurs, restaurez-les depuis votre fichier de sauvegarde.',
   'app.plant.keys.notHeldPasskey':
     'Ce navigateur n’a pas les clés de cet enregistrement. Si vous les avez créées ailleurs, récupérez-les avec {how}, ou restaurez-les depuis le fichier de sauvegarde que vous avez enregistré.',
+  'app.plant.keys.notHeldRemoved':
+    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, votre fichier de sauvegarde les récupère.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou votre fichier de sauvegarde les récupère.',
+  'app.plant.keys.notHeldRemovedGone':
+    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Seul un fichier de sauvegarde qui les contient les récupère.',
   'app.plant.keys.restore': 'Restaurer les clés depuis une sauvegarde',
   'app.plant.keys.restorePasskey': 'Les récupérer avec {how}',
   'app.plant.bundle.download': 'Télécharger le dossier de preuve',

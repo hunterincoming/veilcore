@@ -401,8 +401,12 @@ export const plant = {
   'app.plant.keys.restored': 'Keys restored to this browser.',
   'app.plant.keys.removeBacked':
     'Remove this record’s keys from this browser? You can restore them from your backup file.',
-  'app.plant.keys.removeUnbacked':
-    'You have NOT downloaded a backup of these keys. If you remove them, this browser won’t take them back, and only your backup file, restored in a new browser, can bring them back. Remove them anyway?',
+  'app.plant.keys.removeLocked':
+    'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, your backup file brings them back from the record’s locked copy.',
+  'app.plant.keys.removeLockedPasskey':
+    'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, {how} or your backup file brings them back from the record’s locked copy.',
+  'app.plant.keys.removeGone':
+    'Remove these keys from this browser? Once removed, they’re gone: only a backup file downloaded beforehand brings them back.',
   'app.plant.keys.title': 'Record keys',
   'app.plant.keys.holds':
     'This browser holds the two secrets that prove you hold this record on chain. A copy also goes inside the record’s locked box on VeilCore, which only the key that locks your records opens. Clearing this browser deletes them here; restoring your backup brings them back.',
@@ -412,8 +416,6 @@ export const plant = {
   'app.plant.keys.covered':
     'Covered by your backup. Getting these keys back that way needs both your backup file and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
   // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
-  'app.plant.keys.removeBackedPasskey':
-    'Remove this record’s keys from this browser? You can restore them from your backup.',
   'app.plant.keys.coveredPasskey':
     'Covered by your backup. Getting these keys back that way needs both your backup and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
   'app.plant.keys.downloadAgain': 'Download the backup again',
@@ -423,6 +425,12 @@ export const plant = {
     'This browser does not hold this record’s keys. If you made them elsewhere, restore them from your backup file.',
   'app.plant.keys.notHeldPasskey':
     'This browser does not hold this record’s keys. If you made them elsewhere, get them back with {how}, or restore them from the backup file you saved.',
+  'app.plant.keys.notHeldRemoved':
+    'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, your backup file brings them back.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, {how} or your backup file brings them back.',
+  'app.plant.keys.notHeldRemovedGone':
+    'You removed this record’s keys from this browser. Only a backup file that holds them brings them back.',
   'app.plant.keys.restore': 'Restore keys from a backup file',
   'app.plant.keys.restorePasskey': 'Get them back with {how}',
   // EvidenceBundle.tsx: the evidence bundle's dialog (the bundle itself is in English).

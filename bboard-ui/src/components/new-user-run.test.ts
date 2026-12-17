@@ -79,8 +79,9 @@ describe('a record sealed after the full backup was checked (items 2 and 5)', ()
   it('removing keys and "Download the backup again" still go by the file’s own mark, not by "covered"', () => {
     const panel = fs.readFileSync(path.join(HERE, 'chain/RecordKeysPanel.tsx'), 'utf8');
     expect(panel).toMatch(/const inFile = keys\?\.backedUpAt !== undefined;/);
-    // The backed-up wording is chosen by keyBackupWords ("your backup" for a passkey user).
-    expect(panel).toMatch(/inFile \? t\(words\.remove\) : t\('app\.plant\.keys\.removeUnbacked'\)/);
+    // Removing asks by what brings the keys back (keys-only-here.ts removeWordsFor): a downloaded
+    // file's own mark, never "covered" or the passkey copy's mark.
+    expect(panel).toMatch(/removeWordsFor\(\{ lockedCopy, inFile: downloadedFile \}\)/);
     // "Again" only for a file that was downloaded: a passkey copy's mark isn't one.
     expect(panel).toMatch(/const downloadedFile = inFile && keys\?\.backedUpVia !== 'copy';/);
     expect(panel).toMatch(

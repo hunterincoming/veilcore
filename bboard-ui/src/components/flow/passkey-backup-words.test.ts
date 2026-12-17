@@ -1,11 +1,11 @@
 // "Your backup", never "your backup file", for someone whose backup is their passkey copy
-// (keys-only-here.ts keyBackupWords; RecordKeysPanel.tsx). They have no file: the record's key
-// section says "your backup" when the keys' or the vault key's backup came from the account copy,
-// and keeps "your backup file" for everyone else. In all five languages.
+// (keys-only-here.ts keyBackupWords; RecordKeysPanel.tsx), and what "Remove from this browser"
+// asks (keyBackupWords' neighbour removeWordsFor): what brings the keys back after it, as
+// removed-keys.test.ts shows it. In all five languages.
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keyBackupWords } from './keys-only-here';
+import { keyBackupWords, removedHereWords, removeWordsFor } from './keys-only-here';
 import { PASSKEY_WORDS, VAULT_STORE, restoreKey, wayBackFrom } from '../../veilcore/way-back';
 import { describeRefusals } from '../../veilcore/save-status';
 import { makeTranslator } from '../../i18n/translate';
@@ -42,53 +42,89 @@ const FILE: Record<string, RegExp> = {
   ja: /バックアップファイル/,
 };
 
-describe('a passkey user is never told about a backup file', () => {
-  it('picks the passkey words only when the backup came from the passkey copy', () => {
-    expect(keyBackupWords('copy', 'copy')).toEqual({
-      remove: 'app.plant.keys.removeBackedPasskey',
-      covered: 'app.plant.keys.coveredPasskey',
-    });
-    expect(keyBackupWords(undefined, 'file')).toEqual({
-      remove: 'app.plant.keys.removeBacked',
-      covered: 'app.plant.keys.covered',
-    });
-    expect(keyBackupWords(undefined, undefined)).toEqual({
-      remove: 'app.plant.keys.removeBacked',
-      covered: 'app.plant.keys.covered',
-    });
-    // Each line follows its own mark: the keys' for removing them, the vault key's for "covered".
-    expect(keyBackupWords('copy', 'file')).toEqual({
-      remove: 'app.plant.keys.removeBackedPasskey',
-      covered: 'app.plant.keys.covered',
-    });
-    expect(keyBackupWords(undefined, 'copy')).toEqual({
-      remove: 'app.plant.keys.removeBacked',
-      covered: 'app.plant.keys.coveredPasskey',
-    });
+describe('a passkey user is never told about a backup file they don’t have', () => {
+  it('"covered by your backup" follows where the vault key’s backup came from', () => {
+    expect(keyBackupWords('copy')).toEqual({ covered: 'app.plant.keys.coveredPasskey' });
+    expect(keyBackupWords('file')).toEqual({ covered: 'app.plant.keys.covered' });
+    expect(keyBackupWords(undefined)).toEqual({ covered: 'app.plant.keys.covered' });
   });
 
-  it('in every language, the passkey lines say "your backup" and the file lines still say the file', () => {
+  it('in every language, the passkey "covered" line says "your backup" and the file one still says the file', () => {
     for (const [lang, d] of Object.entries(DICTS)) {
-      for (const k of ['app.plant.keys.removeBackedPasskey', 'app.plant.keys.coveredPasskey']) {
-        expect(d[k], `${lang} ${k}`).toBeTruthy();
-        expect(d[k], `${lang} ${k}`).not.toMatch(FILE[lang]);
-      }
-      for (const k of ['app.plant.keys.removeBacked', 'app.plant.keys.covered'])
-        expect(d[k], `${lang} ${k}`).toMatch(FILE[lang]);
+      expect(d['app.plant.keys.coveredPasskey'], lang).toBeTruthy();
+      expect(d['app.plant.keys.coveredPasskey'], lang).not.toMatch(FILE[lang]);
+      expect(d['app.plant.keys.covered'], lang).toMatch(FILE[lang]);
     }
-    expect(appEn['app.plant.keys.removeBackedPasskey']).toBe(
-      'Remove this record’s keys from this browser? You can restore them from your backup.',
-    );
     expect(appEn['app.plant.keys.coveredPasskey']).toMatch(/needs both your backup and the locked copy/);
   });
 
   it('the record’s key section uses them', () => {
     const panel = readFileSync(new URL('../chain/RecordKeysPanel.tsx', import.meta.url), 'utf8');
-    expect(panel).toContain('keyBackupWords(keys?.backedUpVia, vaultBackedUpVia())');
-    expect(panel).toContain('t(words.remove)');
+    expect(panel).toContain('keyBackupWords(vaultBackedUpVia())');
     expect(panel).toContain('t(words.covered)');
     expect(panel).not.toContain("t('app.plant.keys.covered')");
-    expect(panel).not.toContain("t('app.plant.keys.removeBacked')");
+  });
+});
+
+// ---- "Remove from this browser": what it asks says what is true after it (removed-keys.test.ts) -----
+
+describe('removing a record’s keys from this browser', () => {
+  it('asks by what brings them back: the locked copy on another device, a downloaded file, or nothing', () => {
+    // The locked copy first: another device gets them back from it, with or without a file.
+    expect(removeWordsFor({ lockedCopy: true, inFile: true })).toBe('app.plant.keys.removeLocked');
+    expect(removeWordsFor({ lockedCopy: true, inFile: false })).toBe('app.plant.keys.removeLocked');
+    expect(removeWordsFor({ lockedCopy: false, inFile: true })).toBe('app.plant.keys.removeBacked');
+    // Kept on this device only, or no locked copy saved yet, and no file: gone once removed.
+    expect(removeWordsFor({ lockedCopy: false, inFile: false })).toBe('app.plant.keys.removeGone');
+    expect(removedHereWords(true)).toBe('app.plant.keys.notHeldRemoved');
+    expect(removedHereWords(false)).toBe('app.plant.keys.notHeldRemovedGone');
+  });
+
+  it('a passkey user is told the other device’s two ways; nobody is told the passkey brings them back here', () => {
+    expect(restoreKey('app.plant.keys.removeLocked', 'passkey')).toBe('app.plant.keys.removeLockedPasskey');
+    expect(restoreKey('app.plant.keys.notHeldRemoved', 'passkey')).toBe('app.plant.keys.notHeldRemovedPasskey');
+    expect(restoreKey('app.plant.keys.removeGone', 'passkey')).toBe('app.plant.keys.removeGone');
+    expect(restoreKey('app.plant.keys.notHeldRemovedGone', 'passkey')).toBe('app.plant.keys.notHeldRemovedGone');
+    const how = appEn['app.account.how.passkey'];
+    expect(appEn['app.plant.keys.removeLockedPasskey'].replace('{how}', how)).toBe(
+      'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, a passkey or your backup file brings them back from the record’s locked copy.',
+    );
+    expect(appEn['app.plant.keys.removeGone']).toBe(
+      'Remove these keys from this browser? Once removed, they’re gone: only a backup file downloaded beforehand brings them back.',
+    );
+    expect(appEn['app.plant.keys.notHeldRemovedPasskey'].replace('{how}', how)).toBe(
+      'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, a passkey or your backup file brings them back.',
+    );
+    // The promise that wasn't true is gone in every language.
+    for (const [lang, d] of Object.entries(DICTS)) {
+      expect(d['app.plant.keys.removeBackedPasskey'], lang).toBeUndefined();
+      expect(d['app.plant.keys.removeUnbacked'], lang).toBeUndefined();
+      for (const k of [
+        'app.plant.keys.removeLocked',
+        'app.plant.keys.removeGone',
+        'app.plant.keys.notHeldRemoved',
+        'app.plant.keys.notHeldRemovedGone',
+      ]) {
+        // Every one names the file that brings them back, and none takes {how} but its passkey version.
+        expect(d[k], `${lang} ${k}`).toMatch(FILE[lang]);
+        expect(d[k], `${lang} ${k}`).not.toMatch(/\{how\}/);
+      }
+    }
+  });
+
+  it('the key section asks in a dialog that offers the download first, and hides the passkey link for keys removed here', () => {
+    const panel = readFileSync(new URL('../chain/RecordKeysPanel.tsx', import.meta.url), 'utf8');
+    expect(panel).toContain('removeWordsFor({ lockedCopy, inFile: downloadedFile })');
+    expect(panel).toContain('wayBack.sayHome(removeWords)');
+    expect(panel).not.toContain('window.confirm');
+    expect(panel).toContain('useWayBack(record.id)');
+    // The /restore link only when this record's way back here is the passkey: never for keys removed here.
+    expect(panel).toMatch(/wayBack\.way === 'passkey' && \(/);
+    const hook = readFileSync(new URL('./useWayBack.ts', import.meta.url), 'utf8');
+    expect(hook).toContain("const way: WayBack = removedHere ? 'file' : home;");
+    expect(readFileSync(new URL('../chain/AnchorOnChainPanel.tsx', import.meta.url), 'utf8')).toContain(
+      'useWayBack(recordId)',
+    );
   });
 });
 

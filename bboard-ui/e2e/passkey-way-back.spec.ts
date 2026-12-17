@@ -1,8 +1,9 @@
-// A passkey user who removes a record's keys from this browser (veilcore/way-back.ts), against the
-// stand-in registry: the no-keys state names both ways back ("with a passkey, or the backup file
-// you saved"), keeps the file button, and has a visible link to the passkey restore at /restore;
-// "Download the backup again" is never said to someone who never downloaded a file. Someone whose
-// backup is a file sees exactly what they saw before. All records and files are test data.
+// Removing a record's keys from this browser (RecordKeysPanel.tsx), against the stand-in registry:
+// the question says what is true after it (removed-keys.test.ts) and offers the download first;
+// the no-keys state says this browser won't take them back but from a file that holds them, and
+// where they do come back. No link to the passkey restore, which can't help in this browser.
+// "Download the backup again" is never said to someone who never downloaded a file. All records
+// and files are test data.
 // SPDX-License-Identifier: Apache-2.0
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
@@ -58,8 +59,18 @@ const standIn = async (page: Page, via: 'copy' | 'file') => {
   await isolate(page, handlers);
 };
 
-/** Seal a document, open its technical details, and remove its keys from this browser. */
-const sealAndRemoveKeys = async (page: Page) => {
+const REMOVE_LOCKED_PASSKEY =
+  'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, a passkey or your backup file brings them back from the record’s locked copy.';
+const REMOVE_LOCKED_FILE =
+  'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, your backup file brings them back from the record’s locked copy.';
+const REMOVE_GONE =
+  'Remove these keys from this browser? Once removed, they’re gone: only a backup file downloaded beforehand brings them back.';
+
+/**
+ * Seal a document, open its technical details, and ask to remove its keys from this browser: the
+ * question says `asks`, offers the download first, and Cancel keeps the keys. Then remove them.
+ */
+const sealAndRemoveKeys = async (page: Page, asks: string, deviceOnly = false) => {
   await page.goto('/documents/new');
   await page
     .locator('input[type=file]')
@@ -67,50 +78,97 @@ const sealAndRemoveKeys = async (page: Page) => {
     .setInputFiles({ name: 'coa.txt', mimeType: 'text/plain', buffer: Buffer.from(`COA (test data) ${Date.now()}\n`) });
   await page.getByLabel('Title').fill('Test COA (test data)');
   await page.getByLabel('Held by').fill('Test Holder (made up)');
+  if (deviceOnly)
+    await page
+      .locator('[data-device-only-choice]')
+      .getByLabel('Keep this record on this device and in my backup only')
+      .check();
   await page.getByRole('button', { name: 'Seal it' }).click();
+  if (deviceOnly) {
+    // Its backup step comes first (device-only-document.spec.ts); left without saving, the
+    // record's own page is opened.
+    await expect(page.locator('[data-device-only-backup-step]')).toBeVisible();
+    const id = await page.evaluate(() => {
+      const kept = JSON.parse(localStorage.getItem('veilcore.device-only.v1') ?? '{}') as Record<string, object>;
+      return Object.keys(Object.values(kept)[0] ?? {})[0] ?? '';
+    });
+    expect(id).toMatch(/^VEIL-[0-9A-F]+$/);
+    await page.goto(`/record/${id}`);
+  }
   await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
   const tech = page.locator('[data-document-technical]');
   await tech.getByRole('button', { name: 'Technical details' }).click();
   // Nobody here ever downloaded a file of these keys: never "again".
   await expect(tech.getByRole('button', { name: 'Download the backup again' })).toHaveCount(0);
-  page.once('dialog', (d) => void d.accept());
-  await tech.getByRole('button', { name: 'Remove from this browser' }).click();
+  // The record's locked copy is saved (or, kept on this device only, there is none) before asking.
+  if (!deviceOnly) await expect(tech.locator('[data-record-keys-covered]')).toBeVisible({ timeout: 30_000 });
+  page.on('dialog', () => {
+    throw new Error('no browser dialog: the question is the page’s own');
+  });
+  const ask = page.getByRole('dialog');
+  // The section is drawn again when the record's save lands; ask until the question is up.
+  const askToRemove = () =>
+    expect(async () => {
+      if (!(await ask.isVisible())) await tech.getByRole('button', { name: 'Remove from this browser' }).click();
+      await expect(ask).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
+  await askToRemove();
+  await expect(ask).toContainText(asks);
+  await expect(ask.getByRole('button', { name: 'Download the backup (secret)' })).toBeVisible();
+  // Cancel keeps them.
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toBeHidden();
+  await expect(tech.locator('[data-record-keys-not-held]')).toHaveCount(0);
+  await askToRemove();
+  await ask.getByRole('button', { name: 'Remove from this browser' }).click();
   await expect(tech.locator('[data-record-keys-not-held]')).toBeVisible();
   return tech;
 };
 
-test('a passkey user without the keys here: both ways back, the file button, and a visible link to the passkey restore', async ({
+test('a passkey user removes a record’s keys: told this browser won’t take them back and another device will; no /restore link', async ({
   page,
 }) => {
   test.setTimeout(120_000);
   const errors = watch(page);
   await standIn(page, 'copy');
-  const tech = await sealAndRemoveKeys(page);
+  const tech = await sealAndRemoveKeys(page, REMOVE_LOCKED_PASSKEY);
   await expect(tech.locator('[data-record-keys-not-held]')).toHaveAttribute('data-record-keys-not-held', 'passkey');
-  await expect(tech.locator('[data-record-keys-not-held]')).toHaveText(
-    'This browser does not hold this record’s keys. If you made them elsewhere, get them back with a passkey, or restore them from the backup file you saved.',
+  await expect(tech.locator('[data-record-keys-removed-here]')).toHaveText(
+    'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, a passkey or your backup file brings them back.',
   );
-  // The key date stamp's line says the same two ways.
+  // The key date stamp's line names the file only: the passkey doesn't bring them back here.
   await expect(tech).toContainText(
-    'This record’s key isn’t in this browser. Get it back with a passkey, or from the backup file you saved: a new key wouldn’t match the sealed record.',
+    'This record’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',
   );
   await expect(tech.getByRole('button', { name: 'Restore keys from a backup file' })).toBeVisible();
-  const link = tech.locator('[data-record-keys-passkey-restore]');
-  await expect(link).toBeVisible();
-  await expect(link).toHaveText('Get them back with a passkey');
-  await link.click();
-  await expect(page).toHaveURL(/\/restore$/);
+  await expect(tech.locator('[data-record-keys-passkey-restore]')).toHaveCount(0);
   expectNoErrors(errors);
 });
 
-test('someone whose backup is a file sees the same no-keys state as before', async ({ page }) => {
+test('a passkey user’s record kept on this device only: removing says they’re gone, and the no-keys state names only a file', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = watch(page);
+  await standIn(page, 'copy');
+  const tech = await sealAndRemoveKeys(page, REMOVE_GONE, true);
+  await expect(tech.locator('[data-record-keys-removed-here]')).toHaveText(
+    'You removed this record’s keys from this browser. Only a backup file that holds them brings them back.',
+  );
+  await expect(tech.locator('[data-record-keys-passkey-restore]')).toHaveCount(0);
+  expectNoErrors(errors);
+});
+
+test('someone whose backup is a file: told the file brings them back here and on another device; no passkey link', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const errors = watch(page);
   await standIn(page, 'file');
-  const tech = await sealAndRemoveKeys(page);
+  const tech = await sealAndRemoveKeys(page, REMOVE_LOCKED_FILE);
   await expect(tech.locator('[data-record-keys-not-held]')).toHaveAttribute('data-record-keys-not-held', 'file');
-  await expect(tech.locator('[data-record-keys-not-held]')).toHaveText(
-    'This browser does not hold this record’s keys. If you made them elsewhere, restore them from your backup file.',
+  await expect(tech.locator('[data-record-keys-removed-here]')).toHaveText(
+    'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, your backup file brings them back.',
   );
   await expect(tech).toContainText(
     'This record’s key isn’t in this browser. Get it back from your backup file: a new key wouldn’t match the sealed record.',

@@ -407,8 +407,12 @@ export const plant = {
   'app.plant.keys.restored': 'Schlüssel in diesem Browser wiederhergestellt.',
   'app.plant.keys.removeBacked':
     'Die Schlüssel dieses Datensatzes aus diesem Browser entfernen? Sie können sie aus Ihrer Sicherungsdatei wiederherstellen.',
-  'app.plant.keys.removeUnbacked':
-    'Sie haben KEINE Sicherungskopie dieser Schlüssel heruntergeladen. Wenn Sie sie entfernen, holt dieser Browser sie nicht zurück, und nur Ihre Sicherungsdatei, in einem neuen Browser wiederhergestellt, kann sie zurückbringen. Trotzdem entfernen?',
+  'app.plant.keys.removeLocked':
+    'Diese Schlüssel aus diesem Browser entfernen? Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit Ihrer Sicherungsdatei aus der verschlossenen Kopie des Datensatzes zurück.',
+  'app.plant.keys.removeLockedPasskey':
+    'Diese Schlüssel aus diesem Browser entfernen? Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit {how} oder Ihrer Sicherungsdatei aus der verschlossenen Kopie des Datensatzes zurück.',
+  'app.plant.keys.removeGone':
+    'Diese Schlüssel aus diesem Browser entfernen? Danach sind sie weg: Nur eine vorher heruntergeladene Sicherungsdatei bringt sie zurück.',
   'app.plant.keys.title': 'Datensatzschlüssel',
   'app.plant.keys.holds':
     'Dieser Browser enthält die zwei Geheimnisse, die beweisen, dass Sie diesen Datensatz auf der Chain halten. Eine Kopie steckt auch im verschlossenen Datensatz bei VeilCore, den nur der Schlüssel öffnet, der Ihre Datensätze verschließt. Das Leeren dieses Browsers löscht sie hier; das Wiederherstellen Ihrer Sicherungskopie bringt sie zurück.',
@@ -418,8 +422,6 @@ export const plant = {
   'app.plant.keys.covered':
     'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungsdatei und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
   // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
-  'app.plant.keys.removeBackedPasskey':
-    'Die Schlüssel dieses Datensatzes aus diesem Browser entfernen? Sie können sie aus Ihrer Sicherungskopie wiederherstellen.',
   'app.plant.keys.coveredPasskey':
     'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungskopie und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
   'app.plant.keys.downloadAgain': 'Sicherungskopie erneut herunterladen',
@@ -429,6 +431,12 @@ export const plant = {
     'Dieser Browser hat die Schlüssel dieses Datensatzes nicht. Wenn Sie sie anderswo erstellt haben, stellen Sie sie aus Ihrer Sicherungsdatei wieder her.',
   'app.plant.keys.notHeldPasskey':
     'Dieser Browser hat die Schlüssel dieses Datensatzes nicht. Wenn Sie sie anderswo erstellt haben, holen Sie sie mit {how} zurück, oder stellen Sie sie aus der gespeicherten Sicherungsdatei wieder her.',
+  'app.plant.keys.notHeldRemoved':
+    'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit Ihrer Sicherungsdatei zurück.',
+  'app.plant.keys.notHeldRemovedPasskey':
+    'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit {how} oder Ihrer Sicherungsdatei zurück.',
+  'app.plant.keys.notHeldRemovedGone':
+    'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Nur eine Sicherungsdatei, die sie enthält, bringt sie zurück.',
   'app.plant.keys.restore': 'Schlüssel aus einer Sicherungsdatei wiederherstellen',
   'app.plant.keys.restorePasskey': 'Mit {how} zurückholen',
   'app.plant.bundle.download': 'Nachweispaket herunterladen',

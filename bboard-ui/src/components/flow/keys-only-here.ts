@@ -82,18 +82,43 @@ export const keysInABackup = (
 
 /**
  * The words on a record's key section that name the backup. Someone whose backup is their passkey
- * copy (the account copy, `via: 'copy'`) has no backup file, so for them it is "your backup", never
- * "your backup file". `keysVia` is where these keys' own backup mark came from (record-keys.ts
- * markBackedUp); `vaultVia` is where the vault key's came from (vault.ts vaultBackedUpVia), which is
- * what "covered by your backup" rests on.
+ * copy (the account copy) has no backup file, so for them "covered by your backup" is "your
+ * backup", never "your backup file". `vaultVia` is where the vault key's mark came from (vault.ts
+ * vaultBackedUpVia), which is what "covered by your backup" rests on.
  */
 export const keyBackupWords = (
-  keysVia: 'copy' | undefined,
   vaultVia: 'file' | 'copy' | undefined,
 ): {
-  readonly remove: 'app.plant.keys.removeBacked' | 'app.plant.keys.removeBackedPasskey';
   readonly covered: 'app.plant.keys.covered' | 'app.plant.keys.coveredPasskey';
 } => ({
-  remove: keysVia === 'copy' ? 'app.plant.keys.removeBackedPasskey' : 'app.plant.keys.removeBacked',
   covered: vaultVia === 'copy' ? 'app.plant.keys.coveredPasskey' : 'app.plant.keys.covered',
 });
+
+/**
+ * What "Remove from this browser" asks, by what is true after it (removed-keys.test.ts):
+ *   - This browser never takes removed keys back by itself: not from the passkey copy, which
+ *     drops them at its next save, and not from the record's locked copy (wasForgotten). Only a
+ *     backup file that holds them brings them back here, for a passkey user too.
+ *   - `lockedCopy`: the record's locked copy on VeilCore holds these keys under a vault key in a
+ *     checked backup (useSealedCopyHolds, the strict answer). Then another device gets them back
+ *     from it, with the passkey or the backup file: removeLocked (its passkey version names both).
+ *   - Otherwise, keys in a backup file the person downloaded (`inFile`, never the passkey copy's
+ *     mark: that copy drops them): removeBacked.
+ *   - Otherwise nothing brings them back once removed (a record kept on this device only, or one
+ *     whose locked copy isn't saved yet): removeGone. The dialog offers the download first.
+ */
+export const removeWordsFor = (o: {
+  readonly lockedCopy: boolean;
+  readonly inFile: boolean;
+}): 'app.plant.keys.removeLocked' | 'app.plant.keys.removeBacked' | 'app.plant.keys.removeGone' =>
+  o.lockedCopy ? 'app.plant.keys.removeLocked' : o.inFile ? 'app.plant.keys.removeBacked' : 'app.plant.keys.removeGone';
+
+/**
+ * The no-keys line for a record whose keys were removed from this browser: another device gets
+ * them back from the record's locked copy when there is one (removed-keys.test.ts); otherwise only
+ * a backup file that holds them does.
+ */
+export const removedHereWords = (
+  lockedCopy: boolean,
+): 'app.plant.keys.notHeldRemoved' | 'app.plant.keys.notHeldRemovedGone' =>
+  lockedCopy ? 'app.plant.keys.notHeldRemoved' : 'app.plant.keys.notHeldRemovedGone';

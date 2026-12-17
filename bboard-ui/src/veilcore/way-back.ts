@@ -64,6 +64,9 @@ export const PASSKEY_WORDS: Readonly<Partial<Record<AppKey, AppKey>>> = {
   'app.plant.anchor.keysNotHere': 'app.plant.anchor.keysNotHerePasskey',
   'app.doc.keysNotHere': 'app.doc.keysNotHerePasskey',
   'app.plant.keys.notHeld': 'app.plant.keys.notHeldPasskey',
+  // A record's keys removed from this browser (RecordKeysPanel.tsx): the other device's way back.
+  'app.plant.keys.removeLocked': 'app.plant.keys.removeLockedPasskey',
+  'app.plant.keys.notHeldRemoved': 'app.plant.keys.notHeldRemovedPasskey',
 };
 
 /** The line to say for this way back: its passkey version when there is one, else the line itself. */
