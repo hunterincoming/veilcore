@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 17 Dec 2026: veilcore.org release `b50cd55`
+
 - How it works and the home page say three things truly, in all five languages. A parent link
   is made on Midnight and both steps, proposing and confirming, are public there for good (it
   said the registry records it, "not the chain"). Proving that two of your records differ, and
