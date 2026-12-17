@@ -3,7 +3,7 @@
 // Why. A maintenance key can replace a circuit's verifier key. Someone holding it could swap a
 // key, use it, and put the old one back: every key then matches again, so the site's own check
 // passes afterwards, and nobody hears of it until someone runs `npm run verify:deployment` by
-// hand (CertiK master class, 1 Dec 2026; gap 1 of that review). What gives it away for good is
+// hand (our own check, 1 Dec 2026; gap 1 of that check). What gives it away for good is
 // the contract's maintenance authority counter: every maintenance update raises it by one, and
 // it never goes down. So every ten minutes, on the same indexer read as the fork check (main.ts),
 // each contract in MAINNET_AUTHORITY_WATCH (mainnet-pins.ts) is compared with what is on record:

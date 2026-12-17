@@ -1,5 +1,5 @@
 # Checks veilcore.org against its published release list, four times a day and when run by hand
-# (CertiK master class, gap 2: until now `npm run check:site` ran only when someone ran it).
+# (our own check, 1 Dec 2026, gap 2: until now `npm run check:site` ran only when someone ran it).
 # scripts/site-check-watch.mjs reads the release the site names in /release.json, requires it to
 # be a mainnet release and the NEWEST release list on main (releases/mainnet/), and runs
 # check:site against that list: every file, page and header the site serves. Anything else fails

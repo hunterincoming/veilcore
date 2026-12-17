@@ -598,7 +598,7 @@ const minTtl = (minutes: number, problems: string[]): number => {
  * Why PROOF_SERVER_URL is refused, or undefined when it is accepted.
  *
  * The proof server receives each proof's inputs in the clear, and for the sponsor's own fee
- * payments those include the wallet's DUST secret key (CertiK master class, 1 Dec 2026). So on
+ * payments those include the wallet's DUST secret key (our own check, 1 Dec 2026). So on
  * mainnet it must not be reached over the open internet in plain http: only an https address,
  * Railway's private network (`*.railway.internal`, how VeilCore runs it: docs/mainnet-sponsor.md)
  * or this machine itself (localhost). Test networks take any http or https address, as before.
