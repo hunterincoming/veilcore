@@ -4,8 +4,8 @@
 //      on BARCSoySNP6K"), kept on that device; only its dating row reaches the registry;
 //   2. its batch is anchored (block 3700000); the holder opens the link, sees exactly what is
 //      asked, can decline, and proves exactly that from a lab-signed result
-//      (fixtures/proof-request.json, made by proof-request.test.ts with the claims contract's own
-//      circuits; invented data). The three claims go through the e2e build's stand-in for Midnight
+//      (made for each run by proof-request.test.ts with the claims contract's own circuits;
+//      invented data, never kept in the repository). The three claims go through the e2e build's stand-in for Midnight
 //      (chain/e2e-chain.ts `prove`), and `claimAt` holds what the circuits record, so the check page
 //      runs its own comparison;
 //   3. a stranger opens the answer link: proved in answer to this request, the request dated
@@ -14,7 +14,11 @@
 // request with the same terms dated after the proof is refused (order).
 // E2E_SHOTS=<dir> saves the pages in English and Japanese, at a phone's and a desktop's width.
 // SPDX-License-Identifier: Apache-2.0
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
 import { buildBatch } from 'veilcore-records';
@@ -38,14 +42,27 @@ const DESKTOP = { width: 1280, height: 900 };
 
 type Rec = Record<string, unknown> & { id: string; labOnChain: { contract: string; txId: string } };
 type StandIn = Record<string, unknown>;
-const FIXTURE = JSON.parse(
-  readFileSync(new URL('../src/veilcore/fixtures/proof-request.json', import.meta.url), 'utf8'),
-) as { record: Rec; onChain: Record<'attested' | 'range' | 'variety' | 'panel', StandIn> };
+type Fixture = { record: Rec; onChain: Record<'attested' | 'range' | 'variety' | 'panel', StandIn> };
+/**
+ * The lab-signed result and what the circuits record for it, made fresh for this run by
+ * proof-request.test.ts (a test lab key and invented numbers). Never kept in the repository.
+ */
+let FIXTURE: Fixture;
+test.beforeAll(() => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'veilcore-proof-request-'));
+  const out = path.join(dir, 'fixture.json');
+  execFileSync('npx', ['vitest', 'run', 'src/veilcore/proof-request.test.ts', '-t', 'what the end-to-end test reads'], {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    env: { ...process.env, VEILCORE_FIXTURE_OUT: out },
+    stdio: 'pipe',
+    timeout: 120_000,
+  });
+  FIXTURE = JSON.parse(readFileSync(out, 'utf8')) as Fixture;
+});
 const ANCHOR = JSON.parse(
   readFileSync(new URL('../src/veilcore/chain/fixtures/anchor-indexer.json', import.meta.url), 'utf8'),
 ) as { root: string; stateHex: string };
 
-const CONTRACT = FIXTURE.record.labOnChain.contract;
 const ANCHOR_CONTRACT = '00'.repeat(32);
 const VAULT = newVaultKey();
 const HOLDER = randomBytes(32).toString('hex');
@@ -56,12 +73,12 @@ const CLAIM_BLOCK: Record<number, number> = { 0: 3700101, 4: 3700102, 5: 3700103
 const T0 = Date.UTC(2026, 11, 16, 9, 0, 0);
 
 /** What Midnight recorded at each transaction: the lab's signature, then the three claims. */
-const BY_TX: Record<string, StandIn> = {
+const byTx = (): Record<string, StandIn> => ({
   [FIXTURE.record.labOnChain.txId]: { ...FIXTURE.onChain.attested, blockHeight: 3600000, blockTime: T0 - 86400000 },
   [CLAIM_TX[0]]: { ...FIXTURE.onChain.range, blockHeight: CLAIM_BLOCK[0], blockTime: T0 + 3600000 },
   [CLAIM_TX[4]]: { ...FIXTURE.onChain.variety, blockHeight: CLAIM_BLOCK[4], blockTime: T0 + 3660000 },
   [CLAIM_TX[5]]: { ...FIXTURE.onChain.panel, blockHeight: CLAIM_BLOCK[5], blockTime: T0 + 3720000 },
-};
+});
 
 /** Midnight stood in for: proving answers by slot; reading answers what the circuits recorded. */
 const standInChain = (page: Page) =>
@@ -79,7 +96,7 @@ const standInChain = (page: Page) =>
         },
       };
     },
-    { byTx: BY_TX, txs: CLAIM_TX, blocks: CLAIM_BLOCK, contract: CONTRACT },
+    { byTx: byTx(), txs: CLAIM_TX, blocks: CLAIM_BLOCK, contract: FIXTURE.record.labOnChain.contract },
   );
 
 /** The batch anchors the test has made: proof code → its proof, and anchor tx → its block and root. */

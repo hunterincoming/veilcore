@@ -9,7 +9,7 @@
 // input), which these tests hold the page to: a request dated after the proof, or in the same
 // block, is refused; so is any proof whose values differ from the request's.
 // SPDX-License-Identifier: Apache-2.0
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { generateKeypair } from 'veilcore-records';
 import { ClaimsSimulator } from '../../../contract/src/test/claims-simulator';
@@ -516,16 +516,17 @@ describe('a distinct request', () => {
   });
 });
 
-// ---- the end-to-end fixture (fixtures/proof-request.json) -------------------------------------
+// ---- what the end-to-end test reads -----------------------------------------------------------
 //
 // e2e/proof-request.spec.ts can't run the lab's signing in Node, so it reads one lab result made
 // here: a test lab key (made fresh, its private half never kept) signs an invented similarity
-// result, 87.25 % to variety 201900123 on panel 1. The fixture holds the holder's copy as the site
-// keeps it, and what the claims contract's own circuits record for its signature and for the three
-// claims a request for "at most 90 %" asks, so the check page's own comparison runs in the browser.
-// VEILCORE_WRITE_FIXTURES=1 makes it again; otherwise it is checked as it stands.
-
-const FIXTURE = new URL('./fixtures/proof-request.json', import.meta.url);
+// result, 87.25 % to variety 201900123 on panel 1. It holds the holder's copy as the site keeps it,
+// and what the claims contract's own circuits record for its signature and for the three claims a
+// request for "at most 90 %" asks, so the check page's own comparison runs in the browser.
+//
+// Nothing of it is kept in the repository: a key and a field secret, even a test's, don't belong
+// there. It is made and checked on every run, and written out only where VEILCORE_FIXTURE_OUT
+// names a file, which the browser test does for itself before it starts.
 
 const standIn = (c: Claim): StandInClaim => ({
   kind: c.kind,
@@ -544,24 +545,22 @@ type Fixture = {
   readonly onChain: Readonly<Record<'attested' | 'range' | 'variety' | 'panel', StandInClaim>>;
 };
 
-describe('the end-to-end fixture', () => {
+describe('what the end-to-end test reads', () => {
   it('is one lab-signed similarity result and the four calls a 90 % request makes on it', async () => {
-    if (process.env.VEILCORE_WRITE_FIXTURES === '1' || !existsSync(FIXTURE)) {
-      const { record } = await heldResult();
-      const chain = await onChain(record, labRequest());
-      const f: Fixture = {
-        note: 'Test data: a test lab key and invented numbers, for e2e/proof-request.spec.ts. Not a real lab, variety or result.',
-        record: record,
-        onChain: {
-          attested: standIn(chain.attested),
-          range: standIn(chain.range),
-          variety: standIn(chain.variety),
-          panel: standIn(chain.panel),
-        },
-      };
-      writeFileSync(FIXTURE, `${JSON.stringify(f, null, 2)}\n`);
-    }
-    const f = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Fixture;
+    const made = await heldResult();
+    const chain = await onChain(made.record, labRequest());
+    const f: Fixture = {
+      note: 'Test data: a test lab key and invented numbers, for e2e/proof-request.spec.ts. Not a real lab, variety or result.',
+      record: made.record,
+      onChain: {
+        attested: standIn(chain.attested),
+        range: standIn(chain.range),
+        variety: standIn(chain.variety),
+        panel: standIn(chain.panel),
+      },
+    };
+    const out = process.env.VEILCORE_FIXTURE_OUT;
+    if (out) writeFileSync(out, `${JSON.stringify(f)}\n`);
     const record = f.record as unknown as StrainRecord;
     const m = await claimMaterial(record as never);
     expect(signatureOk(record)).toBe(true);
