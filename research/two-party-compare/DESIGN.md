@@ -19,9 +19,11 @@ semi-honest engine, kept only to show the forgery a malicious-secure engine is f
 1. **Nothing here is audited.** emp-ag's author says of it "AI-assisted rewrite, not yet
    audited ... do not deploy it without your own audit"; its libraries say "reviewed by its
    maintainer and by automated tooling, not by an independent security audit" and "no
-   systematic constant-time guarantee". Our wrapper (`engine-emp/main.cpp`), the helper, the
-   tunnel and the relay are unreviewed; an independent attacker has not yet seen the helper. Every statement below is "the engine states X; our tests show A, B, C",
-   never more.
+   systematic constant-time guarantee". Our wrapper (`engine-emp/main.cpp`) is unreviewed.
+   The helper, tunnel and relay had one independent attacker review on 17 Dec: no wrong
+   answer and no leak found, five should-fix findings, all fixed with tests (section 16);
+   the fixes are not yet reviewed. Every statement below is "the engine states X; our tests
+   show A, B, C", never more.
 2. **The tests are about the answer not being forged. They say nothing about what a cheating
    side can learn about the other side's markers.** No test here measures that.
 3. **Polytune is not to be relied on for privacy against a cheating side.** A question about
@@ -711,8 +713,10 @@ Built: the native-helper option from section 15. Not for real breeders' markers,
   folder holding its key (`key.pem`, Ed25519, mode 0600), its list of laboratory keys and its
   session log. Its role comes from which of the request's two keys is its own.
 - `src/relay.ts`: pairs two connections that name the same room (a hash of the request's
-  hash) and opposite roles, writes one byte to each when paired, then copies bytes. About 140
-  lines including comments. The command-line relay has no tamper options; the test-only `tap`
+  hash) and opposite roles, writes one byte to each when paired, then copies bytes, reading
+  from one side only as fast as the other takes them. It limits connections per address, in
+  all and waiting, and a session's time and bytes, and says when a room is taken or it is
+  full. About 170 lines including comments. The command-line relay has no tamper options; the test-only `tap`
   hook is set only by tests.
 - `src/tunnel.ts`: out to the relay, then TLS 1.3 (Node's built-in TLS, which is OpenSSL),
   the reference side as TLS server, both sides presenting a certificate, then several streams
@@ -751,7 +755,8 @@ cannot be carried onto another connection.
   result on either side (TLS refused the record, or a side waited and timed out); 1, a flipped
   bit in the last 60 bytes, left the reference with the true answer and the candidate with
   none; 1, dropping the last bytes after both sides had sealed, changed nothing.
-- The protocol and forging tests on emp-ag, run through the relay over TLS: The protocol and forging suites on emp-ag with every session carried through the relay over TLS (`npm run test:relay`): 18 pass, 0 fail, 1 skipped (the ignore-the-check test, which needs the separately patched emp build, not rebuilt this time). Two tests in that run do not go through the relay: the bit-flip sweep (it uses its own tampering proxy on emp-ag's own connections) and the old two-process demo.
+- The protocol and forging suites on emp-ag with every session carried through the relay
+  over TLS (`npm run test:relay`): 18 pass, 0 fail, 1 skipped (the ignore-the-check test, which needs the separately patched emp build, not rebuilt this time). Two tests in that run do not go through the relay: the bit-flip sweep (it uses its own tampering proxy on emp-ag's own connections) and the old two-process demo.
 
 **Measured** (one Linux machine, 2 vCPUs, three processes): see `STATUS.md`. Lab-binding: 5.6
 MB through the relay, about 1.3 s from start to result, helper 0.2 GB and engine 55 MB of
@@ -760,13 +765,41 @@ memory per side. Leaves: 72.5 MB, 7.5 s, helper 1.2 GB and engine 0.6 GB per sid
 **What the relay operator still sees**: both IP addresses; the room id, a hash of the request,
 so it can link sessions that answer the same request; which side is which; when each
 connected and left; and how many bytes went each way, which shows which mode ran and whether
-the computation reached the end. Anyone who knows the request can take a side's place in the
-room first: they get nothing, but the honest run fails (denial of service).
+the computation reached the end. If it answers the reference side's TLS handshake itself, it
+also learns the reference side's public key (the server's certificate goes to whoever answers;
+the relay still cannot connect, because the candidate's key is pinned too). With one key per
+home folder that links one holder across requests, so `key --for NAME` makes a key for one
+request; it is not the default. It can stop any run, including after one side has its answer.
+Anyone who knows the request can take a side's place in the room first: they get nothing, but
+that run fails. Connections from many addresses can fill the relay for everyone: the limits
+stop one address, not many. These are denials of service, not leaks.
+
+**The first attacker review (17 Dec, at `1f64aad9`) and the fixes.** No wrong answer and no
+leak found. Five should-fix findings, each fixed with a test in `test/hardening.test.ts`:
+1. A request with no key for the other side compared "no key" with "no certificate" and
+   connected. Now the helper checks the whole request before connecting, and the tunnel
+   refuses a missing or invalid key and a peer with no certificate.
+2. Small-order Ed25519 keys were accepted; with the identity point as the key, a fixed
+   signature verifies for any message. Now small-order points (libsodium's list, checked by
+   multiplying by 8) and non-canonical encodings are refused wherever a key is pinned.
+3. The first side's waiting timer could cut a paired session. Now pairing clears both timers;
+   the relay waits 300 s, the same as the helper.
+4. No backpressure (one client that did not read took the relay to 1.2 GB), and 64 idle
+   connections locked everyone out. Now the relay pauses a side until the other has taken
+   its bytes (a test holds its memory flat), with a cap per address, a greeting deadline, and
+   caps on session time and bytes.
+5. The relay could learn the reference side's long-term key (above). Per-request keys added
+   and the risk documented.
+Smaller: the engine no longer reads a missing output as 0; the local bridge has a deadline and
+compares its token in constant time; a key file others can read gets a warning. And a bug of
+ours found while testing: about one certificate in 128 was invalid DER and refused.
 
 **Open in this part:** no run across two machines or on macOS; no installer; no flow control
 inside the connection (a side buffers up to the size of the run); the key file is not
-encrypted at rest; nothing ties a key to a person; the hand-written certificate code and the
-pinning after a handshake with checking off are exactly what a reviewer should read first.
+encrypted at rest; nothing ties a key to a person; the relay-wide denial of service from many
+addresses; per-request keys are not the default; the fixes above are unreviewed. The
+hand-written certificate code, the small-order check and the pinning after a handshake with
+checking off are what a reviewer should read first.
 
 ## Sources
 

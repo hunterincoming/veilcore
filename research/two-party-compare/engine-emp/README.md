@@ -1,5 +1,7 @@
 # vc2pc-emp (research)
 
+**Research demo, not audited, not for real breeders' markers.**
+
 Runs VeilCore's comparison circuit (Bristol Fashion) under
 [emp-ag](https://github.com/emp-toolkit/emp-ag), one process per party. `../src/engine-emp.ts`
 starts it for each side of a session. Party 1 is emp-ag's evaluator (the candidate side),

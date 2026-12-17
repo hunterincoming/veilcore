@@ -14,11 +14,11 @@
 // reorders; any such failure ends the whole connection.
 // SPDX-License-Identifier: Apache-2.0
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { type Socket, connect as netConnect, createServer } from "node:net";
 import tls from "node:tls";
 import type { Channel } from "./channel.ts";
-import type { Identity } from "./identity.ts";
+import { type Identity, isPublicKeyHex } from "./identity.ts";
 
 export type Role = "reference" | "candidate";
 
@@ -35,8 +35,11 @@ export type Tunnel = Channel & {
   binding: Uint8Array;
   /** Bytes this side wrote to and read from the relay connection. */
   wire: { sent: number; received: number };
-  /** Lets this side's engine process reach the other side's (emp-engine.ts). */
-  engineBridge(): Promise<EngineBridge>;
+  /**
+   * Lets this side's engine process reach the other side's (emp-engine.ts). A local
+   * connection must present the token and its slot within `headMs` (default 10 s).
+   */
+  engineBridge(headMs?: number): Promise<EngineBridge>;
   /** Resolves when the connection has ended, with the reason if it failed. */
   closed: Promise<string | undefined>;
   /** End everything now: the connection, the engine's local connections, pending reads. */
@@ -90,6 +93,9 @@ const viaRelay = (relay: string, room: Buffer, role: Role, timeoutMs: number): P
       clearTimeout(timer);
       if (d[0] !== 0x50) {
         sock.destroy();
+        if (d[0] === 0x54)
+          return reject(new Error("the relay says another connection is already waiting in this request's room in this role: someone else may hold it, so this run cannot go ahead through this relay"));
+        if (d[0] === 0x46) return reject(new Error("the relay is full or has too many connections from this address; try again later"));
         return reject(new Error("the relay sent something other than its pairing byte"));
       }
       if (d.length > 1) sock.unshift(d.subarray(1));
@@ -105,6 +111,12 @@ const viaRelay = (relay: string, room: Buffer, role: Role, timeoutMs: number): P
 /** TLS 1.3 over the relay socket. The reference side is the TLS server. */
 const secure = (raw: Socket, role: Role, me: Identity, peerKey: string, timeoutMs: number): Promise<tls.TLSSocket> =>
   new Promise((resolve, reject) => {
+    // Never connect without a real key to pin (a missing key must not compare equal to a
+    // missing certificate).
+    if (typeof peerKey !== "string" || !isPublicKeyHex(peerKey)) {
+      raw.destroy();
+      return reject(new Error("the request does not name a valid key for the other side"));
+    }
     const opts = { key: me.keyPem, cert: me.certPem, minVersion: "TLSv1.3" as const, maxVersion: "TLSv1.3" as const, rejectUnauthorized: false };
     const s =
       role === "reference"
@@ -121,8 +133,8 @@ const secure = (raw: Socket, role: Role, me: Identity, peerKey: string, timeoutM
     s.once(role === "reference" ? "secure" : "secureConnect", () => {
       clearTimeout(timer);
       const peer = s.getPeerX509Certificate();
-      const got = peer?.publicKey.export({ type: "spki", format: "der" }).toString("hex");
-      if (s.getProtocol() !== "TLSv1.3" || got !== peerKey) {
+      const got = peer ? peer.publicKey.export({ type: "spki", format: "der" }).toString("hex") : undefined;
+      if (s.getProtocol() !== "TLSv1.3" || !peer || typeof got !== "string" || got !== peerKey) {
         s.destroy();
         return reject(new Error("the other side's key is not the one the request names"));
       }
@@ -142,7 +154,8 @@ export type TunnelOptions = {
 };
 
 export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
-  const timeoutMs = o.timeoutMs ?? 120_000;
+  const timeoutMs = o.timeoutMs ?? 300_000;
+  if (typeof o.peerKey !== "string" || !isPublicKeyHex(o.peerKey)) throw new Error("the request does not name a valid key for the other side");
   const raw = await viaRelay(o.relay, roomOf(o.requestHash), o.role, timeoutMs);
   const wire = {
     get sent() {
@@ -233,22 +246,26 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
     },
     // Streams 1 and 2. emp-ag's party 1 (the candidate side) pairs its 'D' connection with
     // party 2's 'A' connection, and its 'A' with party 2's 'D' (emp-ag's netmp convention).
-    engineBridge: () =>
+    engineBridge: (headMs = 10_000) =>
       new Promise((resolve, reject) => {
         const token = randomBytes(16);
         const streamOf = (slot: string) => (o.role === "candidate" ? (slot === "D" ? 1 : 2) : slot === "A" ? 1 : 2);
         const server = createServer((local) => {
           local.setNoDelay(true);
           let head = Buffer.alloc(0);
+          // A connection that has not presented the token and its slot in time is closed.
+          const deadline = setTimeout(() => local.destroy(), headMs);
+          local.on("close", () => clearTimeout(deadline));
           const onHead = (d: Buffer) => {
             head = Buffer.concat([head, d]);
             if (head.length < 17) return;
             local.off("data", onHead);
+            clearTimeout(deadline);
             const slot = String.fromCharCode(head[16]);
             const id = streamOf(slot);
             const st = streams.get(id) ?? { pending: [], ended: false };
             // Only this side's engine, holding the token, once per slot.
-            if (!head.subarray(0, 16).equals(token) || (slot !== "D" && slot !== "A") || st.sock) return local.destroy();
+            if (!timingSafeEqual(head.subarray(0, 16), token) || (slot !== "D" && slot !== "A") || st.sock) return local.destroy();
             streams.set(id, st);
             st.sock = local;
             for (const p of st.pending.splice(0)) local.write(p);

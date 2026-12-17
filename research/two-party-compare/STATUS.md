@@ -6,7 +6,11 @@ site, not on any network. `DESIGN.md` has the detail.
 ## Still open, first
 
 - **Nothing is audited**: not emp-ag, not our wrapper, not the helper, the relay or the binding
-  format. An independent attacker has not yet looked at the helper.
+  format. One independent attacker review of the helper and relay was done on 17 Dec (at
+  `1f64aad9`): no wrong answer and no leak found, five should-fix findings, all fixed with a
+  test each (below). The fixes themselves have not been reviewed yet. Never reviewed by
+  anyone outside: emp-ag, emp-ot, emp-tool, the circuits, the binding format, and Node's
+  TLS settings as we use them.
 - **No test measures what a cheating side can learn.** The tests are about the answer not
   being forged and about the relay not being able to read or change the connection.
 - **Both helpers have only run on one machine**, through a relay on that machine. Nothing has
@@ -14,6 +18,14 @@ site, not on any network. `DESIGN.md` has the detail.
 - **The side that gets its answer first can leave the other with none.** A relay that cuts the
   very last bytes does the same: in the tamper test one run ended with one side holding the
   true answer and the other none. No two-party protocol prevents this.
+- **Anyone can block the relay for everyone else** with connections from many addresses: the
+  limits (16 connections per address, 64 waiting, 1,024 in all, a 10 s greeting deadline)
+  stop one address, not many. And anyone holding the request can take its room first and
+  stop that one run (they get nothing; the helper now says the room is taken).
+- **The relay operator can learn the reference side's public key** by answering its
+  handshake itself (the TLS server's certificate goes to whoever answers). It still cannot
+  connect. A separate key per request (`key --for NAME`) stops that linking one holder's
+  requests; the default is still one key per home folder.
 - The rest are under "Open limits" below.
 
 ## What it does
@@ -43,12 +55,20 @@ least 12 present on both sides"), without either side showing its markers to the
 
   | Mode | AND gates | Bytes through the relay, both ways | Whole run (helper start to result) | Engine time | Peak memory: helper / engine, per side |
   |---|---|---|---|---|---|
-  | lab-binding (working mode) | 45,757 | 5.6 MB | 1.2-1.4 s | 0.6-0.7 s | 0.2 GB / 55 MB |
-  | leaves (fallback) | 727,555 | 72.5 MB | 7.5 s | 3.0 s | 1.2 GB / 0.6 GB |
+  | lab-binding (working mode) | 45,757 | 5.6 MB | 1.2-1.9 s | 0.6-0.9 s | 0.2 GB / 55 MB |
+  | leaves (fallback) | 727,555 | 72.5 MB | 7.5-11.2 s | 3.0-3.8 s | 1.2 GB / 0.6 GB |
 
   The helper's memory is Node with the contract's code loaded, plus, in leaf mode, the whole
   circuit built in memory. That is too much for a small machine in leaf mode.
 - **Test counts** (17 Dec, this machine):
+  - `test/hardening.test.ts`, 11 tests, all passing: one or more per attacker finding (a
+    missing or invalid key is refused before connecting; small-order and non-canonical keys
+    refused; a paired session outlives the waiting deadline; the relay stops reading when the
+    other side does not, and its memory stays flat; per-address cap, greeting deadline, full
+    relay, session time and byte caps; a taken room is named; per-request keys complete a
+    run), plus the local bridge's deadline and token, and the key-file permission warning.
+    Making 1,000 certificates found a bug of ours: one key in 128 got a certificate OpenSSL
+    refused (a serial number starting with a zero byte). Fixed.
   - `test/relay.test.ts`, 3 tests, all passing: the three-process run in both modes (and a
     "no" answer); a stranger with another key gets nothing in either role, and a helper whose
     key the request does not name refuses before connecting; and a relay that flips, drops,
@@ -57,7 +77,8 @@ least 12 present on both sides"), without either side showing its markers to the
     where the change was applied: 32 gave no result on either side; 1 (a flipped bit in the
     last 60 bytes) left one side with the true answer and the other with none; 1 (dropping
     the last bytes, after both sides had sealed) changed nothing. In the other 6 the run had
-    ended before that byte.
+    ended before that byte. Re-run after the fixes: 32 no result on either side, 8 not
+    applied, none one-sided, no wrong answer.
   - The protocol and forging suites on emp-ag with every session carried through the relay over
     TLS (`npm run test:relay`): 18 pass, 0 fail, 1 skipped (the ignore-the-check test, which
     needs the separately patched emp build, not rebuilt this time). Two tests in that run do not
@@ -105,13 +126,16 @@ least 12 present on both sides"), without either side showing its markers to the
 8. **What the relay operator still sees**: both IP addresses, the room id (a hash of the
    request, so it can link sessions that answer the same request), which side is which, when
    each connected and left, and how many bytes went each way. The byte counts show which mode
-   ran and whether the computation ran to the end. Anyone who knows the request can take a
-   side's place in the room first; they get nothing (wrong key), but the honest side's run
-   fails. That is a denial of service, not a leak.
+   ran and whether the computation ran to the end. If it answers the reference side's
+   handshake itself, it also learns the reference side's public key (use a key per request
+   so that does not link requests). It can stop any run, including after one side has its
+   answer. Anyone who knows the request can take a side's place in the room first; they get
+   nothing, but that run fails. Many addresses together can fill the relay for everyone.
+   Those are denials of service, not leaks.
 8a. **Inside the encrypted connection there is no flow control**: a side buffers in memory
    whatever the other sends, up to the size of the run (about 72 MB in leaf mode).
 8b. **Keys**: each side's key sits in its home folder, unencrypted, readable only by its
-   owner. Nothing ties a key to a person or a business: the request file names the two keys,
+   owner (the helper warns if others can read it). Nothing ties a key to a person or a business: the request file names the two keys,
    so whoever writes the request decides who each side is talking to. The helper checks only
    that the other side holds the key the request names.
 9. **"No result" names nobody** and does not say whether values did not match or too few
@@ -172,10 +196,10 @@ only.
 ## Using the helper (research demo)
 
 ```sh
-bin/veilcore-compare key --home ~/.veilcore-compare      # prints this side's public key
+bin/veilcore-compare key --for request-2026-12-a      # a key for this one request; prints it
 # Put both sides' keys in the request (referenceKey, candidateKey). Put the laboratory keys
 # this side accepts in ~/.veilcore-compare/labs.json (a JSON array).
-bin/veilcore-compare relay --port 7000                    # on a machine both can reach
+bin/veilcore-compare relay --port 7000 --host 0.0.0.0  # on a machine both can reach
 VC2PC_EMP=... bin/veilcore-compare run --request request.json --record my-record.json \
     --binding my-binding.json --relay relay.example:7000
 ```
@@ -203,8 +227,9 @@ one-week trial first (`DESIGN.md` section 15).
    that the code does what its comments say.
 3. **The helper's connection**: `src/tunnel.ts` (TLS 1.3 settings, the key pinning after the
    handshake with `rejectUnauthorized: false`, the exporter binding, the stream framing, the
-   local bridge and its token) and `src/identity.ts` (the hand-written certificate). And
-   `src/relay.ts`, and what the relay operator still sees.
+   local bridge and its token) and `src/identity.ts` (the hand-written certificate and the
+   small-order key check, which is our own BigInt arithmetic). And `src/relay.ts`, its limits,
+   and what the relay operator still sees. One attacker review done; the fixes are unreviewed.
 3a. **Our wrapper**: `engine-emp/main.cpp` (how the circuit is fed in, how outputs are opened
    to the first-look side and then the other, the connect-only mode) and `src/engine-emp.ts`
    (what is bound into the engine's session id).

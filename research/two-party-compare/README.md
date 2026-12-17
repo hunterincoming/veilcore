@@ -13,7 +13,9 @@ learn. `DESIGN.md` section 0 lists what is open, first.
 Each side can run a command-line helper, `bin/veilcore-compare`, that reaches the other side
 through a relay that only forwards bytes, over TLS 1.3 with both sides' keys pinned from the
 request file (`DESIGN.md` section 16). It has run with both helpers and the relay on one
-Linux machine; not yet across two machines, and not on macOS.
+Linux machine; not yet across two machines, and not on macOS. One independent attacker
+review of the helper and relay (17 Dec) found no wrong answer and no leak, and five
+should-fix findings, now fixed with tests; the fixes are not yet reviewed.
 
 Numbers for 16 markers, two processes on one machine: 5.6 MB and about a second when each
 side's input is tied to a compact commitment its laboratory also signs ("lab-binding",
@@ -70,8 +72,10 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
 - **The side with the first look can walk away.** The request says which side that is. The
   other side's log still records the session.
 - **The relay operator sees** both IP addresses, a room id that links sessions for the same
-  request, which side is which, timing and bytes each way. Anyone holding the request can
-  take a room first and stop a run (they get nothing).
+  request, which side is which, timing and bytes each way, and, if it answers the reference
+  side's handshake itself, the reference side's public key (use `key --for` to keep a key per
+  request). It can stop any run. Anyone holding the request can take a room first and stop a
+  run (they get nothing); many addresses together can fill the relay for everyone.
 - **Smaller known limits** (the in-memory test channel, not the helper). A relay that alters messages can hand a side its own encrypted
   message back (one key for both directions). Someone watching can tell "no result" from
   "some result", though not the answer. Anyone holding the request file can cause a harmless
@@ -129,8 +133,8 @@ The helper, one machine per side (English only: a command-line research tool, no
 the site):
 
 ```sh
-bin/veilcore-compare key                       # this side's public key, for the request file
-bin/veilcore-compare relay --port 7700         # the relay, on a machine both can reach
+bin/veilcore-compare key --for NAME            # a key for this one request, for the request file
+bin/veilcore-compare relay --port 7700 --host 0.0.0.0   # the relay, on a machine both can reach
 bin/veilcore-compare run --request request.json --record record.json \
     --binding binding.json --relay host:7700   # each side, with its own files
 ```
@@ -162,6 +166,7 @@ the test proves it).
   `src/tunnel.ts`: TLS through the relay, with pinned keys, and the streams inside it.
   `src/identity.ts`: the helper's key and certificate. `src/demo-relay.ts`: three-process demo.
   `test/relay.test.ts`: three processes, a stranger, and a tampering relay.
+  `test/hardening.test.ts`: one test per finding of the first attacker review.
 - `src/fixtures.ts`: an example 16-locus panel form, made-up plants, a made-up lab key.
 - `attack/engine-emp.test.ts`, `attack/tamper-proxy.ts`, `attack/who-stopped.ts`,
   `attack/emp-test-ignore-check.patch`: the emp-ag forging tests and bit-flip sweep.

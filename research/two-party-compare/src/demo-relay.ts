@@ -25,7 +25,7 @@ export type DemoFiles = { dir: string; request: string; reference: Side; candida
 /** Two homes (each with its own key and list of laboratories), records, bindings, a request. */
 export const writeDemo = async (
   dir: string,
-  o: { ref?: FieldSetFile; cand?: FieldSetFile; comparison?: Comparison; binding?: "leaves" | "lab-binding/v1"; minPresent?: number } = {},
+  o: { ref?: FieldSetFile; cand?: FieldSetFile; comparison?: Comparison; binding?: "leaves" | "lab-binding/v1"; minPresent?: number; keyName?: string } = {},
 ): Promise<DemoFiles> => {
   const attest = await loadContractAttest();
   if (!attest) throw new Error("needs the repository installed and the claims contract compiled");
@@ -35,7 +35,7 @@ export const writeDemo = async (
   const side = (name: string, f: FieldSetFile): Side & { publicKey: string } => {
     const home = join(dir, name);
     mkdirSync(home, { recursive: true });
-    const { publicKey } = loadOrCreateIdentity(home);
+    const { publicKey } = loadOrCreateIdentity(home, o.keyName);
     writeFileSync(join(home, "labs.json"), JSON.stringify([lab.id]));
     const record = join(dir, `${name}-record.json`);
     writeFileSync(record, JSON.stringify({ fieldSet: f, labProof: lab.sign(f) }));

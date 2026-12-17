@@ -2,14 +2,18 @@
 // breeders' markers, not audited. English only (a command-line research tool; nothing here
 // is shown on veilcore.org).
 //
-//   veilcore-compare key   [--home DIR]
-//       Make (first time) and print this side's public key, for the request file.
+//   veilcore-compare key   [--home DIR] [--for NAME]
+//       Make (first time) and print this side's public key, for the request file. With
+//       --for, a separate key for one request (keys/NAME.pem), so a relay that learns it
+//       cannot link this side's requests to each other. `run` uses whichever key the request
+//       names.
 //   veilcore-compare run   --request R.json --record REC.json [--binding B.json]
 //                          --relay HOST:PORT [--home DIR] [--timeout SECONDS]
 //                          [--consent-different-comparison]
 //       Answer one request with the other side. Prints one JSON line.
 //   veilcore-compare relay --port N [--host 127.0.0.1]
-//       Run a relay. It only forwards bytes (src/relay.ts says what it still sees).
+//       Run a relay. It only forwards bytes (src/relay.ts says what it still sees). To be
+//       reachable from other machines, --host 0.0.0.0.
 //
 // The home folder (default ~/.veilcore-compare) holds this side's key (key.pem), its list of
 // laboratory keys it accepts (labs.json, a JSON array of keys), and its session log.
@@ -21,11 +25,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { empBuilt, empEngine } from "./engine-emp.ts";
-import { loadOrCreateIdentity } from "./identity.ts";
+import { sealFieldSetFile } from "../../../contract/src/field-schema.ts";
+import { identityFor, loadOrCreateIdentity } from "./identity.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
 import { startRelay } from "./relay.ts";
-import { type CompareRequest, requestHash } from "./request.ts";
+import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
 import { FileLog } from "./session-log.ts";
 import { openTunnel } from "./tunnel.ts";
 
@@ -35,6 +40,7 @@ const { values: a, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     home: { type: "string" },
+    for: { type: "string" },
     request: { type: "string" },
     record: { type: "string" },
     binding: { type: "string" },
@@ -56,12 +62,22 @@ const readJson = (path: string | undefined, what: string): unknown => {
 const run = async (): Promise<Record<string, unknown>> => {
   console.error(BANNER);
   const started = Date.now();
-  const me = loadOrCreateIdentity(home);
   const request = readJson(a.request, "request") as CompareRequest;
   if (!request || typeof request !== "object") return { ok: false, reason: "the request file is not a request" };
-  const role = request.referenceKey === me.publicKey ? "reference" : request.candidateKey === me.publicKey ? "candidate" : undefined;
-  if (!role) return { ok: false, reason: "this request does not name this side's key" };
   const record = readJson(a.record, "record") as { fieldSet?: unknown; labProof?: unknown };
+  // The whole request is checked before anything else, and before any connection: a request
+  // with a missing or invalid key for either side is refused here.
+  let slots: number;
+  try {
+    slots = sealFieldSetFile(record.fieldSet as never).terms.comparable.filter(Boolean).length;
+  } catch {
+    return { ok: false, reason: "the record file does not hold a sealed field set" };
+  }
+  const refused = refuseRequest(request, slots);
+  if (refused) return { ok: false, reason: `the request is refused: ${refused}` };
+  const mine = identityFor(home, request);
+  if (!mine) return { ok: false, reason: "this request does not name this side's key" };
+  const { me, role } = mine;
   const binding = a.binding ? readJson(a.binding, "binding") : undefined;
   const labsPath = join(home, "labs.json");
   const labAllowList = existsSync(labsPath) ? (JSON.parse(readFileSync(labsPath, "utf8")) as string[]) : [];
@@ -112,7 +128,7 @@ const run = async (): Promise<Record<string, unknown>> => {
 const main = async () => {
   const cmd = positionals[0];
   if (cmd === "key") {
-    out({ publicKey: loadOrCreateIdentity(home).publicKey, home });
+    out({ publicKey: loadOrCreateIdentity(home, a.for).publicKey, home, ...(a.for ? { for: a.for } : {}) });
   } else if (cmd === "relay") {
     const port = Number(a.port ?? "0");
     const r = await startRelay({ port, host: a.host, log: (l) => console.error(l) });

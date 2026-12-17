@@ -1,5 +1,7 @@
 # vc2pc-engine (research)
 
+**Research demo, not audited, not for real breeders' markers.** Kept for comparison only.
+
 Runs VeilCore's two-party comparison circuit (Bristol Fashion, written by `../src/circuit.ts`)
 under [Polytune](https://github.com/sine-fdn/polytune), one process per side over TCP.
 

@@ -143,7 +143,11 @@ int main(int argc, char **argv) {
   for (int recipient : {firstLook, 3 - firstLook})
     for (size_t k = 0; k < nOut; ++k) {
       std::optional<bool> v = sess.reveal(outs[k], recipient);
-      if (recipient == party) out[k] = v.value_or(false) ? '1' : '0';
+      if (recipient == party) {
+        // emp-ag returns a value to the recipient only; a missing one must never read as 0.
+        if (!v.has_value()) { printf("{\"ok\":false,\"error\":\"the engine opened no value for this side\"}\n"); return 2; }
+        out[k] = v.value() ? '1' : '0';
+      }
     }
   auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
   auto tr = sess.traffic();
