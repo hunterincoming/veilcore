@@ -449,7 +449,7 @@ export const fr: Strings = {
     'Envoyez du matériel avec un code laboratoire. Le laboratoire signe un accusé de réception avec sa propre clé, et l’enregistrement montre ainsi une seconde partie. L’accusé est une vraie signature, conservée par le registre de VeilCore, pas sur la chaîne. Des conditions comme l’interdiction de multiplier ne sont qu’un exercice dans la démo web.',
   'm.get.1b': 'pour un enregistrement de ce que vous détenez, sans montrer votre génétique.',
   'm.get.3b':
-    'Un lien de parenté ne compte que si les deux détenteurs le confirment. Sur ce site, c’est le registre de VeilCore qui l’enregistre, pas la chaîne.',
+    'Un lien de parenté requiert les deux détenteurs : l’un le propose, l’autre le confirme. Les deux étapes sont publiques sur Midnight, pour toujours.',
   'm.open.2t': 'Gardez un seul fichier.',
   'm.open.2p':
     'Sur la page de votre enregistrement, sous « Détails techniques » : « Télécharger le dossier de preuve ». Un seul .zip avec l’enregistrement tel qu’il a été scellé, sa preuve d’inclusion, le code de preuve du lot, l’endroit où le lot a été inscrit, le fichier d’horodatage Bitcoin s’il y en a un, et une page qui vérifie le tout hors ligne. Votre fichier de sauvegarde contient vos clés, pas ces fichiers. Les fichiers séparés restent sous « Détails techniques » : « Exporter l’enregistrement », « Télécharger la preuve d’inclusion », « Télécharger le fichier d’horodatage Bitcoin ».',
@@ -539,7 +539,8 @@ export const fr: Strings = {
     'Oui. Le laboratoire signe avec sa propre clé. Le registre de VeilCore conserve l’accusé, pas la chaîne.',
   'm.live.lab.test': 'Oui, de la même façon.',
   'm.live.results.t': 'Rapports de laboratoire verrouillés pour vous',
-  'm.live.results.main': 'Oui, depuis le 16 octobre. Pas encore essayé sur le réseau principal.',
+  'm.live.results.main':
+    'Construit, mais pas encore essayé sur le réseau principal. Sur veilcore.org depuis le 16 octobre.',
   'm.live.results.test': 'Oui.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.
@@ -716,7 +717,7 @@ export const fr: Strings = {
   'm.for.3t': 'Du matériel entre les mains d’un laboratoire.',
   'm.for.4t': 'Les résultats du laboratoire, renvoyés vers vous.',
   'm.for.4p':
-    'Le laboratoire signe votre rapport et le verrouille pour que vous seul puissiez l’ouvrir. Aucun PDF ne traîne dans une boîte de réception. Le fichier verrouillé attend sur le serveur de VeilCore que vous l’ouvriez, et nous n’avons pas sa clé. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat. Sur veilcore.org depuis le 16 octobre 2026. Pas encore essayé sur le réseau principal.',
+    'Le laboratoire signe votre rapport et le verrouille pour que vous seul puissiez l’ouvrir. Aucun PDF ne traîne dans une boîte de réception. Le fichier verrouillé attend sur le serveur de VeilCore que vous l’ouvriez, et nous n’avons pas sa clé. VeilCore enregistre qui a signé ; il ne se porte pas garant du résultat. Sur veilcore.org depuis le 16 octobre 2026. Construit, mais pas encore essayé sur le réseau principal.',
   'm.for.6t': 'Quelqu’un demande une preuve.',
   'm.for.6p':
     'On vous envoie un lien. Vous touchez une fois, et la page de votre interlocuteur vérifie sur le réseau que vous contrôlez la clé propre à votre enregistrement. Votre enregistrement a nommé cette clé au moment où il a été scellé : elle ne peut donc pas être remplacée. Cela ne dit rien de qui vous êtes ni de qui a obtenu la plante. Cela fonctionne pour l’instant sur un réseau de test de Midnight.',

@@ -1093,7 +1093,7 @@ export const mergeIssuerDeals = (fromFile: unknown): number => {
   return added;
 };
 
-// ---- licenses this issuer revoked (CertiK class, gap 4) ----
+// ---- licenses this issuer revoked (our own check, 1 Dec 2026, gap 4) ----
 // The contract keeps no record of a revocation: revokeLicense deletes the entry, so the same
 // commitment could be issued again, or approved as a hand-on's new holder, and the old license
 // secret would then work again. The CLI refuses both from its private state (revokedLicenses,

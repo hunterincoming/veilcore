@@ -1,4 +1,4 @@
-// A license the issuer revoked is never issued again from its browser (CertiK class, gap 4): the
+// A license the issuer revoked is never issued again from its browser (our own check, 1 Dec 2026, gap 4): the
 // contract keeps no record of a revocation, so the same license, answered again through a new
 // link, would work again. On the REAL license page (/license/:id: RealLicensePanel), the licensor
 // revokes a live license; a second agreement then gets an answer naming that same license. The

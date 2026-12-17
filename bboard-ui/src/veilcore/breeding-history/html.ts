@@ -256,7 +256,7 @@ const SECTIONS: readonly Section[] = [
     heading: 'For a US PVP application (Exhibit A)',
     intro: [
       'Exhibit A asks for the variety’s origin and breeding history: its genealogy, the breeding method, and the later stages of selection and multiplication with what was selected for at each. It also asks how uniformity and stability were tested, over how many generations, and about variants and how often they occur.',
-      'US Plant Variety Protection covers hemp only (0.3% or less delta-9 THC). For higher-THC cannabis the federal route is a USPTO plant patent, whose description asks for the origin or parentage; the genealogy and table below can serve there too.',
+      'For cannabis, US Plant Variety Protection covers hemp only (0.3% or less delta-9 THC). For higher-THC cannabis one federal route is a USPTO plant patent, whose description asks for the origin or parentage; the genealogy and table below can serve there too.',
     ],
     blanks: [
       ...COMMON_BLANKS,
@@ -477,7 +477,7 @@ ${list([
   'VeilCore doesn’t vouch for anyone or for anything a record says. How much weight an office or court gives this is for them to decide.',
 ])}
 <h2>Which office</h2>
-${p('US Plant Variety Protection (USDA) covers hemp only: 0.3% or less delta-9 THC. Higher-THC cannabis has no PVP route; the federal option is a USPTO plant patent, for a variety that has been reproduced asexually (for example by cuttings). Other countries have their own rules. Check the current rules with the office or an agent.')}
+${p('For cannabis, US Plant Variety Protection (USDA) covers hemp only: 0.3% or less delta-9 THC. Higher-THC cannabis has no PVP route; one federal option is a USPTO plant patent, for a variety that has been reproduced asexually (for example by cuttings). Other countries have their own rules. Check the current rules with the office or an agent.')}
 <h2>In this folder</h2>
 ${list([
   `${HISTORY_FILE}: the genealogy and one row per record, under three plain headings (US PVP Exhibit A, a UPOV-style questionnaire section 4.1, a Japanese 説明書 §4), with blank boxes for what VeilCore doesn’t hold.`,

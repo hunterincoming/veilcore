@@ -448,7 +448,7 @@ export const de: Strings = {
     'Senden Sie Material mit einem Laborcode. Das Labor signiert eine Empfangsbestätigung mit seinem eigenen Schlüssel, sodass der Datensatz eine zweite Partei zeigt. Die Bestätigung ist eine echte Signatur, gespeichert im Register von VeilCore, nicht auf der Chain. Bedingungen wie „keine Vermehrung“ sind in der Web-Demo nur zum Üben.',
   'm.get.1b': 'für einen Datensatz dessen, was Sie haben, ohne Ihre Genetik zu zeigen.',
   'm.get.3b':
-    'Eine Elternverknüpfung zählt nur, wenn beide Datensatzinhaber sie bestätigen. Auf dieser Website erfasst sie das Register von VeilCore, nicht die Chain.',
+    'Eine Elternverknüpfung braucht beide Datensatzinhaber: Einer schlägt vor, einer bestätigt. Beide Schritte sind dauerhaft öffentlich auf Midnight.',
   'm.open.2t': 'Bewahren Sie eine Datei auf.',
   'm.open.2p':
     'Auf der Seite Ihres Datensatzes, unter „Technische Details“: „Nachweispaket herunterladen“. Eine .zip-Datei mit dem Datensatz, wie er versiegelt wurde, seinem Einschlussnachweis, dem Code der Gruppe, dem Ort, an dem die Gruppe festgehalten wurde, der Bitcoin-Stempeldatei, falls es eine gibt, und einer Seite, die alles offline prüft. Ihre Sicherungsdatei enthält Ihre Schlüssel, nicht diese Dateien. Die einzelnen Dateien gibt es weiterhin unter „Technische Details“: „Datensatz exportieren“, „Inklusionsnachweis herunterladen“, „Bitcoin-Stempeldatei herunterladen“.',
@@ -538,7 +538,7 @@ export const de: Strings = {
     'Ja. Das Labor signiert mit seinem eigenen Schlüssel. Das Register von VeilCore bewahrt die Bestätigung auf, nicht die Chain.',
   'm.live.lab.test': 'Ja, auf die gleiche Weise.',
   'm.live.results.t': 'Laborberichte, die nur Sie öffnen können',
-  'm.live.results.main': 'Ja, seit 16. Oktober. Im Hauptnetz noch nicht ausprobiert.',
+  'm.live.results.main': 'Gebaut, im Hauptnetz aber noch nicht ausprobiert. Seit 16. Oktober auf veilcore.org.',
   'm.live.results.test': 'Ja.',
   // Numbers and results a lab signs (config/network.ts LAB_SIGNING_ENABLED). The veilcore.org cell
   // says 'main' until it has worked there (config/copy.ts LAB_SIGNING_RUN_ON_MAINNET), then 'live'.
@@ -713,7 +713,7 @@ export const de: Strings = {
   'm.for.3t': 'Material in den Händen eines Labors.',
   'm.for.4t': 'Laborergebnisse, zurück zu Ihnen.',
   'm.for.4p':
-    'Das Labor signiert Ihren Bericht und verschließt ihn so, dass nur Sie ihn öffnen können. Kein PDF liegt in irgendeinem Posteingang. Die verschlossene Datei wartet auf dem Server von VeilCore darauf, dass Sie sie öffnen, und wir haben ihren Schlüssel nicht. VeilCore erfasst, wer signiert hat; für das Ergebnis bürgt VeilCore nicht. Seit dem 16. Oktober 2026 auf veilcore.org. Im Hauptnetz noch nicht ausprobiert.',
+    'Das Labor signiert Ihren Bericht und verschließt ihn so, dass nur Sie ihn öffnen können. Kein PDF liegt in irgendeinem Posteingang. Die verschlossene Datei wartet auf dem Server von VeilCore darauf, dass Sie sie öffnen, und wir haben ihren Schlüssel nicht. VeilCore erfasst, wer signiert hat; für das Ergebnis bürgt VeilCore nicht. Seit dem 16. Oktober 2026 auf veilcore.org. Gebaut, im Hauptnetz aber noch nicht ausprobiert.',
   'm.for.6t': 'Jemand verlangt einen Nachweis.',
   'm.for.6p':
     'Man schickt Ihnen einen Link. Sie tippen einmal, und die Seite der anderen Person prüft im Netzwerk, dass Sie den eigenen Schlüssel Ihres Datensatzes kontrollieren. Ihr Datensatz hat diesen Schlüssel beim Versiegeln benannt, deshalb lässt er sich nicht austauschen. Wer Sie sind oder wer die Pflanze gezüchtet hat, zeigt es nicht. Das funktioniert vorerst in einem Testnetz von Midnight.',

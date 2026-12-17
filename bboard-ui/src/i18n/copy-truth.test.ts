@@ -55,7 +55,11 @@ const appText = (src: string): string =>
 /** Whether a component shows these words, as a literal or through an app key. */
 const says = (src: string, words: string): boolean => appText(src).includes(words);
 import { type Lang } from './index';
-import { TWO_RECORD_CLAIMS_RUN_ON_MAINNET } from '../config/copy';
+import {
+  TWO_RECORD_CLAIMS_RUN_ON_MAINNET,
+  TWO_RECORD_LAB_RUN_ON_MAINNET,
+  twoRecordClaimsSponsoredFor,
+} from '../config/copy';
 import { networkOverlay, LANGUAGES } from './catalogs';
 import { ja, jaMainnet, jaTestchain } from './ja';
 import { animalRecordsEnabledFor, labResultsEnabledFor, labSigningEnabledFor } from '../config/network';
@@ -241,8 +245,34 @@ describe('privacy, said plainly', () => {
     expect(en['m.step1.text']).not.toMatch(/breeder/);
     expect(en['m.faq.4a']).toMatch(/A lab report reaches our server only when a lab sends it back to you/);
   });
-  it('lineage on the website is the registry’s record, not the chain’s', () => {
-    expect(en['m.get.3b']).toMatch(/VeilCore's registry records it, not the chain/);
+  it('a parent link is public on Midnight, both steps of it, as the privacy page says', () => {
+    // The record page sends both steps to Midnight (components/chain/FamilyOnChain.tsx:
+    // proposeParentOnChain, confirmParentOnChain), and both ran on mainnet from veilcore.org
+    // (docs/contract-v2.md: proposeParent block 3627594, confirmParent block 3627904). The line
+    // said "VeilCore's registry records it, not the chain", which the privacy page contradicted.
+    // Both steps are public, not only the confirmed link: proposeParent already writes the child
+    // and the parent it names to the public ledger (contract/src/veilcore.compact, pendingParentOf).
+    expect(fs.readFileSync(path.join(SRC, 'components/chain/FamilyOnChain.tsx'), 'utf8')).toMatch(
+      /confirmParentOnChain\(/,
+    );
+    expect(en['m.pp.chain.t']).toBe('What is public, for good');
+    expect(en['m.pp.chain.4']).toMatch(/linked as parent and child, once both holders confirm/);
+    expect(en['m.get.3b']).toBe(
+      'A parent link needs both holders: one proposes, one confirms. Both steps are public on Midnight, for good.',
+    );
+    const OLD = /not the chain|nicht die Chain|no la cadena|pas la chaîne|チェーンではなく/;
+    const NOW: Record<Lang, RegExp> = {
+      en: /Both steps are public on Midnight, for good\.$/,
+      de: /Beide Schritte sind dauerhaft öffentlich auf Midnight\.$/,
+      es: /Ambos pasos son públicos en Midnight, para siempre\.$/,
+      fr: /Les deux étapes sont publiques sur Midnight, pour toujours\.$/,
+      ja: /提案も確認も、Midnightで永久に公開されます。$/,
+    };
+    for (const lang of Object.keys(NOW) as Lang[]) {
+      const line = LANGUAGES[lang].strings['m.get.3b'];
+      expect(line, lang).toMatch(NOW[lang]);
+      expect(line, lang).not.toMatch(OLD);
+    }
   });
 });
 
@@ -530,8 +560,17 @@ describe("what's live where", () => {
     expect(rows.find((r) => r.row === 'results')?.has).toEqual([labResultsEnabledFor('mainnet'), true, false]);
     // No run of a locked lab report end to end on mainnet is recorded (docs/ops, README "Where it
     // stands"), so the veilcore.org cell says so, with the date it was switched on rather than "New",
-    // which went stale (outside audit, 10 Dec 2026).
-    expect(e['m.live.results.main']).toBe('Yes, since 16 October. Not yet tried on the main network.');
+    // which went stale (outside audit, 10 Dec 2026). Never "Yes" there until one has run: it says
+    // "Built, not yet tried", in the same words as the other rows in that state.
+    expect(e['m.live.results.main']).toBe(
+      'Built, not yet tried on the main network. On veilcore.org since 16 October.',
+    );
+    for (const l of Object.values(LANGUAGES)) {
+      const s = l.strings as Record<string, string>;
+      expect(s['m.live.results.main'].startsWith(s['m.live.signed.main'])).toBe(true);
+      expect(s['m.for.4p'].endsWith(s['m.live.signed.main'])).toBe(true);
+      expect(s['m.live.results.main']).toContain('veilcore.org');
+    }
     expect(e['m.live.results.test']).toBe('Yes.');
     for (const s of [testSite, ...mainnetVariants]) expect(s['m.live.results.main']).toBe(e['m.live.results.main']);
     expect(Object.values(LANGUAGES).map((l) => (l.strings as Record<string, string>)['m.live.results.not'])).toEqual(
@@ -1081,7 +1120,9 @@ describe('round 3: what a page may claim', () => {
       expect(s['m.faq.4a']).toMatch(/deleted after 180 days/);
       expect(s['m.privacy.who.text']).toMatch(/deleted 180 days after they arrive/);
       // With the site and the year, like the table cell (outside audit, 10 Dec 2026).
-      expect(s['m.for.4p']).toMatch(/ On veilcore\.org since 16 October 2026\. Not yet tried on the main network\.$/);
+      expect(s['m.for.4p']).toMatch(
+        / On veilcore\.org since 16 October 2026\. Built, not yet tried on the main network\.$/,
+      );
       expect(
         offenders(s, /test site first|turned off for now|Not on this website yet: it's on the test site/i),
       ).toEqual([]);
@@ -1654,12 +1695,19 @@ describe('the mainnet run of 18 November 2026: what veilcore.org says about itse
   it('"Show someone" says proving a fact works where this build can prove it', () => {
     // veilcore.org: VeilCore's claims contract pinned, the sponsor live (CLAIMS_ON_THIS_SITE).
     expect(claimsWhere('en', { onSite: true, live: true })).toBe(
-      'It has been on Midnight’s main network since 8 October 2026. On this website you can prove a fact from a certificate or lab result sealed with its numbers: that a number is at most or at least a limit or exactly a value, or that a result is “not detected”. Proving a marker, or that two varieties differ, isn’t on this website yet.',
+      'It has been on Midnight’s main network since 8 October 2026. On this website you can prove a fact from a certificate or lab result sealed with its numbers: that a number is at most or at least a limit or exactly a value, or that a result is “not detected”.',
     );
+    // It said "Proving a marker, or that two varieties differ, isn’t on this website yet." Two of
+    // a holder's records proved different is on veilcore.org (1 Dec 2026), and counts from a lab's
+    // marker comparison are proved from its result (parentage, 21 Nov 2026): the line no longer
+    // says what is missing.
+    const MISSING =
+      /isn’t on this website yet|noch nicht möglich|todavía no está en este sitio|pas encore possible sur ce site|まだできません|two varieties|zwei Sorten|dos variedades|deux variétés|2つの品種|marker|Marker|marcador|marqueur|マーカー/;
     for (const [lang, w] of Object.entries(CLAIMS_WHERE_WORDS)) {
       const onSite = claimsWhere(lang as Lang, { onSite: true, live: true });
       expect(onSite, lang).toBe(w.onSite);
       expect(onSite, lang).not.toBe(w.live);
+      expect(onSite, lang).not.toMatch(MISSING);
       expect(onSite, lang).not.toMatch(
         /can’t be used|nicht genutzt|no se puede usar|ne peut pas encore être utilisé|まだ使えません/,
       );
@@ -1703,6 +1751,41 @@ describe('the mainnet run of 18 November 2026: what veilcore.org says about itse
       expect(home, `${lang} home`).toMatch(LAB_RESULT[lang]);
       expect(CLAIMS_WHERE_WORDS[lang].onSite, `${lang} Show someone`).toMatch(LAB_RESULT[lang]);
       expect(home, `${lang} home`).not.toMatch(/certificate you sealed|Sie mit seinen Zahlen versiegelt|que selló/);
+    }
+  });
+
+  it('the home page says which two-record proofs are on veilcore.org, and which is built but not run', () => {
+    // It said "The other kinds of proof above aren't on this website yet" after two of them were:
+    // "two of your records differ" (ran on veilcore.org on 1 Dec 2026) and "a correction changed
+    // only some numbers" (16 Dec 2026). The sentence holds only while the switches in
+    // config/copy.ts stand as below: when one changes, change the five sentences with it.
+    expect(twoRecordClaimsSponsoredFor('mainnet')).toBe(true);
+    expect(TWO_RECORD_CLAIMS_RUN_ON_MAINNET).toEqual({ proveDistinct: true, proveUnchanged: true });
+    // A link naming a lab's signature on both records has not been made on veilcore.org.
+    expect(TWO_RECORD_LAB_RUN_ON_MAINNET).toBe(false);
+    const VEILCORE_ORG = { ...MAINNET, chainReads: true, chainSends: true, agreementsLive: true, claimsOnSite: true };
+    const STALE =
+      /aren't on this website yet|gibt es auf dieser Website noch nicht|todavía no están en este sitio|ne sont pas encore sur ce site|このウェブサイトにはまだありません/;
+    const RAN: Record<Lang, RegExp> = {
+      en: /Two more kinds are on this website and have run on Midnight's main network, both on numbers you typed in: that two of your records differ, and that a correction changed only some numbers\./,
+      de: /Zwei weitere Belege gibt es auf dieser Website, und beide sind im Hauptnetz von Midnight gelaufen/,
+      es: /Otras dos pruebas están en este sitio web y ya se usaron en la red principal de Midnight/,
+      fr: /Deux autres preuves sont sur ce site et ont été utilisées sur le réseau principal de Midnight/,
+      ja: /ほかに2種類がこのウェブサイトで使え、Midnightのメインネットワークで実行済みです。/,
+    };
+    // The lab-signed pair, in the words its own panel uses for that state (app.tworec.status.notYet).
+    const NOT_RUN: Record<Lang, RegExp> = {
+      en: /A link that also names a lab's signature on both records is built, not yet run on Midnight's main network\.$/,
+      de: /Signatur eines Labors für beide Datensätze nennt, ist gebaut, im Hauptnetz von Midnight noch nicht ausgeführt\.$/,
+      es: /firma de un laboratorio en los dos registros está construido, aún no usado en la red principal de Midnight\.$/,
+      fr: /signature d’un laboratoire sur les deux enregistrements est construit, pas encore utilisé sur le réseau principal de Midnight\.$/,
+      ja: /ラボの署名も示すリンクは、作成済みですが、Midnightのメインネットワークではまだ実行していません。$/,
+    };
+    for (const lang of Object.keys(RAN) as Lang[]) {
+      const home = networkOverlay(VEILCORE_ORG, lang)['m.claims.status'] ?? '';
+      expect(home, lang).toMatch(RAN[lang]);
+      expect(home, lang).toMatch(NOT_RUN[lang]);
+      expect(home, lang).not.toMatch(STALE);
     }
   });
 });

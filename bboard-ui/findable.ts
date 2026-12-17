@@ -228,12 +228,12 @@ export const llmsTxt = (flags: StatusFlags): string =>
     '',
     '- [veilcore](https://github.com/hunterincoming/veilcore): the Compact contracts on Midnight, the web app, the CLI. Apache-2.0.',
     '- [veilcore-sdk](https://github.com/hunterincoming/veilcore-sdk): the open record format, conformance vectors, and the TypeScript reference implementation (npm: veilcore-records; check a record with `npx veilcore-records verify record.json`).',
-    '- [veilcore-rs](https://github.com/hunterincoming/veilcore-rs): a Rust implementation that passes the same vectors.',
+    "- [veilcore-rs](https://github.com/hunterincoming/veilcore-rs): a Rust implementation. It passes the record-format vectors and computes animal and strain records' fingerprints, but does not check those two profiles' own rules.",
     '',
     '## Optional',
     '',
     `- [Who runs VeilCore](${SITE}/founders): Mako Steiner (CEO, Tokyo) and Hunter Roberts (COO, New Jersey).`,
-    `- [Everything in one file](${SITE}/llms-full.txt): this summary followed by the three documents above.`,
+    `- [Everything in one file](${SITE}/llms-full.txt): this summary followed by the first three documents above.`,
     '',
   ].join('\n');
 

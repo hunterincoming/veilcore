@@ -95,7 +95,7 @@ export const esMainnet = buildMainnet({
   },
   claimsOnSite: {
     'm.claims.status':
-      'Un segundo contrato de Midnight, en la red principal de Midnight. En este sitio web puede usarlo para probar un hecho de un certificado o un resultado de laboratorio sellado con sus números: que un número es como máximo o como mínimo un límite, o exactamente un valor, o que un resultado es «no detectado», sin mostrar el resto. Use una computadora; en teléfonos todavía no se ha probado. Las otras pruebas de arriba todavía no están en este sitio web.',
+      'Un segundo contrato de Midnight, en la red principal de Midnight. En este sitio web puede usarlo para probar un hecho de un certificado o un resultado de laboratorio sellado con sus números: que un número es como máximo o como mínimo un límite, o exactamente un valor, o que un resultado es «no detectado», sin mostrar el resto. Use una computadora; en teléfonos todavía no se ha probado. Otras dos pruebas están en este sitio web y ya se usaron en la red principal de Midnight, ambas con números que usted escribió: que dos de sus registros difieren y que una corrección solo cambió algunos números. Un enlace que además nombra la firma de un laboratorio en los dos registros está construido, aún no usado en la red principal de Midnight.',
   },
   claimsPending: {
     'm.claims.status':

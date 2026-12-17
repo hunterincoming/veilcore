@@ -111,7 +111,7 @@ const claimsLive: Overlay = {
 /** "Prove a fact" is on this website (the sponsor pays for VeilCore's claims contract). */
 export const CLAIMS_ON_SITE: Overlay = {
   'm.claims.status':
-    "A second Midnight contract, on Midnight's main network. On this website you can use it to prove a fact from a certificate or lab result sealed with its numbers: that a number is at most or at least a limit or exactly a value, or that a result is “not detected”, without showing the rest. Use a computer; phones haven't been tried. The other kinds of proof above aren't on this website yet.",
+    "A second Midnight contract, on Midnight's main network. On this website you can use it to prove a fact from a certificate or lab result sealed with its numbers: that a number is at most or at least a limit or exactly a value, or that a result is “not detected”, without showing the rest. Use a computer; phones haven't been tried. Two more kinds are on this website and have run on Midnight's main network, both on numbers you typed in: that two of your records differ, and that a correction changed only some numbers. A link that also names a lab's signature on both records is built, not yet run on Midnight's main network.",
 };
 
 /** Not pinned yet: the main contract is live, the claims contract is still to follow. */
