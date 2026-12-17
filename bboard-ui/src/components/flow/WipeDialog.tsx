@@ -12,7 +12,7 @@
 // lands on /removed, Start over on an empty Home.
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -35,6 +35,7 @@ import { forgetAllReceiving } from '../../veilcore/transfers';
 import { clearLoadedLicenses } from '../../veilcore/licenses';
 import { beginWipe, endWipe, freezeTab, wipeAndMark, type WipeMode } from '../../veilcore/device-wipe';
 import { wipeLostLines, wipeState } from './wipe-state';
+import { keysOnlyHereStrict } from './useSealedCopyHolds';
 
 /** Where each wipe lands after its reload. */
 export const wipeLanding = (mode: WipeMode, lang: string): string =>
@@ -53,7 +54,19 @@ export const WipeDialog: React.FC<{
   const [goOn, setGoOn] = useState(false);
   const [busy, setBusy] = useState(false);
   // Read when the question opens, not on every render.
-  const s = useMemo(() => (open ? wipeState(records) : undefined), [open, records]);
+  // Which records' keys no backup covers, by the strict rule; until it answers, all with no
+  // backup mark of their own (wipe-state.ts). Asked each time the dialog opens or records change.
+  const [onlyHere, setOnlyHere] = useState<readonly string[]>();
+  useEffect(() => {
+    setOnlyHere(undefined);
+    if (!open) return;
+    let live = true;
+    void keysOnlyHereStrict(records).then((ids) => live && setOnlyHere(ids));
+    return () => {
+      live = false;
+    };
+  }, [open, records]);
+  const s = useMemo(() => (open ? wipeState(records, onlyHere) : undefined), [open, records, onlyHere]);
   if (!s) return null;
   const words = mode === 'remove' ? 'remove' : 'startOver';
   const lost = wipeLostLines(s, tr);

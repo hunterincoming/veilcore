@@ -16,7 +16,13 @@ import {
   nextBatchRow,
   usualWaitWords,
 } from './flow/dating-words';
-import { __forgetSealedCopyAnswers, holdsRecheckDelay, watchSealedCopy } from './flow/useSealedCopyHolds';
+import {
+  __forgetSealedCopyAnswers,
+  holdsRecheckDelay,
+  lookAtSealedCopy,
+  sealedCopyAnswer,
+  watchSealedCopy,
+} from './flow/useSealedCopyHolds';
 import { recordDateRow } from './flow/plant-status-words';
 import {
   LIST_RECHECKS_PER_MINUTE,
@@ -394,7 +400,9 @@ describe('one answer about the backup on a page, kept up to date (second review 
     let checks = 0;
     const w = watchSealedCopy({
       id: 'VEIL-LATE',
-      check: () => {
+      secret: SECRET,
+      loose: () => true,
+      strict: () => {
         checks += 1;
         return Promise.resolve(stored);
       },
@@ -416,7 +424,8 @@ describe('one answer about the backup on a page, kept up to date (second review 
     stored = true;
     await step(30_000);
     expect(checks).toBe(sofar + 1);
-    // Still watched after a yes (a later change puts a save in flight again), every 30 seconds.
+    expect(sealedCopyAnswer('VEIL-LATE')).toBe(true);
+    // Still looked at after a yes, every 30 seconds, without the strict check.
     expect(c.waiting()).toBe(1);
     w.stop();
     expect(c.waiting()).toBe(0);
@@ -451,5 +460,118 @@ describe('the wait estimate is read again while the page is open (second review 
     __resetCadenceForTests();
     const hook = fs.readFileSync(path.join(HERE, 'flow/dating-words.ts'), 'utf8');
     expect(hook).toMatch(/setInterval\(read, CADENCE_FRESH_MS\)/);
+  });
+});
+
+describe('an established "covered" isn’t taken back by a save in flight (third review of #407)', () => {
+  const OTHER = 'cd'.repeat(32);
+  /** A page looking at one record: `said` is every answer it showed, in order. */
+  const page = (id: string) => {
+    const said: boolean[] = [];
+    const facts = { loose: true, strict: true };
+    const look = (secret: string | undefined = SECRET) =>
+      lookAtSealedCopy({
+        id,
+        secret,
+        loose: () => facts.loose,
+        strict: () => Promise.resolve(facts.strict),
+        say: (v) => said.push(v),
+      });
+    return { said, facts, look };
+  };
+
+  it('covered record, edited: the answer stays yes through the save, and the stamp stays on', async () => {
+    __forgetSealedCopyAnswers();
+    const p = page('VEIL-EDIT');
+    // The first yes needs the strict check: a first save still in flight is a no.
+    p.facts.strict = false;
+    expect(await p.look()).toBe(false);
+    p.facts.strict = true;
+    expect(await p.look()).toBe(true);
+    // An edit: a new record object, a save in flight, so the strict check is false for a while.
+    p.facts.strict = false;
+    p.said.length = 0;
+    expect(await p.look()).toBe(true);
+    expect(await p.look()).toBe(true);
+    expect(p.said).toEqual([true, true]);
+    // The stamp's gate reads this same answer.
+    expect(keyStampAllowed({}, { deviceOnly: false, inCheckedFile: false, inSealedCopy: p.said[0] })).toBe(true);
+    // The save lands: still yes.
+    p.facts.strict = true;
+    expect(await p.look()).toBe(true);
+  });
+
+  it('the secrets change: the answer goes no at once, and needs the strict check again', async () => {
+    __forgetSealedCopyAnswers();
+    const p = page('VEIL-SECRET');
+    expect(await p.look()).toBe(true);
+    p.facts.strict = false;
+    p.said.length = 0;
+    expect(await p.look(OTHER)).toBe(false);
+    expect(p.said[0]).toBe(false);
+    // Not carried over to the old secrets either: the yes was forgotten.
+    expect(await p.look()).toBe(false);
+    p.facts.strict = true;
+    expect(await p.look(OTHER)).toBe(true);
+    // No keys at all: no.
+    expect(await p.look('')).toBe(false);
+  });
+
+  it('a pairing added mid-way (or the row no longer open, or the vault key no longer backed up): no at once', async () => {
+    __forgetSealedCopyAnswers();
+    const p = page('VEIL-PAIR');
+    expect(await p.look()).toBe(true);
+    // sealedCopyCovers is false with a pairing (above), which is what `loose` reads.
+    const record = { id: 'VEIL-PAIR', secrets: { recordSecret: SECRET } };
+    const safe = { vaultBackedUp: true, state: 'open', kept: false };
+    const loose = (keys: { recordSecret: string; dnaOnChain?: unknown }, facts = safe) =>
+      sealedCopyCovers(record, keys, facts);
+    expect(loose({ recordSecret: SECRET })).toBe(true);
+    p.facts.loose = loose({ recordSecret: SECRET, dnaOnChain: { status: 'sending' } });
+    p.said.length = 0;
+    expect(await p.look()).toBe(false);
+    expect(p.said).toEqual([false]);
+    // Taking the pairing away again doesn't bring the old yes back without the strict check.
+    p.facts.loose = true;
+    p.facts.strict = false;
+    expect(await p.look()).toBe(false);
+    p.facts.strict = true;
+    expect(await p.look()).toBe(true);
+    for (const facts of [
+      { ...safe, kept: true },
+      { ...safe, state: 'locked' },
+      { ...safe, vaultBackedUp: false },
+    ]) {
+      p.facts.loose = loose({ recordSecret: SECRET }, facts);
+      expect(await p.look()).toBe(false);
+      p.facts.loose = true;
+      expect(await p.look()).toBe(true);
+    }
+  });
+
+  it('something changing while the first strict check runs doesn’t establish a yes', async () => {
+    __forgetSealedCopyAnswers();
+    let loose = true;
+    const out = await lookAtSealedCopy({
+      id: 'VEIL-RACE',
+      secret: SECRET,
+      loose: () => loose,
+      strict: () => {
+        loose = false;
+        return Promise.resolve(true);
+      },
+    });
+    expect(out).toBe(false);
+  });
+
+  it('the wipe screen asks the strict rule, and counts every unmarked record until it answers', () => {
+    const read = (f: string) => fs.readFileSync(path.join(HERE, f), 'utf8');
+    expect(read('flow/wipe-state.ts')).not.toMatch(/keysOnlyHere\(/);
+    expect(read('flow/wipe-state.ts')).toMatch(/= keysWithoutBackup\(\)\.map\(\(k\) => k\.recordId\)/);
+    expect(read('flow/WipeDialog.tsx')).toMatch(/keysOnlyHereStrict\(records\)/);
+    expect(read('flow/useSealedCopyHolds.ts')).toMatch(/strict: \(\) => isStoredAsIs\(RECORDS_KEY, record\)/);
+    // Home's line, the document warning and the flow's skip keep the looser rule.
+    expect(read('flow/KeepSafe.tsx')).toMatch(/keysOnlyHere\(records\)/);
+    expect(read('flow/way-back.ts')).toMatch(/keysOnlyHere\(allRecords\(\)\)/);
   });
 });

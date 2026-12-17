@@ -12,7 +12,7 @@ import { unsureCount, type StrainRecord } from '../../veilcore/records';
 import { outboxRecords } from '../../veilcore/outbox';
 import { dealMessagesWaiting } from '../../veilcore/deal-outbox-store';
 import { enT, type Translator } from '../../i18n/translate';
-import { keysOnlyHere } from './keys-only-here';
+import { keysWithoutBackup } from '../../veilcore/record-keys';
 
 export type WipeState = {
   /** VeilCore keeps something here that a backup would hold. */
@@ -27,8 +27,19 @@ export type WipeState = {
   readonly unsure: number;
 };
 
-export const wipeState = (records: readonly StrainRecord[]): WipeState => {
-  const parts = backupParts({ recordKeysOnlyHere: keysOnlyHere(records) });
+/**
+ * `recordKeysOnlyHere`: the records whose keys no backup covers, by the strict rule
+ * (useSealedCopyHolds.ts keysOnlyHereStrict: the registry holds the record's locked copy as
+ * saved, so a first save still in flight is not covered). A wipe can't be undone, so this screen
+ * never goes by the looser rule Home's line uses (third review of #407). Until the strict answer
+ * is in, every record with no backup mark of its own counts as not covered.
+ */
+export const wipeState = (
+  records: readonly StrainRecord[],
+  recordKeysOnlyHere: readonly string[] = keysWithoutBackup().map((k) => k.recordId),
+): WipeState => {
+  void records;
+  const parts = backupParts({ recordKeysOnlyHere: [...recordKeysOnlyHere] });
   const notBackedUp: Partial<Record<BackupPart, readonly string[]>> = {};
   for (const p of parts) if (p.notBackedUp.length > 0) notBackedUp[p.part] = p.notBackedUp;
   const anything = parts.some((p) => p.present);
