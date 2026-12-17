@@ -410,6 +410,11 @@ export const plant = {
   'app.plant.keys.noBackup': 'Pas encore de sauvegarde. Téléchargez-la et gardez-la hors ligne.',
   'app.plant.keys.covered':
     'Couvertes par votre sauvegarde. Pour récupérer ces clés de cette façon, il faut les deux : votre fichier de sauvegarde et la copie verrouillée de cet enregistrement que VeilCore conserve. Pour les avoir dans un fichier à part, téléchargez-le ci-dessous.',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.removeBackedPasskey':
+    'Retirer les clés de cet enregistrement de ce navigateur ? Vous pourrez les restaurer depuis votre sauvegarde.',
+  'app.plant.keys.coveredPasskey':
+    'Couvertes par votre sauvegarde. Pour récupérer ces clés de cette façon, il faut les deux : votre sauvegarde et la copie verrouillée de cet enregistrement que VeilCore conserve. Pour les avoir dans un fichier à part, téléchargez-le ci-dessous.',
   'app.plant.keys.downloadAgain': 'Télécharger de nouveau la sauvegarde',
   'app.plant.keys.download': 'Télécharger la sauvegarde (secrète)',
   'app.plant.keys.remove': 'Retirer de ce navigateur',

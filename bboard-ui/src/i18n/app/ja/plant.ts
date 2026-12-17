@@ -397,6 +397,10 @@ export const plant = {
   'app.plant.keys.noBackup': 'まだバックアップがありません。ダウンロードしてオフラインで保管してください。',
   'app.plant.keys.covered':
     'バックアップの対象です。この方法で鍵を取り戻すには、バックアップファイルと、VeilCoreが保管するこの記録の鍵のかかった写しの両方が必要です。鍵だけのファイルを持っておくには、下からダウンロードしてください。',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.removeBackedPasskey': 'この記録の鍵をこのブラウザから削除しますか？バックアップから復元できます。',
+  'app.plant.keys.coveredPasskey':
+    'バックアップの対象です。この方法で鍵を取り戻すには、バックアップと、VeilCoreが保管するこの記録の鍵のかかった写しの両方が必要です。鍵だけのファイルを持っておくには、下からダウンロードしてください。',
   'app.plant.keys.downloadAgain': 'バックアップをもう一度ダウンロード',
   'app.plant.keys.download': 'バックアップをダウンロード（秘密）',
   'app.plant.keys.remove': 'このブラウザから削除',

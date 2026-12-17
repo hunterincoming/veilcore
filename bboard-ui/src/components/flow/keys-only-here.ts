@@ -79,3 +79,21 @@ export const keysInABackup = (
   record: RecordWithSecrets | undefined,
   keys: (KeysToCover & { readonly backedUpAt?: number }) | undefined,
 ): boolean => !!keys && (keys.backedUpAt !== undefined || sealedCopyCovers(record, keys));
+
+/**
+ * The words on a record's key section that name the backup. Someone whose backup is their passkey
+ * copy (the account copy, `via: 'copy'`) has no backup file, so for them it is "your backup", never
+ * "your backup file". `keysVia` is where these keys' own backup mark came from (record-keys.ts
+ * markBackedUp); `vaultVia` is where the vault key's came from (vault.ts vaultBackedUpVia), which is
+ * what "covered by your backup" rests on.
+ */
+export const keyBackupWords = (
+  keysVia: 'copy' | undefined,
+  vaultVia: 'file' | 'copy' | undefined,
+): {
+  readonly remove: 'app.plant.keys.removeBacked' | 'app.plant.keys.removeBackedPasskey';
+  readonly covered: 'app.plant.keys.covered' | 'app.plant.keys.coveredPasskey';
+} => ({
+  remove: keysVia === 'copy' ? 'app.plant.keys.removeBackedPasskey' : 'app.plant.keys.removeBacked',
+  covered: vaultVia === 'copy' ? 'app.plant.keys.coveredPasskey' : 'app.plant.keys.covered',
+});

@@ -415,6 +415,11 @@ export const plant = {
   'app.plant.keys.noBackup': 'Noch keine Sicherungskopie. Laden Sie sie herunter und bewahren Sie sie offline auf.',
   'app.plant.keys.covered':
     'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungsdatei und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.removeBackedPasskey':
+    'Die Schlüssel dieses Datensatzes aus diesem Browser entfernen? Sie können sie aus Ihrer Sicherungskopie wiederherstellen.',
+  'app.plant.keys.coveredPasskey':
+    'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungskopie und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
   'app.plant.keys.downloadAgain': 'Sicherungskopie erneut herunterladen',
   'app.plant.keys.download': 'Sicherungskopie herunterladen (geheim)',
   'app.plant.keys.remove': 'Aus diesem Browser entfernen',

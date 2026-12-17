@@ -119,7 +119,7 @@ export const request = {
   'app.req.check.v.lab':
     'Ceci ne répond pas à la demande : la signature du laboratoire sur l’enregistrement n’a pas pu être confirmée.',
   'app.req.check.v.labWho':
-    'Pas montré comme résultat d’un laboratoire : le laboratoire a retiré cette signature, ou plusieurs laboratoires revendiquent la clé. Lisez les chiffres comme ceux du détenteur.',
+    'Non présenté comme le résultat d’un laboratoire : le laboratoire a retiré cette signature, ou plusieurs laboratoires revendiquent la clé. Lisez les chiffres comme ceux du détenteur.',
   'app.req.check.v.checking': 'Vérification sur Midnight…',
   'app.req.check.v.unreadable':
     'Tout n’a pas pu être lu sur Midnight pour l’instant. Rien d’anormal n’a été trouvé. Réessayez plus tard.',

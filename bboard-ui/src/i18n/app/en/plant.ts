@@ -409,6 +409,11 @@ export const plant = {
   'app.plant.keys.noBackup': 'No backup yet. Download it and keep it offline.',
   'app.plant.keys.covered':
     'Covered by your backup. Getting these keys back that way needs both your backup file and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
+  // The same two lines for someone whose backup is their passkey copy, not a file (RecordKeysPanel.tsx).
+  'app.plant.keys.removeBackedPasskey':
+    'Remove this record’s keys from this browser? You can restore them from your backup.',
+  'app.plant.keys.coveredPasskey':
+    'Covered by your backup. Getting these keys back that way needs both your backup and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
   'app.plant.keys.downloadAgain': 'Download the backup again',
   'app.plant.keys.download': 'Download the backup (secret)',
   'app.plant.keys.remove': 'Remove from this browser',

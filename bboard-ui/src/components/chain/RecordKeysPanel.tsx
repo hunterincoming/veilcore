@@ -20,6 +20,8 @@ import { NETWORK } from '../../config/network';
 import { CHAIN_CONTRACT } from '../../veilcore/chain/config';
 import { useT } from '../../i18n/app';
 import { useSealedCopyHolds } from '../flow/useSealedCopyHolds';
+import { keyBackupWords } from '../flow/keys-only-here';
+import { vaultBackedUpVia } from '../../veilcore/vault';
 import { errorWords } from '../../i18n/error-words';
 
 export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) => {
@@ -36,6 +38,8 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
   // the backup again") reads the file's own mark, as before (independent review of #407).
   const inFile = keys?.backedUpAt !== undefined;
   const covered = useSealedCopyHolds(record, keys) && !inFile;
+  // A passkey user's backup is their saved copy, not a file: "your backup", never "your backup file".
+  const words = keyBackupWords(keys?.backedUpVia, vaultBackedUpVia());
 
   const extra = {
     cultivar: record.strainName,
@@ -60,7 +64,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
 
   const onForget = () => {
     if (!keys) return;
-    const warning = inFile ? t('app.plant.keys.removeBacked') : t('app.plant.keys.removeUnbacked');
+    const warning = inFile ? t(words.remove) : t('app.plant.keys.removeUnbacked');
     if (window.confirm(warning)) forgetKeys(record.id);
   };
 
@@ -76,7 +80,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
           </Typography>
           {covered ? (
             <Typography variant="body2" data-record-keys-covered="">
-              {t('app.plant.keys.covered')}
+              {t(words.covered)}
             </Typography>
           ) : (
             !inFile && (
