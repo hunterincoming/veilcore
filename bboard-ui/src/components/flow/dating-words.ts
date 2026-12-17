@@ -43,28 +43,55 @@ export const cadenceFromStatus = (status: unknown, now = Date.now()): number | u
   return typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 24 * 60 ? n : undefined;
 };
 
-/** The anchoring job's interval in minutes, from the fee service's status, if it says and the job is running. */
-export const anchorCadence = (fetchFn: typeof fetch = fetch): Promise<number | undefined> =>
-  (asked ??= (async () => {
-    if (!SPONSOR_URL) return undefined;
-    try {
-      const r = await fetchFn(`${SPONSOR_URL}/sponsor/status`, { signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return undefined;
-      cadence = cadenceFromStatus(await r.json());
-      return cadence;
-    } catch {
-      return undefined;
-    }
-  })());
+/** How long a reading of the fee service's status is used before it is read again. */
+export const CADENCE_FRESH_MS = 5 * 60_000;
+let askedAt = 0;
 
-/** The cadence for a screen: undefined until (and unless) the fee service says. */
+/**
+ * The anchoring job's interval in minutes, from the fee service's status, if it says and the job
+ * is running. Read again once a reading is CADENCE_FRESH_MS old, so a tab left open drops
+ * "usually within the hour" when the job stalls (review of #407: it was read once per page load).
+ * A reading that fails gives no estimate.
+ */
+export const anchorCadence = (
+  fetchFn: typeof fetch = fetch,
+  now = Date.now(),
+  url: string | undefined = SPONSOR_URL,
+): Promise<number | undefined> => {
+  if (asked && now - askedAt < CADENCE_FRESH_MS) return asked;
+  askedAt = now;
+  asked = (async () => {
+    if (!url) return undefined;
+    try {
+      const r = await fetchFn(`${url}/sponsor/status`, { signal: AbortSignal.timeout(8000) });
+      cadence = r.ok ? cadenceFromStatus(await r.json(), now) : undefined;
+    } catch {
+      cadence = undefined;
+    }
+    return cadence;
+  })();
+  return asked;
+};
+
+/**
+ * The cadence for a screen: undefined until (and unless) the fee service says. Read again every
+ * CADENCE_FRESH_MS while the page is open and in view, and when it comes back into view.
+ */
 export const useAnchorCadence = (): number | undefined => {
   const [n, setN] = useState<number | undefined>(cadence);
   useEffect(() => {
     let live = true;
-    void anchorCadence().then((v) => live && setN(v));
+    const read = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void anchorCadence().then((v) => live && setN(v));
+    };
+    read();
+    const every = setInterval(read, CADENCE_FRESH_MS);
+    document.addEventListener('visibilitychange', read);
     return () => {
       live = false;
+      clearInterval(every);
+      document.removeEventListener('visibilitychange', read);
     };
   }, []);
   return n;
@@ -106,4 +133,5 @@ export const nextBatchRow = (
 export const __resetCadenceForTests = (): void => {
   cadence = undefined;
   asked = undefined;
+  askedAt = 0;
 };

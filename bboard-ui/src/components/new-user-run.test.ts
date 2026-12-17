@@ -7,14 +7,28 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { keysHeldBySealedCopy, sealedCopyCovers } from './flow/keys-only-here';
 import { keyStampAllowed } from './chain/stamp-gate';
-import { JOB_STALLED_AFTER_MS, cadenceFromStatus, nextBatchRow, usualWaitWords } from './flow/dating-words';
+import {
+  CADENCE_FRESH_MS,
+  JOB_STALLED_AFTER_MS,
+  __resetCadenceForTests,
+  anchorCadence,
+  cadenceFromStatus,
+  nextBatchRow,
+  usualWaitWords,
+} from './flow/dating-words';
+import { __forgetSealedCopyAnswers, holdsRecheckDelay, watchSealedCopy } from './flow/useSealedCopyHolds';
 import { recordDateRow } from './flow/plant-status-words';
 import {
   LIST_RECHECKS_PER_MINUTE,
   __resetListRechecks,
   dateSettled,
+  DATE_REFRESH_MS,
+  LIST_BURST_PER_MINUTE,
+  LIST_RETRY_MS,
+  listBatchLanded,
   listRecheckAllowed,
   recheckDelay,
+  startRechecker,
   worthAskingAgain,
 } from './verify/useAnchorCheck';
 import { makeTranslator, enT } from '../i18n/translate';
@@ -221,5 +235,221 @@ describe('the proving files (item 7)', () => {
     expect(progressWords(downloadedSoFarLine(3_100_000), enT)).toBe(
       'Downloading the proving files (once for each kind of proof): 3.1 MB so far…',
     );
+  });
+});
+
+/** A clock a test moves by hand: timers fire in order as it advances. */
+const fakeClock = () => {
+  let now = 0;
+  let seq = 0;
+  const due = new Map<number, { at: number; fn: () => void }>();
+  return {
+    timers: {
+      set: (fn: () => void, ms: number) => {
+        due.set(++seq, { at: now + ms, fn });
+        return seq;
+      },
+      clear: (t: unknown) => void due.delete(t as number),
+      now: () => now,
+      random: () => 0.5,
+    },
+    now: () => now,
+    waiting: () => due.size,
+    advance: (ms: number) => {
+      const end = now + ms;
+      for (;;) {
+        const next = [...due.entries()].filter(([, d]) => d.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next) break;
+        due.delete(next[0]);
+        now = next[1].at;
+        next[1].fn();
+      }
+      now = end;
+    },
+  };
+};
+
+describe('re-asking never stops by accident (second review of #407)', () => {
+  it('hidden when the wait ends, then a quick return: it asks at once, and a timer is left running', () => {
+    const c = fakeClock();
+    let visible = true;
+    let asks = 0;
+    const r = startRechecker({ ask: () => asks++, able: () => visible, timers: c.timers });
+    // The tab is hidden (the browser calls back on hide too), and the first wait ends while it is.
+    c.advance(DATE_REFRESH_MS - 5000);
+    visible = false;
+    r.back();
+    c.advance(10_000);
+    expect(asks).toBe(0);
+    expect(r.pending()).toBe(true);
+    // Back 5 seconds after the wait ended, well inside a minute of the last call.
+    visible = true;
+    r.back();
+    expect(asks).toBe(1);
+    expect(c.waiting()).toBe(1);
+    // And it carries on from there: the next wait is the second one.
+    c.advance(recheckDelay(1));
+    expect(asks).toBe(2);
+    r.stop();
+    expect(c.waiting()).toBe(0);
+  });
+
+  it('a call while it still can’t ask does nothing, and one while a wait runs asks early only after a minute', () => {
+    const c = fakeClock();
+    let able = false;
+    let asks = 0;
+    const r = startRechecker({ ask: () => asks++, able: () => able, timers: c.timers });
+    r.back();
+    r.back();
+    expect(asks).toBe(0);
+    expect(c.waiting()).toBe(1);
+    able = true;
+    c.advance(DATE_REFRESH_MS);
+    expect(asks).toBe(1);
+    // In and out of view within the minute: no extra asks, the wait keeps running.
+    c.advance(10_000);
+    r.back();
+    expect(asks).toBe(1);
+    expect(c.waiting()).toBe(1);
+    // After a minute away, coming back asks without waiting for the rest of the two minutes.
+    c.advance(55_000);
+    r.back();
+    expect(asks).toBe(2);
+    expect(c.waiting()).toBe(1);
+    r.stop();
+  });
+
+  it('offline when the wait ends: asked as soon as the connection is back', () => {
+    const c = fakeClock();
+    let online = false;
+    let asks = 0;
+    const r = startRechecker({ ask: () => asks++, able: () => online, timers: c.timers });
+    c.advance(DATE_REFRESH_MS + 1000);
+    expect(asks).toBe(0);
+    online = true;
+    r.back();
+    expect(asks).toBe(1);
+    r.stop();
+  });
+});
+
+describe('the records list catches up within minutes of a batch landing (second review of #407)', () => {
+  it('a hundred waiting rows: a handful of requests a minute while waiting, all asked within five minutes of the first dated row', () => {
+    __resetListRechecks();
+    const c = fakeClock();
+    const asked = new Array<number>(100).fill(0);
+    const perMinute = new Map<number, number>();
+    let batchLanded = false;
+    const rows: ReturnType<typeof startRechecker>[] = asked.map((_, i) =>
+      startRechecker({
+        ask: () => {
+          asked[i] += 1;
+          // Once the batch has landed a row's answer is its date: settled, so it stops asking.
+          if (batchLanded) rows[i].stop();
+          const m = Math.floor(c.now() / 60_000);
+          perMinute.set(m, (perMinute.get(m) ?? 0) + 1);
+        },
+        able: () => true,
+        allowed: () => listRecheckAllowed(c.now()),
+        timers: { ...c.timers, random: () => (i % 10) / 10 },
+      }),
+    );
+    // An hour of waiting: never more than the allowance in any minute.
+    c.advance(60 * 60_000);
+    expect(Math.max(...perMinute.values())).toBeLessThanOrEqual(LIST_RECHECKS_PER_MINUTE);
+    // A refused row tries again shortly instead of backing off further.
+    expect(LIST_RETRY_MS).toBeLessThan(DATE_REFRESH_MS);
+    // One row comes back dated: the allowance opens and every row is told.
+    const before = [...asked];
+    perMinute.clear();
+    batchLanded = true;
+    listBatchLanded(c.now());
+    rows.forEach((r) => r.soon(2 * 60_000));
+    c.advance(5 * 60_000);
+    expect(asked.filter((n, i) => n > before[i]).length).toBe(100);
+    expect(Math.max(...perMinute.values())).toBeLessThanOrEqual(LIST_BURST_PER_MINUTE);
+    rows.forEach((r) => r.stop());
+    __resetListRechecks();
+  });
+});
+
+describe('one answer about the backup on a page, kept up to date (second review of #407)', () => {
+  it('every part of a page that says "covered" asks the strict question through one hook', () => {
+    const read = (f: string) => fs.readFileSync(path.join(HERE, f), 'utf8');
+    for (const f of ['flow/PlantParts.tsx', 'NextStep.tsx', 'RecordDetail.tsx', 'stage/LabReportOverview.tsx']) {
+      expect(read(f), f).toMatch(/useKeysCovered\(record, keys\)/);
+      expect(read(f), f).not.toMatch(/keysInABackup/);
+    }
+    for (const f of ['chain/RecordKeysPanel.tsx', 'chain/AnchorOnChainPanel.tsx'])
+      expect(read(f), f).toMatch(/useSealedCopyHolds\(record, keys\)/);
+    const hook = read('flow/useSealedCopyHolds.ts');
+    expect(hook).toMatch(/useSyncExternalStore/);
+    expect(hook).toMatch(/isStoredAsIs\(RECORDS_KEY/);
+  });
+
+  it('a save that lands late is still seen: it keeps asking, less often, and never gives up', async () => {
+    __forgetSealedCopyAnswers();
+    const c = fakeClock();
+    let stored = false;
+    let checks = 0;
+    const w = watchSealedCopy({
+      id: 'VEIL-LATE',
+      check: () => {
+        checks += 1;
+        return Promise.resolve(stored);
+      },
+      could: () => true,
+      set: c.timers.set,
+      clear: c.timers.clear,
+    });
+    const step = async (ms: number) => {
+      c.advance(ms);
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    await step(0);
+    // Five minutes with the save still in flight (the old limit was 30 tries, about a minute).
+    for (let i = 0; i < 300; i++) await step(1000);
+    expect(checks).toBeGreaterThan(12);
+    expect(checks).toBeLessThan(40);
+    expect(c.waiting()).toBe(1);
+    const sofar = checks;
+    stored = true;
+    await step(30_000);
+    expect(checks).toBe(sofar + 1);
+    // Still watched after a yes (a later change puts a save in flight again), every 30 seconds.
+    expect(c.waiting()).toBe(1);
+    w.stop();
+    expect(c.waiting()).toBe(0);
+    expect([0, 1, 2, 50].map(holdsRecheckDelay)).toEqual([2000, 3000, 4500, 30_000]);
+  });
+});
+
+describe('the wait estimate is read again while the page is open (second review of #407)', () => {
+  it('a tab left open drops the estimate when the job stalls', async () => {
+    __resetCadenceForTests();
+    const t0 = Date.parse('2026-12-16T22:20:00.000Z');
+    let status: unknown = {
+      anchorer: { enabled: true, everyMinutes: 60, lastRunAt: new Date(t0 - 60_000).toISOString() },
+    };
+    let reads = 0;
+    const fetchFn = (() => {
+      reads += 1;
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(status) });
+    }) as never as typeof fetch;
+    const url = 'https://fee.test';
+    expect(await anchorCadence(fetchFn, t0, url)).toBe(60);
+    // Within five minutes: the same reading, no new request.
+    expect(await anchorCadence(fetchFn, t0 + CADENCE_FRESH_MS - 1, url)).toBe(60);
+    expect(reads).toBe(1);
+    // The job stalls (its alert goes up); the next reading has no estimate.
+    status = { anchorer: { enabled: true, everyMinutes: 60, alert: true } };
+    expect(await anchorCadence(fetchFn, t0 + CADENCE_FRESH_MS, url)).toBeUndefined();
+    expect(reads).toBe(2);
+    // A reading that fails gives none either.
+    const failing = (() => Promise.reject(new Error('down'))) as never as typeof fetch;
+    expect(await anchorCadence(failing, t0 + 3 * CADENCE_FRESH_MS, url)).toBeUndefined();
+    __resetCadenceForTests();
+    const hook = fs.readFileSync(path.join(HERE, 'flow/dating-words.ts'), 'utf8');
+    expect(hook).toMatch(/setInterval\(read, CADENCE_FRESH_MS\)/);
   });
 });
