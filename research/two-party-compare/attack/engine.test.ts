@@ -137,12 +137,20 @@ const small = () => {
   return { path, bits, truth: Array.from(evaluate(cc.circuit, bits[0], bits[1])) };
 };
 
-/** Every phase name Polytune gave its messages in a traced run at the pinned commit. */
-const PHASES = [
-  "RNG comm", "RNG ver", "CO_OT_s", "CO_OT_r", "CO_OT_c0c1", "ALSZ_OT_setup", "KOS_OT_x_t0_t1", "KOS_OT_corr",
-  "fabitn", "fashare comm", "fashare di_bi", "haand", "flaand", "flaand comm", "flaand hash", "dvalue", "faand",
-  "preprocessed gates", "wire shares", "masked inputs", "labels", "output wire shares", "lambda",
-];
+/** The phase names the engine gives its messages, read from one traced, untampered run. */
+const phasesOf = async (path: string, bits: Parameters<typeof runEngine>[0]["bits"][], port: number): Promise<string[]> => {
+  const seen = new Set<string>();
+  const run = (party: 0 | 1) =>
+    runEngine({
+      party, evaluator: 1, session: "trace", circuitPath: path, bits: bits[party],
+      ...(party === 0 ? { listen: port } : { connect: `127.0.0.1:${port}` }),
+      extra: ["--trace"],
+      stderr: (t) => { for (const m of t.matchAll(/send phase="([^"]+)"/g)) seen.add(m[1]); },
+      timeoutMs: 120_000,
+    });
+  await Promise.all([run(0), run(1)]);
+  return [...seen];
+};
 
 test("Polytune engine: one flipped bit in the first message of each kind, from either side, never makes the other side accept a wrong answer; and which side noticed", { skip: NO_ENGINE }, async () => {
   const { path, bits, truth } = small();
@@ -150,6 +158,8 @@ test("Polytune engine: one flipped bit in the first message of each kind, from e
   let port = 5200 + Math.floor(Math.random() * 300);
   const tally: Record<string, number> = {};
   const log: string[] = [];
+  const PHASES = await phasesOf(path, bits, ++port);
+  assert.ok(PHASES.length > 0, "the traced run named no phases");
   for (const cheat of [0, 1] as const) {
     for (const phase of PHASES) {
       for (const how of ["byte:-1", "byte:12"]) {
