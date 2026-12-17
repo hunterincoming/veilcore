@@ -37,6 +37,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   vite's development server when it is open to the network; veilcore.org never runs it, because
   the site is built once and served as static files (#406).
 
+The release `65f81f5` (17 Dec 2026) carried no change listed here.
+
 ## 16 Dec 2026: veilcore.org release `25352c5`
 
 - Two records a lab signed: when a lab signed both records in "Compare two of your records" and
