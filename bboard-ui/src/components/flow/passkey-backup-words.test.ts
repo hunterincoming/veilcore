@@ -69,13 +69,18 @@ describe('a passkey user is never told about a backup file they don’t have', (
 // ---- "Remove from this browser": what it asks says what is true after it (removed-keys.test.ts) -----
 
 describe('removing a record’s keys from this browser', () => {
-  it('asks by what brings them back: the locked copy on another device, a downloaded file, or nothing', () => {
+  it('asks by what brings them back: the locked copy on another device, a downloaded file, or no copy at all', () => {
+    const ask = (lockedCopy: boolean, inFile: boolean, deviceOnly: boolean) =>
+      removeWordsFor({ lockedCopy, inFile, deviceOnly });
     // The locked copy first: another device gets them back from it, with or without a file.
-    expect(removeWordsFor({ lockedCopy: true, inFile: true })).toBe('app.plant.keys.removeLocked');
-    expect(removeWordsFor({ lockedCopy: true, inFile: false })).toBe('app.plant.keys.removeLocked');
-    expect(removeWordsFor({ lockedCopy: false, inFile: true })).toBe('app.plant.keys.removeBacked');
-    // Kept on this device only, or no locked copy saved yet, and no file: gone once removed.
-    expect(removeWordsFor({ lockedCopy: false, inFile: false })).toBe('app.plant.keys.removeGone');
+    expect(ask(true, true, false)).toBe('app.plant.keys.removeLocked');
+    expect(ask(true, false, false)).toBe('app.plant.keys.removeLocked');
+    expect(ask(false, true, false)).toBe('app.plant.keys.removeBacked');
+    expect(ask(false, true, true)).toBe('app.plant.keys.removeBacked');
+    // Kept on this device only, no file: no locked copy anywhere.
+    expect(ask(false, false, true)).toBe('app.plant.keys.removeGone');
+    // A locked copy not known to be saved yet: never "gone" while a save could still carry them.
+    expect(ask(false, false, false)).toBe('app.plant.keys.removePending');
     expect(removedHereWords(true)).toBe('app.plant.keys.notHeldRemoved');
     expect(removedHereWords(false)).toBe('app.plant.keys.notHeldRemovedGone');
   });
@@ -87,14 +92,22 @@ describe('removing a record’s keys from this browser', () => {
     expect(restoreKey('app.plant.keys.notHeldRemovedGone', 'passkey')).toBe('app.plant.keys.notHeldRemovedGone');
     const how = appEn['app.account.how.passkey'];
     expect(appEn['app.plant.keys.removeLockedPasskey'].replace('{how}', how)).toBe(
-      'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, a passkey or your backup file brings them back from the record’s locked copy.',
+      'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, a passkey or a backup file brings them back from the record’s locked copy.',
     );
     expect(appEn['app.plant.keys.removeGone']).toBe(
-      'Remove these keys from this browser? Once removed, they’re gone: only a backup file downloaded beforehand brings them back.',
+      'Remove these keys from this browser? This record is kept on this device only, with no locked copy on VeilCore. To keep them, download a backup file before you remove them.',
+    );
+    expect(appEn['app.plant.keys.removePending']).toBe(
+      'Remove these keys from this browser? This record hasn’t finished saving with VeilCore, so removing them now may lose them for good. A backup file downloaded beforehand brings them back.',
     );
     expect(appEn['app.plant.keys.notHeldRemovedPasskey'].replace('{how}', how)).toBe(
-      'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, a passkey or your backup file brings them back.',
+      'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, a passkey or a backup file brings them back.',
     );
+    // What removing doesn't do, in the words Settings uses for the button that does it.
+    expect(appEn['app.plant.keys.removeNotWipe']).toBe(
+      'Removing a record’s keys doesn’t clear VeilCore from this browser. For that, use “Remove VeilCore from this device” in Settings.',
+    );
+    expect(appEn['app.plant.keys.removeNotWipe']).toContain(`“${appEn['app.wipe.remove.title']}”`);
     // The promise that wasn't true is gone in every language.
     for (const [lang, d] of Object.entries(DICTS)) {
       expect(d['app.plant.keys.removeBackedPasskey'], lang).toBeUndefined();
@@ -102,6 +115,7 @@ describe('removing a record’s keys from this browser', () => {
       for (const k of [
         'app.plant.keys.removeLocked',
         'app.plant.keys.removeGone',
+        'app.plant.keys.removePending',
         'app.plant.keys.notHeldRemoved',
         'app.plant.keys.notHeldRemovedGone',
       ]) {
@@ -109,12 +123,18 @@ describe('removing a record’s keys from this browser', () => {
         expect(d[k], `${lang} ${k}`).toMatch(FILE[lang]);
         expect(d[k], `${lang} ${k}`).not.toMatch(/\{how\}/);
       }
+      // "a backup file", not "your backup file", beside the passkey: they may never have saved one.
+      for (const k of ['app.plant.keys.removeLockedPasskey', 'app.plant.keys.notHeldRemovedPasskey'])
+        expect(d[k], `${lang} ${k}`).not.toMatch(/your backup file|Ihrer Sicherungsdatei|su archivo|votre fichier/);
+      // The Settings button is named as Settings names it.
+      expect(d['app.plant.keys.removeNotWipe'], lang).toContain(d['app.wipe.remove.title']);
     }
   });
 
   it('the key section asks in a dialog that offers the download first, and hides the passkey link for keys removed here', () => {
     const panel = readFileSync(new URL('../chain/RecordKeysPanel.tsx', import.meta.url), 'utf8');
-    expect(panel).toContain('removeWordsFor({ lockedCopy, inFile: downloadedFile })');
+    expect(panel).toContain('removeWordsFor({ lockedCopy, inFile: downloadedFile, deviceOnly })');
+    expect(panel).toMatch(/to="\/settings"[\s\S]{0,120}app\.plant\.keys\.removeNotWipe/);
     expect(panel).toContain('wayBack.sayHome(removeWords)');
     expect(panel).not.toContain('window.confirm');
     expect(panel).toContain('useWayBack(record.id)');

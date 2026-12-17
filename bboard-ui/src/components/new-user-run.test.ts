@@ -81,7 +81,7 @@ describe('a record sealed after the full backup was checked (items 2 and 5)', ()
     expect(panel).toMatch(/const inFile = keys\?\.backedUpAt !== undefined;/);
     // Removing asks by what brings the keys back (keys-only-here.ts removeWordsFor): a downloaded
     // file's own mark, never "covered" or the passkey copy's mark.
-    expect(panel).toMatch(/removeWordsFor\(\{ lockedCopy, inFile: downloadedFile \}\)/);
+    expect(panel).toMatch(/removeWordsFor\(\{ lockedCopy, inFile: downloadedFile, deviceOnly \}\)/);
     // "Again" only for a file that was downloaded: a passkey copy's mark isn't one.
     expect(panel).toMatch(/const downloadedFile = inFile && keys\?\.backedUpVia !== 'copy';/);
     expect(panel).toMatch(

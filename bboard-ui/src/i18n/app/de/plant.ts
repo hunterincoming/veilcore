@@ -410,9 +410,13 @@ export const plant = {
   'app.plant.keys.removeLocked':
     'Diese Schlüssel aus diesem Browser entfernen? Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit Ihrer Sicherungsdatei aus der verschlossenen Kopie des Datensatzes zurück.',
   'app.plant.keys.removeLockedPasskey':
-    'Diese Schlüssel aus diesem Browser entfernen? Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit {how} oder Ihrer Sicherungsdatei aus der verschlossenen Kopie des Datensatzes zurück.',
+    'Diese Schlüssel aus diesem Browser entfernen? Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit {how} oder einer Sicherungsdatei aus der verschlossenen Kopie des Datensatzes zurück.',
   'app.plant.keys.removeGone':
-    'Diese Schlüssel aus diesem Browser entfernen? Danach sind sie weg: Nur eine vorher heruntergeladene Sicherungsdatei bringt sie zurück.',
+    'Diese Schlüssel aus diesem Browser entfernen? Dieser Datensatz liegt nur auf diesem Gerät, ohne verschlossene Kopie bei VeilCore. Um sie zu behalten, laden Sie vorher eine Sicherungsdatei herunter.',
+  'app.plant.keys.removePending':
+    'Diese Schlüssel aus diesem Browser entfernen? Dieser Datensatz ist noch nicht fertig bei VeilCore gespeichert, daher können sie jetzt endgültig verloren gehen. Eine vorher heruntergeladene Sicherungsdatei bringt sie zurück.',
+  'app.plant.keys.removeNotWipe':
+    'Das Entfernen der Schlüssel eines Datensatzes leert VeilCore nicht aus diesem Browser. Dafür nutzen Sie „VeilCore von diesem Gerät entfernen“ in den Einstellungen.',
   'app.plant.keys.title': 'Datensatzschlüssel',
   'app.plant.keys.holds':
     'Dieser Browser enthält die zwei Geheimnisse, die beweisen, dass Sie diesen Datensatz auf der Chain halten. Eine Kopie steckt auch im verschlossenen Datensatz bei VeilCore, den nur der Schlüssel öffnet, der Ihre Datensätze verschließt. Das Leeren dieses Browsers löscht sie hier; das Wiederherstellen Ihrer Sicherungskopie bringt sie zurück.',
@@ -434,9 +438,9 @@ export const plant = {
   'app.plant.keys.notHeldRemoved':
     'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit Ihrer Sicherungsdatei zurück.',
   'app.plant.keys.notHeldRemovedPasskey':
-    'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit {how} oder Ihrer Sicherungsdatei zurück.',
+    'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Er holt sie nicht zurück, außer aus einer Sicherungsdatei, die sie enthält. Auf einem anderen Gerät holen Sie sie mit {how} oder einer Sicherungsdatei zurück.',
   'app.plant.keys.notHeldRemovedGone':
-    'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Nur eine Sicherungsdatei, die sie enthält, bringt sie zurück.',
+    'Sie haben die Schlüssel dieses Datensatzes aus diesem Browser entfernt. Eine Sicherungsdatei, die sie enthält, bringt sie zurück.',
   'app.plant.keys.restore': 'Schlüssel aus einer Sicherungsdatei wiederherstellen',
   'app.plant.keys.restorePasskey': 'Mit {how} zurückholen',
   'app.plant.bundle.download': 'Nachweispaket herunterladen',

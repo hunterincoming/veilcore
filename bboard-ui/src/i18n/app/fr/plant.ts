@@ -405,9 +405,13 @@ export const plant = {
   'app.plant.keys.removeLocked':
     'Retirer ces clés de ce navigateur ? Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, votre fichier de sauvegarde les récupère depuis la copie verrouillée de l’enregistrement.',
   'app.plant.keys.removeLockedPasskey':
-    'Retirer ces clés de ce navigateur ? Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou votre fichier de sauvegarde les récupère depuis la copie verrouillée de l’enregistrement.',
+    'Retirer ces clés de ce navigateur ? Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou un fichier de sauvegarde les récupère depuis la copie verrouillée de l’enregistrement.',
   'app.plant.keys.removeGone':
-    'Retirer ces clés de ce navigateur ? Une fois retirées, elles sont perdues : seul un fichier de sauvegarde téléchargé avant les récupère.',
+    'Retirer ces clés de ce navigateur ? Cet enregistrement est gardé sur cet appareil seulement, sans copie verrouillée chez VeilCore. Pour les garder, téléchargez d’abord un fichier de sauvegarde.',
+  'app.plant.keys.removePending':
+    'Retirer ces clés de ce navigateur ? Cet enregistrement n’a pas fini d’être sauvegardé chez VeilCore : les retirer maintenant peut les perdre pour de bon. Un fichier de sauvegarde téléchargé avant les récupère.',
+  'app.plant.keys.removeNotWipe':
+    'Retirer les clés d’un enregistrement ne vide pas VeilCore de ce navigateur. Pour cela, utilisez « Retirer VeilCore de cet appareil » dans les Réglages.',
   'app.plant.keys.title': 'Clés de l’enregistrement',
   'app.plant.keys.holds':
     'Ce navigateur contient les deux secrets qui prouvent que vous détenez cet enregistrement sur la chaîne. Une copie part aussi dans la boîte verrouillée de l’enregistrement sur VeilCore, que seule la clé qui verrouille vos enregistrements ouvre. Effacer ce navigateur les supprime ici ; restaurer votre sauvegarde les ramène.',
@@ -429,9 +433,9 @@ export const plant = {
   'app.plant.keys.notHeldRemoved':
     'Vous avez retiré les clés de cet enregistrement de ce navigateur. Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, votre fichier de sauvegarde les récupère.',
   'app.plant.keys.notHeldRemovedPasskey':
-    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou votre fichier de sauvegarde les récupère.',
+    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou un fichier de sauvegarde les récupère.',
   'app.plant.keys.notHeldRemovedGone':
-    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Seul un fichier de sauvegarde qui les contient les récupère.',
+    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Un fichier de sauvegarde qui les contient les récupère.',
   'app.plant.keys.restore': 'Restaurer les clés depuis une sauvegarde',
   'app.plant.keys.restorePasskey': 'Les récupérer avec {how}',
   'app.plant.bundle.download': 'Télécharger le dossier de preuve',

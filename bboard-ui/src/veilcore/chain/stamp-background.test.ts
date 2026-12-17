@@ -21,7 +21,8 @@ vi.mock('./key-stamp', async (orig) => ({
   },
 }));
 // The record's keys are here and not yet stamped; this is an app page, not a check page.
-vi.mock('../record-keys', () => ({ keysFor: () => ({}) }));
+// records.ts listens for removed keys when it loads (record-keys.ts onKeysForgotten).
+vi.mock('../record-keys', () => ({ keysFor: () => ({}), onKeysForgotten: () => () => undefined }));
 vi.mock('../holder-guard', () => ({ holderRequestsPaused: () => false }));
 
 const store = new Map<string, string>();

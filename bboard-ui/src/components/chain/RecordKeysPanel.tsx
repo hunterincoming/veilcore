@@ -61,7 +61,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
   const downloadedFile = inFile && keys?.backedUpVia !== 'copy';
   // "Remove from this browser" asks what is true after it (keys-only-here.ts removeWordsFor).
   const [asking, setAsking] = useState(false);
-  const removeWords = removeWordsFor({ lockedCopy, inFile: downloadedFile });
+  const removeWords = removeWordsFor({ lockedCopy, inFile: downloadedFile, deviceOnly });
   // No keys here: removed from this browser on purpose, with or without a locked copy elsewhere.
   const removedWords = removedHereWords(
     keysHeldBySealedCopy(record, record.secrets?.recordSecret ?? '') && !deviceOnly,
@@ -131,6 +131,13 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
           <Dialog open={asking} onClose={() => setAsking(false)} data-record-keys-remove-ask={removeWords}>
             <DialogContent>
               <DialogContentText>{wayBack.sayHome(removeWords)}</DialogContentText>
+              {/* What this doesn't do: the rest of VeilCore (the key that locks the records, the
+                  holder key) stays in this browser. The way to clear it is in Settings. */}
+              <DialogContentText sx={{ mt: 1.5 }} data-record-keys-remove-not-wipe="">
+                <Link component={RouterLink} to="/settings" onClick={() => setAsking(false)}>
+                  {t('app.plant.keys.removeNotWipe')}
+                </Link>
+              </DialogContentText>
             </DialogContent>
             <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
               <Button onClick={() => setAsking(false)}>{t('app.common.cancel')}</Button>

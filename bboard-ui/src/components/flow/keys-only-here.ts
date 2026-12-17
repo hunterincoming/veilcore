@@ -101,17 +101,33 @@ export const keyBackupWords = (
  *     backup file that holds them brings them back here, for a passkey user too.
  *   - `lockedCopy`: the record's locked copy on VeilCore holds these keys under a vault key in a
  *     checked backup (useSealedCopyHolds, the strict answer). Then another device gets them back
- *     from it, with the passkey or the backup file: removeLocked (its passkey version names both).
+ *     from it, with the passkey or a backup file: removeLocked (its passkey version names both).
  *   - Otherwise, keys in a backup file the person downloaded (`inFile`, never the passkey copy's
  *     mark: that copy drops them): removeBacked.
- *   - Otherwise nothing brings them back once removed (a record kept on this device only, or one
- *     whose locked copy isn't saved yet): removeGone. The dialog offers the download first.
+ *   - Otherwise a record kept on this device only (`deviceOnly`) has no locked copy at all, and
+ *     its secret is taken out of this browser with the keys (records.ts onKeysForgotten):
+ *     removeGone says so, and to download a file to keep them.
+ *   - Otherwise the record's locked copy isn't known to be saved yet (a save on its way, or no
+ *     backup checked): removing them now may lose them for good, which is true whichever way the
+ *     save goes (removePending). Never "gone" while a save could still carry them.
+ * The dialog offers the download first, and says that this doesn't clear VeilCore from the browser.
  */
 export const removeWordsFor = (o: {
   readonly lockedCopy: boolean;
   readonly inFile: boolean;
-}): 'app.plant.keys.removeLocked' | 'app.plant.keys.removeBacked' | 'app.plant.keys.removeGone' =>
-  o.lockedCopy ? 'app.plant.keys.removeLocked' : o.inFile ? 'app.plant.keys.removeBacked' : 'app.plant.keys.removeGone';
+  readonly deviceOnly: boolean;
+}):
+  | 'app.plant.keys.removeLocked'
+  | 'app.plant.keys.removeBacked'
+  | 'app.plant.keys.removeGone'
+  | 'app.plant.keys.removePending' =>
+  o.lockedCopy
+    ? 'app.plant.keys.removeLocked'
+    : o.inFile
+      ? 'app.plant.keys.removeBacked'
+      : o.deviceOnly
+        ? 'app.plant.keys.removeGone'
+        : 'app.plant.keys.removePending';
 
 /**
  * The no-keys line for a record whose keys were removed from this browser: another device gets

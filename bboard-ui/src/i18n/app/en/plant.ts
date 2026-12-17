@@ -404,9 +404,13 @@ export const plant = {
   'app.plant.keys.removeLocked':
     'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, your backup file brings them back from the record’s locked copy.',
   'app.plant.keys.removeLockedPasskey':
-    'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, {how} or your backup file brings them back from the record’s locked copy.',
+    'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, {how} or a backup file brings them back from the record’s locked copy.',
   'app.plant.keys.removeGone':
-    'Remove these keys from this browser? Once removed, they’re gone: only a backup file downloaded beforehand brings them back.',
+    'Remove these keys from this browser? This record is kept on this device only, with no locked copy on VeilCore. To keep them, download a backup file before you remove them.',
+  'app.plant.keys.removePending':
+    'Remove these keys from this browser? This record hasn’t finished saving with VeilCore, so removing them now may lose them for good. A backup file downloaded beforehand brings them back.',
+  'app.plant.keys.removeNotWipe':
+    'Removing a record’s keys doesn’t clear VeilCore from this browser. For that, use “Remove VeilCore from this device” in Settings.',
   'app.plant.keys.title': 'Record keys',
   'app.plant.keys.holds':
     'This browser holds the two secrets that prove you hold this record on chain. A copy also goes inside the record’s locked box on VeilCore, which only the key that locks your records opens. Clearing this browser deletes them here; restoring your backup brings them back.',
@@ -428,9 +432,9 @@ export const plant = {
   'app.plant.keys.notHeldRemoved':
     'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, your backup file brings them back.',
   'app.plant.keys.notHeldRemovedPasskey':
-    'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, {how} or your backup file brings them back.',
+    'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, {how} or a backup file brings them back.',
   'app.plant.keys.notHeldRemovedGone':
-    'You removed this record’s keys from this browser. Only a backup file that holds them brings them back.',
+    'You removed this record’s keys from this browser. A backup file that holds them brings them back.',
   'app.plant.keys.restore': 'Restore keys from a backup file',
   'app.plant.keys.restorePasskey': 'Get them back with {how}',
   // EvidenceBundle.tsx: the evidence bundle's dialog (the bundle itself is in English).

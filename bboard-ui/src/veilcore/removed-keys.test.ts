@@ -185,3 +185,50 @@ describe('after "Remove from this browser", for someone whose backup is a file',
     expect(await secretIn(N, id)).toBe(original);
   });
 });
+
+// ---- after removal, the secret is in no stored value -------------------------------------------
+//
+// Not only the key store: every value this browser stores. In these tests that is all of
+// localStorage (the browser's storage map); there is no IndexedDB here (`indexedDB` is undefined,
+// so nothing is written to one: account-key-store.ts keeps its keys in memory, the offline mirror
+// is off). e2e/passkey-way-back.spec.ts searches localStorage, sessionStorage and every IndexedDB
+// store in a real browser.
+
+/** Every stored key whose value holds `secret` (case-insensitive: hex may be stored either way). */
+const storedWith = (b: Browser, secret: string): string[] =>
+  [...b.storage.entries()].filter(([, v]) => v.toLowerCase().includes(secret.toLowerCase())).map(([k]) => k);
+
+describe('after "Remove from this browser", the record’s secret is in no stored value', () => {
+  it.each([
+    ['an ordinary record', false],
+    ['a record kept on this device only', true],
+  ])('%s', async (_what, deviceOnly) => {
+    expect(typeof indexedDB).toBe('undefined');
+    const { A, id, original } = await passkeyUser(deviceOnly ? 'scan-device-only' : 'scan-ordinary', deviceOnly);
+    expect(storedWith(A, original).length).toBeGreaterThan(0);
+    await removeAndSave(A, id);
+    // A reload and a load of the records too: nothing puts it back.
+    await A.run(async () => {
+      await A.m.records.hydrate();
+      await settle(300);
+    });
+    expect(storedWith(A, original)).toEqual([]);
+    // The record itself is still here, without them.
+    expect(await A.run(() => A.m.records.getRecord(id)?.id)).toBe(id);
+  });
+
+  it('a record not saved at the registry yet (no backup checked, so it waits in this browser)', async () => {
+    const A = await browser('scan-waiting');
+    const record = await sealOrdinary(A, 'Waiting record (test data)');
+    await A.run(() => settle(300));
+    const original = await A.run(() => A.m.keys.keysFor(record.id)!.recordSecret);
+    // It waits here, with its secrets in it.
+    expect(storedWith(A, original)).toContain('veilcore.outbox.v1');
+    await A.run(() => A.m.keys.forgetKeys(record.id));
+    await A.run(() => settle(300));
+    expect(storedWith(A, original)).toEqual([]);
+    // Still waiting to be saved, without them.
+    expect(await A.run(() => A.m.outbox.inOutbox(record.id))).toBe(true);
+    expect(await A.run(() => A.m.records.getRecord(record.id)?.secrets)).toBeUndefined();
+  });
+});

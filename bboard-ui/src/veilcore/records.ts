@@ -22,6 +22,7 @@ import {
   keysFor,
   sealedSecretsOf,
   hasRecoverySecret,
+  onKeysForgotten,
   type SealedSecrets,
 } from './record-keys';
 import { bindingForSecret } from './key-binding';
@@ -479,6 +480,37 @@ const notify = () => {
   listeners.forEach((l) => l());
   mirrorForWorker();
 };
+
+/**
+ * A record's keys removed from this browser (record-keys.ts forgetKeys): the same secret comes
+ * out of every copy of the record this browser stores readable, so it is in no stored value
+ * afterwards (removed-keys.test.ts):
+ *   - a record kept on this device only (its store, outbox.ts keepOnDevice), and
+ *   - a record not yet saved at the registry, or with a change waiting to be sent (the outbox,
+ *     which keeps what this page holds, so this page's copy loses them too).
+ * A record whose locked copy the registry holds, with nothing waiting, keeps them in that copy,
+ * which this browser stores nowhere readable: another device gets the keys back from it. Only
+ * secrets equal to the removed ones are taken: a record's own other secrets are never touched.
+ */
+const withoutSecrets = <T extends Record<string, unknown>>(r: T): T => {
+  const { secrets: _gone, ...rest } = r;
+  void _gone;
+  return rest as T;
+};
+const holds = (r: unknown, secret: string): boolean =>
+  isObject(r) && isObject(r.secrets) && r.secrets.recordSecret === secret;
+onKeysForgotten((id, secret) => {
+  const kept = deviceOnlyRecords()[id];
+  const waiting = outboxRecords()[id];
+  const here = records.find((r) => r.id === id);
+  const savedThere = !kept && !waiting && !isDeviceOnly(here) && rowStateOf(RECORDS_KEY, id) === 'open';
+  if (holds(kept, secret)) keepOnDevice([withoutSecrets(kept)]);
+  if (holds(waiting, secret)) putInOutbox([withoutSecrets(waiting)]);
+  if (!savedThere && holds(here, secret)) {
+    records = records.map((r) => (r.id === id ? withoutSecrets(r) : r));
+    notify();
+  }
+});
 
 /**
  * The offline worker's copy of what waits to be dated (offline/dating-mirror.ts): the dating rows

@@ -597,8 +597,21 @@ export const noteRestored = (recordId: string): void => {
   }
 };
 
+/**
+ * Told when a record's keys are deleted from this browser, with the secret they held: records.ts
+ * takes the same secret out of every copy of the record this browser stores in readable form (a
+ * record kept on this device only, one waiting to be sent), so the secret is in no stored value
+ * afterwards (removed-keys.test.ts). Registered by records.ts, which imports this module.
+ */
+const forgetListeners = new Set<(recordId: string, recordSecret: string) => void>();
+export const onKeysForgotten = (f: (recordId: string, recordSecret: string) => void): (() => void) => {
+  forgetListeners.add(f);
+  return () => forgetListeners.delete(f);
+};
+
 /** Delete a record's keys from this browser. The UI asks first, and says what is lost. */
 export const forgetKeys = (recordId: string): void => {
+  const secret = (readAll()[recordId] ?? sessionOnly[recordId])?.recordSecret;
   if (!wasForgotten(recordId)) writeForgotten([...readForgotten(), recordId]);
   // When, stamped now (review New-7): the account copy keeps the latest of a deletion and a restore.
   try {
@@ -612,6 +625,7 @@ export const forgetKeys = (recordId: string): void => {
   void _dropped;
   sessionOnly = rest;
   writeAll(all, recordId);
+  if (secret) for (const f of forgetListeners) f(recordId, secret);
   changed();
 };
 
