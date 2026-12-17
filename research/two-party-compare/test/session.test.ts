@@ -218,13 +218,15 @@ test("malformed messages end the session cleanly instead of throwing", o, async 
   }
 });
 
-test("two separate processes, each loading only its own files, reach the same sealed result", o, async () => {
+test("two separate processes (semi-honest engine), each loading only its own files, reach the same sealed result", o, async () => {
   const [ref, cand] = [reference(), distinctCandidate()];
   const [r, c] = await runTwoProcesses(
     { file: ref, lab: lab!.sign(ref) },
     { file: cand, lab: lab!.sign(cand) },
     requestFor(ref, cand, { op: "atLeast", n: 3 }),
     [lab!.id],
+    undefined,
+    "prototype-semi-honest",
   );
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(c.ok, true, JSON.stringify(c));

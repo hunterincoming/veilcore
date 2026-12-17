@@ -20,6 +20,7 @@ export const runTwoProcesses = async (
   request: CompareRequest,
   allow: string[],
   port = 4170 + Math.floor(Math.random() * 500),
+  engine: "polytune" | "prototype-semi-honest" = "polytune",
 ): Promise<Record<string, unknown>[]> => {
   const dir = mkdtempSync(join(tmpdir(), "vc-2pc-"));
   try {
@@ -37,7 +38,7 @@ export const runTwoProcesses = async (
           ["--import", join(here, "..", "register.mjs"), join(here, "cli.ts"),
             "--role", role, "--port", String(port),
             "--file", w(`${role}.json`, s.file), "--lab-proof", w(`${role}-lab.json`, s.lab),
-            "--request", rq, "--allow", al, "--log", join(dir, `${role}-sessions.log`)],
+            "--request", rq, "--allow", al, "--log", join(dir, `${role}-sessions.log`), "--engine", engine],
           { stdio: ["ignore", "pipe", "inherit"] },
         );
         let out = "";

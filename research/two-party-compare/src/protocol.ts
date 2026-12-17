@@ -2,36 +2,28 @@
 // holder (party 1, evaluates). Neither side's values or salts leave its process except as
 // garbled labels; what crosses is listed in ../README.md.
 //
-// WHAT THIS PROTOTYPE DOES NOT GIVE. Its engine (garble.ts, ot.ts) is semi-honest. A
-// reference side that changes the program can garble a different circuit or send false
-// decode bits, and so make the candidate side read any answer; attack/poc.test.ts shows it.
-// Only a maliciously secure engine closes that. Everything below is checked by an honest
-// side against a peer that may cheat in every other way the tests cover.
+// The computation itself is done by an ENGINE (engine.ts). Two exist:
+//   - engine-polytune.ts: Polytune, which implements authenticated garbling and states
+//     security against malicious parties. Alpha software, not audited.
+//   - engine-prototype.ts: this folder's own semi-honest garbling. With it, a reference side
+//     that changes the program can make the candidate side read any answer.
+// Both sides must name the same engine; it is part of the session and of the result.
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  createPublicKey,
-  diffieHellman,
-  generateKeyPairSync,
-  randomBytes,
-} from "node:crypto";
+import { createHash, createPublicKey, diffieHellman, generateKeyPairSync, randomBytes } from "node:crypto";
 import { type FieldSetFile, canonicalise, sealFieldSetFile } from "../../../contract/src/field-schema.ts";
 import { leavesOf, recordOf, setRootOf } from "../../../contract/src/fields.ts";
 import type { Channel } from "./channel.ts";
 import { circuitId } from "./circuit.ts";
 import { buildCompareCircuit, inputBitsFor } from "./compare-circuit.ts";
-import { decodeLabels, evaluateGarbled, garble, labelOf, readReturnedLabels, sessionKey } from "./garble.ts";
+import { type Engine, Refused, parse, json, lock, unlock } from "./engine.ts";
 import { type LabProof, type LabVerifier, refuseLabProof } from "./lab-check.ts";
-import { otRecv, otSend } from "./ot.ts";
 import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
 import { type CompareResult, resultSecret, sealResult } from "./result-record.ts";
 import { type SessionLog, differentEarlier } from "./session-log.ts";
 
 export type Role = "reference" | "candidate";
-export const VERSION = "veilcore/research/two-party-compare/v1";
+export const VERSION = "veilcore/research/two-party-compare/v2";
 
 export type SessionInput = {
   role: Role;
@@ -47,6 +39,8 @@ export type SessionInput = {
   verifyLab: LabVerifier;
   /** This side's own log of earlier comparisons. */
   log: SessionLog;
+  /** What runs the computation. Both sides must use the same one. */
+  engine: Engine;
   /** The holder agreed to ask a different comparison of a pair already compared. */
   consentToDifferentComparison?: boolean;
   /** Test hook: put these values in instead of the sealed ones. */
@@ -56,45 +50,16 @@ export type SessionInput = {
 };
 
 export type SessionOutput =
-  | { ok: true; result: CompareResult; resultCommitment: string; resultFieldSecret: string; timings: Record<string, number>; bytesSent: number; andGates: number }
+  | { ok: true; result: CompareResult; resultCommitment: string; resultFieldSecret: string; timings: Record<string, number>; bytesSent: number; andGates: number; engine: Record<string, unknown> }
   | { ok: false; reason: string; timings: Record<string, number>; bytesSent: number };
 
 const hex = (b: Uint8Array): string => Buffer.from(b).toString("hex");
 const HEX32 = /^[0-9a-f]{64}$/;
 const isHex32 = (v: unknown): v is string => typeof v === "string" && HEX32.test(v);
 const unhex = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, "hex"));
-const json = (x: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(x));
-const parse = (b: Uint8Array): Record<string, unknown> => {
-  const v: unknown = JSON.parse(new TextDecoder().decode(b));
-  if (!v || typeof v !== "object" || Array.isArray(v)) throw new Refused("the other side sent a malformed message");
-  return v as Record<string, unknown>;
-};
-
-/** A reason to stop that is safe to show. */
-class Refused extends Error {}
-
-type Hello = { v: string; role: Role; request: string; record: string; nonce: string; dh: string };
+type Hello = { v: string; role: Role; engine: string; request: string; record: string; nonce: string; dh: string };
 
 const X25519_SPKI = Buffer.from("302a300506032b656e032100", "hex");
-
-/** Seal a small message to the other side (AES-256-GCM under the session's shared key). */
-const lock = (key: Uint8Array, tag: string, plain: Uint8Array): Uint8Array => {
-  const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", key, iv);
-  c.setAAD(Buffer.from(tag));
-  return Buffer.concat([iv, c.update(plain), c.final(), c.getAuthTag()]);
-};
-const unlock = (key: Uint8Array, tag: string, boxed: Uint8Array): Uint8Array => {
-  if (boxed.length < 28) throw new Refused("the other side sent a malformed message");
-  const d = createDecipheriv("aes-256-gcm", key, boxed.subarray(0, 12));
-  d.setAAD(Buffer.from(tag));
-  d.setAuthTag(boxed.subarray(boxed.length - 16));
-  try {
-    return new Uint8Array(Buffer.concat([d.update(boxed.subarray(12, boxed.length - 16)), d.final()]));
-  } catch {
-    throw new Refused("a message from the other side did not decrypt");
-  }
-};
 
 export const NO_RESULT =
   "no result: the values put in did not match the two sealed records, or too few markers were present on both sides";
@@ -153,6 +118,7 @@ const run = async (
   const hello: Hello = {
     v: VERSION,
     role: input.role,
+    engine: input.engine.id,
     request: rh,
     record: ownRecord,
     nonce: hex(randomBytes(32)),
@@ -164,7 +130,8 @@ const run = async (
   if (ph.role !== other) stop("the other side claims the wrong role");
   if (!isHex32(ph.request) || !isHex32(ph.record) || !isHex32(ph.nonce) || !isHex32(ph.dh))
     stop("the other side sent a malformed hello");
-  const peer: Hello = { v: VERSION, role: other, request: ph.request as string, record: ph.record as string, nonce: ph.nonce as string, dh: ph.dh as string };
+  if (ph.engine !== input.engine.id) stop("the two sides are set to use different engines");
+  const peer: Hello = { v: VERSION, role: other, engine: input.engine.id, request: ph.request as string, record: ph.record as string, nonce: ph.nonce as string, dh: ph.dh as string };
   if (peer.request !== rh) stop("the two sides answer different requests");
   if (peer.record !== peerRecord) stop("the other side offered a record other than the one the request names");
   const [hr, hc] = input.role === "reference" ? [hello, peer] : [peer, hello];
@@ -215,49 +182,21 @@ const run = async (
   const ownValues = input.cheatValues ?? sealed.fieldSet.values;
   const bits = inputBitsFor(slots, { values: ownValues, salts: sealed.fieldSet.salts });
   const c = cc.circuit;
-  const gcKey = sessionKey(session);
-  let out: Uint8Array;
-
-  if (input.role === "reference") {
-    // 4a. Garble; send the tables and this side's input labels.
-    const g = garble(c, gcKey);
-    lap("garble");
-    ch.send("tables", g.tables);
-    const mine = new Uint8Array(c.inputs[0].length * 16);
-    c.inputs[0].forEach((w, i) => mine.set(labelOf(g, w, bits[i]), i * 16));
-    ch.send("labels", mine);
-    if (req.firstLook === "candidate") ch.send("decode", lock(chanKey, "decode", g.decode));
-    await otSend(ch, c.inputs[1].map((w) => [labelOf(g, w, 0), labelOf(g, w, 1)] as [Uint8Array, Uint8Array]), session);
-    lap("transfer");
-    // The candidate returns output LABELS. Each must be one of the two this side made for
-    // that wire, so the candidate cannot report an answer its evaluation did not produce.
-    const returned = unlock(chanKey, "output", await ch.recv("output"));
-    const read = readReturnedLabels(c, g, returned);
-    if (!read) return stop("the other side returned something that is not an output of this computation");
-    out = read;
-    if (req.firstLook === "reference") ch.send("decode", lock(chanKey, "decode", g.decode));
-    lap("evaluate-wait");
-  } else {
-    // 4b. Get the labels for this side's bits by oblivious transfer, then evaluate.
-    const tables = await ch.recv("tables");
-    const theirs = await ch.recv("labels");
-    if (theirs.length !== c.inputs[0].length * 16) stop("the other side sent the wrong number of labels");
-    const early = req.firstLook === "candidate" ? unlock(chanKey, "decode", await ch.recv("decode")) : undefined;
-    lap("receive");
-    const got = await otRecv(ch, bits, session);
-    lap("transfer");
-    const labels = new Map<number, Uint8Array>();
-    c.inputs[0].forEach((w, i) => labels.set(w, theirs.subarray(i * 16, i * 16 + 16)));
-    c.inputs[1].forEach((w, i) => labels.set(w, got[i]));
-    const outLabels = evaluateGarbled(c, labels, tables, gcKey);
-    ch.send("output", lock(chanKey, "output", outLabels));
-    const decode = early ?? unlock(chanKey, "decode", await ch.recv("decode"));
-    if (decode.length !== c.outputs.length) stop("the other side sent malformed decode bits");
-    // This reading rests on the reference side's garbling and decode bits being honest,
-    // which this engine cannot check.
-    out = decodeLabels(outLabels, decode);
-    lap("evaluate");
-  }
+  const engineStats: Record<string, unknown> = { id: input.engine.id };
+  // 4. Compute. The engine returns the two output bits to this side, or refuses.
+  const out = await input.engine.compute({
+    role: input.role,
+    firstLook: req.firstLook,
+    session,
+    circuit: c,
+    circuitId: cid,
+    bits,
+    ch,
+    chanKey,
+    lap,
+    stats: engineStats,
+  });
+  if (out.length !== 2) stop("the engine returned something other than the two output bits");
 
   const [valid, holds] = out;
   // No side is named: the bit cannot say whose input failed, or whether markers were missing.
@@ -275,6 +214,7 @@ const run = async (
     circuitId: cid,
     request: rh,
     session,
+    engine: input.engine.id,
   };
   const sealedResult = sealResult(result, sharedSecret);
   const rc = hex(sealedResult.commitment);
@@ -290,5 +230,6 @@ const run = async (
     timings,
     bytesSent: ch.sent,
     andGates: c.andCount,
+    engine: engineStats,
   };
 };

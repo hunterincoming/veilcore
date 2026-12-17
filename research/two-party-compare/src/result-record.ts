@@ -16,7 +16,7 @@ import { type FieldSchema, type FieldSetFile, type TypedSlotValue, sealFieldSetF
 import type { Comparison } from "./compare-circuit.ts";
 
 export const RESULT_SCHEMA: FieldSchema = {
-  id: "veilcore/research/two-party-compare-result/v1",
+  id: "veilcore/research/two-party-compare-result/v2",
   title:
     "RESEARCH, not adopted. The result of comparing two sealed records held by two parties, " +
     "computed jointly so that neither saw the other's values. Slot 0: 1 the comparison holds, " +
@@ -24,7 +24,8 @@ export const RESULT_SCHEMA: FieldSchema = {
     "Slot 3: the number of comparable slots in the form (not the number compared). Slot 4: the " +
     "minimum number of slots present on both sides, which the computation enforced; how many " +
     "were actually present is not disclosed. Slots 5-10: the reference record, the candidate " +
-    "record, their schema id, the circuit id, the request hash and the session, as lowercase hex.",
+    "record, their schema id, the circuit id, the request hash and the session, as lowercase hex. " +
+    "Slot 11: the name and version of the engine that ran the computation.",
   slots: [
     { slot: 0, path: "result.holds", type: "uint", scale: 1, comparable: true },
     { slot: 1, path: "result.op", type: "uint", scale: 1 },
@@ -37,6 +38,7 @@ export const RESULT_SCHEMA: FieldSchema = {
     { slot: 8, path: "result.circuit", type: "text" },
     { slot: 9, path: "result.request", type: "text" },
     { slot: 10, path: "result.session", type: "text" },
+    { slot: 11, path: "result.engine", type: "text" },
   ],
   k: 1,
 };
@@ -52,6 +54,8 @@ export type CompareResult = {
   circuitId: string;
   request: string;
   session: string;
+  /** The engine that computed the answer (engine.ts `id`). */
+  engine: string;
 };
 
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -85,10 +89,11 @@ export const resultFile = (r: CompareResult, fieldSecret: string): FieldSetFile 
       t(r.circuitId),
       t(r.request),
       t(r.session),
-      null, null, null, null, null,
+      t(r.engine),
+      null, null, null, null,
     ],
     fieldSecret,
-    jsonDigest: sha(`{"type":"veilcore/research/two-party-compare-result/v1","session":"${r.session}"}`),
+    jsonDigest: sha(`{"type":"veilcore/research/two-party-compare-result/v2","session":"${r.session}"}`),
   };
 };
 

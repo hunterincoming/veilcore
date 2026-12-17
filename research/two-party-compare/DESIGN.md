@@ -4,12 +4,88 @@ Research design, 16 Dec 2026, revised the same day after an independent attack r
 Status: **research, not built for the site.** The prototype is in this folder. Nothing here
 touches `contract/`, the site's default screens, the registry or the sponsor.
 
-**Read this first.** The first version of this document said a side that feeds in other
-values "is caught". The review showed that was true only of a side running the program
-unchanged. With the prototype's engine, **a reference side that changes the program can make
-the other side read and seal any answer**, and that is still so. Section 4 says exactly what
-holds and against whom; section 13 lists what the review found, what was fixed and what is
-left.
+## 0. Where this stands (17 Dec 2026)
+
+There are now two engines behind the same protocol (`src/engine.ts`). The comparison runs
+under **Polytune** (`src/engine-polytune.ts`, `engine/`), an implementation of authenticated
+garbling that states security against malicious parties. This folder's own semi-honest
+engine is kept only to show the attack the new one is for.
+
+**Still open, first:**
+
+1. **Nothing here is audited.** Polytune is alpha software ("expect breaking changes"), its
+   authors do not claim an audit, and our wrapper (`engine/`, about 300 lines of Rust) is
+   unreviewed. Everything below is "Polytune states X; our tests show attacks A, B, C fail",
+   never more.
+2. **It is too heavy for a browser or a phone as it stands.** The 16-locus circuit moved
+   **1.38 GB** between the two processes and took 24-36 s on this machine, with 0.6 GB and
+   0.9 GB of memory. That is about 1.9 KB per AND gate; most of it is the offline
+   preprocessing.
+3. **14 of 86 single-bit changes to an engine message went unnoticed** in our sweep (all in
+   the base-OT, OT-extension and leaky-AND messages). In every one the honest side still got
+   the true answer, and the protocol's checks are probabilistic by design, but we have not
+   worked out for each whether it is harmless. An outside reviewer should.
+4. **No browser run yet** (step (c) of the job). The two engines talk over a loopback TCP
+   socket, not through a relay.
+5. Unchanged limits: one answer is one bit; the side with the first look can walk away; two
+   holders who want the same answer can sign it without computing (collusion); the session is
+   not authenticated with claims keys, so a relay that alters messages can sit in the middle;
+   nothing is signed or read from Midnight; the request's date and author are not checked.
+6. Polytune's statistical security parameter is 40 bits, its OT extension is KOS15 (whose
+   original proof has a reported gap, Roy 2022), and its base OT is Chou-Orlandi. A reviewer
+   should judge whether those are acceptable for this use.
+
+**What a test now shows** (`attack/engine.test.ts`, two engine processes per session, 6 tests):
+
+- The same 16-locus Bristol circuit, with the binding to the public leaves, runs under
+  Polytune and both sides get the true answer and seal the same result, which names the
+  engine.
+- **The C2 forgery fails.** A reference side that feeds junk values gets "no result" on both
+  sides. When its engine also flips the `valid` bit of the output share it sends (the
+  counterpart of the two flipped decode bits), the candidate's engine refuses the share: its
+  message authentication code does not check. With the semi-honest engine the same cheat
+  still succeeds, and that test is kept.
+- A candidate that changes the output message it sends back is refused by the reference.
+- A side that merely lies about what its engine said gets no result sealed.
+- One flipped bit in the first message of each of Polytune's 23 message kinds, from either
+  side, at two positions: the honest side never accepted a wrong answer (72 stopped, 14
+  unaffected, 6 not applicable).
+
+**Which stated protocol property covers which attack.** These are the papers' claims and
+Polytune's, not ours:
+
+| Attack (section 4 row) | Covered by |
+|---|---|
+| Reference garbles a different circuit, or sends a false decoding (rows 2, 3; C2) | Authenticated garbling (Wang, Ranellucci, Katz, CCS 2017; the multi-party version Polytune implements is "Global-Scale Secure Multiparty Computation", same authors, CCS 2017): every garbled row carries the garbler's share of the wire mask with an information-theoretic MAC from the preprocessing, which the evaluator checks; output mask shares are MAC-checked by the receiver (`InvalidOutputMac` in Polytune), and the label the evaluator returns must be one of the garbler's two (`InvalidOutputLabel`). The papers prove security with abort against a malicious party controlling all but one of the parties |
+| Selective failure (row 13): corrupt something so that whether the other side aborts leaks an input bit | Same papers: the evaluator only ever sees wire values masked by random bits the garbler does not know, so whether a corrupted row is hit does not depend on the real inputs. Inputs enter as masked bits, not through per-input oblivious transfers the garbler chooses messages for |
+| Oblivious transfer consistency (row 13, L-d) | The only OTs are in preprocessing: Chou-Orlandi base OTs, then KOS15 extension with its correlation check, then the leaky-AND checks and bucketing of the 2017 papers at 40-bit statistical security |
+| Candidate reports another answer (row 4; C1) | As row 2: MAC-checked shares and label check, both ways |
+
+**Output handling.**
+- *Who learns first:* Polytune's evaluator receives the other side's output shares before it
+  sends its own, so it learns the answer first. The request's `firstLook` side is made the
+  evaluator. Tested both ways.
+- *Can they stop there:* yes. The other side then has no answer and its engine reports an
+  error; its log already has the session. No two-party protocol prevents this.
+- *What ties the answer to the two records:* the result record carries both record
+  commitments, the circuit id (a hash of the circuit, whose constants are both records'
+  leaves), the request hash, the session id and now the engine's name and version. Before
+  computing, the two engine processes also compare a hash of the session id, circuit id and
+  who evaluates. The result is still not signed, and each record's lab signature is still
+  checked off-chain only.
+
+**Engines compared** (read 16-17 Dec 2026; commits in `engine/README.md`):
+
+| Engine | What it states | Activity | Verdict |
+|---|---|---|---|
+| **Polytune** (SINE Foundation, Rust) | Implements the multi-party WRK17 protocol; "secure against malicious adversaries that can control up to all-but-one of the parties". "Being actively developed, so expect breaking changes." No audit claimed. Its HTTP server does not authenticate parties (we do not use it) | Commits within the week; a WASM example in the repo | **Used.** Fits the setting (2 parties, boolean circuit, both get output or abort), takes our circuit unchanged, builds here, has a browser path. Cost: very heavy traffic |
+| **emp-ag2pc** (the protocol authors' C++) | Malicious two-party authenticated garbling with the KRRW18 improvements | **Archived 24 Nov 2026**: "no longer maintained and receives no fixes, including security fixes" | **Out.** Its successor **emp-ag** (same authors, n >= 2 parties, commits within two weeks, has adversarial tests) says of itself "AI-assisted rewrite, not yet audited ... do not deploy it without your own audit". Not built or measured yet. It should be: it is likely far lighter on traffic, and it is the reference implementation. No WASM build exists for it; the older emp-wasm port is unmaintained |
+| **mpz** (TLSNotary, Rust) | "Limited to being used to implement TLSNotary. It is not intended for general public use"; "should not be used in production". Its garbling crate ships only a `semihonest` protocol; malicious security in TLSNotary comes from its own surrounding design, in which one side's inputs are opened at the end | Very active (commits daily) | **Out.** Does not offer malicious two-party computation with both inputs kept private, which is exactly our setting |
+
+If none of these survives review, the fallback is dual execution (each side garbles once, the
+outputs are compared), which leaks at most one bit of a side's input per run to a cheat who
+accepts being caught half the time. That one bit would have to be stated wherever the result
+is shown.
 
 Labels like A2, A4, B and C0-C3 are sections of the team's plan for examiner-grade two-record
 proofs: A2 the examiner request, A4 a lab-only marker-panel form, C0 the neutral lab, C1 a public
@@ -138,8 +214,8 @@ test.
 | # | Attack | In the prototype | Needs |
 |---|---|---|---|
 | 1 | **C feeds other values** (junk, the reference's own, a one-repeat nudge) | **Stopped for a C that does not break the oblivious transfer (row 13).** C's values must hash to its record's leaves, which are constants in R's garbling; C can only return labels R made, so it cannot claim the check passed. Shown. | — |
-| 2 | **R feeds other values** | Stopped only if R runs the program unchanged. **An R that changes it feeds junk, flips two decode bits, and C reads and seals any answer.** Shown (attack test, KNOWN LIMIT C2). | A maliciously secure engine. No patch to this one closes it. |
-| 3 | **R garbles a different circuit**, so the answer bit is any yes/no question about C's markers | Not stopped. Same class as 2. | Same. |
+| 2 | **R feeds other values** | Stopped only if R runs the program unchanged. **An R that changes it feeds junk, flips two decode bits, and C reads and seals any answer.** Shown (attack test, KNOWN LIMIT C2). | **With the Polytune engine: the forgery tried in the test fails** (junk values give no result; a flipped output share is refused). Polytune states malicious security; not audited. See section 0. |
+| 3 | **R garbles a different circuit**, so the answer bit is any yes/no question about C's markers | Not stopped. Same class as 2. | With the Polytune engine: covered by the authenticated-garbling papers' claim (section 0); our tests change single bits of the garbled gates and the honest side stops. Not audited. |
 | 4 | **C reports a different answer** | Stopped for a C that does not break the oblivious transfer (row 13): output labels, not bits. Shown, three ways of forging. Not shown against a C that attacks the transfer, which has no checks. | A maliciously secure engine. |
 | 5 | **A stranger poses as a holder** using leaves, JSON digest and lab signature seen elsewhere | Stopped in the candidate role unless it breaks the oblivious transfer (shown for the label forgeries). **Not in the reference role** (class 2). | Both sides sign the session id with the key that will co-sign the result. Not built. |
 | 6 | **Framing**: make the honest side look like the cheat | Stopped. Leaves are circuit constants, not the other side's input, and no message names a side. Shown for both roles. | — |
@@ -149,7 +225,7 @@ test.
 | 10 | **No lab signed the record**, or a self-made "lab" did | Stopped: each side checks the other record's signature against its own allow-list, with the contract's own verification code. Shown. | Reading the `proveAttested` call and its date from Midnight; lab identity levels. |
 | 11 | **Wrong record or wrong request** | Stopped before anything is computed. Shown. | Which record is "the variety" is the request's job and, in the end, sample custody. |
 | 12 | **Walk away after seeing the answer** | Not preventable in any two-party computation. The request says which side looks first; the other side's log has the session. An unanswered request is visible to the asker. | A rule for who looks first (the side with less to gain). |
-| 13 | **Selective failure on the oblivious transfer; attacks on the unchecked OT extension** to recover the other side's inputs | Not stopped. Not built as an attack either. | A maliciously secure engine. |
+| 13 | **Selective failure on the oblivious transfer; attacks on the unchecked OT extension** to recover the other side's inputs | Not stopped. Not built as an attack either. | With the Polytune engine: covered by the papers' claims and Polytune's KOS15 check (section 0). 14 of 86 single-bit changes went unnoticed without changing the answer; not analysed one by one. Not audited. |
 | 14 | **Someone watching the connection** | Sees the hello fields, leaves, lab signatures, circuit id, garbled tables, labels and oblivious-transfer messages, and **whether there was a result at all** (no result message is sent when `valid` is 0). Does not see the decode bits, output labels or result commitment (encrypted), and cannot work out the result commitment (its secret comes from the key exchange). Shown. | — |
 | 15 | **A relay that alters messages** | Not stopped: the key exchange is not authenticated. Such a relay can also hand a side its own encrypted message back, since one key serves both directions; no way to turn that into a forged answer was found. | Session signed with claims keys; an end-to-end encrypted channel. |
 | 16 | **Malformed messages** | Every field is validated; anything else ends the session with a plain reason. Shown. | — |
@@ -288,7 +364,7 @@ a less-studied hash and is research on top of research.
 | Comparison circuit: binding to public leaves, minimum present, two output bits | **Prototype, tested** (clear and garbled), revised after the attack review | The circuit is the shippable artifact: deterministic, Bristol format, runs on any engine |
 | Request file, lab-signature and allow-list check, session log, output labels, encrypted answer | Prototype, tested, including the review's attacks | The checks carry over to any engine |
 | Semi-honest garbling + OT engine (prototype's own) | Research code, unaudited | **Never.** Exists to test the circuit and protocol |
-| Malicious-secure engine in the browser | Not chosen | Only an audited one. Candidates: emp-ag2pc via WASM (emp-wasm's own README says its port "needs some checking", single maintainer, last release mid-2025: not acceptable as is); SINE's polytune (Rust/WASM, authenticated garbling, active, alpha, unaudited); TLSNotary's mpz (Rust/WASM, dual execution, used by TLSNotary). Needs an independent review whichever is picked |
+| Malicious-secure engine | **Polytune wired in and tested between two processes** (section 0). Not in a browser yet. 1.38 GB of traffic for 16 loci | Not as it stands: unaudited, alpha, and too heavy. emp-ag still to be measured |
 | Phone support | Not started | Needs streaming garbling; estimate only |
 | Packed SNP slot type | Not built | SDK + spec change, no contract change |
 | co-SNARK on Midnight | Not possible today | Watch |
@@ -349,7 +425,8 @@ default screens.
 | 2 (done) | Prototype protocol, two-process run, result record | Two honest sides seal the same commitment |
 | 3 (done) | 1,000-SNP Rogers-similarity circuit, measured | Agrees with the plain computation |
 | 4 (done) | Independent attack review, and its "before a public demo" list plus what could be done without a new engine (section 13) | The review's attacks are tests: each fails, or is named a known limit |
-| 5 | **A maliciously secure engine.** Run the same Bristol circuit on emp-ag2pc (native and WASM), polytune and mpz; measure time, bytes, memory on a laptop and a real phone | The C2 attack test fails. An engine with a maintainer and an audit path |
+| 5 (part done) | **A maliciously secure engine.** Polytune runs the same Bristol circuit between two processes; the C2 attack test fails against it (section 0). Still to do: measure emp-ag; cut the traffic; a real phone | The C2 attack test fails (done). An engine with a maintainer and an audit path (open) |
+| 5b | The same run in a browser (WASM), through a relay | Two tabs, or a tab and Node, complete a session |
 | 6 | Both sides sign the session id with their claims keys before computing; end-to-end encrypted channel | A stranger cannot take either role; a relay that alters messages is caught |
 | 7 | Streaming garbling so memory stays flat (needed for phones) | Under 200 MB peak on a phone browser |
 | 8 | Browser transport: WebRTC with a relay; two tabs on two machines | Session completes across networks |
@@ -391,7 +468,7 @@ seven passing attack tests. Its findings, by its own labels:
 | Finding | Was | Now |
 |---|---|---|
 | C1 Candidate reports any answer | Output sent as plain bits | **Closed for a candidate that does not break the oblivious transfer** (which has no checks; see L-d). Output labels; the reference accepts only labels it made |
-| C2 Reference forges any answer (junk values, two decode bits) | Possible | **Open.** Still possible, and kept as a passing test. Needs a maliciously secure engine |
+| C2 Reference forges any answer (junk values, two decode bits) | Possible | **Fails against the Polytune engine in our test; still succeeds against the semi-honest engine, kept as a test.** Polytune is not audited |
 | C3 A stranger with a record's leaves poses as its holder | Possible in both roles | **Closed for the candidate role, with the same oblivious-transfer qualifier as C1. Open for the reference role** (same as C2). Signing the session with claims keys is not built |
 | H1 The "which side cheated" bits frame the honest side | Leaves were the other side's private input | **Closed.** Leaves are circuit constants; one `valid` bit; no side is ever named |
 | H2 A record with one marker present tests that marker | Possible | **Narrowed** by a public minimum present on both sides, in the request, circuit and result; identity requests need the whole panel. **Left:** one answer is still one bit; someone who knows most of a profile can test a guess |
@@ -404,7 +481,7 @@ seven passing attack tests. Its findings, by its own labels:
 | M4 No lab signature checked | — | **Closed off-chain:** signature verified with the contract's code against this side's allow-list. **Left:** the `proveAttested` call and date on Midnight are not read |
 | M5 Malformed messages throw | — | **Closed.** Fields validated; clean refusal |
 | L-a, L-b, L-c Empty request, trivial comparisons, self-comparison | Allowed | **Closed.** Refused |
-| L-d OT has no element or consistency checks | — | **Open.** Semi-honest by design; replaced with the engine |
+| L-d OT has no element or consistency checks | — | **Semi-honest engine: open. Polytune engine:** its own OT (Chou-Orlandi, KOS15 with correlation check) replaces ours; not audited, and see the 14 unnoticed changes in section 0 |
 
 A second pass by the same reviewer (head `259661aa`) found no new way to forge an answer and
 four things to correct, all done: the candidate-side claims now carry the oblivious-transfer
@@ -422,10 +499,10 @@ the first-look choice (8), with the collusion limit stated (9). Not done: the en
 claims-key authentication of both sides (rest of 6), and an authenticated end-to-end channel
 (rest of 7).
 
-**Bottom line.** The checks around the computation are now sound against the attacks that
-were tried. The computation itself is not: until the engine is replaced, a reference side
-that edits the program decides the answer. This prototype shows the circuit, the binding and
-the protocol's shape. It does not show a result anyone should rely on.
+**Bottom line (17 Dec).** With the Polytune engine, the forgery that broke the first prototype
+fails in our test, and so do the other cheats we tried. That is a test result about an
+unaudited alpha engine, not a guarantee. It is also far too heavy for a browser today. See
+section 0 for what is open.
 
 ## Sources
 
@@ -443,6 +520,10 @@ External:
 - [Cui, Wang, Yang, Yu, Actively secure half-gates with minimum overhead](https://eprint.iacr.org/2023/278.pdf)
 - [TLSNotary DEAP (dual execution with asymmetric privacy)](https://docs.tlsnotary.org/mpc/deap.html)
 - [mpz (Rust MPC library used by TLSNotary)](https://ethereum.org/developers/tools/mpz/)
+- [Polytune repository](https://github.com/sine-fdn/polytune), [emp-ag](https://github.com/emp-toolkit/emp-ag), [emp-ag2pc (archived)](https://github.com/emp-toolkit/emp-ag2pc), [mpz](https://github.com/privacy-ethereum/mpz)
+- [Wang, Ranellucci, Katz, Global-Scale Secure Multiparty Computation (CCS 2017)](https://eprint.iacr.org/2017/189.pdf)
+- [Keller, Orsini, Scholl, Actively secure OT extension with optimal overhead (KOS15)](https://eprint.iacr.org/2015/546)
+- [Roy, SoftSpokenOT (2022), which reports the gap in the KOS15 proof](https://eprint.iacr.org/2022/192)
 - [polytune docs (SINE, authenticated garbling, WASM)](https://docs.rs/crate/polytune/0.1.0/source/docs/src/examples/wasm.md)
 - [emp-wasm package page](https://www.pkgstats.com/pkg:emp-wasm)
 - [TACEO co-snarks](https://github.com/TaceoLabs/co-snarks)

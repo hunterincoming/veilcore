@@ -1,4 +1,6 @@
-// Attacks from the independent review of 16 Dec 2026, kept as tests. The attacking side
+// Attacks from the independent review of 16 Dec 2026, kept as tests, against the SEMI-HONEST
+// engine (engine-prototype.ts). The same attacks against the Polytune engine are in
+// attack/engine.test.ts. The attacking side
 // runs attack/evil-protocol.ts (the program with attacker changes, built by make-evil.mjs);
 // the honest side runs src/protocol.ts unchanged.
 //
@@ -16,6 +18,7 @@ import { NO_RESULT } from "../src/protocol.ts";
 import { MemoryLog } from "../src/session-log.ts";
 import { clear } from "../test/clear.ts";
 import { SKIP, lab, reasonOf, session } from "../test/helpers.ts";
+import { evilPrototypeEngine } from "./evil-engine-prototype.ts";
 import { runSession as evil } from "./evil-protocol.ts";
 
 const o = { skip: SKIP };
@@ -26,18 +29,19 @@ const NAMES_A_SIDE = /(reference|candidate) side|put in values/;
 test("CLOSED (was C1): a candidate that changes its program cannot report another answer; the honest reference refuses every forged output", o, async () => {
   // Same clone on both sides: the true answer to 'at least 3 differ' is no.
   for (const lie of ["flip-bit", "random", "swap"]) {
-    const [r] = await session(reference(), sameCandidate(), { op: "atLeast", n: 3 }, { runCandidate: evil, candidate: { evil: { lie } } });
+    const [r] = await session(reference(), sameCandidate(), { op: "atLeast", n: 3 }, { candidate: { engine: evilPrototypeEngine({ lie }) } });
     assert.equal(r.ok, false, lie);
     assert.match(reasonOf(r), /not an output of this computation/);
   }
 });
 
-test("KNOWN LIMIT (C2): a reference that changes its program feeds junk, flips two decode bits, and the honest candidate reads and seals 'at most 0 differ: holds' against a plant that differs at 4 loci", o, async () => {
-  const [r, c] = await session(reference(), distinctCandidate(), { op: "atMost", n: 0 }, { request: { minPresent: 16 }, runReference: evil, reference: { cheatValues: junk(), evil: { forge: 1 } } });
+test("KNOWN LIMIT of the semi-honest engine (C2): a reference that changes its program feeds junk, flips two decode bits, and the honest candidate reads and seals 'at most 0 differ: holds' against a plant that differs at 4 loci", o, async () => {
+  const [r, c] = await session(reference(), distinctCandidate(), { op: "atMost", n: 0 }, { request: { minPresent: 16 }, reference: { cheatValues: junk(), engine: evilPrototypeEngine({ forge: 1 }) } });
   assert.ok(r.ok && c.ok, "the honest candidate accepted a forged answer");
   assert.equal(c.result.holds, true);
   assert.equal(r.resultCommitment, c.resultCommitment);
-  // Only a maliciously secure engine stops this. Nothing in this prototype does.
+  // The semi-honest engine cannot stop this. attack/engine.test.ts runs the same cheat
+  // against the Polytune engine.
 });
 
 test("CLOSED (was C3): a stranger who has a record's commitment, leaves, JSON digest and lab signature, but not its values, cannot complete a session as its holder", o, async () => {
@@ -48,7 +52,7 @@ test("CLOSED (was C3): a stranger who has a record's commitment, leaves, JSON di
   for (const lie of [undefined, "flip-bit", "random"]) {
     const [r] = await session(reference(), victimFile, { op: "atLeast", n: 3 }, {
       runCandidate: evil,
-      candidate: { own: strangersOwn, ownLabProof: lab!.sign(victimFile), evil: { impersonate: seen, lie } },
+      candidate: { own: strangersOwn, ownLabProof: lab!.sign(victimFile), evil: { impersonate: seen }, engine: evilPrototypeEngine({ lie }) },
     });
     assert.equal(r.ok, false, String(lie));
     assert.match(reasonOf(r), lie ? /not an output of this computation/ : /^no result/);

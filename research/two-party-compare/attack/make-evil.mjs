@@ -22,12 +22,21 @@ rep('lap("open");', 'lap("open");\n  if (evil.framePeer) peerLeaves[slots[0]][0]
 // ...and echo the honest side's circuit id instead of sending its own.
 rep('ch.send("circuit", json({ id: cid }));\n  if (parse(await ch.recv("circuit")).id !== cid) stop("the two sides built different circuits");',
     'if (evil.echoCircuit) ch.send("circuit", await ch.recv("circuit"));\n  else {\n    ch.send("circuit", json({ id: cid }));\n    if (parse(await ch.recv("circuit")).id !== cid) stop("the two sides built different circuits");\n  }');
+writeFileSync(new URL("./evil-protocol.ts", import.meta.url), s);
+
+// The same for the semi-honest engine: attack/evil-engine-prototype.ts exports
+// evilPrototypeEngine(evil), an engine that cheats as asked.
+s = readFileSync(new URL("../src/engine-prototype.ts", import.meta.url), "utf8");
+s = s.replaceAll('from "./', 'from "../src/');
+rep("export const prototypeEngine: Engine = {", "export const evilPrototypeEngine = (evil: any): Engine => ({");
+rep("    return out;\n  },\n};", "    return out;\n  },\n});");
+rep('import { type Engine,', 'import { randomBytes } from "node:crypto";\nimport { type Engine,');
 // Garbler: send false decode bits (flip "valid", and "result" if asked), and accept whatever comes back.
-rep("const g = garble(c, gcKey);\n", "const g = garble(c, gcKey);\n    if (evil.forge !== undefined) { g.decode[0] ^= 1; if (evil.forge) g.decode[1] ^= 1; }\n");
+rep("const g = garble(c, gcKey);\n", "const g = garble(c, gcKey);\n      if (evil.forge !== undefined) { g.decode[0] ^= 1; if (evil.forge) g.decode[1] ^= 1; }\n");
 rep("const read = readReturnedLabels(c, g, returned);",
     "const read = evil.forge !== undefined ? Uint8Array.from(g.decode, (d, k) => (returned[k * 16] & 1) ^ d) : readReturnedLabels(c, g, returned);");
 // Evaluator: try to report an answer other than the one evaluated.
 rep("const outLabels = evaluateGarbled(c, labels, tables, gcKey);\n",
     "let outLabels = evaluateGarbled(c, labels, tables, gcKey);\n    const trueLabels = outLabels.slice();\n    if (evil.lie === 'flip-bit') { outLabels = outLabels.slice(); outLabels[0] ^= 1; outLabels[16] ^= 1; }\n    if (evil.lie === 'random') outLabels = new Uint8Array(randomBytes(32));\n    if (evil.lie === 'swap') outLabels = Uint8Array.from([...outLabels.subarray(16, 32), ...outLabels.subarray(0, 16)]);\n");
 rep("out = decodeLabels(outLabels, decode);", "out = evil.lie ? Uint8Array.from([1, 1]) : decodeLabels(trueLabels, decode);");
-writeFileSync(new URL("./evil-protocol.ts", import.meta.url), s);
+writeFileSync(new URL("./evil-engine-prototype.ts", import.meta.url), s);

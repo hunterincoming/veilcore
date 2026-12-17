@@ -1,0 +1,24 @@
+[package]
+name = "vc2pc-engine"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+description = "Research: runs VeilCore's two-party comparison circuit under Polytune (authenticated garbling). Not audited. Not part of the site."
+
+[lib]
+crate-type = ["rlib"]
+
+[[bin]]
+name = "vc2pc-engine"
+path = "src/bin/tcp.rs"
+
+[dependencies]
+# Pinned to one commit of Polytune's main branch; Cargo.lock records it and every checksum.
+polytune = { git = "https://github.com/sine-fdn/polytune", rev = "0c34fe71d6ccd8819c597ab966a012dac1fbe35d" }
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt", "net", "io-util", "macros", "sync", "time"] }
+
+[profile.release]
+opt-level = 3
+debug = false

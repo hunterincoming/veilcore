@@ -9,6 +9,7 @@ import { loadContractAttest } from "../src/lab-check.ts";
 import { type SessionInput, type SessionOutput, runSession } from "../src/protocol.ts";
 import type { CompareRequest } from "../src/request.ts";
 import { MemoryLog } from "../src/session-log.ts";
+import { prototypeEngine } from "../src/engine-prototype.ts";
 
 export const attest = await loadContractAttest();
 /** Why whole-session tests are skipped, or false. They need the contract's signature code. */
@@ -29,6 +30,8 @@ export const sideInput = (role: "reference" | "candidate", own: FieldSetFile, re
   labAllowList: [lab!.id],
   verifyLab: attest!.verify,
   log: new MemoryLog(),
+  // The semi-honest engine, for speed. test/engine.test.ts runs the Polytune engine.
+  engine: prototypeEngine,
   ...extra,
 });
 

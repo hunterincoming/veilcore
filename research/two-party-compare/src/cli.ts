@@ -3,6 +3,7 @@
 //   node --import ./register.mjs src/cli.ts --role reference --port 4170 \
 //     --file ref.json --lab-proof ref-lab.json --request request.json \
 //     --allow labs.json --log sessions.log [--consent-different-comparison]
+//     [--engine polytune | prototype-semi-honest]   (default polytune; needs engine/ built)
 // The comparison is read from the request file; there is no flag for it.
 // Needs the repo installed and the claims contract compiled (for the lab signature check).
 // SPDX-License-Identifier: Apache-2.0
@@ -13,6 +14,8 @@ import { dial, listen } from "./channel.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { type Role, runSession } from "./protocol.ts";
 import { FileLog } from "./session-log.ts";
+import { polytuneEngine } from "./engine-polytune.ts";
+import { prototypeEngine } from "./engine-prototype.ts";
 
 const { values: a } = parseArgs({
   options: {
@@ -23,6 +26,7 @@ const { values: a } = parseArgs({
     request: { type: "string" },
     allow: { type: "string" },
     log: { type: "string" },
+    engine: { type: "string", default: "polytune" },
     "consent-different-comparison": { type: "boolean", default: false },
   },
 });
@@ -31,6 +35,7 @@ if (role !== "reference" && role !== "candidate") throw new Error("--role refere
 for (const k of ["file", "lab-proof", "request", "allow", "log"] as const)
   if (!a[k]) throw new Error(`--${k} is required`);
 const attest = await loadContractAttest();
+if (a.engine !== "polytune" && a.engine !== "prototype-semi-honest") throw new Error("--engine polytune|prototype-semi-honest");
 if (!attest) throw new Error("the lab signature check needs the repo installed and the claims contract compiled");
 const read = (p: string | undefined) => JSON.parse(readFileSync(p as string, "utf8"));
 const port = Number(a.port);
@@ -43,6 +48,7 @@ const out = await runSession(ch, {
   labAllowList: read(a.allow),
   verifyLab: attest.verify,
   log: new FileLog(a.log as string),
+  engine: a.engine === "prototype-semi-honest" ? prototypeEngine : polytuneEngine(),
   consentToDifferentComparison: a["consent-different-comparison"],
 });
 console.log(JSON.stringify({ role, pid: process.pid, ...out }));

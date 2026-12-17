@@ -1,10 +1,17 @@
 # Two-party comparison (research)
 
-**Research only. Not part of the site, not on any network. It does not yet do what its name
-promises: a reference side that changes this program can make the other side read and seal
-any answer.** An independent attack review (16 Dec 2026) showed that; the attack is kept as
-a passing test (`attack/poc.test.ts`, "KNOWN LIMIT (C2)"). Never use this to protect real
-data.
+**Research only. Not part of the site, not on any network, not audited. Never use this to
+protect real data.**
+
+The comparison now runs under Polytune, an engine that implements authenticated garbling and
+states security against malicious parties. In our tests the forgery that broke the first
+prototype (a reference side feeding junk and falsifying the decoding) fails against it. That
+is a test result about unaudited alpha software, not a guarantee, and the run is heavy:
+1.38 GB between the two sides for 16 loci. `DESIGN.md` section 0 lists what is open.
+
+This folder's first, semi-honest engine is kept (`--engine prototype-semi-honest`) only to
+show that attack succeeding (`attack/poc.test.ts`); against it, a reference side that
+changes the program can make the other side read and seal any answer.
 
 ## What it is for
 
@@ -15,6 +22,10 @@ get one yes/no answer to a question someone else asked in a request file, such a
 showing its markers to the other.
 
 ## What holds, and when
+
+The "holds against" column is for the **semi-honest engine** unless it says Polytune. With the
+Polytune engine the rows marked *engine* rest on what Polytune and the papers state
+(`DESIGN.md` section 0) and on the tests in `attack/engine.test.ts`.
 
 | Property | Holds against |
 |---|---|
@@ -31,9 +42,11 @@ showing its markers to the other.
 
 ## What does not hold
 
-- **The reference side can forge the answer** by garbling a different circuit or sending
-  false decode bits. Only a maliciously secure engine fixes this. Until then every other
-  property above is of limited use against a determined reference side.
+- **With the semi-honest engine, the reference side can forge the answer** by garbling a
+  different circuit or sending false decode bits. With the Polytune engine the forgery we
+  tried fails; Polytune is not audited, so this is not a guarantee.
+- **The Polytune run is heavy**: 1.38 GB of traffic, 24-36 s, up to 0.9 GB of memory for 16
+  loci on one machine. Not usable in a browser or on a phone as it stands.
 - **"No result" names nobody.** It means the values did not match the two records, or too few
   markers were present on both sides. It cannot say which, or whose.
 - **One answer is one bit about the other record.** A holder who agrees to several different
@@ -79,7 +92,11 @@ showing its markers to the other.
 
 ## Run it
 
-Node 22.18 or later. No new dependencies. The circuit tests run in a bare clone. Whole
+Node 22.18 or later, no npm dependencies. The Polytune engine is a small Rust program in
+`engine/` (`npm run build:engine`, Rust 1.89 or later; about 300 MB of build output); it
+depends on Polytune pinned to one commit, with every checksum in `engine/Cargo.lock`. Tests
+that need it are skipped, and say so, when it is not built. The circuit tests run in a bare
+clone. Whole
 sessions check lab signatures with the contract's own code, so they need the repo installed
 (`npm ci` at the root) and the claims contract compiled locally (`contract/src/managed`, a
 `--skip-zk` compile is enough); without that they are skipped and say so.
@@ -99,6 +116,8 @@ the test proves it).
 - `src/sha256-circuit.ts`: SHA-256 of one block; a leaf is one block.
 - `src/compare-circuit.ts`: the comparison, input binding to public leaves, minimum present.
 - `src/snp-circuit.ts`: for measuring only: 1,000 SNPs packed 2 bits each, Rogers similarity.
+- `src/engine.ts`: what an engine is. `src/engine-polytune.ts` and `engine/`: the Polytune
+  engine, one process per side. `src/engine-prototype.ts`: the semi-honest one.
 - `src/garble.ts`, `src/ot.ts`: semi-honest half-gates garbling and IKNP OT extension. Never reuse.
 - `src/request.ts`: the request file and its hash.
 - `src/lab-check.ts`: the laboratory signature and allow-list check.
@@ -107,7 +126,8 @@ the test proves it).
 - `src/result-record.ts`: the result as a sealed field set.
 - `src/channel.ts`, `src/cli.ts`, `src/demo.ts`: transport, one side per process.
 - `src/fixtures.ts`: an example 16-locus panel form, made-up plants, a made-up lab key.
-- `attack/`: the reviewer's attacks as tests; `make-evil.mjs` builds the attacker's program.
+- `attack/poc.test.ts`: the reviewer's attacks against the semi-honest engine; `make-evil.mjs`
+  builds the attacker's program. `attack/engine.test.ts`: cheats against the Polytune engine.
 
 The contract's own field and signature code (`contract/src/fields.ts`, `field-schema.ts`,
 `attest.ts`) is imported, not copied. `register.mjs` lets Node load those `.ts` files.
