@@ -23,19 +23,31 @@ engine is kept only to show the attack the new one is for.
    section 14), the same comparison is **16 times smaller: 88 MB, about 2 s of engine time,
    64 MB of memory**. That mode needs laboratories to issue one more signed record, and it
    has not run in a browser.
-3. **14 of 86 single-bit changes to an engine message went unnoticed** in our sweep (all in
-   the base-OT, OT-extension and leaky-AND messages). In every one the honest side still got
-   the true answer, and the protocol's checks are probabilistic by design, but we have not
-   worked out for each whether it is harmless. An outside reviewer should.
+3. **The engine's preprocessing is not settled.** 14 of 86 single-bit changes to an engine
+   message went unnoticed in our sweep (all in the base-OT, OT-extension and leaky-AND
+   messages), and in every one the honest side still got the true answer. Reading the code
+   for those messages, some are what the protocol expects (the changed value is only used
+   for one value of a secret bit of the side that receives it, the classic case the checks
+   are designed around). But the reading also raised a question about the authenticated-bit
+   step that we could not settle and that bears on whether a cheating side could learn
+   something about the other side's input. It is not confirmed, it is not written up here,
+   and it is to be raised with Polytune's maintainers. **Until it is answered, do not treat
+   this engine as protecting a side's markers from a cheating counterparty.** What the tests
+   show is about the ANSWER not being forged, not about what a cheat can learn.
+   Also: in the sweep, "stopped" does not say which side noticed. The side that made the
+   change runs otherwise unchanged code, and its own checks may be what stopped the run.
 4. **No browser run yet** (step (c) of the job). The two engines talk over a loopback TCP
    socket, not through a relay.
 5. Unchanged limits: one answer is one bit; the side with the first look can walk away; two
    holders who want the same answer can sign it without computing (collusion); the session is
    not authenticated with claims keys, so a relay that alters messages can sit in the middle;
    nothing is signed or read from Midnight; the request's date and author are not checked.
-6. Polytune's statistical security parameter is 40 bits, its OT extension is KOS15 (whose
-   original proof has a reported gap, Roy 2022), and its base OT is Chou-Orlandi. A reviewer
-   should judge whether those are acceptable for this use.
+6. Polytune's statistical security parameter is 40 bits, its OT extension is KOS15 and its
+   base OT is Chou-Orlandi. A reviewer should judge whether those are acceptable for this
+   use. An earlier version of this document said the KOS15 proof "has a reported gap (Roy
+   2022)". Checked against the source: the abstract of that paper (SoftSpokenOT) reports a
+   flaw in the consistency check of a different paper (Patra et al. 2017) and does not
+   mention KOS15. Whether its body discusses KOS15 was not read, so the claim is withdrawn.
 
 **What a test now shows** (`attack/engine.test.ts`, two engine processes per session, 6 tests):
 
@@ -557,6 +569,19 @@ every fixture and threshold tried; other alleles than the bound ones give no res
 either side; the C2 cheat fails against it; a binding record signed by another key, for
 another record, edited after signing, or missing is refused.
 
+**What lab-binding asks of a laboratory, in plain words.**
+- When it seals a marker record, the laboratory makes **one more small signed record** for
+  it, the binding record, and signs it with **the same key** it signs the marker record with.
+  It hands the holder the binding record and a short salt along with the marker record.
+- The binding record names the marker record, the form and one hash. It holds no marker and
+  can be shown to anyone. The salt stays with the holder.
+- **A record sealed before this has no binding record.** It cannot use this mode until its
+  laboratory issues one, which the laboratory can do at any time from the markers it still
+  holds (it needs the same key, or the other side will refuse it). Until then that record
+  uses the leaves, which is the heavy mode.
+- Allele sizes must fit the packing: up to 1,023 with one hash a side, up to 65,535 with two.
+- Nothing about this is agreed with any laboratory or written into a published form yet.
+
 **What the reader should not take from this:** "lab-binding" does not give the same guarantee
 as binding to the leaves. It gives "the values the laboratory bound to this record", which is
 as good as the laboratory. Options 5 and 6 would give the stronger statement.
@@ -580,7 +605,7 @@ External:
 - [Polytune repository](https://github.com/sine-fdn/polytune), [emp-ag](https://github.com/emp-toolkit/emp-ag), [emp-ag2pc (archived)](https://github.com/emp-toolkit/emp-ag2pc), [mpz](https://github.com/privacy-ethereum/mpz)
 - [Wang, Ranellucci, Katz, Global-Scale Secure Multiparty Computation (CCS 2017)](https://eprint.iacr.org/2017/189.pdf)
 - [Keller, Orsini, Scholl, Actively secure OT extension with optimal overhead (KOS15)](https://eprint.iacr.org/2015/546)
-- [Roy, SoftSpokenOT (2022), which reports the gap in the KOS15 proof](https://eprint.iacr.org/2022/192)
+- [Roy, SoftSpokenOT (2022)](https://eprint.iacr.org/2022/192) (its abstract reports a flaw in Patra et al. 2017, not in KOS15)
 - [polytune docs (SINE, authenticated garbling, WASM)](https://docs.rs/crate/polytune/0.1.0/source/docs/src/examples/wasm.md)
 - [emp-wasm package page](https://www.pkgstats.com/pkg:emp-wasm)
 - [TACEO co-snarks](https://github.com/TaceoLabs/co-snarks)

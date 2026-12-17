@@ -17,7 +17,8 @@ import { commitmentHex, distinctCandidate, file, reference, referenceLoci, sameC
 import { NO_RESULT } from "../src/protocol.ts";
 import { MemoryLog } from "../src/session-log.ts";
 import { clear } from "../test/clear.ts";
-import { SKIP, lab, reasonOf, session } from "../test/helpers.ts";
+import { bindingRecordFile } from "../src/binding.ts";
+import { SKIP, lab, otherLab, reasonOf, session } from "../test/helpers.ts";
 import { evilPrototypeEngine } from "./evil-engine-prototype.ts";
 import { runSession as evil } from "./evil-protocol.ts";
 
@@ -75,6 +76,33 @@ test("CLOSED (was H1): an honest side cannot be framed. A side that builds the c
   assert.equal(reasonOf(c3), NO_RESULT);
   for (const s of [r1, r2, c3]) assert.doesNotMatch(reasonOf(s), NAMES_A_SIDE);
   assert.doesNotMatch(NO_RESULT, NAMES_A_SIDE);
+});
+
+test("lab-binding mode: a candidate that skips its own checks and sends a binding record for another record, or one edited after signing, is refused by the reference, each by the check meant for it", o, async () => {
+  const lb = { binding: "lab-binding/v1" as const };
+  const cmp = { op: "atLeast" as const, n: 3 };
+  const good = lab!.bind(distinctCandidate());
+  // 1. A genuine, lab-signed binding record, but it names another record.
+  const other = lab!.bind(sameCandidate());
+  const [r1] = await session(reference(), distinctCandidate(), cmp, {
+    request: lb, runCandidate: evil,
+    candidate: { ownBinding: { ...other, salt: good.salt }, evil: { anyBinding: true } },
+  });
+  assert.match(reasonOf(r1), /binding record is for a record other than the one the request names/);
+  // 2. The right record, but the commitment in it was changed after the laboratory signed.
+  const edited = { ...good, statement: { ...good.statement, binding: lab!.bind(reference()).statement.binding } };
+  const [r2] = await session(reference(), distinctCandidate(), cmp, {
+    request: lb, runCandidate: evil,
+    candidate: { ownBinding: edited, evil: { anyBinding: true } },
+  });
+  assert.match(reasonOf(r2), /binding is refused: the lab signature does not check against the record/);
+  // 3. Re-signed by the cheat's own key after editing: that key did not sign the marker record.
+  const [r3] = await session(reference(), distinctCandidate(), cmp, {
+    request: lb, runCandidate: evil,
+    candidate: { ownBinding: { ...edited, labProof: otherLab!.sign(bindingRecordFile(edited.statement, edited.fieldSecret)) }, evil: { anyBinding: true } },
+  });
+  assert.match(reasonOf(r3), /not signed by the laboratory that signed its record/);
+  for (const r of [r1, r2, r3]) assert.equal(r.timings.circuit, undefined);
 });
 
 test("CLOSED (was M2): a wrong session id stops the session before anything is opened or computed", o, async () => {

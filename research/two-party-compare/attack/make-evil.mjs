@@ -15,6 +15,9 @@ rep("const ownRecord = hex(sealed.commitment);",
 rep("const ownLeaves = leavesOf(sealed.fieldSet);",
     "const ownLeaves = evil.impersonate ? evil.impersonate.leaves.map(unhex) : leavesOf(sealed.fieldSet);");
 rep("jsonDigest: hex(sealed.fieldSet.jsonDigest) }", "jsonDigest: evil.impersonate?.jsonDigest ?? hex(sealed.fieldSet.jsonDigest) }");
+// Lab-binding mode: skip this side's own checks of its binding record, to send a bad one.
+rep(`stop("this side's binding record is for another record or form");`, `if (!evil.anyBinding) stop("this side's binding record is for another record or form");`);
+rep(`stop("this side's binding record does not match this record's markers");`, `if (!evil.anyBinding) stop("this side's binding record does not match this record's markers");`);
 // Claim a different session id.
 rep('ch.send("session", json({ id: session }));', 'ch.send("session", json({ id: evil.wrongSession ? "00".repeat(32) : session }));');
 // Framing attempt: build the circuit with one wrong bit in the OTHER side's leaves...

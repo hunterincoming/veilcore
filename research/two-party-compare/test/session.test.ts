@@ -145,16 +145,19 @@ test("lab-binding mode: other alleles than the laboratory bound give no result; 
   assert.equal(r1.timings.circuit, undefined);
   // A genuine binding record, but for another record (here: the distinct plant's alleles bound to... the same clone's record).
   const swapped = lab!.bind(sameCandidate());
-  const [r2] = await session(reference(), distinctCandidate(), cmp, {
+  const [r2, c2] = await session(reference(), distinctCandidate(), cmp, {
     ...lb,
-    runCandidate: undefined,
     candidate: { ownBinding: { ...lab!.bind(distinctCandidate()), statement: swapped.statement, fieldSecret: swapped.fieldSecret, labProof: swapped.labProof } },
   });
-  assert.equal(r2.ok, false); // the candidate's own program refuses first: the binding is for another record
+  assert.match(reasonOf(c2), /this side's binding record is for another record or form/);
+  // A candidate running this program is stopped by its own check; what the REFERENCE does
+  // with such a record from a candidate that skips that check is in attack/poc.test.ts.
+  assert.match(reasonOf(r2), /the session stopped|closed/);
   // A binding whose statement was edited after signing.
   const good = lab!.bind(distinctCandidate());
   const edited = { ...good, statement: { ...good.statement, binding: lab!.bind(reference()).statement.binding } };
-  const [r3] = await session(reference(), distinctCandidate(), cmp, { ...lb, candidate: { ownBinding: edited } });
+  const [r3, c3] = await session(reference(), distinctCandidate(), cmp, { ...lb, candidate: { ownBinding: edited } });
+  assert.match(reasonOf(c3), /this side's binding record does not match this record's markers/);
   assert.equal(r3.ok, false);
   // No binding record at all.
   const [, c4] = await session(reference(), distinctCandidate(), cmp, { ...lb, candidate: { ownBinding: undefined } });
