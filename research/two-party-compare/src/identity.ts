@@ -127,12 +127,24 @@ export const loadOrCreateIdentity = (home: string, name?: string, warn: (line: s
   return readIdentity(path, warn);
 };
 
+/**
+ * A key for one request is marked "used" (a file next to it, NAME.pem.used) as soon as `run`
+ * connects to a relay with it, before the handshake: a relay can capture the key during the
+ * handshake even when that run then fails, and nothing reaches the session log.
+ */
+export const markUsed = (keyFile: string): void => {
+  if (!existsSync(`${keyFile}.used`)) writeFileSync(`${keyFile}.used`, `${new Date().toISOString()}\n`, { mode: 0o600 });
+};
+export const wasUsed = (keyFile: string): boolean => existsSync(`${keyFile}.used`);
+/** The file a named key is kept in (keys/NAME.pem). */
+export const namedKeyFile = (home: string, name: string): string => keyPath(home, name);
+
 /** The home folder's key that a request names, and in which role; undefined if none. */
 export const identityFor = (
   home: string,
   request: { referenceKey?: unknown; candidateKey?: unknown },
   warn: (line: string) => void = (l) => console.error(l),
-): { me: Identity; role: "reference" | "candidate" } | undefined => {
+): { me: Identity; role: "reference" | "candidate"; path: string } | undefined => {
   const paths = [join(home, "key.pem")];
   const dir = join(home, "keys");
   if (existsSync(dir)) for (const f of readdirSync(dir).sort()) if (f.endsWith(".pem")) paths.push(join(dir, f));
@@ -149,7 +161,7 @@ export const identityFor = (
     const role = request.referenceKey === pub ? "reference" : request.candidateKey === pub ? "candidate" : undefined;
     if (!role) continue;
     try {
-      return { me: readIdentity(path, warn), role };
+      return { me: readIdentity(path, warn), role, path };
     } catch (e) {
       warn(`warning: skipped ${path}: ${(e as Error).message}`);
     }

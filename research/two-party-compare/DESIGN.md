@@ -776,7 +776,8 @@ key only after the handshake, so a relay playing the server can capture the cand
 certificate before the candidate hangs up. Neither lets the relay connect (both keys are
 pinned). With one key per home folder that links one holder across requests, so per-request
 keys matter for both sides: `key --for NAME` makes a key for one request, and the helper warns
-if that name's key is already in its session log. It is not the default. It can stop any run, including after one side has its answer.
+if that name's key has been taken to a relay before: `run` marks it (`keys/NAME.pem.used`) when
+it first connects, since a run that fails at the key check logs nothing. It is not the default. It can stop any run, including after one side has its answer.
 Anyone who knows the request can take a side's place in the room first: they get nothing, but
 that run fails. A few dozen addresses can fill the relay for everyone: each IPv4 address or
 IPv6 /64 may have 2 connections waiting and 64 may wait in all, so 32 addresses are enough.

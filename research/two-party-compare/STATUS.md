@@ -29,7 +29,8 @@ site, not on any network. `DESIGN.md` has the detail.
   reference side's certificate goes to whoever answers its handshake. The candidate's key is protected only by timing, not by design: as the TLS client it sends its certificate with its Finished message, before it checks the server's key, so a relay playing the server can capture it too.
   Neither lets the relay connect. A separate key per request (`key --for NAME`), on both
   sides, stops a key linking one holder's requests; the default is still one key per home
-  folder, and the helper warns when a `--for` name's key was already used.
+  folder. The helper marks a `--for` key as used when a run first connects to a relay with
+  it (even if that run then fails) and warns on any later use.
 - The rest are under "Open limits" below.
 
 ## What it does

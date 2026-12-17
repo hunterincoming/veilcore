@@ -392,3 +392,31 @@ test("second pass, 5: the session log records this side's own key for each sessi
   assert.equal(logR.entries[0]?.key, "reference-key");
   assert.equal(logC.entries[0]?.key, "candidate-key");
 });
+
+test("third pass: a --for key taken to a relay warns on reuse even when that run failed at the key check", { skip: SKIP }, async () => {
+  const relay = await startRelay({ port: 0, unref: true });
+  const f = await writeDemo(join(dir, "marked"), { keyName: "once" });
+  // The reference helper's run fails at the key check: a stranger takes the candidate's place.
+  const req = JSON.parse(readFileSync(f.request, "utf8"));
+  const helper = new Promise<{ code: number | null; out: string }>((resolve) => {
+    const p = spawn(process.execPath, ["--import", REGISTER, CLI, "run", "--request", f.request, "--record", f.reference.record, "--binding", f.reference.binding, "--relay", `127.0.0.1:${relay.port}`, "--home", f.reference.home, "--timeout", "15"], {
+      // The engine is never started (the run stops at the key check); any existing file passes the start-up check.
+      env: { ...process.env, VC2PC_EMP: process.execPath },
+    });
+    let out = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.on("close", (code) => resolve({ code, out }));
+  });
+  const { requestHash } = await import("../src/request.ts");
+  const stranger = openTunnel({ relay: `127.0.0.1:${relay.port}`, requestHash: requestHash(req), role: "candidate", me: newIdentity(), peerKey: req.referenceKey, timeoutMs: 15_000 });
+  stranger.catch(() => {});
+  const res = await helper;
+  assert.equal(res.code, 1);
+  assert.match(res.out, /the other side's key is not the one the request names|encrypted connection failed/);
+  const log = join(f.reference.home, "sessions.log");
+  assert.ok(!existsSync(log) || readFileSync(log, "utf8").trim() === "", "the failed run logged a session");
+  assert.ok(existsSync(join(f.reference.home, "keys", "once.pem.used")), "the key was not marked as used");
+  const again = cli("key", "--home", f.reference.home, "--for", "once");
+  assert.match(String(again.json.warning), /already been taken to a relay/);
+  await relay.close();
+});

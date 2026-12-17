@@ -26,7 +26,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { empBuilt, empEngine } from "./engine-emp.ts";
 import { sealFieldSetFile } from "../../../contract/src/field-schema.ts";
-import { identityFor, loadOrCreateIdentity } from "./identity.ts";
+import { identityFor, loadOrCreateIdentity, markUsed, namedKeyFile, wasUsed } from "./identity.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
 import { startRelay } from "./relay.ts";
@@ -77,7 +77,8 @@ const run = async (): Promise<Record<string, unknown>> => {
   if (refused) return { ok: false, reason: `the request is refused: ${refused}` };
   const mine = identityFor(home, request);
   if (!mine) return { ok: false, reason: "this request does not name this side's key" };
-  const { me, role } = mine;
+  const { me, role, path: keyFile } = mine;
+  const named = keyFile.startsWith(join(home, "keys"));
   const binding = a.binding ? readJson(a.binding, "binding") : undefined;
   const labsPath = join(home, "labs.json");
   const labAllowList = existsSync(labsPath) ? (JSON.parse(readFileSync(labsPath, "utf8")) as string[]) : [];
@@ -90,6 +91,10 @@ const run = async (): Promise<Record<string, unknown>> => {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return { ok: false, reason: "--timeout is a number of seconds" };
 
   const peerKey = role === "reference" ? request.candidateKey : request.referenceKey;
+  // A key for one request: warn if it has been taken to a relay before, then mark it, before
+  // connecting (a relay can capture it during the handshake even if this run then fails).
+  if (named && wasUsed(keyFile)) console.error(`warning: the key in ${keyFile} has been taken to a relay before; a new --for name gives a new key`);
+  if (named) markUsed(keyFile);
   let tunnel;
   try {
     tunnel = await openTunnel({ relay: a.relay ?? "", requestHash: requestHash(request), role, me, peerKey, timeoutMs });
@@ -135,7 +140,12 @@ const main = async () => {
       // A key for one request should not be used for a second one: a relay that learns it
       // could link the two. Say so if this name's key has already been used in a session.
       const used = existed ? new FileLog(join(home, "sessions.log")).withKey(publicKey).length : 0;
-      const warning = used ? `the key named ${a.for} was already used in ${used} session(s) in this side's log; a new name gives a new key` : undefined;
+      const marked = existed && a.for !== undefined && wasUsed(namedKeyFile(home, a.for));
+      const warning = used
+        ? `the key named ${a.for} was already used in ${used} session(s) in this side's log; a new name gives a new key`
+        : marked
+          ? `the key named ${a.for} has already been taken to a relay (a run that may have failed); a new name gives a new key`
+          : undefined;
       if (warning) console.error(`warning: ${warning}`);
       out({ ok: true, publicKey, home, ...(a.for ? { for: a.for } : {}), ...(warning ? { warning } : {}) });
     } catch (e) {
