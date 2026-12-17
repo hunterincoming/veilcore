@@ -17,6 +17,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Maintenance: `vite` 8.1.7 in the lockfile (was 8.1.6), with the `rolldown` 1.1.7 and
+  `@napi-rs/wasm-runtime` 1.1.6 it needs (CVE-2026-140097, GHSA-p4f5-76q4-ffq7). The flaw is in
+  vite's development server when it is open to the network; veilcore.org never runs it, because
+  the site is built once and served as static files (#406).
+
 ## 16 Dec 2026: veilcore.org release `25352c5`
 
 - Two records a lab signed: when a lab signed both records in "Compare two of your records" and
@@ -27,10 +32,6 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   is offered as "Show only what the lab changed in its re-test", filled in. Built, not yet run on
   Midnight's main network; no contract change. All five languages
   ([docs](docs/lab-signing.md#two-records-a-lab-signed-16-december-2026)).
-- Maintenance: `vite` 8.1.7 in the lockfile (was 8.1.6), with the `rolldown` 1.1.7 and
-  `@napi-rs/wasm-runtime` 1.1.6 it needs (CVE-2026-140097, GHSA-p4f5-76q4-ffq7). The flaw is in
-  vite's development server when it is open to the network; veilcore.org never runs it, because
-  the site is built once and served as static files (#406).
 
 ## 16 Dec 2026: veilcore.org release `c4cfb77`
 
@@ -296,7 +297,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   a correction changed only some values. All five languages.
 - Lab reports locked to you, the landing page's earlier paragraph: "On veilcore.org since
   16 October 2026", in place of "Since 16 October" alone, like the table. All five languages.
-- Stale public facts an outside audit found, brought up to date. The published documents are
+- Stale public facts found by a weekly review by AI agents we directed (not an audit), brought
+  up to date. The published documents are
   now the SDK's text at commit `76f9a60`, byte for byte: main just after release 0.19.0 (on npm
   since 10 December 2026), with editorial fixes only (US spelling in SPEC 9.4, the integration
   sample's network line). The page header says "SDK main after 0.19.0, commit 76f9a60", and

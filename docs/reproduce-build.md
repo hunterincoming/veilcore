@@ -23,9 +23,18 @@ any of them disagree.
 |---|---|---|---|
 | `veilcore` (24 circuits) | `a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347` | `ceb3a1606e29fb87da3def2d0c69036e99f1f055` | compactc 0.31.1 |
 | `veilcore-claims` (5 circuits) | `ef763eb4ad1846b716dbfa90c00560a9a943ffb4d1fc638b0707df5adefd070d` | `c75c155e5eb48bcbc601cfb39db940a6aa6158a6` (source as at `cd30c11`) | compactc 0.31.1 |
+| Version 2, `veilcore` (24 circuits) | `2f3392b65bec383d7b33e9883233e8f7e9c9fd696ba4e135e9cb86cf5abf7406` | `b128186832145b1ded3803e67c3f432f6868743a` | compactc 0.36.1 |
+| Version 2, `veilcore-claims` (5 circuits) | `f5bc670dcd8a759a4c0476bc1b7e4183a3f7e3727ee3af7fb54e955fa607f1dc` | `b128186832145b1ded3803e67c3f432f6868743a` | compactc 0.36.1 |
 
-Neither contract's source (`contract/src/*.compact`) has changed since those commits, so the
-current `main` builds the same contracts. Both are Ledger 8 contracts (Compact runtime 0.16.0);
+Four contracts, 58 circuits. The first two are version 1, on mainnet since 8 October 2026: the
+ones the site and the SDK use, and the ones the rebuild steps in part 2 cover. Version 2
+(`contract-v2/src/*.compact`) has been on mainnet since 25 November 2026 for our own testing
+only: not yet independently reviewed, not for your records. Its compiler is 0.36.1
+(`contract-v2/compiler-version`), its Compact runtime 0.21.0 (Ledger 9), and its build hashes
+are in [`docs/fingerprints-v2.md`](fingerprints-v2.md). The check in part 1 covers all four.
+
+Neither version 1 contract's source (`contract/src/*.compact`) has changed since those commits,
+so the current `main` builds the same contracts. Both are Ledger 8 contracts (Compact runtime 0.16.0);
 mainnet has run Ledger 9 since 6 November 2026, and the indexer now serves their state in
 Ledger 9's format with the same verifier keys. The check reads both formats.
 
@@ -50,14 +59,16 @@ internal error in the script itself (a bug: it is printed as is, with no `RESULT
 exits 2: no verdict either way. Expected ending on mainnet:
 
 ```
-RESULT: PASS. On mainnet, every circuit's verifier key matches the published build (29 of 29), and each maintenance authority is as published.
+RESULT: PASS. On mainnet, every circuit's verifier key matches the published build (58 of 58), and each maintenance authority is as published.
 ```
 
 **Which indexer.** Without options it reads through VeilCore's public read-only relay
 (`veilcore-indexer-relay-production.up.railway.app`), which needs no key. That relay is ours,
 so a check that does not trust us should use an indexer you choose:
 
-- your own Blockfrost project for Midnight Mainnet (free at blockfrost.io). Put its id in the
+- your own Blockfrost project for Midnight Mainnet, if you already have one. Blockfrost has
+  taken no new accounts since 1 December 2026, and is closing
+  ([ops/own-midnight-endpoints.md](ops/own-midnight-endpoints.md)). Put its id in the
   environment without typing it on the command line, then run the same command:
   ```bash
   read -s VEILCORE_BLOCKFROST_PROJECT_ID && export VEILCORE_BLOCKFROST_PROJECT_ID

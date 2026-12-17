@@ -96,9 +96,9 @@ full-width colon `：` (19 Nov 2026 review, S12, S13).
 | US dollars | US$ ("$" is the peso sign). The old flat-fee form is in US dollars; the practice royalty ledger is in the agreement's own currency, so its label says "en la moneda del acuerdo" | Decided; code: veilcore/royalty-terms.ts currencyOf (defaults to USD), TermsBuilder currencyForLocale |
 | the authority pack | "Documentación de respaldo para REPROCANN / SEDRONAR"; "armar la documentación". SEDRONAR stays: oversight moved to SEDRONAR by Res. 376/2026 art. 17 | Decided 19 Nov 2026 |
 | legal citation style | "art. 4° ter" | Res. MS 1780/2025 |
-| hemp licensee (Res. ARICCAME 69/2026) | "si tiene licencia de cáñamo", "para quien tiene licencia de cáñamo" (the rule's "Licenciataria"); an association: "una asociación del REPROCANN". Never cite 69/2026 without saying it is for hemp licensees ([argentina-rules.md](argentina-rules.md)) | Argentina legal review, 13 Dec 2026 |
+| hemp licensee (Res. ARICCAME 69/2026) | "si tiene licencia de cáñamo", "para quien tiene licencia de cáñamo" (the rule's "Licenciataria"); an association: "una asociación del REPROCANN". Never cite 69/2026 without saying it is for hemp licensees ([argentina-rules.md](argentina-rules.md)) | Argentina review by an AI reviewer agent (not a lawyer), 13 Dec 2026 |
 | the date written on a record / the date on Midnight | "fecha del documento" (for a plant or strain record, "fecha indicada por la asociación") / "fecha en Midnight", always both words, never "fechado" for either: the pack shows them side by side. Dates dd/mm/aaaa; times in Argentina's time, "(hora de Argentina, UTC−3)"; figures grouped as in Argentina (1.379) | Argentina review, 3 Dec 2026 (security S4, walkthrough) |
-| firma de un laboratorio | "firma electrónica (Ley 25.506, art. 5)", never "firma digital" (only a licensed certificate under the Argentine root is one) | Argentina legal review, 3 Dec 2026 (F-S3) |
+| firma de un laboratorio | "firma electrónica (Ley 25.506, art. 5)", never "firma digital" (only a licensed certificate under the Argentine root is one) | Argentina review by an AI reviewer agent (not a lawyer), 3 Dec 2026 (F-S3) |
 | breeder (plants) | obtentor | INASE: "derecho de obtentor"; Res. 631/1992: "obtentores nacionales y extranjeros" ([argentina.gob.ar](https://www.argentina.gob.ar/normativa/nacional/norma-27578/texto)) |
 | breeder (animals) | criador | — |
 | variety | variedad, cultivar | INASE cannabis FAQ: "variedades nuevas", "Registro Nacional de Cultivares" ([argentina.gob.ar/inase](https://www.argentina.gob.ar/inase/cultivodecannabis/preguntas-frecuentes-sobre-cannabis)) |
@@ -106,7 +106,7 @@ full-width colon `：` (19 Nov 2026 review, S12, S13).
 | registration (with an office) | inscripción | Res. 631/1992: "Solicitud de Inscripción" |
 | licence, royalty | licencia, regalía | — |
 | seal, date stamp | sellar, sello de fecha | — |
-| to date (a record) | fechar: «Feche su registro», «se fechará con su lote» (RAE: fechar, «poner fecha a un escrito»). An outside audit on 10 Dec 2026 found «Feche» stiff; «Ponga fecha a…» is longer, and the home and records screens have no words to spare in the complexity budget, so it stays until a fluent reviewer decides | Outside audit, 10 Dec 2026 |
+| to date (a record) | fechar: «Feche su registro», «se fechará con su lote» (RAE: fechar, «poner fecha a un escrito»). A weekly review by AI agents we directed (not an audit) on 10 Dec 2026 found «Feche» stiff; «Ponga fecha a…» is longer, and the home and records screens have no words to spare in the complexity budget, so it stays until a fluent reviewer decides | Weekly review by AI agents we directed (not an audit), 10 Dec 2026 |
 | proof code | código de prueba | — |
 | backup | copia de seguridad (not respaldo) | — |
 | locked, encrypted | cifrado (not cerrado, not bloqueado). "bloqueado" only for a record or agreement this browser can't open (it lacks the key) | Decided in the 19 Nov 2026 review (G2); Argentine bank help pages say "cifrado" |
