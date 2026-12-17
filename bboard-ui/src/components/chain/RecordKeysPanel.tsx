@@ -130,13 +130,26 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
           {/* Asked first, with the download offered before the keys go (fix A on #413). */}
           <Dialog open={asking} onClose={() => setAsking(false)} data-record-keys-remove-ask={removeWords}>
             <DialogContent>
-              <DialogContentText>{wayBack.sayHome(removeWords)}</DialogContentText>
+              <DialogContentText sx={{ fontWeight: 600, color: 'text.primary' }} data-record-keys-remove-title="">
+                {t('app.plant.keys.removeAsk')}
+              </DialogContentText>
+              <DialogContentText sx={{ mt: 1 }}>{wayBack.sayHome(removeWords)}</DialogContentText>
               {/* What this doesn't do: the rest of VeilCore (the key that locks the records, the
                   holder key) stays in this browser. The way to clear it is in Settings. */}
               <DialogContentText sx={{ mt: 1.5 }} data-record-keys-remove-not-wipe="">
-                <Link component={RouterLink} to="/settings" onClick={() => setAsking(false)}>
-                  {t('app.plant.keys.removeNotWipe')}
-                </Link>
+                {(() => {
+                  // The link sits where each language puts the word: "{settings}" in the line.
+                  const [before, after = ''] = t('app.plant.keys.removeNotWipe').split('{settings}');
+                  return (
+                    <>
+                      {before}
+                      <Link component={RouterLink} to="/settings" onClick={() => setAsking(false)}>
+                        {t('app.settings.title')}
+                      </Link>
+                      {after}
+                    </>
+                  );
+                })()}
               </DialogContentText>
             </DialogContent>
             <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>

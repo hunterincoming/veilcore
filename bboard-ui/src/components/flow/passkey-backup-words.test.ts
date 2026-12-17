@@ -91,23 +91,38 @@ describe('removing a record’s keys from this browser', () => {
     expect(restoreKey('app.plant.keys.removeGone', 'passkey')).toBe('app.plant.keys.removeGone');
     expect(restoreKey('app.plant.keys.notHeldRemovedGone', 'passkey')).toBe('app.plant.keys.notHeldRemovedGone');
     const how = appEn['app.account.how.passkey'];
+    // One tap's worth: the question, one sentence for the case, and the Settings link.
+    const dialog = (k: string, vars: Record<string, string> = {}) =>
+      [appEn['app.plant.keys.removeAsk'], appEn[k as AppKey], appEn['app.plant.keys.removeNotWipe']]
+        .join(' ')
+        .replace('{how}', vars.how ?? '')
+        .replace('{settings}', appEn['app.settings.title']);
+    expect(appEn['app.plant.keys.removeAsk']).toBe('Remove these keys from this browser?');
     expect(appEn['app.plant.keys.removeLockedPasskey'].replace('{how}', how)).toBe(
-      'Remove these keys from this browser? It won’t take them back, except from a backup file that holds them. On another device, a passkey or a backup file brings them back from the record’s locked copy.',
+      'Another device brings them back with a passkey or a backup file. This browser won’t take them back on its own.',
     );
+    expect(appEn['app.plant.keys.removeLocked']).toBe(
+      'Another device brings them back with a backup file. This browser won’t take them back on its own.',
+    );
+    expect(appEn['app.plant.keys.removeBacked']).toBe('You can restore them from your backup file.');
     expect(appEn['app.plant.keys.removeGone']).toBe(
-      'Remove these keys from this browser? This record is kept on this device only, with no locked copy on VeilCore. To keep them, download a backup file before you remove them.',
+      'Kept on this device only. To keep them, download a backup file now.',
     );
     expect(appEn['app.plant.keys.removePending']).toBe(
-      'Remove these keys from this browser? This record hasn’t finished saving with VeilCore, so removing them now may lose them for good. A backup file downloaded beforehand brings them back.',
+      'Not finished saving yet. Without a backup file, they may be lost.',
     );
+    expect(appEn['app.plant.keys.removeNotWipe']).toBe('To clear VeilCore from this browser: {settings}');
+    for (const k of [
+      'app.plant.keys.removeLockedPasskey',
+      'app.plant.keys.removeLocked',
+      'app.plant.keys.removeBacked',
+      'app.plant.keys.removeGone',
+      'app.plant.keys.removePending',
+    ])
+      expect(dialog(k, { how }).split(/\s+/).length, k).toBeLessThan(35);
     expect(appEn['app.plant.keys.notHeldRemovedPasskey'].replace('{how}', how)).toBe(
-      'You removed this record’s keys from this browser. It won’t take them back, except from a backup file that holds them. On another device, a passkey or a backup file brings them back.',
+      'You removed these keys from this browser. Only a backup file that holds them brings them back here. Another device brings them back with a passkey or a backup file.',
     );
-    // What removing doesn't do, in the words Settings uses for the button that does it.
-    expect(appEn['app.plant.keys.removeNotWipe']).toBe(
-      'Removing a record’s keys doesn’t clear VeilCore from this browser. For that, use “Remove VeilCore from this device” in Settings.',
-    );
-    expect(appEn['app.plant.keys.removeNotWipe']).toContain(`“${appEn['app.wipe.remove.title']}”`);
     // The promise that wasn't true is gone in every language.
     for (const [lang, d] of Object.entries(DICTS)) {
       expect(d['app.plant.keys.removeBackedPasskey'], lang).toBeUndefined();
@@ -127,14 +142,19 @@ describe('removing a record’s keys from this browser', () => {
       for (const k of ['app.plant.keys.removeLockedPasskey', 'app.plant.keys.notHeldRemovedPasskey'])
         expect(d[k], `${lang} ${k}`).not.toMatch(/your backup file|Ihrer Sicherungsdatei|su archivo|votre fichier/);
       // The Settings button is named as Settings names it.
-      expect(d['app.plant.keys.removeNotWipe'], lang).toContain(d['app.wipe.remove.title']);
+      // The Settings link sits in the line, named as the Settings page names itself.
+      expect(d['app.plant.keys.removeNotWipe'], lang).toContain('{settings}');
+      expect(d['app.settings.title'], lang).toBeTruthy();
     }
   });
 
   it('the key section asks in a dialog that offers the download first, and hides the passkey link for keys removed here', () => {
     const panel = readFileSync(new URL('../chain/RecordKeysPanel.tsx', import.meta.url), 'utf8');
     expect(panel).toContain('removeWordsFor({ lockedCopy, inFile: downloadedFile, deviceOnly })');
-    expect(panel).toMatch(/to="\/settings"[\s\S]{0,120}app\.plant\.keys\.removeNotWipe/);
+    expect(panel).toMatch(
+      /app\.plant\.keys\.removeNotWipe[\s\S]{0,300}to="\/settings"[\s\S]{0,120}app\.settings\.title/,
+    );
+    expect(panel).toContain("t('app.plant.keys.removeAsk')");
     expect(panel).toContain('wayBack.sayHome(removeWords)');
     expect(panel).not.toContain('window.confirm');
     expect(panel).toContain('useWayBack(record.id)');

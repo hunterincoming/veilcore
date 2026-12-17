@@ -400,18 +400,17 @@ export const plant = {
   'app.plant.keys.notIdentity':
     'Restaurées, mais ces clés ne correspondent pas à l’identifiant public de cet enregistrement sur Midnight. Vérifiez que vous avez choisi le bon fichier.',
   'app.plant.keys.restored': 'Clés restaurées dans ce navigateur.',
-  'app.plant.keys.removeBacked':
-    'Retirer les clés de cet enregistrement de ce navigateur ? Vous pourrez les restaurer depuis votre fichier de sauvegarde.',
+  'app.plant.keys.removeAsk': 'Retirer ces clés de ce navigateur ?',
+  'app.plant.keys.removeBacked': 'Vous pourrez les restaurer depuis votre fichier de sauvegarde.',
   'app.plant.keys.removeLocked':
-    'Retirer ces clés de ce navigateur ? Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, votre fichier de sauvegarde les récupère depuis la copie verrouillée de l’enregistrement.',
+    'Un autre appareil les récupère avec un fichier de sauvegarde. Ce navigateur ne les reprendra pas de lui-même.',
   'app.plant.keys.removeLockedPasskey':
-    'Retirer ces clés de ce navigateur ? Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou un fichier de sauvegarde les récupère depuis la copie verrouillée de l’enregistrement.',
+    'Un autre appareil les récupère avec {how} ou un fichier de sauvegarde. Ce navigateur ne les reprendra pas de lui-même.',
   'app.plant.keys.removeGone':
-    'Retirer ces clés de ce navigateur ? Cet enregistrement est gardé sur cet appareil seulement, sans copie verrouillée chez VeilCore. Pour les garder, téléchargez d’abord un fichier de sauvegarde.',
+    'Gardé sur cet appareil seulement. Pour les garder, téléchargez maintenant un fichier de sauvegarde.',
   'app.plant.keys.removePending':
-    'Retirer ces clés de ce navigateur ? Cet enregistrement n’a pas fini d’être sauvegardé chez VeilCore : les retirer maintenant peut vous les faire perdre pour de bon. Un fichier de sauvegarde téléchargé avant les récupère.',
-  'app.plant.keys.removeNotWipe':
-    'Retirer les clés d’un enregistrement ne vide pas VeilCore de ce navigateur. Pour cela, utilisez « Retirer VeilCore de cet appareil » dans les Réglages.',
+    'Pas encore fini d’être sauvegardé. Sans fichier de sauvegarde, vous pourriez les perdre.',
+  'app.plant.keys.removeNotWipe': 'Pour effacer VeilCore de ce navigateur : {settings}',
   'app.plant.keys.title': 'Clés de l’enregistrement',
   'app.plant.keys.holds':
     'Ce navigateur contient les deux secrets qui prouvent que vous détenez cet enregistrement sur la chaîne. Une copie part aussi dans la boîte verrouillée de l’enregistrement sur VeilCore, que seule la clé qui verrouille vos enregistrements ouvre. Effacer ce navigateur les supprime ici ; restaurer votre sauvegarde les ramène.',
@@ -431,11 +430,11 @@ export const plant = {
   'app.plant.keys.notHeldPasskey':
     'Ce navigateur n’a pas les clés de cet enregistrement. Si vous les avez créées ailleurs, récupérez-les avec {how}, ou restaurez-les depuis le fichier de sauvegarde que vous avez enregistré.',
   'app.plant.keys.notHeldRemoved':
-    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, votre fichier de sauvegarde les récupère.',
+    'Vous avez retiré ces clés de ce navigateur. Ici, seul un fichier de sauvegarde qui les contient les récupère. Un autre appareil les récupère avec un fichier de sauvegarde.',
   'app.plant.keys.notHeldRemovedPasskey':
-    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Il ne les reprendra pas, sauf depuis un fichier de sauvegarde qui les contient. Sur un autre appareil, {how} ou un fichier de sauvegarde les récupère.',
+    'Vous avez retiré ces clés de ce navigateur. Ici, seul un fichier de sauvegarde qui les contient les récupère. Un autre appareil les récupère avec {how} ou un fichier de sauvegarde.',
   'app.plant.keys.notHeldRemovedGone':
-    'Vous avez retiré les clés de cet enregistrement de ce navigateur. Un fichier de sauvegarde qui les contient les récupère.',
+    'Vous avez retiré ces clés de ce navigateur. Un fichier de sauvegarde qui les contient les récupère.',
   'app.plant.keys.restore': 'Restaurer les clés depuis une sauvegarde',
   'app.plant.keys.restorePasskey': 'Les récupérer avec {how}',
   'app.plant.bundle.download': 'Télécharger le dossier de preuve',
