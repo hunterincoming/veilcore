@@ -23,8 +23,7 @@ export const offline = {
     'Primero, con señal, deje que se envíe lo que espera en Safari. El ícono de la pantalla de inicio guarda sus datos aparte, así que se abre vacío; sus registros siguen a salvo en Safari. Abra el ícono con señal y recupérelos allí con el bloqueo de este dispositivo o su archivo de copia de seguridad. Desde entonces, use el ícono: los registros creados en Safari no aparecen allí.',
   'app.install.iosKeep':
     'Safari puede borrar un sitio que no abrió en 7 días. El ícono de la pantalla de inicio se conserva. Conserve igual su copia de seguridad.',
-  'app.install.ready':
-    'Este navegador guarda la app de VeilCore, así que aquí se abre sin señal. Sus registros siguen necesitando su copia de seguridad.',
+  'app.install.ready': 'Este navegador guarda la app de VeilCore, así que aquí se abre sin señal.',
   'app.install.dismiss': 'Ahora no',
   'app.install.showHow': 'Mostrarme cómo',
   'app.install.gotIt': 'Entendido',

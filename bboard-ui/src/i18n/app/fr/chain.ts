@@ -30,8 +30,8 @@ export const chain = {
   'app.chain.progress.proving': 'Calcul de la preuve sur votre appareil…',
   'app.chain.progress.work': 'Un petit calcul pour montrer qu’il s’agit d’une personne et non d’un script…',
   'app.chain.progress.sending': 'Envoi à VeilCore, qui paie les frais du réseau…',
-  'app.chain.progress.keys': 'Téléchargement des clés de preuve (la première fois seulement)…',
-  'app.chain.progress.params': 'Téléchargement des paramètres publics (la première fois seulement)…',
+  'app.chain.progress.keys': 'Récupération des clés de preuve (téléchargées une fois pour chaque type de preuve)…',
+  'app.chain.progress.params': 'Récupération des paramètres publics (téléchargés une fois pour chaque type de preuve)…',
   'app.chain.progress.answer': 'Envoi de la réponse…',
   'app.chain.progress.readingAnswer': 'Lecture de la réponse sur le réseau…',
   'app.chain.progress.begin': 'Démarrage…',
@@ -40,9 +40,9 @@ export const chain = {
   'app.chain.progress.provingClaim':
     'Calcul de la preuve sur votre appareil. Une preuve de ce type est plus lourde que les autres opérations : cela peut prendre quelques minutes…',
   'app.chain.progress.downloaded':
-    'Téléchargement des fichiers de preuve (la première fois seulement) : {have} sur {total} Mo…',
+    'Téléchargement des fichiers de preuve (une fois pour chaque type de preuve) : {have} sur {total} Mo…',
   'app.chain.progress.downloadedSoFar':
-    'Téléchargement des fichiers de preuve (la première fois seulement) : {have} Mo pour l’instant…',
+    'Téléchargement des fichiers de preuve (une fois pour chaque type de preuve) : {have} Mo pour l’instant…',
   'app.chain.progress.unconfirmed':
     'La connexion a été coupée pendant l’envoi : cette page vérifie donc s’il a atteint Midnight. Cela peut prendre jusqu’à {time}. Gardez cet onglet ouvert.',
   'app.chain.working': 'En cours…',

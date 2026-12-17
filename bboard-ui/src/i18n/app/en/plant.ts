@@ -180,6 +180,7 @@ export const plant = {
     'Key date stamped: {when}. Your plant’s key is dated too, so you can prove you hold it later.',
   'app.plant.done': 'done',
   'app.plant.notYet': 'not yet',
+  'app.plant.coveredByBackup': 'covered by your backup',
   'app.plant.labReportSent': 'Lab report sent',
   'app.plant.nSent': '{n} sent',
   'app.plant.withdrawnSendNew': 'withdrawn (you can send a new one)',
@@ -370,13 +371,13 @@ export const plant = {
   'app.plant.datingPage.bundleText':
     'The record as sealed, its inclusion proof, the batch root and where the batch was recorded, in one .zip. Its verify.html checks it with no internet and nothing from VeilCore.',
   // chain/AnchorOnChainPanel.tsx: the plant's key, date stamped on the network.
-  'app.plant.anchor.title': 'Anchor this record on {network}',
+  'app.plant.anchor.title': 'Key date stamp for this record on {network}',
   'app.plant.anchor.anchored':
-    'Anchored. Its on-chain identity is {id}…, recorded at block {block}{when}. The identity is kept in this browser and in your backup, not on VeilCore’s server: you share it by sending someone a checker’s link.',
+    'Key date stamped. Its public ID on Midnight is {id}…, recorded at block {block}{when}. The ID is kept in this browser and in your backup, not on VeilCore’s server: you share it by sending someone a checker’s link.',
   // Only for an anchor on a test network (AnchorOnChainPanel.tsx), never on Midnight's main network.
   'app.plant.anchor.testNet': 'This is a test network: it can be reset, and its dates carry no evidential weight.',
-  'app.plant.anchor.chainClock': ' ({when}, the chain’s clock)',
-  'app.plant.anchor.label': 'Anchor',
+  'app.plant.anchor.chainClock': ' ({when}, Midnight’s clock)',
+  'app.plant.anchor.label': 'Key date stamp',
   'app.plant.anchor.notAvailable': 'Not available in this build: {why}',
   'app.plant.anchor.intro':
     'This gives the record an identity on the network that only this browser can act as. Your browser builds and proves the transaction itself; VeilCore pays the network fee and sees only what the network publishes. You need no wallet and no crypto. Later you can show someone who asks that your key existed by this block and that you still control it.',
@@ -388,13 +389,13 @@ export const plant = {
   'app.plant.anchor.onlyNew':
     'Only for a record that has never had keys: if you anchored it before, or made its keys in another browser, restore them from your backup above instead. New keys would be a different identity.',
   'app.plant.anchor.makeKeys': 'Make this record’s keys (in this browser)',
-  'app.plant.anchor.anchorTest': 'Anchor on the test network',
+  'app.plant.anchor.anchorTest': 'Add the key date stamp on the test network',
   'app.plant.anchor.backupFirst': 'Download the backup first',
   // chain/RecordKeysPanel.tsx
   'app.plant.keys.restoredFor': 'Restored keys for {id}.',
   'app.plant.keys.notNamed': 'Restored, but these aren’t the keys this record names. Check you chose the right file.',
   'app.plant.keys.notIdentity':
-    'Restored, but these keys are not this record’s on-chain identity. Check you chose the right file.',
+    'Restored, but these keys don’t match this record’s public ID on Midnight. Check you chose the right file.',
   'app.plant.keys.restored': 'Keys restored to this browser.',
   'app.plant.keys.removeBacked':
     'Remove this record’s keys from this browser? You can restore them from your backup file.',
@@ -406,6 +407,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'This browser holds the two secrets that prove you hold this record on chain. This record is kept on this device only, so no copy of them goes to VeilCore in a locked box. Only this browser and your checked backup hold them, and your passkey copy if you keep one, kept locked on VeilCore’s server (it holds keys only, never the record). Clearing this browser deletes them here; restoring your backup brings them back.',
   'app.plant.keys.noBackup': 'No backup yet. Download it and keep it offline.',
+  'app.plant.keys.covered':
+    'Covered by your backup. Getting these keys back that way needs both your backup file and the locked copy of this record that VeilCore stores. To hold them in a file of their own, download it below.',
   'app.plant.keys.downloadAgain': 'Download the backup again',
   'app.plant.keys.download': 'Download the backup (secret)',
   'app.plant.keys.remove': 'Remove from this browser',

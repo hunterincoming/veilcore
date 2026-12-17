@@ -91,10 +91,11 @@ export const errors = {
   'app.err.chain.noRecordKeys': 'Dieser Browser hält die Schlüssel des Datensatzes nicht.',
   'app.err.chain.pairingNotSaved':
     'Dieser Browser konnte die Zufallszahl der Kopplung nicht speichern, daher wurde nichts gesendet.',
-  'app.err.chain.noIdentity': 'Dieser Datensatz hat noch keine On-Chain-Identität.',
+  'app.err.chain.noIdentity': 'Dieser Datensatz hat noch keine öffentliche ID auf Midnight.',
   'app.err.chain.notTx': 'Das ist keine Transaktions-ID.',
   'app.err.chain.badRandom': 'Der Zufallsgenerator hat einen unbrauchbaren Wert geliefert.',
-  'app.err.chain.noIdentityToCheck': 'Dieser Datensatz hat keine On-Chain-Identität, die geprüft werden könnte.',
+  'app.err.chain.noIdentityToCheck':
+    'Dieser Datensatz hat keine öffentliche ID auf Midnight, die geprüft werden könnte.',
   'app.err.chain.notOurChallenge':
     'Diese Seite hat diesen Abfragecode nicht erstellt. Erstellen Sie einen neuen und senden Sie ihn.',
   'app.err.chain.challengeUsed': 'Dieser Abfragecode wurde schon einmal beantwortet. Erstellen Sie einen neuen.',

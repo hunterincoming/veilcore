@@ -19,6 +19,7 @@ import { isKeptOnDeviceOnly, type StrainRecord } from '../../veilcore/records';
 import { NETWORK } from '../../config/network';
 import { CHAIN_CONTRACT } from '../../veilcore/chain/config';
 import { useT } from '../../i18n/app';
+import { useSealedCopyHolds } from '../flow/useSealedCopyHolds';
 import { errorWords } from '../../i18n/error-words';
 
 export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) => {
@@ -28,6 +29,13 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
   const tr = useT();
   const { t } = tr;
   const deviceOnly = isKeptOnDeviceOnly(record);
+  // One answer with Home and the key date stamp: a checked backup marked these keys, or the
+  // record's locked copy covers them under a backed-up vault key (keys-only-here.ts; the strict
+  // check, as the stamp's gate). That second way is "covered by your backup", never "in your
+  // backup file": what depends on the file itself (the words when keys are removed, "Download
+  // the backup again") reads the file's own mark, as before (independent review of #407).
+  const inFile = keys?.backedUpAt !== undefined;
+  const covered = useSealedCopyHolds(record, keys) && !inFile;
 
   const extra = {
     cultivar: record.strainName,
@@ -52,7 +60,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
 
   const onForget = () => {
     if (!keys) return;
-    const warning = keys.backedUpAt ? t('app.plant.keys.removeBacked') : t('app.plant.keys.removeUnbacked');
+    const warning = inFile ? t('app.plant.keys.removeBacked') : t('app.plant.keys.removeUnbacked');
     if (window.confirm(warning)) forgetKeys(record.id);
   };
 
@@ -66,10 +74,16 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
           <Typography variant="body2" color="text.secondary" data-record-keys-holds={deviceOnly ? 'device-only' : ''}>
             {t(deviceOnly ? 'app.plant.keys.holdsDeviceOnly' : 'app.plant.keys.holds')}
           </Typography>
-          {!keys.backedUpAt && (
-            <Alert severity="warning" variant="outlined">
-              {t('app.plant.keys.noBackup')}
-            </Alert>
+          {covered ? (
+            <Typography variant="body2" data-record-keys-covered="">
+              {t('app.plant.keys.covered')}
+            </Typography>
+          ) : (
+            !inFile && (
+              <Alert severity="warning" variant="outlined">
+                {t('app.plant.keys.noBackup')}
+              </Alert>
+            )
           )}
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
             <Button
@@ -78,7 +92,7 @@ export const RecordKeysPanel: React.FC<{ record: StrainRecord }> = ({ record }) 
               startIcon={<DownloadIcon />}
               onClick={() => downloadBackup(keys, extra)}
             >
-              {keys.backedUpAt ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
+              {inFile ? t('app.plant.keys.downloadAgain') : t('app.plant.keys.download')}
             </Button>
             <Button size="small" variant="text" color="inherit" onClick={onForget}>
               {t('app.plant.keys.remove')}

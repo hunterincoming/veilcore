@@ -79,7 +79,7 @@ export const prove = {
   'app.prove.ask.make': 'Créer un lien à lui envoyer',
   'app.prove.ask.byHand': 'Le faire plutôt à la main',
   'app.prove.hand.intro':
-    'Le lien que vous avez reçu nomme une identité sur la chaîne pour cet enregistrement ({id}…). Créez un défi, envoyez-le, puis collez l’identifiant de transaction qu’on vous renvoie. La réponse doit venir de cette identité et répondre à votre défi, et l’identité doit être ancrée et à jour. {bound}',
+    'Le lien que vous avez reçu nomme un identifiant public sur Midnight pour cet enregistrement ({id}…). Créez un défi, envoyez-le, puis collez l’identifiant de transaction qu’on vous renvoie. La réponse doit venir de cet identifiant et répondre à votre défi, et l’identifiant doit être horodaté et à jour. {bound}',
   'app.prove.hand.bound':
     'L’enregistrement a nommé cette clé au moment d’être scellé, et cette page l’a vérifié avec son code de preuve.',
   'app.prove.hand.older':
@@ -135,11 +135,11 @@ export const prove = {
     'Cette clé a déjà été horodatée sur le réseau. Cela date la clé, pas l’enregistrement.',
   'app.prove.own.title': 'Prouvez que vous détenez la clé de cette plante (réseau de test)',
   'app.prove.own.stampFirst':
-    'Ajoutez d’abord l’horodatage de la clé : appuyez sur « Ajouter l’horodatage de la clé » sur la page de la plante. La preuve porte sur l’identité sur la chaîne de l’enregistrement, que cette étape crée.',
+    'Ajoutez d’abord l’horodatage de la clé : appuyez sur « Ajouter l’horodatage de la clé » sur la page de la plante. La preuve porte sur l’identifiant public de l’enregistrement sur Midnight, que cette étape crée.',
   'app.prove.own.intro':
     'La personne qui vérifie crée un défi sur la page de vérification de l’enregistrement et vous l’envoie. Vous y répondez ici ; votre navigateur prouve que vous détenez le secret de l’enregistrement sans le révéler, et vous lui envoyez l’identifiant de transaction. Avec l’horodatage, cela montre que la clé existait au bloc {block} et que vous la contrôlez maintenant.',
   'app.prove.own.copyChecker':
-    'Copier le lien pour la personne qui vérifie (il nomme l’identité de l’enregistrement sur la chaîne)',
+    'Copier le lien pour la personne qui vérifie (il nomme l’identifiant public de l’enregistrement sur Midnight)',
   'app.prove.own.tryIt': 'Essayez vous-même : ouvrez-le en tant que vérificateur',
   'app.prove.own.challenge': 'Le défi de la personne qui vérifie (64 caractères)',
   'app.prove.own.answer': 'Répondre au défi',

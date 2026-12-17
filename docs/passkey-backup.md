@@ -37,7 +37,12 @@ phones. The founder's word for it was "hassle".
    (`components/flow/way-back.ts`: saved and read back first; if that fails, the file step comes
    back).
 3. Home says nothing about backups while all is well. When something is wrong it says so in one
-   line ("Not saved to your account yet. Fix it"), never on each record.
+   line, never on each record. With nothing saved yet the line is "Backup not saved yet. Save my
+   backup", and the button opens the same backup screen a new record ends on (`/backup`, the
+   flow's own step): the file, with this device's lock beside it where the device unlocks a
+   passkey itself. Never a passkey dialog with the file folded under "Other ways" (new-user run,
+   15 Dec 2026: the flow gave a file, Home a passkey and a phone's QR code). The sheet still
+   opens for a copy already saved (unlock it here, set a way in up again) and from Settings.
 4. **Settings** shows where the records are saved, the ways in, the devices and when each last
    saved, "Stop saving with VeilCore", and **Download a copy**: the backup file, which works as
    before and without VeilCore.

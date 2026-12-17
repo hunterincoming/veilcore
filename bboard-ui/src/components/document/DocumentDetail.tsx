@@ -351,7 +351,7 @@ export const DocumentDetail: React.FC<{ record: StrainRecord }> = ({ record }) =
                 </Typography>
               </Alert>
             ) : (
-              <DocumentDate fingerprint={record.recordFingerprint} />
+              <DocumentDate fingerprint={record.recordFingerprint} recordId={record.id} />
             )}
             <Fact label={t('app.doc.k.sealed')}>{tr.date(record.loggedAt)}</Fact>
             <Fact label={t('app.doc.k.proofCode')} mono>

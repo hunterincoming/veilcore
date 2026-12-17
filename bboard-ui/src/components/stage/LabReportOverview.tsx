@@ -22,6 +22,7 @@ import { SettlementStatus } from '../SettlementStatus';
 import { labReportPageLines } from './record-kinds';
 import { rich, useT } from '../../i18n/app';
 import { CODE_TEXT } from '../../config/theme';
+import { useKeysCovered } from '../flow/useSealedCopyHolds';
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <Box>
@@ -43,12 +44,13 @@ export const LabReportOverview: React.FC<{
   const [details, setDetails] = useState(false);
   const plant = record.parents?.[0];
   const { proof, anchor } = useRecordDate(record.recordFingerprint);
+  const covered = useKeysCovered(record, keys);
   const tr = useT();
   const { t } = tr;
   // The data attribute keeps the English (tests and support); the page says it in the visitor's language.
   const enRow = recordDateRow(proof, anchor);
   const row = recordDateRow(proof, anchor, tr);
-  const needsBackup = REAL_CHAIN && !!keys && keys.backedUpAt === undefined;
+  const needsBackup = REAL_CHAIN && !!keys && !covered;
 
   return (
     <Stack spacing={2.5} data-lab-report-page="">

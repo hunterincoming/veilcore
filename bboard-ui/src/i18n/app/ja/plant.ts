@@ -175,6 +175,7 @@ export const plant = {
     '鍵に日付スタンプを押しました：{when}。植物の鍵にも日付が付いたので、後で保有していることを証明できます。',
   'app.plant.done': '完了',
   'app.plant.notYet': 'まだ',
+  'app.plant.coveredByBackup': 'バックアップの対象です',
   'app.plant.labReportSent': '検査報告書を送付',
   'app.plant.nSent': '{n}件送付',
   'app.plant.withdrawnSendNew': '撤回済み（新しく送れます）',
@@ -358,14 +359,14 @@ export const plant = {
   'app.plant.datingPage.notesAsSealed': 'メモ（封印したまま）',
   'app.plant.datingPage.bundleText':
     '封印したままの記録、その包含証明、バッチのルート、バッチが記録された場所を、1つの.zipにまとめたものです。中のverify.htmlは、インターネットもVeilCoreも使わずに確認します。',
-  'app.plant.anchor.title': 'この記録を{network}にアンカーする',
+  'app.plant.anchor.title': 'この記録の鍵の日付スタンプ（{network}）',
   'app.plant.anchor.anchored':
-    'アンカーしました。チェーン上のIDは {id}… で、ブロック {block} に記録されました{when}。IDはこのブラウザとバックアップに保管され、VeilCoreのサーバーにはありません。確認用リンクを送ることで共有します。',
+    '鍵の日付スタンプを付けました。Midnight上の公開IDは {id}… で、ブロック {block} に記録されました{when}。IDはこのブラウザとバックアップに保管され、VeilCoreのサーバーにはありません。確認用リンクを送ることで共有します。',
   // Only for an anchor on a test network (AnchorOnChainPanel.tsx), never on Midnight's main network.
   'app.plant.anchor.testNet':
     'これはテストネットワークです。リセットされることがあり、その日付に証拠としての重みはありません。',
-  'app.plant.anchor.chainClock': '（{when}、チェーンの時計による）',
-  'app.plant.anchor.label': 'アンカー',
+  'app.plant.anchor.chainClock': '（{when}、Midnightの時計による）',
+  'app.plant.anchor.label': '鍵の日付スタンプ',
   'app.plant.anchor.notAvailable': 'このビルドでは使えません：{why}',
   'app.plant.anchor.intro':
     'これにより、記録はネットワーク上にIDを持ち、そのIDとして振る舞えるのはこのブラウザだけになります。トランザクションはブラウザ自身が作って証明し、ネットワーク手数料はVeilCoreが払います。VeilCoreに見えるのは、ネットワークが公開する内容だけです。ウォレットも暗号資産も不要です。後で、求めた人に、このブロックの時点であなたの鍵が存在し、今もあなたが管理していることを示せます。',
@@ -377,13 +378,13 @@ export const plant = {
   'app.plant.anchor.onlyNew':
     '一度も鍵を持ったことのない記録専用です。以前アンカーした、または別のブラウザで鍵を作った場合は、代わりに上でバックアップから復元してください。新しい鍵は別のIDになります。',
   'app.plant.anchor.makeKeys': 'この記録の鍵を作る（このブラウザで）',
-  'app.plant.anchor.anchorTest': 'テストネットワークにアンカーする',
+  'app.plant.anchor.anchorTest': 'テストネットワークで鍵の日付スタンプを付ける',
   'app.plant.anchor.backupFirst': '先にバックアップをダウンロード',
   'app.plant.keys.restoredFor': '{id} の鍵を復元しました。',
   'app.plant.keys.notNamed':
     '復元しましたが、この記録が示す鍵ではありません。正しいファイルを選んだか確認してください。',
   'app.plant.keys.notIdentity':
-    '復元しましたが、この鍵はこの記録のチェーン上のIDではありません。正しいファイルを選んだか確認してください。',
+    '復元しましたが、この鍵はこの記録のMidnight上の公開IDと一致しません。正しいファイルを選んだか確認してください。',
   'app.plant.keys.restored': '鍵をこのブラウザに復元しました。',
   'app.plant.keys.removeBacked': 'この記録の鍵をこのブラウザから削除しますか？バックアップファイルから復元できます。',
   'app.plant.keys.removeUnbacked':
@@ -394,6 +395,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'このブラウザには、あなたがチェーン上でこの記録を保有していることを証明する2つの秘密が入っています。この記録はこの端末だけに保管されているため、その写しが鍵付きの箱でVeilCoreに送られることはありません。持っているのはこのブラウザと確認済みのバックアップだけで、パスキーのコピーを使っている場合は、鍵をかけた状態でVeilCoreのサーバーに保管されるそのコピーにも入ります（入るのは鍵だけで、記録そのものは入りません）。このブラウザを消去するとここからは削除されますが、バックアップを復元すれば戻ります。',
   'app.plant.keys.noBackup': 'まだバックアップがありません。ダウンロードしてオフラインで保管してください。',
+  'app.plant.keys.covered':
+    'バックアップの対象です。この方法で鍵を取り戻すには、バックアップファイルと、VeilCoreが保管するこの記録の鍵のかかった写しの両方が必要です。鍵だけのファイルを持っておくには、下からダウンロードしてください。',
   'app.plant.keys.downloadAgain': 'バックアップをもう一度ダウンロード',
   'app.plant.keys.download': 'バックアップをダウンロード（秘密）',
   'app.plant.keys.remove': 'このブラウザから削除',

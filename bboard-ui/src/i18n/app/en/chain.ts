@@ -29,8 +29,8 @@ export const chain = {
   'app.chain.progress.proving': 'Proving on your device…',
   'app.chain.progress.work': 'Doing a little work to show this is a person, not a script…',
   'app.chain.progress.sending': 'Sending it to VeilCore, which pays the network fee…',
-  'app.chain.progress.keys': 'Downloading the proving keys (first time only)…',
-  'app.chain.progress.params': 'Downloading the public parameters (first time only)…',
+  'app.chain.progress.keys': 'Getting the proving keys (downloaded once for each kind of proof)…',
+  'app.chain.progress.params': 'Getting the public parameters (downloaded once for each kind of proof)…',
   'app.chain.progress.answer': 'Sending the answer back…',
   'app.chain.progress.readingAnswer': 'Reading the answer from the network…',
   'app.chain.progress.begin': 'Starting…',
@@ -38,8 +38,9 @@ export const chain = {
   'app.chain.progress.preparingClaim': 'Preparing the claim on your device…',
   'app.chain.progress.provingClaim':
     'Proving on your device. A claim is heavier than other calls: this can take a few minutes…',
-  'app.chain.progress.downloaded': 'Downloading the proving files (first time only): {have} of {total} MB…',
-  'app.chain.progress.downloadedSoFar': 'Downloading the proving files (first time only): {have} MB so far…',
+  'app.chain.progress.downloaded': 'Downloading the proving files (once for each kind of proof): {have} of {total} MB…',
+  'app.chain.progress.downloadedSoFar':
+    'Downloading the proving files (once for each kind of proof): {have} MB so far…',
   'app.chain.progress.unconfirmed':
     'The connection dropped while sending, so this page is checking whether it reached Midnight. That can take until {time}. Keep this tab open.',
   // components/chain/ChainStatusLine.tsx

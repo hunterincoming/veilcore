@@ -23,6 +23,11 @@ export const dating = {
   'app.plant.nextBatch': 'con el próximo grupo de registros',
   'app.plant.nextBatchEvery.one': 'aproximadamente cada {count} minuto en la red de pruebas',
   'app.plant.nextBatchEvery.other': 'aproximadamente cada {count} minutos en la red de pruebas',
+  'app.plant.nextBatchWithin.one': 'normalmente en menos de {count} minuto',
+  'app.plant.nextBatchWithin.other': 'normalmente en menos de {count} minutos',
+  'app.plant.nextBatchHour': 'normalmente en menos de una hora',
+  'app.plant.nextBatchHours.one': 'normalmente en menos de {count} hora',
+  'app.plant.nextBatchHours.other': 'normalmente en menos de {count} horas',
   'app.plant.notSentYet': 'aún no se envió a VeilCore; se vuelve a intentar solo',
   'app.plant.keyStampRetrying': 'Sello de fecha de la clave: todavía no. No se completó y se vuelve a intentar solo.',
   'app.plant.keyStampMaySent':

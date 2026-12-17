@@ -180,7 +180,7 @@ const OldLinksNote: React.FC<{ records: readonly StrainRecord[] }> = ({ records 
  */
 export const DocumentDateLine: React.FC<{ fingerprint?: string; loggedAt: number }> = ({ fingerprint, loggedAt }) => {
   const tr = useT();
-  const { proof, anchor } = useRecordDate(fingerprint);
+  const { proof, anchor } = useRecordDate(fingerprint, { list: true });
   const line = documentHomeDate(proof, anchor, loggedAt, tr);
   return (
     <span data-home-document-date={line.mark}>

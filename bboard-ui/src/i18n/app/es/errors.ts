@@ -87,10 +87,10 @@ export const errors = {
   'app.err.chain.noRecordKeys': 'Este navegador no tiene las claves del registro.',
   'app.err.chain.pairingNotSaved':
     'Este navegador no pudo guardar el número aleatorio del emparejamiento, así que no se envió nada.',
-  'app.err.chain.noIdentity': 'Este registro todavía no tiene una identidad en la cadena.',
+  'app.err.chain.noIdentity': 'Este registro todavía no tiene una ID pública en Midnight.',
   'app.err.chain.notTx': 'Eso no es un id de transacción.',
   'app.err.chain.badRandom': 'El generador aleatorio devolvió un valor inservible.',
-  'app.err.chain.noIdentityToCheck': 'Este registro no tiene una identidad en la cadena para comprobar.',
+  'app.err.chain.noIdentityToCheck': 'Este registro no tiene una ID pública en Midnight para comprobar.',
   'app.err.chain.notOurChallenge': 'Esta página no creó ese desafío. Cree uno nuevo y envíelo.',
   'app.err.chain.challengeUsed': 'Ese desafío ya se respondió una vez. Cree uno nuevo.',
   'app.err.chain.notOurRequest': 'Esta página no creó ese desafío. Haga una solicitud nueva.',

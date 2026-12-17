@@ -146,7 +146,7 @@ export const strain = {
     'Quelqu’un affirme avoir une licence pour utiliser ou fournir cette souche. Envoyez-lui un lien ; la personne répond depuis l’appareil qui détient sa licence, et cette page le vérifie sur Midnight. Vous apprenez seulement qu’elle détenait une licence valide issue de cet enregistrement au moment de sa réponse.',
   'app.strain.v.app.prove.own.title': 'Prouvez que vous détenez la clé de cette souche (réseau de test)',
   'app.strain.v.app.prove.own.stampFirst':
-    'Ajoutez d’abord l’horodatage de la clé : appuyez sur « Ajouter l’horodatage de la clé » sur la page de la souche. La preuve porte sur l’identité sur la chaîne de l’enregistrement, que cette étape crée.',
+    'Ajoutez d’abord l’horodatage de la clé : appuyez sur « Ajouter l’horodatage de la clé » sur la page de la souche. La preuve porte sur l’identifiant public de l’enregistrement sur Midnight, que cette étape crée.',
   'app.strain.v.app.lab.sentence.none': 'Aucun rapport ADN n’est enregistré sur cette souche.',
   'app.strain.v.app.lab.sentence.self':
     'Un fichier de rapport ADN est enregistré sur cette souche. Aucune signature de laboratoire ne correspond : c’est la propre déclaration du détenteur.',

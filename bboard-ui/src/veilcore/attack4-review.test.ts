@@ -442,6 +442,52 @@ describe(`round 4 against ${REAL ? 'a real registry' : 'the in-memory registry'}
     expect(body).toBe('lab report body');
   });
 
+  it('a record sealed after the checked backup is "covered by your backup", and that old file plus the registry’s copy brings its keys back (review of #407)', async () => {
+    const A = await browser('A');
+    await A.run(() => ready(A));
+    // The rule the pages use, with A's own modules.
+    const rule = await A.run(() => import('../components/flow/keys-only-here'));
+    // The full backup, made and checked before this record existed.
+    const file = await A.run(() => JSON.stringify(A.m.backup.backupContents()));
+    const { record } = await plant(A, 'Sealed after the backup', 'kept');
+    const saved = await A.run(() => A.m.records.recordSecretSaved(record.id));
+    if ('error' in saved) throw new Error(saved.error);
+    // No file ever marked these keys; the record's locked copy covers them.
+    const keys = await A.run(() => A.m.keys.keysFor(record.id)!);
+    expect(keys.backedUpAt).toBeUndefined();
+    expect(await A.run(() => rule.keysInABackup(A.m.records.getRecord(record.id), A.m.keys.keysFor(record.id)))).toBe(
+      true,
+    );
+    expect(await A.run(() => rule.keysOnlyHere(A.m.records.allRecords()))).toEqual([]);
+    // The strict check the key date stamp's gate asks: the registry holds this row as saved.
+    expect(
+      await A.run(() => A.m.api.isStoredAsIs(A.m.records.RECORDS_KEY, A.m.records.getRecord(record.id) as never)),
+    ).toBe(true);
+    // With a DNA pairing on Midnight the copy no longer covers them: its salt is only here.
+    await A.run(() =>
+      A.m.keys.setDnaOnChain(record.id, {
+        binding: 'cd'.repeat(32),
+        salt: 'ee'.repeat(32),
+        status: 'sending',
+      } as never),
+    );
+    expect(await A.run(() => rule.keysInABackup(A.m.records.getRecord(record.id), A.m.keys.keysFor(record.id)))).toBe(
+      false,
+    );
+    expect(await A.run(() => rule.keysOnlyHere(A.m.records.allRecords()))).toEqual([record.id]);
+
+    // Wiped (or a new phone): the old file is restored, the records are read from the registry,
+    // and the keys are back, the same secret.
+    const B = await browser('B-restored');
+    await B.run(async () => {
+      await B.m.backup.restoreAny(fileOf(file));
+      await B.m.records.hydrate();
+    });
+    expect(await B.run(() => B.m.records.getRecord(record.id)?.notes)).toBe('kept');
+    expect(await B.run(() => B.m.keys.keysFor(record.id)?.recordSecret)).toBe(keys.recordSecret);
+    expect(await B.run(() => B.m.keys.keysFor(record.id)?.recoverySecret)).toBe(keys.recoverySecret);
+  });
+
   it('F5: no lab code while the record’s sealed copy with its secret isn’t accepted', async () => {
     const A = await browser('A');
     await A.run(() => ready(A));

@@ -217,7 +217,7 @@ export const animal = {
     'Jemand sagt, er habe eine Lizenz, mit diesem Tier zu züchten oder es zu verkaufen. Senden Sie einen Link; die Person antwortet von dem Gerät, auf dem ihre Lizenz liegt, und diese Seite prüft das auf Midnight. Sie erfahren nur, dass sie beim Antworten eine gültige Lizenz von diesem Datensatz hielt.',
   'app.animal.v.app.prove.own.title': 'Beweisen Sie, dass Sie den Schlüssel dieses Tieres halten (Testnetz)',
   'app.animal.v.app.prove.own.stampFirst':
-    'Setzen Sie zuerst den Datumsstempel des Schlüssels: „Datumsstempel des Schlüssels setzen“ auf der Seite des Tieres. Der Nachweis bezieht sich auf die On-Chain-Identität des Datensatzes, die dieser Schritt erzeugt.',
+    'Setzen Sie zuerst den Datumsstempel des Schlüssels: „Datumsstempel des Schlüssels setzen“ auf der Seite des Tieres. Der Nachweis bezieht sich auf die öffentliche ID des Datensatzes auf Midnight, die dieser Schritt erzeugt.',
   // The lab report panels, a delivery and the saved report's sentence, for an animal.
   'app.animal.v.app.lab.sentence.none': 'Bei diesem Tier ist kein DNA-Bericht gespeichert.',
   'app.animal.v.app.lab.sentence.self':

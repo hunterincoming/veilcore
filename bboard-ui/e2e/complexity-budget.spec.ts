@@ -381,10 +381,11 @@ for (const { lang, locale, words } of LANGS) {
       const heldResult: Measure = { ...held, moreDepth: await moreDepth(page, 'main') };
       console.log(`home.records with Save-Data (${lang}): ${JSON.stringify(heldResult)} (${heldText.length} chars)`);
       over.push(...overBudget('home.records', lang, heldResult));
-      // Keeping records safe: the sheet Home's account line opens.
-      const keepSafe = page.locator('[data-account-line] button').first();
-      await expect(keepSafe).toBeVisible();
-      await keepSafe.click();
+      // Keeping records safe: the sheet. Home's "Save my backup" now opens the backup screen a
+      // new record ends on (new-user run, 15 Dec 2026); the sheet still opens from Settings and
+      // for a copy already saved, through the same event.
+      await expect(page.locator('[data-account-line] button').first()).toBeVisible();
+      await page.evaluate(() => window.dispatchEvent(new Event('veilcore:open-keep-safe')));
       await expect(page.getByRole('dialog')).toBeVisible();
       await check('keepSafe', '[role="dialog"]');
       await page.keyboard.press('Escape');

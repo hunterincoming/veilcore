@@ -181,6 +181,7 @@ export const plant = {
     'Sello de fecha de la clave: {when}. La clave de su planta también está fechada, así que más adelante puede demostrar que la tiene.',
   'app.plant.done': 'hecho',
   'app.plant.notYet': 'todavía no',
+  'app.plant.coveredByBackup': 'cubiertas por su copia de seguridad',
   'app.plant.labReportSent': 'Informe de laboratorio enviado',
   'app.plant.nSent': '{n} enviados',
   'app.plant.withdrawnSendNew': 'retirado (puede enviar uno nuevo)',
@@ -367,14 +368,14 @@ export const plant = {
   'app.plant.datingPage.notesAsSealed': 'Notas, tal como se sellaron',
   'app.plant.datingPage.bundleText':
     'El registro tal como se selló, su prueba de inclusión, la raíz del lote y dónde se registró el lote, en un solo .zip. Su verify.html lo comprueba sin internet y sin nada de VeilCore.',
-  'app.plant.anchor.title': 'Anclar este registro en {network}',
+  'app.plant.anchor.title': 'Sello de fecha de la clave de este registro en {network}',
   'app.plant.anchor.anchored':
-    'Anclado. Su identidad en la cadena es {id}…, registrada en el bloque {block}{when}. La identidad se guarda en este navegador y en su copia de seguridad, no en el servidor de VeilCore: se comparte enviando a alguien un enlace de comprobación.',
+    'Sello de fecha de la clave agregado. Su ID pública en Midnight es {id}…, registrada en el bloque {block}{when}. La ID se guarda en este navegador y en su copia de seguridad, no en el servidor de VeilCore: se comparte enviando a alguien un enlace de comprobación.',
   // Only for an anchor on a test network (AnchorOnChainPanel.tsx), never on Midnight's main network.
   'app.plant.anchor.testNet':
     'Esta es una red de pruebas: puede reiniciarse y sus fechas no tienen valor como evidencia.',
-  'app.plant.anchor.chainClock': ' ({when}, según el reloj de la cadena)',
-  'app.plant.anchor.label': 'Anclaje',
+  'app.plant.anchor.chainClock': ' ({when}, según el reloj de Midnight)',
+  'app.plant.anchor.label': 'Sello de fecha de la clave',
   'app.plant.anchor.notAvailable': 'No disponible en esta versión: {why}',
   'app.plant.anchor.intro':
     'Esto da al registro una identidad en la red con la que solo este navegador puede actuar. Su navegador arma y demuestra la transacción por sí mismo; VeilCore paga la tarifa de la red y solo ve lo que la red publica. No necesita billetera ni criptomonedas. Más adelante puede mostrar a quien se lo pida que su clave existía en este bloque y que todavía la controla.',
@@ -386,13 +387,13 @@ export const plant = {
   'app.plant.anchor.onlyNew':
     'Solo para un registro que nunca tuvo claves: si ya lo ancló, o creó sus claves en otro navegador, restáurelas desde su copia de seguridad arriba. Unas claves nuevas serían otra identidad.',
   'app.plant.anchor.makeKeys': 'Crear las claves de este registro (en este navegador)',
-  'app.plant.anchor.anchorTest': 'Anclar en la red de pruebas',
+  'app.plant.anchor.anchorTest': 'Agregar el sello de fecha de la clave en la red de pruebas',
   'app.plant.anchor.backupFirst': 'Descargue primero la copia de seguridad',
   'app.plant.keys.restoredFor': 'Claves restauradas para {id}.',
   'app.plant.keys.notNamed':
     'Restauradas, pero no son las claves que nombra este registro. Compruebe que eligió el archivo correcto.',
   'app.plant.keys.notIdentity':
-    'Restauradas, pero estas claves no son la identidad en la cadena de este registro. Compruebe que eligió el archivo correcto.',
+    'Restauradas, pero estas claves no coinciden con la ID pública de este registro en Midnight. Compruebe que eligió el archivo correcto.',
   'app.plant.keys.restored': 'Claves restauradas en este navegador.',
   'app.plant.keys.removeBacked':
     '¿Quitar las claves de este registro de este navegador? Puede restaurarlas desde su archivo de copia de seguridad.',
@@ -404,6 +405,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'Este navegador guarda los dos secretos que demuestran que usted tiene este registro en la cadena. Este registro se guarda solo en este dispositivo, así que no va ninguna copia de ellos a VeilCore en una caja cifrada. Solo este navegador y su copia comprobada los tienen, y su copia con llave de acceso si la conserva, guardada cifrada en el servidor de VeilCore (guarda solo claves, nunca el registro). Borrar este navegador los elimina aquí; restaurar su copia de seguridad los recupera.',
   'app.plant.keys.noBackup': 'Todavía no hay copia de seguridad. Descárguela y guárdela sin conexión.',
+  'app.plant.keys.covered':
+    'Cubiertas por su copia de seguridad. Para recuperar estas claves por esa vía hacen falta las dos cosas: su archivo de copia de seguridad y la copia cifrada de este registro que guarda VeilCore. Para tenerlas en un archivo propio, descárguelo abajo.',
   'app.plant.keys.downloadAgain': 'Descargar de nuevo la copia de seguridad',
   'app.plant.keys.download': 'Descargar la copia de seguridad (secreta)',
   'app.plant.keys.remove': 'Quitar de este navegador',

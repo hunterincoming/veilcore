@@ -231,10 +231,14 @@ const datingFirst = async (page: Page, passkeys: boolean) => {
   await expect(pickup.locator('[data-pickup-item="dating"]')).toHaveCount(0);
 
   if (passkeys) {
-    // They keep a file themselves ("Other ways" on the sheet; Settings, "Download a copy"): the
-    // locked copy goes up with the same proof code, and after a reload nothing asks again.
-    await page.goto('/settings');
-    await page.locator('[data-settings-file]').getByRole('button', { name: 'Download a copy' }).click();
+    // "Save my backup" opens the same backup screen a new record ends on, never a passkey
+    // dialog with the file folded away (new-user run, 15 Dec 2026). This browser can't unlock a
+    // passkey by itself, so it is the file, as after the seal. The locked copy goes up with the
+    // same proof code, and after a reload nothing asks again.
+    await accountLine.getByRole('button', { name: 'Save my backup' }).click();
+    await expect(page).toHaveURL(/\/backup$/);
+    await expect(page.locator('[data-keep-safe]')).toHaveCount(0);
+    await expect(page.locator('[data-backup-device-lock]')).toHaveCount(0);
   } else {
     // They save the backup from the backup line and check it: the locked copy goes up with the
     // same proof code, and after a reload nothing asks for the backup again.
@@ -319,6 +323,23 @@ test('no way back yet: nothing pops up after the seal, and the backup step is th
   clearInterval(watchSheet);
   expect(popups).toEqual([]);
   await expect(page.locator('[data-keep-safe]')).toHaveCount(0);
+
+  // Left without a backup, Home's "Save my backup" opens the same screen: this device's lock
+  // beside the file, not a dialog with the file under "Other ways" (new-user run, 15 Dec 2026).
+  // (On Home, outside a flow, the sheet opens once by itself on such a device: closed first.)
+  await page.goto('/records');
+  const sheet = page.locator('[data-keep-safe]');
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Not now' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.locator('[data-account-line="none"]').getByRole('button', { name: 'Save my backup' }).click();
+  await expect(page).toHaveURL(/\/backup$/);
+  await expect(page.locator('[data-keep-safe]')).toHaveCount(0);
+  await expect(
+    page.locator('[data-backup-device-lock]').getByRole('button', { name: 'This device’s lock' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Save backup file/ })).toBeVisible();
+  await shot(page, 'one-prompt-backup-from-home');
   expectNoErrors(errors);
 });
 

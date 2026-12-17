@@ -16,6 +16,7 @@ import { useOfflineState } from '../../offline/register';
 import { useStampRetries } from '../chain/useKeyStamp';
 import { useFeeServicePaused } from '../chain/useMidnightReach';
 import type { RecordKeys } from '../../veilcore/record-keys';
+import { useKeysCovered } from './useSealedCopyHolds';
 import { REAL_CHAIN } from '../../veilcore/chain/config';
 import { proofUnreachable } from '../../veilcore/proofs';
 import { LAB_RESULTS_ENABLED } from '../../config/network';
@@ -240,6 +241,8 @@ export const PlantStatus: React.FC<{
   const { proof, anchor } = useRecordDate(record.recordFingerprint);
   const tr = useRecordT(record);
   const { t } = tr;
+  // One answer with the key section, the next step and the stamp's gate (useSealedCopyHolds.ts).
+  const covered = useKeysCovered(record, keys);
   // Whether the record is tied to the plant by a DNA report, and that report's own date.
   const dna = useDnaTie(record.receivedFrom ? undefined : record, saved, tr);
 
@@ -367,10 +370,16 @@ export const PlantStatus: React.FC<{
     ...(REAL_CHAIN && keys
       ? [
           {
-            done: Boolean(keys.backedUpAt),
+            // Held by a checked backup, or covered by the record's locked copy under a backed-up
+            // vault key: the page's one answer (`covered`, above).
+            done: covered,
             id: 'Backup checked',
             label: t('app.plant.backupChecked'),
-            value: keys.backedUpAt ? tr.date(keys.backedUpAt) : t('app.plant.notYet'),
+            value: keys.backedUpAt
+              ? tr.date(keys.backedUpAt)
+              : covered
+                ? t('app.plant.coveredByBackup')
+                : t('app.plant.notYet'),
           },
         ]
       : []),

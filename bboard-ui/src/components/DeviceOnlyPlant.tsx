@@ -134,7 +134,7 @@ export const DeviceOnlyPlant: React.FC<{ record: StrainRecord }> = ({ record }) 
 
         <Paper sx={{ p: { xs: 2.5, md: 3 } }}>
           <Stack spacing={1.5}>
-            <DocumentDate fingerprint={record.recordFingerprint} />
+            <DocumentDate fingerprint={record.recordFingerprint} recordId={record.id} />
             <Fact label={t('app.doc.k.sealed')}>{tr.date(record.loggedAt)}</Fact>
             <Fact label={t('app.doc.k.proofCode')} mono>
               {record.recordFingerprint}

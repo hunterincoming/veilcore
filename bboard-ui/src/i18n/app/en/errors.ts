@@ -87,11 +87,11 @@ export const errors = {
   'app.err.chain.proverSlow': 'The prover did not start in time. Try again, or on a laptop.',
   'app.err.chain.noRecordKeys': 'This browser does not hold the record’s keys.',
   'app.err.chain.pairingNotSaved': 'This browser could not save the pairing’s random number, so nothing was sent.',
-  'app.err.chain.noIdentity': 'This record has no on-chain identity yet.',
+  'app.err.chain.noIdentity': 'This record has no public ID on Midnight yet.',
   'app.err.chain.notTx': 'That is not a transaction id.',
   'app.err.chain.badRandom': 'The random generator returned a degenerate value.',
   // Checking an answer to a challenge (chain/ownership-check.ts, chain/license-check.ts).
-  'app.err.chain.noIdentityToCheck': 'This record has no on-chain identity to check.',
+  'app.err.chain.noIdentityToCheck': 'This record has no public ID on Midnight to check.',
   'app.err.chain.notOurChallenge': 'This page did not make that challenge. Make a new one and send it.',
   'app.err.chain.challengeUsed': 'That challenge was already answered once. Make a new one.',
   'app.err.chain.notOurRequest': 'This page did not make that challenge. Make a new request.',

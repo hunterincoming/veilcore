@@ -12,7 +12,9 @@ import { utcDate } from '../../veilcore/time';
 import { enT, type Translator } from '../../i18n/translate';
 
 /** "2026-10-11 UTC": the day, labelled. */
-const utcDay = (t: number | string): string => utcDate(t).replace(' (UTC)', ' UTC');
+/** "2026-12-16 UTC": a date on Midnight, the same on every page that shows one. */
+export const utcDayLabel = (t: number | string): string => utcDate(t).replace(' (UTC)', ' UTC');
+const utcDay = utcDayLabel;
 
 const day = (tr: Translator, ms?: number | string) => (ms === undefined ? '' : tr.date(ms));
 

@@ -30,8 +30,9 @@ export const chain = {
   'app.chain.progress.proving': 'Der Beweis wird auf Ihrem Gerät erstellt…',
   'app.chain.progress.work': 'Eine kleine Rechenaufgabe zeigt, dass hier ein Mensch ist und kein Skript…',
   'app.chain.progress.sending': 'Wird an VeilCore gesendet, das die Netzwerkgebühr zahlt…',
-  'app.chain.progress.keys': 'Die Beweisschlüssel werden heruntergeladen (nur beim ersten Mal)…',
-  'app.chain.progress.params': 'Die öffentlichen Parameter werden heruntergeladen (nur beim ersten Mal)…',
+  'app.chain.progress.keys': 'Die Beweisschlüssel werden geladen (einmal für jede Art von Nachweis heruntergeladen)…',
+  'app.chain.progress.params':
+    'Die öffentlichen Parameter werden geladen (einmal für jede Art von Nachweis heruntergeladen)…',
   'app.chain.progress.answer': 'Die Antwort wird zurückgesendet…',
   'app.chain.progress.readingAnswer': 'Die Antwort wird aus dem Netzwerk gelesen…',
   'app.chain.progress.begin': 'Wird gestartet…',
@@ -40,9 +41,9 @@ export const chain = {
   'app.chain.progress.provingClaim':
     'Der Beweis wird auf Ihrem Gerät erstellt. Ein Beleg ist aufwendiger als andere Vorgänge: Das kann einige Minuten dauern…',
   'app.chain.progress.downloaded':
-    'Die Beweisdateien werden heruntergeladen (nur beim ersten Mal): {have} von {total} MB…',
+    'Die Beweisdateien werden heruntergeladen (einmal für jede Art von Nachweis): {have} von {total} MB…',
   'app.chain.progress.downloadedSoFar':
-    'Die Beweisdateien werden heruntergeladen (nur beim ersten Mal): bisher {have} MB…',
+    'Die Beweisdateien werden heruntergeladen (einmal für jede Art von Nachweis): bisher {have} MB…',
   'app.chain.progress.unconfirmed':
     'Die Verbindung brach beim Senden ab. Diese Seite prüft deshalb, ob es Midnight erreicht hat. Das kann bis {time} dauern. Lassen Sie diesen Tab geöffnet.',
   'app.chain.working': 'In Arbeit…',

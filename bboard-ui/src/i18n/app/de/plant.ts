@@ -185,6 +185,7 @@ export const plant = {
     'Schlüssel mit Datumsstempel: {when}. Der Schlüssel Ihrer Pflanze ist auch datiert, sodass Sie später beweisen können, dass Sie sie halten.',
   'app.plant.done': 'erledigt',
   'app.plant.notYet': 'noch nicht',
+  'app.plant.coveredByBackup': 'durch Ihre Sicherungskopie abgedeckt',
   'app.plant.labReportSent': 'Laborbericht gesendet',
   'app.plant.nSent': '{n} gesendet',
   'app.plant.withdrawnSendNew': 'zurückgezogen (Sie können einen neuen senden)',
@@ -375,14 +376,14 @@ export const plant = {
   'app.plant.datingPage.notesAsSealed': 'Notizen, wie versiegelt',
   'app.plant.datingPage.bundleText':
     'Der Datensatz wie versiegelt, sein Inklusionsnachweis, die Stapelwurzel und wo der Stapel festgehalten wurde, in einer .zip-Datei. Ihre verify.html prüft ihn ohne Internet und ohne etwas von VeilCore.',
-  'app.plant.anchor.title': 'Diesen Datensatz auf {network} verankern',
+  'app.plant.anchor.title': 'Datumsstempel des Schlüssels für diesen Datensatz auf {network}',
   'app.plant.anchor.anchored':
-    'Verankert. Seine On-Chain-Identität ist {id}…, festgehalten in Block {block}{when}. Die Identität wird in diesem Browser und in Ihrer Sicherungskopie aufbewahrt, nicht auf dem Server von VeilCore: Sie teilen sie, indem Sie jemandem einen Prüflink senden.',
+    'Datumsstempel des Schlüssels gesetzt. Seine öffentliche ID auf Midnight ist {id}…, festgehalten in Block {block}{when}. Die ID wird in diesem Browser und in Ihrer Sicherungskopie aufbewahrt, nicht auf dem Server von VeilCore: Sie teilen sie, indem Sie jemandem einen Prüflink senden.',
   // Only for an anchor on a test network (AnchorOnChainPanel.tsx), never on Midnight's main network.
   'app.plant.anchor.testNet':
     'Das ist ein Testnetz: Es kann zurückgesetzt werden, und seine Daten haben keine Beweiskraft.',
-  'app.plant.anchor.chainClock': ' ({when}, nach der Uhr der Chain)',
-  'app.plant.anchor.label': 'Verankerung',
+  'app.plant.anchor.chainClock': ' ({when}, nach der Uhr von Midnight)',
+  'app.plant.anchor.label': 'Datumsstempel des Schlüssels',
   'app.plant.anchor.notAvailable': 'In diesem Build nicht verfügbar: {why}',
   'app.plant.anchor.intro':
     'Damit erhält der Datensatz eine Identität im Netzwerk, als die nur dieser Browser handeln kann. Ihr Browser erstellt und beweist die Transaktion selbst; VeilCore zahlt die Netzwerkgebühr und sieht nur, was das Netzwerk veröffentlicht. Sie brauchen keine Wallet und keine Kryptowährung. Später können Sie jemandem, der danach fragt, zeigen, dass Ihr Schlüssel bis zu diesem Block existierte und dass Sie ihn noch kontrollieren.',
@@ -394,13 +395,13 @@ export const plant = {
   'app.plant.anchor.onlyNew':
     'Nur für einen Datensatz, der nie Schlüssel hatte: Wenn Sie ihn schon verankert oder seine Schlüssel in einem anderen Browser erstellt haben, stellen Sie sie stattdessen oben aus Ihrer Sicherungskopie wieder her. Neue Schlüssel wären eine andere Identität.',
   'app.plant.anchor.makeKeys': 'Die Schlüssel dieses Datensatzes erstellen (in diesem Browser)',
-  'app.plant.anchor.anchorTest': 'Im Testnetz verankern',
+  'app.plant.anchor.anchorTest': 'Datumsstempel des Schlüssels im Testnetz setzen',
   'app.plant.anchor.backupFirst': 'Zuerst die Sicherungskopie herunterladen',
   'app.plant.keys.restoredFor': 'Schlüssel für {id} wiederhergestellt.',
   'app.plant.keys.notNamed':
     'Wiederhergestellt, aber das sind nicht die Schlüssel, die dieser Datensatz nennt. Prüfen Sie, ob Sie die richtige Datei gewählt haben.',
   'app.plant.keys.notIdentity':
-    'Wiederhergestellt, aber diese Schlüssel sind nicht die On-Chain-Identität dieses Datensatzes. Prüfen Sie, ob Sie die richtige Datei gewählt haben.',
+    'Wiederhergestellt, aber diese Schlüssel passen nicht zur öffentlichen ID dieses Datensatzes auf Midnight. Prüfen Sie, ob Sie die richtige Datei gewählt haben.',
   'app.plant.keys.restored': 'Schlüssel in diesem Browser wiederhergestellt.',
   'app.plant.keys.removeBacked':
     'Die Schlüssel dieses Datensatzes aus diesem Browser entfernen? Sie können sie aus Ihrer Sicherungsdatei wiederherstellen.',
@@ -412,6 +413,8 @@ export const plant = {
   'app.plant.keys.holdsDeviceOnly':
     'Dieser Browser enthält die zwei Geheimnisse, die beweisen, dass Sie diesen Datensatz auf der Chain halten. Dieser Datensatz wird nur auf diesem Gerät aufbewahrt, deshalb geht keine Kopie davon verschlossen an VeilCore. Nur dieser Browser und Ihre geprüfte Sicherungskopie enthalten sie, dazu Ihre Passkey-Kopie, falls Sie eine haben, verschlossen auf dem Server von VeilCore (sie enthält nur Schlüssel, nie den Datensatz). Das Leeren dieses Browsers löscht sie hier; das Wiederherstellen Ihrer Sicherungskopie bringt sie zurück.',
   'app.plant.keys.noBackup': 'Noch keine Sicherungskopie. Laden Sie sie herunter und bewahren Sie sie offline auf.',
+  'app.plant.keys.covered':
+    'Durch Ihre Sicherungskopie abgedeckt. Um diese Schlüssel auf diesem Weg zurückzubekommen, brauchen Sie beides: Ihre Sicherungsdatei und die verschlossene Kopie dieses Datensatzes, die VeilCore aufbewahrt. Für eine eigene Datei mit diesen Schlüsseln laden Sie sie unten herunter.',
   'app.plant.keys.downloadAgain': 'Sicherungskopie erneut herunterladen',
   'app.plant.keys.download': 'Sicherungskopie herunterladen (geheim)',
   'app.plant.keys.remove': 'Aus diesem Browser entfernen',

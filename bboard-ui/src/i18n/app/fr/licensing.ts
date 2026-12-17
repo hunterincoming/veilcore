@@ -508,7 +508,7 @@ export const licensing = {
     'Pour concéder cet enregistrement sous licence pour de vrai, ajoutez d’abord l’horodatage de la clé sur sa page. La licence est émise depuis la propre clé de l’enregistrement.',
   'app.lic.real.openRecord': 'Ouvrir l’enregistrement',
   'app.lic.real.inviteUnsure':
-    'Impossible de savoir si le lien a été créé : aucune réponse claire n’est revenue. S’il l’a été, personne ne peut l’utiliser, car il n’est jamais arrivé sur cette page, et il expire de lui-même au bout de 30 jours. D’ici là, le serveur de VeilCore garde avec lui le nom saisi et l’identité on-chain de cet enregistrement. Ne créez un nouveau lien que si vous en avez encore besoin.',
+    'Impossible de savoir si le lien a été créé : aucune réponse claire n’est revenue. S’il l’a été, personne ne peut l’utiliser, car il n’est jamais arrivé sur cette page, et il expire de lui-même au bout de 30 jours. D’ici là, le serveur de VeilCore garde avec lui le nom saisi et l’identifiant public de cet enregistrement sur Midnight. Ne créez un nouveau lien que si vous en avez encore besoin.',
   'app.lic.real.inviteAgain': 'Créer un nouveau lien',
   'app.lic.real.notAccepted': 'L’autre partie n’a pas encore accepté.',
   'app.lic.real.keyChanged':
