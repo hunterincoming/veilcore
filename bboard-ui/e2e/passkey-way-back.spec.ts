@@ -23,9 +23,14 @@ test.skip(REAL_REGISTRY, 'this uses the stand-in registry');
 
 type Rec = Record<string, unknown> & { id: string };
 
-/** A browser whose vault key is backed up: by the passkey copy, or by a checked file. */
-const standIn = async (page: Page, via: 'copy' | 'file') => {
+/**
+ * A browser whose vault key is backed up: by the passkey copy, or by a checked file. With `hold`,
+ * the registry keeps every save of the records waiting until `release()` is called.
+ */
+const standIn = async (page: Page, via: 'copy' | 'file', opts: { hold?: boolean } = {}) => {
   const held: { records: Rec[] } = { records: [] };
+  let release = () => {};
+  const gate = opts.hold ? new Promise<void>((r) => (release = r)) : Promise.resolve();
   const key = newVaultKey();
   const vault =
     via === 'copy'
@@ -41,7 +46,8 @@ const standIn = async (page: Page, via: 'copy' | 'file') => {
   );
   const handlers: Record<string, Handler> = {
     'GET /api/records': (route) => json(route, 200, held.records),
-    'PUT /api/records': (route, _url, body) => {
+    'PUT /api/records': async (route, _url, body) => {
+      await gate;
       const refusal = plainRowRefusal(body);
       if (refusal) return json(route, 400, { error: refusal });
       const sent = body as Rec[];
@@ -57,6 +63,7 @@ const standIn = async (page: Page, via: 'copy' | 'file') => {
     'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
   };
   await isolate(page, handlers);
+  return { release };
 };
 
 const REMOVE_LOCKED_PASSKEY =
@@ -98,6 +105,9 @@ const sealAndRemoveKeys = async (page: Page, asks: string, deviceOnly = false) =
   await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
   const tech = page.locator('[data-document-technical]');
   await tech.getByRole('button', { name: 'Technical details' }).click();
+  // Open, not still opening: during the opening the section's buttons are clipped and moving, so a
+  // click then can land on nothing (a person can't tap what isn't shown yet).
+  await expect(tech.locator(':scope > .MuiCollapse-root')).toHaveClass(/MuiCollapse-entered/);
   // Nobody here ever downloaded a file of these keys: never "again".
   await expect(tech.getByRole('button', { name: 'Download the backup again' })).toHaveCount(0);
   // The record's locked copy is saved (or, kept on this device only, there is none) before asking.
@@ -106,12 +116,11 @@ const sealAndRemoveKeys = async (page: Page, asks: string, deviceOnly = false) =
     throw new Error('no browser dialog: the question is the page’s own');
   });
   const ask = page.getByRole('dialog');
-  // The section is drawn again when the record's save lands; ask until the question is up.
-  const askToRemove = () =>
-    expect(async () => {
-      if (!(await ask.isVisible())) await tech.getByRole('button', { name: 'Remove from this browser' }).click();
-      await expect(ask).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: 30_000 });
+  // One tap opens it, every time.
+  const askToRemove = async () => {
+    await tech.getByRole('button', { name: 'Remove from this browser' }).click();
+    await expect(ask).toBeVisible();
+  };
   await askToRemove();
   await expect(ask).toContainText(asks);
   await expect(ask.getByRole('button', { name: 'Download the backup (secret)' })).toBeVisible();
@@ -175,5 +184,41 @@ test('someone whose backup is a file: told the file brings them back here and on
   );
   await expect(tech.getByRole('button', { name: 'Restore keys from a backup file' })).toBeVisible();
   await expect(tech.locator('[data-record-keys-passkey-restore]')).toHaveCount(0);
+  expectNoErrors(errors);
+});
+
+test('the question stays open while the record’s save lands', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watch(page);
+  const { release } = await standIn(page, 'copy', { hold: true });
+  await page.goto('/documents/new');
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'coa.txt', mimeType: 'text/plain', buffer: Buffer.from(`COA (test data) ${Date.now()}\n`) });
+  await page.getByLabel('Title').fill('Test COA (test data)');
+  await page.getByLabel('Held by').fill('Test Holder (made up)');
+  await page.getByRole('button', { name: 'Seal it' }).click();
+  await expect(page).toHaveURL(/\/record\/VEIL-[0-9A-F]+$/);
+  const tech = page.locator('[data-document-technical]');
+  await tech.getByRole('button', { name: 'Technical details' }).click();
+  // Open, not still opening: during the opening the section's buttons are clipped and moving, so a
+  // click then can land on nothing (a person can't tap what isn't shown yet).
+  await expect(tech.locator(':scope > .MuiCollapse-root')).toHaveClass(/MuiCollapse-entered/);
+  // The save is still waiting: no locked copy yet.
+  await expect(tech.locator('[data-record-keys-covered]')).toHaveCount(0);
+  await tech.getByRole('button', { name: 'Remove from this browser' }).click();
+  const ask = page.getByRole('dialog');
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText(REMOVE_GONE);
+  // The save lands while the question is open: the record's section is drawn again under it.
+  release();
+  await expect(tech.locator('[data-record-keys-covered]')).toBeAttached({ timeout: 30_000 });
+  // Still open, now saying what is true with the locked copy saved.
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText(REMOVE_LOCKED_PASSKEY);
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(ask).toBeHidden();
+  await expect(tech.locator('[data-record-keys-not-held]')).toHaveCount(0);
   expectNoErrors(errors);
 });
