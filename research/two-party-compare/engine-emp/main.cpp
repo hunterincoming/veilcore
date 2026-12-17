@@ -1,7 +1,11 @@
-// Measurement only. One party of VeilCore's two-party comparison circuit under emp-ag.
-//   vc2pc-emp <party 1|2> --port <base> --first <1|2> --circuit <bristol file> [--session <32 hex>]
+// One party of VeilCore's two-party comparison circuit under emp-ag.
+//   vc2pc-emp <party 1|2> --port <base> --first <1|2> --circuit <bristol file>
+//             --session <32 hex> --first-look <1|2>
 // Party 1 is emp-ag's evaluator. --first says which emp party holds the circuit's FIRST
-// input block (the reference record). Input bits come on stdin as 0s and 1s.
+// input block (the reference record). --session is bound into emp-ag's session id, so two
+// processes started for different sessions fail at setup. --first-look names the party the
+// outputs are opened to FIRST; the other party's opening follows, so the first party can
+// stop before the second learns anything. Input bits come on stdin as 0s and 1s.
 // emp-ag describes itself as an "AI-assisted rewrite, not yet audited".
 // SPDX-License-Identifier: Apache-2.0
 #include <emp-tool/emp-tool.h>
@@ -32,6 +36,14 @@ int main(int argc, char **argv) {
   int port = std::stoi(arg(argc, argv, "--port", "12345"));
   int first = std::stoi(arg(argc, argv, "--first", "2"));
   std::string path = arg(argc, argv, "--circuit");
+  std::string sid = arg(argc, argv, "--session");
+  int firstLook = std::stoi(arg(argc, argv, "--first-look", "1"));
+  if (sid.size() != 32 || sid.find_first_not_of("0123456789abcdef") != std::string::npos ||
+      (firstLook != 1 && firstLook != 2)) {
+    printf("{\"ok\":false,\"error\":\"--session is 32 hex characters and --first-look is 1 or 2\"}\n");
+    return 2;
+  }
+  block session_id = makeBlock(std::stoull(sid.substr(0, 16), nullptr, 16), std::stoull(sid.substr(16), nullptr, 16));
   std::string line; std::getline(std::cin, line);
 
   std::ifstream in(path);
@@ -43,7 +55,7 @@ int main(int argc, char **argv) {
 
   auto t0 = std::chrono::steady_clock::now();
   ThreadPool pool(ag::default_pool_size(nP));
-  AGMPCSession<nP> sess(party, port, nullptr, &pool, 40, 1);
+  AGMPCSession<nP> sess(party, port, nullptr, &pool, 40, 1, session_id);
   using Ctx = AGMPCSession<nP>::ctx_t;
   using Bit = Bit_T<Ctx>;
 
@@ -71,11 +83,14 @@ int main(int argc, char **argv) {
   std::vector<Bit> outs(w.end() - (long)nOut, w.end());
   w.clear();
   w.shrink_to_fit();
-  std::string out;
-  for (size_t k = 0; k < nOut; ++k) {
-    std::optional<bool> v = sess.reveal(outs[k], PUBLIC);
-    out += v.value_or(false) ? '1' : '0';
-  }
+  // Open the outputs to the first-look party, then to the other. Each opening is checked
+  // by the party receiving it (emp-ag's MAC-checked open).
+  std::string out(nOut, '?');
+  for (int recipient : {firstLook, 3 - firstLook})
+    for (size_t k = 0; k < nOut; ++k) {
+      std::optional<bool> v = sess.reveal(outs[k], recipient);
+      if (recipient == party) out[k] = v.value_or(false) ? '1' : '0';
+    }
   auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
   auto tr = sess.traffic();
   printf("{\"ok\":true,\"output\":\"%s\",\"andGates\":%zu,\"runMs\":%lld,\"bytesSent\":%llu,\"bytesReceived\":%llu,\"peakRssKb\":%ld}\n",

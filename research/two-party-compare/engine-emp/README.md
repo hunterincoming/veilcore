@@ -1,9 +1,11 @@
-# vc2pc-emp (measurement only)
+# vc2pc-emp (research)
 
 Runs VeilCore's comparison circuit (Bristol Fashion) under
-[emp-ag](https://github.com/emp-toolkit/emp-ag), one process per party. It is **not** wired
-into the protocol in `../src`; it exists to measure a second engine and to run the bit-flip
-sweep in `../attack/engine-emp.test.ts` against it.
+[emp-ag](https://github.com/emp-toolkit/emp-ag), one process per party. `../src/engine-emp.ts`
+starts it for each side of a session. Party 1 is emp-ag's evaluator (the candidate side),
+party 2 its garbler (the reference side). `--session` is bound into emp-ag's session id.
+The outputs are opened to the `--first-look` party first, then to the other. Input bits come
+on standard input.
 
 emp-ag is by Xiao Wang, a co-author of the authenticated-garbling papers. Its README says:
 "AI-assisted rewrite, not yet audited. This branch is under active refactoring and review; do
@@ -24,8 +26,13 @@ Nothing of emp is in this repository. To build, at these commits (read 17 Dec 20
 cmake -S emp-tool -B build-tool -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PREFIX && cmake --build build-tool && cmake --install build-tool
 cmake -S emp-ot   -B build-ot   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PREFIX -DCMAKE_PREFIX_PATH=$PREFIX && cmake --build build-ot && cmake --install build-ot
 cmake -S engine-emp -B build-vc -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$PREFIX -DEMP_AG_DIR=/path/to/emp-ag && cmake --build build-vc
-VC2PC_EMP=build-vc/vc2pc-emp node --import ./register.mjs --test attack/engine-emp.test.ts
+VC2PC_EMP=$PWD/build-vc/vc2pc-emp npm run test:emp   # and npm test, which includes attack/engine-emp.test.ts
 ```
 
-Needs CMake 3.25+, a C++20 compiler and OpenSSL 3. Party 1 is emp-ag's evaluator. Input bits
-come on standard input.
+Needs CMake 3.25+, a C++20 compiler and OpenSSL 3.
+
+For the last test in `../attack/engine-emp.test.ts` only: a second binary built against an
+emp-tool whose `runtime/core/error.h` has `../attack/emp-test-ignore-check.patch` applied
+(and emp-ot rebuilt against it). Set `VC2PC_EMP_TEST` to it. That build can be told, through
+`VC2PC_TEST_IGNORE_CHECK`, to report and ignore a named check instead of stopping, so a test
+can see what the other side does. Never use that build for anything else.

@@ -20,7 +20,7 @@ export const runTwoProcesses = async (
   request: CompareRequest,
   allow: string[],
   port = 4170 + Math.floor(Math.random() * 500),
-  engine: "polytune" | "prototype-semi-honest" = "polytune",
+  engine: "emp-ag" | "polytune" | "prototype-semi-honest" = "emp-ag",
 ): Promise<Record<string, unknown>[]> => {
   const dir = mkdtempSync(join(tmpdir(), "vc-2pc-"));
   try {

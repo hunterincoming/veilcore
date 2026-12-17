@@ -47,7 +47,8 @@ const split = (b: Uint8Array, size: number): Buffer[] => {
 /** Base OT, sending side: returns 128 random key pairs. */
 const baseSend = async (ch: Channel, tag: string): Promise<[Buffer, Buffer][]> => {
   const a = dh();
-  const A = a.getPublicKey();
+  // Always 256 bytes: Node drops leading zero bytes about once in 256 runs.
+  const A = fromBig(toBig(a.getPublicKey()));
   ch.send("baseot.A", A);
   const Ainv = modInv(toBig(A), P);
   const Bs = split(await ch.recv("baseot.B"), 256);

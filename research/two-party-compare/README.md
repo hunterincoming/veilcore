@@ -3,25 +3,22 @@
 **Research only. Not part of the site, not on any network, not audited. Never use this to
 protect real data.**
 
-The comparison now runs under Polytune, an engine that implements authenticated garbling and
-states security against malicious parties. In our tests the forgery that broke the first
-prototype (a reference side feeding junk and falsifying the decoding) fails against it. That
-is a test result about unaudited alpha software, not a guarantee, and the run is heavy:
-1.38 GB between the two sides for 16 loci when each side's input is tied to its record's own
-16 leaves. A lighter mode ("lab-binding", `src/binding.ts`) ties it to a compact commitment
-the record's laboratory also signs: 88 MB and about 3 s for the same comparison, at the cost
-of relying on the laboratory for that second commitment. `DESIGN.md` section 0 lists what is
-open, section 14 the options.
+The comparison runs under emp-ag, an authenticated-garbling engine by a co-author of the
+protocol, which its author calls an "AI-assisted rewrite, not yet audited". In our tests the
+forgery that broke the first prototype fails against it, and a bit flipped in transit never
+produced a wrong answer. Those are test results about an unaudited engine, not a guarantee,
+and they are about the answer not being forged: nothing here tests what a cheating side can
+learn. `DESIGN.md` section 0 lists what is open, first.
 
-Two things to know before relying on any of it. The tests are about the answer not being
-forged; they say nothing about what a cheating side can learn, and a question about that in
-Polytune's preprocessing is open. And a second engine, emp-ag, runs the same circuits with
-about 16 times less traffic (5.6 MB for the lab-binding comparison); it is measured in
-`engine-emp/` but not wired in, and its author calls it an unaudited AI-assisted rewrite.
+Numbers for 16 markers, two processes on one machine: 5.6 MB and about a second when each
+side's input is tied to a compact commitment its laboratory also signs ("lab-binding",
+`src/binding.ts`, the working mode); 72 MB and about ten seconds when tied to the record's
+own 16 leaves (the fallback). It has not run in a browser: the engine is native C++.
 
-This folder's first, semi-honest engine is kept (`--engine prototype-semi-honest`) only to
-show that attack succeeding (`attack/poc.test.ts`); against it, a reference side that
-changes the program can make the other side read and seal any answer.
+Two other engines are kept for comparison only: Polytune (`engine/`; much heavier, and not
+to be relied on for privacy, see `DESIGN.md`), and this folder's first, semi-honest engine,
+against which a reference side that changes the program can make the other side read and
+seal any answer (`attack/poc.test.ts`).
 
 ## What it is for
 
@@ -33,9 +30,9 @@ showing its markers to the other.
 
 ## What holds, and when
 
-The "holds against" column is for the **semi-honest engine** unless it says Polytune. With the
-Polytune engine the rows marked *engine* rest on what Polytune and the papers state
-(`DESIGN.md` section 0) and on the tests in `attack/engine.test.ts`.
+The "holds against" column describes the **semi-honest engine**. With emp-ag the rows about
+forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on the tests in
+`attack/engine-emp.test.ts`.
 
 | Property | Holds against |
 |---|---|
@@ -53,10 +50,9 @@ Polytune engine the rows marked *engine* rest on what Polytune and the papers st
 ## What does not hold
 
 - **With the semi-honest engine, the reference side can forge the answer** by garbling a
-  different circuit or sending false decode bits. With the Polytune engine the forgery we
-  tried fails; Polytune is not audited, so this is not a guarantee.
-- **The Polytune run is heavy**: 1.38 GB of traffic, 24-36 s, up to 0.9 GB of memory for 16
-  loci on one machine. Not usable in a browser or on a phone as it stands.
+  different circuit or sending false decode bits. With emp-ag the forgeries we tried fail;
+  emp-ag is not audited, so this is not a guarantee.
+- **No test covers privacy against a cheating side.**
 - **"No result" names nobody.** It means the values did not match the two records, or too few
   markers were present on both sides. It cannot say which, or whose.
 - **One answer is one bit about the other record.** A holder who agrees to several different
@@ -102,14 +98,16 @@ Polytune engine the rows marked *engine* rest on what Polytune and the papers st
 
 ## Run it
 
-Node 22.18 or later, no npm dependencies. The Polytune engine is a small Rust program in
-`engine/` (`npm run build:engine`, Rust 1.89 or later; about 300 MB of build output); it
-depends on Polytune pinned to one commit, with every checksum in `engine/Cargo.lock`. Tests
-that need it are skipped, and say so, when it is not built. The circuit tests run in a bare
-clone. Whole
+Node 22.18 or later, no npm dependencies. The circuit tests run in a bare clone. Whole
 sessions check lab signatures with the contract's own code, so they need the repo installed
 (`npm ci` at the root) and the claims contract compiled locally (`contract/src/managed`, a
-`--skip-zk` compile is enough); without that they are skipped and say so.
+`--skip-zk` compile is enough). The engines are built separately, and tests that need one
+are skipped, and say so, when it is missing:
+
+- emp-ag: built outside the repository at pinned commits (`engine-emp/README.md`); set
+  `VC2PC_EMP` to the binary. `npm run test:emp` runs every protocol test on it.
+- Polytune: `npm run build:engine` (Rust 1.89 or later, about 300 MB of build output), pinned
+  to one commit with every checksum in `engine/Cargo.lock`.
 
 ```sh
 npm test          # circuits, whole sessions, and the attack tests
@@ -126,8 +124,9 @@ the test proves it).
 - `src/sha256-circuit.ts`: SHA-256 of one block; a leaf is one block.
 - `src/compare-circuit.ts`: the comparison, input binding to public leaves, minimum present.
 - `src/snp-circuit.ts`: for measuring only: 1,000 SNPs packed 2 bits each, Rogers similarity.
-- `src/engine.ts`: what an engine is. `src/engine-polytune.ts` and `engine/`: the Polytune
-  engine, one process per side. `src/engine-prototype.ts`: the semi-honest one.
+- `src/engine.ts`: what an engine is. `src/engine-emp.ts` and `engine-emp/`: emp-ag, one
+  process per side. `src/engine-polytune.ts` and `engine/`: Polytune. `src/engine-prototype.ts`:
+  the semi-honest one.
 - `src/garble.ts`, `src/ot.ts`: semi-honest half-gates garbling and IKNP OT extension. Never reuse.
 - `src/binding.ts`: the lab-binding format and record.
 - `src/request.ts`: the request file and its hash.
@@ -137,7 +136,8 @@ the test proves it).
 - `src/result-record.ts`: the result as a sealed field set.
 - `src/channel.ts`, `src/cli.ts`, `src/demo.ts`: transport, one side per process.
 - `src/fixtures.ts`: an example 16-locus panel form, made-up plants, a made-up lab key.
-- `engine-emp/`, `attack/engine-emp.test.ts`, `attack/tamper-proxy.ts`: emp-ag, measured only.
+- `attack/engine-emp.test.ts`, `attack/tamper-proxy.ts`, `attack/who-stopped.ts`,
+  `attack/emp-test-ignore-check.patch`: the emp-ag forging tests and bit-flip sweep.
 - `attack/poc.test.ts`: the reviewer's attacks against the semi-honest engine; `make-evil.mjs`
   builds the attacker's program. `attack/engine.test.ts`: cheats against the Polytune engine.
 

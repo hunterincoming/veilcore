@@ -18,7 +18,7 @@ import { refuseRequest, requestHash } from "../src/request.ts";
 import { resultFile, sealResult } from "../src/result-record.ts";
 import { FileLog, MemoryLog } from "../src/session-log.ts";
 import { lociOf, packAlleles } from "../src/binding.ts";
-import { SKIP, lab, otherLab, reasonOf, session, sideInput } from "./helpers.ts";
+import { SKIP, TEST_ENGINE, lab, otherLab, reasonOf, session, sideInput } from "./helpers.ts";
 
 const o = { skip: SKIP };
 
@@ -36,7 +36,7 @@ test("distinct: 4 of 16 loci differ, 'at least 3' holds, and both sides seal the
   const again = sealFieldSetFile(resultFile(c.result, c.resultFieldSecret));
   assert.equal(Buffer.from(again.commitment).toString("hex"), r.resultCommitment);
   assert.notEqual(Buffer.from(sealResult(c.result, "").commitment).toString("hex"), r.resultCommitment);
-  assert.ok(c.bytesSent < 1_000_000, `candidate sent ${c.bytesSent} bytes`);
+  assert.match(r.result.engine, TEST_ENGINE === "prototype-semi-honest" ? /semi-honest/ : new RegExp(`^${TEST_ENGINE}@[0-9a-f]{40}`));
 });
 
 test("identity through the garbled path: 'at most 0 differ' holds for the same genotype and fails for a different plant; the reference can be given the first look", o, async () => {
@@ -270,7 +270,7 @@ test("malformed messages end the session cleanly instead of throwing", o, async 
   }
 });
 
-test("two separate processes (semi-honest engine), each loading only its own files, reach the same sealed result", o, async () => {
+test(`two separate processes (${TEST_ENGINE} engine), each loading only its own files, reach the same sealed result`, o, async () => {
   const [ref, cand] = [reference(), distinctCandidate()];
   const [r, c] = await runTwoProcesses(
     { file: ref, lab: lab!.sign(ref) },
@@ -278,7 +278,7 @@ test("two separate processes (semi-honest engine), each loading only its own fil
     requestFor(ref, cand, { op: "atLeast", n: 3 }),
     [lab!.id],
     undefined,
-    "prototype-semi-honest",
+    TEST_ENGINE as "emp-ag",
   );
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(c.ok, true, JSON.stringify(c));

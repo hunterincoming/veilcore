@@ -9,7 +9,19 @@ import { loadContractAttest } from "../src/lab-check.ts";
 import { type SessionInput, type SessionOutput, runSession } from "../src/protocol.ts";
 import type { CompareRequest } from "../src/request.ts";
 import { MemoryLog } from "../src/session-log.ts";
+import { empBuilt, empEngine } from "../src/engine-emp.ts";
+import { engineBuilt, polytuneEngine } from "../src/engine-polytune.ts";
 import { prototypeEngine } from "../src/engine-prototype.ts";
+
+/**
+ * Which engine the protocol tests run on: VC2PC_TEST_ENGINE = emp-ag | polytune |
+ * prototype-semi-honest (the default, because it needs nothing built).
+ */
+export const TEST_ENGINE = process.env.VC2PC_TEST_ENGINE ?? "prototype-semi-honest";
+if (!["emp-ag", "polytune", "prototype-semi-honest"].includes(TEST_ENGINE)) throw new Error("VC2PC_TEST_ENGINE is emp-ag, polytune or prototype-semi-honest");
+if (TEST_ENGINE === "emp-ag" && !empBuilt()) throw new Error("VC2PC_TEST_ENGINE=emp-ag needs VC2PC_EMP set to a built engine-emp binary");
+if (TEST_ENGINE === "polytune" && !engineBuilt()) throw new Error("VC2PC_TEST_ENGINE=polytune needs engine/ built");
+export const testEngine = () => (TEST_ENGINE === "emp-ag" ? empEngine() : TEST_ENGINE === "polytune" ? polytuneEngine() : prototypeEngine);
 
 export const attest = await loadContractAttest();
 /** Why whole-session tests are skipped, or false. They need the contract's signature code. */
@@ -31,8 +43,7 @@ export const sideInput = (role: "reference" | "candidate", own: FieldSetFile, re
   labAllowList: [lab!.id],
   verifyLab: attest!.verify,
   log: new MemoryLog(),
-  // The semi-honest engine, for speed. test/engine.test.ts runs the Polytune engine.
-  engine: prototypeEngine,
+  engine: testEngine(),
   ...extra,
 });
 

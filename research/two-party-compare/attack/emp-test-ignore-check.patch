@@ -1,0 +1,57 @@
+--- a/emp-tool/runtime/core/error.h	2026-12-16 18:54:17.000000000 -0500
++++ b/emp-tool/runtime/core/error.h	2026-12-17 07:17:41.713249339 -0500
+@@ -7,6 +7,8 @@
+ 
+ #include <cstdio>
+ #include <cstdlib>
++#include <cstring>
++#include <cstdlib>
+ #include <string>
+ #include <utility>
+ 
+@@ -31,6 +33,29 @@
+ 	std::_Exit(1);
+ }
+ 
++// TEST ONLY (VeilCore research harness, attack/emp-test-ignore-check.patch): when the
++// environment names a check by a piece of its message, a failure of THAT check is reported
++// and ignored, so a test can see what the OTHER party does when this party does not stop.
++inline bool vc2pc_test_ignored(const char *message) {
++	const char *want = std::getenv("VC2PC_TEST_IGNORE_CHECK");
++	if (want == nullptr || want[0] == 0) return false;
++	// Several pieces may be given, separated by '|'.
++	std::string all(want);
++	size_t from = 0;
++	bool hit = false;
++	while (from <= all.size()) {
++		size_t bar = all.find('|', from);
++		std::string piece = all.substr(from, bar == std::string::npos ? std::string::npos : bar - from);
++		if (!piece.empty() && std::strstr(message, piece.c_str()) != nullptr) hit = true;
++		if (bar == std::string::npos) break;
++		from = bar + 1;
++	}
++	if (!hit) return false;
++	std::fprintf(stderr, "IGNORED CHECK: %s\n", message);
++	std::fflush(stderr);
++	return true;
++}
++
+ // Enforce a condition that should be true on the normal path. The condition is
+ // evaluated exactly once; GCC/Clang receive a true-likely hint for code layout
+ // and initial prediction. Caller location defaults are captured here and passed
+@@ -57,6 +82,7 @@
+ #else
+ 	if (condition) return;
+ #endif
++	if (vc2pc_test_ignored(message)) return;
+ 	error(message, line, file);
+ }
+ 
+@@ -87,6 +113,7 @@
+ 	if (condition) return;
+ #endif
+ 	std::string message(std::forward<MessageFactory>(make_message)());
++	if (vc2pc_test_ignored(message.c_str())) return;
+ 	error(message.c_str(), line, file);
+ }
+ 
