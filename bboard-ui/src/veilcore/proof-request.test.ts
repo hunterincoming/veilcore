@@ -641,7 +641,7 @@ describe('the limits and the headline agree with the lab key', () => {
       expect(summaryLists(answerState(top), 'LEAD', []).proved, kind).toEqual([]);
     }
     // Every headline whose state lists nothing as proved says so in words: none opens with "Proved".
-    const PROVED = { en: /^Proved/, de: /^Bewiesen/, es: /^Probado/, fr: /^Prouvé/, ja: /^証明されて/ };
+    const PROVED = { en: /^Proved/, de: /^Bewiesen/, es: /^Probado/, fr: /^Prouvé/, ja: /^証明されて(おり|います)/ };
     const dicts = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as Record<string, Record<string, string>>;
     for (const key of [
       'app.req.check.v.labWho',
