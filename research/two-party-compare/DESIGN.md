@@ -633,6 +633,68 @@ another record, edited after signing, or missing is refused.
 as binding to the leaves. It gives "the values the laboratory bound to this record", which is
 as good as the laboratory. Options 5 and 6 would give the stronger statement.
 
+## 15. Getting it to two people's own machines: options (scoping only, 17 Dec)
+
+Nothing in this section is built. emp-ag today runs as two native processes on one machine.
+
+**How emp-wasm ported the older emp-ag2pc** (read at commit `4910d03e`, last release June
+2025). It did not compile the original: it is a hand-stripped copy, about 6,200 lines, with
+these replacements:
+
+| Needed by emp | What emp-wasm did |
+|---|---|
+| 128-bit blocks through SSE intrinsics | A plain two-word struct; no SIMD |
+| AES through AES-NI | Software AES, rewritten (its README: "rewrite of simd code to not use simd and updated aes usage written by chatgpt o1 preview") |
+| OpenSSL (curve arithmetic, hashing) | mbedTLS, compiled to WASM (README: "used chatgpt o1 preview to migrate from openssl to mbedtls") |
+| Threads | Removed; one channel (README: "after removing threading, I also moved everything to a single io channel") |
+| TCP sockets, blocking reads | JavaScript callbacks; blocking reads through Emscripten's ASYNCIFY |
+| Circuit files | Passed in from JavaScript as binary |
+
+Its README ends: "this version of emp-toolkit needs some checking." It publishes no time,
+byte or memory figures. Our one run of it (section 6, the older protocol in its multi-party
+mode, 419,163 AND gates, both sides in one Node process): 45 s, 237 MB, about 2.2 GB of
+memory a side. Scaled by gate count to the lab-binding circuit that would be roughly 5 s,
+26 MB and 250 MB a side, for the OLDER protocol.
+
+**What the current emp-ag stack needs that a browser lacks** (emp-tool `a86af26c`, emp-ot
+`5215f259`, emp-ag `2f7c1e90`; about 40,000 lines of C++20):
+
+| Need | In a browser |
+|---|---|
+| AES-NI and carry-less multiply. emp-tool's own "portable" build still requires "AES-NI + PCLMUL + SSE4.2 on x86_64, armv8-a+crypto+crc on arm64"; there is no scalar path | WebAssembly has neither instruction. Emscripten translates SSE through AVX2 but its list does not include AES or PCLMUL. Both would have to be replaced with software versions in the innermost loops of the garbling and the OT |
+| OpenSSL 3 (the base OT's curve arithmetic, hashing, big numbers) | Compile OpenSSL to WASM, or swap in another library as emp-wasm did |
+| Threads: a thread pool and reader threads, used in 25 files of emp-ag and emp-ot | WASM threads need SharedArrayBuffer, which needs the site to send cross-origin-isolation headers (and so restricts what else the page can load), and the engine must run in a worker. Or strip the threading, as emp-wasm did, which touches the protocol code |
+| TCP: each party listens on one port and dials the other; blocking reads | A page cannot listen. The channel has to become a relay or WebRTC connection driven from JavaScript, and emp-ag's mesh class takes its own TCP class, not the abstract channel, so that class has to be patched. Blocking reads need a worker that can wait (SharedArrayBuffer again) or ASYNCIFY |
+| Randomness (`getentropy`) | Fine: Emscripten maps it to the browser's generator |
+| Files | Not needed; the circuit can be passed in |
+
+**Options.**
+
+| | A. WASM build of emp-ag | B. A small native helper each side runs | C. A relay that evaluates |
+|---|---|---|---|
+| What it is | A fork of the three emp libraries compiled with Emscripten, with the replacements above | The native program we already have, packaged; the two helpers connect through a relay that only forwards bytes | — |
+| User installs something | **No** | **Yes**, on a computer. No phone | — |
+| Size of the job | **Large: 4 to 8 weeks** for someone fluent in C++ and Emscripten to reach a build that passes emp-ag's own tests and ours, then a review of every replaced primitive. A one-week trial would settle the three unknowns (software AES and multiply, threads, the channel) before committing | **Small for a demo: about 1 to 2 weeks** for a command-line helper on macOS and Linux plus a forwarding relay and an encrypted, authenticated channel between the two helpers (emp-tool ships a TLS channel that "authenticates the peer by its public key"). **Several more weeks** for signed installers on three systems, a link from the web page to the local helper, and updates; emp does not state Windows support | **Not acceptable: it would see a side's inputs** |
+| What could go wrong | A subtle mistake in the software AES, the multiply or the curve code breaks the security silently: exactly what emp-wasm's README warns about for its own port. Upstream is "under active refactoring", so the fork drifts. Cross-origin isolation may conflict with other things the site loads. Speed is unknown until measured | People will not install it; support on three systems; trust in a downloaded program; a local helper reachable from a web page is its own attack surface; the relay's operator sees who talks to whom and when |
+| Expected, lab-binding (45,757 AND gates) | Bytes are fixed by the protocol: **5.6 MB**. Time: native is 0.38 s; without hardware AES expect several times slower, so **a few seconds on a laptop, perhaps 10 to 30 s on a phone** (estimates; nothing measured). Memory: native peak is 55 MB; expect about 100 MB | As measured natively: 5.6 MB, under a second of engine time, 55 MB, plus the network |
+| Expected, leaves (727,555 AND gates) | 72 MB; tens of seconds; native peak 0.6 GB, which a phone tab will not allow | 72 MB, about 3 s, 0.6 GB |
+
+Other routes looked at: emp-tool's roadmap lists runtime instruction-set dispatch and an
+embedder hook, and says nothing about WebAssembly, so upstream is not about to do this.
+Polytune has a WASM path but is set aside (section 0). Writing our own malicious-secure
+engine is not on the table.
+
+**Recommendation.** Do B first, at demo size: two people on two computers, each running the
+helper, through a forwarding relay, with the channel encrypted and authenticated between the
+helpers. It uses the engine exactly as its author ships it, so nothing security-critical is
+rewritten, and it closes two limits that are open today (the two sides on one machine; a relay
+that alters messages). Say plainly that it is a desktop research demo that needs an install.
+In parallel, spend one week on a trial of A that answers only: do software AES and multiply
+give the right outputs against emp's own test vectors, does it run in a worker with or
+without threads, and how long does the lab-binding circuit take in a real browser. Decide on
+the 4-to-8-week build from those numbers. Do not promise a phone until that trial has run on
+one.
+
 ## Sources
 
 Code read (`origin/main` 81393c61): `contract/src/veilcore-claims.compact`, `contract/src/fields.ts`,
@@ -658,6 +720,7 @@ External:
 - [TACEO co-snarks](https://github.com/TaceoLabs/co-snarks)
 - [Ozdemir and Boneh, Collaborative zk-SNARKs (USENIX Security 2022)](https://www.usenix.org/conference/usenixsecurity22/presentation/ozdemir)
 - [Baldi et al., Countering GATTACA (2011)](https://www.arxiv.org/pdf/1110.2478)
+- [emp-wasm](https://github.com/voltrevo/emp-wasm), [its performance post](https://mpc.pse.dev/blog/performance-improvements), [Emscripten SIMD support](https://emscripten.org/docs/porting/simd.html)
 - [Katz, Malozemoff, Wang, Efficiently enforcing input validity in secure two-party computation (2016)](https://eprint.iacr.org/2016/184)
 - [Zhang, Blanton, Bayatbabolghani, Enforcing input correctness via certification in garbled circuit evaluation (2017)](https://eprint.iacr.org/2017/369)
 - [QuickSilver (the zero-knowledge protocol mpz implements)](https://eprint.iacr.org/2021/076)
