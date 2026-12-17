@@ -42,15 +42,16 @@ test("in the clear: 4 loci differ, so 'at least 3 differ' holds and 'at least 5'
 });
 
 test("in the clear: the same genotype sealed twice is identical ('at most 0 differ')", () => {
-  assert.deepEqual(clear(reference(), sameCandidate(), "atMost", 0), [1, 1]);
+  assert.deepEqual(clear(reference(), sameCandidate(), "atMost", 0, { minPresent: 16 }), [1, 1]);
   assert.deepEqual(clear(reference(), sameCandidate(), "atLeast", 1), [1, 0]);
 });
 
 test("in the clear: one absent locus is not counted as a difference, and 15 present is enough", () => {
   // nearCandidate: one locus differs, one is absent.
-  assert.deepEqual(clear(reference(), nearCandidate(), "atMost", 1), [1, 1]);
+  assert.deepEqual(clear(reference(), nearCandidate(), "atLeast", 1), [1, 1]);
   assert.deepEqual(clear(reference(), nearCandidate(), "atLeast", 2), [1, 0]);
-  // ...but not when the request requires all 16 present on both sides.
+  // ...but not when the request requires all 16 present on both sides, as identity always does.
+  assert.deepEqual(clear(reference(), nearCandidate(), "atLeast", 1, { minPresent: 16 }), [0, 0]);
   assert.deepEqual(clear(reference(), nearCandidate(), "atMost", 1, { minPresent: 16 }), [0, 0]);
 });
 
@@ -62,7 +63,7 @@ test("in the clear, with every party running the circuit as written: other value
   const r = sealFieldSetFile(reference());
   const nudged = r.fieldSet.values.map((v) => new Uint8Array(v));
   nudged[3] = sealFieldSetFile(file("x", referenceLoci().map((x, i) => (i === 3 ? "155/161" : x)))).fieldSet.values[3];
-  assert.deepEqual(clear(reference(), sameCandidate(), "atMost", 0, { cheat: { side: 0, values: nudged } }), [0, 0]);
+  assert.deepEqual(clear(reference(), sameCandidate(), "atMost", 0, { minPresent: 16, cheat: { side: 0, values: nudged } }), [0, 0]);
 });
 
 test("trivial and out-of-range comparisons are refused", () => {
@@ -76,7 +77,10 @@ test("trivial and out-of-range comparisons are refused", () => {
   assert.match(refuseParams(16, { op: "atMost", n: 0 }, 17) ?? "", /minimum present/);
   assert.match(refuseParams(16, { op: "atMost", n: 0.5 }, 12) ?? "", /whole number/);
   assert.match(refuseParams(0, { op: "atMost", n: 0 }, 0) ?? "", /1 to 16 comparable/);
-  assert.equal(refuseParams(16, { op: "atMost", n: 0 }, 12), undefined);
+  // Identity needs the whole panel: with 12 of 16 a side could leave out 4 markers that differ.
+  for (const min of [12, 13, 14, 15]) assert.match(refuseParams(16, { op: "atMost", n: 0 }, min) ?? "", /every comparable marker present/);
+  assert.equal(refuseParams(16, { op: "atMost", n: 0 }, 16), undefined);
+  assert.equal(refuseParams(16, { op: "atLeast", n: 3 }, 12), undefined);
   assert.equal(refuseParams(16, { op: "atLeast", n: 16 }, 16), undefined);
 });
 

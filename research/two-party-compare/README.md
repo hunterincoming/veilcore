@@ -20,13 +20,13 @@ showing its markers to the other.
 |---|---|
 | Neither side's values or salts leave its machine except inside the joint computation | A side that follows the program. A side that changes it can attack the oblivious transfer, which has no checks. |
 | The values put in are the ones in the sealed record (each must hash to that record's leaves, which are fixed constants of the circuit) | A candidate side that cheats in any way tested here. **Not** a reference side that changes the program. |
-| The candidate cannot report an answer other than the one computed (it returns output labels, and can only hold the ones its evaluation produced) | Any candidate. |
-| A stranger with a record's leaves, JSON digest and lab signature, but not its values, cannot stand in for its holder | In the candidate role. **Not** in the reference role. |
+| The candidate cannot report an answer other than the one computed (it returns output labels, and can only hold the ones its evaluation produced) | A candidate that does not break the oblivious transfer. The transfer has no checks, so this is not shown against a candidate that attacks it. |
+| A stranger with a record's leaves, JSON digest and lab signature, but not its values, cannot stand in for its holder | In the candidate role, unless it breaks the oblivious transfer. **Not** in the reference role. |
 | An honest side cannot be made to look like the cheat | Either side. No message names a side. |
 | Each side's record is signed by a laboratory key on the OTHER side's own list | Either side. Checked with the claims contract's own signature code. Whether the signature is on Midnight, and its date, is not checked. |
 | The question (comparison, threshold, minimum present) comes from the request file, not from what a side types | Either side. That the request is dated on Midnight, and who the requester is, is not checked. |
-| A second, different question about the same pair is refused without fresh consent | Protects the side that keeps its log. |
-| A record with too few markers present gets no answer | Either side (it is part of the circuit). |
+| A second, different question about the same two records (in either role order) is refused without fresh consent | Protects the side that keeps its log. The same plant sealed again as a new record gets past it. |
+| A record with too few markers present gets no answer. A "same" (identity) question needs every marker present on both sides | Either side (it is part of the circuit). For a "distinct" question the floor is three quarters of the panel, so up to a quarter can go uncompared. |
 | Someone watching the connection does not see the answer or the result commitment | A watcher. **Not** a relay that alters messages: the key exchange is not authenticated. |
 
 ## What does not hold
@@ -45,6 +45,11 @@ showing its markers to the other.
   without computing anything.
 - **The side with the first look can walk away.** The request says which side that is. The
   other side's log still records the session.
+- **Smaller known limits.** A relay that alters messages can hand a side its own encrypted
+  message back (one key for both directions). Someone watching can tell "no result" from
+  "some result", though not the answer. Anyone holding the request file can cause a harmless
+  entry in a side's log by starting a session. With exactly the minimum present, `valid` also
+  tells a side whether the other has those same markers present.
 - **Nothing is signed or dated.** No claims-key signature, no `proveAttested`, no Midnight
   read.
 

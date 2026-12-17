@@ -39,9 +39,9 @@ test("distinct: 4 of 16 loci differ, 'at least 3' holds, and both sides seal the
 });
 
 test("identity through the garbled path: 'at most 0 differ' holds for the same genotype and fails for a different plant; the reference can be given the first look", o, async () => {
-  const [r] = await session(reference(), sameCandidate(), { op: "atMost", n: 0 }, { request: { firstLook: "reference" } });
+  const [r] = await session(reference(), sameCandidate(), { op: "atMost", n: 0 }, { request: { firstLook: "reference", minPresent: 16 } });
   assert.ok(r.ok && r.result.holds, reasonOf(r));
-  const [r2, c2] = await session(reference(), distinctCandidate(), { op: "atMost", n: 0 });
+  const [r2, c2] = await session(reference(), distinctCandidate(), { op: "atMost", n: 0 }, { request: { minPresent: 16 } });
   assert.ok(r2.ok && c2.ok && !r2.result.holds && !c2.result.holds);
 });
 
@@ -119,6 +119,8 @@ test("requests: self-comparison, trivial comparisons, a missing requester and ex
   assert.match(refuseRequest({ ...good, comparison: { op: "atLeast", n: 0 } }, 16) ?? "", /0 always holds/);
   assert.match(refuseRequest({ ...good, comparison: { op: "atMost", n: 16 } }, 16) ?? "", /trivially/);
   assert.match(refuseRequest({ ...good, minPresent: 1 }, 16) ?? "", /minimum present/);
+  assert.match(refuseRequest({ ...good, comparison: { op: "atMost", n: 0 } }, 16) ?? "", /every comparable marker present/);
+  assert.equal(refuseRequest({ ...good, comparison: { op: "atMost", n: 0 }, minPresent: 16 }, 16), undefined);
   assert.match(refuseRequest({ ...good, requester: " " }, 16) ?? "", /names who asks/);
   assert.match(refuseRequest({ ...good, extra: 1 }, 16) ?? "", /exactly its nine fields/);
   assert.match(refuseRequest({ ...good, comparison: { op: "atLeast", n: 3, also: 1 } }, 16) ?? "", /op and n/);
@@ -141,6 +143,11 @@ test("a second, different question about the same pair is refused by this side's
   // A different minimum is a different question too.
   const [r3] = await session(reference(), distinctCandidate(), { op: "atLeast", n: 3 }, { reference: { log }, request: { minPresent: 14 } });
   assert.match(reasonOf(r3), /already compared with a different question/);
+  // Swapping the roles does not buy a second question: this side held the reference before
+  // and is now asked, as the candidate, a different question about the same two records.
+  const [, c5] = await session(distinctCandidate(), reference(), { op: "atLeast", n: 5 }, { candidate: { log } });
+  assert.match(reasonOf(c5), /already compared with a different question/);
+  assert.equal(c5.bytesSent, 0);
   // The same question again is allowed (same bit), and so is a new one with fresh consent.
   const [r4] = await session(reference(), distinctCandidate(), { op: "atLeast", n: 4 }, { reference: { log, consentToDifferentComparison: true } });
   assert.ok(r4.ok && r4.result.holds, reasonOf(r4));

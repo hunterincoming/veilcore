@@ -137,21 +137,21 @@ test.
 
 | # | Attack | In the prototype | Needs |
 |---|---|---|---|
-| 1 | **C feeds other values** (junk, the reference's own, a one-repeat nudge) | **Stopped, whatever C does to its program.** C's values must hash to its record's leaves, which are constants in R's garbling; C can only return labels R made, so it cannot claim the check passed. Shown. | — |
+| 1 | **C feeds other values** (junk, the reference's own, a one-repeat nudge) | **Stopped for a C that does not break the oblivious transfer (row 13).** C's values must hash to its record's leaves, which are constants in R's garbling; C can only return labels R made, so it cannot claim the check passed. Shown. | — |
 | 2 | **R feeds other values** | Stopped only if R runs the program unchanged. **An R that changes it feeds junk, flips two decode bits, and C reads and seals any answer.** Shown (attack test, KNOWN LIMIT C2). | A maliciously secure engine. No patch to this one closes it. |
 | 3 | **R garbles a different circuit**, so the answer bit is any yes/no question about C's markers | Not stopped. Same class as 2. | Same. |
-| 4 | **C reports a different answer** | Stopped: output labels, not bits. Shown, three ways of forging. | — |
-| 5 | **A stranger poses as a holder** using leaves, JSON digest and lab signature seen elsewhere | Stopped in the candidate role (shown). **Not in the reference role** (class 2). | Both sides sign the session id with the key that will co-sign the result. Not built. |
+| 4 | **C reports a different answer** | Stopped for a C that does not break the oblivious transfer (row 13): output labels, not bits. Shown, three ways of forging. Not shown against a C that attacks the transfer, which has no checks. | A maliciously secure engine. |
+| 5 | **A stranger poses as a holder** using leaves, JSON digest and lab signature seen elsewhere | Stopped in the candidate role unless it breaks the oblivious transfer (shown for the label forgeries). **Not in the reference role** (class 2). | Both sides sign the session id with the key that will co-sign the result. Not built. |
 | 6 | **Framing**: make the honest side look like the cheat | Stopped. Leaves are circuit constants, not the other side's input, and no message names a side. Shown for both roles. | — |
-| 7 | **Sparse record**: one marker present turns the answer into a test of that marker; an all-absent record is "at most 0 differ" from anything | Stopped: below the request's minimum present on both sides there is no answer, and the prototype refuses a minimum under three quarters of the form's comparable slots. Shown. | A minimum set per crop by whoever sets thresholds; ours is our own number. |
+| 7 | **Sparse record**: one marker present turns the answer into a test of that marker; an all-absent record is "at most 0 differ" from anything | **Narrowed, not stopped.** Below the request's minimum present on both sides there is no answer. An identity ("at most") request must require every comparable marker; a distinctness request may go as low as three quarters of them, so up to a quarter can go uncompared (which can only hurt a side that wants "distinct"). With exactly the minimum present, `valid` also tells a side whether the other has those same markers present. Shown. | A minimum set per crop by whoever sets thresholds; ours is our own number. |
 | 8 | **Guess one more marker**: someone who already knows 12 of 16 markers tests a guess at a 13th | **Not stopped.** One answer is one bit about the other record. Shown (KNOWN LIMIT H2). Each try needs its own record signed by a lab on the other side's list, and shows in the other side's log. | Inherent to any yes/no comparison, including a neutral lab's. |
-| 9 | **Threshold search**: ask at several thresholds and get the exact distance in about four answers | Stopped for a side that keeps its log and does not consent: a second, different question about the same pair is refused before anything is sent. Shown. **Not stopped** if the holder consents each time, deletes the log, or runs two devices. | A log that travels with the holder's records. |
+| 9 | **Threshold search**: ask at several thresholds and get the exact distance in about four answers | Stopped for a side that keeps its log and does not consent: a second, different question about the same pair is refused before anything is sent. Shown. The pair is unordered, so swapping roles does not help (shown). **Not stopped** if the holder consents each time, deletes the log, or runs two devices, or if **the same plant is sealed again as a new record**: the log is per pair of records, not per plant or counterparty. | A log that travels with the holder's records. |
 | 10 | **No lab signed the record**, or a self-made "lab" did | Stopped: each side checks the other record's signature against its own allow-list, with the contract's own verification code. Shown. | Reading the `proveAttested` call and its date from Midnight; lab identity levels. |
 | 11 | **Wrong record or wrong request** | Stopped before anything is computed. Shown. | Which record is "the variety" is the request's job and, in the end, sample custody. |
 | 12 | **Walk away after seeing the answer** | Not preventable in any two-party computation. The request says which side looks first; the other side's log has the session. An unanswered request is visible to the asker. | A rule for who looks first (the side with less to gain). |
 | 13 | **Selective failure on the oblivious transfer; attacks on the unchecked OT extension** to recover the other side's inputs | Not stopped. Not built as an attack either. | A maliciously secure engine. |
-| 14 | **Someone watching the connection** | Sees the hello fields, leaves, lab signatures, circuit id, garbled tables and labels. Does not see the decode bits, output labels or result commitment (encrypted), and cannot work out the result commitment (its secret comes from the key exchange). Shown. | — |
-| 15 | **A relay that alters messages** | Not stopped: the key exchange is not authenticated. | Session signed with claims keys; an end-to-end encrypted channel. |
+| 14 | **Someone watching the connection** | Sees the hello fields, leaves, lab signatures, circuit id, garbled tables, labels and oblivious-transfer messages, and **whether there was a result at all** (no result message is sent when `valid` is 0). Does not see the decode bits, output labels or result commitment (encrypted), and cannot work out the result commitment (its secret comes from the key exchange). Shown. | — |
+| 15 | **A relay that alters messages** | Not stopped: the key exchange is not authenticated. Such a relay can also hand a side its own encrypted message back, since one key serves both directions; no way to turn that into a forged answer was found. | Session signed with claims keys; an end-to-end encrypted channel. |
 | 16 | **Malformed messages** | Every field is validated; anything else ends the session with a plain reason. Shown. | — |
 | 17 | **Replay** of an old result for a new request | The request hash and session id are inside the result. | — |
 | 18 | **Collusion**: both holders want the same answer and sign it without computing | **Not stopped, and cannot be by cryptography between two parties.** | Say it wherever a result is shown. A neutral lab, or an office that holds the reference itself. |
@@ -390,13 +390,13 @@ seven passing attack tests. Its findings, by its own labels:
 
 | Finding | Was | Now |
 |---|---|---|
-| C1 Candidate reports any answer | Output sent as plain bits | **Closed.** Output labels; the reference accepts only labels it made |
+| C1 Candidate reports any answer | Output sent as plain bits | **Closed for a candidate that does not break the oblivious transfer** (which has no checks; see L-d). Output labels; the reference accepts only labels it made |
 | C2 Reference forges any answer (junk values, two decode bits) | Possible | **Open.** Still possible, and kept as a passing test. Needs a maliciously secure engine |
-| C3 A stranger with a record's leaves poses as its holder | Possible in both roles | **Closed for the candidate role. Open for the reference role** (same as C2). Signing the session with claims keys is not built |
+| C3 A stranger with a record's leaves poses as its holder | Possible in both roles | **Closed for the candidate role, with the same oblivious-transfer qualifier as C1. Open for the reference role** (same as C2). Signing the session with claims keys is not built |
 | H1 The "which side cheated" bits frame the honest side | Leaves were the other side's private input | **Closed.** Leaves are circuit constants; one `valid` bit; no side is ever named |
-| H2 A record with one marker present tests that marker | Possible | **Closed** by a public minimum present on both sides, in the request, circuit and result. **Left:** one answer is still one bit; someone who knows most of a profile can test a guess |
+| H2 A record with one marker present tests that marker | Possible | **Narrowed** by a public minimum present on both sides, in the request, circuit and result; identity requests need the whole panel. **Left:** one answer is still one bit; someone who knows most of a profile can test a guess |
 | H3 An all-absent record is "at most 0 differ"; result said 16 compared | Possible | **Closed.** Same minimum; the result now states the form's slot count and the enforced minimum, not a count compared |
-| H4 Thresholds search the exact distance; threshold not tied to the request | Possible | **Closed for a side that keeps its log:** comparison read from the request file; a second, different question refused without fresh consent; logged before computing. **Left:** consent each time, a deleted log, or a second device defeats it; the request's date and author are not checked |
+| H4 Thresholds search the exact distance; threshold not tied to the request | Possible | **Closed for a side that keeps its log:** comparison read from the request file; a second, different question refused without fresh consent; logged before computing. **Left:** consent each time, a deleted log, a second device, or the same plant sealed again as a new record defeats it; the request's date and author are not checked |
 | H5 Two holders can co-sign without computing | Not stated | **Stated** (sections 1, 4, 5, README). Cannot be closed between two parties |
 | M1 The candidate always looks first | Fixed role | **Partly:** the request now says which side looks first. Someone still does |
 | M2 Session id checked last, not canonical, not bound to the engine | — | **Closed.** Canonical, compared before anything is opened, and used as the garbling key and OT tag |
@@ -405,6 +405,14 @@ seven passing attack tests. Its findings, by its own labels:
 | M5 Malformed messages throw | — | **Closed.** Fields validated; clean refusal |
 | L-a, L-b, L-c Empty request, trivial comparisons, self-comparison | Allowed | **Closed.** Refused |
 | L-d OT has no element or consistency checks | — | **Open.** Semi-honest by design; replaced with the engine |
+
+A second pass by the same reviewer (head `259661aa`) found no new way to forge an answer and
+four things to correct, all done: the candidate-side claims now carry the oblivious-transfer
+qualifier; the log is keyed by the unordered pair (N2); identity requests need the whole panel
+and "stopped" became "narrowed" for sparse records (N3); and three low limits are listed: an
+altering relay can echo encrypted messages back (N4), a watcher can tell "no result" from "some
+result" (N5), and anyone holding the request file can cause a harmless log entry by starting a
+session (N6).
 
 Of the review's "before real data" list: done without a new engine are leaves as public
 constants (2), the public minimum (3), the request-derived comparison with one question per

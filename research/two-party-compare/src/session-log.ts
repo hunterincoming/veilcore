@@ -5,6 +5,8 @@
 // computed, so a session the other side abandons after seeing the answer still counts.
 //
 // It protects the side that keeps it. It cannot stop a side that deletes its own log.
+// It is per pair of RECORDS, not per plant: the same plant sealed again has a new
+// commitment and gets past it (it needs a new signature from a lab on the other side's list).
 // SPDX-License-Identifier: Apache-2.0
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -55,6 +57,8 @@ export class FileLog implements SessionLog {
 
 /** An earlier comparison of this pair that asked something else, if any. */
 export const differentEarlier = (log: SessionLog, e: Omit<LogEntry, "session" | "at">): LogEntry | undefined =>
-  log.forPair(e.reference, e.candidate).find(
+  // The pair is UNORDERED: the distance is the same whichever record is called the reference,
+  // so swapping roles must not buy a second question.
+  [...log.forPair(e.reference, e.candidate), ...log.forPair(e.candidate, e.reference)].find(
     (p) => p.comparison.op !== e.comparison.op || p.comparison.n !== e.comparison.n || p.minPresent !== e.minPresent,
   );

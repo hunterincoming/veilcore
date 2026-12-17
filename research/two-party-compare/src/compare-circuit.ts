@@ -60,6 +60,10 @@ export const refuseParams = (m: number, comparison: Comparison, minPresent: numb
     return "'at least n differ' needs n from 1 to the number of comparable slots (0 always holds)";
   if (comparison.op === "atMost" && (comparison.n < 0 || comparison.n >= minPresent))
     return "'at most n differ' needs n below the minimum present on both sides (otherwise it can hold trivially)";
+  // In the identity direction a marker left out cannot count against "same", so a side
+  // could leave out the markers that differ. Identity therefore needs the whole panel.
+  if (comparison.op === "atMost" && minPresent !== m)
+    return "'at most n differ' (identity) needs every comparable marker present on both sides";
   return undefined;
 };
 

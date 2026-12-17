@@ -33,7 +33,7 @@ test("CLOSED (was C1): a candidate that changes its program cannot report anothe
 });
 
 test("KNOWN LIMIT (C2): a reference that changes its program feeds junk, flips two decode bits, and the honest candidate reads and seals 'at most 0 differ: holds' against a plant that differs at 4 loci", o, async () => {
-  const [r, c] = await session(reference(), distinctCandidate(), { op: "atMost", n: 0 }, { runReference: evil, reference: { cheatValues: junk(), evil: { forge: 1 } } });
+  const [r, c] = await session(reference(), distinctCandidate(), { op: "atMost", n: 0 }, { request: { minPresent: 16 }, runReference: evil, reference: { cheatValues: junk(), evil: { forge: 1 } } });
   assert.ok(r.ok && c.ok, "the honest candidate accepted a forged answer");
   assert.equal(c.result.holds, true);
   assert.equal(r.resultCommitment, c.resultCommitment);
@@ -116,24 +116,36 @@ test("CLOSED (was H2): a record with one marker present is no longer a yes/no te
 
 test("KNOWN LIMIT (H2): with the minimum met, one answer is still one bit about the other record. 12 known markers and a guess on a 13th test that guess", () => {
   // The prober must already know 12 of the reference's markers (here it is given them).
-  // Then 'at most 0 differ' with 13 present says whether its guess at the 13th is right.
+  // Then 'at least 1 differ' with 13 present says whether its guess at the 13th is wrong.
   const probe = (guess: string) => {
     const loci: (string | null)[] = referenceLoci().map((l, i) => (i < 12 ? l : null));
     loci[12] = guess;
-    return clear(reference(), file(`p-${guess}`, loci), "atMost", 0)[1];
+    return clear(reference(), file(`p-${guess}`, loci), "atLeast", 1)[1];
   };
-  assert.equal(probe("148/152"), 1);
-  assert.equal(probe("148/156"), 0);
+  assert.equal(probe("148/152"), 0);
+  assert.equal(probe("148/156"), 1);
   // Each such probe needs its own record signed by a lab on the reference side's list,
   // and the reference side's log shows every one of them.
 });
 
-test("CLOSED (was H3): an all-absent or mostly-absent record no longer gets 'at most 0 differ'", () => {
-  assert.deepEqual(clear(reference(), file("empty", Array(16).fill(null)), "atMost", 0), [0, 0]);
-  const eleven = referenceLoci().map((l, i) => (i < 11 ? l : null));
-  assert.deepEqual(clear(reference(), file("eleven", eleven), "atMost", 0), [0, 0]);
-  const twelve = referenceLoci().map((l, i) => (i < 12 ? l : null));
-  assert.deepEqual(clear(reference(), file("twelve", twelve), "atMost", 0), [1, 1]);
+test("CLOSED (was H3, and N3 of the second review): a record with any marker absent no longer gets 'at most 0 differ'; identity needs the whole panel", () => {
+  const all = { minPresent: 16 };
+  assert.deepEqual(clear(reference(), file("empty", Array(16).fill(null)), "atMost", 0, all), [0, 0]);
+  // The four markers left out are exactly where a different plant would differ.
+  const fifteen = referenceLoci().map((l, i) => (i === 9 ? null : l));
+  assert.deepEqual(clear(reference(), file("fifteen", fifteen), "atMost", 0, all), [0, 0]);
+  assert.deepEqual(clear(reference(), file("whole", referenceLoci()), "atMost", 0, all), [1, 1]);
+  // And an identity request with a lower minimum is refused outright.
+  assert.throws(() => clear(reference(), file("twelve", fifteen), "atMost", 0, { minPresent: 12 }), /every comparable marker present/);
+});
+
+test("KNOWN LIMIT (N3): for distinctness the floor is three quarters, so up to 4 of 16 markers can go uncompared", () => {
+  // A candidate that differs from the reference at 4 loci, with exactly those 4 left out:
+  // 'at least 1 differ' does not hold. Leaving markers out can only hurt a side that wants
+  // 'distinct', so this does not help a cheat in this direction; it does mean the answer
+  // covers 12 markers, not 16, and the result says only that the minimum was met.
+  const loci = referenceLoci().map((l, i) => ([1, 4, 9, 13].includes(i) ? null : l));
+  assert.deepEqual(clear(reference(), file("four-out", loci), "atLeast", 1), [1, 0]);
 });
 
 test("CLOSED against someone who only watches (was M3): the answer, the output labels and the result commitment do not cross in the clear", o, async () => {
