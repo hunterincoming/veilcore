@@ -444,7 +444,7 @@ export const es: Strings = {
     'Envíe material con un código de laboratorio. El laboratorio firma un acuse de recibo con su propia clave, así el registro muestra a una segunda parte. El acuse es una firma real, guardada por el servidor de registros de VeilCore, no en la cadena. Condiciones como no propagar son solo de práctica en la demo web.',
   'm.get.1b': 'para un registro de lo que usted tiene, sin mostrar su genética.',
   'm.get.3b':
-    'Un vínculo de parentesco necesita a ambos titulares: uno lo propone, el otro lo confirma. Ambos pasos son públicos en Midnight, para siempre.',
+    'Un vínculo de parentesco necesita a ambos titulares: uno propone, el otro confirma. Ambos pasos son públicos en Midnight, para siempre.',
   'm.open.2t': 'Guarde un solo archivo.',
   'm.open.2p':
     'En la página de su registro, en «Detalles técnicos»: «Descargar el paquete de evidencia». Un solo .zip con el registro tal como se selló, su prueba de inclusión, la raíz del lote, dónde se registró el lote, el archivo de sello de Bitcoin si lo hay, y una página que lo comprueba todo sin conexión. Su archivo de copia de seguridad contiene sus claves, no estos archivos. Los archivos sueltos siguen en «Detalles técnicos»: «Exportar el registro», «Descargar la prueba de inclusión», «Descargar el archivo de sello de Bitcoin».',
