@@ -18,8 +18,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Alert, Box, CircularProgress, Container, Paper, Stack, Typography } from '@mui/material';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Alert, Box, CircularProgress, Container, Link, Paper, Stack, Typography } from '@mui/material';
 import {
   anchoredFingerprintOf,
   claimsOf,
@@ -51,14 +51,17 @@ import { withdrawnWords } from '../lab/signer-words';
 import { errorReason } from '../../i18n/error-words';
 import { isTwoClaimHash } from '../../veilcore/two-record-claims';
 import { TwoClaimCheck } from './TwoClaimCheck';
+import { LAB_FORMS, REQUEST_PROOF_PATH, isAnswerHash } from '../../veilcore/proof-request';
+import { RequestAnswerCheck } from '../request/RequestAnswerCheck';
 
 /**
- * /check-claim: a claim about one number (#c=…), or about two records (#p=…, TwoClaimCheck.tsx),
- * each on its own page so neither's words can show on the other's.
+ * /check-claim: a claim about one number (#c=…), about two records (#p=…, TwoClaimCheck.tsx), or
+ * a proof made in answer to a request (#a=…, request/RequestAnswerCheck.tsx), each on its own page
+ * so no one's words can show on another's.
  */
 export const ClaimCheck: React.FC = () => {
   const { hash } = useLocation();
-  return isTwoClaimHash(hash) ? <TwoClaimCheck /> : <OneClaimCheck />;
+  return isAnswerHash(hash) ? <RequestAnswerCheck /> : isTwoClaimHash(hash) ? <TwoClaimCheck /> : <OneClaimCheck />;
 };
 
 /** " (2026-12-16 UTC)" after a block number, or nothing when there is no readable day. */
@@ -385,6 +388,14 @@ const OneClaimCheck: React.FC = () => {
             <Typography variant="body2" color="text.secondary">
               {footer && t(footer.key, footer.call ? { call: t(footer.call) } : undefined)}
             </Typography>
+            {/* On a lab's variety comparison: a checker can ask for the same kind of proof on their own terms. */}
+            {Object.hasOwn(LAB_FORMS, link.schema) && (
+              <Typography variant="body2" data-req-way-in="claim">
+                <Link component={RouterLink} to={REQUEST_PROOF_PATH}>
+                  {t('app.req.wayIn.claim')}
+                </Link>
+              </Typography>
+            )}
           </Stack>
         )}
         {/* "A date like this" only once a link has been opened: with no link there is no date. */}

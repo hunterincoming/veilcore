@@ -19,7 +19,7 @@ import {
 import { findBinding, type BindingCandidate } from '../claims-key';
 import { compareTwoClaim, compareTwoLabAt, type TwoClaim, type TwoLabRef, type TwoVerdict } from '../two-record-claims';
 import { attestationsFor } from '../attesters';
-import { claimFromStandIn, e2eChain } from './e2e-chain';
+import { claimFromStandIn, e2eChain, standInBlock } from './e2e-chain';
 import { indexerTip, linkReadFailure, type IndexerTip } from './read-failure';
 
 /** What a claim check asks besides the claim itself: the indexer's latest block, and the clock. */
@@ -142,12 +142,20 @@ export const checkClaim = async (
     const v = stub(link);
     return v === 'checking' ? new Promise<ClaimVerdict>(() => undefined) : v;
   }
-  const contract = deps.contract ?? CLAIMS_CONTRACT;
+  // The stand-in's per-transaction answers, so the real comparison below runs in the e2e build.
+  const at = e2eChain()?.claimAt;
+  const stand: ClaimReader | undefined = at
+    ? (_contract, txId) => {
+        const c = at(txId);
+        return Promise.resolve({ claim: claimFromStandIn(c), ...standInBlock(c) });
+      }
+    : undefined;
+  const contract = deps.contract ?? (stand ? link.contract : CLAIMS_CONTRACT);
   if (!contract) return { ok: false, reason: 'This site can’t read claims: no claims contract is configured.' };
   if (link.contract !== contract)
     return { ok: false, reason: 'The link names a claims contract that isn’t VeilCore’s on this network.' };
   try {
-    const read = deps.read ?? readFromIndexer;
+    const read = deps.read ?? stand ?? readFromIndexer;
     const { claim, blockHeight, blockTime } = await read(contract, link.txId);
     const v = compareClaim(link, claim);
     if (!v.ok) return v;
@@ -210,7 +218,10 @@ export const checkTwoClaim = async (
   // The stand-in's per-transaction answers, so the real comparison below runs in the e2e build.
   const at = e2e?.claimAt;
   const stand: ClaimReader | undefined = at
-    ? (_contract, txId) => Promise.resolve({ claim: claimFromStandIn(at(txId)), blockHeight: 3700001 })
+    ? (_contract, txId) => {
+        const c = at(txId);
+        return Promise.resolve({ claim: claimFromStandIn(c), ...standInBlock(c) });
+      }
     : undefined;
   const contract = deps.contract ?? (stand ? link.contract : CLAIMS_CONTRACT);
   if (!contract) return { ok: false, reason: 'This site can’t read claims: no claims contract is configured.' };

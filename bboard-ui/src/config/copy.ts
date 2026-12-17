@@ -283,6 +283,17 @@ export const TWO_RECORD_CLAIMS_SPONSORED: boolean = twoRecordClaimsSponsoredFor(
  */
 export const TWO_RECORD_LAB_RUN_ON_MAINNET = false;
 
+/**
+ * Whether an examiner request ("Ask for a proof": veilcore/proof-request.ts, /request-proof,
+ * /answer-request) has worked on veilcore.org: a request sealed and dated there, answered from another browser with exactly
+ * the proof it asks for (three claims on a lab-signed result, or a claim about two records), and
+ * the answer's check link opened in a third browser, showing the request dated before the proof.
+ * Until then the request page, the holder's page and the answer's check page and summary say
+ * "Built, not yet run on Midnight's main network" (app.req.status.notYet), never that it is
+ * live. Hunter turns it on in a reviewed commit after that first run, never before.
+ */
+export const EXAMINER_REQUEST_RUN_ON_MAINNET = false;
+
 export const TWO_RECORD_CLAIMS_RUN_ON_MAINNET: Readonly<Record<'proveDistinct' | 'proveUnchanged', boolean>> = {
   proveDistinct: true,
   // 16 Dec 2026, transaction a21a47a51863501a110e2a5d750782ccc799e6634a6a1742ce800541d717c234.

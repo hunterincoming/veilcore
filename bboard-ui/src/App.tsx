@@ -96,6 +96,9 @@ const LogFlow = page(() => import('./components/flow/LogFlow'), 'LogFlow', 'afte
 const DocumentNew = page(() => import('./components/document/DocumentNew'), 'DocumentNew', 'after');
 const DocumentCheck = page(() => import('./components/document/DocumentCheck'), 'DocumentCheck', 'wait');
 const ClaimCheck = page(() => import('./components/document/ClaimCheck'), 'ClaimCheck');
+// A proof request: asked for by an examiner, buyer or licensee, answered by the holder (veilcore/proof-request.ts).
+const RequestProof = page(() => import('./components/request/RequestProof'), 'RequestProof', 'after');
+const AnswerRequest = page(() => import('./components/request/AnswerRequest'), 'AnswerRequest', 'wait');
 // A lab's way in from the site (/for-labs): the lab view, and its signing key (lab/LabDoor.tsx).
 const LabDoor = page(() => import('./components/lab/LabDoor'), 'LabDoor');
 const LabResultsPage = page(() => import('./components/lab/LabResultsPage'), 'LabResultsPage');
@@ -566,6 +569,8 @@ const routes = (
     <Route path="/implementations" element={withLayout(<Implementations />)} />
     <Route path="/new" element={withLayout(<LogFlow />)} />
     <Route path="/documents/new" element={withLayout(<DocumentNew />)} />
+    <Route path="/request-proof" element={withLayout(<RequestProof />)} />
+    <Route path="/answer-request" element={withLayout(<AnswerRequest />)} />
     <Route
       path="/check-claim"
       element={

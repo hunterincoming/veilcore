@@ -11,9 +11,11 @@
 //   proveTwo  what a claim about two records answers (prove-two.ts), in place of a proof and a
 //           transaction, so "Compare two of your records" can be used (e2e/two-record-claims.spec.ts);
 //   twoClaim  what checkTwoClaim answers for such a link (claim-check.ts), or 'checking';
-//   claimAt what the claims contract recorded for one transaction (a claim about two records, or
-//           a lab signature's proveAttested), in plain JSON: with it and no `twoClaim`, the check
-//           page runs its own comparison, lab signatures included (e2e/lab-signed-two-record.spec.ts);
+//   claimAt what the claims contract recorded for one transaction (a claim about two records, a
+//           range or value claim, or a lab signature's proveAttested), in plain JSON, with its block
+//           when the test gives one: with it and no `twoClaim` (or `claim`), the check page runs its
+//           own comparison, lab signatures included (e2e/lab-signed-two-record.spec.ts,
+//           e2e/proof-request.spec.ts);
 //   watch   what the app-open check reads for a record it date stamped (record-watch.ts), in place
 //           of the contract's state, so its warning can be shown (e2e/record-watch.spec.ts).
 // In every other build the condition below is a constant false, so this returns undefined and
@@ -54,6 +56,14 @@ export type StandInClaim = {
   readonly schema: string;
   readonly mayChange?: boolean[];
   readonly attester?: { readonly x: string; readonly y: string };
+  /** A range or value claim: its slot, the value published (hex), or the bound and direction. */
+  readonly slot?: number;
+  readonly value?: string;
+  readonly bound?: string;
+  readonly op?: 'at least' | 'at most';
+  /** The block the call landed in, when the test sets one (3700001 otherwise). */
+  readonly blockHeight?: number;
+  readonly blockTime?: number;
 };
 
 const bytes = (h: string): Uint8Array => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
@@ -66,6 +76,16 @@ export const claimFromStandIn = (c: StandInClaim): Claim => ({
   ...(c.other ? { other: bytes(c.other) } : {}),
   ...(c.mayChange ? { mayChange: [...c.mayChange] } : {}),
   ...(c.attester ? { attester: { x: BigInt(c.attester.x), y: BigInt(c.attester.y) } } : {}),
+  ...(c.slot !== undefined ? { slot: c.slot } : {}),
+  ...(c.value !== undefined ? { value: bytes(c.value) } : {}),
+  ...(c.bound !== undefined ? { bound: BigInt(c.bound) } : {}),
+  ...(c.op !== undefined ? { op: c.op } : {}),
+});
+
+/** The block a stand-in claim landed in: the test's, or one block for all. */
+export const standInBlock = (c: StandInClaim): { blockHeight: number; blockTime?: number } => ({
+  blockHeight: c.blockHeight ?? 3700001,
+  ...(c.blockTime !== undefined ? { blockTime: c.blockTime } : {}),
 });
 
 export const e2eChain = (): E2EChain | undefined =>
