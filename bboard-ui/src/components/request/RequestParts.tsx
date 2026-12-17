@@ -11,7 +11,7 @@ import { EXAMINER_REQUEST_RUN_ON_MAINNET } from '../../config/copy';
 import { schemaWords } from '../document/NumbersFields';
 import { IDENTITY_SCHEMA, PANEL_KEYS, distinctK, percentOf, type ProofRequest } from '../../veilcore/proof-request';
 
-const short = (code: string) => `${code.slice(0, 8)}…${code.slice(-8)}`;
+export const short = (code: string) => `${code.slice(0, 8)}…${code.slice(-8)}`;
 
 /** "at most" / "at least", as the language places it in a sentence. */
 export const opWords = (op: 'at-most' | 'at-least', tr: Pick<Translator, 't'>): string =>
@@ -66,6 +66,7 @@ export const gapKeys = (route: ProofRequest['route']): readonly AppKey[] =>
         'app.req.gap.sample',
         'app.req.gap.labKnows',
         'app.req.gap.holds',
+        'app.req.gap.pick',
         'app.req.gap.decision',
       ]
     : [
@@ -74,6 +75,7 @@ export const gapKeys = (route: ProofRequest['route']): readonly AppKey[] =>
         'app.req.gap.typed',
         'app.req.gap.k',
         'app.req.gap.holds',
+        'app.req.gap.pick',
         'app.req.gap.decision',
       ];
 

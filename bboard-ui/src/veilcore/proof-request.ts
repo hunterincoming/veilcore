@@ -520,5 +520,58 @@ export const answerTop = (o: {
     return { tone: 'warn', key: 'app.req.check.v.labWho' };
   if (o.requestDate !== 'dated') return { tone: 'warn', key: 'app.req.check.v.undated' };
   if (o.order !== 'before') return { tone: 'wait', key: 'app.req.check.v.checking' };
+  // A key signed the numbers, but no lab is tied to it here: never green, never "a lab-signed result".
+  if (o.route === 'lab' && !labNamed(first)) return { tone: 'warn', key: 'app.req.check.v.labUnnamed' };
   return { tone: 'ok', key: 'app.req.check.v.ok' };
 };
+
+/** Whether the registry ties one lab to the key that signed (claim-link.ts LabSigner `bound`). */
+export const labNamed = (first: ChainAnswer | undefined): boolean =>
+  !!first?.ok && !!first.lab?.ok && first.lab.signer?.kind === 'bound';
+
+/**
+ * What the page and the summary may say was proved: `proved` only under a green line; `key-only`
+ * when everything checked but no lab is tied to the signing key (said as "a key signed", with the
+ * warning); otherwise nothing is listed as proved, only what was checked and what failed.
+ */
+export type AnswerState = 'proved' | 'key-only' | 'checking' | 'not-proved';
+export const answerState = (top: AnswerTop): AnswerState =>
+  top.tone === 'ok'
+    ? 'proved'
+    : top.key === 'app.req.check.v.labUnnamed'
+      ? 'key-only'
+      : top.tone === 'wait'
+        ? 'checking'
+        : 'not-proved';
+
+/** The sentence that says what was proved: "a lab signed" only when a lab is tied to the key. */
+export const leadKey = (r: ProofRequest, named: boolean): AppKey =>
+  r.route === 'distinct'
+    ? 'app.req.check.lead.distinct'
+    : r.schema === IDENTITY_SCHEMA
+      ? named
+        ? 'app.req.check.lead.identity'
+        : 'app.req.check.lead.identityKey'
+      : named
+        ? 'app.req.check.lead.similarity'
+        : 'app.req.check.lead.similarityKey';
+
+/** One line of "What was checked", as the page and the summary both say it. */
+export type CheckLine = { readonly name: string; readonly state: 'ok' | 'fail' | 'wait'; readonly text: string };
+export const CHECK_MARK: Readonly<Record<CheckLine['state'], string>> = { ok: '✓', fail: '✗', wait: '…' };
+
+/**
+ * The summary's two lists. "What is proved" holds the lead sentence only when it was proved
+ * (`proved`, or `key-only` with its key-worded lead); in every other state it is empty and the
+ * summary says so. "What was checked" always lists every check with its mark, passed or failed.
+ * No summary is offered while the page is still checking.
+ */
+export const summaryLists = (
+  state: AnswerState,
+  lead: string,
+  checks: readonly CheckLine[],
+): { readonly offered: boolean; readonly proved: readonly string[]; readonly checked: readonly string[] } => ({
+  offered: state !== 'checking',
+  proved: state === 'proved' || state === 'key-only' ? [lead] : [],
+  checked: checks.map((c) => `${CHECK_MARK[c.state]} ${c.text}`),
+});

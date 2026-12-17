@@ -22,7 +22,9 @@ The holder proves exactly that, or declines.
 2. **The holder** (`/answer-request#q=…`) sees exactly what is asked, who asked (their words), the
    request's date, and what would go public. There is nothing to type. The holder can prove it or
    decline. Nothing is proved until the request's date has checked on Midnight, so the proof always
-   comes after it.
+   comes after it. The holder first ticks the same confirmations "Prove a fact" asks for:
+   publishing the registration number and panel themselves and, for a record kept on the device
+   only, proving from it at all.
    - Lab route: three claims on the one lab-signed record: `proveRange` on the percentage with the
      requester's bound, `proveValue` on the registration number, `proveValue` on the panel. The lab's
      signature (`proveAttested`) is already on Midnight. A result that doesn't meet the bound is
@@ -36,8 +38,13 @@ The holder proves exactly that, or declines.
    - every published value equals the request's (`matchesRequest`);
    - the request's block is before every claim's block (`requestOrder`). The same block is not before.
 
-   A one-page summary (`REQUEST-ANSWER-SUMMARY.html`) can be saved for a lawyer or examiner: what is
-   proved, what isn't, the transactions, and how to check it without VeilCore. No script, no requests,
+   The headline says what is shown: proved, matches this request's terms, the request dated first.
+   Under it, every time: the proof would match any request with the same terms dated before it.
+   The requester's name is said as "a request naming {who} was dated on …", never as a fact.
+
+   A one-page summary (`REQUEST-ANSWER-SUMMARY.html`) can be saved for a lawyer or examiner once the
+   checks have finished. It lists as proved only what was proved; when a check failed it says what
+   was checked and what failed. It also has the transactions and how to check it without VeilCore. No script, no requests,
    every value escaped (the pattern of `EXAMINER-SUMMARY.html`).
 
 ## The binding, and what it doesn't cover
@@ -60,6 +67,14 @@ The holder proves exactly that, or declines.
   its own: as for every lab-signed claim.
 - On the typed route the holder typed both records, so two records can always be made to differ.
   The form fixes k; the requester can't set it.
+- **Cherry-picking and silence.** The holder may hold several results and answers with one that
+  passes. No answer can mean a failed result, a decline, or no result at all; the requester isn't
+  told which. The holder's page still sends nothing when a result doesn't meet the request.
+- **A lab is named only when the registry ties one lab to the signing key.** With no such binding
+  the check page's headline is a warning and it says "a result signed by key …", never "a lab-signed
+  result". The summary carries the same finding.
+- Each answered request publishes one more bound on the same record, so repeated requests with
+  different thresholds can close in on the number. The holder's page says so before proving.
 - It is a measurement, not a decision. The examining office decides.
 
 ## Turning it on

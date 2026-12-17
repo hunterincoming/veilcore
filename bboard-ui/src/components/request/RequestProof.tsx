@@ -18,6 +18,8 @@ import { forgetKeys } from '../../veilcore/record-keys';
 import { documentFieldsOf, type DocumentRecordLike } from '../../veilcore/document-profile';
 import type { DocumentFields } from '../../veilcore/document-link';
 import { schemaWords } from '../document/NumbersFields';
+import { DocumentDateView, Fact } from '../document/DocumentParts';
+import { useRecordDate } from '../verify/useAnchorCheck';
 import { errorWords } from '../../i18n/error-words';
 import {
   IDENTITY_SCHEMA,
@@ -80,7 +82,7 @@ const RequestLinkBox: React.FC<{ link: string; qr?: boolean }> = ({ link, qr = t
         </Typography>
       )}
       {qr && (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
           <Box sx={{ display: 'inline-flex', p: 1, background: '#fff', borderRadius: 1, flex: 'none' }}>
             <QRCodeSVG
               value={link}
@@ -121,7 +123,7 @@ export const RequestProof: React.FC = () => {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const [made, setMade] = useState<string>();
+  const [made, setMade] = useState<{ link: string; code: string }>();
 
   const schema = kind === 'identity' ? IDENTITY_SCHEMA : SIMILARITY_SCHEMA;
   const draft: ProofRequest = useMemo(
@@ -156,7 +158,11 @@ export const RequestProof: React.FC = () => {
   const problem = requestProblem(draft);
 
   // A request sealed in this browser, newest first: its link again, from its own sealed fields.
-  const mineSealed = records.filter((r) => isRequestRecord(r) && r.document && readRequestText(r.notes));
+  // The one just sealed is shown above with its link: once, not again in the list.
+  const mineSealed = records.filter(
+    (r) => isRequestRecord(r) && r.document && readRequestText(r.notes) && (!made || r.recordFingerprint !== made.code),
+  );
+  const madeDate = useRecordDate(made?.code);
 
   const seal = async () => {
     setTried(true);
@@ -168,12 +174,13 @@ export const RequestProof: React.FC = () => {
       const sealed = await sealDocumentRecord(await requestSealInput(draft, t('app.req.sealedTitle')));
       id = sealed.id;
       const record = createRecord({ ...sealed, deviceOnly: true });
-      setMade(
-        requestLink(
+      setMade({
+        link: requestLink(
           documentFieldsOf(record as unknown as DocumentRecordLike) as unknown as DocumentFields,
           CANONICAL_ORIGIN,
         ),
-      );
+        code: record.recordFingerprint ?? '',
+      });
     } catch (e) {
       if (id) forgetKeys(id);
       setError(errorWords(e, tr));
@@ -204,13 +211,26 @@ export const RequestProof: React.FC = () => {
           <Typography variant="body1" sx={{ mb: 1 }} data-req-terms="">
             {termsWords(draft, tr)}
           </Typography>
-          <Typography variant="body2" sx={{ mb: 1 }}>
-            {t('app.req.made.date')}
+          {/* Whether it has its date on Midnight yet: the holder can't answer before it does. */}
+          <Stack spacing={1.5} sx={{ mb: 2 }} data-req-made-date="">
+            <DocumentDateView proof={madeDate.proof} anchor={madeDate.anchor} />
+            <Fact label={t('app.doc.k.proofCode')} mono>
+              {made.code}
+            </Fact>
+            <Typography variant="body2" color="text.secondary">
+              {t('app.req.made.codeHelp')}
+            </Typography>
+          </Stack>
+          <Typography variant="body2" sx={{ mb: 1 }} data-req-made-next="">
+            {t('app.req.made.next')}
           </Typography>
-          <Typography variant="body2" sx={{ mb: 2 }}>
-            {t('app.req.made.send')}
+          <Typography variant="body2" sx={{ mb: 1 }} data-req-made-silence="">
+            {t('app.req.made.silence')}
           </Typography>
-          <RequestLinkBox link={made} />
+          <Typography variant="body2" sx={{ mb: 2 }} data-req-made-pick="">
+            {t('app.req.gap.pick')}
+          </Typography>
+          <RequestLinkBox link={made.link} />
           <Box sx={{ mt: 2 }}>
             <Button
               variant="text"
@@ -354,6 +374,9 @@ export const RequestProof: React.FC = () => {
             <Typography variant="body2" color="text.secondary">
               {t('app.req.privacy')}
             </Typography>
+            <Typography variant="body2" color="text.secondary" data-req-pick="">
+              {t('app.req.gap.pick')}
+            </Typography>
             <DetailsFold name="req-gaps" label={t('app.req.gaps.title')}>
               <RequestGaps route={draft.route} k={draft.route === 'distinct' ? distinctK(draft.schema) : undefined} />
             </DetailsFold>
@@ -392,6 +415,14 @@ export const RequestProof: React.FC = () => {
                     <Link component={RouterLink} to={`/record/${r.id}`}>
                       {t('app.req.mine.record')}
                     </Link>
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    component="p"
+                    sx={{ mb: 1, fontFamily: 'monospace' }}
+                    data-req-mine-code={r.recordFingerprint}
+                  >
+                    {t('app.doc.k.proofCode')}: {r.recordFingerprint}
                   </Typography>
                   <RequestLinkBox
                     link={requestLink(

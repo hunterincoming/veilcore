@@ -53,13 +53,10 @@ export const request = {
   'app.req.bad.record': '比較する記録とは別の、64文字の証明コードを貼り付けるか、空欄にしてください。',
   'app.req.bad.link': 'この依頼は読み取れません。',
   'app.req.made.title': '依頼を封印しました',
-  'app.req.made.date':
-    'バッチがアンカーされると、Midnight上の日付が付きます。証明がその後になるよう、保有者は日付が付いてから回答できます。',
-  'app.req.made.send': 'このリンクを保有者に送ってください。依頼のすべてが入っているので、保管してください。',
   'app.req.made.linkLabel': '依頼のリンク',
   'app.req.made.copy': 'リンクをコピー',
   'app.req.made.copied': 'リンクをコピーしました。',
-  'app.req.made.qr': 'またはこのコードを読み取ってもらいます。',
+  'app.req.made.qr': '保有者はこのコードを読み取って依頼を開けます。',
   'app.req.made.qrLabel': '依頼のリンクのQRコード',
   'app.req.made.another': '別の証明を依頼する',
   'app.req.mine.title': 'この端末にあるあなたの依頼',
@@ -92,7 +89,7 @@ export const request = {
   'app.req.ans.pick': 'どの記録で回答するか',
   'app.req.ans.record': 'あなたの記録',
   'app.req.ans.publicLab':
-    'Midnight上に公開されるもの：ラボの結果が{pct}%{op}であること、登録番号{variety}、パネル。回答のリンクを持つ人は誰でも、この記録が品種{variety}と比較されたことを知ることができます。ほかの数値は非公開のままです。',
+    'Midnight上に公開されるもの：ラボの結果が{pct}%{op}であること、登録番号{variety}、パネル。この記録が品種{variety}と比較されたことは、Midnight上で誰にでも公開されます。ほかの数値は非公開のままです。',
   'app.req.ans.publicDistinct':
     'Midnight上に公開されるもの：両方の記録のコードと、少なくとも{k}個の数値が異なること。どの数値か、どれだけ異なるかは公開されません。',
   'app.req.ans.notReady': '現在このサイトからは証明を送信できません。何も送信されません。',
@@ -106,8 +103,9 @@ export const request = {
   'app.req.ans.copy': '回答のリンクをコピー',
   'app.req.ans.linkNotReady': '回答のリンクを今は作れません。1分後にもう一度お試しください。',
 
-  'app.req.check.title': '依頼に応えて作られた証明',
-  'app.req.check.v.ok': 'この依頼に応えて証明されています。お使いのブラウザで確認しました。',
+  'app.req.check.title': '依頼と照合した証明',
+  'app.req.check.v.ok':
+    '証明されており、この依頼の条件と一致します。依頼の日付が先です。お使いのブラウザで確認しました。',
   'app.req.check.v.mismatch': 'これは依頼に応えていません：証明された内容が依頼の内容と違います。',
   'app.req.check.v.failed': '証明されていません：Midnightはこのリンクの内容を示していません。',
   'app.req.check.v.after': 'これは依頼に応えていません：依頼の日付が証明の後です。',
@@ -121,12 +119,12 @@ export const request = {
   'app.req.check.v.undated':
     '証明は確認できましたが、依頼の日付がMidnight上でまだ確認できないため、順序を確認できません。',
   'app.req.check.lead.similarity':
-    'ラボが署名した結果によると、この植物はマーカーパネル「{panel}」で登録品種{variety}との類似度が{pct}%{op}です。',
+    '記録{record}（ラボが署名した結果）は、検査された植物がマーカーパネル「{panel}」で登録品種{variety}との類似度{pct}%{op}であることを示しています。',
   'app.req.check.lead.identity':
-    'ラボが署名した結果によると、この種子ロットまたは植物はマーカーパネル「{panel}」で登録品種{variety}との一致度が{pct}%{op}です。',
+    '記録{record}（ラボが署名した結果）は、検査された種子ロットまたは植物がマーカーパネル「{panel}」で登録品種{variety}との一致度{pct}%{op}であることを示しています。',
   'app.req.check.lead.distinct':
-    '保有者の「{form}」の記録は、依頼者が選んだ記録と、様式が比べる数値のうち少なくとも{k}個で異なります。',
-  'app.req.check.asked': '{who}が{d1}にこの比較を選び、その後の{d2}にこの証明が作られました。',
+    '保有者の「{form}」の記録{record}は、依頼が指定する記録{against}と、様式が比べる数値のうち少なくとも{k}個で異なります。',
+  'app.req.check.asked': '{who}を依頼者とする依頼は{d1}に日付が付きました。この証明は{d2}に作られました。',
   'app.req.check.why.lab':
     '審査官やライセンシーは、誰もマーカーを渡すことなく、自分で決めたしきい値でラボの比較に頼ることができます。',
   'app.req.check.why.distinct':
@@ -142,7 +140,7 @@ export const request = {
   'app.req.check.c.claims': '{n}件の証明すべてをMidnight上で確認しました。',
   'app.req.check.c.claimsNo': '証明の一つをMidnight上で確認できませんでした：{reason}',
   'app.req.check.c.claimsWait': 'Midnightから証明を読み取っています…',
-  'app.req.check.c.lab': 'これらの証明の対象となる記録の数値に、ラボの鍵が署名しています。',
+  'app.req.check.c.lab': 'これらの証明の対象となる記録の数値に、鍵{key}が署名しています。',
   'app.req.check.c.labNo': 'ラボの署名を確認できませんでした：{reason}',
   'app.req.check.c.labWait': 'Midnightからラボの署名を読み取っています…',
   'app.req.why.route': '種類の違う証明です。',
@@ -172,7 +170,7 @@ export const request = {
   'app.req.gap.notInProof':
     '依頼は証明の中に入っていません。値の一致と日付の順序で結び付けられています。同じ証明は、それより前の日付の同じ条件のほかの依頼にも一致します。証明する内容自体は正しいままです。',
   'app.req.gap.who': '依頼者が誰かは本人の申告です。VeilCoreは確認しません。',
-  'app.req.gap.public': '登録番号を証明すると、この記録がその品種と比較されたことがMidnight上で公開されます。',
+  'app.req.gap.public': '登録番号を証明すると、この記録がその品種と比較されたことがMidnight上で誰にでも公開されます。',
   'app.req.gap.labKey':
     'ラボの鍵が誰のものか：ラボの鍵の公開リストができるまでは、「ラボ」とは、そのラボのものだと名乗るこの鍵のことです。',
   'app.req.gap.sample': 'サンプルがこの植物から取られたこと：保管記録がそれ以上を示さない限り、送り主の申告です。',
@@ -184,9 +182,9 @@ export const request = {
     '両方の記録の数値は保有者が入力したものなので、二つの記録はいつでも異なるように作れます。どちらの数値が正しいかは示しません。',
   'app.req.gap.k': '異なるべき数値の数は様式が決めます（{k}個以上）。依頼者は決められません。',
 
-  'app.req.sum.title': '依頼に応えて作られた証明：概要',
+  'app.req.sum.title': '依頼と照合した証明：概要',
   'app.req.sum.made':
-    'veilcore.orgの確認ページから、このブラウザで{date}に保存。そのページが確認した内容を印刷したもので、開いても何も確認しません。',
+    '{site}の確認ページから、{network}上で、このブラウザで{date}に保存。そのページが確認した内容を印刷したもので、開いても何も確認しません。',
   'app.req.sum.proved': '証明されていること',
   'app.req.sum.verifyTitle': 'VeilCoreを使わずに確認する方法',
   'app.req.sum.v1':
@@ -197,4 +195,28 @@ export const request = {
     '依頼の証明コード{code}は、下にある封印されたフィールドから計算されます（VeilCore仕様3.6.1）。そのバッチのアンカーは、すべての証明より前のブロックになければなりません。',
   'app.req.sum.v4': '仕様はveilcore.org/docs/specで公開されています。',
   'app.req.sum.fields': '依頼の封印されたフィールド',
+  'app.req.check.v.labUnnamed':
+    '証明されており、この依頼の条件と一致しますが、数値に署名した鍵に結び付くラボが見つかりません。数値は保有者自身のものとして扱ってください。',
+  'app.req.check.replay':
+    'この証明はこの依頼だけに結び付いているわけではありません。それより前の日付の同じ条件の依頼にも一致します。',
+  'app.req.check.lead.similarityKey':
+    '記録{record}（鍵{key}で署名された結果）は、検査された植物がマーカーパネル「{panel}」で登録品種{variety}との類似度{pct}%{op}であることを示しています。この鍵に結び付くラボはありません。',
+  'app.req.check.lead.identityKey':
+    '記録{record}（鍵{key}で署名された結果）は、検査された種子ロットまたは植物がマーカーパネル「{panel}」で登録品種{variety}との一致度{pct}%{op}であることを示しています。この鍵に結び付くラボはありません。',
+  'app.req.check.mine': 'この依頼はこの端末で封印されたものです。',
+  'app.req.check.notMine':
+    'この依頼はこの端末で封印されたものではありません。あなたが依頼者の場合は、信頼する前に、下の証明コードをご自身の依頼の証明コードと比べてください。',
+  'app.req.gap.pick':
+    '保有者は複数の結果を持っていて、条件を満たすものだけで回答できます。回答がない場合、結果が条件を満たさない、断った、結果がない、のいずれもあり得ます。',
+  'app.req.ans.confirmExact': 'はい、登録番号{variety}とパネルそのものをMidnight上に公開します（取り消せません）。',
+  'app.req.ans.optIn': 'この記録はこの端末にのみ保管されています。はい、この記録から証明します。',
+  'app.req.ans.narrow':
+    '依頼に回答するたびに、同じ記録について上限または下限がもう一つ公開されます。しきい値の異なる依頼が重なると、数値が絞り込まれることがあります。',
+  'app.req.made.next':
+    '次の手順：このリンクを保有者に送り、保管してください。依頼のすべてが入っています。証明がその後になるよう、保有者は依頼にMidnight上の日付が付いてから回答できます。',
+  'app.req.made.silence':
+    '返事がない場合、結果が条件を満たさない、断った、そのような結果を持っていない、のいずれかです。どれかは知らされません。',
+  'app.req.made.codeHelp': '回答が届いたら、その確認ページにこの証明コードが表示されます。見比べてください。',
+  'app.req.sum.practice': 'これはテストネットワークです。練習用のデータで、本当の日付ではありません。',
+  'app.req.sum.notProved': 'すべての確認に合格していないため、ここでは証明済みとして挙げるものはありません。',
 } satisfies Partial<AppTranslation>;

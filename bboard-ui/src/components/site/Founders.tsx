@@ -374,10 +374,14 @@ export const VerifyLookup: React.FC = () => {
         <p className="verify-what">
           <RouterLink to="/verify/example">{t('m.verify.example')}</RouterLink>
         </p>
-        {/* An examiner, buyer or licensee can name the proof themselves (/request-proof). */}
-        <p className="verify-what" data-req-way-in="verify">
-          <RouterLink to="/request-proof">{t('m.verify.ask')}</RouterLink>
-        </p>
+        {/* Not on the default view (it has not run on mainnet): under this page's own "More ways
+            to check", a visible control, never only a footer link. */}
+        <details className="verify-what" data-verify-more="">
+          <summary>{t('m.verify.more')}</summary>
+          <p data-req-way-in="verify">
+            <RouterLink to="/request-proof">{t('m.verify.ask')}</RouterLink>
+          </p>
+        </details>
       </header>
     </SiteShell>
   );

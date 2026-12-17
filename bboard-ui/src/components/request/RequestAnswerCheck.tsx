@@ -27,18 +27,26 @@ import { EXAMINER_REQUEST_RUN_ON_MAINNET } from '../../config/copy';
 import { CLAIMS_CONTRACT } from '../../veilcore/chain/config';
 import type { ClaimVerdict } from '../../veilcore/claim-link';
 import { datedCodesOf, type TwoVerdict } from '../../veilcore/two-record-claims';
+import { anchoredFingerprintOf } from '../../veilcore/claim-link';
+import { CANONICAL_HOST, IS_MAINNET } from '../../config/network';
+import { networkWords } from '../../i18n/network-words';
 import {
-  IDENTITY_SCHEMA,
+  CHECK_MARK,
+  answerState,
   answerTop,
   distinctK,
+  labNamed,
+  leadKey,
   matchesRequest,
   readAnswerLink,
   requestOrder,
+  summaryLists,
   type At,
+  type CheckLine as Check,
   type ReadAnswer,
 } from '../../veilcore/proof-request';
 import { REQUEST_SUMMARY_FILE, requestSummaryHtml, type SummaryRow } from '../../veilcore/request-summary';
-import { RequestGaps, RequestStatus, gapKeys, labVars, termsWords, whoWords } from './RequestParts';
+import { RequestGaps, RequestStatus, gapKeys, labVars, short, termsWords, whoWords } from './RequestParts';
 
 type V = ClaimVerdict | TwoVerdict | undefined;
 
@@ -52,7 +60,7 @@ const CheckLine: React.FC<{ state: 'ok' | 'fail' | 'wait'; name: string; childre
 }) => (
   <Typography component="li" variant="body2" sx={{ mb: 0.75 }} data-req-check={name} data-req-check-state={state}>
     <Box component="span" aria-hidden="true" sx={{ fontWeight: 700, mr: 0.75 }}>
-      {state === 'ok' ? '✓' : state === 'fail' ? '✗' : '…'}
+      {CHECK_MARK[state]}
     </Box>
     {children}
   </Typography>
@@ -64,6 +72,9 @@ export const RequestAnswerCheck: React.FC = () => {
   const { hash } = useLocation();
   const [read, setRead] = useState<ReadAnswer | null | undefined>(undefined);
   const [verdicts, setVerdicts] = useState<readonly V[]>([]);
+  // Whether this request is one sealed on this device (the requester's own): read from this
+  // browser's own store, nothing is asked of anyone.
+  const [mine, setMine] = useState<boolean>();
 
   useEffect(() => {
     let live = true;
@@ -103,6 +114,22 @@ export const RequestAnswerCheck: React.FC = () => {
       live = false;
     };
   }, [hash]);
+
+  const requestCode = read?.code;
+  useEffect(() => {
+    let live = true;
+    setMine(undefined);
+    if (!requestCode) return;
+    void import('../../veilcore/outbox')
+      .then(({ deviceOnlyRecords }) =>
+        Object.values(deviceOnlyRecords()).some((r) => r.recordFingerprint === requestCode),
+      )
+      .catch(() => false)
+      .then((v) => live && setMine(v));
+    return () => {
+      live = false;
+    };
+  }, [requestCode]);
 
   const date = useRecordDate(read?.code);
   const named = namedRecordDate(date);
@@ -157,18 +184,26 @@ export const RequestAnswerCheck: React.FC = () => {
   const claimsOk = verdicts.length > 0 && verdicts.every((v) => v?.ok);
   const claimsFailed = verdicts.some((v) => v && !v.ok && !v.unreadable);
 
-  // What was proved, in one sentence with the real values; plain until it all checks.
+  const state = answerState(top);
+  const labIsNamed = request.route === 'lab' && labNamed(first);
+  // The record the claims are about, by its dated proof code (never "this plant", unnamed).
+  const recordCode = answer.route === 'lab' ? anchoredFingerprintOf(answer.claims[0]) : datedCodesOf(answer.two).first;
+  // What the link says was proved, with the real values: "a lab signed" only when a lab is tied
+  // to the key. Shown as a fact, and put in the summary, only when it was proved.
   const lead =
     request.route === 'lab'
-      ? t(
-          request.schema === IDENTITY_SCHEMA ? 'app.req.check.lead.identity' : 'app.req.check.lead.similarity',
-          labVars(request, tr),
-        )
-      : t('app.req.check.lead.distinct', {
+      ? t(leadKey(request, labIsNamed), {
+          ...labVars(request, tr),
+          record: short(recordCode),
+          key: answer.route === 'lab' && answer.claims[0].attested ? keyShort(answer.claims[0].attested.attester) : '',
+        })
+      : t(leadKey(request, false), {
           form: schemaWords(request.schema, tr),
           k: String(distinctK(request.schema)),
+          record: short(recordCode),
+          against: short(request.against),
         });
-  // "{who} chose this comparison … before this proof": only when the proof is exactly what they chose.
+  // The requester's name is their own statement: said with the dates, never as what was proved.
   const asked =
     match.ok && order === 'before' && requestAt && firstProof
       ? t('app.req.check.asked', { who, d1: day(requestAt), d2: day(firstProof) })
@@ -203,8 +238,30 @@ export const RequestAnswerCheck: React.FC = () => {
   const labLine = !labV
     ? t('app.req.check.c.labWait')
     : labV.ok
-      ? t('app.req.check.c.lab')
+      ? t('app.req.check.c.lab', { key: keyShort(labV.attester) })
       : t('app.req.check.c.labNo', { reason: errorReason(labV.reason, tr) });
+  const checks: Check[] = [
+    { name: 'match', state: match.ok ? 'ok' : 'fail', text: matchLine },
+    { name: 'order', state: order === 'before' ? 'ok' : order === 'not-before' ? 'fail' : 'wait', text: orderLine },
+    { name: 'claims', state: claimsOk ? 'ok' : claimsFailed ? 'fail' : 'wait', text: claimsLine },
+    ...(request.route === 'lab'
+      ? [
+          {
+            name: 'lab',
+            state: !labV ? ('wait' as const) : labV.ok ? ('ok' as const) : ('fail' as const),
+            text: labLine,
+          },
+        ]
+      : []),
+  ];
+  const lists = summaryLists(state, lead, checks);
+  const whoseKey = signerWords
+    ? signerWords.lead
+    : signer?.kind === 'conflict'
+      ? t('app.claim.check.labConflict')
+      : signer?.kind === 'retracted'
+        ? t('app.claim.check.labWithdrawn')
+        : t('app.claim.check.labUnidentified');
 
   // The transactions, each with the block Midnight gave it here.
   const txs: SummaryRow[] = [
@@ -253,17 +310,19 @@ export const RequestAnswerCheck: React.FC = () => {
       lang: tr.lang,
       title: t('app.req.sum.title'),
       status: t(EXAMINER_REQUEST_RUN_ON_MAINNET ? 'app.req.status.ran' : 'app.req.status.notYet'),
-      made: t('app.req.sum.made', { date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') }),
+      made: t('app.req.sum.made', {
+        site: CANONICAL_HOST,
+        network: networkWords(undefined, tr),
+        date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      }),
+      ...(IS_MAINNET ? {} : { practice: t('app.req.sum.practice') }),
       result: t(top.key),
       provedTitle: t('app.req.sum.proved'),
-      proved: [
-        lead,
-        ...(asked ? [asked] : []),
-        matchLine,
-        orderLine,
-        claimsLine,
-        ...(request.route === 'lab' ? [labLine] : []),
-      ],
+      proved: lists.proved,
+      notProved: t('app.req.sum.notProved'),
+      checkedTitle: t('app.req.check.checks'),
+      // The lab key's finding rides with the checks: whose key it is, or that no lab is tied to it.
+      checked: [...lists.checked, ...(labV?.ok ? [whoseKey] : [])],
       notTitle: t('app.req.gaps.title'),
       not: gapKeys(request.route).map((k) =>
         t(k, { k: String(request.route === 'distinct' ? distinctK(request.schema) : '') }),
@@ -273,8 +332,10 @@ export const RequestAnswerCheck: React.FC = () => {
       requestTitle: t('app.req.check.request'),
       request: [
         { label: t('app.req.check.who.title'), value: t('app.req.check.who.text', { who }) },
+        ...(asked ? [{ label: t('app.req.ans.dateTitle'), value: asked }] : []),
         { label: t('app.req.ans.asks'), value: termsWords(request, tr) },
         { label: t('app.doc.k.proofCode'), value: code, mono: true },
+        { label: t('app.req.check.tx.record'), value: recordCode, mono: true },
       ],
       verifyTitle: t('app.req.sum.verifyTitle'),
       verify: [
@@ -304,23 +365,23 @@ export const RequestAnswerCheck: React.FC = () => {
         <Box sx={{ mb: 1 }}>
           <RequestStatus />
         </Box>
+        {/* The replay limit, said by the headline every time, not only in the fold. */}
+        <Typography variant="body2" sx={{ mb: 1 }} data-req-replay="">
+          {t('app.req.check.replay')}
+        </Typography>
         <CheckYourself sx={{ mb: 3 }} />
         <Stack spacing={2.5}>
           <Paper sx={{ p: { xs: 2.5, md: 3 } }} data-req-lead="">
             <Typography
               variant="h6"
               component="p"
-              color={top.tone === 'ok' ? 'text.primary' : 'text.secondary'}
+              color={lists.proved.length ? 'text.primary' : 'text.secondary'}
               sx={{ mb: 1, textDecoration: top.tone === 'fail' ? 'line-through' : 'none' }}
               data-claim-statement=""
+              data-req-state={state}
             >
               {lead}
             </Typography>
-            {asked && (
-              <Typography variant="body1" sx={{ mb: 1, fontWeight: 600 }} data-req-asked="">
-                {asked}
-              </Typography>
-            )}
             {top.tone === 'ok' && (
               <Typography variant="body1" sx={{ mb: 1 }} data-req-why="">
                 {t(request.route === 'lab' ? 'app.req.check.why.lab' : 'app.req.check.why.distinct')}
@@ -330,20 +391,11 @@ export const RequestAnswerCheck: React.FC = () => {
               {t('app.req.check.checks')}
             </Typography>
             <Box component="ul" sx={{ m: 0, pl: 0, listStyle: 'none' }}>
-              <CheckLine state={match.ok ? 'ok' : 'fail'} name="match">
-                {matchLine}
-              </CheckLine>
-              <CheckLine state={order === 'before' ? 'ok' : order === 'not-before' ? 'fail' : 'wait'} name="order">
-                {orderLine}
-              </CheckLine>
-              <CheckLine state={claimsOk ? 'ok' : claimsFailed ? 'fail' : 'wait'} name="claims">
-                {claimsLine}
-              </CheckLine>
-              {request.route === 'lab' && (
-                <CheckLine state={!labV ? 'wait' : labV.ok ? 'ok' : 'fail'} name="lab">
-                  {labLine}
+              {checks.map((c) => (
+                <CheckLine key={c.name} state={c.state} name={c.name}>
+                  {c.text}
                 </CheckLine>
-              )}
+              ))}
             </Box>
           </Paper>
 
@@ -352,6 +404,17 @@ export const RequestAnswerCheck: React.FC = () => {
               {t('app.req.check.who.title')}
             </Typography>
             <Typography variant="body1">{t('app.req.check.who.text', { who })}</Typography>
+            {asked && (
+              <Typography variant="body2" sx={{ mt: 1 }} data-req-asked="">
+                {asked}
+              </Typography>
+            )}
+            {/* On the requester's own device: is this the request they sealed? Else, how to tell. */}
+            {mine !== undefined && (
+              <Typography variant="body2" sx={{ mt: 1 }} data-req-mine={mine ? 'yes' : 'no'}>
+                {t(mine ? 'app.req.check.mine' : 'app.req.check.notMine')}
+              </Typography>
+            )}
           </Paper>
 
           {labV?.ok && (
@@ -362,13 +425,7 @@ export const RequestAnswerCheck: React.FC = () => {
                   block: String(labV.blockHeight ?? '?'),
                   date: labV.blockTime !== undefined ? ` (${claimDay(tr, labV.blockTime) ?? ''})` : '',
                 })}{' '}
-                {signerWords
-                  ? signerWords.lead
-                  : signer?.kind === 'conflict'
-                    ? t('app.claim.check.labConflict')
-                    : signer?.kind === 'retracted'
-                      ? t('app.claim.check.labWithdrawn')
-                      : t('app.claim.check.labUnidentified')}
+                {whoseKey}
               </Typography>
               <Fact label={t('app.claim.check.labKey')} mono>
                 {labV.attester}
@@ -402,7 +459,7 @@ export const RequestAnswerCheck: React.FC = () => {
                 </Fact>
               ))}
               <Fact label={t('app.req.check.tx.record')} mono>
-                {codes ? `${codes.first} / ${codes.second}` : recordCommitment}
+                {codes ? `${codes.first} / ${codes.second}` : recordCode}
               </Fact>
             </Stack>
           </Paper>
@@ -416,14 +473,17 @@ export const RequestAnswerCheck: React.FC = () => {
             </DetailsFold>
           </Paper>
 
-          <Paper sx={{ p: { xs: 2.5, md: 3 } }} data-req-summary="">
-            <Typography variant="body2" sx={{ mb: 1.5 }}>
-              {t('app.req.check.summaryHelp')}
-            </Typography>
-            <Button variant="outlined" onClick={saveSummary} sx={{ minHeight: 44 }} data-req-summary-save="">
-              {t('app.req.check.summary')}
-            </Button>
-          </Paper>
+          {/* Not while still checking: a summary says what was found, and nothing is found yet. */}
+          {lists.offered && (
+            <Paper sx={{ p: { xs: 2.5, md: 3 } }} data-req-summary={state}>
+              <Typography variant="body2" sx={{ mb: 1.5 }}>
+                {t('app.req.check.summaryHelp')}
+              </Typography>
+              <Button variant="outlined" onClick={saveSummary} sx={{ minHeight: 44 }} data-req-summary-save="">
+                {t('app.req.check.summary')}
+              </Button>
+            </Paper>
+          )}
         </Stack>
       </Container>
     </Box>

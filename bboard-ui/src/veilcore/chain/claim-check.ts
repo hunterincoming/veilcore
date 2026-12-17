@@ -166,7 +166,7 @@ export const checkClaim = async (
       link.record,
       link.attested,
       (on) => compareAttested(link, on),
-      deps.attestations ?? (stand ? () => Promise.resolve([]) : undefined),
+      deps.attestations,
     );
     return { ok: true, blockHeight, blockTime, lab };
   } catch (e) {

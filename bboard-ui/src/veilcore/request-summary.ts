@@ -33,7 +33,14 @@ export type RequestSummary = {
   /** The check page's top line, as it was when the file was made. */
   readonly result: string;
   readonly provedTitle: string;
+  /** Only what was proved; empty when not every check passed, and then `notProved` is said. */
   readonly proved: readonly string[];
+  readonly notProved: string;
+  /** Said on a test network: practice data. */
+  readonly practice?: string;
+  readonly checkedTitle: string;
+  /** Every check with its mark, passed or failed. */
+  readonly checked: readonly string[];
   readonly notTitle: string;
   readonly not: readonly string[];
   readonly txTitle: string;
@@ -74,6 +81,8 @@ export const requestSummaryHtml = (s: RequestSummary): string =>
     'h1{font-size:15pt;margin:0 0 4px}h2{font-size:11pt;margin:12px 0 4px;border-bottom:1px solid #999}',
     'p,li{margin:2px 0}ul,ol{margin:2px 0;padding-left:18px}',
     'table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:600;padding:1px 8px 1px 0;vertical-align:top;width:34%}td{padding:1px 0;vertical-align:top}',
+    'body{overflow-wrap:anywhere}ul.c{list-style:none;padding-left:0}',
+    '@media (max-width:600px){th,td{display:block;width:auto;padding-right:0}td{margin-bottom:4px}}',
     '.m{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:8.5pt;word-break:break-all}',
     '.r{font-weight:700;font-size:11.5pt;margin:6px 0}.s{color:#333}pre{white-space:pre-wrap;word-break:break-all;font-size:7.5pt;margin:2px 0}',
     '</style>',
@@ -83,8 +92,11 @@ export const requestSummaryHtml = (s: RequestSummary): string =>
     `<p class="s">${escapeHtml(s.status)}</p>`,
     `<p class="s">${escapeHtml(s.made)}</p>`,
     `<p class="r">${escapeHtml(s.result)}</p>`,
+    ...(s.practice ? [`<p class="r">${escapeHtml(s.practice)}</p>`] : []),
     `<h2>${escapeHtml(s.provedTitle)}</h2>`,
-    list(s.proved),
+    s.proved.length ? list(s.proved) : `<p>${escapeHtml(s.notProved)}</p>`,
+    `<h2>${escapeHtml(s.checkedTitle)}</h2>`,
+    `<ul class="c">${s.checked.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`,
     `<h2>${escapeHtml(s.notTitle)}</h2>`,
     list(s.not),
     `<h2>${escapeHtml(s.requestTitle)}</h2>`,

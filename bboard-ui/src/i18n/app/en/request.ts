@@ -57,13 +57,10 @@ export const request = {
     'Paste a proof code of 64 characters, different from the one to compare with, or leave it empty.',
   'app.req.bad.link': 'This request can’t be read.',
   'app.req.made.title': 'Request sealed',
-  'app.req.made.date':
-    'It gets its date on Midnight when its batch is anchored. The holder can answer once it has one, so the proof comes after it.',
-  'app.req.made.send': 'Send this link to the holder. It holds the whole request, so keep it.',
   'app.req.made.linkLabel': 'Request link',
   'app.req.made.copy': 'Copy the link',
   'app.req.made.copied': 'Link copied.',
-  'app.req.made.qr': 'Or let them scan this code.',
+  'app.req.made.qr': 'The holder can scan this code to open the request.',
   'app.req.made.qrLabel': 'QR code of the request link',
   'app.req.made.another': 'Ask for another proof',
   'app.req.mine.title': 'Your requests on this device',
@@ -73,7 +70,7 @@ export const request = {
   'app.req.terms.similarity':
     'Prove that a lab signed a result showing your plant is {op} {pct} % similar to registered variety {variety}, on marker panel {panel}.',
   'app.req.terms.identity':
-    'Prove that a lab signed a result showing your seed lot or plant is a {op} {pct} % match to registered variety {variety}, on marker panel {panel}.',
+    'Prove that a lab signed a result showing a match of {op} {pct} % between your seed lot or plant and registered variety {variety}, on marker panel {panel}.',
   'app.req.terms.distinct':
     'Prove that one of your “{form}” records differs from record {against} in at least {k} of the numbers the form compares.',
   'app.req.terms.distinctRecord':
@@ -98,7 +95,7 @@ export const request = {
   'app.req.ans.pick': 'Which of your records answers it',
   'app.req.ans.record': 'Your record',
   'app.req.ans.publicLab':
-    'This publishes on Midnight: that the lab’s result is {op} {pct} %, registration number {variety}, and the panel. Anyone with the answer link can see this record was compared with variety {variety}. Your other numbers stay private.',
+    'This publishes on Midnight: that the lab’s result is {op} {pct} %, registration number {variety}, and the panel. It is public on Midnight to anyone that this record was compared with variety {variety}. Your other numbers stay private.',
   'app.req.ans.publicDistinct':
     'This publishes on Midnight: both records’ codes, and that they differ in at least {k} numbers. Not which numbers, or by how much.',
   'app.req.ans.notReady': 'Proofs can’t be sent from this site right now. Nothing is sent.',
@@ -113,8 +110,9 @@ export const request = {
   'app.req.ans.linkNotReady': 'The answer link can’t be made right now. Try again in a minute.',
 
   // The answer's check page (/check-claim#a=…).
-  'app.req.check.title': 'A proof made in answer to a request',
-  'app.req.check.v.ok': 'Proved, in answer to this request. Checked in your browser.',
+  'app.req.check.title': 'A proof checked against a request',
+  'app.req.check.v.ok':
+    'Proved, and it matches this request’s terms. The request was dated first. Checked in your browser.',
   'app.req.check.v.mismatch': 'This doesn’t answer the request: what was proved isn’t what was asked.',
   'app.req.check.v.failed': 'Not proved: Midnight doesn’t show what this link says.',
   'app.req.check.v.after': 'This doesn’t answer the request: the request was dated after the proof was made.',
@@ -128,12 +126,12 @@ export const request = {
   'app.req.check.v.undated':
     'The claims checked, but the request’s date isn’t confirmed on Midnight yet, so their order can’t be checked.',
   'app.req.check.lead.similarity':
-    'A lab-signed result shows this plant is {op} {pct} % similar to registered variety {variety}, on marker panel {panel}.',
+    'Record {record}, a result a lab signed, shows the plant tested is {op} {pct} % similar to registered variety {variety}, on marker panel {panel}.',
   'app.req.check.lead.identity':
-    'A lab-signed result shows this seed lot or plant is a {op} {pct} % match to registered variety {variety}, on marker panel {panel}.',
+    'Record {record}, a result a lab signed, shows a match of {op} {pct} % between the seed lot or plant tested and registered variety {variety}, on marker panel {panel}.',
   'app.req.check.lead.distinct':
-    'The holder’s “{form}” record differs from the record the requester chose in at least {k} of the numbers the form compares.',
-  'app.req.check.asked': '{who} chose this comparison on {d1}, before this proof was made on {d2}.',
+    'The holder’s “{form}” record {record} differs from record {against}, the one the request names, in at least {k} of the numbers the form compares.',
+  'app.req.check.asked': 'A request naming {who} was dated on {d1}. This proof was made on {d2}.',
   'app.req.check.why.lab':
     'An examiner or licensee can rely on a lab’s comparison, on their own threshold, without anyone handing over markers.',
   'app.req.check.why.distinct':
@@ -150,7 +148,7 @@ export const request = {
   'app.req.check.c.claims': 'All {n} claims checked on Midnight.',
   'app.req.check.c.claimsNo': 'A claim didn’t check on Midnight: {reason}',
   'app.req.check.c.claimsWait': 'Reading the claims from Midnight…',
-  'app.req.check.c.lab': 'A lab key signed the numbers of exactly the record these claims are about.',
+  'app.req.check.c.lab': 'Key {key} signed the numbers of exactly the record these claims are about.',
   'app.req.check.c.labNo': 'The lab’s signature didn’t check: {reason}',
   'app.req.check.c.labWait': 'Reading the lab’s signature from Midnight…',
   'app.req.why.route': 'It is a different kind of proof.',
@@ -182,7 +180,7 @@ export const request = {
     'The request isn’t inside the proof. It is tied by matching values and by date order. The same proof also matches any other request with the same terms dated before it; what it proves stays true.',
   'app.req.gap.who': 'Who made the request is their own statement. VeilCore doesn’t check it.',
   'app.req.gap.public':
-    'Proving the registration number makes it public on Midnight that this record was compared with that variety.',
+    'Proving the registration number makes it public on Midnight to anyone that this record was compared with that variety.',
   'app.req.gap.labKey':
     'Whose the lab key is: until a published list of laboratory keys exists, “a lab” means this key, which says it belongs to that lab.',
   'app.req.gap.sample':
@@ -196,9 +194,9 @@ export const request = {
   'app.req.gap.k': 'The form sets how many numbers must differ (at least {k}). The requester can’t set it.',
 
   // The one-page summary (request-summary.ts).
-  'app.req.sum.title': 'Proof made in answer to a request: summary',
+  'app.req.sum.title': 'Proof checked against a request: summary',
   'app.req.sum.made':
-    'Saved from veilcore.org’s check page in this browser at {date}. It is a printout of what that page found; it checks nothing when opened.',
+    'Saved from the check page at {site}, on {network}, in this browser at {date}. It is a printout of what that page found; it checks nothing when opened.',
   'app.req.sum.proved': 'What is proved',
   'app.req.sum.verifyTitle': 'How to check this without VeilCore',
   'app.req.sum.v1':
@@ -209,4 +207,29 @@ export const request = {
     'The request’s proof code {code} is computed from its sealed fields below (VeilCore specification, section 3.6.1). Its batch anchor must be in an earlier block than every claim.',
   'app.req.sum.v4': 'The specification is public at veilcore.org/docs/spec.',
   'app.req.sum.fields': 'The request’s sealed fields',
+  'app.req.check.v.labUnnamed':
+    'Proved, and it matches this request’s terms, but no lab is tied to the key that signed the numbers. Read them as the holder’s own.',
+  'app.req.check.replay':
+    'This proof isn’t tied to this one request: it would match any request with the same terms dated before it.',
+  'app.req.check.lead.similarityKey':
+    'Record {record}, a result signed by key {key}, shows the plant tested is {op} {pct} % similar to registered variety {variety}, on marker panel {panel}. No lab is tied to that key.',
+  'app.req.check.lead.identityKey':
+    'Record {record}, a result signed by key {key}, shows a match of {op} {pct} % between the seed lot or plant tested and registered variety {variety}, on marker panel {panel}. No lab is tied to that key.',
+  'app.req.check.mine': 'This request was sealed on this device.',
+  'app.req.check.notMine':
+    'This request wasn’t sealed on this device. If you made the request, compare the proof code below with the one on your request before you rely on this.',
+  'app.req.gap.pick':
+    'The holder may hold several results and answers with one that passes. No answer can mean a failed result, a decline, or no result at all.',
+  'app.req.ans.confirmExact':
+    'Yes, publish registration number {variety} and the panel themselves, on Midnight, for good.',
+  'app.req.ans.optIn': 'This record is kept on this device only. Yes, prove from it.',
+  'app.req.ans.narrow':
+    'Each request you answer publishes one more bound on this same record. Several requests with different thresholds can close in on the number.',
+  'app.req.made.next':
+    'Next: send this link to the holder and keep it; it holds the whole request. They can answer once the request has its date on Midnight, so the proof comes after it.',
+  'app.req.made.silence':
+    'If you hear nothing back, their result may not meet your terms, they may have declined, or they may have no such result. You aren’t told which.',
+  'app.req.made.codeHelp': 'When an answer comes back, its check page shows this proof code. Compare them.',
+  'app.req.sum.practice': 'This is a test network: practice data, not real dates.',
+  'app.req.sum.notProved': 'Nothing is listed as proved here, because not every check passed.',
 };

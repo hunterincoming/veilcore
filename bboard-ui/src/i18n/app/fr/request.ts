@@ -4,8 +4,8 @@
 import type { AppTranslation } from '../../translate';
 
 export const request = {
-  'app.req.status.notYet': 'Construit, pas encore utilisé sur le réseau principal de Midnight.',
-  'app.req.status.ran': 'Ceci a été utilisé sur le réseau principal de Midnight.',
+  'app.req.status.notYet': 'Construit, pas encore exécuté sur le réseau principal de Midnight.',
+  'app.req.status.ran': 'Ceci a été exécuté sur le réseau principal de Midnight.',
   'app.req.wayIn.claim':
     'Vous voulez une preuve de ce type avec votre propre seuil et votre variété ? Demander une preuve →',
 
@@ -59,13 +59,10 @@ export const request = {
     'Collez un code de preuve de 64 caractères, différent de celui auquel comparer, ou laissez vide.',
   'app.req.bad.link': 'Cette demande ne peut pas être lue.',
   'app.req.made.title': 'Demande scellée',
-  'app.req.made.date':
-    'Elle reçoit sa date sur Midnight quand son lot est ancré. Le détenteur peut répondre dès qu’elle en a une, pour que la preuve vienne après.',
-  'app.req.made.send': 'Envoyez ce lien au détenteur. Il contient toute la demande : gardez-le.',
   'app.req.made.linkLabel': 'Lien de la demande',
   'app.req.made.copy': 'Copier le lien',
   'app.req.made.copied': 'Lien copié.',
-  'app.req.made.qr': 'Ou faites-leur scanner ce code.',
+  'app.req.made.qr': 'Le détenteur peut scanner ce code pour ouvrir la demande.',
   'app.req.made.qrLabel': 'Code QR du lien de la demande',
   'app.req.made.another': 'Demander une autre preuve',
   'app.req.mine.title': 'Vos demandes sur cet appareil',
@@ -74,7 +71,7 @@ export const request = {
   'app.req.terms.similarity':
     'Prouvez qu’un laboratoire a signé un résultat montrant que votre plante est similaire à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
   'app.req.terms.identity':
-    'Prouvez qu’un laboratoire a signé un résultat montrant que votre lot de semences ou votre plante correspond à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
+    'Prouvez qu’un laboratoire a signé un résultat montrant une correspondance de {op} {pct} % entre votre lot de semences ou votre plante et la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
   'app.req.terms.distinct':
     'Prouvez que l’un de vos enregistrements « {form} » diffère de l’enregistrement {against} par au moins {k} des chiffres que le formulaire compare.',
   'app.req.terms.distinctRecord':
@@ -98,7 +95,7 @@ export const request = {
   'app.req.ans.pick': 'Lequel de vos enregistrements répond',
   'app.req.ans.record': 'Votre enregistrement',
   'app.req.ans.publicLab':
-    'Ceci publie sur Midnight : que le résultat du laboratoire est {op} {pct} %, le numéro d’enregistrement {variety} et le panel. Toute personne ayant le lien de réponse peut voir que cet enregistrement a été comparé à la variété {variety}. Vos autres chiffres restent privés.',
+    'Ceci publie sur Midnight : que le résultat du laboratoire est {op} {pct} %, le numéro d’enregistrement {variety} et le panel. Il devient public sur Midnight, pour tout le monde, que cet enregistrement a été comparé à la variété {variety}. Vos autres chiffres restent privés.',
   'app.req.ans.publicDistinct':
     'Ceci publie sur Midnight : les codes des deux enregistrements, et qu’ils diffèrent par au moins {k} chiffres. Pas lesquels, ni de combien.',
   'app.req.ans.notReady': 'Aucune preuve ne peut être envoyée depuis ce site pour l’instant. Rien n’est envoyé.',
@@ -112,8 +109,9 @@ export const request = {
   'app.req.ans.copy': 'Copier le lien de réponse',
   'app.req.ans.linkNotReady': 'Le lien de réponse ne peut pas être créé pour l’instant. Réessayez dans une minute.',
 
-  'app.req.check.title': 'Une preuve faite en réponse à une demande',
-  'app.req.check.v.ok': 'Prouvé, en réponse à cette demande. Vérifié dans votre navigateur.',
+  'app.req.check.title': 'Une preuve comparée à une demande',
+  'app.req.check.v.ok':
+    'Prouvé, et cela correspond aux conditions de cette demande. La demande a été datée en premier. Vérifié dans votre navigateur.',
   'app.req.check.v.mismatch': 'Ceci ne répond pas à la demande : ce qui a été prouvé n’est pas ce qui était demandé.',
   'app.req.check.v.failed': 'Pas prouvé : Midnight ne montre pas ce que dit ce lien.',
   'app.req.check.v.after': 'Ceci ne répond pas à la demande : la demande a été datée après la preuve.',
@@ -128,12 +126,12 @@ export const request = {
   'app.req.check.v.undated':
     'Les preuves sont confirmées, mais la date de la demande n’est pas encore confirmée sur Midnight, donc leur ordre ne peut pas être vérifié.',
   'app.req.check.lead.similarity':
-    'Un résultat signé par un laboratoire montre que cette plante est similaire à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
+    'L’enregistrement {record}, un résultat signé par un laboratoire, montre que la plante testée est similaire à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
   'app.req.check.lead.identity':
-    'Un résultat signé par un laboratoire montre que ce lot de semences ou cette plante correspond à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
+    'L’enregistrement {record}, un résultat signé par un laboratoire, montre une correspondance de {op} {pct} % entre le lot de semences ou la plante testés et la variété enregistrée {variety}, sur le panel de marqueurs {panel}.',
   'app.req.check.lead.distinct':
-    'L’enregistrement « {form} » du détenteur diffère de celui choisi par le demandeur par au moins {k} des chiffres que le formulaire compare.',
-  'app.req.check.asked': '{who} a choisi cette comparaison le {d1}, avant que cette preuve soit faite le {d2}.',
+    'L’enregistrement « {form} » {record} du détenteur diffère de l’enregistrement {against}, celui que nomme la demande, par au moins {k} des chiffres que le formulaire compare.',
+  'app.req.check.asked': 'Une demande nommant {who} a été datée le {d1}. Cette preuve a été faite le {d2}.',
   'app.req.check.why.lab':
     'Un examinateur ou un licencié peut s’appuyer sur la comparaison d’un laboratoire, à son propre seuil, sans que personne ne remette de marqueurs.',
   'app.req.check.why.distinct':
@@ -150,7 +148,7 @@ export const request = {
   'app.req.check.c.claims': 'Les {n} preuves sont confirmées sur Midnight.',
   'app.req.check.c.claimsNo': 'Une preuve n’a pas été confirmée sur Midnight : {reason}',
   'app.req.check.c.claimsWait': 'Lecture des preuves sur Midnight…',
-  'app.req.check.c.lab': 'Une clé de laboratoire a signé les chiffres d’exactement l’enregistrement de ces preuves.',
+  'app.req.check.c.lab': 'La clé {key} a signé les chiffres d’exactement l’enregistrement de ces preuves.',
   'app.req.check.c.labNo': 'La signature du laboratoire n’a pas été confirmée : {reason}',
   'app.req.check.c.labWait': 'Lecture de la signature du laboratoire sur Midnight…',
   'app.req.why.route': 'C’est une autre sorte de preuve.',
@@ -181,7 +179,7 @@ export const request = {
     'La demande n’est pas dans la preuve. Elle y est liée par des valeurs identiques et par l’ordre des dates. La même preuve correspond aussi à toute autre demande aux mêmes conditions datée avant elle ; ce qu’elle prouve reste vrai.',
   'app.req.gap.who': 'Qui a fait la demande est sa propre déclaration. VeilCore ne le vérifie pas.',
   'app.req.gap.public':
-    'Prouver le numéro d’enregistrement rend public sur Midnight que cet enregistrement a été comparé à cette variété.',
+    'Prouver le numéro d’enregistrement rend public sur Midnight, pour tout le monde, que cet enregistrement a été comparé à cette variété.',
   'app.req.gap.labKey':
     'À qui est la clé du laboratoire : tant qu’il n’existe pas de liste publiée de clés de laboratoire, « un laboratoire » signifie cette clé, qui dit appartenir à ce laboratoire.',
   'app.req.gap.sample':
@@ -195,9 +193,9 @@ export const request = {
   'app.req.gap.k':
     'Le formulaire fixe combien de chiffres doivent différer (au moins {k}). Le demandeur ne peut pas le fixer.',
 
-  'app.req.sum.title': 'Preuve faite en réponse à une demande : résumé',
+  'app.req.sum.title': 'Preuve comparée à une demande : résumé',
   'app.req.sum.made':
-    'Enregistré depuis la page de vérification de veilcore.org dans ce navigateur le {date}. C’est une impression de ce que cette page a trouvé ; il ne vérifie rien à l’ouverture.',
+    'Enregistré depuis la page de vérification sur {site}, sur {network}, dans ce navigateur le {date}. C’est une impression de ce que cette page a trouvé ; il ne vérifie rien à l’ouverture.',
   'app.req.sum.proved': 'Ce qui est prouvé',
   'app.req.sum.verifyTitle': 'Comment le vérifier sans VeilCore',
   'app.req.sum.v1':
@@ -208,4 +206,29 @@ export const request = {
     'Le code de preuve de la demande {code} est calculé à partir de ses champs scellés ci-dessous (spécification VeilCore, section 3.6.1). Son ancrage de lot doit être dans un bloc antérieur à chaque preuve.',
   'app.req.sum.v4': 'La spécification est publique sur veilcore.org/docs/spec.',
   'app.req.sum.fields': 'Les champs scellés de la demande',
+  'app.req.check.v.labUnnamed':
+    'Prouvé, et cela correspond aux conditions de cette demande, mais aucun laboratoire n’est lié à la clé qui a signé les chiffres. Lisez-les comme ceux du détenteur.',
+  'app.req.check.replay':
+    'Cette preuve n’est pas liée à cette seule demande : elle correspondrait à toute demande aux mêmes conditions datée avant elle.',
+  'app.req.check.lead.similarityKey':
+    'L’enregistrement {record}, un résultat signé avec la clé {key}, montre que la plante testée est similaire à {op} {pct} % à la variété enregistrée {variety}, sur le panel de marqueurs {panel}. Aucun laboratoire n’est lié à cette clé.',
+  'app.req.check.lead.identityKey':
+    'L’enregistrement {record}, un résultat signé avec la clé {key}, montre une correspondance de {op} {pct} % entre le lot de semences ou la plante testés et la variété enregistrée {variety}, sur le panel de marqueurs {panel}. Aucun laboratoire n’est lié à cette clé.',
+  'app.req.check.mine': 'Cette demande a été scellée sur cet appareil.',
+  'app.req.check.notMine':
+    'Cette demande n’a pas été scellée sur cet appareil. Si vous avez fait la demande, comparez le code de preuve ci-dessous à celui de votre demande avant de vous y fier.',
+  'app.req.gap.pick':
+    'Le détenteur peut avoir plusieurs résultats et répondre avec celui qui passe. L’absence de réponse peut signifier un résultat insuffisant, un refus, ou aucun résultat.',
+  'app.req.ans.confirmExact':
+    'Oui, publier le numéro d’enregistrement {variety} et le panel eux-mêmes, sur Midnight, pour de bon.',
+  'app.req.ans.optIn': 'Cet enregistrement est gardé sur cet appareil seulement. Oui, prouver à partir de lui.',
+  'app.req.ans.narrow':
+    'Chaque demande à laquelle vous répondez publie une borne de plus sur ce même enregistrement. Plusieurs demandes à des seuils différents peuvent cerner le chiffre.',
+  'app.req.made.next':
+    'Étape suivante : envoyez ce lien au détenteur et gardez-le ; il contient toute la demande. Le détenteur peut répondre dès que la demande a sa date sur Midnight, pour que la preuve vienne après.',
+  'app.req.made.silence':
+    'Sans réponse, son résultat ne répond peut-être pas à vos conditions, il a peut-être refusé, ou il n’a pas un tel résultat. On ne vous dit pas lequel.',
+  'app.req.made.codeHelp': 'Quand une réponse revient, sa page de vérification montre ce code de preuve. Comparez-les.',
+  'app.req.sum.practice': 'Ceci est un réseau de test : données d’exercice, pas de vraies dates.',
+  'app.req.sum.notProved': 'Rien n’est listé ici comme prouvé, car toutes les vérifications n’ont pas réussi.',
 } satisfies Partial<AppTranslation>;

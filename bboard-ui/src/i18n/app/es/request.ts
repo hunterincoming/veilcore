@@ -4,8 +4,8 @@
 import type { AppTranslation } from '../../translate';
 
 export const request = {
-  'app.req.status.notYet': 'Construido, aún no usado en la red principal de Midnight.',
-  'app.req.status.ran': 'Esto ya se usó en la red principal de Midnight.',
+  'app.req.status.notYet': 'Construido, aún no ejecutado en la red principal de Midnight.',
+  'app.req.status.ran': 'Esto ya se ejecutó en la red principal de Midnight.',
   'app.req.wayIn.claim': '¿Quiere una prueba así con su propio umbral y su variedad? Pida una prueba →',
 
   'app.req.title': 'Pedir una prueba',
@@ -57,13 +57,10 @@ export const request = {
     'Pegue un código de prueba de 64 caracteres, distinto del registro con el que comparar, o déjelo vacío.',
   'app.req.bad.link': 'No se puede leer esta solicitud.',
   'app.req.made.title': 'Solicitud sellada',
-  'app.req.made.date':
-    'Recibe su fecha en Midnight cuando se ancla su lote. El titular puede responder cuando la tenga, para que la prueba venga después.',
-  'app.req.made.send': 'Envíe este enlace al titular. Contiene toda la solicitud, así que guárdelo.',
   'app.req.made.linkLabel': 'Enlace de la solicitud',
   'app.req.made.copy': 'Copiar el enlace',
   'app.req.made.copied': 'Enlace copiado.',
-  'app.req.made.qr': 'O deje que escaneen este código.',
+  'app.req.made.qr': 'El titular puede escanear este código para abrir la solicitud.',
   'app.req.made.qrLabel': 'Código QR del enlace de la solicitud',
   'app.req.made.another': 'Pedir otra prueba',
   'app.req.mine.title': 'Sus solicitudes en este dispositivo',
@@ -72,7 +69,7 @@ export const request = {
   'app.req.terms.similarity':
     'Pruebe que un laboratorio firmó un resultado que muestra que su planta es {op} un {pct} % similar a la variedad registrada {variety}, en el panel de marcadores {panel}.',
   'app.req.terms.identity':
-    'Pruebe que un laboratorio firmó un resultado que muestra que su lote de semillas o planta coincide {op} en un {pct} % con la variedad registrada {variety}, en el panel de marcadores {panel}.',
+    'Pruebe que un laboratorio firmó un resultado que muestra una coincidencia de {op} {pct} % entre su lote de semillas o planta y la variedad registrada {variety}, en el panel de marcadores {panel}.',
   'app.req.terms.distinct':
     'Pruebe que uno de sus registros “{form}” difiere del registro {against} en al menos {k} de los números que compara el formulario.',
   'app.req.terms.distinctRecord':
@@ -96,7 +93,7 @@ export const request = {
   'app.req.ans.pick': 'Cuál de sus registros responde',
   'app.req.ans.record': 'Su registro',
   'app.req.ans.publicLab':
-    'Esto publica en Midnight: que el resultado del laboratorio es {op} {pct} %, el número de registro {variety} y el panel. Cualquiera con el enlace de respuesta puede ver que este registro se comparó con la variedad {variety}. Sus demás números siguen privados.',
+    'Esto publica en Midnight: que el resultado del laboratorio es {op} {pct} %, el número de registro {variety} y el panel. Queda público en Midnight, para cualquiera, que este registro se comparó con la variedad {variety}. Sus demás números siguen privados.',
   'app.req.ans.publicDistinct':
     'Esto publica en Midnight: los códigos de ambos registros y que difieren en al menos {k} números. No cuáles ni por cuánto.',
   'app.req.ans.notReady': 'Ahora no se pueden enviar pruebas desde este sitio. No se envía nada.',
@@ -109,8 +106,9 @@ export const request = {
   'app.req.ans.copy': 'Copiar el enlace de respuesta',
   'app.req.ans.linkNotReady': 'Ahora no se puede crear el enlace de respuesta. Inténtelo de nuevo en un minuto.',
 
-  'app.req.check.title': 'Una prueba hecha en respuesta a una solicitud',
-  'app.req.check.v.ok': 'Probado, en respuesta a esta solicitud. Comprobado en su navegador.',
+  'app.req.check.title': 'Una prueba comparada con una solicitud',
+  'app.req.check.v.ok':
+    'Probado, y coincide con las condiciones de esta solicitud. La solicitud se fechó primero. Comprobado en su navegador.',
   'app.req.check.v.mismatch': 'Esto no responde a la solicitud: lo probado no es lo que se pidió.',
   'app.req.check.v.failed': 'No probado: Midnight no muestra lo que dice este enlace.',
   'app.req.check.v.after': 'Esto no responde a la solicitud: la solicitud se fechó después de hacerse la prueba.',
@@ -124,12 +122,12 @@ export const request = {
   'app.req.check.v.undated':
     'Las pruebas se confirmaron, pero la fecha de la solicitud aún no está confirmada en Midnight, así que no se puede comprobar el orden.',
   'app.req.check.lead.similarity':
-    'Un resultado firmado por un laboratorio muestra que esta planta es {op} un {pct} % similar a la variedad registrada {variety}, en el panel de marcadores {panel}.',
+    'El registro {record}, un resultado firmado por un laboratorio, muestra que la planta analizada es {op} un {pct} % similar a la variedad registrada {variety}, en el panel de marcadores {panel}.',
   'app.req.check.lead.identity':
-    'Un resultado firmado por un laboratorio muestra que este lote de semillas o planta coincide {op} en un {pct} % con la variedad registrada {variety}, en el panel de marcadores {panel}.',
+    'El registro {record}, un resultado firmado por un laboratorio, muestra una coincidencia de {op} {pct} % entre el lote de semillas o la planta analizados y la variedad registrada {variety}, en el panel de marcadores {panel}.',
   'app.req.check.lead.distinct':
-    'El registro “{form}” del titular difiere del registro que eligió quien pidió la prueba en al menos {k} de los números que compara el formulario.',
-  'app.req.check.asked': '{who} eligió esta comparación el {d1}, antes de que esta prueba se hiciera el {d2}.',
+    'El registro “{form}” {record} del titular difiere del registro {against}, el que nombra la solicitud, en al menos {k} de los números que compara el formulario.',
+  'app.req.check.asked': 'Una solicitud que nombra a {who} se fechó el {d1}. Esta prueba se hizo el {d2}.',
   'app.req.check.why.lab':
     'Un examinador o licenciatario puede confiar en la comparación de un laboratorio, con su propio umbral, sin que nadie entregue marcadores.',
   'app.req.check.why.distinct':
@@ -146,7 +144,7 @@ export const request = {
   'app.req.check.c.claims': 'Las {n} pruebas se confirmaron en Midnight.',
   'app.req.check.c.claimsNo': 'Una prueba no se confirmó en Midnight: {reason}',
   'app.req.check.c.claimsWait': 'Leyendo las pruebas de Midnight…',
-  'app.req.check.c.lab': 'Una clave de laboratorio firmó los números de exactamente el registro de estas pruebas.',
+  'app.req.check.c.lab': 'La clave {key} firmó los números de exactamente el registro de estas pruebas.',
   'app.req.check.c.labNo': 'La firma del laboratorio no se confirmó: {reason}',
   'app.req.check.c.labWait': 'Leyendo la firma del laboratorio de Midnight…',
   'app.req.why.route': 'Es otro tipo de prueba.',
@@ -177,7 +175,7 @@ export const request = {
     'La solicitud no está dentro de la prueba. Se vincula por valores que coinciden y por el orden de las fechas. La misma prueba también coincide con cualquier otra solicitud con las mismas condiciones fechada antes; lo que prueba sigue siendo cierto.',
   'app.req.gap.who': 'Quién hizo la solicitud es su propia declaración. VeilCore no lo comprueba.',
   'app.req.gap.public':
-    'Probar el número de registro hace público en Midnight que este registro se comparó con esa variedad.',
+    'Probar el número de registro hace público en Midnight, para cualquiera, que este registro se comparó con esa variedad.',
   'app.req.gap.labKey':
     'De quién es la clave del laboratorio: mientras no exista una lista publicada de claves de laboratorio, “un laboratorio” significa esta clave, que dice pertenecer a ese laboratorio.',
   'app.req.gap.sample':
@@ -190,9 +188,9 @@ export const request = {
     'El titular escribió los números de ambos registros, así que siempre se pueden hacer distintos. No muestra que ninguno de los dos sea cierto.',
   'app.req.gap.k': 'El formulario fija cuántos números deben diferir (al menos {k}). Quien pide no puede fijarlo.',
 
-  'app.req.sum.title': 'Prueba hecha en respuesta a una solicitud: resumen',
+  'app.req.sum.title': 'Prueba comparada con una solicitud: resumen',
   'app.req.sum.made':
-    'Guardado desde la página de comprobación de veilcore.org en este navegador el {date}. Es una impresión de lo que encontró esa página; no comprueba nada al abrirse.',
+    'Guardado desde la página de comprobación en {site}, en {network}, en este navegador el {date}. Es una impresión de lo que encontró esa página; no comprueba nada al abrirse.',
   'app.req.sum.proved': 'Qué está probado',
   'app.req.sum.verifyTitle': 'Cómo comprobarlo sin VeilCore',
   'app.req.sum.v1':
@@ -203,4 +201,30 @@ export const request = {
     'El código de prueba de la solicitud {code} se calcula a partir de sus campos sellados de abajo (especificación de VeilCore, sección 3.6.1). Su anclaje de lote debe estar en un bloque anterior a cada prueba.',
   'app.req.sum.v4': 'La especificación es pública en veilcore.org/docs/spec.',
   'app.req.sum.fields': 'Los campos sellados de la solicitud',
+  'app.req.check.v.labUnnamed':
+    'Probado, y coincide con las condiciones de esta solicitud, pero ningún laboratorio está vinculado a la clave que firmó los números. Léalos como propios del titular.',
+  'app.req.check.replay':
+    'Esta prueba no está atada a esta única solicitud: coincidiría con cualquier solicitud con las mismas condiciones fechada antes.',
+  'app.req.check.lead.similarityKey':
+    'El registro {record}, un resultado firmado con la clave {key}, muestra que la planta analizada es {op} un {pct} % similar a la variedad registrada {variety}, en el panel de marcadores {panel}. Ningún laboratorio está vinculado a esa clave.',
+  'app.req.check.lead.identityKey':
+    'El registro {record}, un resultado firmado con la clave {key}, muestra una coincidencia de {op} {pct} % entre el lote de semillas o la planta analizados y la variedad registrada {variety}, en el panel de marcadores {panel}. Ningún laboratorio está vinculado a esa clave.',
+  'app.req.check.mine': 'Esta solicitud se selló en este dispositivo.',
+  'app.req.check.notMine':
+    'Esta solicitud no se selló en este dispositivo. Si usted hizo la solicitud, compare el código de prueba de abajo con el de su solicitud antes de confiar en esto.',
+  'app.req.gap.pick':
+    'El titular puede tener varios resultados y responder con uno que cumpla. Que no haya respuesta puede significar un resultado que no cumple, un rechazo o ningún resultado.',
+  'app.req.ans.confirmExact':
+    'Sí, publicar el número de registro {variety} y el panel tal cual, en Midnight, para siempre.',
+  'app.req.ans.optIn': 'Este registro se guarda solo en este dispositivo. Sí, probar a partir de él.',
+  'app.req.ans.narrow':
+    'Cada solicitud que responde publica un límite más sobre este mismo registro. Varias solicitudes con umbrales distintos pueden acotar el número.',
+  'app.req.made.next':
+    'Siguiente paso: envíe este enlace al titular y guárdelo; contiene toda la solicitud. El titular puede responder cuando la solicitud tenga su fecha en Midnight, para que la prueba venga después.',
+  'app.req.made.silence':
+    'Si no recibe respuesta, puede que su resultado no cumpla sus condiciones, que haya rechazado o que no tenga tal resultado. No se le dice cuál.',
+  'app.req.made.codeHelp':
+    'Cuando llegue una respuesta, su página de comprobación muestra este código de prueba. Compárelos.',
+  'app.req.sum.practice': 'Esta es una red de prueba: datos de práctica, no fechas reales.',
+  'app.req.sum.notProved': 'Aquí no se lista nada como probado, porque no pasaron todas las comprobaciones.',
 } satisfies Partial<AppTranslation>;

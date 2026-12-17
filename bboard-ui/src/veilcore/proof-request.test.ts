@@ -9,9 +9,11 @@
 // input), which these tests hold the page to: a request dated after the proof, or in the same
 // block, is refused; so is any proof whose values differ from the request's.
 // SPDX-License-Identifier: Apache-2.0
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { generateKeypair } from 'veilcore-records';
+import { generateKeypair, signAttestation } from 'veilcore-records';
+import { bindingIdSuffix, claimsKeyFor, resultBindingHash } from './claims-key';
+import { checkAttestations } from './attesters';
 import { ClaimsSimulator } from '../../../contract/src/test/claims-simulator';
 import { RangeOp } from '../../../contract/src/managed/veilcore-claims/contract/index.js';
 import { claimFromCells, type Claim } from '../../../contract/src/verify-claims';
@@ -28,7 +30,11 @@ import type { DocumentFields } from './document-link';
 import {
   SIMILARITY_SCHEMA,
   answerLink,
+  answerState,
   answerTop,
+  labNamed,
+  leadKey,
+  summaryLists,
   labSteps,
   matchesRequest,
   meetsRequest,
@@ -49,6 +55,12 @@ import {
 } from './proof-request';
 import { labCandidates, proveLabAnswer, reusableFor, signatureOk } from './answer-request';
 import { gapKeys } from '../components/request/RequestParts';
+import { requestSummaryHtml } from './request-summary';
+import { appEn } from '../i18n/app/en';
+import { appDe } from '../i18n/app/de';
+import { appEs } from '../i18n/app/es';
+import { appFr } from '../i18n/app/fr';
+import { appJa } from '../i18n/app/ja';
 
 const CONTRACT = 'c1'.repeat(32);
 const ORIGIN = 'https://test.veilcore.org';
@@ -121,7 +133,24 @@ const heldResult = async (pct = 8725n, n = 1) => {
     labResult: { statement: bundle.statement },
     labOnChain: { contract: CONTRACT, txId: tx(100 + n) },
   } as unknown as StrainRecord;
-  return { record, commitment };
+  // The lab's own binding of its claims key to this result, as it posts it to the registry
+  // (lab-result-sign.ts bindResult): signed with the lab's key, about the result's commitment.
+  const k = claimsKeyFor(lab.privateKey);
+  const signedBinding = await signAttestation(
+    {
+      attestationId: `att_e2e${bindingIdSuffix(k, lab.publicKey)}`,
+      type: 'other',
+      subjectCommitment: commitment,
+      attester: { publicKey: lab.publicKey, displayName: 'Example Test Lab (test data)', role: 'laboratory' },
+      documentHash: resultBindingHash(k.keyText, PLANT, bundle.statement.bindingSalt!),
+      hashAlgorithm: 'sha256',
+      issuedAt: '2026-12-03T10:00:00Z',
+    },
+    lab.privateKey,
+  );
+  // As the registry serves it: the signed attestation, with the strength the registry gives an unvetted key.
+  const binding = { ...signedBinding, strength: 'signed', retraction: null, registeredAs: null };
+  return { record, commitment, binding };
 };
 
 /** What the claims contract records for the lab's signature, and for each of the three claims, run in its circuits. */
@@ -184,10 +213,17 @@ const answered = async (r: LabRequest, record: StrainRecord, blocks = [4000010, 
   return { answer, chain, read };
 };
 
-const checkAll = async (a: Answer, read: ClaimReader) =>
+/** Every claim checked as the page checks it; `bindings` are the registry's rows about the result (none: no lab named). */
+const checkAll = async (a: Answer, read: ClaimReader, bindings: readonly unknown[] = []) =>
   a.route === 'lab'
     ? Promise.all(
-        a.claims.map((c) => checkClaim(c, { read, contract: CONTRACT, attestations: () => Promise.resolve([]) })),
+        a.claims.map((c) =>
+          checkClaim(c, {
+            read,
+            contract: CONTRACT,
+            attestations: (record) => checkAttestations(bindings, record, { claimsKeyBindings: true }),
+          }),
+        ),
       )
     : [];
 
@@ -314,7 +350,7 @@ describe('the holder’s side', () => {
 describe('the binding, in the circuits', () => {
   it('the lab signature and the three claims publish one record commitment, and the values the request asks', async () => {
     const r = labRequest();
-    const { record, commitment } = await heldResult();
+    const { record, commitment, binding } = await heldResult();
     const { answer, chain, read } = await answered(r, record);
     expect(hexOf(chain.attested.record)).toBe(commitment);
     for (const c of [chain.range, chain.variety, chain.panel]) expect(hexOf(c.record)).toBe(commitment);
@@ -322,9 +358,9 @@ describe('the binding, in the circuits', () => {
     expect(chain.variety).toMatchObject({ kind: 'value', slot: 4 });
     expect(chain.panel).toMatchObject({ kind: 'value', slot: 5 });
     expect(matchesRequest(r, answer)).toEqual({ ok: true });
-    const verdicts = await checkAll(answer, read);
+    const verdicts = await checkAll(answer, read, [binding]);
     expect(verdicts.every((v) => v.ok)).toBe(true);
-    expect(verdicts[0].ok && verdicts[0].lab?.ok).toBe(true);
+    expect(verdicts[0].ok && verdicts[0].lab?.ok && verdicts[0].lab.signer?.kind).toBe('bound');
     const order = requestOrder(
       { blockHeight: 4000000 },
       verdicts.map((v) => (v.ok ? v : undefined)),
@@ -356,6 +392,212 @@ describe('the binding, in the circuits', () => {
     const enc = (o: unknown) => `#a=${Buffer.from(JSON.stringify(o)).toString('base64url')}`;
     expect(await readAnswerLink(enc({ ...raw, c: raw.c.slice(0, 2) }))).toBeUndefined();
     expect(await readAnswerLink(enc({ ...raw, c: [...raw.c, raw.c[0]] }))).toBeUndefined();
+  });
+});
+
+describe('what the page and the summary may say', () => {
+  const lead = 'LEAD';
+  const checks = [
+    { name: 'match', state: 'fail' as const, text: 'no match' },
+    { name: 'order', state: 'ok' as const, text: 'order' },
+  ];
+
+  it('green needs a lab tied to the signing key; with none it is a warning that says "a key signed"', async () => {
+    const r = labRequest();
+    const { record, binding } = await heldResult();
+    const { answer, read } = await answered(r, record);
+    const base = {
+      route: 'lab' as const,
+      match: { ok: true as const },
+      requestDate: 'dated' as const,
+      order: 'before' as const,
+    };
+    const bound = await checkAll(answer, read, [binding]);
+    expect(answerTop({ ...base, verdicts: bound })).toEqual({ tone: 'ok', key: 'app.req.check.v.ok' });
+    expect(labNamed(bound[0])).toBe(true);
+    expect(leadKey(r, true)).toBe('app.req.check.lead.similarity');
+    // The same proof, with no binding the page can find: a key signed, no lab named.
+    const unnamed = await checkAll(answer, read);
+    expect(unnamed[0].ok && unnamed[0].lab?.ok && unnamed[0].lab.signer?.kind).toBe('none');
+    const top = answerTop({ ...base, verdicts: unnamed });
+    expect(top).toEqual({ tone: 'warn', key: 'app.req.check.v.labUnnamed' });
+    expect(answerState(top)).toBe('key-only');
+    expect(labNamed(unnamed[0])).toBe(false);
+    expect(leadKey(r, false)).toBe('app.req.check.lead.similarityKey');
+    expect(leadKey({ ...r, schema: 'veilcore/schema/variety-identity/v1' }, false)).toBe(
+      'app.req.check.lead.identityKey',
+    );
+    // A binding about another record names nobody.
+    const other = await heldResult(8725n, 2);
+    const wrong = await checkAll(answer, read, [other.binding]);
+    expect(labNamed(wrong[0])).toBe(false);
+    // The key-worded sentences name the key and never say a lab signed, in any language.
+    for (const dict of [appEn, appDe, appEs, appFr, appJa] as Record<string, string>[])
+      for (const k of ['app.req.check.lead.similarityKey', 'app.req.check.lead.identityKey'])
+        expect(dict[k]).toMatch(/\{key\}/);
+    expect(appEn['app.req.check.lead.similarityKey']).not.toMatch(/lab-signed|a lab signed/);
+    expect(appEn['app.req.check.v.labUnnamed']).toMatch(/no lab is tied to the key/);
+  });
+
+  it('the summary lists as proved only what was proved, and is not offered while checking', () => {
+    expect(summaryLists('proved', lead, checks).proved).toEqual([lead]);
+    expect(summaryLists('key-only', lead, checks).proved).toEqual([lead]);
+    const failed = summaryLists('not-proved', lead, checks);
+    expect(failed.proved).toEqual([]);
+    expect(failed.checked).toEqual(['✗ no match', '✓ order']);
+    expect(failed.offered).toBe(true);
+    expect(summaryLists('checking', lead, checks).offered).toBe(false);
+    for (const key of [
+      'app.req.check.v.mismatch',
+      'app.req.check.v.failed',
+      'app.req.check.v.after',
+      'app.req.check.v.lab',
+    ] as const)
+      expect(answerState({ tone: 'fail', key })).toBe('not-proved');
+    for (const key of ['app.req.check.v.undated', 'app.req.check.v.unreadable', 'app.req.check.v.labWho'] as const)
+      expect(answerState({ tone: 'warn', key })).toBe('not-proved');
+    expect(answerState({ tone: 'wait', key: 'app.req.check.v.checking' })).toBe('checking');
+
+    const summary = (proved: readonly string[]) =>
+      requestSummaryHtml({
+        lang: 'en',
+        title: 'T',
+        status: 'S',
+        made: 'M',
+        result: 'This doesn’t answer the request',
+        provedTitle: 'What is proved',
+        proved,
+        notProved: 'Nothing is listed as proved here',
+        practice: 'This is a test network',
+        checkedTitle: 'What was checked',
+        checked: failed.checked,
+        notTitle: 'N',
+        not: [],
+        txTitle: 'X',
+        txs: [],
+        requestTitle: 'R',
+        request: [{ label: 'Record', value: 'ab'.repeat(32), mono: true }],
+        verifyTitle: 'V',
+        verify: [],
+        fieldsTitle: 'F',
+        fields: '{"x":"<script>"}',
+      });
+    const html = summary([]);
+    expect(html).toContain('Nothing is listed as proved here');
+    expect(html).not.toContain(lead);
+    expect(html).toContain('✗ no match');
+    expect(html).toContain('This is a test network');
+    expect(html).not.toMatch(/<script/i);
+    expect(summary([lead])).toContain(`<li>${lead}</li>`);
+    // Long codes wrap at a phone's width.
+    expect(html).toContain('word-break:break-all');
+    expect(html).toContain('@media (max-width:600px)');
+  });
+});
+
+describe('the words, in all five languages', () => {
+  const DICTS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as Record<string, Record<string, string>>;
+  const req = (d: Record<string, string>) => Object.entries(d).filter(([k]) => k.startsWith('app.req.'));
+
+  it('every language has every key, with the same placeholders', () => {
+    const names = (v: string) => [...v.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const [lang, d] of Object.entries(DICTS))
+      for (const [k, v] of req(DICTS.en)) {
+        expect(d[k], `${lang} ${k}`).toBeTruthy();
+        expect(names(d[k]), `${lang} ${k}`).toEqual(names(v));
+      }
+  });
+
+  it('the headline says what is shown, not that the proof was made for this request', () => {
+    expect(DICTS.en['app.req.check.v.ok']).toBe(
+      'Proved, and it matches this request’s terms. The request was dated first. Checked in your browser.',
+    );
+    for (const k of ['app.req.check.v.ok', 'app.req.check.title', 'app.req.sum.title'])
+      expect(DICTS.en[k]).not.toMatch(/in answer to/i);
+    expect(DICTS.en['app.req.check.replay']).toMatch(/any request with the same terms dated before it/);
+    for (const d of Object.values(DICTS)) expect(d['app.req.check.replay'].length).toBeGreaterThan(20);
+  });
+
+  it('the requester’s name is never stated as fact', () => {
+    expect(DICTS.en['app.req.check.asked']).toBe(
+      'A request naming {who} was dated on {d1}. This proof was made on {d2}.',
+    );
+    expect(DICTS.en['app.req.check.notMine']).toMatch(/compare the proof code/);
+    expect(DICTS.en['app.req.made.codeHelp']).toMatch(/Compare them/);
+  });
+
+  it('no find-and-replace damage, no "a at least", and "not yet run" says run', () => {
+    for (const [lang, d] of Object.entries(DICTS))
+      for (const [k, v] of [...req(d), ...Object.entries(d).filter(([key]) => key.startsWith('app.err.req.'))]) {
+        expect(v, `${lang} ${k}`).not.toMatch(/Datensatzung|Prüfcodee|servidor de servidor|registros de registros/);
+        expect(v, `${lang} ${k}`).not.toMatch(/\ba \{op\}|\ba at (least|most)\b/);
+      }
+    const filled = (k: string) => DICTS.en[k].replace('{op}', DICTS.en['app.req.op.atLeast']).replace('{pct}', '99');
+    expect(filled('app.req.terms.identity')).toContain('a match of at least 99 %');
+    expect(filled('app.req.check.lead.identity')).toContain('a match of at least 99 %');
+    expect(DICTS.es['app.req.status.notYet']).toMatch(/aún no ejecutado/);
+    expect(DICTS.fr['app.req.status.notYet']).toMatch(/pas encore exécuté/);
+    expect(DICTS.de['app.req.f.variety']).toMatch(/^Eintragungs-/);
+  });
+
+  it('the limits name cherry-picking and silence, the public trail, and repeated requests', () => {
+    for (const route of ['lab', 'distinct'] as const) expect(gapKeys(route)).toContain('app.req.gap.pick');
+    expect(DICTS.en['app.req.gap.pick']).toMatch(/several results/);
+    expect(DICTS.en['app.req.gap.pick']).toMatch(/failed result, a decline, or no result/);
+    expect(DICTS.en['app.req.ans.publicLab']).toMatch(/public on Midnight to anyone/);
+    expect(DICTS.en['app.req.ans.publicLab']).not.toMatch(/answer link/);
+    expect(DICTS.en['app.req.ans.narrow']).toMatch(/one more bound on this same record/);
+    // The holder is still told nothing leaves when a result doesn't meet the request.
+    expect(DICTS.en['app.req.ans.notMet']).toMatch(/the requester isn’t told/);
+    const doc = readFileSync(new URL('../../../docs/proof-request.md', import.meta.url), 'utf8');
+    expect(doc).toMatch(/several results/);
+  });
+
+  it('the summary names the site and network it was saved from, never a fixed one', () => {
+    for (const d of Object.values(DICTS)) {
+      expect(d['app.req.sum.made']).toMatch(/\{site\}/);
+      expect(d['app.req.sum.made']).toMatch(/\{network\}/);
+      expect(d['app.req.sum.made']).not.toMatch(/veilcore\.org/);
+    }
+  });
+});
+
+describe('what the pages do, read from their source', () => {
+  const src = (f: string) => readFileSync(new URL(`../components/${f}`, import.meta.url), 'utf8');
+
+  it('the holder’s page never assumes the two confirmations', () => {
+    const page = src('request/AnswerRequest.tsx');
+    expect(page).not.toMatch(/optedIn:\s*true|confirmedExact:\s*true/);
+    expect(page).toMatch(/optedIn: optIn, confirmedExact: confirmExact/);
+    expect(page).toContain("t('app.claim.tie')");
+    expect(page).toContain("t('app.doc.local.prove.publish.route')");
+    expect(page).toContain("t('app.req.ans.narrow')");
+  });
+
+  it('the check page lists the lead as proved only through summaryLists, and offers no summary while checking', () => {
+    const page = src('request/RequestAnswerCheck.tsx');
+    expect(page).toContain('proved: lists.proved');
+    expect(page).toContain('{lists.offered && (');
+    expect(page).toContain("t('app.req.check.replay')");
+    expect(page).toContain('data-req-mine=');
+  });
+
+  it('the way in is under the lookup page’s "More ways to check", and on a lab claim’s check page', () => {
+    const verify = src('site/Founders.tsx');
+    const at = verify.indexOf('data-req-way-in="verify"');
+    const open = verify.lastIndexOf('<details', at);
+    expect(at).toBeGreaterThan(0);
+    expect(open).toBeGreaterThan(0);
+    expect(verify.indexOf('</details>', open)).toBeGreaterThan(at);
+    expect(src('document/ClaimCheck.tsx')).toContain('data-req-way-in="claim"');
+  });
+
+  it('the sealed screen shows the date, the next step and what silence means, with one link', () => {
+    const page = src('request/RequestProof.tsx');
+    for (const k of ['app.req.made.next', 'app.req.made.silence', 'app.req.made.codeHelp', 'app.req.gap.pick'])
+      expect(page).toContain(`t('${k}')`);
+    expect(page).toContain('r.recordFingerprint !== made.code');
+    expect(page).toContain('<DocumentDateView proof={madeDate.proof}');
   });
 });
 
@@ -542,6 +784,8 @@ const standIn = (c: Claim): StandInClaim => ({
 type Fixture = {
   readonly note: string;
   readonly record: Record<string, unknown>;
+  /** The lab's binding of its key to this result, as the registry serves it (public, signed). */
+  readonly binding: unknown;
   readonly onChain: Readonly<Record<'attested' | 'range' | 'variety' | 'panel', StandInClaim>>;
 };
 
@@ -552,6 +796,7 @@ describe('what the end-to-end test reads', () => {
     const f: Fixture = {
       note: 'Test data: a test lab key and invented numbers, for e2e/proof-request.spec.ts. Not a real lab, variety or result.',
       record: made.record,
+      binding: made.binding,
       onChain: {
         attested: standIn(chain.attested),
         range: standIn(chain.range),

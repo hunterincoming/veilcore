@@ -22,7 +22,7 @@ export const request = {
   'app.req.op.atLeast': 'mindestens',
   'app.req.f.percent': 'Prozent',
   'app.req.f.percentHelp': 'Bis zu zwei Nachkommastellen, zum Beispiel 90 oder 94,5.',
-  'app.req.f.variety': 'Datensatzungs- oder Zertifikatsnummer der Sorte',
+  'app.req.f.variety': 'Eintragungs- oder Zertifikatsnummer der Sorte',
   'app.req.f.varietyHelp': 'Nur Ziffern, wie im Formular des Labors erfasst.',
   'app.req.f.panel': 'Markerpanel',
   'app.req.panel.1': 'BARCSoySNP6K (Sojabohne)',
@@ -52,20 +52,16 @@ export const request = {
   'app.req.bad.org': 'Schreiben Sie Ihre Organisation in eine Zeile.',
   'app.req.bad.bound':
     'Geben Sie einen aussagekräftigen Prozentwert zwischen 0 und 100 an: nicht „höchstens 100“ oder „mindestens 0“.',
-  'app.req.bad.variety': 'Schreiben Sie die Datensatzungsnummer nur in Ziffern.',
+  'app.req.bad.variety': 'Schreiben Sie die Eintragungsnummer nur in Ziffern.',
   'app.req.bad.against': 'Fügen Sie den Prüfcode des Datensatzes ein: 64 Zeichen, 0–9 und a–f.',
   'app.req.bad.record':
     'Fügen Sie einen Prüfcode mit 64 Zeichen ein, der sich vom Vergleichsdatensatz unterscheidet, oder lassen Sie das Feld leer.',
   'app.req.bad.link': 'Diese Anfrage kann nicht gelesen werden.',
   'app.req.made.title': 'Anfrage versiegelt',
-  'app.req.made.date':
-    'Ihr Datum auf Midnight erhält sie, wenn ihr Stapel verankert wird. Der Inhaber kann antworten, sobald sie eines hat, damit der Nachweis danach kommt.',
-  'app.req.made.send':
-    'Senden Sie diesen Link an den Inhaber. Er enthält die ganze Anfrage, bewahren Sie ihn also auf.',
   'app.req.made.linkLabel': 'Link zur Anfrage',
   'app.req.made.copy': 'Link kopieren',
   'app.req.made.copied': 'Link kopiert.',
-  'app.req.made.qr': 'Oder lassen Sie diesen Code scannen.',
+  'app.req.made.qr': 'Der Inhaber kann diesen Code scannen, um die Anfrage zu öffnen.',
   'app.req.made.qrLabel': 'QR-Code des Links zur Anfrage',
   'app.req.made.another': 'Einen weiteren Nachweis anfordern',
   'app.req.mine.title': 'Ihre Anfragen auf diesem Gerät',
@@ -74,7 +70,7 @@ export const request = {
   'app.req.terms.similarity':
     'Beweisen Sie, dass ein Labor ein Ergebnis signiert hat, nach dem Ihre Pflanze der eingetragenen Sorte {variety} zu {op} {pct} % ähnlich ist, auf dem Markerpanel {panel}.',
   'app.req.terms.identity':
-    'Beweisen Sie, dass ein Labor ein Ergebnis signiert hat, nach dem Ihre Saatgutpartie oder Pflanze mit der eingetragenen Sorte {variety} zu {op} {pct} % übereinstimmt, auf dem Markerpanel {panel}.',
+    'Beweisen Sie, dass ein Labor ein Ergebnis signiert hat, das eine Übereinstimmung von {op} {pct} % zwischen Ihrer Saatgutpartie oder Pflanze und der eingetragenen Sorte {variety} zeigt, auf dem Markerpanel {panel}.',
   'app.req.terms.distinct':
     'Beweisen Sie, dass einer Ihrer Datensätze „{form}“ sich von Datensatz {against} in mindestens {k} der Zahlen unterscheidet, die das Formular vergleicht.',
   'app.req.terms.distinctRecord':
@@ -98,7 +94,7 @@ export const request = {
   'app.req.ans.pick': 'Welcher Ihrer Datensätze antwortet',
   'app.req.ans.record': 'Ihr Datensatz',
   'app.req.ans.publicLab':
-    'Auf Midnight wird veröffentlicht: dass das Laborergebnis {op} {pct} % beträgt, die Datensatzungsnummer {variety} und das Panel. Wer den Antwortlink hat, sieht, dass dieser Datensatz mit Sorte {variety} verglichen wurde. Ihre übrigen Zahlen bleiben privat.',
+    'Auf Midnight wird veröffentlicht: dass das Laborergebnis {op} {pct} % beträgt, die Eintragungsnummer {variety} und das Panel. Auf Midnight ist für jeden öffentlich, dass dieser Datensatz mit Sorte {variety} verglichen wurde. Ihre übrigen Zahlen bleiben privat.',
   'app.req.ans.publicDistinct':
     'Auf Midnight wird veröffentlicht: die Codes beider Datensätze und dass sie sich in mindestens {k} Zahlen unterscheiden. Nicht welche Zahlen oder wie stark.',
   'app.req.ans.notReady': 'Von dieser Website können gerade keine Nachweise gesendet werden. Nichts wird gesendet.',
@@ -113,8 +109,9 @@ export const request = {
   'app.req.ans.linkNotReady':
     'Der Antwortlink kann gerade nicht erstellt werden. Versuchen Sie es in einer Minute erneut.',
 
-  'app.req.check.title': 'Ein Nachweis als Antwort auf eine Anfrage',
-  'app.req.check.v.ok': 'Bewiesen, als Antwort auf diese Anfrage. In Ihrem Browser geprüft.',
+  'app.req.check.title': 'Ein Nachweis, mit einer Anfrage abgeglichen',
+  'app.req.check.v.ok':
+    'Bewiesen, und es entspricht den Bedingungen dieser Anfrage. Die Anfrage wurde zuerst datiert. In Ihrem Browser geprüft.',
   'app.req.check.v.mismatch': 'Dies beantwortet die Anfrage nicht: Bewiesen wurde nicht das Angefragte.',
   'app.req.check.v.failed': 'Nicht bewiesen: Midnight zeigt nicht, was dieser Link sagt.',
   'app.req.check.v.after': 'Dies beantwortet die Anfrage nicht: Die Anfrage wurde nach dem Nachweis datiert.',
@@ -129,12 +126,13 @@ export const request = {
   'app.req.check.v.undated':
     'Die Nachweise wurden bestätigt, aber das Datum der Anfrage ist auf Midnight noch nicht bestätigt, daher lässt sich die Reihenfolge nicht prüfen.',
   'app.req.check.lead.similarity':
-    'Ein vom Labor signiertes Ergebnis zeigt, dass diese Pflanze der eingetragenen Sorte {variety} zu {op} {pct} % ähnlich ist, auf dem Markerpanel {panel}.',
+    'Datensatz {record}, ein von einem Labor signiertes Ergebnis, zeigt, dass die getestete Pflanze der eingetragenen Sorte {variety} zu {op} {pct} % ähnlich ist, auf dem Markerpanel {panel}.',
   'app.req.check.lead.identity':
-    'Ein vom Labor signiertes Ergebnis zeigt, dass diese Saatgutpartie oder Pflanze mit der eingetragenen Sorte {variety} zu {op} {pct} % übereinstimmt, auf dem Markerpanel {panel}.',
+    'Datensatz {record}, ein von einem Labor signiertes Ergebnis, zeigt eine Übereinstimmung von {op} {pct} % zwischen der getesteten Saatgutpartie oder Pflanze und der eingetragenen Sorte {variety}, auf dem Markerpanel {panel}.',
   'app.req.check.lead.distinct':
-    'Der Datensatz „{form}“ des Inhabers unterscheidet sich von dem vom Anfragenden gewählten Datensatz in mindestens {k} der Zahlen, die das Formular vergleicht.',
-  'app.req.check.asked': '{who} hat diesen Vergleich am {d1} gewählt, bevor dieser Nachweis am {d2} erstellt wurde.',
+    'Der Datensatz „{form}“ {record} des Inhabers unterscheidet sich von Datensatz {against}, den die Anfrage nennt, in mindestens {k} der Zahlen, die das Formular vergleicht.',
+  'app.req.check.asked':
+    'Eine Anfrage, die {who} nennt, wurde am {d1} datiert. Dieser Nachweis wurde am {d2} erstellt.',
   'app.req.check.why.lab':
     'Ein Prüfer oder Lizenznehmer kann sich auf den Vergleich eines Labors stützen, mit seinem eigenen Schwellenwert, ohne dass jemand Marker übergibt.',
   'app.req.check.why.distinct':
@@ -152,7 +150,7 @@ export const request = {
   'app.req.check.c.claimsNo': 'Ein Nachweis ließ sich auf Midnight nicht bestätigen: {reason}',
   'app.req.check.c.claimsWait': 'Nachweise werden von Midnight gelesen…',
   'app.req.check.c.lab':
-    'Ein Laborschlüssel hat die Zahlen genau des Datensatzes signiert, um den es in diesen Nachweisen geht.',
+    'Der Schlüssel {key} hat die Zahlen genau des Datensatzes signiert, um den es in diesen Nachweisen geht.',
   'app.req.check.c.labNo': 'Die Signatur des Labors ließ sich nicht bestätigen: {reason}',
   'app.req.check.c.labWait': 'Die Signatur des Labors wird von Midnight gelesen…',
   'app.req.why.route': 'Es ist eine andere Art von Nachweis.',
@@ -183,7 +181,7 @@ export const request = {
     'Die Anfrage steckt nicht im Nachweis. Sie ist durch übereinstimmende Werte und die Reihenfolge der Daten verbunden. Derselbe Nachweis passt auch zu jeder anderen, früher datierten Anfrage mit denselben Bedingungen; was er beweist, bleibt wahr.',
   'app.req.gap.who': 'Wer die Anfrage gestellt hat, ist dessen eigene Angabe. VeilCore prüft sie nicht.',
   'app.req.gap.public':
-    'Wird die Datensatzungsnummer bewiesen, ist auf Midnight öffentlich, dass dieser Datensatz mit dieser Sorte verglichen wurde.',
+    'Wird die Eintragungsnummer bewiesen, ist auf Midnight für jeden öffentlich, dass dieser Datensatz mit dieser Sorte verglichen wurde.',
   'app.req.gap.labKey':
     'Wem der Laborschlüssel gehört: Bis es eine veröffentlichte Liste von Laborschlüsseln gibt, bedeutet „ein Labor“ diesen Schlüssel, der angibt, diesem Labor zu gehören.',
   'app.req.gap.sample':
@@ -197,9 +195,9 @@ export const request = {
   'app.req.gap.k':
     'Das Formular legt fest, wie viele Zahlen abweichen müssen (mindestens {k}). Der Anfragende kann das nicht festlegen.',
 
-  'app.req.sum.title': 'Nachweis als Antwort auf eine Anfrage: Zusammenfassung',
+  'app.req.sum.title': 'Nachweis, mit einer Anfrage abgeglichen: Zusammenfassung',
   'app.req.sum.made':
-    'Gespeichert von der Prüfseite von veilcore.org in diesem Browser am {date}. Ein Ausdruck dessen, was diese Seite gefunden hat; beim Öffnen wird nichts geprüft.',
+    'Gespeichert von der Prüfseite auf {site}, im Netz {network}, in diesem Browser am {date}. Ein Ausdruck dessen, was diese Seite gefunden hat; beim Öffnen wird nichts geprüft.',
   'app.req.sum.proved': 'Was bewiesen ist',
   'app.req.sum.verifyTitle': 'So prüfen Sie es ohne VeilCore',
   'app.req.sum.v1':
@@ -210,4 +208,29 @@ export const request = {
     'Der Prüfcode der Anfrage {code} wird aus ihren versiegelten Feldern unten berechnet (VeilCore-Spezifikation, Abschnitt 3.6.1). Ihre Stapelverankerung muss in einem früheren Block liegen als jeder Nachweis.',
   'app.req.sum.v4': 'Die Spezifikation ist öffentlich unter veilcore.org/docs/spec.',
   'app.req.sum.fields': 'Die versiegelten Felder der Anfrage',
+  'app.req.check.v.labUnnamed':
+    'Bewiesen, und es entspricht den Bedingungen dieser Anfrage, aber dem Schlüssel, der die Zahlen signiert hat, ist kein Labor zugeordnet. Lesen Sie die Zahlen als die des Inhabers.',
+  'app.req.check.replay':
+    'Dieser Nachweis ist nicht an genau diese Anfrage gebunden: Er würde zu jeder früher datierten Anfrage mit denselben Bedingungen passen.',
+  'app.req.check.lead.similarityKey':
+    'Datensatz {record}, ein mit dem Schlüssel {key} signiertes Ergebnis, zeigt, dass die getestete Pflanze der eingetragenen Sorte {variety} zu {op} {pct} % ähnlich ist, auf dem Markerpanel {panel}. Diesem Schlüssel ist kein Labor zugeordnet.',
+  'app.req.check.lead.identityKey':
+    'Datensatz {record}, ein mit dem Schlüssel {key} signiertes Ergebnis, zeigt eine Übereinstimmung von {op} {pct} % zwischen der getesteten Saatgutpartie oder Pflanze und der eingetragenen Sorte {variety}, auf dem Markerpanel {panel}. Diesem Schlüssel ist kein Labor zugeordnet.',
+  'app.req.check.mine': 'Diese Anfrage wurde auf diesem Gerät versiegelt.',
+  'app.req.check.notMine':
+    'Diese Anfrage wurde nicht auf diesem Gerät versiegelt. Wenn Sie die Anfrage gestellt haben, vergleichen Sie den Prüfcode unten mit dem Ihrer Anfrage, bevor Sie sich darauf stützen.',
+  'app.req.gap.pick':
+    'Der Inhaber kann mehrere Ergebnisse haben und mit einem antworten, das die Anfrage erfüllt. Keine Antwort kann ein nicht erfüllendes Ergebnis, eine Ablehnung oder gar kein Ergebnis bedeuten.',
+  'app.req.ans.confirmExact':
+    'Ja, die Eintragungsnummer {variety} und das Panel selbst auf Midnight veröffentlichen, dauerhaft.',
+  'app.req.ans.optIn': 'Dieser Datensatz wird nur auf diesem Gerät aufbewahrt. Ja, daraus beweisen.',
+  'app.req.ans.narrow':
+    'Jede Anfrage, die Sie beantworten, veröffentlicht eine weitere Grenze zu demselben Datensatz. Mehrere Anfragen mit verschiedenen Schwellenwerten können die Zahl eingrenzen.',
+  'app.req.made.next':
+    'Als Nächstes: Senden Sie diesen Link an den Inhaber und bewahren Sie ihn auf; er enthält die ganze Anfrage. Der Inhaber kann antworten, sobald die Anfrage ihr Datum auf Midnight hat, damit der Nachweis danach kommt.',
+  'app.req.made.silence':
+    'Wenn Sie nichts hören, erfüllt sein Ergebnis vielleicht Ihre Bedingungen nicht, er hat abgelehnt, oder er hat kein solches Ergebnis. Welches davon, erfahren Sie nicht.',
+  'app.req.made.codeHelp': 'Kommt eine Antwort zurück, zeigt ihre Prüfseite diesen Prüfcode. Vergleichen Sie beide.',
+  'app.req.sum.practice': 'Dies ist ein Testnetz: Übungsdaten, keine echten Daten.',
+  'app.req.sum.notProved': 'Hier ist nichts als bewiesen aufgeführt, weil nicht jede Prüfung bestanden wurde.',
 } satisfies Partial<AppTranslation>;

@@ -13,7 +13,9 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
+  FormControlLabel,
   Container,
   MenuItem,
   Paper,
@@ -24,7 +26,7 @@ import {
 import { useT } from '../../i18n/app';
 import { CANONICAL_ORIGIN } from '../../config/network';
 import { CLAIMS_READY } from '../../veilcore/chain/config';
-import { useRecords, type StrainRecord } from '../../veilcore/records';
+import { isKeptOnDeviceOnly, useRecords, type StrainRecord } from '../../veilcore/records';
 import { proveNumber, claimsReadyHere } from '../../veilcore/prove-number';
 import { proveDistinct, twoClaimsReadyHere } from '../../veilcore/prove-two';
 import { useRecordDate } from '../verify/useAnchorCheck';
@@ -65,11 +67,18 @@ export const AnswerRequest: React.FC = () => {
   const [pick, setPick] = useState('');
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [copied, setCopied] = useState(false);
+  // The holder's two confirmations, the same ones "Prove a fact" asks for (prove-number.ts): never
+  // assumed. Publishing the registration number and the panel themselves; and, for a record kept
+  // on this device only, proving from it at all.
+  const [confirmExact, setConfirmExact] = useState(false);
+  const [optIn, setOptIn] = useState(false);
 
   useEffect(() => {
     let live = true;
     setRead(undefined);
     setPhase({ kind: 'idle' });
+    setConfirmExact(false);
+    setOptIn(false);
     void readRequestLink(hash).then((r) => live && setRead(r ?? null));
     return () => {
       live = false;
@@ -112,11 +121,14 @@ export const AnswerRequest: React.FC = () => {
   const chosen = options.find((r) => r.id === pick) ?? (options.length === 1 ? options[0] : undefined);
   const refusal =
     request.route === 'distinct' && chosen && dist?.against ? distinctAnswerRefusal(chosen, dist.against) : undefined;
+  const localOnly = isKeptOnDeviceOnly(chosen);
+  const consented = request.route !== 'lab' || (confirmExact && (!localOnly || optIn));
   const canProve =
     !!checked &&
     ready &&
     !!chosen &&
     !refusal &&
+    consented &&
     (request.route === 'lab' || !!dist?.against) &&
     phase.kind !== 'proving';
 
@@ -130,7 +142,8 @@ export const AnswerRequest: React.FC = () => {
           request,
           chosen,
           checked.blockHeight,
-          (rec, slot, how, bound) => proveNumber(rec, slot, how, bound, { optedIn: true, confirmedExact: true }),
+          (rec, slot, how, bound) =>
+            proveNumber(rec, slot, how, bound, { optedIn: optIn, confirmedExact: confirmExact }),
           (done) => setPhase({ kind: 'proving', done, total: 3 }),
         );
       } else {
@@ -286,6 +299,48 @@ export const AnswerRequest: React.FC = () => {
                     ? t('app.req.ans.publicLab', labVars(request, tr))
                     : t('app.req.ans.publicDistinct', { k: String(distinctK(request.schema)) })}
                 </Typography>
+              )}
+              {/* What "Prove a fact" says before anything is published: who sees it, and who can tie it to this record. */}
+              {chosen && !refusal && (
+                <>
+                  <Typography variant="body2" data-answer-route="">
+                    {t('app.doc.local.prove.publish.route')}
+                  </Typography>
+                  <Typography variant="body2" data-answer-tie="">
+                    {t('app.claim.tie')}
+                  </Typography>
+                </>
+              )}
+              {request.route === 'lab' && chosen && (
+                <>
+                  <Alert severity="warning" variant="outlined" data-answer-narrow="">
+                    {t('app.req.ans.narrow')}
+                  </Alert>
+                  {localOnly && (
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={optIn}
+                          onChange={(e) => setOptIn(e.target.checked)}
+                          disabled={phase.kind === 'proving'}
+                          slotProps={{ input: { 'data-answer-opt-in': '' } as never }}
+                        />
+                      }
+                      label={t('app.req.ans.optIn')}
+                    />
+                  )}
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={confirmExact}
+                        onChange={(e) => setConfirmExact(e.target.checked)}
+                        disabled={phase.kind === 'proving'}
+                        slotProps={{ input: { 'data-answer-confirm-exact': '' } as never }}
+                      />
+                    }
+                    label={t('app.req.ans.confirmExact', { variety: request.variety })}
+                  />
+                </>
               )}
               {request.route === 'distinct' && chosen && !refusal && (
                 <Typography variant="body2" color="text.secondary">
