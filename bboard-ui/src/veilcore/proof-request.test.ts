@@ -607,6 +607,53 @@ describe('what the page and the summary may say', () => {
   });
 });
 
+describe('the limits and the headline agree with the lab key', () => {
+  it('at listing level the key line says what the listing covers; below it, the "until a list exists" line', () => {
+    for (const route of ['lab', 'distinct'] as const) {
+      const listing = gapKeys(route, 'listing');
+      expect(listing).not.toContain('app.req.gap.labKey');
+      if (route === 'lab') expect(listing).toContain('app.req.gap.labKeyListing');
+    }
+    for (const level of ['website', 'none', 'expired', 'listing-withdrawn', 'website-withdrawn', undefined]) {
+      expect(gapKeys('lab', level)).toContain('app.req.gap.labKey');
+      expect(gapKeys('lab', level)).not.toContain('app.req.gap.labKeyListing');
+    }
+    for (const d of [appEn, appDe, appEs, appFr, appJa] as Record<string, string>[]) {
+      expect(d['app.req.gap.labKeyListing'].length).toBeGreaterThan(60);
+      expect(d['app.req.gap.labKeyListing']).not.toBe(d['app.req.gap.labKey']);
+    }
+    expect(appEn['app.req.gap.labKeyListing']).not.toMatch(/until a published list/);
+    expect(appEn['app.req.gap.labKeyListing']).toMatch(/doesn’t show which sample the lab tested/);
+  });
+
+  it('a withdrawn or contested key: the headline doesn’t say "Proved" when the summary lists nothing as proved', async () => {
+    const r = labRequest();
+    const { record } = await heldResult();
+    const { answer, read } = await answered(r, record);
+    const verdicts = await checkAll(answer, read);
+    for (const kind of ['retracted', 'conflict'] as const) {
+      const first = verdicts[0];
+      if (!first.ok || !first.lab?.ok) throw new Error('lab');
+      const v = [{ ...first, lab: { ...first.lab, signer: { kind } } }, verdicts[1], verdicts[2]] as typeof verdicts;
+      const top = answerTop({ route: 'lab', match: { ok: true }, verdicts: v, requestDate: 'dated', order: 'before' });
+      expect(top, kind).toEqual({ tone: 'warn', key: 'app.req.check.v.labWho' });
+      expect(answerState(top), kind).toBe('not-proved');
+      expect(summaryLists(answerState(top), 'LEAD', []).proved, kind).toEqual([]);
+    }
+    // Every headline whose state lists nothing as proved says so in words: none opens with "Proved".
+    const PROVED = { en: /^Proved/, de: /^Bewiesen/, es: /^Probado/, fr: /^Prouvé/, ja: /^証明されて/ };
+    const dicts = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as Record<string, Record<string, string>>;
+    for (const key of [
+      'app.req.check.v.labWho',
+      'app.req.check.v.mismatch',
+      'app.req.check.v.failed',
+      'app.req.check.v.after',
+      'app.req.check.v.lab',
+    ] as const)
+      for (const [lang, re] of Object.entries(PROVED)) expect(dicts[lang][key], `${lang} ${key}`).not.toMatch(re);
+  });
+});
+
 describe('the words, in all five languages', () => {
   const DICTS = { en: appEn, de: appDe, es: appEs, fr: appFr, ja: appJa } as Record<string, Record<string, string>>;
   const req = (d: Record<string, string>) => Object.entries(d).filter(([k]) => k.startsWith('app.req.'));

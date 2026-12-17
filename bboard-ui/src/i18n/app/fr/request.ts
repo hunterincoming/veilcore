@@ -119,7 +119,7 @@ export const request = {
   'app.req.check.v.lab':
     'Ceci ne répond pas à la demande : la signature du laboratoire sur l’enregistrement n’a pas pu être confirmée.',
   'app.req.check.v.labWho':
-    'Prouvé, mais le laboratoire a retiré cette signature ou plusieurs laboratoires revendiquent la clé. Lisez ci-dessous.',
+    'Pas montré comme résultat d’un laboratoire : le laboratoire a retiré cette signature, ou plusieurs laboratoires revendiquent la clé. Lisez les chiffres comme ceux du détenteur.',
   'app.req.check.v.checking': 'Vérification sur Midnight…',
   'app.req.check.v.unreadable':
     'Tout n’a pas pu être lu sur Midnight pour l’instant. Rien d’anormal n’a été trouvé. Réessayez plus tard.',
@@ -236,4 +236,6 @@ export const request = {
     'Prouvé, et cela correspond aux conditions de cette demande. La clé qui a signé les chiffres figure sur un site web, elle n’est pas vérifiée auprès d’une liste publique. Lisez ci-dessous.',
   'app.req.ans.route':
     'Cela part de ce navigateur vers Midnight par le service de frais de VeilCore, qui voit ce qui est publié et votre adresse réseau. Ensuite, ce navigateur enregistre de nouveau votre enregistrement dans le registre de VeilCore, verrouillé, avec ces preuves notées à l’intérieur ; VeilCore n’a pas la clé. Un enregistrement gardé sur cet appareil seulement n’est pas envoyé.',
+  'app.req.gap.labKeyListing':
+    'À qui est la clé du laboratoire : l’opérateur de VeilCore a rapproché le nom de cette clé d’une liste publique de licences ou d’accréditations. Cela lie la clé à un laboratoire listé. Cela ne montre pas quel échantillon le laboratoire a testé, ni rien sur la qualité de son travail.',
 } satisfies Partial<AppTranslation>;

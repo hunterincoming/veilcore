@@ -116,7 +116,7 @@ export const request = {
   'app.req.check.v.lab':
     'Esto no responde a la solicitud: la firma del laboratorio en el registro no se pudo confirmar.',
   'app.req.check.v.labWho':
-    'Probado, pero el laboratorio retiró esta firma o más de un laboratorio reclama la clave. Lea abajo.',
+    'No se muestra como resultado de un laboratorio: el laboratorio retiró esta firma, o más de un laboratorio reclama la clave. Lea los números como propios del titular.',
   'app.req.check.v.checking': 'Comprobando en Midnight…',
   'app.req.check.v.unreadable': 'Ahora no se pudo leer todo de Midnight. No se encontró nada mal. Inténtelo más tarde.',
   'app.req.check.v.undated':
@@ -232,4 +232,6 @@ export const request = {
     'Probado, y coincide con las condiciones de esta solicitud. La clave que firmó los números figura en un sitio web, no está verificada con un listado público. Lea abajo.',
   'app.req.ans.route':
     'Va de este navegador a Midnight a través del servicio de tarifas de VeilCore, que ve lo que se publica y su dirección de red. Después, este navegador vuelve a guardar su registro en el servidor de registros de VeilCore, cifrado, con estas pruebas anotadas dentro; VeilCore no tiene la clave. Un registro guardado solo en este dispositivo no se envía.',
+  'app.req.gap.labKeyListing':
+    'De quién es la clave del laboratorio: el operador de VeilCore cotejó el nombre de esta clave con un listado público de licencias o acreditaciones. Eso vincula la clave a un laboratorio listado. No muestra qué muestra analizó el laboratorio, ni nada sobre la calidad de su trabajo.',
 } satisfies Partial<AppTranslation>;

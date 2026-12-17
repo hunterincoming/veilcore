@@ -344,7 +344,7 @@ export const RequestAnswerCheck: React.FC = () => {
       // The lab key's finding rides with the checks: whose key it is, or that no lab is tied to it.
       checked: [...lists.checked, ...(labV?.ok ? [whoseKey] : [])],
       notTitle: t('app.req.gaps.title'),
-      not: gapKeys(request.route).map((k) =>
+      not: gapKeys(request.route, identity?.level).map((k) =>
         t(k, { k: String(request.route === 'distinct' ? distinctK(request.schema) : '') }),
       ),
       txTitle: t('app.req.check.txs'),
@@ -495,6 +495,7 @@ export const RequestAnswerCheck: React.FC = () => {
               <RequestGaps
                 route={request.route}
                 k={request.route === 'distinct' ? distinctK(request.schema) : undefined}
+                labLevel={identity?.level}
               />
             </DetailsFold>
           </Paper>

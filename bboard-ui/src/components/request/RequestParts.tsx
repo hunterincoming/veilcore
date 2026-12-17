@@ -56,7 +56,7 @@ export const RequestStatus: React.FC = () => {
 };
 
 /** The limits that apply to a request on this route, every time, in this order. */
-export const gapKeys = (route: ProofRequest['route']): readonly AppKey[] =>
+const routeGaps = (route: ProofRequest['route']): readonly AppKey[] =>
   route === 'lab'
     ? [
         'app.req.gap.notInProof',
@@ -79,11 +79,22 @@ export const gapKeys = (route: ProofRequest['route']): readonly AppKey[] =>
         'app.req.gap.decision',
       ];
 
-export const RequestGaps: React.FC<{ route: ProofRequest['route']; k?: number }> = ({ route, k }) => {
+/**
+ * The limits that apply, every time. On a key verified against a public listing, the line on
+ * whose key it is says what that listing match covers and doesn't, not "until a list exists".
+ */
+export const gapKeys = (route: ProofRequest['route'], labLevel?: string): readonly AppKey[] =>
+  routeGaps(route).map((k) => (k === 'app.req.gap.labKey' && labLevel === 'listing' ? 'app.req.gap.labKeyListing' : k));
+
+export const RequestGaps: React.FC<{ route: ProofRequest['route']; k?: number; labLevel?: string }> = ({
+  route,
+  k,
+  labLevel,
+}) => {
   const { t } = useT();
   return (
     <Box component="ul" sx={{ m: 0, pl: 2.5 }} data-req-gaps={route}>
-      {gapKeys(route).map((key) => (
+      {gapKeys(route, labLevel).map((key) => (
         <Typography key={key} component="li" variant="body2" sx={{ mb: 0.75 }} data-req-gap={key.split('.').pop()}>
           {t(key, { k: String(k ?? '') })}
         </Typography>

@@ -431,6 +431,7 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
     await expect(amber.page.locator('[data-claim-statement]')).not.toContainText('a lab signed');
     await expect(amber.page.locator(`[data-req-lab-level="${level}"]`)).toBeVisible();
     await expect(amber.page.locator('[data-req-why]')).toHaveCount(0);
+    await expect(amber.page.locator('[data-req-gap="labKey"]')).toContainText('until a published list');
     await shot(amber.page, `check-amber-${level}-en-phone`);
     const sum = await savedSummary(amber, `summary-${level}-en`);
     expect(sum).toContain(headline);
@@ -483,6 +484,11 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   // Every limit, in the page whether the fold is open or not.
   await expect(named.page.locator('[data-req-gaps="lab"] [data-req-gap]')).toHaveCount(9);
   await expect(named.page.locator('[data-req-gap="pick"]')).toContainText('answers with one that passes');
+  // At listing level, the key line says what the listing covers, not "until a list exists".
+  await expect(named.page.locator('[data-req-gap="labKeyListing"]')).toContainText(
+    'That ties the key to a listed lab.',
+  );
+  await expect(named.page.locator('[data-req-gap="labKey"]')).toHaveCount(0);
   await named.page.locator('[data-details-toggle="req-gaps"]').click();
   await expect(named.page.locator('[data-req-gap="decision"]')).toBeVisible();
   await shot(named.page, 'check-green-en-phone');

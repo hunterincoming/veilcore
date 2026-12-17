@@ -119,7 +119,7 @@ export const request = {
   'app.req.check.v.lab':
     'Dies beantwortet die Anfrage nicht: Die Signatur des Labors auf dem Datensatz ließ sich nicht bestätigen.',
   'app.req.check.v.labWho':
-    'Bewiesen, aber das Labor hat diese Signatur zurückgezogen oder mehr als ein Labor beansprucht den Schlüssel. Lesen Sie unten weiter.',
+    'Nicht als Laborergebnis belegt: Das Labor hat diese Signatur zurückgezogen, oder mehr als ein Labor beansprucht den Schlüssel. Lesen Sie die Zahlen als die des Inhabers.',
   'app.req.check.v.checking': 'Wird auf Midnight geprüft…',
   'app.req.check.v.unreadable':
     'Nicht alle Teile ließen sich gerade von Midnight lesen. Es wurde nichts Falsches gefunden. Versuchen Sie es später erneut.',
@@ -238,4 +238,6 @@ export const request = {
     'Bewiesen, und es entspricht den Bedingungen dieser Anfrage. Der Schlüssel, der die Zahlen signiert hat, ist auf einer Website gelistet, nicht gegen ein öffentliches Verzeichnis verifiziert. Lesen Sie unten weiter.',
   'app.req.ans.route':
     'Es geht von diesem Browser über den Gebührendienst von VeilCore an Midnight; der Dienst sieht, was veröffentlicht wird, und Ihre Netzwerkadresse. Danach speichert dieser Browser Ihren Datensatz erneut im Register von VeilCore, verschlossen, mit diesen Nachweisen darin vermerkt; VeilCore hat den Schlüssel nicht. Ein nur auf diesem Gerät aufbewahrter Datensatz wird nicht gesendet.',
+  'app.req.gap.labKeyListing':
+    'Wem der Laborschlüssel gehört: Der Betreiber von VeilCore hat den Namen dieses Schlüssels mit einem öffentlichen Lizenz- oder Akkreditierungsverzeichnis abgeglichen. Das verbindet den Schlüssel mit einem dort gelisteten Labor. Es zeigt nicht, welche Probe das Labor getestet hat, und nichts über die Qualität seiner Arbeit.',
 } satisfies Partial<AppTranslation>;

@@ -119,7 +119,7 @@ export const request = {
   'app.req.check.v.requestDate': 'The request’s date didn’t check on Midnight.',
   'app.req.check.v.lab': 'This doesn’t answer the request: the lab’s signature on the record didn’t check.',
   'app.req.check.v.labWho':
-    'Proved, but the lab withdrew this signature or more than one lab claims the key. Read below.',
+    'Not shown as a lab’s result: the lab withdrew this signature, or more than one lab claims the key. Read the numbers as the holder’s own.',
   'app.req.check.v.checking': 'Checking on Midnight…',
   'app.req.check.v.unreadable':
     'Couldn’t read every part from Midnight right now. Nothing was found wrong. Try again later.',
@@ -237,4 +237,6 @@ export const request = {
     'Proved, and it matches this request’s terms. The key that signed the numbers is listed on a website, not verified against a public listing. Read below.',
   'app.req.ans.route':
     'It goes from this browser to Midnight through VeilCore’s fee service, which sees what is published, and your network address. Afterwards this browser saves your record to VeilCore’s registry again, locked, with these claims noted inside it; VeilCore doesn’t have the key. A record kept on this device only is not sent.',
+  'app.req.gap.labKeyListing':
+    'Whose the lab key is: VeilCore’s operator matched this key’s name to a public licence or accreditation listing. That ties the key to a listed lab. It doesn’t show which sample the lab tested, or anything about the quality of its work.',
 };
