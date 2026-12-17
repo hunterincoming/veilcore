@@ -23,6 +23,12 @@ export type CompareRequest = {
   comparison: Comparison;
   /** At least this many comparable markers must be present on both sides. */
   minPresent: number;
+  /**
+   * How each side's input is tied to its record: "leaves" (the record's own 16 salted
+   * hashes, 16 hashes a side in the computation) or "lab-binding/v1" (a compact commitment
+   * the record's laboratory signed as well, one or two hashes a side; binding.ts).
+   */
+  binding: "leaves" | "lab-binding/v1";
   /** Which side learns the answer first (fairness is impossible; the request decides). */
   firstLook: "reference" | "candidate";
   /** Who asks, in their own words. Not verified. */
@@ -31,17 +37,18 @@ export type CompareRequest = {
 };
 
 const HEX32 = /^[0-9a-f]{64}$/;
-const KEYS = ["candidate", "comparison", "firstLook", "minPresent", "nonce", "reference", "requester", "schemaId", "type"];
+const KEYS = ["binding", "candidate", "comparison", "firstLook", "minPresent", "nonce", "reference", "requester", "schemaId", "type"];
 
 /** Why this request is refused, or undefined. `comparableSlots` comes from the form. */
 export const refuseRequest = (r: unknown, comparableSlots: number): string | undefined => {
   if (!r || typeof r !== "object" || Array.isArray(r)) return "a request is an object";
   const q = r as Record<string, unknown>;
-  if (Object.keys(q).sort().join() !== KEYS.join()) return "a request has exactly its nine fields";
+  if (Object.keys(q).sort().join() !== KEYS.join()) return "a request has exactly its ten fields";
   if (q.type !== REQUEST_TYPE) return "not a two-party comparison request";
   for (const k of ["reference", "candidate", "schemaId", "nonce"])
     if (typeof q[k] !== "string" || !HEX32.test(q[k] as string)) return `${k} is 64 lowercase hex characters`;
   if (q.reference === q.candidate) return "a record is not compared with itself";
+  if (q.binding !== "leaves" && q.binding !== "lab-binding/v1") return "binding is leaves or lab-binding/v1";
   if (q.firstLook !== "reference" && q.firstLook !== "candidate") return "firstLook is reference or candidate";
   if (typeof q.requester !== "string" || q.requester.trim().length === 0 || q.requester.length > 200)
     return "a request names who asks";

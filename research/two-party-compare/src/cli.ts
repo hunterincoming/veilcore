@@ -3,6 +3,7 @@
 //   node --import ./register.mjs src/cli.ts --role reference --port 4170 \
 //     --file ref.json --lab-proof ref-lab.json --request request.json \
 //     --allow labs.json --log sessions.log [--consent-different-comparison]
+//     [--binding binding.json]   (the lab's binding record, for "lab-binding/v1" requests)
 //     [--engine polytune | prototype-semi-honest]   (default polytune; needs engine/ built)
 // The comparison is read from the request file; there is no flag for it.
 // Needs the repo installed and the claims contract compiled (for the lab signature check).
@@ -23,6 +24,7 @@ const { values: a } = parseArgs({
     port: { type: "string", default: "4170" },
     file: { type: "string" },
     "lab-proof": { type: "string" },
+    binding: { type: "string" },
     request: { type: "string" },
     allow: { type: "string" },
     log: { type: "string" },
@@ -44,6 +46,7 @@ const out = await runSession(ch, {
   role,
   own: read(a.file),
   ownLabProof: read(a["lab-proof"]),
+  ownBinding: a.binding ? read(a.binding) : undefined,
   request: read(a.request),
   labAllowList: read(a.allow),
   verifyLab: attest.verify,

@@ -30,7 +30,18 @@ const shr = (w: Word, n: number): Word => w.map((_, i) => (i + n < 32 ? w[i + n]
  * The block as 64 bytes, each byte's 8 wires least significant bit first. Returns the
  * 32-byte digest in the same layout.
  */
-export const sha256Block = (c: Circuit, block: Wire[]): Wire[] => {
+export const sha256Block = (c: Circuit, block: Wire[]): Wire[] => wordsToBytes(compress(c, IV.map(constWord), block));
+
+const wordsToBytes = (H: Word[]): Wire[] => {
+  const out: Wire[] = [];
+  for (let j = 0; j < 8; j++)
+    for (let byte = 0; byte < 4; byte++)
+      for (let k = 0; k < 8; k++) out.push(H[j][(3 - byte) * 8 + k]);
+  return out;
+};
+
+/** One compression: the chaining state (8 words) and a 64-byte block give the next state. */
+const compress = (c: Circuit, state: Word[], block: Wire[]): Word[] => {
   if (block.length !== 512) throw new Error("a block is 512 wires");
   const x3 = (a: Word, b: Word, d: Word): Word => a.map((ai, i) => c.xor(c.xor(ai, b[i]), d[i]));
   const add = (a: Word, b: Word): Word => c.add(a, b);
@@ -46,7 +57,7 @@ export const sha256Block = (c: Circuit, block: Wire[]): Wire[] => {
     const s1 = x3(rotr(W[j - 2], 17), rotr(W[j - 2], 19), shr(W[j - 2], 10));
     W.push(add(add(W[j - 16], s0), add(W[j - 7], s1)));
   }
-  let [a, b, cc, d, e, f, g, h] = IV.map(constWord);
+  let [a, b, cc, d, e, f, g, h] = state;
   for (let j = 0; j < 64; j++) {
     const S1 = x3(rotr(e, 6), rotr(e, 11), rotr(e, 25));
     const ch = e.map((ei, i) => c.xor(g[i], c.and(ei, c.xor(f[i], g[i]))));
@@ -63,12 +74,27 @@ export const sha256Block = (c: Circuit, block: Wire[]): Wire[] => {
     b = a;
     a = add(t1, t2);
   }
-  const H = [a, b, cc, d, e, f, g, h].map((w, i) => add(w, constWord(IV[i])));
-  const out: Wire[] = [];
-  for (let j = 0; j < 8; j++)
-    for (let byte = 0; byte < 4; byte++)
-      for (let k = 0; k < 8; k++) out.push(H[j][(3 - byte) * 8 + k]);
-  return out;
+  return [a, b, cc, d, e, f, g, h].map((w, i) => add(w, state[i]));
+};
+
+/**
+ * SHA-256 of a whole message of any length (a multiple of 8 wires, bytes least significant
+ * bit first), with the standard padding. Returns the 32-byte digest in the same layout.
+ */
+export const sha256Message = (c: Circuit, message: Wire[]): Wire[] => {
+  if (message.length % 8 !== 0) throw new Error("a message is whole bytes");
+  const bytes = message.length / 8;
+  const total = Math.ceil((bytes + 9) / 64) * 64;
+  const pad = new Uint8Array(total - bytes);
+  pad[0] = 0x80;
+  const bitLen = bytes * 8;
+  for (let i = 0; i < 4; i++) pad[pad.length - 1 - i] = (bitLen >>> (8 * i)) & 0xff;
+  const padWires: Wire[] = [];
+  for (const byte of pad) for (let k = 0; k < 8; k++) padWires.push((byte >> k) & 1 ? ONE : ZERO);
+  const all = [...message, ...padWires];
+  let state = IV.map(constWord);
+  for (let o = 0; o < all.length; o += 512) state = compress(c, state, all.slice(o, o + 512));
+  return wordsToBytes(state);
 };
 
 /**

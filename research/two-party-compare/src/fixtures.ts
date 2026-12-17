@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { type FieldSchema, type FieldSetFile, sealFieldSetFile } from "../../../contract/src/field-schema.ts";
 import type { Comparison } from "./compare-circuit.ts";
+import { type BindingStatement, bindingOf, bindingRecordFile, lociOf, packAlleles } from "./binding.ts";
 import { type LabProof, type Point, type Signature, keyId, proofOf } from "./lab-check.ts";
 import { type CompareRequest, REQUEST_TYPE } from "./request.ts";
 
@@ -78,6 +79,7 @@ export const requestFor = (
   schemaId: Buffer.from(sealFieldSetFile(ref).schemaId).toString("hex"),
   comparison,
   minPresent: 12,
+  binding: "leaves",
   firstLook: "candidate",
   requester: "EXAMPLE examining office (made up)",
   nonce: secret(`request:${commitmentHex(ref)}:${commitmentHex(cand)}:${JSON.stringify(comparison)}`),
@@ -90,8 +92,24 @@ type Attest = { sign: (secret: bigint, record: Uint8Array) => Signature; keyOf: 
 export const exampleLab = (attest: Attest, label = "example laboratory") => {
   const secretScalar = (BigInt(`0x${secret(`lab:${label}`)}`) % (2n ** 250n)) + 1n;
   const key = attest.keyOf(secretScalar);
+  const sign = (f: FieldSetFile): LabProof => proofOf(key, attest.sign(secretScalar, sealFieldSetFile(f).commitment));
   return {
     id: keyId(key),
-    sign: (f: FieldSetFile): LabProof => proofOf(key, attest.sign(secretScalar, sealFieldSetFile(f).commitment)),
+    sign,
+    /** What the lab hands the holder besides the marker record: a binding record, signed, and its salt. */
+    bind: (f: FieldSetFile, alleleBits = 10) => {
+      const sealed = sealFieldSetFile(f);
+      const loci = lociOf(f);
+      const salt = Buffer.from(secret(`binding-salt:${commitmentHex(f)}`), "hex").subarray(0, 15);
+      const statement: BindingStatement = {
+        loci: loci.length,
+        alleleBits,
+        record: commitmentHex(f),
+        binding: Buffer.from(bindingOf(packAlleles(loci, { loci: loci.length, alleleBits }), salt)).toString("hex"),
+        schemaId: Buffer.from(sealed.schemaId).toString("hex"),
+      };
+      const fieldSecret = secret(`binding-record:${commitmentHex(f)}`);
+      return { statement, fieldSecret, salt: salt.toString("hex"), labProof: sign(bindingRecordFile(statement, fieldSecret)) };
+    },
   };
 };

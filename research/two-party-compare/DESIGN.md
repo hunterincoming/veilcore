@@ -17,10 +17,12 @@ engine is kept only to show the attack the new one is for.
    authors do not claim an audit, and our wrapper (`engine/`, about 300 lines of Rust) is
    unreviewed. Everything below is "Polytune states X; our tests show attacks A, B, C fail",
    never more.
-2. **It is too heavy for a browser or a phone as it stands.** The 16-locus circuit moved
-   **1.38 GB** between the two processes and took 24-36 s on this machine, with 0.6 GB and
-   0.9 GB of memory. That is about 1.9 KB per AND gate; most of it is the offline
-   preprocessing.
+2. **Weight.** Bound to the record's own 16 leaves, the 16-locus circuit moved **1.38 GB**
+   between the two processes (24-36 s, up to 0.9 GB of memory): about 1.9 KB per AND gate.
+   Bound instead to a compact commitment the record's laboratory also signs ("lab-binding",
+   section 14), the same comparison is **16 times smaller: 88 MB, about 2 s of engine time,
+   64 MB of memory**. That mode needs laboratories to issue one more signed record, and it
+   has not run in a browser.
 3. **14 of 86 single-bit changes to an engine message went unnoticed** in our sweep (all in
    the base-OT, OT-extension and leaky-AND messages). In every one the honest side still got
    the true answer, and the protocol's checks are probabilistic by design, but we have not
@@ -504,6 +506,61 @@ fails in our test, and so do the other cheats we tried. That is a test result ab
 unaudited alpha engine, not a guarantee. It is also far too heavy for a browser today. See
 section 0 for what is open.
 
+## 14. Getting the binding out of the circuit (17 Dec)
+
+**Where the 727,555 AND gates go** (16 loci, bound to leaves):
+
+| Part | AND gates | Share |
+|---|---|---|
+| 32 SHA-256 blocks: each side's 16 values hashed with their salts | 706,976 (22,093 each) | 97.2 % |
+| Comparing the 32 hashes with the public leaves | 8,190 | 1.1 % |
+| The comparison itself: 16 x (equal, both present), two counts, two thresholds | 12,389 | 1.7 % |
+
+So the comparison is 12 thousand gates and the binding is 715 thousand. The slot value of an
+allele pair is itself a SHA-256 digest (32 bytes), so even the comparison works on 256-bit
+values where the markers are about 20 bits.
+
+**What others do.** TLSNotary (mpz) authenticates every wire value with a MAC and then proves
+statements about those same values in a separate zero-knowledge protocol (QuickSilver) that
+shares the MACs, so nothing has to be hashed inside the garbled circuit to link the two.
+zkLogin-style designs prove once, in a SNARK, that a circuit-friendly commitment and a
+standard-hash-signed value hold the same data, then use only the friendly commitment
+afterwards. The certified-input line of garbled-circuit work (Katz, Malozemoff and Wang 2016;
+Zhang, Blanton and Bayatbabolghani 2017, who came to it from private genomic computation)
+has an authority sign the inputs and checks the signature once, outside the repeated part of
+the computation. The genomic two-party papers otherwise assume honest inputs.
+
+**Options.** Traffic is estimated at Polytune's measured 1.9 KB per AND gate unless marked
+measured.
+
+| | Option | AND gates | Traffic (Polytune) | What it costs |
+|---|---|---|---|---|
+| 0 | Today: 16 leaf hashes a side | 727,555 | 1.38 GB (measured) | Nothing new. Binds to the record's own leaves |
+| 1 | Hash only the compared slots; cheaper equality | same | same | Already done; the hashes are the cost |
+| 2 | One SHA-256 over all 16 slot values (9 blocks a side) | about 410,000 | about 0.8 GB | Needs a new commitment no record has, so the same new step as option 4 for half the gain |
+| 3 | A different hash in the circuit (AES-based, about 5,000 gates a block; or LowMC, a few hundred) | 60,000-110,000 with AES | 110-210 MB | Same new step as option 4; LowMC-type hashes are much less studied as collision-resistant hashes |
+| **4** | **Lab-binding (built):** the record's laboratory also signs SHA-256(packed alleles, salt). 10-bit alleles: one block a side. 16-bit: two | **45,757** (89,329 at 16 bits) | **88 MB (measured)** | The check is against the laboratory's second commitment, not the record's leaves: the laboratory must compute it from the same markers. No new party (the laboratory is already trusted for the markers), no contract change, no new cryptographic assumption (SHA-256 only). Works only for records whose laboratory issued a binding record |
+| 5 | Zero-knowledge bridge: the holder proves, outside the computation, that a compact commitment and the record's leaves hold the same markers; the circuit checks only the compact one | about 46,000, as option 4 | about 88 MB, plus one proof a record | No laboratory step, works for existing records. **Needs a new circuit.** None of the deployed claims circuits can state it, so it means a new Compact contract (not a change to the live one) or another proof system in the browser. A decision for the maintainer, not taken here |
+| 6 | Prove the leaf hashes in a zero-knowledge protocol that shares the engine's own input MACs (the TLSNotary way) | about 12,000 in the garbled circuit | about 25 MB, plus well under 1 MB for the proof | The right end state: binds to the leaves, no laboratory step, no contract change. Needs an engine that exposes its input MACs to such a prover. Polytune does not; emp (emp-ag with emp-zk) and mpz have the pieces but not this combination. Engine work, not attempted |
+
+**Built: option 4.** `src/binding.ts`, `buildPackedCompareCircuit`, request field
+`binding: "lab-binding/v1"`. The laboratory hands the holder a small binding record (it names
+the marker record, the form and the commitment; it holds no marker) signed with the key that
+signed the marker record, and a 15-byte salt. Each side checks the other's binding record:
+right record, right form, same laboratory key as the marker record's signature, key on its
+allow-list. The circuit then hashes each side's packed alleles and salt once.
+
+Measured under Polytune, two engine processes, this machine: **45,757 AND gates; 51 MB one
+way and 36 MB the other; 1.9 s of engine time, about 3 s for the whole session; 43 MB and
+64 MB of memory.** Tests: the packed circuit gives the same answers as the leaf circuit on
+every fixture and threshold tried; other alleles than the bound ones give no result from
+either side; the C2 cheat fails against it; a binding record signed by another key, for
+another record, edited after signing, or missing is refused.
+
+**What the reader should not take from this:** "lab-binding" does not give the same guarantee
+as binding to the leaves. It gives "the values the laboratory bound to this record", which is
+as good as the laboratory. Options 5 and 6 would give the stronger statement.
+
 ## Sources
 
 Code read (`origin/main` 81393c61): `contract/src/veilcore-claims.compact`, `contract/src/fields.ts`,
@@ -529,6 +586,9 @@ External:
 - [TACEO co-snarks](https://github.com/TaceoLabs/co-snarks)
 - [Ozdemir and Boneh, Collaborative zk-SNARKs (USENIX Security 2022)](https://www.usenix.org/conference/usenixsecurity22/presentation/ozdemir)
 - [Baldi et al., Countering GATTACA (2011)](https://www.arxiv.org/pdf/1110.2478)
+- [Katz, Malozemoff, Wang, Efficiently enforcing input validity in secure two-party computation (2016)](https://eprint.iacr.org/2016/184)
+- [Zhang, Blanton, Bayatbabolghani, Enforcing input correctness via certification in garbled circuit evaluation (2017)](https://eprint.iacr.org/2017/369)
+- [QuickSilver (the zero-knowledge protocol mpz implements)](https://eprint.iacr.org/2021/076)
 - Zahur, Rosulek, Evans, "Two halves make a whole" (Eurocrypt 2015), half-gates.
 - Ishai, Kilian, Nissim, Petrank, "Extending oblivious transfers efficiently" (Crypto 2003).
 - Chou and Orlandi, "The simplest protocol for oblivious transfer" (Latincrypt 2015).

@@ -15,7 +15,9 @@ import { type FieldSetFile, canonicalise, sealFieldSetFile } from "../../../cont
 import { leavesOf, recordOf, setRootOf } from "../../../contract/src/fields.ts";
 import type { Channel } from "./channel.ts";
 import { circuitId } from "./circuit.ts";
-import { buildCompareCircuit, inputBitsFor } from "./compare-circuit.ts";
+import { type BindingStatement, bindingOf, lociOf, packAlleles, readBindingRecord } from "./binding.ts";
+import { bitsOf } from "./circuit.ts";
+import { buildCompareCircuit, buildPackedCompareCircuit, inputBitsFor } from "./compare-circuit.ts";
 import { type Engine, Refused, parse, json, lock, unlock } from "./engine.ts";
 import { type LabProof, type LabVerifier, refuseLabProof } from "./lab-check.ts";
 import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
@@ -31,6 +33,11 @@ export type SessionInput = {
   own: FieldSetFile;
   /** The laboratory's signature on this side's record (what proveAttested publishes). */
   ownLabProof: LabProof;
+  /**
+   * For requests with binding "lab-binding/v1": the binding record this side's laboratory
+   * signed (binding.ts), its field secret and signature, and the binding salt (never sent).
+   */
+  ownBinding?: { statement: BindingStatement; fieldSecret: string; salt: string; labProof: LabProof };
   /** The request both sides answer. The comparison is read from it. */
   request: CompareRequest;
   /** Laboratory keys this side accepts on the OTHER side's record (lab-check.ts keyId). */
@@ -45,6 +52,8 @@ export type SessionInput = {
   consentToDifferentComparison?: boolean;
   /** Test hook: put these values in instead of the sealed ones. */
   cheatValues?: Uint8Array[];
+  /** Test hook, lab-binding mode: put these packed alleles in instead of the record's. */
+  cheatPacked?: Uint8Array;
   /** Test hook: show a leaf that is not the sealed one. */
   cheatOpening?: boolean;
 };
@@ -107,6 +116,18 @@ const run = async (
   const peerRecord = req[other];
   const present = slots.filter((s) => sealed.fieldSet.values[s].some((b) => b !== 0)).length;
   if (present < req.minPresent) stop("this record has fewer markers present than the request requires");
+  const packedMode = req.binding === "lab-binding/v1";
+  const own = input.ownBinding;
+  let ownPacked: Uint8Array | undefined;
+  if (packedMode) {
+    if (!own) return stop("this request needs the laboratory's binding record for this record");
+    const st = own.statement;
+    if (st.record !== ownRecord || st.schemaId !== schemaId || st.loci !== slots.length)
+      stop("this side's binding record is for another record or form");
+    ownPacked = packAlleles(lociOf(input.own), st);
+    if (hex(bindingOf(ownPacked, unhex(own.salt))) !== st.binding)
+      stop("this side's binding record does not match this record's markers");
+  }
   const rh = requestHash(req);
   const asked = { reference: req.reference, candidate: req.candidate, comparison: req.comparison, minPresent: req.minPresent, request: rh };
   const earlier = differentEarlier(input.log, asked);
@@ -150,37 +171,71 @@ const run = async (
   input.log.add({ ...asked, session, at: new Date().toISOString() });
   lap("agree");
 
-  // 2. Show the leaves, JSON digest and lab signature. The other side checks that the
-  // leaves rebuild the record the request names and that a lab on ITS list signed it.
+  // 2. Show what ties this side's input to its record, and the lab signature. The other
+  // side checks it against the record the request names and its own list of laboratories.
   const ownLeaves = leavesOf(sealed.fieldSet);
   if (input.cheatOpening) ownLeaves[0] = new Uint8Array(32).fill(7);
-  ch.send("opening", json({ leaves: ownLeaves.map(hex), jsonDigest: hex(sealed.fieldSet.jsonDigest), lab: input.ownLabProof }));
+  ch.send(
+    "opening",
+    json(
+      packedMode
+        ? { lab: input.ownLabProof, binding: { statement: own?.statement, fieldSecret: own?.fieldSecret }, bindingLab: own?.labProof }
+        : { lab: input.ownLabProof, leaves: ownLeaves.map(hex), jsonDigest: hex(sealed.fieldSet.jsonDigest) },
+    ),
+  );
   const op = parse(await ch.recv("opening"));
-  if (!Array.isArray(op.leaves) || op.leaves.length !== 16 || !op.leaves.every(isHex32) || !isHex32(op.jsonDigest))
-    stop("the other side sent a malformed opening");
-  const peerLeaves = (op.leaves as string[]).map(unhex);
-  if (hex(recordOf(setRootOf(sealed.schemaId, peerLeaves), unhex(op.jsonDigest as string))) !== peerRecord)
-    stop("the other side's leaves do not belong to the record the request names");
   const labRefused = refuseLabProof(op.lab, unhex(peerRecord), input.labAllowList, input.verifyLab);
   if (labRefused) stop(`the other side's record is refused: ${labRefused}`);
-  lap("open");
-
-  // 3. Both build the same circuit, with both records' leaves as its public constants, and
-  // check they did.
-  const cc = buildCompareCircuit({
-    slots,
-    comparison: req.comparison,
-    minPresent: req.minPresent,
-    referenceLeaves: input.role === "reference" ? ownLeaves : peerLeaves,
-    candidateLeaves: input.role === "candidate" ? ownLeaves : peerLeaves,
-  });
+  let cc;
+  let bits: Uint8Array;
+  if (packedMode && own && ownPacked) {
+    // The other record's laboratory also signed a compact commitment to its markers. Check
+    // that record: it must name the record in the request, and carry a signature by the
+    // SAME laboratory key that signed the marker record.
+    const br = readBindingRecord(op.binding);
+    if ("refused" in br) return stop(`the other side's binding is refused: ${br.refused}`);
+    const pst = br.statement;
+    if (pst.record !== peerRecord) stop("the other side's binding record is for a record other than the one the request names");
+    if (pst.schemaId !== schemaId || pst.loci !== slots.length) stop("the other side's binding record is for another form");
+    if (pst.alleleBits !== own.statement.alleleBits) stop("the two binding records pack alleles differently");
+    const sameKey = JSON.stringify((op.bindingLab as LabProof | undefined)?.key) === JSON.stringify((op.lab as LabProof).key);
+    if (!sameKey) stop("the other side's binding record is not signed by the laboratory that signed its record");
+    const bRefused = refuseLabProof(op.bindingLab, br.commitment, input.labAllowList, input.verifyLab);
+    if (bRefused) stop(`the other side's binding is refused: ${bRefused}`);
+    lap("open");
+    // 3. Both build the same circuit, with both bindings as its public constants.
+    cc = buildPackedCompareCircuit({
+      loci: slots.length,
+      alleleBits: pst.alleleBits,
+      comparison: req.comparison,
+      minPresent: req.minPresent,
+      referenceBinding: unhex(input.role === "reference" ? own.statement.binding : pst.binding),
+      candidateBinding: unhex(input.role === "candidate" ? own.statement.binding : pst.binding),
+    });
+    bits = Uint8Array.from([...bitsOf(input.cheatPacked ?? ownPacked), ...bitsOf(unhex(own.salt))]);
+  } else {
+    if (!Array.isArray(op.leaves) || op.leaves.length !== 16 || !op.leaves.every(isHex32) || !isHex32(op.jsonDigest))
+      stop("the other side sent a malformed opening");
+    const peerLeaves = (op.leaves as string[]).map(unhex);
+    if (hex(recordOf(setRootOf(sealed.schemaId, peerLeaves), unhex(op.jsonDigest as string))) !== peerRecord)
+      stop("the other side's leaves do not belong to the record the request names");
+    lap("open");
+    // 3. Both build the same circuit, with both records' leaves as its public constants.
+    cc = buildCompareCircuit({
+      slots,
+      comparison: req.comparison,
+      minPresent: req.minPresent,
+      referenceLeaves: input.role === "reference" ? ownLeaves : peerLeaves,
+      candidateLeaves: input.role === "candidate" ? ownLeaves : peerLeaves,
+    });
+    const ownValues = input.cheatValues ?? sealed.fieldSet.values;
+    bits = inputBitsFor(slots, { values: ownValues, salts: sealed.fieldSet.salts });
+  }
   const cid = circuitId(cc.circuit);
   ch.send("circuit", json({ id: cid }));
   if (parse(await ch.recv("circuit")).id !== cid) stop("the two sides built different circuits");
   lap("circuit");
 
-  const ownValues = input.cheatValues ?? sealed.fieldSet.values;
-  const bits = inputBitsFor(slots, { values: ownValues, salts: sealed.fieldSet.salts });
   const c = cc.circuit;
   const engineStats: Record<string, unknown> = { id: input.engine.id };
   // 4. Compute. The engine returns the two output bits to this side, or refuses.

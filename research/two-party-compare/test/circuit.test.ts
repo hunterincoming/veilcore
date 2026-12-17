@@ -9,7 +9,8 @@ import { test } from "node:test";
 import { type FieldSetFile, sealFieldSetFile } from "../../../contract/src/field-schema.ts";
 import { leafOf, leavesOf } from "../../../contract/src/fields.ts";
 import { Circuit, bitsOf, circuitId, evaluate, toBristol } from "../src/circuit.ts";
-import { buildCompareCircuit, inputBitsFor, minPresentFloor, refuseParams } from "../src/compare-circuit.ts";
+import { bindingOf, packAlleles } from "../src/binding.ts";
+import { buildCompareCircuit, buildPackedCompareCircuit, inputBitsFor, minPresentFloor, refuseParams } from "../src/compare-circuit.ts";
 import { distinctCandidate, file, nearCandidate, reference, referenceLoci, sameCandidate } from "../src/fixtures.ts";
 import { decodeLabels, evaluateGarbled, garble, labelOf, readReturnedLabels, sessionKey } from "../src/garble.ts";
 import { leafCircuit } from "../src/sha256-circuit.ts";
@@ -147,6 +148,30 @@ test("the circuit id is fixed by the comparison, the minimum and both records' l
   assert.equal(lines[2], "1 2");
   assert.equal(lines.filter((l) => /(XOR|AND|INV)$/.test(l)).length, gates);
   assert.ok(wires > a.nWires);
+});
+
+test("the packed circuit (one binding hash a side) answers as the 16-leaf circuit does, and is 16 times smaller", () => {
+  const run = (refLoci: (string | null)[], candLoci: (string | null)[], op: "atLeast" | "atMost", n: number, minPresent: number, cheat?: (string | null)[]) => {
+    const p = { loci: 16, alleleBits: 10 };
+    const salts = [new Uint8Array(15).fill(3), new Uint8Array(15).fill(9)];
+    const packed = [packAlleles(refLoci, p), packAlleles(candLoci, p)];
+    const cc = buildPackedCompareCircuit({ ...p, comparison: { op, n }, minPresent, referenceBinding: bindingOf(packed[0], salts[0]), candidateBinding: bindingOf(packed[1], salts[1]) });
+    const input = (i: number, v: Uint8Array) => Uint8Array.from([...bitsOf(v), ...bitsOf(salts[i])]);
+    return { out: Array.from(evaluate(cc.circuit, input(0, packed[0]), input(1, cheat ? packAlleles(cheat, p) : packed[1]))), and: cc.circuit.andCount };
+  };
+  const ref = referenceLoci();
+  const files = { distinct: distinctCandidate(), same: sameCandidate(), near: nearCandidate() };
+  for (const [name, f] of Object.entries(files)) {
+    const loci = f.values.map((v) => (v === null ? null : (v as { text: string }).text));
+    for (const [op, n, min] of [["atLeast", 1, 12], ["atLeast", 3, 12], ["atLeast", 5, 12], ["atMost", 0, 16], ["atMost", 3, 16]] as const)
+      assert.deepEqual(run(ref, loci, op, n, min).out, clear(reference(), f, op, n, { minPresent: min }), `${name} ${op} ${n}`);
+  }
+  // Other alleles than the bound ones: no answer.
+  assert.deepEqual(run(ref, ref, "atLeast", 1, 12, ref.map((l, i) => (i === 3 ? "155/161" : l))).out, [0, 0]);
+  const { and } = run(ref, ref, "atLeast", 1, 12);
+  assert.ok(and < 46_000 && and * 15 < 727_555, `${and} AND gates`);
+  // Alleles that do not fit are refused when packing, not silently cut.
+  assert.throws(() => packAlleles(ref.map((l, i) => (i === 0 ? "233/1024" : l)), { loci: 16, alleleBits: 10 }), /does not fit/);
 });
 
 test("1,000-SNP circuit: Rogers similarity at 91 % agrees with the plain computation, and too few calls give no answer", () => {

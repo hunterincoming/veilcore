@@ -26,6 +26,7 @@ export const sideInput = (role: "reference" | "candidate", own: FieldSetFile, re
   role,
   own,
   ownLabProof: lab!.sign(own),
+  ownBinding: lab!.bind(own),
   request,
   labAllowList: [lab!.id],
   verifyLab: attest!.verify,

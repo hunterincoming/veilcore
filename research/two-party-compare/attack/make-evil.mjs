@@ -14,11 +14,11 @@ rep("const ownRecord = hex(sealed.commitment);",
     "const evil = (input as any).evil ?? {};\n  const ownRecord = evil.impersonate?.record ?? hex(sealed.commitment);");
 rep("const ownLeaves = leavesOf(sealed.fieldSet);",
     "const ownLeaves = evil.impersonate ? evil.impersonate.leaves.map(unhex) : leavesOf(sealed.fieldSet);");
-rep("jsonDigest: hex(sealed.fieldSet.jsonDigest), lab:", "jsonDigest: evil.impersonate?.jsonDigest ?? hex(sealed.fieldSet.jsonDigest), lab:");
+rep("jsonDigest: hex(sealed.fieldSet.jsonDigest) }", "jsonDigest: evil.impersonate?.jsonDigest ?? hex(sealed.fieldSet.jsonDigest) }");
 // Claim a different session id.
 rep('ch.send("session", json({ id: session }));', 'ch.send("session", json({ id: evil.wrongSession ? "00".repeat(32) : session }));');
 // Framing attempt: build the circuit with one wrong bit in the OTHER side's leaves...
-rep('lap("open");', 'lap("open");\n  if (evil.framePeer) peerLeaves[slots[0]][0] ^= 1;');
+rep("    // 3. Both build the same circuit, with both records' leaves as its public constants.\n", "    if (evil.framePeer) peerLeaves[slots[0]][0] ^= 1;\n");
 // ...and echo the honest side's circuit id instead of sending its own.
 rep('ch.send("circuit", json({ id: cid }));\n  if (parse(await ch.recv("circuit")).id !== cid) stop("the two sides built different circuits");',
     'if (evil.echoCircuit) ch.send("circuit", await ch.recv("circuit"));\n  else {\n    ch.send("circuit", json({ id: cid }));\n    if (parse(await ch.recv("circuit")).id !== cid) stop("the two sides built different circuits");\n  }');

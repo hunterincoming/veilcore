@@ -21,7 +21,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Circuit, ONE, type Wire, ZERO } from "./circuit.ts";
-import { leafCircuit } from "./sha256-circuit.ts";
+import { leafCircuit, sha256Message } from "./sha256-circuit.ts";
 
 export type Comparison = { op: "atLeast" | "atMost"; n: number };
 
@@ -136,4 +136,53 @@ export const inputBitsFor = (slots: number[], own: { values: Uint8Array[]; salts
     for (let k = 0; k < 8; k++) bits[i * 8 + k] = (b >> k) & 1;
   });
   return bits;
+};
+
+// ───────────────────────────── the lighter circuit: packed alleles, one binding hash a side
+
+export type PackedParams = {
+  loci: number;
+  alleleBits: number;
+  comparison: Comparison;
+  minPresent: number;
+  /** Each record's lab-signed binding, SHA-256(packed alleles || 15-byte salt) (public). */
+  referenceBinding: Uint8Array;
+  candidateBinding: Uint8Array;
+};
+
+/**
+ * The same comparison and the same two output bits as buildCompareCircuit, over packed
+ * alleles (binding.ts). Each side puts in its packed alleles and its binding salt; the
+ * circuit hashes them once and compares with that record's binding. A locus counts as
+ * present when either allele is non-zero.
+ */
+export const buildPackedCompareCircuit = (params: PackedParams): CompareCircuit => {
+  const { loci: m, alleleBits, comparison, minPresent, referenceBinding, candidateBinding } = params;
+  const refused = refuseParams(m, comparison, minPresent);
+  if (refused) throw new Error(refused);
+  if (alleleBits !== 10 && alleleBits !== 16) throw new Error("a binding uses 10 or 16 bits per allele");
+  if (referenceBinding.length !== 32 || candidateBinding.length !== 32) throw new Error("a binding is 32 bytes");
+  const valueBits = Math.ceil((m * 2 * alleleBits) / 8) * 8;
+  const c = new Circuit();
+  const take = (party: 0 | 1) => ({ packed: c.input(party, valueBits), salt: c.input(party, 120) });
+  const A = take(0);
+  const B = take(1);
+  const okA = c.equal(sha256Message(c, [...A.packed, ...A.salt]), constantWires(referenceBinding));
+  const okB = c.equal(sha256Message(c, [...B.packed, ...B.salt]), constantWires(candidateBinding));
+  const both: Wire[] = [];
+  const differs: Wire[] = [];
+  for (let i = 0; i < m; i++) {
+    const x = A.packed.slice(i * 2 * alleleBits, (i + 1) * 2 * alleleBits);
+    const y = B.packed.slice(i * 2 * alleleBits, (i + 1) * 2 * alleleBits);
+    const present = c.and(c.nonzero(x), c.nonzero(y));
+    both.push(present);
+    differs.push(c.and(c.not(c.equal(x, y)), present));
+  }
+  const bits = Math.ceil(Math.log2(m + 2));
+  const enough = c.atLeast(c.count(both, bits), minPresent);
+  const count = c.count(differs, bits);
+  const holds = comparison.op === "atLeast" ? c.atLeast(count, comparison.n) : c.not(c.atLeast(count, comparison.n + 1));
+  const valid = c.and(c.and(okA, okB), enough);
+  c.outputs = [valid, c.and(valid, holds)];
+  return { circuit: c, params: params as unknown as CompareParams, inputBits: valueBits + 120 };
 };

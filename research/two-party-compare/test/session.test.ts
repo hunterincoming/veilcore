@@ -17,6 +17,7 @@ import { NO_RESULT, runSession } from "../src/protocol.ts";
 import { refuseRequest, requestHash } from "../src/request.ts";
 import { resultFile, sealResult } from "../src/result-record.ts";
 import { FileLog, MemoryLog } from "../src/session-log.ts";
+import { lociOf, packAlleles } from "../src/binding.ts";
 import { SKIP, lab, otherLab, reasonOf, session, sideInput } from "./helpers.ts";
 
 const o = { skip: SKIP };
@@ -112,6 +113,54 @@ test("a record whose lab signature is missing, wrong, or from a key not on this 
   assert.match(reasonOf(r4), /not on this side's list/);
 });
 
+test("lab-binding mode: the same answers with one hash a side instead of sixteen", o, async () => {
+  const lb = { binding: "lab-binding/v1" as const };
+  const [r, c] = await session(reference(), distinctCandidate(), { op: "atLeast", n: 3 }, { request: lb });
+  assert.ok(r.ok && c.ok, reasonOf(r) + reasonOf(c));
+  assert.equal(r.result.holds, true);
+  assert.equal(r.resultCommitment, c.resultCommitment);
+  assert.ok(r.andGates < 50_000, `${r.andGates} AND gates`);
+  const [r2] = await session(reference(), sameCandidate(), { op: "atMost", n: 0 }, { request: { ...lb, minPresent: 16 } });
+  assert.ok(r2.ok && r2.result.holds, reasonOf(r2));
+  const [r3] = await session(reference(), distinctCandidate(), { op: "atMost", n: 0 }, { request: { ...lb, minPresent: 16 } });
+  assert.ok(r3.ok && !r3.result.holds, reasonOf(r3));
+  // One locus differs and one is absent: 'at least 2 differ' is no.
+  const [r4] = await session(reference(), nearCandidate(), { op: "atLeast", n: 2 }, { request: lb });
+  assert.ok(r4.ok && !r4.result.holds, reasonOf(r4));
+});
+
+test("lab-binding mode: other alleles than the laboratory bound give no result; a binding the record's laboratory did not sign, or for another record, is refused", o, async () => {
+  const lb = { request: { binding: "lab-binding/v1" as const } };
+  const cmp = { op: "atLeast" as const, n: 3 };
+  // The candidate holds the same genotype as the reference and puts in the distinct plant's alleles.
+  const other = packAlleles(lociOf(distinctCandidate()), { loci: 16, alleleBits: 10 });
+  for (const who of ["reference", "candidate"] as const) {
+    const [r, c] = await session(reference(), sameCandidate(), cmp, { ...lb, [who]: { cheatPacked: other } });
+    assert.equal(reasonOf(r), NO_RESULT);
+    assert.equal(reasonOf(c), NO_RESULT);
+  }
+  // A binding record signed by a key that did not sign the marker record.
+  const [r1] = await session(reference(), distinctCandidate(), cmp, { ...lb, candidate: { ownBinding: otherLab!.bind(distinctCandidate()) } });
+  assert.match(reasonOf(r1), /not signed by the laboratory that signed its record/);
+  assert.equal(r1.timings.circuit, undefined);
+  // A genuine binding record, but for another record (here: the distinct plant's alleles bound to... the same clone's record).
+  const swapped = lab!.bind(sameCandidate());
+  const [r2] = await session(reference(), distinctCandidate(), cmp, {
+    ...lb,
+    runCandidate: undefined,
+    candidate: { ownBinding: { ...lab!.bind(distinctCandidate()), statement: swapped.statement, fieldSecret: swapped.fieldSecret, labProof: swapped.labProof } },
+  });
+  assert.equal(r2.ok, false); // the candidate's own program refuses first: the binding is for another record
+  // A binding whose statement was edited after signing.
+  const good = lab!.bind(distinctCandidate());
+  const edited = { ...good, statement: { ...good.statement, binding: lab!.bind(reference()).statement.binding } };
+  const [r3] = await session(reference(), distinctCandidate(), cmp, { ...lb, candidate: { ownBinding: edited } });
+  assert.equal(r3.ok, false);
+  // No binding record at all.
+  const [, c4] = await session(reference(), distinctCandidate(), cmp, { ...lb, candidate: { ownBinding: undefined } });
+  assert.match(reasonOf(c4), /needs the laboratory's binding record/);
+});
+
 test("requests: self-comparison, trivial comparisons, a missing requester and extra or missing fields are refused", () => {
   const good = requestFor(reference(), distinctCandidate(), { op: "atLeast", n: 3 });
   assert.equal(refuseRequest(good, 16), undefined);
@@ -122,7 +171,7 @@ test("requests: self-comparison, trivial comparisons, a missing requester and ex
   assert.match(refuseRequest({ ...good, comparison: { op: "atMost", n: 0 } }, 16) ?? "", /every comparable marker present/);
   assert.equal(refuseRequest({ ...good, comparison: { op: "atMost", n: 0 }, minPresent: 16 }, 16), undefined);
   assert.match(refuseRequest({ ...good, requester: " " }, 16) ?? "", /names who asks/);
-  assert.match(refuseRequest({ ...good, extra: 1 }, 16) ?? "", /exactly its nine fields/);
+  assert.match(refuseRequest({ ...good, extra: 1 }, 16) ?? "", /exactly its ten fields/);
   assert.match(refuseRequest({ ...good, comparison: { op: "atLeast", n: 3, also: 1 } }, 16) ?? "", /op and n/);
   assert.match(refuseRequest({ ...good, reference: "AB".repeat(32) }, 16) ?? "", /lowercase hex/);
   for (const bad of [null, "", "none", [], 7]) assert.match(refuseRequest(bad, 16) ?? "", /a request is an object/);

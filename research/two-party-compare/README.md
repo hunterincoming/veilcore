@@ -7,7 +7,11 @@ The comparison now runs under Polytune, an engine that implements authenticated 
 states security against malicious parties. In our tests the forgery that broke the first
 prototype (a reference side feeding junk and falsifying the decoding) fails against it. That
 is a test result about unaudited alpha software, not a guarantee, and the run is heavy:
-1.38 GB between the two sides for 16 loci. `DESIGN.md` section 0 lists what is open.
+1.38 GB between the two sides for 16 loci when each side's input is tied to its record's own
+16 leaves. A lighter mode ("lab-binding", `src/binding.ts`) ties it to a compact commitment
+the record's laboratory also signs: 88 MB and about 3 s for the same comparison, at the cost
+of relying on the laboratory for that second commitment. `DESIGN.md` section 0 lists what is
+open, section 14 the options.
 
 This folder's first, semi-honest engine is kept (`--engine prototype-semi-honest`) only to
 show that attack succeeding (`attack/poc.test.ts`); against it, a reference side that
@@ -119,6 +123,7 @@ the test proves it).
 - `src/engine.ts`: what an engine is. `src/engine-polytune.ts` and `engine/`: the Polytune
   engine, one process per side. `src/engine-prototype.ts`: the semi-honest one.
 - `src/garble.ts`, `src/ot.ts`: semi-honest half-gates garbling and IKNP OT extension. Never reuse.
+- `src/binding.ts`: the lab-binding format and record.
 - `src/request.ts`: the request file and its hash.
 - `src/lab-check.ts`: the laboratory signature and allow-list check.
 - `src/session-log.ts`: this side's log of comparisons started.

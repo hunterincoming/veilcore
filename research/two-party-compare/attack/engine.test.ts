@@ -21,6 +21,7 @@ import { evaluate, toBristol } from "../src/circuit.ts";
 import { buildCompareCircuit, inputBitsFor } from "../src/compare-circuit.ts";
 import type { Engine } from "../src/engine.ts";
 import { POLYTUNE_ENGINE_ID, engineBuilt, polytuneEngine, runEngine } from "../src/engine-polytune.ts";
+import { lociOf, packAlleles } from "../src/binding.ts";
 import { commitmentHex, distinctCandidate, reference, sameCandidate } from "../src/fixtures.ts";
 import { NO_RESULT } from "../src/protocol.ts";
 import { SKIP, reasonOf, session } from "../test/helpers.ts";
@@ -95,6 +96,29 @@ test("Polytune engine: a candidate that changes the output message it sends back
   }));
   assert.equal(r.ok, false);
   assert.match(reasonOf(r), /engine stopped without an answer/);
+});
+
+test("Polytune engine, lab-binding mode (one hash a side): the 16-locus comparison, and the C2 cheat failing, on the lighter circuit", o, async () => {
+  const lb = { binding: "lab-binding/v1" as const };
+  const [r, c] = await session(reference(), distinctCandidate(), { op: "atLeast", n: 3 }, { ...both(), request: lb });
+  assert.ok(r.ok && c.ok, reasonOf(r) + reasonOf(c));
+  assert.equal(r.result.holds, true);
+  assert.equal(r.resultCommitment, c.resultCommitment);
+  console.log(`  lab-binding reference engine: ${JSON.stringify(r.engine)} timings ${JSON.stringify(r.timings)}`);
+  console.log(`  lab-binding candidate engine: ${JSON.stringify(c.engine)} timings ${JSON.stringify(c.timings)}`);
+  // The reference holds the true record but puts in the candidate's alleles to get 'same'.
+  const fake = packAlleles(lociOf(distinctCandidate()), { loci: 16, alleleBits: 10 });
+  const req = { request: { ...lb, minPresent: 16 } };
+  const cmp = { op: "atMost" as const, n: 0 };
+  const [r1, c1] = await session(reference(), distinctCandidate(), cmp, { ...req, ...both({ reference: { cheatPacked: fake } }) });
+  assert.equal(reasonOf(r1), NO_RESULT);
+  assert.equal(reasonOf(c1), NO_RESULT);
+  const [, c2] = await session(reference(), distinctCandidate(), cmp, {
+    ...req,
+    ...both({ reference: { cheatPacked: fake, engine: polytuneEngine({ extra: ["--tamper", "output wire shares:0:bool-after-nonzero:0"] }) } }),
+  });
+  assert.equal(c2.ok, false);
+  assert.match(reasonOf(c2), /engine stopped without an answer/);
 });
 
 // ── one flipped bit in each kind of message, on a small circuit ──────────────────────────
