@@ -107,15 +107,18 @@ export const newIdentity = (): Identity => {
 // AES; Node (OpenSSL) reads it back, and every file is checked to read back before it is kept.
 //
 // scrypt cost: N = 2^14, r = 8 (16 MB, the most OpenSSL's PKCS#8 reader accepts by default) and
-// p = 4 (four times the work at the same memory). About a quarter of a second per try here.
+// p = 8 (eight times the work at the same memory; OWASP's floor at this N and r is p = 5).
+// About a quarter of a second per try here (0.13 s at p = 4). The cost is stored in each file, so files made with
+// an earlier setting (p = 4) still load.
 //
-// The passphrase never comes from the command line: from a prompt, or from VC2PC_KEY_PASSPHRASE
-// for a scripted run (passphrase.ts). Next to each key is NAME.pem.pub, its public key in the
+// The passphrase never comes from the command line: from a prompt, a file readable only by its
+// owner (--passphrase-file), a file descriptor (--passphrase-fd), or VC2PC_KEY_PASSPHRASE for
+// a scripted run (passphrase.ts). Next to each key is NAME.pem.pub, its public key in the
 // request's hex form, so finding which key a request names needs no passphrase.
 // Old unencrypted key files still load, with a warning.
 
 export const PASSPHRASE_ENV = "VC2PC_KEY_PASSPHRASE";
-export const KEY_KDF = { N: 1 << 14, r: 8, p: 4 };
+export const KEY_KDF = { N: 1 << 14, r: 8, p: 8 };
 /** A new key's passphrase must be at least this long. */
 export const MIN_PASSPHRASE = 8;
 
@@ -177,18 +180,22 @@ type Warn = (line: string) => void;
 const stderr: Warn = (l) => console.error(l);
 export type KeyOptions = { passphrase?: string; warn?: Warn };
 
-const writePrivate = (path: string, text: string) => {
-  writeFileSync(path, text, { mode: 0o600 });
+const writePrivate = (path: string, text: string, exclusive = false) => {
+  writeFileSync(path, text, { mode: 0o600, flag: exclusive ? "wx" : "w" });
   chmodSync(path, 0o600);
 };
+const exists = (e: unknown) => (e as { code?: string }).code === "EEXIST";
 
-/** Make a new key file at `path`, encrypted under `passphrase`, and its .pub. */
+/**
+ * Make a new key file at `path`, encrypted under `passphrase`, and its .pub. The key file is
+ * created exclusively: if another process made it first, this throws EEXIST and theirs stays.
+ */
 const createKeyFile = (path: string, passphrase: string | undefined): void => {
-  if (passphrase === undefined) throw new Error(`a new key needs a passphrase: run in a terminal to be asked, or set ${PASSPHRASE_ENV}`);
+  if (passphrase === undefined) throw new Error(`a new key needs a passphrase: run in a terminal to be asked, or give --passphrase-file or ${PASSPHRASE_ENV}`);
   if (passphrase.length < MIN_PASSPHRASE) throw new Error(`the passphrase is shorter than ${MIN_PASSPHRASE} characters`);
   const { privateKey } = generateKeyPairSync("ed25519");
   const plain = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
-  writePrivate(path, encryptKeyPem(plain, passphrase));
+  writePrivate(path, encryptKeyPem(plain, passphrase), true);
   writePrivate(`${path}.pub`, `${publicKeyHex(plain)}\n`);
 };
 
@@ -225,7 +232,7 @@ export const loadIdentity = (path: string, o: KeyOptions = {}): Identity => {
   const text = readFileSync(path, "utf8");
   let keyPem: string;
   if (isEncryptedPem(text)) {
-    if (o.passphrase === undefined) throw new Error(`${path} is encrypted: run in a terminal to be asked for its passphrase, or set ${PASSPHRASE_ENV}`);
+    if (o.passphrase === undefined) throw new Error(`${path} is encrypted: run in a terminal to be asked for its passphrase, or give --passphrase-file or ${PASSPHRASE_ENV}`);
     keyPem = decryptKeyPem(text, o.passphrase, path);
   } else {
     keyPem = text;
@@ -244,7 +251,12 @@ export const loadIdentity = (path: string, o: KeyOptions = {}): Identity => {
 export const loadOrCreateIdentity = (home: string, name?: string, o: KeyOptions = {}): Identity => {
   const path = keyPath(home, name);
   mkdirSync(join(path, ".."), { recursive: true, mode: 0o700 });
-  if (!existsSync(path)) createKeyFile(path, o.passphrase);
+  if (!existsSync(path))
+    try {
+      createKeyFile(path, o.passphrase);
+    } catch (e) {
+      if (!exists(e)) throw e;
+    }
   return loadIdentity(path, o);
 };
 
@@ -252,8 +264,14 @@ export const loadOrCreateIdentity = (home: string, name?: string, o: KeyOptions 
 export const ensureKeyFile = (home: string, name: string | undefined, passphrase: () => string | undefined): { path: string; publicKey: string; created: boolean } => {
   const path = keyPath(home, name);
   mkdirSync(join(path, ".."), { recursive: true, mode: 0o700 });
-  const created = !existsSync(path);
-  if (created) createKeyFile(path, passphrase());
+  let created = !existsSync(path);
+  if (created)
+    try {
+      createKeyFile(path, passphrase());
+    } catch (e) {
+      if (!exists(e)) throw e;
+      created = false; // another process made this name's key first: use theirs
+    }
   return { path, publicKey: publicKeyOfFile(path), created };
 };
 
@@ -272,33 +290,62 @@ export const namedKeyFile = (home: string, name: string): string => keyPath(home
 export type FoundKey = {
   path: string;
   role: "reference" | "candidate";
+  /** The key the request names (what the file's .pub says it holds; checked when loaded). */
   publicKey: string;
-  /** key.pem, the home folder's long-term key, rather than a key for one request. */
+  /** The home folder's long-term key (key.pem, or a copy of it under any name), not a key for one request. */
   longTerm: boolean;
   encrypted: boolean;
 };
 
-/** The home folder's key file that a request names, and in which role; undefined if none. No passphrase needed. */
-export const identityFor = (home: string, request: { referenceKey?: unknown; candidateKey?: unknown }, warn: Warn = stderr): FoundKey | undefined => {
-  const paths = [join(home, "key.pem")];
+/**
+ * Every key file in the home folder whose public key the request names, key.pem first. No
+ * passphrase needed. A copy of the long-term key under another name still counts as
+ * long-term: it is decided by the key, not the file name.
+ */
+export const identitiesFor = (home: string, request: { referenceKey?: unknown; candidateKey?: unknown }, warn: Warn = stderr): FoundKey[] => {
+  const lt = join(home, "key.pem");
+  const paths = [lt];
   const dir = join(home, "keys");
   if (existsSync(dir)) for (const f of readdirSync(dir).sort()) if (f.endsWith(".pem")) paths.push(join(dir, f));
+  let ltPub: string | undefined;
+  let ltText: string | undefined;
+  if (existsSync(lt)) {
+    try {
+      ltText = readFileSync(lt, "utf8");
+      ltPub = publicKeyOfFile(lt);
+    } catch {
+      // key.pem broken or its .pub missing: copies are still recognised by their bytes.
+    }
+  }
+  const found: FoundKey[] = [];
   for (const path of paths) {
     if (!existsSync(path)) continue;
     // One unreadable or broken key file must not stop every run: skip it and say which.
     let pub: string;
-    let encrypted: boolean;
+    let text: string;
     try {
-      encrypted = isEncryptedPem(readFileSync(path, "utf8"));
+      text = readFileSync(path, "utf8");
       pub = publicKeyOfFile(path);
     } catch (e) {
       warn(`warning: skipped ${path}: not a readable key file (${(e as Error).message})`);
       continue;
     }
     const role = request.referenceKey === pub ? "reference" : request.candidateKey === pub ? "candidate" : undefined;
-    if (role) return { path, role, publicKey: pub, longTerm: path === paths[0], encrypted };
+    const longTerm = path === lt || (ltPub !== undefined && pub === ltPub) || (ltText !== undefined && text === ltText);
+    if (role) found.push({ path, role, publicKey: pub, longTerm, encrypted: isEncryptedPem(text) });
   }
-  return undefined;
+  return found;
+};
+
+/** The first of identitiesFor, or undefined. */
+export const identityFor = (home: string, request: { referenceKey?: unknown; candidateKey?: unknown }, warn: Warn = stderr): FoundKey | undefined =>
+  identitiesFor(home, request, warn)[0];
+
+/** Load a found key, and check it really is the key the request names (whatever its .pub says). */
+export const loadFound = (f: FoundKey, o: KeyOptions = {}): Identity => {
+  const me = loadIdentity(f.path, o);
+  if (me.publicKey !== f.publicKey) throw new Error(`${f.path} does not hold the key the request names`);
+  return me;
 };
 
 // ── refusing keys that are not real Ed25519 public keys ─────────────────────────────────

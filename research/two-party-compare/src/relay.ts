@@ -27,10 +27,14 @@
 // its /64 (one machine usually has a whole /64), and IPv6 /48s (one customer usually has a
 // whole /48) have their own, larger caps. A waiting connection costs the relay little, so
 // many may wait: by default half of all connections, and all connections are as many as the
-// open-file limit allows, up to 8,192 (relayLimits below). What it takes to fill the relay
-// for everyone, at the defaults and an open-file limit of 8,256 or more: 1,024 IPv4
-// addresses (8 connections each), or 128 IPv6 /48s (64 each). With the usual open-file limit
-// of 1,024, 120 IPv4 addresses. Raise it (`ulimit -n 10000`) before starting a relay.
+// open-file limit allows, up to 8,192 (relayLimits below), or --max-connections. Node raises
+// its own soft open-file limit to the hard limit, so on Linux and macOS this is usually
+// 8,192. What it takes to fill the relay for everyone at 8,192: 1,024 IPv4 addresses
+// (8 connections each), or 128 IPv6 /48s (64 each), and /48s are cheap to come by. Where
+// the limit cannot be read (Windows): 4,096 connections, so 512 addresses or 64 /48s. A
+// hard limit of 1,024: 960 connections, 120 addresses. Everyone behind one shared IPv4
+// address (carrier-grade NAT, an office) shares its 8 connections and 2 waiting places, so
+// one of them can lock out the rest.
 //
 // Why not a join token per room: the relay never sees the request, so it cannot tell a
 // token for a real request from a made-up one; an attacker fills the relay with made-up
@@ -40,6 +44,7 @@
 // (backpressure), so a session holds at most about one socket buffer each way.
 // SPDX-License-Identifier: Apache-2.0
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { type Server, type Socket, createServer } from "node:net";
 
@@ -78,23 +83,44 @@ export type RelayOptions = {
   unref?: boolean;
 };
 
-export type Relay = { port: number; limits: Required<Pick<RelayOptions, "maxConnections" | "maxWaiting" | "maxPerAddress" | "maxWaitingPerAddress" | "maxPerBlock" | "maxWaitingPerBlock">>; close(): Promise<void> };
-
-/** This process's soft limit on open files, from /proc on Linux; undefined elsewhere. */
-export const openFileLimit = (): number | undefined => {
-  try {
-    const m = /^Max open files\s+(\d+)/m.exec(readFileSync("/proc/self/limits", "utf8"));
-    return m ? Number(m[1]) : undefined;
-  } catch {
-    return undefined;
-  }
+export type Relay = {
+  port: number;
+  limits: Required<Pick<RelayOptions, "maxConnections" | "maxWaiting" | "maxPerAddress" | "maxWaitingPerAddress" | "maxPerBlock" | "maxWaitingPerBlock">>;
+  /** The open-file limit the defaults were worked out from, if known. */
+  openFiles?: number;
+  close(): Promise<void>;
 };
 
+/**
+ * This process's limit on open files. Node raises its own soft limit to the hard limit when it
+ * starts (on Linux and macOS), so this is usually the hard limit, not what `ulimit -n` says
+ * in the shell. Read from /proc on Linux; elsewhere from `ulimit -n` in a child shell, which
+ * inherits this process's raised limit; undefined when neither works (Windows).
+ */
+export const openFileLimit = (): number | undefined => {
+  try {
+    const m = /^Max open files\s+(\d+|unlimited)/m.exec(readFileSync("/proc/self/limits", "utf8"));
+    if (m) return m[1] === "unlimited" ? Number.POSITIVE_INFINITY : Number(m[1]);
+  } catch {
+    // no /proc
+  }
+  try {
+    const v = execFileSync("sh", ["-c", "ulimit -n"], { encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (v === "unlimited") return Number.POSITIVE_INFINITY;
+    if (/^\d+$/.test(v)) return Number(v);
+  } catch {
+    // no shell
+  }
+  return undefined;
+};
+
+/** Connections in all when the open-file limit cannot be read (Windows, which has no such per-process limit on sockets). */
+export const UNKNOWN_LIMIT_CONNECTIONS = 4096;
+
 /** The limits a relay runs with: the options given, or the defaults. */
-export const relayLimits = (o: Partial<RelayOptions> = {}, files = openFileLimit()) => {
-  // Keep 64 files for everything else; 960 at the usual limit of 1,024. macOS's usual 256
-  // (and an unknown limit) gives 192.
-  const maxConnections = o.maxConnections ?? Math.max(16, Math.min(8192, (files ?? 256) - 64));
+export const relayLimits = (o: Partial<RelayOptions> = {}, files: number | undefined | null = openFileLimit()) => {
+  // Keep 64 files for everything else. An unknown limit (null or undefined) gives 4,096.
+  const maxConnections = o.maxConnections ?? (files == null ? UNKNOWN_LIMIT_CONNECTIONS : Math.max(16, Math.min(8192, files - 64)));
   return {
     maxConnections,
     maxWaiting: o.maxWaiting ?? Math.floor(maxConnections / 2),
@@ -140,7 +166,8 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
     const waitingPer = new Map<string, number>();
     const perBlock = new Map<string, number>();
     const waitingPerBlock = new Map<string, number>();
-    const L = relayLimits(o);
+    const openFiles = o.maxConnections === undefined ? openFileLimit() : undefined;
+    const L = relayLimits(o, openFiles);
     const count = (m: Map<string, number>, k: string, d: number) => {
       const n = (m.get(k) ?? 0) + d;
       if (n > 0) m.set(k, n);
@@ -268,6 +295,7 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
       resolve({
         port: (server.address() as { port: number }).port,
         limits: L,
+        openFiles,
         close: () =>
           new Promise((r) => {
             for (const s of all) s.destroy();

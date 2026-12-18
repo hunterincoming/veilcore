@@ -21,7 +21,14 @@
 // A window per stream, rather than pausing the whole connection, means one stream the engine
 // is not reading yet cannot hold up the other (which could deadlock it). A side that sends
 // past its window is cut off. Stream 0 carries only small protocol messages; more than
-// MAX_INBOX bytes of them waiting to be read cuts the connection.
+// MAX_INBOX bytes or MAX_MESSAGES messages waiting to be read cuts the connection.
+//
+// Every frame costs memory beyond its bytes (an object, a queue entry: about 150 bytes), so
+// tiny frames must not get in free. Each frame is charged FRAME_COST bytes on top of its
+// length, against the window on streams 1 and 2 and against MAX_INBOX on stream 0, and
+// empty DATA frames, and anything after a stream's CLOSE, are refused. That bounds what the
+// other side can make this side hold, however it splits its bytes (tunnel memory bound
+// below).
 // SPDX-License-Identifier: Apache-2.0
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -42,8 +49,12 @@ const CREDIT = 3;
 const MAX_FRAME = 1 << 24;
 /** Bytes a side may send on an engine stream before the other side gives them back. */
 export const WINDOW = 4 << 20;
-/** Protocol messages (stream 0) received and not yet read, at most. */
+/** Protocol messages (stream 0) received and not yet read, at most, counting FRAME_COST each. */
 const MAX_INBOX = 64 << 20;
+/** Protocol messages received and not yet read, at most (a session reads about ten). */
+export const MAX_MESSAGES = 1024;
+/** What each frame is charged beyond its length, in the window and the inbox. */
+export const FRAME_COST = 128;
 
 export type Tunnel = Channel & {
   /** 32 bytes both sides derive from this TLS connection (RFC 5705 exporter). */
@@ -67,15 +78,18 @@ class Inbox {
   private items: Uint8Array[] = [];
   private waiting: ((m: Uint8Array | Error) => void)[] = [];
   private failed?: Error;
-  /** Bytes received and not yet read. */
+  /** Bytes received and not yet read, with FRAME_COST for each message. */
   queued = 0;
   push(m: Uint8Array) {
     const w = this.waiting.shift();
     if (w) w(m);
     else {
       this.items.push(m);
-      this.queued += m.length;
+      this.queued += m.length + FRAME_COST;
     }
+  }
+  get count() {
+    return this.items.length;
   }
   fail(e: Error) {
     this.failed ??= e;
@@ -84,7 +98,7 @@ class Inbox {
   next(): Promise<Uint8Array> {
     const m = this.items.shift();
     if (m) {
-      this.queued -= m.length;
+      this.queued -= m.length + FRAME_COST;
       return Promise.resolve(m);
     }
     if (this.failed) return Promise.reject(this.failed);
@@ -254,7 +268,7 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
 
   // ── sending engine bytes: only within the window, and only while TLS takes them ──
   let tlsBlocked = false;
-  const canRead = (st: Stream) => !tlsBlocked && !st.held && st.sendCredit > 0;
+  const canRead = (st: Stream) => !tlsBlocked && !st.held && st.sendCredit > FRAME_COST;
   const resumeAll = () => {
     for (const st of streams.values()) if (st.sock && !st.localEnded && canRead(st)) st.sock.resume();
   };
@@ -278,10 +292,11 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
       st.sock?.pause();
       return;
     }
-    const n = Math.min(b.length, st.sendCredit);
+    // Each frame costs its length plus FRAME_COST of the window.
+    const n = Math.min(b.length, st.sendCredit - FRAME_COST);
     let ok = true;
     if (n > 0) {
-      st.sendCredit -= n;
+      st.sendCredit -= n + FRAME_COST;
       ok = frame(DATA, id, b.subarray(0, n));
     }
     if (n < b.length) {
@@ -313,7 +328,7 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
     }
   };
   const toEngine = (id: number, st: Stream, body: Buffer) => {
-    const n = body.length;
+    const n = body.length + FRAME_COST;
     st.sock?.write(body, (err) => {
       if (!err) delivered(id, st, n);
     });
@@ -342,23 +357,29 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
       need = 6;
       if (id === 0) {
         if (type === DATA) {
+          // A message is [tag length][tag][payload], with a tag of at least one byte.
+          if (body.length < 2 || body[0] === 0 || 1 + body[0] > body.length) return endAll("the other side sent an empty or malformed protocol message");
           inbox.push(new Uint8Array(body));
-          if (inbox.queued > MAX_INBOX) return endAll("the other side sent more protocol messages than are read");
+          if (inbox.queued > MAX_INBOX || inbox.count > MAX_MESSAGES) return endAll("the other side sent more protocol messages than are read");
         } else return endAll();
         continue;
       }
       const st = streamOf(id);
       if (type === CREDIT) {
         const inc = body.readUInt32BE(0);
-        if (inc === 0 || st.sendCredit + inc > window) return endAll("the other side gave back more than it was sent");
+        if (inc === 0) return endAll("the other side sent a credit of zero bytes");
+        if (st.sendCredit + inc > window) return endAll("the other side gave back more than it was sent");
         onCredit(id, st, inc);
       } else if (type === DATA) {
-        if (body.length > st.recvAllowed) return endAll("the other side sent more than the window allows");
-        st.recvAllowed -= body.length;
+        if (body.length === 0) return endAll("the other side sent an empty frame");
+        if (st.ended) return endAll("the other side sent bytes after closing the stream");
+        if (body.length + FRAME_COST > st.recvAllowed) return endAll("the other side sent more than the window allows");
+        st.recvAllowed -= body.length + FRAME_COST;
         const copy = Buffer.from(body);
         if (st.sock) toEngine(id, st, copy);
         else st.pending.push(copy);
       } else {
+        if (st.ended) return endAll("the other side closed a stream twice");
         st.ended = true;
         st.sock?.end();
       }

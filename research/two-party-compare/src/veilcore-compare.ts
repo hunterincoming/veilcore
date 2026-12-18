@@ -8,21 +8,24 @@
 //       link this side's requests to each other. --for NAME names it (the same name gives the
 //       same key). --long-term prints this home's one long-term key (key.pem) instead, which
 //       a relay can use to link requests. Asks for a passphrase to encrypt a new key.
+//       [--passphrase-file PATH | --passphrase-fd N]: read the passphrase from a file only
+//       its owner can read, or from an open file descriptor, instead of asking (also for run).
 //   veilcore-compare run   --request R.json --record REC.json [--binding B.json]
 //                          --relay HOST:PORT [--home DIR] [--timeout SECONDS]
 //                          [--consent-different-comparison] [--long-term-key]
 //       Answer one request with the other side. Prints one JSON line. Uses whichever of this
 //       home's keys the request names; it refuses the long-term key unless --long-term-key.
 //       Asks for the key's passphrase.
-//   veilcore-compare relay --port N [--host 127.0.0.1]
+//   veilcore-compare relay --port N [--host 127.0.0.1] [--max-connections N]
 //       Run a relay. It only forwards bytes (src/relay.ts says what it still sees). To be
-//       reachable from other machines, --host 0.0.0.0.
+//       reachable from other machines, --host 0.0.0.0. --max-connections overrides the limit
+//       worked out from the open-file limit (relay.ts relayLimits).
 //
 // The home folder (default ~/.veilcore-compare) holds this side's keys (keys/NAME.pem, and
 // key.pem if a long-term key was made), its list of laboratory keys it accepts (labs.json, a
 // JSON array of keys), and its session log. Key files are encrypted with a passphrase
-// (identity.ts), which comes from a prompt or from VC2PC_KEY_PASSPHRASE, never from the
-// command line. The engine binary is named by VC2PC_EMP or --engine.
+// (identity.ts), which comes from a prompt, a file, a file descriptor or VC2PC_KEY_PASSPHRASE,
+// never from the command line (passphrase.ts says which is best). The engine binary is named by VC2PC_EMP or --engine.
 // SPDX-License-Identifier: Apache-2.0
 
 import { existsSync, readFileSync } from "node:fs";
@@ -31,8 +34,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { empBuilt, empEngine } from "./engine-emp.ts";
 import { sealFieldSetFile } from "../../../contract/src/field-schema.ts";
-import { PASSPHRASE_ENV, ensureKeyFile, identityFor, loadIdentity, markUsed, namedKeyFile, newKeyName, wasUsed } from "./identity.ts";
-import { getPassphrase } from "./passphrase.ts";
+import { PASSPHRASE_ENV, ensureKeyFile, identitiesFor, loadFound, markUsed, namedKeyFile, newKeyName, wasUsed } from "./identity.ts";
+import { getPassphrase, setPassphraseSource } from "./passphrase.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
 import { startRelay } from "./relay.ts";
@@ -58,9 +61,13 @@ const { values: a, positionals } = parseArgs({
     "consent-different-comparison": { type: "boolean", default: false },
     "long-term": { type: "boolean", default: false },
     "long-term-key": { type: "boolean", default: false },
+    "passphrase-file": { type: "string" },
+    "passphrase-fd": { type: "string" },
+    "max-connections": { type: "string" },
   },
 });
 const home = a.home ?? join(homedir(), ".veilcore-compare");
+setPassphraseSource({ file: a["passphrase-file"], fd: a["passphrase-fd"] === undefined ? undefined : Number(a["passphrase-fd"]) });
 const out = (x: Record<string, unknown>) => console.log(JSON.stringify(x));
 const readJson = (path: string | undefined, what: string): unknown => {
   if (!path) throw new Error(`--${what} is required`);
@@ -83,14 +90,15 @@ const run = async (): Promise<Record<string, unknown>> => {
   }
   const refused = refuseRequest(request, slots);
   if (refused) return { ok: false, reason: `the request is refused: ${refused}` };
-  const found = identityFor(home, request);
-  if (!found) return { ok: false, reason: "this request does not name this side's key" };
-  const { role, path: keyFile } = found;
+  const candidates = identitiesFor(home, request);
+  if (!candidates.length) return { ok: false, reason: "this request does not name this side's key" };
+  const found = candidates[0];
+  const { role } = found;
   // A key for one request is the default. The long-term key links every request it is used
   // for (a relay can learn it), so it is used only when asked for.
   if (found.longTerm && !a["long-term-key"])
     return { ok: false, role, reason: "the request names this side's long-term key (key.pem), which lets a relay link this request with others made with it; make a key for this request (veilcore-compare key) and put that in the request, or pass --long-term-key to use it anyway" };
-  if (found.longTerm) console.error(`warning: using the long-term key ${keyFile}: a relay that learns it can link this request with others made with it`);
+  if (found.longTerm) console.error(`warning: using the long-term key ${found.path}: a relay that learns it can link this request with others made with it`);
   const binding = a.binding ? readJson(a.binding, "binding") : undefined;
   const labsPath = join(home, "labs.json");
   const labAllowList = existsSync(labsPath) ? (JSON.parse(readFileSync(labsPath, "utf8")) as string[]) : [];
@@ -102,14 +110,30 @@ const run = async (): Promise<Record<string, unknown>> => {
   const timeoutMs = Number(a.timeout) * 1000;
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return { ok: false, reason: "--timeout is a number of seconds" };
 
+  // Load the first file that really holds the named key. Several files can claim it (their
+  // .pub files say so); one that turns out to hold another key, or cannot be read, is
+  // skipped and named, and the next is tried. The passphrase is asked for once.
   let me;
+  let keyFile = found.path;
+  let passphrase: string | undefined;
+  const failures: string[] = [];
   try {
-    me = loadIdentity(keyFile, { passphrase: found.encrypted ? await getPassphrase(keyFile) : undefined });
-  } catch (e) {
-    return { ok: false, role, reason: (e as Error).message };
+    for (const f of candidates) {
+      if (f.longTerm !== found.longTerm) continue; // the long-term check above was for this kind
+      try {
+        if (f.encrypted && passphrase === undefined) passphrase = await getPassphrase(f.path);
+        me = loadFound(f, { passphrase: f.encrypted ? passphrase : undefined });
+        keyFile = f.path;
+        break;
+      } catch (e) {
+        failures.push((e as Error).message);
+        if (candidates.length > 1) console.error(`warning: skipped ${f.path}: ${(e as Error).message}`);
+      }
+    }
   } finally {
     delete process.env[PASSPHRASE_ENV]; // the engine process must not inherit it
   }
+  if (!me) return { ok: false, role, reason: failures.join("; ") };
   const peerKey = role === "reference" ? request.candidateKey : request.referenceKey;
   // A key for one request: warn if it has been taken to a relay before, then mark it, before
   // connecting (a relay can capture it during the handshake even if this run then fails).
@@ -181,11 +205,17 @@ const main = async () => {
     }
   } else if (cmd === "relay") {
     const port = Number(a.port ?? "0");
-    const r = await startRelay({ port, host: a.host, log: (l) => console.error(l) });
+    const maxConnections = a["max-connections"] === undefined ? undefined : Number(a["max-connections"]);
+    if (maxConnections !== undefined && (!Number.isInteger(maxConnections) || maxConnections < 16)) {
+      out({ ok: false, reason: "--max-connections is a whole number, 16 or more" });
+      process.exit(1);
+    }
+    const r = await startRelay({ port, host: a.host, log: (l) => console.error(l), maxConnections });
     console.error(`relay listening on ${a.host}:${r.port}`);
     const L = r.limits;
     console.error(`limits: ${L.maxConnections} connections and ${L.maxWaiting} waiting in all; per IPv4 address or IPv6 /64 ${L.maxPerAddress} and ${L.maxWaitingPerAddress} waiting; per IPv6 /48 ${L.maxPerBlock} and ${L.maxWaitingPerBlock} waiting`);
-    if (L.maxConnections < 8192) console.error(`the open-file limit caps this relay at ${L.maxConnections} connections; raise it (ulimit -n 10000) for more`);
+    if (maxConnections === undefined && L.maxConnections < 8192)
+      console.error(`the open-file limit (${r.openFiles ?? "unknown"}) caps this relay at ${L.maxConnections} connections; raise the hard limit (ulimit -Hn) or set --max-connections`);
     out({ relay: `${a.host}:${r.port}` });
   } else if (cmd === "run") {
     let res: Record<string, unknown>;

@@ -20,6 +20,8 @@ import {
   KEY_KDF,
   PASSPHRASE_ENV,
   decryptKeyPem,
+  encryptKeyPem,
+  identitiesFor,
   identityFor,
   isEncryptedPem,
   loadIdentity,
@@ -27,8 +29,10 @@ import {
   newIdentity,
 } from "../src/identity.ts";
 import { getPassphrase } from "../src/passphrase.ts";
-import { addressBlock, addressGroup, relayLimits, startRelay } from "../src/relay.ts";
-import { type Tunnel, openTunnel } from "../src/tunnel.ts";
+import { UNKNOWN_LIMIT_CONNECTIONS, addressBlock, addressGroup, openFileLimit, relayLimits, startRelay } from "../src/relay.ts";
+import { FRAME_COST, MAX_MESSAGES, type Tunnel, WINDOW, openTunnel, roomOf } from "../src/tunnel.ts";
+import { chmodSync, copyFileSync, unlinkSync } from "node:fs";
+import tls from "node:tls";
 import { SKIP } from "./helpers.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "vc-compare-kfl-"));
@@ -137,7 +141,7 @@ test("2: the passphrase comes from the environment or a terminal, never the comm
   const home = join(dir, "k2cli");
   const none = cli(["key", "--home", home], { [PASSPHRASE_ENV]: undefined });
   assert.equal(none.json.ok, false);
-  assert.match(String(none.json.reason), new RegExp(`run in a terminal to be asked, or set ${PASSPHRASE_ENV}`));
+  assert.match(String(none.json.reason), /run in a terminal to be asked, or give --passphrase-file/);
   const short = cli(["key", "--home", home], { [PASSPHRASE_ENV]: "short" });
   assert.match(String(short.json.reason), /shorter than 8/);
   const flag = spawnSync(process.execPath, ["--import", REGISTER, CLI, "key", "--home", home, "--passphrase", "x"], { encoding: "utf8" });
@@ -322,6 +326,12 @@ test("4: the default limits follow the open-file limit, up to 8,192 connections,
   assert.equal(relayLimits({}, 1024).maxConnections, 960);
   assert.equal(relayLimits({}, 1024).maxWaiting, 480);
   assert.equal(relayLimits({}, 256).maxConnections, 192);
+  // Where the limit cannot be read (no /proc and no shell: Windows), 4,096, not 192.
+  assert.equal(relayLimits({}, null).maxConnections, UNKNOWN_LIMIT_CONNECTIONS);
+  assert.equal(UNKNOWN_LIMIT_CONNECTIONS, 4096);
+  assert.equal(relayLimits({}, Number.POSITIVE_INFINITY).maxConnections, 8192);
+  // Node raises its soft limit to the hard one; what the relay reads here is a real number.
+  assert.ok((openFileLimit() ?? 0) > 0);
   assert.equal(relayLimits({ maxWaiting: 5 }, 100_000).maxWaiting, 5);
   assert.equal(addressBlock(addressGroup("2001:db8:aa:1::5")), "2001:db8:aa::/48");
   assert.equal(addressBlock(addressGroup("2001:db8:aa:ffff::5")), addressBlock(addressGroup("2001:db8:aa:1::1")));
@@ -379,4 +389,212 @@ test("4: a real pair still meets when its address already has its 2 waiting plac
   assert.equal(y.got(), "P");
   for (const c of [...busy, x, y]) c.s.destroy();
   await relay.close();
+});
+
+
+// ── Fifth pass (attacker review at 9415047a): must-fix and should-fixes ───────────────────
+
+/** A hand-rolled reference side holding its real key: it can send any frames it likes. */
+const rawPeer = async () => {
+  const relay = await startRelay({ port: 0, unref: true });
+  const R = newIdentity();
+  const C = newIdentity();
+  const rh = randomBytes(32).toString("hex");
+  const attacker = new Promise<tls.TLSSocket>((resolve) => {
+    const raw = connect(relay.port, "127.0.0.1");
+    raw.on("error", () => {});
+    raw.write(Buffer.concat([roomOf(rh), Buffer.from([1])]));
+    raw.once("data", (d: Buffer) => {
+      raw.pause();
+      if (d.length > 1) raw.unshift(d.subarray(1));
+      const s = new tls.TLSSocket(raw, { key: R.keyPem, cert: R.certPem, isServer: true, requestCert: true, rejectUnauthorized: false, minVersion: "TLSv1.3" });
+      s.once("secure", () => resolve(s));
+      s.on("error", () => {});
+      raw.resume();
+    });
+  });
+  const honest = openTunnel({ relay: `127.0.0.1:${relay.port}`, requestHash: rh, role: "candidate", me: C, peerKey: R.publicKey });
+  const [s, tc] = await Promise.all([attacker, honest]);
+  let why: string | undefined | null = null;
+  tc.closed.then((w) => (why = w ?? "closed"));
+  return { relay, s, tc, why: () => why };
+};
+const frameOf = (type: number, stream: number, body: Buffer) => {
+  const h = Buffer.alloc(6);
+  h[0] = type;
+  h[1] = stream;
+  h.writeUInt32BE(body.length, 2);
+  return Buffer.concat([h, body]);
+};
+/** Send `count` copies of one frame in batches until the honest side cuts the connection. */
+const flood = async (p: Awaited<ReturnType<typeof rawPeer>>, frame: Buffer, count: number) => {
+  const batch = Buffer.concat(Array(10_000).fill(frame));
+  const before = process.memoryUsage().rss;
+  let peak = before;
+  for (let sent = 0; sent < count && p.why() === null && !p.s.destroyed; sent += 10_000) {
+    if (!p.s.write(batch)) await new Promise((r) => { p.s.once("drain", r); p.s.once("close", r); setTimeout(r, 1000); });
+    peak = Math.max(peak, process.memoryUsage().rss);
+  }
+  const t0 = Date.now();
+  while (p.why() === null && Date.now() - t0 < 5000) await sleep(20);
+  return { grewMB: (peak - before) / 2 ** 20, why: p.why() };
+};
+
+test("fifth pass, must-fix: floods of empty, 1-byte or tiny valid protocol messages are cut off, and memory stays bounded", async () => {
+  const cases: [string, Buffer, RegExp][] = [
+    ["empty messages", frameOf(1, 0, Buffer.alloc(0)), /empty or malformed protocol message/],
+    ["1-byte messages", frameOf(1, 0, Buffer.from([0x78])), /empty or malformed protocol message/],
+    ["valid 2-byte messages", frameOf(1, 0, Buffer.from([1, 0x78])), /more protocol messages than are read/],
+    ["valid 200-byte messages", frameOf(1, 0, Buffer.concat([Buffer.from([1, 0x78]), Buffer.alloc(198)])), /more protocol messages than are read/],
+  ];
+  for (const [name, frame, expect] of cases) {
+    const p = await rawPeer();
+    try {
+      const r = await flood(p, frame, 5_000_000);
+      console.log(`  ${name}: cut off (${r.why}); memory grew ${r.grewMB.toFixed(0)} MB`);
+      assert.match(String(r.why), expect, name);
+      assert.ok(r.grewMB < 100, `${name}: memory grew ${r.grewMB.toFixed(0)} MB`);
+    } finally {
+      p.s.destroy();
+      p.tc.abort("done");
+      await p.relay.close();
+    }
+  }
+  assert.ok(MAX_MESSAGES <= 1024 && FRAME_COST >= 64);
+});
+
+test("fifth pass: 1-byte frames on an engine stream are charged FRAME_COST each, so the window stops them; empty frames, bytes after CLOSE, a second CLOSE and a zero credit are refused", async () => {
+  {
+    const p = await rawPeer();
+    try {
+      const r = await flood(p, frameOf(1, 1, Buffer.from([7])), 5_000_000);
+      console.log(`  1-byte engine frames: cut off (${r.why}); memory grew ${r.grewMB.toFixed(0)} MB; at most ${Math.floor(WINDOW / (1 + FRAME_COST))} such frames fit a window`);
+      assert.match(String(r.why), /more than the window allows/);
+      assert.ok(r.grewMB < 100);
+    } finally {
+      p.s.destroy();
+      p.tc.abort("done");
+      await p.relay.close();
+    }
+  }
+  const cases: [string, Buffer, RegExp][] = [
+    ["an empty engine frame", frameOf(1, 2, Buffer.alloc(0)), /empty frame/],
+    ["bytes after CLOSE", Buffer.concat([frameOf(2, 1, Buffer.alloc(0)), frameOf(1, 1, Buffer.from([1]))]), /after closing the stream/],
+    ["a second CLOSE", Buffer.concat([frameOf(2, 1, Buffer.alloc(0)), frameOf(2, 1, Buffer.alloc(0))]), /closed a stream twice/],
+    ["a zero credit", frameOf(3, 1, Buffer.alloc(4)), /credit of zero bytes/],
+  ];
+  for (const [name, bytes, expect] of cases) {
+    const p = await rawPeer();
+    try {
+      p.s.write(bytes);
+      const t0 = Date.now();
+      while (p.why() === null && Date.now() - t0 < 3000) await sleep(20);
+      assert.match(String(p.why()), expect, name);
+    } finally {
+      p.s.destroy();
+      p.tc.abort("done");
+      await p.relay.close();
+    }
+  }
+});
+
+test("fifth pass: the passphrase can come from a file only its owner can read, or a file descriptor; a file others can read is refused", { skip: SKIP }, async () => {
+  const home = join(dir, "k5pf");
+  const pf = join(dir, "pass.txt");
+  writeFileSync(pf, `${DEMO_PASSPHRASE}\n`, { mode: 0o644 });
+  chmodSync(pf, 0o644);
+  const open = cli(["key", "--home", home, "--for", "f", "--passphrase-file", pf], { [PASSPHRASE_ENV]: undefined });
+  assert.equal(open.json.ok, false);
+  assert.match(String(open.json.reason), /can be read by other users.*chmod 600/);
+  chmodSync(pf, 0o600);
+  const ok = cli(["key", "--home", home, "--for", "f", "--passphrase-file", pf], { [PASSPHRASE_ENV]: undefined });
+  assert.equal(ok.json.ok, true);
+  assert.equal(loadIdentity(join(home, "keys", "f.pem"), P).publicKey, ok.json.publicKey, "the file's first line is the passphrase, without its newline");
+  // A file descriptor (here fd 3, a pipe).
+  const viaFd: Record<string, unknown> = await new Promise((resolve) => {
+    const p = spawn(process.execPath, ["--import", REGISTER, CLI, "key", "--home", home, "--for", "g", "--passphrase-fd", "3"], {
+      env: { ...process.env, [PASSPHRASE_ENV]: "" },
+      stdio: ["ignore", "pipe", "pipe", "pipe"],
+    });
+    (p.stdio[3] as NodeJS.WritableStream).end(`${DEMO_PASSPHRASE}\n`);
+    let out = "";
+    p.stdout?.on("data", (d) => (out += d));
+    p.on("close", () => resolve(JSON.parse(out.trim().split("\n").pop() || "{}")));
+  });
+  assert.equal(viaFd.ok, true, JSON.stringify(viaFd));
+  assert.equal(loadIdentity(join(home, "keys", "g.pem"), P).publicKey, viaFd.publicKey);
+});
+
+test("fifth pass: new key files use scrypt p = 8; a file made with p = 4 still loads", () => {
+  assert.ok(KEY_KDF.p >= 5);
+  const home = join(dir, "k5p");
+  loadOrCreateIdentity(home, "new", P);
+  const der = Buffer.from(readFileSync(join(home, "keys", "new.pem"), "utf8").replace(/-----[^-]+-----|\s/g, ""), "base64");
+  assert.ok(der.includes(Buffer.from([0x02, 0x01, 0x08, 0x02, 0x01, KEY_KDF.p])), "r = 8, p = 8 in the file");
+  const old = newIdentity();
+  const oldPem = encryptKeyPem(old.keyPem, DEMO_PASSPHRASE, { N: 1 << 14, r: 8, p: 4 });
+  writeFileSync(join(home, "keys", "old.pem"), oldPem, { mode: 0o600 });
+  writeFileSync(join(home, "keys", "old.pem.pub"), `${old.publicKey}\n`, { mode: 0o600 });
+  assert.equal(loadIdentity(join(home, "keys", "old.pem"), P).publicKey, old.publicKey);
+});
+
+test("fifth pass: the long-term key is known by its key, not its file name; two `key --for` at once give one key", { skip: SKIP }, async () => {
+  const home = join(dir, "k5lt");
+  const lt = loadOrCreateIdentity(home, undefined, P);
+  loadOrCreateIdentity(home, "other", P);
+  copyFileSync(join(home, "key.pem"), join(home, "keys", "copy.pem"));
+  copyFileSync(join(home, "key.pem.pub"), join(home, "keys", "copy.pem.pub"));
+  const req = { referenceKey: lt.publicKey, candidateKey: "x" };
+  assert.deepEqual(identitiesFor(home, req).map((f) => f.longTerm), [true, true]);
+  unlinkSync(join(home, "key.pem.pub"));
+  unlinkSync(join(home, "key.pem"));
+  assert.equal(identityFor(home, req)?.path, join(home, "keys", "copy.pem"));
+  // With key.pem gone there is nothing to compare with; with key.pem back (its .pub missing),
+  // the copy is recognised by its bytes.
+  copyFileSync(join(home, "keys", "copy.pem"), join(home, "key.pem"));
+  assert.equal(identitiesFor(home, req, () => {}).find((f) => f.path.endsWith("copy.pem"))?.longTerm, true);
+  // Two processes making the same name at once: both report the same key, and it loads.
+  const both = await Promise.all(
+    [0, 1].map(
+      () =>
+        new Promise<Record<string, unknown>>((resolve) => {
+          const p = spawn(process.execPath, ["--import", REGISTER, CLI, "key", "--home", home, "--for", "race"], { env: { ...process.env, [PASSPHRASE_ENV]: DEMO_PASSPHRASE } });
+          let out = "";
+          p.stdout.on("data", (d) => (out += d));
+          p.on("close", () => resolve(JSON.parse(out.trim().split("\n").pop() || "{}")));
+        }),
+    ),
+  );
+  const keys = both.filter((b) => b.ok).map((b) => b.publicKey);
+  assert.ok(keys.length >= 1);
+  assert.equal(new Set(keys).size, 1, "two different keys under one name");
+  assert.equal(loadIdentity(join(home, "keys", "race.pem"), P).publicKey, keys[0]);
+});
+
+test("fifth pass: when two files claim the named key, `run` skips the one that does not hold it and uses the other", { skip: SKIP }, async () => {
+  const f = await writeDemo(join(dir, "k5swap"), { keyName: "z-real" });
+  const home = f.reference.home;
+  const req = JSON.parse(readFileSync(f.request, "utf8"));
+  // a-fake.pem sorts first and its .pub claims the reference key; it holds another key.
+  loadOrCreateIdentity(home, "a-fake", P);
+  writeFileSync(join(home, "keys", "a-fake.pem.pub"), `${req.referenceKey}\n`);
+  assert.equal(identitiesFor(home, req).length, 2);
+  const relay = await countingRelay();
+  const r = await runRaw(["--request", f.request, "--record", f.reference.record, "--binding", f.reference.binding, "--relay", relay.address, "--home", home], { [PASSPHRASE_ENV]: DEMO_PASSPHRASE });
+  assert.match(r.err, /skipped .*a-fake\.pem: .*does not match|skipped .*a-fake\.pem: .*does not hold/);
+  assert.equal(relay.count(), 1, "it did not go on with the real key");
+  assert.ok(existsSync(join(home, "keys", "z-real.pem.used")));
+  assert.ok(!existsSync(join(home, "keys", "a-fake.pem.used")));
+  relay.close();
+});
+
+test("fifth pass: the relay takes --max-connections and prints its limits", { skip: SKIP }, async () => {
+  const p = spawn(process.execPath, ["--import", REGISTER, CLI, "relay", "--port", "0", "--max-connections", "100"], { stdio: ["ignore", "pipe", "pipe"] });
+  let err = "";
+  p.stderr.on("data", (d) => (err += d));
+  const t0 = Date.now();
+  while (!/limits:/.test(err) && Date.now() - t0 < 10_000) await sleep(50);
+  p.kill("SIGKILL");
+  assert.match(err, /limits: 100 connections and 50 waiting in all/);
+  assert.equal(cli(["relay", "--port", "0", "--max-connections", "3"]).json.ok, false);
 });

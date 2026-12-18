@@ -1,11 +1,39 @@
-// Where the helper gets a key file's passphrase: a prompt in the terminal (nothing echoed), or
-// VC2PC_KEY_PASSPHRASE for a scripted run. Never from the command line, where other users of
-// the computer can read it in the process list and the shell keeps it in its history.
-// The variable is removed from this process's environment once read, so the engine process
-// the helper starts does not inherit it.
+// Where the helper gets a key file's passphrase, in this order:
+//   --passphrase-file PATH  the first line of a file only its owner can read (refused otherwise);
+//   --passphrase-fd N       the first line read from an open file descriptor (a pipe);
+//   VC2PC_KEY_PASSPHRASE    for a scripted run;
+//   a prompt in the terminal, nothing echoed.
+// Never from the command line itself, where other users of the computer can read it in the
+// process list and the shell keeps it in its history.
+//
+// The environment variable is the weakest: it is removed from this process's environment once
+// read, so the engine process the helper starts does not inherit it, but the operating system
+// keeps the helper's starting environment, and the same user (and root) can read it in
+// /proc/PID/environ for as long as the helper runs. The prompt or a file is better.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readFileSync, statSync } from "node:fs";
 import { PASSPHRASE_ENV } from "./identity.ts";
+
+export type PassphraseSource = { file?: string; fd?: number };
+let source: PassphraseSource = {};
+/** Where getPassphrase reads from (set once from the command line). */
+export const setPassphraseSource = (s: PassphraseSource) => {
+  source = s;
+};
+
+const firstLine = (text: string, what: string): string => {
+  const line = text.split(/\r?\n/)[0];
+  if (!line) throw new Error(`${what} is empty`);
+  return line;
+};
+
+/** The passphrase in a file. Refused when anyone but its owner can read it. */
+export const readPassphraseFile = (path: string): string => {
+  const mode = statSync(path).mode & 0o777;
+  if (mode & 0o077) throw new Error(`${path} can be read by other users of this computer (mode ${mode.toString(8)}); run: chmod 600 ${path}`);
+  return firstLine(readFileSync(path, "utf8"), path);
+};
 
 /** Read one line from the terminal without echoing it. */
 const promptHidden = (prompt: string): Promise<string> =>
@@ -39,12 +67,17 @@ const promptHidden = (prompt: string): Promise<string> =>
  * Throws when there is neither a terminal nor VC2PC_KEY_PASSPHRASE.
  */
 export const getPassphrase = async (what: string, confirm = false): Promise<string> => {
+  if (source.file !== undefined) return readPassphraseFile(source.file);
+  if (source.fd !== undefined) {
+    if (!Number.isInteger(source.fd) || source.fd < 3) throw new Error("--passphrase-fd is a file descriptor number, 3 or more");
+    return firstLine(readFileSync(source.fd, "utf8"), `file descriptor ${source.fd}`);
+  }
   const env = process.env[PASSPHRASE_ENV];
   if (env !== undefined) {
     delete process.env[PASSPHRASE_ENV];
     return env;
   }
-  if (!process.stdin.isTTY) throw new Error(`no passphrase for ${what}: run in a terminal to be asked, or set ${PASSPHRASE_ENV} for a scripted run`);
+  if (!process.stdin.isTTY) throw new Error(`no passphrase for ${what}: run in a terminal to be asked, or give --passphrase-file (or --passphrase-fd, or ${PASSPHRASE_ENV}) for a scripted run`);
   const one = await promptHidden(`passphrase for ${what}: `);
   if (confirm && (await promptHidden("the same passphrase again: ")) !== one) throw new Error("the two passphrases differ");
   return one;
