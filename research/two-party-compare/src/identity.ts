@@ -28,7 +28,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { X509Certificate, createCipheriv, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, scryptSync, sign } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, constants, existsSync, fchmodSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
 
 export type Identity = {
@@ -180,9 +180,28 @@ type Warn = (line: string) => void;
 const stderr: Warn = (l) => console.error(l);
 export type KeyOptions = { passphrase?: string; warn?: Warn };
 
+/**
+ * Write a file only its owner can read. Never through a symbolic link (O_NOFOLLOW): someone who
+ * can write in the home folder could otherwise point NAME.pem.pub at another of the user's
+ * files and have it overwritten. `exclusive` also refuses a file that already exists.
+ */
 const writePrivate = (path: string, text: string, exclusive = false) => {
-  writeFileSync(path, text, { mode: 0o600, flag: exclusive ? "wx" : "w" });
-  chmodSync(path, 0o600);
+  const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW | (exclusive ? constants.O_EXCL : constants.O_TRUNC), 0o600);
+  try {
+    fchmodSync(fd, 0o600);
+    writeSync(fd, text);
+  } finally {
+    closeSync(fd);
+  }
+};
+/** Whether anything (a file, or a link, even a dangling one) is at `path`. */
+const present = (path: string) => {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
 };
 const exists = (e: unknown) => (e as { code?: string }).code === "EEXIST";
 
@@ -196,7 +215,10 @@ const createKeyFile = (path: string, passphrase: string | undefined): void => {
   const { privateKey } = generateKeyPairSync("ed25519");
   const plain = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   writePrivate(path, encryptKeyPem(plain, passphrase), true);
-  writePrivate(`${path}.pub`, `${publicKeyHex(plain)}\n`);
+  // This process owns the new key, so whatever sits at its .pub (a stale file, or a planted
+  // link) is removed first; unlink removes a link, not what it points to.
+  if (present(`${path}.pub`)) unlinkSync(`${path}.pub`);
+  writePrivate(`${path}.pub`, `${publicKeyHex(plain)}\n`, true);
 };
 
 /**
@@ -206,7 +228,7 @@ const createKeyFile = (path: string, passphrase: string | undefined): void => {
  */
 export const publicKeyOfFile = (path: string): string => {
   if (existsSync(`${path}.pub`)) {
-    const pub = readFileSync(`${path}.pub`, "utf8").trim();
+    const pub = readFileSync(`${path}.pub`, "utf8").trim().toLowerCase();
     if (!isPublicKeyHex(pub)) throw new Error(`${path}.pub does not hold a public key`);
     return pub;
   }
@@ -240,7 +262,7 @@ export const loadIdentity = (path: string, o: KeyOptions = {}): Identity => {
   }
   if (createPrivateKey(keyPem).asymmetricKeyType !== "ed25519") throw new Error(`${path} is not an Ed25519 key`);
   const publicKey = publicKeyHex(keyPem);
-  if (existsSync(`${path}.pub`) && readFileSync(`${path}.pub`, "utf8").trim() !== publicKey) throw new Error(`${path}.pub does not match the key in ${path}`);
+  if (existsSync(`${path}.pub`) && readFileSync(`${path}.pub`, "utf8").trim().toLowerCase() !== publicKey) throw new Error(`${path}.pub does not match the key in ${path}`);
   return { keyPem, certPem: selfSignedCert(keyPem), publicKey };
 };
 
@@ -264,13 +286,15 @@ export const loadOrCreateIdentity = (home: string, name?: string, o: KeyOptions 
 export const ensureKeyFile = (home: string, name: string | undefined, passphrase: () => string | undefined): { path: string; publicKey: string; created: boolean } => {
   const path = keyPath(home, name);
   mkdirSync(join(path, ".."), { recursive: true, mode: 0o700 });
-  let created = !existsSync(path);
+  const created = !present(path);
   if (created)
     try {
       createKeyFile(path, passphrase());
     } catch (e) {
-      if (!exists(e)) throw e;
-      created = false; // another process made this name's key first: use theirs
+      // Another process made this name's key at the same moment. Its key, under its
+      // passphrase, is the one kept; this one says so rather than print a key it did not make.
+      if (exists(e)) throw new Error(`another process made the key named ${name ?? "key.pem"} at the same moment, with its own passphrase; nothing was made here. Run the command again to see that key, or choose another name`);
+      throw e;
     }
   return { path, publicKey: publicKeyOfFile(path), created };
 };
@@ -281,9 +305,41 @@ export const ensureKeyFile = (home: string, name: string | undefined, passphrase
  * handshake even when that run then fails, and nothing reaches the session log.
  */
 export const markUsed = (keyFile: string): void => {
-  if (!existsSync(`${keyFile}.used`)) writeFileSync(`${keyFile}.used`, `${new Date().toISOString()}\n`, { mode: 0o600 });
+  try {
+    writePrivate(`${keyFile}.used`, `${new Date().toISOString()}\n`, true);
+  } catch (e) {
+    if (!exists(e) && (e as { code?: string }).code !== "ELOOP") throw e; // already marked (or a link there: also counts)
+  }
 };
-export const wasUsed = (keyFile: string): boolean => existsSync(`${keyFile}.used`);
+/** Whether the key has been taken to a relay: anything at NAME.pem.used, even a dangling link. */
+export const wasUsed = (keyFile: string): boolean => present(`${keyFile}.used`);
+
+/** Warn when other users can read or change the home folder or its keys folder. */
+export const warnIfOpen = (home: string, warn: Warn = stderr): void => {
+  for (const d of [home, join(home, "keys")]) {
+    if (!existsSync(d)) continue;
+    const mode = statSync(d).mode & 0o777;
+    if (mode & 0o077) warn(`warning: ${d} can be read or changed by other users of this computer (mode ${mode.toString(8)}); run: chmod 700 ${d}`);
+  }
+};
+
+/**
+ * The long-term key's public key, worked out from key.pem itself (never from key.pem.pub):
+ * directly for an unencrypted file, or by decrypting it with `passphrase`. undefined when
+ * there is no key.pem; `unknown` when it is encrypted under another passphrase.
+ */
+export const longTermPublicKey = (home: string, passphrase?: string): string | "unknown" | undefined => {
+  const path = join(home, "key.pem");
+  if (!existsSync(path)) return undefined;
+  try {
+    const text = readFileSync(path, "utf8");
+    if (!isEncryptedPem(text)) return publicKeyHex(text);
+    if (passphrase === undefined) return "unknown";
+    return publicKeyHex(decryptKeyPem(text, passphrase, path));
+  } catch {
+    return "unknown";
+  }
+};
 /** The file a named key is kept in (keys/NAME.pem). */
 export const namedKeyFile = (home: string, name: string): string => keyPath(home, name);
 

@@ -23,6 +23,8 @@ import {
   encryptKeyPem,
   identitiesFor,
   identityFor,
+  markUsed,
+  wasUsed,
   isEncryptedPem,
   loadIdentity,
   loadOrCreateIdentity,
@@ -30,7 +32,10 @@ import {
 } from "../src/identity.ts";
 import { getPassphrase } from "../src/passphrase.ts";
 import { UNKNOWN_LIMIT_CONNECTIONS, addressBlock, addressGroup, openFileLimit, relayLimits, startRelay } from "../src/relay.ts";
-import { FRAME_COST, MAX_MESSAGES, type Tunnel, WINDOW, openTunnel, roomOf } from "../src/tunnel.ts";
+import { FRAME_COST, MAX_MESSAGE, MAX_MESSAGES, type Tunnel, WINDOW, openTunnel, roomOf } from "../src/tunnel.ts";
+import { SHAPES, parse } from "../src/engine.ts";
+import { readPassphraseFile } from "../src/passphrase.ts";
+import { lstatSync, mkdirSync, symlinkSync } from "node:fs";
 import { chmodSync, copyFileSync, unlinkSync } from "node:fs";
 import tls from "node:tls";
 import { SKIP } from "./helpers.ts";
@@ -301,8 +306,10 @@ test("3: a side that sends past its window is cut off", async () => {
 
 test("3: a side that floods the protocol stream with messages nobody reads is cut off", async () => {
   const { relay, tr, tc } = await tunnels();
-  const m = Buffer.alloc(8 << 20);
-  for (let i = 0; i < 10; i++) tr.send("junk", m);
+  const m = Buffer.alloc(32 << 10);
+  for (let i = 0; i < 100; i++) tr.send("junk", m);
+  // And this side will not send a message larger than the other side takes.
+  assert.throws(() => tr.send("junk", Buffer.alloc(70 << 10)), /larger than the connection carries/);
   const why = await Promise.race([tc.closed, sleep(10_000).then(() => "still open")]);
   assert.match(String(why), /more protocol messages than are read/);
   tr.abort("done");
@@ -326,6 +333,9 @@ test("4: the default limits follow the open-file limit, up to 8,192 connections,
   assert.equal(relayLimits({}, 1024).maxConnections, 960);
   assert.equal(relayLimits({}, 1024).maxWaiting, 480);
   assert.equal(relayLimits({}, 256).maxConnections, 192);
+  assert.equal(relayLimits({}, 128).maxConnections, 64);
+  for (const f of [0, 1, 80, 127, -5]) assert.throws(() => relayLimits({}, f), /too low for a relay/, String(f));
+  assert.equal(relayLimits({}, Number.NaN).maxConnections, UNKNOWN_LIMIT_CONNECTIONS);
   // Where the limit cannot be read (no /proc and no shell: Windows), 4,096, not 192.
   assert.equal(relayLimits({}, null).maxConnections, UNKNOWN_LIMIT_CONNECTIONS);
   assert.equal(UNKNOWN_LIMIT_CONNECTIONS, 4096);
@@ -567,6 +577,8 @@ test("fifth pass: the long-term key is known by its key, not its file name; two 
   );
   const keys = both.filter((b) => b.ok).map((b) => b.publicKey);
   assert.ok(keys.length >= 1);
+  // A process that lost the race says so instead of printing ok.
+  for (const b of both.filter((x) => !x.ok)) assert.match(String(b.reason), /another process made the key named race at the same moment/);
   assert.equal(new Set(keys).size, 1, "two different keys under one name");
   assert.equal(loadIdentity(join(home, "keys", "race.pem"), P).publicKey, keys[0]);
 });
@@ -597,4 +609,173 @@ test("fifth pass: the relay takes --max-connections and prints its limits", { sk
   p.kill("SIGKILL");
   assert.match(err, /limits: 100 connections and 50 waiting in all/);
   assert.equal(cli(["relay", "--port", "0", "--max-connections", "3"]).json.ok, false);
+});
+
+
+// ── Sixth pass (attacker review at 8f2ff66f) ──────────────────────────────────────────────
+
+test("sixth pass, must-fix: a protocol message over 64 KB is refused on its header, before its body is held", async () => {
+  const p = await rawPeer();
+  try {
+    const before = process.memoryUsage().rss;
+    // The header of a 16 MB message, then 15 MB of a valid-looking JSON body.
+    const h = Buffer.alloc(6);
+    h[0] = 1;
+    h[1] = 0;
+    h.writeUInt32BE(16 << 20, 2);
+    p.s.write(Buffer.concat([h, Buffer.from([5]), Buffer.from("hello"), Buffer.from('{"pad":[')]));
+    const t0 = Date.now();
+    while (p.why() === null && Date.now() - t0 < 3000) await sleep(10);
+    assert.match(String(p.why()), /protocol message larger than any the protocol has/);
+    assert.ok(process.memoryUsage().rss - before < 20 * 2 ** 20);
+    assert.equal(MAX_MESSAGE, 64 << 10);
+  } finally {
+    p.s.destroy();
+    p.tc.abort("done");
+    await p.relay.close();
+  }
+});
+
+test("sixth pass, must-fix: protocol messages with fields the protocol does not have are refused, nested too", () => {
+  const hello = { v: 1, role: "reference", engine: "e", request: "a", record: "b", nonce: "c", dh: "d" };
+  assert.equal(parse(Buffer.from(JSON.stringify(hello)), SHAPES.hello).role, "reference");
+  assert.throws(() => parse(Buffer.from(JSON.stringify({ ...hello, pad: [{}, {}] })), SHAPES.hello), /fields the protocol does not have/);
+  assert.throws(() => parse(Buffer.from(JSON.stringify({ ...hello, nonce: { a: 1 } })), SHAPES.hello), /fields the protocol does not have/);
+  const lab = { key: { x: "1", y: "2" }, signature: { announcement: { x: "3", y: "4" }, response: "5" } };
+  assert.ok(parse(Buffer.from(JSON.stringify({ lab, leaves: ["a"], jsonDigest: "b" })), SHAPES.opening));
+  assert.throws(() => parse(Buffer.from(JSON.stringify({ lab: { ...lab, key: { x: "1", y: "2", pad: [] } } })), SHAPES.opening), /fields/);
+  assert.throws(() => parse(Buffer.from(JSON.stringify({ leaves: Array(65).fill("a") })), SHAPES.opening), /fields/);
+  assert.throws(() => parse(Buffer.alloc((64 << 10) + 1, 0x20), SHAPES.session), /larger than any/);
+});
+
+test("sixth pass: an engine frame larger than the window is refused on its header", async () => {
+  const p = await rawPeer();
+  try {
+    const h = Buffer.alloc(6);
+    h[0] = 1;
+    h[1] = 1;
+    h.writeUInt32BE(WINDOW, 2); // plus FRAME_COST, more than the window
+    p.s.write(h);
+    const t0 = Date.now();
+    while (p.why() === null && Date.now() - t0 < 3000) await sleep(10);
+    assert.match(String(p.why()), /more than the window allows/);
+    // A CLOSE with a body is malformed (it would otherwise be held).
+    const q = await rawPeer();
+    const c = Buffer.alloc(6);
+    c[0] = 2;
+    c[1] = 1;
+    c.writeUInt32BE(1 << 20, 2);
+    q.s.write(c);
+    const t1 = Date.now();
+    while (q.why() === null && Date.now() - t1 < 3000) await sleep(10);
+    assert.match(String(q.why()), /malformed frame/);
+    q.s.destroy();
+    q.tc.abort("done");
+    await q.relay.close();
+  } finally {
+    p.s.destroy();
+    p.tc.abort("done");
+    await p.relay.close();
+  }
+});
+
+test("sixth pass: a home folder holding keys for both sides is refused, rather than run as one side with the other's key", { skip: SKIP }, async () => {
+  const f = await writeDemo(join(dir, "k6roles"), { keyName: "m" });
+  const req = JSON.parse(readFileSync(f.request, "utf8"));
+  const ref = identitiesFor(f.reference.home, req, () => {})[0];
+  copyFileSync(ref.path, join(f.candidate.home, "keys", "zz-ref.pem"));
+  copyFileSync(`${ref.path}.pub`, join(f.candidate.home, "keys", "zz-ref.pem.pub"));
+  const relay = await countingRelay();
+  const r = await runRaw(["--request", f.request, "--record", f.candidate.record, "--binding", f.candidate.binding, "--relay", relay.address, "--home", f.candidate.home], { [PASSPHRASE_ENV]: DEMO_PASSPHRASE });
+  assert.match(String(r.json.reason), /keys for both sides/);
+  assert.equal(relay.count(), 0);
+  relay.close();
+});
+
+test("sixth pass: a copy of the long-term key is caught from the key itself, whatever key.pem.pub says", { skip: SKIP }, async () => {
+  const f = await writeDemo(join(dir, "k6lt"), { longTerm: true });
+  const home = f.candidate.home;
+  const lt = join(home, "key.pem");
+  const plain = decryptKeyPem(readFileSync(lt, "utf8"), DEMO_PASSPHRASE, lt);
+  mkdirSync(join(home, "keys"), { recursive: true });
+  const relay = await countingRelay();
+  const runIt = () => runRaw(["--request", f.request, "--record", f.candidate.record, "--binding", f.candidate.binding, "--relay", relay.address, "--home", home], { [PASSPHRASE_ENV]: DEMO_PASSPHRASE });
+  // A re-encrypted copy (new salt, so not byte-identical), key.pem.pub missing.
+  writeFileSync(join(home, "keys", "x.pem"), encryptKeyPem(plain, DEMO_PASSPHRASE), { mode: 0o600 });
+  writeFileSync(join(home, "keys", "x.pem.pub"), `${f.longTerm ? JSON.parse(readFileSync(f.request, "utf8")).candidateKey : ""}\n`, { mode: 0o600 });
+  unlinkSync(`${lt}.pub`);
+  assert.match(String((await runIt()).json.reason), /long-term key \(the same key as key\.pem\)/);
+  // key.pem.pub present and wrong.
+  writeFileSync(`${lt}.pub`, `${newIdentity().publicKey}\n`, { mode: 0o600 });
+  assert.match(String((await runIt()).json.reason), /long-term key/);
+  // An unencrypted copy.
+  unlinkSync(`${lt}.pub`);
+  writeFileSync(join(home, "keys", "x.pem"), plain, { mode: 0o600 });
+  assert.match(String((await runIt()).json.reason), /long-term key/);
+  assert.equal(relay.count(), 0, "a copy of the long-term key reached a relay");
+  relay.close();
+});
+
+test("sixth pass: passphrase files are opened once and checked as opened; FIFOs and folders refused; a BOM dropped; both options refused", { skip: SKIP }, () => {
+  const d = join(dir, "k6pf");
+  mkdirSync(d, { recursive: true, mode: 0o700 });
+  const bom = join(d, "bom");
+  writeFileSync(bom, "\ufeffpassphrase-with-bom\nsecond\n", { mode: 0o600 });
+  assert.equal(readPassphraseFile(bom), "passphrase-with-bom");
+  const crlf = join(d, "crlf");
+  writeFileSync(crlf, "crlf-passphrase\r\n", { mode: 0o600 });
+  assert.equal(readPassphraseFile(crlf), "crlf-passphrase");
+  assert.throws(() => readPassphraseFile(d), /not a regular file/);
+  const fifo = join(d, "fifo");
+  if (spawnSync("mkfifo", ["-m", "600", fifo]).status === 0) {
+    const t0 = Date.now();
+    assert.throws(() => readPassphraseFile(fifo), /not a regular file/);
+    assert.ok(Date.now() - t0 < 1000, "it waited on the FIFO");
+  }
+  const big = join(d, "big");
+  writeFileSync(big, "x".repeat(10_000), { mode: 0o600 });
+  assert.throws(() => readPassphraseFile(big), /no line of 4096 bytes or fewer/);
+  const both = cli(["key", "--home", join(d, "h"), "--for", "b", "--passphrase-file", bom, "--passphrase-fd", "3"], { [PASSPHRASE_ENV]: undefined });
+  assert.match(String(both.json.reason), /not both/);
+  for (const v of ["0", "2", "0x3", "1e1", ""]) assert.equal(cli(["key", "--home", join(d, "h"), "--for", "b", "--passphrase-fd", v], { [PASSPHRASE_ENV]: undefined }).json.ok, false, v);
+});
+
+test("sixth pass: a .pub written in capitals or with spaces still names its key", () => {
+  const home = join(dir, "k6case");
+  const k = loadOrCreateIdentity(home, "c", P);
+  writeFileSync(join(home, "keys", "c.pem.pub"), `  ${k.publicKey.toUpperCase()}  \n`, { mode: 0o600 });
+  assert.equal(identityFor(home, { referenceKey: k.publicKey, candidateKey: "x" })?.path, join(home, "keys", "c.pem"));
+  assert.equal(loadIdentity(join(home, "keys", "c.pem"), P).publicKey, k.publicKey);
+});
+
+test("sixth pass: .pub and .used are never written through a symbolic link", { skip: SKIP }, () => {
+  const home = join(dir, "k6link");
+  mkdirSync(join(home, "keys"), { recursive: true, mode: 0o700 });
+  const victim = join(dir, "users-file");
+  writeFileSync(victim, "IMPORTANT USER DATA\n", { mode: 0o644 });
+  symlinkSync(victim, join(home, "keys", "v.pem.pub"));
+  const r = cli(["key", "--home", home, "--for", "v"]);
+  assert.equal(r.json.ok, true, String(r.json.reason));
+  assert.equal(readFileSync(victim, "utf8"), "IMPORTANT USER DATA\n", "the user's file was overwritten");
+  assert.equal(statSync(victim).mode & 0o777, 0o644, "the user's file's mode was changed");
+  assert.ok(!lstatSync(join(home, "keys", "v.pem.pub")).isSymbolicLink());
+  // A dangling link at .used counts as used, and nothing is created where it points.
+  const target = join(dir, "created-elsewhere");
+  symlinkSync(target, join(home, "keys", "v.pem.used"));
+  assert.equal(wasUsed(join(home, "keys", "v.pem")), true);
+  markUsed(join(home, "keys", "v.pem"));
+  assert.ok(!existsSync(target));
+});
+
+test("sixth pass: relay --port and --max-connections take plain whole numbers only, and say so without a stack trace", { skip: SKIP }, () => {
+  for (const v of ["abc", "", "-1", "70000", "1.5", " 20", "0x10"]) {
+    const r = cli(["relay", "--port", v]);
+    assert.equal(r.json.ok, false, `--port ${JSON.stringify(v)}`);
+    assert.match(String(r.json.reason), /--port is a whole number|--port. argument is ambiguous/); // -1 looks like an option to the parser
+    assert.doesNotMatch(r.stderr, /\n\s+at /);
+  }
+  for (const v of ["0", "15", "abc", "", "1e9", "Infinity", " 20 ", "16.5", "9007199254740993"]) {
+    const r = cli(["relay", "--port", "0", "--max-connections", v]);
+    assert.equal(r.json.ok, false, `--max-connections ${JSON.stringify(v)}`);
+  }
 });

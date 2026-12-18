@@ -18,8 +18,9 @@
 //       Asks for the key's passphrase.
 //   veilcore-compare relay --port N [--host 127.0.0.1] [--max-connections N]
 //       Run a relay. It only forwards bytes (src/relay.ts says what it still sees). To be
-//       reachable from other machines, --host 0.0.0.0. --max-connections overrides the limit
-//       worked out from the open-file limit (relay.ts relayLimits).
+//       reachable from other machines, --host 0.0.0.0. --port 0 takes any free port.
+//       --max-connections (16 to 1,000,000) overrides the limit worked out from the
+//       open-file limit (relay.ts relayLimits).
 //
 // The home folder (default ~/.veilcore-compare) holds this side's keys (keys/NAME.pem, and
 // key.pem if a long-term key was made), its list of laboratory keys it accepts (labs.json, a
@@ -34,18 +35,19 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { empBuilt, empEngine } from "./engine-emp.ts";
 import { sealFieldSetFile } from "../../../contract/src/field-schema.ts";
-import { PASSPHRASE_ENV, ensureKeyFile, identitiesFor, loadFound, markUsed, namedKeyFile, newKeyName, wasUsed } from "./identity.ts";
+import { PASSPHRASE_ENV, ensureKeyFile, identitiesFor, loadFound, longTermPublicKey, warnIfOpen, markUsed, namedKeyFile, newKeyName, wasUsed } from "./identity.ts";
 import { getPassphrase, setPassphraseSource } from "./passphrase.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
-import { startRelay } from "./relay.ts";
+import { openFileLimit, startRelay } from "./relay.ts";
 import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
 import { FileLog } from "./session-log.ts";
 import { openTunnel } from "./tunnel.ts";
 
 const BANNER = "veilcore-compare: RESEARCH DEMO. Not for real breeders' markers. Not audited.";
 
-const { values: a, positionals } = parseArgs({
+const parseCommandLine = () =>
+  parseArgs({
   allowPositionals: true,
   options: {
     home: { type: "string" },
@@ -66,8 +68,18 @@ const { values: a, positionals } = parseArgs({
     "max-connections": { type: "string" },
   },
 });
+let parsed;
+try {
+  parsed = parseCommandLine();
+} catch (e) {
+  // A bad option (an unknown one, or a value that looks like an option, such as --port -1):
+  // the usual JSON line, not a stack trace.
+  console.log(JSON.stringify({ ok: false, reason: (e as Error).message.split("\n")[0] }));
+  process.exit(2);
+}
+const { values: a, positionals } = parsed;
 const home = a.home ?? join(homedir(), ".veilcore-compare");
-setPassphraseSource({ file: a["passphrase-file"], fd: a["passphrase-fd"] === undefined ? undefined : Number(a["passphrase-fd"]) });
+setPassphraseSource({ file: a["passphrase-file"], fd: a["passphrase-fd"] === undefined ? undefined : /^[0-9]{1,6}$/.test(a["passphrase-fd"]) ? Number(a["passphrase-fd"]) : Number.NaN });
 const out = (x: Record<string, unknown>) => console.log(JSON.stringify(x));
 const readJson = (path: string | undefined, what: string): unknown => {
   if (!path) throw new Error(`--${what} is required`);
@@ -90,10 +102,14 @@ const run = async (): Promise<Record<string, unknown>> => {
   }
   const refused = refuseRequest(request, slots);
   if (refused) return { ok: false, reason: `the request is refused: ${refused}` };
+  warnIfOpen(home);
   const candidates = identitiesFor(home, request);
   if (!candidates.length) return { ok: false, reason: "this request does not name this side's key" };
   const found = candidates[0];
   const { role } = found;
+  // One home folder holding keys for both sides of a request cannot say which side it is.
+  if (candidates.some((f) => f.role !== role))
+    return { ok: false, reason: "this home folder holds keys for both sides of this request; run each side with its own --home" };
   // A key for one request is the default. The long-term key links every request it is used
   // for (a relay can learn it), so it is used only when asked for.
   if (found.longTerm && !a["long-term-key"])
@@ -119,7 +135,7 @@ const run = async (): Promise<Record<string, unknown>> => {
   const failures: string[] = [];
   try {
     for (const f of candidates) {
-      if (f.longTerm !== found.longTerm) continue; // the long-term check above was for this kind
+      if (f.role !== role || f.longTerm !== found.longTerm) continue; // the checks above were for this role and kind
       try {
         if (f.encrypted && passphrase === undefined) passphrase = await getPassphrase(f.path);
         me = loadFound(f, { passphrase: f.encrypted ? passphrase : undefined });
@@ -130,15 +146,33 @@ const run = async (): Promise<Record<string, unknown>> => {
         if (candidates.length > 1) console.error(`warning: skipped ${f.path}: ${(e as Error).message}`);
       }
     }
+    // To tell whether the loaded key is a copy of the long-term key.pem, key.pem itself is
+    // read. If it is encrypted and no passphrase was needed so far (an unencrypted key was
+    // loaded), the passphrase is asked for now.
+    if (me && passphrase === undefined && longTermPublicKey(home) === "unknown") {
+      try {
+        passphrase = await getPassphrase(`${join(home, "key.pem")} (to check the key used is not a copy of it)`);
+      } catch {
+        // none to be had: the warning below says what could not be checked
+      }
+    }
   } finally {
     delete process.env[PASSPHRASE_ENV]; // the engine process must not inherit it
   }
   if (!me) return { ok: false, role, reason: failures.join("; ") };
+  // The long-term check again, now from the keys themselves: the loaded key against key.pem
+  // decrypted (key.pem.pub and file names are only hints, and can be wrong or missing).
+  const ltKey = longTermPublicKey(home, passphrase);
+  const isLongTerm = found.longTerm || ltKey === me.publicKey;
+  if (isLongTerm && !a["long-term-key"])
+    return { ok: false, role, reason: `the key in ${keyFile} is this side's long-term key (the same key as key.pem), which lets a relay link this request with others made with it; make a key for this request (veilcore-compare key), or pass --long-term-key to use it anyway` };
+  if (ltKey === "unknown")
+    console.error(`warning: key.pem is encrypted under another passphrase, so this run could not check that ${keyFile} is not a copy of it`);
   const peerKey = role === "reference" ? request.candidateKey : request.referenceKey;
   // A key for one request: warn if it has been taken to a relay before, then mark it, before
   // connecting (a relay can capture it during the handshake even if this run then fails).
-  if (!found.longTerm && wasUsed(keyFile)) console.error(`warning: the key in ${keyFile} has been taken to a relay before; make a new key for each request (veilcore-compare key)`);
-  if (!found.longTerm) markUsed(keyFile);
+  if (!isLongTerm && wasUsed(keyFile)) console.error(`warning: the key in ${keyFile} has been taken to a relay before; make a new key for each request (veilcore-compare key)`);
+  if (!isLongTerm) markUsed(keyFile);
   let tunnel;
   try {
     tunnel = await openTunnel({ relay: a.relay ?? "", requestHash: requestHash(request), role, me, peerKey, timeoutMs });
@@ -186,6 +220,7 @@ const main = async () => {
       const isNew = !existsSync(target);
       const passphrase = isNew ? await getPassphrase(`the new key ${target}`, true) : undefined;
       const { path, publicKey } = ensureKeyFile(home, name, () => passphrase);
+      warnIfOpen(home);
       // A key for one request should not be used for a second one: a relay that learns it
       // could link the two. Say so if this name's key has already been used.
       const used = !isNew ? new FileLog(join(home, "sessions.log")).withKey(publicKey).length : 0;
@@ -204,13 +239,26 @@ const main = async () => {
       process.exit(1);
     }
   } else if (cmd === "relay") {
-    const port = Number(a.port ?? "0");
-    const maxConnections = a["max-connections"] === undefined ? undefined : Number(a["max-connections"]);
-    if (maxConnections !== undefined && (!Number.isInteger(maxConnections) || maxConnections < 16)) {
-      out({ ok: false, reason: "--max-connections is a whole number, 16 or more" });
+    const fail = (reason: string): never => {
+      out({ ok: false, reason });
       process.exit(1);
+    };
+    // Plain digits only: no sign, spaces, hex, exponent or empty value.
+    const whole = (v: string | undefined) => (v !== undefined && /^[0-9]{1,9}$/.test(v) ? Number(v) : undefined);
+    const port = a.port === undefined ? 0 : whole(a.port);
+    if (port === undefined || port > 65535) return fail("--port is a whole number from 1 to 65535 (or 0 for any free port)");
+    const maxConnections = a["max-connections"] === undefined ? undefined : whole(a["max-connections"]);
+    if (a["max-connections"] !== undefined && (maxConnections === undefined || maxConnections < 16 || maxConnections > 1_000_000))
+      return fail("--max-connections is a whole number from 16 to 1,000,000");
+    const files = openFileLimit();
+    if (maxConnections !== undefined && files !== undefined && maxConnections > files - 64)
+      console.error(`warning: --max-connections ${maxConnections} is more than the open-file limit (${files}) allows; past that, new connections are dropped without the "relay is full" reply`);
+    let r;
+    try {
+      r = await startRelay({ port, host: a.host, log: (l) => console.error(l), maxConnections });
+    } catch (e) {
+      return fail(`the relay did not start: ${(e as Error).message}`);
     }
-    const r = await startRelay({ port, host: a.host, log: (l) => console.error(l), maxConnections });
     console.error(`relay listening on ${a.host}:${r.port}`);
     const L = r.limits;
     console.error(`limits: ${L.maxConnections} connections and ${L.maxWaiting} waiting in all; per IPv4 address or IPv6 /64 ${L.maxPerAddress} and ${L.maxWaitingPerAddress} waiting; per IPv6 /48 ${L.maxPerBlock} and ${L.maxWaitingPerBlock} waiting`);

@@ -15,7 +15,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bristolLines } from "./circuit.ts";
-import { type Engine, type EngineContext, Refused, json, parse } from "./engine.ts";
+import { type Engine, type EngineContext, Refused, SHAPES, json, parse } from "./engine.ts";
 import type { Tunnel } from "./tunnel.ts";
 
 /** The commits engine-emp/README.md says to build from. */
@@ -149,7 +149,7 @@ export const empEngine = (): Engine => ({
         ctx.ch.send("engine", json({ port }));
         run = await runEmp({ ...common, party: 2, port });
       } else {
-        const port = parse(await ctx.ch.recv("engine")).port;
+        const port = parse(await ctx.ch.recv("engine"), SHAPES.engine).port;
         if (!Number.isInteger(port) || (port as number) < 1024 || (port as number) > 65000)
           throw new Refused("the other side sent a malformed engine address");
         run = await runEmp({ ...common, party: 1, port: port as number });

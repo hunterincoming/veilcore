@@ -36,9 +36,53 @@ export interface Engine {
 }
 
 export const json = (x: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(x));
-export const parse = (b: Uint8Array): Record<string, unknown> => {
-  const v: unknown = JSON.parse(new TextDecoder().decode(b));
+/**
+ * The fields each protocol message may have, nested. `true` is one plain value (string,
+ * number, boolean or null), "list" a list of at most 64 plain values. A message with any other
+ * field, or an object or list where a plain value belongs, is refused, so nothing the other
+ * side adds is kept. Fields that are missing are left to the checks that read the message.
+ */
+type Shape = true | "list" | { [field: string]: Shape };
+const POINT: Shape = { x: true, y: true };
+const LAB: Shape = { key: POINT, signature: { announcement: POINT, response: true } };
+export const SHAPES = {
+  hello: { v: true, role: true, engine: true, request: true, record: true, nonce: true, dh: true },
+  session: { id: true },
+  opening: {
+    lab: LAB,
+    leaves: "list",
+    jsonDigest: true,
+    binding: { statement: { loci: true, alleleBits: true, record: true, binding: true, schemaId: true }, fieldSecret: true },
+    bindingLab: LAB,
+  },
+  circuit: { id: true },
+  result: { commitment: true },
+  engine: { port: true },
+} satisfies Record<string, Shape>;
+
+/** The largest protocol message parsed (the tunnel refuses larger ones on their header). */
+export const MAX_MESSAGE_BYTES = 64 << 10;
+
+const plain = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
+const fits = (v: unknown, shape: Shape): boolean => {
+  if (shape === true) return plain(v);
+  if (shape === "list") return Array.isArray(v) && v.length <= 64 && v.every(plain);
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  for (const [k, x] of Object.entries(v)) if (!Object.hasOwn(shape, k) || !fits(x, shape[k])) return false;
+  return true;
+};
+
+/** A protocol message from the other side, refused if larger than 64 KB or not of `shape`. */
+export const parse = (b: Uint8Array, shape?: { [field: string]: Shape }): Record<string, unknown> => {
+  if (b.length > MAX_MESSAGE_BYTES) throw new Refused("the other side sent a message larger than any the protocol has");
+  let v: unknown;
+  try {
+    v = JSON.parse(new TextDecoder().decode(b));
+  } catch {
+    throw new Refused("the other side sent a malformed message");
+  }
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new Refused("the other side sent a malformed message");
+  if (shape && !fits(v, shape)) throw new Refused("the other side sent a message with fields the protocol does not have");
   return v as Record<string, unknown>;
 };
 

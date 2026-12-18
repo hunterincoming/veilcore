@@ -12,7 +12,7 @@
 // /proc/PID/environ for as long as the helper runs. The prompt or a file is better.
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync, statSync } from "node:fs";
+import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { PASSPHRASE_ENV } from "./identity.ts";
 
 export type PassphraseSource = { file?: string; fd?: number };
@@ -22,17 +22,64 @@ export const setPassphraseSource = (s: PassphraseSource) => {
   source = s;
 };
 
-const firstLine = (text: string, what: string): string => {
-  const line = text.split(/\r?\n/)[0];
-  if (!line) throw new Error(`${what} is empty`);
+/** A passphrase line is at most this long; more is refused (a file descriptor on /dev/zero must not fill memory). */
+const MAX_READ = 4096;
+
+/** The first line of what an open file holds, read up to MAX_READ bytes; a leading BOM is dropped. */
+const firstLineOf = (fd: number, what: string): string => {
+  const buf = Buffer.alloc(MAX_READ + 1);
+  let n = 0;
+  for (;;) {
+    let got: number;
+    try {
+      got = readSync(fd, buf, n, buf.length - n, null);
+    } catch (e) {
+      // A non-blocking pipe with nothing in it yet: wait a moment and read again.
+      if ((e as { code?: string }).code !== "EAGAIN") throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      continue;
+    }
+    n += got;
+    if (got === 0 || buf.subarray(0, n).includes(0x0a) || n > MAX_READ) break;
+  }
+  let text = buf.subarray(0, n).toString("utf8");
+  if (text.startsWith("\ufeff")) text = text.slice(1);
+  const nl = text.search(/\r?\n/);
+  if (nl < 0 && n > MAX_READ) throw new Error(`${what} has no line of ${MAX_READ} bytes or fewer`);
+  const line = nl < 0 ? text : text.slice(0, nl);
+  if (!line) throw new Error(`the first line of ${what} is empty`);
   return line;
 };
 
-/** The passphrase in a file. Refused when anyone but its owner can read it. */
+/**
+ * The passphrase in a file. The file is opened once, and what was opened is checked (fstat),
+ * so it cannot be swapped between the check and the read. Refused when it is not a regular
+ * file (a FIFO, a device, a folder) or when anyone but its owner can read it.
+ */
 export const readPassphraseFile = (path: string): string => {
-  const mode = statSync(path).mode & 0o777;
-  if (mode & 0o077) throw new Error(`${path} can be read by other users of this computer (mode ${mode.toString(8)}); run: chmod 600 ${path}`);
-  return firstLine(readFileSync(path, "utf8"), path);
+  // O_NONBLOCK so that opening a FIFO with no writer does not hang before it is refused.
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  try {
+    const st = fstatSync(fd);
+    if (!st.isFile()) throw new Error(`${path} is not a regular file`);
+    const mode = st.mode & 0o777;
+    if (mode & 0o077) throw new Error(`${path} can be read by other users of this computer (mode ${mode.toString(8)}); run: chmod 600 ${path}`);
+    return firstLineOf(fd, path);
+  } finally {
+    closeSync(fd);
+  }
+};
+
+/**
+ * The passphrase from an open file descriptor (3 or more: 0 to 2 are the terminal's), for
+ * example `--passphrase-fd 3 3<file` or a pipe. Use one opened for this; there is no mode
+ * check, since a pipe has none. A descriptor that never sends a line or closes makes the
+ * helper wait.
+ */
+export const readPassphraseFd = (fd: number): string => {
+  if (!Number.isInteger(fd) || fd < 3) throw new Error("--passphrase-fd is a file descriptor number, 3 or more");
+  if (fstatSync(fd).isDirectory()) throw new Error(`file descriptor ${fd} is a folder`);
+  return firstLineOf(fd, `file descriptor ${fd}`);
 };
 
 /** Read one line from the terminal without echoing it. */
@@ -67,11 +114,9 @@ const promptHidden = (prompt: string): Promise<string> =>
  * Throws when there is neither a terminal nor VC2PC_KEY_PASSPHRASE.
  */
 export const getPassphrase = async (what: string, confirm = false): Promise<string> => {
+  if (source.file !== undefined && source.fd !== undefined) throw new Error("give --passphrase-file or --passphrase-fd, not both");
   if (source.file !== undefined) return readPassphraseFile(source.file);
-  if (source.fd !== undefined) {
-    if (!Number.isInteger(source.fd) || source.fd < 3) throw new Error("--passphrase-fd is a file descriptor number, 3 or more");
-    return firstLine(readFileSync(source.fd, "utf8"), `file descriptor ${source.fd}`);
-  }
+  if (source.fd !== undefined) return readPassphraseFd(source.fd);
   const env = process.env[PASSPHRASE_ENV];
   if (env !== undefined) {
     delete process.env[PASSPHRASE_ENV];

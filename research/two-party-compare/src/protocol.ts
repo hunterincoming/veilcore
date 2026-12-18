@@ -18,7 +18,7 @@ import { circuitId } from "./circuit.ts";
 import { type BindingStatement, bindingOf, lociOf, packAlleles, readBindingRecord } from "./binding.ts";
 import { bitsOf } from "./circuit.ts";
 import { buildCompareCircuit, buildPackedCompareCircuit, inputBitsFor } from "./compare-circuit.ts";
-import { type Engine, Refused, parse, json, lock, unlock } from "./engine.ts";
+import { type Engine, Refused, SHAPES, parse, json, lock, unlock } from "./engine.ts";
 import { type LabProof, type LabVerifier, refuseLabProof } from "./lab-check.ts";
 import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
 import { type CompareResult, resultSecret, sealResult } from "./result-record.ts";
@@ -148,7 +148,7 @@ const run = async (
     dh: hex(dh.publicKey.export({ type: "spki", format: "der" }).subarray(12)),
   };
   ch.send("hello", json(hello));
-  const ph = parse(await ch.recv("hello"));
+  const ph = parse(await ch.recv("hello"), SHAPES.hello);
   if (ph.v !== VERSION) stop("the other side runs a different protocol version");
   if (ph.role !== other) stop("the other side claims the wrong role");
   if (!isHex32(ph.request) || !isHex32(ph.record) || !isHex32(ph.nonce) || !isHex32(ph.dh))
@@ -166,7 +166,7 @@ const run = async (
     .digest("hex");
   // The session id is compared BEFORE anything is opened or computed.
   ch.send("session", json({ id: session }));
-  if (parse(await ch.recv("session")).id !== session) stop("the two sides did not agree on the session");
+  if (parse(await ch.recv("session"), SHAPES.session).id !== session) stop("the two sides did not agree on the session");
   const shared = diffieHellman({
     privateKey: dh.privateKey,
     publicKey: createPublicKey({ key: Buffer.concat([X25519_SPKI, unhex(peer.dh)]), format: "der", type: "spki" }),
@@ -189,7 +189,7 @@ const run = async (
         : { lab: input.ownLabProof, leaves: ownLeaves.map(hex), jsonDigest: hex(sealed.fieldSet.jsonDigest) },
     ),
   );
-  const op = parse(await ch.recv("opening"));
+  const op = parse(await ch.recv("opening"), SHAPES.opening);
   const labRefused = refuseLabProof(op.lab, unhex(peerRecord), input.labAllowList, input.verifyLab);
   if (labRefused) stop(`the other side's record is refused: ${labRefused}`);
   let cc;
@@ -239,7 +239,7 @@ const run = async (
   }
   const cid = circuitId(cc.circuit);
   ch.send("circuit", json({ id: cid }));
-  if (parse(await ch.recv("circuit")).id !== cid) stop("the two sides built different circuits");
+  if (parse(await ch.recv("circuit"), SHAPES.circuit).id !== cid) stop("the two sides built different circuits");
   lap("circuit");
 
   const c = cc.circuit;
@@ -280,7 +280,7 @@ const run = async (
   const sealedResult = sealResult(result, sharedSecret);
   const rc = hex(sealedResult.commitment);
   ch.send("result", lock(chanKey, "result", json({ commitment: rc })));
-  if (parse(unlock(chanKey, "result", await ch.recv("result"))).commitment !== rc)
+  if (parse(unlock(chanKey, "result", await ch.recv("result")), SHAPES.result).commitment !== rc)
     stop("the two sides sealed different results");
   lap("seal");
   return {

@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bristolLines } from "./circuit.ts";
-import { type Engine, type EngineContext, Refused, json, parse } from "./engine.ts";
+import { type Engine, type EngineContext, Refused, SHAPES, json, parse } from "./engine.ts";
 
 export const ENGINE_BIN =
   process.env.VC2PC_ENGINE ?? fileURLToPath(new URL("../engine/target/release/vc2pc-engine", import.meta.url));
@@ -141,7 +141,7 @@ export const polytuneEngine = (test: { extra?: string[] } = {}): Engine => ({
         ctx.ch.send("engine", json({ port }));
         run = await started;
       } else {
-        const port = parse(await ctx.ch.recv("engine")).port;
+        const port = parse(await ctx.ch.recv("engine"), SHAPES.engine).port;
         if (!Number.isInteger(port) || (port as number) < 1024 || (port as number) > 65535)
           throw new Refused("the other side sent a malformed engine address");
         run = await runEngine({ ...common, connect: `127.0.0.1:${port}` });

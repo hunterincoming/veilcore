@@ -20,8 +20,9 @@
 // reading from its own engine, so the engine blocks in its own write, as on a slow network.
 // A window per stream, rather than pausing the whole connection, means one stream the engine
 // is not reading yet cannot hold up the other (which could deadlock it). A side that sends
-// past its window is cut off. Stream 0 carries only small protocol messages; more than
-// MAX_INBOX bytes or MAX_MESSAGES messages waiting to be read cuts the connection.
+// past its window is cut off. Stream 0 carries only small protocol messages: one larger than
+// MAX_MESSAGE (64 KB) is refused on its header, and more than MAX_INBOX bytes or
+// MAX_MESSAGES messages waiting to be read cuts the connection.
 //
 // Every frame costs memory beyond its bytes (an object, a queue entry: about 150 bytes), so
 // tiny frames must not get in free. Each frame is charged FRAME_COST bytes on top of its
@@ -49,10 +50,16 @@ const CREDIT = 3;
 const MAX_FRAME = 1 << 24;
 /** Bytes a side may send on an engine stream before the other side gives them back. */
 export const WINDOW = 4 << 20;
+/**
+ * The largest protocol message (stream 0), refused on its frame header. The real ones are
+ * small: hello, session, opening and circuit come to about 2 KB together. Each is parsed as
+ * JSON whole, so a large one would cost many times its size in memory.
+ */
+export const MAX_MESSAGE = 64 << 10;
 /** Protocol messages (stream 0) received and not yet read, at most, counting FRAME_COST each. */
-const MAX_INBOX = 64 << 20;
-/** Protocol messages received and not yet read, at most (a session reads about ten). */
-export const MAX_MESSAGES = 1024;
+const MAX_INBOX = 1 << 20;
+/** Protocol messages received and not yet read, at most (a session reads about ten, one at a time). */
+export const MAX_MESSAGES = 64;
 /** What each frame is charged beyond its length, in the window and the inbox. */
 export const FRAME_COST = 128;
 
@@ -334,6 +341,27 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
     });
   };
 
+  /** Why a frame header is refused, or undefined. */
+  const refuseHeader = (type: number, id: number, n: number): string | undefined => {
+    if ((type !== DATA && type !== CLOSE && type !== CREDIT) || id > 2 || n > MAX_FRAME) return "the other side sent a malformed frame";
+    if (type === CREDIT) return id === 0 || n !== 4 ? "the other side sent a malformed frame" : undefined;
+    if (type === CLOSE) {
+      if (n !== 0) return "the other side sent a malformed frame";
+      if (id !== 0 && streamOf(id).ended) return "the other side closed a stream twice";
+      return undefined;
+    }
+    if (id === 0) {
+      if (n < 2) return "the other side sent an empty or malformed protocol message";
+      if (n > MAX_MESSAGE) return "the other side sent a protocol message larger than any the protocol has";
+      return undefined;
+    }
+    const st = streamOf(id);
+    if (n === 0) return "the other side sent an empty frame";
+    if (st.ended) return "the other side sent bytes after closing the stream";
+    if (n + FRAME_COST > st.recvAllowed) return "the other side sent more than the window allows";
+    return undefined;
+  };
+
   // ── reading frames: one copy per frame, however many pieces it arrives in ──
   let parts: Buffer[] = [];
   let have = 0;
@@ -346,8 +374,12 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
       parts = [all];
       const n = all.readUInt32BE(2);
       const [type, id] = [all[0], all[1]];
-      if (n > MAX_FRAME || (type !== DATA && type !== CLOSE && type !== CREDIT) || id > 2 || (type === CREDIT && (id === 0 || n !== 4)))
-        return endAll("the other side sent a malformed frame");
+      // Everything about a frame's size and place is checked on its 6-byte header, before any
+      // of its body is held: a frame that would be refused is never buffered.
+      if (need === 6) {
+        const why = refuseHeader(type, id, n);
+        if (why) return endAll(why);
+      }
       need = 6 + n;
       if (have < need) break;
       const body = all.subarray(6, need);
@@ -358,7 +390,7 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
       if (id === 0) {
         if (type === DATA) {
           // A message is [tag length][tag][payload], with a tag of at least one byte.
-          if (body.length < 2 || body[0] === 0 || 1 + body[0] > body.length) return endAll("the other side sent an empty or malformed protocol message");
+          if (body[0] === 0 || 1 + body[0] > body.length) return endAll("the other side sent an empty or malformed protocol message");
           inbox.push(new Uint8Array(body));
           if (inbox.queued > MAX_INBOX || inbox.count > MAX_MESSAGES) return endAll("the other side sent more protocol messages than are read");
         } else return endAll();
@@ -371,16 +403,12 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
         if (st.sendCredit + inc > window) return endAll("the other side gave back more than it was sent");
         onCredit(id, st, inc);
       } else if (type === DATA) {
-        if (body.length === 0) return endAll("the other side sent an empty frame");
-        if (st.ended) return endAll("the other side sent bytes after closing the stream");
-        if (body.length + FRAME_COST > st.recvAllowed) return endAll("the other side sent more than the window allows");
-        st.recvAllowed -= body.length + FRAME_COST;
+        st.recvAllowed -= body.length + FRAME_COST; // checked on the header
         const copy = Buffer.from(body);
         if (st.sock) toEngine(id, st, copy);
         else st.pending.push(copy);
       } else {
-        if (st.ended) return endAll("the other side closed a stream twice");
-        st.ended = true;
+        st.ended = true; // a second CLOSE was refused on its header
         st.sock?.end();
       }
     }
@@ -398,6 +426,9 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
     send(tag: string, payload: Uint8Array) {
       const t = Buffer.from(tag, "utf8");
       const body = Buffer.concat([Buffer.from([t.length]), t, Buffer.from(payload)]);
+      // The other side refuses anything larger; only small protocol messages go on stream 0
+      // (an engine's bulk goes on streams 1 and 2).
+      if (body.length > MAX_MESSAGE) throw new Error(`a ${tag} message of ${body.length} bytes is larger than the connection carries`);
       ch.sent += payload.length + t.length + 5;
       frame(DATA, 0, body);
     },

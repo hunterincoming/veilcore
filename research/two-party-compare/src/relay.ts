@@ -118,9 +118,20 @@ export const openFileLimit = (): number | undefined => {
 export const UNKNOWN_LIMIT_CONNECTIONS = 4096;
 
 /** The limits a relay runs with: the options given, or the defaults. */
+/** The fewest open files a relay will run with, when no --max-connections is given. */
+export const MIN_OPEN_FILES = 128;
+
 export const relayLimits = (o: Partial<RelayOptions> = {}, files: number | undefined | null = openFileLimit()) => {
-  // Keep 64 files for everything else. An unknown limit (null or undefined) gives 4,096.
-  const maxConnections = o.maxConnections ?? (files == null ? UNKNOWN_LIMIT_CONNECTIONS : Math.max(16, Math.min(8192, files - 64)));
+  // Keep 64 files for everything else. An unknown limit (null, undefined or not a number)
+  // gives 4,096. Below 128 files there is no sensible relay: refuse rather than run one that
+  // allows 16 connections on a handful of files.
+  let maxConnections = o.maxConnections;
+  if (maxConnections === undefined) {
+    if (files == null || Number.isNaN(files)) maxConnections = UNKNOWN_LIMIT_CONNECTIONS;
+    else if (files < MIN_OPEN_FILES)
+      throw new Error(`the open-file limit (${files}) is too low for a relay, which needs at least ${MIN_OPEN_FILES}; raise it (ulimit -Hn), or set --max-connections`);
+    else maxConnections = Math.min(8192, Math.floor(files) - 64);
+  }
   return {
     maxConnections,
     maxWaiting: o.maxWaiting ?? Math.floor(maxConnections / 2),
