@@ -82,15 +82,33 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
   key does not link a side's requests; the long-term key is used only with
   `--long-term-key`. The relay can stop any run. Anyone holding the request can take a room
   first and stop that run (they get nothing).
-- **Someone with enough addresses can still fill the relay for everyone.** At the default
-  limits that now takes 1,024 IPv4 addresses or 128 IPv6 /48s, if the relay's open-file
-  limit is at least 8,256 (`ulimit -n 10000`). With the common limit of 1,024 it takes 120
-  IPv4 addresses. It used to take 32. A join token per room would not help: the relay never
-  sees the request, so it cannot tell a real room from a made-up one.
+- **Someone with enough addresses can still fill the relay for everyone.** With 8,192
+  connections (the default wherever the relay can open that many files, which Node usually
+  allows on Linux and macOS because it raises its own soft limit to the hard limit) that
+  takes 1,024 IPv4 addresses, or 128 IPv6 /48s. /48s are cheap: hosting companies and free
+  tunnel services hand them out, so the IPv6 figure is a low bar. Where the limit cannot be
+  read (Windows) the relay allows 4,096 connections: 512 addresses or 64 /48s. With a hard
+  limit of 1,024, 120 addresses. `--max-connections` sets it by hand. A join token per room
+  would not help: the relay never sees the request, so it cannot tell a real room from a
+  made-up one.
+- **People behind one shared address can lock each other out.** Everyone behind one IPv4
+  address (carrier-grade NAT on a mobile network, an office, a campus) shares its 8
+  connections and 2 waiting places, so one of them, or an attacker on the same network, can
+  take them all and the rest are told the relay is full.
+- **What the other side can make a helper hold is bounded, not small.** Through the encrypted
+  connection: up to 4 MB in each engine window (every frame counted at 128 bytes more than
+  its length, so tiny frames do not get in free), 64 MB or 1,024 unread protocol messages,
+  and one frame of up to 16 MB being received: about 100 MB at most. Past that the helper
+  cuts the connection. A flood of tiny messages used to grow a helper by 1 GB for 29 MB sent
+  and crash it; now it is cut off in half a second with almost no growth.
 - **Key files are only as safe as their passphrase.** They are encrypted (scrypt and
   AES-256, standard encrypted PKCS#8), but a weak passphrase can be guessed from a copied
-  file. A passphrase in `VC2PC_KEY_PASSPHRASE` is visible to the same user's other programs
-  while the helper starts.
+  file.
+- **A passphrase in `VC2PC_KEY_PASSPHRASE` stays readable for the whole run.** The helper
+  takes it out of its own environment so the engine does not inherit it, but the operating
+  system keeps the environment the helper started with: the same user (and root) can read it
+  in `/proc/PID/environ` until the helper exits. Use the prompt, or `--passphrase-file` (a
+  file only you can read), instead.
 - **Smaller known limits** (the in-memory test channel, not the helper). A relay that alters messages can hand a side its own encrypted
   message back (one key for both directions). Someone watching can tell "no result" from
   "some result", though not the answer. Anyone holding the request file can cause a harmless
@@ -161,10 +179,14 @@ folder instead; `run` refuses it unless given `--long-term-key`, because a relay
 it can link every request it is used for.
 
 Passphrases. Every new key file is encrypted with a passphrase of at least 8 characters
-(standard encrypted PKCS#8: scrypt, then AES-256-CBC; `openssl pkey` reads it). The helper
-asks for it in the terminal and does not echo it. For scripts, put it in the environment
-variable `VC2PC_KEY_PASSPHRASE`. There is no command-line option for it, on purpose: other
-users can read a command line. Key files made before this change are not encrypted; they
+(standard encrypted PKCS#8: scrypt with N=2^14, r=8, p=8, then AES-256-CBC; `openssl pkey`
+reads it; files made with the earlier p=4 still load). The helper asks for it in the
+terminal and does not echo it. For scripts, best is `--passphrase-file PATH`, the first line
+of a file only you can read (the helper refuses a file others can read), or
+`--passphrase-fd N` to read it from an open file descriptor. The environment variable
+`VC2PC_KEY_PASSPHRASE` also works, but stays readable by the same user while the helper runs
+(below). There is no option that takes the passphrase itself, on purpose: other users can
+read a command line. Key files made before this change are not encrypted; they
 still work, with a warning each time. Next to each key is `NAME.pem.pub`, its public key, so
 finding the right key needs no passphrase.
 
@@ -172,12 +194,16 @@ Flow control. Nothing in the path keeps taking bytes when the next step is not r
 relay stops reading from one side while the other side is behind. Inside the encrypted
 connection, each of the engine's two connections has a 4 MB window: a side sends at most
 4 MB that the other side's engine has not taken yet, then stops reading from its own engine
-until it gets them back. Test: with one engine not reading, the other could push in 12 MB
-and memory grew 32 MB; before this change it took all 300 MB offered and memory grew 651 MB.
+until it gets them back. Each frame counts 128 bytes more than its length, and empty frames
+are refused, so splitting bytes into tiny frames does not get around the window. Protocol
+messages waiting to be read are capped at 64 MB and 1,024 messages. Test: with one engine
+not reading, the other could push in 12 MB and memory grew 32 MB; before this change it took
+all 300 MB offered and memory grew 651 MB.
 
 Relay limits. Per IPv4 address or IPv6 /64: 8 connections, 2 of them waiting for a partner.
 Per IPv6 /48: 64 connections, 16 waiting. In all: as many connections as the open-file limit
-allows, up to 8,192, and half of them may wait. The relay prints its limits when it starts.
+allows, up to 8,192 (4,096 where the limit cannot be read), or `--max-connections N`; half
+of them may wait. The relay prints its limits when it starts.
 A side whose partner is already waiting never needs a waiting place.
 
 The home folder (`~/.veilcore-compare`, or `--home`) holds this side's keys, its list of

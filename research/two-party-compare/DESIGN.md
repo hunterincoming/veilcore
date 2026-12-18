@@ -782,8 +782,10 @@ before: `run` marks it (`keys/NAME.pem.used`) when it first connects, since a ru
 at the key check logs nothing. The long-term key needs `key --long-term` and `run --long-term-key`. It can stop any run, including after one side has its answer.
 Anyone who knows the request can take a side's place in the room first: they get nothing, but
 that run fails. Enough addresses can fill the relay for everyone: 1,024 IPv4 addresses or
-128 IPv6 /48s at the defaults with an open-file limit of 8,256 or more, 120 IPv4 addresses at
-the common limit of 1,024 (before 17 Dec: 32). These are denials of service, not leaks.
+128 IPv6 /48s at 8,192 connections (usual on Linux and macOS, since Node raises its soft
+open-file limit to the hard limit), 512 or 64 at the 4,096 used where the limit cannot be
+read, 120 IPv4 addresses with a hard limit of 1,024 (before 17 Dec: 32). People behind one
+shared IPv4 address share its places and can lock each other out. These are denials of service, not leaks.
 
 **The second attacker pass (17 Dec, at `c81adcb2`).** All five fixes held. Five smaller items,
 fixed with tests: 4 addresses could fill the 64 waiting places (now 2 waiting per address,
@@ -820,8 +822,9 @@ ours found while testing: about one certificate in 128 was invalid DER and refus
    that names it unless given `--long-term-key`, and then warns. The used marker and its
    warning are kept for every one-request key.
 2. *Key files encrypted at rest.* Standard encrypted PKCS#8 (RFC 5958, PBES2 of RFC 8018):
-   scrypt (RFC 7914, N=2^14, r=8, p=4; 2^14 is the most OpenSSL's reader accepts by default,
-   p=4 adds work without memory) and AES-256-CBC. Node cannot write this form itself, so the
+   scrypt (RFC 7914, N=2^14, r=8, p=8 since the fifth pass, p=4 before; 2^14 is the most
+   OpenSSL's reader accepts by default, and p adds work without memory; OWASP's floor at this
+   N and r is p=5) and AES-256-CBC. Node cannot write this form itself, so the
    outer DER is written by hand with Node's scrypt and AES, and each new file is read back by
    Node (OpenSSL) before it is kept; `openssl pkey` reads it too. A public `NAME.pem.pub` next
    to each key lets the helper find which key a request names without the passphrase, and
@@ -845,10 +848,26 @@ ours found while testing: about one certificate in 128 was invalid DER and refus
    relay cannot check it, since it never sees the request. Fair eviction was not added; with
    2 waiting per address it would at most double the attacker's cost.
 
+**The fifth attacker pass (17 Dec, at `9415047a`).** One must-fix: the other side could
+crash a helper by flooding empty or tiny protocol messages, which counted as 0 or 1 byte
+but cost about 150 bytes each (34 MB sent grew it 1 GB; out of memory at about 75 MB). Fixed:
+every frame is charged 128 bytes beyond its length, in the protocol inbox and in the engine
+windows; empty frames, bytes after a stream's CLOSE and a second CLOSE are refused; at most
+1,024 protocol messages wait. Should-fixes, all done with tests: `--passphrase-file`
+(refused if others can read it) and `--passphrase-fd`, and the README now says the
+environment variable stays readable in /proc while the helper runs; scrypt p from 4 to 8
+(old files still load); the relay reads the open-file limit with `ulimit -n` where there is
+no /proc, falls back to 4,096, and takes `--max-connections`; the long-term key is known by
+its key, not its file name; `key --for` creates its file exclusively; when several files
+claim the named key, `run` tries each and uses the one that holds it; a zero credit gets its
+own message.
+
 **Open in this part:** no run across two machines or on macOS; no installer; nothing ties a
-key to a person; the relay can still be filled by enough addresses (numbers above); the
-candidate's key is protected by timing only; a key file is as strong as its passphrase; the
-17 Dec changes have not had an attacker pass, and nothing here has had an outside review.
+key to a person; the relay can still be filled by enough addresses, and people sharing one
+address can lock each other out (numbers above); a helper can be made to hold up to about
+100 MB; the candidate's key is protected by timing only; a key file is as strong as its
+passphrase, and the environment variable exposes it to the same user during a run; the
+fifth-pass fixes have not had an attacker pass, and nothing here has had an outside review.
 The hand-written certificate and encrypted-key code, the small-order check, the window
 accounting in `src/tunnel.ts` and the pinning after a handshake with checking off are what a
 reviewer should read first.
