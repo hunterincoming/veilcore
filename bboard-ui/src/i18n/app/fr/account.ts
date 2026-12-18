@@ -12,9 +12,9 @@ export const account = {
   'app.account.sheet.title': 'Enregistrez votre sauvegarde',
   'app.account.sheet.lead': 'Pour récupérer vos enregistrements, même si vous perdez cet appareil.',
   'app.account.sheet.how':
-    'Vos enregistrements sont sauvegardés chez VeilCore, verrouillés pour que vous seul puissiez les ouvrir : VeilCore n’a pas la clé. Vos autres téléphones et ordinateurs sur le même compte Apple ou Google les ouvrent aussi. Les enregistrements que vous gardez sur cet appareil seulement n’en font pas partie.',
+    'Vos enregistrements sont sauvegardés chez VeilCore, verrouillés pour que vous seul puissiez les ouvrir. Vos autres appareils sur le même compte Apple ou Google les ouvrent aussi. Les enregistrements que vous gardez sur cet appareil seulement n’en font pas partie.',
   'app.account.sheet.usePhone':
-    'Cet appareil ne peut pas déverrouiller une clé d’accès lui-même. Votre navigateur proposera « Utiliser un téléphone » : scannez le code avec votre téléphone.',
+    'Votre navigateur proposera « Utiliser un téléphone » : scannez le code avec votre téléphone.',
   'app.account.sheet.twice':
     'Votre appareil demande deux fois : une fois pour créer la clé d’accès, une fois pour vérifier qu’elle ouvre vos enregistrements.',
   'app.account.sheet.otherWays': 'Autres moyens',

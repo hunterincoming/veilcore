@@ -88,6 +88,7 @@ const OTHER_SENDS: Record<string, string> = {
   'components/request/AnswerRequest.tsx': 'prove',
   'components/SendToLab.tsx': 'send',
   'components/flow/BackupStep.tsx': 'copy',
+  'components/flow/KeepSafe.tsx': 'copyHere',
   'components/flow/AppHome.tsx': 'import',
   'components/ClaimTransfer.tsx': 'receive',
   'components/FinishReceiving.tsx': 'receive',

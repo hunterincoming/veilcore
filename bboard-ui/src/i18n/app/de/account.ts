@@ -12,9 +12,8 @@ export const account = {
   'app.account.sheet.title': 'Sicherungskopie speichern',
   'app.account.sheet.lead': 'Damit Sie Ihre Datensätze zurückbekommen, wenn Sie dieses Gerät verlieren.',
   'app.account.sheet.how':
-    'Ihre Datensätze werden bei VeilCore gespeichert, so verschlossen, dass nur Sie sie öffnen können: VeilCore hat den Schlüssel nicht. Ihre anderen Handys und Computer mit demselben Apple- oder Google-Konto öffnen sie ebenfalls. Datensätze, die Sie nur auf diesem Gerät aufbewahren, sind nicht dabei.',
-  'app.account.sheet.usePhone':
-    'Dieses Gerät kann einen Passkey nicht selbst entsperren. Ihr Browser bietet „Handy verwenden“ an: Scannen Sie den Code mit Ihrem Handy.',
+    'Ihre Datensätze werden bei VeilCore gespeichert, so verschlossen, dass nur Sie sie öffnen können. Ihre anderen Geräte mit demselben Apple- oder Google-Konto öffnen sie ebenfalls. Datensätze, die Sie nur auf diesem Gerät aufbewahren, sind nicht dabei.',
+  'app.account.sheet.usePhone': 'Ihr Browser bietet „Handy verwenden“ an: Scannen Sie den Code mit Ihrem Handy.',
   'app.account.sheet.twice':
     'Ihr Gerät fragt zweimal: einmal, um den Passkey anzulegen, und einmal, um zu prüfen, dass er Ihre Datensätze öffnet.',
   'app.account.sheet.otherWays': 'Andere Wege',

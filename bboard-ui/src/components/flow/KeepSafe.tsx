@@ -69,6 +69,7 @@ import { RecoverySheetHost, RecoverySheetPrompt, openRecoverySheet } from './Rec
 import { SHEET_WORDS } from '../../veilcore/recovery-code';
 import { TextField } from '@mui/material';
 import { PasskeyCheckLink } from './PasskeyCheckLink';
+import { SealConsent } from './SealConsent';
 import { CODE_FONT } from '../../config/theme';
 
 /** Opens the sheet from anywhere ("Fix it" on Home, a "save your backup" button). */
@@ -158,6 +159,8 @@ export const KeepSafeSheet: React.FC<{ open: boolean; onClose: () => void; onFil
     }
   }, [open]);
   const needsSheet = problem === SHEET_WORDS.needsSheet || (problem !== undefined && code !== '');
+  // What the button does now: sets the copy up (it sends), rather than unlocking one already saved.
+  const settingUp = !needsSheet && !(state.kind === 'older' || (state.kind === 'saved' && state.locked));
 
   const go = async () => {
     setBusy(true);
@@ -241,9 +244,12 @@ export const KeepSafeSheet: React.FC<{ open: boolean; onClose: () => void; onFil
               startIcon={busy ? <CircularProgress size={18} color="inherit" /> : undefined}
               sx={{ py: 1.5, fontSize: '1.05rem' }}
               data-keep-safe-go=""
+              aria-describedby={settingUp ? 'seal-consent-keep-safe' : undefined}
             >
               {t(`app.account.use.${word}` as AppKey)}
             </Button>
+            {/* Setting up the copy sends it, locked, to VeilCore's US hosts: said by the button. */}
+            {settingUp && <SealConsent id="seal-consent-keep-safe" mt={0.75} action="copyHere" />}
             {word === 'deviceLock' && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }} data-keep-safe-hint="">
                 {t(hint)}

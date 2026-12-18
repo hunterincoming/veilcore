@@ -127,6 +127,7 @@ export const log = {
     'Mit dem Senden stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
   'app.consent.copy':
     'Mit dem Speichern Ihrer Kopie stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.copyHere': 'Mit dem Speichern stimmen Sie der Aufbewahrung in den USA zu (siehe Datenschutzerklärung).',
   'app.log.sealingPlant': 'Ihre Pflanze wird versiegelt…',
   'app.log.sealStampsKey':
     'Beim Versiegeln bekommt auch der Schlüssel Ihrer Pflanze einen Datumsstempel, damit Sie später nachweisen können, dass Sie ihn halten. Nur ein Code des Schlüssels wird gesendet.',

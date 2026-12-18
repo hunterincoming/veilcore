@@ -131,6 +131,7 @@ export const log = {
     'By sending it, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
   'app.consent.copy':
     'By saving your copy, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.copyHere': 'By saving, you agree it’s kept in the US, per our privacy policy.',
   'app.log.sealingPlant': 'Sealing your plant…',
   'app.log.sealStampsKey':
     "Sealing also date stamps your plant's key, so you can prove you hold it later. Only a code made from the key goes out.",

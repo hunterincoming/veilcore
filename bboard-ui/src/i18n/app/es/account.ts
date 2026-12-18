@@ -11,9 +11,8 @@ export const account = {
   'app.account.sheet.title': 'Guarde su copia de seguridad',
   'app.account.sheet.lead': 'Así recupera sus registros aunque pierda este dispositivo.',
   'app.account.sheet.how':
-    'Sus registros se guardan con VeilCore, cifrados para que solo usted pueda abrirlos: VeilCore no tiene la clave. Sus otros teléfonos y computadoras con la misma cuenta de Apple o Google también los abren. Los registros que guarda solo en este dispositivo no se incluyen.',
-  'app.account.sheet.usePhone':
-    'Este dispositivo no puede desbloquear una llave de acceso por sí solo. Su navegador ofrecerá «Usar un teléfono»: escanee el código con su teléfono.',
+    'Sus registros se guardan con VeilCore, cifrados para que solo usted pueda abrirlos. Sus otros dispositivos con la misma cuenta de Apple o Google también los abren. Los registros que guarda solo en este dispositivo no se incluyen.',
+  'app.account.sheet.usePhone': 'Su navegador ofrecerá «Usar un teléfono»: escanee el código con su teléfono.',
   'app.account.sheet.twice':
     'Su dispositivo pregunta dos veces: una para crear la llave de acceso y otra para comprobar que abre sus registros.',
   'app.account.sheet.otherWays': 'Otras formas',

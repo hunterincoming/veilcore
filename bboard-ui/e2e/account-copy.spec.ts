@@ -691,6 +691,11 @@ test('stop saving on one device: the other says saving is off, stops trying, and
   await expect(sheet.getByRole('heading', { name: 'Save your backup' })).toBeVisible();
   await expect(sheet.locator('[data-keep-safe-go]')).toHaveText('This device’s lock');
   await expect(sheet).toContainText('Records you keep on this device only aren’t included.');
+  // Saving the copy sends it to the US hosts: said by the button, short, and nothing more to tap.
+  await expect(sheet.locator('#seal-consent-keep-safe')).toHaveText(
+    'By saving, you agree it’s kept in the US, per our privacy policy.',
+  );
+  await expect(sheet.locator('#seal-consent-keep-safe a')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Other ways' }).click();
   await expect(sheet.getByRole('button', { name: 'Keep a file myself' })).toBeVisible();
   await shots(B.page, '02-keep-safe-sheet');
