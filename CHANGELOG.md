@@ -39,6 +39,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 The release `65f81f5` (17 Dec 2026) carried no change listed here.
 
+The release `df907cf` (18 Dec 2026) carried no change listed here.
+
 ## 16 Dec 2026: veilcore.org release `25352c5`
 
 - Two records a lab signed: when a lab signed both records in "Compare two of your records" and
