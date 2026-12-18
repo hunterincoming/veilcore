@@ -162,7 +162,7 @@ test.describe('importing records, in Spanish', () => {
     const box = page.locator('[data-import-records]');
     await expect(box.getByRole('button', { name: 'Importar registros' })).toBeVisible();
     await expect(box.locator('[data-seal-consent]')).toHaveText(
-      'Al sellar, acepta que sus datos se traten en los Estados Unidos, como explica la política de privacidad.',
+      'Al importar, acepta que estos registros se traten en los Estados Unidos, como explica la política de privacidad.',
     );
     await expect(box.getByRole('button', { name: 'Importar registros' })).toHaveAttribute(
       'aria-describedby',

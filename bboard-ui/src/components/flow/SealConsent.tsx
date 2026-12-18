@@ -32,8 +32,28 @@ export const SealConsentLine: React.FC<{ text: string; id?: string; mt?: number 
   </Typography>
 );
 
-/** Under a seal button, in the visitor's language. */
-export const SealConsent: React.FC<{ id?: string; mt?: number | string }> = (props) => {
+/**
+ * What the button next to the line does: sealing, or another step that sends the person's data to
+ * VeilCore's US hosts (reviews of #415). Each says its own verb, the same way.
+ */
+export type ConsentAction = 'seal' | 'import' | 'receive' | 'accept' | 'terms' | 'prove' | 'send' | 'copy';
+
+export const CONSENT_KEYS = {
+  seal: 'app.log.sealConsent',
+  import: 'app.consent.import',
+  receive: 'app.consent.receive',
+  accept: 'app.consent.accept',
+  terms: 'app.consent.terms',
+  prove: 'app.consent.prove',
+  send: 'app.consent.send',
+  copy: 'app.consent.copy',
+} as const satisfies Record<ConsentAction, string>;
+
+/** Next to a button that sends, in the visitor's language. */
+export const SealConsent: React.FC<{ id?: string; mt?: number | string; action?: ConsentAction }> = ({
+  action = 'seal',
+  ...props
+}) => {
   const { t } = useT();
-  return <SealConsentLine text={t('app.log.sealConsent')} {...props} />;
+  return <SealConsentLine text={t(CONSENT_KEYS[action])} {...props} />;
 };

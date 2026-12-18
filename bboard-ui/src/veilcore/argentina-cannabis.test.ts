@@ -121,7 +121,7 @@ describe('the consent line under the seal button', () => {
 
   it('matches the privacy policy: consent is given expressly when sealing', async () => {
     const { policyEs } = await import('../i18n/privacy-policy/es');
-    expect(policyEs['m.pp.ar.basis']).toMatch(/consentimiento, que da de forma expresa al sellar/);
+    expect(policyEs['m.pp.ar.basis']).toMatch(/consentimiento, que da de forma expresa en ese paso/);
     // It doesn't claim to cover the visit logs, which start before any seal (review of #415).
     expect(policyEs['m.pp.ar.basis']).toMatch(
       /Como cualquier sitio web, este ve su dirección IP cuando usted lo abre\./,

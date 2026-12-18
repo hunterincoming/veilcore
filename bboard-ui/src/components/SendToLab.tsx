@@ -54,6 +54,7 @@ import { OriginLines } from './flow/OriginStep';
 import { SupportDetails } from './SupportDetails';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
+import { SealConsent } from './flow/SealConsent';
 
 export const SendToLab: React.FC<{
   record: StrainRecord;
@@ -384,6 +385,8 @@ export const SendToLab: React.FC<{
                   <SupportDetails step="lab delivery" error={error} />
                 </Alert>
               )}
+              {/* Just above "Make the code", which sends the delivery to VeilCore's server. */}
+              <SealConsent id="seal-consent-send" mt={0} action="send" />
             </Stack>
           )}
         </DialogContent>
@@ -394,6 +397,7 @@ export const SendToLab: React.FC<{
               variant="contained"
               onClick={send}
               disabled={busy || !handle.trim() || problems.length > 0 || mismatch}
+              aria-describedby="seal-consent-send"
             >
               {t('app.lab.send.make')}
             </Button>

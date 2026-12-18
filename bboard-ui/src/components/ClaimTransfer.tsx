@@ -1056,7 +1056,7 @@ export const ClaimTransfer: React.FC<{
             </Typography>
           </Box>
           {/* Just above "Receive it", which seals the received record as this holder's. */}
-          {stage.step === 'code' && <SealConsent id="seal-consent-receive" mt={1.5} />}
+          {stage.step === 'code' && <SealConsent id="seal-consent-receive" mt={1.5} action="receive" />}
         </DialogContent>
         <DialogActions>
           {stage.step === 'backup' && <Button onClick={close}>{t('app.common.cancel')}</Button>}

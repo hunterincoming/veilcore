@@ -889,7 +889,7 @@ export const AppHome: React.FC = () => {
               <Button variant="text" onClick={() => importRef.current?.click()} aria-describedby="seal-consent-import">
                 {t('app.home.importRecords')}
               </Button>
-              <SealConsent id="seal-consent-import" mt={0} />
+              <SealConsent id="seal-consent-import" mt={0} action="import" />
             </Stack>
           </Collapse>
         </Stack>

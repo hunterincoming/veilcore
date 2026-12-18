@@ -152,6 +152,7 @@ const toBackupStep = async (page: Page) => {
 /** After logPlant: saved with VeilCore from the flow's own backup step, then Finish, with no file. */
 const lockInFlow = async (page: Page) => {
   await toBackupStep(page);
+  await expect(page.locator('#seal-consent-copy')).toContainText('By saving your copy, you agree');
   await page.locator('[data-backup-device-lock-go]').click();
   await expect(page.locator('[data-backup-saved-with-copy]')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Finish' }).click();

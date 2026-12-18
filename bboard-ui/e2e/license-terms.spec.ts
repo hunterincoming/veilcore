@@ -108,6 +108,8 @@ test('a plant license: the cannabis question, the territory and the law come fir
   await expect(needed).toContainText('the governing law');
   await expect(needed).toContainText('the territory');
   const save = page.getByRole('button', { name: 'Save as a draft' });
+  // Saving the terms sends them: the consent line by the button, in its own words (review of #415).
+  await expect(page.locator('#seal-consent-terms')).toContainText('By saving these terms, you agree');
   await expect(save).toBeDisabled();
   // "United States" is not a governing law.
   await page.locator('[data-law]').fill('United States');

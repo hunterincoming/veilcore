@@ -113,6 +113,20 @@ export const log = {
   'app.log.seal': 'Sellarlo',
   'app.log.sealConsent':
     'Al sellar, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+  'app.consent.import':
+    'Al importar, acepta que estos registros se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+  'app.consent.receive':
+    'Al recibirlo, acepta que este registro se trate en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+  'app.consent.accept':
+    'Al aceptar la licencia, consiente que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+  'app.consent.terms':
+    'Al guardar estos términos, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+  'app.consent.prove':
+    'Al probarlo, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+  'app.consent.send':
+    'Al enviarlo, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+  'app.consent.copy':
+    'Al guardar su copia, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
   'app.log.sealingPlant': 'Sellando su planta…',
   'app.log.sealStampsKey':
     'Al sellar también se pone un sello de fecha a la clave de su planta, para que más adelante pueda demostrar que la tiene. Solo sale un código de la clave.',

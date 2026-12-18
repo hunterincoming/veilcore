@@ -113,6 +113,20 @@ export const log = {
   'app.log.seal': 'Versiegeln',
   'app.log.sealConsent':
     'Mit dem Versiegeln stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.import':
+    'Mit dem Importieren stimmen Sie zu, dass diese Datensätze in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.receive':
+    'Mit dem Empfangen stimmen Sie zu, dass dieser Datensatz in den USA verarbeitet wird, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.accept':
+    'Mit dem Annehmen stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.terms':
+    'Mit dem Speichern dieser Bedingungen stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.prove':
+    'Mit dem Nachweis stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.send':
+    'Mit dem Senden stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.copy':
+    'Mit dem Speichern Ihrer Kopie stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
   'app.log.sealingPlant': 'Ihre Pflanze wird versiegelt…',
   'app.log.sealStampsKey':
     'Beim Versiegeln bekommt auch der Schlüssel Ihrer Pflanze einen Datumsstempel, damit Sie später nachweisen können, dass Sie ihn halten. Nur ein Code des Schlüssels wird gesendet.',

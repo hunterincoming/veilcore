@@ -117,6 +117,20 @@ export const log = {
   'app.log.seal': 'Seal it',
   'app.log.sealConsent':
     'By sealing, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.import':
+    'By importing, you agree that these records are processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.receive':
+    'By receiving it, you agree that this record is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.accept':
+    'By accepting, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.terms':
+    'By saving these terms, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.prove':
+    'By proving it, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.send':
+    'By sending it, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.copy':
+    'By saving your copy, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
   'app.log.sealingPlant': 'Sealing your plant…',
   'app.log.sealStampsKey':
     "Sealing also date stamps your plant's key, so you can prove you hold it later. Only a code made from the key goes out.",

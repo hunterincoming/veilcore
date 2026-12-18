@@ -61,7 +61,7 @@ export const FinishReceiving: React.FC<{ record: StrainRecord }> = ({ record }) 
           {busy ? t('app.sealed.recv.finishing') : t('app.sealed.recv.finish')}
         </Button>
         {/* Finishing seals the received record with this holder's own proof code. */}
-        <SealConsent id="seal-consent-finish" mt={0} />
+        <SealConsent id="seal-consent-finish" mt={0} action="receive" />
         {error && (
           <>
             <Typography variant="body2">{error}</Typography>

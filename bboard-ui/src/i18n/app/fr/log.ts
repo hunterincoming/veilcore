@@ -114,6 +114,20 @@ export const log = {
   'app.log.seal': 'Sceller',
   'app.log.sealConsent':
     'En scellant, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
+  'app.consent.import':
+    'En important, vous acceptez que ces enregistrements soient traités aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
+  'app.consent.receive':
+    'En le recevant, vous acceptez que cet enregistrement soit traité aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
+  'app.consent.accept':
+    'En acceptant la licence, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
+  'app.consent.terms':
+    'En enregistrant ces conditions, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
+  'app.consent.prove':
+    'En le prouvant, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
+  'app.consent.send':
+    'En l’envoyant, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
+  'app.consent.copy':
+    'En enregistrant votre copie, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
   'app.log.sealingPlant': 'Scellement de votre plante…',
   'app.log.sealStampsKey':
     'Le scellement horodate aussi la clé de votre plante, pour que vous puissiez prouver plus tard que vous la détenez. Seul un code de la clé est envoyé.',

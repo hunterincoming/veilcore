@@ -49,6 +49,51 @@ const SEALING_SCREENS = [
 ];
 
 /**
+ * Every other exported function in records.ts that saves (saveRecords, saveAll, putInOutbox, or
+ * anything that reaches them) and seals nothing new, with why. A saver in records.ts must be a
+ * starting point above, call one, or be here: a new one fails until it is placed (review of #415).
+ */
+const NON_SEALING_SAVERS: Record<string, string> = {
+  hydrate: 'reads the registry; sends again only what this browser already sealed',
+  hydrateAnswered: 'the same read, saying whether the registry answered',
+  refresh: 'the same read; resends this browser’s own newer copies',
+  startRecordSync: 'sends what is already waiting, sealed earlier',
+  noteSentTo: 'a note on a record already sealed',
+  recordSecretSaved: 'keys saved onto a record already sealed',
+  letGoNow: 'lets go of a record that was never sent',
+  discardUnsaved: 'discards a record that was never sent',
+  reloadInTime: 'reloads the list after a delete',
+  deleteRecord: 'deletes',
+  deleteLockedRecord: 'deletes',
+  abandonLostKey: 'deletes what a lost key held',
+  confirmGrant: 'an answer about sharing, on a record already sealed',
+  pairDna: 'a DNA report’s code on a record already sealed',
+  recordsForBackup: 'reads the set for the holder’s own backup file',
+  addClaim: 'a note of a claim, on a record already sealed',
+  addTwoClaim: 'a note of a claim, on records already sealed',
+  setLabResultBinding: 'a lab’s binding, on a record already sealed',
+  setLabSignature: 'a lab’s signature, on a record already sealed',
+  setLabOnChain: 'a lab’s call on Midnight, on a record already sealed',
+  renameTransactions: 'transaction names, on records already sealed',
+  updateReceivedNotes: 'the receiver’s notes, on a record already received',
+};
+
+/**
+ * Steps outside records.ts that send the person's data to VeilCore's US hosts, each with the line
+ * in its own words (SealConsent's action). Review of #415.
+ */
+const OTHER_SENDS: Record<string, string> = {
+  'components/licensing/LicenseInvitePage.tsx': 'accept',
+  'components/licensing/TermsBuilder.tsx': 'terms',
+  'components/request/AnswerRequest.tsx': 'prove',
+  'components/SendToLab.tsx': 'send',
+  'components/flow/BackupStep.tsx': 'copy',
+  'components/flow/AppHome.tsx': 'import',
+  'components/ClaimTransfer.tsx': 'receive',
+  'components/FinishReceiving.tsx': 'receive',
+};
+
+/**
  * Screens the walk finds that seal nothing that leaves the device, and why. Each needs a reason a
  * reviewer can check.
  */
@@ -168,6 +213,36 @@ describe('the consent line on every screen that seals', () => {
 
   it('starts from every function in records.ts that puts a new record on the registry', () => {
     expect(sinksIn(source.get(RECORDS)!)).toEqual([...SINKS].sort());
+  });
+
+  it('every records.ts function that saves is a starting point, calls one, or says why it seals nothing', () => {
+    const src = source.get(RECORDS)!;
+    const all = declarationsOf(src);
+    const savers = new Set(['saveRecords', 'saveAll', 'putInOutbox']);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const d of all)
+        if (!savers.has(d.name) && [...savers].some((n) => uses(n).test(d.body))) {
+          savers.add(d.name);
+          grew = true;
+        }
+    }
+    const unplaced = all
+      .filter((d) => d.exported && savers.has(d.name))
+      .filter((d) => !SINKS.includes(d.name) && !(d.name in NON_SEALING_SAVERS))
+      .filter((d) => !SINKS.some((s) => uses(s).test(d.body)))
+      .map((d) => d.name);
+    expect(unplaced).toEqual([]);
+    // And the reasons list names only real savers, so it can't go stale.
+    const stale = Object.keys(NON_SEALING_SAVERS).filter(
+      (n) => !all.some((d) => d.exported && d.name === n && savers.has(n)),
+    );
+    expect(stale).toEqual([]);
+  });
+
+  it('the other steps that send say so in their own words', () => {
+    for (const [f, action] of Object.entries(OTHER_SENDS))
+      expect(source.get(join(SRC, f)), f).toMatch(new RegExp(`<SealConsent\\b[^>]*action="${action}"`));
   });
 
   it('follows sealing from records.ts through the helpers that call it', () => {

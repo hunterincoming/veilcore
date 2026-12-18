@@ -65,6 +65,7 @@ import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { DetailsFold } from '../DetailsFold';
 import { errorWords } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
+import { SealConsent } from '../flow/SealConsent';
 
 const POLL_MS = 8_000;
 /** Enough of a record's key to compare with the sender: 16 characters, in groups of 4. */
@@ -395,9 +396,16 @@ export const LicenseInvitePage: React.FC = () => {
         >
           {!held && (
             <Stack spacing={1.25}>
-              <Button variant="contained" size="large" disabled={busy} onClick={() => void accept()}>
+              <Button
+                variant="contained"
+                size="large"
+                disabled={busy}
+                onClick={() => void accept()}
+                aria-describedby="seal-consent-accept"
+              >
                 {busy ? tr.t('app.lic.inv.accepting') : tr.t('app.lic.steps.l.accept')}
               </Button>
+              <SealConsent id="seal-consent-accept" mt={0} action="accept" />
               <HowItWorks>{tr.t('app.lic.inv.howHandOn')}</HowItWorks>
             </Stack>
           )}
@@ -477,9 +485,16 @@ export const LicenseInvitePage: React.FC = () => {
         <DealSteps steps={licenseeSteps({ accepted: !!held, backedUp: !!held?.backedUpAt, issued, live: isLive }, tr)}>
           {!held && (
             <Stack spacing={1.25}>
-              <Button variant="contained" size="large" disabled={busy} onClick={() => void accept()}>
+              <Button
+                variant="contained"
+                size="large"
+                disabled={busy}
+                onClick={() => void accept()}
+                aria-describedby="seal-consent-accept"
+              >
                 {busy ? tr.t('app.lic.inv.accepting') : tr.t('app.lic.steps.l.accept')}
               </Button>
+              <SealConsent id="seal-consent-accept" mt={0} action="accept" />
               <HowItWorks>{tr.t('app.lic.inv.how')}</HowItWorks>
             </Stack>
           )}
