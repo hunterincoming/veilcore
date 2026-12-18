@@ -46,6 +46,7 @@ import {
 } from '../../veilcore/royalty-terms';
 import { ControlledQuestion, ControlledWarnings, LicenseTermsStep, MoneyTermsFields } from './RoyaltyTermsForm';
 import type { AppKey } from '../../i18n/app/en';
+import { SealConsent } from '../flow/SealConsent';
 
 /** The browser's own locale (navigator.language), for a first guess at currency and law. */
 const browserLocale = (): string | undefined => {
@@ -304,9 +305,16 @@ const TermsBuilderFor: React.FC<{ record: StrainRecord }> = ({ record }) => {
         </Alert>
       )}
       <Box>
-        <Button variant="contained" size="large" disabled={busy || !canSave || blocked} onClick={onSave}>
+        <Button
+          variant="contained"
+          size="large"
+          disabled={busy || !canSave || blocked}
+          onClick={onSave}
+          aria-describedby="seal-consent-terms"
+        >
           {saveLabel}
         </Button>
+        <SealConsent id="seal-consent-terms" mt={1} action="terms" />
       </Box>
     </Box>
   );

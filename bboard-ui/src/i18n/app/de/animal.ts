@@ -87,7 +87,7 @@ export const animal = {
     'Wählen Sie die Spalte mit dem Namen oder der Einzeltierkennung jedes Tieres und geben Sie an, zu welchem Kennzeichnungssystem die Kennungen gehören.',
 
   'app.animal.v.app.log.reportIntro':
-    '<b>Optional.</b> Haben Sie schon einen DNA-Bericht zu diesem Tier? Er verknüpft Ihren Datensatz mit dem tatsächlichen Tier. Fügen Sie ihn jetzt hinzu, dann wird er beim Datensatz aufbewahrt. Noch kein Bericht? Überspringen Sie den Schritt: Die Seite des Tieres zeigt, wie Sie einen bekommen.',
+    'Noch kein Bericht? Überspringen Sie den Schritt: Die Seite des Tieres zeigt, wie Sie einen bekommen.',
   'app.animal.v.app.log.sealingPlant': 'Ihr Tier wird versiegelt…',
   'app.animal.v.app.log.sealStampsKey':
     'Beim Versiegeln bekommt auch der Schlüssel Ihres Tieres einen Datumsstempel, damit Sie später nachweisen können, dass Sie seinen Datensatz halten. Nur ein Code des Schlüssels wird gesendet.',

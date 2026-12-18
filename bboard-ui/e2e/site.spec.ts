@@ -74,10 +74,31 @@ for (const doc of ['spec', 'evidence', 'integrate']) {
   test(`/docs/${doc} has no sideways scroll on a phone`, async ({ page }) => {
     await isolate(page);
     await page.goto(`/docs/${doc}`);
-    await expect(page.locator('main p').nth(5)).toBeVisible();
+    // The paragraphs shown: /docs/evidence's section for Argentina is folded outside Spanish.
+    await expect(page.locator('main p').filter({ visible: true }).nth(5)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+// /docs/evidence in Spanish opens its section for Argentina (the note in src/legal/), table and all,
+// and it fits the phone too; in English it is a fold, named in English (Argentina audit, 17 Dec).
+test('/docs/evidence opens its Argentina section in Spanish, and it fits a phone', async ({ page }) => {
+  await isolate(page);
+  await page.goto('/docs/evidence?lang=es');
+  const ar = page.locator('#argentina[data-doc-argentina]');
+  await expect(ar).toHaveAttribute('open', '');
+  await expect(ar.locator('[lang="es"] table')).toBeVisible();
+  await expect(ar).toContainText('quien lo selló ya tenía su archivo y sus datos a esa fecha');
+  await expect(ar).toContainText('que un abogado argentino lo confirme');
+  await expect(ar).not.toContainText(/es dueño|propietario|posesión previa/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: 'test-results/evidence-ar-es.png', fullPage: false });
+  await page.goto('/docs/evidence?lang=en');
+  await expect(ar).not.toHaveAttribute('open', '');
+  await expect(ar.locator('summary')).toHaveText(
+    'In Argentina: what a record’s date shows under Argentine law (in Spanish)',
+  );
+});
 
 test('/records/import has its own title, not "Your records"', async ({ page }) => {
   await isolate(page);
@@ -337,9 +358,11 @@ test.describe('stand-in registry', () => {
       .getByLabel(/Someone sent you a code or link/)
       .fill(`https://elsewhere.example/prove/PR-${'0A'.repeat(16)}#t=${TOKEN}`);
     await page.getByRole('button', { name: /^Go$/ }).click();
-    // Our own page, and the answer token kept: without it the holder couldn't answer.
+    // Our own page. The token is taken out of the address once the page has read it (it
+    // stays in the page's memory), so the test looks at the path and not at a fragment that
+    // is there only for a moment.
     await expect(page).toHaveURL(
-      new RegExp(`127\\.0\\.0\\.1:${process.env.E2E_PORT ?? 4317}/prove/PR-${'0A'.repeat(16)}#t=${TOKEN}$`),
+      new RegExp(`127\\.0\\.0\\.1:${process.env.E2E_PORT ?? 4317}/prove/PR-${'0A'.repeat(16)}(#t=${TOKEN})?$`),
     );
     expectNoErrors(errors);
   });

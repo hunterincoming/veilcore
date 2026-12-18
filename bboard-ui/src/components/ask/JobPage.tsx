@@ -74,6 +74,7 @@ import { refusedReason, waitWords } from '../../ask-job/whys';
 import { checkBoxes, otherIds, type IdRow } from '../../ask-job/ids';
 import { IdBoxes } from './IdBoxes';
 import { runnerTick } from '../../ask-job/start';
+import { SealConsent } from '../flow/SealConsent';
 import { JOB_STATE_KEY, jobTitle, jobWords } from '../../ask-job/words';
 import { errorWords } from '../../i18n/error-words';
 
@@ -910,6 +911,8 @@ const JobResult: React.FC<{ job: Job; fromApp: boolean }> = ({ job: latest, from
                 {approveLabel}
               </Button>
             )}
+            {/* Approving lets VeilCore seal and send these records for you. */}
+            <SealConsent />
             {confirmChange && (
               <Alert
                 severity="info"

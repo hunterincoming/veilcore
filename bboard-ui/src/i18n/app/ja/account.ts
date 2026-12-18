@@ -12,9 +12,8 @@ export const account = {
   'app.account.sheet.title': 'バックアップを保存する',
   'app.account.sheet.lead': '端末をなくしても、記録を取り戻せます。',
   'app.account.sheet.how':
-    '記録はVeilCoreに保存され、あなただけが開けるように鍵がかかります。VeilCoreはその鍵を持っていません。同じAppleまたはGoogleアカウントのほかのスマートフォンやパソコンでも開けます。この端末だけに保管している記録は含まれません。',
-  'app.account.sheet.usePhone':
-    'この端末は、パスキーを自分では開けません。ブラウザに「スマートフォンを使う」が表示されたら、スマートフォンでコードを読み取ってください。',
+    '記録はVeilCoreに保存され、あなただけが開けるように鍵がかかります。同じAppleまたはGoogleアカウントのほかの端末でも開けます。この端末だけに保管している記録は含まれません。',
+  'app.account.sheet.usePhone': 'ブラウザの「スマートフォンを使う」から、スマートフォンでコードを読み取ってください。',
   'app.account.sheet.twice':
     '端末から2回確認されます。1回目はパスキーを作るため、2回目はそれで記録が開けることを確かめるためです。',
   'app.account.sheet.otherWays': 'ほかの方法',

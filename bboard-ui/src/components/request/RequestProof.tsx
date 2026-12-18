@@ -39,6 +39,7 @@ import {
 } from '../../veilcore/proof-request';
 import { RequestGaps, RequestStatus, termsWords } from './RequestParts';
 import { DetailsFold } from '../DetailsFold';
+import { SealConsent } from '../flow/SealConsent';
 
 type Kind = 'similarity' | 'identity' | 'distinct';
 const KINDS: readonly Kind[] = ['similarity', 'identity', 'distinct'];
@@ -388,9 +389,17 @@ export const RequestProof: React.FC = () => {
               </Alert>
             )}
             <Box>
-              <Button variant="contained" size="large" onClick={() => void seal()} disabled={busy} data-req-seal="">
+              <Button
+                variant="contained"
+                size="large"
+                onClick={() => void seal()}
+                disabled={busy}
+                data-req-seal=""
+                aria-describedby="seal-consent"
+              >
                 {busy ? t('app.req.sealing') : t('app.req.seal')}
               </Button>
+              <SealConsent mt={1.5} />
             </Box>
           </Stack>
         </Paper>

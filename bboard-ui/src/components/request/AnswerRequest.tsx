@@ -50,6 +50,7 @@ import {
   proveLabAnswer,
 } from '../../veilcore/answer-request';
 import { RequestGaps, RequestStatus, labVars, termsWords, whoWords } from './RequestParts';
+import { SealConsent } from '../flow/SealConsent';
 
 type Phase =
   | { readonly kind: 'idle' }
@@ -382,6 +383,7 @@ export const AnswerRequest: React.FC = () => {
                   }}
                   sx={{ minHeight: 44 }}
                   data-answer-prove=""
+                  aria-describedby="seal-consent-prove"
                 >
                   {t('app.req.ans.prove')}
                 </Button>
@@ -395,6 +397,7 @@ export const AnswerRequest: React.FC = () => {
                   {t('app.req.ans.decline')}
                 </Button>
               </Stack>
+              <SealConsent id="seal-consent-prove" mt={0} action="prove" />
             </Stack>
           </Paper>
         )}

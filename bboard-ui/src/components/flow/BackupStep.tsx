@@ -52,6 +52,7 @@ import { useRecordKeys } from '../../veilcore/record-keys';
 import { useVaultNeedsBackup, vaultKeyIfAny } from '../../veilcore/vault';
 import { KeepSafeSheet, useDeviceUnlock, useDeviceLockHint } from './KeepSafe';
 import { copyCountsHere, recordsHaveWayBack, savedWithVeilCore } from './way-back';
+import { SealConsent } from './SealConsent';
 
 const Done: React.FC<{ text: string; sub?: string }> = ({ text, sub }) => (
   <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
@@ -395,9 +396,12 @@ export const BackupStep: React.FC<{
               startIcon={lockBusy ? <CircularProgress size={18} color="inherit" /> : undefined}
               sx={{ py: 1.4 }}
               data-backup-device-lock-go=""
+              aria-describedby="seal-consent-copy"
             >
               {t('app.account.use.deviceLock')}
             </Button>
+            {/* Saving the copy with VeilCore sends it, locked, to the US hosts. */}
+            <SealConsent id="seal-consent-copy" mt={0.75} action="copy" />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
               {t(lockHint)}
             </Typography>

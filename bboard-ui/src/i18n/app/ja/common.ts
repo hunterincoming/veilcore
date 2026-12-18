@@ -31,4 +31,5 @@ export const common = {
   'app.common.badge.test': 'テストネットワーク',
   'app.common.doc.published': '公開文書',
   'app.common.doc.jump': 'セクションへ移動',
+  'app.common.doc.argentina': 'アルゼンチンでは：記録の日付がアルゼンチン法で何を示すか（スペイン語）',
 } satisfies Partial<AppTranslation>;

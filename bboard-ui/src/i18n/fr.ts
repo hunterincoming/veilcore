@@ -264,6 +264,7 @@ export const fr: Strings = {
   'm.hero.cultivar': 'Cultivar',
   'm.hero.bredBy': 'Obtenu par',
   'm.hero.bredByDefault': 'Votre nom ici',
+  'm.hero.cultivarDefault': 'Harbour Pippin',
   'm.hero.demoLabel': 'Démo de code de preuve en direct',
   'm.hero.fpUpdated': 'Code de preuve mis à jour',
   'm.hero.typed': 'Ce que vous saisissez',

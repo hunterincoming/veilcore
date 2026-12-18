@@ -99,8 +99,7 @@ export const animal = {
     'Pick the column with each animal’s name or individual ID, and say which ID scheme the IDs belong to.',
 
   // ---- the plant's sentences, for an animal (translate.ts forKind) ----
-  'app.animal.v.app.log.reportIntro':
-    "<b>Optional.</b> Already have a DNA report for this animal? This is what ties your record to the actual animal. Add it now and it's kept with the record. No report yet? Skip: the animal's page shows how to get one.",
+  'app.animal.v.app.log.reportIntro': "No report yet? Skip: the animal's page shows how to get one.",
   'app.animal.v.app.log.sealingPlant': 'Sealing your animal…',
   'app.animal.v.app.log.sealStampsKey':
     "Sealing also date stamps your animal's key, so you can prove you hold its record later. Only a code made from the key goes out.",

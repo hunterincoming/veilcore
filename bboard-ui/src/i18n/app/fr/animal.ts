@@ -90,7 +90,7 @@ export const animal = {
     'Choisissez la colonne avec le nom ou le numéro d’identification de chaque animal, et indiquez à quel système d’identification appartiennent les numéros.',
 
   'app.animal.v.app.log.reportIntro':
-    '<b>Facultatif.</b> Vous avez déjà un rapport ADN pour cet animal ? C’est ce qui lie votre enregistrement à l’animal lui-même. Ajoutez-le maintenant, il sera conservé avec l’enregistrement. Pas encore de rapport ? Passez : la page de l’animal indique comment en obtenir un.',
+    'Pas encore de rapport ? Passez : la page de l’animal indique comment en obtenir un.',
   'app.animal.v.app.log.sealingPlant': 'Scellement de votre animal…',
   'app.animal.v.app.log.sealStampsKey':
     'Le scellement horodate aussi la clé de votre animal, pour que vous puissiez prouver plus tard que vous détenez son enregistrement. Seul un code de la clé est envoyé.',

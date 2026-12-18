@@ -331,6 +331,7 @@ test('an examiner asks, the holder proves exactly that, and the check page ties 
   await expect(holder.page.locator('[data-answer-page="lab"]')).toBeVisible();
   await expect(holder.page.locator('[data-answer-wait]')).toBeVisible();
   await expect(holder.page.locator('[data-answer-prove]')).toBeDisabled();
+  await expect(holder.page.locator('#seal-consent-prove')).toContainText('By proving it, you agree');
 
   // The batches are anchored: the asked request at block 3700000, the other one too, the late one after the proof.
   await anchor(asked.code, 3700000, T0);

@@ -5,13 +5,13 @@
 // every key this names exists in every language.
 // SPDX-License-Identifier: Apache-2.0
 
-import React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { useI18n, type Lang } from '../../i18n';
 import type { StringKey } from '../../i18n/en';
 
 /** The day the policy last changed, as YYYY-MM-DD: change it with the words. */
-export const POLICY_UPDATED = '2026-12-11';
+export const POLICY_UPDATED = '2026-12-17';
 
 /** The rows of each table, in order: m.pp.<section>.<row>.<cell>. */
 export const DEVICE_ROWS = [
@@ -187,6 +187,11 @@ const PolicyTable: React.FC<{ cols: readonly string[]; rows: readonly (readonly 
 
 export const PrivacyPolicy: React.FC = () => {
   const { t, lang, sp } = useI18n();
+  // The seal screen's consent line and the terms link to #argentina: the router does not scroll there.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+  }, [hash]);
   const k = (s: string) => t(s as StringKey);
   const h2 = (id: string, key: string) => (
     <h2 className="privacy-full" id={id}>

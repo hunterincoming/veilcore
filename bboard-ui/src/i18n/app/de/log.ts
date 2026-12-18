@@ -17,7 +17,7 @@ export const log = {
   'app.log.method.other': 'Sonstiges',
   'app.log.nextSaveBackup': 'Weiter: Sicherungskopie speichern',
   'app.log.reportIntro':
-    '<b>Optional.</b> Haben Sie schon einen DNA-Bericht zu dieser Pflanze? Er verknüpft Ihren Datensatz mit der tatsächlichen Pflanze. Fügen Sie ihn jetzt hinzu, dann wird er beim Datensatz aufbewahrt. Noch kein Bericht? Überspringen Sie den Schritt: Die Seite der Pflanze zeigt, wie Sie einen bekommen.',
+    'Noch kein Bericht? Überspringen Sie den Schritt: Die Seite der Pflanze zeigt, wie Sie einen bekommen.',
   'app.log.finish': 'Fertig',
   'app.log.nextStageTitle': 'Die nächste Generation oder Selektion erfassen',
   'app.log.opening': '{id} wird geöffnet…',
@@ -88,8 +88,7 @@ export const log = {
   'app.log.nextCheck': 'Weiter: prüfen',
   'app.log.readingYourPhotos': 'Ihre Fotos werden gelesen…',
   'app.log.reviewTitle': 'Stimmt das so?',
-  'app.log.fixNow':
-    'Prüfen Sie alles. Einmal versiegelt, lässt es sich nicht mehr ändern. Eine Korrektur können Sie später hinzufügen.',
+  'app.log.fixNow': 'Prüfen Sie alles: Einmal versiegelt, lässt es sich nicht mehr ändern.',
   'app.log.k.plant': 'Pflanze oder Linie',
   'app.log.k.made': 'Entstanden (Ihre Notiz)',
   'app.log.k.more': 'Weitere Details',
@@ -109,10 +108,27 @@ export const log = {
   'app.log.savedOn':
     'Die Angaben werden verschlossen auf {server} gespeichert, damit Sie darauf zurückkommen können, und wir haben den Schlüssel nicht. Auch der Name ist verschlossen; ein Prüflink trägt ihn nach dem # nur, wenn Sie das einschalten. Nur ein Prüfcode wird datiert, auf {datedOn}.',
   'app.log.sealing': 'Wird versiegelt…',
-  'app.log.sealPlain':
-    'Dauerhaft veröffentlicht werden nur Codes, die daraus erzeugt werden, auf Midnight. Nie Ihre Texte oder Fotos: Die bleiben privat; nur Sie können sie öffnen.',
+  'app.log.sealPlain': 'Auf Midnight kommen dauerhaft nur Codes, die daraus erzeugt werden. Nie Ihre Texte oder Fotos.',
   'app.log.sealDetails': 'Was wird veröffentlicht?',
   'app.log.seal': 'Versiegeln',
+  'app.log.sealConsent':
+    'Mit dem Versiegeln stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.import':
+    'Mit dem Importieren stimmen Sie zu, dass diese Datensätze in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.receive':
+    'Mit dem Empfangen stimmen Sie zu, dass dieser Datensatz in den USA verarbeitet wird, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.accept':
+    'Mit dem Annehmen stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.terms':
+    'Mit dem Speichern dieser Bedingungen stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.prove':
+    'Mit dem Nachweisen stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.send':
+    'Mit dem Senden stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.copy':
+    'Mit dem Speichern Ihrer Kopie stimmen Sie zu, dass Ihre Daten in den USA verarbeitet werden, wie die <link>Datenschutzerklärung</link> erläutert.',
+  'app.consent.copyHere':
+    'Mit dem Speichern stimmen Sie der Aufbewahrung Ihrer Kopie in den USA zu (siehe Datenschutzerklärung, veilcore.org/privacy).',
   'app.log.sealingPlant': 'Ihre Pflanze wird versiegelt…',
   'app.log.sealStampsKey':
     'Beim Versiegeln bekommt auch der Schlüssel Ihrer Pflanze einen Datumsstempel, damit Sie später nachweisen können, dass Sie ihn halten. Nur ein Code des Schlüssels wird gesendet.',

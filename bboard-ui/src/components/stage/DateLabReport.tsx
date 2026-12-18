@@ -3,7 +3,7 @@
 // reports (LabResults.tsx): once a report is dated, both show where and how far along.
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Link, Stack, TextField, Typography } from '@mui/material';
 import EventIcon from '@mui/icons-material/EventAvailableOutlined';
 import { Link as RouterLink } from 'react-router-dom';
@@ -29,6 +29,7 @@ import {
   type DateLabReportDeps,
 } from './lab-report-date';
 import { errorWords } from '../../i18n/error-words';
+import { SealConsent } from '../flow/SealConsent';
 
 /** Saved and answered by the registry; a refusal throws, so nothing half-made is shown. */
 const createAndSave = async (sealed: SealedRecord): Promise<StrainRecord> => {
@@ -171,6 +172,7 @@ export const DateLabReport: React.FC<{
 }> = ({ record, saved, variant = 'row' }) => {
   const { t } = useT();
   const { facts, dating, busy, error, date, name, setName } = useDateReport(record, saved);
+  const consentId = useId();
   if (!dating && !facts) return null;
 
   return (
@@ -205,6 +207,7 @@ export const DateLabReport: React.FC<{
                 <Button
                   variant="outlined"
                   onClick={() => void date()}
+                  aria-describedby={consentId}
                   {...(busy ? { 'aria-disabled': true as const, className: 'Mui-disabled' } : {})}
                   startIcon={busy ? <CircularProgress size={16} color="inherit" /> : undefined}
                   sx={{ minHeight: 44 }}
@@ -212,6 +215,7 @@ export const DateLabReport: React.FC<{
                   {busy ? t('app.log.sealing') : t('app.plant.dated.action')}
                 </Button>
               </Box>
+              <SealConsent id={consentId} mt={0} />
             </>
           )}
           {error && (

@@ -21,8 +21,7 @@ export const log = {
   'app.log.method.landrace': 'Landrace / heirloom',
   'app.log.method.other': 'Other',
   'app.log.nextSaveBackup': 'Next: save your backup',
-  'app.log.reportIntro':
-    "<b>Optional.</b> Already have a DNA report for this plant? This is what ties your record to the actual plant. Add it now and it's kept with the record. No report yet? Skip: the plant's page shows how to get one.",
+  'app.log.reportIntro': "No report yet? Skip: the plant's page shows how to get one.",
   'app.log.finish': 'Finish',
   'app.log.nextStageTitle': 'Log the next generation or selection',
   'app.log.opening': 'Opening {id}…',
@@ -93,7 +92,7 @@ export const log = {
   'app.log.nextCheck': 'Next: check it',
   'app.log.readingYourPhotos': 'Reading your photos…',
   'app.log.reviewTitle': 'Is this right?',
-  'app.log.fixNow': 'Check it. Once sealed, it can’t be changed. You can add a correction later.',
+  'app.log.fixNow': 'Check it: once sealed, it can’t change.',
   'app.log.k.plant': 'Plant or line',
   'app.log.k.made': 'Made (your note)',
   'app.log.k.more': 'More details',
@@ -113,10 +112,27 @@ export const log = {
   'app.log.savedOn':
     'The details are stored locked on {server}, so you can come back to them, and we don’t have the key. The name is locked too; a check link carries it after the # only if you switch that on. Only a proof code is dated on {datedOn}.',
   'app.log.sealing': 'Sealing…',
-  'app.log.sealPlain':
-    'Published, permanently: only codes made from it, on Midnight. Never your words or photos: those stay private; only you can open them.',
+  'app.log.sealPlain': 'Only codes made from it go on Midnight, permanently. Never your words or photos.',
   'app.log.sealDetails': 'What gets published?',
   'app.log.seal': 'Seal it',
+  'app.log.sealConsent':
+    'By sealing, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.import':
+    'By importing, you agree that these records are processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.receive':
+    'By receiving it, you agree that this record is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.accept':
+    'By accepting, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.terms':
+    'By saving these terms, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.prove':
+    'By proving it, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.send':
+    'By sending it, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.copy':
+    'By saving your copy, you agree that your data is processed in the United States, as the <link>privacy policy</link> explains.',
+  'app.consent.copyHere':
+    'By saving, you agree your copy is kept in the US, per our privacy policy, veilcore.org/privacy.',
   'app.log.sealingPlant': 'Sealing your plant…',
   'app.log.sealStampsKey':
     "Sealing also date stamps your plant's key, so you can prove you hold it later. Only a code made from the key goes out.",

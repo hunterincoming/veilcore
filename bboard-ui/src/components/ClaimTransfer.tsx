@@ -86,6 +86,7 @@ import {
 import { arrivalLine, custodyDifferences, differenceWords, sampleLine, type LabReceipt } from '../veilcore/custody';
 import { LAB_RESULTS_ENABLED } from '../config/network';
 import { BackupStep } from './flow/BackupStep';
+import { SealConsent } from './flow/SealConsent';
 import { rich, useT } from '../i18n/app';
 import { enT, type Translator } from '../i18n/translate';
 import { SupportDetails } from './SupportDetails';
@@ -1054,13 +1055,20 @@ export const ClaimTransfer: React.FC<{
               {t('app.lab.recv.onlyConfirm')}
             </Typography>
           </Box>
+          {/* Just above "Receive it", which seals the received record as this holder's. */}
+          {stage.step === 'code' && <SealConsent id="seal-consent-receive" mt={1.5} action="receive" />}
         </DialogContent>
         <DialogActions>
           {stage.step === 'backup' && <Button onClick={close}>{t('app.common.cancel')}</Button>}
           {stage.step === 'code' && (
             <>
               <Button onClick={close}>{t('app.common.cancel')}</Button>
-              <Button variant="contained" onClick={() => void claim()} disabled={busy || !code.trim()}>
+              <Button
+                variant="contained"
+                onClick={() => void claim()}
+                disabled={busy || !code.trim()}
+                aria-describedby="seal-consent-receive"
+              >
                 {t('app.lab.recv.receiveIt')}
               </Button>
             </>

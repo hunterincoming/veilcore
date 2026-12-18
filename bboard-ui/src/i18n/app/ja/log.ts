@@ -16,8 +16,7 @@ export const log = {
   'app.log.method.landrace': '在来種／エアルーム',
   'app.log.method.other': 'その他',
   'app.log.nextSaveBackup': '次へ：バックアップを保存する',
-  'app.log.reportIntro':
-    '<b>任意です。</b>この植物のDNA報告書がすでにありますか？これが記録を実際の植物に結び付けます。今追加すると記録と一緒に保管されます。まだ報告書がなければスキップしてください。入手方法は植物のページに表示されます。',
+  'app.log.reportIntro': 'まだ報告書がなければスキップしてください。入手方法は植物のページに表示されます。',
   'app.log.finish': '完了',
   'app.log.nextStageTitle': '次の世代または選抜を記録する',
   'app.log.opening': '{id} を開いています…',
@@ -86,7 +85,7 @@ export const log = {
   'app.log.nextCheck': '次へ：確認する',
   'app.log.readingYourPhotos': '写真を読み込んでいます…',
   'app.log.reviewTitle': 'これで合っていますか？',
-  'app.log.fixNow': '内容を確認してください。封印すると変更できません。訂正は後から追加できます。',
+  'app.log.fixNow': '確認してください。封印後は変更できません。',
   'app.log.k.plant': '植物または系統',
   'app.log.k.made': '作出日（あなたのメモ）',
   'app.log.k.more': 'その他の詳細',
@@ -107,9 +106,27 @@ export const log = {
     '詳細は、後で見返せるように{server}に鍵をかけた状態で保存され、私たちはその鍵を持っていません。名前にも鍵がかけられます。確認リンクの#の後ろに名前が入るのは、そうすると選んだときだけです。日付が付くのは、{datedOn}上の証明コードだけです。',
   'app.log.sealing': '封印しています…',
   'app.log.sealPlain':
-    '公開されるのは、この記録から作ったコードだけで、Midnight上に永久に残ります。書いた内容や写真は公開されません。それらは非公開のままで、開けるのはあなただけです。',
+    '公開されるのは記録から作ったコードだけで、Midnight上に永久に残ります。書いた内容や写真は公開されません。',
   'app.log.sealDetails': '何が公開されますか？',
   'app.log.seal': '封印する',
+  'app.log.sealConsent':
+    '封印すると、<link>プライバシーポリシー</link>のとおりデータが米国で処理されることに同意したものとします。',
+  'app.consent.import':
+    'インポートすると、<link>プライバシーポリシー</link>のとおりこれらの記録が米国で処理されることに同意したものとします。',
+  'app.consent.receive':
+    '受け取ると、<link>プライバシーポリシー</link>のとおりこの記録が米国で処理されることに同意したものとします。',
+  'app.consent.accept':
+    'ライセンスを受け入れると、<link>プライバシーポリシー</link>のとおりデータが米国で処理されることに同意したものとします。',
+  'app.consent.terms':
+    'この条件を保存すると、<link>プライバシーポリシー</link>のとおりデータが米国で処理されることに同意したものとします。',
+  'app.consent.prove':
+    '証明すると、<link>プライバシーポリシー</link>のとおりデータが米国で処理されることに同意したものとします。',
+  'app.consent.send':
+    '送信すると、<link>プライバシーポリシー</link>のとおりデータが米国で処理されることに同意したものとします。',
+  'app.consent.copy':
+    'コピーを保存すると、<link>プライバシーポリシー</link>のとおりデータが米国で処理されることに同意したものとします。',
+  'app.consent.copyHere':
+    '保存すると、プライバシーポリシー（veilcore.org/privacy）のとおり米国での保管に同意したことになります。',
   'app.log.sealingPlant': '植物を封印しています…',
   'app.log.sealStampsKey':
     '封印すると、植物の鍵にも日付スタンプが押されるので、後で保有していることを証明できます。送信されるのは鍵のコードだけです。',

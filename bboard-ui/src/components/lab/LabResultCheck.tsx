@@ -10,7 +10,7 @@
 // viability result's after-sample is read beside the before-sample it names (the pair).
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
 import { useT } from '../../i18n/app';
@@ -34,6 +34,7 @@ import { signerLabel, type ResolvedAttestation } from '../../veilcore/attesters'
 import { labIdentitySeverity } from '../../veilcore/lab-identity-words';
 import { NameCheckText } from '../NameCheckText';
 import { createRecord, useRecords, useRecordsLoaded } from '../../veilcore/records';
+import { SealConsent } from '../flow/SealConsent';
 import { keyShort } from '../../veilcore/lab-key-text';
 import { ResultFacts, callWords } from './ResultFacts';
 import { seen } from '../document/DocumentParts';
@@ -255,6 +256,7 @@ const OneChecked: React.FC<{
             ? t('app.claim.check.labConflict')
             : t('app.claim.check.labUnidentified');
   const rep = b.statement.replaces;
+  const consentId = useId();
   const add = async () => {
     setBusy(true);
     try {
@@ -365,9 +367,11 @@ const OneChecked: React.FC<{
             onClick={() => void add()}
             sx={{ mt: 1, minHeight: 44 }}
             data-lab-result-add=""
+            aria-describedby={consentId}
           >
             {t('app.lr.check.add')}
           </Button>
+          <SealConsent id={consentId} mt={0.5} />
         </Box>
       ) : !loaded ? (
         // Already looking by itself when this browser's key signed it (said above).

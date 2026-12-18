@@ -264,6 +264,7 @@ export const de: Strings = {
   'm.hero.cultivar': 'Sorte',
   'm.hero.bredBy': 'Gezüchtet von',
   'm.hero.bredByDefault': 'Ihr Name',
+  'm.hero.cultivarDefault': 'Harbour Pippin',
   'm.hero.demoLabel': 'Live-Demo des Prüfcodes',
   'm.hero.fpUpdated': 'Prüfcode aktualisiert',
   'm.hero.typed': 'Was Sie eingeben',

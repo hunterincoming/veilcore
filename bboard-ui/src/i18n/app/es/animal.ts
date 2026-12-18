@@ -86,7 +86,7 @@ export const animal = {
     'Elija la columna con el nombre o la identificación individual de cada animal, e indique a qué sistema de identificación pertenecen.',
 
   'app.animal.v.app.log.reportIntro':
-    '<b>Opcional.</b> ¿Ya tiene un informe de ADN de este animal? Es lo que vincula su registro con el animal real. Agréguelo ahora y se guardará con el registro. ¿Aún no tiene informe? Omita este paso: la página del animal muestra cómo conseguir uno.',
+    '¿Aún no tiene informe? Omita este paso: la página del animal muestra cómo conseguir uno.',
   'app.animal.v.app.log.sealingPlant': 'Sellando su animal…',
   'app.animal.v.app.log.sealStampsKey':
     'Al sellar también se pone un sello de fecha a la clave de su animal, para que más adelante pueda demostrar que tiene su registro. Solo sale un código de la clave.',

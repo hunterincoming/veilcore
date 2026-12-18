@@ -15,9 +15,8 @@ export const account = {
   'app.account.sheet.title': 'Save your backup',
   'app.account.sheet.lead': 'So you can get your records back if you lose this device.',
   'app.account.sheet.how':
-    'Your records are saved with VeilCore, locked so only you can open them: VeilCore doesn’t have the key. Your other phones and computers on the same Apple or Google account open them too. Records you keep on this device only aren’t included.',
-  'app.account.sheet.usePhone':
-    'This device can’t unlock a passkey by itself. Your browser will offer “Use a phone”: scan the code with your phone.',
+    'Your records are saved with VeilCore, locked so only you can open them. Your other devices on the same Apple or Google account open them too. Records you keep on this device only aren’t included.',
+  'app.account.sheet.usePhone': 'Your browser will offer “Use a phone”: scan the code with your phone.',
   'app.account.sheet.twice': 'Your device asks twice: once to make the passkey, once to check it opens your records.',
   'app.account.sheet.otherWays': 'Other ways',
   'app.account.sheet.file': 'Keep a file myself',

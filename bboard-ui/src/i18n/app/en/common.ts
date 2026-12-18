@@ -32,4 +32,5 @@ export const common = {
   'app.common.badge.test': 'Test network',
   'app.common.doc.published': 'Published document',
   'app.common.doc.jump': 'Jump to a section',
+  'app.common.doc.argentina': 'In Argentina: what a record’s date shows under Argentine law (in Spanish)',
 };

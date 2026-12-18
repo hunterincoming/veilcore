@@ -44,7 +44,7 @@ export const pair = {
     '<b>Esta planta ya tiene un informe de ADN guardado: “{name}”{saved}.</b> Guardar este lo reemplaza. La página de su planta, su certificado y los enlaces que comparta mostrarán el nuevo, no el anterior. No se borra nada de su dispositivo. Si fechó el vínculo anterior en la red, esa fecha se queda allí.',
   'app.pair.savedOn': ', guardado el {date}',
   'app.pair.noDna':
-    'VeilCore no hace pruebas de ADN: usted guarda el informe de ADN que le dio su laboratorio. Se lee y se le saca el código en su dispositivo; el archivo nunca se sube. Su código y su nombre de archivo se guardan con su registro. {after}',
+    'VeilCore no hace pruebas de ADN: usted guarda el informe de ADN que le dio su laboratorio. Se lee y se calcula su código en su dispositivo; el archivo nunca se sube. Su código y su nombre de archivo se guardan con su registro. {after}',
   'app.pair.afterChain': 'Después también puede fechar el vínculo en la red.',
   'app.pair.afterDemo': 'En {thisSite} el vínculo todavía no se fecha; con el contrato de VeilCore, sí.',
   'app.pair.tap': 'Toque para elegir su informe de ADN',

@@ -81,8 +81,9 @@ import { copyCountsHere, savedWithVeilCore } from './way-back';
 import { IntakeBanner } from './IntakePage';
 import { allowRecord, loadIntake } from '../../veilcore/intake';
 import { ArgentinaCannabisCaution } from './ArgentinaCannabisCaution';
+import { SealConsent } from './SealConsent';
 import { PersonalDataWarning } from '../PersonalDataWarning';
-import { isCannabisRecord } from '../../veilcore/royalty-terms';
+import { showsArgentinaCannabisCaution } from '../../veilcore/argentina-cannabis';
 import { FlowFrame, ScreenHeading, focusScreenHeading, softDisabled, visuallyHidden } from './FlowFrame';
 import { useT, useRecordT, rich, type Translator } from '../../i18n/app';
 import { forKind } from '../../i18n/translate';
@@ -808,10 +809,9 @@ const PlantForm: React.FC<{
               onChange={(e) => set('taxon', e.target.value)}
               fullWidth
             />
-            {/* Argentine law, in Spanish only, under "More" beside the box that triggers it (review of #316). */}
-            {tr.lang === 'es' && isCannabisRecord({ profile: 'plant', taxon: draft.taxon }) && (
-              <ArgentinaCannabisCaution />
-            )}
+            {/* Argentine law, under "More" beside the box that triggers it (review of #316), in Spanish
+                or on a device set to Argentina's time zone (veilcore/argentina-cannabis.ts). */}
+            {showsArgentinaCannabisCaution(draft.taxon, tr.lang) && <ArgentinaCannabisCaution />}
             <TextField
               select
               label={t('app.log.howMade')}
@@ -937,7 +937,7 @@ const PlantForm: React.FC<{
 
 // ---------------------------------------------------------------------------------------
 
-const Line: React.FC<{ k: string; v: string; empty?: boolean; onChange: () => void; action: string }> = ({
+const Line: React.FC<{ k: string; v: string; empty?: boolean; onChange?: () => void; action?: string }> = ({
   k,
   v,
   empty,
@@ -960,9 +960,11 @@ const Line: React.FC<{ k: string; v: string; empty?: boolean; onChange: () => vo
         {v}
       </Typography>
     </Box>
-    <Button variant="text" onClick={onChange}>
-      {action}
-    </Button>
+    {onChange && action && (
+      <Button variant="text" onClick={onChange}>
+        {action}
+      </Button>
+    )}
   </Stack>
 );
 
@@ -1057,31 +1059,34 @@ const Review: React.FC<{
         <StrainReviewLines draft={strain} onChange={onChange} />
       ) : (
         <Box>
-          <Line k={t('app.log.k.plant')} v={draft.strainName} onChange={onChange} action={change} />
-          <Line
-            k={originSourceOf(draft) === 'bred' ? t('app.log.bredBy') : t('app.origin.breederIfKnown')}
-            v={draft.bredBy.trim() || t('app.origin.notStated')}
-            empty={!draft.bredBy.trim()}
-            onChange={onChange}
-            action={draft.bredBy.trim() ? change : t('app.common.add')}
-          />
-          <Line
-            k={originSourceOf(draft) === 'bred' ? t('app.log.k.made') : t('app.origin.dateNote')}
-            v={draft.dateCreated || t('app.origin.notStated')}
-            empty={!draft.dateCreated}
-            onChange={onChange}
-            action={draft.dateCreated ? change : t('app.common.add')}
-          />
-          <Line
-            k={t('app.log.k.more')}
-            v={extras.length ? extras.join(' · ') : t('app.log.noneAdded')}
-            empty={!extras.length}
-            onChange={onChange}
-            action={extras.length ? change : t('app.common.add')}
-          />
+          {/* One "Change" for the four lines, which all went back to the same form (Argentina audit,
+              17 Dec 2026: it makes room for the consent line under the seal button within the budget). */}
+          <Box data-plant-lines="">
+            <Line k={t('app.log.k.plant')} v={draft.strainName} />
+            <Line
+              k={originSourceOf(draft) === 'bred' ? t('app.log.bredBy') : t('app.origin.breederIfKnown')}
+              v={draft.bredBy.trim() || t('app.origin.notStated')}
+              empty={!draft.bredBy.trim()}
+            />
+            <Line
+              k={originSourceOf(draft) === 'bred' ? t('app.log.k.made') : t('app.origin.dateNote')}
+              v={draft.dateCreated || t('app.origin.notStated')}
+              empty={!draft.dateCreated}
+            />
+            <Line
+              k={t('app.log.k.more')}
+              v={extras.length ? extras.join(' · ') : t('app.log.noneAdded')}
+              empty={!extras.length}
+            />
+            <Button variant="text" onClick={onChange} sx={{ mt: 0.5, px: 0, minHeight: 44 }} data-change-plant="">
+              {change}
+            </Button>
+          </Box>
           {originApplies(draft) && <OriginReviewLine origin={draft.origin} onChange={onChangeOrigin} />}
         </Box>
       )}
+      {/* Argentine law before sealing a cannabis plant: the same caution as beside the species box. */}
+      {!animal && !strain && showsArgentinaCannabisCaution(draft.taxon, tr.lang) && <ArgentinaCannabisCaution />}
       {!animal && !strain && (
         <PersonalDataWarning
           texts={[draft.strainName, draft.bredBy, draft.refId, draft.registration, draft.notes, draft.selectedFor]}
@@ -1147,11 +1152,13 @@ const Review: React.FC<{
         sx={{ py: 1.6 }}
         {...(stampsKey ? { 'data-stamps-key': '' } : {})}
         aria-describedby={
-          stampsKey ? 'seal-plain seal-stamps-key' : keptHere ? 'seal-plain seal-device-only' : 'seal-plain'
+          (stampsKey ? 'seal-plain seal-stamps-key' : keptHere ? 'seal-plain seal-device-only' : 'seal-plain') +
+          ' seal-consent'
         }
       >
         {busy ? t('app.log.sealing') : t('app.log.seal')}
       </Button>
+      <SealConsent />
       <span role="status" style={visuallyHidden}>
         {busy ? t('app.log.sealingPlant') : ''}
       </span>

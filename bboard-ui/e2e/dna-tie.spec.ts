@@ -74,8 +74,11 @@ test('seal, see it is not tied to the plant, save a DNA report, see it tied, dat
   // The network is blocked on purpose: the key's date stamp fails safely and waits.
   await page.getByRole('button', { name: /Go on without waiting/ }).click({ timeout: 90_000 });
   await expect(page.getByRole('heading', { name: /Save your DNA report to this plant/ })).toBeVisible();
-  await expect(page.getByText('Optional', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/This is what ties your record to the actual plant\./)).toBeVisible();
+  // "Optional" is shown once, in the band (drawn from data-step), and the reason is said once.
+  await expect(page.locator('[data-step="Optional"]')).toBeVisible();
+  await expect(page.getByText(/This is what ties your record to the actual plant:/)).toHaveCount(1);
+  await expect(page.getByText(/No report yet\? Skip/)).toBeVisible();
+  expect(await page.locator('main').innerText()).not.toMatch(/Optional[\s\S]*Optional/);
   await page.getByRole('button', { name: /No report yet: skip/ }).click();
   await expect(page.getByRole('button', { name: /Save backup file/ })).toBeVisible();
 

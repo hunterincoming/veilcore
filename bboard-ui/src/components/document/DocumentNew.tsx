@@ -87,6 +87,7 @@ import { mergeFill, type LastFill } from '../../veilcore/fill-from-file';
 import { PersonalDataWarning } from '../PersonalDataWarning';
 import { BackupStep } from '../flow/BackupStep';
 import { FlowFrame } from '../flow/FlowFrame';
+import { SealConsent } from '../flow/SealConsent';
 import { SCHEMAS, makeFieldSet, type TypedNumbers } from '../../veilcore/field-set';
 import {
   UNITS,
@@ -1425,9 +1426,16 @@ export const DocumentNew: React.FC = () => {
             </Alert>
           )}
           <Box>
-            <Button variant="contained" size="large" disabled={busy || !!reading} onClick={() => void seal()}>
+            <Button
+              variant="contained"
+              size="large"
+              disabled={busy || !!reading}
+              onClick={() => void seal()}
+              aria-describedby="doc-seal-consent"
+            >
               {busy ? t('app.doc.sealing') : t('app.doc.seal')}
             </Button>
+            <SealConsent id="doc-seal-consent" mt={1.5} />
           </Box>
         </Stack>
       </Paper>

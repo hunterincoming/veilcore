@@ -14,7 +14,7 @@ export const strain = {
   'app.strain.v.app.verify.nameMatches': '名前は記録と一致します：',
   'app.strain.v.app.verify.nameUnchecked': 'このリンクにある名前（確認していません）：',
   'app.strain.v.app.log.reportIntro':
-    '<b>任意です。</b>この系統のDNA報告書がすでにありますか？これが記録を実際の系統に結び付けます。今追加すると記録と一緒に保管されます。まだ報告書がなければスキップしてください。入手方法は系統のページに表示されます。',
+    'まだ報告書がなければスキップしてください。入手方法は系統のページに表示されます。',
   'app.strain.v.app.log.sealingPlant': '系統を封印しています…',
   'app.strain.v.app.log.sealStampsKey':
     '封印すると、系統の鍵にも日付スタンプが押されるので、後で保有していることを証明できます。送信されるのは鍵のコードだけです。',
