@@ -86,6 +86,7 @@ import { JobsOnHome } from '../ask/JobsOnHome';
 import { keysOnlyHere } from './keys-only-here';
 import { wantsPasteFirst } from '../site/paste-entry';
 import { RecordChangesOnHome } from './RecordChanged';
+import { SealConsent } from './SealConsent';
 import { errorWords } from '../../i18n/error-words';
 
 /**
@@ -868,9 +869,6 @@ export const AppHome: React.FC = () => {
               <Button variant="text" onClick={exportRecords}>
                 {t('app.home.exportAll')}
               </Button>
-              <Button variant="text" onClick={() => importRef.current?.click()}>
-                {t('app.home.importRecords')}
-              </Button>
               <Button variant="text" color="inherit" onClick={onReset}>
                 {t('app.log.startOver')}
               </Button>
@@ -885,6 +883,13 @@ export const AppHome: React.FC = () => {
                   e.target.value = '';
                 }}
               />
+            </Stack>
+            {/* Importing puts the file's records on VeilCore's server: the consent line by its button. */}
+            <Stack spacing={0.5} sx={{ alignItems: 'center', textAlign: 'center', mt: 1 }} data-import-records="">
+              <Button variant="text" onClick={() => importRef.current?.click()} aria-describedby="seal-consent-import">
+                {t('app.home.importRecords')}
+              </Button>
+              <SealConsent id="seal-consent-import" mt={0} />
             </Stack>
           </Collapse>
         </Stack>

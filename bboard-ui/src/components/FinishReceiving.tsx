@@ -14,6 +14,7 @@ import { useT } from '../i18n/app';
 import { SupportDetails } from './SupportDetails';
 import { errorWords } from '../i18n/error-words';
 import { CODE_FONT } from '../config/theme';
+import { SealConsent } from './flow/SealConsent';
 
 export const FinishReceiving: React.FC<{ record: StrainRecord }> = ({ record }) => {
   const tr = useT();
@@ -55,9 +56,12 @@ export const FinishReceiving: React.FC<{ record: StrainRecord }> = ({ record }) 
           onClick={() => void finish()}
           disabled={busy || !code.trim()}
           sx={{ alignSelf: 'flex-start', minHeight: 44 }}
+          aria-describedby="seal-consent-finish"
         >
           {busy ? t('app.sealed.recv.finishing') : t('app.sealed.recv.finish')}
         </Button>
+        {/* Finishing seals the received record with this holder's own proof code. */}
+        <SealConsent id="seal-consent-finish" mt={0} />
         {error && (
           <>
             <Typography variant="body2">{error}</Typography>

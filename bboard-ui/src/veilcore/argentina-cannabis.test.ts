@@ -123,9 +123,15 @@ describe('the consent line under the seal button', () => {
     const { policyEs } = await import('../i18n/privacy-policy/es');
     expect(policyEs['m.pp.ar.basis']).toMatch(/consentimiento, que da de forma expresa al sellar/);
     // It doesn't claim to cover the visit logs, which start before any seal (review of #415).
-    expect(policyEs['m.pp.ar.basis']).toMatch(/Ese consentimiento no cubre los historiales de visitas/);
-    expect(policyEs['m.pp.ar.basis']).toMatch(/art\. 5, inc\. 2, d\) de la Ley 25\.326/);
-    expect(policyEs['m.pp.ar.abroad']).toMatch(/Con solo abrir este sitio, su dirección IP llega a Vercel/);
+    expect(policyEs['m.pp.ar.basis']).toMatch(
+      /Como cualquier sitio web, este ve su dirección IP cuando usted lo abre\./,
+    );
+    expect(policyEs['m.pp.ar.basis']).toMatch(/así que la línea de consentimiento no lo cubre/);
+    // The art. 5(2)(d) basis is for keeping the logs; for the transfer abroad there is no agreement, said.
+    expect(policyEs['m.pp.ar.basis']).toMatch(
+      /Guardamos esos historiales solo para mostrarle el sitio y mantener el servicio en funcionamiento \(Ley 25\.326, art\. 5, inc\. 2, d\), y no tenemos un acuerdo de cláusulas modelo con esos proveedores para ellos\./,
+    );
+    expect(policyEs['m.pp.ar.basis']).not.toMatch(/no abra este sitio/);
     expect(policyEs['m.pp.ar.basis']).toMatch(/Las firmamos a pedido, después de revisarlas\./);
     expect(policyEs['m.pp.ar.basis']).not.toMatch(/sin cambios/);
     // The same in every language: the visit logs said, their basis named, the clauses after review.
@@ -142,12 +148,18 @@ describe('the consent line under the seal button', () => {
       ja: /確認したうえで署名します/,
     };
     for (const [lang, d] of Object.entries(all)) {
-      expect(d['m.pp.ar.abroad'], lang).toMatch(/Vercel/);
-      expect(d['m.pp.ar.abroad'], lang).toMatch(/IP/);
+      expect(d['m.pp.ar.basis'], lang).toMatch(/Vercel/);
+      expect(d['m.pp.ar.basis'], lang).toMatch(/IP/);
+      expect(d['m.pp.ar.basis'], lang).not.toMatch(
+        /don’t open this site|öffnen Sie diese Website nicht|n’ouvrez pas ce site|開かないでください/,
+      );
       expect(d['m.pp.ar.basis'], lang).toMatch(/25\.326/);
       expect(d['m.pp.ar.basis'], lang).toMatch(AFTER_REVIEW[lang as keyof typeof AFTER_REVIEW]);
       expect(d['m.pp.ar.basis'], lang).not.toMatch(/unchanged|unverändert|sans modification|変更なし/);
     }
+    expect(all.en['m.pp.ar.basis']).toContain(
+      'Like any website, this one sees your IP address when you open it. Vercel and Railway, which host it in the United States, keep it in their request logs. That happens before you seal anything, so the consent line doesn’t cover it. We keep those logs only to show you the site and keep the service running (Law 25.326 art. 5(2)(d)), and we have no model-clause agreement with those hosts for them.',
+    );
     expect(src('components/site/PrivacyPolicy.tsx')).toMatch(/h2\('argentina', 'm\.pp\.ar\.t'\)/);
   });
 });

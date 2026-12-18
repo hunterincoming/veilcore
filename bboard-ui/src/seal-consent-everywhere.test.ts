@@ -1,14 +1,16 @@
 // Every screen that seals shows the consent line (components/flow/SealConsent.tsx; Argentina,
-// Decreto 1558/2001 art. 12; review of #415).
+// Decreto 1558/2001 art. 12; reviews of #415).
 //
-// Sealing a new record always ends in one of records.ts's three ways to make one (createRecord,
-// createRecordSaved, createRecords) or in issueCorrection, which seals a correction. This test
-// starts there and follows every exported function that reaches one of them, through any helper
-// module (bulk-import.ts sealRows, lab-result-sign.ts signResults, the Ask job's runner, a hook
-// like useDateReport), until nothing new is found. Every component file that uses any of them
-// must render <SealConsent>. A new screen that seals, or a new helper that seals for one, is found
-// the same way, so it can't be missing the line without this failing. The screens found are
-// listed below too, so a screen that stops sealing (or a helper renamed) is noticed as well.
+// Where it starts: every function in veilcore/records.ts that puts a new record on the registry.
+// They are found, not listed by hand: an exported function (with the private helpers it calls)
+// that both makes a record the registry doesn't have yet (a new id, a new proof code, a new row
+// at the head of the set) and sends (saveRecords, saveAll, putInOutbox). The list they make is
+// checked below, so a new one in records.ts is noticed. From there the test follows every
+// function that reaches one of them, through any helper module (bulk-import.ts sealRows,
+// lab-result-sign.ts signResults, receive.ts, the Ask job's runner, a hook like useDateReport),
+// until nothing new is found. Every component file that uses any of them must render
+// <SealConsent>, unless it is in NOT_SENT_HERE with its reason. The screens found are listed too,
+// so a screen that starts or stops sealing is noticed either way.
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -16,16 +18,26 @@ import { join, relative } from 'node:path';
 
 const SRC = __dirname;
 
-/** Where every new record is made (veilcore/records.ts). */
-const SINKS = ['createRecord', 'createRecordSaved', 'createRecords', 'issueCorrection'];
+/** What records.ts's sealing functions are today, as found (see sinksIn below). */
+const SINKS = [
+  'createRecord',
+  'createRecordSaved',
+  'createRecords',
+  'finishReceived',
+  'importRecordRows',
+  'issueCorrection',
+];
 
 /** The screens that seal today, as this test finds them. */
 const SEALING_SCREENS = [
+  'components/ClaimTransfer.tsx',
   'components/CorrectRecord.tsx',
+  'components/FinishReceiving.tsx',
   'components/NextStep.tsx',
   'components/ask/AddIds.tsx',
   'components/ask/JobPage.tsx',
   'components/document/DocumentNew.tsx',
+  'components/flow/AppHome.tsx',
   'components/flow/BatchFlow.tsx',
   'components/flow/LabResults.tsx',
   'components/flow/LogFlow.tsx',
@@ -47,6 +59,17 @@ const NOT_SENT_HERE: Record<string, string> = {
   'components/ask/AskSheet.tsx': 'held for the job page',
 };
 
+/**
+ * Functions that reach a sealing function but put back records already sealed, so the walk stops
+ * there. Each needs a reason a reviewer can check.
+ */
+const NOT_SEALING: Record<string, string> = {
+  // Restoring a backup (backup.ts) puts back records the holder sealed before, from their own
+  // file, through importRecordRows: each was sealed, with the line by its button, when it was
+  // made. Nothing new is sealed, and the keys it restores are the holder's own.
+  restoreAny: 'puts back records sealed before',
+};
+
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((n) => {
     const p = join(d, n);
@@ -65,6 +88,7 @@ const files = walk(SRC)
   // The browser tests' own pages and the test registry seal for the tests, not for a person.
   .filter((f) => !/[/\\](e2e-fixtures|fixtures)[/\\]/.test(f));
 const source = new Map(files.map((f) => [f, code(f)]));
+const RECORDS = join(SRC, 'veilcore', 'records.ts');
 
 const uses = (name: string) => new RegExp(`(?<![\\w.$])${name}(?![\\w$])`);
 
@@ -82,22 +106,47 @@ const declarationsOf = (src: string): { name: string; exported: boolean; body: s
   }));
 };
 
+/** A record the registry doesn't have yet: a new id, a new proof code, a new row at the set's head. */
+const MAKES_NEW =
+  /fingerprintRecord\(|newRecordId\(\)|withNameSalt\(\{|records = \[(?:\.\.\.)?(?!records\b)\w+, \.\.\.records\b/;
+/** Sent to the registry. */
+const SENDS = /saveRecords\(|saveAll\(|putInOutbox\(/;
+
+/** records.ts's exported functions that make a new record and send it, private helpers included. */
+const sinksIn = (src: string): string[] => {
+  const all = declarationsOf(src);
+  const withHelpers = (d: { name: string; body: string }, seen = new Set<string>()): string => {
+    if (seen.has(d.name)) return '';
+    seen.add(d.name);
+    return all
+      .filter((o) => !o.exported && o.name !== d.name && new RegExp(`(?<![\\w.$])${o.name}\\(`).test(d.body))
+      .reduce((text, o) => text + withHelpers(o, seen), d.body);
+  };
+  return all
+    .filter((d) => d.exported)
+    .filter((d) => {
+      const text = withHelpers(d);
+      return MAKES_NEW.test(text) && SENDS.test(text);
+    })
+    .map((d) => d.name)
+    .sort();
+};
+
 /**
  * Every function that seals: the sinks, and every declaration (not a component) that reaches one.
  * Exported names are shared; a private one is kept as "file#name" and matched in its file only.
  */
 const sealing = (): { shared: Map<string, string>; local: Map<string, Set<string>> } => {
-  const shared = new Map(SINKS.map((s) => [s, 'veilcore/records.ts']));
+  const shared = new Map(sinksIn(source.get(RECORDS)!).map((s) => [s, 'veilcore/records.ts']));
   const local = new Map<string, Set<string>>();
   const reaches = (f: string, text: string) =>
     [...shared.keys(), ...(local.get(f) ?? [])].some((s) => uses(s).test(text));
   for (let grew = true; grew; ) {
     grew = false;
     for (const [f, src] of source) {
-      if (f.endsWith(join('veilcore', 'records.ts'))) continue;
       for (const { name, exported, body } of declarationsOf(src)) {
         // A component (PascalCase) renders its own line; its users don't seal through it.
-        if (/^[A-Z][a-z]/.test(name)) continue;
+        if (/^[A-Z][a-z]/.test(name) || name in NOT_SEALING) continue;
         if (exported ? shared.has(name) : local.get(f)?.has(name)) continue;
         if (!reaches(f, body)) continue;
         if (exported) shared.set(name, relative(SRC, f));
@@ -117,9 +166,26 @@ describe('the consent line on every screen that seals', () => {
     .map((f) => relative(SRC, f).split('\\').join('/'))
     .sort();
 
+  it('starts from every function in records.ts that puts a new record on the registry', () => {
+    expect(sinksIn(source.get(RECORDS)!)).toEqual([...SINKS].sort());
+  });
+
   it('follows sealing from records.ts through the helpers that call it', () => {
+    // The one stop is real: restoring a backup does reach a sealing function, and stops there.
+    const backup = source.get(join(SRC, 'veilcore', 'backup.ts'))!;
+    const restore = declarationsOf(backup).find((d) => d.name === 'restoreAny');
+    expect(restore && uses('importRecordRows').test(restore.body)).toBe(true);
+    expect(fns.has('restoreAny')).toBe(false);
     // The ones the review named, found by the walk rather than listed by hand.
-    for (const via of ['sealRows', 'signResults', 'signInRuns', 'prepareJob', 'useDateReport', 'runnerTick'])
+    for (const via of [
+      'sealRows',
+      'signResults',
+      'signInRuns',
+      'prepareJob',
+      'useDateReport',
+      'runnerTick',
+      'importRecords',
+    ])
       expect(fns.has(via), via).toBe(true);
   });
 

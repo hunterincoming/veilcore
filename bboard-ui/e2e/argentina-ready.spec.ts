@@ -10,6 +10,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { REAL_REGISTRY, expectNoErrors, holdVaultKey, isolate, json, newVaultKey, startPlant, watch } from './helpers';
+import { seededRecord } from './seeded-record';
 
 test.skip(REAL_REGISTRY, 'this uses the stand-in registry');
 
@@ -141,6 +142,32 @@ test.describe('in English elsewhere', () => {
     await expect(page.getByRole('button', { name: 'Seal it' })).toBeVisible();
     await expect(page.locator('[data-ar-cannabis]')).toHaveCount(0);
     await expect(page.locator('[data-seal-consent] a')).toHaveAttribute('href', '/privacy#argentina');
+    expectNoErrors(errors);
+  });
+});
+
+// "Import records" (Home, under More) puts the file's records on VeilCore's server: the consent line
+// is right by it (second review of #415).
+test.describe('importing records, in Spanish', () => {
+  test.use({ locale: 'es-AR', timezoneId: 'UTC' });
+
+  test('"Importar registros" has the consent line by it', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watch(page);
+    const rec = seededRecord();
+    await rec.hold(page);
+    await isolate(page, rec.handlers);
+    await page.goto('/records?lang=es');
+    await page.getByRole('button', { name: 'Más', exact: true }).click();
+    const box = page.locator('[data-import-records]');
+    await expect(box.getByRole('button', { name: 'Importar registros' })).toBeVisible();
+    await expect(box.locator('[data-seal-consent]')).toHaveText(
+      'Al sellar, acepta que sus datos se traten en los Estados Unidos, como explica la política de privacidad.',
+    );
+    await expect(box.getByRole('button', { name: 'Importar registros' })).toHaveAttribute(
+      'aria-describedby',
+      'seal-consent-import',
+    );
     expectNoErrors(errors);
   });
 });
