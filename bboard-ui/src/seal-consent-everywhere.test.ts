@@ -119,6 +119,11 @@ const REGISTRY_WRITERS: Record<string, string> = {
   'veilcore/hand-over.ts': 'changing the locks moves the holder’s own records, already sent, to new keys (call)',
   'veilcore/attesters.ts': 'reads a record’s attestations (a GET with its options handed in)',
   'veilcore/chain/zk-material.ts': 'passes proof-file downloads through (a GET with its options handed in)',
+  'veilcore/chain/resumable-download.ts': 'proof-file download, a GET (fetchFn with a Range header or nothing)',
+  'veilcore/device-wipe.ts': 'wipes this device and switches sendBeacon off; sends nothing',
+  'veilcore/instant-stamp.ts': 'asks if a date stamp exists, a GET (headers spread into the options)',
+  'veilcore/stamps.ts': 'asks if a date stamp exists, a GET (headers spread into the options)',
+  'components/flow/LabResults.tsx': 'false match on fetchLockedResult, a GET that reads a locked result; sends nothing',
   'veilcore/api-store.ts': 'records, licenses and the saved copy: the walk above, and the terms, accept and copy lines',
   'veilcore/attester-keys.ts': 'a lab’s signing key: POLICY_SENDS',
   'veilcore/billing.ts': 'a paid plan’s checkout: the holder key’s plan only, nothing about the person',
@@ -251,24 +256,59 @@ const sealing = (): { shared: Map<string, string>; local: Map<string, Set<string
   return { shared, local };
 };
 
+/** The second argument of the call whose "(" is at `open`, or null when there is only one. */
+const secondArg = (src: string, open: number): string | null => {
+  let depth = 0;
+  let start = -1;
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) {
+      depth--;
+      if (depth === 0) return start < 0 ? null : src.slice(start, i).trim();
+    } else if (c === ',' && depth === 1 && start < 0) start = i + 1;
+    else if (c === ',' && depth === 1) return src.slice(start, i).trim();
+  }
+  return null;
+};
+
 /**
  * Whether source code may write to a service (a module found here is listed below, readers included,
- * with why): a fetch with a literal POST, PUT, PATCH or DELETE; a
- * fetch whose method comes from a variable or parameter (`method,` or `method: m`); a fetch whose
- * options are passed in whole (`fetch(url, init)`); or any request helper called with a writing
- * method first (`registryCall('PUT', …)`, `call('POST', …)`). Review of #415, round 5.
+ * with why): a literal POST, PUT, PATCH or DELETE in any case; a request helper called with a
+ * writing method or with a method held in a variable (`registryCall('put', …)`, `call(m, …)`);
+ * sendBeacon or XMLHttpRequest; or any fetch (`fetch`, `fetchImpl`, `fetchFn`) whose second
+ * argument is not a plain literal object without a method. Review of #415, rounds 5 and 6.
  */
 const writes = (src: string): boolean => {
-  if (/method:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/.test(src)) return true;
-  if (/\b[A-Za-z_$][\w$]*\(\s*['"](?:POST|PUT|PATCH|DELETE)['"]\s*,/.test(src)) return true;
-  return [...src.matchAll(/\bfetch\(/g)].some((m) => {
-    const call = src.slice(m.index, m.index + 400);
-    return (
-      /\bmethod\s*(?:[,}\n]|:\s*(?!['"])[A-Za-z_$])/.test(call) ||
-      /^fetch\([^()]*,\s*(?:\.\.\.)?[A-Za-z_$][\w$]*\s*\)/.test(call)
-    );
+  if (/method:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i.test(src)) return true;
+  if (/\b[A-Za-z_$][\w$]*\(\s*['"](?:POST|PUT|PATCH|DELETE)['"]\s*,/i.test(src)) return true;
+  if (/(?<![.\w$])(?:call|\w+Call)\(\s*[A-Za-z_$][\w$]*\s*,/.test(src)) return true;
+  if (/\bsendBeacon\b|\bXMLHttpRequest\b/.test(src)) return true;
+  return [...src.matchAll(/\bfetch\w*\(/g)].some((m) => {
+    const arg = secondArg(src, m.index + m[0].length - 1);
+    return arg !== null && !(/^\{[^]*\}$/.test(arg) && !/\bmethod\b|\.\.\./.test(arg));
   });
 };
+
+describe('the writers check itself', () => {
+  it('catches each way a write can hide, and leaves a plain read alone', () => {
+    const caught = [
+      "fetch(u, { method: 'post' })",
+      "registryCall('put', path)",
+      'fetchImpl(u, { method, body })',
+      'fetchFn(u, init)',
+      'fetch(u, makeInit(b))',
+      'fetch(u, opts.init)',
+      'fetch(url(x), init)',
+      'call(m, path)',
+      "navigator.sendBeacon('/x', b)",
+      'new XMLHttpRequest()',
+    ];
+    for (const snippet of caught) expect(writes(snippet), snippet).toBe(true);
+    for (const snippet of ['fetch(url)', "fetch(url(x), { headers: { a: 'b' } })", 'const call = 1;'])
+      expect(writes(snippet), snippet).toBe(false);
+  });
+});
 
 describe('the consent line on every screen that seals', () => {
   const { shared: fns, local } = sealing();
