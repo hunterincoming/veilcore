@@ -174,7 +174,7 @@ export const account = {
   'app.wipe.done.stays':
     'Toujours gardé ailleurs : vos enregistrements verrouillés chez VeilCore, votre copie sauvegardée si vous en avez créé une, et tout fichier de sauvegarde que vous avez enregistré. Si un fichier de sauvegarde se trouve dans les Téléchargements de cet appareil, supprimez-le aussi ou mettez-le en lieu sûr.',
   'app.wipe.done.browser':
-    'Votre navigateur peut encore garder des copies des pages du site, et une clé d’accès enregistrée pour VeilCore. Pour les retirer aussi, effacez les données de ce site dans les réglages de votre navigateur, et supprimez la clé d’accès dans les réglages de mots de passe de votre appareil.',
+    'Votre navigateur peut encore garder des copies des pages du site, votre historique de navigation, et une clé d’accès enregistrée pour VeilCore. Pour les retirer aussi, effacez les données de ce site et votre historique de navigation dans les réglages de votre navigateur, et supprimez la clé d’accès dans les réglages de mots de passe de votre appareil.',
   'app.wipe.done.partial':
     'Certaines parties n’ont pas pu être supprimées tant que VeilCore est ouvert dans un autre onglet. Fermez tous les onglets VeilCore, puis effacez les données de ce site dans les réglages de votre navigateur.',
   'app.wipe.done.close': 'Vous pouvez fermer cet onglet.',

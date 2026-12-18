@@ -187,9 +187,9 @@ test.describe('remove VeilCore from this device', () => {
     await page.waitForURL(/\/removed\?lang=en$/);
     await expect(page.getByRole('heading', { name: 'VeilCore was removed from this device' })).toBeVisible();
     await expect(page.locator('[data-removed="all"]')).toBeVisible();
-    // What a page can't delete itself: the browser's copies of pages, and a saved passkey.
+    // What a page can't delete itself: the browser's copies of pages, its history, and a saved passkey.
     await expect(page.locator('[data-removed-browser]')).toContainText(
-      'clear this site’s data in your browser’s settings',
+      'your browsing history, and a passkey you saved for VeilCore. To remove those too, clear this site’s data and your browsing history in your browser’s settings',
     );
     await expect(page.getByText(/Still kept elsewhere: your locked records on VeilCore/)).toBeVisible();
     const after = await stored(page);
