@@ -300,6 +300,7 @@ export const en = {
   'm.hero.cultivar': 'Cultivar',
   'm.hero.bredBy': 'Bred by',
   'm.hero.bredByDefault': 'Your name here',
+  'm.hero.cultivarDefault': 'Harbour Pippin',
   'm.hero.demoLabel': 'Live proof code demo',
   'm.hero.fpUpdated': 'Proof code updated',
   // The two halves of the fingerprint box.

@@ -14,7 +14,7 @@ export const strain = {
   'app.strain.v.app.verify.nameMatches': 'El nombre coincide con el registro: ',
   'app.strain.v.app.verify.nameUnchecked': 'Nombre dado en este enlace (sin comprobar): ',
   'app.strain.v.app.log.reportIntro':
-    '<b>Opcional.</b> ¿Ya tiene un informe de ADN de esta cepa? Es lo que vincula su registro con la cepa real. Agréguelo ahora y se guardará con el registro. ¿Aún no tiene informe? Omita este paso: la página de la cepa muestra cómo conseguir uno.',
+    '¿Aún no tiene informe? Omita este paso: la página de la cepa muestra cómo conseguir uno.',
   'app.strain.v.app.log.sealingPlant': 'Sellando su cepa…',
   'app.strain.v.app.log.sealStampsKey':
     'Al sellar también se pone un sello de fecha a la clave de su cepa, para que más adelante pueda demostrar que la tiene. Solo sale un código de la clave.',

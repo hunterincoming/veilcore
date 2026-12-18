@@ -14,7 +14,7 @@ export const strain = {
   'app.strain.v.app.verify.nameMatches': 'Le nom correspond à l’enregistrement : ',
   'app.strain.v.app.verify.nameUnchecked': 'Nom donné dans ce lien (non vérifié) : ',
   'app.strain.v.app.log.reportIntro':
-    '<b>Facultatif.</b> Vous avez déjà un rapport ADN pour cette souche ? C’est ce qui lie votre enregistrement à la souche elle-même. Ajoutez-le maintenant, il sera conservé avec l’enregistrement. Pas encore de rapport ? Passez : la page de la souche indique comment en obtenir un.',
+    'Pas encore de rapport ? Passez : la page de la souche indique comment en obtenir un.',
   'app.strain.v.app.log.sealingPlant': 'Scellement de votre souche…',
   'app.strain.v.app.log.sealStampsKey':
     'Le scellement horodate aussi la clé de votre souche, pour que vous puissiez prouver plus tard que vous la détenez. Seul un code de la clé est envoyé.',

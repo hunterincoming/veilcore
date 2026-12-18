@@ -412,10 +412,11 @@ for (const { lang, locale, words } of LANGS) {
 
 // ---- a cannabis plant's review --------------------------------------------------------------
 //
-// A species that looks like cannabis brings Argentina's caution, in Spanish only, under the plant
-// form's "More" beside the species box (review of #316: on the review screen it was a tap over
-// budget). The review screen of such a plant keeps seal.review's buttons, primary buttons and
-// levels of More in every language. Its words are not held to the budget here: the species typed
+// A species that looks like cannabis brings Argentina's caution, in Spanish (or on a device set to
+// an Argentine time zone), under the plant form's "More" beside the species box, and again on the
+// review screen before sealing (Argentina audit, 17 Dec 2026): there it is text, nothing to tap.
+// The review screen of such a plant keeps seal.review's buttons, primary buttons and levels of More
+// in every language. Its words are not held to the budget here: the species typed
 // into "More" shows on the review's "More" line, so a filled-in plant always has more words than
 // the bare one the walk above measures.
 for (const { lang, locale, words } of LANGS) {
@@ -436,7 +437,7 @@ for (const { lang, locale, words } of LANGS) {
       await expect(page.locator('[data-ar-cannabis]')).toHaveCount(lang === 'es' ? 1 : 0);
       await page.getByRole('button', { name: words['app.log.nextCheck'] }).click();
       await expect(page.getByRole('button', { name: words['app.log.seal'] })).toBeVisible();
-      await expect(page.locator('[data-ar-cannabis]')).toHaveCount(0);
+      await expect(page.locator('[data-ar-cannabis]')).toHaveCount(lang === 'es' ? 1 : 0);
       await page.waitForTimeout(800);
       const m = await measureDefault(page, lang, 'main');
       const depth = await moreDepth(page, 'main');

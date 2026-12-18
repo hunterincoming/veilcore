@@ -71,19 +71,21 @@ describe('Shortcuts reads what was typed', () => {
   });
 
   it('the example in the Ask box works as typed, in all five languages', async () => {
-    const pippin = [...records, rec(5, 'Harbour Pippin')];
     for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const) {
+      // The Spanish example names a plant the way an Argentine grower might (Argentina audit, 17 Dec 2026).
+      const name = lang === 'es' ? 'Criolla 1' : 'Harbour Pippin';
+      const pippin = [...records, rec(5, name)];
       const { ask: dict } = (await import(`../i18n/app/${lang}/ask.ts`)) as { ask: Record<string, string> };
       // "e.g. ", "z. B. ", "例：": the box's own lead-in is not part of what someone types.
       const example = dict['app.ask.inputPlaceholder'].replace(/^(e\.g\.|z\. B\.|p\. ej\.|ex\.)\s+|^例：/, '');
-      expect(example, lang).toContain('Harbour Pippin');
+      expect(example, lang).toContain(name);
       expect(draftOf(interpret(example, { ...ctx, records: pippin })).draft, lang).toMatchObject({
         preset: 'clones',
         count: 12,
         parents: [ID(5)],
       });
       // The hint under a record ("Try: take 6 cuttings from …") works as typed too.
-      const hint = dict['app.ask.example.clones'].replace('{name}', 'Harbour Pippin');
+      const hint = dict['app.ask.example.clones'].replace('{name}', name);
       expect(draftOf(interpret(hint, { ...ctx, records: pippin })).draft, lang).toMatchObject({
         preset: 'clones',
         count: 6,

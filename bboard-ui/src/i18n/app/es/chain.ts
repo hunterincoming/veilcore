@@ -21,7 +21,7 @@ export const chain = {
     'No se pudo conectar con la red. Su planta está guardada. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
   'app.chain.stampDidntGoThrough':
     'El sello de fecha de la clave no se completó. Su planta está guardada. Inténtelo de nuevo {when} o haga el sello de fecha de la clave más tarde.',
-  'app.chain.progress.reading': 'Leyendo el contrato desde la red…',
+  'app.chain.progress.reading': 'Conectando con Midnight…',
   'app.chain.progress.checkingFiles': 'Comprobando los archivos de prueba de este sitio con el contrato…',
   'app.chain.progress.preparing': 'Preparando la transacción en su dispositivo…',
   'app.chain.progress.provingPhone': 'Generando la prueba en su dispositivo. En un teléfono puede tardar un minuto…',

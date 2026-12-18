@@ -214,7 +214,7 @@ test('log an animal with its ID, sire and dam; tie a DNA report; date it; show s
 
   // 3. The DNA report, in an animal's words; saved on the device, never uploaded.
   await expect(page.getByRole('heading', { name: /Save your DNA report to this animal/ })).toBeVisible();
-  await expect(page.getByText(/This is what ties your record to the actual animal\./).first()).toBeVisible();
+  await expect(page.getByText(/This is what ties your record to the actual animal:/)).toBeVisible();
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: 'Practice DNA report.txt', mimeType: 'text/plain', buffer: DNA_FILE });

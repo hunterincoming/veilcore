@@ -65,11 +65,16 @@ export const SectionBand: React.FC<{ section: Section; step?: string; extra?: Re
         {name}
       </Typography>
       {extra}
-      {/* Shown here, read with the screen's heading (ScreenHeading), so it isn't read twice. */}
+      {/* Shown here, read with the screen's heading (ScreenHeading), so it isn't read twice. Drawn
+          by CSS from data-step, not as text: the heading's copy is the page's only one, so a copied,
+          translated or read-aloud page says "Step 1 of 4" once (Argentina audit, 17 Dec 2026). */}
       {step && (
-        <Typography variant="body2" aria-hidden="true" sx={{ fontWeight: 700, color: s.color }}>
-          {step}
-        </Typography>
+        <Typography
+          variant="body2"
+          aria-hidden="true"
+          data-step={step}
+          sx={{ fontWeight: 700, color: s.color, '&::before': { content: 'attr(data-step)' } }}
+        />
       )}
     </Stack>
   );

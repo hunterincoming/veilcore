@@ -17,7 +17,7 @@ export const log = {
   'app.log.method.other': 'Otro',
   'app.log.nextSaveBackup': 'Siguiente: guarde su copia de seguridad',
   'app.log.reportIntro':
-    '<b>Opcional.</b> ¿Ya tiene un informe de ADN de esta planta? Es lo que vincula su registro con la planta real. Agréguelo ahora y se guardará con el registro. ¿Aún no tiene informe? Omita este paso: la página de la planta muestra cómo conseguir uno.',
+    '¿Aún no tiene informe? Omita este paso: la página de la planta muestra cómo conseguir uno.',
   'app.log.finish': 'Terminar',
   'app.log.nextStageTitle': 'Registre la siguiente generación o selección',
   'app.log.opening': 'Abriendo {id}…',
@@ -35,7 +35,7 @@ export const log = {
   'app.log.keptLastTime': 'Guardamos lo que escribió la última vez.',
   'app.log.startOver': 'Empezar de nuevo',
   'app.log.nameLabel': 'Nombre de la planta o línea',
-  'app.log.namePlaceholder': 'p. ej., Harbour Pippin',
+  'app.log.namePlaceholder': 'p. ej., Criolla 1',
   'app.log.nameHelp':
     'Se mantiene privado. Más adelante usted decide si lo muestra, por ejemplo en un enlace que envíe.',
   'app.log.eg': 'p. ej., {v}',
@@ -88,7 +88,7 @@ export const log = {
   'app.log.nextCheck': 'Siguiente: revisarlo',
   'app.log.readingYourPhotos': 'Leyendo sus fotos…',
   'app.log.reviewTitle': '¿Es correcto?',
-  'app.log.fixNow': 'Revíselo. Una vez sellado, no se puede cambiar. Puede agregar una corrección más tarde.',
+  'app.log.fixNow': 'Revíselo: una vez sellado, no se puede cambiar.',
   'app.log.k.plant': 'Planta o línea',
   'app.log.k.made': 'Obtenida (su nota)',
   'app.log.k.more': 'Más detalles',
@@ -109,9 +109,11 @@ export const log = {
     'Los detalles se guardan cifrados en {server} para que pueda volver a ellos, y nosotros no tenemos la clave. El nombre también está cifrado; un enlace de comprobación lo lleva después del # solo si usted lo activa. Solo se fecha un código de prueba, en {datedOn}.',
   'app.log.sealing': 'Sellando…',
   'app.log.sealPlain':
-    'Se publica, de forma permanente: solo códigos hechos a partir de él, en Midnight. Nunca sus textos ni sus fotos: eso sigue siendo privado; solo usted puede abrirlo.',
+    'En Midnight van solo códigos hechos a partir de él, para siempre. Nunca sus textos ni sus fotos.',
   'app.log.sealDetails': '¿Qué se publica?',
   'app.log.seal': 'Sellarlo',
+  'app.log.sealConsent':
+    'Al sellar, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
   'app.log.sealingPlant': 'Sellando su planta…',
   'app.log.sealStampsKey':
     'Al sellar también se pone un sello de fecha a la clave de su planta, para que más adelante pueda demostrar que la tiene. Solo sale un código de la clave.',

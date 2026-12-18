@@ -473,7 +473,7 @@ export const plant = {
     'Esta comprobación se hace solo en su navegador y no envía nada, así que es para usted. Muestra que tiene un archivo que coincide con el informe vinculado a un registro. No muestra quién tiene la planta, y nadie más puede verificarlo desde aquí. Los demás comprueban un registro en su página de verificación, y su fecha una vez anclado.',
   'app.plant.check.tap': 'Toque para elegir el informe de laboratorio',
   'app.plant.check.drag': 'Arrastre aquí el informe de laboratorio, o haga clic para elegirlo',
-  'app.plant.check.hint': 'Se lee y se le saca el código en su equipo; nunca se sube.',
+  'app.plant.check.hint': 'Se lee y se calcula su código en su equipo; nunca se sube.',
   'app.plant.check.none':
     'Ninguno de sus registros tiene guardado este informe de laboratorio. Guárdelo primero en la planta correcta y vuelva a comprobar.',
   'app.plant.check.found': 'Coincidencia encontrada.',

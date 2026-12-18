@@ -1,0 +1,37 @@
+// The line under a seal button: sealing sends data to the United States, and sealing is the consent
+// to that (Argentina: Ley 25.326 art. 12 and Decreto 1558/2001 art. 12; the privacy policy's
+// m.pp.ar.basis says consent is given here). Shown to everyone, in every language: it is true for
+// everyone, and one line under the button is no extra tap. Its link opens the privacy policy's
+// Argentina section (PrivacyPolicy.tsx, id "argentina").
+// SPDX-License-Identifier: Apache-2.0
+
+import React from 'react';
+import { Link, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { rich, useT } from '../../i18n/app';
+
+/** Where the line's link goes. */
+export const SEAL_CONSENT_HREF = '/privacy#argentina';
+
+/** The line itself, from its words (app.log.sealConsent, whose <link> is the policy link). */
+export const SealConsentLine: React.FC<{ text: string; id?: string; mt?: number | string }> = ({
+  text,
+  id = 'seal-consent',
+  mt = '-8px',
+}) => (
+  <Typography variant="body2" color="text.secondary" id={id} data-seal-consent="" sx={{ mt }}>
+    {rich(text, {
+      link: (c) => (
+        <Link component={RouterLink} to={SEAL_CONSENT_HREF} sx={{ display: 'inline-block', py: '2px' }}>
+          {c}
+        </Link>
+      ),
+    })}
+  </Typography>
+);
+
+/** Under a seal button, in the visitor's language. */
+export const SealConsent: React.FC<{ id?: string; mt?: number | string }> = (props) => {
+  const { t } = useT();
+  return <SealConsentLine text={t('app.log.sealConsent')} {...props} />;
+};

@@ -1,0 +1,127 @@
+// Before sealing, for Argentine users (Argentina audit, 17 Dec 2026): when the cannabis caution
+// (Ley 23.737) shows, and the consent line under the seal button.
+// SPDX-License-Identifier: Apache-2.0
+import { describe, expect, it } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { argentineTimeZone, showsArgentinaCannabisCaution } from './argentina-cannabis';
+import { log as en } from '../i18n/app/en/log';
+import { log as de } from '../i18n/app/de/log';
+import { log as es } from '../i18n/app/es/log';
+import { log as fr } from '../i18n/app/fr/log';
+import { log as ja } from '../i18n/app/ja/log';
+
+const HERE = join(__dirname, '..');
+const src = (f: string) => readFileSync(join(HERE, f), 'utf8');
+
+describe('the cannabis caution', () => {
+  it('shows in Spanish, whatever the time zone', () => {
+    expect(showsArgentinaCannabisCaution('Cannabis sativa', 'es', 'UTC')).toBe(true);
+    expect(showsArgentinaCannabisCaution('cáñamo', 'es', 'Europe/Madrid')).toBe(true);
+    expect(showsArgentinaCannabisCaution('Cannabis sativa', 'es', undefined)).toBe(true);
+  });
+
+  it('shows in any language on a device set to an Argentine time zone, old names too', () => {
+    for (const tz of [
+      'America/Argentina/Buenos_Aires',
+      'America/Argentina/Cordoba',
+      'America/Argentina/Ushuaia',
+      'America/Buenos_Aires',
+      'America/Cordoba',
+      'America/Mendoza',
+    ])
+      for (const lang of ['en', 'de', 'fr', 'ja']) {
+        expect(argentineTimeZone(tz), tz).toBe(true);
+        expect(showsArgentinaCannabisCaution('Cannabis sativa', lang, tz), `${lang} ${tz}`).toBe(true);
+      }
+  });
+
+  it('does not show in another language elsewhere', () => {
+    for (const tz of [
+      'UTC',
+      'America/New_York',
+      'America/Montevideo',
+      'America/Santiago',
+      'Europe/Berlin',
+      'Asia/Tokyo',
+      undefined,
+    ])
+      expect(showsArgentinaCannabisCaution('Cannabis sativa', 'en', tz), String(tz)).toBe(false);
+    expect(argentineTimeZone('America/Argentinax')).toBe(false);
+  });
+
+  it('needs a species that looks like cannabis', () => {
+    for (const taxon of ['', undefined, 'Solanum lycopersicum', 'Tomate'])
+      expect(showsArgentinaCannabisCaution(taxon, 'es', 'America/Argentina/Salta'), String(taxon)).toBe(false);
+  });
+
+  it('shows on the plant form and on the review screen before the seal button', () => {
+    const flow = src('components/flow/LogFlow.tsx');
+    const uses = flow.match(/showsArgentinaCannabisCaution\(draft\.taxon, tr\.lang\)/g) ?? [];
+    expect(uses.length).toBe(2);
+    // The review's: before the button that seals.
+    const review = flow.slice(flow.indexOf('const Review: React.FC'));
+    expect(review.indexOf('<ArgentinaCannabisCaution />')).toBeGreaterThan(0);
+    expect(review.indexOf('<ArgentinaCannabisCaution />')).toBeLessThan(review.indexOf("t('app.log.seal')"));
+    // The old Spanish-only check is gone.
+    expect(flow).not.toMatch(/tr\.lang === 'es' && isCannabisRecord/);
+  });
+});
+
+describe('the consent line under the seal button', () => {
+  const ALL = { en, de, es, fr, ja };
+
+  it('says it in all five languages, with one link', () => {
+    expect(es['app.log.sealConsent']).toBe(
+      'Al sellar, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
+    );
+    for (const [lang, d] of Object.entries(ALL)) {
+      const v = (d as Record<string, string>)['app.log.sealConsent'];
+      expect(v, lang).toBeTruthy();
+      expect(v.match(/<link>[^<]+<\/link>/g)?.length, lang).toBe(1);
+    }
+    expect(en['app.log.sealConsent']).toMatch(/United States/);
+    expect(de['app.log.sealConsent']).toMatch(/USA/);
+    expect(fr['app.log.sealConsent']).toMatch(/États-Unis/);
+    expect(ja['app.log.sealConsent']).toMatch(/米国/);
+  });
+
+  it('renders the line with its link to the privacy policy’s Argentina section', async () => {
+    const { MemoryRouter } = await import('react-router-dom');
+    const { SealConsentLine, SEAL_CONSENT_HREF } = await import('../components/flow/SealConsent');
+    expect(SEAL_CONSENT_HREF).toBe('/privacy#argentina');
+    const html = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(SealConsentLine, { text: es['app.log.sealConsent'] }),
+      ),
+    );
+    expect(html).toContain('data-seal-consent');
+    expect(html).toContain('id="seal-consent"');
+    expect(html).toMatch(/<a [^>]*href="\/privacy#argentina"[^>]*>política de privacidad<\/a>/);
+    expect(html.replace(/<style[^>]*>[^<]*<\/style>/g, '').replace(/<[^>]+>/g, '')).toBe(
+      'Al sellar, acepta que sus datos se traten en los Estados Unidos, como explica la política de privacidad.',
+    );
+  });
+
+  it('sits right under every seal button, is read with it, and adds nothing to tick', () => {
+    const flow = src('components/flow/LogFlow.tsx');
+    const review = flow.slice(flow.indexOf('const Review: React.FC'), flow.indexOf('const Stamp: React.FC'));
+    const button = review.indexOf("t('app.log.seal')");
+    expect(review.indexOf('<SealConsent />')).toBeGreaterThan(button);
+    expect(review).toMatch(/' seal-consent'/);
+    expect(review).not.toMatch(/Checkbox/);
+    const doc = src('components/document/DocumentNew.tsx');
+    expect(doc.indexOf('<SealConsent id="doc-seal-consent"')).toBeGreaterThan(doc.indexOf("t('app.doc.seal')"));
+    expect(doc).toMatch(/aria-describedby="doc-seal-consent"/);
+  });
+
+  it('matches the privacy policy: consent is given expressly when sealing', async () => {
+    const { policyEs } = await import('../i18n/privacy-policy/es');
+    expect(policyEs['m.pp.ar.basis']).toMatch(/consentimiento, que usted da de forma expresa al sellar un registro/);
+    expect(src('components/site/PrivacyPolicy.tsx')).toMatch(/h2\('argentina', 'm\.pp\.ar\.t'\)/);
+  });
+});

@@ -31,4 +31,5 @@ export const common = {
   'app.common.badge.test': 'Red de pruebas',
   'app.common.doc.published': 'Documento publicado',
   'app.common.doc.jump': 'Ir a una sección',
+  'app.common.doc.argentina': 'En la Argentina: qué muestra la fecha de un registro según la ley argentina',
 } satisfies Partial<AppTranslation>;

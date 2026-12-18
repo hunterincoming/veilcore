@@ -11,7 +11,7 @@ export const ask = {
   'app.ask.privacy': 'Lo que escribe aquí no se envía. Solo Guardar envía.',
   'app.ask.engine': 'Funciona sin conexión.',
   'app.ask.inputLabel': '¿Qué quiere hacer?',
-  'app.ask.inputPlaceholder': 'p. ej. cortar 12 esquejes de Harbour Pippin',
+  'app.ask.inputPlaceholder': 'p. ej. cortar 12 esquejes de Criolla 1',
   'app.ask.inputPlaceholderDoc': 'p. ej. ¿qué es un código de prueba?',
   'app.ask.go': 'Ir',
   'app.ask.close': 'Cerrar',
@@ -42,7 +42,7 @@ export const ask = {
   'app.ask.can.never': 'Nunca firmo ni envío nada. Eso lo hace usted.',
   'app.ask.can.toggle': '¿Qué se puede hacer aquí?',
   // ---- la pista junto al botón, cuando ya hay un registro (el ejemplo lo nombra) ----
-  'app.ask.hint.try': 'Pruebe: {example}',
+  'app.ask.hint.try': 'Por ejemplo, escriba: {example}',
   'app.ask.hint.dismiss': 'Cerrar',
   'app.ask.example.clones': 'cortar 6 esquejes de {name}',
   'app.ask.example.calves': 'registrar 2 terneros de {name}',

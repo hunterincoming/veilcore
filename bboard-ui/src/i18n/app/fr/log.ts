@@ -17,7 +17,7 @@ export const log = {
   'app.log.method.other': 'Autre',
   'app.log.nextSaveBackup': 'Suivant : enregistrer votre sauvegarde',
   'app.log.reportIntro':
-    '<b>Facultatif.</b> Vous avez déjà un rapport ADN pour cette plante ? C’est ce qui lie votre enregistrement à la plante elle-même. Ajoutez-le maintenant, il sera conservé avec l’enregistrement. Pas encore de rapport ? Passez : la page de la plante indique comment en obtenir un.',
+    'Pas encore de rapport ? Passez : la page de la plante indique comment en obtenir un.',
   'app.log.finish': 'Terminer',
   'app.log.nextStageTitle': 'Enregistrer la génération ou la sélection suivante',
   'app.log.opening': 'Ouverture de {id}…',
@@ -90,7 +90,7 @@ export const log = {
   'app.log.readingYourPhotos': 'Lecture de vos photos…',
   'app.log.reviewTitle': 'Est-ce correct ?',
   'app.log.fixNow':
-    'Vérifiez-le. Une fois scellé, il ne sera plus modifiable. Vous pourrez ajouter une correction plus tard.',
+    'Vérifiez-le : une fois scellé, il ne sera plus modifiable.',
   'app.log.k.plant': 'Plante ou lignée',
   'app.log.k.made': 'Obtenue (votre note)',
   'app.log.k.more': 'Plus de détails',
@@ -111,9 +111,11 @@ export const log = {
     'Les détails sont conservés verrouillés sur {server} pour que vous puissiez y revenir, et nous n’avons pas la clé. Le nom est verrouillé lui aussi ; un lien de vérification ne le porte après le # que si vous l’activez. Seul un code de preuve est daté, sur {datedOn}.',
   'app.log.sealing': 'Scellement…',
   'app.log.sealPlain':
-    'Publié de façon permanente sur Midnight : uniquement des codes tirés de cet enregistrement. Jamais vos textes ni vos photos : ils restent privés ; vous seul pouvez les ouvrir.',
+    'Seuls des codes tirés de cet enregistrement vont sur Midnight, pour toujours. Jamais vos textes ni vos photos.',
   'app.log.sealDetails': 'Qu’est-ce qui est publié ?',
   'app.log.seal': 'Sceller',
+  'app.log.sealConsent':
+    'En scellant, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
   'app.log.sealingPlant': 'Scellement de votre plante…',
   'app.log.sealStampsKey':
     'Le scellement horodate aussi la clé de votre plante, pour que vous puissiez prouver plus tard que vous la détenez. Seul un code de la clé est envoyé.',

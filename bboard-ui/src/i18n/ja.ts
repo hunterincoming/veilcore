@@ -269,6 +269,7 @@ export const ja: Strings = {
   'm.hero.cultivar': '品種',
   'm.hero.bredBy': '育成者',
   'm.hero.bredByDefault': 'お名前',
+  'm.hero.cultivarDefault': 'Harbour Pippin',
   'm.hero.demoLabel': '証明コードのライブデモ',
   'm.hero.fpUpdated': '証明コードを更新しました',
   'm.hero.typed': '入力する内容',

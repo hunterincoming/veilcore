@@ -14,7 +14,7 @@ export const strain = {
   'app.strain.v.app.verify.nameMatches': 'Name stimmt mit dem Datensatz überein: ',
   'app.strain.v.app.verify.nameUnchecked': 'Name in diesem Link (nicht geprüft): ',
   'app.strain.v.app.log.reportIntro':
-    '<b>Optional.</b> Haben Sie schon einen DNA-Bericht zu dieser Linie? Er verknüpft Ihren Datensatz mit der tatsächlichen Linie. Fügen Sie ihn jetzt hinzu, dann wird er beim Datensatz aufbewahrt. Noch kein Bericht? Überspringen Sie den Schritt: Die Seite der Linie zeigt, wie Sie einen bekommen.',
+    'Noch kein Bericht? Überspringen Sie den Schritt: Die Seite der Linie zeigt, wie Sie einen bekommen.',
   'app.strain.v.app.log.sealingPlant': 'Ihre Linie wird versiegelt…',
   'app.strain.v.app.log.sealStampsKey':
     'Beim Versiegeln bekommt auch der Schlüssel Ihrer Linie einen Datumsstempel, damit Sie später nachweisen können, dass Sie ihn halten. Nur ein Code des Schlüssels wird gesendet.',
