@@ -85,7 +85,7 @@ test("a stranger with another key gets nothing, as either role; a helper whose k
     }
     // A helper run with a home whose key is not in the request.
     const otherHome = join(dir, "stranger-home");
-    loadOrCreateIdentity(otherHome);
+    loadOrCreateIdentity(otherHome, "other", { passphrase: "another passphrase" });
     const lone = (await runHelper(f, "candidate", addr, { home: otherHome, timeoutS: 5 })) as Out;
     assert.equal(lone.reason, "this request does not name this side's key");
   } finally {

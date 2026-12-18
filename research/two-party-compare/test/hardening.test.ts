@@ -14,10 +14,10 @@ import { join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { after, test } from "node:test";
 import tls from "node:tls";
-import { runHelper, writeDemo } from "../src/demo-relay.ts";
+import { DEMO_PASSPHRASE, runHelper, writeDemo } from "../src/demo-relay.ts";
 import { empBuilt } from "../src/engine-emp.ts";
 import { reference, distinctCandidate, requestFor } from "../src/fixtures.ts";
-import { decodeForTest, identityFor, isPublicKeyHex, isSmallOrder, loadOrCreateIdentity, newIdentity } from "../src/identity.ts";
+import { PASSPHRASE_ENV, decodeForTest, identityFor, isPublicKeyHex, isSmallOrder, loadOrCreateIdentity, newIdentity } from "../src/identity.ts";
 import { addressGroup, startRelay } from "../src/relay.ts";
 import { refuseRequest } from "../src/request.ts";
 import { openTunnel, roomOf } from "../src/tunnel.ts";
@@ -31,6 +31,7 @@ const SPKI = "302a300506032b6570032100";
 const here = new URL(".", import.meta.url).pathname;
 const CLI = join(here, "..", "src", "veilcore-compare.ts");
 const REGISTER = join(here, "..", "register.mjs");
+const P = { passphrase: DEMO_PASSPHRASE };
 
 /** A raw client: greet the relay, return the socket and every byte it gets back. */
 const join_ = async (port: number, room: Buffer, role: number, localAddress = "127.0.0.1") => {
@@ -244,14 +245,14 @@ test("a second connection to a room in the same role is told the room is taken",
 
 test("finding 5: a home folder can hold a key per request, and the helper uses the one the request names", async () => {
   const home = join(dir, "home5");
-  const main = loadOrCreateIdentity(home);
-  const a = loadOrCreateIdentity(home, "request-a");
-  const b = loadOrCreateIdentity(home, "request-b");
+  const main = loadOrCreateIdentity(home, undefined, P);
+  const a = loadOrCreateIdentity(home, "request-a", P);
+  const b = loadOrCreateIdentity(home, "request-b", P);
   assert.equal(new Set([main.publicKey, a.publicKey, b.publicKey]).size, 3);
-  assert.equal(loadOrCreateIdentity(home, "request-a").publicKey, a.publicKey, "the same name gives the same key");
-  assert.throws(() => loadOrCreateIdentity(home, "../escape"));
+  assert.equal(loadOrCreateIdentity(home, "request-a", P).publicKey, a.publicKey, "the same name gives the same key");
+  assert.throws(() => loadOrCreateIdentity(home, "../escape", P));
   assert.equal(identityFor(home, { referenceKey: b.publicKey, candidateKey: "x" })?.role, "reference");
-  assert.equal(identityFor(home, { referenceKey: "x", candidateKey: a.publicKey })?.me.publicKey, a.publicKey);
+  assert.equal(identityFor(home, { referenceKey: "x", candidateKey: a.publicKey })?.publicKey, a.publicKey);
   assert.equal(identityFor(home, { referenceKey: "x", candidateKey: "y" }), undefined);
 });
 
@@ -296,12 +297,12 @@ test("the local bridge closes a connection that does not present its token in ti
 
 test("a key file other users can read gets a warning", () => {
   const home = join(dir, "home-perm");
-  loadOrCreateIdentity(home);
+  loadOrCreateIdentity(home, undefined, P);
   const lines: string[] = [];
-  loadOrCreateIdentity(home, undefined, (l) => lines.push(l));
+  loadOrCreateIdentity(home, undefined, { ...P, warn: (l) => lines.push(l) });
   assert.equal(lines.length, 0);
   chmodSync(join(home, "key.pem"), 0o644);
-  loadOrCreateIdentity(home, undefined, (l) => lines.push(l));
+  loadOrCreateIdentity(home, undefined, { ...P, warn: (l) => lines.push(l) });
   assert.match(lines.join("\n"), /can be read by other users.*chmod 600/);
 });
 
@@ -337,18 +338,18 @@ test("second pass, 1: four addresses can no longer fill the waiting places: 2 wa
 
 test("second pass, 3: one broken key file in keys/ is skipped, named, and does not stop the run", () => {
   const home = join(dir, "home-broken");
-  const good = loadOrCreateIdentity(home, "good");
+  const good = loadOrCreateIdentity(home, "good", P);
   mkdirSync(join(home, "keys"), { recursive: true });
   writeFileSync(join(home, "keys", "a-broken.pem"), "not a key", { mode: 0o600 });
   const lines: string[] = [];
   const found = identityFor(home, { referenceKey: "x", candidateKey: good.publicKey }, (l) => lines.push(l));
-  assert.equal(found?.me.publicKey, good.publicKey);
+  assert.equal(found?.publicKey, good.publicKey);
   assert.equal(found?.role, "candidate");
   assert.match(lines.join("\n"), /skipped .*a-broken\.pem/);
 });
 
 const cli = (...args: string[]) => {
-  const r = spawnSync(process.execPath, ["--import", REGISTER, CLI, ...args], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--import", REGISTER, CLI, ...args], { encoding: "utf8", env: { ...process.env, [PASSPHRASE_ENV]: DEMO_PASSPHRASE } });
   const last = r.stdout.trim().split("\n").pop() ?? "";
   return { code: r.status, json: JSON.parse(last) as Record<string, unknown>, stderr: r.stderr };
 };
@@ -414,7 +415,7 @@ test("third pass: a --for key taken to a relay warns on reuse even when that run
     const helper = new Promise<{ code: number | null; out: string; err: string }>((resolve) => {
       const p = spawn(process.execPath, ["--import", REGISTER, CLI, "run", "--request", f.request, "--record", f.reference.record, "--binding", f.reference.binding, "--relay", `127.0.0.1:${relay.port}`, "--home", f.reference.home, "--timeout", "15"], {
         // The engine is never started (the run stops at the key check); any existing file passes the start-up check.
-        env: { ...process.env, VC2PC_EMP: process.execPath },
+        env: { ...process.env, VC2PC_EMP: process.execPath, [PASSPHRASE_ENV]: DEMO_PASSPHRASE },
       });
       let out = "";
       let err = "";

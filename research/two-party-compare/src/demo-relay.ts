@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { FieldSetFile } from "../../../contract/src/field-schema.ts";
 import type { Comparison } from "./compare-circuit.ts";
 import { distinctCandidate, exampleLab, reference, requestFor } from "./fixtures.ts";
-import { loadOrCreateIdentity } from "./identity.ts";
+import { PASSPHRASE_ENV, loadOrCreateIdentity, newIdentity } from "./identity.ts";
 import { loadContractAttest } from "./lab-check.ts";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -20,12 +20,27 @@ const CLI = join(here, "veilcore-compare.ts");
 const REGISTER = join(here, "..", "register.mjs");
 
 export type Side = { home: string; record: string; binding: string };
-export type DemoFiles = { dir: string; request: string; reference: Side; candidate: Side };
+export type DemoFiles = { dir: string; request: string; reference: Side; candidate: Side; longTerm: boolean };
+
+/** The demo's key passphrase (made-up data only; a real side picks its own, or is asked). */
+export const DEMO_PASSPHRASE = "research demo passphrase, made-up data only";
 
 /** Two homes (each with its own key and list of laboratories), records, bindings, a request. */
 export const writeDemo = async (
   dir: string,
-  o: { ref?: FieldSetFile; cand?: FieldSetFile; comparison?: Comparison; binding?: "leaves" | "lab-binding/v1"; minPresent?: number; keyName?: string } = {},
+  o: {
+    ref?: FieldSetFile;
+    cand?: FieldSetFile;
+    comparison?: Comparison;
+    binding?: "leaves" | "lab-binding/v1";
+    minPresent?: number;
+    /** The name of each side's key for this request (default "demo"). */
+    keyName?: string;
+    /** Use each home's long-term key.pem instead (the helper then needs --long-term-key). */
+    longTerm?: boolean;
+    /** TESTS ONLY: write the keys unencrypted, as older helpers did. */
+    plainKeys?: boolean;
+  } = {},
 ): Promise<DemoFiles> => {
   const attest = await loadContractAttest();
   if (!attest) throw new Error("needs the repository installed and the claims contract compiled");
@@ -35,7 +50,15 @@ export const writeDemo = async (
   const side = (name: string, f: FieldSetFile): Side & { publicKey: string } => {
     const home = join(dir, name);
     mkdirSync(home, { recursive: true });
-    const { publicKey } = loadOrCreateIdentity(home, o.keyName);
+    const keyName = o.longTerm ? undefined : (o.keyName ?? "demo");
+    let publicKey: string;
+    if (o.plainKeys) {
+      const k = newIdentity();
+      const path = keyName === undefined ? join(home, "key.pem") : join(home, "keys", `${keyName}.pem`);
+      mkdirSync(join(path, ".."), { recursive: true, mode: 0o700 });
+      writeFileSync(path, k.keyPem, { mode: 0o600 });
+      publicKey = k.publicKey;
+    } else publicKey = loadOrCreateIdentity(home, keyName, { passphrase: DEMO_PASSPHRASE }).publicKey;
     writeFileSync(join(home, "labs.json"), JSON.stringify([lab.id]));
     const record = join(dir, `${name}-record.json`);
     writeFileSync(record, JSON.stringify({ fieldSet: f, labProof: lab.sign(f) }));
@@ -57,7 +80,7 @@ export const writeDemo = async (
       }),
     ),
   );
-  return { dir, request, reference: r, candidate: c };
+  return { dir, request, reference: r, candidate: c, longTerm: o.longTerm === true };
 };
 
 /** Start the command-line relay as its own process. */
@@ -81,13 +104,16 @@ export const runHelper = (
   f: DemoFiles,
   role: "reference" | "candidate",
   relay: string,
-  o: { timeoutS?: number; home?: string; useBinding?: boolean } = {},
+  o: { timeoutS?: number; home?: string; useBinding?: boolean; env?: Record<string, string | undefined> } = {},
 ): Promise<Record<string, unknown>> =>
   new Promise((resolve) => {
     const s = f[role];
     const args = ["--import", REGISTER, CLI, "run", "--request", f.request, "--record", s.record, "--relay", relay, "--home", o.home ?? s.home, "--timeout", String(o.timeoutS ?? 60)];
     if (o.useBinding !== false) args.push("--binding", s.binding);
-    const proc = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+    if (f.longTerm) args.push("--long-term-key");
+    const env = { ...process.env, [PASSPHRASE_ENV]: DEMO_PASSPHRASE, ...(o.env ?? {}) };
+    for (const k of Object.keys(env)) if (env[k] === undefined) delete env[k];
+    const proc = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"], env });
     // A helper that outlives its own timeout by half a minute is stopped (this process only).
     const guard = setTimeout(() => proc.kill("SIGKILL"), ((o.timeoutS ?? 60) + 30) * 1000);
     let out = "";

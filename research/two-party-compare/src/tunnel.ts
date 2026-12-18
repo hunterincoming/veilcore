@@ -12,10 +12,20 @@
 //   1, 2  the two connections emp-ag opens to the other party (engineBridge below)
 // TLS keeps them in order and refuses anything the relay changes, drops, repeats or
 // reorders; any such failure ends the whole connection.
+//
+// Flow control, so nothing buffers without limit. Streams 1 and 2 each have a window
+// (WINDOW, 4 MB): a side may send at most that many bytes the other has not yet handed to
+// its engine. The receiver gives the bytes back (a CREDIT frame) once its engine's socket has
+// taken them. A sender out of window, or whose TLS connection is not taking bytes, stops
+// reading from its own engine, so the engine blocks in its own write, as on a slow network.
+// A window per stream, rather than pausing the whole connection, means one stream the engine
+// is not reading yet cannot hold up the other (which could deadlock it). A side that sends
+// past its window is cut off. Stream 0 carries only small protocol messages; more than
+// MAX_INBOX bytes of them waiting to be read cuts the connection.
 // SPDX-License-Identifier: Apache-2.0
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { type Socket, connect as netConnect, createServer } from "node:net";
+import { type Server, type Socket, connect as netConnect, createServer } from "node:net";
 import tls from "node:tls";
 import type { Channel } from "./channel.ts";
 import { type Identity, isPublicKeyHex } from "./identity.ts";
@@ -28,7 +38,12 @@ export const roomOf = (requestHash: string): Buffer =>
 
 const DATA = 1;
 const CLOSE = 2;
+const CREDIT = 3;
 const MAX_FRAME = 1 << 24;
+/** Bytes a side may send on an engine stream before the other side gives them back. */
+export const WINDOW = 4 << 20;
+/** Protocol messages (stream 0) received and not yet read, at most. */
+const MAX_INBOX = 64 << 20;
 
 export type Tunnel = Channel & {
   /** 32 bytes both sides derive from this TLS connection (RFC 5705 exporter). */
@@ -52,10 +67,15 @@ class Inbox {
   private items: Uint8Array[] = [];
   private waiting: ((m: Uint8Array | Error) => void)[] = [];
   private failed?: Error;
+  /** Bytes received and not yet read. */
+  queued = 0;
   push(m: Uint8Array) {
     const w = this.waiting.shift();
     if (w) w(m);
-    else this.items.push(m);
+    else {
+      this.items.push(m);
+      this.queued += m.length;
+    }
   }
   fail(e: Error) {
     this.failed ??= e;
@@ -63,7 +83,10 @@ class Inbox {
   }
   next(): Promise<Uint8Array> {
     const m = this.items.shift();
-    if (m) return Promise.resolve(m);
+    if (m) {
+      this.queued -= m.length;
+      return Promise.resolve(m);
+    }
     if (this.failed) return Promise.reject(this.failed);
     return new Promise((resolve, reject) => this.waiting.push((x) => (x instanceof Error ? reject(x) : resolve(x))));
   }
@@ -155,6 +178,8 @@ export type TunnelOptions = {
   /** The other side's public key from the request (identity.ts form). */
   peerKey: string;
   timeoutMs?: number;
+  /** TESTS ONLY: a smaller window for the engine streams. */
+  window?: number;
 };
 
 export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
@@ -173,46 +198,166 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
   const binding = new Uint8Array(s.exportKeyingMaterial(32, "veilcore-compare channel binding v1"));
 
   const inbox = new Inbox(); // stream 0
-  const streams = new Map<number, { sock?: Socket; pending: Buffer[]; ended: boolean }>();
+  const window = o.window ?? WINDOW;
+  const grantEvery = Math.max(1, Math.floor(window / 4));
+  type Stream = {
+    /** This side's engine connection for the stream, once it has presented the token. */
+    sock?: Socket;
+    /** Bytes from the other side that arrived before the engine connected. */
+    pending: Buffer[];
+    /** The other side has closed the stream. */
+    ended: boolean;
+    /** Bytes the other side may still send before more credit. */
+    recvAllowed: number;
+    /** Bytes handed to the engine, not yet given back to the other side. */
+    toGrant: number;
+    /** Bytes this side may still send. */
+    sendCredit: number;
+    /** Bytes from the engine waiting for credit (at most one chunk: the engine is paused). */
+    held?: Buffer;
+    /** The engine closed its side; CLOSE goes once `held` is sent. */
+    localEnded: boolean;
+    closeSent: boolean;
+  };
+  const streams = new Map<number, Stream>();
+  const streamOf = (id: number): Stream => {
+    let st = streams.get(id);
+    if (!st) {
+      st = { pending: [], ended: false, recvAllowed: window, toGrant: 0, sendCredit: window, localEnded: false, closeSent: false };
+      streams.set(id, st);
+    }
+    return st;
+  };
   let reason: string | undefined;
   let resolveClosed: (r: string | undefined) => void = () => {};
   const closed = new Promise<string | undefined>((r) => (resolveClosed = r));
+  const bridges = new Set<Server>();
   const endAll = (why?: string) => {
     if (why && !reason) reason = why;
     inbox.fail(new Error(reason ?? "the other side closed the connection"));
     for (const st of streams.values()) st.sock?.destroy();
+    // A local bridge still listening (an engine that never connected both slots) closes too.
+    for (const b of bridges) b.close();
     s.destroy();
     resolveClosed(reason);
   };
 
-  const frame = (type: number, stream: number, body: Uint8Array = new Uint8Array(0)) => {
+  /** Write one frame; false when the TLS connection wants this side to wait for "drain". */
+  const frame = (type: number, stream: number, body: Uint8Array = new Uint8Array(0)): boolean => {
+    if (s.destroyed) return true;
     const h = Buffer.alloc(6);
     h[0] = type;
     h[1] = stream;
     h.writeUInt32BE(body.length, 2);
-    if (!s.destroyed) s.write(Buffer.concat([h, Buffer.from(body)]));
+    return s.write(body.length ? Buffer.concat([h, body]) : h);
   };
 
-  let buf = Buffer.alloc(0);
+  // ── sending engine bytes: only within the window, and only while TLS takes them ──
+  let tlsBlocked = false;
+  const canRead = (st: Stream) => !tlsBlocked && !st.held && st.sendCredit > 0;
+  const resumeAll = () => {
+    for (const st of streams.values()) if (st.sock && !st.localEnded && canRead(st)) st.sock.resume();
+  };
+  const blocked = () => {
+    if (tlsBlocked) return;
+    tlsBlocked = true;
+    for (const st of streams.values()) st.sock?.pause();
+    s.once("drain", () => {
+      tlsBlocked = false;
+      resumeAll();
+    });
+  };
+  const sendClose = (id: number, st: Stream) => {
+    if (st.closeSent) return;
+    st.closeSent = true;
+    frame(CLOSE, id);
+  };
+  const sendEngineBytes = (id: number, st: Stream, b: Buffer) => {
+    if (st.held) {
+      st.held = Buffer.concat([st.held, b]);
+      st.sock?.pause();
+      return;
+    }
+    const n = Math.min(b.length, st.sendCredit);
+    let ok = true;
+    if (n > 0) {
+      st.sendCredit -= n;
+      ok = frame(DATA, id, b.subarray(0, n));
+    }
+    if (n < b.length) {
+      st.held = b.subarray(n);
+      st.sock?.pause();
+    }
+    if (!ok) blocked();
+  };
+  const onCredit = (id: number, st: Stream, n: number) => {
+    st.sendCredit += n;
+    if (st.held) {
+      const h = st.held;
+      st.held = undefined;
+      sendEngineBytes(id, st, h);
+    }
+    if (!st.held && st.localEnded) sendClose(id, st);
+    if (st.sock && !st.localEnded && canRead(st)) st.sock.resume();
+  };
+
+  // ── receiving engine bytes: give the window back once the engine has taken them ──
+  const delivered = (id: number, st: Stream, n: number) => {
+    st.toGrant += n;
+    if (st.toGrant >= grantEvery && !s.destroyed) {
+      const b = Buffer.alloc(4);
+      b.writeUInt32BE(st.toGrant);
+      st.recvAllowed += st.toGrant;
+      st.toGrant = 0;
+      frame(CREDIT, id, b);
+    }
+  };
+  const toEngine = (id: number, st: Stream, body: Buffer) => {
+    const n = body.length;
+    st.sock?.write(body, (err) => {
+      if (!err) delivered(id, st, n);
+    });
+  };
+
+  // ── reading frames: one copy per frame, however many pieces it arrives in ──
+  let parts: Buffer[] = [];
+  let have = 0;
+  let need = 6;
   s.on("data", (d: Buffer) => {
-    buf = buf.length ? Buffer.concat([buf, d]) : d;
-    while (buf.length >= 6) {
-      const n = buf.readUInt32BE(2);
-      if (n > MAX_FRAME || (buf[0] !== DATA && buf[0] !== CLOSE) || buf[1] > 2) return endAll("the other side sent a malformed frame");
-      if (buf.length < 6 + n) break;
-      const [type, id] = [buf[0], buf[1]];
-      const body = buf.subarray(6, 6 + n);
-      buf = buf.subarray(6 + n);
+    parts.push(d);
+    have += d.length;
+    while (have >= need) {
+      const all = parts.length === 1 ? parts[0] : Buffer.concat(parts, have);
+      parts = [all];
+      const n = all.readUInt32BE(2);
+      const [type, id] = [all[0], all[1]];
+      if (n > MAX_FRAME || (type !== DATA && type !== CLOSE && type !== CREDIT) || id > 2 || (type === CREDIT && (id === 0 || n !== 4)))
+        return endAll("the other side sent a malformed frame");
+      need = 6 + n;
+      if (have < need) break;
+      const body = all.subarray(6, need);
+      const rest = all.subarray(need);
+      parts = rest.length ? [rest] : [];
+      have = rest.length;
+      need = 6;
       if (id === 0) {
-        if (type === DATA) inbox.push(new Uint8Array(body));
-        else return endAll();
+        if (type === DATA) {
+          inbox.push(new Uint8Array(body));
+          if (inbox.queued > MAX_INBOX) return endAll("the other side sent more protocol messages than are read");
+        } else return endAll();
         continue;
       }
-      const st = streams.get(id) ?? { pending: [], ended: false };
-      streams.set(id, st);
-      if (type === DATA) {
-        if (st.sock) st.sock.write(body);
-        else st.pending.push(Buffer.from(body));
+      const st = streamOf(id);
+      if (type === CREDIT) {
+        const inc = body.readUInt32BE(0);
+        if (inc === 0 || st.sendCredit + inc > window) return endAll("the other side gave back more than it was sent");
+        onCredit(id, st, inc);
+      } else if (type === DATA) {
+        if (body.length > st.recvAllowed) return endAll("the other side sent more than the window allows");
+        st.recvAllowed -= body.length;
+        const copy = Buffer.from(body);
+        if (st.sock) toEngine(id, st, copy);
+        else st.pending.push(copy);
       } else {
         st.ended = true;
         st.sock?.end();
@@ -253,7 +398,7 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
     engineBridge: (headMs = 10_000) =>
       new Promise((resolve, reject) => {
         const token = randomBytes(16);
-        const streamOf = (slot: string) => (o.role === "candidate" ? (slot === "D" ? 1 : 2) : slot === "A" ? 1 : 2);
+        const streamOf_ = (slot: string) => (o.role === "candidate" ? (slot === "D" ? 1 : 2) : slot === "A" ? 1 : 2);
         const server = createServer((local) => {
           local.setNoDelay(true);
           let head = Buffer.alloc(0);
@@ -266,23 +411,29 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
             local.off("data", onHead);
             clearTimeout(deadline);
             const slot = String.fromCharCode(head[16]);
-            const id = streamOf(slot);
-            const st = streams.get(id) ?? { pending: [], ended: false };
+            const id = streamOf_(slot);
+            const st = streamOf(id);
             // Only this side's engine, holding the token, once per slot.
             if (!timingSafeEqual(head.subarray(0, 16), token) || (slot !== "D" && slot !== "A") || st.sock) return local.destroy();
-            streams.set(id, st);
             st.sock = local;
-            for (const p of st.pending.splice(0)) local.write(p);
+            for (const p of st.pending.splice(0)) toEngine(id, st, p);
             if (st.ended) local.end();
-            if (head.length > 17) frame(DATA, id, head.subarray(17));
-            local.on("data", (b: Buffer) => frame(DATA, id, b));
-            local.on("end", () => frame(CLOSE, id));
+            local.on("data", (b: Buffer) => sendEngineBytes(id, st, b));
+            local.on("end", () => {
+              st.localEnded = true;
+              if (!st.held) sendClose(id, st);
+            });
             local.on("error", () => local.destroy());
+            if (head.length > 17) sendEngineBytes(id, st, head.subarray(17));
+            if (!canRead(st)) local.pause();
             if ([...streams.values()].filter((x) => x.sock).length === 2) server.close();
           };
           local.on("data", onHead);
         });
         server.on("error", reject);
+        bridges.add(server);
+        server.on("close", () => bridges.delete(server));
+        if (s.destroyed) return reject(new Error(reason ?? "the connection has ended"));
         server.listen(0, "127.0.0.1", () =>
           resolve({ port: (server.address() as { port: number }).port, token: token.toString("hex"), close: () => server.close() }),
         );

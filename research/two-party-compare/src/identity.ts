@@ -15,8 +15,10 @@
 // Keys per request. The TLS server's certificate goes to whoever answers its handshake, so a
 // relay that plays the other side learns that side's public key (it still cannot connect:
 // the other side's key is pinned too). With one long-term key that links one holder across
-// requests. So a home folder can hold a separate key per request (`key --for NAME`, kept in
-// keys/NAME.pem), and `run` uses whichever of its keys the request names.
+// requests. So each new key is a key for one request by default (`key`, kept in
+// keys/NAME.pem), and `run` uses whichever of its keys the request names. The home folder's
+// long-term key.pem is made and used only when asked for (`key --long-term`,
+// `run --long-term-key`).
 //
 // The candidate side (the TLS client) is protected by timing, not by design: in TLS 1.3 the
 // client sends its certificate with its Finished message, and this helper checks the
@@ -25,7 +27,7 @@
 // matter for both sides.
 // SPDX-License-Identifier: Apache-2.0
 
-import { X509Certificate, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { X509Certificate, createCipheriv, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, scryptSync, sign } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -96,6 +98,70 @@ export const newIdentity = (): Identity => {
   return { keyPem, certPem: selfSignedCert(keyPem), publicKey: publicKeyHex(keyPem) };
 };
 
+// ── key files, encrypted at rest ─────────────────────────────────────────────────────────
+//
+// A key file is standard encrypted PKCS#8 (PEM "ENCRYPTED PRIVATE KEY", RFC 5958 and RFC 8018
+// PBES2): the key from the passphrase by scrypt (RFC 7914), then AES-256-CBC. It is the same
+// layout `openssl pkcs8 -topk8 -scrypt` writes, so OpenSSL can read it. Node has no option to
+// write scrypt-encrypted PKCS#8, so the outer layer is written here with Node's own scrypt and
+// AES; Node (OpenSSL) reads it back, and every file is checked to read back before it is kept.
+//
+// scrypt cost: N = 2^14, r = 8 (16 MB, the most OpenSSL's PKCS#8 reader accepts by default) and
+// p = 4 (four times the work at the same memory). About a quarter of a second per try here.
+//
+// The passphrase never comes from the command line: from a prompt, or from VC2PC_KEY_PASSPHRASE
+// for a scripted run (passphrase.ts). Next to each key is NAME.pem.pub, its public key in the
+// request's hex form, so finding which key a request names needs no passphrase.
+// Old unencrypted key files still load, with a warning.
+
+export const PASSPHRASE_ENV = "VC2PC_KEY_PASSPHRASE";
+export const KEY_KDF = { N: 1 << 14, r: 8, p: 4 };
+/** A new key's passphrase must be at least this long. */
+export const MIN_PASSPHRASE = 8;
+
+const PBES2 = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x05, 0x0d]; // 1.2.840.113549.1.5.13
+const SCRYPT = [0x2b, 0x06, 0x01, 0x04, 0x01, 0xda, 0x47, 0x04, 0x0b]; // 1.3.6.1.4.1.11591.4.11
+const AES256_CBC = [0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x01, 0x2a]; // 2.16.840.1.101.3.4.1.42
+const octets = (b: Buffer) => tlv(0x04, b);
+const uint = (n: number) => {
+  const b: number[] = [];
+  for (let v = n; v > 0; v = Math.floor(v / 256)) b.unshift(v & 0xff);
+  return int(Buffer.from(b.length ? b : [0]));
+};
+const pemOf = (label: string, der: Buffer) => `-----BEGIN ${label}-----\n${der.toString("base64").match(/.{1,64}/g)?.join("\n")}\n-----END ${label}-----\n`;
+
+export const isEncryptedPem = (text: string): boolean => text.includes("-----BEGIN ENCRYPTED PRIVATE KEY-----");
+
+/** The key in `keyPem`, as encrypted PKCS#8 PEM under `passphrase` (scrypt, AES-256-CBC). */
+export const encryptKeyPem = (keyPem: string, passphrase: string, kdf = KEY_KDF): string => {
+  if (typeof passphrase !== "string" || passphrase.length === 0) throw new Error("a key file needs a passphrase");
+  const der = createPrivateKey(keyPem).export({ type: "pkcs8", format: "der" });
+  const salt = randomBytes(16);
+  const iv = randomBytes(16);
+  const key = scryptSync(Buffer.from(passphrase, "utf8"), salt, 32, { N: kdf.N, r: kdf.r, p: kdf.p, maxmem: 64 * 1024 * 1024 });
+  const c = createCipheriv("aes-256-cbc", key, iv);
+  const enc = Buffer.concat([c.update(der), c.final()]);
+  key.fill(0);
+  der.fill(0);
+  const info = seq(
+    seq(oid(PBES2), seq(seq(oid(SCRYPT), seq(octets(salt), uint(kdf.N), uint(kdf.r), uint(kdf.p))), seq(oid(AES256_CBC), octets(iv)))),
+    octets(enc),
+  );
+  const pem = pemOf("ENCRYPTED PRIVATE KEY", info);
+  // It must read back, with this passphrase, to the same key.
+  if (publicKeyHex(decryptKeyPem(pem, passphrase, "the new key file")) !== publicKeyHex(keyPem)) throw new Error("the encrypted key did not read back");
+  return pem;
+};
+
+/** The plain PKCS#8 PEM inside an encrypted key file (kept in memory only). */
+export const decryptKeyPem = (pem: string, passphrase: string, what: string): string => {
+  try {
+    return createPrivateKey({ key: pem, format: "pem", passphrase }).export({ type: "pkcs8", format: "pem" }).toString();
+  } catch {
+    throw new Error(`the passphrase for ${what} is wrong, or the file is damaged`);
+  }
+};
+
 const NAME = /^[A-Za-z0-9._-]{1,64}$/;
 
 const keyPath = (home: string, name?: string): string => {
@@ -104,27 +170,91 @@ const keyPath = (home: string, name?: string): string => {
   return join(home, "keys", `${name}.pem`);
 };
 
-const readIdentity = (path: string, warn: (line: string) => void): Identity => {
-  const mode = statSync(path).mode & 0o777;
-  if (mode & 0o077) warn(`warning: ${path} can be read by other users of this computer (mode ${mode.toString(8)}); run: chmod 600 ${path}`);
-  const keyPem = readFileSync(path, "utf8");
-  if (createPrivateKey(keyPem).asymmetricKeyType !== "ed25519") throw new Error(`${path} is not an Ed25519 key`);
-  return { keyPem, certPem: selfSignedCert(keyPem), publicKey: publicKeyHex(keyPem) };
+/** A fresh name for a key for one request: the date and 8 random hex characters. */
+export const newKeyName = (): string => `request-${new Date().toISOString().slice(0, 10)}-${randomBytes(4).toString("hex")}`;
+
+type Warn = (line: string) => void;
+const stderr: Warn = (l) => console.error(l);
+export type KeyOptions = { passphrase?: string; warn?: Warn };
+
+const writePrivate = (path: string, text: string) => {
+  writeFileSync(path, text, { mode: 0o600 });
+  chmodSync(path, 0o600);
+};
+
+/** Make a new key file at `path`, encrypted under `passphrase`, and its .pub. */
+const createKeyFile = (path: string, passphrase: string | undefined): void => {
+  if (passphrase === undefined) throw new Error(`a new key needs a passphrase: run in a terminal to be asked, or set ${PASSPHRASE_ENV}`);
+  if (passphrase.length < MIN_PASSPHRASE) throw new Error(`the passphrase is shorter than ${MIN_PASSPHRASE} characters`);
+  const { privateKey } = generateKeyPairSync("ed25519");
+  const plain = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  writePrivate(path, encryptKeyPem(plain, passphrase));
+  writePrivate(`${path}.pub`, `${publicKeyHex(plain)}\n`);
 };
 
 /**
- * An identity kept in a helper's home folder, made on first use (mode 0600): key.pem, or
- * keys/NAME.pem for a key used for one request only. Warns if the file is readable by others.
+ * The public key of the key file at `path`, without the passphrase: from NAME.pem.pub, or, for
+ * an old unencrypted file, from the key itself (and then the .pub is written). Throws for an
+ * encrypted file with no .pub.
  */
-export const loadOrCreateIdentity = (home: string, name?: string, warn: (line: string) => void = (l) => console.error(l)): Identity => {
+export const publicKeyOfFile = (path: string): string => {
+  if (existsSync(`${path}.pub`)) {
+    const pub = readFileSync(`${path}.pub`, "utf8").trim();
+    if (!isPublicKeyHex(pub)) throw new Error(`${path}.pub does not hold a public key`);
+    return pub;
+  }
+  const text = readFileSync(path, "utf8");
+  if (isEncryptedPem(text)) throw new Error(`${path}.pub is missing, and the key is encrypted`);
+  const pub = publicKeyHex(text);
+  try {
+    writePrivate(`${path}.pub`, `${pub}\n`);
+  } catch {
+    // A read-only folder: the public key is still known; it is just not saved.
+  }
+  return pub;
+};
+
+/**
+ * Read the key file at `path`. An encrypted file needs `passphrase`; an old unencrypted one
+ * loads with a warning. Warns if others can read the file. The key must match its .pub.
+ */
+export const loadIdentity = (path: string, o: KeyOptions = {}): Identity => {
+  const warn = o.warn ?? stderr;
+  const mode = statSync(path).mode & 0o777;
+  if (mode & 0o077) warn(`warning: ${path} can be read by other users of this computer (mode ${mode.toString(8)}); run: chmod 600 ${path}`);
+  const text = readFileSync(path, "utf8");
+  let keyPem: string;
+  if (isEncryptedPem(text)) {
+    if (o.passphrase === undefined) throw new Error(`${path} is encrypted: run in a terminal to be asked for its passphrase, or set ${PASSPHRASE_ENV}`);
+    keyPem = decryptKeyPem(text, o.passphrase, path);
+  } else {
+    keyPem = text;
+    warn(`warning: ${path} is not encrypted: anyone who copies the file has the key. A new key (veilcore-compare key) is encrypted with a passphrase`);
+  }
+  if (createPrivateKey(keyPem).asymmetricKeyType !== "ed25519") throw new Error(`${path} is not an Ed25519 key`);
+  const publicKey = publicKeyHex(keyPem);
+  if (existsSync(`${path}.pub`) && readFileSync(`${path}.pub`, "utf8").trim() !== publicKey) throw new Error(`${path}.pub does not match the key in ${path}`);
+  return { keyPem, certPem: selfSignedCert(keyPem), publicKey };
+};
+
+/**
+ * A key kept in a helper's home folder, made on first use: key.pem (the long-term key), or
+ * keys/NAME.pem (a key for one request). New files are encrypted under `passphrase` (mode 0600).
+ */
+export const loadOrCreateIdentity = (home: string, name?: string, o: KeyOptions = {}): Identity => {
   const path = keyPath(home, name);
   mkdirSync(join(path, ".."), { recursive: true, mode: 0o700 });
-  if (!existsSync(path)) {
-    const { privateKey } = generateKeyPairSync("ed25519");
-    writeFileSync(path, privateKey.export({ type: "pkcs8", format: "pem" }).toString(), { mode: 0o600 });
-    chmodSync(path, 0o600);
-  }
-  return readIdentity(path, warn);
+  if (!existsSync(path)) createKeyFile(path, o.passphrase);
+  return loadIdentity(path, o);
+};
+
+/** Make (first time) a key file and return its public key; an existing file needs no passphrase. */
+export const ensureKeyFile = (home: string, name: string | undefined, passphrase: () => string | undefined): { path: string; publicKey: string; created: boolean } => {
+  const path = keyPath(home, name);
+  mkdirSync(join(path, ".."), { recursive: true, mode: 0o700 });
+  const created = !existsSync(path);
+  if (created) createKeyFile(path, passphrase());
+  return { path, publicKey: publicKeyOfFile(path), created };
 };
 
 /**
@@ -139,12 +269,17 @@ export const wasUsed = (keyFile: string): boolean => existsSync(`${keyFile}.used
 /** The file a named key is kept in (keys/NAME.pem). */
 export const namedKeyFile = (home: string, name: string): string => keyPath(home, name);
 
-/** The home folder's key that a request names, and in which role; undefined if none. */
-export const identityFor = (
-  home: string,
-  request: { referenceKey?: unknown; candidateKey?: unknown },
-  warn: (line: string) => void = (l) => console.error(l),
-): { me: Identity; role: "reference" | "candidate"; path: string } | undefined => {
+export type FoundKey = {
+  path: string;
+  role: "reference" | "candidate";
+  publicKey: string;
+  /** key.pem, the home folder's long-term key, rather than a key for one request. */
+  longTerm: boolean;
+  encrypted: boolean;
+};
+
+/** The home folder's key file that a request names, and in which role; undefined if none. No passphrase needed. */
+export const identityFor = (home: string, request: { referenceKey?: unknown; candidateKey?: unknown }, warn: Warn = stderr): FoundKey | undefined => {
   const paths = [join(home, "key.pem")];
   const dir = join(home, "keys");
   if (existsSync(dir)) for (const f of readdirSync(dir).sort()) if (f.endsWith(".pem")) paths.push(join(dir, f));
@@ -152,19 +287,16 @@ export const identityFor = (
     if (!existsSync(path)) continue;
     // One unreadable or broken key file must not stop every run: skip it and say which.
     let pub: string;
+    let encrypted: boolean;
     try {
-      pub = publicKeyHex(readFileSync(path, "utf8"));
+      encrypted = isEncryptedPem(readFileSync(path, "utf8"));
+      pub = publicKeyOfFile(path);
     } catch (e) {
-      warn(`warning: skipped ${path}: not a readable private key (${(e as Error).message})`);
+      warn(`warning: skipped ${path}: not a readable key file (${(e as Error).message})`);
       continue;
     }
     const role = request.referenceKey === pub ? "reference" : request.candidateKey === pub ? "candidate" : undefined;
-    if (!role) continue;
-    try {
-      return { me: readIdentity(path, warn), role, path };
-    } catch (e) {
-      warn(`warning: skipped ${path}: ${(e as Error).message}`);
-    }
+    if (role) return { path, role, publicKey: pub, longTerm: path === paths[0], encrypted };
   }
   return undefined;
 };

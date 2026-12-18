@@ -12,8 +12,8 @@
 //   - if it plays the other side itself, either side's public key: the reference side's (the
 //     TLS server's certificate goes to whoever answers its handshake), and the candidate's,
 //     protected by timing only (the client sends its certificate with its Finished message,
-//     before it checks the server). With a separate key per request on both sides
-//     (`key --for NAME`) that does not link one holder across requests.
+//     before it checks the server). Keys are per request by default (`key`), so that does
+//     not link one holder across requests.
 // It can also refuse or cut any run, including after one side has its answer.
 //
 // Greeting, client to relay: 32-byte room id, then 1 byte, 1 = reference, 2 = candidate.
@@ -24,11 +24,23 @@
 // Limits, so one client cannot take the relay down for everyone: connections per source
 // address, connections waiting per source address and in all, a deadline for the greeting, a
 // deadline for the partner, and caps on a session's time and bytes. An IPv6 address counts by
-// its /64 (one machine usually has a whole /64). Someone with 32 addresses (or 32 IPv6 /64s)
-// can still fill every waiting place for everyone, at the default limits. The relay
-// reads from one side only as fast as the other side takes the bytes (backpressure).
+// its /64 (one machine usually has a whole /64), and IPv6 /48s (one customer usually has a
+// whole /48) have their own, larger caps. A waiting connection costs the relay little, so
+// many may wait: by default half of all connections, and all connections are as many as the
+// open-file limit allows, up to 8,192 (relayLimits below). What it takes to fill the relay
+// for everyone, at the defaults and an open-file limit of 8,256 or more: 1,024 IPv4
+// addresses (8 connections each), or 128 IPv6 /48s (64 each). With the usual open-file limit
+// of 1,024, 120 IPv4 addresses. Raise it (`ulimit -n 10000`) before starting a relay.
+//
+// Why not a join token per room: the relay never sees the request, so it cannot tell a
+// token for a real request from a made-up one; an attacker fills the relay with made-up
+// rooms as easily as with no token. Only the cost per address helps here.
+//
+// The relay reads from one side only as fast as the other side takes the bytes
+// (backpressure), so a session holds at most about one socket buffer each way.
 // SPDX-License-Identifier: Apache-2.0
 
+import { readFileSync } from "node:fs";
 import { type Server, type Socket, createServer } from "node:net";
 
 export type RelayOptions = {
@@ -44,6 +56,10 @@ export type RelayOptions = {
   maxPerAddress?: number;
   /** How many connections one source address may have waiting for a partner at once. */
   maxWaitingPerAddress?: number;
+  /** How many connections one IPv6 /48 may hold at once, waiting or paired. */
+  maxPerBlock?: number;
+  /** How many connections one IPv6 /48 may have waiting at once. */
+  maxWaitingPerBlock?: number;
   /** How many connections in all, at any stage. */
   maxConnections?: number;
   /** A paired session is cut after this long. */
@@ -56,14 +72,41 @@ export type RelayOptions = {
    * instead (to change, drop, repeat or reorder bytes). The command-line relay never sets it.
    */
   tap?: (direction: 0 | 1, chunk: Buffer, offset: number) => Buffer[];
+  /** TESTS ONLY: the source address to count a connection by (this machine has no IPv6). */
+  addressOf?: (sock: Socket) => string | undefined;
   /** TESTS ONLY: do not keep the process alive for the listening socket. */
   unref?: boolean;
 };
 
-export type Relay = { port: number; close(): Promise<void> };
+export type Relay = { port: number; limits: Required<Pick<RelayOptions, "maxConnections" | "maxWaiting" | "maxPerAddress" | "maxWaitingPerAddress" | "maxPerBlock" | "maxWaitingPerBlock">>; close(): Promise<void> };
+
+/** This process's soft limit on open files, from /proc on Linux; undefined elsewhere. */
+export const openFileLimit = (): number | undefined => {
+  try {
+    const m = /^Max open files\s+(\d+)/m.exec(readFileSync("/proc/self/limits", "utf8"));
+    return m ? Number(m[1]) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** The limits a relay runs with: the options given, or the defaults. */
+export const relayLimits = (o: Partial<RelayOptions> = {}, files = openFileLimit()) => {
+  // Keep 64 files for everything else; 960 at the usual limit of 1,024. macOS's usual 256
+  // (and an unknown limit) gives 192.
+  const maxConnections = o.maxConnections ?? Math.max(16, Math.min(8192, (files ?? 256) - 64));
+  return {
+    maxConnections,
+    maxWaiting: o.maxWaiting ?? Math.floor(maxConnections / 2),
+    maxPerAddress: o.maxPerAddress ?? 8,
+    maxWaitingPerAddress: o.maxWaitingPerAddress ?? 2,
+    maxPerBlock: o.maxPerBlock ?? 64,
+    maxWaitingPerBlock: o.maxWaitingPerBlock ?? 16,
+  };
+};
 
 const GREETING = 33;
-type Waiting = { sock: Socket; role: number; rest: Buffer; timer?: NodeJS.Timeout; addr?: string };
+type Waiting = { sock: Socket; role: number; rest: Buffer; timer?: NodeJS.Timeout; addr?: string; block?: string };
 
 /** The unit a limit counts by: an IPv4 address, or an IPv6 address's /64. */
 export const addressGroup = (ip: string | undefined): string => {
@@ -71,12 +114,23 @@ export const addressGroup = (ip: string | undefined): string => {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
   if (mapped) return mapped[1];
   if (!ip.includes(":")) return ip;
-  const [head, tail = ""] = ip.split("%")[0].toLowerCase().split("::");
+  // A dotted IPv4 tail (as in 2001:db8::1.2.3.4) is two 16-bit groups.
+  let v6 = ip.split("%")[0].toLowerCase();
+  const dotted = /^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(v6);
+  if (dotted) {
+    const [a, b, c, d] = dotted.slice(2).map(Number);
+    v6 = `${dotted[1]}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const [head, tail = ""] = v6.split("::");
   const h = head ? head.split(":") : [];
   const t = tail ? tail.split(":") : [];
-  const groups = ip.includes("::") ? [...h, ...Array(8 - h.length - t.length).fill("0"), ...t] : h;
+  const groups = v6.includes("::") ? [...h, ...Array(8 - h.length - t.length).fill("0"), ...t] : h;
   return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 };
+
+/** An IPv6 address's /48 (from its addressGroup), or undefined for IPv4. */
+export const addressBlock = (group: string): string | undefined =>
+  group.endsWith("::/64") ? `${group.split(":").slice(0, 3).join(":")}::/48` : undefined;
 
 export const startRelay = (o: RelayOptions): Promise<Relay> =>
   new Promise((resolve, reject) => {
@@ -84,6 +138,9 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
     const all = new Set<Socket>();
     const perAddress = new Map<string, number>();
     const waitingPer = new Map<string, number>();
+    const perBlock = new Map<string, number>();
+    const waitingPerBlock = new Map<string, number>();
+    const L = relayLimits(o);
     const count = (m: Map<string, number>, k: string, d: number) => {
       const n = (m.get(k) ?? 0) + d;
       if (n > 0) m.set(k, n);
@@ -94,7 +151,9 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
 
     const unwait = (w: Waiting) => {
       if (w.addr !== undefined) count(waitingPer, w.addr, -1);
+      if (w.block !== undefined) count(waitingPerBlock, w.block, -1);
       w.addr = undefined;
+      w.block = undefined;
     };
     const pair = (a: Waiting, b: Waiting, room: string) => {
       clearTimeout(a.timer);
@@ -121,11 +180,16 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
           let ok = true;
           for (const c of out) if (c.length) ok = to.write(c) && ok;
           // Backpressure: stop reading this side until the other side has taken the bytes.
-          if (!ok) {
+          if (!ok && !waitingForDrain) {
+            waitingForDrain = true;
             from.pause();
-            to.once("drain", () => from.resume());
+            to.once("drain", () => {
+              waitingForDrain = false;
+              from.resume();
+            });
           }
         };
+        let waitingForDrain = false;
         if (first.length) send(first);
         from.on("data", send);
         from.on("end", () => to.end());
@@ -145,14 +209,18 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
     const refuse = (sock: Socket, code: "T" | "F") => sock.end(code, () => sock.destroy());
 
     const server: Server = createServer((sock) => {
-      const addr = addressGroup(sock.remoteAddress);
+      const addr = addressGroup(o.addressOf ? o.addressOf(sock) : sock.remoteAddress);
+      const block = addressBlock(addr);
       sock.on("error", () => sock.destroy());
-      if (all.size >= (o.maxConnections ?? 1024) || (perAddress.get(addr) ?? 0) >= (o.maxPerAddress ?? 16)) return refuse(sock, "F");
+      if (all.size >= L.maxConnections || (perAddress.get(addr) ?? 0) >= L.maxPerAddress || (block !== undefined && (perBlock.get(block) ?? 0) >= L.maxPerBlock))
+        return refuse(sock, "F");
       all.add(sock);
       count(perAddress, addr, 1);
+      if (block !== undefined) count(perBlock, block, 1);
       sock.on("close", () => {
         all.delete(sock);
         count(perAddress, addr, -1);
+        if (block !== undefined) count(perBlock, block, -1);
       });
       let buf = Buffer.alloc(0);
       const greetingTimer = setTimeout(() => sock.destroy(), o.greetingMs ?? 10_000);
@@ -175,10 +243,16 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
           const [ref, cand] = role === 1 ? [me, other] : [other, me];
           return pair(ref, cand, room);
         }
-        if (waiting.size >= (o.maxWaiting ?? 64) || (waitingPer.get(addr) ?? 0) >= (o.maxWaitingPerAddress ?? 2)) return refuse(sock, "F");
+        if (
+          waiting.size >= L.maxWaiting ||
+          (waitingPer.get(addr) ?? 0) >= L.maxWaitingPerAddress ||
+          (block !== undefined && (waitingPerBlock.get(block) ?? 0) >= L.maxWaitingPerBlock)
+        )
+          return refuse(sock, "F");
         // The wait timer belongs to the waiting entry, and pair() clears it.
-        const entry: Waiting = { sock, role, rest, timer: setTimeout(() => sock.destroy(), o.waitMs ?? 300_000), addr };
+        const entry: Waiting = { sock, role, rest, timer: setTimeout(() => sock.destroy(), o.waitMs ?? 300_000), addr, block };
         count(waitingPer, addr, 1);
+        if (block !== undefined) count(waitingPerBlock, block, 1);
         waiting.set(room, entry);
         sock.on("close", () => {
           clearTimeout(entry.timer);
@@ -193,6 +267,7 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
     server.listen(o.port, o.host ?? "127.0.0.1", () => {
       resolve({
         port: (server.address() as { port: number }).port,
+        limits: L,
         close: () =>
           new Promise((r) => {
             for (const s of all) s.destroy();

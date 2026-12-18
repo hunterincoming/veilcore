@@ -2,22 +2,27 @@
 // breeders' markers, not audited. English only (a command-line research tool; nothing here
 // is shown on veilcore.org).
 //
-//   veilcore-compare key   [--home DIR] [--for NAME]
-//       Make (first time) and print this side's public key, for the request file. With
-//       --for, a separate key for one request (keys/NAME.pem), so a relay that learns it
-//       cannot link this side's requests to each other. `run` uses whichever key the request
-//       names.
+//   veilcore-compare key   [--home DIR] [--for NAME | --long-term]
+//       Make a key and print its public key, for the request file. By default a new key for
+//       one request (keys/NAME.pem, a fresh name each time), so a relay that learns it cannot
+//       link this side's requests to each other. --for NAME names it (the same name gives the
+//       same key). --long-term prints this home's one long-term key (key.pem) instead, which
+//       a relay can use to link requests. Asks for a passphrase to encrypt a new key.
 //   veilcore-compare run   --request R.json --record REC.json [--binding B.json]
 //                          --relay HOST:PORT [--home DIR] [--timeout SECONDS]
-//                          [--consent-different-comparison]
-//       Answer one request with the other side. Prints one JSON line.
+//                          [--consent-different-comparison] [--long-term-key]
+//       Answer one request with the other side. Prints one JSON line. Uses whichever of this
+//       home's keys the request names; it refuses the long-term key unless --long-term-key.
+//       Asks for the key's passphrase.
 //   veilcore-compare relay --port N [--host 127.0.0.1]
 //       Run a relay. It only forwards bytes (src/relay.ts says what it still sees). To be
 //       reachable from other machines, --host 0.0.0.0.
 //
-// The home folder (default ~/.veilcore-compare) holds this side's key (key.pem), its list of
-// laboratory keys it accepts (labs.json, a JSON array of keys), and its session log.
-// The engine binary is named by VC2PC_EMP or --engine.
+// The home folder (default ~/.veilcore-compare) holds this side's keys (keys/NAME.pem, and
+// key.pem if a long-term key was made), its list of laboratory keys it accepts (labs.json, a
+// JSON array of keys), and its session log. Key files are encrypted with a passphrase
+// (identity.ts), which comes from a prompt or from VC2PC_KEY_PASSPHRASE, never from the
+// command line. The engine binary is named by VC2PC_EMP or --engine.
 // SPDX-License-Identifier: Apache-2.0
 
 import { existsSync, readFileSync } from "node:fs";
@@ -26,7 +31,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { empBuilt, empEngine } from "./engine-emp.ts";
 import { sealFieldSetFile } from "../../../contract/src/field-schema.ts";
-import { identityFor, loadOrCreateIdentity, markUsed, namedKeyFile, wasUsed } from "./identity.ts";
+import { PASSPHRASE_ENV, ensureKeyFile, identityFor, loadIdentity, markUsed, namedKeyFile, newKeyName, wasUsed } from "./identity.ts";
+import { getPassphrase } from "./passphrase.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
 import { startRelay } from "./relay.ts";
@@ -50,6 +56,8 @@ const { values: a, positionals } = parseArgs({
     port: { type: "string" },
     host: { type: "string", default: "127.0.0.1" },
     "consent-different-comparison": { type: "boolean", default: false },
+    "long-term": { type: "boolean", default: false },
+    "long-term-key": { type: "boolean", default: false },
   },
 });
 const home = a.home ?? join(homedir(), ".veilcore-compare");
@@ -75,10 +83,14 @@ const run = async (): Promise<Record<string, unknown>> => {
   }
   const refused = refuseRequest(request, slots);
   if (refused) return { ok: false, reason: `the request is refused: ${refused}` };
-  const mine = identityFor(home, request);
-  if (!mine) return { ok: false, reason: "this request does not name this side's key" };
-  const { me, role, path: keyFile } = mine;
-  const named = keyFile.startsWith(join(home, "keys"));
+  const found = identityFor(home, request);
+  if (!found) return { ok: false, reason: "this request does not name this side's key" };
+  const { role, path: keyFile } = found;
+  // A key for one request is the default. The long-term key links every request it is used
+  // for (a relay can learn it), so it is used only when asked for.
+  if (found.longTerm && !a["long-term-key"])
+    return { ok: false, role, reason: "the request names this side's long-term key (key.pem), which lets a relay link this request with others made with it; make a key for this request (veilcore-compare key) and put that in the request, or pass --long-term-key to use it anyway" };
+  if (found.longTerm) console.error(`warning: using the long-term key ${keyFile}: a relay that learns it can link this request with others made with it`);
   const binding = a.binding ? readJson(a.binding, "binding") : undefined;
   const labsPath = join(home, "labs.json");
   const labAllowList = existsSync(labsPath) ? (JSON.parse(readFileSync(labsPath, "utf8")) as string[]) : [];
@@ -90,11 +102,19 @@ const run = async (): Promise<Record<string, unknown>> => {
   const timeoutMs = Number(a.timeout) * 1000;
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return { ok: false, reason: "--timeout is a number of seconds" };
 
+  let me;
+  try {
+    me = loadIdentity(keyFile, { passphrase: found.encrypted ? await getPassphrase(keyFile) : undefined });
+  } catch (e) {
+    return { ok: false, role, reason: (e as Error).message };
+  } finally {
+    delete process.env[PASSPHRASE_ENV]; // the engine process must not inherit it
+  }
   const peerKey = role === "reference" ? request.candidateKey : request.referenceKey;
   // A key for one request: warn if it has been taken to a relay before, then mark it, before
   // connecting (a relay can capture it during the handshake even if this run then fails).
-  if (named && wasUsed(keyFile)) console.error(`warning: the key in ${keyFile} has been taken to a relay before; a new --for name gives a new key`);
-  if (named) markUsed(keyFile);
+  if (!found.longTerm && wasUsed(keyFile)) console.error(`warning: the key in ${keyFile} has been taken to a relay before; make a new key for each request (veilcore-compare key)`);
+  if (!found.longTerm) markUsed(keyFile);
   let tunnel;
   try {
     tunnel = await openTunnel({ relay: a.relay ?? "", requestHash: requestHash(request), role, me, peerKey, timeoutMs });
@@ -135,19 +155,26 @@ const main = async () => {
   const cmd = positionals[0];
   if (cmd === "key") {
     try {
-      const existed = a.for !== undefined && existsSync(join(home, "keys", `${a.for}.pem`));
-      const { publicKey } = loadOrCreateIdentity(home, a.for);
+      if (a.for !== undefined && a["long-term"]) throw new Error("--for and --long-term are two different keys; give one");
+      // The default is a new key for one request.
+      const name = a["long-term"] ? undefined : (a.for ?? newKeyName());
+      const target = name === undefined ? join(home, "key.pem") : namedKeyFile(home, name); // refuses a bad name first
+      const isNew = !existsSync(target);
+      const passphrase = isNew ? await getPassphrase(`the new key ${target}`, true) : undefined;
+      const { path, publicKey } = ensureKeyFile(home, name, () => passphrase);
       // A key for one request should not be used for a second one: a relay that learns it
-      // could link the two. Say so if this name's key has already been used in a session.
-      const used = existed ? new FileLog(join(home, "sessions.log")).withKey(publicKey).length : 0;
-      const marked = existed && a.for !== undefined && wasUsed(namedKeyFile(home, a.for));
-      const warning = used
-        ? `the key named ${a.for} was already used in ${used} session(s) in this side's log; a new name gives a new key`
-        : marked
-          ? `the key named ${a.for} has already been taken to a relay (a run that may have failed); a new name gives a new key`
-          : undefined;
+      // could link the two. Say so if this name's key has already been used.
+      const used = !isNew ? new FileLog(join(home, "sessions.log")).withKey(publicKey).length : 0;
+      const marked = !isNew && name !== undefined && wasUsed(path);
+      const warning = name === undefined
+        ? "this is the long-term key: a relay that learns it can link every request it is used for, and run refuses it without --long-term-key"
+        : used
+          ? `the key named ${name} was already used in ${used} session(s) in this side's log; a new key (veilcore-compare key) is better`
+          : marked
+            ? `the key named ${name} has already been taken to a relay (a run that may have failed); a new key (veilcore-compare key) is better`
+            : undefined;
       if (warning) console.error(`warning: ${warning}`);
-      out({ ok: true, publicKey, home, ...(a.for ? { for: a.for } : {}), ...(warning ? { warning } : {}) });
+      out({ ok: true, publicKey, home, file: path, ...(name !== undefined ? { for: name } : { longTerm: true }), ...(warning ? { warning } : {}) });
     } catch (e) {
       out({ ok: false, reason: (e as Error).message });
       process.exit(1);
@@ -156,6 +183,9 @@ const main = async () => {
     const port = Number(a.port ?? "0");
     const r = await startRelay({ port, host: a.host, log: (l) => console.error(l) });
     console.error(`relay listening on ${a.host}:${r.port}`);
+    const L = r.limits;
+    console.error(`limits: ${L.maxConnections} connections and ${L.maxWaiting} waiting in all; per IPv4 address or IPv6 /64 ${L.maxPerAddress} and ${L.maxWaitingPerAddress} waiting; per IPv6 /48 ${L.maxPerBlock} and ${L.maxWaitingPerBlock} waiting`);
+    if (L.maxConnections < 8192) console.error(`the open-file limit caps this relay at ${L.maxConnections} connections; raise it (ulimit -n 10000) for more`);
     out({ relay: `${a.host}:${r.port}` });
   } else if (cmd === "run") {
     let res: Record<string, unknown>;
