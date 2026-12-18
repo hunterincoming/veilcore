@@ -296,6 +296,14 @@ export const ensureKeyFile = (home: string, name: string | undefined, passphrase
       if (exists(e)) throw new Error(`another process made the key named ${name ?? "key.pem"} at the same moment, with its own passphrase; nothing was made here. Run the command again to see that key, or choose another name`);
       throw e;
     }
+  else if (keysWithoutPub(home).includes(path)) {
+    // An encrypted key whose .pub is missing: rebuild the .pub from the key itself.
+    const pass = passphrase();
+    if (pass === undefined) throw new Error(`${path}.pub is missing; its passphrase is needed to rebuild it`);
+    const pub = publicKeyHex(decryptKeyPem(readFileSync(path, "utf8"), pass, path));
+    if (present(`${path}.pub`)) unlinkSync(`${path}.pub`);
+    writePrivate(`${path}.pub`, `${pub}\n`, true);
+  }
   return { path, publicKey: publicKeyOfFile(path), created };
 };
 
@@ -391,6 +399,29 @@ export const identitiesFor = (home: string, request: { referenceKey?: unknown; c
     if (role) found.push({ path, role, publicKey: pub, longTerm, encrypted: isEncryptedPem(text) });
   }
   return found;
+};
+
+/**
+ * Encrypted key files in the home folder whose .pub is missing (or is not a readable public
+ * key): which key they hold, and so whose, cannot be known without the passphrase.
+ */
+export const keysWithoutPub = (home: string): string[] => {
+  const paths = [join(home, "key.pem")];
+  const dir = join(home, "keys");
+  if (existsSync(dir)) for (const f of readdirSync(dir).sort()) if (f.endsWith(".pem")) paths.push(join(dir, f));
+  return paths.filter((path) => {
+    try {
+      if (!existsSync(path) || !isEncryptedPem(readFileSync(path, "utf8"))) return false;
+    } catch {
+      return false;
+    }
+    try {
+      publicKeyOfFile(path);
+      return false;
+    } catch {
+      return true;
+    }
+  });
 };
 
 /** The first of identitiesFor, or undefined. */

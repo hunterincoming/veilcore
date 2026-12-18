@@ -9,7 +9,7 @@
 // commitment and gets past it (it needs a new signature from a lab on the other side's list).
 // SPDX-License-Identifier: Apache-2.0
 
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { closeSync, constants, existsSync, openSync, readFileSync, writeSync } from "node:fs";
 import type { Comparison } from "./compare-circuit.ts";
 
 export type LogEntry = {
@@ -53,7 +53,14 @@ export class FileLog implements SessionLog {
     return this.read().filter((e) => e.reference === reference && e.candidate === candidate);
   }
   add(e: LogEntry): void {
-    appendFileSync(this.path, `${JSON.stringify(e)}\n`);
+    // Appended, never through a symbolic link: someone who can write in the home folder could
+    // otherwise point sessions.log at another of the user's files.
+    const fd = openSync(this.path, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
+    try {
+      writeSync(fd, `${JSON.stringify(e)}\n`);
+    } finally {
+      closeSync(fd);
+    }
   }
   /** Sessions this side ran with the given key of its own. */
   withKey(key: string): LogEntry[] {

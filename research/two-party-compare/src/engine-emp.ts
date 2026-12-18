@@ -39,8 +39,8 @@ export type EmpArgs = {
   /** emp-ag's party: 1 evaluates, 2 garbles. */
   party: 1 | 2;
   /**
-   * Either: emp-ag's own networking, listening on port + party and dialing port + (the other
-   * party) on loopback (tests only); or: dial a local bridge (tunnel.ts) and listen on nothing.
+   * Either: listen on 127.0.0.1:port + party and dial 127.0.0.1:port + (the other party)
+   * (tests and the two-process demo only); or: dial a local bridge (tunnel.ts) and listen on nothing.
    */
   port?: number;
   bridge?: { port: number; token: string };
@@ -97,7 +97,7 @@ const freeBase = async (): Promise<number> => {
     new Promise<boolean>((resolve) => {
       const s = createServer();
       s.once("error", () => resolve(false));
-      s.listen(port, "0.0.0.0", () => s.close(() => resolve(true)));
+      s.listen(port, "127.0.0.1", () => s.close(() => resolve(true)));
     });
   for (let i = 0; i < 200; i++) {
     const base = 20000 + Math.floor(Math.random() * 20000);

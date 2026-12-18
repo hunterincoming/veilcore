@@ -113,7 +113,17 @@ const promptHidden = (prompt: string): Promise<string> =>
  * A passphrase for `what`. With `confirm` (a new key) it is asked twice on a terminal.
  * Throws when there is neither a terminal nor VC2PC_KEY_PASSPHRASE.
  */
-export const getPassphrase = async (what: string, confirm = false): Promise<string> => {
+export const getPassphrase = async (what: string, confirm = false, interactive = true): Promise<string> =>
+  capped(await fromSources(what, confirm, interactive));
+
+/** The longest passphrase taken, in bytes. */
+export const MAX_PASSPHRASE_BYTES = 1024;
+const capped = (p: string): string => {
+  if (Buffer.byteLength(p, "utf8") > MAX_PASSPHRASE_BYTES) throw new Error(`a passphrase is at most ${MAX_PASSPHRASE_BYTES} bytes; this one is longer`);
+  return p;
+};
+
+const fromSources = async (what: string, confirm: boolean, interactive: boolean): Promise<string> => {
   if (source.file !== undefined && source.fd !== undefined) throw new Error("give --passphrase-file or --passphrase-fd, not both");
   if (source.file !== undefined) return readPassphraseFile(source.file);
   if (source.fd !== undefined) return readPassphraseFd(source.fd);
@@ -122,6 +132,7 @@ export const getPassphrase = async (what: string, confirm = false): Promise<stri
     delete process.env[PASSPHRASE_ENV];
     return env;
   }
+  if (!interactive) throw new Error(`no passphrase for ${what} without asking`);
   if (!process.stdin.isTTY) throw new Error(`no passphrase for ${what}: run in a terminal to be asked, or give --passphrase-file (or --passphrase-fd, or ${PASSPHRASE_ENV}) for a scripted run`);
   const one = await promptHidden(`passphrase for ${what}: `);
   if (confirm && (await promptHidden("the same passphrase again: ")) !== one) throw new Error("the two passphrases differ");

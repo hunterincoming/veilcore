@@ -35,7 +35,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { empBuilt, empEngine } from "./engine-emp.ts";
 import { sealFieldSetFile } from "../../../contract/src/field-schema.ts";
-import { PASSPHRASE_ENV, ensureKeyFile, identitiesFor, loadFound, longTermPublicKey, warnIfOpen, markUsed, namedKeyFile, newKeyName, wasUsed } from "./identity.ts";
+import { PASSPHRASE_ENV, ensureKeyFile, identitiesFor, keysWithoutPub, loadFound, longTermPublicKey, warnIfOpen, markUsed, namedKeyFile, newKeyName, wasUsed } from "./identity.ts";
 import { getPassphrase, setPassphraseSource } from "./passphrase.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
@@ -103,6 +103,11 @@ const run = async (): Promise<Record<string, unknown>> => {
   const refused = refuseRequest(request, slots);
   if (refused) return { ok: false, reason: `the request is refused: ${refused}` };
   warnIfOpen(home);
+  // A key file whose public key cannot be read without its passphrase (encrypted, .pub
+  // missing) could be either side's key; going ahead could run this side with the other's.
+  const unknown = keysWithoutPub(home);
+  if (unknown.length)
+    return { ok: false, reason: `${unknown.join(", ")} ${unknown.length === 1 ? "is an encrypted key without its .pub" : "are encrypted keys without their .pub"}, so this run cannot tell whose key it is; rebuild the .pub with: veilcore-compare key --for NAME (it asks for the passphrase), or move the file out of the home folder` };
   const candidates = identitiesFor(home, request);
   if (!candidates.length) return { ok: false, reason: "this request does not name this side's key" };
   const found = candidates[0];
@@ -148,10 +153,11 @@ const run = async (): Promise<Record<string, unknown>> => {
     }
     // To tell whether the loaded key is a copy of the long-term key.pem, key.pem itself is
     // read. If it is encrypted and no passphrase was needed so far (an unencrypted key was
-    // loaded), the passphrase is asked for now.
+    // loaded), a passphrase from a file, a descriptor or the environment is used; the helper
+    // does not stop to ask for one just for this check, and warns below that it was skipped.
     if (me && passphrase === undefined && longTermPublicKey(home) === "unknown") {
       try {
-        passphrase = await getPassphrase(`${join(home, "key.pem")} (to check the key used is not a copy of it)`);
+        passphrase = await getPassphrase(join(home, "key.pem"), false, false);
       } catch {
         // none to be had: the warning below says what could not be checked
       }
@@ -218,7 +224,9 @@ const main = async () => {
       const name = a["long-term"] ? undefined : (a.for ?? newKeyName());
       const target = name === undefined ? join(home, "key.pem") : namedKeyFile(home, name); // refuses a bad name first
       const isNew = !existsSync(target);
-      const passphrase = isNew ? await getPassphrase(`the new key ${target}`, true) : undefined;
+      // A new key, or an existing encrypted one whose .pub is missing (rebuilt from the key).
+      const rebuild = !isNew && keysWithoutPub(home).includes(target);
+      const passphrase = isNew ? await getPassphrase(`the new key ${target}`, true) : rebuild ? await getPassphrase(target) : undefined;
       const { path, publicKey } = ensureKeyFile(home, name, () => passphrase);
       warnIfOpen(home);
       // A key for one request should not be used for a second one: a relay that learns it
@@ -243,6 +251,9 @@ const main = async () => {
       out({ ok: false, reason });
       process.exit(1);
     };
+    // An empty or blank --host would make Node listen on every interface: refused. The
+    // default stays 127.0.0.1.
+    if (!a.host || !a.host.trim() || /\s/.test(a.host)) return fail("--host is an address to listen on, such as 127.0.0.1 (the default) or 0.0.0.0");
     // Plain digits only: no sign, spaces, hex, exponent or empty value.
     const whole = (v: string | undefined) => (v !== undefined && /^[0-9]{1,9}$/.test(v) ? Number(v) : undefined);
     const port = a.port === undefined ? 0 : whole(a.port);

@@ -225,7 +225,10 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
     /** This side's engine connection for the stream, once it has presented the token. */
     sock?: Socket;
     /** Bytes from the other side that arrived before the engine connected. */
-    pending: Buffer[];
+    pending: { b: Buffer; cost: number }[];
+    /** Bytes for the engine from the frames of one TLS read, written to it in one go. */
+    batch: Buffer[];
+    batchCost: number;
     /** The other side has closed the stream. */
     ended: boolean;
     /** Bytes the other side may still send before more credit. */
@@ -244,7 +247,7 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
   const streamOf = (id: number): Stream => {
     let st = streams.get(id);
     if (!st) {
-      st = { pending: [], ended: false, recvAllowed: window, toGrant: 0, sendCredit: window, localEnded: false, closeSent: false };
+      st = { pending: [], batch: [], batchCost: 0, ended: false, recvAllowed: window, toGrant: 0, sendCredit: window, localEnded: false, closeSent: false };
       streams.set(id, st);
     }
     return st;
@@ -334,11 +337,24 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
       frame(CREDIT, id, b);
     }
   };
-  const toEngine = (id: number, st: Stream, body: Buffer) => {
-    const n = body.length + FRAME_COST;
+  /** Hand bytes to this side's engine; `cost` (their window charge) is given back once it has them. */
+  const toEngine = (id: number, st: Stream, body: Buffer, cost: number) => {
     st.sock?.write(body, (err) => {
-      if (!err) delivered(id, st, n);
+      if (!err) delivered(id, st, cost);
     });
+  };
+  /**
+   * The frames of one TLS read for a stream go to the engine as one write (or one pending
+   * entry), not one write per frame: tiny frames would otherwise cost a write each.
+   */
+  const flushBatch = (id: number, st: Stream) => {
+    if (!st.batch.length) return;
+    const b = st.batch.length === 1 ? st.batch[0] : Buffer.concat(st.batch);
+    const cost = st.batchCost;
+    st.batch = [];
+    st.batchCost = 0;
+    if (st.sock) toEngine(id, st, b, cost);
+    else st.pending.push({ b, cost });
   };
 
   /** Why a frame header is refused, or undefined. */
@@ -404,14 +420,15 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
         onCredit(id, st, inc);
       } else if (type === DATA) {
         st.recvAllowed -= body.length + FRAME_COST; // checked on the header
-        const copy = Buffer.from(body);
-        if (st.sock) toEngine(id, st, copy);
-        else st.pending.push(copy);
+        st.batch.push(Buffer.from(body));
+        st.batchCost += body.length + FRAME_COST;
       } else {
+        flushBatch(id, st); // its bytes before its end
         st.ended = true; // a second CLOSE was refused on its header
         st.sock?.end();
       }
     }
+    for (const [id, st] of streams) flushBatch(id, st);
   });
   s.on("error", (e) => endAll(`the encrypted connection failed: ${e.message}`));
   s.on("close", () => endAll());
@@ -468,7 +485,7 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
             // Only this side's engine, holding the token, once per slot.
             if (!timingSafeEqual(head.subarray(0, 16), token) || (slot !== "D" && slot !== "A") || st.sock) return local.destroy();
             st.sock = local;
-            for (const p of st.pending.splice(0)) toEngine(id, st, p);
+            for (const p of st.pending.splice(0)) toEngine(id, st, p.b, p.cost);
             if (st.ended) local.end();
             local.on("data", (b: Buffer) => sendEngineBytes(id, st, b));
             local.on("end", () => {

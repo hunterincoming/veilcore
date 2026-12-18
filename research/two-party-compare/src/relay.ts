@@ -143,7 +143,14 @@ export const relayLimits = (o: Partial<RelayOptions> = {}, files: number | undef
 };
 
 const GREETING = 33;
-type Waiting = { sock: Socket; role: number; rest: Buffer; timer?: NodeJS.Timeout; addr?: string; block?: string };
+type Waiting = { sock: Socket; role: number; timer?: NodeJS.Timeout; addr?: string; block?: string; early?: () => void };
+
+/**
+ * Each socket's read and write buffers in the relay (Node's high-water mark). Small, so a
+ * paired connection whose other side does not read holds little: about this much in each
+ * direction plus one read of at most 64 KB.
+ */
+export const RELAY_SOCKET_BUFFER = 16 << 10;
 
 /** The unit a limit counts by: an IPv4 address, or an IPv6 address's /64. */
 export const addressGroup = (ip: string | undefined): string => {
@@ -198,6 +205,7 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
       clearTimeout(b.timer);
       unwait(a);
       unwait(b);
+      for (const w of [a, b]) if (w.early) w.sock.off("data", w.early);
       const started = Date.now();
       const bytes = [0, 0];
       let done = false;
@@ -210,7 +218,7 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
         log(`room ${room.slice(0, 16)}… paired ${new Date(started).toISOString()} for ${Date.now() - started} ms, bytes reference->candidate ${bytes[0]}, candidate->reference ${bytes[1]}${why}`);
       };
       const cap = setTimeout(() => finish(", cut: session too long"), o.maxSessionMs ?? 30 * 60_000);
-      const forward = (from: Socket, to: Socket, dir: 0 | 1, first: Buffer) => {
+      const forward = (from: Socket, to: Socket, dir: 0 | 1) => {
         const send = (chunk: Buffer) => {
           const out = o.tap ? o.tap(dir, chunk, bytes[dir]) : [chunk];
           bytes[dir] += chunk.length;
@@ -228,14 +236,13 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
           }
         };
         let waitingForDrain = false;
-        if (first.length) send(first);
         from.on("data", send);
         from.on("end", () => to.end());
       };
       a.sock.write("P");
       b.sock.write("P");
-      forward(a.sock, b.sock, 0, a.rest);
-      forward(b.sock, a.sock, 1, b.rest);
+      forward(a.sock, b.sock, 0);
+      forward(b.sock, a.sock, 1);
       for (const s of [a.sock, b.sock]) {
         s.on("close", () => finish());
         s.on("error", () => finish());
@@ -246,7 +253,7 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
 
     const refuse = (sock: Socket, code: "T" | "F") => sock.end(code, () => sock.destroy());
 
-    const server: Server = createServer((sock) => {
+    const server: Server = createServer({ highWaterMark: RELAY_SOCKET_BUFFER }, (sock) => {
       const addr = addressGroup(o.addressOf ? o.addressOf(sock) : sock.remoteAddress);
       const block = addressBlock(addr);
       sock.on("error", () => sock.destroy());
@@ -267,17 +274,19 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
         buf = Buffer.concat([buf, d]);
         if (buf.length < GREETING) return;
         sock.off("data", onData);
-        sock.pause();
         clearTimeout(greetingTimer);
+        // An honest helper sends nothing after its greeting until the relay says "P" (its TLS
+        // starts only then), so any byte more is refused: the relay never holds bytes for a
+        // connection that has no partner.
+        if (buf.length > GREETING) return sock.destroy();
         const room = buf.subarray(0, 32).toString("hex");
         const role = buf[32];
-        const rest = buf.subarray(GREETING);
         if (role !== 1 && role !== 2) return sock.destroy();
         const other = waiting.get(room);
         if (other && !other.sock.destroyed) {
           if (other.role === role) return refuse(sock, "T"); // someone holds this room in this role
           waiting.delete(room);
-          const me: Waiting = { sock, role, rest };
+          const me: Waiting = { sock, role };
           const [ref, cand] = role === 1 ? [me, other] : [other, me];
           return pair(ref, cand, room);
         }
@@ -288,7 +297,10 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
         )
           return refuse(sock, "F");
         // The wait timer belongs to the waiting entry, and pair() clears it.
-        const entry: Waiting = { sock, role, rest, timer: setTimeout(() => sock.destroy(), o.waitMs ?? 300_000), addr, block };
+        // While it waits, the connection is still read, and cut at its first byte.
+        const early = () => sock.destroy();
+        sock.on("data", early);
+        const entry: Waiting = { sock, role, timer: setTimeout(() => sock.destroy(), o.waitMs ?? 300_000), addr, block, early };
         count(waitingPer, addr, 1);
         if (block !== undefined) count(waitingPerBlock, block, 1);
         waiting.set(room, entry);

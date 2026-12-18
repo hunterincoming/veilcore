@@ -1,7 +1,9 @@
 // One party of VeilCore's two-party comparison circuit under emp-ag.
 //   vc2pc-emp <party 1|2> (--port <base> | --connect-local <port>) --first <1|2>
 //             --circuit <bristol file> --session <32 hex> --first-look <1|2>
-// --port: emp-ag's own networking (listen on base+party, dial base+peer). Tests only.
+// --port: listen on 127.0.0.1:base+party and dial 127.0.0.1:base+peer (the layout of emp-ag's
+//   own networking, but loopback only; emp-ag's own listens on all interfaces). Tests and the
+//   two-process demo only.
 // --connect-local: this process listens on nothing. It dials 127.0.0.1:<port> twice (the
 //   local helper, which carries the bytes to the other side) and starts each connection
 //   with a 16-byte token and one byte naming the slot ('D' dialed, 'A' accepted). The token
@@ -52,6 +54,40 @@ static int dial_local(int port, const unsigned char token[16], char slot) {
   hello[16] = (unsigned char)slot;
   if (write(s, hello, sizeof(hello)) != (ssize_t)sizeof(hello)) { close(s); return -1; }
   return s;
+}
+
+// --port mode (tests and the two-process demo only): listen on 127.0.0.1 only, never on all
+// interfaces as emp-ag's own networking does. Returns the listening socket, or -1.
+static int listen_loopback(int port) {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  if (s < 0) return -1;
+  int one = 1;
+  setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+  sockaddr_in a{};
+  a.sin_family = AF_INET;
+  a.sin_port = htons((uint16_t)port);
+  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  if (bind(s, (sockaddr *)&a, sizeof(a)) != 0 || listen(s, 1) != 0) { close(s); return -1; }
+  return s;
+}
+// Dial 127.0.0.1:port, retrying for up to 30 s while the other party starts.
+static int dial_loopback(int port) {
+  for (int tries = 0; tries < 600; ++tries) {
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) return -1;
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_port = htons((uint16_t)port);
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(s, (sockaddr *)&a, sizeof(a)) == 0) {
+      int one = 1;
+      setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+      return s;
+    }
+    close(s);
+    usleep(50000);
+  }
+  return -1;
 }
 
 static long peak_rss_kb() {
@@ -105,10 +141,23 @@ int main(int argc, char **argv) {
     dialed[3 - party] = new NetIO(d);
     accepted[3 - party] = new NetIO(a);
     mesh = std::make_unique<NetIOMP<nP>>(party, dialed, accepted);
+  } else {
+    // Same layout as emp-ag's own networking (listen on port + party, dial port + the other
+    // party), but on 127.0.0.1 only.
+    int l = listen_loopback(port + party);
+    if (l < 0) { printf("{\"ok\":false,\"error\":\"could not listen on 127.0.0.1\"}\n"); return 2; }
+    int d = dial_loopback(port + (3 - party));
+    int a = d < 0 ? -1 : accept(l, nullptr, nullptr);
+    close(l);
+    if (d < 0 || a < 0) { printf("{\"ok\":false,\"error\":\"could not reach the other party on 127.0.0.1\"}\n"); return 2; }
+    int one = 1;
+    setsockopt(a, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+    std::array<NetIO *, nP + 1> dialed{}, accepted{};
+    dialed[3 - party] = new NetIO(d);
+    accepted[3 - party] = new NetIO(a);
+    mesh = std::make_unique<NetIOMP<nP>>(party, dialed, accepted);
   }
-  std::unique_ptr<AGMPCSession<nP>> owned;
-  if (localPort > 0) owned = std::make_unique<AGMPCSession<nP>>(mesh.get(), &pool, party, 40, nullptr, session_id);
-  else owned = std::make_unique<AGMPCSession<nP>>(party, port, nullptr, &pool, 40, 1, session_id);
+  std::unique_ptr<AGMPCSession<nP>> owned = std::make_unique<AGMPCSession<nP>>(mesh.get(), &pool, party, 40, nullptr, session_id);
   AGMPCSession<nP> &sess = *owned;
   using Ctx = AGMPCSession<nP>::ctx_t;
   using Bit = Bit_T<Ctx>;

@@ -704,14 +704,15 @@ test("sixth pass: a copy of the long-term key is caught from the key itself, wha
   writeFileSync(join(home, "keys", "x.pem"), encryptKeyPem(plain, DEMO_PASSPHRASE), { mode: 0o600 });
   writeFileSync(join(home, "keys", "x.pem.pub"), `${f.longTerm ? JSON.parse(readFileSync(f.request, "utf8")).candidateKey : ""}\n`, { mode: 0o600 });
   unlinkSync(`${lt}.pub`);
-  assert.match(String((await runIt()).json.reason), /long-term key \(the same key as key\.pem\)/);
+  // Since the seventh pass an encrypted key.pem without its .pub stops the run on its own.
+  assert.match(String((await runIt()).json.reason), /long-term key \(the same key as key\.pem\)|key\.pem is an encrypted key without its \.pub/);
   // key.pem.pub present and wrong.
   writeFileSync(`${lt}.pub`, `${newIdentity().publicKey}\n`, { mode: 0o600 });
   assert.match(String((await runIt()).json.reason), /long-term key/);
   // An unencrypted copy.
   unlinkSync(`${lt}.pub`);
   writeFileSync(join(home, "keys", "x.pem"), plain, { mode: 0o600 });
-  assert.match(String((await runIt()).json.reason), /long-term key/);
+  assert.match(String((await runIt()).json.reason), /long-term key|key\.pem is an encrypted key without its \.pub/);
   assert.equal(relay.count(), 0, "a copy of the long-term key reached a relay");
   relay.close();
 });
@@ -778,4 +779,179 @@ test("sixth pass: relay --port and --max-connections take plain whole numbers on
     const r = cli(["relay", "--port", "0", "--max-connections", v]);
     assert.equal(r.json.ok, false, `--max-connections ${JSON.stringify(v)}`);
   }
+});
+
+// ── Seventh pass (attacker review at 9ec6938f) ───────────────────────────────────────────
+
+test("seventh pass, must-fix: the relay cuts a connection that sends anything before it is paired, with its greeting or while it waits", async () => {
+  const relay = await startRelay({ port: 0, unref: true });
+  try {
+    const withGreeting = connect(relay.port, "127.0.0.1");
+    withGreeting.on("error", () => {});
+    await new Promise((r) => withGreeting.once("connect", r));
+    withGreeting.write(Buffer.concat([randomBytes(32), Buffer.from([1]), Buffer.alloc(100_000, 1)]));
+    const waiting = await greet(relay.port, randomBytes(32), 1);
+    await sleep(100);
+    assert.ok(!waiting.s.destroyed, "an honest waiting connection was cut");
+    waiting.s.write("x");
+    const closed = async (s: import("node:net").Socket) => {
+      const t0 = Date.now();
+      while (!s.destroyed && s.readyState !== "closed" && Date.now() - t0 < 2000) {
+        if ((s as unknown as { _readableState: { ended: boolean } })._readableState.ended) return true;
+        await sleep(20);
+      }
+      return s.destroyed || s.readyState === "closed" || (s as unknown as { _readableState: { ended: boolean } })._readableState.ended;
+    };
+    withGreeting.resume();
+    waiting.s.resume();
+    assert.ok(await closed(withGreeting), "bytes sent with the greeting were kept");
+    assert.ok(await closed(waiting.s), "a byte sent while waiting was kept");
+    // An honest pair still meets and talks.
+    const room = randomBytes(32);
+    const x = await greet(relay.port, room, 1);
+    const y = await greet(relay.port, room, 2);
+    await sleep(100);
+    assert.equal(x.got(), "P");
+    assert.equal(y.got(), "P");
+    x.s.write("hello");
+    await sleep(100);
+    assert.equal(y.got(), "Phello");
+    for (const c of [x, y]) c.s.destroy();
+    withGreeting.destroy();
+  } finally {
+    await relay.close();
+  }
+});
+
+test("seventh pass, must-fix: 1,000 pairs that each send 4 MB and never read keep the relay's growth small and bounded", { skip: SKIP }, async () => {
+  const proc = spawn(process.execPath, ["--import", REGISTER, CLI, "relay", "--port", "0"], { stdio: ["ignore", "pipe", "pipe"] });
+  try {
+    const port: number = await new Promise((r) => proc.stdout.on("data", (d) => { const l = String(d).split("\n").find((x) => x.startsWith("{")); if (l) r(Number(JSON.parse(l).relay.split(":")[1])); }));
+    const rss = () => Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${proc.pid}/status`, "utf8"))?.[1]) / 1024;
+    await sleep(300);
+    const before = rss();
+    const socks: import("node:net").Socket[] = [];
+    const extra = Buffer.alloc(4 << 20, 7);
+    for (let a = 0; a < 1000; a++) {
+      const room = randomBytes(32);
+      await Promise.all([1, 2].map((role) => new Promise<void>((r) => {
+        const s = connect({ port, host: "127.0.0.1", localAddress: `127.0.${40 + Math.floor(a / 200)}.${(a % 200) + 1}` });
+        socks.push(s);
+        s.on("error", () => r());
+        s.on("connect", () => s.write(Buffer.concat([room, Buffer.from([role])])));
+        s.once("data", () => { s.pause(); s.write(extra); r(); });
+      })));
+    }
+    await sleep(2500);
+    const grew = rss() - before;
+    console.log(`  2,000 connections, each sending 4 MB that nobody reads: relay grew ${grew.toFixed(0)} MB (${((grew * 1024) / 2000).toFixed(0)} KB per connection)`);
+    // Before the fix this was about 155 KB per connection; now about 80.
+    assert.ok(grew < 2000 * 0.12, `the relay grew ${grew.toFixed(0)} MB`);
+    for (const s of socks) s.destroy();
+  } finally {
+    proc.kill("SIGKILL");
+  }
+});
+
+test("seventh pass: an engine stream's frames and its CLOSE in one read reach the engine whole and in order", async () => {
+  const p = await rawPeer();
+  try {
+    const br = await p.tc.engineBridge();
+    const e = connect(br.port, "127.0.0.1");
+    await new Promise((r) => e.once("connect", r));
+    e.write(Buffer.concat([Buffer.from(br.token, "hex"), Buffer.from("D")]));
+    let got = "";
+    let ended = false;
+    e.on("data", (d) => (got += d));
+    e.on("end", () => (ended = true));
+    await sleep(100);
+    p.s.write(Buffer.concat([...Array.from("abcdefgh", (ch) => frameOf(1, 1, Buffer.from(ch))), frameOf(2, 1, Buffer.alloc(0))]));
+    const t0 = Date.now();
+    while (!ended && Date.now() - t0 < 3000) await sleep(20);
+    assert.equal(got, "abcdefgh");
+    assert.ok(ended);
+    e.destroy();
+  } finally {
+    p.s.destroy();
+    p.tc.abort("done");
+    await p.relay.close();
+  }
+});
+
+test("seventh pass: an empty --host is refused; the default stays 127.0.0.1", { skip: SKIP }, async () => {
+  for (const h of ["", " "]) {
+    const r = cli(["relay", "--port", "0", "--host", h]);
+    assert.equal(r.json.ok, false, JSON.stringify(h));
+    assert.match(String(r.json.reason), /--host is an address/);
+  }
+  const p = spawn(process.execPath, ["--import", REGISTER, CLI, "relay", "--port", "0"], { stdio: ["ignore", "pipe", "pipe"] });
+  let out = "";
+  p.stdout.on("data", (d) => (out += d));
+  const t0 = Date.now();
+  while (!out.includes("relay") && Date.now() - t0 < 10_000) await sleep(50);
+  p.kill("SIGKILL");
+  assert.match(out, /"relay":"127\.0\.0\.1:\d+"/);
+});
+
+test("seventh pass: the session log is never appended through a symbolic link", async () => {
+  const { FileLog } = await import("../src/session-log.ts");
+  const d = join(dir, "k7log");
+  mkdirSync(d, { recursive: true });
+  writeFileSync(join(d, "users-file"), "IMPORTANT\n");
+  symlinkSync(join(d, "users-file"), join(d, "sessions.log"));
+  assert.throws(() => new FileLog(join(d, "sessions.log")).add({ reference: "r", candidate: "c", comparison: { op: "atLeast", n: 3 }, minPresent: 12, request: "q", session: "s", at: "t" } as never));
+  assert.equal(readFileSync(join(d, "users-file"), "utf8"), "IMPORTANT\n");
+});
+
+test("seventh pass: an encrypted key without its .pub stops `run` (it could be either side's); `key --for` rebuilds the .pub", { skip: SKIP }, async () => {
+  const f = await writeDemo(join(dir, "k7nopub"), { keyName: "m" });
+  const home = f.candidate.home;
+  const req = JSON.parse(readFileSync(f.request, "utf8"));
+  // The other side's key, its .pub missing, in this home (the reviewer's case B).
+  const ref = identitiesFor(f.reference.home, req, () => {})[0];
+  copyFileSync(ref.path, join(home, "keys", "zz.pem"));
+  const relay = await countingRelay();
+  const runIt = () => runRaw(["--request", f.request, "--record", f.candidate.record, "--binding", f.candidate.binding, "--relay", relay.address, "--home", home], { [PASSPHRASE_ENV]: DEMO_PASSPHRASE });
+  assert.match(String((await runIt()).json.reason), /zz\.pem is an encrypted key without its \.pub/);
+  // Its own key's .pub missing instead (case B2).
+  unlinkSync(join(home, "keys", "zz.pem"));
+  unlinkSync(join(home, "keys", "m.pem.pub"));
+  assert.match(String((await runIt()).json.reason), /m\.pem is an encrypted key without its \.pub/);
+  assert.equal(relay.count(), 0);
+  const rebuilt = cli(["key", "--home", home, "--for", "m"]);
+  assert.equal(rebuilt.json.ok, true, String(rebuilt.json.reason));
+  assert.equal(rebuilt.json.publicKey, req.candidateKey);
+  assert.equal(readFileSync(join(home, "keys", "m.pem.pub"), "utf8").trim(), req.candidateKey);
+  relay.close();
+});
+
+test("seventh pass: passphrases over 1,024 bytes are refused; the long-term copy check never stops to ask", async () => {
+  const d = join(dir, "k7cap");
+  mkdirSync(d, { recursive: true, mode: 0o700 });
+  writeFileSync(join(d, "long"), `${"p".repeat(1025)}\n`, { mode: 0o600 });
+  const { getPassphrase: get, setPassphraseSource } = await import("../src/passphrase.ts");
+  setPassphraseSource({ file: join(d, "long") });
+  await assert.rejects(get("a key"), /at most 1024 bytes/);
+  setPassphraseSource({});
+  process.env[PASSPHRASE_ENV] = "q".repeat(2000);
+  await assert.rejects(get("a key"), /at most 1024 bytes/);
+  delete process.env[PASSPHRASE_ENV];
+  await assert.rejects(get("key.pem", false, false), /without asking/);
+});
+
+test("seventh pass: the demo engine listens on 127.0.0.1 only", { skip: EMP }, async () => {
+  const { runEmp, empSessionId } = await import("../src/engine-emp.ts");
+  // A one-gate circuit (Bristol Fashion), so the engine gets as far as its network set-up.
+  const circuitPath = join(dir, "one-and.txt");
+  writeFileSync(circuitPath, "1 3\n2 1 1\n1 1\n\n2 1 0 1 2 AND\n");
+  const base = 31000 + Math.floor(Math.random() * 2000) * 4;
+  const run = runEmp({ party: 2, port: base, circuitPath, sessionId: empSessionId("s", "c", "candidate"), firstLook: 1, bits: new Uint8Array([1]), timeoutMs: 3000 });
+  await sleep(700);
+  const want = (base + 2).toString(16).toUpperCase().padStart(4, "0");
+  const lines = readFileSync("/proc/net/tcp", "utf8").split("\n").filter((l) => l.split(/\s+/)[4] === "0A" && l.includes(`:${want} `));
+  const v6 = (existsSync("/proc/net/tcp6") ? readFileSync("/proc/net/tcp6", "utf8") : "").split("\n").filter((l) => l.split(/\s+/)[4] === "0A" && l.includes(`:${want} `));
+  await run; // stopped after 3 s: no other party ever comes
+  assert.equal(lines.length, 1, "the engine was not listening on its port");
+  assert.match(lines[0].trim().split(/\s+/)[1], /^0100007F:/, "the engine listens on more than 127.0.0.1");
+  assert.equal(v6.length, 0);
 });
