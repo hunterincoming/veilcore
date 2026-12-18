@@ -144,11 +144,22 @@ export const inOutbox = (id: string): boolean => id in outboxRecords();
  * Keep these records here until the registry has them (replacing any kept copy). Never a record
  * kept on this device only (below): this is the queue of what waits to be sent.
  */
+/**
+ * What a record is kept as here (records.ts sets it): never with the secrets of a record whose
+ * keys were removed from this browser. The page's copy can hold them again, read from the record's
+ * locked copy at VeilCore; the readable copy kept here never does (clear-really-clears.test.ts).
+ */
+type Scrub = (r: Record<string, unknown>) => Record<string, unknown>;
+let scrub: Scrub = (r) => r;
+export const scrubBeforeKeeping = (f: Scrub): void => {
+  scrub = f;
+};
+
 export const putInOutbox = (records: readonly Record<string, unknown>[]): void => {
   const sendable = records.filter((r) => !neverSend(r) && !namesDeviceOnly(r));
   if (sendable.length === 0) return;
   const here = outboxRecords();
-  for (const r of sendable) if (isString(r.id)) here[r.id] = r;
+  for (const r of sendable) if (isString(r.id)) here[r.id] = scrub(r);
   setMine(OUTBOX, here);
 };
 
@@ -264,7 +275,7 @@ export const keepOnDevice = (records: readonly Record<string, unknown>[]): void 
   const marked = records.filter((r) => isDeviceOnly(r) && isString(r.id));
   if (marked.length === 0) return;
   const here = mine<unknown>(DEVICE_ONLY);
-  for (const r of marked) here[r.id as string] = r;
+  for (const r of marked) here[r.id as string] = scrub(r);
   setMine(DEVICE_ONLY, here);
   purgeFromOutbox(marked.map((r) => r.id as string));
 };

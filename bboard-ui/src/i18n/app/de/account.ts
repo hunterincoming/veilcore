@@ -175,7 +175,7 @@ export const account = {
   'app.wipe.done.stays':
     'Anderswo noch vorhanden: Ihre verschlossenen Datensätze bei VeilCore, Ihre gespeicherte Kopie, falls Sie eine eingerichtet haben, und jede Sicherungsdatei, die Sie gespeichert haben. Liegt eine Sicherungsdatei in den Downloads dieses Geräts, löschen Sie sie auch oder bringen Sie sie an einen sicheren Ort.',
   'app.wipe.done.browser':
-    'Ihr Browser kann noch Kopien der Seiten dieser Website aufbewahren, und einen Passkey, den Sie für VeilCore gespeichert haben. Um auch diese zu entfernen, löschen Sie die Daten dieser Website in den Einstellungen Ihres Browsers und den Passkey in den Passwort-Einstellungen Ihres Geräts.',
+    'Ihr Browser kann noch Kopien der Seiten dieser Website aufbewahren, Ihren Browserverlauf und einen Passkey, den Sie für VeilCore gespeichert haben. Um auch diese zu entfernen, löschen Sie die Daten dieser Website und Ihren Browserverlauf in den Einstellungen Ihres Browsers und den Passkey in den Passwort-Einstellungen Ihres Geräts.',
   'app.wipe.done.partial':
     'Einige Teile ließen sich nicht löschen, solange VeilCore in einem anderen Tab offen ist. Schließen Sie alle VeilCore-Tabs und löschen Sie dann die Daten dieser Website in den Einstellungen Ihres Browsers.',
   'app.wipe.done.close': 'Sie können diesen Tab jetzt schließen.',

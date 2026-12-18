@@ -168,7 +168,7 @@ export const account = {
   'app.wipe.done.stays':
     'Sigue guardado en otros lugares: sus registros cifrados en VeilCore, su copia guardada si la configuró y cualquier archivo de copia de seguridad que haya guardado. Si hay un archivo de copia de seguridad en las Descargas de este dispositivo, bórrelo también o guárdelo en un lugar seguro.',
   'app.wipe.done.browser':
-    'Su navegador puede guardar todavía copias de las páginas del sitio, y una llave de acceso que guardó para VeilCore. Para quitarlas también, borre los datos de este sitio en la configuración de su navegador, y borre la llave de acceso en la configuración de contraseñas de su dispositivo.',
+    'Su navegador puede guardar todavía copias de las páginas del sitio, su historial de navegación, y una llave de acceso que guardó para VeilCore. Para quitarlos también, borre los datos de este sitio y su historial de navegación en la configuración de su navegador, y borre la llave de acceso en la configuración de contraseñas de su dispositivo.',
   'app.wipe.done.partial':
     'Algunas partes no se pudieron borrar mientras VeilCore está abierto en otra pestaña. Cierre todas las pestañas de VeilCore y luego borre los datos de este sitio en la configuración de su navegador.',
   'app.wipe.done.close': 'Ya puede cerrar esta pestaña.',

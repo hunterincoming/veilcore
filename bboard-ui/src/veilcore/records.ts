@@ -23,6 +23,7 @@ import {
   sealedSecretsOf,
   hasRecoverySecret,
   onKeysForgotten,
+  wasForgotten,
   type SealedSecrets,
 } from './record-keys';
 import { bindingForSecret } from './key-binding';
@@ -104,6 +105,7 @@ import {
   outboxOfferKeys,
   outboxRecords,
   putInOutbox,
+  scrubBeforeKeeping,
   takeFromOutbox,
   namesDeviceOnly,
 } from './outbox';
@@ -510,7 +512,13 @@ onKeysForgotten((id, secret) => {
     records = records.map((r) => (r.id === id ? withoutSecrets(r) : r));
     notify();
   }
+  // A record waiting on a correction's answer (UnsureEntry) is kept readable in this browser too,
+  // as it was before the correction and with any change since: rewritten without them (keepUnsure).
+  if (isObject(unsureStore()[holderKeyIfAny()?.toLowerCase() ?? '']?.[id]) || unsure.has(id)) keepUnsure();
 });
+// And whatever is kept for this record afterwards: a change to it that waits to be sent carries
+// the page's copy, which holds them again once read from the record's locked copy at VeilCore.
+scrubBeforeKeeping((r) => (isString(r.id) && isObject(r.secrets) && keysRemovedHere(r.id) ? withoutSecrets(r) : r));
 
 /**
  * The offline worker's copy of what waits to be dated (offline/dating-mirror.ts): the dating rows
@@ -871,6 +879,15 @@ const unsureNow = (): Map<string, UnsureEntry> => {
   return unsure;
 };
 
+/** This record's keys were removed from this browser on purpose and haven't come back. */
+const keysRemovedHere = (id: string): boolean => wasForgotten(id) && keysFor(id) === undefined;
+
+const withoutUnsureSecrets = (e: UnsureEntry): UnsureEntry => ({
+  ...e,
+  before: withoutSecrets(e.before),
+  ...(e.here ? { here: withoutSecrets(e.here) } : {}),
+});
+
 /**
  * Keep the unsure set in this browser, merged with what is kept there already: every tab of this
  * browser writes it, so another tab's entries stay. By record id, the newer entry (`at`) is kept;
@@ -884,6 +901,10 @@ const keepUnsure = (): void => {
     const merged: Record<string, UnsureEntry> = { ...(all[h] ?? {}) };
     for (const [id, at] of settledHere) if (merged[id] && (merged[id].at ?? 0) <= at) delete merged[id];
     for (const [id, e] of unsure) if (!merged[id] || (merged[id].at ?? 0) <= (e.at ?? 0)) merged[id] = e;
+    // Never the keys of a record removed from this browser ("Remove from this browser"): the
+    // registry's copy keeps them, and settleUnsure compares the two kept copies, so taking them
+    // out of both changes nothing it does.
+    for (const [id, e] of Object.entries(merged)) if (keysRemovedHere(id)) merged[id] = withoutUnsureSecrets(e);
     settledHere.clear();
     if (Object.keys(merged).length) all[h] = merged;
     else delete all[h];
@@ -1513,7 +1534,14 @@ const mergeOutbox = async (): Promise<boolean> => {
     if (state === 'locked' && !allowReplace(RECORDS_KEY, id, kept.recordFingerprint)) continue;
     if (state === 'older') keepNewerCopy(RECORDS_KEY, id);
     const at = records.findIndex((r) => r.id === id);
-    records = at >= 0 ? records.map((r, i) => (i === at ? kept : r)) : [kept, ...records];
+    // Kept here without the secrets of keys removed from this browser (scrubBeforeKeeping): the
+    // locked copy's own stay in it, so the next save doesn't take them out of it for good.
+    const theirs = at >= 0 ? records[at] : undefined;
+    const next =
+      state === 'open' && theirs?.secrets && !kept.secrets && keysRemovedHere(id)
+        ? { ...kept, secrets: theirs.secrets }
+        : kept;
+    records = at >= 0 ? records.map((r, i) => (i === at ? next : r)) : [next, ...records];
     needsSave = true;
   }
   takeFromOutbox(gone);

@@ -14,7 +14,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocation, useParams, Link as RouterLink } from 'react-router-dom';
+import { useParams, Link as RouterLink } from 'react-router-dom';
 import { subjectOf, type LicenseTerms } from '../../veilcore/licenses';
 import { hasOffspringRoyalty } from '../../veilcore/royalty-terms';
 import {
@@ -66,6 +66,7 @@ import { DetailsFold } from '../DetailsFold';
 import { errorWords } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
 import { SealConsent } from '../flow/SealConsent';
+import { useLinkFragment } from '../../veilcore/link-token';
 
 const POLL_MS = 8_000;
 /** Enough of a record's key to compare with the sender: 16 characters, in groups of 4. */
@@ -96,7 +97,8 @@ export const goneWords = (held?: {
 
 export const LicenseInvitePage: React.FC = () => {
   const { id = '' } = useParams();
-  const { hash } = useLocation();
+  // The token is kept for this tab and taken out of the address (link-token.ts).
+  const hash = useLinkFragment();
   const token = tokenFromHash(hash);
   const tr = useT();
   const held = useHeldLicenses().find((h) => h.inviteId === id);

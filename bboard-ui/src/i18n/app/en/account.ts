@@ -166,7 +166,7 @@ export const account = {
   'app.wipe.done.stays':
     'Still kept elsewhere: your locked records on VeilCore, your saved copy if you set one up, and any backup file you saved. If a backup file is in this device’s Downloads, delete it too, or move it somewhere safe.',
   'app.wipe.done.browser':
-    'Your browser may still keep copies of the site’s pages, and a passkey you saved for VeilCore. To remove those too, clear this site’s data in your browser’s settings, and delete the passkey in your device’s password settings.',
+    'Your browser may still keep copies of the site’s pages, your browsing history, and a passkey you saved for VeilCore. To remove those too, clear this site’s data and your browsing history in your browser’s settings, and delete the passkey in your device’s password settings.',
   'app.wipe.done.partial':
     'Some parts couldn’t be deleted while VeilCore is open in another tab. Close every VeilCore tab, then clear this site’s data in your browser’s settings.',
   'app.wipe.done.close': 'You can close this tab now.',

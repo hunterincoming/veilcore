@@ -9,7 +9,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useState } from 'react';
-import { Navigate, useLocation, useParams, Link as RouterLink } from 'react-router-dom';
+import { Navigate, useParams, Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import {
   getProveRequest,
@@ -34,6 +34,7 @@ import { DatingPausedNotice } from '../DatingPausedNotice';
 import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { CODE_FONT } from '../../config/theme';
 import { useWayBack } from './useWayBack';
+import { useLinkFragment } from '../../veilcore/link-token';
 
 /** The prove page's frame; the language picker and the draft notice are in the one header (SiteHeader.tsx). */
 const ProveFrame: React.FC<React.PropsWithChildren> = ({ children }) => (
@@ -50,7 +51,8 @@ const Title: React.FC<React.PropsWithChildren> = ({ children }) => (
 
 export const ProvePage: React.FC = () => {
   const { id = '' } = useParams();
-  const { hash } = useLocation();
+  // The token is kept for this tab and taken out of the address (link-token.ts).
+  const hash = useLinkFragment();
   const token = tokenFromHash(hash);
   const mine = myAsk(id);
   const [req, setReq] = useState<ProveRequest | null | 'loading' | { error: string }>('loading');

@@ -37,10 +37,24 @@ export const loadLedger = (): Ledger => {
   return { version: 1, rows: {} };
 };
 
+/**
+ * A row's record as the ledger keeps it: never with its secrets. Records sealed for an import
+ * carry none (the keys are in record-keys.ts, and records.ts adds them to a record only as it
+ * saves it), so this changes nothing today. It is here so no later change can put them in this
+ * readable store, where "Remove from this browser" wouldn't find them.
+ */
+const kept = (e: LedgerEntry): LedgerEntry => {
+  if (!e.record || !('secrets' in e.record)) return e;
+  const { secrets: _gone, ...record } = e.record;
+  void _gone;
+  return { ...e, record };
+};
+
 /** False when this browser won't keep it (private window, full storage). */
 export const saveLedger = (l: Ledger): boolean => {
   try {
-    localStorage.setItem(LEDGER_KEY, JSON.stringify(l));
+    const rows = Object.fromEntries(Object.entries(l.rows).map(([h, e]) => [h, kept(e)]));
+    localStorage.setItem(LEDGER_KEY, JSON.stringify({ ...l, rows }));
     return true;
   } catch {
     return false;
