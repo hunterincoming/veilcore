@@ -470,6 +470,7 @@ export const licensing = {
   'app.lic.proof.yourCheck': 'Your license check',
   'app.lic.proof.opening': 'Opening the request…',
   'app.lic.proof.gone': 'This request has ended or doesn’t exist. Ask whoever sent it for a new one.',
+  'app.lic.proof.answered': 'This request was answered and checked, so nothing more is needed.',
   'app.lic.proof.openFailed': 'Couldn’t open this request: {error}',
   'app.lic.proof.partial':
     'This link is missing its last part. Open it again exactly as you got it, including what comes after the #.',
@@ -569,6 +570,8 @@ export const licensing = {
   'app.lic.real.goneOn': 'No longer on Midnight: revoked or cancelled on {date}.',
   'app.lic.real.gone': 'No longer on Midnight.',
   // ---- a real license, the licensee's side (LicenseInvitePage.tsx) ----
+  'app.lic.inv.linkUsed':
+    'This invite was already accepted, and its link can’t be used again. Finish on the phone or computer that accepted it, or bring that back from its backup.',
   'app.lic.inv.errNonce':
     'The registry now shows a different answer from the sender than before. Tell them; don’t rely on this link.',
   'app.lic.inv.cant': 'This site can’t make real licenses. Open the link on the site it was made on.',

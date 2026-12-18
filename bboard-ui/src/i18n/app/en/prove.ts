@@ -121,6 +121,12 @@ export const prove = {
     "That this key belongs to this plant's record is the holder's statement for now. It doesn't show who they are or who bred the plant.",
   'app.prove.watch.checkedAt':
     'Checked {when} on the test network, which can be reset: practice only, no evidential weight.',
+  'app.prove.answeredText': 'It was answered and checked, so nothing more is needed.',
+  'app.prove.refusedTitle': 'That answer was refused',
+  'app.prove.refusedAnswer':
+    'The person who asked checked that answer and it did not match, so it can’t be sent again. Open the link again and prove it once more.',
+  'app.prove.watch.closed':
+    'This request was answered and checked, so it is closed. If you didn’t see the result here, make a new request.',
   'app.prove.watch.expired': 'This request expired without an answer. Make a new one.',
   'app.prove.watch.checking': 'An answer came in. Checking it on the network…',
   'app.prove.watch.pending': 'An answer came in. The network hasn’t shown it yet, so this keeps checking.',

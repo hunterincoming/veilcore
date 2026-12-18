@@ -26,11 +26,24 @@
 // (/license-invite/LI-…#t=…), which browsers never send to a server; the ISSUER token stays
 // with the issuer's agreement (sealed in its registry set). Knowing an invite id is enough to
 // read it, never to write.
+//
+// The link works once (18 Dec 2026, registry PR 22). The link sits in browser history and in the
+// message it came in, so its token can't be the licensee's credential for the later steps. The
+// accept also carries `stepTokenHash`, the SHA-256 of a STEP token this browser makes from what
+// it already keeps and backs up: SHA-256 over a fixed tag, the invite id and the license secret
+// (stepTokenOf). It is never in a link, nothing new is stored, and a backup restored on a new
+// phone makes the same token. After that accept the reveal, the activation and the deal channel
+// take only the step token. It is sent only when the registry's /health lists
+// "invite-step-token-v1"; an invite accepted without it keeps the old rule (the link's token),
+// and which one an invite uses is kept with its license (held.step), so a retried accept sends
+// exactly what the first did.
 // SPDX-License-Identifier: Apache-2.0
 
 import { isObject, isString, isNumber, readJson } from './json';
-import { answerTokenHash, hashToPost, newAnswerToken } from './prove-relay';
+import { answerTokenHash, base64url, hashToPost, newAnswerToken } from './prove-relay';
 import { e2eChain } from './chain/e2e-chain';
+import { registryHas } from './registry-features';
+import { appEn } from '../i18n/app/en';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -88,6 +101,18 @@ const errorOf = async (res: Response): Promise<string> => {
   return isObject(body) && isString(body.error) ? body.error : `the registry answered ${res.status}`;
 };
 
+/** The registry refused the token itself (403): wrong token for this step. */
+export class RefusedToken extends Error {}
+
+/** Thrown when the registry says, in a word, that this link was already used to accept (409 `reason: "link-used"`). */
+export class LinkUsed extends Error {
+  constructor() {
+    // The English of app.lic.inv.linkUsed, so a page words it in the visitor's language (error-words.ts).
+    super(appEn['app.lic.inv.linkUsed']);
+    this.name = 'LinkUsed';
+  }
+}
+
 const post = async (path: string, body: unknown): Promise<unknown> => {
   let res: Response;
   try {
@@ -99,8 +124,62 @@ const post = async (path: string, body: unknown): Promise<unknown> => {
   } catch {
     throw new Error(unreachable);
   }
-  if (!res.ok) throw new Error(await errorOf(res));
+  if (!res.ok) {
+    const failed = res.status === 409 ? await readJson(res.clone()).catch(() => undefined) : undefined;
+    if (isObject(failed) && failed.reason === 'link-used') throw new LinkUsed();
+    const why = await errorOf(res);
+    throw res.status === 403 ? new RefusedToken(why) : new Error(why);
+  }
   return readJson(res);
+};
+
+const STEP_TAG = 'veilcore:invite-step-token:v1';
+
+/**
+ * The licensee's step token for one invite: SHA-256 over a fixed tag, the invite id (its text)
+ * and the license secret (its 32 bytes), cut to the registry's token size (16 bytes, 22 characters
+ * of base64url) like the link's own. The same invite and secret always make the same token, so a
+ * restored backup (which holds the secret) can finish the license; without the secret nobody can.
+ */
+export const stepTokenOf = async (inviteId: string, secret: string): Promise<string> => {
+  const tag = new TextEncoder().encode(STEP_TAG);
+  const id = new TextEncoder().encode(inviteId);
+  const key = bytes(secret);
+  const all = new Uint8Array(tag.length + id.length + key.length);
+  all.set(tag, 0);
+  all.set(id, tag.length);
+  all.set(key, tag.length + id.length);
+  return base64url((await sha256(all)).slice(0, 16));
+};
+
+/**
+ * The token for the licensee's later steps: its step token when the accept carried one, the link's
+ * when it did not (an invite accepted before the registry knew step tokens, `held.step === false`).
+ * An invite whose accept was sent before this site kept the choice has no `step` either way: the
+ * step token is tried first, and the link's only if the registry says it never heard of one.
+ */
+const licenseeTokens = async (
+  held: { inviteId: string; secret: string; step?: boolean },
+  link: string,
+): Promise<string[]> =>
+  held.step === false
+    ? [link]
+    : [await stepTokenOf(held.inviteId, held.secret), ...(held.step === undefined ? [link] : [])];
+
+/** A step the licensee takes with its token: the step token first, the link's only for an older invite. */
+const licenseeStep = async (
+  held: { inviteId: string; secret: string; step?: boolean },
+  link: string,
+  send: (token: string) => Promise<unknown>,
+): Promise<unknown> => {
+  const [first, ...rest] = await licenseeTokens(held, link);
+  try {
+    return await send(first);
+  } catch (e) {
+    // 403 on the step token of an invite that never had one: the link's token is the credential.
+    if (rest.length === 0 || !(e instanceof RefusedToken)) throw e;
+    return send(rest[0]);
+  }
 };
 
 /** What the issuer keeps (with its agreement) to drive one invite. */
@@ -208,8 +287,13 @@ export const getInvite = async (inviteId: string): Promise<LicenseInvite | undef
   return v;
 };
 
-export const acceptInvite = (inviteId: string, commitHash: string, token: string) =>
-  post(`/license-invites/${encodeURIComponent(inviteId)}/accept`, { commitHash, token });
+/** `stepTokenHash` only when the registry lists "invite-step-token-v1" (the caller decides, and keeps the choice). */
+export const acceptInvite = (inviteId: string, commitHash: string, token: string, stepTokenHash?: string) =>
+  post(`/license-invites/${encodeURIComponent(inviteId)}/accept`, {
+    commitHash,
+    token,
+    ...(stepTokenHash ? { stepTokenHash } : {}),
+  });
 
 export const postNonce = (inviteId: string, issuerNonce: string, token: string) =>
   post(`/license-invites/${encodeURIComponent(inviteId)}/nonce`, { issuerNonce, token });
@@ -260,6 +344,19 @@ export const postIssued = async (
   token: string,
   hashOf?: (id: string) => Promise<string>,
 ) => post(`/license-invites/${encodeURIComponent(inviteId)}/issued`, { txId: await asPosted(txId, hashOf), token });
+
+/** The licensee's activation, with the step token of its license (or the link's, for an older invite). */
+export const activateAsLicensee = async (
+  inviteId: string,
+  txId: string,
+  link: string,
+  hashOf?: (id: string) => Promise<string>,
+): Promise<unknown> => {
+  const { heldLicense } = await import('./held-licenses');
+  const held = heldLicense(inviteId);
+  if (!held) return postActivated(inviteId, txId, link, hashOf);
+  return licenseeStep(held, link, (token) => postActivated(inviteId, txId, token, hashOf));
+};
 
 export const postActivated = async (
   inviteId: string,
@@ -396,7 +493,7 @@ export const licenseStatusNow = async (
  * already kept for this invite.
  */
 export const acceptAsLicensee = async (invite: LicenseInvite, token: string, handOnRecord?: string): Promise<void> => {
-  const { heldLicense, keepHeldLicense, newLicenseSecret } = await import('./held-licenses');
+  const { heldLicense, keepHeldLicense, newLicenseSecret, updateHeldLicense } = await import('./held-licenses');
   let held = heldLicense(invite.id);
   if (!held) {
     const { licenseRequestAgainst, licenseRequestFor } = await import('./chain/actions');
@@ -418,10 +515,24 @@ export const acceptAsLicensee = async (invite: LicenseInvite, token: string, han
       partySecret: party.secret,
       label: invite.label,
       acceptedAt: Date.now(),
+      // Kept with the license before anything is sent (see below).
+      step: await registryHas('invite-step-token-v1'),
       ...(handOnRecord ? { handOn: true } : {}),
     });
   }
-  await acceptInvite(invite.id, await commitHashOf(held.commitment, held.issuerRecord, held.licenseeNonce), token);
+  // Whether this accept carries a step token is decided once and kept with the license, so a retry
+  // (a lost reply, a reload) sends exactly the same hashes. A license kept before this site knew
+  // step tokens, whose accept the registry already has, keeps the old rule.
+  if (held.step === undefined) {
+    const step = invite.commitHash ? false : await registryHas('invite-step-token-v1');
+    held = updateHeldLicense(invite.id, (h) => ({ ...h, step })) ?? { ...held, step };
+  }
+  await acceptInvite(
+    invite.id,
+    await commitHashOf(held.commitment, held.issuerRecord, held.licenseeNonce),
+    token,
+    held.step ? await answerTokenHash(await stepTokenOf(held.inviteId, held.secret)) : undefined,
+  );
 };
 
 /**
@@ -434,10 +545,12 @@ export const revealAsLicensee = async (invite: LicenseInvite, token: string): Pr
   const held = heldLicense(invite.id);
   if (!held || !invite.issuerNonce) return;
   if (!held.issuerNonce) updateHeldLicense(invite.id, (h) => ({ ...h, issuerNonce: invite.issuerNonce! }));
-  await postReveal(
-    invite.id,
-    { commitment: held.commitment, issuerRecord: held.issuerRecord, licenseeNonce: held.licenseeNonce },
-    token,
+  await licenseeStep(held, token, (t) =>
+    postReveal(
+      invite.id,
+      { commitment: held.commitment, issuerRecord: held.issuerRecord, licenseeNonce: held.licenseeNonce },
+      t,
+    ),
   );
 };
 

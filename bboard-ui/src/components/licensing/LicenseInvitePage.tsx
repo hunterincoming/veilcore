@@ -43,7 +43,7 @@ import {
   handOnRecordFromHash,
   licenseCode,
   licenseStatusNow,
-  postActivated,
+  activateAsLicensee,
   revealAsLicensee,
   verifyIssued,
   type LicenseInvite,
@@ -321,7 +321,7 @@ export const LicenseInvitePage: React.FC = () => {
       });
       // Kept before it is posted: a post that fails is sent again, never the transaction.
       updateHeldLicense(id, (h) => ({ ...h, activateTx: r.txId, activatedAt: r.blockTime ?? Date.now() }));
-      await postActivated(id, r.txId, token).catch(() => undefined);
+      await activateAsLicensee(id, r.txId, token).catch(() => undefined);
       return r;
     });
 

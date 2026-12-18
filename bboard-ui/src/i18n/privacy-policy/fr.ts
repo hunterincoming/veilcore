@@ -169,6 +169,8 @@ export const policyFr: PolicyStrings = {
     'Le texte enregistré avant que les enregistrements soient verrouillés a été retiré de notre serveur le 18 octobre 2026, et les sauvegardes faites avant ne peuvent plus être ouvertes : nous avons détruit leur clé le jour même.',
   'm.pp.server.backup':
     'Sauvegardes : une fois par jour, les données de notre registre et les fichiers verrouillés des rapports de laboratoire sont chiffrés avec une clé que notre serveur n’a jamais, et stockés chez Backblaze B2. Le stockage est réglé pour bloquer chaque copie 30 jours, si bien que personne ne peut la supprimer avant, et pour retirer chaque copie 181 jours après sa création. Un enregistrement que vous supprimez reste dans les sauvegardes faites avant pendant 181 jours au plus, puis il en disparaît aussi.',
+  'm.pp.server.deletions':
+    'Si nous devons un jour restaurer notre base de données à partir d’une sauvegarde, nous supprimons de nouveau ce que vous avez supprimé après sa création (enregistrements, licences et les autres éléments que vous pouvez supprimer), et nous cessons de nouveau de partager ce que vous avez cessé de partager. Pour cela, nous gardons pendant 30 jours l’identifiant de chaque élément supprimé, jamais son contenu, et nous l’envoyons verrouillé à notre stockage de sauvegardes, où il est retiré après 181 jours. Cela ne couvre que les suppressions et les choix de partage : les autres modifications faites après une sauvegarde sont perdues lors d’une restauration.',
 
   'm.pp.chain.t': 'Ce qui est public, pour toujours',
   'm.pp.chain.p1':

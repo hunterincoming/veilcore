@@ -473,6 +473,7 @@ export const licensing = {
   'app.lic.proof.opening': 'Anfrage wird geöffnet…',
   'app.lic.proof.gone':
     'Diese Anfrage ist beendet oder existiert nicht. Bitten Sie die Person, die sie gesendet hat, um eine neue.',
+  'app.lic.proof.answered': 'Diese Anfrage wurde beantwortet und geprüft; mehr ist nicht nötig.',
   'app.lic.proof.openFailed': 'Diese Anfrage konnte nicht geöffnet werden: {error}',
   'app.lic.proof.partial':
     'Diesem Link fehlt der letzte Teil. Öffnen Sie ihn genau so, wie Sie ihn erhalten haben, einschließlich allem nach dem #.',
@@ -578,6 +579,8 @@ export const licensing = {
   'app.lic.real.revokeReason': 'Grund (bleibt bei Ihrer Kopie der Lizenz)',
   'app.lic.real.goneOn': 'Nicht mehr auf Midnight: widerrufen oder storniert am {date}.',
   'app.lic.real.gone': 'Nicht mehr auf Midnight.',
+  'app.lic.inv.linkUsed':
+    'Diese Einladung wurde schon angenommen, und ihr Link lässt sich nicht noch einmal verwenden. Machen Sie auf dem Telefon oder Computer weiter, der sie angenommen hat, oder stellen Sie diesen aus seiner Sicherung wieder her.',
   'app.lic.inv.errNonce':
     'Das Register zeigt jetzt eine andere Antwort des Absenders als vorher. Informieren Sie ihn; verlassen Sie sich nicht auf diesen Link.',
   'app.lic.inv.cant':

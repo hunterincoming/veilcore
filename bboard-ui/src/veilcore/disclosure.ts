@@ -547,6 +547,12 @@ export const listGrants = async (): Promise<ListedGrant[] | null> => {
  * (another tab, another device). `force` names records to send whatever the comparison says.
  * Only records this browser holds, opened, and matching their fingerprint (api-store.ts): a
  * value is never published from a record that doesn't. Returns how many were sent.
+ *
+ * Only grants the registry still lists are looked at, `force` or not. A grant the registry no
+ * longer lists is never sent from here: after a restore of its backup, the registry removes a
+ * grant the holder narrowed (fail closed, nothing shared), and sending it again from this
+ * browser's copy could publish what the holder had stopped sharing. It comes back only when the
+ * holder shares that record again (saveGrant).
  */
 export const syncGrants = (
   getRecord: (id: string) => StrainRecord | undefined,

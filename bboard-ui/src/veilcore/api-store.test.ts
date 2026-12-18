@@ -933,6 +933,23 @@ describe('disclosure grants carry their values', () => {
     sent = [];
     expect(await syncGrants((id) => (id === rec.id ? unpaired : undefined))).toBe(0);
   });
+
+  it('a grant the registry no longer lists (a restore removed it, fail closed) is not sent again by itself', async () => {
+    const { records } = await modules();
+    const { saveGrant, disclosureFrom, syncGrants } = await import('./disclosure');
+    const rec = records.createRecord(await plantInput());
+    await settle();
+    await saveGrant(records.getRecord(rec.id)!, disclosureFrom(['existence', 'attestation-status']));
+    expect(grants.has(rec.id)).toBe(true);
+    // The registry restored a backup and took the grant away: it stays off until the holder shares again.
+    grants.delete(rec.id);
+    sent = [];
+    expect(await syncGrants(records.getRecord)).toBe(0);
+    // Even when this tab asks for it by name.
+    expect(await syncGrants(records.getRecord, [rec.id])).toBe(0);
+    expect(sent.filter((r) => r.method === 'PUT')).toEqual([]);
+    expect(grants.has(rec.id)).toBe(false);
+  });
 });
 
 describe('the registry export', () => {

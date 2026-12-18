@@ -116,6 +116,12 @@ export const prove = {
     'Que esta clave corresponda al registro de esta planta es, por ahora, la declaración de quien lo selló. No muestra quién es esa persona ni quién obtuvo la planta.',
   'app.prove.watch.checkedAt':
     'Comprobado {when} en la red de pruebas, que puede reiniciarse: solo práctica, sin valor como evidencia.',
+  'app.prove.answeredText': 'Ya se respondió y se comprobó, así que no hace falta nada más.',
+  'app.prove.refusedTitle': 'Esa respuesta fue rechazada',
+  'app.prove.refusedAnswer':
+    'Quien hizo la solicitud comprobó esa respuesta y no coincidía, así que no se puede enviar de nuevo. Abra el enlace otra vez y vuelva a demostrarlo.',
+  'app.prove.watch.closed':
+    'Esta solicitud se respondió y se comprobó, así que está cerrada. Si no vio el resultado aquí, haga una solicitud nueva.',
   'app.prove.watch.expired': 'Esta solicitud venció sin respuesta. Haga una nueva.',
   'app.prove.watch.checking': 'Llegó una respuesta. Comprobándola en la red…',
   'app.prove.watch.pending': 'Llegó una respuesta. La red todavía no la muestra, así que se sigue comprobando.',

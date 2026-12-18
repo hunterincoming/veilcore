@@ -112,9 +112,9 @@ describe('the privacy policy in every language', () => {
 
   it('writes the date in the reader’s language', () => {
     expect(POLICY_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policyDate('en')).toBe('17 December 2026');
-    expect(policyDate('ja')).toBe('2026年12月17日');
-    expect(policyDate('de')).toBe('17. Dezember 2026');
+    expect(policyDate('en')).toBe('18 December 2026');
+    expect(policyDate('ja')).toBe('2026年12月18日');
+    expect(policyDate('de')).toBe('18. Dezember 2026');
   });
 });
 
@@ -393,6 +393,7 @@ const NOT_STORAGE: Readonly<Record<string, string>> = {
   'veilcore:change-role': 'a page event',
   'veilcore:lab-changed': 'a page event',
   'veilcore:license-code:v1': 'a hashing label',
+  'veilcore:invite-step-token:v1': 'a hashing label',
   'veilcore:offer-id:v1:': 'a hashing label',
   'veilcore:party:': 'a hashing label',
   'veilcore:holder-key:v1:': 'a hashing label (a key’s stored form at the registry, hand-over.ts)',

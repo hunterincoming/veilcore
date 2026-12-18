@@ -454,6 +454,7 @@ export const licensing = {
   'app.lic.proof.yourCheck': 'あなたのライセンス確認',
   'app.lic.proof.opening': '依頼を開いています…',
   'app.lic.proof.gone': 'この依頼は終了したか、存在しません。送り主に新しい依頼を頼んでください。',
+  'app.lic.proof.answered': 'この依頼は答えが届いて確認済みなので、これ以上は必要ありません。',
   'app.lic.proof.openFailed': 'この依頼を開けませんでした：{error}',
   'app.lic.proof.partial':
     'このリンクは最後の部分が欠けています。受け取ったとおり、#以降も含めてもう一度開いてください。',
@@ -555,6 +556,8 @@ export const licensing = {
   'app.lic.real.revokeReason': '理由（あなたのライセンスの控えに残ります）',
   'app.lic.real.goneOn': 'Midnight上にはもうありません：{date}に取り消しまたはキャンセル。',
   'app.lic.real.gone': 'Midnight上にはもうありません。',
+  'app.lic.inv.linkUsed':
+    'この招待はすでに承諾されており、リンクは二度と使えません。承諾したスマートフォンかパソコンで続けるか、そのバックアップから復元してください。',
   'app.lic.inv.errNonce':
     'レジストリに、送り主から以前と違う答えが表示されています。送り主に伝え、このリンクを当てにしないでください。',
   'app.lic.inv.cant': 'このサイトでは本物のライセンスを作れません。リンクが作られたサイトで開いてください。',

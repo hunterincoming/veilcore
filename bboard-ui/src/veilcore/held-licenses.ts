@@ -40,6 +40,13 @@ export type HeldLicense = {
   readonly issueTx?: string;
   readonly activateTx?: string;
   readonly activatedAt?: number;
+  /**
+   * Whether this license's accept carried a step token (license-invites.ts): true, its later steps
+   * use the step token made from this secret; false, the registry took the accept without one and
+   * the invite's link token is the credential; absent, a license kept before this was decided.
+   * Kept here, and in the backup, so a retried accept sends exactly what the first one did.
+   */
+  readonly step?: boolean;
   /** When a checked backup was seen to hold this license's secret. */
   readonly backedUpAt?: number;
   /** 'copy': that backup was the account copy (security review S1); it goes when the copy does. */
