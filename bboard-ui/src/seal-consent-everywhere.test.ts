@@ -95,6 +95,48 @@ const OTHER_SENDS: Record<string, string> = {
 };
 
 /**
+ * Steps that send without a line by their button, because the privacy policy says them instead
+ * (m.pp.ar.basis, "Two steps send data without a line"). Each with the call that sends.
+ */
+const POLICY_SENDS: Record<string, { call: string; why: string }> = {
+  'components/AttesterSetup.tsx': {
+    call: 'publishAttester',
+    why: 'a lab registering its signing key sends its name and accreditation (attester-keys.ts)',
+  },
+  'components/wizard/Step5ProveDisclosure.tsx': {
+    call: 'saveGrant',
+    why: '"Choose what a stranger sees" sends the parts of a record the holder picks (disclosure.ts)',
+  },
+};
+
+/**
+ * Every module that writes to VeilCore's services (a fetch with POST, PUT, PATCH or DELETE), and
+ * where what it sends is said. A new one fails until it is placed here.
+ */
+const REGISTRY_WRITERS: Record<string, string> = {
+  'veilcore/api-store.ts': 'records, licenses and the saved copy: the walk above, and the terms, accept and copy lines',
+  'veilcore/attester-keys.ts': 'a lab’s signing key: POLICY_SENDS',
+  'veilcore/billing.ts': 'a paid plan’s checkout: the holder key’s plan only, nothing about the person',
+  'veilcore/chain/anchor-check.ts': 'reads Midnight for a check page (a POST query), sends nothing of the person’s',
+  'veilcore/chain/read-failure.ts': 'reads Midnight (a POST query), sends nothing of the person’s',
+  'veilcore/chain/sponsor-client.ts':
+    'the sponsor carries the transaction of a step that has its line (seal, prove, accept)',
+  'veilcore/chain/tx-hash.ts': 'reads Midnight (a POST query), sends nothing of the person’s',
+  'veilcore/chain/unconfirmed.ts': 'asks after a transaction already sent from a step with its line',
+  'veilcore/deal-client.ts': 'a license’s messages: part of the license made or accepted with its line',
+  'veilcore/disclosure.ts': '"Choose what a stranger sees": POLICY_SENDS',
+  'veilcore/key-changed.ts': 'moving the holder’s own records to new keys, already sent',
+  'veilcore/lab-results.ts': 'a lab’s results for a delivery: the lab-signing line (LabResultsPage)',
+  'veilcore/license-invites.ts': 'a license invite: the terms and accept lines',
+  'veilcore/license-notices.ts': 'a license’s royalty notices: automatic, said in the policy as part of the license',
+  'veilcore/lineage.ts': 'a sealed record’s parents and obligations: part of the seal',
+  'veilcore/onchain-pay.ts': 'royalties paid on Midnight: test networks only (config/copy.ts ONCHAIN_PAYMENTS)',
+  'veilcore/prove-relay.ts': 'a proof, from a step with the prove or seal line',
+  'veilcore/registry-via-body.ts': 'carries ids in a body instead of the address: no data of its own',
+  'veilcore/transfers.ts': 'a lab delivery and its receipt: the send and receive lines',
+};
+
+/**
  * Screens the walk finds that seal nothing that leaves the device, and why. Each needs a reason a
  * reviewer can check.
  */
@@ -239,6 +281,22 @@ describe('the consent line on every screen that seals', () => {
       (n) => !all.some((d) => d.exported && d.name === n && savers.has(n)),
     );
     expect(stale).toEqual([]);
+  });
+
+  it('the steps the privacy policy speaks for instead still send through the call it names', () => {
+    for (const [f, { call }] of Object.entries(POLICY_SENDS)) expect(source.get(join(SRC, f)), f).toMatch(uses(call));
+    const policy = readFileSync(join(SRC, 'i18n/privacy-policy/en.ts'), 'utf8');
+    expect(policy).toMatch(/A lab that registers its signing key sends the lab’s name and accreditation/);
+    expect(policy).toMatch(/“Choose what a stranger sees” sends the parts of a record you choose/);
+  });
+
+  it('every module that writes to VeilCore’s services is placed, with where its sending is said', () => {
+    const WRITES = /method: ['"](?:POST|PUT|PATCH|DELETE)['"]/;
+    const writers = files
+      .filter((f) => WRITES.test(readFileSync(f, 'utf8')))
+      .map((f) => relative(SRC, f).split('\\').join('/'))
+      .sort();
+    expect(writers).toEqual(Object.keys(REGISTRY_WRITERS).sort());
   });
 
   it('the other steps that send say so in their own words', () => {

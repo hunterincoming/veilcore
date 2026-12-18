@@ -129,7 +129,7 @@ export const log = {
   'app.consent.copy':
     'En enregistrant votre copie, vous acceptez que vos données soient traitées aux États-Unis, comme l’explique la <link>politique de confidentialité</link>.',
   'app.consent.copyHere':
-    'En enregistrant, vous acceptez qu’elle soit conservée aux États-Unis, selon notre politique de confidentialité.',
+    'En enregistrant, vous acceptez qu’elle soit conservée aux États-Unis, selon notre politique de confidentialité, veilcore.org/privacy.',
   'app.log.sealingPlant': 'Scellement de votre plante…',
   'app.log.sealStampsKey':
     'Le scellement horodate aussi la clé de votre plante, pour que vous puissiez prouver plus tard que vous la détenez. Seul un code de la clé est envoyé.',

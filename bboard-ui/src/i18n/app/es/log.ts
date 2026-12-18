@@ -128,7 +128,7 @@ export const log = {
   'app.consent.copy':
     'Al guardar su copia, acepta que sus datos se traten en los Estados Unidos, como explica la <link>política de privacidad</link>.',
   'app.consent.copyHere':
-    'Al guardarla, acepta que su copia quede en los Estados Unidos, según nuestra política de privacidad.',
+    'Al guardarla, acepta que su copia quede en los Estados Unidos, según nuestra política de privacidad, veilcore.org/privacy.',
   'app.log.sealingPlant': 'Sellando su planta…',
   'app.log.sealStampsKey':
     'Al sellar también se pone un sello de fecha a la clave de su planta, para que más adelante pueda demostrar que la tiene. Solo sale un código de la clave.',

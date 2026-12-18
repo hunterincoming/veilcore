@@ -693,7 +693,7 @@ test('stop saving on one device: the other says saving is off, stops trying, and
   await expect(sheet).toContainText('Records you keep on this device only aren’t included.');
   // Saving the copy sends it to the US hosts: said by the button, short, and nothing more to tap.
   await expect(sheet.locator('#seal-consent-keep-safe')).toHaveText(
-    'By saving, you agree it’s kept in the US, per our privacy policy.',
+    'By saving, you agree your copy is kept in the US, per our privacy policy, veilcore.org/privacy.',
   );
   await expect(sheet.locator('#seal-consent-keep-safe a')).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Other ways' }).click();
