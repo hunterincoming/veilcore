@@ -14,7 +14,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useParams, Link as RouterLink } from 'react-router-dom';
+import { useParams, Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, TextField, Typography } from '@mui/material';
 import {
   NEVER_APPEARED,
@@ -47,6 +47,7 @@ import { DetailsFold } from '../DetailsFold';
 import { errorReason } from '../../i18n/error-words';
 import { CODE_FONT } from '../../config/theme';
 import { localStamp } from '../../veilcore/time';
+import { useLinkFragment } from '../../veilcore/link-token';
 
 const WEEK = 7 * 24 * 60 * 60_000;
 const shortKey = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
@@ -267,7 +268,8 @@ const Frame: React.FC<React.PropsWithChildren> = ({ children }) => (
 /** /prove-license/:id — the asker sees their request; the license holder answers it. */
 export const ProveLicensePage: React.FC = () => {
   const { id = '' } = useParams();
-  const { hash } = useLocation();
+  // The token is kept for this tab and taken out of the address (link-token.ts).
+  const hash = useLinkFragment();
   const token = tokenFromHash(hash);
   const tr = useT();
   const mine = myAsk(id);

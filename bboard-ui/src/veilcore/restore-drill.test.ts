@@ -2981,6 +2981,8 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore:wipe': 'sessionStorage: a wipe this tab asked for, run again after the reload (device-wipe.ts)',
   'veilcore:wipe-done': 'sessionStorage: a wipe just finished on this tab, read once (device-wipe.ts)',
   'veilcore:intake': 'sessionStorage: an intake hand-over under way in this tab',
+  'veilcore:link-fragment:':
+    'sessionStorage: the token of an invite or prove link opened in this tab, taken out of the address (link-token.ts); the link itself brings it back',
   'veilcore:passkey-copy': 'what this browser remembered of an old passkey copy (the account copy is its own way back)',
   'veilcore:onchain-sent': 'royalties paid on chain, off on veilcore.org; the payment itself is on chain',
   'veilcore:onchain-counted': 'royalties paid on chain, off on veilcore.org; the payment itself is on chain',
