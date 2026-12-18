@@ -13,15 +13,18 @@ learn. `DESIGN.md` section 0 lists what is open, first.
 Each side can run a command-line helper, `bin/veilcore-compare`, that reaches the other side
 through a relay that only forwards bytes, over TLS 1.3 with both sides' keys pinned from the
 request file (`DESIGN.md` section 16). It has run with both helpers and the relay on one
-Linux machine; not yet across two machines, and not on macOS. One independent attacker
-review of the helper and relay (17 Dec) found no wrong answer and no leak, and five
-should-fix findings, now fixed with tests. A second pass found the fixes hold; its five
-smaller items are fixed with tests and not yet re-checked. Nothing has had an outside review.
+Linux machine; not yet across two machines, and not on macOS. Four rounds of attacker review
+by the team's own agents found no wrong answer and no leak; every finding is fixed with a test.
+Four later changes (per-request keys by default, encrypted key files, flow control, tighter
+relay limits) have tests but no attacker pass yet. Nothing has had an outside review.
 
-Numbers for 16 markers, two processes on one machine: 5.6 MB and about a second when each
-side's input is tied to a compact commitment its laboratory also signs ("lab-binding",
-`src/binding.ts`, the working mode); 72 MB and about ten seconds when tied to the record's
-own 16 leaves (the fallback). It has not run in a browser: the engine is native C++.
+Numbers for 16 markers, three processes on one machine (2 vCPUs, 17 Dec): 5.6 MB through the
+relay and 1.1-1.4 s from start to result when each side's input is tied to a compact
+commitment its laboratory also signs ("lab-binding", `src/binding.ts`, the working mode);
+72.5 MB and 7.4-8.4 s when tied to the record's own 16 leaves (the fallback). Peak memory:
+the relay about 0.13 GB; each helper 0.2 GB (lab-binding) or 1.0-1.2 GB (leaves, almost all
+of it writing the circuit file for the engine); each engine process 50 MB or 0.6 GB. It has
+not run in a browser: the engine is native C++.
 
 Two other engines are kept for comparison only: Polytune (`engine/`; much heavier, and not
 to be relied on for privacy, see `DESIGN.md`), and this folder's first, semi-honest engine,
@@ -75,9 +78,19 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
 - **The relay operator sees** both IP addresses, a room id that links sessions for the same
   request, which side is which, timing and bytes each way, and, by playing the other side,
   either side's public key (the candidate's only by timing: its certificate goes out before
-  it checks the server). Use `key --for` on both sides to keep a key per request. It can stop
-  any run. Anyone holding the request can take a room first and stop a run (they get
-  nothing); a few dozen addresses (32 at the default limits) can fill the relay for everyone.
+  it checks the server). Each new key is now made for one request by default, so a captured
+  key does not link a side's requests; the long-term key is used only with
+  `--long-term-key`. The relay can stop any run. Anyone holding the request can take a room
+  first and stop that run (they get nothing).
+- **Someone with enough addresses can still fill the relay for everyone.** At the default
+  limits that now takes 1,024 IPv4 addresses or 128 IPv6 /48s, if the relay's open-file
+  limit is at least 8,256 (`ulimit -n 10000`). With the common limit of 1,024 it takes 120
+  IPv4 addresses. It used to take 32. A join token per room would not help: the relay never
+  sees the request, so it cannot tell a real room from a made-up one.
+- **Key files are only as safe as their passphrase.** They are encrypted (scrypt and
+  AES-256, standard encrypted PKCS#8), but a weak passphrase can be guessed from a copied
+  file. A passphrase in `VC2PC_KEY_PASSPHRASE` is visible to the same user's other programs
+  while the helper starts.
 - **Smaller known limits** (the in-memory test channel, not the helper). A relay that alters messages can hand a side its own encrypted
   message back (one key for both directions). Someone watching can tell "no result" from
   "some result", though not the answer. Anyone holding the request file can cause a harmless
@@ -135,13 +148,39 @@ The helper, one machine per side (English only: a command-line research tool, no
 the site):
 
 ```sh
-bin/veilcore-compare key --for NAME            # a key for this one request, for the request file
+bin/veilcore-compare key                       # a new key for one request; asks for a passphrase
 bin/veilcore-compare relay --port 7700 --host 0.0.0.0   # the relay, on a machine both can reach
 bin/veilcore-compare run --request request.json --record record.json \
-    --binding binding.json --relay host:7700   # each side, with its own files
+    --binding binding.json --relay host:7700   # each side, with its own files; asks for the passphrase
 ```
 
-The home folder (`~/.veilcore-compare`, or `--home`) holds this side's key, its list of
+Keys. `key` makes a new key every time, for one request, and prints its public key and its
+name; put the public key in the request file. `key --for NAME` names it. A run marks the key
+as used and warns if it is used again. `key --long-term` makes one key for the whole home
+folder instead; `run` refuses it unless given `--long-term-key`, because a relay that learns
+it can link every request it is used for.
+
+Passphrases. Every new key file is encrypted with a passphrase of at least 8 characters
+(standard encrypted PKCS#8: scrypt, then AES-256-CBC; `openssl pkey` reads it). The helper
+asks for it in the terminal and does not echo it. For scripts, put it in the environment
+variable `VC2PC_KEY_PASSPHRASE`. There is no command-line option for it, on purpose: other
+users can read a command line. Key files made before this change are not encrypted; they
+still work, with a warning each time. Next to each key is `NAME.pem.pub`, its public key, so
+finding the right key needs no passphrase.
+
+Flow control. Nothing in the path keeps taking bytes when the next step is not reading. The
+relay stops reading from one side while the other side is behind. Inside the encrypted
+connection, each of the engine's two connections has a 4 MB window: a side sends at most
+4 MB that the other side's engine has not taken yet, then stops reading from its own engine
+until it gets them back. Test: with one engine not reading, the other could push in 12 MB
+and memory grew 32 MB; before this change it took all 300 MB offered and memory grew 651 MB.
+
+Relay limits. Per IPv4 address or IPv6 /64: 8 connections, 2 of them waiting for a partner.
+Per IPv6 /48: 64 connections, 16 waiting. In all: as many connections as the open-file limit
+allows, up to 8,192, and half of them may wait. The relay prints its limits when it starts.
+A side whose partner is already waiting never needs a waiting place.
+
+The home folder (`~/.veilcore-compare`, or `--home`) holds this side's keys, its list of
 laboratory keys (`labs.json`) and its session log. `STATUS.md` has the file formats.
 
 The attack tests are named CLOSED (the attack now fails) or KNOWN LIMIT (it still works, and
@@ -168,7 +207,9 @@ the test proves it).
   `src/tunnel.ts`: TLS through the relay, with pinned keys, and the streams inside it.
   `src/identity.ts`: the helper's key and certificate. `src/demo-relay.ts`: three-process demo.
   `test/relay.test.ts`: three processes, a stranger, and a tampering relay.
-  `test/hardening.test.ts`: one test per finding of the first attacker review.
+  `test/hardening.test.ts`: one test per finding of the attacker reviews.
+  `test/keys-flow-limits.test.ts`: per-request keys, encrypted key files, flow control and
+  the relay limits. `src/passphrase.ts`: where a key's passphrase comes from.
 - `src/fixtures.ts`: an example 16-locus panel form, made-up plants, a made-up lab key.
 - `attack/engine-emp.test.ts`, `attack/tamper-proxy.ts`, `attack/who-stopped.ts`,
   `attack/emp-test-ignore-check.patch`: the emp-ag forging tests and bit-flip sweep.

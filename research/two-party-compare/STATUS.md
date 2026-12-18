@@ -8,8 +8,10 @@ site, not on any network. `DESIGN.md` has the detail.
 - **Nothing is audited**: not emp-ag, not our wrapper, not the helper, the relay or the binding
   format. One independent attacker review of the helper and relay was done on 17 Dec (at
   `1f64aad9`): no wrong answer and no leak found, five should-fix findings, all fixed with a
-  test each (below). A second attacker pass (at `c81adcb2`) found all five fixes hold and
-  raised five smaller items, fixed here with tests; those last fixes have not had a pass.
+  test each (below). Later attacker passes (four rounds in all, the last at `4e2edca2`) found
+  the fixes hold; their items are fixed with tests. The four changes made after that
+  (per-request keys by default, encrypted key files, flow control, tighter relay limits)
+  have tests and a re-run of the earlier attack scripts, but no attacker pass of their own.
   Nothing has been reviewed by anyone outside the team's own agents: not emp-ag, emp-ot or
   emp-tool, the helper, the relay, the circuits, the binding format, or Node's TLS settings
   as we use them.
@@ -20,16 +22,21 @@ site, not on any network. `DESIGN.md` has the detail.
 - **The side that gets its answer first can leave the other with none.** A relay that cuts the
   very last bytes does the same: in the tamper test one run ended with one side holding the
   true answer and the other none. No two-party protocol prevents this.
-- **Anyone with a few dozen addresses can block the relay for everyone else.** The limits
-  (16 connections and 2 waiting per IPv4 address or IPv6 /64, 64 waiting in all, 1,024
-  connections in all, a 10 s greeting deadline) mean 32 addresses fill every waiting place.
+- **Someone with enough addresses can still fill the relay for everyone.** Per IPv4 address
+  or IPv6 /64: 8 connections, 2 waiting; per IPv6 /48: 64 connections, 16 waiting; in all, as
+  many connections as the open-file limit allows up to 8,192, half of them waiting. That
+  takes 1,024 IPv4 addresses or 128 IPv6 /48s when the relay's open-file limit is at least
+  8,256, or 120 IPv4 addresses at the common limit of 1,024 (it was 32 before). The relay
+  prints its limits when it starts. A join token per room was considered and not used: the
+  relay never sees the request, so made-up rooms with made-up tokens fill it just as well.
   And anyone holding the request can take its room first and stop that one run (they get
   nothing; the helper says the room is taken).
 - **The relay operator can learn either side's public key** by playing the other side. The
   reference side's certificate goes to whoever answers its handshake. The candidate's key is protected only by timing, not by design: as the TLS client it sends its certificate with its Finished message, before it checks the server's key, so a relay playing the server can capture it too.
-  Neither lets the relay connect. A separate key per request (`key --for NAME`), on both
-  sides, stops a key linking one holder's requests; the default is still one key per home
-  folder. The helper marks a `--for` key as used when a run first connects to a relay with
+  Neither lets the relay connect. Since 17 Dec every new key is a key for one request
+  (`key`), which stops a key linking one holder's requests; the home folder's long-term key
+  is made only with `key --long-term` and used only with `run --long-term-key`. The helper
+  marks a one-request key as used when a run first connects to a relay with
   it (even if that run then fails) and warns on any later use.
 - The rest are under "Open limits" below.
 
@@ -58,13 +65,19 @@ least 12 present on both sides"), without either side showing its markers to the
 - **Measured, two helpers and the relay as three processes on one machine (2 vCPUs)**, 16
   markers, true answer and the same sealed result on both sides:
 
-  | Mode | AND gates | Bytes through the relay, both ways | Whole run (helper start to result) | Engine time | Peak memory: helper / engine, per side |
-  |---|---|---|---|---|---|
-  | lab-binding (working mode) | 45,757 | 5.6 MB | 1.2-1.9 s | 0.6-0.9 s | 0.2 GB / 55 MB |
-  | leaves (fallback) | 727,555 | 72.5 MB | 7.5-11.2 s | 3.0-3.8 s | 1.2 GB / 0.6 GB |
+  | Mode | AND gates | Bytes through the relay, both ways | Whole run (helper start to result) | Peak memory: relay / helper / engine, per side |
+  |---|---|---|---|---|
+  | lab-binding (working mode) | 45,757 | 5.6 MB | 1.3-1.4 s (before the 17 Dec changes, same load: 1.1-1.2 s) | 0.11 GB / 0.2 GB / 53 MB |
+  | leaves (fallback) | 727,555 | 72.5 MB | 7.5-8.4 s (before: 7.4-7.9 s) | 0.13 GB / 1.0-1.2 GB / 0.6 GB |
 
-  The helper's memory is Node with the contract's code loaded, plus, in leaf mode, the whole
-  circuit built in memory. That is too much for a small machine in leaf mode.
+  Measured 17 Dec, old and new code back to back, three runs each. The extra 0.15 s in
+  lab-binding is decrypting the key (scrypt); flow control costs nothing measurable, and
+  memory is the same before and after, because on one machine nothing was buffering much.
+  Where it matters is a slow side: with one engine not reading, the other side's helper used
+  to take everything (300 MB offered, memory up 651 MB); now it takes 12 MB and memory rises
+  32 MB. The helper's memory is Node with the contract's code loaded, plus, in leaf mode,
+  writing the whole circuit file for the engine (about 0.7 GB of the peak). That is too much
+  for a small machine in leaf mode.
 - **Test counts** (17 Dec, this machine):
   - `test/hardening.test.ts`, 16 tests, all passing (5 added after the second pass: the
     waiting cap per address and IPv6 grouping, a broken key file skipped, a refused key name
@@ -76,6 +89,17 @@ least 12 present on both sides"), without either side showing its markers to the
     run), plus the local bridge's deadline and token, and the key-file permission warning.
     Making 1,000 certificates found a bug of ours: one key in 128 got a certificate OpenSSL
     refused (a serial number starting with a zero byte). Fixed.
+  - `test/keys-flow-limits.test.ts`, 16 tests, all passing: `key` makes a new one-request
+    key each time; `run` refuses the long-term key without `--long-term-key`, before
+    connecting; key files are encrypted PKCS#8 (scrypt, AES-256-CBC), mode 0600, read by
+    OpenSSL; no passphrase on the command line; a short passphrase refused; the variable
+    removed before the engine starts; a wrong passphrase stops before connecting; old
+    unencrypted keys still run a whole comparison, with a warning; a .pub that does not
+    match is refused; an engine that does not read holds back the other side's engine (12 MB
+    in, memory up 32 MB; before the change 300 MB in, memory up 651 MB) and then every byte
+    arrives in order; one held-back stream does not hold up the other; a side that sends past
+    its window, or floods the protocol stream, is cut off; the relay's limits, 32 addresses
+    no longer blocking an honest pair, the /48 cap, and a pair meeting from a busy address.
   - `test/relay.test.ts`, 3 tests, all passing: the three-process run in both modes (and a
     "no" answer); a stranger with another key gets nothing in either role, and a helper whose
     key the request does not name refuses before connecting; and a relay that flips, drops,
@@ -140,15 +164,21 @@ least 12 present on both sides"), without either side showing its markers to the
    ran and whether the computation ran to the end. By playing the other side it can learn
    either side's public key: the reference's goes to whoever answers its handshake, and the
    candidate's goes out with its Finished message before it checks the server (protected by
-   timing, not design). Use a key per request on both sides so that does not link requests.
+   timing, not design). Keys are per request by default, so that does not link requests.
    It can stop any run, including after one side has its answer. Anyone who knows the
    request can take a side's place in the room first; they get nothing, but that run fails.
-   A few dozen addresses together (32 at the default limits) can fill the relay for
-   everyone. Those are denials of service, not leaks.
-8a. **Inside the encrypted connection there is no flow control**: a side buffers in memory
-   whatever the other sends, up to the size of the run (about 72 MB in leaf mode).
-8b. **Keys**: each side's key sits in its home folder, unencrypted, readable only by its
-   owner (the helper warns if others can read it). Nothing ties a key to a person or a business: the request file names the two keys,
+   Enough addresses together (1,024 IPv4 addresses or 128 IPv6 /48s at the defaults and a
+   high open-file limit; 120 at the common limit of 1,024) can fill the relay for everyone.
+   Those are denials of service, not leaks.
+8a. **Flow control** (since 17 Dec): each engine stream inside the encrypted connection has
+   a 4 MB window, and a side stops reading from its engine when out of window. What a side
+   holds in memory for the connection is bounded by the windows, one 16 MB frame and 64 MB of
+   unread protocol messages, not by the size of the run.
+8b. **Keys**: each side's keys sit in its home folder, encrypted with a passphrase (standard
+   encrypted PKCS#8, scrypt N=2^14 r=8 p=4, AES-256-CBC), readable only by its owner (the
+   helper warns if others can read a file). The passphrase comes from a prompt or
+   `VC2PC_KEY_PASSPHRASE`, never the command line. A weak passphrase can be guessed from a
+   copied file. Keys from before 17 Dec are unencrypted; they load with a warning. Nothing ties a key to a person or a business: the request file names the two keys,
    so whoever writes the request decides who each side is talking to. The helper checks only
    that the other side holds the key the request names.
 9. **"No result" names nobody** and does not say whether values did not match or too few

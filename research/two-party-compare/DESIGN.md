@@ -761,9 +761,10 @@ cannot be carried onto another connection.
 - The protocol and forging suites on emp-ag with every session carried through the relay
   over TLS (`npm run test:relay`): 18 pass, 0 fail, 1 skipped (the ignore-the-check test, which needs the separately patched emp build, not rebuilt this time). Two tests in that run do not go through the relay: the bit-flip sweep (it uses its own tampering proxy on emp-ag's own connections) and the old two-process demo.
 
-**Measured** (one Linux machine, 2 vCPUs, three processes): see `STATUS.md`. Lab-binding: 5.6
-MB through the relay, about 1.3 s from start to result, helper 0.2 GB and engine 55 MB of
-memory per side. Leaves: 72.5 MB, 7.5 s, helper 1.2 GB and engine 0.6 GB per side.
+**Measured** (one Linux machine, 2 vCPUs, three processes, 17 Dec): see `STATUS.md`.
+Lab-binding: 5.6 MB through the relay, 1.3-1.4 s from start to result, relay 0.11 GB, helper
+0.2 GB and engine 53 MB of memory per side. Leaves: 72.5 MB, 7.5-8.4 s, relay 0.13 GB, helper
+1.0-1.2 GB and engine 0.6 GB per side.
 
 **What the relay operator still sees**: both IP addresses; the room id, a hash of the request,
 so it can link sessions that answer the same request; which side is which; when each
@@ -775,13 +776,14 @@ client it sends its certificate with its Finished message, and the helper checks
 key only after the handshake, so a relay playing the server can capture the candidate's
 certificate before the candidate hangs up. Neither lets the relay connect (both keys are
 pinned). With one key per home folder that links one holder across requests, so per-request
-keys matter for both sides: `key --for NAME` makes a key for one request, and the helper warns
-if that name's key has been taken to a relay before: `run` marks it (`keys/NAME.pem.used`) when
-it first connects, since a run that fails at the key check logs nothing. It is not the default. It can stop any run, including after one side has its answer.
+keys matter for both sides: since 17 Dec `key` makes a new key for one request by default
+(`key --for NAME` names it), and the helper warns if that key has been taken to a relay
+before: `run` marks it (`keys/NAME.pem.used`) when it first connects, since a run that fails
+at the key check logs nothing. The long-term key needs `key --long-term` and `run --long-term-key`. It can stop any run, including after one side has its answer.
 Anyone who knows the request can take a side's place in the room first: they get nothing, but
-that run fails. A few dozen addresses can fill the relay for everyone: each IPv4 address or
-IPv6 /64 may have 2 connections waiting and 64 may wait in all, so 32 addresses are enough.
-These are denials of service, not leaks.
+that run fails. Enough addresses can fill the relay for everyone: 1,024 IPv4 addresses or
+128 IPv6 /48s at the defaults with an open-file limit of 8,256 or more, 120 IPv4 addresses at
+the common limit of 1,024 (before 17 Dec: 32). These are denials of service, not leaks.
 
 **The second attacker pass (17 Dec, at `c81adcb2`).** All five fixes held. Five smaller items,
 fixed with tests: 4 addresses could fill the 64 waiting places (now 2 waiting per address,
@@ -811,14 +813,45 @@ Smaller: the engine no longer reads a missing output as 0; the local bridge has 
 compares its token in constant time; a key file others can read gets a warning. And a bug of
 ours found while testing: about one certificate in 128 was invalid DER and refused.
 
-**Open in this part:** no run across two machines or on macOS; no installer; no flow control
-inside the connection (a side buffers up to the size of the run); the key file is not
-encrypted at rest; nothing ties a key to a person; the relay-wide denial of service from a few
-dozen addresses; per-request keys are not the default; the candidate's key is protected by
-timing only; the last five fixes have not had an attacker pass, and nothing here has had an
-outside review. The
-hand-written certificate code, the small-order check and the pinning after a handshake with
-checking off are what a reviewer should read first.
+**Four changes after the fourth pass (17 Dec).** Tests for each in
+`test/keys-flow-limits.test.ts`; none has had an attacker pass yet.
+1. *Per-request keys by default.* `key` makes a new key, named by date and a random suffix,
+   every time. The long-term `key.pem` needs `key --long-term`, and `run` refuses a request
+   that names it unless given `--long-term-key`, and then warns. The used marker and its
+   warning are kept for every one-request key.
+2. *Key files encrypted at rest.* Standard encrypted PKCS#8 (RFC 5958, PBES2 of RFC 8018):
+   scrypt (RFC 7914, N=2^14, r=8, p=4; 2^14 is the most OpenSSL's reader accepts by default,
+   p=4 adds work without memory) and AES-256-CBC. Node cannot write this form itself, so the
+   outer DER is written by hand with Node's scrypt and AES, and each new file is read back by
+   Node (OpenSSL) before it is kept; `openssl pkey` reads it too. A public `NAME.pem.pub` next
+   to each key lets the helper find which key a request names without the passphrase, and
+   is checked against the key once decrypted. The passphrase comes from a terminal prompt
+   with no echo, or from `VC2PC_KEY_PASSPHRASE`, which the helper removes from its
+   environment once read so the engine does not inherit it. Never from the command line.
+   Old unencrypted files load with a warning.
+3. *Flow control.* The relay already read one side only as fast as the other took bytes (now
+   with one drain listener at a time). Inside the TLS connection each engine stream has a
+   4 MB window with CREDIT frames: a side sends at most 4 MB its peer's engine has not taken,
+   and stops reading from its own engine when out of window or when TLS is not taking bytes.
+   A window per stream, not a pause of the whole connection, so one stream the engine is not
+   reading cannot block the other (a pause could deadlock the engine). A peer that sends
+   past its window, gives back more than it was sent, or leaves more than 64 MB of protocol
+   messages unread is cut off. Frames are now reassembled with one copy each, and a local
+   bridge still listening closes when the connection ends.
+4. *Relay limits.* Waiting is cheap, so the caps rose: as many connections as the
+   open-file limit allows (up to 8,192), half may wait; 8 connections and 2 waiting per IPv4
+   address or IPv6 /64; new caps of 64 and 16 per IPv6 /48, since one customer usually
+   holds a whole /48. The relay prints its limits. A per-room join token was rejected: the
+   relay cannot check it, since it never sees the request. Fair eviction was not added; with
+   2 waiting per address it would at most double the attacker's cost.
+
+**Open in this part:** no run across two machines or on macOS; no installer; nothing ties a
+key to a person; the relay can still be filled by enough addresses (numbers above); the
+candidate's key is protected by timing only; a key file is as strong as its passphrase; the
+17 Dec changes have not had an attacker pass, and nothing here has had an outside review.
+The hand-written certificate and encrypted-key code, the small-order check, the window
+accounting in `src/tunnel.ts` and the pinning after a handshake with checking off are what a
+reviewer should read first.
 
 ## Sources
 
