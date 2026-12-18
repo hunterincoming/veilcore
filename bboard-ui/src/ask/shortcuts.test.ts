@@ -73,7 +73,7 @@ describe('Shortcuts reads what was typed', () => {
   it('the example in the Ask box works as typed, in all five languages', async () => {
     for (const lang of ['en', 'de', 'es', 'fr', 'ja'] as const) {
       // The Spanish example names a plant the way an Argentine grower might (Argentina audit, 17 Dec 2026).
-      const name = lang === 'es' ? 'Criolla 1' : 'Harbour Pippin';
+      const name = lang === 'es' ? 'Mi variedad 1' : 'Harbour Pippin';
       const pippin = [...records, rec(5, name)];
       const { ask: dict } = (await import(`../i18n/app/${lang}/ask.ts`)) as { ask: Record<string, string> };
       // "e.g. ", "z. B. ", "例：": the box's own lead-in is not part of what someone types.

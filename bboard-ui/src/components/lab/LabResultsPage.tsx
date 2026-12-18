@@ -64,6 +64,7 @@ import { rereadGate } from './reread-gate';
 import { dropDownloaded, keepMark, markDownloaded, marksWaiting, useMarkFiles } from '../../veilcore/mark-files';
 import { ResultFacts, callWords, kindWords } from './ResultFacts';
 import { errorReason } from '../../i18n/error-words';
+import { SealConsent } from '../flow/SealConsent';
 
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
 
@@ -593,9 +594,18 @@ const OneResult: React.FC<{
         </Alert>
       )}
       <MarksToKeep />
-      <Button variant="contained" size="large" disabled={busy} onClick={() => void sign()} sx={{ py: 1.4 }}>
+      <Button
+        variant="contained"
+        size="large"
+        disabled={busy}
+        onClick={() => void sign()}
+        sx={{ py: 1.4 }}
+        aria-describedby="seal-consent-one"
+      >
         {busy ? t('app.lr.form.signing') : t('app.lr.form.sign')}
       </Button>
+      {/* Signing a result seals it as a record of the lab's. */}
+      <SealConsent id="seal-consent-one" />
     </Stack>
   );
 };
@@ -864,9 +874,19 @@ const CsvResults: React.FC<{
             </Typography>
           )}
           {toSign.length > 0 ? (
-            <Button variant="contained" size="large" disabled={busy} onClick={() => void sign()} sx={{ py: 1.4 }}>
-              {busy ? t('app.lr.form.signing') : tr.tp('app.lr.csv.sign', toSign.length)}
-            </Button>
+            <>
+              <Button
+                variant="contained"
+                size="large"
+                disabled={busy}
+                onClick={() => void sign()}
+                sx={{ py: 1.4 }}
+                aria-describedby="seal-consent-csv"
+              >
+                {busy ? t('app.lr.form.signing') : tr.tp('app.lr.csv.sign', toSign.length)}
+              </Button>
+              <SealConsent id="seal-consent-csv" />
+            </>
           ) : (
             ready.length > 0 && (
               <Typography variant="body2" data-csv-nothing-new="">

@@ -8,7 +8,7 @@
 // signed, locked and sent, and the signature withdrawn again if the file didn't arrive.
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -78,6 +78,7 @@ import { OPEN_SIGNING_KEY_EVENT } from '../AttesterSetup';
 import { NameCheckText } from '../NameCheckText';
 import { labIdentitySeverity, labIdentityTone } from '../../veilcore/lab-identity-words';
 import { focusScreenHeading } from './FlowFrame';
+import { SealConsent } from './SealConsent';
 import {
   deleteResult,
   deliveryForRecord,
@@ -483,6 +484,7 @@ const SignedNumbers: React.FC<{ numbers?: LabNumbers | LabResultBundle; problem?
   const all = useRecords();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const consentId = useId();
   if (!numbers)
     return (
       <Alert severity="warning" variant="outlined" data-lab-numbers-problem="">
@@ -550,9 +552,11 @@ const SignedNumbers: React.FC<{ numbers?: LabNumbers | LabResultBundle; problem?
             onClick={() => void add()}
             sx={{ mt: 1, minHeight: 44 }}
             data-lab-numbers-add=""
+            aria-describedby={consentId}
           >
             {t('app.labnums.add')}
           </Button>
+          <SealConsent id={consentId} mt={0.5} />
         </>
       )}
       {error && (

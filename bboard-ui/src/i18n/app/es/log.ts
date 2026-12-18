@@ -34,7 +34,7 @@ export const log = {
   'app.log.keptLastTime': 'Guardamos lo que escribió la última vez.',
   'app.log.startOver': 'Empezar de nuevo',
   'app.log.nameLabel': 'Nombre de la planta o línea',
-  'app.log.namePlaceholder': 'p. ej., Criolla 1',
+  'app.log.namePlaceholder': 'p. ej., Mi variedad 1',
   'app.log.nameHelp':
     'Se mantiene privado. Más adelante usted decide si lo muestra, por ejemplo en un enlace que envíe.',
   'app.log.eg': 'p. ej., {v}',

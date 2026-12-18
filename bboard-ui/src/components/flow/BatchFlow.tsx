@@ -30,6 +30,7 @@ import { BackupStep } from './BackupStep';
 import { accountState, useAccountState } from '../../veilcore/account-copy';
 import { copyCountsHere, savedWithVeilCore } from './way-back';
 import { FlowFrame, ScreenHeading, focusScreenHeading, softDisabled } from './FlowFrame';
+import { SealConsent } from './SealConsent';
 import { today } from './log-flow-state';
 import { useT } from '../../i18n/app';
 import type { AppKey } from '../../i18n/app/en';
@@ -801,6 +802,7 @@ export const BatchFlow: React.FC<{ handoff: Handoff }> = ({ handoff }) => {
                   ? tr.tp('app.ask.batch.saveThem', count)
                   : t('app.log.nextSaveBackup')}
             </Button>
+            <SealConsent />
             <Typography id={hintId} variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
               {problems.includes('parent')
                 ? typing

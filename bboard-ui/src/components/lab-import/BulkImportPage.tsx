@@ -36,6 +36,7 @@ import { BackupStep, SavingWithVeilCore } from '../flow/BackupStep';
 import { accountState, useAccountState } from '../../veilcore/account-copy';
 import { copyCountsHere, savedWithVeilCore } from '../flow/way-back';
 import { FlowFrame, ScreenHeading, focusScreenHeading, softDisabled } from '../flow/FlowFrame';
+import { SealConsent } from '../flow/SealConsent';
 import { ANIMAL_RECORDS_ENABLED, CANONICAL_ORIGIN, IS_MAINNET } from '../../config/network';
 import { KindChoice, parentWords, sexWords } from '../flow/AnimalForm';
 import { loadLogKind } from '../flow/animal-draft';
@@ -1075,6 +1076,7 @@ const Check: React.FC<{
       >
         {checked.ready > 0 ? tp('app.import.check.sealN', checked.ready) : t('app.import.check.nothing')}
       </Button>
+      <SealConsent />
       {!can && (
         <Typography id={hintId} variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
           {checked.blocked ?? t('app.import.check.everyRow')}

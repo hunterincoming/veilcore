@@ -262,7 +262,7 @@ export const es: Strings = {
   'm.hero.cultivar': 'Cultivar',
   'm.hero.bredBy': 'Obtenido por',
   'm.hero.bredByDefault': 'Su nombre aquí',
-  'm.hero.cultivarDefault': 'Criolla 1',
+  'm.hero.cultivarDefault': 'Mi variedad 1',
   'm.hero.demoLabel': 'Demo de código de prueba en vivo',
   'm.hero.fpUpdated': 'Código de prueba actualizado',
   'm.hero.typed': 'Lo que usted escribe',

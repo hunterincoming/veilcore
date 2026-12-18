@@ -2,7 +2,9 @@
 // to that (Argentina: Ley 25.326 art. 12 and Decreto 1558/2001 art. 12; the privacy policy's
 // m.pp.ar.basis says consent is given here). Shown to everyone, in every language: it is true for
 // everyone, and one line under the button is no extra tap. Its link opens the privacy policy's
-// Argentina section (PrivacyPolicy.tsx, id "argentina").
+// Argentina section (PrivacyPolicy.tsx, id "argentina"). Ley 25.326 art. 5 asks for consent that is
+// express and "destacada": the line is in the body text's colour and weight, never the grey of a
+// hint, and sits right by the button. Every screen that seals renders it: seal-consent-everywhere.test.ts.
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
@@ -19,7 +21,7 @@ export const SealConsentLine: React.FC<{ text: string; id?: string; mt?: number 
   id = 'seal-consent',
   mt = '-8px',
 }) => (
-  <Typography variant="body2" color="text.secondary" id={id} data-seal-consent="" sx={{ mt }}>
+  <Typography variant="body2" color="text.primary" id={id} data-seal-consent="" sx={{ mt }}>
     {rich(text, {
       link: (c) => (
         <Link component={RouterLink} to={SEAL_CONSENT_HREF} sx={{ display: 'inline-block', py: '2px' }}>

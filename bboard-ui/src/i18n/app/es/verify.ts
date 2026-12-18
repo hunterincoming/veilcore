@@ -285,7 +285,7 @@ export const verify = {
   'app.verify.ex.intro':
     'Así se ve una página de comprobación cuando todo sale bien. Aquí no se consultó ni comprobó nada: las marcas grises son de ejemplo.',
   'app.verify.ex.status': 'Ejemplo',
-  'app.verify.ex.name': 'Criolla 1 (ejemplo)',
+  'app.verify.ex.name': 'Mi variedad 1 (ejemplo)',
   'app.verify.ex.verdict': 'Ejemplo: «{verdict}»',
   'app.verify.ex.plain1': 'Es el registro para el que se hizo este enlace.',
   'app.verify.ex.plain2':

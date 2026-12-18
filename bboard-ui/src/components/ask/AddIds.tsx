@@ -34,6 +34,7 @@ import {
   useRecords,
 } from '../../veilcore/records';
 import { saveIds } from '../../ask-job/save-ids';
+import { SealConsent } from '../flow/SealConsent';
 import { checkBoxes, otherIds, rowsOfLitter, type Litter } from '../../ask-job/ids';
 import { IdBoxes } from './IdBoxes';
 
@@ -215,6 +216,10 @@ export const AddIds: React.FC<{ litter: Litter; onClose: () => void }> = ({ litt
           >
             {tp('app.job.ids.save', pairs.length)}
           </Button>
+          {/* Saving the IDs seals a correction of each record. */}
+          <Stack sx={{ flexBasis: '100%' }}>
+            <SealConsent mt={0} />
+          </Stack>
         </DialogActions>
       )}
     </Dialog>

@@ -121,7 +121,33 @@ describe('the consent line under the seal button', () => {
 
   it('matches the privacy policy: consent is given expressly when sealing', async () => {
     const { policyEs } = await import('../i18n/privacy-policy/es');
-    expect(policyEs['m.pp.ar.basis']).toMatch(/consentimiento, que usted da de forma expresa al sellar un registro/);
+    expect(policyEs['m.pp.ar.basis']).toMatch(/consentimiento, que da de forma expresa al sellar/);
+    // It doesn't claim to cover the visit logs, which start before any seal (review of #415).
+    expect(policyEs['m.pp.ar.basis']).toMatch(/Ese consentimiento no cubre los historiales de visitas/);
+    expect(policyEs['m.pp.ar.basis']).toMatch(/art\. 5, inc\. 2, d\) de la Ley 25\.326/);
+    expect(policyEs['m.pp.ar.abroad']).toMatch(/Con solo abrir este sitio, su dirección IP llega a Vercel/);
+    expect(policyEs['m.pp.ar.basis']).toMatch(/Las firmamos a pedido, después de revisarlas\./);
+    expect(policyEs['m.pp.ar.basis']).not.toMatch(/sin cambios/);
+    // The same in every language: the visit logs said, their basis named, the clauses after review.
+    const all = {
+      en: (await import('../i18n/privacy-policy/en')).policyEn as Record<string, string>,
+      de: (await import('../i18n/privacy-policy/de')).policyDe as Record<string, string>,
+      fr: (await import('../i18n/privacy-policy/fr')).policyFr as Record<string, string>,
+      ja: (await import('../i18n/privacy-policy/ja')).policyJa as Record<string, string>,
+    };
+    const AFTER_REVIEW = {
+      en: /on request, after review/,
+      de: /auf Anfrage, nach Prüfung/,
+      fr: /sur demande, après examen/,
+      ja: /確認したうえで署名します/,
+    };
+    for (const [lang, d] of Object.entries(all)) {
+      expect(d['m.pp.ar.abroad'], lang).toMatch(/Vercel/);
+      expect(d['m.pp.ar.abroad'], lang).toMatch(/IP/);
+      expect(d['m.pp.ar.basis'], lang).toMatch(/25\.326/);
+      expect(d['m.pp.ar.basis'], lang).toMatch(AFTER_REVIEW[lang as keyof typeof AFTER_REVIEW]);
+      expect(d['m.pp.ar.basis'], lang).not.toMatch(/unchanged|unverändert|sans modification|変更なし/);
+    }
     expect(src('components/site/PrivacyPolicy.tsx')).toMatch(/h2\('argentina', 'm\.pp\.ar\.t'\)/);
   });
 });

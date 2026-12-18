@@ -35,6 +35,7 @@ import { useNavigate } from 'react-router-dom';
 import { isLabReportRecord } from './stage/lab-report-notes';
 import { DatingNameField, dateErrorWords, useDateReport } from './stage/DateLabReport';
 import { useRecordT } from '../i18n/app';
+import { SealConsent } from './flow/SealConsent';
 import { recipientName } from '../veilcore/transfers';
 
 type Step = {
@@ -298,11 +299,14 @@ export const NextStep: React.FC<{
             variant="contained"
             startIcon={dateReport.busy ? <CircularProgress size={16} color="inherit" /> : <EventIcon />}
             onClick={() => void dateReport.date()}
+            aria-describedby="seal-consent-date-report"
             {...(dateReport.busy ? { 'aria-disabled': true as const, className: 'Mui-disabled' } : {})}
             sx={{ minHeight: 44 }}
           >
             {dateReport.busy ? t('app.log.sealing') : t('app.plant.dated.action')}
           </Button>
+          {/* Dating the report seals a record of it. */}
+          <SealConsent id="seal-consent-date-report" mt={0} />
           {dateReport.error && (
             <Alert severity="error" variant="outlined">
               {dateErrorWords(dateReport.error, t)}

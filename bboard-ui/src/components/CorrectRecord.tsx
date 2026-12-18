@@ -44,6 +44,7 @@ import type { AppKey } from '../i18n/app/en';
 import { SCHEMES, idShapeHint, sexWords } from './flow/AnimalForm';
 import { line } from '../ask/batch';
 import { errorWords } from '../i18n/error-words';
+import { SealConsent } from './flow/SealConsent';
 
 // The names previewCorrection gives (veilcore-records diffRecords: the envelope's paths), each in
 // the page's words; a strain's or an animal's own words come from useRecordT. Never a raw path.
@@ -359,6 +360,8 @@ export const CorrectRecord: React.FC<{
               </Alert>
             )}
           </Stack>
+          {/* Just above "Issue the correction", which seals a new record. */}
+          {preview && !latestId && <SealConsent mt={2} />}
         </DialogContent>
         <DialogActions>
           <Button onClick={reset}>{t('app.common.cancel')}</Button>
