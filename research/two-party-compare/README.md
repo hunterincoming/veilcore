@@ -91,6 +91,17 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
   limit of 1,024, 120 addresses. `--max-connections` sets it by hand. A join token per room
   would not help: the relay never sees the request, so it cannot tell a real room from a
   made-up one.
+- **The relay's memory grows with its connections.** A connection that sends anything
+  before it is paired is cut, so a waiting connection holds nothing but itself (about 10-16
+  KB: 4,000 connections each trying to send 1 MB with their greeting grew the relay 34-36 MB,
+  and with 64 KB each 46-62 MB; before, 518 MB and 270 MB). A
+  paired connection whose other side does not read holds at most about 80 KB in the relay:
+  its 16 KB socket buffers and one read of up to 64 KB, which Node always reads whole. So the
+  relay can be made to hold about 80 KB times its connection cap: about 650 MB at 8,192
+  connections. Measured: 4,000 connections in 2,000 pairs, each sending 4 MB and reading
+  nothing, grew it 316-317 MB (before: 622 MB). The memory is kept by the allocator after the
+  connections close and used again: later rounds of the same added 38-55 MB and then 11 MB.
+  On a small machine, set `--max-connections` to fit (2,048 connections: about 160 MB).
 - **People behind one shared address can lock each other out.** Everyone behind one IPv4
   address (carrier-grade NAT on a mobile network, an office, a campus) shares its 8
   connections and 2 waiting places, so one of them, or an attacker on the same network, can
@@ -164,7 +175,7 @@ are skipped, and say so, when it is missing:
 
 ```sh
 npm test          # circuits, whole sessions, and the attack tests
-npm run demo      # two processes, made-up data
+npm run demo      # two processes, made-up data (the engines talk over 127.0.0.1 only)
 npm run measure   # sizes and timings
 npm run demo:relay # two helpers and a relay as three processes (needs VC2PC_EMP)
 npm run test:relay # the protocol and forging tests on emp-ag, through the relay
@@ -186,8 +197,12 @@ as used and warns if it is used again. `key --long-term` makes one key for the w
 folder instead; `run` refuses it unless given `--long-term-key`, because a relay that learns
 it can link every request it is used for. Whether a key is the long-term one is decided from
 the keys themselves (the loaded key against `key.pem` decrypted), so a copy of it under
-another name is caught too. A home folder holding keys for both sides of one request is
-refused: run each side with its own `--home`.
+another name is caught too (checked with a passphrase from a file, descriptor or the
+environment; the helper does not stop to ask just for this check, and warns when it could not
+make it). A home folder holding keys for both sides of one request is refused: run each side
+with its own `--home`. So is one holding an encrypted key whose `.pub` is missing, since it
+could be either side's; `key --for NAME` rebuilds the `.pub` (it asks for the passphrase).
+The session log, like `.pub` and `.used`, is never written through a symbolic link.
 
 Passphrases. Every new key file is encrypted with a passphrase of at least 8 characters
 (standard encrypted PKCS#8: scrypt with N=2^14, r=8, p=8, then AES-256-CBC; `openssl pkey`
@@ -197,7 +212,8 @@ of a file only you can read (the helper refuses a file others can read), or
 `--passphrase-fd N` to read it from a file descriptor you opened for it (3 or more; for
 example `--passphrase-fd 3 3<file`). A passphrase file is opened once and checked as opened,
 and must be a regular file (not a pipe, device or folder); a leading byte-order mark is
-dropped, and only the first line, up to 4 KB, is read. Giving both options is refused. The
+dropped, and only the first line, up to 4 KB, is read; a passphrase is at most 1,024 bytes.
+Giving both options is refused. The
 environment variable
 `VC2PC_KEY_PASSPHRASE` also works, but stays readable by the same user while the helper runs
 (below). There is no option that takes the passphrase itself, on purpose: other users can
@@ -222,7 +238,9 @@ Per IPv6 /48: 64 connections, 16 waiting. In all: as many connections as the ope
 allows, up to 8,192 (4,096 where the limit cannot be read), or `--max-connections N` (16 to
 1,000,000; it warns if that is more than the open-file limit allows); half of them may wait.
 Below 128 open files the relay refuses to start. `--port` is a plain number (0 takes any
-free port). The relay prints its limits when it starts.
+free port), and `--host` must name an address (an empty one would mean every interface; the
+default is 127.0.0.1). The relay prints its limits when it starts. Honest helpers send
+nothing until the relay says they are paired, so the relay cuts any connection that does.
 A side whose partner is already waiting never needs a waiting place.
 
 The home folder (`~/.veilcore-compare`, or `--home`) holds this side's keys, its list of

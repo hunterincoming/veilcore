@@ -15,8 +15,11 @@ site, not on any network. `DESIGN.md` has the detail.
   `9415047a`) found one must-fix (a flood of tiny protocol messages could crash a helper)
   and several should-fixes, all fixed with tests. A sixth pass (at `8f2ff66f`) found the
   flood fixes held and one must-fix (protocol messages parsed as JSON up to 16 MB, which a
-  padded hello turned into 523 MB) and several should-fixes, all fixed here with tests;
-  those fixes have not had a pass.
+  padded hello turned into 523 MB) and several should-fixes, all fixed with tests. A seventh
+  pass (at `9ec6938f`) found the helper held, and one must-fix in the relay (bytes sent
+  before pairing were kept, and paired connections that did not read could make it hold
+  +541 MB) and several should-fixes, all fixed here with tests; those fixes have not had a
+  pass. The relay can still be made to hold about 80 KB per connection.
   Nothing has been reviewed by anyone outside the team's own agents: not emp-ag, emp-ot or
   emp-tool, the helper, the relay, the circuits, the binding format, or Node's TLS settings
   as we use them.
@@ -98,7 +101,14 @@ least 12 present on both sides"), without either side showing its markers to the
     run), plus the local bridge's deadline and token, and the key-file permission warning.
     Making 1,000 certificates found a bug of ours: one key in 128 got a certificate OpenSSL
     refused (a serial number starting with a zero byte). Fixed.
-  - `test/keys-flow-limits.test.ts`, 32 tests, all passing. Added after the sixth pass: a
+  - `test/keys-flow-limits.test.ts`, 40 tests, all passing. Added after the seventh pass:
+    the relay cuts a connection that sends anything before it is paired; 2,000 paired
+    connections each sending 4 MB that nobody reads grow the relay about 80 KB each; an
+    engine stream's frames and its CLOSE in one read arrive whole and in order; an empty
+    `--host` refused; the session log not written through a link; an encrypted key without
+    its `.pub` stops `run`, and `key --for` rebuilds the `.pub`; passphrases over 1,024
+    bytes refused, and the long-term copy check never stops to ask; the demo engine listens
+    on 127.0.0.1 only. Added after the sixth pass: a
     protocol message over 64 KB refused on its header with no memory growth; unknown fields
     refused, nested too; an oversized engine frame and a CLOSE with a body refused on the
     header; a home folder with both sides' keys refused; a copy of the long-term key caught

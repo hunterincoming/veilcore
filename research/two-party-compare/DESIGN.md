@@ -880,11 +880,28 @@ read capped at 4 KB, fds 0-2 refused; a process that loses the `key --for` race 
 `--port` and `--max-connections` take plain numbers only, with JSON errors; under 128 open
 files the relay refuses to start. Measured worst case afterwards: 15-17 MB per helper.
 
+**The seventh attacker pass (18 Dec, at `9ec6938f`).** The helper held under every flood
+(6-23 MB), the schema and the key handling held. One must-fix, in the relay: a waiting
+connection kept every byte sent with its greeting (4,000 x 1 MB: +518 MB), and paired
+connections that did not read let the relay buffer far more than a socket's worth (2,000
+pairs x 4 MB each way: +541 MB, kept). Fixed: honest helpers send nothing until "P", so the
+relay cuts any connection that sends a byte before it is paired (with its greeting or while
+waiting); every socket has a 16 KB high-water mark. Measured: waiting floods +34-62 MB for
+4,000 connections; 4,000 paired connections sending 4 MB each and reading nothing +316 MB,
+about 80 KB each (one 64 KB read, which Node always reads whole, plus the buffers), against
++622 MB before in the same test; later rounds reuse it (+38 MB, +11 MB). Should-fixes, done
+with tests: an empty `--host` refused; the session log appended with O_NOFOLLOW; a home
+holding an encrypted key without its `.pub` refused (`key --for NAME` rebuilds it); the
+long-term copy check takes a passphrase only from a file, descriptor or the environment and
+otherwise warns; passphrases capped at 1,024 bytes; the demo engine listens on 127.0.0.1
+only. Note done: the frames of one TLS read go to the engine in one write.
+
 **Open in this part:** no run across two machines or on macOS; no installer; nothing ties a
 key to a person; the relay can still be filled by enough addresses, and people sharing one
-address can lock each other out (numbers above); a helper can be made to hold about 20 MB;
+address can lock each other out (numbers above); the relay can be made to hold about 80 KB
+per connection (about 650 MB at 8,192); a helper can be made to hold about 20 MB;
 the candidate's key is protected by timing only; a key file is as strong as its passphrase,
-and the environment variable exposes it to the same user during a run; the sixth-pass fixes
+and the environment variable exposes it to the same user during a run; the seventh-pass fixes
 have not had an attacker pass, and nothing here has had an outside review.
 The hand-written certificate and encrypted-key code, the small-order check, the window
 accounting in `src/tunnel.ts` and the pinning after a handshake with checking off are what a
