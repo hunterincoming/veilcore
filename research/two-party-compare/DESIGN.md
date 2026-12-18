@@ -862,12 +862,30 @@ its key, not its file name; `key --for` creates its file exclusively; when sever
 claim the named key, `run` tries each and uses the one that holds it; a zero credit gets its
 own message.
 
+**The sixth attacker pass (18 Dec, at `8f2ff66f`).** The flood fixes held (every flood cut,
+at most +69 MB with 16 MB messages). One must-fix: protocol messages were parsed as JSON
+whole, up to 16 MB each, and the hello and opening were kept for the session; a hello padded
+with `[{},{},...]` grew a helper by 523 MB and a chain of four padded messages to 1.83 GB.
+Fixed: a protocol message is at most 64 KB (the real ones total about 2 KB), refused on its
+frame header; every message is checked against the protocol's own fields, nested, and one
+with any other field is refused; at most 1 MB or 64 messages wait unread; this side will not
+send a larger one. Should-fixes, done with tests: every frame's size, window and order is
+checked on its header (an oversized engine frame or a CLOSE with a body is never held);
+`run` refuses a home folder holding keys for both sides; whether the loaded key is the
+long-term one is decided by decrypting `key.pem`, not from `key.pem.pub` or file bytes; a
+passphrase file is opened once and checked as opened (fstat), regular files only. Notes,
+done: `.pub` and `.used` are written with O_NOFOLLOW and exclusive create; a warning when the
+home folder is not private; a leading BOM dropped, both passphrase options refused, the fd
+read capped at 4 KB, fds 0-2 refused; a process that loses the `key --for` race says so;
+`--port` and `--max-connections` take plain numbers only, with JSON errors; under 128 open
+files the relay refuses to start. Measured worst case afterwards: 15-17 MB per helper.
+
 **Open in this part:** no run across two machines or on macOS; no installer; nothing ties a
 key to a person; the relay can still be filled by enough addresses, and people sharing one
-address can lock each other out (numbers above); a helper can be made to hold up to about
-100 MB; the candidate's key is protected by timing only; a key file is as strong as its
-passphrase, and the environment variable exposes it to the same user during a run; the
-fifth-pass fixes have not had an attacker pass, and nothing here has had an outside review.
+address can lock each other out (numbers above); a helper can be made to hold about 20 MB;
+the candidate's key is protected by timing only; a key file is as strong as its passphrase,
+and the environment variable exposes it to the same user during a run; the sixth-pass fixes
+have not had an attacker pass, and nothing here has had an outside review.
 The hand-written certificate and encrypted-key code, the small-order check, the window
 accounting in `src/tunnel.ts` and the pinning after a handshake with checking off are what a
 reviewer should read first.

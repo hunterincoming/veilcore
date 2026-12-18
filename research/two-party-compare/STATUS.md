@@ -13,7 +13,10 @@ site, not on any network. `DESIGN.md` has the detail.
   (per-request keys by default, encrypted key files, flow control, tighter relay limits)
   have tests and a re-run of the earlier attack scripts. A fifth attacker pass (at
   `9415047a`) found one must-fix (a flood of tiny protocol messages could crash a helper)
-  and several should-fixes, all fixed here with tests; those fixes have not had a pass.
+  and several should-fixes, all fixed with tests. A sixth pass (at `8f2ff66f`) found the
+  flood fixes held and one must-fix (protocol messages parsed as JSON up to 16 MB, which a
+  padded hello turned into 523 MB) and several should-fixes, all fixed here with tests;
+  those fixes have not had a pass.
   Nothing has been reviewed by anyone outside the team's own agents: not emp-ag, emp-ot or
   emp-tool, the helper, the relay, the circuits, the binding format, or Node's TLS settings
   as we use them.
@@ -95,7 +98,14 @@ least 12 present on both sides"), without either side showing its markers to the
     run), plus the local bridge's deadline and token, and the key-file permission warning.
     Making 1,000 certificates found a bug of ours: one key in 128 got a certificate OpenSSL
     refused (a serial number starting with a zero byte). Fixed.
-  - `test/keys-flow-limits.test.ts`, 23 tests, all passing. Added after the fifth pass:
+  - `test/keys-flow-limits.test.ts`, 32 tests, all passing. Added after the sixth pass: a
+    protocol message over 64 KB refused on its header with no memory growth; unknown fields
+    refused, nested too; an oversized engine frame and a CLOSE with a body refused on the
+    header; a home folder with both sides' keys refused; a copy of the long-term key caught
+    from the key itself (re-encrypted, plain, and with `key.pem.pub` missing or wrong);
+    passphrase files opened once, FIFOs and folders refused, BOM dropped, both options
+    refused; `.pub` and `.used` never written through a link; a `.pub` in capitals still
+    names its key; relay `--port` and `--max-connections` checked. Added after the fifth pass:
     floods of empty, 1-byte and tiny valid protocol messages are cut off with almost no
     memory growth; 1-byte engine frames stop at the window; empty frames, bytes after CLOSE,
     a second CLOSE and a zero credit are refused; the passphrase from a file (refused if
@@ -186,10 +196,12 @@ least 12 present on both sides"), without either side showing its markers to the
 8a. **Flow control** (since 17 Dec): each engine stream inside the encrypted connection has
    a 4 MB window, and a side stops reading from its engine when out of window. Every frame
    counts 128 bytes more than its length and empty frames are refused, so tiny frames do not
-   get in free. What the other side can make a helper hold is bounded by the two windows,
-   one 16 MB frame and 64 MB or 1,024 unread protocol messages: about 100 MB at most, not
-   the size of the run. Before the fifth pass a flood of tiny protocol messages grew a helper
-   by 1 GB for 29 MB sent and could crash it; now it is cut off within half a second.
+   get in free. A protocol message is at most 64 KB and may carry only the protocol's own
+   fields; at most 1 MB or 64 of them wait unread. Every frame's size is checked on its
+   header, before its body is held. With every limit filled at once a helper grew 15-17 MB.
+   Before the fifth pass a flood of tiny protocol messages grew a helper by 1 GB; before the
+   sixth, a 16 MB hello padded with JSON grew it by 523 MB and a chain of padded messages to
+   1.83 GB (reviewer's numbers); both are now cut off on the first frame header.
 8b. **Keys**: each side's keys sit in its home folder, encrypted with a passphrase (standard
    encrypted PKCS#8, scrypt N=2^14 r=8 p=8, AES-256-CBC; files made with p=4 still load),
    readable only by its owner (the helper warns if others can read a file). The passphrase
