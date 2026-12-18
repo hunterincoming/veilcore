@@ -88,8 +88,7 @@ export const log = {
   'app.log.nextCheck': 'Weiter: prüfen',
   'app.log.readingYourPhotos': 'Ihre Fotos werden gelesen…',
   'app.log.reviewTitle': 'Stimmt das so?',
-  'app.log.fixNow':
-    'Prüfen Sie alles: Einmal versiegelt, lässt es sich nicht mehr ändern.',
+  'app.log.fixNow': 'Prüfen Sie alles: Einmal versiegelt, lässt es sich nicht mehr ändern.',
   'app.log.k.plant': 'Pflanze oder Linie',
   'app.log.k.made': 'Entstanden (Ihre Notiz)',
   'app.log.k.more': 'Weitere Details',
@@ -109,8 +108,7 @@ export const log = {
   'app.log.savedOn':
     'Die Angaben werden verschlossen auf {server} gespeichert, damit Sie darauf zurückkommen können, und wir haben den Schlüssel nicht. Auch der Name ist verschlossen; ein Prüflink trägt ihn nach dem # nur, wenn Sie das einschalten. Nur ein Prüfcode wird datiert, auf {datedOn}.',
   'app.log.sealing': 'Wird versiegelt…',
-  'app.log.sealPlain':
-    'Auf Midnight kommen dauerhaft nur Codes, die daraus erzeugt werden. Nie Ihre Texte oder Fotos.',
+  'app.log.sealPlain': 'Auf Midnight kommen dauerhaft nur Codes, die daraus erzeugt werden. Nie Ihre Texte oder Fotos.',
   'app.log.sealDetails': 'Was wird veröffentlicht?',
   'app.log.seal': 'Versiegeln',
   'app.log.sealConsent':

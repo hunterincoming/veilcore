@@ -16,8 +16,7 @@ export const log = {
   'app.log.method.landrace': 'Variedad local / tradicional',
   'app.log.method.other': 'Otro',
   'app.log.nextSaveBackup': 'Siguiente: guarde su copia de seguridad',
-  'app.log.reportIntro':
-    '¿Aún no tiene informe? Omita este paso: la página de la planta muestra cómo conseguir uno.',
+  'app.log.reportIntro': '¿Aún no tiene informe? Omita este paso: la página de la planta muestra cómo conseguir uno.',
   'app.log.finish': 'Terminar',
   'app.log.nextStageTitle': 'Registre la siguiente generación o selección',
   'app.log.opening': 'Abriendo {id}…',

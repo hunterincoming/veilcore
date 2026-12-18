@@ -12,8 +12,7 @@ export const strain = {
   'app.strain.v.app.verify.namePublished': 'Name the holder chose to show: ',
   'app.strain.v.app.verify.nameMatches': 'Name matches the record: ',
   'app.strain.v.app.verify.nameUnchecked': 'Name given in this link (not checked): ',
-  'app.strain.v.app.log.reportIntro':
-    "No report yet? Skip: the strain's page shows how to get one.",
+  'app.strain.v.app.log.reportIntro': "No report yet? Skip: the strain's page shows how to get one.",
   'app.strain.v.app.log.sealingPlant': 'Sealing your strain…',
   'app.strain.v.app.log.sealStampsKey':
     "Sealing also date stamps your strain's key, so you can prove you hold it later. Only a code made from the key goes out.",

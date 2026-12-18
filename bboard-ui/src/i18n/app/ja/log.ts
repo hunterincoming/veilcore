@@ -16,8 +16,7 @@ export const log = {
   'app.log.method.landrace': '在来種／エアルーム',
   'app.log.method.other': 'その他',
   'app.log.nextSaveBackup': '次へ：バックアップを保存する',
-  'app.log.reportIntro':
-    'まだ報告書がなければスキップしてください。入手方法は植物のページに表示されます。',
+  'app.log.reportIntro': 'まだ報告書がなければスキップしてください。入手方法は植物のページに表示されます。',
   'app.log.finish': '完了',
   'app.log.nextStageTitle': '次の世代または選抜を記録する',
   'app.log.opening': '{id} を開いています…',

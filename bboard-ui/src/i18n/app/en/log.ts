@@ -21,8 +21,7 @@ export const log = {
   'app.log.method.landrace': 'Landrace / heirloom',
   'app.log.method.other': 'Other',
   'app.log.nextSaveBackup': 'Next: save your backup',
-  'app.log.reportIntro':
-    "No report yet? Skip: the plant's page shows how to get one.",
+  'app.log.reportIntro': "No report yet? Skip: the plant's page shows how to get one.",
   'app.log.finish': 'Finish',
   'app.log.nextStageTitle': 'Log the next generation or selection',
   'app.log.opening': 'Opening {id}…',
@@ -113,8 +112,7 @@ export const log = {
   'app.log.savedOn':
     'The details are stored locked on {server}, so you can come back to them, and we don’t have the key. The name is locked too; a check link carries it after the # only if you switch that on. Only a proof code is dated on {datedOn}.',
   'app.log.sealing': 'Sealing…',
-  'app.log.sealPlain':
-    'Only codes made from it go on Midnight, permanently. Never your words or photos.',
+  'app.log.sealPlain': 'Only codes made from it go on Midnight, permanently. Never your words or photos.',
   'app.log.sealDetails': 'What gets published?',
   'app.log.seal': 'Seal it',
   'app.log.sealConsent':

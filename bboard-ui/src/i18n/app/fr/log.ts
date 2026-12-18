@@ -16,8 +16,7 @@ export const log = {
   'app.log.method.landrace': 'Variété locale / ancienne',
   'app.log.method.other': 'Autre',
   'app.log.nextSaveBackup': 'Suivant : enregistrer votre sauvegarde',
-  'app.log.reportIntro':
-    'Pas encore de rapport ? Passez : la page de la plante indique comment en obtenir un.',
+  'app.log.reportIntro': 'Pas encore de rapport ? Passez : la page de la plante indique comment en obtenir un.',
   'app.log.finish': 'Terminer',
   'app.log.nextStageTitle': 'Enregistrer la génération ou la sélection suivante',
   'app.log.opening': 'Ouverture de {id}…',
@@ -89,8 +88,7 @@ export const log = {
   'app.log.nextCheck': 'Suivant : vérifier',
   'app.log.readingYourPhotos': 'Lecture de vos photos…',
   'app.log.reviewTitle': 'Est-ce correct ?',
-  'app.log.fixNow':
-    'Vérifiez-le : une fois scellé, il ne sera plus modifiable.',
+  'app.log.fixNow': 'Vérifiez-le : une fois scellé, il ne sera plus modifiable.',
   'app.log.k.plant': 'Plante ou lignée',
   'app.log.k.made': 'Obtenue (votre note)',
   'app.log.k.more': 'Plus de détails',

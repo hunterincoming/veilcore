@@ -31,5 +31,6 @@ export const common = {
   'app.common.badge.test': 'Testnetz',
   'app.common.doc.published': 'Veröffentlichtes Dokument',
   'app.common.doc.jump': 'Zu einem Abschnitt springen',
-  'app.common.doc.argentina': 'In Argentinien: was das Datum eines Datensatzes nach argentinischem Recht zeigt (auf Spanisch)',
+  'app.common.doc.argentina':
+    'In Argentinien: was das Datum eines Datensatzes nach argentinischem Recht zeigt (auf Spanisch)',
 } satisfies Partial<AppTranslation>;
