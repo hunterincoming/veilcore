@@ -114,6 +114,11 @@ const POLICY_SENDS: Record<string, { call: string; why: string }> = {
  * where what it sends is said. A new one fails until it is placed here.
  */
 const REGISTRY_WRITERS: Record<string, string> = {
+  'veilcore/account-copy.ts': 'the copy saved with VeilCore (registryCall): the copy lines (BackupStep, KeepSafe)',
+  'veilcore/passkey-backup.ts': 'the passkey vault behind the saved copy (registryCall): the copy lines',
+  'veilcore/hand-over.ts': 'changing the locks moves the holder’s own records, already sent, to new keys (call)',
+  'veilcore/attesters.ts': 'reads a record’s attestations (a GET with its options handed in)',
+  'veilcore/chain/zk-material.ts': 'passes proof-file downloads through (a GET with its options handed in)',
   'veilcore/api-store.ts': 'records, licenses and the saved copy: the walk above, and the terms, accept and copy lines',
   'veilcore/attester-keys.ts': 'a lab’s signing key: POLICY_SENDS',
   'veilcore/billing.ts': 'a paid plan’s checkout: the holder key’s plan only, nothing about the person',
@@ -246,6 +251,25 @@ const sealing = (): { shared: Map<string, string>; local: Map<string, Set<string
   return { shared, local };
 };
 
+/**
+ * Whether source code may write to a service (a module found here is listed below, readers included,
+ * with why): a fetch with a literal POST, PUT, PATCH or DELETE; a
+ * fetch whose method comes from a variable or parameter (`method,` or `method: m`); a fetch whose
+ * options are passed in whole (`fetch(url, init)`); or any request helper called with a writing
+ * method first (`registryCall('PUT', …)`, `call('POST', …)`). Review of #415, round 5.
+ */
+const writes = (src: string): boolean => {
+  if (/method:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/.test(src)) return true;
+  if (/\b[A-Za-z_$][\w$]*\(\s*['"](?:POST|PUT|PATCH|DELETE)['"]\s*,/.test(src)) return true;
+  return [...src.matchAll(/\bfetch\(/g)].some((m) => {
+    const call = src.slice(m.index, m.index + 400);
+    return (
+      /\bmethod\s*(?:[,}\n]|:\s*(?!['"])[A-Za-z_$])/.test(call) ||
+      /^fetch\([^()]*,\s*(?:\.\.\.)?[A-Za-z_$][\w$]*\s*\)/.test(call)
+    );
+  });
+};
+
 describe('the consent line on every screen that seals', () => {
   const { shared: fns, local } = sealing();
   const screens = files
@@ -291,9 +315,8 @@ describe('the consent line on every screen that seals', () => {
   });
 
   it('every module that writes to VeilCore’s services is placed, with where its sending is said', () => {
-    const WRITES = /method: ['"](?:POST|PUT|PATCH|DELETE)['"]/;
     const writers = files
-      .filter((f) => WRITES.test(readFileSync(f, 'utf8')))
+      .filter((f) => writes(source.get(f)!))
       .map((f) => relative(SRC, f).split('\\').join('/'))
       .sort();
     expect(writers).toEqual(Object.keys(REGISTRY_WRITERS).sort());
