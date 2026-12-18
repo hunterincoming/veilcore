@@ -358,9 +358,11 @@ test.describe('stand-in registry', () => {
       .getByLabel(/Someone sent you a code or link/)
       .fill(`https://elsewhere.example/prove/PR-${'0A'.repeat(16)}#t=${TOKEN}`);
     await page.getByRole('button', { name: /^Go$/ }).click();
-    // Our own page, and the answer token kept: without it the holder couldn't answer.
+    // Our own page. The token is taken out of the address once the page has read it (it
+    // stays in the page's memory), so the test looks at the path and not at a fragment that
+    // is there only for a moment.
     await expect(page).toHaveURL(
-      new RegExp(`127\\.0\\.0\\.1:${process.env.E2E_PORT ?? 4317}/prove/PR-${'0A'.repeat(16)}#t=${TOKEN}$`),
+      new RegExp(`127\\.0\\.0\\.1:${process.env.E2E_PORT ?? 4317}/prove/PR-${'0A'.repeat(16)}(#t=${TOKEN})?$`),
     );
     expectNoErrors(errors);
   });
