@@ -45,6 +45,8 @@ The release `c491660` (18 Dec 2026) carried no change listed here.
 
 The release `08af802` (19 Dec 2026) carried no change listed here.
 
+The release `dc74e85` (19 Dec 2026) carried no change listed here.
+
 ## 16 Dec 2026: veilcore.org release `25352c5`
 
 - Two records a lab signed: when a lab signed both records in "Compare two of your records" and
