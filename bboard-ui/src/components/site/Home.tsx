@@ -710,8 +710,8 @@ export const MOVED_ANCHORS: Record<string, string> = {
 const HOME_HEX = 'f4f83986ca01724bd31765a409cbac032357ac5de60e6e6184611ad466954934';
 
 /**
- * The home page since 22 Nov 2026: short (it was about 25 phone screens). A hero with one line and
- * the two things to do; how it works in three steps; who it is for, each to its own page; one
+ * The home page since 22 Nov 2026: short (it was about 25 phone screens). A hero with a headline,
+ * one line, one example and the two things to do; how it works in two steps; who it is for, each to its own page; one
  * line on privacy and Midnight's part; use it your way; and a list of links to everything that
  * moved (How it works, About, Help). complexity-budget.json holds it to that ("site.home").
  */
@@ -719,9 +719,9 @@ const HOME_HEX = 'f4f83986ca01724bd31765a409cbac032357ac5de60e6e6184611ad4669549
 const STEP_CODE = '3f9a1c07b2e84d6a91c5f0e27b4d8a3c6e1f95b0d27a4c8e3b61f0a9d5c27e48';
 
 /**
- * What each of the three steps looks like, drawn above it (Mako's note, 22 Nov: the landing had
- * too little to look at). The same pictures as How it works' four steps, still: an example
- * record, its proof code, the check. Decoration: the step's own words say it.
+ * What each of the two steps looks like, drawn above it (Mako's note, 22 Nov: the landing had
+ * too little to look at). The same pictures as the first two of How it works' four steps, still: an
+ * example record and its proof code. Decoration: the step's own words say it.
  */
 const StepPicture: React.FC<{ n: number }> = ({ n }) => {
   const { t } = useI18n();
