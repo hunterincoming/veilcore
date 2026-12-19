@@ -59,7 +59,7 @@ export const termsFr: TermsStrings = {
 
   'm.terms.report.t': 'Signaler un enregistrement',
   'm.terms.report.1':
-    'Écrivez à hunter@veilcore.org avec le lien de l’enregistrement et le motif. Nous l’examinons et retirons ce qui enfreint ces conditions ou la loi, dans la mesure du possible : ce qui est déjà sur Midnight ne peut pas être retiré.',
+    'Écrivez à hunter@veilcore.org avec le lien de l’enregistrement et le motif. Nous l’examinons et, s’il enfreint ces conditions ou la loi, nous pouvons retirer sa page de vérification et toute copie que nous détenons. Nous ne pouvons pas retirer l’enregistrement lui-même : il est sur Midnight, ses données sont chiffrées et nous ne pouvons pas les lire.',
 
   'm.terms.service.t': 'Le service',
   'm.terms.service.1':
@@ -69,15 +69,17 @@ export const termsFr: TermsStrings = {
   'm.terms.service.3':
     'Nous pouvons cesser de servir quiconque abuse de VeilCore, de son registre ou de son service de frais.',
   'm.terms.service.4':
-    'Notre responsabilité totale envers vous est limitée à 100 US$, ou à ce que vous nous avez payé au cours des 12 derniers mois si c’est plus, dans la mesure permise par la loi. Les droits des consommateurs qui ne peuvent pas être limités restent.',
+    'Notre responsabilité totale envers vous est limitée à 100 US$, ou à ce que vous nous avez payé au cours des 12 derniers mois si c’est plus, dans la mesure permise par la loi. Les droits des consommateurs qui ne peuvent pas être limités restent. Rien ne limite la responsabilité en cas de fraude ou de faute intentionnelle. Une entreprise ou un accord payant peut fixer son propre plafond.',
 
   'm.terms.law.t': 'Droit applicable',
   'm.terms.law.1':
-    'Pour toute personne qui n’est pas un consommateur, le droit du New Jersey s’applique à ces conditions et les tribunaux du New Jersey tranchent les litiges. Si vous êtes un consommateur, vous gardez les droits que vous donne la loi de votre pays, et rien ici ne vous les retire (en Argentine, la loi 24.240).',
+    'Pour toute personne qui n’est pas un consommateur, le droit du New Jersey s’applique à ces conditions et les tribunaux du New Jersey tranchent les litiges. Si vous êtes un consommateur, vous gardez les droits que vous donne la loi de votre pays, y compris votre propre loi et vos propres tribunaux lorsqu’elle vous les donne, et rien ici ne vous les retire (en Argentine, la loi 24.240).',
 
   'm.terms.changes.t': 'Modifications de ces conditions',
   'm.terms.changes.1':
     'Nous publierons ici toute modification, avec sa date, avant qu’elle s’applique. Continuer à utiliser VeilCore ensuite vaut acceptation de la modification.',
+  'm.terms.changes.2':
+    'Les modifications du 19 décembre 2026 (la limite de responsabilité, le droit applicable, la section pour signaler un enregistrement et la ligne sur les données humaines) s’appliquent à partir du 26 décembre 2026.',
 
   'm.terms.ar.t': 'Si vous êtes en Argentine',
   'm.terms.ar.1':

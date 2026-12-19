@@ -445,7 +445,7 @@ describe('the Spanish wording', () => {
       'En la Argentina, vender o ceder semillas, esquejes o plantines de cannabis exige que la variedad esté inscripta en el Registro Nacional de Cultivares del INASE y una autorización (INASE, ARICCAME o el programa de la Ley 27.350). Sin eso, un acuerdo puede ser nulo y la actividad, delito (Ley 23.737). Sin título del Registro Nacional de la Propiedad de Cultivares no hay derecho de obtentor: lo que firme aquí es solo un contrato. Que lo revise un abogado antes de usarlo.',
     );
     expect(appEs['app.argentina.cannabisText']).toBe(
-      'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado es evidencia de que usted hizo este registro a esa fecha. En un proceso penal podría usarse para demostrar cuándo tuvo la planta o las semillas. Selle solo lo que tenga autorizado.',
+      'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado es evidencia de que usted hizo este registro a más tardar en esa fecha. En un proceso penal podría usarse para demostrar cuándo tuvo la planta o las semillas. Selle solo lo que tenga autorizado.',
     );
     expect(appEs['app.lic.f.territoryPh']).not.toMatch(/Argentina/);
     for (const d of [appEn, appDe, appFr, appJa]) {

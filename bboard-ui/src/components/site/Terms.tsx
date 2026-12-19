@@ -34,7 +34,7 @@ export const TERMS_SECTIONS = [
   ['report', 1],
   ['service', 4],
   ['law', 1],
-  ['changes', 1],
+  ['changes', 2],
 ] as const;
 
 /** The date in the reader's language ("3 December 2026", "2026年12月3日"). */

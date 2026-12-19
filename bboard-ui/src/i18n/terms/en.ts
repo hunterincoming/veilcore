@@ -68,7 +68,7 @@ export const termsEn = {
 
   'm.terms.report.t': 'Report a record',
   'm.terms.report.1':
-    'Write to hunter@veilcore.org with the record link and why. We look at it and remove what breaks these terms or the law, as far as we can: what is already on Midnight can’t be removed.',
+    'Write to hunter@veilcore.org with the record link and why. We look at it and, if it breaks these terms or the law, we can take down its check page and any copy we hold. We can’t remove the record itself: it is on Midnight, and its details are encrypted, so we can’t read them.',
 
   'm.terms.service.t': 'The service',
   'm.terms.service.1':
@@ -77,15 +77,17 @@ export const termsEn = {
     'To the extent the law allows, we give no warranties, and we are not liable for indirect or consequential losses, lost profits, lost keys, or what other people do with VeilCore. Nothing here limits what the law does not let us limit.',
   'm.terms.service.3': 'We may stop serving anyone who abuses VeilCore, its registry or its fee sponsor.',
   'm.terms.service.4':
-    'Our total liability to you is limited to US$100, or what you paid us in the last 12 months if more, as far as the law allows. Consumer rights that cannot be limited stay.',
+    'Our total liability to you is limited to US$100, or what you paid us in the last 12 months if more, as far as the law allows. Consumer rights that cannot be limited stay. Nothing limits liability for fraud or wilful misconduct. A business or a paid agreement can set its own cap.',
 
   'm.terms.law.t': 'Governing law',
   'm.terms.law.1':
-    'For anyone who is not a consumer, New Jersey law applies to these terms and New Jersey courts decide disputes about them. If you are a consumer, you keep the rights your local law gives you, and nothing here takes them away (in Argentina, Law 24.240).',
+    'For anyone who is not a consumer, New Jersey law applies to these terms and New Jersey courts decide disputes about them. If you are a consumer, you keep the rights your local law gives you, including your own local law and courts where it gives you them, and nothing here takes them away (in Argentina, Law 24.240).',
 
   'm.terms.changes.t': 'Changes to these terms',
   'm.terms.changes.1':
     'We will post any change here, with its date, before it applies. Using VeilCore after that means you accept the change.',
+  'm.terms.changes.2':
+    'The changes of 19 December 2026 (the liability limit, governing law, the report section and the line on human data) apply from 26 December 2026.',
 
   'm.terms.ar.t': 'If you are in Argentina',
   'm.terms.ar.1':

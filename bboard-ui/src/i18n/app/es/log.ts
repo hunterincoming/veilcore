@@ -82,7 +82,7 @@ export const log = {
   'app.pii.sep': ', ',
   'app.argentina.cannabisTitle': 'Cannabis en la Argentina: lea antes de sellar',
   'app.argentina.cannabisText':
-    'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado es evidencia de que usted hizo este registro a esa fecha. En un proceso penal podría usarse para demostrar cuándo tuvo la planta o las semillas. Selle solo lo que tenga autorizado.',
+    'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado es evidencia de que usted hizo este registro a más tardar en esa fecha. En un proceso penal podría usarse para demostrar cuándo tuvo la planta o las semillas. Selle solo lo que tenga autorizado.',
   'app.log.notes': 'Notas',
   'app.log.nextCheck': 'Siguiente: revisarlo',
   'app.log.readingYourPhotos': 'Leyendo sus fotos…',

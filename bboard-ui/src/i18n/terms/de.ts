@@ -59,7 +59,7 @@ export const termsDe: TermsStrings = {
 
   'm.terms.report.t': 'Einen Datensatz melden',
   'm.terms.report.1':
-    'Schreiben Sie an hunter@veilcore.org, mit dem Link zum Datensatz und dem Grund. Wir prüfen die Meldung und entfernen, was gegen diese Bedingungen oder das Gesetz verstößt, soweit wir können: Was schon auf Midnight steht, lässt sich nicht entfernen.',
+    'Schreiben Sie an hunter@veilcore.org, mit dem Link zum Datensatz und dem Grund. Wir prüfen die Meldung und können, wenn etwas gegen diese Bedingungen oder das Gesetz verstößt, die Prüfseite dazu und jede Kopie, die wir halten, entfernen. Den Datensatz selbst können wir nicht entfernen: Er liegt auf Midnight, seine Angaben sind verschlüsselt, und wir können sie nicht lesen.',
 
   'm.terms.service.t': 'Der Dienst',
   'm.terms.service.1':
@@ -69,15 +69,17 @@ export const termsDe: TermsStrings = {
   'm.terms.service.3':
     'Wir können jeden vom Dienst ausschließen, der VeilCore, sein Register oder seinen Gebührendienst missbraucht.',
   'm.terms.service.4':
-    'Unsere Haftung Ihnen gegenüber ist insgesamt auf 100 US$ begrenzt, oder auf das, was Sie uns in den letzten 12 Monaten gezahlt haben, wenn das mehr ist, soweit das Gesetz es erlaubt. Verbraucherrechte, die sich nicht beschränken lassen, bleiben bestehen.',
+    'Unsere Haftung Ihnen gegenüber ist insgesamt auf 100 US$ begrenzt, oder auf das, was Sie uns in den letzten 12 Monaten gezahlt haben, wenn das mehr ist, soweit das Gesetz es erlaubt. Verbraucherrechte, die sich nicht beschränken lassen, bleiben bestehen. Nichts begrenzt die Haftung für Betrug oder vorsätzliches Fehlverhalten. Ein Unternehmen oder eine bezahlte Vereinbarung kann eine eigene Obergrenze festlegen.',
 
   'm.terms.law.t': 'Anwendbares Recht',
   'm.terms.law.1':
-    'Für alle, die keine Verbraucher sind, gilt für diese Bedingungen das Recht von New Jersey, und Streitigkeiten darüber entscheiden die Gerichte in New Jersey. Wenn Sie Verbraucher sind, behalten Sie die Rechte, die Ihnen Ihr örtliches Recht gibt, und nichts hier nimmt sie Ihnen (in Argentinien das Gesetz 24.240).',
+    'Für alle, die keine Verbraucher sind, gilt für diese Bedingungen das Recht von New Jersey, und Streitigkeiten darüber entscheiden die Gerichte in New Jersey. Wenn Sie Verbraucher sind, behalten Sie die Rechte, die Ihnen Ihr örtliches Recht gibt, auch Ihr eigenes Recht und Ihre eigenen Gerichte, soweit es sie Ihnen gibt, und nichts hier nimmt sie Ihnen (in Argentinien das Gesetz 24.240).',
 
   'm.terms.changes.t': 'Änderungen dieser Bedingungen',
   'm.terms.changes.1':
     'Wir veröffentlichen jede Änderung hier, mit Datum, bevor sie gilt. Wer VeilCore danach weiter nutzt, nimmt die Änderung an.',
+  'm.terms.changes.2':
+    'Die Änderungen vom 19. Dezember 2026 (die Haftungsgrenze, das anwendbare Recht, der Abschnitt zum Melden und die Zeile zu menschlichen Daten) gelten ab dem 26. Dezember 2026.',
 
   'm.terms.ar.t': 'Wenn Sie in Argentinien sind',
   'm.terms.ar.1':

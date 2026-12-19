@@ -127,5 +127,7 @@ describe('the terms of use in every language', () => {
     expect(TERMS_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(termsDate('en')).toBe('19 December 2026');
     expect(termsDate('es')).toBe('19 de diciembre de 2026');
+    // The liability and law clauses apply a week later, as the changes section says (reviewer finding 3).
+    for (const dict of [EN, ...Object.values(TRANSLATIONS)]) expect(dict['m.terms.changes.2']).toMatch(/26/);
   });
 });
