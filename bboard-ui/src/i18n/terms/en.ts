@@ -25,8 +25,7 @@ export const termsEn = {
     'VeilCore is a tool for dating records of plant, animal and microbial genetics on Midnight, a public blockchain, and for keeping a signed, dated record of the licenses and royalties people agree between themselves. It is run by {operator} (“we”).',
   'm.terms.what.2':
     'By using this website or VeilCore’s registry you agree to these terms. If you use VeilCore for a business, you agree for that business.',
-  'm.terms.what.3':
-    'When VeilCore is incorporated, the company takes over these terms and the founders’ role.',
+  'm.terms.what.3': 'When VeilCore is incorporated, the company takes over these terms and the founders’ role.',
 
   'm.terms.not.t': 'What VeilCore is not',
   'm.terms.not.1':
@@ -43,8 +42,7 @@ export const termsEn = {
     'Don’t record a community’s traditional varieties, landraces or breeds, or knowledge about them, without that community’s free, prior and informed consent, given in the way the community itself decides. That applies to your own community too: a family’s agreement isn’t enough for a variety, landrace or breed the wider community shares, even one the family keeps itself. Never record such material as your own breeding. If you record material a community, a seed bank or another breeder kept or bred, name its breeder only if you know them, leave the breeder empty if you don’t, and say where it came from.',
   'm.terms.yours.4':
     'Keep your backup file safe. Your keys are made in your browser and we don’t have them, so we can’t recover a record, a license or a deal you lose the keys to.',
-  'm.terms.yours.5':
-    'Don’t record human genetic or health data, or anything about a living person’s body.',
+  'm.terms.yours.5': 'Don’t record human genetic or health data, or anything about a living person’s body.',
 
   'm.terms.agreements.t': 'Licenses, agreements and royalties',
   'm.terms.agreements.1':

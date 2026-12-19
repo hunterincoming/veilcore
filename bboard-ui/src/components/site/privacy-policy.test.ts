@@ -332,7 +332,13 @@ describe('what the English says', () => {
     // No address, region or company is named that the founders haven't confirmed.
     for (const lang of [EN, ...Object.values(TRANSLATIONS)])
       for (const n of [...ARGENTINA, 'legend'])
-        expect(lang[`m.pp.ar.${n}`]).not.toMatch(/domicil|region|región|Région|Region|地域|S\.A\.|S\.R\.L\.|LLC|Inc\./);
+        // 'servers in several regions' is the hosts' own wording (legal audit M8), not a region we name.
+        expect(
+          lang[`m.pp.ar.${n}`].replace(
+            /in mehreren Regionen|in plusieurs régions|de varias regiones|several regions|複数のリージョン/g,
+            '',
+          ),
+        ).not.toMatch(/domicil|region|región|Région|Region|地域|S\.A\.|S\.R\.L\.|LLC|Inc\./);
     // The authority's notice, word for word, in Spanish on every language's page.
     expect(AAIP_LEGEND).toMatch(
       /^LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25\.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales\.$/,
