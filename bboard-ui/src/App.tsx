@@ -8,7 +8,7 @@ import { Home } from './components/site/Home';
 import { Founders, VerifyLookup } from './components/site/Founders';
 import { Curtain } from './components/site/Curtain';
 import { NavProgress, trackLoad } from './components/site/NavProgress';
-import { hasRecordsHere } from './components/site/returning';
+import { hasRecordsHere, holdsRecordsHere } from './components/site/returning';
 import { Privacy } from './components/site/Privacy';
 import { NotFound } from './components/site/NotFound';
 import { HomeScreenStart } from './components/site/HomeScreenStart';
@@ -60,13 +60,20 @@ type Preloadable = { preload: () => Promise<unknown> };
 // what a page waits for as it draws is counted for the bar across the top (site/NavProgress.tsx),
 // so a tap on a slow network shows at once that something is happening.
 const loadCircuit = () => import('./veilcore/commitment').then((m) => m.loadFingerprintCircuit());
+type Circuit = 'wait' | 'after';
+// 'ifRecords': the page draws a fingerprint only for a record already on this device (a saved lab
+// report matched to its plant), so it waits for the circuit only when there is one, and a first
+// visit, with nothing saved, draws without the 1.4 MB of WebAssembly (the circuit comes straight after).
+// Read when the page is first asked for, not when this file loads.
+const ifRecords = (): Circuit => (holdsRecordsHere() ? 'wait' : 'after');
 const page = <P extends object = object>(
   load: () => Promise<Record<string, unknown>>,
   name: string,
-  circuit?: 'wait' | 'after',
+  circuitFor?: Circuit | typeof ifRecords,
 ) => {
   let files: Promise<{ default: React.ComponentType<P> }> | undefined;
   const preload = () => {
+    const circuit = typeof circuitFor === 'function' ? circuitFor() : circuitFor;
     files ??= Promise.all([load(), circuit === 'wait' ? loadCircuit() : undefined]).then(
       ([mod]) => {
         // Not awaited: a failure here is met again, and reported, where a fingerprint is made.
@@ -90,7 +97,7 @@ const page = <P extends object = object>(
     { preload, prefetch },
   );
 };
-const AppHome = page(() => import('./components/flow/AppHome'), 'AppHome', 'wait');
+const AppHome = page(() => import('./components/flow/AppHome'), 'AppHome', ifRecords);
 const RecordDetail = page(() => import('./components/RecordDetail'), 'RecordDetail', 'wait');
 const LogFlow = page(() => import('./components/flow/LogFlow'), 'LogFlow', 'after');
 const DocumentNew = page(() => import('./components/document/DocumentNew'), 'DocumentNew', 'after');

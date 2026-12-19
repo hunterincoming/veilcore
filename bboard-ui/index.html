@@ -38,12 +38,128 @@
       content="An open record format for plant, animal and microbial genetics. Date a record of what you hold without showing anyone the genetics."
     />
     <meta name="twitter:image" content="https://veilcore.org/og-image.png" />
-    <!-- The plain summary inside #root (vite.config.ts siteSummary), shown until the app draws. -->
+    <!-- The plain summary inside #root (vite.config.ts siteSummary), shown until the app draws, to readers without JavaScript; with it, a "Loading" line in the reader's language (boot/first-paint.js). -->
     <style>
-      body { margin: 0; background: #f6f3ec; }
-      .static-summary { max-width: 720px; margin: 0 auto; padding: 48px 20px; color: #16181d; line-height: 1.55; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
-      .static-summary a { color: #16181d; }
+      body {
+        margin: 0;
+        background: #f6f3ec;
+      }
+      .static-summary {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 48px 20px;
+        color: #16181d;
+        line-height: 1.55;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      .static-summary a {
+        color: #16181d;
+      }
+      /* What a visitor with JavaScript sees until the app draws: the name, a spinner and, once
+         boot/first-paint.js has picked the language, "Loading" in it (vite.config.ts BOOT_SHELL has
+         the words). It shows from the first paint, with no script needed. Without JavaScript the
+         plain summary above shows as it always did (the noscript rule in the head), and so it does
+         if the app has not drawn after 30 s (the animations, which need no script either). */
+      .static-summary {
+        max-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        animation: boot-summary 0.01s 30s forwards;
+      }
+      @keyframes boot-summary {
+        from {
+          max-height: 0;
+          opacity: 0;
+        }
+        to {
+          max-height: 100000px;
+          opacity: 1;
+        }
+      }
+      .boot-shell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-height: 60vh;
+        padding: 48px 20px;
+        color: #16181d;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        text-align: center;
+        animation: boot-shell 0.01s 30s forwards;
+      }
+      @keyframes boot-shell {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+          max-height: 0;
+          min-height: 0;
+          padding: 0;
+          overflow: hidden;
+        }
+      }
+      .boot-shell p {
+        margin: 0;
+      }
+      .boot-shell .boot-mark {
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      .boot-shell .boot-spin {
+        width: 22px;
+        height: 22px;
+        border: 3px solid rgba(22, 24, 29, 0.18);
+        border-top-color: #16181d;
+        border-radius: 50%;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-shell .boot-spin {
+          animation: none;
+        }
+      }
+      .boot-shell p[lang] {
+        display: none;
+        font-size: 1.125rem;
+      }
+      html[data-boot-lang='en'] .boot-shell p[lang='en'],
+      html[data-boot-lang='ja'] .boot-shell p[lang='ja'],
+      html[data-boot-lang='es'] .boot-shell p[lang='es'],
+      html[data-boot-lang='de'] .boot-shell p[lang='de'],
+      html[data-boot-lang='fr'] .boot-shell p[lang='fr'] {
+        display: block;
+      }
     </style>
+    <noscript>
+      <style>
+        .static-summary {
+          max-height: none;
+          overflow: visible;
+          opacity: 1;
+          animation: none;
+        }
+        .boot-shell {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

@@ -107,8 +107,10 @@ describe('which pages wait for the fingerprint circuit (App.tsx `circuit`)', () 
   const HANDLED = ['VerifyPage', 'VerifyExample'];
   const app = read('App.tsx');
   const pages = [
-    ...app.matchAll(/const (\w+) = page\(\(\) => import\('\.\/([^']+)'\), '\w+'(?:, '(wait|after)')?\);/g),
-  ].map(([, name, file, circuit]) => ({ name, file, circuit }));
+    ...app.matchAll(
+      /const (\w+) = page\(\(\) => import\('\.\/([^']+)'\), '\w+'(?:, '(wait|after)'|, (ifRecords))?\);/g,
+    ),
+  ].map(([, name, file, circuit, conditional]) => ({ name, file, circuit: circuit ?? conditional }));
 
   it('finds every lazy page, and sees the users where they are', () => {
     expect(pages.length).toBeGreaterThanOrEqual(14);
@@ -123,9 +125,17 @@ describe('which pages wait for the fingerprint circuit (App.tsx `circuit`)', () 
     expect(at("[/^\\/records\\/import/, 'Date your collection']")).toBeLessThan(at("[/^\\/records/, 'Your records']"));
   });
 
+  it('only the records page waits for the circuit conditionally, and only on records held here', () => {
+    // A first visit with nothing saved draws "Your records" without Midnight's 1.4 MB WebAssembly
+    // (it comes straight after); a device with records still waits, as before. Any other page that
+    // loads a synchronous user keeps the plain 'wait'.
+    expect(pages.filter((p) => p.circuit === 'ifRecords').map((p) => p.name)).toEqual(['AppHome']);
+    expect(app).toMatch(/const ifRecords = \(\): Circuit => \(holdsRecordsHere\(\) \? 'wait' : 'after'\);/);
+  });
+
   it('a page that does not wait loads none of the synchronous users', () => {
     for (const p of pages) {
-      if (p.circuit === 'wait' || HANDLED.includes(p.name)) continue;
+      if (p.circuit === 'wait' || p.circuit === 'ifRecords' || HANDLED.includes(p.name)) continue;
       const files = sourceClosure(fs.existsSync(path.join(HERE, `${p.file}.tsx`)) ? `${p.file}.tsx` : `${p.file}.ts`);
       for (const f of SYNC) expect(files.has(f), `${p.name} loads ${f}: give it circuit 'wait'`).toBe(false);
     }
@@ -263,5 +273,111 @@ describe.skipIf(!built)('the first download, in the built site (dist/)', () => {
     // No other family is bundled: Inter and Space Grotesk were replaced on 15 October 2026.
     const files = fs.readdirSync(path.join(DIST, 'assets'));
     expect(files.filter((f) => /^(inter|space-grotesk)-/.test(f))).toEqual([]);
+  });
+});
+
+describe.skipIf(!built)('the first screens of /new, /records and /restore, in the built site (dist/)', () => {
+  const html = built ? fs.readFileSync(path.join(DIST, 'index.html'), 'utf8') : '';
+  const entry = [...html.matchAll(/<script type="module"[^>]*src="\/([^"]+)"/g)].map((m) => m[1]);
+  const preloaded = [...html.matchAll(/rel="modulepreload"[^>]*href="\/([^"]+)"/g)].map((m) => m[1]);
+  const text = (files: string[]) => files.map((f) => fs.readFileSync(path.join(DIST, f), 'utf8'));
+  const data = built
+    ? (JSON.parse(/<script type="application\/json" id="vc-preload">(.*?)<\/script>/s.exec(html)?.[1] ?? '{}') as {
+        routes: Record<string, string[]>;
+        langs: Record<string, { pack: string[]; app: string[] }>;
+      })
+    : { routes: {}, langs: {} };
+  const gz = (files: string[]) => text(files).reduce((n, s) => n + gzipSync(s).length, 0);
+  const chunk = (re: RegExp) => fs.readdirSync(path.join(DIST, 'assets')).filter((f) => re.test(f));
+
+  it('shows "Loading" in the visitor’s language, and keeps the plain summary for readers without JavaScript', () => {
+    const tag = /<script async fetchpriority="high" src="\/(assets\/first-paint-[0-9a-f]{8}\.js)"><\/script>/.exec(
+      html,
+    );
+    expect(tag).not.toBeNull();
+    expect(fs.existsSync(path.join(DIST, tag![1]))).toBe(true);
+    // Early in the head and `async`, so it is fetched first and never holds up the first paint; the
+    // charset stays within the first 1024 bytes, and the data block it reads comes before it.
+    expect(html.indexOf('<meta charset')).toBeLessThan(1024);
+    expect(html.indexOf('id="vc-preload"')).toBeGreaterThan(html.indexOf('<meta charset'));
+    expect(html.indexOf('id="vc-preload"')).toBeLessThan(html.indexOf(tag![0]));
+    expect(html.indexOf(tag![0])).toBeLessThan(html.indexOf('</head>'));
+    const root = /<div id="root">([\s\S]*)<\/div>\s*<\/body>/.exec(html)?.[1] ?? '';
+    expect(root).toMatch(/^<main class="static-summary">/);
+    expect(root).toMatch(/data-loading-shell/);
+    for (const l of ['en', 'ja', 'es', 'de', 'fr']) expect(root, l).toMatch(new RegExp(`<p lang="${l}">[^<]+…</p>`));
+    // The shell shows from the first paint with no script; a reader without JavaScript gets the
+    // summary (noscript rule), and so does anyone whose app has not drawn after 30 s (CSS timers).
+    expect(html).toMatch(
+      /<noscript>\s*<style>[^<]*\.static-summary\s*\{[^}]*opacity:\s*1[^}]*\}[^<]*\.boot-shell\s*\{\s*display:\s*none/,
+    );
+    expect(html).toMatch(/\.static-summary\s*\{[^}]*animation:\s*boot-summary 0\.01s 30s forwards/);
+    expect(html).toMatch(/\.boot-shell\s*\{[^}]*animation:\s*boot-shell 0\.01s 30s forwards/);
+    // No inline script (the Content-Security-Policy allows none): only data blocks.
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)].map((m) => m[0]);
+    expect(inline.filter((t) => !/type="application\/(ld\+)?json"/.test(t))).toEqual([]);
+  });
+
+  it('lists the files of each of the three screens, and of each language’s words, for the page to ask for', () => {
+    expect(Object.keys(data.routes).sort()).toEqual(['/new', '/records', '/restore']);
+    const already = new Set([...entry, ...preloaded]);
+    for (const [route, files] of Object.entries(data.routes)) {
+      expect(files.length, route).toBeGreaterThan(20);
+      for (const f of files) {
+        expect(fs.existsSync(path.join(DIST, f)), `${route}: ${f}`).toBe(true);
+        expect(already.has(f), `${route}: ${f} is already preloaded by the page`).toBe(false);
+      }
+    }
+    expect(data.routes['/new'].some((f) => /^assets\/LogFlow-/.test(f))).toBe(true);
+    expect(data.routes['/records'].some((f) => /^assets\/AppHome-/.test(f))).toBe(true);
+    expect(data.routes['/restore'].some((f) => /^assets\/RestorePage-/.test(f))).toBe(true);
+    expect(Object.keys(data.langs).sort()).toEqual(['de', 'es', 'fr', 'ja']);
+    for (const [l, w] of Object.entries(data.langs)) {
+      expect(w.pack.length, l).toBeGreaterThan(0);
+      expect(w.app.length, l).toBeGreaterThan(0);
+      for (const f of [...w.pack, ...w.app]) expect(fs.existsSync(path.join(DIST, f)), `${l}: ${f}`).toBe(true);
+    }
+  });
+
+  it('none of the three screens loads Midnight’s WebAssembly or compiled contract before it draws', () => {
+    // The lab-result signing code calls the attest circuit; it is fetched where a result is signed
+    // or read (lab-result.ts, lab-numbers.ts), so the 1.4 MB module no longer sits in front of
+    // "Your records" (a chunk that awaits WebAssembly delays everything that imports it).
+    for (const [route, files] of Object.entries(data.routes)) {
+      // By name too: a file can name a WebAssembly chunk it loads later (vite's dependency list)
+      // without waiting for it; what matters is that none of the files themselves is one.
+      expect(
+        files.filter((f) => /midnight_|\.wasm|^assets\/(wasm|contract|witness)-/.test(f)),
+        route,
+      ).toEqual([]);
+      for (const [i, src] of text(files).entries()) expect(src, `${route}: ${files[i]}`).not.toMatch(/\.wasm\b/);
+    }
+  });
+
+  it('the lab report step and the batch form are not part of the first screen of /new', () => {
+    const logFlow = data.routes['/new'].filter((f) => /^assets\/LogFlow-/.test(f));
+    expect(logFlow).toHaveLength(1);
+    const first = closure([...entry, ...preloaded, ...data.routes['/new']]);
+    for (const late of [/^assets\/Step2PairDna-/, /^assets\/BatchFlow-/, /^assets\/proxy-/])
+      expect(
+        first.filter((f) => late.test(f)),
+        String(late),
+      ).toEqual([]);
+    // They exist as chunks of their own, fetched after the first screen (LogFlow.tsx).
+    expect(chunk(/^Step2PairDna-.*\.js$/).length).toBeGreaterThan(0);
+    expect(chunk(/^BatchFlow-.*\.js$/)).toHaveLength(1);
+  });
+
+  it('the first screens’ scripts stay small (gzip, as served, with the page’s own files)', () => {
+    // 19 Dec 2026, gzip: the page's own files and the route's, with the app's frame: /new 710 KB (it
+    // was about 780 before the lab report step and the batch form left it), /records 795, /restore
+    // 678. These are the limits, a few percent above. A limit only goes down.
+    const NEW_MAX = 730;
+    const RECORDS_MAX = 820;
+    const RESTORE_MAX = 700;
+    const size = (route: string) => gz(closure([...entry, ...preloaded, ...data.routes[route]]));
+    expect(size('/new')).toBeLessThan(NEW_MAX * 1024);
+    expect(size('/records')).toBeLessThan(RECORDS_MAX * 1024);
+    expect(size('/restore')).toBeLessThan(RESTORE_MAX * 1024);
   });
 });

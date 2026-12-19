@@ -17,6 +17,15 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Make a record, Your records and Get your records back open sooner on a slow phone, and show
+  "Loading" in your language while they come, in place of the English page for readers without
+  JavaScript. Their files are now asked for with the page, the lab-report signing code and
+  Midnight's WebAssembly no longer sit in front of Your records on a first visit, and the lab report
+  step is fetched after the first screen. On a throttled phone (1.6 Mbps, 4x slower processor) the
+  three open about 0.5 to 2.4 seconds sooner than before. On the home page the words of a section
+  are no longer faded out until the scroll reaches them, and with reduced motion or on paper its
+  pictures load at once.
+
 ## 17 Dec 2026: veilcore.org release `b50cd55`
 
 - How it works and the home page say three things truly, in all five languages. A parent link

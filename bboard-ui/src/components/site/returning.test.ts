@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasRecordsHere, HOLDER_STORAGE, OUTBOX_STORAGE } from './returning';
+import { hasRecordsHere, holdsRecordsHere, HOLDER_STORAGE, OUTBOX_STORAGE, RECORDS_STORAGE } from './returning';
 
 const store = (items: Record<string, string>) => ({ getItem: (k: string) => items[k] ?? null });
 
@@ -18,4 +18,26 @@ describe('hasRecordsHere', () => {
         },
       }),
     ).toBe(false));
+});
+
+describe('holdsRecordsHere (what decides whether "Your records" waits for the fingerprint circuit)', () => {
+  it('is false for a first visit and for an empty record store', () => {
+    expect(holdsRecordsHere(store({}))).toBe(false);
+    for (const empty of ['[]', '{}', ' [ ] ', 'null', ''])
+      expect(holdsRecordsHere(store({ [RECORDS_STORAGE]: empty })), empty).toBe(false);
+  });
+  it('is true with a holder key, an outbox, or any record kept here (including one with no holder key)', () => {
+    expect(holdsRecordsHere(store({ [HOLDER_STORAGE]: 'a'.repeat(64) }))).toBe(true);
+    expect(holdsRecordsHere(store({ [OUTBOX_STORAGE]: '[{"id":"x"}]' }))).toBe(true);
+    expect(holdsRecordsHere(store({ [RECORDS_STORAGE]: '[{"id":"x"}]' }))).toBe(true);
+    expect(holdsRecordsHere(store({ [RECORDS_STORAGE]: 'locked:abc' }))).toBe(true);
+  });
+  it('waits when it cannot tell', () =>
+    expect(
+      holdsRecordsHere({
+        getItem: () => {
+          throw new Error('blocked');
+        },
+      }),
+    ).toBe(true));
 });

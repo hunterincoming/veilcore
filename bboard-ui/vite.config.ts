@@ -216,6 +216,95 @@ ${SUMMARY_TAIL}`,
 ${SUMMARY_TAIL}`,
 });
 
+// What a visitor with JavaScript sees while the app's files come (index.html styles it): the name, a
+// spinner and "Loading" in the visitor's language (all five are here; boot/first-paint.js marks which
+// one shows). It sits after the plain summary inside #root, which React replaces whole. A reader
+// without JavaScript sees the summary as before (a noscript rule in index.html), and so does a search
+// engine's plain fetch: the summary is still the first thing in #root.
+const BOOT_SHELL = `<div class="boot-shell" role="status" data-loading-shell="">
+<p class="boot-mark">VeilCore</p>
+<div class="boot-spin" aria-hidden="true"></div>
+<p lang="en">Loading…</p>
+<p lang="ja">読み込み中…</p>
+<p lang="es">Cargando…</p>
+<p lang="de">Wird geladen…</p>
+<p lang="fr">Chargement…</p>
+</div>`;
+
+// The files of the three app screens a first-time visitor is sent to, and of each language's words,
+// written into index.html as data for boot/first-paint.js, which asks for them with the page. Without
+// it the browser learns which files /new needs only after the first 360 KB has run (main.tsx), so the
+// screen's own 600 KB waits behind it. Only files the first page does not already preload (vite
+// preloads the entry's own imports).
+const BOOT_ROUTES: Record<string, RegExp> = {
+  '/new': /\/src\/components\/flow\/LogFlow\.tsx$/,
+  '/records': /\/src\/components\/flow\/AppHome\.tsx$/,
+  '/restore': /\/src\/components\/flow\/RestorePage\.tsx$/,
+};
+const BOOT_FRAME = /\/src\/app-layout-parts\.tsx?$/;
+const BOOT_LANGS = ['ja', 'es', 'de', 'fr'] as const;
+const BOOT_FILE = 'first-paint';
+
+const bootPaint = (): Plugin => {
+  const here = fileURLToPath(new URL('.', import.meta.url));
+  const source = readFileSync(join(here, 'boot', 'first-paint.js'), 'utf8');
+  const fileName = `assets/${BOOT_FILE}-${createHash('sha256').update(source).digest('hex').slice(0, 8)}.js`;
+  return {
+    name: 'veilcore-boot-paint',
+    apply: 'build',
+    buildStart() {
+      this.emitFile({ type: 'asset', fileName, source });
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html, ctx) => {
+        const bundle = ctx.bundle ?? {};
+        const chunks = Object.values(bundle).filter((o) => o.type === 'chunk');
+        const facade = (re: RegExp) =>
+          chunks.find((c) => c.facadeModuleId && re.test(c.facadeModuleId.replace(/\\/g, '/')));
+        const closure = (names: string[]): Set<string> => {
+          const seen = new Set<string>();
+          const todo = [...names];
+          while (todo.length) {
+            const n = todo.pop() as string;
+            const c = bundle[n];
+            if (seen.has(n) || !c || c.type !== 'chunk') continue;
+            seen.add(n);
+            todo.push(...c.imports);
+          }
+          return seen;
+        };
+        // What vite preloads in the page already: the entry and everything it imports.
+        const already = closure(chunks.filter((c) => c.isEntry).map((c) => c.fileName));
+        const files = (names: (string | undefined)[]) =>
+          [...closure(names.filter((n): n is string => !!n))].filter((n) => !already.has(n)).sort();
+        const frame = facade(BOOT_FRAME)?.fileName;
+        const routes: Record<string, string[]> = {};
+        for (const [route, re] of Object.entries(BOOT_ROUTES)) {
+          const page = facade(re)?.fileName;
+          if (page) routes[route] = files([page, frame]);
+        }
+        const langs: Record<string, { pack: string[]; app: string[] }> = {};
+        for (const l of BOOT_LANGS) {
+          const pack = files([
+            facade(new RegExp(`/src/i18n/${l}\\.ts$`))?.fileName,
+            facade(new RegExp(`/src/i18n/${l}-mainnet\\.ts$`))?.fileName,
+          ]);
+          const app = files([facade(new RegExp(`/src/i18n/app/${l}/index\\.ts$`))?.fileName]);
+          langs[l] = { pack, app: app.filter((f) => !pack.includes(f)) };
+        }
+        // `<` can't end the data block: nothing in a file name could, but the check is free.
+        const json = JSON.stringify({ routes, langs }).replace(/</g, '\\u003c');
+        // Right after the charset (which must stay within the first 1024 bytes): the data, then the
+        // script that reads it. `async` and a high fetch priority: it is fetched first of all and
+        // never holds up the page's first paint (index.html draws the name and a spinner at once).
+        const tags = `<script type="application/json" id="vc-preload">${json}</script>\n    <script async fetchpriority="high" src="/${fileName}"></script>`;
+        return html.replace(/<meta charset="[^"]*"\s*\/?>/, (charset) => `${charset}\n    ${tags}`);
+      },
+    },
+  };
+};
+
 // Being found (findable.ts): veilcore.org gets a sitemap, llms.txt and llms-full.txt, and who
 // VeilCore is as schema.org data; every other build (test sites, and a mainnet copy someone else
 // runs, isVeilcoreOrg above) asks not to be indexed. No dates in these
@@ -251,7 +340,7 @@ const siteSummary = (mode: string, sends: boolean): Plugin => {
     transformIndexHtml: (html) =>
       html.replace(
         '<div id="root"></div>',
-        `<div id="root">${mode === 'mainnet' ? (sends ? SUMMARY.mainnetSends : SUMMARY.mainnet) : SUMMARY.test}</div>`,
+        `<div id="root">${mode === 'mainnet' ? (sends ? SUMMARY.mainnetSends : SUMMARY.mainnet) : SUMMARY.test}${BOOT_SHELL}</div>`,
       ),
   };
 };
@@ -367,6 +456,8 @@ const askModelFiles = (flag: string): Plugin => {
 const OFFLINE_SHELL_FORMAT = 'veilcore-offline-shell/v1';
 const SHELL_PUBLIC = ['favicon.svg', 'icon.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
 const SHELL_ASSET = /\.(css|woff2?|svg|png|webp)$/;
+// The page's first-paint script (boot/first-paint.js): in the head of every page, so offline too.
+const SHELL_BOOT = /^assets\/first-paint-[0-9a-f]{8}\.js$/;
 const SHELL_WASM_MAX = 2 * 1024 * 1024;
 const SHELL_ASSET_MAX = 512 * 1024;
 const offlineFlag = (mode: string): 'on' | 'off' => {
@@ -415,7 +506,11 @@ const offlineWorker = (mode: string): Plugin => {
         if (out.type === 'chunk') files.add(`/${name}`);
         else {
           const size = typeof out.source === 'string' ? Buffer.byteLength(out.source) : out.source.byteLength;
-          if (name.endsWith('.wasm') ? size <= SHELL_WASM_MAX : SHELL_ASSET.test(name) && size <= SHELL_ASSET_MAX)
+          if (
+            name.endsWith('.wasm')
+              ? size <= SHELL_WASM_MAX
+              : (SHELL_ASSET.test(name) || SHELL_BOOT.test(name)) && size <= SHELL_ASSET_MAX
+          )
             files.add(`/${name}`);
         }
       }
@@ -544,6 +639,7 @@ export default defineConfig(({ mode, command }) => {
       preloadFonts(),
       recordBuildSettings(),
       askModelFiles(askModel),
+      bootPaint(),
       offlineWorker(mode),
       tsaPins(),
       react(),
