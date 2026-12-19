@@ -131,6 +131,8 @@ export const asRegistryRequest = (r: { method(): string; url(): string; postData
   }
   return { method: r.method(), path: url.pathname };
 };
+/** The new registry features (registry PR 22) the stand-in lists on /health. */
+export const REGISTRY_FEATURES = ['license-invites-v1', 'invite-step-token-v1', 'prove-close-v1'];
 export type Handler = (route: Route, url: URL, body: unknown) => Promise<void> | void;
 export const json = (route: Route, status: number, body: unknown) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -157,6 +159,9 @@ export const isolate = async (page: Page, handlers: Record<string, Handler> = {}
       const key = `${route.request().method()} ${url.pathname.replace(/\/PR-[0-9A-F]{32}/, '/:id').replace(/\/VEIL-[0-9A-F]+/, '/:record')}`;
       const h = handlers[key];
       if (h) return h(route, url, body);
+      // What a current registry lists: the site asks before it makes a request the checker can
+      // close, or an invite whose link works once, and stops when /health can't be read.
+      if (key === 'GET /health') return json(route, 200, { ok: true, features: REGISTRY_FEATURES });
       return json(route, 404, { error: 'not in the test registry' });
     }
     return route.abort();
