@@ -81,16 +81,24 @@ export const reduced = (): boolean =>
  * it enters the view, from above or below, and quietly resets once it is fully off screen. Two
  * IntersectionObservers do it, so nothing is tied to the page's scroll and nothing holds it.
  * Without the observer, or with reduced motion, everything is simply shown. Only the look
- * changes: the words stay in the page for screen readers, find-in-page and the keyboard.
+ * changes: the words stay in the page for screen readers, find-in-page and the keyboard, and
+ * (home.css) they are never faded out, only lifted a little before they arrive.
  */
 export const useReveals = (root: React.RefObject<HTMLElement | null>): void => {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
     const all = [...el.querySelectorAll<HTMLElement>('[data-reveal],[data-letters]')];
+    // The photos wait for the scroll to reach them (loading="lazy"). With reduced motion, and on
+    // paper, nothing else brings the page in as the reader goes, so they all load now: a page
+    // read with the animations off, or printed, has its pictures (site audit, 19 Dec 2026).
+    const loadPhotos = () =>
+      el.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = 'eager'));
+    window.addEventListener('beforeprint', loadPhotos);
+    if (reduced()) loadPhotos();
     if (reduced() || typeof IntersectionObserver === 'undefined') {
       all.forEach((n) => n.classList.add('in'));
-      return;
+      return () => window.removeEventListener('beforeprint', loadPhotos);
     }
     el.classList.add('k-js');
     const show = new IntersectionObserver(
@@ -122,6 +130,7 @@ export const useReveals = (root: React.RefObject<HTMLElement | null>): void => {
       show.disconnect();
       hide.disconnect();
       el.removeEventListener('focusin', focused);
+      window.removeEventListener('beforeprint', loadPhotos);
       el.classList.remove('k-js');
       all.forEach((n) => n.classList.remove('in'));
     };

@@ -51,8 +51,10 @@ import { claimMaterial, commitmentHex } from './claims-input';
 import { checkedDocumentFields, DOCUMENT_PROFILE, type DocumentFile } from './document-profile';
 import { makeFieldSet, RESULT_CALL_SCHEMAS, SCHEMAS } from './field-set';
 import { newNonce } from './commitment';
-import { claimsKeyFor } from './claims-key';
-import { readLabSignature, signLabRequest, type LabSignature } from './lab-attest';
+// The signing code (claims-key.ts, lab-attest.ts) calls Midnight's attest circuit, so it comes with the
+// WebAssembly it needs: fetched where a result is signed or read, not with every page that only
+// holds this file's words and checks (the records page draws without them).
+import type { LabSignature } from './lab-attest';
 import { committedOnly, labNumbersProblem, type LabNumbersRecord } from './lab-numbers';
 
 export const LAB_RESULT_FORMAT = 'veilcore/lab-result/v2';
@@ -738,6 +740,8 @@ export const makeLabResult = async (
   };
   checkedDocumentFields(record);
   const commitment = commitmentHex(await claimMaterial(record));
+  const { claimsKeyFor } = await import('./claims-key');
+  const { signLabRequest } = await import('./lab-attest');
   const k = claimsKeyFor(attesterPrivateKeyPkcs8);
   const signature = signLabRequest(
     { secretN: k.secret, name: '' },
@@ -803,10 +807,11 @@ export const readLabResult = async (o: Record<string, unknown>): Promise<LabResu
   }
   checkBinding(record, statement);
   let commitment: string;
+  let attest: typeof import('./lab-attest');
   try {
     commitment = commitmentHex(await claimMaterial(record));
-    const { readLabRequest } = await import('./lab-attest');
-    await readLabRequest(JSON.stringify({ kind: 'veilcore-lab-request', v: 1, commitment, record }));
+    attest = await import('./lab-attest');
+    await attest.readLabRequest(JSON.stringify({ kind: 'veilcore-lab-request', v: 1, commitment, record }));
   } catch (e) {
     return fail('unreadable', e instanceof Error ? e.message : String(e));
   }
@@ -816,7 +821,7 @@ export const readLabResult = async (o: Record<string, unknown>): Promise<LabResu
   }
   let signature: LabSignature;
   try {
-    signature = readLabSignature(JSON.stringify(o.signature), commitment);
+    signature = attest.readLabSignature(JSON.stringify(o.signature), commitment);
   } catch (e) {
     return fail('signature', e instanceof Error ? e.message : String(e));
   }

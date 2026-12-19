@@ -20,3 +20,21 @@ export const hasRecordsHere = (store: Pick<Storage, 'getItem'> | undefined = glo
     return false;
   }
 };
+
+/**
+ * Whether the record store itself (veilcore/records.ts RECORDS_KEY) holds anything. Wider than
+ * hasRecordsHere: records kept on this device only have no holder key. Read straight from storage,
+ * so the first page can decide what to fetch before the record app is loaded.
+ */
+export const RECORDS_STORAGE = 'veilcore.records.v1';
+
+export const holdsRecordsHere = (store: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): boolean => {
+  try {
+    if (hasRecordsHere(store)) return true;
+    const raw = store?.getItem(RECORDS_STORAGE);
+    return !!raw && !/^\s*(\[\s*\]|\{\s*\}|null)\s*$/.test(raw);
+  } catch {
+    // Can't tell: wait for the circuit, as every visit did before.
+    return true;
+  }
+};

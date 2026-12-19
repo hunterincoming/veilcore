@@ -23,7 +23,7 @@
 //     seal, and it offers this device's lock too (BackupStep).
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import {
   Alert,
   Autocomplete,
@@ -73,7 +73,6 @@ import { reloadToRetryStamp } from '../../veilcore/chain/key-stamp';
 import { useMidnightReach } from '../chain/useMidnightReach';
 import { SupportDetails } from '../SupportDetails';
 import { nextBatchWords, useAnchorCadence } from './dating-words';
-import { Step2PairDna } from '../wizard/Step2PairDna';
 import { AppHeader } from '../AppHeader';
 import { BackupStep, SavingWithVeilCore } from './BackupStep';
 import { accountState, useAccountState } from '../../veilcore/account-copy';
@@ -121,7 +120,6 @@ import { DisclosureReceipt } from '../chain/DisclosureReceipt';
 import { AskFillContext, AskFilledBanner, useAskMark } from '../ask/AskFill';
 import { HANDOFF_STATE_KEY, isBatch, readHandoff, type Handoff } from '../../ask/handoff';
 import { prefillOf, type Prefill } from '../../ask/prefill';
-import { BatchFlow } from './BatchFlow';
 import { allRecords } from '../../veilcore/records';
 import {
   LANDRACE_METHOD,
@@ -140,6 +138,14 @@ import { plantKeptHere, withParents } from './device-only-plant';
 import { errorWords } from '../../i18n/error-words';
 // SEAL_EACH_STAGE, STAGE_PROMPT and SELECTED_PROMPT (stage-notes.ts) are shown here in the
 // visitor's language: app.log.sealEachStage, app.log.stagePrompt, app.log.selectedPrompt.
+
+// The lab report step (animation library) and the batch form (spreadsheet reader) are fetched once
+// the first screen is up, not with it: a phone on a slow line draws "What are you logging?" first.
+// Step2PairDna comes after the date stamp and BatchFlow only from a handed-over batch, so neither is
+// asked for before the screen before it has been seen (an idle fetch below).
+const loadPairDna = () => import('../wizard/Step2PairDna');
+const Step2PairDna = lazy(() => loadPairDna().then((m) => ({ default: m.Step2PairDna })));
+const BatchFlow = lazy(() => import('./BatchFlow').then((m) => ({ default: m.BatchFlow })));
 
 type Screen = 'plant' | 'origin' | 'review' | 'stamp' | 'report' | 'saving' | 'backup';
 
@@ -193,7 +199,12 @@ export const LogFlow: React.FC = () => {
   }, [location.key]);
   const { handoff } = entry;
   const handoffKey = handoff ? entry.key : '';
-  if (handoff && isBatch(handoff.preset)) return <BatchFlow key={handoffKey} handoff={handoff} />;
+  if (handoff && isBatch(handoff.preset))
+    return (
+      <Suspense fallback={null}>
+        <BatchFlow key={handoffKey} handoff={handoff} />
+      </Suspense>
+    );
   return <LogFlowFor key={(nextOf ?? '') + handoffKey} nextOf={nextOf} handoff={handoff} />;
 };
 
@@ -212,6 +223,19 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
   const records = useRecords(); // the plant may arrive after this page does (a reload)
   // Asked now, so by the date stamp step it's known whether dating on Midnight is paused (useKeyStamp).
   useMidnightReach();
+  // The lab report step's code comes while the person fills the first screen, so it is there by the
+  // time they reach it; not when the connection asks to save data (App.tsx savingData).
+  useEffect(() => {
+    const conn = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData === true || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g') return;
+    const go = () => void loadPairDna().catch(() => undefined);
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(go, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(go, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
   const nextParent = nextOf ? records.find((r) => r.id === nextOf) : undefined;
   const [prefill] = useState<Prefill | undefined>(() => (handoff ? prefillOf(handoff, records) : undefined));
   // The fields Ask or a link filled, marked until the person moves on from this screen.
@@ -467,19 +491,21 @@ const LogFlowFor: React.FC<{ nextOf?: string; handoff?: Handoff }> = ({ nextOf, 
         // No Back here: behind this screen is the date stamp, which has already happened
         // (or been put off). Skip is the way on.
         return recordId ? (
-          <Step2PairDna
-            recordId={recordId}
-            headingComponent="h1"
-            stepLabel={step}
-            onDone={() => void afterReport()}
-            onSkip={() => void afterReport()}
-            doneLabel={copyOn ? tr.t('app.log.finish') : tr.t('app.log.nextSaveBackup')}
-            intro={
-              <Alert severity="info" variant="outlined">
-                {rich(forKind(tr, kind).t('app.log.reportIntro'), { b: (c) => <b>{c}</b> })}
-              </Alert>
-            }
-          />
+          <Suspense fallback={null}>
+            <Step2PairDna
+              recordId={recordId}
+              headingComponent="h1"
+              stepLabel={step}
+              onDone={() => void afterReport()}
+              onSkip={() => void afterReport()}
+              doneLabel={copyOn ? tr.t('app.log.finish') : tr.t('app.log.nextSaveBackup')}
+              intro={
+                <Alert severity="info" variant="outlined">
+                  {rich(forKind(tr, kind).t('app.log.reportIntro'), { b: (c) => <b>{c}</b> })}
+                </Alert>
+              }
+            />
+          </Suspense>
         ) : null;
       case 'saving':
         return <SavingWithVeilCore step={step} />;

@@ -68,7 +68,13 @@ export const savedFileSha = (record: StrainRecord, atts: readonly ResolvedAttest
   if (record.dnaFileSha256) return record.dnaFileSha256.toLowerCase();
   return labReports(record, atts)
     .filter((a) => !isBoundLabDocument(a))
-    .find((a) => pairingFingerprintOfSha(a.documentHash) === record.dnaFingerprint)?.documentHash;
+    .find((a) => {
+      try {
+        return pairingFingerprintOfSha(a.documentHash) === record.dnaFingerprint;
+      } catch {
+        return false; // the circuit isn't loaded yet: an older pairing can't be matched here
+      }
+    })?.documentHash;
 };
 
 const newestLive = (arrived: readonly ArrivedLike[], exceptId?: string, transferId?: string) => {
