@@ -35,8 +35,12 @@ beforeEach(() => {
   session.clear();
   vi.stubGlobal('localStorage', storage(local));
   vi.stubGlobal('sessionStorage', storage(session));
-  vi.stubGlobal('fetch', () =>
-    Promise.resolve(new Response(JSON.stringify({ id: ID }), { headers: { 'content-type': 'application/json' } })),
+  vi.stubGlobal('fetch', (url: string) =>
+    Promise.resolve(
+      new Response(JSON.stringify(url.endsWith('/health') ? { ok: true, features: [] } : { id: ID }), {
+        headers: { 'content-type': 'application/json' },
+      }),
+    ),
   );
 });
 

@@ -137,6 +137,27 @@ describe('the accept', () => {
     expect(sent[1].body).toEqual(sent[0].body);
   });
 
+  it('when /health cannot be read it stops with the plain error and decides nothing', async () => {
+    await keep();
+    const li = await import('./license-invites');
+    const hl = await import('./held-licenses');
+    for (const down of [
+      () => respond(503, { ok: false, status: 'starting' }),
+      () => Promise.reject(new TypeError('Failed to fetch')),
+    ]) {
+      vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+        if (new URL(url, 'http://registry.test').pathname === '/health') return down();
+        sent.push({ path: url, body: JSON.parse(init?.body as string) as Record<string, string> });
+        return respond(200, { ok: true });
+      });
+      await expect(li.acceptAsLicensee(invite() as never, LINK)).rejects.toThrow(
+        /could not reach the VeilCore registry/,
+      );
+      expect(sent).toEqual([]);
+      expect(hl.heldLicense(ID)?.step).toBeUndefined(); // not stored as the old rule
+    }
+  });
+
   it('sends no stepTokenHash to a registry that does not list it, and keeps the old rule for that invite', async () => {
     features = ['license-invites-v1'];
     await keep();

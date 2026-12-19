@@ -10,7 +10,7 @@ const RETRY_MS = 30_000;
 
 export const useSettleAsk = (ask: MyAsk, onSettled: (ask: MyAsk) => void): void => {
   useEffect(() => {
-    if (!ask.closeToken || ask.closed || (!ask.confirmed && !ask.toClear?.length)) return;
+    if (!ask.closeToken || ask.closed || (!ask.toClear?.length && (!ask.confirmed || ask.closeRefused))) return;
     let live = true;
     const run = () =>
       void settleAsk(ask).then((next) => {

@@ -123,7 +123,7 @@ export const prove = {
   'app.prove.answeredText': 'Elle a reçu une réponse, qui a été vérifiée : rien d’autre n’est nécessaire.',
   'app.prove.refusedTitle': 'Cette réponse a été refusée',
   'app.prove.refusedAnswer':
-    'La personne qui a fait la demande a vérifié cette réponse et elle ne correspondait pas, donc elle ne peut pas être renvoyée. Rouvrez le lien et refaites la preuve.',
+    'La personne qui a fait la demande a vérifié cette réponse et elle ne correspondait pas, donc elle ne peut pas être renvoyée. Rouvrez le lien et prouvez-le de nouveau.',
   'app.prove.watch.closed':
     'Cette demande a reçu une réponse, qui a été vérifiée : elle est donc fermée. Si vous n’avez pas vu le résultat ici, faites une nouvelle demande.',
   'app.prove.watch.expired': 'Cette demande a expiré sans réponse. Faites-en une nouvelle.',

@@ -567,7 +567,7 @@ export const licensing = {
   'app.lic.real.goneOn': 'Ya no está en Midnight: revocada o cancelada el {date}.',
   'app.lic.real.gone': 'Ya no está en Midnight.',
   'app.lic.inv.linkUsed':
-    'Esta invitación ya se aceptó y su enlace no se puede usar de nuevo. Termine en el teléfono o la computadora que la aceptó, o recupérelo desde su copia de seguridad.',
+    'Esta invitación ya se aceptó y su enlace no se puede usar de nuevo. Termine en el teléfono o la computadora que la aceptó, o restaure esa copia de seguridad en otro dispositivo.',
   'app.lic.inv.errNonce':
     'El servidor de registros ahora muestra una respuesta del remitente distinta a la de antes. Avísele; no confíe en este enlace.',
   'app.lic.inv.cant': 'Este sitio no puede crear licencias reales. Abra el enlace en el sitio donde se creó.',

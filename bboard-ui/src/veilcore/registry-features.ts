@@ -2,7 +2,9 @@
 // of the page. A site that sends something only a newer registry understands asks first:
 // "prove-close-v1" (a prove request the checker closes) and "invite-step-token-v1" (a license
 // invite whose link works once). Asked of a registry that can't be reached or that lists nothing,
-// the answer is "no", and the site does what it did before.
+// the answer is "unknown": the caller stops and says it can't reach VeilCore, rather than quietly
+// doing the old, weaker thing. Only a /health that was read and doesn't list the feature (an older
+// registry) makes the site do what it did before.
 // SPDX-License-Identifier: Apache-2.0
 
 import { isObject, isString, readJson } from './json';
@@ -25,12 +27,17 @@ const ask = async (): Promise<readonly string[] | undefined> => {
   }
 };
 
+export type FeatureState = 'listed' | 'absent' | 'unknown';
+
 /** Whether the registry lists this feature. A failed look is not kept: the next ask looks again. */
-export const registryHas = async (feature: RegistryFeature): Promise<boolean> => {
+export const registryFeature = async (feature: RegistryFeature): Promise<FeatureState> => {
   asked ??= ask();
   const features = await asked;
-  if (!features) asked = undefined;
-  return features?.includes(feature) ?? false;
+  if (!features) {
+    asked = undefined;
+    return 'unknown';
+  }
+  return features.includes(feature) ? 'listed' : 'absent';
 };
 
 export const resetRegistryFeaturesForTests = (): void => {

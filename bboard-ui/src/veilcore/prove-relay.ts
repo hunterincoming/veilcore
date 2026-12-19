@@ -36,7 +36,7 @@ import { newChallenge } from './chain/challenge-book';
 import { KEY_NOT_THIS_RECORDS, keyMatchesRecord, type KeyedRecord } from './key-binding';
 import { localStamp } from './time';
 import { canonicalUrl } from '../config/network';
-import { registryHas } from './registry-features';
+import { registryFeature } from './registry-features';
 import { appEn } from '../i18n/app/en';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
@@ -108,6 +108,8 @@ export type MyAsk = {
   readonly toClear?: readonly string[];
   /** The registry took the close: nothing more can be sent to this request. */
   readonly closed?: boolean;
+  /** The registry refused the close for a reason asking again won't change: not retried, and not called closed. */
+  readonly closeRefused?: boolean;
 };
 
 /** What the registry says of a request once the checker has closed it (a 404 with `closed: true`). */
@@ -209,9 +211,12 @@ export const askToProve = async (input: {
     return { error: KEY_NOT_THIS_RECORDS.charAt(0).toLowerCase() + KEY_NOT_THIS_RECORDS.slice(1) };
   const challenge = newChallenge(Date.now(), { lasting: true });
   const token = newAnswerToken();
-  // A registry that doesn't list it would ignore the hash and have no close route: then the
-  // request is made as before, and ends by itself after a week.
-  const closeToken = (await registryHas('prove-close-v1')) ? newAnswerToken() : undefined;
+  // A registry that was read and doesn't list it would ignore the hash and have no close route:
+  // then the request is made as before, and ends by itself after a week. A registry that can't be
+  // read is not guessed at: no request is made that could never be closed.
+  const feature = await registryFeature('prove-close-v1');
+  if (feature === 'unknown') return { error: unreachable };
+  const closeToken = feature === 'listed' ? newAnswerToken() : undefined;
   let res: Response;
   try {
     res = await fetch(`${BASE}/prove-requests`, {
@@ -376,6 +381,7 @@ const LOCAL_REASONS: readonly RegExp[] = [
   /^This record has no public ID on Midnight/,
   /^This page did not make that challenge/,
   /^That challenge was already answered once/,
+  /^No record key to check against\./,
 ];
 
 /**
@@ -405,16 +411,20 @@ const postToAsk = async (
   route: 'close' | 'refuse',
   txId: string,
   token: string,
-): Promise<'done' | 'retry'> => {
+): Promise<'done' | 'retry' | 'refused'> => {
   try {
     const res = await fetch(`${BASE}/prove-requests/${id}/${route}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ txId, token }),
     });
-    // 200 is done; so is a request already closed or gone (404, 409): nothing is left to do.
-    // A 403 or 400 won't change by asking again.
-    return res.status >= 500 || res.status === 429 ? 'retry' : 'done';
+    if (res.ok || res.status === 404) return 'done';
+    if (res.status === 409) {
+      const body = await readJson(res).catch(() => undefined);
+      if (isObject(body) && body.closed === true) return 'done';
+    }
+    // Busy or down: try again. Anything else (400, 403, another 409) won't change by asking again.
+    return res.status >= 500 || res.status === 429 ? 'retry' : 'refused';
   } catch {
     return 'retry';
   }
@@ -431,16 +441,23 @@ export const settleAsk = async (ask: MyAsk): Promise<MyAsk> => {
   if (!token || ask.closed) return ask;
   const left: string[] = [];
   for (const txId of ask.toClear ?? []) {
+    // 'refused' (the registry won't take it, whatever we send): dropped, not retried.
     if ((await postToAsk(ask.id, 'refuse', txId, token)) === 'retry') left.push(txId);
   }
   let closed = false;
-  if (ask.confirmed) closed = (await postToAsk(ask.id, 'close', ask.confirmed.txId, token)) === 'done';
+  let closeRefused = false;
+  if (ask.confirmed && !ask.closeRefused) {
+    const out = await postToAsk(ask.id, 'close', ask.confirmed.txId, token);
+    closed = out === 'done';
+    closeRefused = out === 'refused';
+  }
   const clearedAll = left.length === (ask.toClear ?? []).length;
-  if (clearedAll && !closed) return ask;
+  if (clearedAll && !closed && !closeRefused) return ask;
   const change = (a: MyAsk): MyAsk => ({
     ...a,
     toClear: left,
     ...(closed ? { closed: true } : {}),
+    ...(closeRefused ? { closeRefused: true } : {}),
   });
   return updateMyAsk(ask.id, change) ?? change(ask);
 };

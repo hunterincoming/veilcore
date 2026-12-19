@@ -120,7 +120,7 @@ export const prove = {
     'Dass dieser Schlüssel zum Datensatz dieser Pflanze gehört, ist vorerst die Angabe des Inhabers. Es zeigt nicht, wer die Person ist oder wer die Pflanze gezüchtet hat.',
   'app.prove.watch.checkedAt':
     'Geprüft {when} im Testnetz, das zurückgesetzt werden kann: nur zum Üben, keine Beweiskraft.',
-  'app.prove.answeredText': 'Sie wurde beantwortet und geprüft; mehr ist nicht nötig.',
+  'app.prove.answeredText': 'Die Anfrage wurde beantwortet und geprüft; mehr ist nicht nötig.',
   'app.prove.refusedTitle': 'Diese Antwort wurde abgelehnt',
   'app.prove.refusedAnswer':
     'Die Person, die gefragt hat, hat diese Antwort geprüft, und sie passte nicht. Sie kann nicht erneut gesendet werden. Öffnen Sie den Link noch einmal und weisen Sie es erneut nach.',

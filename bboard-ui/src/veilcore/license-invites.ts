@@ -42,7 +42,7 @@
 import { isObject, isString, isNumber, readJson } from './json';
 import { answerTokenHash, base64url, hashToPost, newAnswerToken } from './prove-relay';
 import { e2eChain } from './chain/e2e-chain';
-import { registryHas } from './registry-features';
+import { registryFeature } from './registry-features';
 import { appEn } from '../i18n/app/en';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
@@ -487,6 +487,17 @@ export const licenseStatusNow = async (
 };
 
 /**
+ * Whether this accept carries a step token: yes when the registry lists "invite-step-token-v1", no when
+ * /health was read and doesn't (an older registry). When /health can't be read nothing is decided: the
+ * accept stops with the plain "could not reach" error rather than store the weaker old rule for good.
+ */
+const stepChoice = async (): Promise<boolean> => {
+  const feature = await registryFeature('invite-step-token-v1');
+  if (feature === 'unknown') throw new Error(unreachable);
+  return feature === 'listed';
+};
+
+/**
  * The licensee's accept, with nothing sent before the secret is kept: make the secret here,
  * build the commitment against the issuer's current head (read from the chain), keep both in
  * this browser (held-licenses.ts), then answer the invite. A retried accept reuses the secret
@@ -496,6 +507,8 @@ export const acceptAsLicensee = async (invite: LicenseInvite, token: string, han
   const { heldLicense, keepHeldLicense, newLicenseSecret, updateHeldLicense } = await import('./held-licenses');
   let held = heldLicense(invite.id);
   if (!held) {
+    // Asked first, before a secret is made or anything kept: a registry that can't be read stops here.
+    const step = await stepChoice();
     const { licenseRequestAgainst, licenseRequestFor } = await import('./chain/actions');
     const secret = newLicenseSecret();
     // A hand-on is built against the record the license was issued from (hand-on.ts).
@@ -516,7 +529,7 @@ export const acceptAsLicensee = async (invite: LicenseInvite, token: string, han
       label: invite.label,
       acceptedAt: Date.now(),
       // Kept with the license before anything is sent (see below).
-      step: await registryHas('invite-step-token-v1'),
+      step,
       ...(handOnRecord ? { handOn: true } : {}),
     });
   }
@@ -524,7 +537,7 @@ export const acceptAsLicensee = async (invite: LicenseInvite, token: string, han
   // (a lost reply, a reload) sends exactly the same hashes. A license kept before this site knew
   // step tokens, whose accept the registry already has, keeps the old rule.
   if (held.step === undefined) {
-    const step = invite.commitHash ? false : await registryHas('invite-step-token-v1');
+    const step = invite.commitHash ? false : await stepChoice();
     held = updateHeldLicense(invite.id, (h) => ({ ...h, step })) ?? { ...held, step };
   }
   await acceptInvite(
