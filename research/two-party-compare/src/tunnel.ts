@@ -453,7 +453,8 @@ export const openTunnel = async (o: TunnelOptions): Promise<Tunnel> => {
       const m = await inbox.next();
       const tl = m[0];
       const got = Buffer.from(m.subarray(1, 1 + tl)).toString("utf8");
-      if (got !== tag) throw new Error(`expected ${tag}, got ${got}`);
+      // Never echo the other side's text: it is theirs to choose, and it reaches the screen.
+      if (got !== tag) throw new Error(`unexpected message (expected ${tag})`);
       return m.subarray(1 + tl);
     },
     close() {

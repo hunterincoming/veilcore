@@ -39,6 +39,7 @@ import { lstatSync, mkdirSync, symlinkSync } from "node:fs";
 import { chmodSync, copyFileSync, unlinkSync } from "node:fs";
 import tls from "node:tls";
 import { SKIP } from "./helpers.ts";
+import { safeJson } from "../src/safe-json.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "vc-compare-kfl-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -954,4 +955,74 @@ test("seventh pass: the demo engine listens on 127.0.0.1 only", { skip: EMP }, a
   assert.equal(lines.length, 1, "the engine was not listening on its port");
   assert.match(lines[0].trim().split(/\s+/)[1], /^0100007F:/, "the engine listens on more than 127.0.0.1");
   assert.equal(v6.length, 0);
+});
+
+// ── Eighth pass: peer text never reaches the output, and a stopped reader loses its slot ──
+
+test("eighth pass, 1: the other side's message tag is never echoed, and the printer escapes terminal-control characters", async () => {
+  const { relay, tr, tc } = await tunnels();
+  try {
+    const hostile = "\u009b31m\u202e\u2066\u2028evil";
+    tr.send(hostile, Buffer.alloc(1));
+    let msg = "";
+    try {
+      await tc.recv("expected-tag");
+    } catch (e) {
+      msg = (e as Error).message;
+    }
+    assert.match(msg, /unexpected message/);
+    assert.ok(!/[\u0080-\u009f\u2028-\u202e\u2066-\u2069]/.test(msg), "the error carries the peer's text");
+    assert.ok(!msg.includes("evil"));
+  } finally {
+    tr.abort("done");
+    tc.abort("done");
+    await relay.close();
+  }
+  // The printer, for any field a future change might let a peer reach.
+  const line = safeJson({ ok: false, reason: "a\u009bb\u202ec\u2066d\u2028e\u2069f\u0085g\u007fh", n: 1 });
+  const bytes = Buffer.from(line, "utf8");
+  for (const bad of ["\u009b", "\u202e", "\u2066", "\u2028", "\u2069", "\u0085", "\u007f"]) assert.ok(!bytes.includes(Buffer.from(bad, "utf8")), `output holds U+${bad.charCodeAt(0).toString(16)}`);
+  assert.deepEqual(JSON.parse(line), { ok: false, reason: "a\u009bb\u202ec\u2066d\u2028e\u2069f\u0085g\u007fh", n: 1 }); // still the same JSON
+  assert.equal(safeJson({ r: "plain text é 日本" }), '{"r":"plain text é 日本"}');
+});
+
+test("eighth pass, 2: a paired side that stops reading is cut after drainMs, and its partner with it", async () => {
+  const relay = await startRelay({ port: 0, drainMs: 600, unref: true });
+  try {
+    const room = randomBytes(32);
+    const a = await greet(relay.port, room, 1);
+    const b = await greet(relay.port, room, 2);
+    await sleep(100);
+    b.s.pause(); // never reads
+    const chunk = Buffer.alloc(1 << 20, 1);
+    const t0 = Date.now();
+    const pump = setInterval(() => a.s.write(chunk), 5);
+    const closed = await Promise.race([new Promise<boolean>((r) => a.s.once("close", () => r(true))), sleep(15_000).then(() => false)]);
+    clearInterval(pump);
+    assert.ok(closed, "a pair whose receiver stopped reading kept its slot");
+    assert.ok(Date.now() - t0 < 14_000);
+    b.s.resume(); // a paused socket sees the end only once it reads again
+    const bClosed = await Promise.race([new Promise<boolean>((r) => (b.s.destroyed ? r(true) : b.s.once("close", () => r(true)))), sleep(3_000).then(() => false)]);
+    assert.ok(bClosed, "the partner was kept");
+  } finally {
+    await relay.close();
+  }
+  // A slow but reading side is not cut: it drains inside the deadline.
+  const relay2 = await startRelay({ port: 0, drainMs: 2_000, unref: true });
+  try {
+    const room = randomBytes(32);
+    const a = await greet(relay2.port, room, 1);
+    const b = await greet(relay2.port, room, 2);
+    await sleep(100);
+    let n = 0;
+    b.s.on("data", (d) => (n += d.length));
+    for (let i = 0; i < 8; i++) a.s.write(Buffer.alloc(1 << 20, 2));
+    await sleep(1_500);
+    assert.ok(!a.s.destroyed && !b.s.destroyed, "a reading side was cut");
+    assert.ok(n > 4 << 20);
+    a.s.destroy();
+    b.s.destroy();
+  } finally {
+    await relay2.close();
+  }
 });

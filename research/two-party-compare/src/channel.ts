@@ -33,7 +33,7 @@ class Queue {
       this.items.shift() ??
       (this.failed ? this.failed : await new Promise<{ tag: string; payload: Uint8Array } | Error>((r) => this.waiting.push(r)));
     if (m instanceof Error) throw m;
-    if (m.tag !== tag) throw new Error(`expected ${tag}, got ${m.tag}`);
+    if (m.tag !== tag) throw new Error(`unexpected message (expected ${tag})`);
     return m.payload;
   }
 }

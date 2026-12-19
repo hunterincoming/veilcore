@@ -898,8 +898,9 @@ only. Note done: the frames of one TLS read go to the engine in one write.
 
 **Open in this part:** no run across two machines or on macOS; no installer; nothing ties a
 key to a person; the relay can still be filled by enough addresses, and people sharing one
-address can lock each other out (numbers above); the relay can be made to hold about 80 KB
-per connection (about 650 MB at 8,192); a helper can be made to hold about 20 MB;
+address can lock each other out (numbers above); the relay can be made to hold about 60-80 KB
+of its own memory per connection (about 650 MB at 8,192), plus kernel socket buffers
+(budget 2 MB a connection; see the README) that a stopped reader holds for 60 s at most; a helper can be made to hold about 20 MB;
 the candidate's key is protected by timing only; a key file is as strong as its passphrase,
 and the environment variable exposes it to the same user during a run; the seventh-pass fixes
 have not had an attacker pass, and nothing here has had an outside review.

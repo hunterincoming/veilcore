@@ -19,7 +19,7 @@ site, not on any network. `DESIGN.md` has the detail.
   pass (at `9ec6938f`) found the helper held, and one must-fix in the relay (bytes sent
   before pairing were kept, and paired connections that did not read could make it hold
   +541 MB) and several should-fixes, all fixed here with tests; those fixes have not had a
-  pass. The relay can still be made to hold about 80 KB per connection.
+  pass. The relay can still be made to hold about 60-80 KB of heap per connection, plus kernel socket buffers (README: sizing); a side that stops reading is cut after 60 s.
   Nothing has been reviewed by anyone outside the team's own agents: not emp-ag, emp-ot or
   emp-tool, the helper, the relay, the circuits, the binding format, or Node's TLS settings
   as we use them.

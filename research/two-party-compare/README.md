@@ -95,13 +95,26 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
   before it is paired is cut, so a waiting connection holds nothing but itself (about 10-16
   KB: 4,000 connections each trying to send 1 MB with their greeting grew the relay 34-36 MB,
   and with 64 KB each 46-62 MB; before, 518 MB and 270 MB). A
-  paired connection whose other side does not read holds at most about 80 KB in the relay:
-  its 16 KB socket buffers and one read of up to 64 KB, which Node always reads whole. So the
-  relay can be made to hold about 80 KB times its connection cap: about 650 MB at 8,192
-  connections. Measured: 4,000 connections in 2,000 pairs, each sending 4 MB and reading
-  nothing, grew it 316-317 MB (before: 622 MB). The memory is kept by the allocator after the
-  connections close and used again: later rounds of the same added 38-55 MB and then 11 MB.
-  On a small machine, set `--max-connections` to fit (2,048 connections: about 160 MB).
+  paired connection whose other side does not read holds about 58 KB in the relay's own
+  memory (measured on 1,000 connections in 500 pairs, each pair sending 4 MB and reading
+  nothing: the relay grew 57 MB; the most it can hold is its 16 KB socket buffers and one read
+  of up to 64 KB, about 80 KB). So the relay's own memory is about 60-80 KB times its
+  connection cap: about 480-650 MB at 8,192 connections. **The 80 KB figure does not count the
+  kernel's socket buffers**, which are system memory outside the relay process (it does not
+  show in the process's size, but the host runs out of it all the same). Measured on the same
+  run, on one machine over loopback: the kernel held 764 MB for the 500 flooded pairs (1.5 MB a
+  pair, counting the flooding client's sockets, which on loopback are on the same host; about
+  half of that is the relay's side), and Linux can grow a socket's buffers further when its
+  limits (`sysctl net.ipv4.tcp_rmem net.ipv4.tcp_wmem`) allow: budget up to about 4 MB of system
+  memory per flooded pair, 2 MB per connection, on top of the relay's heap. To size
+  `--max-connections` for a host: connections times (80 KB + 2 MB) must fit in free memory with
+  room to spare, so about 400 connections per GB (a 1 GB host: `--max-connections 400`; the
+  default 8,192 wants about 17 GB to be safe against a flood). `net.ipv4.tcp_mem` is the
+  host's own cap on TCP buffer memory and is a second limit worth checking. A pair whose
+  receiving side has not taken the bytes waiting for it for 60 s is cut, with its partner, so a
+  connection that stops reading no longer holds its slot until the 30-minute session cap
+  (`drainMs` in the code; a flood that keeps reading slowly is held until that cap).
+  The memory is kept by the allocator after the connections close and used again.
 - **People behind one shared address can lock each other out.** Everyone behind one IPv4
   address (carrier-grade NAT on a mobile network, an office, a campus) shares its 8
   connections and 2 waiting places, so one of them, or an attacker on the same network, can

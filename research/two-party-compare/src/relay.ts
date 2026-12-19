@@ -41,7 +41,10 @@
 // rooms as easily as with no token. Only the cost per address helps here.
 //
 // The relay reads from one side only as fast as the other side takes the bytes
-// (backpressure), so a session holds at most about one socket buffer each way.
+// (backpressure), so a session holds at most about one socket buffer each way in the
+// relay's own memory. The kernel's socket buffers are on top of that and are not counted
+// (see the README). A side that has not taken the bytes waiting for it for 60 s
+// (drainMs) is cut, with its partner.
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync } from "node:child_process";
@@ -67,6 +70,12 @@ export type RelayOptions = {
   maxWaitingPerBlock?: number;
   /** How many connections in all, at any stage. */
   maxConnections?: number;
+  /**
+   * A paired session is cut when a side that should be receiving has not taken the bytes
+   * waiting for it for this long (default 60 s). Without it a connection that stops reading
+   * would hold its place until maxSessionMs.
+   */
+  drainMs?: number;
   /** A paired session is cut after this long. */
   maxSessionMs?: number;
   /** A paired session is cut after this many bytes, both ways together. */
@@ -213,11 +222,13 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
         if (done) return;
         done = true;
         clearTimeout(cap);
+        for (const t of stalls) clearTimeout(t);
         a.sock.destroy();
         b.sock.destroy();
         log(`room ${room.slice(0, 16)}… paired ${new Date(started).toISOString()} for ${Date.now() - started} ms, bytes reference->candidate ${bytes[0]}, candidate->reference ${bytes[1]}${why}`);
       };
       const cap = setTimeout(() => finish(", cut: session too long"), o.maxSessionMs ?? 30 * 60_000);
+      const stalls: NodeJS.Timeout[] = [];
       const forward = (from: Socket, to: Socket, dir: 0 | 1) => {
         const send = (chunk: Buffer) => {
           const out = o.tap ? o.tap(dir, chunk, bytes[dir]) : [chunk];
@@ -229,7 +240,11 @@ export const startRelay = (o: RelayOptions): Promise<Relay> =>
           if (!ok && !waitingForDrain) {
             waitingForDrain = true;
             from.pause();
+            // A receiver that stays undrained is cut, so a stopped reader cannot hold its slot.
+            const stall = setTimeout(() => finish(", cut: a side stopped reading"), o.drainMs ?? 60_000);
+            stalls.push(stall);
             to.once("drain", () => {
+              clearTimeout(stall);
               waitingForDrain = false;
               from.resume();
             });

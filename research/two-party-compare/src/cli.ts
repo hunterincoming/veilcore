@@ -17,6 +17,7 @@ import { loadContractAttest } from "./lab-check.ts";
 import { type Role, runSession } from "./protocol.ts";
 import { FileLog } from "./session-log.ts";
 import { empEngine } from "./engine-emp.ts";
+import { safeJson } from "./safe-json.ts";
 import { polytuneEngine } from "./engine-polytune.ts";
 import { prototypeEngine } from "./engine-prototype.ts";
 
@@ -56,4 +57,4 @@ const out = await runSession(ch, {
   engine: a.engine === "prototype-semi-honest" ? prototypeEngine : a.engine === "polytune" ? polytuneEngine() : empEngine(),
   consentToDifferentComparison: a["consent-different-comparison"],
 });
-console.log(JSON.stringify({ role, pid: process.pid, ...out }));
+console.log(safeJson({ role, pid: process.pid, ...out }));

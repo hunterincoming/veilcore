@@ -41,6 +41,7 @@ import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
 import { openFileLimit, startRelay } from "./relay.ts";
 import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
+import { safeJson } from "./safe-json.ts";
 import { FileLog } from "./session-log.ts";
 import { openTunnel } from "./tunnel.ts";
 
@@ -74,13 +75,13 @@ try {
 } catch (e) {
   // A bad option (an unknown one, or a value that looks like an option, such as --port -1):
   // the usual JSON line, not a stack trace.
-  console.log(JSON.stringify({ ok: false, reason: (e as Error).message.split("\n")[0] }));
+  console.log(safeJson({ ok: false, reason: (e as Error).message.split("\n")[0] }));
   process.exit(2);
 }
 const { values: a, positionals } = parsed;
 const home = a.home ?? join(homedir(), ".veilcore-compare");
 setPassphraseSource({ file: a["passphrase-file"], fd: a["passphrase-fd"] === undefined ? undefined : /^[0-9]{1,6}$/.test(a["passphrase-fd"]) ? Number(a["passphrase-fd"]) : Number.NaN });
-const out = (x: Record<string, unknown>) => console.log(JSON.stringify(x));
+const out = (x: Record<string, unknown>) => console.log(safeJson(x));
 const readJson = (path: string | undefined, what: string): unknown => {
   if (!path) throw new Error(`--${what} is required`);
   return JSON.parse(readFileSync(path, "utf8"));
