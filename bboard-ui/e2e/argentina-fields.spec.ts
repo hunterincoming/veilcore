@@ -163,7 +163,7 @@ test('in Spanish, a cannabis species brings the Argentina caution under "More", 
   await page.getByLabel(/^Especie/).fill('Cannabis sativa');
   await expect(caution).toContainText('Cannabis en la Argentina: lea antes de sellar');
   await expect(caution.locator('[data-ar-cannabis-text]')).toHaveText(
-    'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado muestra que usted lo tenía a esa fecha. Selle solo lo que tenga autorizado.',
+    'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado es evidencia de que usted hizo este registro a más tardar en esa fecha. En un proceso penal podría usarse para demostrar cuándo tuvo la planta o las semillas. Selle solo lo que tenga autorizado.',
   );
   // A file number anywhere means pending, said under the box; words that aren't a number in the
   // granted shape are said to be shown as written.
