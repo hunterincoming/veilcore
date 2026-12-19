@@ -103,9 +103,9 @@ export const prove = {
     'Le code de preuve de ce lien ne correspond pas à l’enregistrement : sa clé ne peut donc pas être vérifiée avec',
   'app.prove.key.notThis': 'La clé de ce lien n’est pas celle que nomme cet enregistrement',
   'app.prove.watch.shareAsker':
-    '{asker} vous demande de prouver sur VeilCore que vous détenez cette plante. Ouvrez ce lien : {link}',
+    '{asker} vous demande de prouver sur VeilCore que vous détenez cet enregistrement. Ouvrez ce lien : {link}',
   'app.prove.watch.share':
-    'Je vous demande de prouver sur VeilCore que vous détenez cette plante. Ouvrez ce lien : {link}',
+    'Je vous demande de prouver sur VeilCore que vous détenez cet enregistrement. Ouvrez ce lien : {link}',
   'app.prove.watch.sendIt': 'L’envoyer',
   'app.prove.watch.copyLink': 'Copier le lien',
   'app.prove.watch.key': 'Clé : ',

@@ -319,7 +319,9 @@ read on their own).
   bucket region us-east-005) "store it in the United States", as the founders confirmed on
   3 Dec 2026 and the maintainer read off the Railway (US West, California) and Backblaze
   dashboards on 9 Dec 2026. Vercel (site and `keys.veilcore.org`) and DigiCert (a timestamp authority,
-  `config/tsa-pins.json`) are named as US companies only: Vercel's region is not confirmed.
+  `config/tsa-pins.json`) are named as US companies only: Vercel's region is not confirmed. The page
+  says Vercel "serves this site from servers in several regions" (not "hosts it in the United
+  States"), and Railway hosts it in the United States (legal audit M8, 19 Dec 2026).
   Email to hunter@veilcore.org is held by Google (Google Workspace), also a US company, now a
   row in "Who else handles data". FreeTSA, mempool.space and blockstream.info are in the table
   and "may also be outside Argentina": their country is not stated. Hugging Face is not named:
@@ -338,6 +340,33 @@ read on their own).
 - **The AAIP notice**: Res. AAIP 14/2018 art. 3, word for word in Spanish
   (`PrivacyPolicy.tsx` `AAIP_LEGEND`), on every language's page, with a line in the reader's
   language saying what it is.
+
+The visit logs (hosts' request logs) no longer cite art. 5(2)(d): the page says the hosts
+process the IP address to deliver the page and we use it for nothing else (legal audit M2).
+
+### Terms of use: additions of 19 December 2026
+
+Drafted from the legal audit (H1, H2, M5, M6); the terms text is `i18n/terms/<lang>.ts`, shown at
+`/terms`, with `TERMS_UPDATED` in `config/copy.ts` set to 2026-12-19. **The liability cap and the
+governing law bind users: Hunter's explicit OK before merge.**
+
+- **What VeilCore is** (`m.terms.what.3`): when VeilCore is incorporated, the company takes over
+  these terms and the founders' role.
+- **Your part** (`m.terms.yours.5`): don't record human genetic or health data, or anything about
+  a living person's body.
+- **Report a record** (`m.terms.report.*`): write to hunter@veilcore.org with the record link and
+  why; we look at it and remove what breaks the terms or the law, as far as we can (what is
+  already on Midnight can't be removed, as "What can't be undone" says).
+- **Liability** (`m.terms.service.4`): total liability limited to US$100, or what the person paid
+  in the last 12 months if more, as far as the law allows; consumer rights that can't be limited
+  stay. Drafted by the CTO.
+- **Governing law** (`m.terms.law.*`): New Jersey law and courts for anyone who is not a
+  consumer; consumers keep the rights their local law gives (Argentina: Ley 24.240). Drafted by
+  the CTO.
+
+The Argentina cannabis caution now says a dated record is evidence the record was made by that
+date, and that in a criminal case it could be used to show when the person had the plant or seeds
+(legal audit H5).
 
 ### Changes to this policy
 

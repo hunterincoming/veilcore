@@ -100,8 +100,8 @@ export const prove = {
     'El código de prueba de este enlace no coincide con el registro, así que no se puede comprobar su clave con él',
   'app.prove.key.notThis': 'La clave de este enlace no es la que nombra este registro',
   'app.prove.watch.shareAsker':
-    '{asker} le pide que demuestre en VeilCore que tiene esta planta. Abra este enlace: {link}',
-  'app.prove.watch.share': 'Le pido que demuestre en VeilCore que tiene esta planta. Abra este enlace: {link}',
+    '{asker} le pide que demuestre en VeilCore que tiene este registro. Abra este enlace: {link}',
+  'app.prove.watch.share': 'Le pido que demuestre en VeilCore que tiene este registro. Abra este enlace: {link}',
   'app.prove.watch.sendIt': 'Enviarlo',
   'app.prove.watch.copyLink': 'Copiar el enlace',
   'app.prove.watch.key': 'Clave: ',

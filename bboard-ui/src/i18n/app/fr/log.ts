@@ -83,7 +83,7 @@ export const log = {
   'app.pii.sep': ', ',
   'app.argentina.cannabisTitle': 'Cannabis en Argentine : à lire avant de sceller',
   'app.argentina.cannabisText':
-    'En Argentine, cultiver du cannabis ou en conserver les graines sans autorisation est un délit (Ley 23.737), sauf dans le cadre du REPROCANN ou avec une licence. Un enregistrement daté montre que vous l’aviez à cette date. Ne scellez que ce que vous êtes autorisé à avoir.',
+    'En Argentine, cultiver du cannabis ou en conserver les graines sans autorisation est un délit (Ley 23.737), sauf dans le cadre du REPROCANN ou avec une licence. Un enregistrement daté est une preuve que vous avez créé cet enregistrement au plus tard à cette date. Dans une procédure pénale, il pourrait servir à montrer quand vous aviez la plante ou les graines. Ne scellez que ce que vous êtes autorisé à avoir.',
   'app.log.notes': 'Notes',
   'app.log.nextCheck': 'Suivant : vérifier',
   'app.log.readingYourPhotos': 'Lecture de vos photos…',

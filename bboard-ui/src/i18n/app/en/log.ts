@@ -87,7 +87,7 @@ export const log = {
   'app.pii.sep': ', ',
   'app.argentina.cannabisTitle': 'Cannabis in Argentina: read before sealing',
   'app.argentina.cannabisText':
-    'In Argentina, growing cannabis or keeping its seeds without authorisation is a crime (Ley 23.737), except within REPROCANN or with a licence. A dated record shows you had it on that date. Seal only what you are authorised to have.',
+    'In Argentina, growing cannabis or keeping its seeds without authorisation is a crime (Ley 23.737), except within REPROCANN or with a licence. A dated record is evidence that you made this record by that date. In a criminal case it could be used to show when you had the plant or seeds. Seal only what you are authorised to have.',
   'app.log.notes': 'Notes',
   'app.log.nextCheck': 'Next: check it',
   'app.log.readingYourPhotos': 'Reading your photos…',

@@ -83,7 +83,7 @@ export const log = {
   'app.pii.sep': ', ',
   'app.argentina.cannabisTitle': 'Cannabis in Argentinien: vor dem Versiegeln lesen',
   'app.argentina.cannabisText':
-    'In Argentinien ist es eine Straftat, Cannabis ohne Genehmigung anzubauen oder seine Samen aufzubewahren (Ley 23.737), außer im Rahmen von REPROCANN oder mit einer Lizenz. Ein datierter Eintrag zeigt, dass Sie es zu diesem Datum hatten. Versiegeln Sie nur, wofür Sie eine Genehmigung haben.',
+    'In Argentinien ist es eine Straftat, Cannabis ohne Genehmigung anzubauen oder seine Samen aufzubewahren (Ley 23.737), außer im Rahmen von REPROCANN oder mit einer Lizenz. Ein datierter Eintrag ist ein Beleg dafür, dass Sie diesen Eintrag bis zu diesem Datum angelegt haben. In einem Strafverfahren könnte er dazu dienen, zu zeigen, wann Sie die Pflanze oder die Samen hatten. Versiegeln Sie nur, wofür Sie eine Genehmigung haben.',
   'app.log.notes': 'Notizen',
   'app.log.nextCheck': 'Weiter: prüfen',
   'app.log.readingYourPhotos': 'Ihre Fotos werden gelesen…',

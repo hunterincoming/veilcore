@@ -25,6 +25,8 @@ export const termsEn = {
     'VeilCore is a tool for dating records of plant, animal and microbial genetics on Midnight, a public blockchain, and for keeping a signed, dated record of the licenses and royalties people agree between themselves. It is run by {operator} (“we”).',
   'm.terms.what.2':
     'By using this website or VeilCore’s registry you agree to these terms. If you use VeilCore for a business, you agree for that business.',
+  'm.terms.what.3':
+    'When VeilCore is incorporated, the company takes over these terms and the founders’ role.',
 
   'm.terms.not.t': 'What VeilCore is not',
   'm.terms.not.1':
@@ -41,6 +43,8 @@ export const termsEn = {
     'Don’t record a community’s traditional varieties, landraces or breeds, or knowledge about them, without that community’s free, prior and informed consent, given in the way the community itself decides. That applies to your own community too: a family’s agreement isn’t enough for a variety, landrace or breed the wider community shares, even one the family keeps itself. Never record such material as your own breeding. If you record material a community, a seed bank or another breeder kept or bred, name its breeder only if you know them, leave the breeder empty if you don’t, and say where it came from.',
   'm.terms.yours.4':
     'Keep your backup file safe. Your keys are made in your browser and we don’t have them, so we can’t recover a record, a license or a deal you lose the keys to.',
+  'm.terms.yours.5':
+    'Don’t record human genetic or health data, or anything about a living person’s body.',
 
   'm.terms.agreements.t': 'Licenses, agreements and royalties',
   'm.terms.agreements.1':
@@ -64,12 +68,22 @@ export const termsEn = {
   'm.terms.chain.1':
     'What goes on Midnight, and the proof codes dated in our batches (also on Bitcoin, through OpenTimestamps), can’t be changed or removed by anyone, us included. Your genetics, your terms and your name never go there. What does go there, permanently and publicly, is what each step’s receipt lists before you take it: proof codes and other codes made from your data; a record’s key and its date stamp; which records are linked as parent and child; that a record has a license, an obligation or a lender’s claim recorded against it, and when that changed; a lab’s public key when it signs a certificate; a value you choose to prove exactly, in full; and, for a royalty paid in NIGHT where this site offers it, the amount and the addresses.',
 
+  'm.terms.report.t': 'Report a record',
+  'm.terms.report.1':
+    'Write to hunter@veilcore.org with the record link and why. We look at it and remove what breaks these terms or the law, as far as we can: what is already on Midnight can’t be removed.',
+
   'm.terms.service.t': 'The service',
   'm.terms.service.1':
     'We run VeilCore as it is, and we may change it, pause it or stop it. We pay the network fees for the steps this site offers, within daily limits, and may stop doing so. The code is open: anyone can check what it does and run it themselves.',
   'm.terms.service.2':
     'To the extent the law allows, we give no warranties, and we are not liable for indirect or consequential losses, lost profits, lost keys, or what other people do with VeilCore. Nothing here limits what the law does not let us limit.',
   'm.terms.service.3': 'We may stop serving anyone who abuses VeilCore, its registry or its fee sponsor.',
+  'm.terms.service.4':
+    'Our total liability to you is limited to US$100, or what you paid us in the last 12 months if more, as far as the law allows. Consumer rights that cannot be limited stay.',
+
+  'm.terms.law.t': 'Governing law',
+  'm.terms.law.1':
+    'For anyone who is not a consumer, New Jersey law applies to these terms and New Jersey courts decide disputes about them. If you are a consumer, you keep the rights your local law gives you, and nothing here takes them away (in Argentina, Law 24.240).',
 
   'm.terms.changes.t': 'Changes to these terms',
   'm.terms.changes.1':

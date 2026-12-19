@@ -105,8 +105,8 @@ export const prove = {
   'app.prove.key.notThis': 'The key in this link isn’t the one this record names',
   // chain/ProveWatch.tsx and veilcore/prove-relay.ts keyStampWords.
   'app.prove.watch.shareAsker':
-    '{asker} is asking you to prove you hold this plant on VeilCore. Open this link: {link}',
-  'app.prove.watch.share': 'I’m asking you to prove you hold this plant on VeilCore. Open this link: {link}',
+    '{asker} is asking you to prove you hold this record on VeilCore. Open this link: {link}',
+  'app.prove.watch.share': 'I’m asking you to prove you hold this record on VeilCore. Open this link: {link}',
   'app.prove.watch.sendIt': 'Send it',
   'app.prove.watch.copyLink': 'Copy link',
   'app.prove.watch.key': 'Key: ',

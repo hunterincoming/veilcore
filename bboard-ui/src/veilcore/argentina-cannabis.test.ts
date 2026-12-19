@@ -127,9 +127,10 @@ describe('the consent line under the seal button', () => {
       /Como cualquier sitio web, este ve su dirección IP cuando usted lo abre\./,
     );
     expect(policyEs['m.pp.ar.basis']).toMatch(/así que la línea de consentimiento no lo cubre/);
-    // The art. 5(2)(d) basis is for keeping the logs; for the transfer abroad there is no agreement, said.
+    // The hosts process the address to deliver the page and we use it for nothing else (no art. 5(2)(d)
+    // citation for the logs, legal audit M2); for the transfer abroad there is no agreement, said.
     expect(policyEs['m.pp.ar.basis']).toMatch(
-      /Guardamos esos historiales solo para mostrarle el sitio y mantener el servicio en funcionamiento \(Ley 25\.326, art\. 5, inc\. 2, d\), y no tenemos un acuerdo de cláusulas modelo con esos proveedores para ellos\./,
+      /Los proveedores tratan la dirección IP para entregarle la página, y nosotros no la usamos para nada más\. No tenemos un acuerdo de cláusulas modelo con esos proveedores para esos historiales\./,
     );
     expect(policyEs['m.pp.ar.basis']).not.toMatch(/no abra este sitio/);
     expect(policyEs['m.pp.ar.basis']).toMatch(/Las firmamos a pedido, después de revisarlas\./);
@@ -158,7 +159,7 @@ describe('the consent line under the seal button', () => {
       expect(d['m.pp.ar.basis'], lang).not.toMatch(/unchanged|unverändert|sans modification|変更なし/);
     }
     expect(all.en['m.pp.ar.basis']).toContain(
-      'Like any website, this one sees your IP address when you open it. Vercel and Railway, which host it in the United States, keep it in their request logs. That happens before you seal anything, so the consent line doesn’t cover it. We keep those logs only to show you the site and keep the service running (Law 25.326 art. 5(2)(d)), and we have no model-clause agreement with those hosts for them.',
+      'Like any website, this one sees your IP address when you open it. Vercel, a US company, serves this site from servers in several regions, and Railway hosts it in the United States. Both keep it in their request logs. That happens before you seal anything, so the consent line doesn’t cover it. The hosts process the IP address to deliver the page, and we use it for nothing else. We have no model-clause agreement with those hosts for these logs.',
     );
     expect(src('components/site/PrivacyPolicy.tsx')).toMatch(/h2\('argentina', 'm\.pp\.ar\.t'\)/);
   });
