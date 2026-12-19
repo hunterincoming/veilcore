@@ -8,7 +8,8 @@
 > code is right and both texts change. Nothing here has been checked against the law of any
 > country: the questions for the lawyer are at the end.
 >
-> Last updated 11 December 2026 (deleting: a document's page now has "Delete this record" too; a
+> Last updated 18 December 2026 (a line on what a restore of our backups does again: what you deleted
+> or stopped sharing after the backup was made; the IDs of deleted things are kept 30 days). Before that, 11 December 2026 (deleting: a document's page now has "Delete this record" too; a
 > document's check link carries the record's fields itself, so one already sent goes on showing
 > them after the record is deleted; a record kept on the device only has "Delete from this
 > device", and the registry keeps the ID, proof code and key binding it sent. Also, in the app
@@ -205,7 +206,15 @@ and uploaded to Backblaze B2 under a new name; lab report files (already locked)
 "Off-site backups"), so no copy can be deleted sooner. Its lifecycle rule hides a file 180 days
 after upload and deletes it 1 day after hiding, so each daily backup, and each lab report's
 copy in the bucket, is removed about 181 days after it was uploaded. A deleted record therefore
-stays in earlier backups for up to 181 days and is then gone from them too. A lab report's
+stays in earlier backups for up to 181 days and is then gone from them too. If the registry's
+database is ever restored from a backup, what a holder deleted (a record, a licence, a licence
+notice, a withdrawn parentage proposal, a released obligation, a removed lab report, the saved copy
+and its ways in, a passkey copy) and every sharing choice that shared less after that backup was
+made is deleted or removed again before the registry answers (registry PR 22, `deletion-log.js`).
+For that the registry keeps each such ID, never the contents, for 30 days, and sends it sealed and
+signed to the same bucket, where each batch is removed about 181 days after upload. Only
+deletions and narrowed sharing are covered; the registry README lists what a restore does not
+undo. A lab report's
 bucket copy lasts as long as the registry keeps the file (180 days). Until 9 December 2026 the
 bucket was set to keep all versions, so copies were kept without limit; the rule set that day
 also removes the older ones as they pass 180 days. The registry, sponsor and relay run on

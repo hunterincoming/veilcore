@@ -120,6 +120,12 @@ export const prove = {
     'Que cette clé corresponde à l’enregistrement de cette plante est pour l’instant la déclaration du détenteur. Cela ne montre pas qui est cette personne ni qui a obtenu la plante.',
   'app.prove.watch.checkedAt':
     'Vérifié {when} sur le réseau de test, qui peut être réinitialisé : pour s’entraîner uniquement, sans valeur de preuve.',
+  'app.prove.answeredText': 'Elle a reçu une réponse, qui a été vérifiée : rien d’autre n’est nécessaire.',
+  'app.prove.refusedTitle': 'Cette réponse a été refusée',
+  'app.prove.refusedAnswer':
+    'La personne qui a fait la demande a vérifié cette réponse et elle ne correspondait pas, donc elle ne peut pas être renvoyée. Rouvrez le lien et prouvez-le de nouveau.',
+  'app.prove.watch.closed':
+    'Cette demande a reçu une réponse, qui a été vérifiée : elle est donc fermée. Si vous n’avez pas vu le résultat ici, faites une nouvelle demande.',
   'app.prove.watch.expired': 'Cette demande a expiré sans réponse. Faites-en une nouvelle.',
   'app.prove.watch.checking': 'Une réponse est arrivée. Vérification sur le réseau…',
   'app.prove.watch.pending': 'Une réponse est arrivée. Le réseau ne l’affiche pas encore : la vérification continue.',

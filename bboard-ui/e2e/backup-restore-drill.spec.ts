@@ -160,6 +160,8 @@ const registry = () => {
         disclosed: [],
       });
     }
+    if (p === '/health' && method === 'GET')
+      return json(route, 200, { ok: true, features: ['license-invites-v1', 'invite-step-token-v1', 'prove-close-v1'] });
     const ask = /^\/prove-requests\/(PR-[0-9A-F]{32})$/.exec(p);
     if (ask && method === 'GET')
       return asks.has(ask[1]) ? json(route, 200, asks.get(ask[1])) : json(route, 404, { error: 'no such request' });

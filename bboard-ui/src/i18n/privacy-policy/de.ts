@@ -166,6 +166,8 @@ export const policyDe: PolicyStrings = {
     'Text, der gespeichert wurde, bevor Datensätze verschlossen wurden, wurde am 18. Oktober 2026 von unserem Server entfernt, und die Sicherungskopien von davor lassen sich nicht mehr öffnen: Wir haben ihren Schlüssel am selben Tag vernichtet.',
   'm.pp.server.backup':
     'Sicherungskopien: Einmal am Tag werden die Daten unseres Registers und die verschlossenen Laborberichtsdateien mit einem Schlüssel verschlüsselt, den unser Server nie hat, und bei Backblaze B2 gespeichert. Der Speicher ist so eingestellt, dass jede Kopie 30 Tage gesperrt ist, sodass niemand sie früher löschen kann, und dass jede Kopie 181 Tage nach ihrer Erstellung entfernt wird. Ein Datensatz, den Sie löschen, bleibt bis zu 181 Tage in den Sicherungskopien von davor, dann ist er auch dort weg.',
+  'm.pp.server.deletions':
+    'Falls wir unsere Datenbank je aus einer Sicherungskopie wiederherstellen müssen, löschen wir erneut, was Sie nach deren Erstellung gelöscht haben (Datensätze, Lizenzen und die anderen Dinge, die Sie löschen können), und geben erneut nicht mehr frei, was Sie nicht mehr freigegeben haben. Dafür behalten wir die ID jeder gelöschten Sache, nie deren Inhalt, 30 Tage lang und senden sie verschlossen an unseren Sicherungsspeicher, wo sie nach 181 Tagen entfernt wird. Das gilt nur für Löschungen und Freigabe-Entscheidungen: Andere Änderungen, die nach einer Sicherung gemacht wurden, gehen bei einer Wiederherstellung verloren.',
 
   'm.pp.chain.t': 'Was dauerhaft öffentlich ist',
   'm.pp.chain.p1':

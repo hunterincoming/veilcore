@@ -11,7 +11,7 @@ import { useI18n, type Lang } from '../../i18n';
 import type { StringKey } from '../../i18n/en';
 
 /** The day the policy last changed, as YYYY-MM-DD: change it with the words. */
-export const POLICY_UPDATED = '2026-12-17';
+export const POLICY_UPDATED = '2026-12-18';
 
 /** The rows of each table, in order: m.pp.<section>.<row>.<cell>. */
 export const DEVICE_ROWS = [
@@ -111,6 +111,7 @@ export const POLICY_KEYS: readonly string[] = [
   'm.pp.server.logs',
   'm.pp.server.purge',
   'm.pp.server.backup',
+  'm.pp.server.deletions',
   'm.pp.chain.t',
   'm.pp.chain.p1',
   ...CHAIN.map((n) => `m.pp.chain.${n}`),
@@ -263,6 +264,7 @@ export const PrivacyPolicy: React.FC = () => {
           <p>{k('m.pp.server.logs')}</p>
           <p>{k('m.pp.server.purge')}</p>
           <p>{k('m.pp.server.backup')}</p>
+          <p>{k('m.pp.server.deletions')}</p>
 
           {h2('public', 'm.pp.chain.t')}
           <p>{k('m.pp.chain.p1')}</p>

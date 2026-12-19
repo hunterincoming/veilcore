@@ -164,6 +164,8 @@ export const policyEs: PolicyStrings = {
     'El texto guardado antes de que los registros se cifraran se quitó de nuestro servidor el 18 de octubre de 2026, y las copias de seguridad hechas antes ya no se pueden abrir: destruimos su clave ese mismo día.',
   'm.pp.server.backup':
     'Copias de seguridad: una vez al día, los datos de nuestro servidor de registros y los archivos cifrados de informes de laboratorio se cifran con una clave que nuestro servidor nunca tiene y se guardan en Backblaze B2. El almacenamiento está configurado para proteger cada copia contra borrado durante 30 días, así que nadie puede borrarla antes, y para quitar cada copia 181 días después de hacerse. Un registro que usted elimina sigue en las copias hechas antes durante un máximo de 181 días; después tampoco queda en ellas.',
+  'm.pp.server.deletions':
+    'Si alguna vez tenemos que restaurar nuestra base de datos desde una copia de seguridad, volvemos a eliminar lo que usted eliminó después de que se hiciera esa copia (registros, licencias y las demás cosas que se pueden eliminar) y dejamos de compartir de nuevo lo que usted dejó de compartir. Para eso guardamos el ID de cada cosa eliminada, nunca lo que contenía, durante 30 días, y lo enviamos cifrado a nuestro almacenamiento de copias, donde se quita a los 181 días. Esto cubre solo las eliminaciones y las decisiones de compartir: los demás cambios hechos después de una copia se pierden al restaurarla.',
 
   'm.pp.chain.t': 'Lo que es público, para siempre',
   'm.pp.chain.p1':

@@ -15,8 +15,10 @@ import {
   getProveRequest,
   answerProveRequest,
   askSubject,
+  type AnswerRefusal,
   myAsk,
   tokenFromHash,
+  type ClosedRequest,
   type ProveRequest,
 } from '../../veilcore/prove-relay';
 import { hexBytes, useRecordKeys } from '../../veilcore/record-keys';
@@ -55,7 +57,7 @@ export const ProvePage: React.FC = () => {
   const hash = useLinkFragment();
   const token = tokenFromHash(hash);
   const mine = myAsk(id);
-  const [req, setReq] = useState<ProveRequest | null | 'loading' | { error: string }>('loading');
+  const [req, setReq] = useState<ProveRequest | ClosedRequest | null | 'loading' | { error: string }>('loading');
   useRecords();
   const allKeys = useRecordKeys();
   const { t } = useT();
@@ -116,14 +118,17 @@ export const ProvePage: React.FC = () => {
       </ProveFrame>
     );
   }
-  if (req === null || 'error' in req) {
+  if (req === null || 'error' in req || 'closed' in req) {
+    const ended = req === null || 'closed' in req;
     return (
       <ProveFrame>
-        <Title>{req === null ? t('app.prove.ended') : t('app.prove.cantOpen')}</Title>
+        <Title>{ended ? t('app.prove.ended') : t('app.prove.cantOpen')}</Title>
         <Typography variant="body1">
           {req === null
             ? t('app.prove.expired')
-            : t('app.lab.custody.line', { v: `${req.error.charAt(0).toUpperCase()}${req.error.slice(1)}` })}
+            : 'closed' in req
+              ? t('app.prove.answeredText')
+              : t('app.lab.custody.line', { v: `${req.error.charAt(0).toUpperCase()}${req.error.slice(1)}` })}
         </Typography>
       </ProveFrame>
     );
@@ -162,7 +167,9 @@ const Answer: React.FC<{
   record?: ReturnType<typeof getRecord>;
   secret: string;
 }> = ({ req, token, recordId, record, secret }) => {
-  const call = useChainCall<{ txId: string; sent: true } | { txId: string; sent: false; why: string }>({
+  const call = useChainCall<
+    { txId: string; sent: true } | { txId: string; sent: false; why: string; reason?: AnswerRefusal }
+  >({
     about: [`prove:${recordId}`],
   });
   const notReady = chainNotReady();
@@ -185,7 +192,12 @@ const Answer: React.FC<{
       progress('Sending the answer back…'); // shown in the visitor's language (progress-words.ts)
       const posted = await answerProveRequest(req.id, receipt.txId, token);
       return 'error' in posted
-        ? { txId: receipt.txId, sent: false as const, why: posted.error }
+        ? {
+            txId: receipt.txId,
+            sent: false as const,
+            why: posted.error,
+            ...('reason' in posted && posted.reason ? { reason: posted.reason } : {}),
+          }
         : { txId: receipt.txId, sent: true as const };
     });
 
@@ -199,6 +211,17 @@ const Answer: React.FC<{
         <Button variant="contained" size="large" component={RouterLink} to={`/record/${recordId}`} sx={{ py: 1.3 }}>
           {t('app.plant.next.backTo', { name: name ?? t(known ? 'app.prove.thePlant' : 'app.prove.theRecord') })}
         </Button>
+      </>
+    ) : call.result.reason === 'closed' ? (
+      // Someone's answer already passed the check, and the request is closed: nothing more to send.
+      <>
+        <Title>{t('app.prove.ended')}</Title>
+        <Typography variant="body1">{t('app.prove.answeredText')}</Typography>
+      </>
+    ) : call.result.reason === 'refused' ? (
+      <>
+        <Title>{t('app.prove.refusedTitle')}</Title>
+        <Typography variant="body1">{t('app.prove.refusedAnswer')}</Typography>
       </>
     ) : (
       <>

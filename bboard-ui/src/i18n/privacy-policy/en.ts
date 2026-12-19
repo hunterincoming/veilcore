@@ -170,6 +170,8 @@ export const policyEn = {
     'Text saved before records were locked was removed from our server on 18 October 2026, and the backups made before then can no longer be opened: we destroyed their key the same day.',
   'm.pp.server.backup':
     'Backups: once a day, our registry’s data, and the locked lab report files, are encrypted to a key our server never holds and stored with Backblaze B2. The storage is set to lock each copy for 30 days, so nobody can delete it sooner, and to remove each copy 181 days after it was made. A record you delete stays in the backups made before for up to 181 days, then it is gone from them too.',
+  'm.pp.server.deletions':
+    'If we ever have to restore our database from a backup, we delete again what you deleted after that backup was made (records, licenses and the other things you can delete), and stop sharing again what you stopped sharing. To do that we keep the ID of each deleted thing, never what was in it, for 30 days, and send it locked to our backup storage, where it is removed after 181 days. This covers deletions and sharing choices only: other changes made after a backup was taken are lost in a restore.',
 
   'm.pp.chain.t': 'What is public, for good',
   'm.pp.chain.p1':

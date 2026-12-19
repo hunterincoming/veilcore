@@ -32,6 +32,8 @@ beforeEach(() => {
 describe('the checker asks', () => {
   it('posts its own challenge and only the hash of the answer token, with no holder key, and puts the token in the link fragment', async () => {
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      // An older registry lists nothing: the request is made as it always was.
+      if (url.endsWith('/health')) return respond(200, { ok: true, features: [] });
       sent.push({ url, init });
       return respond(200, { id: ID, expiresAt: 1 });
     });
@@ -82,6 +84,7 @@ describe('the checker asks', () => {
 
   it('keeps what the record is about, so the answer says "animal" on a page that does not hold it', async () => {
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (url.endsWith('/health')) return respond(200, { ok: true, features: [] });
       sent.push({ url, init });
       return respond(200, { id: ID });
     });
@@ -161,7 +164,9 @@ describe('reading and answering a request', () => {
 
 describe('checking the answers', () => {
   const setup = async () => {
-    vi.stubGlobal('fetch', () => respond(200, { id: ID }));
+    vi.stubGlobal('fetch', (url: string) =>
+      url.endsWith('/health') ? respond(200, { ok: true, features: [] }) : respond(200, { id: ID }),
+    );
     const relay = await import('./prove-relay');
     const r = await relay.askToProve({ identity: IDENTITY, anchorTx: 'bb'.repeat(32) });
     if ('error' in r) throw new Error(r.error);
@@ -306,7 +311,9 @@ describe('a record that names its own key', () => {
   });
 
   it('keeps the record with the request and checks every answer against it', async () => {
-    vi.stubGlobal('fetch', () => respond(200, { id: ID }));
+    vi.stubGlobal('fetch', (url: string) =>
+      url.endsWith('/health') ? respond(200, { ok: true, features: [] }) : respond(200, { id: ID }),
+    );
     const relay = await import('./prove-relay');
     const { identity, record } = await sealedFor('22'.repeat(32));
     const r = await relay.askToProve({ identity, record });
@@ -321,5 +328,292 @@ describe('a record that names its own key', () => {
       checkAnchor: () => Promise.resolve(true),
     });
     expect(seen).toEqual([{ txId: TX, identity, challenge: r.ask.challenge, record }]);
+  });
+});
+
+// ---- closed once answered (registry PR 22) ------------------------------------------------
+
+const CLOSE_ID = ID;
+const JUNK = 'cc'.repeat(32);
+
+/** A registry that lists the new features, and records every call it gets (health aside). */
+const closingRegistry = (features: string[], reply: (url: string, init?: RequestInit) => Promise<Response>) => {
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    if (url.endsWith('/health')) return respond(200, { ok: true, features });
+    sent.push({ url, init });
+    return reply(url, init);
+  });
+};
+const bodyOf = (i: number) => JSON.parse(sent[i].init?.body as string) as Record<string, string>;
+
+describe('closing a request (prove-close-v1)', () => {
+  it('sends closeTokenHash only when /health lists prove-close-v1, and keeps the token off the link', async () => {
+    closingRegistry(['prove-close-v1'], () => respond(200, { id: CLOSE_ID }));
+    const relay = await import('./prove-relay');
+    const r = await relay.askToProve({ identity: IDENTITY });
+    if ('error' in r) throw new Error(r.error);
+    const body = bodyOf(0);
+    expect(r.ask.closeToken).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(body.closeTokenHash).toBe(await relay.answerTokenHash(r.ask.closeToken ?? ''));
+    expect(body.closeTokenHash).not.toBe(body.answerTokenHash); // two tokens, never the same
+    expect(r.link).not.toContain(r.ask.closeToken ?? 'x');
+    expect(sent[0].init?.body).not.toContain(r.ask.closeToken ?? 'x');
+    expect(relay.myAsk(CLOSE_ID)?.closeToken).toBe(r.ask.closeToken);
+  });
+
+  it('sends nothing about closing to a registry whose /health was read and does not list it', async () => {
+    sent = [];
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (url.endsWith('/health')) return respond(200, { ok: true, features: ['license-invites-v1'] });
+      sent.push({ url, init });
+      return respond(200, { id: CLOSE_ID });
+    });
+    const relay = await import('./prove-relay');
+    const r = await relay.askToProve({ identity: IDENTITY });
+    if ('error' in r) throw new Error(r.error);
+    expect(bodyOf(0)).not.toHaveProperty('closeTokenHash');
+    expect(r.ask.closeToken).toBeUndefined();
+  });
+
+  it('when /health cannot be read it stops with the plain error: no request that could never be closed', async () => {
+    for (const reply of [
+      () => respond(503, { ok: false, status: 'starting' }), // no features listed: not read
+      () => respond(200, 'not an object'),
+      () => Promise.reject(new TypeError('Failed to fetch')),
+    ]) {
+      vi.resetModules();
+      sent = [];
+      vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+        if (url.endsWith('/health')) return reply();
+        sent.push({ url, init });
+        return respond(200, { id: CLOSE_ID });
+      });
+      const relay = await import('./prove-relay');
+      expect(await relay.askToProve({ identity: IDENTITY })).toMatchObject({
+        error: /could not reach the VeilCore registry/,
+      });
+      expect(sent).toEqual([]);
+      expect(relay.myAsks()).toHaveLength(0);
+    }
+  });
+
+  const asked = async (reply: (url: string) => Promise<Response> = () => respond(200, { ok: true })) => {
+    closingRegistry(['prove-close-v1'], (url) =>
+      url.endsWith('/prove-requests') ? respond(200, { id: CLOSE_ID }) : reply(url),
+    );
+    const relay = await import('./prove-relay');
+    const r = await relay.askToProve({ identity: IDENTITY });
+    if ('error' in r) throw new Error(r.error);
+    sent = [];
+    return { relay, ask: r.ask };
+  };
+  const accept = {
+    checkOwnership: () => Promise.resolve({ accepted: true, reason: '' }),
+    checkAnchor: () => Promise.resolve(true),
+  };
+
+  it('closes with the close token and the confirmed answer, after the on-chain check, once', async () => {
+    const { relay, ask } = await asked();
+    const next = await relay.checkAnswers(ask, [answer(TX)], accept);
+    expect(next.confirmed?.txId).toBe(TX);
+    expect(next.closed).toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toMatch(new RegExp(`/prove-requests/${CLOSE_ID}/close$`));
+    expect(bodyOf(0)).toEqual({ txId: TX, token: ask.closeToken });
+    expect(relay.myAsk(CLOSE_ID)?.closed).toBe(true);
+    // Looked at again (a reload): nothing more is sent.
+    await relay.checkAnswers(next, [answer(TX)], accept);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('does not close on an answer that failed the check; a request made without a close token never posts', async () => {
+    const { relay, ask } = await asked();
+    await relay.checkAnswers(ask, [answer(JUNK)], {
+      ...accept,
+      checkOwnership: () => Promise.resolve({ accepted: false, reason: 'No such transaction.' }),
+    });
+    expect(sent).toEqual([]);
+    vi.resetModules();
+    sent = [];
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (url.endsWith('/health')) return respond(200, { ok: true, features: [] });
+      sent.push({ url, init });
+      return respond(200, { id: CLOSE_ID });
+    });
+    const old = await import('./prove-relay');
+    const r = await old.askToProve({ identity: IDENTITY });
+    if ('error' in r) throw new Error(r.error);
+    sent = [];
+    await old.checkAnswers(r.ask, [answer(TX)], accept);
+    expect(sent).toEqual([]);
+  });
+
+  it('a close that could not be sent is kept and sent again; the check result stays', async () => {
+    let up = false;
+    const { relay, ask } = await asked(() => (up ? respond(200, { ok: true }) : respond(503, { error: 'busy' })));
+    const next = await relay.checkAnswers(ask, [answer(TX)], accept);
+    expect(next.confirmed?.txId).toBe(TX);
+    expect(next.closed).toBeUndefined();
+    up = true;
+    const again = await relay.settleAsk(next);
+    expect(again.closed).toBe(true);
+    expect(relay.myAsk(CLOSE_ID)).toMatchObject({ confirmed: { txId: TX }, closed: true });
+  });
+
+  it('a request the registry already closed (404 or 409 with closed) counts as done', async () => {
+    for (const status of [404, 409]) {
+      vi.resetModules();
+      const { relay, ask } = await asked(() => respond(status, { error: 'closed', closed: true }));
+      const next = await relay.checkAnswers(ask, [answer(TX)], accept);
+      expect(next.closed).toBe(true);
+    }
+  });
+
+  it('clears an answer only for a definite on-chain failure', async () => {
+    const { relay, ask } = await asked();
+    const wrongCall = 'That transaction is not a single proveOwnership call on this contract.';
+    const verdicts: Record<string, string> = {
+      [JUNK]: wrongCall, // found, and not this proof: cleared
+      ['dd'.repeat(32)]: 'No such transaction.', // not indexed yet: never
+      ['ee'.repeat(32)]: 'could not reach the indexer; try again', // couldn't read: never
+      ['ff'.repeat(32)]: 'This page did not make that challenge. Make a new one and send it.', // this page's own state: never
+      ['ab'.repeat(32)]: 'This record has no public ID on Midnight to check.', // never
+    };
+    const next = await relay.checkAnswers(
+      ask,
+      Object.keys(verdicts).map((t) => answer(t)),
+      {
+        ...accept,
+        checkOwnership: ({ txId }: { txId: string }) => Promise.resolve({ accepted: false, reason: verdicts[txId] }),
+      },
+    );
+    expect(sent.map((s) => s.url.split('/').pop())).toEqual(['refuse']);
+    expect(bodyOf(0)).toEqual({ txId: JUNK, token: ask.closeToken });
+    expect(next.refused?.[JUNK]).toBe(wrongCall);
+    expect(next.toClear).toEqual([]); // cleared at the registry
+    // Never again for the same answer.
+    sent = [];
+    await relay.checkAnswers(
+      next,
+      Object.keys(verdicts).map((t) => answer(t)),
+      {
+        ...accept,
+        checkOwnership: ({ txId }: { txId: string }) => Promise.resolve({ accepted: false, reason: verdicts[txId] }),
+      },
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('a refusal that could not be sent is kept until it can be', async () => {
+    let up = false;
+    const { relay, ask } = await asked(() =>
+      up ? respond(200, { ok: true }) : Promise.reject(new TypeError('offline')),
+    );
+    const wrongCall = 'That transaction did not succeed.';
+    const fail = { ...accept, checkOwnership: () => Promise.resolve({ accepted: false, reason: wrongCall }) };
+    const next = await relay.checkAnswers(ask, [answer(JUNK)], fail);
+    expect(next.toClear).toEqual([JUNK]);
+    up = true;
+    const after = await relay.settleAsk(next);
+    expect(after.toClear).toEqual([]);
+    expect(after.refused?.[JUNK]).toBe(wrongCall);
+  });
+});
+
+describe('reading a closed request, and answering one', () => {
+  it('a 404 with closed: true is a closed request; a plain 404 is still an ended one', async () => {
+    const relay = await import('./prove-relay');
+    vi.stubGlobal('fetch', () => respond(404, { error: 'answered and closed', closed: true, closedAt: 5 }));
+    expect(await relay.getProveRequest(ID)).toEqual({ closed: true });
+    vi.stubGlobal('fetch', () => respond(404, { error: 'no such request, or it has expired' }));
+    expect(await relay.getProveRequest(ID)).toBeNull();
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('<html>', { status: 404 })));
+    expect(await relay.getProveRequest(ID)).toBeNull();
+  });
+
+  it('the holder is told in a word when the request is closed or the answer was refused', async () => {
+    const relay = await import('./prove-relay');
+    vi.stubGlobal('fetch', () => respond(409, { error: 'already answered', closed: true }));
+    expect(await relay.answerProveRequest(ID, TX, TOKEN)).toMatchObject({ reason: 'closed' });
+    vi.stubGlobal('fetch', () => respond(409, { error: 'refused', reason: 'refused' }));
+    expect(await relay.answerProveRequest(ID, TX, TOKEN)).toMatchObject({ reason: 'refused' });
+    vi.stubGlobal('fetch', () => respond(409, { error: 'this request has all the answers it can take' }));
+    const full = await relay.answerProveRequest(ID, TX, TOKEN);
+    expect(full).toEqual({ error: 'this request has all the answers it can take' });
+    // The same answer sent again after the close is accepted by the registry: just ok.
+    vi.stubGlobal('fetch', () => respond(200, { ok: true, answers: 1, closed: true }));
+    expect(await relay.answerProveRequest(ID, TX, TOKEN)).toEqual({ ok: true });
+  });
+});
+
+describe('what the registry answer to a close or a refusal means', () => {
+  const confirmed = async (status: number, body: unknown) => {
+    closingRegistry(['prove-close-v1'], (url) =>
+      url.endsWith('/prove-requests') ? respond(200, { id: CLOSE_ID }) : respond(status, body),
+    );
+    const relay = await import('./prove-relay');
+    const r = await relay.askToProve({ identity: IDENTITY });
+    if ('error' in r) throw new Error(r.error);
+    sent = [];
+    const accept = {
+      checkOwnership: () => Promise.resolve({ accepted: true, reason: '' }),
+      checkAnchor: () => Promise.resolve(true),
+    };
+    const next = await relay.checkAnswers(r.ask, [answer(TX)], accept);
+    return { relay, next };
+  };
+
+  it('200, 404 and 409 with closed:true are done', async () => {
+    for (const [status, body] of [
+      [200, { ok: true }],
+      [404, { error: 'gone' }],
+      [409, { error: 'closed', closed: true }],
+    ] as const) {
+      vi.resetModules();
+      const { next } = await confirmed(status, body);
+      expect(next.closed, String(status)).toBe(true);
+    }
+  });
+
+  it('400, 403 and another 409 stop the retrying and are never called closed', async () => {
+    for (const [status, body] of [
+      [400, { error: 'bad' }],
+      [403, { error: 'only the page that asked' }],
+      [409, { error: 'not one of its answers' }],
+    ] as const) {
+      vi.resetModules();
+      const { relay, next } = await confirmed(status, body);
+      expect(next.closed, String(status)).toBeUndefined();
+      expect(next.closeRefused).toBe(true);
+      expect(next.confirmed?.txId).toBe(TX);
+      sent = [];
+      await relay.settleAsk(next);
+      expect(sent, 'not sent again').toEqual([]);
+    }
+  });
+
+  it('a server error is retried and stays open', async () => {
+    const { relay, next } = await confirmed(500, { error: 'down' });
+    expect(next.closed).toBeUndefined();
+    expect(next.closeRefused).toBeUndefined();
+    await relay.settleAsk(next);
+    expect(sent).toHaveLength(2); // the close, and again
+  });
+
+  it('a reason from this page’s own state never clears an answer', async () => {
+    closingRegistry(['prove-close-v1'], (url) =>
+      url.endsWith('/prove-requests') ? respond(200, { id: CLOSE_ID }) : respond(200, { ok: true }),
+    );
+    const relay = await import('./prove-relay');
+    const r = await relay.askToProve({ identity: IDENTITY });
+    if ('error' in r) throw new Error(r.error);
+    sent = [];
+    const next = await relay.checkAnswers(r.ask, [answer(TX)], {
+      checkOwnership: () => Promise.resolve({ accepted: false, reason: 'No record key to check against.' }),
+      checkAnchor: () => Promise.resolve(true),
+    });
+    expect(next.refused?.[TX]).toBe('No record key to check against.');
+    expect(sent).toEqual([]);
+    expect(relay.definiteOnChainFailure('No record key to check against.')).toBe(false);
   });
 });

@@ -466,6 +466,7 @@ export const licensing = {
   'app.lic.proof.yourCheck': 'Su comprobación de licencia',
   'app.lic.proof.opening': 'Abriendo la solicitud…',
   'app.lic.proof.gone': 'Esta solicitud terminó o no existe. Pídale una nueva a quien se la envió.',
+  'app.lic.proof.answered': 'Esta solicitud se respondió y se comprobó, así que no hace falta nada más.',
   'app.lic.proof.openFailed': 'No se pudo abrir esta solicitud: {error}',
   'app.lic.proof.partial':
     'A este enlace le falta la última parte. Ábralo de nuevo tal como lo recibió, incluido lo que va después del #.',
@@ -565,6 +566,8 @@ export const licensing = {
   'app.lic.real.revokeReason': 'Motivo (se guarda con su copia de la licencia)',
   'app.lic.real.goneOn': 'Ya no está en Midnight: revocada o cancelada el {date}.',
   'app.lic.real.gone': 'Ya no está en Midnight.',
+  'app.lic.inv.linkUsed':
+    'Esta invitación ya se aceptó y su enlace no se puede usar de nuevo. Termine en el teléfono o la computadora que la aceptó, o restaure esa copia de seguridad en otro dispositivo.',
   'app.lic.inv.errNonce':
     'El servidor de registros ahora muestra una respuesta del remitente distinta a la de antes. Avísele; no confíe en este enlace.',
   'app.lic.inv.cant': 'Este sitio no puede crear licencias reales. Abra el enlace en el sitio donde se creó.',

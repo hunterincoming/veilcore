@@ -21,6 +21,7 @@ import {
   proveLink,
   type MyAsk,
 } from '../../veilcore/prove-relay';
+import { useSettleAsk } from '../../veilcore/use-settle-ask';
 import { useT } from '../../i18n/app';
 import { forKind, type RecordKind, type Translator } from '../../i18n/translate';
 import { CODE_FONT } from '../../config/theme';
@@ -134,7 +135,7 @@ const KeyLine: React.FC<{ identity: string }> = ({ identity }) => {
   );
 };
 
-type State = 'waiting' | 'expired' | 'unreachable';
+type State = 'waiting' | 'expired' | 'unreachable' | 'closed';
 
 export const ProveWatch: React.FC<{ ask: MyAsk; asker?: string; showLink?: boolean } & Kinded> = ({
   ask: initial,
@@ -148,6 +149,8 @@ export const ProveWatch: React.FC<{ ask: MyAsk; asker?: string; showLink?: boole
   // An answer is in but the network can't show it yet (just sent, or the indexer is down).
   const [pending, setPending] = useState(false);
   const running = useRef(false);
+  // Confirmed but not yet closed at the registry (it was out of reach): tried again here.
+  useSettleAsk(ask, setAsk);
   // An animal record's answer says "animal", never "plant" (mainnet run, 27 Nov 2026).
   const tr = forKind(useT(), kind);
   const { t, tp } = tr;
@@ -168,14 +171,26 @@ export const ProveWatch: React.FC<{ ask: MyAsk; asker?: string; showLink?: boole
     if (ask.confirmed) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = async () => {
+    /** True when there is nothing more to wait for (the request is closed). */
+    const tick = async (): Promise<boolean | undefined> => {
       if (running.current || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
       running.current = true;
       try {
         const r = await getProveRequest(ask.id);
         if (!live) return;
-        if (r === null) return setState('expired');
-        if ('error' in r) return setState('unreachable');
+        if (r === null) {
+          setState('expired');
+          return;
+        }
+        if ('error' in r) {
+          setState('unreachable');
+          return;
+        }
+        // Closed, but this browser never saw the answer pass (its saved result was lost): say so.
+        if ('closed' in r) {
+          setState('closed');
+          return true;
+        }
         setState('waiting');
         expiresAt.current = r.expiresAt;
         const fresh = r.answers.filter((a) => !known.current.has(a.txId));
@@ -196,10 +211,13 @@ export const ProveWatch: React.FC<{ ask: MyAsk; asker?: string; showLink?: boole
       }
     };
     const loop = async () => {
-      await tick();
-      if (!live) return;
+      const over = await tick();
+      if (!live || over) return;
       const wait = nextPollMs(since.current, Date.now(), expiresAt.current);
-      if (wait === null) return setState('expired');
+      if (wait === null) {
+        setState('expired');
+        return;
+      }
       timer = setTimeout(() => void loop(), wait);
     };
     void loop();
@@ -259,8 +277,14 @@ export const ProveWatch: React.FC<{ ask: MyAsk; asker?: string; showLink?: boole
 
   return (
     <Stack spacing={1.5}>
-      {showLink && state !== 'expired' && <SendLink link={proveLink(ask.id, ask.token)} asker={asker} kind={kind} />}
-      {state === 'expired' ? (
+      {showLink && state !== 'expired' && state !== 'closed' && (
+        <SendLink link={proveLink(ask.id, ask.token)} asker={asker} kind={kind} />
+      )}
+      {state === 'closed' ? (
+        <Alert severity="info" variant="outlined">
+          {t('app.prove.watch.closed')}
+        </Alert>
+      ) : state === 'expired' ? (
         <Alert severity="info" variant="outlined">
           {t('app.prove.watch.expired')}
         </Alert>

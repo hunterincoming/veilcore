@@ -25,14 +25,19 @@ import {
   myAsk,
   myAsks,
   nextPollMs,
+  noteRefusal,
   notIndexedYet,
   proveLink,
+  settleAsk,
   tokenFromHash,
   updateMyAsk,
   worthRetrying,
+  type AnswerRefusal,
+  type ClosedRequest,
   type MyAsk,
   type ProveRequest,
 } from '../../veilcore/prove-relay';
+import { useSettleAsk } from '../../veilcore/use-settle-ask';
 import { useHeldLicenses, type HeldLicense } from '../../veilcore/held-licenses';
 import { hexBytes } from '../../veilcore/record-keys';
 import { chainNotReady } from '../../veilcore/chain/config';
@@ -61,13 +66,15 @@ export const proofTime = (at: number, locale?: string): string => localStamp(at,
 export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ ask: initial, asker }) => {
   const tr = useT();
   const [ask, setAsk] = useState(initial);
-  const [state, setState] = useState<'waiting' | 'expired' | 'unreachable'>('waiting');
+  const [state, setState] = useState<'waiting' | 'expired' | 'unreachable' | 'closed'>('waiting');
   const [pending, setPending] = useState(false);
   const running = useRef(false);
   const since = useRef(Date.now());
   const expiresAt = useRef(initial.createdAt + WEEK);
 
   useEffect(() => setAsk(initial), [initial]);
+  // Confirmed but not yet closed at the registry (it was out of reach): tried again here.
+  useSettleAsk(ask, setAsk);
 
   useEffect(() => {
     if (ask.confirmed) return;
@@ -81,6 +88,8 @@ export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ as
         if (!live) return;
         if (r === null) return setState('expired');
         if ('error' in r) return setState('unreachable');
+        // Closed, but this browser never saw the answer pass (its saved result was lost).
+        if ('closed' in r) return setState('closed');
         setState('waiting');
         expiresAt.current = r.expiresAt;
         const { checkLicense, markUsed } = await import('../../veilcore/chain/license-check');
@@ -97,7 +106,7 @@ export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ as
           if (notIndexedYet(v.reason)) {
             if (Date.now() - a.answeredAt > NOT_INDEXED_GRACE_MS)
               now = { ...now, refused: { ...now.refused, [txId]: NEVER_APPEARED } };
-          } else if (!worthRetrying(v.reason)) now = { ...now, refused: { ...now.refused, [txId]: v.reason } };
+          } else if (!worthRetrying(v.reason)) now = noteRefusal(now, txId, v.reason);
         }
         if (!live) return;
         setPending(!now.confirmed && r.answers.some((a) => !now.refused?.[a.txId.trim().toLowerCase()]));
@@ -109,6 +118,11 @@ export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ as
         // Marked used only once the confirmation is saved: a reload before this checks the same
         // answer again instead of refusing it (challenge-book.ts).
         if (now.confirmed) markUsed(ask.challenge, now.confirmed.txId);
+        // Then close the request, and clear what the check refused for a definite reason on chain.
+        if (now.closeToken) {
+          const settled = await settleAsk(now);
+          if (live && settled !== now) setAsk(settled);
+        }
       } finally {
         running.current = false;
       }
@@ -149,13 +163,17 @@ export const LicenseProofWatch: React.FC<{ ask: MyAsk; asker?: string }> = ({ as
   const refusals = Object.values(ask.refused ?? {});
   return (
     <Stack spacing={1.5}>
-      {state !== 'expired' && (
+      {state !== 'expired' && state !== 'closed' && (
         <>
           <Typography variant="body2">{tr.t('app.lic.proof.sendLink')}</Typography>
           <SendLink link={proveLink(ask.id, ask.token, 'license')} asker={asker} sentence="license" />
         </>
       )}
-      {state === 'expired' ? (
+      {state === 'closed' ? (
+        <Alert severity="info" variant="outlined">
+          {tr.t('app.prove.watch.closed')}
+        </Alert>
+      ) : state === 'expired' ? (
         <Alert severity="warning" variant="outlined">
           {tr.t('app.lic.proof.ended')}
         </Alert>
@@ -274,7 +292,7 @@ export const ProveLicensePage: React.FC = () => {
   const tr = useT();
   const mine = myAsk(id);
   const held = useHeldLicenses();
-  const [req, setReq] = useState<ProveRequest | null | 'loading' | { error: string }>('loading');
+  const [req, setReq] = useState<ProveRequest | ClosedRequest | null | 'loading' | { error: string }>('loading');
 
   useEffect(() => {
     if (!AGREEMENTS_ON_CHAIN) return;
@@ -312,11 +330,15 @@ export const ProveLicensePage: React.FC = () => {
       </Frame>
     );
   }
-  if (req === null || 'error' in req) {
+  if (req === null || 'error' in req || 'closed' in req) {
     return (
       <Frame>
         <Typography>
-          {req === null ? tr.t('app.lic.proof.gone') : tr.t('app.lic.proof.openFailed', { error: req.error })}
+          {req === null
+            ? tr.t('app.lic.proof.gone')
+            : 'closed' in req
+              ? tr.t('app.lic.proof.answered')
+              : tr.t('app.lic.proof.openFailed', { error: req.error })}
         </Typography>
       </Frame>
     );
@@ -366,7 +388,7 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
   licenses,
 }) => {
   const tr = useT();
-  const call = useChainCall<{ txId: string; sent: boolean; why?: string }>({ about: [req.id] });
+  const call = useChainCall<{ txId: string; sent: boolean; why?: string; reason?: AnswerRefusal }>({ about: [req.id] });
 
   const prove = () =>
     call.run(async (progress) => {
@@ -388,13 +410,25 @@ const HolderAnswer: React.FC<{ req: ProveRequest; token: string; licenses: reado
       });
       progress(tr.t('app.lic.proof.sendingBack'));
       const posted = await answerProveRequest(req.id, r.txId, token);
-      return 'error' in posted ? { txId: r.txId, sent: false, why: posted.error } : { txId: r.txId, sent: true };
+      return 'error' in posted
+        ? {
+            txId: r.txId,
+            sent: false,
+            why: posted.error,
+            ...('reason' in posted && posted.reason ? { reason: posted.reason } : {}),
+          }
+        : { txId: r.txId, sent: true };
     });
 
   if (call.result) {
     return call.result.sent ? (
       <Alert severity="success" variant="outlined">
         {tr.t('app.lic.proof.done')}
+      </Alert>
+    ) : call.result.reason ? (
+      // The registry said why in a word: already answered and checked, or this answer was refused.
+      <Alert severity={call.result.reason === 'closed' ? 'info' : 'warning'} variant="outlined">
+        {call.result.reason === 'closed' ? tr.t('app.lic.proof.answered') : tr.t('app.prove.refusedAnswer')}
       </Alert>
     ) : (
       <Stack spacing={1}>
