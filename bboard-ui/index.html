@@ -68,16 +68,19 @@
         max-height: 0;
         overflow: hidden;
         opacity: 0;
+        visibility: hidden;
         animation: boot-summary 0.01s 30s forwards;
       }
       @keyframes boot-summary {
         from {
           max-height: 0;
           opacity: 0;
+          visibility: hidden;
         }
         to {
           max-height: 100000px;
           opacity: 1;
+          visibility: visible;
         }
       }
       .boot-shell {
@@ -153,6 +156,7 @@
           max-height: none;
           overflow: visible;
           opacity: 1;
+          visibility: visible;
           animation: none;
         }
         .boot-shell {

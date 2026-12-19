@@ -312,6 +312,10 @@ describe.skipIf(!built)('the first screens of /new, /records and /restore, in th
       /<noscript>\s*<style>[^<]*\.static-summary\s*\{[^}]*opacity:\s*1[^}]*\}[^<]*\.boot-shell\s*\{\s*display:\s*none/,
     );
     expect(html).toMatch(/\.static-summary\s*\{[^}]*animation:\s*boot-summary 0\.01s 30s forwards/);
+    // Hidden from screen readers too while the loading screen shows; visible again without JavaScript and after 30 s.
+    expect(html).toMatch(/\.static-summary\s*\{[^}]*visibility:\s*hidden[^}]*animation:\s*boot-summary/);
+    expect(html).toMatch(/@keyframes boot-summary\s*\{[^]*?to\s*\{[^}]*visibility:\s*visible/);
+    expect(html).toMatch(/<noscript>\s*<style>[^<]*\.static-summary\s*\{[^}]*visibility:\s*visible/);
     expect(html).toMatch(/\.boot-shell\s*\{[^}]*animation:\s*boot-shell 0\.01s 30s forwards/);
     // No inline script (the Content-Security-Policy allows none): only data blocks.
     const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)].map((m) => m[0]);

@@ -22,7 +22,7 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
   JavaScript. Their files are now asked for with the page, the lab-report signing code and
   Midnight's WebAssembly no longer sit in front of Your records on a first visit, and the lab report
   step is fetched after the first screen. On a throttled phone (1.6 Mbps, 4x slower processor) the
-  three open about 0.5 to 2.4 seconds sooner than before. On the home page the words of a section
+  three open about 0.3 to 2.1 seconds sooner than before. On the home page the words of a section
   are no longer faded out until the scroll reaches them, and with reduced motion or on paper its
   pictures load at once.
 
