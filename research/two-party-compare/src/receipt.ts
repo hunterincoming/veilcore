@@ -90,7 +90,7 @@ const NOT_PROVEN = [
   "The laboratory signature in the demo is by a public demo key anyone can use, so nothing here shows the markers were measured by a laboratory or belong to any real plant.",
   "The exact number of loci compared is not disclosed, only the minimum that had to be present on both sides.",
   "The receipt is not signed, not dated by a trusted clock and not on Midnight. Two holders who want the same answer can write the same receipt without computing anything; only the sealed result commitment ties it to a run, and only the two parties can check that.",
-  "A receipt shows a comparison happened between two committed records; it says nothing about who holds either plant or animal, and is not a statement of ownership.",
+  "A receipt shows a comparison happened between two committed records; it says nothing about who holds either plant or animal, or since when (a VeilCore record dated on Midnight shows prior possession by a date; this does not).",
 ];
 
 export const buildReceipt = (

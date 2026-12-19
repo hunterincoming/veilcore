@@ -4,7 +4,7 @@ Written 19 Dec 2026 at `8b40f259`, then updated with what the two-computer demo 
 (marked **Now**). **RESEARCH DEMO. Not audited. Not for real breeders' markers.** This file
 is the honest gap list; `DESIGN.md` and `STATUS.md` are the detail behind it.
 
-The goal, in Hunter's words: make "compare genetics without either side showing markers"
+The goal (the maintainer's, 16-17 Dec 2026): make "compare genetics without either side showing markers"
 possible for real, not just research. Short answer today: two people can run it on one
 computer and get a right answer and a receipt. It is not yet something two growers can
 safely use on real plants.
