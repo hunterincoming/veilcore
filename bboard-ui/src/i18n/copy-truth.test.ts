@@ -197,13 +197,13 @@ describe('privacy, said plainly', () => {
   });
   it('the hero title is the chosen one (what you can show, not ownership: panel review; 19 Dec 2026 set A), and never "had it first"', () => {
     for (const s of ALL_ENGLISH) {
-      expect(s['m.hero.title1']).toBe('Show you held your genetics by a date,');
-      expect(s['m.hero.title2']).toBe('without sharing them.');
+      expect(s['m.hero.title1']).toBe('Show you held a record of your genetics by a date,');
+      expect(s['m.hero.title2']).toBe('without handing them over.');
       expect(s['m.home2.lede']).toBe(
-        'VeilCore dates a private record of your plant, animal or microbe line. Anyone can check the date, free.',
+        'VeilCore dates a private record of your plant, animal or microbe line. Anyone with your link can check the date, free.',
       );
       expect(s['m.home2.example']).toBe(
-        'Date a line today. Next year a buyer or examiner checks it from your link, with no account.',
+        'Date your record today. Next year a buyer or examiner can check the date from your link, no account needed.',
       );
       expect(offenders(s, /had it first/i)).toEqual([]);
     }

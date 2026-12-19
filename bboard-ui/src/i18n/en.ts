@@ -288,8 +288,8 @@ export const en = {
   // Round 5 (15 Oct): the hero lede is three short sentences: who it's for, what it does,
   // and the one privacy line. What the server keeps (locked, the name included) is in
   // step 1 of "How it works"; lab reports reaching the server are in the FAQ and the privacy note.
-  'm.hero.title1': 'Show you held your genetics by a date,',
-  'm.hero.title2': 'without sharing them.',
+  'm.hero.title1': 'Show you held a record of your genetics by a date,',
+  'm.hero.title2': 'without handing them over.',
   'm.hero.lede':
     'For breeders, seed companies and labs working with plant, animal and microbial genetics: give your records a date nobody can move earlier. Your genetic data stays locked: DNA files never leave your computer, and what you type reaches our server locked. Only codes, and the facts you choose to prove, go on Midnight, which dates them.',
   'm.hero.how': 'How it works',
@@ -329,7 +329,7 @@ export const en = {
   'm.home2.l.contact': 'Talk to the founders',
   'm.home2.l.faq': 'Questions',
   'm.home2.moreTitle': 'Everything else',
-  'm.home2.w3p': 'Ask for a dated record with an application, and check it free, with no account.',
+  'm.home2.w3p': 'Ask for a dated record with an application, and check it free.',
   'm.home2.w3t': 'Registries, certifiers and herd books',
   'm.home2.w2p':
     'Sign the results you already produce, so the breeder can show them and anyone they show can check who signed.',
@@ -344,10 +344,11 @@ export const en = {
   'm.home2.s1p':
     'What it is and where it came from. Your device locks it before sending. While the site runs our published code, we can’t read it.',
   'm.home2.s1t': '1. Write it down.',
-  'm.home2.stepsTitle': 'How it works, in two steps',
+  'm.home2.stepsTitle': 'How it works',
   'm.home2.lede':
-    'VeilCore dates a private record of your plant, animal or microbe line. Anyone can check the date, free.',
-  'm.home2.example': 'Date a line today. Next year a buyer or examiner checks it from your link, with no account.',
+    'VeilCore dates a private record of your plant, animal or microbe line. Anyone with your link can check the date, free.',
+  'm.home2.example':
+    'Date your record today. Next year a buyer or examiner can check the date from your link, no account needed.',
   'm.home.tlDated': 'Record dated',
   'm.home.tlAsks': 'Someone asks',
   'm.home.matters': 'Where it matters.',

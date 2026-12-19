@@ -2,7 +2,7 @@
 // draft): night ground, the logo's gold #A67C00, Archivo and JetBrains Mono.
 //
 // Since 22 Nov 2026 a short page (it was about 25 phone screens and 60 headings): the hero with
-// one line, "Make a record" and "Check a record"; how it works in three steps; who it is for,
+// a headline, one line and one example, "Make a record" and "Check a record"; how it works in two steps; who it is for,
 // each to its own page; one line on privacy and Midnight's part; use it your way; links to
 // everything else. What it carried below that is How it works' now (MovedFromHome below, the
 // try-it proof code with it: TryIt); latest from the build and talk to the founders are on About.

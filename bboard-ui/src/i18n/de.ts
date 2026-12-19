@@ -254,8 +254,8 @@ export const de: Strings = {
   'm.nav.menu': 'Menü',
   'm.nav.forLabs': 'Für Labore',
   'm.nav.getBack': 'Meine Datensätze zurückholen',
-  'm.hero.title1': 'Zeigen Sie, dass Sie Ihre Genetik spätestens an einem Datum hatten,',
-  'm.hero.title2': 'ohne sie zu teilen.',
+  'm.hero.title1': 'Zeigen Sie, dass Sie einen Datensatz Ihrer Genetik spätestens an einem Datum hatten,',
+  'm.hero.title2': 'ohne sie herauszugeben.',
   'm.hero.how': 'So funktioniert es',
   'm.hero.pasteQ': 'Laborcode oder Link von jemandem bekommen?',
   'm.hero.pasteGo': 'Hier einfügen →',
@@ -654,11 +654,11 @@ export const de: Strings = {
   'm.home2.s1p':
     'Was es ist und woher es kommt. Ihr Gerät verschlüsselt es vor dem Senden. Solange die Website unseren veröffentlichten Code ausführt, können wir es nicht lesen.',
   'm.home2.s1t': '1. Aufschreiben.',
-  'm.home2.stepsTitle': 'So funktioniert es, in zwei Schritten',
+  'm.home2.stepsTitle': 'So funktioniert es',
   'm.home2.lede':
-    'VeilCore datiert einen privaten Datensatz zu Ihrer Pflanzen-, Tier- oder Mikrobenlinie. Jeder prüft das Datum kostenlos.',
+    'VeilCore datiert einen privaten Datensatz zu Ihrer Pflanzen-, Tier- oder Mikrobenlinie. Jeder mit Ihrem Link prüft das Datum kostenlos.',
   'm.home2.example':
-    'Datieren Sie heute eine Linie. Nächstes Jahr prüft ein Käufer oder Prüfer sie über Ihren Link, ohne Konto.',
+    'Datieren Sie heute Ihren Datensatz. Nächstes Jahr kann ein Käufer oder Prüfer das Datum über Ihren Link prüfen, ohne Konto.',
   'm.home.tlDated': 'Datensatz datiert',
   'm.home.tlAsks': 'Jemand fragt nach',
   'm.home.matters': 'Wo es zählt.',
