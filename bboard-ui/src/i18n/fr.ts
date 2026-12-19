@@ -254,8 +254,8 @@ export const fr: Strings = {
   'm.nav.menu': 'Menu',
   'm.nav.forLabs': 'Pour les laboratoires',
   'm.nav.getBack': 'Récupérer mes enregistrements',
-  'm.hero.title1': 'Datez votre enregistrement.',
-  'm.hero.title2': 'Votre génétique reste privée.',
+  'm.hero.title1': 'Montrez que vous déteniez votre génétique à une date,',
+  'm.hero.title2': 'sans la partager.',
   'm.hero.how': 'Comment ça marche',
   'm.hero.pasteQ': 'Quelqu’un vous a envoyé un code laboratoire ou un lien ?',
   'm.hero.pasteGo': 'Collez-le ici →',
@@ -651,18 +651,17 @@ export const fr: Strings = {
   'm.home2.w1t': 'Obtenteurs et semenciers',
   'm.home2.whoTitle': 'Pour qui',
   'm.home2.howLink': 'Tout sur le fonctionnement →',
-  'm.home2.s3p':
-    'Envoyez un lien. Qui le reçoit vérifie la date gratuitement, sans compte, et ne voit que ce que vous choisissez.',
-  'm.home2.s3t': '3. Montrez-le quand on vous le demande.',
   'm.home2.s2p':
     'Votre appareil calcule un code à partir de l’enregistrement. Seul ce code est daté, sur Midnight, et personne ne peut en remonter à ce que vous avez écrit.',
   'm.home2.s2t': '2. Scellez-le.',
   'm.home2.s1p':
     'Ce que c’est et d’où ça vient. Votre appareil verrouille tout avant l’envoi ; avec notre code web publié, c’est illisible pour nous.',
   'm.home2.s1t': '1. Notez-le.',
-  'm.home2.stepsTitle': 'Comment ça marche, en trois étapes',
+  'm.home2.stepsTitle': 'Comment ça marche, en deux étapes',
   'm.home2.lede':
-    'Montrez que vous déteniez l’enregistrement d’une plante, d’un animal ou d’une souche à une date, sans que votre génétique quitte votre appareil.',
+    'VeilCore date un enregistrement privé de votre lignée végétale, animale ou microbienne. Chacun peut vérifier la date gratuitement.',
+  'm.home2.example':
+    'Datez une lignée aujourd’hui. L’an prochain, un acheteur ou un examinateur la vérifie depuis votre lien, sans compte.',
   'm.home.tlDated': 'Enregistrement daté',
   'm.home.tlAsks': 'Quelqu’un demande',
   'm.home.matters': 'Là où ça compte.',

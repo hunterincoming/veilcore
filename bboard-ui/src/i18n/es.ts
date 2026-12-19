@@ -252,8 +252,8 @@ export const es: Strings = {
   'm.nav.menu': 'Menú',
   'm.nav.forLabs': 'Para laboratorios',
   'm.nav.getBack': 'Recuperar mis registros',
-  'm.hero.title1': 'Póngale fecha a su registro.',
-  'm.hero.title2': 'Mantenga su genética en privado.',
+  'm.hero.title1': 'Muestre que ya tenía su genética a una fecha,',
+  'm.hero.title2': 'sin compartirla.',
   'm.hero.how': 'Cómo funciona',
   'm.hero.pasteQ': '¿Le enviaron un código de laboratorio o un enlace?',
   'm.hero.pasteGo': 'Péguelo aquí →',
@@ -646,18 +646,17 @@ export const es: Strings = {
   'm.home2.w1t': 'Obtentores y empresas de semillas',
   'm.home2.whoTitle': 'Para quién es',
   'm.home2.howLink': 'Todo sobre cómo funciona →',
-  'm.home2.s3p':
-    'Envíe un enlace. Quien lo reciba comprueba la fecha gratis, sin cuenta, y ve solo lo que usted elija.',
-  'm.home2.s3t': '3. Muéstrelo cuando se lo pidan.',
   'm.home2.s2p':
     'Su dispositivo calcula un código a partir del registro. Solo ese código se fecha, en Midnight, y nadie puede deducir de él lo que escribió.',
   'm.home2.s2t': '2. Séllelo.',
   'm.home2.s1p':
     'Qué es y de dónde viene. Su dispositivo lo cifra antes de enviarlo: con nuestro código web publicado, no podemos leerlo.',
   'm.home2.s1t': '1. Anótelo.',
-  'm.home2.stepsTitle': 'Cómo funciona, en tres pasos',
+  'm.home2.stepsTitle': 'Cómo funciona, en dos pasos',
   'm.home2.lede':
-    'Demuestre que tenía un registro de planta, animal o cepa en una fecha, sin que su genética salga de su dispositivo.',
+    'VeilCore fecha un registro privado de su línea de planta, animal o microbio. Cualquiera puede comprobar la fecha, gratis.',
+  'm.home2.example':
+    'Feche una línea hoy. El año próximo, un comprador o un examinador la comprueba desde su enlace, sin cuenta.',
   'm.home.tlDated': 'Registro fechado',
   'm.home.tlAsks': 'Alguien pregunta',
   'm.home.matters': 'Dónde importa.',

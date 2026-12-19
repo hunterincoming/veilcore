@@ -288,8 +288,8 @@ export const en = {
   // Round 5 (15 Oct): the hero lede is three short sentences: who it's for, what it does,
   // and the one privacy line. What the server keeps (locked, the name included) is in
   // step 1 of "How it works"; lab reports reaching the server are in the FAQ and the privacy note.
-  'm.hero.title1': 'Date your record.',
-  'm.hero.title2': 'Keep your genetics private.',
+  'm.hero.title1': 'Show you held your genetics by a date,',
+  'm.hero.title2': 'without sharing them.',
   'm.hero.lede':
     'For breeders, seed companies and labs working with plant, animal and microbial genetics: give your records a date nobody can move earlier. Your genetic data stays locked: DNA files never leave your computer, and what you type reaches our server locked. Only codes, and the facts you choose to prove, go on Midnight, which dates them.',
   'm.hero.how': 'How it works',
@@ -338,17 +338,16 @@ export const en = {
   'm.home2.w1t': 'Breeders and seed companies',
   'm.home2.whoTitle': 'Who it is for',
   'm.home2.howLink': 'All of how it works →',
-  'm.home2.s3p': 'Send a link. Whoever gets it checks the date free, with no account, and sees only what you choose.',
-  'm.home2.s3t': '3. Show it when asked.',
   'm.home2.s2p':
     'Your device makes a code from the record. Only that code is dated, on Midnight, and nobody can work back from it to what you wrote.',
   'm.home2.s2t': '2. Seal it.',
   'm.home2.s1p':
     'What it is and where it came from. Your device locks it before sending. While the site runs our published code, we can’t read it.',
   'm.home2.s1t': '1. Write it down.',
-  'm.home2.stepsTitle': 'How it works, in three steps',
+  'm.home2.stepsTitle': 'How it works, in two steps',
   'm.home2.lede':
-    'Show you held a record of a plant, animal or strain by a date, without your genetics leaving your device.',
+    'VeilCore dates a private record of your plant, animal or microbe line. Anyone can check the date, free.',
+  'm.home2.example': 'Date a line today. Next year a buyer or examiner checks it from your link, with no account.',
   'm.home.tlDated': 'Record dated',
   'm.home.tlAsks': 'Someone asks',
   'm.home.matters': 'Where it matters.',

@@ -764,13 +764,6 @@ const StepPicture: React.FC<{ n: number }> = ({ n }) => {
         </dl>
       )}
       {n === 1 && <p className="k-bigcode" ref={code} />}
-      {n === 2 && (
-        <svg className="k-check" viewBox="0 0 160 160">
-          <circle cx="80" cy="80" r="70" />
-          <circle className="ring" cx="80" cy="80" r="70" />
-          <path className="ok" d="M52 82 L72 101 L110 61" />
-        </svg>
-      )}
     </div>
   );
 };
@@ -794,7 +787,6 @@ export const Home: React.FC = () => {
   const steps: [string, string][] = [
     [t('m.home2.s1t'), t('m.home2.s1p')],
     [t('m.home2.s2t'), t('m.home2.s2p')],
-    [t('m.home2.s3t'), t('m.home2.s3p')],
   ];
   // Each kind of user with one of Mako's photos (his note, 22 Nov: too little to look at).
   const who: [string, string, string, string, 'greenhouse' | 'lab' | 'cattle'][] = [
@@ -838,6 +830,9 @@ export const Home: React.FC = () => {
               </h1>
               <p className="k-lede" data-intro="" style={{ '--i': 2 } as React.CSSProperties}>
                 {t('m.home2.lede')}
+              </p>
+              <p className="k-example" data-intro="" style={{ '--i': 2 } as React.CSSProperties}>
+                {t('m.home2.example')}
               </p>
               <div className="k-actions hero-actions" data-intro="" style={{ '--i': 3 } as React.CSSProperties}>
                 {returning && (
