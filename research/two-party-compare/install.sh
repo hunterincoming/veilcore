@@ -5,7 +5,9 @@
 #
 #   sh research/two-party-compare/install.sh          (run from anywhere inside the clone)
 #
-# What it does, in order, and nothing outside these places:
+# What it does, in order. It writes only to: the clone itself (node_modules, contract/src/managed),
+# ~/.veilcore-compactc-0.31.1 (the compiler, Linux only) and ~/.veilcore-compare-engine (the
+# engine; VC2PC_ENGINE_DIR changes it).
 #   1. checks Node 22.18 or later, git, cmake, a C++ compiler
 #   2. `npm ci` at the repository root, only if node_modules is missing (that is the repo's own
 #      lockfile install; it does not upgrade npm and does not run `npm audit fix`)
