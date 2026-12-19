@@ -54,7 +54,7 @@ and the question, prints a check code, runs the helper, and writes a receipt.
 | How many markers were present | Hidden, except the minimum | With exactly the minimum present, a valid answer also says the other side has those same markers present. |
 | Set size | Nobody | The panel is fixed at 16 loci, the circuit is the same size for everyone. |
 | Who talks to whom, when, how much, from which address | The relay operator | Plus a room id that links runs of the same request. The relay cannot read or change the content (tested: it never produced a wrong answer). |
-| Timing | Not measured | The circuit has the same shape whatever the data. We did not measure whether run time or message sizes differ by answer or by data. This is a gap, not a result. |
+| Timing | Measured once, small | The circuit has the same shape whatever the data. An independent check of 10 runs YES and 10 runs NO saw no difference in time (3.30 s v 3.25 s, sd 0.18) or in relay bytes. Ten each narrows the gap, it does not close it. |
 
 **Leaks that matter more than the table, said plainly:**
 
@@ -64,7 +64,9 @@ and the question, prints a check code, runs the helper, and writes a receipt.
   `compare` with a guessed genotype and learn whether it matches. The side that keeps a log
   refuses a *different question about the same pair* without fresh consent; a new guess is a
   new record, so the log does not catch it. The only brake is that you have to agree to each
-  run. With real laboratory keys on your own allow-list, a probe needs a signed record per
+  run. (The demo now also counts: 20 comparisons per set of markers and 3 per other record,
+  then it refuses; `--query-limit` and `--peer-limit` raise them. That slows probing, it does
+  not stop it: 80 to 560 answers recover a 16-marker panel, about 83 at the theoretical best.) With real laboratory keys on your own allow-list, a probe needs a signed record per
   guess, which is a real cost; with the demo key it is free. Do not run it with anyone you
   would not trust with the answer to many yes/no questions.
 - **Nothing tests what a cheating side can learn.** The tests are about the answer not being
@@ -75,11 +77,12 @@ and the question, prints a check code, runs the helper, and writes a receipt.
 What it takes today (`install.sh` does the steps; tested on Linux x86-64 only):
 
 - Node 22.18 or later, git, a C++20 compiler, cmake 3.25+, OpenSSL 3, the repository cloned,
-  `npm ci` at its root (about 540 packages), the claims contract's code compiled with the
+  `npm ci` at its root (about 825 packages, 954 MB), the claims contract's code compiled with the
   pinned compiler (1 second), and the engine built from three pinned commits (about 4
   minutes on 2 cores). On a fresh Linux box with the tools: roughly 10 minutes.
-- A relay both computers can reach: on the same network, one person runs it and the other
-  uses their address; across networks, a machine with an open port. Nobody has hosted one.
+- A relay both computers can reach: on the same network or a private network such as
+  Tailscale, one person runs it and the other uses their address; across ordinary home
+  networks it does not connect, and a rented server with an open port is untried. Nobody has hosted one.
 - A terminal. English only. Passphrase prompts. No Windows. No browser, no phone.
 
 That is not a "normal grower": a terminal, git, a C++ build and a relay are too much. The
@@ -93,8 +96,8 @@ honest path to a normal grower is a site flow or an installable app, which does 
 | Tested across two machines | **No.** Everything ran as separate processes on one Linux machine over localhost. |
 | Tested on two operating systems | **No.** Linux only; macOS untested. `install.sh` has macOS branches that have not run. |
 | Reproducible install | **Partly now.** `install.sh` worked from a fresh clone on Linux x86-64. Built engine binaries differ byte for byte between builds (build paths), so "reproducible" means same pinned sources, not same bytes. No installer for macOS, ARM Linux or Windows. No Docker (the Docker daemon is not available where this was built; not attempted). |
-| Documented | **Now:** README section "Try it with a friend in 10 minutes". |
-| A clear receipt of the result | **Now:** plain text and JSON, same hash on both sides, checkable (`verify`). Not signed, not dated by a trusted clock, not on Midnight. |
+| Documented | **Now:** README section "Try it with a friend on one network". |
+| A clear receipt of the result | **Now:** plain text and JSON, same hash on both sides, checkable (`verify`: consistent, and signed by both parties' one-request keys, which does not show the answer was computed). Not dated by a trusted clock, not on Midnight. |
 | Outside cryptographic review | **No.** emp-ag's author calls it "AI-assisted rewrite, not yet audited". The wrapper, helper, relay, binding and receipt were written and attacked only by the team's own agents (seven passes). |
 | Laboratory signature that means something | **No.** In the demo the signing key is public, so the signature proves nothing. A real use needs laboratories that issue a marker record **and** a binding record, and each side's list of laboratories it trusts. No laboratory does this. |
 | Real marker formats and panels | **No.** One example panel, one CSV shape. No tolerance for sizing error. |

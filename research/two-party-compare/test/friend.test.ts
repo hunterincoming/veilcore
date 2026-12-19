@@ -16,7 +16,10 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { empBuilt } from "../src/engine-emp.ts";
 import { PANEL_LOCI, parseMarkers } from "../src/markers.ts";
-import { verifyReceipt } from "../src/receipt.ts";
+import { generateKeyPairSync } from "node:crypto";
+import { sealFieldSetFile } from "../../../contract/src/field-schema.ts";
+import { resultFile } from "../src/result-record.ts";
+import { buildReceipt, signBodyHash, verifyReceipt } from "../src/receipt.ts";
 import { SKIP } from "./helpers.ts";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -60,9 +63,9 @@ const startRelay = (): Promise<{ address: string; proc: ChildProcess; log: strin
 
 let n = 0;
 type Side = { home: string; pass: string; offerDir: string; code: string; markers: string; runs: Run[] };
-const makeSide = async (markersFile: string): Promise<Side> => {
+const makeSide = async (markersFile: string, sameHome?: string): Promise<Side> => {
   const id = n++;
-  const home = join(dir, `side-${id}`, "home");
+  const home = sameHome ?? join(dir, `side-${id}`, "home");
   const passFile = join(dir, `pass-${id}`);
   writeFileSync(passFile, `test passphrase number ${id}`, { mode: 0o600 });
   chmodSync(passFile, 0o600);
@@ -75,11 +78,13 @@ const makeSide = async (markersFile: string): Promise<Side> => {
   return { home, pass: passFile, offerDir, code, markers: markersFile, runs: [r] };
 };
 
+const makeSideInHome = (markersFile: string, home: string) => makeSide(markersFile, home);
+
 const compare = (me: Side, other: Side, relay: string, question: string, extra: string[] = []) =>
   sh(["compare", "--offer", me.offerDir, "--theirs", other.code, "--relay", relay, "--question", question, "--home", me.home, "--passphrase-file", me.pass, "--timeout", "60", ...extra]);
 
 const answerOf = (r: Run) => /^RESULT: (YES|NO)$/m.exec(r.out)?.[1];
-const checkCodeOf = (r: Run) => /CHECK CODE (\S+):/.exec(r.out)?.[1];
+const checkCodeOf = (r: Run) => /CHECK CODE (\S+)\s/.exec(r.out)?.[1];
 const receiptOf = (s: Side) => {
   const f = readdirSync(s.offerDir).find((x) => /^receipt-.*\.json$/.test(x));
   assert.ok(f, "a receipt was written");
@@ -198,7 +203,112 @@ test("a tampered receipt does not verify", o, async () => {
   assert.equal(verifyReceipt(wrongOpening).ok, false);
   const noOpening = structuredClone(r);
   delete noOpening.opening;
-  assert.equal(verifyReceipt(noOpening).ok, true, "a copy without the opening still checks the hash and sentence");
+  assert.equal(verifyReceipt(noOpening).ok, true, "a copy without the opening still checks the hash, the sentence and both signatures");
+  assert.ok(r.signatures.reference && r.signatures.candidate, "the receipt is signed by both parties");
+  const oneSig = structuredClone(r);
+  delete oneSig.signatures.candidate;
+  assert.equal(verifyReceipt(oneSig).ok, false, "a receipt signed by one party only is refused");
+  const noSig = structuredClone(r);
+  delete noSig.signatures;
+  assert.equal(verifyReceipt(noSig).ok, false);
+  const swapped = structuredClone(r);
+  [swapped.signatures.reference, swapped.signatures.candidate] = [r.signatures.candidate, r.signatures.reference];
+  assert.equal(verifyReceipt(swapped).ok, false, "each signature must match its own party's key");
+});
+
+test("the forged receipt from the review (written from the two public commitments, opposite answer) is refused, and verify says what it cannot show", o, async () => {
+  const a = await makeSide(join(SAMPLES, "reference.csv"));
+  const b = await makeSide(join(SAMPLES, "different.csv"));
+  await Promise.all([compare(a, b, relayP!.address, "same"), compare(b, a, relayP!.address, "same")]);
+  const real = receiptOf(a);
+  assert.equal(real.body.answer, "no");
+  // The forger knows only the public values: the two commitments and the keys (all in the offer codes).
+  const forgedBody = structuredClone(real.body);
+  forgedBody.result.holds = true;
+  forgedBody.result.session = "ab".repeat(32);
+  // the forger picks its own opening secret and computes the matching commitment
+  const fakeCommitment = Buffer.from(sealFieldSetFile(resultFile(forgedBody.result, "11".repeat(32))).commitment).toString("hex");
+  const base = buildReceipt(forgedBody.result, fakeCommitment, "11".repeat(32), forgedBody.parties);
+  // Unsigned: refused.
+  assert.equal(verifyReceipt(base).ok, false);
+  assert.equal(verifyReceipt(base).checks.filter((c) => !c.ok).length >= 2, true, "both missing signatures are named");
+  // Signed with the forger's own keys, put in place of the real parties' keys: internally consistent...
+  const fa = generateKeyPairSync("ed25519");
+  const fb = generateKeyPairSync("ed25519");
+  const hexKey = (k: typeof fa) => k.publicKey.export({ type: "spki", format: "der" }).toString("hex");
+  const pem = (k: typeof fa) => k.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+  const mine = buildReceipt(forgedBody.result, fakeCommitment, "11".repeat(32), { referenceKey: hexKey(fa), candidateKey: hexKey(fb) });
+  mine.signatures = { reference: signBodyHash(mine.bodyHash, pem(fa)), candidate: signBodyHash(mine.bodyHash, pem(fb)) };
+  assert.equal(verifyReceipt(mine).ok, true, JSON.stringify(verifyReceipt(mine).checks.filter((c) => !c.ok)));
+  // ...but the real parties' offers (record and key) do not match it.
+  const offerOf = (s: Side) => JSON.parse(readFileSync(join(s.offerDir, "offer.json"), "utf8"));
+  assert.equal(verifyReceipt(mine, undefined, [offerOf(a)]).ok, false, "the victim's own offer is not a party named in the forged receipt");
+  assert.equal(verifyReceipt(real, undefined, [offerOf(a), offerOf(b)]).ok, true, "the real receipt matches both real offers");
+  // The command's own words.
+  const dir2 = mkdtempSync(join(tmpdir(), "vc-forged-"));
+  writeFileSync(join(dir2, "forged.json"), JSON.stringify(base));
+  const v = await sh(["verify", "--receipt", join(dir2, "forged.json"), "--record", join(a.offerDir, "record.json")]);
+  assert.equal(v.code, 1, v.out);
+  assert.match(v.out, /cannot check: that the answer was really computed/);
+  assert.match(v.out, /FAILED .*signed this receipt/);
+  assert.doesNotMatch(v.out, /recomputed from the body/);
+  assert.doesNotMatch(v.out, /consistent\. This does not/);
+  const good = await sh(["verify", "--receipt", join(a.offerDir, readdirSync(a.offerDir).find((x) => /^receipt-.*\.json$/.test(x))!)]);
+  assert.equal(good.code, 0, good.out);
+  assert.match(good.out, /does NOT show the answer was computed/);
+  assert.doesNotMatch(good.out, /^ok /m, "no plain ok lines");
+  rmSync(dir2, { recursive: true, force: true });
+});
+
+test("mistakes give one plain line, never a stack trace", o, async () => {
+  const bad = (r: Run) => assert.doesNotMatch(r.err + r.out, /at (file|node):|\.ts:\d+|node_modules/, r.err);
+  const pf = join(dir, "short-pass");
+  writeFileSync(pf, "short", { mode: 0o600 });
+  const home = join(dir, "short-home");
+  const r1 = await sh(["offer", "--markers", join(SAMPLES, "reference.csv"), "--home", home, "--passphrase-file", pf]);
+  assert.equal(r1.code, 1);
+  assert.match(r1.err, /at least 8 characters/);
+  bad(r1);
+  assert.throws(() => statSync(home), "no empty home folder is left behind");
+  const a = await makeSide(join(SAMPLES, "reference.csv"));
+  const b = await makeSide(join(SAMPLES, "same.csv"));
+  const r2 = await compare(a, b, relayP!.address, "x");
+  assert.equal(r2.code, 1);
+  bad(r2);
+  const r3 = await sh(["compare", "--offer", a.offerDir, "--theirs", b.code, "--relay", relayP!.address, "--op", "atLeast", "--n", "abc", "--min-present", "12", "--home", a.home, "--passphrase-file", a.pass]);
+  assert.equal(r3.code, 1);
+  assert.match(r3.err, /--n is a whole number/);
+  bad(r3);
+});
+
+test("local refusals come at once, before waiting: a different question for the same pair, and the query limits", o, async () => {
+  const a = await makeSide(join(SAMPLES, "reference.csv"));
+  const b = await makeSide(join(SAMPLES, "same.csv"));
+  const [r1, r2] = await Promise.all([compare(a, b, relayP!.address, "same"), compare(b, a, relayP!.address, "same")]);
+  assert.equal(answerOf(r1), "YES");
+  assert.equal(answerOf(r2), "YES");
+  const t0 = Date.now();
+  const diff = await compare(a, b, relayP!.address, "different");
+  assert.ok(Date.now() - t0 < 20_000, "refused without waiting for the other side");
+  assert.equal(diff.code, 1);
+  assert.match(diff.err, /different question/);
+  assert.match(diff.err, /--consent-different-comparison/);
+  assert.match(diff.err, /nothing was sent/);
+  // The per-markers limit: this side has now run once; a limit of 1 refuses a second comparison with anyone.
+  const c = await makeSide(join(SAMPLES, "different.csv"));
+  const lim = await compare(a, c, relayP!.address, "same", ["--query-limit", "1"]);
+  assert.equal(lim.code, 1);
+  assert.match(lim.err, /already been used in 1 comparisons/);
+  assert.match(lim.err, /--query-limit/);
+  // The same markers offered again (a new record) are still counted.
+  const a2 = await makeSideInHome(join(SAMPLES, "reference.csv"), a.home);
+  const lim2 = await compare(a2, c, relayP!.address, "same", ["--query-limit", "1"]);
+  assert.equal(lim2.code, 1);
+  assert.match(lim2.err, /already been used in 1 comparisons/);
+  // A peer record already compared 3 times.
+  const lim3 = await compare(a, b, relayP!.address, "same", ["--peer-limit", "1"]);
+  assert.equal(lim3.code, 1);
+  assert.match(lim3.err, /this other record has already been compared/);
 });
 
 test("a file with too few loci read for the question is refused before anything is sent; with enough it still answers", o, async () => {

@@ -74,4 +74,4 @@ sh "$here/install-engine.sh" "$engine_dir"
 echo
 echo "Done. In every terminal where you run the demo:"
 echo "  export VC2PC_EMP=$engine_dir/build-vc/vc2pc-emp"
-echo "Then see 'Try it with a friend in 10 minutes' in research/two-party-compare/README.md"
+echo "Then see 'Try it with a friend on one network' in research/two-party-compare/README.md"

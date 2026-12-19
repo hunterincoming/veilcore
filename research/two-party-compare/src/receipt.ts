@@ -1,6 +1,7 @@
 // The receipt of one comparison: a plain sentence and a canonical JSON body both sides
-// produce byte for byte alike, with a hash of that body that either side (or both) can sign
-// later. RESEARCH DEMO: nothing here is signed, dated by a trusted clock, or on Midnight.
+// produce byte for byte alike, with a hash of that body that each party signs with its
+// one-request key. RESEARCH DEMO: not dated by a trusted clock, not on Midnight. Two signatures
+// show that two keys agreed to the text, NOT that the answer was computed.
 //
 // Layout of the file:
 //   body       the same on both sides. Hashed. Holds no marker, no salt, no key.
@@ -20,7 +21,7 @@
 // that verifier sees the file.
 // SPDX-License-Identifier: Apache-2.0
 
-import { createHash } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 import { type FieldSetFile, canonicalise, sealFieldSetFile } from "../../../contract/src/field-schema.ts";
 import { type CompareResult, resultFile } from "./result-record.ts";
 
@@ -33,6 +34,8 @@ export type ReceiptBody = {
   question: string;
   answer: "yes" | "no";
   sentence: string;
+  /** The two keys the parties signed with (hex of Ed25519 public keys, as in the offers). */
+  parties: { referenceKey: string; candidateKey: string };
   loci: number;
   minPresentOnBothSides: number;
   countsDisclosed: false;
@@ -45,6 +48,8 @@ export type Receipt = {
   body: ReceiptBody;
   bodyHash: string;
   opening?: { resultFieldSecret: string };
+  /** Each party's Ed25519 signature over bodyHash (hex). Not hashed. Both are needed for `verify`. */
+  signatures?: { reference?: string; candidate?: string };
   local?: { ranAt: string; clock: string; role: string; ownRecord: string };
 };
 
@@ -89,7 +94,7 @@ const NOT_PROVEN = [
   "Only tested on one computer (localhost) so far, Linux only.",
   "The laboratory signature in the demo is by a public demo key anyone can use, so nothing here shows the markers were measured by a laboratory or belong to any real plant.",
   "The exact number of loci compared is not disclosed, only the minimum that had to be present on both sides.",
-  "The receipt is not signed, not dated by a trusted clock and not on Midnight. Two holders who want the same answer can write the same receipt without computing anything; only the sealed result commitment ties it to a run, and only the two parties can check that.",
+  "The receipt is signed by the two parties' one-request keys, but not dated by a trusted clock and not on Midnight. A signature shows that those two keys agreed to this text; it does not show the answer was computed. Two holders who want the same answer can write and sign the same receipt without computing anything. A third party who gets the receipt cannot tell a real run from that.",
   "A receipt shows a comparison happened between two committed records; it says nothing about who holds either plant or animal, or since when (a VeilCore record dated on Midnight shows prior possession by a date; this does not).",
 ];
 
@@ -97,7 +102,9 @@ export const buildReceipt = (
   result: CompareResult,
   resultCommitment: string,
   resultFieldSecret: string,
+  parties: ReceiptBody["parties"],
   local?: Receipt["local"],
+  signatures?: Receipt["signatures"],
 ): Receipt => {
   const body: ReceiptBody = {
     type: RECEIPT_TYPE,
@@ -106,6 +113,7 @@ export const buildReceipt = (
     question: questionOf(result),
     answer: result.holds ? "yes" : "no",
     sentence: sentenceOf(result),
+    parties,
     loci: result.comparableSlots,
     minPresentOnBothSides: result.minPresent,
     countsDisclosed: false,
@@ -114,7 +122,21 @@ export const buildReceipt = (
     tie: "Each side's input was checked against a compact commitment its (demo) laboratory signed (lab-binding/v1), not against the record's own 16 leaves.",
     notProven: NOT_PROVEN,
   };
-  return { body, bodyHash: sha(canonicalise(body)), opening: { resultFieldSecret }, ...(local ? { local } : {}) };
+  return { body, bodyHash: sha(canonicalise(body)), opening: { resultFieldSecret }, ...(signatures && Object.keys(signatures).length ? { signatures } : {}), ...(local ? { local } : {}) };
+};
+
+const SIG_PREFIX = "veilcore two-party receipt v1\n";
+/** A party's signature (hex) over the receipt's body hash, from its private key (PEM). */
+export const signBodyHash = (bodyHash: string, keyPem: string): string =>
+  sign(null, Buffer.from(SIG_PREFIX + bodyHash), createPrivateKey(keyPem)).toString("hex");
+/** Whether `sig` is the signature of the holder of `keyHex` (SPKI DER hex) over the body hash. */
+export const checkSignature = (bodyHash: string, sig: unknown, keyHex: unknown): boolean => {
+  try {
+    if (typeof sig !== "string" || !/^[0-9a-f]{128}$/.test(sig) || typeof keyHex !== "string") return false;
+    return verify(null, Buffer.from(SIG_PREFIX + bodyHash), createPublicKey({ key: Buffer.from(keyHex, "hex"), format: "der", type: "spki" }), Buffer.from(sig, "hex"));
+  } catch {
+    return false;
+  }
 };
 
 /** The receipt as a short text for a person (this side's date and clock caveat included). */
@@ -132,7 +154,8 @@ export const receiptText = (r: Receipt, file: string): string => {
     `Loci in the panel: ${b.loci}. Minimum present on both sides (enforced): ${b.minPresentOnBothSides}. The exact number compared is not disclosed.`,
     `Reference record: ${b.result.reference}`,
     `Candidate record: ${b.result.candidate}`,
-    `Receipt hash (what to sign or attach later): ${r.bodyHash}`,
+    `Receipt hash: ${r.bodyHash}`,
+    `Signed by the reference party: ${r.signatures?.reference ? "yes" : "NO (this copy is not co-signed)"}. Signed by the candidate party: ${r.signatures?.candidate ? "yes" : "NO (this copy is not co-signed)"}.`,
     `Machine-readable receipt: ${file}`,
     "",
     "Shared: " + b.shared,
@@ -146,8 +169,18 @@ export const receiptText = (r: Receipt, file: string): string => {
 
 export type Verdict = { ok: boolean; checks: { name: string; ok: boolean; note?: string }[] };
 
-/** Check a receipt on its own, and (optionally) that a private record file is one of its two inputs. */
-export const verifyReceipt = (raw: unknown, record?: FieldSetFile): Verdict => {
+/** What `verify` does and does not show. Printed before any check, and part of what a verifier is told. */
+export const VERIFY_SCOPE = [
+  "What this checks: the receipt is written consistently, and BOTH parties signed it with the keys it names.",
+  "What this cannot check: that the answer was really computed. Two people who both sign can sign any answer without running anything.",
+  "Also not checked here: that those keys belong to the people you think (use --offers with each person's offer code), or when it was made.",
+];
+
+/**
+ * Check a receipt on its own, and optionally that a private record file is one of its two inputs
+ * and that given offers (record + key) are the two parties it names.
+ */
+export const verifyReceipt = (raw: unknown, record?: FieldSetFile, offers: { record: string; key: string }[] = []): Verdict => {
   const checks: Verdict["checks"] = [];
   const add = (name: string, ok: boolean, note?: string) => checks.push({ name, ok, ...(note ? { note } : {}) });
   const r = raw as Receipt;
@@ -160,14 +193,22 @@ export const verifyReceipt = (raw: unknown, record?: FieldSetFile): Verdict => {
     add("the hash matches the body", sha(canonicalise(r.body)) === r.bodyHash);
     add("the sentence and question are the ones the result gives", r.body.sentence === sentenceOf(r.body.result) && r.body.question === questionOf(r.body.result));
     add("the answer field matches the result", r.body.answer === (r.body.result.holds ? "yes" : "no"));
+    const p = r.body.parties;
+    add("the reference party signed this receipt", checkSignature(r.bodyHash, r.signatures?.reference, p?.referenceKey), r.signatures?.reference ? undefined : "no signature in this receipt");
+    add("the candidate party signed this receipt", checkSignature(r.bodyHash, r.signatures?.candidate, p?.candidateKey), r.signatures?.candidate ? undefined : "no signature in this receipt");
     if (r.opening) {
       const c = Buffer.from(sealFieldSetFile(resultFile(r.body.result, r.opening.resultFieldSecret)).commitment).toString("hex");
-      add("the result commitment is recomputed from the body and the opening", c === r.body.resultCommitment);
-    } else add("the result commitment is recomputed from the body and the opening", true, "skipped: this copy has no opening");
+      add("the opening in this copy matches the result commitment (consistency only: whoever writes a receipt can make a matching pair)", c === r.body.resultCommitment);
+    }
     if (record) {
       const c = Buffer.from(sealFieldSetFile(record).commitment).toString("hex");
       const which = c === r.body.result.reference ? "reference" : c === r.body.result.candidate ? "candidate" : undefined;
       add("the given record file is one of the two inputs", which !== undefined, which ? `it is the ${which} record` : "its commitment is neither of the two named in the receipt");
+    }
+    for (const o of offers) {
+      const isRef = o.record === r.body.result.reference && o.key === p?.referenceKey;
+      const isCand = o.record === r.body.result.candidate && o.key === p?.candidateKey;
+      add("the given offer is one of the two parties named (its record and its key)", isRef || isCand, isRef ? "it is the reference party" : isCand ? "it is the candidate party" : "its record and key are not a pair named in the receipt");
     }
   } catch (e) {
     add("the receipt could be read", false, (e as Error).message);

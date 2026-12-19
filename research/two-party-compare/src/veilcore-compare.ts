@@ -39,6 +39,7 @@ import { PASSPHRASE_ENV, ensureKeyFile, identitiesFor, keysWithoutPub, loadFound
 import { getPassphrase, setPassphraseSource } from "./passphrase.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { runSession } from "./protocol.ts";
+import { buildReceipt, checkSignature, signBodyHash } from "./receipt.ts";
 import { openFileLimit, startRelay } from "./relay.ts";
 import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
 import { safeJson } from "./safe-json.ts";
@@ -200,10 +201,19 @@ const run = async (): Promise<Record<string, unknown>> => {
       ownKey: me.publicKey,
       engine: empEngine(),
       consentToDifferentComparison: a["consent-different-comparison"],
+      // Both sides sign the receipt's body hash with their one-request keys and swap signatures.
+      cosign: {
+        sign: (r) => signBodyHash(buildReceipt(r.result, r.resultCommitment, r.resultFieldSecret, { referenceKey: request.referenceKey, candidateKey: request.candidateKey }).bodyHash, me.keyPem),
+        check: (r, sig) => checkSignature(buildReceipt(r.result, r.resultCommitment, r.resultFieldSecret, { referenceKey: request.referenceKey, candidateKey: request.candidateKey }).bodyHash, sig, peerKey),
+      },
     });
+    const receiptSignatures: Record<string, string> | undefined = result.ok
+      ? { ...(result.ownReceiptSignature ? { [role]: result.ownReceiptSignature } : {}), ...(result.peerReceiptSignature ? { [role === "reference" ? "candidate" : "reference"]: result.peerReceiptSignature } : {}) }
+      : undefined;
     const why = await Promise.race([tunnel.closed, new Promise<undefined>((r) => setTimeout(() => r(undefined), 50))]);
     return {
       ...result,
+      ...(receiptSignatures ? { receiptSignatures } : {}),
       ...(result.ok ? {} : why && !result.reason.includes(why) ? { connection: why } : {}),
       role,
       wallMs: Date.now() - started,

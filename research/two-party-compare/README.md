@@ -13,10 +13,12 @@ learn. `DESIGN.md` section 0 lists what is open, first.
 Each side can run a command-line helper, `bin/veilcore-compare`, that reaches the other side
 through a relay that only forwards bytes, over TLS 1.3 with both sides' keys pinned from the
 request file (`DESIGN.md` section 16). It has run with both helpers and the relay on one
-Linux machine; not yet across two machines, and not on macOS. Four rounds of attacker review
-by the team's own agents found no wrong answer and no leak; every finding is fixed with a test.
-Four later changes (per-request keys by default, encrypted key files, flow control, tighter
-relay limits) have tests but no attacker pass yet. Nothing has had an outside review.
+Linux machine; not yet across two machines, and not on macOS. Seven rounds of attacker review
+by the team's own agents found no wrong answer and no unintended leak (the leaks that are by
+design are in `GAPS.md` section 3); every finding is fixed with a test. A later independent
+read of the two-computer demo found problems that the changes since then address (co-signed
+receipts, a limit on repeated questions, a longer check code); those have tests but no
+attacker pass yet. Nothing has had an outside review.
 
 Numbers for 16 markers, three processes on one machine (2 vCPUs, 17 Dec): 5.6 MB through the
 relay and 1.1-1.4 s from start to result when each side's input is tied to a compact
@@ -31,13 +33,19 @@ to be relied on for privacy, see `DESIGN.md`), and this folder's first, semi-hon
 against which a reference side that changes the program can make the other side read and
 seal any answer (`attack/poc.test.ts`).
 
-## Try it with a friend in 10 minutes
+## Try it with a friend on one network (about 15 minutes once the tools are installed)
 
 **RESEARCH DEMO. Use the sample files, or markers you do not mind the other person learning a
 yes/no answer about. Not for real breeders' markers. Not audited.** `GAPS.md` says what is
-missing before this could be called live. It has only been run as separate processes on one
-Linux computer; the steps below for two computers, and everything on macOS, are the part
-nobody has run yet. If you run it, tell us what broke.
+missing before this could be called live.
+
+**Part A, one computer, two terminals ("Try it alone first", below): run and tested, on Linux.
+Part B, two computers: not run by us yet.** The route in Part B only works when both computers
+can reach the relay directly: on the same Wi-Fi or office network, or on a private network
+such as Tailscale that makes two computers look like they are on one. It does not work between
+two ordinary home networks (the router blocks it) unless someone rents a server for the
+relay, which nobody has tried. Everything on macOS is also untried. If you run it, tell us
+what broke.
 
 What you get: you and a friend each have a file of markers. You each run two commands. You
 both get the same one-line answer to one question you agreed on ("are these identical?" or
@@ -46,9 +54,12 @@ other's markers. The demo's laboratory signature is a **public demo key anyone c
 it proves nothing about where the markers came from.
 
 **Setup, once on each computer (about 10 minutes of attention, 5 to 10 of compiling).** Needs a
-Mac or Linux terminal with git, Node 22.18 or later, cmake 3.25 or later, a C++20 compiler and
-OpenSSL 3 (Ubuntu: `sudo apt install git cmake g++ libssl-dev make unzip curl`; macOS:
-`xcode-select --install` and `brew install cmake openssl@3 node`).
+Mac or Linux terminal with git, Node 22.18 or later, cmake 3.25 or later (newer than Ubuntu
+22.04 ships; Ubuntu 24.04 is fine), a C++20 compiler and OpenSSL 3 (Ubuntu:
+`sudo apt install git cmake g++ libssl-dev make unzip curl`; macOS:
+`xcode-select --install` and `brew install cmake openssl@3 node`). The install uses about 1 GB
+of disk (954 MB of packages, 175 MB for the engine). `npm ci` may print yellow `EBADENGINE`
+lines saying the repository prefers a newer Node: for this demo they are warnings, not errors.
 
 ```sh
 git clone -b research/two-party-engine https://github.com/hunterincoming/veilcore.git
@@ -57,6 +68,9 @@ sh research/two-party-compare/install.sh      # npm ci, one small compile, build
 export VC2PC_EMP=$HOME/.veilcore-compare-engine/build-vc/vc2pc-emp   # the last line it prints
 alias veilcore-demo="$PWD/research/two-party-compare/bin/veilcore-demo"
 ```
+
+The `export` and the `alias` last only for that terminal. Every new terminal (the relay, your
+own side) needs both again, or put the same two lines in `~/.bashrc` or `~/.zshrc`.
 
 On Linux x86-64 `install.sh` has been run from a fresh clone and worked. On macOS it has not
 been run: if the contract step stops, it prints the compiler's install lines (also in
@@ -77,12 +91,14 @@ Loci are `SSR01` to `SSR16` (an example panel nobody has adopted), allele sizes 
 addresses and when you talked, not what you said). On the same network:
 
 ```sh
-veilcore-demo relay --host 0.0.0.0 --port 7700      # leave it running; allow it through the firewall
+veilcore-demo relay --host 0.0.0.0 --port 7700      # leave it running; if the computer asks, allow incoming connections
 ```
 
 Find that computer's address (`hostname -I` on Linux, `ipconfig getifaddr en0` on a Mac). The
-other person uses `ADDRESS:7700`. Across the internet you need a machine with port 7700 open
-(a small rented server running the same command); that has not been tried.
+other person uses `ADDRESS:7700`. This only works if the other computer can reach that
+address: the same network, or a private network such as Tailscale (use the address Tailscale
+gives that computer). Across ordinary home networks it will not connect. A rented server with
+port 7700 open running the same command should work; that has not been tried.
 
 **Step 2. Each of you makes an offer** from your own file (asks you to choose a passphrase for
 a one-time key):
@@ -102,10 +118,28 @@ veilcore-demo compare --offer <your folder> --theirs <their code> --relay ADDRES
 #   --question different  different at 3 or more loci (12 or more read on both sides)
 ```
 
-It prints a **check code** (like `aaf2-5a4d`). Read it to each other: if the two differ you asked
-different questions or swapped the wrong codes; stop and start again. After about a
-second you both get `RESULT: YES` or `RESULT: NO`, and a receipt (`receipt-….txt` and `.json`
-in your offer folder). The two JSON receipts have the same `bodyHash`.
+It prints a **check code** (six groups of four, like `aaf2-5a4d-0c91-77be-12e0-b3c4`; 96 bits).
+Read it to each other on a call or in a channel you trust that is not where you swapped the
+offer codes. If the two differ, someone changed an offer code on the way, or you asked
+different questions or used the wrong codes; stop and start again. It protects against
+someone who can change the offer codes between you and wants you both to read the same code:
+that takes about 2^48 tries now (the old 8-character code took about 55,000 tries, ten
+seconds). It does not protect against someone who also controls the call. Your own checks
+(a different question for the same pair, too few markers, the limit below) are done first and
+refuse at once. After about a second you both get `RESULT: YES` or `RESULT: NO`, and a receipt
+(`receipt-….txt` and `.json` in your offer folder), signed by both sides' one-request keys. The
+two JSON receipts have the same `bodyHash`.
+
+**A limit on questions.** Each answer is one yes/no about your markers, and someone who makes
+up records can ask again and again. This side keeps a count, by your markers (so making a new
+offer from the same file does not reset it) and by the other record. It refuses at 20
+comparisons with the same markers, and at 3 with the same other record, and says so before
+anything is sent. To go past it on purpose: `--query-limit N` and `--peer-limit N`. It slows
+probing down, it does not stop it: someone who can delete your home folder or use another one
+has no limit, and a friend with a new made-up record each time is held only by the total of
+20. Roughly 80 to 560 yes/no answers are enough to work out a 16-marker profile (about 83 at
+the theoretical best; about 290 on average and 560 at worst for one marker per question), so a
+limit of 20 keeps casual probing from finishing, and nothing more.
 
 **The receipt** says in one sentence what was compared, the question, the answer, the 16
 loci, the minimum that had to be present on both sides (the exact number compared is not
@@ -114,13 +148,21 @@ that a private record file is one of its two inputs without sending the file to 
 checker:
 
 ```sh
-veilcore-demo verify --receipt <receipt.json> --record <your folder>/record.json
+veilcore-demo verify --receipt <receipt.json> --record <your folder>/record.json --offers <your code> --offers <their code>
 ```
+
+`verify` checks that the receipt is written consistently and that **both** parties signed it
+with the keys it names; `--offers` also checks that those keys and records are the two
+people's offers. It does **not** and cannot check that the answer was really computed: two
+people who both sign can sign any answer without running anything, and nobody else can sign
+for them. It says so before it prints anything.
 
 **Try it alone first** (two terminals, one computer, the samples):
 
 ```sh
-V=research/two-party-compare; echo "a passphrase for A" > /tmp/pa; echo "a passphrase for B" > /tmp/pb; chmod 600 /tmp/pa /tmp/pb
+# run from the repository's top folder (the relative paths below start there)
+V=research/two-party-compare; umask 077
+read -rs -p "passphrase for A: " PA; echo "$PA" > /tmp/pa; read -rs -p "passphrase for B: " PB; echo "$PB" > /tmp/pb; unset PA PB
 veilcore-demo relay --port 7700 &                       # terminal 1 (or background)
 veilcore-demo offer --markers $V/samples/reference.csv --home /tmp/A --passphrase-file /tmp/pa
 veilcore-demo offer --markers $V/samples/different.csv --home /tmp/B --passphrase-file /tmp/pb
@@ -141,13 +183,15 @@ in a field of a VeilCore record, to show "these two sealed records were compared
 question and got this answer". The check that the same file was used is already built: a
 record's commitment is salted, so the receipt shows nothing about the markers, and handing a
 checker the private `record.json` lets them recompute it (`verify --record`). Two holders
-who both want the same answer can write the same receipt without computing anything; the
-sealed result commitment and the session ties only help the two parties themselves.
+who both want the same answer can write and sign the same receipt without computing anything;
+the sealed result commitment and the session ties only help the two parties themselves.
 
 **Not proven.** No outside cryptographic review. The engine's author says it is not audited;
 everything else was written and attacked by the team's own agents. Only tested on localhost,
 Linux. Nothing about what a side that cheats can learn. A friend who may run many
-comparisons can learn your file one yes/no at a time (`GAPS.md` section 3). No Docker: the
+comparisons, or one who makes up a record per question, can learn your file one yes/no at a
+time: no knowledge of your profile is needed to start, and the limit above only slows it
+(`GAPS.md` section 3). No Docker: the
 Docker daemon was not available where this was built, so it was not attempted.
 
 ## What it is for
@@ -186,12 +230,15 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
 - **"No result" names nobody.** It means the values did not match the two records, or too few
   markers were present on both sides. It cannot say which, or whose.
 - **One answer is one bit about the other record.** A holder who agrees to several different
-  questions gives away the exact distance in about four answers; someone who already knows
-  most of a profile can test a guess at one more marker. The minimum-present rule and the
-  log limit this; they do not remove it.
-- **Two signatures show agreement, not truth.** The result record is meant to be signed by
-  both holders (not wired here). Two holders who both want the same answer can sign it
-  without computing anything.
+  questions gives away the exact distance in about four answers. Worse, nobody needs to know
+  a profile first: someone who makes up a record (the demo laboratory key is public, so that
+  is free; with real laboratory keys it costs one signed record per guess) can test one
+  marker, or an "or" over up to 12 markers, per answer, and 80 to 560 answers recover a
+  16-marker profile. The counts in this demo (20 per set of markers, 3 per other record) slow
+  that down; the minimum-present rule and the pair log do not stop it.
+- **Two signatures show agreement, not truth.** The receipt is now signed by both parties'
+  one-request keys, and `verify` requires both. Two holders who both want the same answer
+  can sign it without computing anything, and nobody outside can tell.
 - **The side with the first look can walk away.** The request says which side that is. The
   other side's log still records the session.
 - **The relay operator sees** both IP addresses, a room id that links sessions for the same
@@ -265,8 +312,8 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
   "some result", though not the answer. Anyone holding the request file can cause a harmless
   entry in a side's log by starting a session. With exactly the minimum present, `valid` also
   tells a side whether the other has those same markers present.
-- **Nothing is signed or dated.** No claims-key signature, no `proveAttested`, no Midnight
-  read.
+- **Nothing is dated or on Midnight.** The receipt is signed by the two parties' one-request
+  keys; there is no claims-key signature, no `proveAttested`, no Midnight read.
 
 ## How a session runs
 
@@ -287,14 +334,14 @@ forging rest on what emp-ag and the papers state (`DESIGN.md` section 0) and on 
 | Sent | Private? |
 |---|---|
 | Version, role, request hash, record commitment, nonce, key-exchange key, session id | Public |
-| The record's 16 leaves, JSON digest and lab signature | Salted hashes and a signature; reveal no value |
+| Working mode (lab-binding): the binding statement (a salted hash of the packed markers), its field secret and a second lab signature, plus the record's lab signature. Fallback mode: the record's 16 leaves, JSON digest and lab signature | Salted hashes and signatures; reveal no value |
 | Circuit id | Anyone with the request and both records' leaves can rebuild it |
 | Garbled tables, input labels, oblivious-transfer messages | Reveal nothing to a side that follows the program |
 | Decode bits, output labels, result commitment | Encrypted between the two sides |
 
 ## Run it
 
-Node 22.18 or later, no npm dependencies. The circuit tests run in a bare clone. Whole
+Node 22.18 or later. The circuit tests run in a bare clone with no packages installed. Whole
 sessions check lab signatures with the contract's own code, so they need the repo installed
 (`npm ci` at the root) and the claims contract compiled locally (`contract/src/managed`, a
 `--skip-zk` compile is enough). The engines are built separately, and tests that need one

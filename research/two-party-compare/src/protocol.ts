@@ -52,6 +52,13 @@ export type SessionInput = {
   engine: Engine;
   /** The holder agreed to ask a different comparison of a pair already compared. */
   consentToDifferentComparison?: boolean;
+  /**
+   * Receipt co-signing (receipt.ts): after the result is agreed, both sides sign the receipt's
+   * body hash with their one-request keys and swap signatures over the same encrypted channel.
+   * `sign` returns this side's signature; `check` says whether the other side's is valid.
+   * A missing or bad signature from the other side does not discard the answer.
+   */
+  cosign?: { sign(r: { result: CompareResult; resultCommitment: string; resultFieldSecret: string }): string; check(r: { result: CompareResult; resultCommitment: string; resultFieldSecret: string }, sig: unknown): boolean };
   /** Test hook: put these values in instead of the sealed ones. */
   cheatValues?: Uint8Array[];
   /** Test hook, lab-binding mode: put these packed alleles in instead of the record's. */
@@ -61,7 +68,7 @@ export type SessionInput = {
 };
 
 export type SessionOutput =
-  | { ok: true; result: CompareResult; resultCommitment: string; resultFieldSecret: string; timings: Record<string, number>; bytesSent: number; andGates: number; engine: Record<string, unknown> }
+  | { ok: true; result: CompareResult; resultCommitment: string; resultFieldSecret: string; ownReceiptSignature?: string; peerReceiptSignature?: string; timings: Record<string, number>; bytesSent: number; andGates: number; engine: Record<string, unknown> }
   | { ok: false; reason: string; timings: Record<string, number>; bytesSent: number };
 
 const hex = (b: Uint8Array): string => Buffer.from(b).toString("hex");
@@ -283,11 +290,29 @@ const run = async (
   if (parse(unlock(chanKey, "result", await ch.recv("result")), SHAPES.result).commitment !== rc)
     stop("the two sides sealed different results");
   lap("seal");
+  const resultFieldSecret = resultSecret(session, sharedSecret);
+  let ownReceiptSignature: string | undefined;
+  let peerReceiptSignature: string | undefined;
+  if (input.cosign) {
+    const r = { result, resultCommitment: rc, resultFieldSecret };
+    ownReceiptSignature = input.cosign.sign(r);
+    try {
+      ch.send("rsig", lock(chanKey, "rsig", json({ sig: ownReceiptSignature })));
+      let to: NodeJS.Timeout | undefined;
+      const got = await Promise.race([ch.recv("rsig"), new Promise<never>((_, rej) => (to = setTimeout(() => rej(new Error("no signature came back")), 20_000)))]).finally(() => clearTimeout(to));
+      const sig = parse(unlock(chanKey, "rsig", got), { sig: true }).sig;
+      if (input.cosign.check(r, sig)) peerReceiptSignature = sig as string;
+    } catch {
+      // the answer stands; the receipt is then signed by this side only
+    }
+  }
   return {
     ok: true,
     result,
     resultCommitment: rc,
-    resultFieldSecret: resultSecret(session, sharedSecret),
+    resultFieldSecret,
+    ...(ownReceiptSignature ? { ownReceiptSignature } : {}),
+    ...(peerReceiptSignature ? { peerReceiptSignature } : {}),
     timings,
     bytesSent: ch.sent,
     andGates: c.andCount,

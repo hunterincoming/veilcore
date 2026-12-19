@@ -12,7 +12,9 @@
 //       Builds the same request on both sides from the two offers and the question, prints a
 //       CHECK CODE (both sides must see the same one), runs the comparison, and writes a
 //       receipt. Custom question: --op atLeast|atMost --n N --min-present M.
-//   veilcore-demo verify  --receipt FILE [--record PRIVATE-RECORD-FILE]
+//   veilcore-demo verify  --receipt FILE [--record PRIVATE-RECORD-FILE] [--offers CODE-OR-FILE ...]
+//       Checks the receipt is consistent and that BOTH parties signed it. It cannot tell whether
+//       the answer was really computed (two people who both sign can sign anything).
 //   veilcore-demo relay   [--port N] [--host ADDR]      (the helper's relay; handled by bin/veilcore-demo)
 // SPDX-License-Identifier: Apache-2.0
 
@@ -27,12 +29,15 @@ import { type BindingStatement, bindingOf, bindingRecordFile, lociOf, packAllele
 import type { Comparison } from "./compare-circuit.ts";
 import { empBuilt } from "./engine-emp.ts";
 import { PANEL_SCHEMA, exampleLab } from "./fixtures.ts";
-import { ensureKeyFile, isPublicKeyHex, newKeyName, warnIfOpen } from "./identity.ts";
+import { buildRequest, checkCodeOf } from "./friend-request.ts";
+import { OWN_LIMIT, PEER_LIMIT, QueryLedger } from "./query-ledger.ts";
+import { FileLog, differentEarlier } from "./session-log.ts";
+import { MIN_PASSPHRASE, ensureKeyFile, isPublicKeyHex, newKeyName, warnIfOpen } from "./identity.ts";
 import { loadContractAttest } from "./lab-check.ts";
 import { PANEL_LOCI, parseMarkers, presentCount } from "./markers.ts";
 import { getPassphrase, setPassphraseSource } from "./passphrase.ts";
-import { buildReceipt, receiptText, verifyReceipt } from "./receipt.ts";
-import { type CompareRequest, REQUEST_TYPE, refuseRequest, requestHash } from "./request.ts";
+import { VERIFY_SCOPE, buildReceipt, receiptText, verifyReceipt } from "./receipt.ts";
+import { refuseRequest, requestHash } from "./request.ts";
 import type { CompareResult } from "./result-record.ts";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -69,6 +74,9 @@ const parsed = (() => {
         host: { type: "string" },
         "passphrase-file": { type: "string" },
         "consent-different-comparison": { type: "boolean", default: false },
+        "query-limit": { type: "string" },
+        "peer-limit": { type: "string" },
+        offers: { type: "string", multiple: true },
       },
     });
   } catch (e) {
@@ -110,7 +118,7 @@ const readOffer = (codeOrFile: string): Offer => {
 
 const needInstall = async () => {
   if (!(await loadContractAttest()))
-    fail("the laboratory signature check is missing: run `npm ci` at the repository's root and compile the claims contract (see README, 'Try it with a friend in 10 minutes', step 1)");
+    fail("the laboratory signature check is missing: run `npm ci` at the repository's root and compile the claims contract (see README, 'Try it with a friend on one network', step 1)");
 };
 
 const offer = async () => {
@@ -124,8 +132,9 @@ const offer = async () => {
   await needInstall();
   const attest = (await loadContractAttest())!;
   const lab = exampleLab(attest, DEMO_LAB_LABEL);
-  mkdirSync(home, { recursive: true, mode: 0o700 });
   const passphrase = await getPassphrase("the new key for this comparison", true);
+  if (passphrase.length < MIN_PASSPHRASE) return fail(`pick a passphrase of at least ${MIN_PASSPHRASE} characters (nothing was made)`);
+  mkdirSync(home, { recursive: true, mode: 0o700 });
   const { publicKey } = ensureKeyFile(home, newKeyName(), () => passphrase);
   warnIfOpen(home);
   const fieldSet: FieldSetFile = {
@@ -192,49 +201,53 @@ const compare = async () => {
     if (!q) return fail(`--question is one of: ${Object.keys(QUESTIONS).join(", ")} (or use --op, --n and --min-present)`);
     ({ comparison, minPresent, words } = q);
   } else if (a.op && a.n !== undefined && a["min-present"] !== undefined) {
-    comparison = { op: a.op as Comparison["op"], n: Number(a.n) };
+    if (a.op !== "atLeast" && a.op !== "atMost") return fail("--op is atLeast or atMost");
+    if (!/^[0-9]{1,2}$/.test(a.n) || Number(a.n) > 16) return fail("--n is a whole number from 0 to 16 (how many of the 16 loci)");
+    if (!/^[0-9]{1,2}$/.test(a["min-present"]) || Number(a["min-present"]) > 16) return fail("--min-present is a whole number from 0 to 16 (how many loci must be read on both sides)");
+    comparison = { op: a.op, n: Number(a.n) };
     minPresent = Number(a["min-present"]);
     words = `${a.op === "atMost" ? "at most" : "at least"} ${a.n} of 16 loci differ (at least ${a["min-present"]} read on both sides)`;
   } else return fail("say which question: --question same|different, or --op atLeast|atMost --n N --min-present M");
 
-  const [ref, cand] = own.key < theirs.key ? [own, theirs] : [theirs, own];
-  const request: CompareRequest = {
-    type: REQUEST_TYPE,
-    reference: ref.record,
-    candidate: cand.record,
-    schemaId: own.schemaId,
-    comparison,
-    minPresent,
-    binding: "lab-binding/v1",
-    firstLook: "candidate",
-    referenceKey: ref.key,
-    candidateKey: cand.key,
-    requester: "veilcore-demo (two parties; self-stated, not checked)",
-    nonce: sha(canonicalise({ ref: ref.record, cand: cand.record, rk: ref.key, ck: cand.key, comparison, minPresent })),
-  };
+  const request = buildRequest(own, theirs, comparison, minPresent);
+  const [ref] = own.key < theirs.key ? [own] : [theirs];
   const refused = refuseRequest(request, 16);
   if (refused) return fail(`that question is refused: ${refused}`);
   const record = JSON.parse(readFileSync(join(dir, "record.json"), "utf8")) as { fieldSet: FieldSetFile };
   if (presentCount(lociOf(record.fieldSet)) < minPresent)
     return fail(`this question needs at least ${minPresent} loci read on both sides, and your file has fewer; nothing was sent`);
   const rh = requestHash(request);
-  const code = `${rh.slice(0, 4)}-${rh.slice(4, 8)}`;
+  const code = checkCodeOf(request);
+  // Local refusals, before anyone waits for the other side.
+  if (!a["consent-different-comparison"] && differentEarlier(new FileLog(join(home, "sessions.log")), { reference: request.reference, candidate: request.candidate, comparison, minPresent, request: rh }))
+    return fail("these two records were already compared with a different question. Asking another gives away more. If you both agree, run the same command again with --consent-different-comparison; nothing was sent");
+  const ledger = new QueryLedger(home);
+  const tag = ledger.tag(lociOf(record.fieldSet));
+  const own_limit = a["query-limit"] === undefined ? OWN_LIMIT : /^[0-9]{1,4}$/.test(a["query-limit"]) ? Number(a["query-limit"]) : fail("--query-limit is a whole number");
+  const peer_limit = a["peer-limit"] === undefined ? PEER_LIMIT : /^[0-9]{1,4}$/.test(a["peer-limit"]) ? Number(a["peer-limit"]) : fail("--peer-limit is a whole number");
+  const limited = ledger.refusal(tag, theirs.record, own_limit, peer_limit);
+  if (limited) return fail(`${limited}; nothing was sent`);
   const requestPath = join(dir, `request-${rh.slice(0, 8)}.json`);
   writeFileSync(requestPath, JSON.stringify(request));
   console.log(`${BANNER}\n`);
   console.log(`Question: are the two records ${words}?`);
-  console.log(`CHECK CODE ${code}: the other side must see exactly this code. If theirs differs, stop (Ctrl-C): you asked different questions or used different offers.`);
+  console.log(`CHECK CODE ${code}\nRead this code to the other person (on a call or in a message you trust, not in the same place you swapped offer codes). It must be exactly the same on both sides. If it differs, stop (Ctrl-C): you asked different questions, or someone changed an offer code on the way.`);
   console.log(`You are the ${own.key === ref.key ? "reference" : "candidate"} side. Waiting for the other side (up to ${a.timeout} s) ...\n`);
 
   const args = ["--import", REGISTER, HELPER, "run", "--request", requestPath, "--record", join(dir, "record.json"), "--binding", join(dir, "binding.json"), "--relay", a.relay, "--home", home, "--timeout", a.timeout as string];
   if (a["passphrase-file"]) args.push("--passphrase-file", a["passphrase-file"]);
   if (a["consent-different-comparison"]) args.push("--consent-different-comparison");
+  // Counted before anything runs, and given back if no session started (the other side never came).
+  const sessions = () => new FileLog(join(home, "sessions.log")).withKey(own.key).length;
+  const before = sessions();
+  ledger.charge(tag, theirs.record, 1);
   const { out, code: exit } = await new Promise<{ out: string; code: number | null }>((res) => {
     const p = spawn(process.execPath, args, { stdio: ["inherit", "pipe", "inherit"], env: process.env });
     let o = "";
     p.stdout.on("data", (d) => (o += d));
     p.on("close", (c) => res({ out: o, code: c }));
   });
+  if (sessions() === before) ledger.charge(tag, theirs.record, -1);
   let r: Record<string, unknown>;
   try {
     r = JSON.parse(out.trim().split("\n").pop() ?? "");
@@ -248,12 +261,15 @@ const compare = async () => {
   }
   const result = r.result as CompareResult;
   const ranAt = new Date().toISOString();
-  const receipt = buildReceipt(result, String(r.resultCommitment), String(r.resultFieldSecret), {
-    ranAt,
-    clock: "this computer's clock; nobody checked it",
-    role: String(r.role),
-    ownRecord: own.record,
-  });
+  const receipt = buildReceipt(
+    result,
+    String(r.resultCommitment),
+    String(r.resultFieldSecret),
+    { referenceKey: request.referenceKey, candidateKey: request.candidateKey },
+    { ranAt, clock: "this computer's clock; nobody checked it", role: String(r.role), ownRecord: own.record },
+    (r.receiptSignatures ?? {}) as Record<string, string>,
+  );
+  const cosigned = Boolean(receipt.signatures?.reference && receipt.signatures?.candidate);
   const base = join(dir, `receipt-${rh.slice(0, 8)}`);
   writeFileSync(`${base}.json`, JSON.stringify(receipt, null, 2));
   writeFileSync(`${base}.txt`, receiptText(receipt, `${base}.json`));
@@ -262,6 +278,7 @@ const compare = async () => {
   console.log(`\nReceipt (plain):   ${base}.txt`);
   console.log(`Receipt (JSON):    ${base}.json`);
   console.log(`Receipt hash:      ${receipt.bodyHash}   (the other side's receipt has the same hash)`);
+  console.log(cosigned ? "Signed by both sides' keys. That shows two keys agreed to this text, not that the answer was computed." : "NOT co-signed: the other side's signature did not arrive, so `verify` will refuse this receipt.");
   console.log("This is a research demo: see 'What is NOT proven' in the receipt.");
 };
 
@@ -273,18 +290,33 @@ const verify = () => {
     rec = j.fieldSet;
     if (!rec) return fail("--record is a private record.json made by `offer`");
   }
-  const v = verifyReceipt(JSON.parse(readFileSync(a.receipt, "utf8")), rec);
-  for (const c of v.checks) console.log(`${c.ok ? "ok  " : "FAIL"}  ${c.name}${c.note ? ` (${c.note})` : ""}`);
-  console.log(v.ok ? "\nThe receipt is consistent. This does not make it signed, dated or audited." : "\nThe receipt does NOT check out.");
+  const offers = (a.offers ?? []).map((x) => readOffer(x));
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(a.receipt, "utf8"));
+  } catch {
+    return fail(`${a.receipt} is not a receipt file (JSON)`);
+  }
+  const v = verifyReceipt(raw, rec, offers);
+  for (const line of VERIFY_SCOPE) console.log(line);
+  console.log("");
+  for (const c of v.checks) console.log(`${c.ok ? "checked" : "FAILED "}  ${c.name}${c.note ? ` (${c.note})` : ""}`);
+  console.log(v.ok ? "\nEverything listed above was checked and holds. It does NOT show the answer was computed (see the first lines)." : "\nThe receipt does NOT check out.");
   process.exit(v.ok ? 0 : 1);
 };
 
 const cmd = positionals[0];
-if (cmd === "offer") await offer();
-else if (cmd === "compare") await compare();
-else if (cmd === "verify") verify();
-else if (cmd === "relay") fail("run the relay through bin/veilcore-demo relay (the shell wrapper)");
-else {
-  console.error("usage: veilcore-demo offer | compare | verify | relay   (see the top of src/friend.ts, or README 'Try it with a friend in 10 minutes')");
+if (cmd === "relay") fail("run the relay through bin/veilcore-demo relay (the shell wrapper)");
+else if (cmd !== "offer" && cmd !== "compare" && cmd !== "verify") {
+  console.error("usage: veilcore-demo offer | compare | verify | relay   (see the top of src/friend.ts, or README 'Try it with a friend on one network')");
   process.exit(2);
+} else {
+  try {
+    if (cmd === "offer") await offer();
+    else if (cmd === "compare") await compare();
+    else verify();
+  } catch (e) {
+    // Any other mistake: one plain line, not a stack trace.
+    fail(`${(e as Error).message.split("\n")[0]}`);
+  }
 }
