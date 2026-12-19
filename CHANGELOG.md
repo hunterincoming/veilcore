@@ -17,6 +17,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+## 19 Dec 2026: veilcore.org release `53095d9`
+
 - Make a record, Your records and Get your records back open sooner on a slow phone, and show
   "Loading" in your language while they come, in place of the English page for readers without
   JavaScript. Their files are now asked for with the page, the lab-report signing code and
