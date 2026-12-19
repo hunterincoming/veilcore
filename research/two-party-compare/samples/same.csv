@@ -1,0 +1,21 @@
+# INVENTED DATA. Not from any plant, animal or variety. Made up for the VeilCore
+# two-party comparison demo (a file that matches the reference at all 16 loci).
+# One line per locus: name, first allele size, second allele size (smaller first).
+# A blank pair (SSR05,,) means the marker did not read. Lines starting with # are ignored.
+locus,allele1,allele2
+SSR01,233,233
+SSR02,180,184
+SSR03,201,201
+SSR04,155,159
+SSR05,312,318
+SSR06,140,140
+SSR07,222,226
+SSR08,199,199
+SSR09,260,264
+SSR10,175,175
+SSR11,290,290
+SSR12,133,137
+SSR13,148,152
+SSR14,301,301
+SSR15,210,214
+SSR16,187,191

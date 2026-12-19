@@ -1,0 +1,10 @@
+#!/bin/sh
+# veilcore-demo: compare genetics with a friend. RESEARCH DEMO. Not for real breeders' markers. Not audited.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+if [ "${1:-}" = "relay" ]; then
+  # The relay is the helper's own relay, run directly (so stopping this process stops the relay).
+  shift
+  case " $* " in *" --port "*) ;; *) set -- --port 7700 "$@" ;; esac
+  exec node --import "$here/register.mjs" "$here/src/veilcore-compare.ts" relay "$@"
+fi
+exec node --import "$here/register.mjs" "$here/src/friend.ts" "$@"

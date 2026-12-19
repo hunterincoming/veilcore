@@ -31,6 +31,125 @@ to be relied on for privacy, see `DESIGN.md`), and this folder's first, semi-hon
 against which a reference side that changes the program can make the other side read and
 seal any answer (`attack/poc.test.ts`).
 
+## Try it with a friend in 10 minutes
+
+**RESEARCH DEMO. Use the sample files, or markers you do not mind the other person learning a
+yes/no answer about. Not for real breeders' markers. Not audited.** `GAPS.md` says what is
+missing before this could be called live. It has only been run as separate processes on one
+Linux computer; the steps below for two computers, and everything on macOS, are the part
+nobody has run yet. If you run it, tell us what broke.
+
+What you get: you and a friend each have a file of markers. You each run two commands. You
+both get the same one-line answer to one question you agreed on ("are these identical?" or
+"do they differ at 3 or more loci?") and the same short receipt. Neither of you is shown the
+other's markers. The demo's laboratory signature is a **public demo key anyone can use**, so
+it proves nothing about where the markers came from.
+
+**Setup, once on each computer (about 10 minutes of attention, 5 to 10 of compiling).** Needs a
+Mac or Linux terminal with git, Node 22.18 or later, cmake 3.25 or later, a C++20 compiler and
+OpenSSL 3 (Ubuntu: `sudo apt install git cmake g++ libssl-dev make unzip curl`; macOS:
+`xcode-select --install` and `brew install cmake openssl@3 node`).
+
+```sh
+git clone -b research/two-party-engine https://github.com/hunterincoming/veilcore.git
+cd veilcore
+sh research/two-party-compare/install.sh      # npm ci, one small compile, builds the engine
+export VC2PC_EMP=$HOME/.veilcore-compare-engine/build-vc/vc2pc-emp   # the last line it prints
+alias veilcore-demo="$PWD/research/two-party-compare/bin/veilcore-demo"
+```
+
+On Linux x86-64 `install.sh` has been run from a fresh clone and worked. On macOS it has not
+been run: if the contract step stops, it prints the compiler's install lines (also in
+`docs/reproduce-build.md`).
+
+**Your marker file** is a CSV, one line per locus (`samples/` has five invented ones; they
+say so at the top):
+
+```
+locus,allele1,allele2
+SSR01,233,233
+SSR05,,            <- blank: this marker did not read
+```
+
+Loci are `SSR01` to `SSR16` (an example panel nobody has adopted), allele sizes 1 to 1023.
+
+**Step 1. One of you runs the relay**, a program that only passes bytes along (it sees both
+addresses and when you talked, not what you said). On the same network:
+
+```sh
+veilcore-demo relay --host 0.0.0.0 --port 7700      # leave it running; allow it through the firewall
+```
+
+Find that computer's address (`hostname -I` on Linux, `ipconfig getifaddr en0` on a Mac). The
+other person uses `ADDRESS:7700`. Across the internet you need a machine with port 7700 open
+(a small rented server running the same command); that has not been tried.
+
+**Step 2. Each of you makes an offer** from your own file (asks you to choose a passphrase for
+a one-time key):
+
+```sh
+veilcore-demo offer --markers my-markers.csv
+```
+
+It prints an **offer code** (`vc2pc1.…`, no marker in it) and the folder of your private files.
+Send your code to the other person (chat, email) and keep the folder to yourself.
+
+**Step 3. Agree on the question, then each run:**
+
+```sh
+veilcore-demo compare --offer <your folder> --theirs <their code> --relay ADDRESS:7700 --question same
+#   --question same       identical at all 16 loci
+#   --question different  different at 3 or more loci (12 or more read on both sides)
+```
+
+It prints a **check code** (like `aaf2-5a4d`). Read it to each other: if the two differ you asked
+different questions or swapped the wrong codes; stop and start again. After about a
+second you both get `RESULT: YES` or `RESULT: NO`, and a receipt (`receipt-….txt` and `.json`
+in your offer folder). The two JSON receipts have the same `bodyHash`.
+
+**The receipt** says in one sentence what was compared, the question, the answer, the 16
+loci, the minimum that had to be present on both sides (the exact number compared is not
+disclosed), both records' commitments, and a list of what is not proven. Check it, and check
+that a private record file is one of its two inputs without sending the file to anyone but the
+checker:
+
+```sh
+veilcore-demo verify --receipt <receipt.json> --record <your folder>/record.json
+```
+
+**Try it alone first** (two terminals, one computer, the samples):
+
+```sh
+V=research/two-party-compare; echo "a passphrase for A" > /tmp/pa; echo "a passphrase for B" > /tmp/pb; chmod 600 /tmp/pa /tmp/pb
+veilcore-demo relay --port 7700 &                       # terminal 1 (or background)
+veilcore-demo offer --markers $V/samples/reference.csv --home /tmp/A --passphrase-file /tmp/pa
+veilcore-demo offer --markers $V/samples/different.csv --home /tmp/B --passphrase-file /tmp/pb
+# then in two terminals, each with the other's code:
+veilcore-demo compare --offer <A folder> --theirs <B code> --relay 127.0.0.1:7700 --question different --home /tmp/A --passphrase-file /tmp/pa
+veilcore-demo compare --offer <B folder> --theirs <A code> --relay 127.0.0.1:7700 --question different --home /tmp/B --passphrase-file /tmp/pb
+```
+
+Each side needs its own `--home`. Expected answers for `reference.csv` against: `same.csv`
+same YES, different NO; `related.csv` (2 loci differ) same NO, different NO; `different.csv`
+(6 loci differ) same NO, different YES; `partial.csv` (2 loci not read) refuses `same` before
+sending anything, and answers `different` NO.
+
+**What a receipt can become (designed, not built).** The `bodyHash` is a SHA-256 of a canonical
+JSON body (the contract's own `canonicalise`) that holds no marker, salt or key, and is the
+same on both sides. Later, each holder could sign that hash with their claims key, or put it
+in a field of a VeilCore record, to show "these two sealed records were compared on this
+question and got this answer". The check that the same file was used is already built: a
+record's commitment is salted, so the receipt shows nothing about the markers, and handing a
+checker the private `record.json` lets them recompute it (`verify --record`). Two holders
+who both want the same answer can write the same receipt without computing anything; the
+sealed result commitment and the session ties only help the two parties themselves.
+
+**Not proven.** No outside cryptographic review. The engine's author says it is not audited;
+everything else was written and attacked by the team's own agents. Only tested on localhost,
+Linux. Nothing about what a side that cheats can learn. A friend who may run many
+comparisons can learn your file one yes/no at a time (`GAPS.md` section 3). No Docker: the
+Docker daemon was not available where this was built, so it was not attempted.
+
 ## What it is for
 
 Two people each hold one sealed marker record (SPEC 4.5, `sha256/fields/v1`): one the
@@ -287,6 +406,8 @@ the test proves it).
   `test/keys-flow-limits.test.ts`: per-request keys, encrypted key files, flow control and
   the relay limits. `src/passphrase.ts`: where a key's passphrase comes from.
 - `src/fixtures.ts`: an example 16-locus panel form, made-up plants, a made-up lab key.
+- `bin/veilcore-demo`, `src/friend.ts`, `src/markers.ts`, `src/receipt.ts`, `samples/`, `install.sh`,
+  `install-engine.sh`, `test/friend.test.ts`: the two-computer demo (above). `GAPS.md`: what is missing to call it live.
 - `attack/engine-emp.test.ts`, `attack/tamper-proxy.ts`, `attack/who-stopped.ts`,
   `attack/emp-test-ignore-check.patch`: the emp-ag forging tests and bit-flip sweep.
 - `attack/poc.test.ts`: the reviewer's attacks against the semi-honest engine; `make-evil.mjs`
