@@ -262,3 +262,44 @@ test.describe('the home page', () => {
     await expect(band.getByRole('button', { name: 'Play the moving names' })).toBeVisible();
   });
 });
+
+test.describe('before the app draws (index.html)', () => {
+  test('with JavaScript the localized loading screen shows and the English summary is hidden from everyone, screen readers included', async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ locale: 'en-US' });
+    const page = await ctx.newPage();
+    // The app's files never arrive: the page stays as index.html left it.
+    await page.route('**/assets/*.js', (r) => (/first-paint-/.test(r.request().url()) ? r.continue() : r.abort()));
+    await page.goto('/new?lang=ja');
+    await expect(page.locator('.boot-shell p[lang="ja"]')).toBeVisible();
+    await expect(page.locator('.boot-shell p[lang="ja"]')).toHaveText('読み込み中…');
+    await expect(page.locator('main.static-summary')).toBeHidden();
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.static-summary')!).visibility)).toBe(
+      'hidden',
+    );
+    await ctx.close();
+  });
+
+  test('without JavaScript the English summary shows and the loading screen does not', async ({ browser }) => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto('/new');
+    await expect(page.locator('main.static-summary h1')).toBeVisible();
+    await expect(page.locator('.boot-shell')).toBeHidden();
+    await ctx.close();
+  });
+
+  test('if the app has not drawn after 30 s the English summary comes back', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.route('**/assets/*.js', (r) => r.abort());
+    await page.goto('/new');
+    await expect(page.locator('main.static-summary')).toBeHidden();
+    await page.waitForTimeout(31_000);
+    await expect(page.locator('main.static-summary h1')).toBeVisible();
+    await expect(page.locator('.boot-shell')).toBeHidden();
+    await ctx.close();
+  });
+});

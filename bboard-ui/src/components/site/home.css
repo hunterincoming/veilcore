@@ -231,7 +231,7 @@
 }
 
 /* ------------------------------------------------------------------ reveals
-   Mako's: things fade up as they come into view, each time they come into view (night-parts.tsx
+   Mako's: things come up into place as they come into view, each time they come into view (night-parts.tsx
    useReveals). Only once the script is running (.k-js), so without it everything simply shows.
    His blur is left out: transform and opacity only, so it stays smooth on a phone. */
 .vcm .home [data-reveal] {
@@ -244,7 +244,8 @@
   transition: none;
 }
 .vcm .home.k-js [data-reveal]:not(.in) {
-  opacity: 0;
+  /* Lifted, not faded: the words of a section are always there to read, to find in the page and to
+     capture, whether or not the scroll has reached them (site audit, 19 Dec 2026). */
   transform: translateY(18px);
 }
 

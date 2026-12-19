@@ -22,8 +22,9 @@ import { claimMaterial, commitmentHex } from './claims-input';
 import { checkedDocumentFields, DOCUMENT_PROFILE, type DocumentRecordLike } from './document-profile';
 import { makeFieldSet, SCHEMAS, type HeldFieldSet } from './field-set';
 import { newNonce } from './commitment';
-import { claimsKeyFor } from './claims-key';
-import { readLabSignature, signLabRequest, type LabSignature } from './lab-attest';
+// The signing code (claims-key.ts, lab-attest.ts) comes with Midnight's WebAssembly: fetched where a
+// report is signed or read, not with every page that holds this file's checks (see lab-result.ts).
+import type { LabSignature } from './lab-attest';
 import type { LabResultBundle } from './lab-result';
 
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -87,6 +88,8 @@ export const makeLabNumbers = async (
   };
   checkedDocumentFields(record);
   const commitment = commitmentHex(await claimMaterial(record));
+  const { claimsKeyFor } = await import('./claims-key');
+  const { signLabRequest } = await import('./lab-attest');
   const k = claimsKeyFor(attesterPrivateKeyPkcs8);
   const signature: LabSignature = signLabRequest(
     { secretN: k.secret, name: '' },
@@ -200,7 +203,7 @@ export const readLabNumbers = async (text: string): Promise<LabNumbers | LabResu
   } catch {
     throw new Error('The numbers in this report can’t be read.');
   }
-  const { readLabRequest } = await import('./lab-attest');
+  const { readLabRequest, readLabSignature } = await import('./lab-attest');
   // The same checks a laboratory makes on a request: form, plain numbers, root, canonical fields.
   const commitment = commitmentHex(await claimMaterial(record));
   await readLabRequest(JSON.stringify({ kind: 'veilcore-lab-request', v: 1, commitment, record }));
