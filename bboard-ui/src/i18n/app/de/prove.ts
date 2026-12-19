@@ -102,9 +102,9 @@ export const prove = {
     'Der Prüfcode dieses Links passt nicht zum Datensatz, daher lässt sich sein Schlüssel nicht damit prüfen',
   'app.prove.key.notThis': 'Der Schlüssel in diesem Link ist nicht der, den dieser Datensatz nennt',
   'app.prove.watch.shareAsker':
-    '{asker} bittet Sie, auf VeilCore zu beweisen, dass Sie diese Pflanze halten. Öffnen Sie diesen Link: {link}',
+    '{asker} bittet Sie, auf VeilCore zu beweisen, dass Sie diesen Eintrag halten. Öffnen Sie diesen Link: {link}',
   'app.prove.watch.share':
-    'Ich bitte Sie, auf VeilCore zu beweisen, dass Sie diese Pflanze halten. Öffnen Sie diesen Link: {link}',
+    'Ich bitte Sie, auf VeilCore zu beweisen, dass Sie diesen Eintrag halten. Öffnen Sie diesen Link: {link}',
   'app.prove.watch.sendIt': 'Senden',
   'app.prove.watch.copyLink': 'Link kopieren',
   'app.prove.watch.key': 'Schlüssel: ',

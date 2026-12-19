@@ -83,7 +83,7 @@ test.describe('in Spanish (es-AR)', () => {
     const caution = page.locator('[data-ar-cannabis]');
     await expect(caution).toHaveCount(1);
     await expect(caution.locator('[data-ar-cannabis-text]')).toHaveText(
-      'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado muestra que usted lo tenía a esa fecha. Selle solo lo que tenga autorizado.',
+      'En la Argentina, cultivar cannabis o guardar sus semillas sin autorización es delito (Ley 23.737), salvo dentro del REPROCANN o con una licencia. Un registro fechado es evidencia de que usted hizo este registro a más tardar en esa fecha. En un proceso penal podría usarse para demostrar cuándo tuvo la planta o las semillas. Selle solo lo que tenga autorizado.',
     );
     // The consent line, right under the button, read with it, linking to the policy's section.
     const consent = page.locator('[data-seal-consent]');

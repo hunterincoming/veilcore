@@ -25,14 +25,16 @@ const OperatorNotice =
 
 /** The sections, in order, and how many paragraphs each has: m.terms.<id>.t and .1 to .n. */
 export const TERMS_SECTIONS = [
-  ['what', 2],
+  ['what', 3],
   ['not', 2],
-  ['yours', 4],
+  ['yours', 5],
   ['agreements', 5],
   ['payments', 2],
   ['chain', 1],
-  ['service', 3],
-  ['changes', 1],
+  ['report', 1],
+  ['service', 4],
+  ['law', 1],
+  ['changes', 2],
 ] as const;
 
 /** The date in the reader's language ("3 December 2026", "2026年12月3日"). */

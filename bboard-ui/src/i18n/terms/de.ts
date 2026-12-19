@@ -14,6 +14,8 @@ export const termsDe: TermsStrings = {
     'VeilCore ist ein Werkzeug, um Datensätze zu Pflanzen-, Tier- und Mikrobengenetik auf Midnight, einer öffentlichen Blockchain, zu datieren und einen signierten, datierten Nachweis der Lizenzen und Lizenzgebühren zu führen, die Menschen untereinander vereinbaren. Betrieben wird es von {operator} („wir“).',
   'm.terms.what.2':
     'Wenn Sie diese Website oder das Register von VeilCore nutzen, stimmen Sie diesen Bedingungen zu. Wenn Sie VeilCore für ein Unternehmen nutzen, stimmen Sie für dieses Unternehmen zu.',
+  'm.terms.what.3':
+    'Wenn VeilCore gegründet ist, übernimmt die Gesellschaft diese Bedingungen und die Rolle der Gründer.',
 
   'm.terms.not.t': 'Was VeilCore nicht ist',
   'm.terms.not.1':
@@ -30,6 +32,8 @@ export const termsDe: TermsStrings = {
     'Erfassen Sie traditionelle Sorten, Landsorten oder Rassen einer Gemeinschaft, oder Wissen über sie, nicht ohne die freie, vorherige und informierte Zustimmung dieser Gemeinschaft, gegeben auf die Weise, die die Gemeinschaft selbst bestimmt. Das gilt auch für Ihre eigene Gemeinschaft: Die Zustimmung einer Familie reicht nicht für eine Sorte, Landsorte oder Rasse, die die größere Gemeinschaft teilt, auch nicht für eine, die die Familie selbst erhält. Erfassen Sie solches Material nie als Ihre eigene Züchtung. Wenn Sie Material erfassen, das eine Gemeinschaft, eine Saatgutbank oder ein anderer Züchter erhalten oder gezüchtet hat, nennen Sie den Züchter nur, wenn Sie ihn kennen, lassen Sie das Feld sonst leer, und sagen Sie, woher es stammt.',
   'm.terms.yours.4':
     'Bewahren Sie Ihre Sicherungsdatei sicher auf. Ihre Schlüssel entstehen in Ihrem Browser und wir haben sie nicht. Deshalb können wir keinen Datensatz, keine Lizenz und kein Geschäft wiederherstellen, dessen Schlüssel Sie verlieren.',
+  'm.terms.yours.5':
+    'Erfassen Sie keine menschlichen Gen- oder Gesundheitsdaten und nichts über den Körper einer lebenden Person.',
 
   'm.terms.agreements.t': 'Lizenzen, Vereinbarungen und Lizenzgebühren',
   'm.terms.agreements.1':
@@ -53,6 +57,10 @@ export const termsDe: TermsStrings = {
   'm.terms.chain.1':
     'Was auf Midnight gelangt, und die in unseren Stapeln datierten Prüfcodes (auch auf Bitcoin, über OpenTimestamps), kann niemand ändern oder entfernen, auch wir nicht. Ihre Genetik, Ihre Bedingungen und Ihr Name gelangen nie dorthin. Was dorthin gelangt, dauerhaft und öffentlich, ist das, was die Quittung jedes Schritts auflistet, bevor Sie ihn ausführen: Prüfcodes und andere aus Ihren Daten berechnete Codes; der Schlüssel eines Datensatzes und sein Datumsstempel; welche Datensätze als Eltern und Nachkommen verknüpft sind; dass auf einem Datensatz eine Lizenz, eine Verpflichtung oder der Anspruch eines Kreditgebers vermerkt ist, und wann sich das geändert hat; der öffentliche Schlüssel eines Labors, wenn es ein Zertifikat signiert; ein Wert, den Sie genau belegen, vollständig; und bei einer in NIGHT gezahlten Lizenzgebühr, wo diese Website das anbietet, der Betrag und die Adressen.',
 
+  'm.terms.report.t': 'Einen Datensatz melden',
+  'm.terms.report.1':
+    'Schreiben Sie an hunter@veilcore.org, mit dem Link zum Datensatz und dem Grund. Wir prüfen die Meldung und können, wenn etwas gegen diese Bedingungen oder das Gesetz verstößt, die Prüfseite dazu und jede Kopie, die wir halten, entfernen. Den Datensatz selbst können wir nicht entfernen: Er liegt auf Midnight, seine Angaben sind verschlüsselt, und wir können sie nicht lesen.',
+
   'm.terms.service.t': 'Der Dienst',
   'm.terms.service.1':
     'Wir betreiben VeilCore so, wie es ist, und können es ändern, pausieren oder einstellen. Wir zahlen die Netzwerkgebühren für die Schritte, die diese Website anbietet, innerhalb täglicher Grenzen, und können damit aufhören. Der Code ist offen: Jeder kann prüfen, was er tut, und ihn selbst betreiben.',
@@ -60,10 +68,18 @@ export const termsDe: TermsStrings = {
     'Soweit das Gesetz es erlaubt, geben wir keine Gewährleistung und haften nicht für indirekte Schäden oder Folgeschäden, entgangenen Gewinn, verlorene Schlüssel oder das, was andere mit VeilCore tun. Nichts hier beschränkt, was das Gesetz uns nicht zu beschränken erlaubt.',
   'm.terms.service.3':
     'Wir können jeden vom Dienst ausschließen, der VeilCore, sein Register oder seinen Gebührendienst missbraucht.',
+  'm.terms.service.4':
+    'Unsere Haftung Ihnen gegenüber ist insgesamt auf 100 US$ begrenzt, oder auf das, was Sie uns in den letzten 12 Monaten gezahlt haben, wenn das mehr ist, soweit das Gesetz es erlaubt. Verbraucherrechte, die sich nicht beschränken lassen, bleiben bestehen. Nichts begrenzt die Haftung für arglistige Täuschung oder vorsätzliches Fehlverhalten. Ein Unternehmen oder eine bezahlte Vereinbarung kann eine eigene Obergrenze festlegen.',
+
+  'm.terms.law.t': 'Anwendbares Recht',
+  'm.terms.law.1':
+    'Für alle, die keine Verbraucher sind, gilt für diese Bedingungen das Recht von New Jersey, und Streitigkeiten darüber entscheiden die Gerichte in New Jersey. Wenn Sie Verbraucher sind, behalten Sie die Rechte, die Ihnen Ihr örtliches Recht gibt, auch Ihr eigenes Recht und Ihre eigenen Gerichte, soweit es sie Ihnen gibt, und nichts hier nimmt sie Ihnen (in Argentinien das Gesetz 24.240).',
 
   'm.terms.changes.t': 'Änderungen dieser Bedingungen',
   'm.terms.changes.1':
     'Wir veröffentlichen jede Änderung hier, mit Datum, bevor sie gilt. Wer VeilCore danach weiter nutzt, nimmt die Änderung an.',
+  'm.terms.changes.2':
+    'Die Änderungen vom 19. Dezember 2026 (die Haftungsgrenze, das anwendbare Recht, der Abschnitt zum Melden und die Zeile zu menschlichen Daten) gelten ab dem 26. Dezember 2026.',
 
   'm.terms.ar.t': 'Wenn Sie in Argentinien sind',
   'm.terms.ar.1':
