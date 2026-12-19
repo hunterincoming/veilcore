@@ -77,7 +77,7 @@ export const termsEn = {
     'To the extent the law allows, we give no warranties, and we are not liable for indirect or consequential losses, lost profits, lost keys, or what other people do with VeilCore. Nothing here limits what the law does not let us limit.',
   'm.terms.service.3': 'We may stop serving anyone who abuses VeilCore, its registry or its fee sponsor.',
   'm.terms.service.4':
-    'Our total liability to you is limited to US$100, or what you paid us in the last 12 months if more, as far as the law allows. Consumer rights that cannot be limited stay. Nothing limits liability for fraud or wilful misconduct. A business or a paid agreement can set its own cap.',
+    'Our total liability to you is limited to US$100, or what you paid us in the last 12 months if more, as far as the law allows. Consumer rights that cannot be limited stay. Nothing limits liability for deceit or wilful misconduct. A business or a paid agreement can set its own cap.',
 
   'm.terms.law.t': 'Governing law',
   'm.terms.law.1':

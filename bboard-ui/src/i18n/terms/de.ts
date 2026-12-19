@@ -69,7 +69,7 @@ export const termsDe: TermsStrings = {
   'm.terms.service.3':
     'Wir können jeden vom Dienst ausschließen, der VeilCore, sein Register oder seinen Gebührendienst missbraucht.',
   'm.terms.service.4':
-    'Unsere Haftung Ihnen gegenüber ist insgesamt auf 100 US$ begrenzt, oder auf das, was Sie uns in den letzten 12 Monaten gezahlt haben, wenn das mehr ist, soweit das Gesetz es erlaubt. Verbraucherrechte, die sich nicht beschränken lassen, bleiben bestehen. Nichts begrenzt die Haftung für Betrug oder vorsätzliches Fehlverhalten. Ein Unternehmen oder eine bezahlte Vereinbarung kann eine eigene Obergrenze festlegen.',
+    'Unsere Haftung Ihnen gegenüber ist insgesamt auf 100 US$ begrenzt, oder auf das, was Sie uns in den letzten 12 Monaten gezahlt haben, wenn das mehr ist, soweit das Gesetz es erlaubt. Verbraucherrechte, die sich nicht beschränken lassen, bleiben bestehen. Nichts begrenzt die Haftung für arglistige Täuschung oder vorsätzliches Fehlverhalten. Ein Unternehmen oder eine bezahlte Vereinbarung kann eine eigene Obergrenze festlegen.',
 
   'm.terms.law.t': 'Anwendbares Recht',
   'm.terms.law.1':

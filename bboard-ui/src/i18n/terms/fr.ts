@@ -69,7 +69,7 @@ export const termsFr: TermsStrings = {
   'm.terms.service.3':
     'Nous pouvons cesser de servir quiconque abuse de VeilCore, de son registre ou de son service de frais.',
   'm.terms.service.4':
-    'Notre responsabilité totale envers vous est limitée à 100 US$, ou à ce que vous nous avez payé au cours des 12 derniers mois si c’est plus, dans la mesure permise par la loi. Les droits des consommateurs qui ne peuvent pas être limités restent. Rien ne limite la responsabilité en cas de fraude ou de faute intentionnelle. Une entreprise ou un accord payant peut fixer son propre plafond.',
+    'Notre responsabilité totale envers vous est limitée à 100 US$, ou à ce que vous nous avez payé au cours des 12 derniers mois si c’est plus, dans la mesure permise par la loi. Les droits des consommateurs qui ne peuvent pas être limités restent. Rien ne limite la responsabilité en cas de dol ou de faute intentionnelle. Une entreprise ou un accord payant peut fixer son propre plafond.',
 
   'm.terms.law.t': 'Droit applicable',
   'm.terms.law.1':

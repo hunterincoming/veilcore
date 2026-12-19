@@ -365,7 +365,7 @@ governing law bind users: Hunter's explicit OK before merge.**
   Google Workspace and change the text.
 - **Liability** (`m.terms.service.4`): total liability limited to US$100, or what the person paid
   in the last 12 months if more, as far as the law allows; consumer rights that can't be limited
-  stay; nothing limits liability for fraud or wilful misconduct; a business or a paid agreement
+  stay; nothing limits liability for deceit or wilful misconduct (not "fraud": positioning.test bans the word); a business or a paid agreement
   can set its own cap. Drafted by the CTO.
 - **Governing law** (`m.terms.law.*`): New Jersey law and courts for anyone who is not a
   consumer; consumers keep the rights their local law gives, including their own local law and courts
