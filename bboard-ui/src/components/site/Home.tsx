@@ -2,7 +2,7 @@
 // draft): night ground, the logo's gold #A67C00, Archivo and JetBrains Mono.
 //
 // Since 22 Nov 2026 a short page (it was about 25 phone screens and 60 headings): the hero with
-// one line, "Make a record" and "Check a record"; how it works in three steps; who it is for,
+// a headline, one line and one example, "Make a record" and "Check a record"; how it works in two steps; who it is for,
 // each to its own page; one line on privacy and Midnight's part; use it your way; links to
 // everything else. What it carried below that is How it works' now (MovedFromHome below, the
 // try-it proof code with it: TryIt); latest from the build and talk to the founders are on About.
@@ -710,8 +710,8 @@ export const MOVED_ANCHORS: Record<string, string> = {
 const HOME_HEX = 'f4f83986ca01724bd31765a409cbac032357ac5de60e6e6184611ad466954934';
 
 /**
- * The home page since 22 Nov 2026: short (it was about 25 phone screens). A hero with one line and
- * the two things to do; how it works in three steps; who it is for, each to its own page; one
+ * The home page since 22 Nov 2026: short (it was about 25 phone screens). A hero with a headline,
+ * one line, one example and the two things to do; how it works in two steps; who it is for, each to its own page; one
  * line on privacy and Midnight's part; use it your way; and a list of links to everything that
  * moved (How it works, About, Help). complexity-budget.json holds it to that ("site.home").
  */
@@ -719,9 +719,9 @@ const HOME_HEX = 'f4f83986ca01724bd31765a409cbac032357ac5de60e6e6184611ad4669549
 const STEP_CODE = '3f9a1c07b2e84d6a91c5f0e27b4d8a3c6e1f95b0d27a4c8e3b61f0a9d5c27e48';
 
 /**
- * What each of the three steps looks like, drawn above it (Mako's note, 22 Nov: the landing had
- * too little to look at). The same pictures as How it works' four steps, still: an example
- * record, its proof code, the check. Decoration: the step's own words say it.
+ * What each of the two steps looks like, drawn above it (Mako's note, 22 Nov: the landing had
+ * too little to look at). The same pictures as the first two of How it works' four steps, still: an
+ * example record and its proof code. Decoration: the step's own words say it.
  */
 const StepPicture: React.FC<{ n: number }> = ({ n }) => {
   const { t } = useI18n();
@@ -764,13 +764,6 @@ const StepPicture: React.FC<{ n: number }> = ({ n }) => {
         </dl>
       )}
       {n === 1 && <p className="k-bigcode" ref={code} />}
-      {n === 2 && (
-        <svg className="k-check" viewBox="0 0 160 160">
-          <circle cx="80" cy="80" r="70" />
-          <circle className="ring" cx="80" cy="80" r="70" />
-          <path className="ok" d="M52 82 L72 101 L110 61" />
-        </svg>
-      )}
     </div>
   );
 };
@@ -794,7 +787,6 @@ export const Home: React.FC = () => {
   const steps: [string, string][] = [
     [t('m.home2.s1t'), t('m.home2.s1p')],
     [t('m.home2.s2t'), t('m.home2.s2p')],
-    [t('m.home2.s3t'), t('m.home2.s3p')],
   ];
   // Each kind of user with one of Mako's photos (his note, 22 Nov: too little to look at).
   const who: [string, string, string, string, 'greenhouse' | 'lab' | 'cattle'][] = [
@@ -838,6 +830,9 @@ export const Home: React.FC = () => {
               </h1>
               <p className="k-lede" data-intro="" style={{ '--i': 2 } as React.CSSProperties}>
                 {t('m.home2.lede')}
+              </p>
+              <p className="k-example" data-intro="" style={{ '--i': 2 } as React.CSSProperties}>
+                {t('m.home2.example')}
               </p>
               <div className="k-actions hero-actions" data-intro="" style={{ '--i': 3 } as React.CSSProperties}>
                 {returning && (

@@ -193,12 +193,18 @@ describe('privacy, said plainly', () => {
   const HIDDEN_WHAT = /without showing (anyone )?what it is/i;
   it('the hero does not claim what the plant is stays hidden', () => {
     for (const s of ALL_ENGLISH) expect(offenders(s, HIDDEN_WHAT)).toEqual([]);
-    expect(en['m.hero.title2']).toMatch(/genetics/);
+    expect(`${en['m.hero.title1']} ${en['m.hero.title2']}`).toMatch(/genetics/);
   });
-  it('the hero title is the chosen one (privacy, not ownership: panel review), and never "had it first"', () => {
+  it('the hero title is the chosen one (what you can show, not ownership: panel review; 19 Dec 2026 set A), and never "had it first"', () => {
     for (const s of ALL_ENGLISH) {
-      expect(s['m.hero.title1']).toBe('Date your record.');
-      expect(s['m.hero.title2']).toBe('Keep your genetics private.');
+      expect(s['m.hero.title1']).toBe('Show you held a record of your genetics by a date,');
+      expect(s['m.hero.title2']).toBe('without handing them over.');
+      expect(s['m.home2.lede']).toBe(
+        'VeilCore dates a private record of your plant, animal or microbe line. Anyone with your link can check the date, free.',
+      );
+      expect(s['m.home2.example']).toBe(
+        'Date your record today. Next year a buyer or examiner can check the date from your link, no account needed.',
+      );
       expect(offenders(s, /had it first/i)).toEqual([]);
     }
     const OLD_TITLE1: Record<string, string> = {
@@ -1445,6 +1451,8 @@ describe('translations', () => {
   const CHANGED: StringKey[] = [
     'm.hero.title1',
     'm.hero.title2',
+    'm.home2.lede',
+    'm.home2.example',
     'm.hero.lede',
     'm.for.3p',
     'm.get.1b',

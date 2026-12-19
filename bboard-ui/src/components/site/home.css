@@ -284,9 +284,11 @@
   min-width: 0;
 }
 .vcm .home .k-hero h1 {
-  font-size: var(--t-display);
-  line-height: 1;
-  letter-spacing: -0.035em;
+  /* A whole sentence now (Show you held your genetics by a date, without sharing them), so smaller
+     than the two-word display it was. */
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
 }
 .vcm .home .k-line {
   display: block;
@@ -320,6 +322,12 @@
   margin-top: clamp(24px, 3vh, 40px);
   font-size: clamp(16px, 1.2vw, 19px);
   color: var(--text-muted);
+}
+.vcm .home .k-example {
+  max-width: 34em;
+  margin-top: 12px;
+  font-size: clamp(16px, 1.2vw, 19px);
+  color: var(--text);
 }
 .vcm .home .hero-actions {
   margin-top: clamp(28px, 4vh, 44px);
@@ -1510,7 +1518,7 @@
     gap: 24px;
   }
   .vcm .home .k-hero h1 {
-    font-size: clamp(2.4rem, 5.6vw, 3.6rem);
+    font-size: clamp(2rem, 5vw, 3rem);
   }
   .vcm .home :is(.k-claims, .k-how-grid) {
     grid-template-columns: minmax(0, 1fr);
@@ -1570,7 +1578,7 @@
     padding-bottom: 32px;
   }
   .vcm .home .k-hero h1 {
-    font-size: clamp(2.4rem, 11vw, 3.25rem);
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
   }
   .vcm .home .k-hero-text.cjk h1 {
     font-size: 1.875rem;
@@ -2358,11 +2366,17 @@ html:lang(ja) .vc-curtain-t {
   letter-spacing: 0;
 }
 
-/* The short home page (22 Nov 2026): three plain steps, and the links to everything that moved. */
+/* The short home page (22 Nov 2026): two plain steps (the third, showing it, is the example line under the hero's lede), and the links to everything that moved. */
 .vcm .home .k-plain-steps {
   list-style: none;
   padding: 0;
   margin: 0;
+}
+/* Two steps, two columns (one on a phone, as for every grid here). */
+@media (min-width: 761px) {
+  .vcm .home .k-grid3.k-plain-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .vcm .home .k-link-list {
   list-style: none;
@@ -2384,13 +2398,13 @@ html:lang(ja) .vc-curtain-t {
   background: var(--accent);
   color: var(--on-accent);
 }
-/* "All of how it works" under the three steps, not under the first (review of #169). */
+/* "All of how it works" under the steps, not under the first (review of #169). */
 .vcm .home .k-steps-more {
   margin-top: 24px;
 }
 
-/* The three steps' pictures (Mako's note, 22 Nov): How it works' stage, drawn still, one above
-   each step, all the same height so the three headings line up. */
+/* The steps' pictures (Mako's note, 22 Nov): How it works' stage, drawn still, one above
+   each step, all the same height so the headings line up. */
 .vcm .home .k-step-pic {
   display: grid;
   place-items: center;

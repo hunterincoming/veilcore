@@ -254,8 +254,8 @@ export const de: Strings = {
   'm.nav.menu': 'Menü',
   'm.nav.forLabs': 'Für Labore',
   'm.nav.getBack': 'Meine Datensätze zurückholen',
-  'm.hero.title1': 'Datieren Sie Ihren Datensatz.',
-  'm.hero.title2': 'Ihre Genetik bleibt privat.',
+  'm.hero.title1': 'Zeigen Sie, dass Sie einen Datensatz Ihrer Genetik spätestens an einem Datum hatten,',
+  'm.hero.title2': 'ohne sie herauszugeben.',
   'm.hero.how': 'So funktioniert es',
   'm.hero.pasteQ': 'Laborcode oder Link von jemandem bekommen?',
   'm.hero.pasteGo': 'Hier einfügen →',
@@ -648,18 +648,17 @@ export const de: Strings = {
   'm.home2.w1t': 'Züchter und Saatgutunternehmen',
   'm.home2.whoTitle': 'Für wen es ist',
   'm.home2.howLink': 'Alles darüber, wie es funktioniert →',
-  'm.home2.s3p':
-    'Schicken Sie einen Link. Wer ihn bekommt, prüft das Datum kostenlos, ohne Konto, und sieht nur, was Sie auswählen.',
-  'm.home2.s3t': '3. Zeigen, wenn jemand fragt.',
   'm.home2.s2p':
     'Ihr Gerät berechnet einen Code aus dem Datensatz. Nur dieser Code wird datiert, auf Midnight, und niemand kann daraus auf das Geschriebene zurückschließen.',
   'm.home2.s2t': '2. Versiegeln.',
   'm.home2.s1p':
     'Was es ist und woher es kommt. Ihr Gerät verschlüsselt es vor dem Senden. Solange die Website unseren veröffentlichten Code ausführt, können wir es nicht lesen.',
   'm.home2.s1t': '1. Aufschreiben.',
-  'm.home2.stepsTitle': 'So funktioniert es, in drei Schritten',
+  'm.home2.stepsTitle': 'So funktioniert es',
   'm.home2.lede':
-    'Zeigen Sie, dass Sie an einem Datum einen Datensatz über Pflanze, Tier oder Linie hatten, ohne dass Ihre Genetik Ihr Gerät verlässt.',
+    'VeilCore datiert einen privaten Datensatz zu Ihrer Pflanzen-, Tier- oder Mikrobenlinie. Jeder mit Ihrem Link prüft das Datum kostenlos.',
+  'm.home2.example':
+    'Datieren Sie heute Ihren Datensatz. Nächstes Jahr kann ein Käufer oder Prüfer das Datum über Ihren Link prüfen, ohne Konto.',
   'm.home.tlDated': 'Datensatz datiert',
   'm.home.tlAsks': 'Jemand fragt nach',
   'm.home.matters': 'Wo es zählt.',
