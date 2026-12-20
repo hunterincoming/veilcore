@@ -54,6 +54,8 @@ both get the same one-line answer to one question you agreed on ("are these iden
 other's markers. The demo's laboratory signature is a **public demo key anyone can use**, so
 it proves nothing about where the markers came from.
 
+**Intel Macs are not supported yet.** The setup below uses Homebrew. Homebrew has stopped supporting Macs with an Intel chip (the installer refuses, and it no longer builds ready-made packages), so cmake, OpenSSL and Node would have to be built from source, which takes hours. It was tried on an Intel MacBook Pro (macOS Sequoia) and stopped there. Use a Mac with an Apple chip, or Linux. Linux on an Intel or AMD chip is tested.
+
 **Setup, once on each computer (about 10 minutes of attention, 5 to 10 of compiling).** Needs a
 Mac or Linux terminal with git, Node 22.18 or later, cmake 3.25 or later (newer than Ubuntu
 22.04 ships; Ubuntu 24.04 is fine), a C++20 compiler and OpenSSL 3 (Ubuntu:
