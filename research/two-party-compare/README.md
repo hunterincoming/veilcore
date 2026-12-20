@@ -17,7 +17,8 @@ Linux machine; not yet across two machines, and not on macOS. Seven rounds of at
 by the team's own agents found no wrong answer and no unintended leak (the leaks that are by
 design are in `GAPS.md` section 3); every finding is fixed with a test. A later independent
 read of the two-computer demo found problems that the changes since then address (co-signed
-receipts, a limit on repeated questions, a longer check code); those have tests but no
+receipts, a limit on repeated questions, a longer check code, `verify` exiting 3 when it
+cannot confirm the parties); those have tests but no
 attacker pass yet. Nothing has had an outside review.
 
 Numbers for 16 markers, three processes on one machine (2 vCPUs, 17 Dec): 5.6 MB through the
@@ -118,13 +119,22 @@ veilcore-demo compare --offer <your folder> --theirs <their code> --relay ADDRES
 #   --question different  different at 3 or more loci (12 or more read on both sides)
 ```
 
-It prints a **check code** (six groups of four, like `aaf2-5a4d-0c91-77be-12e0-b3c4`; 96 bits).
+It prints a **check code** (eight groups of four, like `aaf2-5a4d-0c91-77be-12e0-b3c4-9d07-61fa`; 128 bits).
 Read it to each other on a call or in a channel you trust that is not where you swapped the
 offer codes. If the two differ, someone changed an offer code on the way, or you asked
-different questions or used the wrong codes; stop and start again. It protects against
-someone who can change the offer codes between you and wants you both to read the same code:
-that takes about 2^48 tries now (the old 8-character code took about 55,000 tries, ten
-seconds). It does not protect against someone who also controls the call. Your own checks
+different questions or used the wrong codes; stop and start again.
+
+What the check code does: it is a hash of the whole request (both records, both keys, the
+question, the panel), so if someone swapped an offer code, the two of you read different
+codes unless they went to the trouble of making both codes collide. For that they must try
+fake offers until two match: about 55,000 tries for the first 8-character code, about 2^48
+for 96 bits (a funded attacker can do that: days on one graphics card), about 2^64 for the
+128 bits here (months on a thousand graphics cards; out of reach of a person or a small
+group, not something to promise against a state). What it does not do: it does not protect
+against someone who also controls the call or the channel where you read it out (they read
+you each the other's code), it does not tell you who is at the other end (you know that by
+their voice or by whom you got the offer from), and it does not make the answer true. If
+you skip the reading-out, it protects nothing. Your own checks
 (a different question for the same pair, too few markers, the limit below) are done first and
 refuse at once. After about a second you both get `RESULT: YES` or `RESULT: NO`, and a receipt
 (`receipt-….txt` and `.json` in your offer folder), signed by both sides' one-request keys. The
@@ -135,9 +145,25 @@ up records can ask again and again. This side keeps a count, by your markers (so
 offer from the same file does not reset it) and by the other record. It refuses at 20
 comparisons with the same markers, and at 3 with the same other record, and says so before
 anything is sent. To go past it on purpose: `--query-limit N` and `--peer-limit N`. It slows
-probing down, it does not stop it: someone who can delete your home folder or use another one
-has no limit, and a friend with a new made-up record each time is held only by the total of
-20. Roughly 80 to 560 yes/no answers are enough to work out a 16-marker profile (about 83 at
+probing down, it does not stop it. What it does not stop:
+
+- The counter is a plain JSON file (`query-ledger.json`) in your home folder with no tamper
+  detection. Editing a count back to 0 works, and so does deleting the file, deleting
+  `ledger-secret` next to it, or using a fresh `--home`: each starts the count again.
+- The count is by the exact marker list. The same plant with one locus left blank is a
+  different list and has its own 20 (a lab re-read that fails at another locus does this by
+  itself). A friend with a new made-up record each time is held only by the total of 20 for
+  that list.
+- It is in the helper too (`bin/veilcore-compare run` counts the same way, with the same two
+  flags), so running the helper directly is not a way round it. The one way past it is the
+  explicit `--no-query-limit` on the helper, which turns the counting off for that run and
+  does not count it; it is for tests.
+- Reruns of the same question with the same peer count against the 3, as does a run that
+  started a session and then dropped, so a retry after a dropped connection can hit the
+  limit; `--peer-limit` raises it. When your side refuses, the other person is not told and
+  waits until their own timeout.
+
+Roughly 80 to 560 yes/no answers are enough to work out a 16-marker profile (about 83 at
 the theoretical best; about 290 on average and 560 at worst for one marker per question), so a
 limit of 20 keeps casual probing from finishing, and nothing more.
 
@@ -151,11 +177,14 @@ checker:
 veilcore-demo verify --receipt <receipt.json> --record <your folder>/record.json --offers <your code> --offers <their code>
 ```
 
-`verify` checks that the receipt is written consistently and that **both** parties signed it
-with the keys it names; `--offers` also checks that those keys and records are the two
-people's offers. It does **not** and cannot check that the answer was really computed: two
-people who both sign can sign any answer without running anything, and nobody else can sign
-for them. It says so before it prints anything.
+`verify` checks that the receipt is written consistently and that **both** keys it names
+signed it. **Without `--offers` that only shows that two keys signed this text**: anyone can
+make two keys, name them as the parties and sign a receipt with any answer. So without
+`--offers` it prints `PARTIES UNCONFIRMED` and exits with code 3, not 0. With `--offers`
+(both people's offer codes, one `--offers` each, taken from the people themselves) it checks
+that those keys and records are the two parties named, and only then exits 0. It does **not**
+and cannot check that the answer was really computed: two people who both sign can sign any
+answer without running anything. It says so before it prints anything.
 
 **Try it alone first** (two terminals, one computer, the samples):
 
@@ -369,6 +398,11 @@ bin/veilcore-compare relay --port 7700 --host 0.0.0.0   # the relay, on a machin
 bin/veilcore-compare run --request request.json --record record.json \
     --binding binding.json --relay host:7700   # each side, with its own files; asks for the passphrase
 ```
+
+`run` keeps the same count of questions as `veilcore-demo compare` (20 with the same markers,
+3 with the same other record; `--query-limit N`, `--peer-limit N`). `--no-query-limit` turns
+the count off for that run and the run is not counted: it bypasses the limit, so it is for
+tests, not for answering other people's requests.
 
 Keys. `key` makes a new key every time, for one request, and prints its public key and its
 name; put the public key in the request file. `key --for NAME` names it. A run marks the key

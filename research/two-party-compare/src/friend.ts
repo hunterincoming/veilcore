@@ -13,8 +13,10 @@
 //       CHECK CODE (both sides must see the same one), runs the comparison, and writes a
 //       receipt. Custom question: --op atLeast|atMost --n N --min-present M.
 //   veilcore-demo verify  --receipt FILE [--record PRIVATE-RECORD-FILE] [--offers CODE-OR-FILE ...]
-//       Checks the receipt is consistent and that BOTH parties signed it. It cannot tell whether
-//       the answer was really computed (two people who both sign can sign anything).
+//       Checks the receipt is consistent and that BOTH named keys signed it. It cannot tell whether
+//       the answer was really computed (two people who both sign can sign anything). Exit 0 only
+//       when both --offers were given and match the two parties; without them it prints
+//       "PARTIES UNCONFIRMED" and exits 3 (any two keys can sign a receipt).
 //   veilcore-demo relay   [--port N] [--host ADDR]      (the helper's relay; handled by bin/veilcore-demo)
 // SPDX-License-Identifier: Apache-2.0
 
@@ -237,17 +239,16 @@ const compare = async () => {
   const args = ["--import", REGISTER, HELPER, "run", "--request", requestPath, "--record", join(dir, "record.json"), "--binding", join(dir, "binding.json"), "--relay", a.relay, "--home", home, "--timeout", a.timeout as string];
   if (a["passphrase-file"]) args.push("--passphrase-file", a["passphrase-file"]);
   if (a["consent-different-comparison"]) args.push("--consent-different-comparison");
-  // Counted before anything runs, and given back if no session started (the other side never came).
-  const sessions = () => new FileLog(join(home, "sessions.log")).withKey(own.key).length;
-  const before = sessions();
-  ledger.charge(tag, theirs.record, 1);
+  // The helper counts this run itself (and gives the count back if no session started), so a
+  // direct `veilcore-compare run` is counted the same way. The check above is only so that a
+  // refusal comes at once, before the banner.
+  args.push("--query-limit", String(own_limit), "--peer-limit", String(peer_limit));
   const { out, code: exit } = await new Promise<{ out: string; code: number | null }>((res) => {
     const p = spawn(process.execPath, args, { stdio: ["inherit", "pipe", "inherit"], env: process.env });
     let o = "";
     p.stdout.on("data", (d) => (o += d));
     p.on("close", (c) => res({ out: o, code: c }));
   });
-  if (sessions() === before) ledger.charge(tag, theirs.record, -1);
   let r: Record<string, unknown>;
   try {
     r = JSON.parse(out.trim().split("\n").pop() ?? "");
@@ -291,6 +292,7 @@ const verify = () => {
     if (!rec) return fail("--record is a private record.json made by `offer`");
   }
   const offers = (a.offers ?? []).map((x) => readOffer(x));
+  if (offers.length === 1) return fail("--offers needs both people's offer codes (yours and theirs), one --offers for each; with one the other party would go unchecked");
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(a.receipt, "utf8"));
@@ -301,8 +303,17 @@ const verify = () => {
   for (const line of VERIFY_SCOPE) console.log(line);
   console.log("");
   for (const c of v.checks) console.log(`${c.ok ? "checked" : "FAILED "}  ${c.name}${c.note ? ` (${c.note})` : ""}`);
-  console.log(v.ok ? "\nEverything listed above was checked and holds. It does NOT show the answer was computed (see the first lines)." : "\nThe receipt does NOT check out.");
-  process.exit(v.ok ? 0 : 1);
+  if (!v.ok) {
+    console.log("\nThe receipt does NOT check out.");
+    process.exit(1);
+  }
+  if (!v.partiesConfirmed) {
+    console.log("\nPARTIES UNCONFIRMED. Without --offers this only shows that two keys signed this text. It does not show who holds those keys, so it does not show that the two people you think signed it. Run again with --offers <your code> --offers <their code> (both) to check that.");
+    console.log("Exit code 3 means: consistent, but the parties are unconfirmed. Exit 0 is only for a receipt whose two parties were checked against both offers.");
+    process.exit(3);
+  }
+  console.log("\nEverything listed above was checked and holds, and the two parties are the two offers you gave. It does NOT show the answer was computed (see the first lines).");
+  process.exit(0);
 };
 
 const cmd = positionals[0];

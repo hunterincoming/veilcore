@@ -66,7 +66,11 @@ and the question, prints a check code, runs the helper, and writes a receipt.
   new record, so the log does not catch it. The only brake is that you have to agree to each
   run. (The demo now also counts: 20 comparisons per set of markers and 3 per other record,
   then it refuses; `--query-limit` and `--peer-limit` raise them. That slows probing, it does
-  not stop it: 80 to 560 answers recover a 16-marker panel, about 83 at the theoretical best.) With real laboratory keys on your own allow-list, a probe needs a signed record per
+  not stop it: 80 to 560 answers recover a 16-marker panel, about 83 at the theoretical best.
+  The counter is a plain JSON file with no tamper detection: editing it, deleting it or
+  `ledger-secret`, or using a fresh home folder resets it, and the same plant with a locus
+  left blank counts as a new marker list with its own 20. The helper counts too; only the
+  explicit `--no-query-limit` skips it.) With real laboratory keys on your own allow-list, a probe needs a signed record per
   guess, which is a real cost; with the demo key it is free. Do not run it with anyone you
   would not trust with the answer to many yes/no questions.
 - **Nothing tests what a cheating side can learn.** The tests are about the answer not being
@@ -97,12 +101,12 @@ honest path to a normal grower is a site flow or an installable app, which does 
 | Tested on two operating systems | **No.** Linux only; macOS untested. `install.sh` has macOS branches that have not run. |
 | Reproducible install | **Partly now.** `install.sh` worked from a fresh clone on Linux x86-64. Built engine binaries differ byte for byte between builds (build paths), so "reproducible" means same pinned sources, not same bytes. No installer for macOS, ARM Linux or Windows. No Docker (the Docker daemon is not available where this was built; not attempted). |
 | Documented | **Now:** README section "Try it with a friend on one network". |
-| A clear receipt of the result | **Now:** plain text and JSON, same hash on both sides, checkable (`verify`: consistent, and signed by both parties' one-request keys, which does not show the answer was computed). Not dated by a trusted clock, not on Midnight. |
+| A clear receipt of the result | **Now:** plain text and JSON, same hash on both sides, checkable (`verify`: consistent, and signed by both named keys; who holds the keys is checked only with both `--offers`, otherwise exit 3; neither shows the answer was computed). Not dated by a trusted clock, not on Midnight. |
 | Outside cryptographic review | **No.** emp-ag's author calls it "AI-assisted rewrite, not yet audited". The wrapper, helper, relay, binding and receipt were written and attacked only by the team's own agents (seven passes). |
 | Laboratory signature that means something | **No.** In the demo the signing key is public, so the signature proves nothing. A real use needs laboratories that issue a marker record **and** a binding record, and each side's list of laboratories it trusts. No laboratory does this. |
 | Real marker formats and panels | **No.** One example panel, one CSV shape. No tolerance for sizing error. |
 | Request dated and authored on Midnight | **No.** The request's date and author are not checked. |
-| Result signed by both holders and attached to a VeilCore record | **Designed (receipt hash), not built.** See README. |
+| Result signed by both holders and attached to a VeilCore record | **Signing: built** (each side signs the receipt hash with its one-request key; `verify` needs both, and says "PARTIES UNCONFIRMED", exit 3, unless given both offers). **Attaching it to a VeilCore record: designed, not built.** See README. |
 | Mainnet | **No.** Not on any network. Nothing here touches `contract/`, the sponsor, the registry or veilcore.org. |
 | Site integration (five languages, complexity budget, route tier) | **No.** Command line only, English only. Adding it to the site would need all of `CLAUDE.md`'s "Keep it simple" rules, a plain one-sentence feature description, and a decision on whether the work happens in the browser (no WebAssembly engine exists) or in a helper app. |
 | Relay hosting | **No.** Who runs it, who pays, what it logs, how it survives being flooded (an attacker with enough addresses can fill it). |

@@ -137,7 +137,8 @@ the table are Polytune's, and emp-ag's counterparts are in the sweep log (`c_gam
   leaves or bindings), the request hash, the session id and the engine's name and commit.
   Before computing, the two engine processes are also bound to a hash of the session id, the
   circuit id and who looks first (emp-ag: as its session id, so a mismatch fails its setup).
-  The result is still not signed, and each record's lab signature is still checked
+  The result record (the claims-key signature) is still not signed; the receipt is, by both
+  parties' keys (see below). Each record's lab signature is still checked
   off-chain only.
 
 **Engines compared** (read 16-17 Dec 2026; commits in `engine/README.md` and `engine-emp/README.md`):

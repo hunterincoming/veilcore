@@ -35,15 +35,19 @@ export const buildRequest = (own: OfferParts, theirs: OfferParts, comparison: Co
 export const oldCheckCode = (r: CompareRequest): string => requestHash(r).slice(0, 8);
 
 /** Bits in the check code people read out. */
-export const CHECK_CODE_BITS = 96;
+export const CHECK_CODE_BITS = 128;
 
 /**
  * The check code: a hash over the whole request (both offers' record commitments and keys,
- * the question and the panel), 96 bits, in six groups of four hex characters. Someone who
+ * the question and the panel), 128 bits, in eight groups of four hex characters. Someone who
  * swaps the two offer codes and wants both people to read out the same code has to search
- * for fake offers whose codes collide: about 2^48 tries at 96 bits (the old 32-bit code took
- * about 55,000, ten seconds). It protects against that attacker, not against one who also
- * controls the voice or video call where the code is read out.
+ * for fake offers whose codes collide: about 2^64 tries at 128 bits (2^48 at the 96 bits of
+ * the version before; a funded attacker could do 2^48 in days on one graphics card, 2^64 is
+ * months on a thousand of them; the first 32-bit code took about 55,000 tries, ten seconds).
+ * The first six groups are the old 96-bit code, so a side still on the 96-bit version sees
+ * the same first six groups. It protects against that attacker, not against one who also
+ * controls the voice or video call where the code is read out, and it checks the two
+ * requests are alike, not who is on the other end.
  */
 export const checkCodeOf = (r: CompareRequest): string => {
   const h = sha(`veilcore two-party check code v1\n${requestHash(r)}`).slice(0, CHECK_CODE_BITS / 4);

@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { empBuilt } from "../src/engine-emp.ts";
 import { PANEL_LOCI, parseMarkers } from "../src/markers.ts";
@@ -118,8 +118,14 @@ for (const [sample, , wantSame, wantDifferent] of PAIRS)
       assert.equal(xa.body.answer, want.toLowerCase());
       // Each side's receipt checks out, and each side's own private record is one of its two inputs.
       for (const s of [a, b]) {
-        const v = await sh(["verify", "--receipt", join(s.offerDir, readdirSync(s.offerDir).find((x) => /^receipt-.*\.json$/.test(x))!), "--record", join(s.offerDir, "record.json")]);
-        assert.equal(v.code, 0, v.out);
+        const rf = join(s.offerDir, readdirSync(s.offerDir).find((x) => /^receipt-.*\.json$/.test(x))!);
+        const v = await sh(["verify", "--receipt", rf, "--record", join(s.offerDir, "record.json")]);
+        assert.equal(v.code, 3, "without --offers: consistent, but the parties are unconfirmed (exit 3, not 0)");
+        assert.match(v.out, /PARTIES UNCONFIRMED/);
+        assert.doesNotMatch(v.out, /Everything listed above was checked and holds/);
+        const vo = await sh(["verify", "--receipt", rf, "--record", join(s.offerDir, "record.json"), "--offers", a.code, "--offers", b.code]);
+        assert.equal(vo.code, 0, vo.out);
+        assert.doesNotMatch(vo.out, /UNCONFIRMED/);
       }
       // ...and the other side's record is, too, but a stranger's is not.
       const stranger = await makeSide(join(SAMPLES, "partial.csv"));
@@ -254,8 +260,27 @@ test("the forged receipt from the review (written from the two public commitment
   assert.doesNotMatch(v.out, /recomputed from the body/);
   assert.doesNotMatch(v.out, /consistent\. This does not/);
   const good = await sh(["verify", "--receipt", join(a.offerDir, readdirSync(a.offerDir).find((x) => /^receipt-.*\.json$/.test(x))!)]);
-  assert.equal(good.code, 0, good.out);
-  assert.match(good.out, /does NOT show the answer was computed/);
+  assert.equal(good.code, 3, good.out);
+  assert.match(good.out, /PARTIES UNCONFIRMED/);
+  assert.match(good.out, /only shows that two keys signed this text/);
+  const goodFile = join(a.offerDir, readdirSync(a.offerDir).find((x) => /^receipt-.*\.json$/.test(x))!);
+  const bothOffers = await sh(["verify", "--receipt", goodFile, "--offers", a.code, "--offers", b.code]);
+  assert.equal(bothOffers.code, 0, bothOffers.out);
+  assert.match(bothOffers.out, /does NOT show the answer was computed/);
+  const oneOffer = await sh(["verify", "--receipt", goodFile, "--offers", a.code]);
+  assert.equal(oneOffer.code, 1, "one offer leaves the other party unchecked: refused");
+  const sameTwice = await sh(["verify", "--receipt", goodFile, "--offers", a.code, "--offers", a.code]);
+  assert.equal(sameTwice.code, 1, sameTwice.out);
+  // The review's forgery (attacker's own keys, opposite answer, both signed), no --offers: NOT a clean pass.
+  const forgedSigned = join(dir2, "forged-signed.json");
+  writeFileSync(forgedSigned, JSON.stringify(mine));
+  const fs1 = await sh(["verify", "--receipt", forgedSigned, "--record", join(a.offerDir, "record.json")]);
+  assert.equal(fs1.code, 3, fs1.out);
+  assert.match(fs1.out, /PARTIES UNCONFIRMED/);
+  assert.doesNotMatch(fs1.out, /Everything listed above was checked/);
+  assert.doesNotMatch(fs1.out, /checked\s+the (reference|candidate) party signed/, "the lines say a KEY named as the party signed");
+  const fs2 = await sh(["verify", "--receipt", forgedSigned, "--offers", a.code, "--offers", b.code]);
+  assert.equal(fs2.code, 1, "with the real offers the forgery is refused");
   assert.doesNotMatch(good.out, /^ok /m, "no plain ok lines");
   rmSync(dir2, { recursive: true, force: true });
 });
@@ -309,6 +334,41 @@ test("local refusals come at once, before waiting: a different question for the 
   const lim3 = await compare(a, b, relayP!.address, "same", ["--peer-limit", "1"]);
   assert.equal(lim3.code, 1);
   assert.match(lim3.err, /this other record has already been compared/);
+});
+
+test("the helper run directly goes through the same question limit; only --no-query-limit skips it", o, async () => {
+  const a = await makeSide(join(SAMPLES, "reference.csv"));
+  const b = await makeSide(join(SAMPLES, "same.csv"));
+  const [r1, r2] = await Promise.all([compare(a, b, relayP!.address, "same"), compare(b, a, relayP!.address, "same")]);
+  assert.equal(answerOf(r1), "YES");
+  assert.equal(answerOf(r2), "YES");
+  const ledgerOf = (s: Side) => JSON.parse(readFileSync(join(s.home, "query-ledger.json"), "utf8")) as { own: Record<string, number>; peers: Record<string, number> };
+  assert.deepEqual(Object.values(ledgerOf(a).own), [1], "one comparison is counted once (not by both commands)");
+  const reqFile = join(a.offerDir, readdirSync(a.offerDir).find((x) => /^request-.*\.json$/.test(x))!);
+  const HELPER = join(dirname(BIN), "veilcore-compare");
+  const direct = (extra: string[]) =>
+    new Promise<Run>((resolve) => {
+      const p = spawn(HELPER, ["run", "--request", reqFile, "--record", join(a.offerDir, "record.json"), "--binding", join(a.offerDir, "binding.json"), "--relay", relayP!.address, "--home", a.home, "--passphrase-file", a.pass, "--timeout", "4", ...extra], { stdio: ["ignore", "pipe", "pipe"] });
+      let out = "";
+      let err = "";
+      p.stdout.on("data", (d) => (out += d));
+      p.stderr.on("data", (d) => (err += d));
+      p.on("close", (code) => resolve({ code, out, err }));
+    });
+  const lim = await direct(["--query-limit", "1"]);
+  assert.equal(lim.code, 1);
+  assert.match(lim.out, /already been used in 1 comparisons.*nothing was sent/);
+  const peer = await direct(["--peer-limit", "1"]);
+  assert.match(peer.out, /this other record has already been compared/);
+  assert.deepEqual(Object.values(ledgerOf(a).own), [1], "a refusal is not counted");
+  const bypass = await direct(["--query-limit", "1", "--no-query-limit"]);
+  assert.doesNotMatch(bypass.out, /already been used/, "the explicit flag bypasses the limit");
+  assert.match(bypass.err, /--no-query-limit: this run is not counted/);
+  assert.deepEqual(Object.values(ledgerOf(a).own), [1], "a bypassed run is not counted");
+  // A run that never found the other side is given back.
+  const again = await direct(["--query-limit", "5", "--peer-limit", "5"]);
+  assert.equal(again.code, 1);
+  assert.deepEqual(Object.values(ledgerOf(a).own), [1], "no session started, so the count was given back");
 });
 
 test("a file with too few loci read for the question is refused before anything is sent; with enough it still answers", o, async () => {

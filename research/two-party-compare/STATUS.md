@@ -166,8 +166,9 @@ least 12 present on both sides"), without either side showing its markers to the
 - **Reading Midnight.** Laboratory signatures are checked off-chain only; whether the
   signature is on Midnight, and its date, is not checked. The request's date and author are
   not checked.
-- **Signing.** The result record is built by both sides but not signed, and nothing is
-  published.
+- **Signing.** The result record (the claims-key record) is built by both sides but not
+  signed, and nothing is published. The receipt is signed by both parties' one-request keys
+  (built); `verify` exits 3, "PARTIES UNCONFIRMED", unless given both offers.
 - **Laboratory side of lab-binding.** No laboratory issues binding records and no form for
   them is agreed. A record sealed before this has none and needs its laboratory to issue one.
 - **SNP panels through the protocol.** A 1,000-SNP circuit exists for measuring only.

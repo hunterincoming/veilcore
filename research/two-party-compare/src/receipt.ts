@@ -155,7 +155,7 @@ export const receiptText = (r: Receipt, file: string): string => {
     `Reference record: ${b.result.reference}`,
     `Candidate record: ${b.result.candidate}`,
     `Receipt hash: ${r.bodyHash}`,
-    `Signed by the reference party: ${r.signatures?.reference ? "yes" : "NO (this copy is not co-signed)"}. Signed by the candidate party: ${r.signatures?.candidate ? "yes" : "NO (this copy is not co-signed)"}.`,
+    `Signed by the key named as the reference party: ${r.signatures?.reference ? "yes" : "NO (this copy is not co-signed)"}. Signed by the key named as the candidate party: ${r.signatures?.candidate ? "yes" : "NO (this copy is not co-signed)"}. (Who holds those keys is checked only by giving both offer codes to \`verify --offers\`.)`,
     `Machine-readable receipt: ${file}`,
     "",
     "Shared: " + b.shared,
@@ -167,13 +167,18 @@ export const receiptText = (r: Receipt, file: string): string => {
   return lines.join("\n");
 };
 
-export type Verdict = { ok: boolean; checks: { name: string; ok: boolean; note?: string }[] };
+export type Verdict = {
+  ok: boolean;
+  /** True only when two offers were given and they are the two parties the receipt names. Without that, no one's identity was checked. */
+  partiesConfirmed: boolean;
+  checks: { name: string; ok: boolean; note?: string }[];
+};
 
 /** What `verify` does and does not show. Printed before any check, and part of what a verifier is told. */
 export const VERIFY_SCOPE = [
-  "What this checks: the receipt is written consistently, and BOTH parties signed it with the keys it names.",
+  "What this checks: the receipt is written consistently, and BOTH of the keys it names signed it.",
   "What this cannot check: that the answer was really computed. Two people who both sign can sign any answer without running anything.",
-  "Also not checked here: that those keys belong to the people you think (use --offers with each person's offer code), or when it was made.",
+  "Also not checked here: that those keys belong to the people you think (without --offers it only shows two keys signed this text; use --offers with each person's offer code), or when it was made.",
 ];
 
 /**
@@ -184,18 +189,19 @@ export const verifyReceipt = (raw: unknown, record?: FieldSetFile, offers: { rec
   const checks: Verdict["checks"] = [];
   const add = (name: string, ok: boolean, note?: string) => checks.push({ name, ok, ...(note ? { note } : {}) });
   const r = raw as Receipt;
+  let partiesConfirmed = false;
   try {
     if (!r?.body || r.body.type !== RECEIPT_TYPE || typeof r.bodyHash !== "string") {
       add("this is a two-party comparison receipt", false);
-      return { ok: false, checks };
+      return { ok: false, partiesConfirmed: false, checks };
     }
     add("this is a two-party comparison receipt", true);
     add("the hash matches the body", sha(canonicalise(r.body)) === r.bodyHash);
     add("the sentence and question are the ones the result gives", r.body.sentence === sentenceOf(r.body.result) && r.body.question === questionOf(r.body.result));
     add("the answer field matches the result", r.body.answer === (r.body.result.holds ? "yes" : "no"));
     const p = r.body.parties;
-    add("the reference party signed this receipt", checkSignature(r.bodyHash, r.signatures?.reference, p?.referenceKey), r.signatures?.reference ? undefined : "no signature in this receipt");
-    add("the candidate party signed this receipt", checkSignature(r.bodyHash, r.signatures?.candidate, p?.candidateKey), r.signatures?.candidate ? undefined : "no signature in this receipt");
+    add("the key named as the reference party signed this receipt", checkSignature(r.bodyHash, r.signatures?.reference, p?.referenceKey), r.signatures?.reference ? undefined : "no signature in this receipt");
+    add("the key named as the candidate party signed this receipt", checkSignature(r.bodyHash, r.signatures?.candidate, p?.candidateKey), r.signatures?.candidate ? undefined : "no signature in this receipt");
     if (r.opening) {
       const c = Buffer.from(sealFieldSetFile(resultFile(r.body.result, r.opening.resultFieldSecret)).commitment).toString("hex");
       add("the opening in this copy matches the result commitment (consistency only: whoever writes a receipt can make a matching pair)", c === r.body.resultCommitment);
@@ -205,13 +211,20 @@ export const verifyReceipt = (raw: unknown, record?: FieldSetFile, offers: { rec
       const which = c === r.body.result.reference ? "reference" : c === r.body.result.candidate ? "candidate" : undefined;
       add("the given record file is one of the two inputs", which !== undefined, which ? `it is the ${which} record` : "its commitment is neither of the two named in the receipt");
     }
+    let gotRef = false;
+    let gotCand = false;
     for (const o of offers) {
       const isRef = o.record === r.body.result.reference && o.key === p?.referenceKey;
       const isCand = o.record === r.body.result.candidate && o.key === p?.candidateKey;
+      gotRef ||= isRef;
+      gotCand ||= isCand;
       add("the given offer is one of the two parties named (its record and its key)", isRef || isCand, isRef ? "it is the reference party" : isCand ? "it is the candidate party" : "its record and key are not a pair named in the receipt");
     }
+    if (offers.length) add("the given offers are BOTH parties named in the receipt (one offer for each)", gotRef && gotCand, gotRef && gotCand ? undefined : "give the offer code of each of the two people");
+    partiesConfirmed = offers.length > 0 && gotRef && gotCand;
   } catch (e) {
     add("the receipt could be read", false, (e as Error).message);
   }
-  return { ok: checks.every((c) => c.ok), checks };
+  const ok = checks.every((c) => c.ok);
+  return { ok, partiesConfirmed: ok && partiesConfirmed, checks };
 };

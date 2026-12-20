@@ -13,9 +13,14 @@
 //   veilcore-compare run   --request R.json --record REC.json [--binding B.json]
 //                          --relay HOST:PORT [--home DIR] [--timeout SECONDS]
 //                          [--consent-different-comparison] [--long-term-key]
+//                          [--query-limit N] [--peer-limit N] [--no-query-limit]
 //       Answer one request with the other side. Prints one JSON line. Uses whichever of this
 //       home's keys the request names; it refuses the long-term key unless --long-term-key.
-//       Asks for the key's passphrase.
+//       Asks for the key's passphrase. It keeps this home's count of questions (query-ledger.ts):
+//       20 with the same markers and 3 with the same other record by default, then it refuses
+//       before anything is sent. --query-limit and --peer-limit change the numbers.
+//       --no-query-limit turns the counting OFF for this run: it BYPASSES the limit (and the
+//       run is not counted). For tests; do not use it to answer someone else's requests.
 //   veilcore-compare relay --port N [--host 127.0.0.1] [--max-connections N]
 //       Run a relay. It only forwards bytes (src/relay.ts says what it still sees). To be
 //       reachable from other machines, --host 0.0.0.0. --port 0 takes any free port.
@@ -44,6 +49,8 @@ import { openFileLimit, startRelay } from "./relay.ts";
 import { type CompareRequest, refuseRequest, requestHash } from "./request.ts";
 import { safeJson } from "./safe-json.ts";
 import { FileLog } from "./session-log.ts";
+import { lociOf } from "./binding.ts";
+import { OWN_LIMIT, PEER_LIMIT, QueryLedger } from "./query-ledger.ts";
 import { openTunnel } from "./tunnel.ts";
 
 const BANNER = "veilcore-compare: RESEARCH DEMO. Not for real breeders' markers. Not audited.";
@@ -65,6 +72,9 @@ const parseCommandLine = () =>
     "consent-different-comparison": { type: "boolean", default: false },
     "long-term": { type: "boolean", default: false },
     "long-term-key": { type: "boolean", default: false },
+    "query-limit": { type: "string" },
+    "peer-limit": { type: "string" },
+    "no-query-limit": { type: "boolean", default: false },
     "passphrase-file": { type: "string" },
     "passphrase-fd": { type: "string" },
     "max-connections": { type: "string" },
@@ -176,6 +186,27 @@ const run = async (): Promise<Record<string, unknown>> => {
     return { ok: false, role, reason: `the key in ${keyFile} is this side's long-term key (the same key as key.pem), which lets a relay link this request with others made with it; make a key for this request (veilcore-compare key), or pass --long-term-key to use it anyway` };
   if (ltKey === "unknown")
     console.error(`warning: key.pem is encrypted under another passphrase, so this run could not check that ${keyFile} is not a copy of it`);
+  // The question count (query-ledger.ts), here so that a direct `veilcore-compare run` is counted too.
+  const whole = (v: string | undefined, dflt: number, flag: string): number => {
+    if (v === undefined) return dflt;
+    if (!/^[0-9]{1,4}$/.test(v)) throw new Error(`${flag} is a whole number`);
+    return Number(v);
+  };
+  const ownLimit = whole(a["query-limit"], OWN_LIMIT, "--query-limit");
+  const peerLimit = whole(a["peer-limit"], PEER_LIMIT, "--peer-limit");
+  const sessionLog = new FileLog(join(home, "sessions.log"));
+  const ledger = a["no-query-limit"] ? undefined : new QueryLedger(home);
+  const ledgerTag = ledger?.tag(lociOf(record.fieldSet as never));
+  const peerRecord = role === "reference" ? request.candidate : request.reference;
+  const sessionsBefore = sessionLog.withKey(me.publicKey).length;
+  if (ledger && ledgerTag) {
+    const limited = ledger.reserve(ledgerTag, peerRecord, ownLimit, peerLimit);
+    if (limited) return { ok: false, role, reason: `${limited}; nothing was sent` };
+  } else console.error("warning: --no-query-limit: this run is not counted and the limit is not applied");
+  // Counted before anything runs, and given back if no session started (the other side never came).
+  const refund = () => {
+    if (ledger && ledgerTag && sessionLog.withKey(me.publicKey).length === sessionsBefore) ledger.refund(ledgerTag, peerRecord);
+  };
   const peerKey = role === "reference" ? request.candidateKey : request.referenceKey;
   // A key for one request: warn if it has been taken to a relay before, then mark it, before
   // connecting (a relay can capture it during the handshake even if this run then fails).
@@ -185,6 +216,7 @@ const run = async (): Promise<Record<string, unknown>> => {
   try {
     tunnel = await openTunnel({ relay: a.relay ?? "", requestHash: requestHash(request), role, me, peerKey, timeoutMs });
   } catch (e) {
+    refund();
     return { ok: false, role, reason: (e as Error).message };
   }
   const timer = setTimeout(() => tunnel.abort("the comparison did not finish in time"), timeoutMs);
@@ -223,6 +255,7 @@ const run = async (): Promise<Record<string, unknown>> => {
   } finally {
     clearTimeout(timer);
     tunnel.close();
+    refund();
   }
 };
 
