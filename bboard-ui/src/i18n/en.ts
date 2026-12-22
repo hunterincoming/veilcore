@@ -326,9 +326,6 @@ export const en = {
   'm.home.keep.t': 'Your genetics stay with you.',
   'm.home.keep.p':
     "Only codes go on Midnight, and any fact you choose to prove: an exact value you prove becomes public, and a fact a lab signed shows the lab's key. Never your files. Midnight checks the private proofs, so you can prove one fact about a record without showing the rest.",
-  'm.home2.l.contact': 'Talk to the founders',
-  'm.home2.l.faq': 'Questions',
-  'm.home2.moreTitle': 'Everything else',
   'm.home2.w3p': 'Ask for a dated record with an application, and check it free.',
   'm.home2.w3t': 'Registries, certifiers and herd books',
   'm.home2.w2p':

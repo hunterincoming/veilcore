@@ -633,9 +633,6 @@ export const es: Strings = {
   'm.home.keep.t': 'Su genética se queda con usted.',
   'm.home.keep.p':
     'A Midnight solo van códigos, y los hechos que usted decida probar: un valor exacto que pruebe se vuelve público, y un hecho firmado por un laboratorio muestra la clave del laboratorio. Nunca sus archivos. Midnight comprueba las pruebas privadas, así que puede probar un hecho de un registro sin mostrar el resto.',
-  'm.home2.l.contact': 'Hablar con los fundadores',
-  'm.home2.l.faq': 'Preguntas',
-  'm.home2.moreTitle': 'Todo lo demás',
   'm.home2.w3p': 'Pida un registro fechado con la solicitud y compruébelo gratis.',
   'm.home2.w3t': 'Oficinas de variedades, certificadores y libros genealógicos',
   'm.home2.w2p':
