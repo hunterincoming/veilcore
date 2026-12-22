@@ -30,6 +30,8 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 The release `4de4819` (22 Dec 2026) carried no change listed here.
 
+The release `7e4e3ca` (22 Dec 2026) carried no change listed here.
+
 ## 17 Dec 2026: veilcore.org release `b50cd55`
 
 - How it works and the home page say three things truly, in all five languages. A parent link
