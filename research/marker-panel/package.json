@@ -1,0 +1,15 @@
+{
+  "name": "@veilcore/research-marker-panel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Research reference implementation of the marker-panel/v1 draft: a lab-signed record of a genotype panel, how it is verified, and the rule two records are compared by. Test keys only. Not audited. Not part of the site.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "vectors": "node --import ./register.mjs src/make-vectors.ts",
+    "test": "node --import ./register.mjs --test --test-concurrency=1 \"test/*.test.ts\""
+  }
+}

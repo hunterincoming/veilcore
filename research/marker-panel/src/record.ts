@@ -1,0 +1,137 @@
+// How a laboratory makes a marker-panel record: the private copy the holder keeps (allele pairs and
+// salts), the statement the lab signs, and the SPEC 4.5 record commitment the on-chain claims
+// and the lab's claims signature name.
+//
+// REDUCED COMMITTED JSON. A real record is a document record (SPEC 11.11) with the statement's
+// hash as its one `marker-panel.json` file entry, the way 11.12 binds a lab result. This code
+// commits a reduced object holding only what the binding needs, so the construction can be
+// tested without the whole document profile. A conforming record uses the full document record.
+// SPDX-License-Identifier: Apache-2.0
+
+import { canonicalise, sealFieldSetFile, type FieldSetFile, type TypedSlotValue } from "../../../contract/src/field-schema.ts";
+import { bindingOf, packAlleles } from "./binding.ts";
+import { signStatement, type Envelope } from "./envelope.ts";
+import { type PanelDef, panelDigest, schemaOf } from "./panel.ts";
+import { type Statement, STATEMENT_FORMAT, BINDING_MODE, sampleCommit, statementBytes, statementDigest } from "./statement.ts";
+import { hex, sha256, utf8 } from "./util.ts";
+
+/** What the holder keeps, and shows no one but the comparison engine on their own computer. */
+export type PrivateCopy = {
+  /** One allele pair per locus of the panel, in slot order; null where the locus was not called. */
+  values: (string | null)[];
+  /** The SPEC 4.5 field secret (64 hex characters). Never in a statement, never shared. */
+  privateSalt: string;
+  /** The 15-byte binding salt (30 hex characters). */
+  bindingSalt: string;
+  /** 32 bytes (64 hex) that open `sample.commit` together with the sample id and accession. */
+  sampleSalt: string;
+};
+
+/** Why these allele pairs are not a valid result on this panel, or undefined. */
+export const refuseValues = (panel: PanelDef, values: readonly (string | null)[]): string | undefined => {
+  if (values.length !== panel.loci.length) return "one value per locus of the panel";
+  for (const [i, v] of values.entries()) {
+    if (v === null) continue;
+    const m = /^([1-9][0-9]{0,3})\/([1-9][0-9]{0,3})$/.exec(v);
+    if (!m) return `locus ${panel.loci[i].name}: not an allele pair in canonical form`;
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    if (a > b) return `locus ${panel.loci[i].name}: smaller allele first`;
+    const bins = panel.loci[i].bins;
+    if (!bins.includes(a) || !bins.includes(b)) return `locus ${panel.loci[i].name}: an allele is not a bin of the panel's ladder`;
+  }
+  return undefined;
+};
+
+const typed = (values: readonly (string | null)[]): TypedSlotValue[] => values.map((v) => (v === null ? null : { text: v }));
+
+/** The record JSON this reference commits (reduced; see the file header). */
+export const committedRecord = (schemaIdHex: string, fieldSetRoot: string, statement: Statement) => {
+  const bytes = statementBytes(statement);
+  return {
+    type: "marker-panel-record",
+    fieldSchema: schemaIdHex,
+    fieldSetRoot,
+    files: [{ name: "marker-panel.json", sha256: hex(sha256(bytes)), size: bytes.length }],
+  };
+};
+
+/** The field-set root of these values on this panel, and the schema id. The root does not depend on the record JSON. */
+export const rootOf = (panel: PanelDef, values: readonly (string | null)[], privateSalt: string) => {
+  const sealed = sealFieldSetFile({ schema: schemaOf(panel), values: typed(values), fieldSecret: privateSalt, jsonDigest: "00".repeat(32) });
+  return { root: hex(sealed.setRoot), schemaId: hex(sealed.schemaId) };
+};
+
+/** The record commitment: what a claim names and what the lab signs on the ledger side (SPEC 4.5). */
+export const commitmentOf = (panel: PanelDef, copy: PrivateCopy, statement: Statement): string => {
+  const { root, schemaId } = rootOf(panel, copy.values, copy.privateSalt);
+  const jsonDigest = hex(sha256(utf8(canonicalise(committedRecord(schemaId, root, statement)))));
+  const file: FieldSetFile = { schema: schemaOf(panel), values: typed(copy.values), fieldSecret: copy.privateSalt, jsonDigest };
+  return hex(sealFieldSetFile(file).commitment);
+};
+
+export type IssueArgs = {
+  panel: PanelDef;
+  values: (string | null)[];
+  lab: { name: string; accreditation?: string; seed: Uint8Array };
+  subject: string;
+  sampleId: string;
+  accession: string;
+  method: { id: string; version: string };
+  tested: string;
+  issuedAt: string;
+  validUntil?: string;
+  rid: string;
+  qc?: { name: string; value: string }[];
+  replaces?: Statement["replaces"];
+  withBinding?: boolean;
+  /** Test only: a laboratory that signs a wrong `present` count, to show the verifier catches it. */
+  presentOverride?: number;
+  /** Test only: allele pairs the binding is computed from, when they are not the pairs in the field set. */
+  bindingValues?: (string | null)[];
+  /** Salts, 64 / 30 / 64 hex characters. A real lab draws them from a secure generator; the vectors derive them from labels. */
+  privateSalt: string;
+  bindingSalt: string;
+  sampleSalt: string;
+};
+
+export type Issued = { envelope: Envelope; statement: Statement; copy: PrivateCopy; commitment: string; statementDigest: string };
+
+export const issueRecord = (a: IssueArgs): Issued => {
+  const bad = refuseValues(a.panel, a.values);
+  if (bad) throw new Error(`result refused: ${bad}`);
+  const { root } = rootOf(a.panel, a.values, a.privateSalt);
+  const statement: Statement = {
+    format: STATEMENT_FORMAT,
+    panel: { id: a.panel.id, version: a.panel.version, digest: panelDigest(a.panel) },
+    lab: a.lab.accreditation === undefined ? { name: a.lab.name } : { name: a.lab.name, accreditation: a.lab.accreditation },
+    subject: a.subject,
+    sample: { commit: sampleCommit(Uint8Array.from(Buffer.from(a.sampleSalt, "hex")), a.sampleId, a.accession) },
+    method: a.method,
+    tested: a.tested,
+    issuedAt: a.issuedAt,
+    ...(a.validUntil === undefined ? {} : { validUntil: a.validUntil }),
+    present: a.presentOverride ?? a.values.filter((v) => v !== null).length,
+    fieldSetRoot: root,
+    ...(a.withBinding === false
+      ? {}
+      : {
+          alleleBinding: {
+            mode: BINDING_MODE,
+            alleleBits: 10 as const,
+            loci: a.panel.loci.length,
+            binding: hex(bindingOf(packAlleles(a.bindingValues ?? a.values), Uint8Array.from(Buffer.from(a.bindingSalt, "hex")))),
+          },
+        }),
+    rid: a.rid,
+    ...(a.qc === undefined ? {} : { qc: a.qc }),
+    ...(a.replaces === undefined ? {} : { replaces: a.replaces }),
+  };
+  const copy: PrivateCopy = { values: a.values, privateSalt: a.privateSalt, bindingSalt: a.bindingSalt, sampleSalt: a.sampleSalt };
+  return {
+    envelope: signStatement(statement, a.lab.seed),
+    statement,
+    copy,
+    commitment: commitmentOf(a.panel, copy, statement),
+    statementDigest: statementDigest(statement),
+  };
+};

@@ -1,0 +1,2263 @@
+{
+ "format": "veilcore/marker-panel-vectors/v1",
+ "warning": "TEST VECTORS. Every key is derived from a public label and proves nothing. The lab names are made up. The panel is invented. No real laboratory signs marker records yet.",
+ "panel": {
+  "format": "veilcore/marker-panel-def/v1",
+  "id": "example-ssr16",
+  "version": "0.1",
+  "publisher": "EXAMPLE ONLY, invented for research: not a real panel and not adopted by any body",
+  "status": "example",
+  "organism": "EXAMPLE plant (no real species is meant)",
+  "kind": "ssr",
+  "windowMilli": 500,
+  "alleleBits": 10,
+  "calibration": {
+   "kind": "allelic-ladder",
+   "id": "EXAMPLE ladder, invented"
+  },
+  "loci": [
+   {
+    "slot": 0,
+    "name": "SSR01",
+    "repeat": 2,
+    "bins": [
+     223,
+     225,
+     227,
+     229,
+     231,
+     233,
+     235,
+     237,
+     239,
+     241,
+     243
+    ]
+   },
+   {
+    "slot": 1,
+    "name": "SSR02",
+    "repeat": 2,
+    "bins": [
+     172,
+     174,
+     176,
+     178,
+     180,
+     182,
+     184,
+     186,
+     188,
+     190,
+     192
+    ]
+   },
+   {
+    "slot": 2,
+    "name": "SSR03",
+    "repeat": 2,
+    "bins": [
+     191,
+     193,
+     195,
+     197,
+     199,
+     201,
+     203,
+     205,
+     207,
+     209,
+     211
+    ]
+   },
+   {
+    "slot": 3,
+    "name": "SSR04",
+    "repeat": 2,
+    "bins": [
+     147,
+     149,
+     151,
+     153,
+     155,
+     157,
+     159,
+     161,
+     163,
+     165,
+     167
+    ]
+   },
+   {
+    "slot": 4,
+    "name": "SSR05",
+    "repeat": 2,
+    "bins": [
+     305,
+     307,
+     309,
+     311,
+     313,
+     315,
+     317,
+     319,
+     321,
+     323,
+     325
+    ]
+   },
+   {
+    "slot": 5,
+    "name": "SSR06",
+    "repeat": 2,
+    "bins": [
+     130,
+     132,
+     134,
+     136,
+     138,
+     140,
+     142,
+     144,
+     146,
+     148,
+     150
+    ]
+   },
+   {
+    "slot": 6,
+    "name": "SSR07",
+    "repeat": 2,
+    "bins": [
+     214,
+     216,
+     218,
+     220,
+     222,
+     224,
+     226,
+     228,
+     230,
+     232,
+     234
+    ]
+   },
+   {
+    "slot": 7,
+    "name": "SSR08",
+    "repeat": 2,
+    "bins": [
+     189,
+     191,
+     193,
+     195,
+     197,
+     199,
+     201,
+     203,
+     205,
+     207,
+     209
+    ]
+   },
+   {
+    "slot": 8,
+    "name": "SSR09",
+    "repeat": 2,
+    "bins": [
+     252,
+     254,
+     256,
+     258,
+     260,
+     262,
+     264,
+     266,
+     268,
+     270,
+     272
+    ]
+   },
+   {
+    "slot": 9,
+    "name": "SSR10",
+    "repeat": 2,
+    "bins": [
+     165,
+     167,
+     169,
+     171,
+     173,
+     175,
+     177,
+     179,
+     181,
+     183,
+     185
+    ]
+   },
+   {
+    "slot": 10,
+    "name": "SSR11",
+    "repeat": 2,
+    "bins": [
+     280,
+     282,
+     284,
+     286,
+     288,
+     290,
+     292,
+     294,
+     296,
+     298,
+     300
+    ]
+   },
+   {
+    "slot": 11,
+    "name": "SSR12",
+    "repeat": 2,
+    "bins": [
+     125,
+     127,
+     129,
+     131,
+     133,
+     135,
+     137,
+     139,
+     141,
+     143,
+     145
+    ]
+   },
+   {
+    "slot": 12,
+    "name": "SSR13",
+    "repeat": 2,
+    "bins": [
+     140,
+     142,
+     144,
+     146,
+     148,
+     150,
+     152,
+     154,
+     156,
+     158,
+     160
+    ]
+   },
+   {
+    "slot": 13,
+    "name": "SSR14",
+    "repeat": 2,
+    "bins": [
+     291,
+     293,
+     295,
+     297,
+     299,
+     301,
+     303,
+     305,
+     307,
+     309,
+     311
+    ]
+   },
+   {
+    "slot": 14,
+    "name": "SSR15",
+    "repeat": 2,
+    "bins": [
+     202,
+     204,
+     206,
+     208,
+     210,
+     212,
+     214,
+     216,
+     218,
+     220,
+     222
+    ]
+   },
+   {
+    "slot": 15,
+    "name": "SSR16",
+    "repeat": 2,
+    "bins": [
+     179,
+     181,
+     183,
+     185,
+     187,
+     189,
+     191,
+     193,
+     195,
+     197,
+     199
+    ]
+   }
+  ],
+  "same": {
+   "maxDiffering": 2,
+   "minPresent": 14
+  },
+  "different": {
+   "minDiffering": 4,
+   "minPresent": 14
+  },
+  "binTolerance": 0
+ },
+ "panelDigest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410",
+ "schema": {
+  "id": "veilcore/marker-panel/example-ssr16/0.1",
+  "title": "Marker panel example-ssr16 version 0.1: one allele pair per locus, each allele the bin code of the panel's ladder (smaller first), a locus not called left absent. Panel definition digest 65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410. Published by EXAMPLE ONLY, invented for research: not a real panel and not adopted by any body.",
+  "slots": [
+   {
+    "slot": 0,
+    "path": "loci.SSR01",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 1,
+    "path": "loci.SSR02",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 2,
+    "path": "loci.SSR03",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 3,
+    "path": "loci.SSR04",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 4,
+    "path": "loci.SSR05",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 5,
+    "path": "loci.SSR06",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 6,
+    "path": "loci.SSR07",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 7,
+    "path": "loci.SSR08",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 8,
+    "path": "loci.SSR09",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 9,
+    "path": "loci.SSR10",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 10,
+    "path": "loci.SSR11",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 11,
+    "path": "loci.SSR12",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 12,
+    "path": "loci.SSR13",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 13,
+    "path": "loci.SSR14",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 14,
+    "path": "loci.SSR15",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   },
+   {
+    "slot": 15,
+    "path": "loci.SSR16",
+    "type": "text",
+    "format": "allele-pair",
+    "comparable": true
+   }
+  ],
+  "k": 4
+ },
+ "trust": {
+  "format": "veilcore/lab-key-list/v1",
+  "owner": "EXAMPLE verifier (a made-up key list for the vectors)",
+  "entries": [
+   {
+    "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+    "scheme": "ed25519",
+    "name": "Lab Alpha, as this list's owner names it",
+    "validFrom": "2026-01-01"
+   },
+   {
+    "signer": "1986d935febea1cfb129f47ed9b9ab31ec1590ef65a145880ffe8b1543022463",
+    "scheme": "ed25519",
+    "name": "Lab Beta, as this list's owner names it",
+    "validFrom": "2026-01-01",
+    "validUntil": "2026-06-30"
+   },
+   {
+    "signer": "3e35ef529a6dc5a00732c8d5d2432060c36c4c9cc1e5508826b661ef409f0e6d",
+    "scheme": "ed25519",
+    "name": "Lab Gamma, as this list's owner names it",
+    "validFrom": "2026-01-01",
+    "status": "compromised",
+    "compromisedFrom": "2026-09-01T00:00:00Z"
+   }
+  ]
+ },
+ "genotype": [
+  "233/233",
+  "180/184",
+  "201/201",
+  "153/157",
+  "313/319",
+  "140/140",
+  "222/226",
+  "199/199",
+  "262/266",
+  "175/175",
+  "290/290",
+  "133/137",
+  "150/152",
+  "301/301",
+  "210/214",
+  "191/195"
+ ],
+ "verify": [
+  {
+   "name": "valid-with-private-copy",
+   "why": "A lab on the list, the panel is right, nothing expired or revoked, and the holder's private copy makes the signed root and binding.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "anchoredAt": "2026-10-07T00:00:00Z",
+    "revoked": [],
+    "copy": {
+     "values": [
+      "233/233",
+      "180/184",
+      "201/201",
+      "153/157",
+      "313/319",
+      "140/140",
+      "222/226",
+      "199/199",
+      "262/266",
+      "175/175",
+      "290/290",
+      "133/137",
+      "150/152",
+      "301/301",
+      "210/214",
+      "191/195"
+     ],
+     "privateSalt": "507cc22b1ee0192b2a5422d6853764d58eab917f72f40963b66aa82308521166",
+     "bindingSalt": "5ca8dbf99b94296ea8fa4ee10a58ee",
+     "sampleSalt": "59085b6f7167bfc5798a85e25ac2e51da9a9123f7d7cdf6406b7260fef6e07d8"
+    }
+   },
+   "expect": {
+    "code": "VALID",
+    "ok": true,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "valid-without-revocation-check",
+   "why": "Same record, revocation list not fetched. Valid, with a note: unreachability is neither validity nor invalidity.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": null
+   },
+   "expect": {
+    "code": "VALID",
+    "ok": true,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "tampered-statement",
+   "why": "One date in the signed statement changed after signing.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNCJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "BAD_SIGNATURE",
+    "ok": false,
+    "signatureValid": false
+   }
+  },
+  {
+   "name": "tampered-signature",
+   "why": "One hex digit of the signature changed.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "0a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "BAD_SIGNATURE",
+    "ok": false,
+    "signatureValid": false
+   }
+  },
+  {
+   "name": "wrong-payload-type",
+   "why": "The envelope names another payload type: refused before anything is checked.",
+   "envelope": {
+    "payloadType": "application/json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "MALFORMED",
+    "ok": false,
+    "signatureValid": false
+   }
+  },
+  {
+   "name": "non-canonical-payload",
+   "why": "The lab signed the statement with extra white space. The signature holds, and the record is still refused: a statement is in canonical form or it is refused.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "ewogImZvcm1hdCI6ICJ2ZWlsY29yZS9tYXJrZXItcGFuZWwvdjEiLAogInBhbmVsIjogewogICJpZCI6ICJleGFtcGxlLXNzcjE2IiwKICAidmVyc2lvbiI6ICIwLjEiLAogICJkaWdlc3QiOiAiNjVmNTAwZTZkOTg5MGQ4NmUyNmVkZWVhZmNmZTM5MThmMDhmYjdlNmQyYTk4OTk4YjVmZDNlMTUyZjg4ODQxMCIKIH0sCiAibGFiIjogewogICJuYW1lIjogIlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIgogfSwKICJzdWJqZWN0IjogIjI2NDY4MjNkNjQ1OWEzZmRkODczYzU5MTZlMzc0YmNjNDE4MDk3Yzk1OTMwYmJiYjdhYzQ0OTk3NWU4N2E1M2UiLAogInNhbXBsZSI6IHsKICAiY29tbWl0IjogIjU5ZDViMzFjMWFmN2JhY2ZkMjM5MWQ0MDIxNjZkODBkMmU5MTYxZTM5ZmM2MzMyOWVmMTdmZTZjOGFlNGI0N2YiCiB9LAogIm1ldGhvZCI6IHsKICAiaWQiOiAiRVhBTVBMRSBjYXBpbGxhcnkgZnJhZ21lbnQgYW5hbHlzaXMiLAogICJ2ZXJzaW9uIjogIjAuMSIKIH0sCiAidGVzdGVkIjogIjIwMjYtMTAtMDUiLAogImlzc3VlZEF0IjogIjIwMjYtMTAtMDZUMDk6MDA6MDBaIiwKICJwcmVzZW50IjogMTYsCiAiZmllbGRTZXRSb290IjogIjZlYmI1OWZmY2YyMWQ5OGFiNGVlNWNlNjFiMzkxZDdmNTdhNDk0MGY3MTQ2NThkOTNlMmJlM2Q1YzNkOGU1MjkiLAogImFsbGVsZUJpbmRpbmciOiB7CiAgIm1vZGUiOiAibGFiLWJpbmRpbmcvdjEiLAogICJhbGxlbGVCaXRzIjogMTAsCiAgImxvY2kiOiAxNiwKICAiYmluZGluZyI6ICJkYjM0NTE2ODNhYjEwNTRhYjE3YTdjZmY3MmFhZDA5YWJkZDQyYzM3ZDZjY2Q1Njk2MWE1MDQxNGQ3ZWUwNzFlIgogfSwKICJyaWQiOiAiNzI2Y2Q2YzJkNTljNjMxN2NhODdjMTcyZWIzZTE3ODQiLAogInFjIjogWwogIHsKICAgIm5hbWUiOiAiY2FsbFJhdGUiLAogICAidmFsdWUiOiAiMTYvMTYiCiAgfSwKICB7CiAgICJuYW1lIjogInNpemVTdGFuZGFyZCIsCiAgICJ2YWx1ZSI6ICJFWEFNUExFIDUwMCIKICB9CiBdCn0=",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "88907ca551bc8f9d95d6dfb43b9c1e7af892e6664ae16940495e02d1a4ecd1c5d27a8708c04f251cca81643c9b0a52625688c696e0d5b9695c03c7212c5e0004"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "MALFORMED",
+    "ok": false,
+    "signatureValid": false
+   }
+  },
+  {
+   "name": "unknown-field",
+   "why": "A signed statement with a field the format does not have (here an allele). Refused, never ignored.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1RMQUJBTFBIQShub3RhcmVhbGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEVjYXBpbGxhcnlmcmFnbWVudGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEU1MDAifV0sInJpZCI6IjcyNmNkNmMyZDU5YzYzMTdjYTg3YzE3MmViM2UxNzg0Iiwic2FtcGxlIjp7ImNvbW1pdCI6IjU5ZDViMzFjMWFmN2JhY2ZkMjM5MWQ0MDIxNjZkODBkMmU5MTYxZTM5ZmM2MzMyOWVmMTdmZTZjOGFlNGI0N2YifSwic3ViamVjdCI6IjI2NDY4MjNkNjQ1OWEzZmRkODczYzU5MTZlMzc0YmNjNDE4MDk3Yzk1OTMwYmJiYjdhYzQ0OTk3NWU4N2E1M2UiLCJ0ZXN0ZWQiOiIyMDI2LTEwLTA1IiwiZ2Vub3R5cGUiOiIyMzMvMjMzIn0=",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "a11aaf73ed7f4228478d305402687b619cea315a488ca15dd042b638606b935ab77d4bdf94b763d8d20e6247c00b5257f8e332111ce3e72232b2be4fee93a306"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "MALFORMED",
+    "ok": false,
+    "signatureValid": false
+   }
+  },
+  {
+   "name": "two-signatures-one-bad",
+   "why": "Two signatures, the first broken, the second by a listed lab. Valid: one good signature from a listed key is enough.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+     },
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "VALID",
+    "ok": true,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "unknown-key",
+   "why": "Signed correctly by a key that is on no list this verifier holds. The lab's identity is not established.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiNzhjYzJiN2U2MmVlOGEyM2I2OGZmMTY0ZDY2ODYwNzliMTVhMjhlN2Y5OWU3MWZkMTlmNzQ2NjliMTVhNThmYSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiMzNmOGNhZmFjNDBiM2E3NzUzOTFiNTgwMWZjYmE4MWFjYzMyNTcyNTgxNmY1NWJlM2I1ODhkMWNkZjViODFmZCIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIERFTFRBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI0MzMxZmU5ODFjMDIzYjE1NzdlZmFmNDY5Yzk4OGQwNSIsInNhbXBsZSI6eyJjb21taXQiOiIwZDdiOWRlNWY4YzAyNmU4YmQwNTJmYmM1ZGU1NGE4YWQzNWYzZmYxYTQ5ZmJjNTNiYjNjOWVmMDE4ZGM2NGFhIn0sInN1YmplY3QiOiI3YmY5YWYyZDM2NWU5ZmJlMWY2ZmZmZmZjYjE2ZWJmYmZmM2RkZmIwNWRhYzllNTYyOTExOWZkYzhhN2JjM2ZkIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "8d04d503070d79edec44af43dbe49da4031fccc6f5fda1415518ede7ff2e773f",
+      "sig": "38ffbb2ec5d22a2fecaf550672e32375ca532f2afc20716d3837af7544fadb75c6b6377f445752b608feecf0d38316bf17bae8d11c0aee0b105917956c0abe0b"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "UNKNOWN_KEY",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "key-not-valid-then",
+   "why": "Signed by a listed key whose listed validity ended 2026-06-30, issued 2026-10-06.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiMDcxYzQ1ZTg3NTAyNDI0OTM4MjEwYWU2NmM1ZTQyOGZkYTYyYWYzOWIxNTQxMTlkZjgxOGNjZWM5ZmQwNDliZCIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNjNmMzVkNDY1Njg4MzczODYzZDdjNTQ1ZWU3ZTZmNTdiNTY5YzEzYmIzZjg4NDZjYTcwOGExNTI1NDNkMTJkNiIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEJFVEEgKG5vdCBhIHJlYWwgbGFib3JhdG9yeSkifSwibWV0aG9kIjp7ImlkIjoiRVhBTVBMRSBjYXBpbGxhcnkgZnJhZ21lbnQgYW5hbHlzaXMiLCJ2ZXJzaW9uIjoiMC4xIn0sInBhbmVsIjp7ImRpZ2VzdCI6IjY1ZjUwMGU2ZDk4OTBkODZlMjZlZGVlYWZjZmUzOTE4ZjA4ZmI3ZTZkMmE5ODk5OGI1ZmQzZTE1MmY4ODg0MTAiLCJpZCI6ImV4YW1wbGUtc3NyMTYiLCJ2ZXJzaW9uIjoiMC4xIn0sInByZXNlbnQiOjE2LCJxYyI6W3sibmFtZSI6ImNhbGxSYXRlIiwidmFsdWUiOiIxNi8xNiJ9LHsibmFtZSI6InNpemVTdGFuZGFyZCIsInZhbHVlIjoiRVhBTVBMRSA1MDAifV0sInJpZCI6ImUzMGJmNjFiNmY0NGJlZGZhNmY1NDA3ZGM4Y2QzOTNmIiwic2FtcGxlIjp7ImNvbW1pdCI6IjM0ODUwODYxMzNiYWVjOTM1NTZmNjBjOGNiODdlZWVmNGY4ZDM0NjI3OWVjOGEyNWIwNDViYWIwYTA0YzA5ODgifSwic3ViamVjdCI6IjNjMWM5ZWM0YzY2MzhhM2MxMGRjM2NlNDE0Zjc5OGUxOWE5MGU1MzljYTUyZDliNmNhMDhjZWQ0YzA5OTI2MjEiLCJ0ZXN0ZWQiOiIyMDI2LTEwLTA1In0=",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "1986d935febea1cfb129f47ed9b9ab31ec1590ef65a145880ffe8b1543022463",
+      "sig": "aa130ae0f230aae3360befa1f533ab3e7d95cef78a3f212431be94934875893bc25d7b5f854ac2c1aba84a45dc01475685e7c0c4c2643bad6faa9b16b509450c"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "KEY_NOT_VALID_AT_TIME",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "compromised-key-dated-before",
+   "why": "The key is listed as compromised from 2026-09-01. This record was dated on 2026-08-16, before. Valid, with a note.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiMjZlODE3YWEyOWE4Yjk2ZWMwNjRhZjc2NzhiMmFhYmRhMGQzNjU3NTAwYWVkNDE1ZGVlY2E0MGI3ZTJkZDlhYiIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiMmY5ZTNmMTE5NDExZWQ2YWViMWU1ZDQ2NGRhZTlhMTNhYTI2YTY1OTk2NGY1ZmE1ZGE5YjAxYTlhYjMyOTE2MCIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0wOC0xNVQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEdBTU1BIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI5YjE2YjczMmNhZjVhNzUzZmEzZGU2YmFiNmRlYTc3YSIsInNhbXBsZSI6eyJjb21taXQiOiI4YWZmZDg0YzZiYzcxNzRiMTg3M2MwYmRkNWI2MThkNmRkODQ4NDU5Y2FiMTJkOTc0OTAwNWY1YjAzY2U2YThhIn0sInN1YmplY3QiOiI4ZTY3MmZiMTFlYmE3Njg0ZmY2NTk4MzlmMmRkNDIxNjM5OTU4NDZhY2RiOGE0YTBlZTVkZTcxZDIxNGY2N2JmIiwidGVzdGVkIjoiMjAyNi0wOC0xNCJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "3e35ef529a6dc5a00732c8d5d2432060c36c4c9cc1e5508826b661ef409f0e6d",
+      "sig": "4cc40eea1b437efc7581c09b7342eea7119b03313e20f9cd64e99ad70c5003e915569fa1e6f1a023fe1dac3fa2090004d57bd6e19cdcfeee85840de430debe02"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "anchoredAt": "2026-08-16T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "VALID",
+    "ok": true,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "compromised-key-anchored-after",
+   "why": "The same record, but the only date the verifier can show is 2026-09-20: after the compromise. A later forger could have written any issuedAt, so it is suspect.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiMjZlODE3YWEyOWE4Yjk2ZWMwNjRhZjc2NzhiMmFhYmRhMGQzNjU3NTAwYWVkNDE1ZGVlY2E0MGI3ZTJkZDlhYiIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiMmY5ZTNmMTE5NDExZWQ2YWViMWU1ZDQ2NGRhZTlhMTNhYTI2YTY1OTk2NGY1ZmE1ZGE5YjAxYTlhYjMyOTE2MCIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0wOC0xNVQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEdBTU1BIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI5YjE2YjczMmNhZjVhNzUzZmEzZGU2YmFiNmRlYTc3YSIsInNhbXBsZSI6eyJjb21taXQiOiI4YWZmZDg0YzZiYzcxNzRiMTg3M2MwYmRkNWI2MThkNmRkODQ4NDU5Y2FiMTJkOTc0OTAwNWY1YjAzY2U2YThhIn0sInN1YmplY3QiOiI4ZTY3MmZiMTFlYmE3Njg0ZmY2NTk4MzlmMmRkNDIxNjM5OTU4NDZhY2RiOGE0YTBlZTVkZTcxZDIxNGY2N2JmIiwidGVzdGVkIjoiMjAyNi0wOC0xNCJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "3e35ef529a6dc5a00732c8d5d2432060c36c4c9cc1e5508826b661ef409f0e6d",
+      "sig": "4cc40eea1b437efc7581c09b7342eea7119b03313e20f9cd64e99ad70c5003e915569fa1e6f1a023fe1dac3fa2090004d57bd6e19cdcfeee85840de430debe02"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "anchoredAt": "2026-09-20T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "SUSPECT_KEY",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "compromised-key-unanchored-before",
+   "why": "Unanchored: the time is the lab's own issuedAt (2026-08-15), before the compromise. Valid, with the note that the time is the lab's word.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiMjZlODE3YWEyOWE4Yjk2ZWMwNjRhZjc2NzhiMmFhYmRhMGQzNjU3NTAwYWVkNDE1ZGVlY2E0MGI3ZTJkZDlhYiIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiMmY5ZTNmMTE5NDExZWQ2YWViMWU1ZDQ2NGRhZTlhMTNhYTI2YTY1OTk2NGY1ZmE1ZGE5YjAxYTlhYjMyOTE2MCIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0wOC0xNVQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEdBTU1BIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI5YjE2YjczMmNhZjVhNzUzZmEzZGU2YmFiNmRlYTc3YSIsInNhbXBsZSI6eyJjb21taXQiOiI4YWZmZDg0YzZiYzcxNzRiMTg3M2MwYmRkNWI2MThkNmRkODQ4NDU5Y2FiMTJkOTc0OTAwNWY1YjAzY2U2YThhIn0sInN1YmplY3QiOiI4ZTY3MmZiMTFlYmE3Njg0ZmY2NTk4MzlmMmRkNDIxNjM5OTU4NDZhY2RiOGE0YTBlZTVkZTcxZDIxNGY2N2JmIiwidGVzdGVkIjoiMjAyNi0wOC0xNCJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "3e35ef529a6dc5a00732c8d5d2432060c36c4c9cc1e5508826b661ef409f0e6d",
+      "sig": "4cc40eea1b437efc7581c09b7342eea7119b03313e20f9cd64e99ad70c5003e915569fa1e6f1a023fe1dac3fa2090004d57bd6e19cdcfeee85840de430debe02"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "VALID",
+    "ok": true,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "compromised-key-issued-after",
+   "why": "Unanchored, and the lab's own issuedAt is after the compromise.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiMzg1OThhM2E5MWUyYWJjZDk5NmVlZDFiZjFlNTJmYTI1ODQ5YTA4OGEyYzcwNjI4YWM0NGM1Y2EwMTMwMzNhMSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiZTQ0YTIxMjBhYTkzNTRlOGI0NTlmNjkzZTQwNDhhZDk3YzMzMGQ3Nzk2NjA2YTM3YzJhYzJkODFjOTgyZWIwZSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0wOS0xMFQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEdBTU1BIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiJhYzkzYmIyZjMwM2Q0YmRiNmE2MDM5NmQ3OTE0N2ViNiIsInNhbXBsZSI6eyJjb21taXQiOiIzMGU2YTZiZjg3OTgwMGFjZGJhYWE1Yzk4ZDZjOTI3NWM0ZDIyNzEwNGMzOGU4YTI3MzJjMWEwM2JiYWMwYjdlIn0sInN1YmplY3QiOiI4ZmUxYmJiZmFhNWM0NTc2ODRmYWY5NzM1ZWFhMjAwZDI0MmY4MWJlZGMyYTcwYmI0MzhmMTQ4OTkxODdmMGQzIiwidGVzdGVkIjoiMjAyNi0wOS0wOSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "3e35ef529a6dc5a00732c8d5d2432060c36c4c9cc1e5508826b661ef409f0e6d",
+      "sig": "9bd1681f70211ae621d18093931348e86b4096de573f11509c88ac005830210f601f82915d32944342d90af3efb7cdb72e01ced6aa4d3515f6789d64e9c99f06"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "SUSPECT_KEY",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "expected-other-panel-version",
+   "why": "The verifier needs panel example-ssr16 version 0.2; the record is on 0.1.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": [],
+    "expectPanel": {
+     "id": "example-ssr16",
+     "version": "0.2",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    }
+   },
+   "expect": {
+    "code": "WRONG_PANEL",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "panel-definition-changed-same-version",
+   "why": "The lab signed a record on a panel definition that has the same id and version but a different rule (so a different digest). The verifier's definition does not match.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiMjdiZWEzZDQ4NzIwNTUxZGE1MmIxZTNiYWZlODZhNTE5MWFmYzc2MTA0NjE0YzA4MmY1OWMwODhlMmE1OWNhZiIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiMzMyZWIxZWQxNjU4NmU3Mzg5MjM5MDFlZDNkNjVhZmIwZWJhYmQxMTVmYjdkZmRiOGE0MjhiOTVmOTg2MDY4MyIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiIxZGE1NTA5MzNmZGZlZWFlMDMxMTRmNzVjOTUxNzk5MDU2ODJkMTRkZjEyMDg0MTcxMzhiM2U2OGQ0YjY1ZjRiIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicmlkIjoiMzc4NDZlYTQ1NzZhNzgxZDU0MTUxYjJjYmZjYjE0ZTkiLCJzYW1wbGUiOnsiY29tbWl0IjoiOWI1MTRjMjhjYWMyMjhjZWMwYmI2YTY5ZmM5MDFhODQ4YjgyOWM0MjQ0MzQ4YTAwNDVlZjRiZDE3ZmM1YTA0NyJ9LCJzdWJqZWN0IjoiOTY1ZWRjMmQyYTdiNjljNWFkZDdmOWNlNWZkZTdkMWVmNzVlODE3NDIxMDY5OTExNmViMzM3ZTFiNmU2ZDVkZCIsInRlc3RlZCI6IjIwMjYtMTAtMDUifQ==",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "9fc8f2a6cb7be6a20bb2aa8bdeac059f6a704e82c750e561a196cc0e37a6562fcd4598ae4ded909a1087e676747d9da34ebcfe9c03b08f498d0a791faf22c20b"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "WRONG_PANEL",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "expired",
+   "why": "The lab's statement ended 2026-11-01; the verifier's clock says 2026-12-01.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiNTFhYjhmZDllOTFhNWU4NjFjY2FiNGRmZWIwZDlmM2Y5MjVlYjA5YjllOGMyMDFiN2JjZDYzYTE3ODc1YzNlYSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiZGZjNzRiOTQ2N2JkNTgzMTcxZDliMWNlM2Q3OTUwNjg2MzNjZjE0N2I4NzRiYTQwYzcwZmRmZWRlMGM1Yjc3ZSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI1OGU4MTY4ZDAxODQzYzdiY2Y5NGM5OGVkZDM5Zjk4NCIsInNhbXBsZSI6eyJjb21taXQiOiIyNWYwNDAyYWRlZGMxZTRmMGFhMWI1ODM3ZTY0MWJhZGRhN2VjZmMzMjExOWFiNzIyMmI1OTU4NmE4NjgyOTIxIn0sInN1YmplY3QiOiIwMmJlMDBiYmEyMzIzNDljYjVjMDdhMGFmODgzNjcxZTAzYjZmYTVmODg4ZGQ2ZGM2NDc2NWQ4ZmVkNTU5M2QxIiwidGVzdGVkIjoiMjAyNi0xMC0wNSIsInZhbGlkVW50aWwiOiIyMDI2LTExLTAxVDAwOjAwOjAwWiJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "ae2aa471a6105151ab3646c58727a756aa72a582fe99c838c1840be5501903a7fdb6e0fc41026909aa7b28822102588dbcd160af3614c244b20546f74a029003"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "EXPIRED",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "not-yet-expired",
+   "why": "The same statement, checked on 2026-10-20.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiNTFhYjhmZDllOTFhNWU4NjFjY2FiNGRmZWIwZDlmM2Y5MjVlYjA5YjllOGMyMDFiN2JjZDYzYTE3ODc1YzNlYSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiZGZjNzRiOTQ2N2JkNTgzMTcxZDliMWNlM2Q3OTUwNjg2MzNjZjE0N2I4NzRiYTQwYzcwZmRmZWRlMGM1Yjc3ZSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI1OGU4MTY4ZDAxODQzYzdiY2Y5NGM5OGVkZDM5Zjk4NCIsInNhbXBsZSI6eyJjb21taXQiOiIyNWYwNDAyYWRlZGMxZTRmMGFhMWI1ODM3ZTY0MWJhZGRhN2VjZmMzMjExOWFiNzIyMmI1OTU4NmE4NjgyOTIxIn0sInN1YmplY3QiOiIwMmJlMDBiYmEyMzIzNDljYjVjMDdhMGFmODgzNjcxZTAzYjZmYTVmODg4ZGQ2ZGM2NDc2NWQ4ZmVkNTU5M2QxIiwidGVzdGVkIjoiMjAyNi0xMC0wNSIsInZhbGlkVW50aWwiOiIyMDI2LTExLTAxVDAwOjAwOjAwWiJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "ae2aa471a6105151ab3646c58727a756aa72a582fe99c838c1840be5501903a7fdb6e0fc41026909aa7b28822102588dbcd160af3614c244b20546f74a029003"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-10-20T00:00:00Z",
+    "revoked": []
+   },
+   "expect": {
+    "code": "VALID",
+    "ok": true,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "revoked",
+   "why": "The lab's published list holds this record's rid.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiOTY4MzcxNTE2NzdkNjcxMDc3ZGIxNDgxY2VkZDU5MjI3OTM3YjVhZWYxZDE0ZDAwZmM4YmJlNDc3NDAzMTJjZCIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNTY2OWZlMmVkNmMxYjZlZjg0ODdhMjI4MzU5Y2RlZWVlMmI0OTcyMGE3MDZjZTJkYmU1NjM2OGQwODNjYzZlMCIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI4NTA5OTZmYmJmYTExM2FkMTc2NTNjYThhNzE5NWY4MCIsInNhbXBsZSI6eyJjb21taXQiOiI5OWQ5ODIwYzQwN2YyYzI3ZDU3ZTJjMWVmZDBiNGMwMjlmMWVhNjk1MWZiZGNlNWE5YjhlMmM2YTFjYThjOTA1In0sInN1YmplY3QiOiIwNWZjNjBhMmE4Y2Q0MjUwZWU1M2MzMTU2ZDBkZWZkODAyMjliOWRhZTk3ODU3ZjQ3OTc1NjYxYTk4YjdjY2FhIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "88a870dd0b557f02286e0949942b6c3e7cfb0ee21f40402d74fca193c7bc99b4a3a1a40362b6977e2c1aa4e8758d48838dc567d6e7f8321e615cd3e30f0a6c08"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": [
+     "850996fbbfa113ad17653ca8a7195f80",
+     "7ef850fbdc6e38c2a587e75249c7894e"
+    ]
+   },
+   "expect": {
+    "code": "REVOKED",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "revocation-list-without-it",
+   "why": "A fetched revocation list that does not hold this rid: valid, no revocation note.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiOTY4MzcxNTE2NzdkNjcxMDc3ZGIxNDgxY2VkZDU5MjI3OTM3YjVhZWYxZDE0ZDAwZmM4YmJlNDc3NDAzMTJjZCIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNTY2OWZlMmVkNmMxYjZlZjg0ODdhMjI4MzU5Y2RlZWVlMmI0OTcyMGE3MDZjZTJkYmU1NjM2OGQwODNjYzZlMCIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI4NTA5OTZmYmJmYTExM2FkMTc2NTNjYThhNzE5NWY4MCIsInNhbXBsZSI6eyJjb21taXQiOiI5OWQ5ODIwYzQwN2YyYzI3ZDU3ZTJjMWVmZDBiNGMwMjlmMWVhNjk1MWZiZGNlNWE5YjhlMmM2YTFjYThjOTA1In0sInN1YmplY3QiOiIwNWZjNjBhMmE4Y2Q0MjUwZWU1M2MzMTU2ZDBkZWZkODAyMjliOWRhZTk3ODU3ZjQ3OTc1NjYxYTk4YjdjY2FhIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "88a870dd0b557f02286e0949942b6c3e7cfb0ee21f40402d74fca193c7bc99b4a3a1a40362b6977e2c1aa4e8758d48838dc567d6e7f8321e615cd3e30f0a6c08"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": [
+     "7ef850fbdc6e38c2a587e75249c7894e"
+    ]
+   },
+   "expect": {
+    "code": "VALID",
+    "ok": true,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "private-copy-one-allele-changed",
+   "why": "The holder's copy has one allele pair changed to another bin of the ladder: it does not make the signed root.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": [],
+    "copy": {
+     "values": [
+      "233/233",
+      "180/184",
+      "201/201",
+      "157/159",
+      "313/319",
+      "140/140",
+      "222/226",
+      "199/199",
+      "262/266",
+      "175/175",
+      "290/290",
+      "133/137",
+      "150/152",
+      "301/301",
+      "210/214",
+      "191/195"
+     ],
+     "privateSalt": "507cc22b1ee0192b2a5422d6853764d58eab917f72f40963b66aa82308521166",
+     "bindingSalt": "5ca8dbf99b94296ea8fa4ee10a58ee",
+     "sampleSalt": "59085b6f7167bfc5798a85e25ac2e51da9a9123f7d7cdf6406b7260fef6e07d8"
+    }
+   },
+   "expect": {
+    "code": "ROOT_MISMATCH",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "private-copy-wrong-binding-salt",
+   "why": "The right alleles and field salt, a wrong binding salt: the root holds, the allele binding does not.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiZGIzNDUxNjgzYWIxMDU0YWIxN2E3Y2ZmNzJhYWQwOWFiZGQ0MmMzN2Q2Y2NkNTY5NjFhNTA0MTRkN2VlMDcxZSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiNmViYjU5ZmZjZjIxZDk4YWI0ZWU1Y2U2MWIzOTFkN2Y1N2E0OTQwZjcxNDY1OGQ5M2UyYmUzZDVjM2Q4ZTUyOSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI3MjZjZDZjMmQ1OWM2MzE3Y2E4N2MxNzJlYjNlMTc4NCIsInNhbXBsZSI6eyJjb21taXQiOiI1OWQ1YjMxYzFhZjdiYWNmZDIzOTFkNDAyMTY2ZDgwZDJlOTE2MWUzOWZjNjMzMjllZjE3ZmU2YzhhZTRiNDdmIn0sInN1YmplY3QiOiIyNjQ2ODIzZDY0NTlhM2ZkZDg3M2M1OTE2ZTM3NGJjYzQxODA5N2M5NTkzMGJiYmI3YWM0NDk5NzVlODdhNTNlIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "4a2ea7b9f034750c39ba3c251ceab9930ef2f6471b8a6a580eba67fd5a382df92cad4e6af158142d353930e812268d4003853234a3828af077cab78ad167fc04"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": [],
+    "copy": {
+     "values": [
+      "233/233",
+      "180/184",
+      "201/201",
+      "153/157",
+      "313/319",
+      "140/140",
+      "222/226",
+      "199/199",
+      "262/266",
+      "175/175",
+      "290/290",
+      "133/137",
+      "150/152",
+      "301/301",
+      "210/214",
+      "191/195"
+     ],
+     "privateSalt": "507cc22b1ee0192b2a5422d6853764d58eab917f72f40963b66aa82308521166",
+     "bindingSalt": "000000000000000000000000000000",
+     "sampleSalt": "59085b6f7167bfc5798a85e25ac2e51da9a9123f7d7cdf6406b7260fef6e07d8"
+    }
+   },
+   "expect": {
+    "code": "BINDING_MISMATCH",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "lab-signed-wrong-count",
+   "why": "The lab signed present = 15 for a record with 16 loci called. Only a holder who shows the copy can reveal it.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiOWQyNjUxZTgwN2ViOTE2ODg5NjdjMGM2ZjUxZGUxY2ZjZGJiNzAxY2JlM2VlZDZjNjI2ZTYxZjc1NTg2MTUzOSIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiOGM4OGY1NzI1NTUzMWQyMWNmOGU4YzU3YWY0OTVmMmY0ODUyMWYzY2RhMGYwOTQ1NDBiODlkNDczZjUwNThmYiIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNSwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiJlM2FmMTY0N2I2NDdmNWI0YzJmYzk2YTU4MGVjYjBjNyIsInNhbXBsZSI6eyJjb21taXQiOiJmMTUzNjNmZGRjNjk2N2Q5Njk1NDM3MDNiOTgwMjgzODZjYmVjZDFjYTY1YzI3ZDgxNGI0Y2U5ODBmODE0MjEwIn0sInN1YmplY3QiOiJiYjA5ZGNjZmIxZjVlNjI4YzUwNDgwMzFmYjU5MzAwZDkyNzBmMjZmMjQxMGRjMjhjNzFhMWY4ZTY0NTA3NmM4IiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "d81882a6b1327f274dac5128a0edf1ee1b698b46c7aafc43b3f52ef4a3229d6d4595c733bdd4fb907f267203e65e3cf24074d25ea1a4cc86cb764cc9c85c820e"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": [],
+    "copy": {
+     "values": [
+      "233/233",
+      "180/184",
+      "201/201",
+      "153/157",
+      "313/319",
+      "140/140",
+      "222/226",
+      "199/199",
+      "262/266",
+      "175/175",
+      "290/290",
+      "133/137",
+      "150/152",
+      "301/301",
+      "210/214",
+      "191/195"
+     ],
+     "privateSalt": "a83099fa3b8ffcf5c579d9de141ba20e6e7d7aca8976d4ac4c7b9b63b70e8d38",
+     "bindingSalt": "b85b395a49d0105920956c519d1352",
+     "sampleSalt": "972034c1399fcffc3dd6258059b26eb54117a2b87dba6a6676b83de79e855a84"
+    }
+   },
+   "expect": {
+    "code": "COUNT_MISMATCH",
+    "ok": false,
+    "signatureValid": true
+   }
+  },
+  {
+   "name": "lab-binding-not-of-its-own-alleles",
+   "why": "The lab computed the allele binding from other alleles than the ones in the field set: the two commitments disagree.",
+   "envelope": {
+    "payloadType": "application/vnd.veilcore.marker-panel.v1+json",
+    "payload": "eyJhbGxlbGVCaW5kaW5nIjp7ImFsbGVsZUJpdHMiOjEwLCJiaW5kaW5nIjoiOTk3NmM4MzQ1OTRlYjBkMmY0NzE2NGQ2YTljZTEyMjY2YjllZmQyN2E1OWEyMjk2N2RlY2RhYTZiMWQ0YWIxMCIsImxvY2kiOjE2LCJtb2RlIjoibGFiLWJpbmRpbmcvdjEifSwiZmllbGRTZXRSb290IjoiMjRmM2U4MGU2Y2Y3ZDE1N2IzZjZhYWM2MjI3NzQ4ZDcyYjczMjZkNTVlYzZkN2UyNTVkZTQyZmQyZmJhNzk5ZSIsImZvcm1hdCI6InZlaWxjb3JlL21hcmtlci1wYW5lbC92MSIsImlzc3VlZEF0IjoiMjAyNi0xMC0wNlQwOTowMDowMFoiLCJsYWIiOnsibmFtZSI6IlRFU1QgTEFCIEFMUEhBIChub3QgYSByZWFsIGxhYm9yYXRvcnkpIn0sIm1ldGhvZCI6eyJpZCI6IkVYQU1QTEUgY2FwaWxsYXJ5IGZyYWdtZW50IGFuYWx5c2lzIiwidmVyc2lvbiI6IjAuMSJ9LCJwYW5lbCI6eyJkaWdlc3QiOiI2NWY1MDBlNmQ5ODkwZDg2ZTI2ZWRlZWFmY2ZlMzkxOGYwOGZiN2U2ZDJhOTg5OThiNWZkM2UxNTJmODg4NDEwIiwiaWQiOiJleGFtcGxlLXNzcjE2IiwidmVyc2lvbiI6IjAuMSJ9LCJwcmVzZW50IjoxNiwicWMiOlt7Im5hbWUiOiJjYWxsUmF0ZSIsInZhbHVlIjoiMTYvMTYifSx7Im5hbWUiOiJzaXplU3RhbmRhcmQiLCJ2YWx1ZSI6IkVYQU1QTEUgNTAwIn1dLCJyaWQiOiI0ZWU1NDQzZTE4YTFhODY4YWQ2YTE5N2IwZWJhZTZhZCIsInNhbXBsZSI6eyJjb21taXQiOiJlOWYxZTJhMzQ3NGJiNDA3YmE0YTQ2ZWUzYTE3MDg5YzIwNzEwNjhiMjkwNmZjYTFjMmZkODI4NzI5ZDFjZGZiIn0sInN1YmplY3QiOiI4MGE2MDg4NjBmZjY4NDUxMGI2ZGRmZGFjYzVkNGQ5NmY1MDYxZTViMmRiZmFjZDU4ZWYxMDE2MjhjOWEzMzdjIiwidGVzdGVkIjoiMjAyNi0xMC0wNSJ9",
+    "signatures": [
+     {
+      "scheme": "ed25519",
+      "signer": "ba75181e97dd83ca095beea085e16f082920e14b51c0677a8de5c6aa8d4d9ad4",
+      "sig": "62038ec9392e5ff9a93d351fc43d6edff2e394f59c316743e5c144d376e26319fdc6ef16158d8df74ebbd20b2f6d7f8325039e723c419ee8c4f8e8ebb5616906"
+     }
+    ]
+   },
+   "context": {
+    "asOf": "2026-12-01T00:00:00Z",
+    "revoked": [],
+    "copy": {
+     "values": [
+      "233/233",
+      "180/184",
+      "201/201",
+      "153/157",
+      "313/319",
+      "140/140",
+      "222/226",
+      "199/199",
+      "262/266",
+      "175/175",
+      "290/290",
+      "133/137",
+      "150/152",
+      "301/301",
+      "210/214",
+      "191/195"
+     ],
+     "privateSalt": "eca2dbe0f906f08eadb1559cbc731a1f1c0a2aefe490ae71d597bb5fb734d57f",
+     "bindingSalt": "b145ed5a153a6b29d8b591f2d62fcb",
+     "sampleSalt": "f0b3bcf15696ff3b18f7b8f38d4fea66c4ddd986997fe7e13c6e48243b915d70"
+    }
+   },
+   "expect": {
+    "code": "BINDING_MISMATCH",
+    "ok": false,
+    "signatureValid": true
+   }
+  }
+ ],
+ "derived": [
+  {
+   "name": "A",
+   "values": [
+    "233/233",
+    "180/184",
+    "201/201",
+    "153/157",
+    "313/319",
+    "140/140",
+    "222/226",
+    "199/199",
+    "262/266",
+    "175/175",
+    "290/290",
+    "133/137",
+    "150/152",
+    "301/301",
+    "210/214",
+    "191/195"
+   ],
+   "privateSalt": "507cc22b1ee0192b2a5422d6853764d58eab917f72f40963b66aa82308521166",
+   "bindingSalt": "5ca8dbf99b94296ea8fa4ee10a58ee",
+   "sampleSalt": "59085b6f7167bfc5798a85e25ac2e51da9a9123f7d7cdf6406b7260fef6e07d8",
+   "sampleId": "EXAMPLE-SAMPLE-A",
+   "labNumber": "EXAMPLE-ACC-A",
+   "packedAllelesHex": "e9a4430b2ec92493492739fdc40823de8873cc310629f4ca2b22895448229660d2524bd258f3cb30",
+   "alleleBinding": "db3451683ab1054ab17a7cff72aad09abdd42c37d6ccd56961a50414d7ee071e",
+   "sampleCommit": "59d5b31c1af7bacfd2391d402166d80d2e9161e39fc63329ef17fe6c8ae4b47f",
+   "schemaId": "89d4a745dcf1094dcd1d23b7f1a30450e5e2d46715c43da53ae62e4d921eda6f",
+   "fieldSetRoot": "6ebb59ffcf21d98ab4ee5ce61b391d7f57a4940f714658d93e2be3d5c3d8e529",
+   "statementDigest": "a68690b75487faf74f3c22eb19ea02e5a427f0f43bb7653810d169e6df058fc6",
+   "commitment": "4cc3376a6ca8991827e8bbf9f3e7c38357b2b2712bdd1ace6d0910cd6ad7333c"
+  },
+  {
+   "name": "B-same-genotype-other-run",
+   "values": [
+    "233/233",
+    "180/184",
+    "201/201",
+    "153/157",
+    "313/319",
+    "140/140",
+    "222/226",
+    "199/199",
+    "262/266",
+    "175/175",
+    "290/290",
+    "133/137",
+    "150/152",
+    "301/301",
+    "210/214",
+    "191/195"
+   ],
+   "privateSalt": "774821fd3af6a06be87b48e176d934aa9ab639efb2103e1f034d86d8b19ee400",
+   "bindingSalt": "395ef9adc551b57bf4e02eb3ca36ed",
+   "sampleSalt": "a9b5ec0079b681f3156e540b084f0d24df33d036b4ee5a53ef2ac6fdfd6c31b1",
+   "sampleId": "EXAMPLE-SAMPLE-A2",
+   "labNumber": "EXAMPLE-ACC-A2",
+   "packedAllelesHex": "e9a4430b2ec92493492739fdc40823de8873cc310629f4ca2b22895448229660d2524bd258f3cb30",
+   "alleleBinding": "18832bb04f640eb8cf42cf0ac68be85147e6e1aa19fef31d4a1825ab43219a39",
+   "sampleCommit": "f2158f732dea06529fe85d7af342d7bfe555f7f100363ea3cc78e554be19852a",
+   "schemaId": "89d4a745dcf1094dcd1d23b7f1a30450e5e2d46715c43da53ae62e4d921eda6f",
+   "fieldSetRoot": "92bedb70795382ddf923a318633bf410c1ee09cd00a4309c88e2b7803b00a382",
+   "statementDigest": "4f318e1e06cebce1af15dffdf72ce0e104605f80dc023c1869408680a5a6aef5",
+   "commitment": "75ba3683bc4ba253773e00c0d74ca97cca45fb3a44e5619f05f2085c5e9a4845"
+  },
+  {
+   "name": "C-four-loci-differ",
+   "values": [
+    "233/233",
+    "180/186",
+    "201/201",
+    "153/157",
+    "315/319",
+    "140/140",
+    "222/226",
+    "199/199",
+    "262/266",
+    "173/175",
+    "290/290",
+    "133/137",
+    "150/152",
+    "303/303",
+    "210/214",
+    "191/195"
+   ],
+   "privateSalt": "d1ceba11886cdb8ff624fd58ab346158a5c0aa0ec010b027f347f50ccbeac966",
+   "bindingSalt": "093fc276953a70bf413eefc1d13749",
+   "sampleSalt": "79456b5fac6e12b0f0b140d02a5f8185396b7d88a1ea97206773e550ce0309c4",
+   "sampleId": "EXAMPLE-SAMPLE-C",
+   "labNumber": "EXAMPLE-ACC-C",
+   "packedAllelesHex": "e9a4438b2ec9249349273bfdc40823de8873cc310629d4ca2b22895448229660f2d24bd258f3cb30",
+   "alleleBinding": "abe7adbc87d7ab6c427b43a2cb7c6deeb7dd0c7c28f9924147cdb750143bbea2",
+   "sampleCommit": "a0afe7bcf0361793b7752895126ed5263114687727f87125995541c328f80297",
+   "schemaId": "89d4a745dcf1094dcd1d23b7f1a30450e5e2d46715c43da53ae62e4d921eda6f",
+   "fieldSetRoot": "b4cf472ff02389da0e4c9a902e4eec8549e3858f448c3f6304f5ae5d2bed2884",
+   "statementDigest": "d95fba8b4c6d7ef2f1823dc86c924608afabd336a8f98dbeacedf7ff8ae0047c",
+   "commitment": "3f642ba5c5d4b37eafd45c91c0296d64eddbab7e1d5200880096208aa3222bf8"
+  }
+ ],
+ "binning": {
+  "locus": {
+   "slot": 0,
+   "name": "SSR01",
+   "repeat": 2,
+   "bins": [
+    223,
+    225,
+    227,
+    229,
+    231,
+    233,
+    235,
+    237,
+    239,
+    241,
+    243
+   ]
+  },
+  "windowMilli": 500,
+  "cases": [
+   {
+    "name": "on-the-bin",
+    "why": "A single peak at 233.000: homozygote.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     233000
+    ],
+    "expect": "233/233"
+   },
+   {
+    "name": "lower-window-edge-in",
+    "why": "232.500 is the first size in the 233 window (the window is half-open: [232.500, 233.500)).",
+    "locus": "SSR01",
+    "peaksMilli": [
+     232500
+    ],
+    "expect": "233/233"
+   },
+   {
+    "name": "upper-window-edge-out",
+    "why": "233.500 is not in the 233 window, and no other bin's window holds it: off the ladder.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     233500
+    ],
+    "expect": null
+   },
+   {
+    "name": "just-below-window",
+    "why": "232.499: off the ladder.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     232499
+    ],
+    "expect": null
+   },
+   {
+    "name": "two-peaks",
+    "why": "Two peaks in two bins: a heterozygote, written smaller first.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     235000,
+     231000
+    ],
+    "expect": "231/235"
+   },
+   {
+    "name": "two-peaks-one-bin",
+    "why": "Two peaks inside one bin's window: one allele, so a homozygote.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     233000,
+     233400
+    ],
+    "expect": "233/233"
+   },
+   {
+    "name": "one-peak-off-ladder",
+    "why": "One peak on a bin, one off the ladder: the whole locus is absent, never half-called.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     233000,
+     234000
+    ],
+    "expect": null
+   },
+   {
+    "name": "uncalibrated-run-shifted-one-base",
+    "why": "A run whose sizing is one base high: every peak lands off the ladder, so the locus is absent. Off-by-one never becomes a wrong call.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     234000
+    ],
+    "expect": null
+   },
+   {
+    "name": "no-peak",
+    "why": "Nothing above threshold: absent.",
+    "locus": "SSR01",
+    "peaksMilli": [],
+    "expect": null
+   },
+   {
+    "name": "three-peaks",
+    "why": "More than two peaks (mixture, extra copy, contamination): absent.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     231000,
+     233000,
+     235000
+    ],
+    "expect": null
+   },
+   {
+    "name": "beyond-the-ladder",
+    "why": "Far larger than any bin.",
+    "locus": "SSR01",
+    "peaksMilli": [
+     1100000
+    ],
+    "expect": null
+   }
+  ]
+ },
+ "compare": {
+  "same": {
+   "maxDiffering": 2,
+   "minPresent": 14
+  },
+  "different": {
+   "minDiffering": 4,
+   "minPresent": 14
+  },
+  "cases": [
+   {
+    "name": "identical-same",
+    "why": "Every locus equal.",
+    "question": "same",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 0,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "one-differs-still-same",
+    "why": "One locus differs: within the panel's allowance of 2.",
+    "question": "same",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 1,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "two-differ-same-boundary",
+    "why": "Exactly the allowance: still same.",
+    "question": "same",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/186",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 2,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "three-differ-not-same",
+    "why": "One over the allowance: the answer is NO, which means 'not shown to be the same', not 'different'.",
+    "question": "same",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/186",
+     "201/203",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 3,
+     "answer": "NO"
+    }
+   },
+   {
+    "name": "three-differ-not-different-either",
+    "why": "The same three differing loci asked the other way round: also NO. Between the two rules the engine answers neither; the answer is never the opposite of the other question.",
+    "question": "different",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/186",
+     "201/203",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 3,
+     "answer": "NO"
+    }
+   },
+   {
+    "name": "four-differ-different-boundary",
+    "why": "Exactly the threshold for different.",
+    "question": "different",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/186",
+     "201/203",
+     "153/159",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 4,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "all-differ",
+    "why": "Every locus differs.",
+    "question": "different",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/186",
+     "201/203",
+     "153/159",
+     "313/317",
+     "140/142",
+     "222/228",
+     "199/201",
+     "262/264",
+     "175/177",
+     "290/292",
+     "133/139",
+     "150/154",
+     "301/303",
+     "210/216",
+     "191/193"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 16,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "two-absent-still-enough",
+    "why": "Two loci not called on one side: 14 present, the minimum.",
+    "question": "same",
+    "a": [
+     null,
+     null,
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 14,
+     "differing": 0,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "absent-on-each-side-counts-once",
+    "why": "Different loci absent on each side: each locus counts only if both sides have it.",
+    "question": "same",
+    "a": [
+     null,
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     null,
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 14,
+     "differing": 0,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "three-absent-no-result",
+    "why": "Three loci missing somewhere: 13 present, below the minimum of 14. No result, not a difference.",
+    "question": "same",
+    "a": [
+     null,
+     null,
+     null,
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 13,
+     "differing": 0,
+     "answer": "NO_RESULT"
+    }
+   },
+   {
+    "name": "no-result-also-for-different",
+    "why": "Too few loci present is no result whatever the differences.",
+    "question": "different",
+    "a": [
+     null,
+     null,
+     null,
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/186",
+     "201/203",
+     "153/159",
+     "313/317",
+     "140/142",
+     "222/228",
+     "199/201",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 13,
+     "differing": 5,
+     "answer": "NO_RESULT"
+    }
+   },
+   {
+    "name": "absent-never-a-difference",
+    "why": "A locus absent on one side adds no difference even when the other side has a value.",
+    "question": "same",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     null,
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 15,
+     "differing": 0,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "one-bin-off-is-a-difference",
+    "why": "184/188-type call one bin off (2 bases here): a difference. v1 has no slack inside the comparison.",
+    "question": "same",
+    "a": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/235",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 1,
+     "answer": "YES"
+    }
+   },
+   {
+    "name": "heterozygote-against-homozygote",
+    "why": "One shared allele out of two is still a difference at that locus: no half counts.",
+    "question": "different",
+    "a": [
+     "233/235",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "b": [
+     "233/233",
+     "180/184",
+     "201/201",
+     "153/157",
+     "313/319",
+     "140/140",
+     "222/226",
+     "199/199",
+     "262/266",
+     "175/175",
+     "290/290",
+     "133/137",
+     "150/152",
+     "301/301",
+     "210/214",
+     "191/195"
+    ],
+    "expect": {
+     "present": 16,
+     "differing": 1,
+     "answer": "NO"
+    }
+   }
+  ],
+  "refuseValues": [
+   {
+    "name": "notSmallerFirst",
+    "locus": "SSR01",
+    "value": "237/233",
+    "expect": "refused"
+   },
+   {
+    "name": "notOnLadder",
+    "locus": "SSR01",
+    "value": "233/234",
+    "expect": "refused"
+   },
+   {
+    "name": "zero",
+    "locus": "SSR01",
+    "value": "0/233",
+    "expect": "refused"
+   },
+   {
+    "name": "tooBig",
+    "locus": "SSR01",
+    "value": "1024/1024",
+    "expect": "refused"
+   },
+   {
+    "name": "leadingZero",
+    "locus": "SSR01",
+    "value": "0233/233",
+    "expect": "refused"
+   },
+   {
+    "name": "whitespace",
+    "locus": "SSR01",
+    "value": " 233/233",
+    "expect": "refused"
+   },
+   {
+    "name": "noSlash",
+    "locus": "SSR01",
+    "value": "233",
+    "expect": "refused"
+   },
+   {
+    "name": "text",
+    "locus": "SSR01",
+    "value": "AB/CD",
+    "expect": "refused"
+   }
+  ],
+  "refuseComparison": [
+   {
+    "name": "same-panel-both-have-binding",
+    "aPanel": {
+     "id": "example-ssr16",
+     "version": "0.1",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    },
+    "bPanel": {
+     "id": "example-ssr16",
+     "version": "0.1",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    },
+    "aHasBinding": true,
+    "bHasBinding": true,
+    "expect": null
+   },
+   {
+    "name": "different-panel-version",
+    "aPanel": {
+     "id": "example-ssr16",
+     "version": "0.1",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    },
+    "bPanel": {
+     "id": "example-ssr16",
+     "version": "0.2",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    },
+    "aHasBinding": true,
+    "bHasBinding": true,
+    "expect": "PANEL_MISMATCH"
+   },
+   {
+    "name": "different-panel-digest",
+    "aPanel": {
+     "id": "example-ssr16",
+     "version": "0.1",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    },
+    "bPanel": {
+     "id": "example-ssr16",
+     "version": "0.1",
+     "digest": "8877652407dedc41a29c1fc29967a29dece778023bd6dee18faf8e45b4d595d0"
+    },
+    "aHasBinding": true,
+    "bHasBinding": true,
+    "expect": "PANEL_MISMATCH"
+   },
+   {
+    "name": "no-binding",
+    "aPanel": {
+     "id": "example-ssr16",
+     "version": "0.1",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    },
+    "bPanel": {
+     "id": "example-ssr16",
+     "version": "0.1",
+     "digest": "65f500e6d9890d86e26edeeafcfe3918f08fb7e6d2a98998b5fd3e152f888410"
+    },
+    "aHasBinding": true,
+    "bHasBinding": false,
+    "expect": "NO_BINDING"
+   }
+  ]
+ },
+ "model": {
+  "note": "Independence model, literature rates and ASSUMED allele-match chances. A floor on the real error: errors cluster within samples. Not a measurement of any panel. See docs/marker-panel-v1.md section 3.",
+  "perLocusWrongCallRate": 0.013,
+  "assumedUnrelatedMatchPerLocus": 0.12,
+  "assumedFullSiblingMatchPerLocus": 0.45,
+  "rows": [
+   {
+    "maxDiffering": 0,
+    "present": 14,
+    "falseNotSame": 0.3068,
+    "falseSameUnrelated": 1.284e-13,
+    "falseSameFullSiblings": 0.00001396
+   },
+   {
+    "maxDiffering": 1,
+    "present": 14,
+    "falseNotSame": 0.04942,
+    "falseSameUnrelated": 1.331e-11,
+    "falseSameFullSiblings": 0.0002529
+   },
+   {
+    "maxDiffering": 2,
+    "present": 14,
+    "falseNotSame": 0.005066,
+    "falseSameUnrelated": 6.416e-10,
+    "falseSameFullSiblings": 0.002151
+   },
+   {
+    "maxDiffering": 3,
+    "present": 14,
+    "falseNotSame": 0.000362,
+    "falseSameUnrelated": 1.907e-8,
+    "falseSameFullSiblings": 0.01143
+   }
+  ],
+  "differentRows": [
+   {
+    "minDiffering": 3,
+    "present": 14,
+    "falseDifferent": 0.005066,
+    "missedUnrelated": 6.416e-10,
+    "missedFullSiblings": 0.002151
+   },
+   {
+    "minDiffering": 4,
+    "present": 14,
+    "falseDifferent": 0.000362,
+    "missedUnrelated": 1.907e-8,
+    "missedFullSiblings": 0.01143
+   },
+   {
+    "minDiffering": 5,
+    "present": 14,
+    "falseDifferent": 0.00001894,
+    "missedUnrelated": 3.908e-7,
+    "missedFullSiblings": 0.04262
+   }
+  ],
+  "enoughPresent": [
+   {
+    "dropoutPerLocus": 0.005,
+    "minPresent": 14,
+    "probability": 0.9995
+   },
+   {
+    "dropoutPerLocus": 0.02,
+    "minPresent": 14,
+    "probability": 0.9764
+   }
+  ]
+ }
+}

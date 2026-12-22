@@ -1,0 +1,42 @@
+// A verifier's list of laboratory keys. The verifier writes it, keeps it, and decides who is on
+// it. VeilCore publishes no list and ships no default one: a record verifies against YOUR list or
+// not at all. (A list a body such as a seed-testing or standards organisation publishes is just
+// another list a verifier may choose to copy.)
+// SPDX-License-Identifier: Apache-2.0
+
+import { isDate, isInstant, isOneLine } from "./util.ts";
+
+export const TRUST_FORMAT = "veilcore/lab-key-list/v1";
+
+export type KeyEntry = {
+  /** The Ed25519 public key, 64 lowercase hex characters. */
+  signer: string;
+  scheme: "ed25519";
+  /** The name the list's owner gives this laboratory. Not the lab's own word. */
+  name: string;
+  validFrom: string;
+  validUntil?: string;
+  /** Set only for a key believed compromised. */
+  status?: "compromised";
+  compromisedFrom?: string;
+  /** Where the lab publishes its revoked record ids (a list of `rid`s). Optional. */
+  statusUrl?: string;
+};
+
+export type TrustList = { format: typeof TRUST_FORMAT; owner: string; entries: KeyEntry[] };
+
+export const refuseTrustList = (t: unknown): string | undefined => {
+  const l = t as TrustList | null;
+  if (!l || typeof l !== "object" || l.format !== TRUST_FORMAT || !isOneLine(l.owner) || !Array.isArray(l.entries) || l.entries.length > 1000) return "a lab key list is { format, owner, entries }";
+  for (const e of l.entries) {
+    if (!e || typeof e !== "object") return "an entry is an object";
+    if (typeof e.signer !== "string" || !/^[0-9a-f]{64}$/.test(e.signer) || e.scheme !== "ed25519") return "an entry names an ed25519 public key as 64 lowercase hex characters";
+    if (!isOneLine(e.name) || !isDate(e.validFrom)) return "an entry has a name and a validFrom date";
+    if (e.validUntil !== undefined && (!isDate(e.validUntil) || e.validUntil < e.validFrom)) return "validUntil is a date not before validFrom";
+    if ((e.status === "compromised") !== (e.compromisedFrom !== undefined)) return "status compromised and compromisedFrom go together";
+    if (e.status !== undefined && e.status !== "compromised") return "status is compromised or left out";
+    if (e.compromisedFrom !== undefined && !isInstant(e.compromisedFrom)) return "compromisedFrom is a UTC instant";
+    if (e.statusUrl !== undefined && !/^https:\/\/[^\s]+$/.test(e.statusUrl)) return "statusUrl is an https address";
+  }
+  return undefined;
+};
