@@ -19,4 +19,13 @@ export function writeRelease(o: {
   headers?: Record<string, string>;
   build?: BuildFacts;
   proofFiles?: ProofFiles;
+  repoCopy?: boolean;
 }): { manifest: Manifest; file: string; rel: string; text: string };
+export function copyReleaseToRepo(o: { network: string; staticDir: string; commit: string; repoRoot?: string }): { rel: string; file: string; created: boolean };
+export function releaseAfterDeploy<T>(o: {
+  network: string;
+  staticDir: string;
+  commit: string;
+  repoRoot?: string;
+  deploy: () => Promise<T>;
+}): Promise<{ result: T; rel?: string; file?: string; created?: boolean; copyError?: string }>;

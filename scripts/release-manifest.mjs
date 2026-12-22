@@ -29,6 +29,11 @@
 // release does not serve itself, { url, files: { "/keys/anchor.prover": "<sha256>", … } }, each
 // fetched from <url>/sha256/<sha256> and checked against that SHA-256 by the page. Written when
 // the build names a host (VITE_PROOF_FILES_URL); the list is the build's pins.
+// `--no-repo-copy` (what npm run deploy:mainnet and deploy:test pass): step 5 writes only the
+// copy in <folder>, which is uploaded with the site, and not releases/<network>/<commit>.json
+// in this checkout. The deploy writes that file itself, with releaseAfterDeploy below, only once
+// the upload has succeeded and the site is live; a deploy that fails leaves no release list in
+// the tree for anyone to commit (22 Dec 2026: a NOT DEPLOYED run left one, and it was pushed).
 // The manifest in releases/ is committed and pushed with the release, so the public code
 // lists each release's files. Nothing here commits or pushes anything. With the manifest,
 // anyone can rebuild the release from that commit and compare: npm run check:rebuild --
@@ -41,7 +46,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { MANIFEST_FORMAT, RELEASE_FORMAT, SECURITY_HEADERS, isBuildFacts, isProofFiles, manifestPath } from './release-check.mjs';
@@ -168,9 +173,10 @@ const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', st
 /**
  * Write release.json into `staticDir`, then the manifest into `repoRoot`/releases and a copy
  * into `staticDir`. `commit`, `date` and `uncommittedChanges` default to the checkout's.
+ * With `repoCopy: false` nothing is written under `repoRoot`: see releaseAfterDeploy.
  * @returns {{ manifest: object, file: string }}
  */
-export const writeRelease = ({ network, staticDir, repoRoot = process.cwd(), commit, date, uncommittedChanges, headers, build, proofFiles }) => {
+export const writeRelease = ({ network, staticDir, repoRoot = process.cwd(), commit, date, uncommittedChanges, headers, build, proofFiles, repoCopy = true }) => {
   if (proofFiles !== undefined && !isProofFiles(proofFiles)) throw new Error('The proof files list is not well formed.');
   if (build) for (const [k, v] of Object.entries(build.settings ?? {})) {
     const problem = secretSettingProblem(k, v);
@@ -196,16 +202,58 @@ export const writeRelease = ({ network, staticDir, repoRoot = process.cwd(), com
   const text = `${JSON.stringify(manifest, null, 2)}\n`;
   const rel = manifestPath(network, head);
   const file = join(repoRoot, rel);
-  mkdirSync(join(repoRoot, 'releases', network), { recursive: true });
-  writeFileSync(file, text);
+  if (repoCopy) {
+    mkdirSync(join(repoRoot, 'releases', network), { recursive: true });
+    writeFileSync(file, text);
+  }
   // The site's own copy, for /check-this-site. Not in the list: it can't list itself.
   mkdirSync(join(staticDir, 'releases', network), { recursive: true });
   writeFileSync(join(staticDir, rel), text);
   return { manifest, file, rel, text };
 };
 
+/**
+ * Put the release list into the checkout (releases/<network>/<commit>.json), as the copy the site
+ * serves holds it (the same bytes). Only for a deploy that has succeeded.
+ * @returns {{ rel: string, file: string, created: boolean }} `created`: it was not there before
+ */
+export const copyReleaseToRepo = ({ network, staticDir, commit, repoRoot = process.cwd() }) => {
+  const rel = manifestPath(network, commit);
+  const file = join(repoRoot, rel);
+  const created = !existsSync(file);
+  mkdirSync(join(repoRoot, 'releases', network), { recursive: true });
+  writeFileSync(file, readFileSync(join(staticDir, rel)));
+  return { rel, file, created };
+};
+
+/**
+ * Run the upload, and write the release list into the checkout only if it succeeded. If it
+ * throws, the checkout is left as it was (a list this run itself created is removed), and the
+ * error goes on. Returns what `deploy` returned, and where the list was written (or `copyError`).
+ */
+export const releaseAfterDeploy = async ({ network, staticDir, commit, repoRoot = process.cwd(), deploy }) => {
+  const file = join(repoRoot, manifestPath(network, commit));
+  const existed = existsSync(file);
+  let result;
+  try {
+    result = await deploy();
+  } catch (e) {
+    if (!existed) rmSync(file, { force: true });
+    throw e;
+  }
+  // The site is live by here: a problem writing the list is returned, not thrown, so the caller
+  // never says NOT DEPLOYED about a site that is live.
+  try {
+    return { result, ...copyReleaseToRepo({ network, staticDir, commit, repoRoot }) };
+  } catch (e) {
+    return { result, copyError: e instanceof Error ? e.message : String(e) };
+  }
+};
+
 const main = () => {
-  const [network, staticDir] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const repoCopy = !args.includes('--no-repo-copy');
+  const [network, staticDir] = args.filter((a) => !a.startsWith('--'));
   if (!network || !staticDir) {
     console.error('usage: node scripts/release-manifest.mjs <network> <folder the site is served from>');
     process.exit(2);
@@ -221,11 +269,12 @@ const main = () => {
     console.error(`\nNOT DEPLOYED. ${e instanceof Error ? e.message : String(e)}\n`);
     process.exit(1);
   }
-  const { manifest, rel, text } = writeRelease({ network, staticDir, headers, build, proofFiles });
+  const { manifest, rel, text } = writeRelease({ network, staticDir, headers, build, proofFiles, repoCopy });
   console.log(`\nRelease manifest: ${Object.keys(manifest.files).length} files, commit ${manifest.commit}, ${manifest.date}.`);
   if (proofFiles)
     console.log(`And ${Object.keys(proofFiles.files).length} proving files served from ${proofFiles.url}, each checked by the page against its SHA-256.`);
-  console.log(`Written to ${rel}. Commit it and push it with this release, so anyone can check the site:`);
+  if (repoCopy) console.log(`Written to ${rel}. Commit it and push it with this release, so anyone can check the site:`);
+  else console.log(`Written into the site folder, to upload with it. ${rel} is written in this checkout only once the deploy has succeeded. After that:`);
   console.log(`  npm run check:site -- <the site's address>, or open /check-this-site on the site;`);
   console.log(`  and rebuild it from the code to compare: npm run check:rebuild -- ${rel}`);
   if (manifest.uncommittedChanges)

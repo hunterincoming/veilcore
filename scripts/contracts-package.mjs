@@ -4,8 +4,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const BUNDLE_SOURCE = 'bboard-ui/src/veilcore/evidence/bundle.ts';
+const BUNDLE_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', BUNDLE_SOURCE);
 
 /** The pinned `@veilcore/contracts@x.y.z` from the bundle source: exactly one, at the start of a line, or undefined. */
 export const bundlePackage = (source) => {
@@ -32,4 +35,21 @@ export const contractsPackageProblem = (source = readFileSync(BUNDLE_SOURCE, 'ut
   if (view(pkg.spec) !== pkg.version)
     return `Evidence bundles tell people to install ${pkg.spec}, and npm does not have it. Publish it first (partner-kit: npm publish), check \`npm view ${pkg.spec} version\` prints ${pkg.version}, then run this again.`;
   return undefined;
+};
+
+/**
+ * The command that fetches the proving keys, to print to a person: install the pinned
+ * @veilcore/contracts into /tmp/vc-keys, then run the installed veilcore-keys (the form that works,
+ * docs/proof-files.md; `npm exec --package=... -- veilcore-keys` prints "command not found"). The
+ * version is the one pinned in bundle.ts, wherever this is run from. `to` is the managed folder.
+ */
+export const fetchKeysCommand = (to = 'contract/src/managed', source) => {
+  let spec;
+  try {
+    spec = bundlePackage(source ?? readFileSync(BUNDLE_FILE, 'utf8'))?.spec;
+  } catch {
+    /* named below */
+  }
+  const pkg = spec ?? '@veilcore/contracts@<the version CONTRACTS_PACKAGE names in bboard-ui/src/veilcore/evidence/bundle.ts>';
+  return `mkdir -p /tmp/vc-keys && (cd /tmp/vc-keys && npm init -y >/dev/null && npm install --no-audit --no-fund ${pkg}) && /tmp/vc-keys/node_modules/.bin/veilcore-keys fetch --to ${to}`;
 };

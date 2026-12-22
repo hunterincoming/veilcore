@@ -38,6 +38,11 @@
 // Vercel CLI, docs/design/deploy-without-vercel-cli.md), as a production deployment, and points
 // both veilcore.org and www.veilcore.org at it.
 //
+// The release list (releases/mainnet/<commit>.json) is written into this checkout only once the
+// upload has succeeded and both addresses point at it (releaseAfterDeploy in release-manifest.mjs).
+// Before that, the manifest exists only in the site folder, which is uploaded with the site. So a
+// deploy that fails (NOT DEPLOYED, or MAY HAVE CHANGED) leaves nothing in the tree to commit.
+//
 // The changelog (scripts/changelog-release.mjs): before building, it checks CHANGELOG.md can name
 // this release, and refuses if it can't. Once veilcore.org serves the release, it names it there
 // (a heading over the [Unreleased] entries, or one "carried no change" line), with the release
@@ -58,6 +63,7 @@ import { PROOF_FILES_HOST, PROOF_FILES_TABLE, bigFilesInBuild, proofFilesReady }
 import { twoRecordClaimsOn, twoRecordProblem } from './two-record-claims.mjs';
 import { CHANGELOG, COMMIT_COMMAND, changelogWithRelease, updateChangelog } from './changelog-release.mjs';
 import { manifestPath } from './release-check.mjs';
+import { releaseAfterDeploy } from './release-manifest.mjs';
 
 /** The production registry: what the site talks to when VEILCORE_MAINNET_REGISTRY is unset. */
 export const MAINNET_REGISTRY = 'https://veilcore-api-production.up.railway.app';
@@ -151,7 +157,7 @@ export const registryAddress = (value) => httpsOrigin('VEILCORE_MAINNET_REGISTRY
  * what to do by hand.
  * @returns {string[]} the lines to print
  */
-export const changelogAfterDeploy = ({ commit, repoRoot = process.cwd(), update = updateChangelog }) => {
+export const changelogAfterDeploy = ({ commit, repoRoot = process.cwd(), update = updateChangelog, deployCommand }) => {
   const out = [];
   try {
     const list = JSON.parse(readFileSync(`${repoRoot}/${manifestPath('mainnet', commit)}`, 'utf8'));
@@ -175,6 +181,9 @@ export const changelogAfterDeploy = ({ commit, repoRoot = process.cwd(), update 
     '',
     `Leave ${CHANGELOG} out and every pull request fails the changelog check, and the next deploy is refused for an uncommitted file.`,
   );
+  // One line, so the commit can only run when the deploy before it succeeded.
+  if (deployCommand)
+    out.push('', 'Next time, run the deploy and the commit as one line, so the commit only runs if the deploy succeeded:', '', `  ${deployCommand} && ${COMMIT_COMMAND}`);
   return out;
 };
 
@@ -315,17 +324,27 @@ const main = async () => {
   if (big.length)
     fail(`The build still has ${big.map((d) => `${d}/`).join(' and ')} in it; those files are served from ${PROOF_FILES_HOST}, not stored with every deploy.`);
   run('node', ['scripts/vercel-config.mjs']);
-  run('node', ['scripts/release-manifest.mjs', 'mainnet', '.vercel/output/static']);
+  // Into the site folder only (--no-repo-copy): releases/mainnet/<commit>.json is written below,
+  // after the upload has succeeded.
+  run('node', ['scripts/release-manifest.mjs', 'mainnet', '.vercel/output/static', '--no-repo-copy']);
   // The token goes to the API calls only, never to the build (read here, after it).
   const commit = head;
+  let copyError;
   try {
-    const { url } = await deployPrebuilt({
-      token: vercelToken(process.env),
-      production: true,
-      domains: MAINNET_DOMAINS,
-      meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
+    const done = await releaseAfterDeploy({
+      network: 'mainnet',
+      staticDir: '.vercel/output/static',
+      commit,
+      deploy: async () =>
+        await deployPrebuilt({
+          token: vercelToken(process.env),
+          production: true,
+          domains: MAINNET_DOMAINS,
+          meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
+        }),
     });
-    console.log(`Deployed ${url}`);
+    console.log(`Deployed ${done.result.url}`);
+    copyError = done.copyError;
   } catch (e) {
     if (mayHaveChanged(e.message)) {
       console.error(`\nNOT DEPLOYED, and veilcore.org MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
@@ -335,7 +354,14 @@ const main = async () => {
   }
   rmSync('bboard-ui/dist', { recursive: true, force: true });
   console.log('\nveilcore.org is live.\n');
-  for (const line of changelogAfterDeploy({ commit })) console.log(line);
+  if (copyError)
+    console.log(
+      `The release list was NOT written into this checkout (${copyError}). The site serves it: save https://veilcore.org/${manifestPath('mainnet', commit)} as ${manifestPath('mainnet', commit)} here.\n`,
+    );
+  // The exact one-line form of this run, with the public addresses it used (never a token).
+  const settings = [relay && `VITE_INDEXER_RELAY_URL=${relay}`, sponsor && `VEILCORE_MAINNET_SPONSOR=${sponsor}`].filter(Boolean);
+  const deployCommand = [...settings, 'npm run deploy:mainnet'].join(' ');
+  for (const line of changelogAfterDeploy({ commit, deployCommand })) console.log(line);
   console.log('');
 };
 

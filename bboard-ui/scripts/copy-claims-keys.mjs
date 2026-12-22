@@ -11,6 +11,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchKeysCommand } from '../../scripts/contracts-package.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const managed = join(here, '..', '..', 'contract', 'src', 'managed', 'veilcore-claims');
@@ -36,7 +37,7 @@ for (const c of CIRCUITS) {
 }
 if (missing.length) {
   console.error(
-    `copy-claims-keys: no circuit file for ${missing.join(', ')} in ${join(managed, 'zkir')}; fetch them with: npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed`,
+    `copy-claims-keys: no circuit file for ${missing.join(', ')} in ${join(managed, 'zkir')}; fetch them with: ${fetchKeysCommand(join(here, '..', '..', 'contract', 'src', 'managed'))}`,
   );
   process.exit(1);
 }

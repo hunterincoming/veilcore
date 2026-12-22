@@ -16,8 +16,10 @@
 // the alias alone is enough, since veilcore.org's DNS is on Vercel.
 //
 // Before uploading it writes the release manifest (scripts/release-manifest.mjs): the SHA-256
-// of every file served, the commit and the date, in releases/preprod/<commit>.json, and prints
-// it. Commit and push that file with the release; anyone can then check the live site against
+// of every file served, the commit and the date, into the site folder, and prints it. Only once
+// the upload has succeeded is it written into this checkout, as releases/preprod/<commit>.json
+// (releaseAfterDeploy), so a deploy that fails leaves no release list in the tree. Commit and
+// push that file with the release; anyone can then check the live site against
 // it (npm run check:site -- https://test.veilcore.org, or /check-this-site on the site).
 //
 // First it runs scripts/deploy-gate.mjs, like the mainnet deploy, except that the commit need not
@@ -38,6 +40,8 @@ import { checkRegistryFeatures, featuresLine } from './registry-features.mjs';
 import { vercelToken } from './vercel-token.mjs';
 import { deployPrebuilt, mayHaveChanged } from './vercel-api-deploy.mjs';
 import { deployGate } from './deploy-gate.mjs';
+import { manifestPath } from './release-check.mjs';
+import { releaseAfterDeploy } from './release-manifest.mjs';
 import { contractsPackageProblem } from './contracts-package.mjs';
 import { PROOF_FILES_HOST, PROOF_FILES_TABLE, bigFilesInBuild, proofFilesReady } from './proof-files.mjs';
 import { twoRecordClaimsOn, twoRecordProblem } from './two-record-claims.mjs';
@@ -221,18 +225,27 @@ const main = async () => {
     fail(`The build still has ${big.map((d) => `${d}/`).join(' and ')} in it; those files are served from ${PROOF_FILES_HOST}, not stored with every deploy.`);
   run('node', ['scripts/vercel-config.mjs']);
   // The release manifest (CONTRACT.md #31): every file served, the commit, the date, written
-  // to releases/preprod/<commit>.json (commit and push it with this release) and printed.
-  run('node', ['scripts/release-manifest.mjs', 'preprod', '.vercel/output/static']);
+  // into the site folder and printed; releases/preprod/<commit>.json (commit and push it with
+  // this release) is written below, once the upload has succeeded.
+  run('node', ['scripts/release-manifest.mjs', 'preprod', '.vercel/output/static', '--no-repo-copy']);
   // A preview (production: false), never production: nothing here can touch veilcore.org.
   try {
     const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-    const { url } = await deployPrebuilt({
-      token: vercelToken(process.env),
-      production: false,
-      domains: [DOMAIN],
-      meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
+    const done = await releaseAfterDeploy({
+      network: 'preprod',
+      staticDir: '.vercel/output/static',
+      commit,
+      deploy: async () =>
+        await deployPrebuilt({
+          token: vercelToken(process.env),
+          production: false,
+          domains: [DOMAIN],
+          meta: { veilcoreCommit: commit, veilcoreUpload: 'api' },
+        }),
     });
-    console.log(`Deployed ${url}`);
+    console.log(`Deployed ${done.result.url}`);
+    if (done.copyError)
+      console.log(`The release list was NOT written into this checkout (${done.copyError}). The site serves it at https://${DOMAIN}/${manifestPath('preprod', commit)}.`);
   } catch (e) {
     if (mayHaveChanged(e.message)) {
       console.error(`\nNOT DEPLOYED, and the test site MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);

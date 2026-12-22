@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { MAINNET_DOMAINS, MAINNET_REGISTRY, chainEnv, changelogAfterDeploy, httpsOrigin, mainnetClaims, registryAddress, sponsorProblem } from './deploy-mainnet.mjs';
 import { COMMIT_COMMAND, changelogWithRelease, updateChangelog } from './changelog-release.mjs';
 import { readProofFiles } from './proof-files.mjs';
+import { bundlePackage, fetchKeysCommand } from './contracts-package.mjs';
 
 const PIN = 'a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347';
 
@@ -293,6 +294,36 @@ test('the deploy checks the changelog before building, and names the release onl
     return i;
   };
   assert.ok(at('changelogWithRelease(readFileSync(CHANGELOG') < at("run('npm', ['run', 'build:mainnet']"));
-  assert.ok(at('await deployPrebuilt(') < at('changelogAfterDeploy({ commit })'));
-  assert.ok(at("console.log('\\nveilcore.org is live.\\n');") < at('changelogAfterDeploy({ commit })'));
+  assert.ok(at('await deployPrebuilt(') < at('changelogAfterDeploy({ commit, deployCommand })'));
+  assert.ok(at("console.log('\\nveilcore.org is live.\\n');") < at('changelogAfterDeploy({ commit, deployCommand })'));
+});
+
+test('after the deploy: the exact one-line form chains the commit after the deploy, so it only runs if the deploy succeeded', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'changelog-'));
+  try {
+    mkdirSync(join(dir, 'releases', 'mainnet'), { recursive: true });
+    writeFileSync(join(dir, 'releases', 'mainnet', `${REL.commit}.json`), JSON.stringify({ network: 'mainnet', ...REL }));
+    writeFileSync(join(dir, 'CHANGELOG.md'), fixture('entries.md'));
+    const deployCommand = 'VITE_INDEXER_RELAY_URL=https://r.example.org/indexer VEILCORE_MAINNET_SPONSOR=https://s.example.org npm run deploy:mainnet';
+    const out = changelogAfterDeploy({ commit: REL.commit, repoRoot: dir, deployCommand });
+    assert.ok(out.includes(`  ${deployCommand} && ${COMMIT_COMMAND}`));
+    assert.ok(!changelogAfterDeploy({ commit: REL.commit, repoRoot: dir }).join('\n').includes('&& git add'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the key-fetch messages name the working command (install into /tmp/vc-keys, run the installed one), at the pinned version', () => {
+  const root = join(import.meta.dirname, '..');
+  const pinned = bundlePackage(readFileSync(join(root, 'bboard-ui/src/veilcore/evidence/bundle.ts'), 'utf8')).spec;
+  const cmd = fetchKeysCommand('contract/src/managed');
+  assert.ok(cmd.includes(`npm install --no-audit --no-fund ${pinned}`));
+  assert.ok(cmd.endsWith('/tmp/vc-keys/node_modules/.bin/veilcore-keys fetch --to contract/src/managed'));
+  assert.doesNotMatch(cmd, /npm exec/);
+  assert.match(fetchKeysCommand('x', 'no pin here'), /<the version CONTRACTS_PACKAGE names/);
+  for (const f of ['scripts/publish-proof-files.mjs', 'bboard-ui/scripts/copy-claims-keys.mjs']) {
+    const src = readFileSync(join(root, f), 'utf8');
+    assert.doesNotMatch(src, /npm exec --package/, f);
+    assert.match(src, /fetchKeysCommand\(/, f);
+  }
 });

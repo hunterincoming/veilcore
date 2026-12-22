@@ -42,8 +42,10 @@ script checks the one before and refuses if it is not ready.
    sponsor: deploy the code first, then add the variable. Check `/sponsor/status` says
    `"synced": true` before the site deploy.
 3. **Site**:
-   `VITE_INDEXER_RELAY_URL=<relay>/indexer VEILCORE_MAINNET_SPONSOR=<sponsor> npm run deploy:mainnet`,
-   then run `git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
+   `VITE_INDEXER_RELAY_URL=<relay>/indexer VEILCORE_MAINNET_SPONSOR=<sponsor> npm run deploy:mainnet && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
+   Commit the release list only after the output says `veilcore.org is live`; if it says
+   `NOT DEPLOYED`, stop. (The `&&` does this for you.) The deploy needs `.vercel/project.json`,
+   which exists only on the maintainer's Mac, in a folder that has deployed before.
 
 The test site deploys with `npm run deploy:test` and the preprod registry and sponsor
 (`docs/test-site.md`).
