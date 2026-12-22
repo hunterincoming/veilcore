@@ -225,7 +225,7 @@ describe('privacy, said plainly', () => {
     const i18n = fs.readFileSync(path.join(SRC, '..', 'media-src/explainer/i18n.js'), 'utf8');
     const hero = (s: Record<string, string>, lang: string): string =>
       `${s['m.hero.title1']}${lang === 'ja' ? '' : ' '}${s['m.hero.title2']}`;
-    const closing = hero(en as Record<string, string>, 'en');
+    const closing = hero(en, 'en');
     expect(video).toContain(` '${closing}'\n];`);
     expect(video).not.toContain('Keep your genetics');
     for (const lang of ['de', 'fr', 'es', 'ja'] as Lang[]) {
