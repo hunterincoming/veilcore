@@ -184,7 +184,7 @@ test('a forgotten release list or changelog: commit them, never stash or remove 
   // A release list alone may be from a deploy that failed: the same advice, and when to remove it instead.
   const [alone] = gate(`?? releases/mainnet/${SHA}.json\n`);
   assert.ok(alone.startsWith(WANT));
-  assert.match(alone, /Only if it printed NOT DEPLOYED, remove the release list it wrote instead/);
+  assert.match(alone, /old leftover from a deploy that printed NOT DEPLOYED \(a failed deploy no longer writes one\), remove the release list instead/);
   assert.match(alone, /If that deploy said CHANGELOG\.md WAS NOT UPDATED, name the release in CHANGELOG\.md first/);
   // A line whose leading space was trimmed (as `.trim()` on the whole output once did) still reads.
   assert.deepEqual(gate(`M CHANGELOG.md\n?? releases/mainnet/${SHA}.json`), [WANT]);

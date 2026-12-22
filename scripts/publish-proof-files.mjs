@@ -32,6 +32,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { deployGate } from './deploy-gate.mjs';
 import { vercelToken } from './vercel-token.mjs';
+import { fetchKeysCommand } from './contracts-package.mjs';
 import { deployPrebuilt, mayHaveChanged, readProjectLink, vercelClient } from './vercel-api-deploy.mjs';
 import {
   PROOF_FILES_HOST,
@@ -45,7 +46,7 @@ import {
 } from './proof-files.mjs';
 
 export const STAGE_DIR = join(homedir(), '.veilcore', 'proof-files-stage');
-const FETCH_KEYS = 'npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed';
+const FETCH_KEYS = fetchKeysCommand('contract/src/managed');
 const FETCH_PARAMS = 'cd bboard-ui && node scripts/fetch-params.mjs && cd ..';
 
 const fail = (msg) => {

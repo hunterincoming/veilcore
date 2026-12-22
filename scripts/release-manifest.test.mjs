@@ -11,7 +11,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync
 import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildFacts, hashTree, headersFromConfig, proofFilesFor, secretSettingProblem, writeRelease } from './release-manifest.mjs';
+import { buildFacts, copyReleaseToRepo, hashTree, headersFromConfig, proofFilesFor, releaseAfterDeploy, secretSettingProblem, writeRelease } from './release-manifest.mjs';
 import { checkSite } from './check-site.mjs';
 import { newestList, watchSite } from './site-check-watch.mjs';
 import { checkRebuild } from './check-rebuild.mjs';
@@ -152,7 +152,7 @@ test('both deploy scripts write and print the manifest, and none pushes anything
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts;
   assert.equal(pkg['deploy:mainnet'], 'node scripts/deploy-mainnet.mjs');
   const main = readFileSync(join(ROOT, 'scripts/deploy-mainnet.mjs'), 'utf8');
-  const m = main.indexOf("run('node', ['scripts/release-manifest.mjs', 'mainnet', '.vercel/output/static']);");
+  const m = main.indexOf("run('node', ['scripts/release-manifest.mjs', 'mainnet', '.vercel/output/static', '--no-repo-copy']);");
   assert.ok(main.indexOf("run('node', ['scripts/vercel-config.mjs']);") < m && m > 0);
   assert.ok(m < main.indexOf('await deployPrebuilt('));
   // deploy:prod, how veilcore.org shipped before mainnet, is retired: it deploys nothing.
@@ -160,9 +160,10 @@ test('both deploy scripts write and print the manifest, and none pushes anything
   assert.equal(pkg['check:rebuild'], 'node scripts/check-rebuild.mjs');
   assert.equal(pkg['check:site'], 'node scripts/check-site.mjs');
   const test = readFileSync(join(ROOT, 'scripts/deploy-test-site.mjs'), 'utf8');
-  assert.match(test, /run\('node', \['scripts\/release-manifest\.mjs', 'preprod', '\.vercel\/output\/static'\]\);/);
+  assert.match(test, /run\('node', \['scripts\/release-manifest\.mjs', 'preprod', '\.vercel\/output\/static', '--no-repo-copy'\]\);/);
   // The manifest is written after the site is in .vercel/output/static and before the upload.
   const at = test.indexOf("run('node', ['scripts/release-manifest.mjs'");
+  assert.ok(at > 0);
   assert.ok(test.indexOf("cpSync('bboard-ui/dist', '.vercel/output/static'") < at);
   assert.ok(at < test.indexOf('await deployPrebuilt('));
   for (const s of [pkg['deploy:mainnet'], main, pkg['deploy:prod'], pkg['deploy:test'], test, readFileSync(join(ROOT, 'scripts/release-manifest.mjs'), 'utf8'), readFileSync(join(ROOT, 'scripts/check-rebuild.mjs'), 'utf8')]) {
@@ -506,4 +507,96 @@ test('a release.json date must be a date with no control characters (it is print
   assert.equal(isRelease(r), true);
   assert.equal(isRelease({ ...r, date: '2026-12-15T11:09:14.614Z\n::error::forged' }), false);
   assert.equal(isRelease({ ...r, date: 'not a date' }), false);
+});
+
+// ---- 22 Dec 2026: a NOT DEPLOYED run left a release list in the tree, and it was pushed ------
+
+test('the release list is written into the checkout only after the deploy: repoCopy false writes the site folder only', () => {
+  const { dir, repo } = site();
+  try {
+    const a = { network: 'mainnet', staticDir: dir, repoRoot: repo, commit: COMMIT, date: '2026-12-22T00:00:00.000Z', uncommittedChanges: false };
+    const { rel } = writeRelease({ ...a, repoCopy: false });
+    assert.equal(existsSync(join(repo, rel)), false, 'nothing in the checkout yet');
+    assert.equal(existsSync(join(repo, 'releases')), false);
+    assert.ok(existsSync(join(dir, rel)), 'the site still carries its copy');
+    const c = copyReleaseToRepo({ network: 'mainnet', staticDir: dir, commit: COMMIT, repoRoot: repo });
+    assert.equal(c.created, true);
+    assert.equal(readFileSync(join(repo, rel), 'utf8'), readFileSync(join(dir, rel), 'utf8'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('a failed deploy leaves no release list in the checkout; a successful one leaves it, the same bytes the site serves', async () => {
+  const { dir, repo } = site();
+  try {
+    const a = { network: 'mainnet', staticDir: dir, repoRoot: repo, commit: COMMIT, date: '2026-12-22T00:00:00.000Z', uncommittedChanges: false };
+    const { rel } = writeRelease({ ...a, repoCopy: false });
+    // The upload fails (NOT DEPLOYED, or MAY HAVE CHANGED): the error goes on, nothing is left.
+    await assert.rejects(releaseAfterDeploy({ ...a, deploy: async () => { throw new Error('Could not read .vercel/project.json'); } }), /project\.json/);
+    assert.equal(existsSync(join(repo, rel)), false);
+    // It succeeds: the list is there.
+    const ok = await releaseAfterDeploy({ ...a, deploy: async () => ({ url: 'https://x.example' }) });
+    assert.equal(ok.result.url, 'https://x.example');
+    assert.equal(ok.rel, rel);
+    assert.ok(isManifest(JSON.parse(readFileSync(join(repo, rel), 'utf8'))));
+    assert.equal(readFileSync(join(repo, rel), 'utf8'), readFileSync(join(dir, rel), 'utf8'));
+    // A list that was already in the checkout (an earlier release of this commit) is not this
+    // run's to delete when a later deploy fails.
+    await assert.rejects(releaseAfterDeploy({ ...a, deploy: async () => { throw new Error('no'); } }), /no/);
+    assert.ok(existsSync(join(repo, rel)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('a list that cannot be written after the site is live is reported, never thrown as a failed deploy', async () => {
+  const { dir, repo } = site();
+  try {
+    const a = { network: 'mainnet', staticDir: dir, repoRoot: repo, commit: COMMIT, date: '2026-12-22T00:00:00.000Z', uncommittedChanges: false };
+    writeRelease({ ...a, repoCopy: false });
+    writeFileSync(join(repo, 'releases'), 'a file where the folder should be');
+    const r = await releaseAfterDeploy({ ...a, deploy: async () => ({ url: 'https://x.example' }) });
+    assert.equal(r.result.url, 'https://x.example');
+    assert.match(r.copyError, /./);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('a list that fails midway is removed when this run created it, and kept when it was there before', () => {
+  const { dir, repo } = site();
+  try {
+    const a = { network: 'mainnet', staticDir: dir, repoRoot: repo, commit: COMMIT, date: '2026-12-22T00:00:00.000Z', uncommittedChanges: false };
+    const { rel } = writeRelease({ ...a, repoCopy: false });
+    // The write fails after the file was begun: the folder holds a directory at the file's path.
+    mkdirSync(join(repo, rel), { recursive: true });
+    assert.throws(() => copyReleaseToRepo(a));
+    rmSync(join(repo, rel), { recursive: true });
+    // The site's copy is missing: nothing is created.
+    unlinkSync(join(dir, rel));
+    assert.throws(() => copyReleaseToRepo(a));
+    assert.equal(existsSync(join(repo, rel)), false);
+    // A committed list from before is never removed by a later failure.
+    writeFileSync(join(repo, rel), 'old');
+    assert.throws(() => copyReleaseToRepo(a));
+    assert.equal(readFileSync(join(repo, rel), 'utf8'), 'old');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('both deploys write the release list in the checkout only through releaseAfterDeploy, around the upload', () => {
+  for (const f of ['deploy-mainnet.mjs', 'deploy-test-site.mjs']) {
+    const code = readFileSync(join(ROOT, 'scripts', f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+    assert.match(code, /--no-repo-copy/, f);
+    const wrap = code.indexOf('releaseAfterDeploy({');
+    assert.ok(wrap > 0 && wrap < code.indexOf('deploy: async () =>') && code.indexOf('deploy: async () =>') < code.indexOf('await deployPrebuilt({'), f);
+    // Nothing else in the deploy writes under releases/.
+    assert.doesNotMatch(code, /copyReleaseToRepo|writeRelease\(/, f);
+  }
 });

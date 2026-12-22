@@ -29,7 +29,9 @@ compactc 0.31.1 can no longer be deployed there (`docs/maintenance-committee.md`
 3. On an up-to-date checkout (`git pull`), with the Vercel token in the keychain
    (`docs/ops/deploying.md` says how to check):
    `VEILCORE_TEST_REGISTRY=https://veilcore-api-preprod-production.up.railway.app VEILCORE_TEST_SPONSOR=https://veilcore-sponsor-production.up.railway.app npm run deploy:test`
-   Then commit and push the release list it wrote:
+   Commit and push the release list only after the output says `The test site is live` (it is
+   written only after a successful upload; if it says `NOT DEPLOYED`, stop). Best chained onto
+   the command above with `&&`:
    `git add releases && git commit -m "Release list: test" && git push`
 
 Claims (`docs/claims-screen.md`) follow the sponsor: if its `/sponsor/status` names a
