@@ -89,7 +89,8 @@ git clone https://github.com/hunterincoming/veilcore.git && cd veilcore
 npm ci
 npm run check:compiler -- --strict                 # the compiler is exactly 0.31.1
 cd contract && npm run compact && cd ..            # the full build, with keys; takes a while
-npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys check --dir contract/src/managed
+mkdir -p /tmp/vc-keys && (cd /tmp/vc-keys && npm init -y >/dev/null && npm install --no-audit --no-fund @veilcore/contracts@0.5.0)   # the published checker, in a scratch folder
+/tmp/vc-keys/node_modules/.bin/veilcore-keys check --dir contract/src/managed
 ```
 
 `veilcore-keys check` compares every key and circuit with the published deployment record. If it
@@ -97,7 +98,8 @@ reports a mismatch (whether the keys come out the same on every computer has not
 take the published files instead; each is checked as it downloads:
 
 ```
-npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed
+mkdir -p /tmp/vc-keys && (cd /tmp/vc-keys && npm init -y >/dev/null && npm install --no-audit --no-fund @veilcore/contracts@0.5.0)
+/tmp/vc-keys/node_modules/.bin/veilcore-keys fetch --to contract/src/managed
 ```
 
 That also brings the claims contract's keys ("prove a fact"). Never run a bare `npx veilcore-keys`:

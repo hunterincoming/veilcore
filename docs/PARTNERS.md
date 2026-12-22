@@ -76,7 +76,7 @@ Here a record's proof code goes by its technical name, its **fingerprint** (a co
 
 ```sh
 npm install --save-exact @veilcore/contracts@0.5.0 veilcore-records
-npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to ./veilcore-keys   # proving keys, checked (below)
+npx --no-install veilcore-keys fetch --to ./veilcore-keys   # proving keys, checked (below)
 # mainnet (Midnight Ledger 9 since 6 November 2026):
 docker run -d -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64 midnight-proof-server -v
 # preprod (Ledger 9 since 9 November 2026) and preview (relaunched on Ledger 9, 7 November): the same image.
@@ -96,9 +96,11 @@ reinstall does for you.
 
 **Do not run a bare `npx veilcore-keys`.** VeilCore does not own the npm name
 `veilcore-keys`. From a folder where the package is not installed, `npx` would download
-whatever package has that name, from anyone. Use `npm exec --package=@veilcore/contracts@0.3.0
--- veilcore-keys …` as above, or the installed file directly:
-`node node_modules/@veilcore/contracts/dist/veilcore-keys.js …`.
+whatever package has that name, from anyone. Run it after the install above, from the same
+folder, as `npx --no-install veilcore-keys …` (`--no-install` makes it stop instead of
+downloading anything), or run the installed file directly:
+`node node_modules/@veilcore/contracts/dist/veilcore-keys.js …`. Do not use
+`npm exec --package=@veilcore/contracts@… -- veilcore-keys …`: it says `command not found`.
 
 The proof server line binds port 6300 to `127.0.0.1` only, so nothing else on your network
 can reach it (see *Keys and the proof server*).
@@ -387,7 +389,7 @@ circuit it calls, the circuit and its two keys: 72 files for the main contract, 
 claims contract. They are large, so they are not in
 the npm package.
 
-- `npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to <dir>` (or
+- `npx --no-install veilcore-keys fetch --to <dir>` (or
   `node node_modules/@veilcore/contracts/dist/veilcore-keys.js fetch --to <dir>`; never a bare
   `npx veilcore-keys`, see *Install*) downloads them from VeilCore's release
   (`DEFAULT_KEYS_URL`) and **checks every file's SHA-256 against the fingerprints in the
