@@ -635,9 +635,6 @@ export const de: Strings = {
   'm.home.keep.t': 'Ihre Genetik bleibt bei Ihnen.',
   'm.home.keep.p':
     'Auf Midnight kommen nur Codes und die Fakten, die Sie beweisen wollen: Ein genauer Wert, den Sie beweisen, wird öffentlich, und ein von einem Labor signierter Fakt zeigt den Schlüssel des Labors. Nie Ihre Dateien. Midnight prüft die privaten Beweise, sodass Sie eine Tatsache über einen Datensatz beweisen können, ohne den Rest zu zeigen.',
-  'm.home2.l.contact': 'Mit den Gründern sprechen',
-  'm.home2.l.faq': 'Fragen',
-  'm.home2.moreTitle': 'Alles Weitere',
   'm.home2.w3p': 'Verlangen Sie mit einem Antrag einen datierten Datensatz, und prüfen Sie ihn kostenlos, ohne Konto.',
   'm.home2.w3t': 'Sortenämter, Zertifizierer und Zuchtbücher',
   'm.home2.w2p':

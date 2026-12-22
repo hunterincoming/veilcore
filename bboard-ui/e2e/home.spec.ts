@@ -155,18 +155,39 @@ test.describe('the home page', () => {
         '/new',
         '/verify',
         '/privacy',
-        // About itself is in the menu on every page; the list keeps "Talk to the founders" (22 Nov).
-        '/founders#contact',
-        '/docs/spec',
-        '/docs/integrate',
-        '/docs/evidence',
+        // Help is the one link left of the old "Everything else" list (Jan 2027 quarterly removal).
+        '/help',
       ]),
     );
+    // The list's other ten are gone from the landing page; each is still one tap away from How
+    // it works, which the page links to under the steps ("All of how it works").
+    expect(routes).not.toContain('/founders#contact');
+    expect(routes).not.toContain('/docs/spec');
+    expect(routes).toContain('/how-it-works');
     for (const r of routes) {
       const res = await page.request.get(r);
       expect(res.status(), r).toBe(200);
     }
     await expect(page.locator('main a[href="/new"]').first()).toBeVisible();
+  });
+
+  test('everything the landing page used to list is still on How it works or in the menu', async ({ page }) => {
+    await isolate(page);
+    await page.goto('/how-it-works');
+    await drawn(page);
+    // The sections the list pointed to (claims, limits, the video, questions, technical details).
+    for (const id of ['claims', 'status', 'demo', 'questions', 'technical']) {
+      await expect(page.locator(`#${id}`), id).toHaveCount(1);
+    }
+    // The pages and the parentage note it linked to.
+    const hrefs = await page.evaluate(() =>
+      [...document.querySelectorAll('main a[href]')].map((a) => a.getAttribute('href') ?? ''),
+    );
+    for (const h of ['/docs/spec', '/docs/evidence', '/docs/integrate', '/privacy']) expect(hrefs, h).toContain(h);
+    expect(hrefs.some((h) => h.endsWith('/docs/parentage.md'))).toBe(true);
+    // The founders: About is in the menu on every page, and its page has the contact section.
+    await page.goto('/founders');
+    await expect(page.locator('#contact')).toHaveCount(1);
   });
 
   test('the gallery steps with its buttons and the page keeps its place', async ({ page }) => {

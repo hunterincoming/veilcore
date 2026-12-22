@@ -712,8 +712,8 @@ const HOME_HEX = 'f4f83986ca01724bd31765a409cbac032357ac5de60e6e6184611ad4669549
 /**
  * The home page since 22 Nov 2026: short (it was about 25 phone screens). A hero with a headline,
  * one line, one example and the two things to do; how it works in two steps; who it is for, each to its own page; one
- * line on privacy and Midnight's part; use it your way; and a list of links to everything that
- * moved (How it works, About, Help). complexity-budget.json holds it to that ("site.home").
+ * line on privacy and Midnight's part; use it your way; and one link to Help (the list of links to
+ * everything that moved is gone, January 2027: How it works and About carry them). complexity-budget.json holds it to that ("site.home").
  */
 /** The example proof code drawn in step 2 (the same one How it works shows). */
 const STEP_CODE = '3f9a1c07b2e84d6a91c5f0e27b4d8a3c6e1f95b0d27a4c8e3b61f0a9d5c27e48';
@@ -793,24 +793,6 @@ export const Home: React.FC = () => {
     [t('m.home2.w1t'), t('m.home2.w1p'), '/new', t('m.demo.create.title'), 'greenhouse'],
     [t('m.home2.w2t'), t('m.home2.w2p'), LAB_DOOR, t('title.forLabs'), 'lab'],
     [t('m.home2.w3t'), t('m.home2.w3p'), '/partners', t('title.partners'), 'cattle'],
-  ];
-  const more: [string, string][] = [
-    // How it works, About and their updates are in the menu on every page, and "All of how it
-    // works" sits under the steps, so they left this list when the steps got their pictures
-    // (Mako's note, 22 Nov).
-    ['/how-it-works#claims', t('m.claims.label')],
-    // Parentage, live since 21 Nov, on the home page too (review of #169).
-    [PARENTAGE_DOC, t('m.for.5parentLink')],
-    ['/how-it-works#status', t('m.stops.title')],
-    ['/how-it-works#demo', t('m.demo.video.title')],
-    ['/how-it-works#questions', t('m.home2.l.faq')],
-    ['/how-it-works#technical', t('m.tech.title')],
-    ['/help', t('footer.help')],
-    ['/founders#contact', t('m.home2.l.contact')],
-    // (Privacy is linked from the privacy line above.)
-    ['/docs/spec', t('title.spec')],
-    ['/docs/evidence', t('title.evidence')],
-    ['/docs/integrate', t('title.integrate')],
   ];
 
   return (
@@ -946,23 +928,16 @@ export const Home: React.FC = () => {
           </div>
         </section>
 
-        <section className="k-sec" id="more" aria-labelledby="more-links-h">
+        {/* Help is the one link left here (the January 2027 quarterly removal): the list of
+            eleven under "Everything else" is gone. Claims, parentage, limits, the video, questions,
+            technical details, the spec, evidence and integrating are on How it works ("All of how it
+            works", under the steps, and the menu on every page); the founders are under About. */}
+        <section className="k-sec k-tight" id="more" aria-label={t('footer.help')}>
           <div className="k-wrap">
-            <h2 id="more-links-h" className="k-h2" data-reveal="">
-              {t('m.home2.moreTitle')}
-            </h2>
             <ul className="k-link-list" data-home-more="">
-              {more.map(([to, label]) => (
-                <li key={to}>
-                  {to.startsWith('https://') ? (
-                    <a href={to} target="_blank" rel="noopener noreferrer">
-                      {arrowed(label)}
-                    </a>
-                  ) : (
-                    <RouterLink to={to}>{arrowed(`${label} →`)}</RouterLink>
-                  )}
-                </li>
-              ))}
+              <li>
+                <RouterLink to="/help">{arrowed(`${t('footer.help')} →`)}</RouterLink>
+              </li>
             </ul>
           </div>
         </section>

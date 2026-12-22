@@ -638,9 +638,6 @@ export const fr: Strings = {
   'm.home.keep.t': 'Votre génétique reste chez vous.',
   'm.home.keep.p':
     'Seuls des codes vont sur Midnight, avec les faits que vous choisissez de prouver : une valeur exacte que vous prouvez devient publique, et un fait signé par un laboratoire montre la clé du laboratoire. Jamais vos fichiers. Midnight vérifie les preuves privées, pour que vous puissiez prouver un fait sur un enregistrement sans montrer le reste.',
-  'm.home2.l.contact': 'Parler aux fondateurs',
-  'm.home2.l.faq': 'Questions',
-  'm.home2.moreTitle': 'Tout le reste',
   'm.home2.w3p': 'Demandez un enregistrement daté avec une demande, et vérifiez-le gratuitement, sans compte.',
   'm.home2.w3t': 'Offices des variétés, certificateurs et livres généalogiques',
   'm.home2.w2p':
