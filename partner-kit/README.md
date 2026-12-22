@@ -85,8 +85,8 @@ works only if you already hold one: see
 - Proving keys and circuits are not in this package. `veilcore-keys fetch --to <dir>` downloads
   them from VeilCore's `zk-r4` release and checks every file against the fingerprints in
   VeilCore's deployment record; any file that differs is refused. `veilcore-keys check --dir
-  <dir>` checks a folder you already have. Run it as `npm exec
-  --package=@veilcore/contracts@0.3.0 -- veilcore-keys …`, or `node
+  <dir>` checks a folder you already have. Run it from the folder
+  where you installed this package, as `npx --no-install veilcore-keys …` or `node
   node_modules/@veilcore/contracts/dist/veilcore-keys.js …`. Never a bare `npx veilcore-keys`:
   VeilCore does not own that npm name, so from a folder without this package installed npx
   would download someone else's.

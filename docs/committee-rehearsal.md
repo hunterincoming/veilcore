@@ -176,9 +176,14 @@ Do these on the Mac, in Terminal, in order. Each says what you should see.
      checked against its fingerprint as it comes in), then run the check again:
 
      ```
-     npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed
+     mkdir -p /tmp/vc-keys && (cd /tmp/vc-keys && npm init -y >/dev/null && npm install --no-audit --no-fund @veilcore/contracts@0.5.0)
+     /tmp/vc-keys/node_modules/.bin/veilcore-keys fetch --to contract/src/managed
      npm run verify:build -- --network mainnet
      ```
+
+     (`npm exec` does not find the `veilcore-keys` command in this package, so the package is
+     installed into a scratch folder and its command is run from there. The version is the one
+     veilcore.org's evidence bundles name, `CONTRACTS_PACKAGE`.)
 
      **Pass:** `All 87 files match the deployment record`, then `PASS: all 118 artefacts ...`.
    - It says `No build at contract/src/managed/veilcore`: the folder is not there at all. Run
@@ -191,12 +196,12 @@ Do these on the Mac, in Terminal, in order. Each says what you should see.
      notes; the code itself is checked).
 
      ```
-     mkdir -p /tmp/vc-contract && (cd /tmp/vc-contract && npm pack @veilcore/contracts@0.3.0 && tar -xzf veilcore-contracts-0.3.0.tgz)
-     for c in veilcore veilcore-claims; do mkdir -p contract/src/managed/$c/contract contract/src/managed/$c/zkir && cp /tmp/vc-contract/package/dist/managed/$c/contract/* contract/src/managed/$c/contract/; done
+     mkdir -p /tmp/vc-keys && (cd /tmp/vc-keys && npm init -y >/dev/null && npm install --no-audit --no-fund @veilcore/contracts@0.5.0)
+     for c in veilcore veilcore-claims; do mkdir -p contract/src/managed/$c/contract contract/src/managed/$c/zkir && cp /tmp/vc-keys/node_modules/@veilcore/contracts/dist/managed/$c/contract/* contract/src/managed/$c/contract/; done
      mkdir -p contract/src/managed/veilcore/compiler && curl -fsS -o contract/src/managed/veilcore/compiler/contract-info.json https://veilcore.org/compiler/contract-info.json
      for c in veilcore veilcore-claims; do for n in $(node -p "Object.keys(require('./deployments/mainnet.json').contracts.find(x => x.name === '$c' && (x.contractVersion ?? 1) === 1).circuits).join(' ')"); do curl -fsS -o contract/src/managed/$c/zkir/$n.zkir https://veilcore.org/zkir/$n.zkir; done; done
-     npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed
-     rm -rf /tmp/vc-contract
+     /tmp/vc-keys/node_modules/.bin/veilcore-keys fetch --to contract/src/managed
+     rm -rf /tmp/vc-keys
      npm run verify:build -- --network mainnet
      ```
 

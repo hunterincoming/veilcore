@@ -70,7 +70,8 @@ After this change is merged, and before the next site deploy. In this order:
    cd ~/Desktop/veilcore
    git checkout main && git pull
    npm ci
-   npm exec --package=@veilcore/contracts@0.3.0 -- veilcore-keys fetch --to contract/src/managed
+   mkdir -p /tmp/vc-keys && (cd /tmp/vc-keys && npm init -y >/dev/null && npm install --no-audit --no-fund @veilcore/contracts@0.5.0)
+   /tmp/vc-keys/node_modules/.bin/veilcore-keys fetch --to contract/src/managed
    cd bboard-ui && node scripts/fetch-params.mjs && cd ..
    npm run publish:proof-files
    npm run check:proof-files
