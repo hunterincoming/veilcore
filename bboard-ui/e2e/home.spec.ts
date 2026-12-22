@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectNoErrors, isolate, watch } from './helpers';
 
 /** The short home page's own sections (22 Nov 2026). */
-const ANCHORS = ['top', 'steps', 'about', 'private', 'own-way', 'more'];
+const ANCHORS = ['top', 'steps', 'about', 'private', 'own-way'];
 
 /**
  * The anchors older links point at on the home page: the old header (#how, #about), the app
@@ -155,12 +155,13 @@ test.describe('the home page', () => {
         '/new',
         '/verify',
         '/privacy',
-        // Help is the one link left of the old "Everything else" list (Jan 2027 quarterly removal).
-        '/help',
       ]),
     );
     // The list's other ten are gone from the landing page; each is still one tap away from How
     // it works, which the page links to under the steps ("All of how it works").
+    // The page ends on its two actions: no list under them (Help is in the footer).
+    await expect(page.locator('main [data-home-more]')).toHaveCount(0);
+    expect(routes).not.toContain('/help');
     expect(routes).not.toContain('/founders#contact');
     expect(routes).not.toContain('/docs/spec');
     expect(routes).toContain('/how-it-works');

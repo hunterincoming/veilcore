@@ -712,8 +712,8 @@ const HOME_HEX = 'f4f83986ca01724bd31765a409cbac032357ac5de60e6e6184611ad4669549
 /**
  * The home page since 22 Nov 2026: short (it was about 25 phone screens). A hero with a headline,
  * one line, one example and the two things to do; how it works in two steps; who it is for, each to its own page; one
- * line on privacy and Midnight's part; use it your way; and one link to Help (the list of links to
- * everything that moved is gone, January 2027: How it works and About carry them). complexity-budget.json holds it to that ("site.home").
+ * line on privacy and Midnight's part; use it your way; and the page ends there (the list of links to
+ * everything that moved is gone, January 2027: How it works and About carry them; Help is in the footer). complexity-budget.json holds it to that ("site.home").
  */
 /** The example proof code drawn in step 2 (the same one How it works shows). */
 const STEP_CODE = '3f9a1c07b2e84d6a91c5f0e27b4d8a3c6e1f95b0d27a4c8e3b61f0a9d5c27e48';
@@ -925,20 +925,6 @@ export const Home: React.FC = () => {
               {sp}
               <RouterLink to="/how-it-works#own-way">{arrowed(t('m.own.link'))}</RouterLink>
             </p>
-          </div>
-        </section>
-
-        {/* Help is the one link left here (the January 2027 quarterly removal): the list of
-            eleven under "Everything else" is gone. Claims, parentage, limits, the video, questions,
-            technical details, the spec, evidence and integrating are on How it works ("All of how it
-            works", under the steps, and the menu on every page); the founders are under About. */}
-        <section className="k-sec k-tight" id="more" aria-label={t('footer.help')}>
-          <div className="k-wrap">
-            <ul className="k-link-list" data-home-more="">
-              <li>
-                <RouterLink to="/help">{arrowed(`${t('footer.help')} →`)}</RouterLink>
-              </li>
-            </ul>
           </div>
         </section>
 

@@ -2379,26 +2379,6 @@ html:lang(ja) .vc-curtain-t {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.vcm .home .k-link-list {
-  list-style: none;
-  padding: 0;
-  margin: 24px 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 10px 32px;
-}
-.vcm .home .k-link-list a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  font-weight: 600;
-  color: var(--text);
-  text-decoration-color: var(--accent);
-}
-.vcm .home .k-link-list a:hover {
-  background: var(--accent);
-  color: var(--on-accent);
-}
 /* "All of how it works" under the steps, not under the first (review of #169). */
 .vcm .home .k-steps-more {
   margin-top: 24px;
