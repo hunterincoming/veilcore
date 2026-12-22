@@ -710,10 +710,10 @@ export const MOVED_ANCHORS: Record<string, string> = {
 const HOME_HEX = 'f4f83986ca01724bd31765a409cbac032357ac5de60e6e6184611ad466954934';
 
 /**
- * The home page since 22 Nov 2026: short (it was about 25 phone screens). A hero with a headline,
- * one line, one example and the two things to do; how it works in two steps; who it is for, each to its own page; one
- * line on privacy and Midnight's part; use it your way; and the page ends there (the list of links to
- * everything that moved is gone, January 2027: How it works and About carry them; Help is in the footer). complexity-budget.json holds it to that ("site.home").
+ * The home page since 22 Nov 2026: short. A hero with the two things to do, two steps, who it is
+ * for, one line on privacy, use it your way, and it ends there. The old list of links to
+ * everything that moved is gone (January 2027): How it works and About carry them, and Help is in
+ * the header menu and the footer. complexity-budget.json holds the page to this ("site.home").
  */
 /** The example proof code drawn in step 2 (the same one How it works shows). */
 const STEP_CODE = '3f9a1c07b2e84d6a91c5f0e27b4d8a3c6e1f95b0d27a4c8e3b61f0a9d5c27e48';

@@ -159,7 +159,7 @@ test.describe('the home page', () => {
     );
     // The list's other ten are gone from the landing page; each is still one tap away from How
     // it works, which the page links to under the steps ("All of how it works").
-    // The page ends on its two actions: no list under them (Help is in the footer).
+    // The page ends on its two actions: no list under them (Help is in the header menu and the footer).
     await expect(page.locator('main [data-home-more]')).toHaveCount(0);
     expect(routes).not.toContain('/help');
     expect(routes).not.toContain('/founders#contact');
