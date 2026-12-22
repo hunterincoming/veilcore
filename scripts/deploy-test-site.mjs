@@ -229,8 +229,8 @@ const main = async () => {
   // this release) is written below, once the upload has succeeded.
   run('node', ['scripts/release-manifest.mjs', 'preprod', '.vercel/output/static', '--no-repo-copy']);
   // A preview (production: false), never production: nothing here can touch veilcore.org.
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   try {
-    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     const done = await releaseAfterDeploy({
       network: 'preprod',
       staticDir: '.vercel/output/static',
@@ -244,11 +244,17 @@ const main = async () => {
         }),
     });
     console.log(`Deployed ${done.result.url}`);
-    if (done.copyError)
+    if (done.copyError) {
       console.log(`The release list was NOT written into this checkout (${done.copyError}). The site serves it at https://${DOMAIN}/${manifestPath('preprod', commit)}.`);
+      // Exit 1 though the site is live, so a chained commit stops.
+      process.exitCode = 1;
+    }
   } catch (e) {
     if (mayHaveChanged(e.message)) {
-      console.error(`\nNOT DEPLOYED, and the test site MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n`);
+      console.error(
+        `\nNOT DEPLOYED, and the test site MAY HAVE CHANGED. Read every line below and fix what it says in Vercel. ${e.message}\n` +
+          `If the test site did go live, save https://${DOMAIN}/${manifestPath('preprod', commit)} as ${manifestPath('preprod', commit)} in this checkout, then commit it by hand.\n`,
+      );
       process.exit(1);
     }
     fail(e.message);

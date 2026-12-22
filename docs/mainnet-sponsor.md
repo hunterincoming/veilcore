@@ -95,9 +95,11 @@ VITE_INDEXER_RELAY_URL=https://<relay address>/indexer VEILCORE_MAINNET_SPONSOR=
 ```
 
 It checks the sponsor (mainnet, VeilCore's contract, synced, anchoring on) and the relay
-before building, and stops with the reason if anything is off. Then commit the release list
-and the changelog the deploy updated, as it prints:
-`git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
+before building, and stops with the reason if anything is off. The release list is written into
+the checkout only after the upload has succeeded. Commit it and the changelog only after the
+output says `veilcore.org is live` (if it says `NOT DEPLOYED`, stop), preferably in the one-line
+form it prints, chained after the deploy with `&&`:
+`<the deploy command> && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
 
 ## 6. Test it together (20 minutes)
 
@@ -247,8 +249,10 @@ Do these in order. Each says how you know it worked.
    claims no cadence. Done 8 November (batch `B-20261108-0AF6`): the pages now say batches are
    anchored automatically, and still name no interval.
 10. **Site, live.** The step 8 command without `VITE_DATING_PAUSED=true`.
-11. **Commit the release list and the changelog.**
-    `git add releases CHANGELOG.md && git commit -m "Release list: mainnet"`, then push.
+11. **Commit the release list and the changelog**, only after step 10's output says
+    `veilcore.org is live` (the list is written only after a successful upload). Best chained
+    onto the step 10 command with `&&`:
+    `git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
 
 **Fees after the fork.** Ledger 9 sets a minimum block price of 10. Midnight's starting
 parameters for both ledgers already price a full block at 10, and wallet SDK 2 charges the

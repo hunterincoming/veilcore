@@ -90,9 +90,10 @@ in the same order:
   agreements when licenses are on, the claims contract. The **relay** answers for
   veilcore.org.
 - `site-mainnet-preflight`, the build, `vercel-config.mjs`, then the **release list**
-  (`scripts/release-manifest.mjs`), written before upload as today.
+  (`scripts/release-manifest.mjs`), built before upload as today; its copy in `releases/` is
+  written only after the upload has succeeded (22 Dec 2026).
 - After it: `bboard-ui/dist` removed. Committing `releases/` is still the maintainer's
-  next step.
+  next step, only after the output says `veilcore.org is live`, best chained with `&&`.
 
 The switch is read right after the CI gate, so a typo (`VEILCORE_DEPLOY_VIA=apl`) stops the
 run in seconds, not after a ten-minute build. With the switch on, the script never runs `npm
@@ -191,19 +192,22 @@ runs. All commands are run in Terminal, in the veilcore folder, on an up-to-date
      prebuilt deployments. A long one with a build log means Vercel built from source; stop
      and use the CLI.
    - Open test.veilcore.org in a browser, seal a test record, check it.
-   - Then commit the test site's release list and push, as after every test deploy (the next
-     deploy refuses while it is untracked):
+   - Then, only after the output says `The test site is live`, commit the test site's release
+     list and push, as after every test deploy (the next deploy refuses while it is untracked;
+     the list is written only after a successful upload), best chained onto the deploy with `&&`:
      `git add releases && git commit -m "Release list: test" && git push`
 4. **veilcore.org, API.** Only after step 3 passed, the mainnet command with the switch
    (above). Then:
    - `npm run check:site -- https://veilcore.org` and
      `npm run check:site -- https://www.veilcore.org`: both pass against the same release list.
    - Vercel → Domains: both addresses on the new deployment, neither a redirect.
-   - Commit the release list and the changelog the deploy updated, and push:
+   - Only after the output says `veilcore.org is live`, commit the release list and the
+     changelog the deploy updated, and push (best chained onto the deploy with `&&`):
      `git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`
 5. **If step 3 or 4 fails** (the deploy prints `NOT DEPLOYED`): read the lines under it. If any
-   says `COULD NOT`, do what that line says in Vercel first. Then remove the release list that
-   run wrote, or the next run is refused for an untracked file:
+   says `COULD NOT`, do what that line says in Vercel first. (Since 22 Dec 2026 a failed deploy
+   writes no release list; only an older leftover needs removing, or the next run is refused for
+   an untracked file.) To remove one:
    `rm releases/preprod/$(git rev-parse HEAD).json` (test site) or
    `rm releases/mainnet/$(git rev-parse HEAD).json` (veilcore.org), and run the same command
    without `VEILCORE_DEPLOY_VIA=api` at the front. The CLI deploys as before.

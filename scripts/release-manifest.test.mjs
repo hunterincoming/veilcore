@@ -567,6 +567,29 @@ test('a list that cannot be written after the site is live is reported, never th
   }
 });
 
+test('a list that fails midway is removed when this run created it, and kept when it was there before', () => {
+  const { dir, repo } = site();
+  try {
+    const a = { network: 'mainnet', staticDir: dir, repoRoot: repo, commit: COMMIT, date: '2026-12-22T00:00:00.000Z', uncommittedChanges: false };
+    const { rel } = writeRelease({ ...a, repoCopy: false });
+    // The write fails after the file was begun: the folder holds a directory at the file's path.
+    mkdirSync(join(repo, rel), { recursive: true });
+    assert.throws(() => copyReleaseToRepo(a));
+    rmSync(join(repo, rel), { recursive: true });
+    // The site's copy is missing: nothing is created.
+    unlinkSync(join(dir, rel));
+    assert.throws(() => copyReleaseToRepo(a));
+    assert.equal(existsSync(join(repo, rel)), false);
+    // A committed list from before is never removed by a later failure.
+    writeFileSync(join(repo, rel), 'old');
+    assert.throws(() => copyReleaseToRepo(a));
+    assert.equal(readFileSync(join(repo, rel), 'utf8'), 'old');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('both deploys write the release list in the checkout only through releaseAfterDeploy, around the upload', () => {
   for (const f of ['deploy-mainnet.mjs', 'deploy-test-site.mjs']) {
     const code = readFileSync(join(ROOT, 'scripts', f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');

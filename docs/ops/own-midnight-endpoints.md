@@ -394,7 +394,9 @@ indexer anywhere that works without a key.
    VITE_INDEXER_RELAY_URL=https://veilcore-indexer-relay-production.up.railway.app/indexer VEILCORE_MAINNET_SPONSOR=https://veilcore-sponsor-mainnet-production.up.railway.app npm run deploy:mainnet
    ```
 
-   then commit `releases/` and `CHANGELOG.md` ("Release list: mainnet") and push.
+   then, only after the output says `veilcore.org is live` (the list is written only after a
+   successful upload), commit `releases/` and `CHANGELOG.md` ("Release list: mainnet") and push,
+   best chained onto the deploy command with `&&`.
 5. Command-line tools: set the four `VEILCORE_MIDNIGHT_MAINNET_*` addresses with `read -s`
    ([runbook.md](runbook.md), step 4), then `npm run verify:deployment -- --network mainnet`.
 6. After a week with no trouble: remove `BLOCKFROST_PROJECT_ID` from the relay and the sponsor.

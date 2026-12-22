@@ -42,9 +42,14 @@ The deploy points both veilcore.org and www.veilcore.org at the new deployment (
 Once the site is live, the deploy names the release in `CHANGELOG.md` (a heading over the
 `[Unreleased]` entries, or one "carried no change listed here" line when there are none;
 `scripts/changelog-release.mjs`), so the pull requests after it pass the changelog check. It
-checks the changelog can be updated before building, and refuses if not. Then commit the
-release list and the changelog together, as it prints:
-`git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
+checks the changelog can be updated before building, and refuses if not. The release list
+(`releases/mainnet/<commit>.json`) is written into the checkout only after the upload has
+succeeded, so a failed deploy leaves none. Commit the release list and the changelog together
+only after the output says `veilcore.org is live`, and prefer the one-line form it prints, which
+only commits if the deploy succeeded:
+`<the deploy command> && git add releases CHANGELOG.md && git commit -m "Release list: mainnet" && git push`.
+If it exits 1 after saying the site is live (the changelog or the list could not be written),
+fix what it says before committing; if it says `NOT DEPLOYED`, stop.
 More in [`docs/ops/mainnet-day-site.md`](mainnet-day-site.md) and `CLAUDE.md`,
 "Deploying veilcore.org". test.veilcore.org is published with `npm run deploy:test`
 ([`docs/test-site.md`](../test-site.md)).
@@ -90,7 +95,8 @@ Order when more than one part changed: registry, then sponsor, then site (`CLAUD
 `scripts/registry-features.mjs` (and, for a build that makes agreements, its `AGREEMENT_FEATURES`): a site build against a registry without one of them fails the people
 who use it.
 
-Each deploy writes a release manifest before uploading (`scripts/release-manifest.mjs`):
+Each deploy builds a release manifest before uploading (`scripts/release-manifest.mjs`; the copy
+in `releases/` is written only after a successful upload):
 the SHA-256 of every file served, the security headers, the build mode, every `VITE_*` setting
 and the Node and npm versions, at `releases/<network>/<commit>.json` (`prod` for
 `deploy:prod`). Commit and push it with the release. Anyone can then check a live copy

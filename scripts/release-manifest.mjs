@@ -221,8 +221,15 @@ export const copyReleaseToRepo = ({ network, staticDir, commit, repoRoot = proce
   const rel = manifestPath(network, commit);
   const file = join(repoRoot, rel);
   const created = !existsSync(file);
-  mkdirSync(join(repoRoot, 'releases', network), { recursive: true });
-  writeFileSync(file, readFileSync(join(staticDir, rel)));
+  try {
+    const bytes = readFileSync(join(staticDir, rel));
+    mkdirSync(join(repoRoot, 'releases', network), { recursive: true });
+    writeFileSync(file, bytes);
+  } catch (e) {
+    // Never leave half a list to be committed.
+    if (created) rmSync(file, { force: true });
+    throw e;
+  }
   return { rel, file, created };
 };
 
