@@ -5,11 +5,17 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bundlePackage } from '../../../../scripts/contracts-package.mjs';
+// scripts/contracts-package.mjs has no .d.mts and scripts/ is not changed here, so type it here.
+// @ts-expect-error TS7016: no declaration file for the script
+import { bundlePackage as bundlePackageUntyped } from '../../../../scripts/contracts-package.mjs';
+
+const bundlePackage = bundlePackageUntyped as (source: string) => { spec: string; version: string } | undefined;
 
 const root = resolve(__dirname, '../../../..');
 // Read from the source, not imported: the bundle module needs the compiled circuit to load.
-const CONTRACTS_PACKAGE = bundlePackage(readFileSync(resolve(root, 'bboard-ui/src/veilcore/evidence/bundle.ts'), 'utf8'))?.spec;
+const CONTRACTS_PACKAGE = bundlePackage(
+  readFileSync(resolve(root, 'bboard-ui/src/veilcore/evidence/bundle.ts'), 'utf8'),
+)?.spec;
 const DOCS = [
   'docs/committee-rehearsal.md',
   'docs/SELF-HOSTING.md',
