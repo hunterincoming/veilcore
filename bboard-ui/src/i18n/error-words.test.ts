@@ -109,6 +109,11 @@ const FOR_DEVELOPERS = new Set([
   'VeilCore version 1’s lastBatchRoot is not 32 bytes in that state.',
   // And version 2's (chain/v2-decoder.ts); the check page words the refusal itself.
   'Not a ledger 9 contract state: VeilCore version 2 has no other.',
+  // The SCALE number reader that stands in for a GPL package in Midnight's address library
+  // (shims/subsquid-scale-codec.ts): the original's own messages, for a malformed address.
+  'Src needs a Uint8Array',
+  'Unprocessed data left',
+  'Unexpected EOF',
 ]);
 
 describe('every sentence thrown for a person can be said in every language', () => {

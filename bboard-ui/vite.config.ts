@@ -33,6 +33,7 @@ import {
   VEILCORE_ORIGIN,
 } from '../scripts/canonical-origin.mjs';
 import { preflightFetch, selfHostProblems } from '../scripts/self-host-preflight.mjs';
+import { licenceGuard, withoutSubsquid } from './scripts/licence-guard.mjs';
 import { agreementsLive, llmsFullTxt, llmsTxt, robotsTxt, sitemapXml, statusFlags, structuredData } from './findable';
 
 // What the site says about where records are dated depends on the build mode, never on
@@ -616,6 +617,13 @@ export default defineConfig(({ mode, command }) => {
       },
     },
     plugins: [
+      // Midnight's address library pulls in a GPL-3.0 SCALE package (@subsquid/scale-codec) for one
+      // number format; the site gets VeilCore's own small version instead (src/shims/subsquid-scale-codec.ts,
+      // proved identical in src/shims/subsquid-scale-codec.test.ts). Only that library's import is
+      // redirected, and only in this build: the sponsor and every other install run the real package
+      // and never see this file. The guard fails the build if any GPL code is still in what ships.
+      withoutSubsquid(fileURLToPath(new URL('./src/shims/subsquid-scale-codec.ts', import.meta.url))),
+      licenceGuard(),
       // The shared checking code hashes with node:crypto; the browser gets SHA-256 from
       // src/shims/node-crypto.ts instead of Vite's stub, which throws when used. A plugin,
       // not resolve.alias: Vite settles node: built-ins before aliases apply.
@@ -677,7 +685,12 @@ export default defineConfig(({ mode, command }) => {
     // builds with VITE_REAL_CHAIN=1 (src/veilcore/chain/config.ts).
     worker: {
       format: 'es' as const,
-      plugins: () => [wasm(), topLevelAwait({ promiseExportName: '__tla', promiseImportName: (i) => `__tla_${i}` })],
+      plugins: () => [
+        withoutSubsquid(fileURLToPath(new URL('./src/shims/subsquid-scale-codec.ts', import.meta.url))),
+        licenceGuard(),
+        wasm(),
+        topLevelAwait({ promiseExportName: '__tla', promiseImportName: (i) => `__tla_${i}` }),
+      ],
     },
     optimizeDeps: {
       rolldownOptions: {
