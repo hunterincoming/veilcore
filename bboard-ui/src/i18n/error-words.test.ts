@@ -110,7 +110,9 @@ const FOR_DEVELOPERS = new Set([
   // And version 2's (chain/v2-decoder.ts); the check page words the refusal itself.
   'Not a ledger 9 contract state: VeilCore version 2 has no other.',
   // The SCALE number reader that stands in for a GPL package in Midnight's address library
-  // (shims/subsquid-scale-codec.ts): the original's own messages, for a malformed address.
+  // (shims/subsquid-scale-codec.ts). 'Unprocessed data left' and 'Unexpected EOF' are the original's
+  // own messages, kept the same; 'Src needs a Uint8Array' is our own, for a wrong kind of input.
+  // All three are for a malformed address and never shown to a person.
   'Src needs a Uint8Array',
   'Unprocessed data left',
   'Unexpected EOF',

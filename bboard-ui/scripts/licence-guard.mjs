@@ -137,6 +137,8 @@ export const MIDNIGHT_ADDRESS_FORMAT = /[\\/]node_modules[\\/]@midnightntwrk[\\/
 
 export const withoutSubsquid = (replacementFile) => ({
   name: 'veilcore-without-subsquid',
+  // Builds only: the dev server pre-bundles dependencies and is never shipped, so it is left alone.
+  apply: 'build',
   enforce: 'pre',
   resolveId(source, importer) {
     if (source !== '@subsquid/scale-codec') return null;
