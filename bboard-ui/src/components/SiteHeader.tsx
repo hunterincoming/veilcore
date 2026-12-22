@@ -91,6 +91,8 @@ export const ASK_SLOT_ID = 'veilcore-ask-slot';
 const sections = [
   { to: '/how-it-works', key: 'm.hero.how' },
   { to: '/founders', key: 'm.nav.about' },
+  // Help (Jan 2027): its link left the landing page's list, so it is here, next to About.
+  { to: '/help', key: 'footer.help' },
 ] as const;
 
 /** A lab's way in (lab/LabDoor.tsx), on the public pages. */

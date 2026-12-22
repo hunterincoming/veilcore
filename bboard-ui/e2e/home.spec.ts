@@ -172,6 +172,19 @@ test.describe('the home page', () => {
     await expect(page.locator('main a[href="/new"]').first()).toBeVisible();
   });
 
+  test('Help is in the menu on every page, not only in the footer', async ({ page }) => {
+    await isolate(page);
+    for (const path of ['/', '/how-it-works']) {
+      await page.goto(path);
+      await drawn(page);
+      await page.locator('[data-site-menu-button]').click();
+      const help = page.locator('[data-site-menu] a[href="/help"]');
+      await expect(help).toBeVisible();
+      await help.click();
+      await expect(page).toHaveURL(/\/help$/);
+    }
+  });
+
   test('everything the landing page used to list is still on How it works or in the menu', async ({ page }) => {
     await isolate(page);
     await page.goto('/how-it-works');
