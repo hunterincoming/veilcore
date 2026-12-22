@@ -220,6 +220,18 @@ describe('privacy, said plainly', () => {
       expect(t1, lang).not.toMatch(/zuerst|en premier|primero|先に/);
     }
   });
+  it('the explainer video closes on the hero headline, in every language (media-src/explainer)', () => {
+    const video = fs.readFileSync(path.join(SRC, '..', 'media-src/explainer/explainer.html'), 'utf8');
+    const i18n = fs.readFileSync(path.join(SRC, '..', 'media-src/explainer/i18n.js'), 'utf8');
+    const hero = (s: Record<string, string>, lang: string): string =>
+      `${s['m.hero.title1']}${lang === 'ja' ? '' : ' '}${s['m.hero.title2']}`;
+    const closing = hero(en as Record<string, string>, 'en');
+    expect(video).toContain(` '${closing}'\n];`);
+    expect(video).not.toContain('Keep your genetics');
+    for (const lang of ['de', 'fr', 'es', 'ja'] as Lang[]) {
+      expect(i18n, lang).toContain(`'${closing}':'${hero(LANGUAGES[lang].strings, lang)}'`);
+    }
+  });
   it('the hero is short and makes the one privacy claim precisely (round 5)', () => {
     const lede = en['m.hero.lede'];
     // Who it's for and what it does, then the privacy line: genetic data, not "everything".
