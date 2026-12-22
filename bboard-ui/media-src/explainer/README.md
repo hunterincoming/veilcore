@@ -22,7 +22,9 @@ frames to `snaps/` for checking; `sheet.sh` puts eight of them on one contact sh
 The words follow the landing page (`src/i18n/en.ts`: hero, "What it's for", "How it works")
 and say nothing it doesn't:
 
-- The headline is "Date your record. Keep your genetics." A record shows you had this
+- The closing line is the landing page's headline, "Show you held a record of your genetics by a date,
+  without handing them over." (it was "Date your record. Keep your genetics.", and "keep" could
+  be read as a claim to the genetics themselves). A record shows you had this
   record by a date, not that you had the plant first, and never ownership ("hold", never
   "own").
 - Genetic data never leaves your computer. Every typed field, the plant name included, is
