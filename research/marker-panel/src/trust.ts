@@ -25,11 +25,22 @@ export type KeyEntry = {
 
 export type TrustList = { format: typeof TRUST_FORMAT; owner: string; entries: KeyEntry[] };
 
+const ENTRY_KEYS = ["signer", "scheme", "name", "validFrom", "validUntil", "status", "compromisedFrom", "statusUrl"];
+/** The keys an object really has: a key whose value is `undefined` is absent (it would not survive JSON). */
+const keysOf = (o: object): string[] => Object.entries(o).filter(([, v]) => v !== undefined).map(([k]) => k);
+
+/** The most entries a key list may hold. */
+export const MAX_TRUST_ENTRIES = 1000;
+
 export const refuseTrustList = (t: unknown): string | undefined => {
   const l = t as TrustList | null;
-  if (!l || typeof l !== "object" || l.format !== TRUST_FORMAT || !isOneLine(l.owner) || !Array.isArray(l.entries) || l.entries.length > 1000) return "a lab key list is { format, owner, entries }";
+  if (!l || typeof l !== "object" || l.format !== TRUST_FORMAT || !isOneLine(l.owner) || !Array.isArray(l.entries) || l.entries.length > MAX_TRUST_ENTRIES) return "a lab key list is { format, owner, entries }";
+  // Exact keys, as for a statement and a panel. A mistyped field (`compromisedfrom`, `validuntil`) is refused, never ignored: ignoring one would make a compromised or retired key look clean.
+  if (keysOf(l).sort().join(",") !== "entries,format,owner") return "a lab key list has exactly format, owner and entries";
   for (const e of l.entries) {
     if (!e || typeof e !== "object") return "an entry is an object";
+    const unknown = keysOf(e).filter((k) => !ENTRY_KEYS.includes(k));
+    if (unknown.length > 0) return `an entry has a field the format does not have (${unknown.map((k) => JSON.stringify(k.slice(0, 40))).join(", ")}): a mistyped field is refused, not ignored`;
     if (typeof e.signer !== "string" || !/^[0-9a-f]{64}$/.test(e.signer) || e.scheme !== "ed25519") return "an entry names an ed25519 public key as 64 lowercase hex characters";
     if (!isOneLine(e.name) || !isDate(e.validFrom)) return "an entry has a name and a validFrom date";
     if (e.validUntil !== undefined && (!isDate(e.validUntil) || e.validUntil < e.validFrom)) return "validUntil is a date not before validFrom";

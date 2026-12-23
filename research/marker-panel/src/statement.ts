@@ -37,11 +37,18 @@ export type Statement = {
   alleleBinding?: { mode: typeof BINDING_MODE; alleleBits: 10; loci: number; binding: string };
   /** A random identifier the lab lists if it revokes this record. 16 bytes, 32 hex characters. */
   rid: string;
+  /**
+   * Optional. SHA-256 of the raw run file as the lab's instrument wrote it (for example the `.fsa` file of the sample, or the
+   * run's export), 64 hex characters. It fixes WHICH file the lab says its calls came from, at signing time. It does not
+   * show that the calls follow from that file (re-analysis by a person with the file and the method is the only check), nor
+   * that the file came from this sample. Two statements that name one digest were made from one file.
+   */
+  rawDataDigest?: string;
   qc?: { name: string; value: string }[];
   replaces?: { result: string; reason: "re-test" | "correction" | "retraction" };
 };
 
-const KEYS = ["format", "panel", "lab", "subject", "sample", "method", "tested", "issuedAt", "validUntil", "present", "ladderShiftMilli", "fieldSetRoot", "alleleBinding", "rid", "qc", "replaces"];
+const KEYS = ["format", "panel", "lab", "subject", "sample", "method", "tested", "issuedAt", "validUntil", "present", "ladderShiftMilli", "fieldSetRoot", "alleleBinding", "rid", "rawDataDigest", "qc", "replaces"];
 const REQUIRED = ["format", "panel", "lab", "subject", "sample", "method", "tested", "issuedAt", "present", "ladderShiftMilli", "fieldSetRoot", "rid"];
 
 const exact = (o: unknown, required: string[], optional: string[] = []): o is Record<string, unknown> => {
@@ -70,6 +77,7 @@ export const refuseStatement = (s: unknown): string | undefined => {
   if (!Number.isInteger(s.ladderShiftMilli) || (s.ladderShiftMilli as number) < 0 || (s.ladderShiftMilli as number) > 100000) return "ladderShiftMilli is a whole number of thousandths of a base, 0 to 100000";
   if (typeof s.fieldSetRoot !== "string" || !HEX32.test(s.fieldSetRoot)) return "fieldSetRoot is 64 lowercase hex characters";
   if (typeof s.rid !== "string" || !/^[0-9a-f]{32}$/.test(s.rid)) return "rid is 32 lowercase hex characters";
+  if (s.rawDataDigest !== undefined && (typeof s.rawDataDigest !== "string" || !HEX32.test(s.rawDataDigest))) return "rawDataDigest is 64 lowercase hex characters, or left out";
   const b = s.alleleBinding;
   if (b !== undefined) {
     if (!exact(b, ["mode", "alleleBits", "loci", "binding"]) || b.mode !== BINDING_MODE || b.alleleBits !== 10 || !Number.isInteger(b.loci) || (b.loci as number) < 1 || (b.loci as number) > 16 || typeof b.binding !== "string" || !HEX32.test(b.binding))

@@ -3,13 +3,13 @@
 // and the lab's claims signature name.
 //
 // REDUCED COMMITTED JSON. A real record is a document record (SPEC 11.11) with the statement's
-// hash as its one `marker-panel.json` file entry, the way 11.12 binds a lab result. This code
-// commits a reduced object holding only what the binding needs, so the construction can be
-// tested without the whole document profile. A conforming record uses the full document record.
+// hash as its one file entry, the way 11.12 binds a lab result. This code commits a reduced
+// object holding only what the binding needs (type, schema, root, the holder's nonce, the file
+// entry), so the construction can be tested without the whole document profile. A conforming
+// record uses the full document record (docs/marker-panel-v1.md section 1.7 says what that needs).
 // SPDX-License-Identifier: Apache-2.0
 
-import { canonicalise, fieldSchemaId, sealFieldSetFile, type FieldSetFile, type TypedSlotValue } from "../../../contract/src/field-schema.ts";
-import { recordOf } from "../../../contract/src/fields.ts";
+import { canonicalise, sealFieldSetFile, type FieldSetFile, type TypedSlotValue } from "../../../contract/src/field-schema.ts";
 import { bindingOf, packAlleles } from "./binding.ts";
 import { signStatement, type Envelope } from "./envelope.ts";
 import { type PanelDef, panelDigest, schemaOf } from "./panel.ts";
@@ -26,6 +26,13 @@ export type PrivateCopy = {
   bindingSalt: string;
   /** 32 bytes (64 hex) that open `sample.commit` together with the sample id and accession. */
   sampleSalt: string;
+  /**
+   * 32 random bytes (64 hex), the holder's own: the `nonce` every document record carries (SPEC 11.11, section 4.3),
+   * here in the committed JSON. It is what makes the record commitment impossible to compute from the statement alone,
+   * which is public: without it anyone holding the statement could compute the commitment and anchor it first.
+   * Never in a statement, never shared except in showing the whole private copy.
+   */
+  recordNonce: string;
 };
 
 /** Why these allele pairs are not a valid result on this panel, or undefined. */
@@ -47,11 +54,12 @@ export const refuseValues = (panel: PanelDef, values: readonly (string | null)[]
 export const refuseCopyShape = (c: unknown): string | undefined => {
   if (!c || typeof c !== "object" || Array.isArray(c)) return "a private copy is an object";
   const x = c as Record<string, unknown>;
-  if (Object.keys(x).sort().join(",") !== "bindingSalt,privateSalt,sampleSalt,values") return "a private copy has values, privateSalt, bindingSalt and sampleSalt";
+  if (Object.keys(x).sort().join(",") !== "bindingSalt,privateSalt,recordNonce,sampleSalt,values") return "a private copy has values, privateSalt, bindingSalt, sampleSalt and recordNonce";
   if (!Array.isArray(x.values) || x.values.some((v) => v !== null && typeof v !== "string")) return "values is a list of allele-pair text or null";
   if (typeof x.privateSalt !== "string" || !/^[0-9a-f]{64}$/.test(x.privateSalt)) return "privateSalt is 64 lowercase hex characters";
   if (typeof x.bindingSalt !== "string" || !/^[0-9a-f]{30}$/.test(x.bindingSalt)) return "bindingSalt is 30 lowercase hex characters (15 bytes)";
   if (typeof x.sampleSalt !== "string" || !/^[0-9a-f]{64}$/.test(x.sampleSalt)) return "sampleSalt is 64 lowercase hex characters";
+  if (typeof x.recordNonce !== "string" || !/^[0-9a-f]{64}$/.test(x.recordNonce)) return "recordNonce is 64 lowercase hex characters";
   return undefined;
 };
 
@@ -59,12 +67,13 @@ export const refuseCopyShape = (c: unknown): string | undefined => {
 const typed = (values: readonly (string | null)[]): TypedSlotValue[] => Array.from({ length: 16 }, (_, i) => (values[i] === undefined || values[i] === null ? null : { text: values[i] as string }));
 
 /** The record JSON this reference commits (reduced; see the file header). */
-export const committedRecord = (schemaIdHex: string, fieldSetRoot: string, statement: Statement) => {
+export const committedRecord = (schemaIdHex: string, fieldSetRoot: string, statement: Statement, recordNonce: string) => {
   const bytes = statementBytes(statement);
   return {
     type: "marker-panel-record",
     fieldSchema: schemaIdHex,
     fieldSetRoot,
+    nonce: recordNonce,
     files: [{ name: "marker-panel.json", sha256: hex(sha256(bytes)), size: bytes.length }],
   };
 };
@@ -78,21 +87,9 @@ export const rootOf = (panel: PanelDef, values: readonly (string | null)[], priv
 /** The record commitment: what a claim names and what the lab signs on the ledger side (SPEC 4.5). */
 export const commitmentOf = (panel: PanelDef, copy: PrivateCopy, statement: Statement): string => {
   const { root, schemaId } = rootOf(panel, copy.values, copy.privateSalt);
-  const jsonDigest = hex(sha256(utf8(canonicalise(committedRecord(schemaId, root, statement)))));
+  const jsonDigest = hex(sha256(utf8(canonicalise(committedRecord(schemaId, root, statement, copy.recordNonce)))));
   const file: FieldSetFile = { schema: schemaOf(panel), values: typed(copy.values), fieldSecret: copy.privateSalt, jsonDigest };
   return hex(sealFieldSetFile(file).commitment);
-};
-
-/**
- * The record commitment (SPEC 4.5) as a verifier computes it from the statement and the panel alone:
- * no private copy needed, because the root is in the statement and the committed JSON is built from
- * the schema id, that root and the statement's own hash. This is what a verifier compares with the
- * commitment it finds on the ledger (`expectCommitment`).
- */
-export const commitmentFromStatement = (panel: PanelDef, statement: Statement): string => {
-  const schemaId = hex(fieldSchemaId(schemaOf(panel)));
-  const jsonDigest = sha256(utf8(canonicalise(committedRecord(schemaId, statement.fieldSetRoot, statement))));
-  return hex(recordOf(Uint8Array.from(Buffer.from(statement.fieldSetRoot, "hex")), jsonDigest));
 };
 
 export type IssueArgs = {
@@ -107,6 +104,8 @@ export type IssueArgs = {
   issuedAt: string;
   validUntil?: string;
   rid: string;
+  /** Optional: SHA-256 of the raw run file, 64 hex (see `Statement.rawDataDigest`). */
+  rawDataDigest?: string;
   /** The largest ladder shift of the run, from `ladderShiftMilli` in panel.ts. */
   ladderShiftMilli: number;
   qc?: { name: string; value: string }[];
@@ -122,6 +121,8 @@ export type IssueArgs = {
   privateSalt: string;
   bindingSalt: string;
   sampleSalt: string;
+  /** 32 bytes, 64 hex: the holder's record nonce (see `PrivateCopy.recordNonce`). */
+  recordNonce: string;
 };
 
 export type Issued = { envelope: Envelope; statement: Statement; copy: PrivateCopy; commitment: string; statementDigest: string };
@@ -154,10 +155,11 @@ export const issueRecord = (a: IssueArgs): Issued => {
           },
         }),
     rid: a.rid,
+    ...(a.rawDataDigest === undefined ? {} : { rawDataDigest: a.rawDataDigest }),
     ...(a.qc === undefined ? {} : { qc: a.qc }),
     ...(a.replaces === undefined ? {} : { replaces: a.replaces }),
   };
-  const copy: PrivateCopy = { values: a.values, privateSalt: a.privateSalt, bindingSalt: a.bindingSalt, sampleSalt: a.sampleSalt };
+  const copy: PrivateCopy = { values: a.values, privateSalt: a.privateSalt, bindingSalt: a.bindingSalt, sampleSalt: a.sampleSalt, recordNonce: a.recordNonce };
   return {
     envelope: signStatement(statement, a.lab.seed),
     statement,

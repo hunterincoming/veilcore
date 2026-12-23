@@ -33,3 +33,59 @@ export const missedDifferent = (q: number, present: number, minDiffering: number
 
 /** Chance that at least `minPresent` of `loci` are present on both sides when each side drops a locus with chance `d`. */
 export const enoughPresent = (d: number, loci: number, minPresent: number): number => 1 - binomCdf(loci, (1 - d) ** 2, minPresent - 1);
+
+// --- one-sided absence: the steering attack and the cost of the half-difference rule (rules.ts) ---
+
+/** P(X = k) for X ~ Binomial(n, p). */
+export const binomPmf = (n: number, p: number, k: number): number => choose(n, k) * p ** k * (1 - p) ** (n - k);
+
+/**
+ * Chance a pair of DIFFERENT records is told "same" when one side hides, in its own record, every locus
+ * where they differ, up to `loci - minPresent` of them (a holder who degrades or mixes a sample so a locus
+ * is dropped). A locus differs with chance `1 - q`. `oneSidedHalves` is what a one-sided locus costs, in halves of
+ * a difference: 0 is the first draft's rule (nothing), 1 is the rule of rules.ts (half a difference), 2 would be a whole
+ * one. `loci` is the panel's loci, all otherwise present on both sides.
+ */
+export const steeredFalseSame = (q: number, loci: number, minPresent: number, maxDiffering: number, oneSidedHalves: 0 | 1 | 2): number => {
+  let total = 0;
+  for (let d = 0; d <= loci; d++) {
+    const hidden = Math.min(d, loci - minPresent);
+    const differing = d - hidden;
+    const cost = 2 * differing + oneSidedHalves * hidden;
+    if (cost <= 2 * maxDiffering) total += binomPmf(loci, 1 - q, d);
+  }
+  return total;
+};
+
+/**
+ * Chance a pair of records of the SAME plant is not told "same" (NO or NO_RESULT) when each locus of each
+ * run is miscalled with chance `e` (so the two runs differ at a locus with chance 1 - (1 - e)^2) and
+ * drops out of each run with chance `dropout`, independently. Exact, by counting over the loci.
+ */
+export const falseNotSameWithDropout = (e: number, dropout: number, loci: number, minPresent: number, maxDiffering: number, oneSidedHalves: 0 | 1 | 2): number => {
+  const both = (1 - dropout) ** 2;
+  const one = 2 * dropout * (1 - dropout);
+  const none = dropout ** 2;
+  const differ = sameLocusDiffers(e);
+  // state[present][differing][oneSided] after some loci
+  let state = new Map<string, number>([["0,0,0", 1]]);
+  for (let i = 0; i < loci; i++) {
+    const next = new Map<string, number>();
+    const add = (k: string, pr: number) => next.set(k, (next.get(k) ?? 0) + pr);
+    for (const [k, pr] of state) {
+      const [p, d, o] = k.split(",").map(Number);
+      add(`${p},${d},${o}`, pr * none);
+      add(`${p},${d},${o + 1}`, pr * one);
+      add(`${p + 1},${d},${o}`, pr * both * (1 - differ));
+      add(`${p + 1},${d + 1},${o}`, pr * both * differ);
+    }
+    state = next;
+  }
+  let yes = 0;
+  for (const [k, pr] of state) {
+    const [p, d, o] = k.split(",").map(Number);
+    const cost = 2 * d + oneSidedHalves * o;
+    if (p >= minPresent && cost <= 2 * maxDiffering) yes += pr;
+  }
+  return 1 - yes;
+};

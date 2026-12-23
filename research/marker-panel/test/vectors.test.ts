@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { bindingOf, packAlleles } from "../src/binding.ts";
 import { callLocus, panelDigest, schemaOf, type PanelDef } from "../src/panel.ts";
 import { refuseTrustList } from "../src/trust.ts";
-import { enoughPresent, falseDifferent, falseNotSame, falseSame, missedDifferent } from "../src/rates.ts";
+import { enoughPresent, falseDifferent, falseNotSame, falseNotSameWithDropout, falseSame, missedDifferent, steeredFalseSame } from "../src/rates.ts";
 import { refuseValues, rootOf } from "../src/record.ts";
 import { evaluate, refuseComparison } from "../src/rules.ts";
 import { sampleCommit } from "../src/statement.ts";
@@ -20,7 +20,7 @@ import { fieldSchemaId } from "../../../contract/src/field-schema.ts";
 const V = JSON.parse(readFileSync(new URL("../vectors/marker-panel-v1.json", import.meta.url), "utf8"));
 const panel = V.panel as PanelDef;
 
-type VCase = { context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: Context["expectPanel"]; expectSubject?: string; expectCommitment?: string; copy?: Context["copy"]; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string } };
+type VCase = { context: { asOf: string; anchoredAt?: string; revoked: Record<string, string[]> | null; minLabs?: number; expectPanel?: Context["expectPanel"]; expectSubject?: string; expectCommitment?: string; copy?: Context["copy"]; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string } };
 /** The runner uses only the JSON: the panel is the vectors' own unless a case brings its own definition or a signed envelope. */
 const ctxOf = (c: VCase): Context => ({
   trust: V.trust,
@@ -29,7 +29,8 @@ const ctxOf = (c: VCase): Context => ({
   panelOwner: c.context.panelOwner,
   asOf: c.context.asOf,
   anchoredAt: c.context.anchoredAt,
-  revoked: c.context.revoked === null ? undefined : new Set<string>(c.context.revoked),
+  revoked: c.context.revoked === null ? undefined : new Map(Object.entries(c.context.revoked).map(([k, v]) => [k, new Set<string>(v)])),
+  minLabs: c.context.minLabs,
   expectPanel: c.context.expectPanel,
   expectSubject: c.context.expectSubject,
   expectCommitment: c.context.expectCommitment,
@@ -64,7 +65,7 @@ test("verify: notes say what was not checked", () => {
   assert.ok(run("valid-without-revocation-check").notes.some((n: string) => n.startsWith("not anchored")));
   assert.ok(run("valid-with-private-copy").notes.every((n: string) => !n.startsWith("not anchored")));
   assert.ok(run("compromised-key-dated-before").notes.some((n: string) => n.includes("compromised")));
-  assert.deepEqual(run("valid-with-private-copy").times, { issuedAt: "2026-10-06T09:00:00Z", anchoredAt: "2026-10-07T00:00:00Z" });
+  assert.deepEqual(run("valid-with-private-copy").dateEvidence, { labClaimedIssuedAt: "2026-10-06T09:00:00Z", keyWindowDay: "2026-10-06", anchor: { status: "used", given: "2026-10-07T00:00:00Z" }, existedBy: "2026-10-07T00:00:00Z" });
   // A statement that replaces something says so, and says it did not check.
   const cr = run("correction-statement");
   assert.equal(cr.code, "VALID");
@@ -77,10 +78,11 @@ test("verify: notes say what was not checked", () => {
   assert.ok(run("signed-panel-owner-pinned").notes.every((n: string) => !n.startsWith("panel definition") && !n.startsWith("panel owner")));
   // A panel that is not adopted says so; a statement not tied to a record says so; naming the record removes that note.
   assert.ok(run("valid-with-private-copy").notes.some((n: string) => n.includes('panel status is "example"')));
-  assert.ok(run("valid-with-private-copy").notes.some((n: string) => n.startsWith("statement not tied to a record")));
+  assert.ok(run("valid-without-revocation-check").notes.some((n: string) => n.startsWith("statement not tied to a record")));
+  assert.ok(run("valid-with-private-copy").notes.every((n: string) => !n.startsWith("statement not tied")), "a checked commitment ties it");
   assert.ok(run("record-commitment-matches").notes.every((n: string) => !n.startsWith("statement not tied")));
   // An anchor long after a retired key's last day is said not to show the date; one inside the grace is not.
-  const late = (n: string) => run(n).notes.some((x: string) => x.includes("does not show when the statement was written"));
+  const late = (n: string) => run(n).notes.some((x: string) => x.includes("it shows only that the record existed by then"));
   assert.equal(late("retired-key-anchor-at-the-grace-limit"), false);
   assert.equal(late("retired-key-anchor-one-second-past-the-grace"), true);
   assert.equal(late("rotated-key-late-anchor"), true);
@@ -148,6 +150,19 @@ test("the error model numbers are the ones the functions give", () => {
     near(falseDifferent(m.perLocusWrongCallRate, r.present, r.minDiffering), r.falseDifferent);
     near(missedDifferent(m.assumedUnrelatedMatchPerLocus, r.present, r.minDiffering), r.missedUnrelated);
     near(missedDifferent(m.assumedFullSiblingMatchPerLocus, r.present, r.minDiffering), r.missedFullSiblings);
+  }
+  for (const r of m.steering) {
+    near(falseSame(r.perLocusMatch, 16, 2), r.noSteering);
+    near(steeredFalseSame(r.perLocusMatch, 16, 14, 2, 0), r.firstDraftRule);
+    near(steeredFalseSame(r.perLocusMatch, 16, 14, 2, 1), r.halfRule);
+    near(steeredFalseSame(r.perLocusMatch, 16, 14, 2, 2), r.wholeRule);
+    assert.ok(r.halfRule < r.firstDraftRule && r.noSteering <= r.halfRule && r.wholeRule === r.noSteering, "the half rule narrows the attack and the whole rule closes it");
+  }
+  for (const r of m.honestDropout) {
+    near(falseNotSameWithDropout(r.miscallPerLocus, r.dropoutPerLocus, 16, 14, 2, 0), r.firstDraftRule);
+    near(falseNotSameWithDropout(r.miscallPerLocus, r.dropoutPerLocus, 16, 14, 2, 1), r.halfRule);
+    near(falseNotSameWithDropout(r.miscallPerLocus, r.dropoutPerLocus, 16, 14, 2, 2), r.wholeRule);
+    assert.ok(r.firstDraftRule <= r.halfRule && r.halfRule <= r.wholeRule);
   }
   for (const r of m.enoughPresent) near(enoughPresent(r.dropoutPerLocus, 16, r.minPresent), r.probability);
   // The panel's example rule is the row of the table the text points at.

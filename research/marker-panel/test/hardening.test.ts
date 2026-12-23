@@ -33,6 +33,7 @@ const issue = (over: Partial<Parameters<typeof issueRecord>[0]> = {}) =>
     privateSalt: hex(fromLabel("p")),
     bindingSalt: hex(fromLabel("b")).slice(0, 30),
     sampleSalt: hex(fromLabel("m")),
+    recordNonce: hex(fromLabel("n")),
     ...over,
   });
 const ctx = (over: Partial<Context> = {}): Context => ({ trust, panel: EXAMPLE_PANEL, asOf: "2026-12-01T00:00:00Z", ...over });
@@ -56,7 +57,7 @@ test("the verifier answers with a code for any hostile input; it never throws", 
   const rec = issue();
   const hostile: unknown[] = [undefined, null, 0, "x", [], {}, { payloadType: 1 }, { ...rec.envelope, signatures: null }, { ...rec.envelope, payload: 7 }, { ...rec.envelope, signatures: [null] }];
   for (const e of hostile) assert.doesNotThrow(() => verifyRecord(e, ctx()));
-  const ctxs: unknown[] = [undefined, null, 5, {}, ctx({ trust: null as never }), ctx({ panel: null as never }), ctx({ asOf: undefined as never }), ctx({ revoked: ["a"] as never }), ctx({ copy: 5 as never }), ctx({ panelEnvelope: 5 })];
+  const ctxs: unknown[] = [undefined, null, 5, {}, ctx({ trust: null as never }), ctx({ panel: null as never }), ctx({ asOf: undefined as never }), ctx({ revoked: new Set(["a"]) as never }), ctx({ copy: 5 as never }), ctx({ panelEnvelope: 5 })];
   for (const c of ctxs) {
     let r: ReturnType<typeof verifyRecord> | undefined;
     assert.doesNotThrow(() => { r = verifyRecord(rec.envelope, c as Context); });
@@ -116,8 +117,8 @@ test("a key marked compromised needs an anchor; the key's window follows issuedA
   const rec = issue({ lab: { name: "TEST LAB GAMMA (not a real laboratory)", seed: gamma.seed }, issuedAt: "2026-08-15T09:00:00Z", tested: "2026-08-14" });
   const r = verifyRecord(rec.envelope, ctx({ trust: t }));
   assert.equal(r.code, "SUSPECT_KEY");
-  assert.match(r.detail ?? "", /no anchor/);
-  assert.equal(verifyRecord(rec.envelope, ctx({ trust: t, anchoredAt: "2026-08-16T00:00:00Z" })).code, "VALID");
+  assert.match(r.detail ?? "", /no usable anchor/);
+  assert.equal(verifyRecord(rec.envelope, ctx({ trust: t, anchoredAt: "2026-08-16T00:00:00Z", expectCommitment: rec.commitment, copy: rec.copy })).code, "VALID");
   // A forged anchor-less statement from an honest, uncompromised lab is still fine.
   assert.equal(verifyRecord(issue().envelope, ctx()).code, "VALID");
 });

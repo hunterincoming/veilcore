@@ -51,7 +51,11 @@ export type PanelDef = {
   maxShiftMilli: number;
   /** Bits an allele code needs when packed for the comparison engine. */
   alleleBits: 10;
-  /** How a record's calls were calibrated: a ladder run with the sample, or reference DNA. */
+  /**
+   * How a record's calls were calibrated. v1 has one kind that can be called: `allelic-ladder`, a ladder
+   * run with the sample. `reference-dna` is reserved for a later version and a v1 definition that says it
+   * is refused (a call needs a per-bin ladder, `callLocus`).
+   */
   calibration: { kind: "allelic-ladder" | "reference-dna"; id: string };
   loci: Locus[];
   /** "Same" is: at least `minPresent` loci present in both records and at most `maxDiffering` of them differ. */
@@ -90,6 +94,7 @@ export const refusePanel = (p: unknown): string | undefined => {
   const c = d.calibration as { kind?: unknown; id?: unknown } | null;
   if (!c || typeof c !== "object" || !sameKeys(c, ["kind", "id"]) || !["allelic-ladder", "reference-dna"].includes(c.kind as string) || !isOneLine(c.id, 120))
     return "calibration is { kind, id }";
+  if (c.kind === "reference-dna") return "calibration kind reference-dna is not supported in v1: a call needs a per-bin allelic ladder, so only allelic-ladder can be used";
   const loci = d.loci;
   if (!Array.isArray(loci) || loci.length < 1 || loci.length > 16) return "a panel has 1 to 16 loci";
   const names = new Set<string>();
@@ -107,6 +112,9 @@ export const refusePanel = (p: unknown): string | undefined => {
       if (!isInt(b, 1, 1023)) return `locus ${i}: a bin is a whole size from 1 to 1023`;
       // Windows are half-open and 2 * windowMilli wide, so two bins never share a size when they are at least that far apart.
       if (j > 0 && (b - x.bins[j - 1]) * 1000 < 2 * (d.windowMilli as number)) return `locus ${i}: bins are ascending and their windows do not overlap`;
+      // Neighbouring bins are at least one repeat apart. Together with "maxShiftMilli is under half a repeat" this is what makes a ladder
+      // mislabelled by one BIN (not only by one repeat) always out of bound: every peak is then at least one repeat from its label, and the bound is under half of that.
+      if (j > 0 && (b - x.bins[j - 1]) < x.repeat) return `locus ${i}: neighbouring bins are at least one repeat (${x.repeat}) apart`;
     }
   }
   const n = loci.length;

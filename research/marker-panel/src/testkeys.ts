@@ -13,6 +13,8 @@ export const TEST_LAB_NAMES = {
   gamma: "TEST LAB GAMMA (not a real laboratory)",
   delta: "TEST LAB DELTA (not a real laboratory)",
   epsilon: "TEST LAB EPSILON (not a real laboratory)",
+  zeta: "TEST LAB ZETA (not a real laboratory)",
+  eta: "TEST LAB ETA (not a real laboratory)",
   owner: "TEST PANEL OWNER (not a real organisation)",
   stranger: "TEST OTHER KEY (not a real organisation)",
 } as const;

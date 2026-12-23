@@ -12,7 +12,15 @@ export type Question = "same" | "different";
 /** YES: the panel's rule holds. NO: it does not (and that is NOT the opposite answer). NO_RESULT: too few loci were present on both sides. */
 export type Answer = "YES" | "NO" | "NO_RESULT";
 
-export type Evaluation = { present: number; differing: number; answer: Answer };
+export type Evaluation = {
+  /** Loci present in BOTH records. */
+  present: number;
+  /** Of those, how many differ. */
+  differing: number;
+  /** Loci present in exactly one of the two records. */
+  oneSided: number;
+  answer: Answer;
+};
 
 /** The exact question the engine is given for a panel: no free numbers. */
 export const requestFor = (panel: PanelDef, question: Question) =>
@@ -21,25 +29,37 @@ export const requestFor = (panel: PanelDef, question: Question) =>
     : ({ question, comparison: "at-least", differing: panel.different.minDiffering, minPresent: panel.different.minPresent, binTolerance: panel.binTolerance } as const);
 
 /**
- * A locus counts only when both records have it. It differs when the two allele pairs are not
- * the same text. An absent locus is never a difference. Off by one bin is a difference: v1 has
- * no slack inside the comparison, the bins are the slack (docs/marker-panel-v1.md, section 2.3).
+ * A locus is PRESENT when both records have it; it DIFFERS when the two allele pairs are not the same
+ * text; it is ONE-SIDED when exactly one record has it. Off by one bin is a difference: v1 has no slack
+ * inside the comparison, the bins are the slack (docs/marker-panel-v1.md, section 2.3).
+ *
+ * Absence never helps an answer of YES:
+ * - "same": a one-sided locus costs HALF a difference, so "same" holds when 2 * differing + oneSided
+ *   <= 2 * maxDiffering (integers, no fractions). Without this a holder could hide exactly the loci where
+ *   two plants differ (degrade or mix a sample so the locus is dropped) and so choose which loci count.
+ * - "different": a one-sided locus counts for nothing, so absence cannot manufacture a "different".
+ * A locus absent from both records is nothing. `minPresent` counts only loci present in both.
  */
 export const evaluate = (question: Question, a: readonly (string | null)[], b: readonly (string | null)[], panel: PanelDef): Evaluation => {
   if (a.length !== panel.loci.length || b.length !== panel.loci.length) throw new Error("both records have one value per locus of the panel");
   let present = 0;
   let differing = 0;
+  let oneSided = 0;
   for (let i = 0; i < a.length; i++) {
     const x = a[i];
     const y = b[i];
-    if (x === null || y === null) continue;
+    if (x === null && y === null) continue;
+    if (x === null || y === null) {
+      oneSided++;
+      continue;
+    }
     present++;
     if (x !== y) differing++;
   }
   const r = requestFor(panel, question);
-  if (present < r.minPresent) return { present, differing, answer: "NO_RESULT" };
-  const holds = r.comparison === "at-most" ? differing <= r.differing : differing >= r.differing;
-  return { present, differing, answer: holds ? "YES" : "NO" };
+  if (present < r.minPresent) return { present, differing, oneSided, answer: "NO_RESULT" };
+  const holds = r.comparison === "at-most" ? 2 * differing + oneSided <= 2 * r.differing : differing >= r.differing;
+  return { present, differing, oneSided, answer: holds ? "YES" : "NO" };
 };
 
 /** Why two statements cannot be compared, or undefined. The engine refuses before it computes. */

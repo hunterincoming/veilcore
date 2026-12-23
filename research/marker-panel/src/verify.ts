@@ -3,12 +3,14 @@
 // and a verifier that does not make it says so.
 //
 // The verifier brings its own key list (trust.ts). Nothing here says which laboratories are real.
+// A record is tied to a dated ledger record only through the record commitment, which needs the holder's
+// private copy (it holds the record's nonce): an anchor date is used only when that tie was checked.
 // SPDX-License-Identifier: Apache-2.0
 
 import { bindingOf, packAlleles } from "./binding.ts";
 import { openEnvelope, openPanelEnvelope, signatureHolds } from "./envelope.ts";
 import { type PanelDef, PANEL_PAYLOAD_TYPE, panelDigest, refusePanel } from "./panel.ts";
-import { type PrivateCopy, commitmentFromStatement, refuseCopyShape, refuseValues, rootOf } from "./record.ts";
+import { type PrivateCopy, commitmentOf, refuseCopyShape, refuseValues, rootOf } from "./record.ts";
 import type { KeyEntry, TrustList } from "./trust.ts";
 import { compromisedFromOf, refuseTrustList } from "./trust.ts";
 import { HEX32, hex, rfc3339Ms } from "./util.ts";
@@ -34,7 +36,8 @@ export type Code =
   | "COUNT_MISMATCH"
   | "BINDING_MISMATCH"
   | "LADDER_SHIFT"
-  | "RECORD_MISMATCH";
+  | "RECORD_MISMATCH"
+  | "TOO_FEW_LABS";
 
 export type Context = {
   /** The verifier's own list of laboratory keys. */
@@ -43,27 +46,68 @@ export type Context = {
   panel?: PanelDef;
   /** The panel definition as its owner signed it (a DSSE envelope, `signPanel`). When given, the definition is read from it and its signature is checked. */
   panelEnvelope?: unknown;
-  /** The panel owner's public key (64 hex), if the verifier knows it. With `panelEnvelope` the envelope must be signed by this key. */
+  /** The panel owner's public key (64 hex). Only with `panelEnvelope`: the envelope must then be signed by this key. Given without a signed definition it is refused (a pin that could be ignored silently is worse than none). */
   panelOwner?: string;
   /** When the verifier requires one exact panel, id, version and digest. Optional. This digest, obtained out of band, is the pin; a signature on the definition shows who published it, not that the verifier should accept it. */
   expectPanel?: { id: string; version: string; digest: string };
   /** The proof code of the record the verifier is looking at (64 hex). When given, the statement's `subject` must be it. Optional. */
   expectSubject?: string;
   /**
-   * The record commitment (SPEC 4.5) the verifier found on the ledger for this marker-panel record
-   * (64 hex). When given, the commitment computed from the statement and the panel must be it: this
-   * is what ties a statement to a dated record. Optional, but without it (or `expectSubject`) a VALID
-   * statement is a bearer item: anyone holding the file can present it.
+   * The record commitment (SPEC 4.5) the verifier found on the ledger for this marker-panel record (64 hex).
+   * The commitment can be computed only from the holder's private copy (it holds the record's nonce; the
+   * statement alone cannot make it), so it is checked only when `copy` is given: the copy must make exactly
+   * this commitment, else RECORD_MISMATCH. Given without a copy it is reported as not checked.
+   * It is also what `anchoredAt` hangs on: an anchor is used only when this check was made and passed.
    */
   expectCommitment?: string;
   /** The verifier's clock: an RFC 3339 date-time with an offset. Required. */
   asOf: string;
-  /** When the record was dated (an anchor the verifier checked itself): an RFC 3339 date-time. Optional. It is used for the compromise check and as an upper bound on `issuedAt`, never to choose the key's window. */
+  /**
+   * When the record named by `expectCommitment` was dated on the ledger (an anchor the verifier checked itself):
+   * an RFC 3339 date-time. It is the anchor OF THAT COMMITMENT. Without `expectCommitment` checked against the
+   * private copy it is ignored (an anchor of some other record says nothing about this statement) and the
+   * report says so. When used it decides the compromise check and bounds `issuedAt`; it never picks the key's window.
+   */
   anchoredAt?: string;
-  /** The `rid`s the lab lists as revoked, if the verifier fetched them (case is ignored). Undefined means not checked. */
-  revoked?: ReadonlySet<string>;
+  /**
+   * The `rid`s each lab lists as revoked, if the verifier fetched them: a map from the lab's public key (64 lowercase hex)
+   * to the `rid`s that key's own list holds (case is ignored). A list counts only for records signed by its own key,
+   * so one lab's list cannot revoke another lab's record. A key with no entry was not checked. Undefined means nothing was checked.
+   */
+  revoked?: ReadonlyMap<string, ReadonlySet<string>>;
   /** The holder's private copy, when the verifier is shown it. */
   copy?: PrivateCopy;
+  /** How many distinct labs (as the verifier's own list names them, one name per lab) must each have a standing signature. Default 1, at most 4. */
+  minLabs?: number;
+};
+
+/** One listed key that signed the statement, and what became of it. */
+export type SignerReport = {
+  signer: string;
+  /** The name from the verifier's own list. */
+  listedAs: string;
+  /** `counts`: its signature holds, its key was valid on the day, not suspect, not revoked by its own list. */
+  status: "counts" | "key-not-valid-at-time" | "suspect-key" | "revoked";
+};
+
+/** Which dates the checks used and which were trusted. Present on every result once a statement was read. */
+export type DateEvidence = {
+  /** The lab's own claim of when it wrote the statement. It chose the key's window (SPEC 7.3) and is never evidence by itself. */
+  labClaimedIssuedAt: string;
+  /** The day of `issuedAt` that chose the key's window. */
+  keyWindowDay: string;
+  anchor: {
+    /** `none`: no anchor was given. `ignored`: given, not used (see `ignoredBecause`). `used`: given, tied to the record by the commitment, and used. */
+    status: "none" | "ignored" | "used";
+    given?: string;
+    ignoredBecause?: string;
+    /** Used, and more than 30 days after the key's last day: it shows the record existed by then and no more. */
+    late?: boolean;
+  };
+  /** Set only when an anchor was used: the record is shown to have existed by this instant. The only date in this report that is not the lab's word. */
+  existedBy?: string;
+  /** The earliest `compromisedFrom` of any entry for the signing key, if the list has one. */
+  keyCompromisedFrom?: string;
 };
 
 export type Result = {
@@ -72,14 +116,18 @@ export type Result = {
   ok: boolean;
   /** A signature on the payload verified (with any key), whatever else is wrong. */
   signatureValid: boolean;
-  /** The name from the verifier's own list, never the lab's. */
+  /** The name from the verifier's own list, never the lab's. The first signer that counts. */
   listedAs?: string;
+  /** Every listed key whose signature holds, and what became of each. `ok` needs `minLabs` distinct labs among those that count. */
+  signers?: SignerReport[];
   /** The lab's own description of itself, from the signed statement. Not verified. */
   labSays?: string;
   /** The largest ladder shift the lab says this run had, in thousandths of a base (the lab's word, bounded by the panel's `maxShiftMilli`). */
   ladderShiftMilli?: number;
-  /** The two times the checks used: the lab's own `issuedAt` (it picks the key's window) and the anchor, if any (it decides the compromise check). */
-  times?: { issuedAt: string; anchoredAt?: string };
+  /** The raw-run-file digest the lab named, if any. Not checked against any file. */
+  rawDataDigest?: string;
+  /** Which instants the checks used, which were trusted, and what became of the anchor. */
+  dateEvidence?: DateEvidence;
   /** For VALID on a statement that replaces an earlier result (re-test or correction): what it says it replaces. Not checked against anything. */
   replaces?: { result: string; reason: string };
   notes: string[];
@@ -124,17 +172,29 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
     if (a > asOfMs) return fail("MALFORMED", { notes }, "context: anchoredAt is after asOf");
     anchorMs = a;
   }
-  let revoked: Set<string> | undefined;
+  let revoked: Map<string, Set<string>> | undefined;
   if (ctx.revoked !== undefined) {
-    if (!(ctx.revoked instanceof Set)) return fail("MALFORMED", { notes }, "context: revoked is a set of rids");
-    revoked = new Set();
-    for (const r of ctx.revoked) {
-      if (typeof r !== "string" || !/^[0-9a-fA-F]{32}$/.test(r)) return fail("MALFORMED", { notes }, "context: a revoked rid is 32 hex characters");
-      revoked.add(r.toLowerCase());
+    if (!(ctx.revoked instanceof Map)) return fail("MALFORMED", { notes }, "context: revoked is a map from a lab's public key to the set of rids that key's list holds");
+    revoked = new Map();
+    for (const [key, rids] of ctx.revoked) {
+      if (typeof key !== "string" || !HEX32.test(key)) return fail("MALFORMED", { notes }, "context: a revocation list is named by its lab's public key, 64 lowercase hex characters");
+      if (!(rids instanceof Set)) return fail("MALFORMED", { notes }, "context: a revocation list is a set of rids");
+      const mine = new Set<string>();
+      for (const r of rids) {
+        if (typeof r !== "string" || !/^[0-9a-fA-F]{32}$/.test(r)) return fail("MALFORMED", { notes }, "context: a revoked rid is 32 hex characters");
+        mine.add(r.toLowerCase());
+      }
+      revoked.set(key, mine);
     }
   }
   for (const k of ["expectSubject", "expectCommitment"] as const)
     if (ctx[k] !== undefined && (typeof ctx[k] !== "string" || !HEX32.test(ctx[k] as string))) return fail("MALFORMED", { notes }, `context: ${k} is 64 lowercase hex characters`);
+  if (ctx.panelOwner !== undefined) {
+    if (typeof ctx.panelOwner !== "string" || !HEX32.test(ctx.panelOwner)) return fail("MALFORMED", { notes }, "context: panelOwner is 64 lowercase hex characters");
+    if (ctx.panelEnvelope === undefined) return fail("MALFORMED", { notes }, "context: panelOwner is given but the panel definition is not signed (no panelEnvelope): the owner pin cannot be checked, so it is refused rather than ignored");
+  }
+  const minLabs = ctx.minLabs ?? 1;
+  if (!Number.isInteger(minLabs) || minLabs < 1 || minLabs > 4) return fail("MALFORMED", { notes }, "context: minLabs is a whole number from 1 to 4");
   const listBad = refuseTrustList(ctx.trust);
   if (listBad) return fail("MALFORMED", { notes }, `key list: ${listBad}`);
 
@@ -147,7 +207,6 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
     const pgood = psigs.filter((s) => signatureHolds(PANEL_PAYLOAD_TYPE, op.body, s));
     if (pgood.length === 0) return fail("BAD_SIGNATURE", { notes }, "no signature verifies over the panel definition");
     if (ctx.panelOwner !== undefined) {
-      if (typeof ctx.panelOwner !== "string" || !/^[0-9a-f]{64}$/.test(ctx.panelOwner)) return fail("MALFORMED", { notes }, "context: panelOwner is 64 lowercase hex characters");
       if (!pgood.some((s) => s.signer === ctx.panelOwner)) return fail("WRONG_PANEL", { notes }, "the panel definition is not signed by the pinned panel owner key");
     } else notes.push("panel owner key not pinned: the signature shows only that one key signed this definition");
     panel = op.panel;
@@ -171,67 +230,118 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
 
   const good = sigs.filter((s) => signatureHolds(payloadType, body, s));
   if (good.length === 0) return fail("BAD_SIGNATURE", { notes }, "no signature verifies over the payload");
-  const base: Partial<Result> = { signatureValid: true, labSays: st.lab.name, ladderShiftMilli: st.ladderShiftMilli, notes };
+  const report: SignerReport[] = [];
+  const base: Partial<Result> = { signatureValid: true, labSays: st.lab.name, ladderShiftMilli: st.ladderShiftMilli, ...(st.rawDataDigest === undefined ? {} : { rawDataDigest: st.rawDataDigest }), signers: report, notes };
 
-  const listed = good.filter((s) => ctx.trust.entries.some((e) => e.signer === s.signer));
+  // One entry per listed key, whatever the number of its signatures.
+  const listed: Sig[] = [];
+  for (const s of good) if (ctx.trust.entries.some((e) => e.signer === s.signer) && !listed.some((x) => x.signer === s.signer)) listed.push(s);
   if (listed.length === 0) return fail("UNKNOWN_KEY", base, "signed, but by no key on this verifier's list: the lab's identity is not established");
+
+  // Is the record the one the verifier names? The commitment can be made only from the holder's private copy
+  // (it holds the record's nonce), so it is checked only when the copy is shown. This comes first because an
+  // anchor date is used only when the record it dates is shown to be this statement's.
+  const dgst = panelDigest(panel);
+  const onPanel = st.panel.id === panel.id && st.panel.version === panel.version && st.panel.digest === dgst;
+  let commitmentTie: "not-asked" | "unopened" | "matches" | "differs" = "not-asked";
+  if (ctx.expectCommitment !== undefined) {
+    commitmentTie = "unopened";
+    if (ctx.copy !== undefined && onPanel && refuseCopyShape(ctx.copy) === undefined && refuseValues(panel, ctx.copy.values) === undefined)
+      commitmentTie = commitmentOf(panel, ctx.copy, st) === ctx.expectCommitment ? "matches" : "differs";
+  }
 
   // Two times, two jobs. `issuedAt` (the lab's own word) picks which window of the key applies, as
   // SPEC 7.3 says: the key valid at the attestation's issuedAt. A record anchored late, after the
   // lab retired the key, is therefore still checked against the key it was signed under. The anchor
-  // (a date the verifier checked itself) decides only the compromise question, and bounds issuedAt:
-  // a statement cannot have been written after the anchor that already holds it.
+  // (a date the verifier checked itself, of THIS record) decides only the compromise question, and bounds
+  // issuedAt: a statement cannot have been written after the anchor that already holds it.
   const issuedMs = Date.parse(st.issuedAt);
-  base.times = { issuedAt: st.issuedAt, ...(ctx.anchoredAt === undefined ? {} : { anchoredAt: ctx.anchoredAt }) };
-  if (anchorMs !== undefined && anchorMs < issuedMs) return fail("TIME_CONFLICT", base, `the record was anchored (${ctx.anchoredAt}) before the lab says it issued it (${st.issuedAt})`);
+  const day = st.issuedAt.slice(0, 10);
+  const evidence: DateEvidence = { labClaimedIssuedAt: st.issuedAt, keyWindowDay: day, anchor: { status: "none" } };
+  base.dateEvidence = evidence;
+  let usedAnchorMs: number | undefined;
+  if (ctx.anchoredAt !== undefined && anchorMs !== undefined) {
+    if (commitmentTie === "matches") {
+      usedAnchorMs = anchorMs;
+      evidence.anchor = { status: "used", given: ctx.anchoredAt };
+      evidence.existedBy = ctx.anchoredAt;
+    } else {
+      const because =
+        commitmentTie === "not-asked"
+          ? "no expectCommitment was given: an anchor is of a record, and the verifier did not say which"
+          : commitmentTie === "unopened"
+            ? "expectCommitment was given but the private copy was not (or is not usable on this panel), and the commitment can be made only from it"
+            : "the commitment the private copy makes is not expectCommitment";
+      evidence.anchor = { status: "ignored", given: ctx.anchoredAt, ignoredBecause: because };
+    }
+  }
+  // The anchor and the lab's clock are two clocks: the same skew is allowed here as for a statement dated after the verifier's.
+  if (usedAnchorMs !== undefined && usedAnchorMs + CLOCK_SKEW_SECONDS * 1000 < issuedMs) {
+    notes.push(`anchored: the record existed by ${ctx.anchoredAt}`);
+    return fail("TIME_CONFLICT", base, `the record was anchored (${ctx.anchoredAt}) more than ${CLOCK_SKEW_SECONDS} seconds before the lab says it issued it (${st.issuedAt})`);
+  }
   // A statement dated after the verifier's own clock (beyond a small skew) was not written yet.
   if (issuedMs > asOfMs + CLOCK_SKEW_SECONDS * 1000) return fail("TIME_CONFLICT", base, `the lab says it issued this at ${st.issuedAt}, after the verifier's clock (${ctx.asOf}) by more than ${CLOCK_SKEW_SECONDS} seconds`);
-  if (anchorMs === undefined) notes.push("not anchored: the date is the lab's own issuedAt");
-  const day = st.issuedAt.slice(0, 10);
 
-  const usable = listed.filter((s) => {
-    const e = keyAt(ctx.trust.entries, s.signer, day);
-    return e !== undefined && inWindow(e, day);
-  });
-  if (usable.length === 0) {
-    const e = keyAt(ctx.trust.entries, listed[0].signer, day) as KeyEntry;
-    base.listedAs = e.name;
-    return fail("KEY_NOT_VALID_AT_TIME", base, `the key's listed validity (${e.validFrom} to ${e.validUntil ?? "no end"}) does not cover ${day}, the day the lab says it issued this`);
-  }
-  // A key marked compromised needs an anchor from before the compromise: without one the date is
-  // only the lab's word, which is exactly what a holder of a stolen key can write. Any one listed
-  // key that passes is enough.
-  let chosen: { s: Sig; e: KeyEntry } | undefined;
+  // Which listed keys count: window on the day of issuedAt, then the compromise check.
   let why = "";
-  for (const s of usable) {
+  const counting: { s: Sig; e: KeyEntry }[] = [];
+  let anyInWindow = false;
+  let compromiseNote = "";
+  for (const s of listed) {
     const e = keyAt(ctx.trust.entries, s.signer, day) as KeyEntry;
+    if (!inWindow(e, day)) {
+      report.push({ signer: s.signer, listedAs: e.name, status: "key-not-valid-at-time" });
+      continue;
+    }
+    anyInWindow = true;
     // Compromise is a fact about the key: the earliest compromisedFrom of ANY entry for it counts, not only the entry that covers this day.
     const cf = compromisedFromOf(ctx.trust.entries, s.signer);
-    if (cf === undefined) {
-      chosen = { s, e };
-      break;
+    if (cf !== undefined) evidence.keyCompromisedFrom = evidence.keyCompromisedFrom === undefined || Date.parse(cf) < Date.parse(evidence.keyCompromisedFrom) ? cf : evidence.keyCompromisedFrom;
+    if (cf === undefined) counting.push({ s, e });
+    else if (usedAnchorMs === undefined) {
+      why ||= `the key is listed as compromised from ${cf}; with no usable anchor this record's date is only the lab's own word`;
+      report.push({ signer: s.signer, listedAs: e.name, status: "suspect-key" });
+      continue;
+    } else if (usedAnchorMs >= Date.parse(cf)) {
+      why ||= `the key is listed as compromised from ${cf}; this record is not shown to be older`;
+      report.push({ signer: s.signer, listedAs: e.name, status: "suspect-key" });
+      continue;
+    } else {
+      counting.push({ s, e });
+      compromiseNote ||= `the key was listed as compromised from ${cf}; this record is shown to have existed before that (the compromise date is the list owner's claim)`;
     }
-    if (anchorMs === undefined) why ||= `the key is listed as compromised from ${cf}; with no anchor this record's date is only the lab's own word`;
-    else if (anchorMs >= Date.parse(cf)) why ||= `the key is listed as compromised from ${cf}; this record is not shown to be older`;
-    else {
-      chosen = { s, e };
-      notes.push(`the key was listed as compromised from ${cf}; this record is anchored before that`);
-      break;
-    }
+    report.push({ signer: s.signer, listedAs: e.name, status: "counts" });
   }
-  if (!chosen) {
-    base.listedAs = (keyAt(ctx.trust.entries, usable[0].signer, day) as KeyEntry).name;
+  if (counting.length === 0) {
+    if (!anyInWindow) {
+      const e = keyAt(ctx.trust.entries, listed[0].signer, day) as KeyEntry;
+      base.listedAs = e.name;
+      return fail("KEY_NOT_VALID_AT_TIME", base, `the key's listed validity (${e.validFrom} to ${e.validUntil ?? "no end"}) does not cover ${day}, the day the lab says it issued this`);
+    }
+    base.listedAs = report[0].listedAs;
     return fail("SUSPECT_KEY", base, why);
   }
+  const chosen = counting[0];
   base.listedAs = chosen.e.name;
-  // An anchor long after the key's window ended says nothing about when the statement was written:
-  // a retired key that leaked (and was never marked compromised) could sign a backdated statement
-  // and have it dated late. Such an anchor counts as no anchor, and the report says so.
-  if (anchorMs !== undefined && chosen.e.validUntil !== undefined && anchorMs > Date.parse(`${chosen.e.validUntil}T00:00:00Z`) + (1 + ANCHOR_GRACE_DAYS) * 86400000)
-    notes.push(`the anchor (${ctx.anchoredAt}) is more than ${ANCHOR_GRACE_DAYS} days after the key's last day (${chosen.e.validUntil}): it does not show when the statement was written, so the date is only the lab's own issuedAt`);
+
+  // The anchor, in one place, so the notes and `dateEvidence` agree. An anchor long after the key's last day
+  // shows the record existed by then and nothing about when it was written: a retired key that leaked unmarked
+  // could have signed a backdated statement in the gap. It is still a fact that the record existed by then, so a
+  // compromise listed LATER than the anchor is still cleared by it (the list owner's date is the claim being relied on).
+  if (evidence.anchor.status === "used" && chosen.e.validUntil !== undefined && (usedAnchorMs as number) > Date.parse(`${chosen.e.validUntil}T00:00:00Z`) + (1 + ANCHOR_GRACE_DAYS) * 86400000) evidence.anchor.late = true;
+  if (evidence.anchor.status === "none") notes.push("not anchored: the date is the lab's own issuedAt");
+  else if (evidence.anchor.status === "ignored") notes.push(`anchoredAt ignored: ${evidence.anchor.ignoredBecause}; the date is the lab's own issuedAt`);
+  else {
+    notes.push(`anchored: the record existed by ${ctx.anchoredAt}`);
+    if (evidence.anchor.late) notes.push(`the anchor (${ctx.anchoredAt}) is more than ${ANCHOR_GRACE_DAYS} days after the key's last day (${chosen.e.validUntil}): it shows only that the record existed by then, not that it was written when the lab says; that date is still only the lab's own issuedAt`);
+  }
+  if (compromiseNote) notes.push(compromiseNote);
+
+  // A retraction is a withdrawal, not a result. It is reported before anything about the panel, which it does not use.
+  if (st.replaces?.reason === "retraction") return fail("RETRACTION", base, `this statement is the lab's withdrawal of result ${st.replaces.result}, not a result`);
 
   if (panel.status !== "adopted") notes.push(`panel status is "${panel.status}", not adopted: the panel's numbers are provisional and VALID says nothing about them`);
-  const dgst = panelDigest(panel);
   const want = ctx.expectPanel ?? { id: panel.id, version: panel.version, digest: dgst };
   if (st.panel.id !== want.id || st.panel.version !== want.version || st.panel.digest !== want.digest || st.panel.digest !== dgst)
     return fail("WRONG_PANEL", base, "the record is not on the panel (id, version, digest) the verifier needs, or the definition does not match its digest");
@@ -244,16 +354,31 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
 
   // Tie the statement to a record. Without this a statement is a bearer item.
   if (ctx.expectSubject !== undefined && st.subject !== ctx.expectSubject) return fail("RECORD_MISMATCH", base, "the statement's subject is not the record the verifier is looking at");
-  if (ctx.expectCommitment !== undefined && commitmentFromStatement(panel, st) !== ctx.expectCommitment) return fail("RECORD_MISMATCH", base, "the record commitment this statement makes is not the one found on the ledger");
-  if (ctx.expectSubject === undefined && ctx.expectCommitment === undefined) notes.push("statement not tied to a record: neither expectSubject nor expectCommitment was given, so anyone holding this file can present it");
+  if (commitmentTie === "differs") return fail("RECORD_MISMATCH", base, "the commitment the private copy and this statement make is not the one found on the ledger");
+  if (commitmentTie === "unopened") notes.push("expectCommitment not checked: the commitment can be made only from the holder's private copy (it holds the record's nonce), and none usable was shown");
+  if (ctx.expectSubject === undefined && commitmentTie !== "matches") notes.push("statement not tied to a record: neither expectSubject nor a checked expectCommitment was given, so anyone holding this file can present it");
 
   if (st.validUntil !== undefined && asOfMs > Date.parse(st.validUntil)) return fail("EXPIRED", base, `the lab's statement ended ${st.validUntil}`);
 
+  // Revocation: a lab's list revokes only records its own key signed.
+  let standing = counting;
   if (revoked === undefined) notes.push("revocation not checked");
-  else if (revoked.has(st.rid)) return fail("REVOKED", base, "the lab lists this record as revoked");
+  else {
+    const lists = counting.filter((c) => revoked.has(c.s.signer));
+    if (lists.length === 0) notes.push("revocation not checked for the key that signed: the lists given belong to other keys");
+    else {
+      const gone = new Set(lists.filter((c) => (revoked.get(c.s.signer) as Set<string>).has(st.rid)).map((c) => c.s.signer));
+      for (const r of report) if (gone.has(r.signer)) r.status = "revoked";
+      standing = counting.filter((c) => !gone.has(c.s.signer));
+      if (standing.length === 0) return fail("REVOKED", base, "the lab lists this record as revoked");
+      if (lists.length < counting.length) notes.push("revocation not checked for every key that signed");
+    }
+  }
+  base.listedAs = standing[0].e.name;
+  const labs = new Set(standing.map((c) => c.e.name));
+  if (labs.size < minLabs) return fail("TOO_FEW_LABS", base, `${labs.size} lab(s) as this list names them have a signature that stands; the verifier requires ${minLabs}`);
 
   // Replacement is named in the statement but not followed: that needs the lab's later statements.
-  if (st.replaces?.reason === "retraction") return fail("RETRACTION", base, `this statement is the lab's withdrawal of result ${st.replaces.result}, not a result`);
   if (st.replaces) {
     base.replaces = { result: st.replaces.result, reason: st.replaces.reason };
     notes.push(`this statement says it replaces result ${st.replaces.result} (${st.replaces.reason}); not checked against that record`);

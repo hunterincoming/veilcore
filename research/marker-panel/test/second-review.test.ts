@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { createPublicKey, verify as edVerify } from "node:crypto";
 import { ed25519InputsAcceptable, signBody, signatureHolds, signPanel, openEnvelope, openPanelEnvelope, pae } from "../src/envelope.ts";
 import { EXAMPLE_PANEL, type PanelDef, binOf, callLocus, ladderShiftMilli, nominalLadder, refusePanel } from "../src/panel.ts";
-import { commitmentFromStatement, issueRecord } from "../src/record.ts";
+import { issueRecord } from "../src/record.ts";
 import { falseNotSame } from "../src/rates.ts";
 import { refuseStatement } from "../src/statement.ts";
 import { testLab } from "../src/testkeys.ts";
@@ -35,8 +35,11 @@ const issue = (over: Partial<Parameters<typeof issueRecord>[0]> = {}) =>
     privateSalt: hex(fromLabel("p")),
     bindingSalt: hex(fromLabel("b")).slice(0, 30),
     sampleSalt: hex(fromLabel("m")),
+    recordNonce: hex(fromLabel("n")),
     ...over,
   });
+/** What a verifier passes to tie an anchor to a record: the commitment found on the ledger and the holder's private copy that makes it. */
+const tie = (r: { commitment: string; copy: Context["copy"] }) => ({ expectCommitment: r.commitment, copy: r.copy });
 const ctx = (trust: TrustList, over: Partial<Context> = {}): Context => ({ trust, panel: EXAMPLE_PANEL, asOf: "2026-12-01T00:00:00Z", ...over });
 
 // --- HIGH 1: a compromise belongs to the key, not to one entry ---
@@ -46,9 +49,9 @@ test("a key with a clean entry and a later compromised entry is compromised for 
   assert.equal(compromisedFromOf(split.entries, eps.signer), "2026-07-02T00:00:00Z");
   const thief = issue({ lab: { name: "X", seed: eps.seed }, issuedAt: "2026-05-20T09:00:00Z", tested: "2026-05-19" });
   assert.equal(verifyRecord(thief.envelope, ctx(split)).code, "SUSPECT_KEY", "backdated into the clean entry, unanchored");
-  assert.equal(verifyRecord(thief.envelope, ctx(split, { anchoredAt: "2026-12-01T00:00:00Z" })).code, "SUSPECT_KEY", "anchored after the compromise");
-  assert.equal(verifyRecord(thief.envelope, ctx(split, { anchoredAt: "2026-07-02T00:00:00Z" })).code, "SUSPECT_KEY", "anchored at the instant");
-  assert.equal(verifyRecord(thief.envelope, ctx(split, { anchoredAt: "2026-07-01T23:59:59Z" })).code, "VALID", "an honest record dated just before");
+  assert.equal(verifyRecord(thief.envelope, ctx(split, { anchoredAt: "2026-12-01T00:00:00Z", ...tie(thief) })).code, "SUSPECT_KEY", "anchored after the compromise");
+  assert.equal(verifyRecord(thief.envelope, ctx(split, { anchoredAt: "2026-07-02T00:00:00Z", ...tie(thief) })).code, "SUSPECT_KEY", "anchored at the instant");
+  assert.equal(verifyRecord(thief.envelope, ctx(split, { anchoredAt: "2026-07-01T23:59:59Z", ...tie(thief) })).code, "VALID", "an honest record dated just before");
   // The same record under a list with the single compromised entry gave SUSPECT_KEY before; the split list must agree.
   const single = list([clean(eps.signer, { status: "compromised", compromisedFrom: "2026-07-02T00:00:00Z" })]);
   assert.equal(verifyRecord(thief.envelope, ctx(single)).code, "SUSPECT_KEY");
@@ -122,15 +125,15 @@ test("an anchor more than the grace period after the key's last day is reported 
   const rec = issue({ issuedAt: "2026-06-20T09:00:00Z", tested: "2026-06-19" });
   const limit = Date.parse("2026-06-30T00:00:00Z") + (1 + ANCHOR_GRACE_DAYS) * 86400000;
   const iso = (ms: number) => new Date(ms).toISOString().replace(".000Z", "Z");
-  const atLimit = verifyRecord(rec.envelope, ctx(t, { anchoredAt: iso(limit) }));
+  const atLimit = verifyRecord(rec.envelope, ctx(t, { anchoredAt: iso(limit), ...tie(rec) }));
   assert.equal(atLimit.code, "VALID");
-  assert.ok(!atLimit.notes.some((n) => n.includes("does not show when")), "inside the grace");
-  const late = verifyRecord(rec.envelope, ctx(t, { anchoredAt: iso(limit + 1000) }));
+  assert.ok(!atLimit.notes.some((n) => n.includes("it shows only that the record existed by then")), "inside the grace");
+  const late = verifyRecord(rec.envelope, ctx(t, { anchoredAt: iso(limit + 1000), ...tie(rec) }));
   assert.equal(late.code, "VALID", "a late anchor counts as no anchor, not as worse than none");
-  assert.ok(late.notes.some((n) => n.includes("does not show when the statement was written")));
+  assert.ok(late.notes.some((n) => n.includes("it shows only that the record existed by then")));
   // A key with no end date has no such note.
-  const open = verifyRecord(rec.envelope, ctx(list([clean(alpha.signer)]), { anchoredAt: "2026-12-01T00:00:00Z" }));
-  assert.ok(!open.notes.some((n) => n.includes("does not show when")));
+  const open = verifyRecord(rec.envelope, ctx(list([clean(alpha.signer)]), { anchoredAt: "2026-12-01T00:00:00Z", ...tie(rec) }));
+  assert.ok(!open.notes.some((n) => n.includes("it shows only that the record existed by then")));
 });
 
 // --- MEDIUM 5: a statement dated after the verifier's clock ---
@@ -157,11 +160,12 @@ test("a pinned digest that is not the record's refuses it, though the record mat
 });
 
 // --- MEDIUM 8: tying a statement to a record ---
-test("the commitment computed from a statement and panel is the one the issuer got, with no private copy", () => {
+test("the commitment is not computable from the statement: it needs the holder's record nonce", () => {
   const rec = issue();
-  assert.equal(commitmentFromStatement(EXAMPLE_PANEL, rec.statement), rec.commitment);
-  const other = issue({ privateSalt: hex(fromLabel("p2")) });
-  assert.notEqual(commitmentFromStatement(EXAMPLE_PANEL, other.statement), rec.commitment);
+  const other = issue({ recordNonce: hex(fromLabel("another nonce")) });
+  assert.equal(other.statementDigest, rec.statementDigest, "the same statement");
+  assert.notEqual(other.commitment, rec.commitment, "a different commitment: the nonce is in the committed record and not in the statement");
+  assert.equal(JSON.stringify(rec.statement).includes(rec.copy.recordNonce), false, "the nonce is nowhere in the statement");
 });
 
 test("expectCommitment and expectSubject tie a valid statement to the record being looked at", () => {
@@ -170,10 +174,10 @@ test("expectCommitment and expectSubject tie a valid statement to the record bei
   const bare = verifyRecord(rec.envelope, ctx(t));
   assert.equal(bare.code, "VALID");
   assert.ok(bare.notes.some((n) => n.startsWith("statement not tied to a record")));
-  const tied = verifyRecord(rec.envelope, ctx(t, { expectCommitment: rec.commitment, expectSubject: rec.statement.subject }));
+  const tied = verifyRecord(rec.envelope, ctx(t, { ...tie(rec), expectSubject: rec.statement.subject }));
   assert.equal(tied.code, "VALID");
   assert.ok(!tied.notes.some((n) => n.startsWith("statement not tied")));
-  assert.equal(verifyRecord(rec.envelope, ctx(t, { expectCommitment: issue({ privateSalt: hex(fromLabel("p2")) }).commitment })).code, "RECORD_MISMATCH");
+  assert.equal(verifyRecord(rec.envelope, ctx(t, { expectCommitment: issue({ privateSalt: hex(fromLabel("p2")) }).commitment, copy: rec.copy })).code, "RECORD_MISMATCH");
   assert.equal(verifyRecord(rec.envelope, ctx(t, { expectSubject: hex(fromLabel("elsewhere")) })).code, "RECORD_MISMATCH");
   assert.equal(verifyRecord(rec.envelope, ctx(t, { expectCommitment: "ABC" })).code, "MALFORMED");
   assert.equal(verifyRecord(rec.envelope, ctx(t, { expectSubject: 5 as never })).code, "MALFORMED");
