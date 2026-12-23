@@ -3,14 +3,14 @@
 // and a verifier that does not make it says so.
 //
 // The verifier brings its own key list (trust.ts). Nothing here says which laboratories are real.
-// A record is tied to a dated ledger record only through the record commitment, which needs the holder's
-// private copy (it holds the record's nonce): an anchor date is used only when that tie was checked.
+// A record is tied to a dated ledger record only through the record commitment, which needs the record's
+// nonce (alone, `recordNonce`, or inside the whole private copy, `copy`): an anchor date is used only when that tie was checked.
 // SPDX-License-Identifier: Apache-2.0
 
 import { bindingOf, packAlleles } from "./binding.ts";
 import { openEnvelope, openPanelEnvelope, signatureHolds } from "./envelope.ts";
 import { type PanelDef, PANEL_PAYLOAD_TYPE, panelDigest, refusePanel } from "./panel.ts";
-import { type PrivateCopy, commitmentOf, refuseCopyShape, refuseValues, rootOf } from "./record.ts";
+import { type PrivateCopy, commitmentFromNonce, commitmentOf, refuseCopyShape, refuseValues, rootOf } from "./record.ts";
 import type { KeyEntry, TrustList } from "./trust.ts";
 import { compromisedFromOf, refuseTrustList } from "./trust.ts";
 import { HEX32, hex, rfc3339Ms } from "./util.ts";
@@ -54,12 +54,21 @@ export type Context = {
   expectSubject?: string;
   /**
    * The record commitment (SPEC 4.5) the verifier found on the ledger for this marker-panel record (64 hex).
-   * The commitment can be computed only from the holder's private copy (it holds the record's nonce; the
-   * statement alone cannot make it), so it is checked only when `copy` is given: the copy must make exactly
-   * this commitment, else RECORD_MISMATCH. Given without a copy it is reported as not checked.
+   * The commitment cannot be made from the statement and the panel (it holds the record's nonce, which no statement
+   * carries). It is checked when the verifier is given the nonce (`recordNonce`: the statement, the panel and the nonce
+   * make it, no genotype needed) or the whole private copy (`copy`, which holds the nonce): it must equal
+   * this commitment, else RECORD_MISMATCH. Given with neither it is reported as not checked.
    * It is also what `anchoredAt` hangs on: an anchor is used only when this check was made and passed.
    */
   expectCommitment?: string;
+  /**
+   * The record's nonce (64 lowercase hex), given INSTEAD of the private copy to check `expectCommitment`: the commitment
+   * is computed from the statement, the panel and this nonce, so the genotype and the salts stay with the holder.
+   * The cost: the check then shows that the presenter holds the nonce (which SPEC 11.11 and 8.1 share with every
+   * recipient of the record's committed fields, and which a laboratory that sealed the record drew itself) and this
+   * statement, not that they hold the genotype. Refused with `copy` (the copy has the nonce already) and without `expectCommitment`.
+   */
+  recordNonce?: string;
   /** The verifier's clock: an RFC 3339 date-time with an offset. Required. */
   asOf: string;
   /**
@@ -187,8 +196,12 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
       revoked.set(key, mine);
     }
   }
-  for (const k of ["expectSubject", "expectCommitment"] as const)
+  for (const k of ["expectSubject", "expectCommitment", "recordNonce"] as const)
     if (ctx[k] !== undefined && (typeof ctx[k] !== "string" || !HEX32.test(ctx[k] as string))) return fail("MALFORMED", { notes }, `context: ${k} is 64 lowercase hex characters`);
+  if (ctx.recordNonce !== undefined) {
+    if (ctx.expectCommitment === undefined) return fail("MALFORMED", { notes }, "context: recordNonce is given without expectCommitment, so it would be ignored: refused");
+    if (ctx.copy !== undefined) return fail("MALFORMED", { notes }, "context: give the nonce or the private copy, not both (the copy holds the nonce)");
+  }
   if (ctx.panelOwner !== undefined) {
     if (typeof ctx.panelOwner !== "string" || !HEX32.test(ctx.panelOwner)) return fail("MALFORMED", { notes }, "context: panelOwner is 64 lowercase hex characters");
     if (ctx.panelEnvelope === undefined) return fail("MALFORMED", { notes }, "context: panelOwner is given but the panel definition is not signed (no panelEnvelope): the owner pin cannot be checked, so it is refused rather than ignored");
@@ -238,16 +251,21 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
   for (const s of good) if (ctx.trust.entries.some((e) => e.signer === s.signer) && !listed.some((x) => x.signer === s.signer)) listed.push(s);
   if (listed.length === 0) return fail("UNKNOWN_KEY", base, "signed, but by no key on this verifier's list: the lab's identity is not established");
 
-  // Is the record the one the verifier names? The commitment can be made only from the holder's private copy
-  // (it holds the record's nonce), so it is checked only when the copy is shown. This comes first because an
+  // Is the record the one the verifier names? The commitment can be made only with the record's nonce, so it is
+  // checked only when the nonce or the private copy is shown. This comes first because an
   // anchor date is used only when the record it dates is shown to be this statement's.
   const dgst = panelDigest(panel);
   const onPanel = st.panel.id === panel.id && st.panel.version === panel.version && st.panel.digest === dgst;
   let commitmentTie: "not-asked" | "unopened" | "matches" | "differs" = "not-asked";
+  let tiedByNonceAlone = false;
   if (ctx.expectCommitment !== undefined) {
     commitmentTie = "unopened";
     if (ctx.copy !== undefined && onPanel && refuseCopyShape(ctx.copy) === undefined && refuseValues(panel, ctx.copy.values) === undefined)
       commitmentTie = commitmentOf(panel, ctx.copy, st) === ctx.expectCommitment ? "matches" : "differs";
+    else if (ctx.recordNonce !== undefined && onPanel) {
+      commitmentTie = commitmentFromNonce(panel, st, ctx.recordNonce) === ctx.expectCommitment ? "matches" : "differs";
+      tiedByNonceAlone = true;
+    }
   }
 
   // Two times, two jobs. `issuedAt` (the lab's own word) picks which window of the key applies, as
@@ -270,8 +288,8 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
         commitmentTie === "not-asked"
           ? "no expectCommitment was given: an anchor is of a record, and the verifier did not say which"
           : commitmentTie === "unopened"
-            ? "expectCommitment was given but the private copy was not (or is not usable on this panel), and the commitment can be made only from it"
-            : "the commitment the private copy makes is not expectCommitment";
+            ? "expectCommitment was given but neither the record's nonce nor a private copy usable on this panel was, and the commitment can be made only from the nonce"
+            : "the commitment the nonce or private copy makes is not expectCommitment";
       evidence.anchor = { status: "ignored", given: ctx.anchoredAt, ignoredBecause: because };
     }
   }
@@ -350,12 +368,13 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
   if (st.present > panel.loci.length) return fail("COUNT_MISMATCH", base, `the statement says ${st.present} loci were called; the panel has ${panel.loci.length}`);
   if (st.alleleBinding && st.alleleBinding.loci !== panel.loci.length) return fail("BINDING_MISMATCH", base, "the binding covers a different number of loci than the panel");
 
-  if (st.ladderShiftMilli > panel.maxShiftMilli) return fail("LADDER_SHIFT", base, `the lab says the ladder ran ${st.ladderShiftMilli} thousandths of a base from nominal; the panel allows ${panel.maxShiftMilli}`);
+  if (st.ladderShiftMilli > panel.maxShiftMilli) return fail("LADDER_SHIFT", base, `the lab says the ladder ran ${st.ladderShiftMilli} thousandths of a base from the expected sizes; the panel allows ${panel.maxShiftMilli}`);
 
   // Tie the statement to a record. Without this a statement is a bearer item.
   if (ctx.expectSubject !== undefined && st.subject !== ctx.expectSubject) return fail("RECORD_MISMATCH", base, "the statement's subject is not the record the verifier is looking at");
-  if (commitmentTie === "differs") return fail("RECORD_MISMATCH", base, "the commitment the private copy and this statement make is not the one found on the ledger");
-  if (commitmentTie === "unopened") notes.push("expectCommitment not checked: the commitment can be made only from the holder's private copy (it holds the record's nonce), and none usable was shown");
+  if (commitmentTie === "differs") return fail("RECORD_MISMATCH", base, "the commitment the nonce (or private copy) and this statement make is not the one found on the ledger");
+  if (commitmentTie === "unopened") notes.push("expectCommitment not checked: the commitment can be made only with the record's nonce (alone, or in the private copy), and none usable was shown");
+  if (commitmentTie === "matches" && tiedByNonceAlone) notes.push("tied by the record's nonce alone: this shows the presenter holds the nonce and this statement, not the genotype (SPEC 11.11 and 8.1 share the nonce with every recipient of the committed fields)");
   if (ctx.expectSubject === undefined && commitmentTie !== "matches") notes.push("statement not tied to a record: neither expectSubject nor a checked expectCommitment was given, so anyone holding this file can present it");
 
   if (st.validUntil !== undefined && asOfMs > Date.parse(st.validUntil)) return fail("EXPIRED", base, `the lab's statement ended ${st.validUntil}`);

@@ -20,7 +20,7 @@ import { fieldSchemaId } from "../../../contract/src/field-schema.ts";
 const V = JSON.parse(readFileSync(new URL("../vectors/marker-panel-v1.json", import.meta.url), "utf8"));
 const panel = V.panel as PanelDef;
 
-type VCase = { context: { asOf: string; anchoredAt?: string; revoked: Record<string, string[]> | null; minLabs?: number; expectPanel?: Context["expectPanel"]; expectSubject?: string; expectCommitment?: string; copy?: Context["copy"]; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string } };
+type VCase = { context: { asOf: string; anchoredAt?: string; revoked: Record<string, string[]> | null; minLabs?: number; expectPanel?: Context["expectPanel"]; expectSubject?: string; expectCommitment?: string; copy?: Context["copy"]; recordNonce?: string; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string } };
 /** The runner uses only the JSON: the panel is the vectors' own unless a case brings its own definition or a signed envelope. */
 const ctxOf = (c: VCase): Context => ({
   trust: V.trust,
@@ -35,6 +35,7 @@ const ctxOf = (c: VCase): Context => ({
   expectSubject: c.context.expectSubject,
   expectCommitment: c.context.expectCommitment,
   copy: c.context.copy,
+  recordNonce: c.context.recordNonce,
 });
 
 test("the panel digest and schema id in the vectors are the ones the code computes", () => {
@@ -108,7 +109,7 @@ for (const d of V.derived) {
 }
 
 for (const c of V.binning.cases) {
-  test(`binning: ${c.name}`, () => assert.equal(callLocus(c.peaksMilli, V.binning.locus.bins, V.binning.windowMilli, c.ladderMilli, V.binning.maxShiftMilli), c.expect));
+  test(`binning: ${c.name}`, () => assert.equal(callLocus(c.peaksMilli, V.binning.loci.find((l: { name: string }) => l.name === c.locus).bins, V.binning.windowMilli, c.ladderMilli, V.binning.maxShiftMilli), c.expect));
 }
 
 for (const c of V.trustLists.refused) test(`key list refused: ${c.name}`, () => assert.ok(refuseTrustList(c.list), c.why));

@@ -10,11 +10,11 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { bindingOf, packAlleles } from "./binding.ts";
 import { signBody, signPanel } from "./envelope.ts";
-import { EXAMPLE_PANEL, type PanelDef, callLocus, nominalLadder, panelDigest, schemaOf } from "./panel.ts";
+import { EXAMPLE_PANEL, type PanelDef, callLocus, expectedLadder, panelDigest, schemaOf } from "./panel.ts";
 import { refuseTrustList } from "./trust.ts";
 import { type Issued, type IssueArgs, issueRecord, rootOf } from "./record.ts";
 import { evaluate, refuseComparison, type Question } from "./rules.ts";
-import { falseDifferent, falseNotSame, falseNotSameWithDropout, falseSame, enoughPresent, missedDifferent, steeredFalseSame } from "./rates.ts";
+import { falseDifferent, falseNotSame, falseNotSameFixedAbsence, falseNotSameWithDropout, falseSame, enoughPresent, missedDifferent, steeredFalseSame } from "./rates.ts";
 import { sampleCommit, statementBytes } from "./statement.ts";
 import { TEST_LAB_NAMES, type TestLabId, testLab } from "./testkeys.ts";
 import { TRUST_FORMAT, type TrustList } from "./trust.ts";
@@ -24,7 +24,7 @@ import { fromLabel, hex, utf8 } from "./util.ts";
 const panel = EXAMPLE_PANEL;
 const digest = panelDigest(panel);
 const OFFSETS: [number, number][] = [[0, 0], [-2, 2], [0, 0], [-4, 0], [-2, 4], [0, 0], [-2, 2], [0, 0], [0, 4], [0, 0], [0, 0], [-2, 2], [0, 2], [0, 0], [-2, 2], [2, 6]];
-const centre = (i: number): number => panel.loci[i].bins[5];
+const centre = (i: number): number => panel.loci[i].bins[5].name;
 const pair = (i: number, o: [number, number]): string => `${centre(i) + o[0]}/${centre(i) + o[1]}`;
 const REF: (string | null)[] = OFFSETS.map((o, i) => pair(i, o));
 const withChange = (v: (string | null)[], ch: Record<number, string | null>): (string | null)[] => v.map((x, i) => (i in ch ? ch[i] : x));
@@ -77,10 +77,10 @@ const make = (tag: string, lab: TestLabId, values: (string | null)[], extra: Par
   });
 
 type Expect = { code: string; ok: boolean; signatureValid: boolean; replaces?: boolean };
-type VerifyCase = { name: string; why: string; envelope: unknown; context: { asOf: string; anchoredAt?: string; revoked: Record<string, string[]> | null; minLabs?: number; expectPanel?: { id: string; version: string; digest: string }; expectSubject?: string; expectCommitment?: string; copy?: unknown; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string }; expect: Expect };
+type VerifyCase = { name: string; why: string; envelope: unknown; context: { asOf: string; anchoredAt?: string; revoked: Record<string, string[]> | null; minLabs?: number; expectPanel?: { id: string; version: string; digest: string }; expectSubject?: string; expectCommitment?: string; copy?: unknown; recordNonce?: string; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string }; expect: Expect };
 const cases: VerifyCase[] = [];
 const ctxOf = (c: VerifyCase["context"]): Context => ({ trust, panel: c.panelEnvelope === undefined ? (c.panel ?? panel) : c.panel, panelEnvelope: c.panelEnvelope, panelOwner: c.panelOwner, asOf: c.asOf, anchoredAt: c.anchoredAt, revoked: c.revoked === null ? undefined : new Map(Object.entries(c.revoked).map(([k, v]) => [k, new Set(v)])),
-  minLabs: c.minLabs, expectPanel: c.expectPanel, expectSubject: c.expectSubject, expectCommitment: c.expectCommitment, copy: c.copy as Context["copy"] });
+  minLabs: c.minLabs, expectPanel: c.expectPanel, expectSubject: c.expectSubject, expectCommitment: c.expectCommitment, copy: c.copy as Context["copy"], recordNonce: c.recordNonce });
 const add = (name: string, why: string, envelope: unknown, context: VerifyCase["context"], expect: Expect) => {
   const got = verifyRecord(envelope, ctxOf(context));
   if (got.code !== expect.code || got.ok !== expect.ok || got.signatureValid !== expect.signatureValid || (expect.replaces !== undefined && Boolean(got.replaces) !== expect.replaces)) throw new Error(`vector ${name}: expected ${JSON.stringify(expect)}, the reference gave ${got.code} ${got.ok} ${got.signatureValid} (${got.detail ?? ""})`);
@@ -259,6 +259,14 @@ add("orphan-anchor-other-commitment", "The same, but the verifier passes the vic
 add("orphan-anchor-commitment-not-opened", "The statement's own commitment is given, but no private copy: the commitment cannot be made from a statement alone, so the anchor is not shown to be this record's: ignored, SUSPECT_KEY.", G3.envelope, { asOf: NOW, anchoredAt: "2026-04-01T00:00:00Z", revoked: ALL, expectCommitment: G3.commitment }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
 add("anchor-tied-to-the-record", "The same statement of the honest holder: the anchor of 2026-04-01 is of this record's commitment, opened by the private copy, and is before the compromise: VALID.", G3.envelope, { asOf: NOW, anchoredAt: "2026-04-01T00:00:00Z", revoked: ALL, ...tied(G3) }, OK);
 add("untied-anchor-before-issuedAt-is-ignored", "An anchor 2026-10-05, a day before issuedAt, but no expectCommitment: the anchor is not of this record, so it cannot make TIME_CONFLICT either. VALID, with a note that the anchor was ignored.", A.envelope, { asOf: NOW, anchoredAt: "2026-10-05T00:00:00Z", revoked: ALL }, OK);
+
+// the tie by the record's nonce alone (no private copy, no genotype)
+const tiedByNonce = (r: Issued) => ({ expectCommitment: r.commitment, recordNonce: r.copy.recordNonce });
+add("tie-by-nonce-alone-clears-a-compromised-key", "The key is listed as compromised from 2026-09-01. The record was issued 2026-08-15 and the verifier found its commitment on the ledger dated 2026-08-16. The verifier is given the record's nonce and NO private copy: the commitment is made from the statement, the panel and the nonce, no genotype is shown, and it matches. The anchor is used: VALID, with the note that the tie shows the presenter holds the nonce and this statement, not the genotype.", G1.envelope, { asOf: NOW, anchoredAt: "2026-08-16T00:00:00Z", revoked: ALL, ...tiedByNonce(G1) }, OK);
+add("tie-by-wrong-nonce", "The same, with a nonce that is not the record's: the commitment it makes is not the one on the ledger, so the anchor is ignored and a compromised key stays suspect: SUSPECT_KEY.", G1.envelope, { asOf: NOW, anchoredAt: "2026-08-16T00:00:00Z", revoked: ALL, expectCommitment: G1.commitment, recordNonce: hex(fromLabel("not the nonce")) }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
+add("tie-by-wrong-nonce-on-an-ordinary-key", "A nonce that does not make the commitment, on a key that is not compromised: RECORD_MISMATCH.", A.envelope, { asOf: NOW, revoked: ALL, expectCommitment: A.commitment, recordNonce: hex(fromLabel("not the nonce")) }, { code: "RECORD_MISMATCH", ok: false, signatureValid: true });
+add("nonce-and-private-copy-both-given", "The nonce and the private copy together: refused, the copy holds the nonce already: MALFORMED.", A.envelope, { asOf: NOW, revoked: ALL, expectCommitment: A.commitment, recordNonce: A.copy.recordNonce, copy: A.copy }, { code: "MALFORMED", ok: false, signatureValid: false });
+add("nonce-without-expectCommitment", "A nonce and no commitment to check it against would be ignored: refused, MALFORMED.", A.envelope, { asOf: NOW, revoked: ALL, recordNonce: A.copy.recordNonce }, { code: "MALFORMED", ok: false, signatureValid: false });
 add("anchor-equal-to-issuedAt", "The anchor is exactly the lab's issuedAt (2026-10-06T09:00:00Z): not before it. VALID.", A.envelope, { asOf: NOW, anchoredAt: "2026-10-06T09:00:00Z", revoked: ALL, ...tied(A) }, OK);
 add("anchor-300-seconds-before-issuedAt", "The anchor is 300 seconds before issuedAt, the stated skew between the lab's clock and the ledger's: still accepted. VALID.", A.envelope, { asOf: NOW, anchoredAt: "2026-10-06T08:55:00Z", revoked: ALL, ...tied(A) }, OK);
 add("anchor-301-seconds-before-issuedAt", "301 seconds before issuedAt: past the skew, the lab's date is wrong: TIME_CONFLICT.", A.envelope, { asOf: NOW, anchoredAt: "2026-10-06T08:54:59Z", revoked: ALL, ...tied(A) }, { code: "TIME_CONFLICT", ok: false, signatureValid: true });
@@ -274,8 +282,15 @@ add("panel-owner-pinned-without-a-signed-panel", "A panel owner key is pinned, b
 add("panel-owner-not-hex", "panelOwner that is not 64 lowercase hex characters: MALFORMED.", A.envelope, { asOf: NOW, revoked: ALL, panelEnvelope: PE, panelOwner: "zz" }, { code: "MALFORMED", ok: false, signatureValid: false });
 
 // panels the verifier refuses
-const closeBins: PanelDef = { ...panel, id: "example-bins-too-close", loci: panel.loci.map((l, i) => (i === 0 ? { ...l, repeat: 4, bins: Array.from({ length: 11 }, (_, j) => l.bins[0] + j) } : l)) };
+const closeBins: PanelDef = { ...panel, id: "example-bins-too-close", loci: panel.loci.map((l, i) => (i === 0 ? { ...l, repeat: 4, minSpacingMilli: 4000, bins: Array.from({ length: 11 }, (_, j) => ({ name: l.bins[0].name + j, expectedMilli: l.bins[0].expectedMilli + 1000 * j })) } : l)) };
 add("panel-bins-closer-than-the-repeat", "A panel whose first locus has a 4-base repeat but bins 1 base apart. A ladder mislabelled by one bin would then be only 1 base out, inside the bound, and a wrong call would follow: the definition is refused, MALFORMED.", A.envelope, { asOf: NOW, revoked: ALL, panel: closeBins }, { code: "MALFORMED", ok: false, signatureValid: false });
+// microvariants: a locus whose kit reports bins one base apart declares it, and pays with a smaller shift bound
+const microLoci = panel.loci.map((l, i) => (i === 0 ? { ...l, minSpacingMilli: 1000, bins: [120, 121, 122, 124, 126, 128, 130].map((n) => ({ name: n, expectedMilli: n * 1000 })) } : l));
+const microPanel: PanelDef = { ...panel, id: "example-microvariants", maxShiftMilli: 400, loci: microLoci };
+const microValues = withChange(REF, { 0: "121/122" });
+const MV = issueRecord({ panel: microPanel, values: microValues, lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("MV"), sampleId: "EXAMPLE-SAMPLE-MV", accession: "EXAMPLE-ACC-MV", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("MV"), ladderShiftMilli: 300, ...salts("MV") });
+add("panel-with-declared-microvariants", "A panel whose first locus declares bins one base apart (minSpacingMilli 1000: the allele codes 120, 121 and 122 are a kit's repeat counts and microvariants) and a shift bound of 0.400 base, under half of that spacing. A record with the call 121/122 on it is VALID. The cost of the declaration is the smaller bound: a ladder a base out is no longer inside it.", MV.envelope, { asOf: NOW, revoked: ALL, panel: microPanel }, OK);
+add("panel-with-microvariants-and-the-wide-bound", "The same locus with the example's shift bound of 0.800 base. A ladder mislabelled by one bin is one base out and would sit inside that bound, so the definition is refused, MALFORMED: a microvariant is never made absent silently, and never bought with a bound it cannot support.", MV.envelope, { asOf: NOW, revoked: ALL, panel: { ...microPanel, maxShiftMilli: 800 } }, { code: "MALFORMED", ok: false, signatureValid: false });
 add("panel-calibration-reference-dna", "A panel that says calibration kind reference-dna. A call needs a per-bin ladder, so v1 cannot use it: the definition is refused, MALFORMED, with the reason in detail.", A.envelope, { asOf: NOW, revoked: ALL, panel: { ...panel, id: "example-reference-dna", calibration: { kind: "reference-dna", id: "EXAMPLE reference DNA" } } }, { code: "MALFORMED", ok: false, signatureValid: false });
 const ADOPTED: PanelDef = { ...panel, status: "adopted" };
 const AD = issueRecord({ panel: ADOPTED, values: REF, lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("AD"), sampleId: "EXAMPLE-SAMPLE-AD", accession: "EXAMPLE-ACC-AD", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("AD"), ladderShiftMilli: 300, ...salts("AD") });
@@ -377,14 +392,21 @@ const trustAccepted = [
 
 // --- binning (the lab's side) ---
 const loc0 = panel.loci[0]; // bins 223, 225 ... 243
-const NOM = nominalLadder(loc0.bins);
-const shifted = (by: number): number[] => loc0.bins.map((b) => b * 1000 + by);
+const NOM = expectedLadder(loc0.bins);
+const shifted = (by: number): number[] => loc0.bins.map((b) => b.expectedMilli + by);
 const LADDER_HIGH = shifted(800); // the panel's bound
-const LADDER_CLOSE = loc0.bins.map((b, i) => b * 1000 + (i === 0 ? 800 : i === 1 ? -800 : 0)); // bins 223 and 225 at 223.800 and 224.200: 0.4 base apart, each within the bound
-const LADDER_MISSING_PEAK = loc0.bins.map((b, i) => (i === 3 ? null : b * 1000));
+const LADDER_CLOSE = loc0.bins.map((b, i) => b.expectedMilli + (i === 0 ? 800 : i === 1 ? -800 : 0)); // bins 223 and 225 at 223.800 and 224.200: 0.4 base apart, each within the bound
+const LADDER_MISSING_PEAK = loc0.bins.map((b, i) => (i === 3 ? null : b.expectedMilli));
 const MISSING = "missing" as const;
 type BinCase = { name: string; why: string; locus: string; peaksMilli: number[]; ladderMilli?: (number | null)[]; expect: string | null };
-const binCases: BinCase[] = [
+type BinTuple = [string, string, number[], string | null, (number | null)[] | typeof MISSING];
+const toBinCase = (locus: PanelDef["loci"][number]) => ([name, why, peaks, expect, ladder]: BinTuple): BinCase => {
+  const lad = ladder === MISSING ? undefined : (ladder as (number | null)[]);
+  const got = callLocus(peaks, locus.bins, panel.windowMilli, lad, panel.maxShiftMilli);
+  if (got !== expect) throw new Error(`binning vector ${name}: expected ${expect}, reference gave ${got}`);
+  return { name, why, locus: locus.name, peaksMilli: peaks, ...(lad ? { ladderMilli: lad } : {}), expect };
+};
+const binTuples: BinTuple[] = [
   ["on-the-bin", "A single peak at 233.000: homozygote.", [233000], "233/233", NOM],
   ["lower-window-edge-in", "232.500 is the first size in the 233 window (the window is half-open: [232.500, 233.500)).", [232500], "233/233", NOM],
   ["upper-window-edge-out", "233.500 is not in the 233 window, and no other bin's window holds it: off the ladder.", [233500], null, NOM],
@@ -407,42 +429,58 @@ const binCases: BinCase[] = [
   ["ladder-shifted-ten-bases", "The ladder ran 10 bases high: absent.", [243000], null, shifted(10000)],
   ["three-peaks", "More than two peaks (mixture, extra copy, contamination): absent.", [231000, 233000, 235000], null, NOM],
   ["beyond-the-ladder", "Far larger than any bin.", [1100000], null, NOM],
-].map(([name, why, peaks, expect, ladder]) => {
-  const lad = ladder === MISSING ? undefined : (ladder as (number | null)[]);
-  const got = callLocus(peaks as number[], loc0.bins, panel.windowMilli, lad, panel.maxShiftMilli);
-  if (got !== expect) throw new Error(`binning vector ${name}: expected ${expect}, reference gave ${got}`);
-  return { name, why, locus: loc0.name, peaksMilli: peaks, ...(lad ? { ladderMilli: lad } : {}), expect } as BinCase;
-});
+];
+const binCases: BinCase[] = binTuples.map(toBinCase(loc0));
+
+// A locus whose expected sizes are NOT whole bases: SSR03 (NED) expects each ladder peak 0.270 base above its allele's name.
+// The name is the allele code a record carries; the expected size is where the ladder is expected to run.
+const loc2 = panel.loci[2];
+const EXP2 = expectedLadder(loc2.bins);
+const high2 = (by: number): number[] => loc2.bins.map((b) => b.expectedMilli + by);
+binCases.push(
+  ...([
+    ["expected-size-is-not-the-name", "SSR03's bins are expected at the name times 1000 plus 270 (an invented dye offset). A peak at 201.270 on a ladder that ran as expected is the 201 allele: the name is the code, the expected size is where its peak runs.", [201270], "201/201", EXP2],
+    ["lower-window-edge-follows-the-expected-size", "The 201 window is centred on 201.270, so it starts at 200.770 (inclusive), not at 200.500: the window follows the expected size, not the name.", [200770], "201/201", EXP2],
+    ["one-thousandth-below-the-expected-window", "200.769: outside the window. The name taken as a size would put this peak in the 201 bin; the expected size does not.", [200769], null, EXP2],
+    ["ladder-0.7-above-expected-fine-for-this-locus", "The ladder ran 0.700 base above its expected sizes (0.970 base above the integer names, which an integer-nominal rule would have refused). A peak at 201.970 is the 201 allele.", [201970], "201/201", high2(700)],
+    ["ladder-0.801-above-expected", "0.801 base above the expected sizes: over the panel's bound of 0.800. Absent.", [202071], null, high2(801)],
+    ["another-platform-one-base-out", "A platform whose ladder runs 1.000 base above the expected sizes (the smallest cross-instrument offset the sources report) is not on this panel: every locus whose ladder is that far out is absent. Never a wrong call.", [202270], null, high2(1000)],
+    ["another-platform-one-and-a-half-bases-out", "1.500 bases above: absent. (A shift of exactly one repeat, 2.000, would look like a clean shift of one bin: also absent.)", [202770], null, high2(1500)],
+    ["two-alleles-at-fractional-sizes", "A heterozygote at SSR03: peaks at 199.270 and 203.270 are the 199 and 203 alleles.", [203270, 199270], "199/203", EXP2],
+  ] as BinTuple[]).map(toBinCase(loc2)),
+);
 
 // --- comparison (the rule) ---
-type CmpCase = { name: string; why: string; question: Question; a: (string | null)[]; b: (string | null)[]; expect: { present: number; differing: number; oneSided: number; answer: string } };
+type CmpCase = { name: string; why: string; question: Question; a: (string | null)[]; b: (string | null)[]; expect: { present: number; differing: number; oneSided: number; bothAbsent: number; answer: string } };
 const cmp: CmpCase[] = [];
 const addCmp = (name: string, why: string, question: Question, a: (string | null)[], b: (string | null)[], expect: CmpCase["expect"]) => {
   const got = evaluate(question, a, b, panel);
-  if (got.present !== expect.present || got.differing !== expect.differing || got.oneSided !== expect.oneSided || got.answer !== expect.answer) throw new Error(`compare vector ${name}: expected ${JSON.stringify(expect)}, reference gave ${JSON.stringify(got)}`);
+  if (got.present !== expect.present || got.differing !== expect.differing || got.oneSided !== expect.oneSided || got.bothAbsent !== expect.bothAbsent || got.answer !== expect.answer) throw new Error(`compare vector ${name}: expected ${JSON.stringify(expect)}, reference gave ${JSON.stringify(got)}`);
   cmp.push({ name, why, question, a, b, expect });
 };
 const abs = (v: (string | null)[], idx: number[]) => withChange(v, Object.fromEntries(idx.map((i) => [i, null])));
 const d = (n: number): (string | null)[] => withChange(REF, Object.fromEntries(Array.from({ length: n }, (_, k) => [k, pair(k, [OFFSETS[k][0], OFFSETS[k][1] + (OFFSETS[k][1] >= 4 ? -2 : 2)])])));
-addCmp("identical-same", "Every locus equal.", "same", REF, REF, { present: 16, differing: 0, oneSided: 0, answer: "YES" });
-addCmp("one-differs-still-same", "One locus differs: within the panel's allowance of 2.", "same", REF, d(1), { present: 16, differing: 1, oneSided: 0, answer: "YES" });
-addCmp("two-differ-same-boundary", "Exactly the allowance: still same.", "same", REF, d(2), { present: 16, differing: 2, oneSided: 0, answer: "YES" });
-addCmp("three-differ-not-same", "One over the allowance: the answer is NO, which means 'not shown to be the same', not 'different'.", "same", REF, d(3), { present: 16, differing: 3, oneSided: 0, answer: "NO" });
-addCmp("three-differ-not-different-either", "The same three differing loci asked the other way round: also NO. Between the two rules the engine answers neither; the answer is never the opposite of the other question.", "different", REF, d(3), { present: 16, differing: 3, oneSided: 0, answer: "NO" });
-addCmp("four-differ-different-boundary", "Exactly the threshold for different.", "different", REF, d(4), { present: 16, differing: 4, oneSided: 0, answer: "YES" });
-addCmp("all-differ", "Every locus differs.", "different", REF, d(16), { present: 16, differing: 16, oneSided: 0, answer: "YES" });
-addCmp("two-absent-still-enough", "Two loci not called on one side: 14 present, the minimum.", "same", abs(REF, [0, 1]), REF, { present: 14, differing: 0, oneSided: 2, answer: "YES" });
-addCmp("absent-on-each-side-counts-once", "Different loci absent on each side: each locus is present only if both sides have it; each of these two is one-sided.", "same", abs(REF, [0]), abs(REF, [5]), { present: 14, differing: 0, oneSided: 2, answer: "YES" });
-addCmp("absent-on-both-sides-is-nothing", "The same locus absent on both sides: not present, not one-sided, not a difference.", "same", abs(REF, [0]), abs(REF, [0]), { present: 15, differing: 0, oneSided: 0, answer: "YES" });
-addCmp("three-absent-no-result", "Three loci missing somewhere: 13 present, below the minimum of 14. No result, not a difference.", "same", abs(REF, [0, 1, 2]), REF, { present: 13, differing: 0, oneSided: 3, answer: "NO_RESULT" });
-addCmp("no-result-also-for-different", "Too few loci present is no result whatever the differences.", "different", abs(REF, [0, 1, 2]), d(8), { present: 13, differing: 5, oneSided: 3, answer: "NO_RESULT" });
-addCmp("one-sided-absent-costs-half", "A locus absent on one side is not a difference, but it costs half of one against the allowance (so 2 differing + 1 one-sided is 2.5 against an allowance of 2, and 1 + 2 is exactly 2). Here one one-sided locus and no difference: still same.", "same", abs(REF, [3]), REF, { present: 15, differing: 0, oneSided: 1, answer: "YES" });
-addCmp("hiding-differing-loci-does-not-win-same", "Two plants differ at 4 loci. One side drops 2 of those 4 (a degraded or mixed sample gives three peaks, so the locus is absent). Under the first draft this was present 14, differing 2: YES, a four-locus difference told 'same'. Now each hidden locus costs half: 2 + 2 halves is 3, over the allowance of 2: NO.", "same", REF, abs(d(4), [0, 1]), { present: 14, differing: 2, oneSided: 2, answer: "NO" });
-addCmp("one-differing-two-one-sided-is-the-boundary", "1 differing and 2 one-sided is exactly the allowance (1 + 1 = 2): YES.", "same", REF, abs(d(3), [0, 1]), { present: 14, differing: 1, oneSided: 2, answer: "YES" });
-addCmp("two-differing-one-one-sided-is-over", "2 differing and 1 one-sided is half over (2.5): NO.", "same", REF, abs(d(3), [0]), { present: 15, differing: 2, oneSided: 1, answer: "NO" });
-addCmp("absence-never-makes-different", "Three loci differ and two others are one-sided. If a one-sided locus counted as a difference this would be 5 and 'different' would hold. It does not: only the three loci present on both sides count, the threshold is 4: NO.", "different", REF, abs(d(3), [3, 4]), { present: 14, differing: 3, oneSided: 2, answer: "NO" });
-addCmp("one-bin-off-is-a-difference", "184/188-type call one bin off (2 bases here): a difference. v1 has no slack inside the comparison.", "same", withChange(REF, { 0: pair(0, [0, 0]) }), withChange(REF, { 0: pair(0, [0, 2]) }), { present: 16, differing: 1, oneSided: 0, answer: "YES" });
-addCmp("heterozygote-against-homozygote", "One shared allele out of two is still a difference at that locus: no half counts.", "different", withChange(REF, { 0: pair(0, [0, 2]) }), withChange(REF, { 0: pair(0, [0, 0]) }), { present: 16, differing: 1, oneSided: 0, answer: "NO" });
+addCmp("identical-same", "Every locus equal.", "same", REF, REF, { present: 16, differing: 0, oneSided: 0, bothAbsent: 0, answer: "YES" });
+addCmp("one-differs-still-same", "One locus differs: within the panel's allowance of 2.", "same", REF, d(1), { present: 16, differing: 1, oneSided: 0, bothAbsent: 0, answer: "YES" });
+addCmp("two-differ-same-boundary", "Exactly the allowance: still same.", "same", REF, d(2), { present: 16, differing: 2, oneSided: 0, bothAbsent: 0, answer: "YES" });
+addCmp("three-differ-not-same", "One over the allowance: the answer is NO, which means 'not shown to be the same', not 'different'.", "same", REF, d(3), { present: 16, differing: 3, oneSided: 0, bothAbsent: 0, answer: "NO" });
+addCmp("three-differ-not-different-either", "The same three differing loci asked the other way round: also NO. Between the two rules the engine answers neither; the answer is never the opposite of the other question.", "different", REF, d(3), { present: 16, differing: 3, oneSided: 0, bothAbsent: 0, answer: "NO" });
+addCmp("four-differ-different-boundary", "Exactly the threshold for different.", "different", REF, d(4), { present: 16, differing: 4, oneSided: 0, bothAbsent: 0, answer: "YES" });
+addCmp("all-differ", "Every locus differs.", "different", REF, d(16), { present: 16, differing: 16, oneSided: 0, bothAbsent: 0, answer: "YES" });
+addCmp("two-absent-still-enough", "Two loci not called on one side: 14 present, the minimum.", "same", abs(REF, [0, 1]), REF, { present: 14, differing: 0, oneSided: 2, bothAbsent: 0, answer: "YES" });
+addCmp("absent-on-each-side-counts-once", "Different loci absent on each side: each locus is present only if both sides have it; each of these two is one-sided.", "same", abs(REF, [0]), abs(REF, [5]), { present: 14, differing: 0, oneSided: 2, bothAbsent: 0, answer: "YES" });
+addCmp("absent-on-both-sides-costs-half", "The same locus absent on both sides: not present, not one-sided, not a difference, and it still costs half of one against the allowance (since the fourth review): a party who controls both records can hide the same loci in both. Cost 1 half of 4: YES.", "same", abs(REF, [0]), abs(REF, [0]), { present: 15, differing: 0, oneSided: 0, bothAbsent: 1, answer: "YES" });
+addCmp("three-absent-no-result", "Three loci missing somewhere: 13 present, below the minimum of 14. No result, not a difference.", "same", abs(REF, [0, 1, 2]), REF, { present: 13, differing: 0, oneSided: 3, bothAbsent: 0, answer: "NO_RESULT" });
+addCmp("no-result-also-for-different", "Too few loci present is no result whatever the differences.", "different", abs(REF, [0, 1, 2]), d(8), { present: 13, differing: 5, oneSided: 3, bothAbsent: 0, answer: "NO_RESULT" });
+addCmp("one-sided-absent-costs-half", "A locus absent on one side is not a difference, but it costs half of one against the allowance (so 2 differing + 1 one-sided is 2.5 against an allowance of 2, and 1 + 2 is exactly 2). Here one one-sided locus and no difference: still same.", "same", abs(REF, [3]), REF, { present: 15, differing: 0, oneSided: 1, bothAbsent: 0, answer: "YES" });
+addCmp("hiding-differing-loci-does-not-win-same", "Two plants differ at 4 loci. One side drops 2 of those 4 (a degraded or mixed sample gives three peaks, so the locus is absent). Under the first draft this was present 14, differing 2: YES, a four-locus difference told 'same'. Now each hidden locus costs half: 2 + 2 halves is 3, over the allowance of 2: NO.", "same", REF, abs(d(4), [0, 1]), { present: 14, differing: 2, oneSided: 2, bothAbsent: 0, answer: "NO" });
+addCmp("one-differing-two-one-sided-is-the-boundary", "1 differing and 2 one-sided is exactly the allowance (1 + 1 = 2): YES.", "same", REF, abs(d(3), [0, 1]), { present: 14, differing: 1, oneSided: 2, bothAbsent: 0, answer: "YES" });
+addCmp("two-differing-one-one-sided-is-over", "2 differing and 1 one-sided is half over (2.5): NO.", "same", REF, abs(d(3), [0]), { present: 15, differing: 2, oneSided: 1, bothAbsent: 0, answer: "NO" });
+addCmp("absence-never-makes-different", "Three loci differ and two others are one-sided. If a one-sided locus counted as a difference this would be 5 and 'different' would hold. It does not: only the three loci present on both sides count, the threshold is 4: NO.", "different", REF, abs(d(3), [3, 4]), { present: 14, differing: 3, oneSided: 2, bothAbsent: 0, answer: "NO" });
+addCmp("hiding-the-same-loci-in-both-records-does-not-win-same", "The party who controls both records (a seller with the mother's record and the clone's) hides the same two loci, where the plants differ, in BOTH. Under the rule before the fourth review a locus absent from both was free: present 14, differing 2, YES, a four-locus difference told 'same'. Now each of the two costs half: 2 + 2 halves is 3 against 2: NO.", "same", abs(REF, [0, 1]), abs(d(4), [0, 1]), { present: 14, differing: 2, oneSided: 0, bothAbsent: 2, answer: "NO" });
+addCmp("hiding-one-differing-locus-in-both-still-gains-half", "Hiding still pays, by half a difference per hidden locus. Two plants differ at 3 loci (NO on 'same'). The seller hides two of those three in both records: present 14, differing 1, both-absent 2: 1 difference plus two halves is 2 against an allowance of 2, so YES. Absence is cheaper than a difference, not free, so it is NOT true that absence never helps a YES.", "same", abs(REF, [0, 1]), abs(d(3), [0, 1]), { present: 14, differing: 1, oneSided: 0, bothAbsent: 2, answer: "YES" });
+addCmp("one-bin-off-is-a-difference", "184/188-type call one bin off (2 bases here): a difference. v1 has no slack inside the comparison.", "same", withChange(REF, { 0: pair(0, [0, 0]) }), withChange(REF, { 0: pair(0, [0, 2]) }), { present: 16, differing: 1, oneSided: 0, bothAbsent: 0, answer: "YES" });
+addCmp("heterozygote-against-homozygote", "One shared allele out of two is still a difference at that locus: no half counts.", "different", withChange(REF, { 0: pair(0, [0, 2]) }), withChange(REF, { 0: pair(0, [0, 0]) }), { present: 16, differing: 1, oneSided: 0, bothAbsent: 0, answer: "NO" });
 
 const bad = { notSmallerFirst: "237/233", notOnLadder: "233/234", zero: "0/233", tooBig: "1024/1024", leadingZero: "0233/233", whitespace: " 233/233", noSlash: "233", text: "AB/CD" };
 const refuseValues = Object.entries(bad).map(([name, v]) => ({ name, locus: loc0.name, value: v, expect: "refused" }));
@@ -485,7 +523,7 @@ const model = {
     missedUnrelated: Number(missedDifferent(0.12, 14, k).toPrecision(4)),
     missedFullSiblings: Number(missedDifferent(0.45, 14, k).toPrecision(4)),
   })),
-  // A holder who hides, in their own record, loci where two records differ (a degraded or mixed sample drops the locus). 16 loci, example rule: 2 differing, 14 present. The adversary hides every differing locus it can, at most 2.
+  // A party who controls the records hides loci where two records differ (a degraded or mixed sample drops the locus), in one record or in both (the cost is the same since the fourth review). 16 loci, example rule: 2 differing, 14 present. The adversary hides every differing locus it can, at most 2.
   steering: [0.45, 0.6].map((q) => ({
     perLocusMatch: q,
     perLocusMatchIsAGuess: true,
@@ -494,7 +532,7 @@ const model = {
     halfRule: Number(steeredFalseSame(q, 16, 14, 2, 1).toPrecision(4)),
     wholeRule: Number(steeredFalseSame(q, 16, 14, 2, 2).toPrecision(4)),
   })),
-  // The cost of the half rule for an honest same pair: loci drop out of a run with chance d, and a locus is miscalled with chance e.
+  // The cost of the half rule for an honest same pair: loci drop out of a run with chance d (independently), and a locus is miscalled with chance e.
   honestDropout: [0.013, 0.0026].flatMap((e) =>
     [0, 0.005, 0.02].map((dd) => ({
       miscallPerLocus: e,
@@ -502,6 +540,16 @@ const model = {
       firstDraftRule: Number(falseNotSameWithDropout(e, dd, 16, 14, 2, 0).toPrecision(4)),
       halfRule: Number(falseNotSameWithDropout(e, dd, 16, 14, 2, 1).toPrecision(4)),
       wholeRule: Number(falseNotSameWithDropout(e, dd, 16, 14, 2, 2).toPrecision(4)),
+    })),
+  ),
+  // The price of charging a locus absent from BOTH records: a same pair whose plant makes the same loci fail in every run (a null allele, a degraded source). The independent-dropout rows above cannot show it (both-absent is d squared there).
+  systematicAbsence: [0.013, 0.0026].flatMap((e) =>
+    [0, 1, 2].map((a) => ({
+      miscallPerLocus: e,
+      lociAbsentFromBothRecords: a,
+      bothAbsentFree: Number(falseNotSameFixedAbsence(e, 16, a, 14, 2, 0).toPrecision(4)),
+      halfRule: Number(falseNotSameFixedAbsence(e, 16, a, 14, 2, 1).toPrecision(4)),
+      wholeRule: Number(falseNotSameFixedAbsence(e, 16, a, 14, 2, 2).toPrecision(4)),
     })),
   ),
   enoughPresent: [0.005, 0.02].map((dd) => ({ dropoutPerLocus: dd, minPresent: 14, probability: Number(enoughPresent(dd, 16, 14).toPrecision(4)) })),
@@ -518,7 +566,7 @@ const out = {
   verify: cases,
   derived,
   trustLists: { refused: trustRefused, accepted: trustAccepted },
-  binning: { locus: loc0, windowMilli: panel.windowMilli, maxShiftMilli: panel.maxShiftMilli, cases: binCases },
+  binning: { loci: [loc0, loc2], windowMilli: panel.windowMilli, maxShiftMilli: panel.maxShiftMilli, cases: binCases },
   compare: { same: panel.same, different: panel.different, cases: cmp, refuseValues, refuseComparison: refuseCmp },
   model,
 };

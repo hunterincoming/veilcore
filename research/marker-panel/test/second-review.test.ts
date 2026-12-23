@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createPublicKey, verify as edVerify } from "node:crypto";
 import { ed25519InputsAcceptable, signBody, signatureHolds, signPanel, openEnvelope, openPanelEnvelope, pae } from "../src/envelope.ts";
-import { EXAMPLE_PANEL, type PanelDef, binOf, callLocus, ladderShiftMilli, nominalLadder, refusePanel } from "../src/panel.ts";
+import { EXAMPLE_PANEL, type PanelDef, binOf, callLocus, ladderShiftMilli, expectedLadder, refusePanel } from "../src/panel.ts";
 import { issueRecord } from "../src/record.ts";
 import { falseNotSame } from "../src/rates.ts";
 import { refuseStatement } from "../src/statement.ts";
@@ -22,7 +22,7 @@ const list = (entries: KeyEntry[]): TrustList => ({ format: TRUST_FORMAT, owner:
 const issue = (over: Partial<Parameters<typeof issueRecord>[0]> = {}) =>
   issueRecord({
     panel: EXAMPLE_PANEL,
-    values: EXAMPLE_PANEL.loci.map((l) => `${l.bins[5]}/${l.bins[5]}`),
+    values: EXAMPLE_PANEL.loci.map((l) => `${l.bins[5].name}/${l.bins[5].name}`),
     lab: { name: "TEST LAB ALPHA (not a real laboratory)", seed: alpha.seed },
     subject: hex(fromLabel("s")),
     sampleId: "S",
@@ -71,12 +71,12 @@ test("a key cannot be compromised before its entry begins", () => {
 // --- HIGH 3 and MEDIUM 6: the ladder is required and bounded ---
 const bins = EXAMPLE_PANEL.loci[0].bins;
 const M = EXAMPLE_PANEL.maxShiftMilli;
-const shifted = (by: number) => bins.map((b) => b * 1000 + by);
+const shifted = (by: number) => bins.map((b) => b.expectedMilli + by);
 
 test("a missing or incomplete ladder gives absent, never a nominal-size call and never an Error", () => {
   const calls = (ladder: unknown) => callLocus([233000], bins, 500, ladder, M);
-  assert.equal(calls(nominalLadder(bins)), "233/233");
-  for (const bad of [undefined, null, 5, "x", {}, [], nominalLadder(bins).slice(0, 10), [...nominalLadder(bins), 999000], bins.map((b, i) => (i === 3 ? null : b * 1000)), bins.map((b, i) => (i === 3 ? 223.5 : b * 1000)), bins.map((b, i) => (i === 3 ? -1 : b * 1000)), bins.map((b, i) => (i === 3 ? "x" : b * 1000))])
+  assert.equal(calls(expectedLadder(bins)), "233/233");
+  for (const bad of [undefined, null, 5, "x", {}, [], expectedLadder(bins).slice(0, 10), [...expectedLadder(bins), 999000], bins.map((b, i) => (i === 3 ? null : b.expectedMilli)), bins.map((b, i) => (i === 3 ? 223.5 : b.expectedMilli)), bins.map((b, i) => (i === 3 ? -1 : b.expectedMilli)), bins.map((b, i) => (i === 3 ? "x" : b.expectedMilli))])
     assert.equal(calls(bad), null, JSON.stringify(bad));
   assert.equal(binOf(233000, bins, 500, undefined, M), null);
 });
@@ -92,9 +92,9 @@ test("a ladder shifted by more than the panel's bound is not used: +0.8 calls, +
 });
 
 test("ladder shift: the largest distance from nominal, or null when the ladder cannot be used", () => {
-  assert.equal(ladderShiftMilli(bins, nominalLadder(bins), 500), 0);
-  assert.equal(ladderShiftMilli(bins, bins.map((b, i) => b * 1000 + (i === 2 ? -700 : i === 5 ? 650 : 0)), 500), 700);
-  assert.equal(ladderShiftMilli(bins, bins.map((b, i) => b * 1000 + (i === 0 ? 800 : i === 1 ? -800 : 0)), 500), null, "two peaks 0.4 base apart");
+  assert.equal(ladderShiftMilli(bins, expectedLadder(bins), 500), 0);
+  assert.equal(ladderShiftMilli(bins, bins.map((b, i) => b.expectedMilli + (i === 2 ? -700 : i === 5 ? 650 : 0)), 500), 700);
+  assert.equal(ladderShiftMilli(bins, bins.map((b, i) => b.expectedMilli + (i === 0 ? 800 : i === 1 ? -800 : 0)), 500), null, "two peaks 0.4 base apart");
 });
 
 test("a panel's shift bound is under half a repeat of every locus", () => {

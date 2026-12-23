@@ -20,7 +20,7 @@ const trust: TrustList = { format: TRUST_FORMAT, owner: "me", entries: [{ signer
 const issue = (over: Partial<Parameters<typeof issueRecord>[0]> = {}) =>
   issueRecord({
     panel: EXAMPLE_PANEL,
-    values: EXAMPLE_PANEL.loci.map((l) => `${l.bins[5]}/${l.bins[5]}`),
+    values: EXAMPLE_PANEL.loci.map((l) => `${l.bins[5].name}/${l.bins[5].name}`),
     lab: { name: "TEST LAB ALPHA (not a real laboratory)", seed: alpha.seed },
     subject: hex(fromLabel("s")),
     sampleId: "S",

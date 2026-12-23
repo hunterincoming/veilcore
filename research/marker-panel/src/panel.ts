@@ -21,9 +21,26 @@ export type Locus = {
   dye: string;
   /** Length of the repeat unit in bases (2 for a dinucleotide SSR). */
   repeat: number;
-  /** The nominal size, in bases, of each bin of the allelic ladder, ascending. A bin's code is its nominal size. */
-  bins: number[];
+  /**
+   * The closest two neighbouring bins of this locus may be, in thousandths of a base: from two windows up to one repeat.
+   * A locus whose kit reports microvariants one base from the allele they come from declares it here (for a 2-base repeat,
+   * 1000), and that is the whole cost: the panel's `maxShiftMilli` must then be under half of it, so a locus with one-base
+   * microvariants allows a ladder shift of under 0.5 base, not under 1 base. Nothing makes a bin absent silently: a panel
+   * with bins closer than this is refused, and a panel that wants closer bins says so here.
+   */
+  minSpacingMilli: number;
+  /** The bins of the allelic ladder, ascending by name and by expected size. */
+  bins: Bin[];
 };
+
+/**
+ * One bin of the allelic ladder. The NAME is the allele code a record carries (a whole number, 1 to 1023: for a plain
+ * kit its size in bases, for a kit with microvariants whatever the panel's owner says, for example 121 for
+ * "12.1"). The EXPECTED SIZE is where the ladder's peak for this bin is expected to run on the panel's reference
+ * platform, in thousandths of a base, and is NOT the name times 1000: real kits report bins at sizes such as 233.34
+ * (dye, polymer and size standard move them). A run's ladder is compared with the expected size (`ladderShiftMilli`).
+ */
+export type Bin = { name: number; expectedMilli: number };
 
 export type PanelDef = {
   format: typeof PANEL_FORMAT;
@@ -38,15 +55,17 @@ export type PanelDef = {
   /**
    * Half-width of a bin, in thousandths of a base: 500 is plus or minus 0.5 base. The window is half-open: [size - w, size + w).
    * Sizes are LADDER-RELATIVE: a peak is compared with where the allelic ladder's own peak for that bin ran in the same run
-   * (see `callLocus`), not with the bin's nominal size taken as a fixed number.
+   * (see `callLocus`), not with the bin's expected size taken as a fixed number.
    */
   windowMilli: number;
   /**
-   * The most a ladder peak may sit from its bin's nominal size, in thousandths of a base. A run whose
+   * The most a ladder peak may sit from its bin's EXPECTED size, in thousandths of a base. A run whose
    * ladder is further out than this is not called: every locus whose ladder is out is absent. Because
    * the window follows the ladder, an unbounded shift could put a peak into the wrong bin (a ladder
-   * mislabelled by one repeat looks like a clean shift of one repeat); the bound must be under half a
-   * repeat of every locus, so that such a mislabel is always out of bound.
+   * mislabelled by one repeat looks like a clean shift of one repeat); the bound must be under half of
+   * every locus's `minSpacingMilli` (so under half a repeat), so that such a mislabel is always out of bound.
+   * This is also the whole of what a different instrument may move the sizes by: a platform whose ladder
+   * runs further from the expected sizes than this is not on the panel (section 1.3 of the spec).
    */
   maxShiftMilli: number;
   /** Bits an allele code needs when packed for the comparison engine. */
@@ -99,22 +118,25 @@ export const refusePanel = (p: unknown): string | undefined => {
   if (!Array.isArray(loci) || loci.length < 1 || loci.length > 16) return "a panel has 1 to 16 loci";
   const names = new Set<string>();
   for (const [i, l] of loci.entries()) {
-    if (!l || typeof l !== "object" || !sameKeys(l, ["slot", "name", "dye", "repeat", "bins"])) return `locus ${i} has exactly slot, name, dye, repeat, bins`;
+    if (!l || typeof l !== "object" || !sameKeys(l, ["slot", "name", "dye", "repeat", "minSpacingMilli", "bins"])) return `locus ${i} has exactly slot, name, dye, repeat, minSpacingMilli, bins`;
     const x = l as Locus;
     if (x.slot !== i) return `locus ${i} is in slot ${i}, in order`;
     if (typeof x.name !== "string" || !/^[A-Z0-9]{1,16}$/.test(x.name) || names.has(x.name)) return `locus ${i} has a name of 1 to 16 capitals or digits, not used twice`;
     names.add(x.name);
     if (typeof x.dye !== "string" || !/^[A-Z0-9]{1,16}$/.test(x.dye)) return `locus ${i} has a dye of 1 to 16 capitals or digits`;
     if (!isInt(x.repeat, 1, 6)) return `locus ${i}: repeat is 1 to 6`;
-    if (2 * (d.maxShiftMilli as number) >= x.repeat * 1000) return `locus ${i}: maxShiftMilli must be under half a repeat, or a ladder mislabelled by one repeat would look like a clean shift`;
+    // The spacing a locus declares: at least two windows (so windows never overlap), at most one repeat, and above twice the shift bound.
+    if (!isInt(x.minSpacingMilli, 2 * (d.windowMilli as number), x.repeat * 1000)) return `locus ${i}: minSpacingMilli is from two windows (${2 * (d.windowMilli as number)}) to one repeat (${x.repeat * 1000})`;
+    if (2 * (d.maxShiftMilli as number) >= x.minSpacingMilli) return `locus ${i}: maxShiftMilli must be under half of the locus's minSpacingMilli (${x.minSpacingMilli}), or a ladder mislabelled by one bin would look like a clean shift`;
     if (!Array.isArray(x.bins) || x.bins.length < 1 || x.bins.length > 64) return `locus ${i}: 1 to 64 bins`;
     for (const [j, b] of x.bins.entries()) {
-      if (!isInt(b, 1, 1023)) return `locus ${i}: a bin is a whole size from 1 to 1023`;
-      // Windows are half-open and 2 * windowMilli wide, so two bins never share a size when they are at least that far apart.
-      if (j > 0 && (b - x.bins[j - 1]) * 1000 < 2 * (d.windowMilli as number)) return `locus ${i}: bins are ascending and their windows do not overlap`;
-      // Neighbouring bins are at least one repeat apart. Together with "maxShiftMilli is under half a repeat" this is what makes a ladder
-      // mislabelled by one BIN (not only by one repeat) always out of bound: every peak is then at least one repeat from its label, and the bound is under half of that.
-      if (j > 0 && (b - x.bins[j - 1]) < x.repeat) return `locus ${i}: neighbouring bins are at least one repeat (${x.repeat}) apart`;
+      if (!b || typeof b !== "object" || !sameKeys(b, ["name", "expectedMilli"])) return `locus ${i}: a bin is exactly { name, expectedMilli }`;
+      if (!isInt(b.name, 1, 1023)) return `locus ${i}: a bin's name is a whole number from 1 to 1023`;
+      if (!isInt(b.expectedMilli, 1000, 2_000_000)) return `locus ${i}: a bin's expected size is a whole number of thousandths of a base, from 1000 to 2000000`;
+      if (j > 0 && b.name <= x.bins[j - 1].name) return `locus ${i}: bin names are strictly ascending`;
+      // Neighbouring bins are at least the declared spacing apart, which is at least two windows: half-open windows never share a size,
+      // and a ladder mislabelled by one BIN is at least that far out, which the shift bound (under half of it) always refuses.
+      if (j > 0 && b.expectedMilli - x.bins[j - 1].expectedMilli < x.minSpacingMilli) return `locus ${i}: neighbouring bins are at least minSpacingMilli (${x.minSpacingMilli}) apart, in ascending order of expected size`;
     }
   }
   const n = loci.length;
@@ -157,24 +179,24 @@ export const schemaOf = (p: PanelDef): FieldSchema => ({
   k: p.different.minDiffering,
 });
 
-/** The ladder of a run that sized everything exactly: each bin's peak at its nominal size. */
-export const nominalLadder = (bins: readonly number[]): number[] => bins.map((b) => b * 1000);
+/** The ladder of a run that sized everything exactly as the panel expects: each bin's peak at its expected size. */
+export const expectedLadder = (bins: readonly Bin[]): number[] => bins.map((b) => b.expectedMilli);
 
 /**
- * How far this run's ladder sits from the bins' nominal sizes: the largest distance between a
+ * How far this run's ladder sits from the bins' expected sizes: the largest distance between a
  * ladder peak and its bin, in thousandths of a base, or null when the ladder cannot be used. A ladder
  * cannot be used when it is missing, is not one whole, non-negative size per bin (a bin whose peak
  * was not seen is `null`, or the list is short), or has two peaks closer than two windows (the
  * windows would overlap). Never throws: an unusable ladder is a value, so the lab's code cannot
  * turn it into a crash or, worse, a guess.
  */
-export const ladderShiftMilli = (bins: readonly number[], ladderMilli: unknown, windowMilli: number): number | null => {
+export const ladderShiftMilli = (bins: readonly Bin[], ladderMilli: unknown, windowMilli: number): number | null => {
   if (!Array.isArray(ladderMilli) || ladderMilli.length !== bins.length) return null;
   let worst = 0;
   for (const [j, c] of ladderMilli.entries()) {
     if (typeof c !== "number" || !Number.isInteger(c) || c < 0) return null;
     if (j > 0 && c - (ladderMilli[j - 1] as number) < 2 * windowMilli) return null;
-    worst = Math.max(worst, Math.abs(c - bins[j] * 1000));
+    worst = Math.max(worst, Math.abs(c - bins[j].expectedMilli));
   }
   return worst;
 };
@@ -183,18 +205,18 @@ export const ladderShiftMilli = (bins: readonly number[], ladderMilli: unknown, 
  * Put one measured peak into a bin: the bin whose window holds the size, or null (off the ladder).
  * Sizes are in thousandths of a base so that no floating point is involved. `ladderMilli` is where
  * the allelic ladder's peak for each bin ran IN THIS RUN (same order as `bins`; `null` for a peak
- * that was not seen). It is required: there is no fall-back to nominal sizes (an exact run passes
- * `nominalLadder`). A window is centred on the ladder peak, so a run that sizes everything 0.8
- * bases high still calls correctly, because the ladder ran 0.8 bases high with it. The call is
+ * that was not seen). It is required: there is no fall-back to the expected sizes (an exact run passes
+ * `expectedLadder`). A window is centred on the ladder peak, so a run that sizes everything 0.8
+ * bases above the expected sizes still calls correctly, because the ladder ran 0.8 bases high with it. The call is
  * null, never a nearest-bin guess, when the ladder is missing or unusable (`ladderShiftMilli`) or
- * sits further than `maxShiftMilli` from the nominal sizes.
+ * sits further than `maxShiftMilli` from the expected sizes.
  */
-export const binOf = (sizeMilli: number, bins: readonly number[], windowMilli: number, ladderMilli: unknown, maxShiftMilli: number): number | null => {
+export const binOf = (sizeMilli: number, bins: readonly Bin[], windowMilli: number, ladderMilli: unknown, maxShiftMilli: number): number | null => {
   if (!Number.isInteger(sizeMilli) || sizeMilli < 0) throw new Error("a size is a whole number of thousandths of a base");
   const shift = ladderShiftMilli(bins, ladderMilli, windowMilli);
   if (shift === null || shift > maxShiftMilli) return null;
   const centres = ladderMilli as number[];
-  for (const [j, b] of bins.entries()) if (centres[j] - windowMilli <= sizeMilli && sizeMilli < centres[j] + windowMilli) return b;
+  for (const [j, b] of bins.entries()) if (centres[j] - windowMilli <= sizeMilli && sizeMilli < centres[j] + windowMilli) return b.name;
   return null;
 };
 
@@ -206,7 +228,7 @@ export const binOf = (sizeMilli: number, bins: readonly number[], windowMilli: n
  * locus (each locus's ladder alleles are its own peaks, in its own dye): a locus with a bad ladder
  * is absent and does not make the other loci absent.
  */
-export const callLocus = (peaksMilli: readonly number[], bins: readonly number[], windowMilli: number, ladderMilli: unknown, maxShiftMilli: number): string | null => {
+export const callLocus = (peaksMilli: readonly number[], bins: readonly Bin[], windowMilli: number, ladderMilli: unknown, maxShiftMilli: number): string | null => {
   if (peaksMilli.length < 1 || peaksMilli.length > 2) return null;
   const codes = peaksMilli.map((s) => binOf(s, bins, windowMilli, ladderMilli, maxShiftMilli));
   if (codes.some((c) => c === null)) return null;
@@ -231,13 +253,20 @@ export const EXAMPLE_PANEL: PanelDef = (() => {
     maxShiftMilli: 800,
     alleleBits: 10,
     calibration: { kind: "allelic-ladder", id: "EXAMPLE ladder, invented" },
-    loci: centres.map((c, i) => ({
-      slot: i,
-      name: `SSR${String(i + 1).padStart(2, "0")}`,
-      dye: ["6FAM", "VIC", "NED", "PET"][i % 4],
-      repeat: 2,
-      bins: Array.from({ length: 11 }, (_, j) => c - 10 + 2 * j),
-    })),
+    loci: centres.map((c, i) => {
+      const dye = ["6FAM", "VIC", "NED", "PET"][i % 4];
+      // Invented expected sizes that are NOT whole numbers: each dye runs a little off the allele's name, as real kits do
+      // (the offsets are made up). The name is the allele code; the expected size is where the ladder peak is expected to run.
+      const dyeOffset = { "6FAM": 0, VIC: -330, NED: 270, PET: 140 }[dye] as number;
+      return {
+        slot: i,
+        name: `SSR${String(i + 1).padStart(2, "0")}`,
+        dye,
+        repeat: 2,
+        minSpacingMilli: 2000,
+        bins: Array.from({ length: 11 }, (_, j) => ({ name: c - 10 + 2 * j, expectedMilli: (c - 10 + 2 * j) * 1000 + dyeOffset })),
+      };
+    }),
     // PROVISIONAL numbers, from the independence model in docs/marker-panel-v1.md section 2.4, not from lab data.
     same: { maxDiffering: 2, minPresent: 14 },
     different: { minDiffering: 4, minPresent: 14 },

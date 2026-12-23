@@ -4,19 +4,27 @@
 //
 // REDUCED COMMITTED JSON. A real record is a document record (SPEC 11.11) with the statement's
 // hash as its one file entry, the way 11.12 binds a lab result. This code commits a reduced
-// object holding only what the binding needs (type, schema, root, the holder's nonce, the file
+// object holding only what the binding needs (type, schema, root, the record's nonce, the file
 // entry), so the construction can be tested without the whole document profile. A conforming
 // record uses the full document record (docs/marker-panel-v1.md section 1.7 says what that needs).
+//
+// THE NONCE. It is drawn by whoever seals the record (SPEC 11.11 says the `holder` "holds and seals it"). If the holder
+// seals, the holder draws it; if a laboratory seals the record, as SPEC 11.12 has the laboratory sign the commitment,
+// the laboratory draws it and also knows the values and salts. The commitment needs only the statement, the panel and the nonce
+// (`commitmentFromNonce`): not the values, not the salts. So the nonce is not a secret from anyone it was shared with:
+// SPEC 11.11 and 8.1 give the committed fields, nonce included, to a recipient of an evidence bundle, a `#d=` link or an
+// `integrity` grant.
 // SPDX-License-Identifier: Apache-2.0
 
-import { canonicalise, sealFieldSetFile, type FieldSetFile, type TypedSlotValue } from "../../../contract/src/field-schema.ts";
+import { canonicalise, fieldSchemaId, sealFieldSetFile, type FieldSetFile, type TypedSlotValue } from "../../../contract/src/field-schema.ts";
+import { recordOf } from "../../../contract/src/fields.ts";
 import { bindingOf, packAlleles } from "./binding.ts";
 import { signStatement, type Envelope } from "./envelope.ts";
 import { type PanelDef, panelDigest, schemaOf } from "./panel.ts";
 import { type Statement, STATEMENT_FORMAT, BINDING_MODE, sampleCommit, statementBytes, statementDigest } from "./statement.ts";
-import { hex, sha256, utf8 } from "./util.ts";
+import { fromHex, hex, sha256, utf8 } from "./util.ts";
 
-/** What the holder keeps, and shows no one but the comparison engine on their own computer. */
+/** What the holder keeps, and shows no one but the comparison engine on their own computer (the nonce alone may be shown to tie a record to its anchor, see `commitmentFromNonce`). */
 export type PrivateCopy = {
   /** One allele pair per locus of the panel, in slot order; null where the locus was not called. */
   values: (string | null)[];
@@ -27,10 +35,11 @@ export type PrivateCopy = {
   /** 32 bytes (64 hex) that open `sample.commit` together with the sample id and accession. */
   sampleSalt: string;
   /**
-   * 32 random bytes (64 hex), the holder's own: the `nonce` every document record carries (SPEC 11.11, section 4.3),
-   * here in the committed JSON. It is what makes the record commitment impossible to compute from the statement alone,
-   * which is public: without it anyone holding the statement could compute the commitment and anchor it first.
-   * Never in a statement, never shared except in showing the whole private copy.
+   * 32 random bytes (64 hex): the `nonce` every document record carries (SPEC 11.11, section 4.3), here in the committed
+   * JSON. Drawn by whoever seals the record: the holder, or the laboratory if it seals (then the laboratory also knows the
+   * values and salts, and could anchor the record first). It makes the commitment impossible to compute from the public
+   * statement and the panel alone. It is NOT a secret from whoever it was shared with: SPEC 11.11 shares the committed
+   * fields, nonce included, with a recipient of an evidence bundle, a `#d=` link or an `integrity` grant. Never in a statement.
    */
   recordNonce: string;
 };
@@ -44,8 +53,8 @@ export const refuseValues = (panel: PanelDef, values: readonly (string | null)[]
     if (!m) return `locus ${panel.loci[i].name}: not an allele pair in canonical form`;
     const [a, b] = [Number(m[1]), Number(m[2])];
     if (a > b) return `locus ${panel.loci[i].name}: smaller allele first`;
-    const bins = panel.loci[i].bins;
-    if (!bins.includes(a) || !bins.includes(b)) return `locus ${panel.loci[i].name}: an allele is not a bin of the panel's ladder`;
+    const names = panel.loci[i].bins.map((x) => x.name);
+    if (!names.includes(a) || !names.includes(b)) return `locus ${panel.loci[i].name}: an allele is not a bin of the panel's ladder`;
   }
   return undefined;
 };
@@ -82,6 +91,19 @@ export const committedRecord = (schemaIdHex: string, fieldSetRoot: string, state
 export const rootOf = (panel: PanelDef, values: readonly (string | null)[], privateSalt: string) => {
   const sealed = sealFieldSetFile({ schema: schemaOf(panel), values: typed(values), fieldSecret: privateSalt, jsonDigest: "00".repeat(32) });
   return { root: hex(sealed.setRoot), schemaId: hex(sealed.schemaId) };
+};
+
+/**
+ * The record commitment from the statement, the panel and the record's nonce ALONE: no values, no salts. The statement
+ * already holds `fieldSetRoot`, and the committed record holds only that root, the schema id (from the panel), the statement's
+ * hash and size, and the nonce. So whoever holds the statement, the panel and the nonce can compute it without learning a
+ * genotype, and whoever lacks the nonce cannot. It is the same number `commitmentOf` makes from a whole private copy
+ * (a test checks that), computed here without the sealing code so the two are independent derivations.
+ */
+export const commitmentFromNonce = (panel: PanelDef, statement: Statement, recordNonce: string): string => {
+  const schemaId = hex(fieldSchemaId(schemaOf(panel)));
+  const jsonDigest = sha256(utf8(canonicalise(committedRecord(schemaId, statement.fieldSetRoot, statement, recordNonce))));
+  return hex(recordOf(fromHex(statement.fieldSetRoot), jsonDigest));
 };
 
 /** The record commitment: what a claim names and what the lab signs on the ledger side (SPEC 4.5). */
@@ -121,7 +143,7 @@ export type IssueArgs = {
   privateSalt: string;
   bindingSalt: string;
   sampleSalt: string;
-  /** 32 bytes, 64 hex: the holder's record nonce (see `PrivateCopy.recordNonce`). */
+  /** 32 bytes, 64 hex: the record's nonce, drawn by whoever seals the record (see `PrivateCopy.recordNonce`). */
   recordNonce: string;
 };
 

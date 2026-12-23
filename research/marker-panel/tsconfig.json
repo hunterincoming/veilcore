@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "../../contract/src/field-schema.ts"]
+  "include": ["src", "test", "tools", "../../contract/src/field-schema.ts"]
 }

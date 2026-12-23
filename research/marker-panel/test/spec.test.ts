@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { EXAMPLE_PANEL, type PanelDef, binOf, nominalLadder, panelDigest, refusePanel, schemaOf } from "../src/panel.ts";
+import { EXAMPLE_PANEL, type PanelDef, binOf, expectedLadder, panelDigest, refusePanel, schemaOf } from "../src/panel.ts";
 import { type Statement, refuseStatement } from "../src/statement.ts";
 import { refuseTrustList, TRUST_FORMAT } from "../src/trust.ts";
 import { testLab } from "../src/testkeys.ts";
@@ -35,12 +35,13 @@ test("panel definitions that are refused", () => {
   assert.ok(bad((p) => { p.same.maxDiffering = 4; }), "allowance at or above the different threshold leaves no gap");
   assert.ok(bad((p) => { p.same.maxDiffering = 14; }), "allowance at or above the minimum present");
   assert.ok(bad((p) => { p.loci[3].slot = 4; }), "slots in order");
-  assert.ok(bad((p) => { p.loci[0].bins = [223, 223.4 as unknown as number]; }), "bins are whole sizes");
-  assert.ok(bad((p) => { p.loci[0].bins = [223, 224]; p.windowMilli = 600; }), "windows that overlap");
+  assert.ok(bad((p) => { p.loci[0].bins = [{ name: 223.4, expectedMilli: 223000 }]; }), "a bin name is a whole number");
+  assert.ok(bad((p) => { p.loci[0].bins = [{ name: 223, expectedMilli: 223000.5 }]; }), "an expected size is a whole number of thousandths");
+  assert.ok(bad((p) => { p.loci[0].bins = [{ name: 223, expectedMilli: 223000 }, { name: 224, expectedMilli: 224000 }]; p.windowMilli = 600; }), "windows that overlap");
   assert.ok(bad((p) => { p.loci[1].name = p.loci[0].name; }), "a locus name used twice");
   assert.ok(bad((p) => { p.loci = []; }), "no loci");
   assert.ok(bad((p) => { (p as unknown as Record<string, unknown>).extra = 1; }), "a field the format does not have");
-  assert.ok(bad((p) => { p.loci[0].bins = [1024]; }), "a bin that does not fit in 10 bits");
+  assert.ok(bad((p) => { p.loci[0].bins = [{ name: 1024, expectedMilli: 1024000 }]; }), "a bin name that does not fit in 10 bits");
 });
 
 test("the panel digest follows every rule in it, and the schema id follows the digest", () => {
@@ -49,7 +50,7 @@ test("the panel digest follows every rule in it, and the schema id follows the d
   assert.notEqual(panelDigest(p2), panelDigest(EXAMPLE_PANEL));
   assert.notEqual(schemaOf(p2).title, schemaOf(EXAMPLE_PANEL).title);
   const p3 = clone(EXAMPLE_PANEL);
-  p3.loci[5].bins.push(999);
+  p3.loci[5].bins.push({ name: 999, expectedMilli: 999000 });
   assert.notEqual(panelDigest(p3), panelDigest(EXAMPLE_PANEL));
   // k, the threshold a distinct claim uses, is the panel's own number
   assert.equal(schemaOf(EXAMPLE_PANEL).k, EXAMPLE_PANEL.different.minDiffering);
@@ -59,7 +60,7 @@ test("the panel digest follows every rule in it, and the schema id follows the d
 
 test("binning is half-open and never guesses", () => {
   const bins = EXAMPLE_PANEL.loci[0].bins;
-  const nom = nominalLadder(bins);
+  const nom = expectedLadder(bins);
   const m = EXAMPLE_PANEL.maxShiftMilli;
   assert.equal(binOf(232500, bins, 500, nom, m), 233);
   assert.equal(binOf(233499, bins, 500, nom, m), 233);

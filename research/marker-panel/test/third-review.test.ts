@@ -7,9 +7,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createPublicKey } from "node:crypto";
 import { decodePoint, ed25519InputsAcceptable, encodePoint, inPrimeOrderSubgroup, pointAdd, signBody, signPanel } from "../src/envelope.ts";
-import { EXAMPLE_PANEL, type PanelDef, callLocus, ladderShiftMilli, nominalLadder, panelDigest, refusePanel } from "../src/panel.ts";
+import { EXAMPLE_PANEL, type PanelDef, callLocus, ladderShiftMilli, panelDigest, refusePanel } from "../src/panel.ts";
 import { commitmentOf, issueRecord } from "../src/record.ts";
 import { evaluate } from "../src/rules.ts";
+
 import { falseNotSameWithDropout, steeredFalseSame } from "../src/rates.ts";
 import { refuseStatement } from "../src/statement.ts";
 import { testLab } from "../src/testkeys.ts";
@@ -25,7 +26,7 @@ const list = (entries: KeyEntry[]): TrustList => ({ format: TRUST_FORMAT, owner:
 const issue = (over: Partial<Parameters<typeof issueRecord>[0]> = {}) =>
   issueRecord({
     panel: EXAMPLE_PANEL,
-    values: EXAMPLE_PANEL.loci.map((l) => `${l.bins[5]}/${l.bins[5]}`),
+    values: EXAMPLE_PANEL.loci.map((l) => `${l.bins[5].name}/${l.bins[5].name}`),
     lab: { name: "TEST LAB ALPHA (not a real laboratory)", seed: alpha.seed },
     subject: hex(fromLabel("s")),
     sampleId: "S",
@@ -78,7 +79,7 @@ test("H1: an anchor that is not of this record cannot make a TIME_CONFLICT eithe
   // Given the commitment but not the copy that opens it: not tied.
   const unopened = verifyRecord(rec.envelope, ctx(t, { anchoredAt: "2026-10-05T00:00:00Z", expectCommitment: rec.commitment }));
   assert.equal(unopened.code, "VALID");
-  assert.match(unopened.dateEvidence?.anchor.ignoredBecause ?? "", /private copy was not/);
+  assert.match(unopened.dateEvidence?.anchor.ignoredBecause ?? "", /neither the record.s nonce nor a private copy/);
   assert.ok(unopened.notes.some((n) => n.startsWith("expectCommitment not checked")));
   // A copy for another panel's values cannot be opened either: a copy with bad values is not usable for the tie, and the copy checks then refuse it.
   const badCopy = verifyRecord(rec.envelope, ctx(t, { anchoredAt: "2026-10-07T00:00:00Z", expectCommitment: rec.commitment, copy: { ...rec.copy, values: rec.copy.values.map((v, i) => (i === 0 ? "1/1" : v)) } }));
@@ -139,25 +140,25 @@ test("H3: a mistyped or unknown field on a key-list entry is refused, never igno
 });
 
 // ---------------------------------------------------------------- H4: absence never helps a YES
-test("H4: the reviewer's steering attack: 4 differing loci, 2 of them hidden, is no longer 'same'", () => {
-  const A = EXAMPLE_PANEL.loci.map((l) => `${l.bins[5]}/${l.bins[5]}`);
+test("H4 (rule since the fourth review: absence is never free, but hiding a differing locus still gains): the reviewer's steering attack: 4 differing loci, 2 of them hidden, is no longer 'same'", () => {
+  const A = EXAMPLE_PANEL.loci.map((l) => `${l.bins[5].name}/${l.bins[5].name}`);
   const B = [...A];
-  for (const i of [0, 1, 2, 3]) B[i] = `${EXAMPLE_PANEL.loci[i].bins[2]}/${EXAMPLE_PANEL.loci[i].bins[2]}`;
-  assert.deepEqual(evaluate("same", A, B, EXAMPLE_PANEL), { present: 16, differing: 4, oneSided: 0, answer: "NO" });
+  for (const i of [0, 1, 2, 3]) B[i] = `${EXAMPLE_PANEL.loci[i].bins[2].name}/${EXAMPLE_PANEL.loci[i].bins[2].name}`;
+  assert.deepEqual(evaluate("same", A, B, EXAMPLE_PANEL), { present: 16, differing: 4, oneSided: 0, bothAbsent: 0, answer: "NO" });
   const hidden: (string | null)[] = [...B];
   hidden[0] = null;
   hidden[1] = null;
-  assert.deepEqual(evaluate("same", A, hidden, EXAMPLE_PANEL), { present: 14, differing: 2, oneSided: 2, answer: "NO" }, "was YES under the first draft");
+  assert.deepEqual(evaluate("same", A, hidden, EXAMPLE_PANEL), { present: 14, differing: 2, oneSided: 2, bothAbsent: 0, answer: "NO" }, "was YES under the first draft");
 });
 
 test("H4: a one-sided locus costs half a difference for 'same' and nothing for 'different', checked over every count", () => {
   const P = EXAMPLE_PANEL; // maxDiffering 2, minPresent 14, minDiffering 4
   const mk = (d: number, o: number, both: number) => {
     // a is all present; b has `o` loci one-sided, `d` differing among the loci present in both; `both` of the rest are absent in both
-    const a: (string | null)[] = P.loci.map((l) => `${l.bins[5]}/${l.bins[5]}`);
+    const a: (string | null)[] = P.loci.map((l) => `${l.bins[5].name}/${l.bins[5].name}`);
     const b: (string | null)[] = [...a];
     let k = 0;
-    for (let i = 0; i < d; i++) b[k++] = `${P.loci[i].bins[2]}/${P.loci[i].bins[2]}`;
+    for (let i = 0; i < d; i++) b[k++] = `${P.loci[i].bins[2].name}/${P.loci[i].bins[2].name}`;
     for (let i = 0; i < o; i++) b[k++] = null;
     for (let i = 0; i < both; i++) {
       a[k] = null;
@@ -173,8 +174,8 @@ test("H4: a one-sided locus costs half a difference for 'same' and nothing for '
         const present = 16 - o - both;
         const same = evaluate("same", a, b, P);
         const diff = evaluate("different", a, b, P);
-        assert.deepEqual([same.present, same.differing, same.oneSided], [present, d, o]);
-        assert.equal(same.answer, present < 14 ? "NO_RESULT" : 2 * d + o <= 4 ? "YES" : "NO", `same d=${d} o=${o} both=${both}`);
+        assert.deepEqual([same.present, same.differing, same.oneSided, same.bothAbsent], [present, d, o, both]);
+        assert.equal(same.answer, present < 14 ? "NO_RESULT" : 2 * d + o + both <= 4 ? "YES" : "NO", `same d=${d} o=${o} both=${both}`);
         assert.equal(diff.answer, present < 14 ? "NO_RESULT" : d >= 4 ? "YES" : "NO", `different d=${d} o=${o} both=${both}`);
       }
 });
@@ -189,7 +190,7 @@ test("H4: the numbers: the first draft's 1.5% and 17% for the steered cases, and
   near(steeredFalseSame(0.45, 16, 14, 2, 2), 0.000565);
   // What an honest same pair pays for it.
   near(falseNotSameWithDropout(0.013, 0.005, 16, 14, 2, 0), 0.0077983);
-  near(falseNotSameWithDropout(0.013, 0.005, 16, 14, 2, 1), 0.015087);
+  near(falseNotSameWithDropout(0.013, 0.005, 16, 14, 2, 1), 0.015105);
   near(falseNotSameWithDropout(0.013, 0, 16, 14, 2, 1), falseNotSameWithDropout(0.013, 0, 16, 14, 2, 0));
 });
 
@@ -208,22 +209,24 @@ test("M1: a pinned panel owner with a bare panel is refused, not ignored", () =>
 // ---------------------------------------------------------------- M2 and panel rules
 const withLocus0 = (over: Partial<PanelDef["loci"][0]>, panel: PanelDef = EXAMPLE_PANEL): PanelDef => ({ ...panel, loci: panel.loci.map((l, i) => (i === 0 ? { ...l, ...over } : l)) });
 
-test("M2: bins must be at least one repeat apart; the reviewer's repeat-6, 1-base-bins panel is refused", () => {
-  const review = { ...withLocus0({ repeat: 6, bins: Array.from({ length: 11 }, (_, j) => 223 + j) }), maxShiftMilli: 1000 };
-  assert.match(refusePanel(review) ?? "", /at least one repeat/);
+const named = (names: number[]) => names.map((n) => ({ name: n, expectedMilli: n * 1000 }));
+
+test("M2: bins must be at least the declared spacing apart; the reviewer's repeat-6, 1-base-bins panel is refused", () => {
+  const review = { ...withLocus0({ repeat: 6, minSpacingMilli: 6000, bins: named(Array.from({ length: 11 }, (_, j) => 223 + j)) }), maxShiftMilli: 1000 };
+  assert.match(refusePanel(review) ?? "", /minSpacingMilli/);
   // The wrong call the rule exists to prevent: on that panel a ladder mislabelled by one bin and a peak at 226.000 call as 225.
   const bins = review.loci[0].bins;
-  const mislabelled = bins.map((b) => (b + 1) * 1000);
+  const mislabelled = bins.map((b) => b.expectedMilli + 1000);
   assert.equal(callLocus([226000], bins, 500, mislabelled, 1000), "225/225", "what an accepted panel would have allowed");
-  // The edge: bins exactly one repeat apart are accepted, one base closer are not.
-  const four = (gap: number) => withLocus0({ repeat: 4, bins: Array.from({ length: 11 }, (_, j) => 200 + gap * j) });
+  // The edge: bins exactly the spacing apart are accepted, one base closer are not.
+  const four = (gap: number) => withLocus0({ repeat: 4, minSpacingMilli: 4000, bins: named(Array.from({ length: 11 }, (_, j) => 200 + gap * j)) });
   assert.equal(refusePanel(four(4)), undefined);
   assert.ok(refusePanel(four(3)));
   // On an accepted panel the same mislabel is out of bound, so the locus is absent.
   const ok = four(4).loci[0].bins;
-  assert.equal(callLocus([226000], ok, 500, ok.map((b) => (b + 4) * 1000), EXAMPLE_PANEL.maxShiftMilli), null);
-  assert.equal(callLocus([204000], ok, 500, ok.map((b) => (b + 4) * 1000), EXAMPLE_PANEL.maxShiftMilli), null);
-  // The example panel (bins 2 apart, repeat 2) is exactly at the edge and stays accepted.
+  assert.equal(callLocus([226000], ok, 500, ok.map((b) => b.expectedMilli + 4000), EXAMPLE_PANEL.maxShiftMilli), null);
+  assert.equal(callLocus([204000], ok, 500, ok.map((b) => b.expectedMilli + 4000), EXAMPLE_PANEL.maxShiftMilli), null);
+  // The example panel (bins 2 apart, spacing 2000) is exactly at the edge and stays accepted.
   assert.equal(refusePanel(EXAMPLE_PANEL), undefined);
 });
 
@@ -458,14 +461,16 @@ test("a key list holds at most 1000 entries", () => {
 });
 
 test("bin windows: bins exactly two windows apart are accepted, one thousandth closer are not", () => {
-  // window 500 -> bins 1 base apart touch (half-open windows do not overlap); repeat 1 so the repeat rule is met
-  const one = (window: number): PanelDef => withLocus0({ repeat: 1, bins: Array.from({ length: 11 }, (_, j) => 200 + j) }, { ...EXAMPLE_PANEL, windowMilli: window, maxShiftMilli: 100 });
+  // window 500 -> bins 1 base apart touch (half-open windows do not overlap); the locus declares a spacing of one base
+  const one = (window: number): PanelDef => withLocus0({ repeat: 1, minSpacingMilli: 2 * window, bins: named(Array.from({ length: 11 }, (_, j) => 200 + j)) }, { ...EXAMPLE_PANEL, windowMilli: window, maxShiftMilli: 100 });
   assert.equal(refusePanel(one(500)), undefined, "spacing 1000 = 2 * 500");
   assert.ok(refusePanel(one(501)), "spacing 1000 < 2 * 501");
+  // A locus cannot declare a spacing under two windows: the windows would overlap.
+  assert.match(refusePanel({ ...withLocus0({ repeat: 2, minSpacingMilli: 999 }) }) ?? "", /minSpacingMilli is from two windows/);
 });
 
 test("ladder peaks exactly two windows apart are usable, one thousandth closer are not", () => {
-  const bins = [10, 11, 12];
+  const bins = named([10, 11, 12]);
   assert.equal(ladderShiftMilli(bins, [10000, 11000, 12000], 500), 0);
   assert.equal(ladderShiftMilli(bins, [10000, 10999, 12000], 500), null);
   assert.equal(ladderShiftMilli(bins, [10000, 11000, 11999], 500), null);
@@ -493,5 +498,4 @@ test("a statement whose test date is after its issue day is refused; the same da
   const st = issue().statement;
   assert.equal(refuseStatement({ ...st, tested: "2026-10-06" }), undefined);
   assert.ok(refuseStatement({ ...st, tested: "2026-10-07" }));
-  void nominalLadder;
 });

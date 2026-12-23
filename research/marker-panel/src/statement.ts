@@ -25,7 +25,7 @@ export type Statement = {
   /** How many of the panel's loci were called. */
   present: number;
   /**
-   * The largest distance, in thousandths of a base, between a ladder peak and its bin's nominal size,
+   * The largest distance, in thousandths of a base, between a ladder peak and its bin's expected size,
    * over the loci called in this run (`ladderShiftMilli` in panel.ts). The lab's own measurement: a
    * verifier cannot recompute it, but can see it and refuse a record whose number is above the panel's
    * `maxShiftMilli`.

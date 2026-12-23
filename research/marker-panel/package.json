@@ -10,6 +10,7 @@
   },
   "scripts": {
     "vectors": "node --import ./register.mjs src/make-vectors.ts",
+    "mutate": "node --import ./register.mjs tools/mutate.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --import ./register.mjs --test --test-concurrency=1 \"test/*.test.ts\""
   }
