@@ -134,7 +134,8 @@ export const verify = {
   'app.verify.verdict.reportedNoDate':
     'El servidor de VeilCore informa de que está fechado, pero no da la fecha. Su navegador aún no lo ha confirmado por sí mismo.',
   'app.verify.verdict.dateFailed': 'La comprobación de la fecha falló en su navegador. No confíe en esta fecha.',
-  'app.verify.verdict.notYet': 'Todavía sin fecha. Está esperando su sello de fecha.',
+  'app.verify.verdict.notYet':
+    'Registrado. Su fecha pública se agrega con el próximo grupo de registros, normalmente en menos de una hora. Vuelva a mirar entonces.',
   'app.verify.verdict.reportedNoDateButFailed':
     'El servidor de VeilCore informa de que está fechado, pero no da la fecha, y no todas las comprobaciones se superaron. Vea las comprobaciones más abajo.',
   'app.verify.verdict.reportedButFailed':

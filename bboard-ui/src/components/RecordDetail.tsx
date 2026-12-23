@@ -329,6 +329,9 @@ export const RecordDetail: React.FC = () => {
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.
   const datesReportHere = isLabReportRecord(record);
   const backupIsNext = REAL_CHAIN && !!keys && !covered && !datesReportHere;
+  // A freshly sealed record whose backup is done: "Show someone" is the next step (NextStep.tsx),
+  // so its row leaves the list below, where the optional key date stamp takes its place.
+  const shareIsNext = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 
   const back = () => setMode('overview');
   const openResult = (resultId?: string) => {
@@ -517,7 +520,7 @@ export const RecordDetail: React.FC = () => {
             record={record}
             keys={keys}
             onBackup={() => setMode('backup')}
-            onStamp={() => setMode('stamp')}
+            onShare={() => setMode('share')}
             onPairDna={() => setMode('pair')}
             onAgreement={() => navigate(`/record/${record.id}/license?type=license`)}
             waiting={waiting}
@@ -538,12 +541,14 @@ export const RecordDetail: React.FC = () => {
               {t('app.plant.moreYouCanDo')}
             </Typography>
             <Paper sx={{ p: { xs: 0.75, md: 1 } }}>
-              <ActionRow
-                section="prove"
-                label={t('app.plant.action.show')}
-                hint={t('app.plant.action.showHint')}
-                onClick={() => setMode('share')}
-              />
+              {!shareIsNext && (
+                <ActionRow
+                  section="prove"
+                  label={t('app.plant.action.show')}
+                  hint={t('app.plant.action.showHint')}
+                  onClick={() => setMode('share')}
+                />
+              )}
               {REAL_CHAIN && keys?.anchor && (
                 <ActionRow
                   section="prove"
@@ -552,6 +557,16 @@ export const RecordDetail: React.FC = () => {
                 />
               )}
               <ActionRow section="prove" label={t('app.plant.action.certificate')} onClick={() => setMode('cert')} />
+              {/* Optional, so under "More" (it was the page's one filled button until Dec 2026): the
+                  record is dated by itself; this dates its key, for proving later that it is held. */}
+              {shareIsNext && (
+                <ActionRow
+                  section="prove"
+                  label={t('app.plant.next.stamp.action')}
+                  hint={t('app.plant.action.stampHint')}
+                  onClick={() => setMode('stamp')}
+                />
+              )}
               {LAB_RESULTS_ENABLED && record.receivedFrom && record.transferId && (
                 <ActionRow
                   section="send"

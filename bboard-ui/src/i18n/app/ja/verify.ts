@@ -120,7 +120,8 @@ export const verify = {
   'app.verify.verdict.reportedNoDate':
     'VeilCoreのサーバーによると日付は付いていますが、日時は示されていません。このブラウザではまだ確かめていません。',
   'app.verify.verdict.dateFailed': '日付の確認がこのブラウザで通りませんでした。この日付を当てにしないでください。',
-  'app.verify.verdict.notYet': 'まだ日付は付いていません。日付スタンプを待っています。',
+  'app.verify.verdict.notYet':
+    '記録済みです。公開の日付は次のまとまりで付き、通常1⁠時間以内です。そのころにもう一度確認してください。',
   'app.verify.verdict.reportedNoDateButFailed':
     'VeilCoreのサーバーによると日付は付いていますが、日時は示されておらず、通らなかった確認もあります。下の確認内容を見てください。',
   'app.verify.verdict.reportedButFailed':

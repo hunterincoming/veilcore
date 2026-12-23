@@ -133,7 +133,8 @@ export const verify = {
   'app.verify.verdict.reportedNoDate':
     'VeilCore’s server reports it was dated, but gives no date. Your browser hasn’t confirmed it itself.',
   'app.verify.verdict.dateFailed': 'The date didn’t check out in your browser. Don’t rely on this date.',
-  'app.verify.verdict.notYet': 'Not dated yet. It’s waiting for its date stamp.',
+  'app.verify.verdict.notYet':
+    'Recorded. Its public date is added with the next group of records, usually within the hour. Check back then.',
   'app.verify.verdict.reportedNoDateButFailed':
     'VeilCore’s server reports it was dated, but gives no date, and not every check passed. See the checks below.',
   'app.verify.verdict.reportedButFailed':

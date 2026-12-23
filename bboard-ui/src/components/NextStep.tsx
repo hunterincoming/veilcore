@@ -58,7 +58,8 @@ export const NextStep: React.FC<{
   /** This record's keys in this browser, on builds that use them (test networks). */
   keys?: RecordKeys;
   onBackup?: () => void;
-  onStamp?: () => void;
+  /** Opens "Show someone": the first thing to do with a freshly sealed record. */
+  onShare?: () => void;
   /** The breeder's: lab reports back on this plant, not yet opened on this device. */
   waiting?: readonly ArrivedResult[];
   onOpenResult?: (resultId: string) => void;
@@ -80,7 +81,7 @@ export const NextStep: React.FC<{
   onAgreement,
   keys,
   onBackup,
-  onStamp,
+  onShare,
   waiting,
   onOpenResult,
   receipt,
@@ -132,14 +133,15 @@ export const NextStep: React.FC<{
           }
         : {}),
     };
-  } else if (REAL_CHAIN && !isReceived && !keys?.anchor && onStamp) {
+  } else if (REAL_CHAIN && !isReceived && !keys?.anchor && onShare) {
+    // A freshly sealed record: what a grower is here for is showing it to a buyer. The key date
+    // stamp is optional (the record is dated by itself), so it is a row under "More you can do".
     step = {
-      title: t('app.plant.next.stamp.title'),
-      // The date stamp here dates the plant's key (what proving uses), not its details.
-      why: t('app.plant.next.stamp.why'),
-      action: t('app.plant.next.stamp.action'),
-      icon: <EventIcon />,
-      onClick: onStamp,
+      title: t('app.plant.next.share.title'),
+      why: t('app.plant.next.share.why'),
+      action: t('app.plant.action.show'),
+      icon: <SendIcon />,
+      onClick: onShare,
     };
   } else if (isReceived) {
     const lab = receipt as LabReceipt | null | undefined;

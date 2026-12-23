@@ -133,7 +133,8 @@ export const verify = {
     'Le serveur de VeilCore indique qu’il est daté, sans donner de date. Votre navigateur ne l’a pas encore confirmé lui-même.',
   'app.verify.verdict.dateFailed':
     'La vérification de la date a échoué dans votre navigateur. Ne vous fiez pas à cette date.',
-  'app.verify.verdict.notYet': 'Pas encore daté. Il attend son horodatage.',
+  'app.verify.verdict.notYet':
+    'Enregistré. Sa date publique est ajoutée avec le prochain groupe d’enregistrements, en général dans l’heure. Revenez voir à ce moment-là.',
   'app.verify.verdict.reportedNoDateButFailed':
     'Le serveur de VeilCore indique qu’il est daté, sans donner de date, et toutes les vérifications n’ont pas réussi. Voir les vérifications ci-dessous.',
   'app.verify.verdict.reportedButFailed':

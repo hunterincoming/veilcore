@@ -135,7 +135,8 @@ export const verify = {
     'Laut dem Server von VeilCore ist er datiert, ein Datum nennt er aber nicht. Ihr Browser hat das noch nicht selbst bestätigt.',
   'app.verify.verdict.dateFailed':
     'Die Prüfung des Datums ist in Ihrem Browser fehlgeschlagen. Verlassen Sie sich nicht auf dieses Datum.',
-  'app.verify.verdict.notYet': 'Noch nicht datiert. Er wartet auf seinen Datumsstempel.',
+  'app.verify.verdict.notYet':
+    'Erfasst. Das öffentliche Datum kommt mit der nächsten Gruppe von Datensätzen dazu, meist innerhalb einer Stunde. Schauen Sie dann noch einmal nach.',
   'app.verify.verdict.reportedNoDateButFailed':
     'Laut dem Server von VeilCore ist er datiert, ein Datum nennt er aber nicht, und nicht alle Prüfungen sind bestanden. Siehe die Prüfungen unten.',
   'app.verify.verdict.reportedButFailed':
