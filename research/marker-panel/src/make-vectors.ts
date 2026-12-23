@@ -10,7 +10,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { bindingOf, packAlleles } from "./binding.ts";
 import { signBody, signPanel } from "./envelope.ts";
-import { EXAMPLE_PANEL, type PanelDef, callLocus, panelDigest, schemaOf } from "./panel.ts";
+import { EXAMPLE_PANEL, type PanelDef, callLocus, nominalLadder, panelDigest, schemaOf } from "./panel.ts";
 import { refuseTrustList } from "./trust.ts";
 import { type Issued, type IssueArgs, issueRecord, rootOf } from "./record.ts";
 import { evaluate, refuseComparison, type Question } from "./rules.ts";
@@ -36,6 +36,9 @@ const trust: TrustList = {
     { signer: testLab("alpha").signer, scheme: "ed25519", name: "Lab Alpha, as this list's owner names it", validFrom: "2026-01-01" },
     { signer: testLab("beta").signer, scheme: "ed25519", name: "Lab Beta, as this list's owner names it", validFrom: "2026-01-01", validUntil: "2026-06-30" },
     { signer: testLab("gamma").signer, scheme: "ed25519", name: "Lab Gamma, as this list's owner names it", validFrom: "2026-01-01", status: "compromised", compromisedFrom: "2026-09-01T00:00:00Z" },
+    // One key, two entries: a clean window (January to June) and a later one marked compromised from 2 July.
+    { signer: testLab("epsilon").signer, scheme: "ed25519", name: "Lab Epsilon, as this list's owner names it", validFrom: "2026-01-01", validUntil: "2026-06-30" },
+    { signer: testLab("epsilon").signer, scheme: "ed25519", name: "Lab Epsilon (second entry), as this list's owner names it", validFrom: "2026-07-01", status: "compromised", compromisedFrom: "2026-07-02T00:00:00Z" },
   ],
 };
 
@@ -59,6 +62,7 @@ const make = (tag: string, lab: TestLabId, values: (string | null)[], extra: Par
     tested: "2026-10-05",
     issuedAt: "2026-10-06T09:00:00Z",
     rid: ridOf(tag),
+    ladderShiftMilli: 300,
     qc: [
       { name: "callRate", value: `${values.filter((v) => v !== null).length}/16` },
       { name: "sizeStandard", value: "EXAMPLE 500" },
@@ -68,9 +72,9 @@ const make = (tag: string, lab: TestLabId, values: (string | null)[], extra: Par
   });
 
 type Expect = { code: string; ok: boolean; signatureValid: boolean; replaces?: boolean };
-type VerifyCase = { name: string; why: string; envelope: unknown; context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: { id: string; version: string; digest: string }; copy?: unknown; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string }; expect: Expect };
+type VerifyCase = { name: string; why: string; envelope: unknown; context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: { id: string; version: string; digest: string }; expectSubject?: string; expectCommitment?: string; copy?: unknown; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string }; expect: Expect };
 const cases: VerifyCase[] = [];
-const ctxOf = (c: VerifyCase["context"]): Context => ({ trust, panel: c.panelEnvelope === undefined ? (c.panel ?? panel) : c.panel, panelEnvelope: c.panelEnvelope, panelOwner: c.panelOwner, asOf: c.asOf, anchoredAt: c.anchoredAt, revoked: c.revoked === null ? undefined : new Set(c.revoked), expectPanel: c.expectPanel, copy: c.copy as Context["copy"] });
+const ctxOf = (c: VerifyCase["context"]): Context => ({ trust, panel: c.panelEnvelope === undefined ? (c.panel ?? panel) : c.panel, panelEnvelope: c.panelEnvelope, panelOwner: c.panelOwner, asOf: c.asOf, anchoredAt: c.anchoredAt, revoked: c.revoked === null ? undefined : new Set(c.revoked), expectPanel: c.expectPanel, expectSubject: c.expectSubject, expectCommitment: c.expectCommitment, copy: c.copy as Context["copy"] });
 const add = (name: string, why: string, envelope: unknown, context: VerifyCase["context"], expect: Expect) => {
   const got = verifyRecord(envelope, ctxOf(context));
   if (got.code !== expect.code || got.ok !== expect.ok || got.signatureValid !== expect.signatureValid || (expect.replaces !== undefined && Boolean(got.replaces) !== expect.replaces)) throw new Error(`vector ${name}: expected ${JSON.stringify(expect)}, the reference gave ${got.code} ${got.ok} ${got.signatureValid} (${got.detail ?? ""})`);
@@ -124,7 +128,7 @@ add("compromised-key-issued-after", "Unanchored, and the lab's own issuedAt is a
 // panel
 add("expected-other-panel-version", "The verifier needs panel example-ssr16 version 0.2; the record is on 0.1.", A.envelope, { asOf: NOW, revoked: [], expectPanel: { id: panel.id, version: "0.2", digest } }, { code: "WRONG_PANEL", ok: false, signatureValid: true });
 const altPanel: PanelDef = { ...panel, same: { maxDiffering: 3, minPresent: 14 } };
-const P = issueRecord({ panel: altPanel, values: REF, lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("P"), sampleId: "EXAMPLE-SAMPLE-P", accession: "EXAMPLE-ACC-P", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("P"), ...salts("P") });
+const P = issueRecord({ panel: altPanel, values: REF, lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("P"), sampleId: "EXAMPLE-SAMPLE-P", accession: "EXAMPLE-ACC-P", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("P"), ladderShiftMilli: 300, ...salts("P") });
 add("panel-definition-changed-same-version", "The lab signed a record on a panel definition that has the same id and version but a different rule (so a different digest). The verifier's definition does not match.", P.envelope, { asOf: NOW, revoked: [] }, { code: "WRONG_PANEL", ok: false, signatureValid: true });
 
 add("expected-panel-digest-of-another-definition", "The verifier pins the digest of a record's panel (the one the lab signed under) but holds a different definition under the same id and version: the definition does not make that digest. Refused, never trusted because the two names agree.", P.envelope, { asOf: NOW, revoked: [], expectPanel: { id: panel.id, version: panel.version, digest: P.statement.panel.digest } }, { code: "WRONG_PANEL", ok: false, signatureValid: true });
@@ -158,7 +162,7 @@ add("correction-statement", "A statement that replaces an earlier result as a co
 
 // the statement must make sense on the panel, with or without a copy
 const smallPanel: PanelDef = { ...panel, id: "example-ssr12", loci: panel.loci.slice(0, 12), same: { maxDiffering: 2, minPresent: 10 }, different: { minDiffering: 4, minPresent: 10 } };
-const SM = issueRecord({ panel: smallPanel, values: REF.slice(0, 12), lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("SM"), sampleId: "EXAMPLE-SAMPLE-SM", accession: "EXAMPLE-ACC-SM", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("SM"), presentOverride: 16, ...salts("SM") });
+const SM = issueRecord({ panel: smallPanel, values: REF.slice(0, 12), lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("SM"), sampleId: "EXAMPLE-SAMPLE-SM", accession: "EXAMPLE-ACC-SM", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("SM"), ladderShiftMilli: 300, presentOverride: 16, ...salts("SM") });
 add("present-more-than-the-panel-has", "On a 12-locus panel the lab signed present = 16. No private copy is shown, and the statement is still refused: it cannot be true on this panel.", SM.envelope, { asOf: NOW, revoked: [], panel: smallPanel }, { code: "COUNT_MISMATCH", ok: false, signatureValid: true });
 const BL = make("BL", "alpha", REF, { bindingLoci: 15 });
 add("binding-covers-other-number-of-loci", "The statement's allele binding says 15 loci on a 16-locus panel. No private copy is shown, and it is still refused.", BL.envelope, { asOf: NOW, revoked: [] }, { code: "BINDING_MISMATCH", ok: false, signatureValid: true });
@@ -203,6 +207,38 @@ add("lab-signed-wrong-count", "The lab signed present = 15 for a record with 16 
 const BM = make("BM", "alpha", REF, { bindingValues: withChange(REF, { 0: pair(0, [2, 2]) }) });
 add("lab-binding-not-of-its-own-alleles", "The lab computed the allele binding from other alleles than the ones in the field set: the two commitments disagree.", BM.envelope, { asOf: NOW, revoked: [], copy: BM.copy }, { code: "BINDING_MISMATCH", ok: false, signatureValid: true });
 
+// a key with two entries: compromise is a fact about the key, whichever entry covers the day
+const EPS = (tag: string, issuedAt: string, tested: string) => make(tag, "epsilon", REF, { issuedAt, tested });
+const S1 = EPS("S1", "2026-05-20T09:00:00Z", "2026-05-19");
+add("split-key-list-unanchored", "One key, two entries: January to June clean, and a later entry marked compromised from 2026-07-02. A thief of that key backdates issuedAt to 2026-05-20, inside the clean entry. Unanchored: SUSPECT_KEY (the compromise belongs to the key, not to one entry).", S1.envelope, { asOf: NOW, revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
+add("split-key-list-anchored-after-compromise", "The same backdated record, dated only on 2026-12-01 (after the compromise): not shown to be older, SUSPECT_KEY.", S1.envelope, { asOf: NOW, anchoredAt: "2026-12-01T00:00:00Z", revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
+add("split-key-list-anchored-at-the-instant", "Anchored exactly at the compromise instant (2026-07-02T00:00:00Z): not before it, SUSPECT_KEY.", S1.envelope, { asOf: NOW, anchoredAt: "2026-07-02T00:00:00Z", revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
+add("split-key-list-anchored-before-compromise", "An honest record of the same key, dated on 2026-06-15 (before the compromise): VALID, with a note.", S1.envelope, { asOf: NOW, anchoredAt: "2026-06-15T00:00:00Z", revoked: [] }, OK);
+
+// the lab's date against the verifier's clock
+add("issued-in-the-future", "The lab says it issued this in 2030; the verifier's clock says 2026-12-01. TIME_CONFLICT, never VALID.", make("FUT", "alpha", REF, { issuedAt: "2030-01-01T00:00:00Z", tested: "2029-12-31" }).envelope, { asOf: NOW, revoked: [] }, { code: "TIME_CONFLICT", ok: false, signatureValid: true });
+add("issued-exactly-the-skew-ahead", "issuedAt is 300 seconds after the verifier's clock: the stated skew, still accepted.", A.envelope, { asOf: "2026-10-06T08:55:00Z", revoked: [] }, OK);
+add("issued-one-second-past-the-skew", "issuedAt is 301 seconds after the verifier's clock: TIME_CONFLICT.", A.envelope, { asOf: "2026-10-06T08:54:59Z", revoked: [] }, { code: "TIME_CONFLICT", ok: false, signatureValid: true });
+
+// an anchor long after a key's window ended
+add("retired-key-anchor-at-the-grace-limit", "The key's last day is 2026-06-30. The record (issued 2026-06-20) is dated on 2026-07-31T00:00:00Z, exactly 30 days after the end of that day: still counts as dated while the key was in use. VALID, no late-anchor note.", B2.envelope, { asOf: NOW, anchoredAt: "2026-07-31T00:00:00Z", revoked: [] }, OK);
+add("retired-key-anchor-one-second-past-the-grace", "One second later (2026-07-31T00:00:01Z): the anchor does not show when the statement was written. VALID, with a note saying the date is only the lab's own issuedAt (an anchor that late counts as no anchor).", B2.envelope, { asOf: NOW, anchoredAt: "2026-07-31T00:00:01Z", revoked: [] }, OK);
+
+// the panel pin
+add("expected-panel-digest-differs", "The record is on the panel the verifier holds (id, version and digest all match the held definition), but the verifier pinned another digest out of band: WRONG_PANEL.", A.envelope, { asOf: NOW, revoked: [], expectPanel: { id: panel.id, version: panel.version, digest: hex(fromLabel("another panel digest")) } }, { code: "WRONG_PANEL", ok: false, signatureValid: true });
+add("expected-other-panel-id", "The verifier pinned another panel id.", A.envelope, { asOf: NOW, revoked: [], expectPanel: { id: "another-panel", version: panel.version, digest } }, { code: "WRONG_PANEL", ok: false, signatureValid: true });
+add("expected-panel-exact", "The pin names exactly this panel: VALID.", A.envelope, { asOf: NOW, revoked: [], expectPanel: { id: panel.id, version: panel.version, digest } }, OK);
+
+// the ladder shift the lab reports
+add("ladder-shift-at-the-panel-bound", "The lab reports a ladder shift of 800 thousandths of a base, the panel's bound: VALID.", make("LS1", "alpha", REF, { ladderShiftMilli: 800 }).envelope, { asOf: NOW, revoked: [] }, OK);
+add("ladder-shift-over-the-panel-bound", "801 thousandths of a base, one over the panel's bound: LADDER_SHIFT.", make("LS2", "alpha", REF, { ladderShiftMilli: 801 }).envelope, { asOf: NOW, revoked: [] }, { code: "LADDER_SHIFT", ok: false, signatureValid: true });
+
+// tying the statement to a record
+add("record-commitment-matches", "The verifier found this commitment on the ledger, and it is the one the statement and panel make. VALID, and no 'not tied to a record' note.", A.envelope, { asOf: NOW, revoked: [], expectCommitment: A.commitment, expectSubject: A.statement.subject }, OK);
+add("record-commitment-differs", "A valid statement, shown beside another record's commitment: RECORD_MISMATCH. A statement is not a bearer item when the verifier names the record.", A.envelope, { asOf: NOW, revoked: [], expectCommitment: make("OTHER", "alpha", REF).commitment }, { code: "RECORD_MISMATCH", ok: false, signatureValid: true });
+add("record-subject-differs", "The statement's subject is not the record the verifier is looking at: RECORD_MISMATCH.", A.envelope, { asOf: NOW, revoked: [], expectSubject: subjectOf("someone else") }, { code: "RECORD_MISMATCH", ok: false, signatureValid: true });
+add("record-commitment-not-hex", "expectCommitment that is not 64 lowercase hex characters: MALFORMED.", A.envelope, { asOf: NOW, revoked: [], expectCommitment: "zz" }, { code: "MALFORMED", ok: false, signatureValid: false });
+
 // --- derived values (so a second implementation can check each step) ---
 const derived = [
   ["A", A],
@@ -241,6 +277,7 @@ const trustRefused = [
   { name: "overlapping-windows-plain-first", why: "Two entries for one key whose days overlap, the plain one first. A verifier that took the first match would never see the compromise. The list is refused.", list: { ...trust, entries: [{ ...e0, signer: gammaE.signer }, gammaE] }, },
   { name: "overlapping-windows-compromised-first", why: "The same two entries the other way round: refused too, so the order of the list never decides.", list: { ...trust, entries: [gammaE, { ...e0, signer: gammaE.signer }] } },
   { name: "same-key-twice-identical", why: "One entry listed twice.", list: { ...trust, entries: [e0, e0] } },
+  { name: "compromised-before-the-entry-starts", why: "compromisedFrom (2026-03-01) is earlier than the entry's own validFrom (2026-04-01): a key cannot be compromised before its window began. Refused.", list: { ...trust, entries: [{ ...gammaE, validFrom: "2026-04-01", compromisedFrom: "2026-03-01T00:00:00Z" }] } },
   { name: "adjacent-windows-are-fine-so-not-in-this-list", why: "Windows that touch on a shared day overlap (days are inclusive): validUntil 2026-03-31 and validFrom 2026-03-31.", list: { ...trust, entries: [{ ...e0, validUntil: "2026-03-31" }, { ...e0, validFrom: "2026-03-31" }] } },
 ].map((c) => {
   if (!refuseTrustList(c.list)) throw new Error(`trust vector ${c.name}: the reference accepted it`);
@@ -256,30 +293,41 @@ const trustAccepted = [
 
 // --- binning (the lab's side) ---
 const loc0 = panel.loci[0]; // bins 223, 225 ... 243
-const LADDER_HIGH = loc0.bins.map((b) => b * 1000 + 1300);
-const LADDER_CLOSE = loc0.bins.map((b, i) => (i === 1 ? b * 1000 - 1100 : b * 1000)); // bins 223 and 225: 223.000 and 223.900
-type BinCase = { name: string; why: string; locus: string; peaksMilli: number[]; ladderMilli?: number[]; expect: string | null };
+const NOM = nominalLadder(loc0.bins);
+const shifted = (by: number): number[] => loc0.bins.map((b) => b * 1000 + by);
+const LADDER_HIGH = shifted(800); // the panel's bound
+const LADDER_CLOSE = loc0.bins.map((b, i) => b * 1000 + (i === 0 ? 800 : i === 1 ? -800 : 0)); // bins 223 and 225 at 223.800 and 224.200: 0.4 base apart, each within the bound
+const LADDER_MISSING_PEAK = loc0.bins.map((b, i) => (i === 3 ? null : b * 1000));
+const MISSING = "missing" as const;
+type BinCase = { name: string; why: string; locus: string; peaksMilli: number[]; ladderMilli?: (number | null)[]; expect: string | null };
 const binCases: BinCase[] = [
-  ["on-the-bin", "A single peak at 233.000: homozygote.", [233000], "233/233"],
-  ["lower-window-edge-in", "232.500 is the first size in the 233 window (the window is half-open: [232.500, 233.500)).", [232500], "233/233"],
-  ["upper-window-edge-out", "233.500 is not in the 233 window, and no other bin's window holds it: off the ladder.", [233500], null],
-  ["just-below-window", "232.499: off the ladder.", [232499], null],
-  ["two-peaks", "Two peaks in two bins: a heterozygote, written smaller first.", [235000, 231000], "231/235"],
-  ["two-peaks-one-bin", "Two peaks inside one bin's window: one allele, so a homozygote.", [233000, 233400], "233/233"],
-  ["one-peak-off-ladder", "One peak on a bin, one off the ladder: the whole locus is absent, never half-called.", [233000, 234000], null],
-  ["uncalibrated-run-shifted-one-base", "A run whose sizing is one base high: every peak lands off the ladder, so the locus is absent. Off-by-one never becomes a wrong call.", [234000], null],
-  ["no-peak", "Nothing above threshold: absent.", [], null],
-  ["run-sized-high-with-its-ladder", "Ladder-relative sizes: this run sized everything 1.3 bases high, and its ladder ran 1.3 bases high with it. A peak at 234.300 is the 233 allele. The same peak in a run with no ladder offset would be off the ladder (case below).", [234300], "233/233", LADDER_HIGH],
-  ["same-peak-without-the-ladder-offset", "The same peak, 234.300, in a run whose ladder ran on the nominal sizes: off the ladder, so absent.", [234300], null],
-  ["ladder-relative-lower-edge-in", "With the ladder 1.3 bases high, the 233 window starts at 233.800 (inclusive).", [233800], "233/233", LADDER_HIGH],
-  ["ladder-relative-lower-edge-out", "233.799: one thousandth below the window: absent.", [233799], null, LADDER_HIGH],
-  ["ladder-peaks-too-close", "A run whose ladder has two peaks 0.9 base apart: windows would overlap, the ladder is not usable, every locus is absent. Never a nearest-bin guess.", [233000], null, LADDER_CLOSE],
-  ["three-peaks", "More than two peaks (mixture, extra copy, contamination): absent.", [231000, 233000, 235000], null],
-  ["beyond-the-ladder", "Far larger than any bin.", [1100000], null],
+  ["on-the-bin", "A single peak at 233.000: homozygote.", [233000], "233/233", NOM],
+  ["lower-window-edge-in", "232.500 is the first size in the 233 window (the window is half-open: [232.500, 233.500)).", [232500], "233/233", NOM],
+  ["upper-window-edge-out", "233.500 is not in the 233 window, and no other bin's window holds it: off the ladder.", [233500], null, NOM],
+  ["just-below-window", "232.499: off the ladder.", [232499], null, NOM],
+  ["two-peaks", "Two peaks in two bins: a heterozygote, written smaller first.", [235000, 231000], "231/235", NOM],
+  ["two-peaks-one-bin", "Two peaks inside one bin's window: one allele, so a homozygote.", [233000, 233400], "233/233", NOM],
+  ["one-peak-off-ladder", "One peak on a bin, one off the ladder: the whole locus is absent, never half-called.", [233000, 234000], null, NOM],
+  ["uncalibrated-run-shifted-one-base", "A run whose sizing is one base high but whose ladder did not move (a ladder run on the nominal sizes): every peak lands off the ladder, so the locus is absent. Off-by-one never becomes a wrong call.", [234000], null, NOM],
+  ["no-peak", "Nothing above threshold: absent.", [], null, NOM],
+  ["run-sized-high-with-its-ladder", "Ladder-relative sizes: this run sized everything 0.8 base high (the panel's bound), and its ladder ran 0.8 base high with it. A peak at 234.100 is the 233 allele. The same peak against a ladder at the nominal sizes is off the ladder (next case).", [234100], "233/233", LADDER_HIGH],
+  ["same-peak-with-the-ladder-at-nominal", "The same peak, 234.100, in a run whose ladder ran on the nominal sizes: off the ladder, so absent.", [234100], null, NOM],
+  ["ladder-relative-lower-edge-in", "With the ladder 0.8 base high, the 233 window starts at 233.300 (inclusive).", [233300], "233/233", LADDER_HIGH],
+  ["ladder-relative-lower-edge-out", "233.299: one thousandth below the window: absent.", [233299], null, LADDER_HIGH],
+  ["ladder-peaks-too-close", "A ladder whose bins 223 and 225 ran 0.4 base apart (each within the panel's shift bound): windows would overlap, the ladder is not usable, the locus is absent. Never a nearest-bin guess.", [233000], null, LADDER_CLOSE],
+  ["ladder-missing", "No ladder at all for this locus: absent. There is no fall-back to the nominal sizes.", [233000], null, MISSING],
+  ["ladder-peak-not-seen", "The ladder peak for one bin was not seen (null): the ladder is incomplete, the locus is absent.", [233000], null, LADDER_MISSING_PEAK],
+  ["ladder-too-short", "A ladder with one peak fewer than the panel has bins: absent, not an error.", [233000], null, NOM.slice(0, 10)],
+  ["ladder-shift-just-over-the-bound", "The ladder ran 0.801 base high, one thousandth over the panel's bound of 0.800: absent, though the peak (234.101) would sit in the window.", [234101], null, shifted(801)],
+  ["ladder-shifted-one-repeat", "The ladder ran 2.000 bases high (a ladder mislabelled by one repeat looks exactly like this). Without a bound a peak at 233.000 would be called 231/231, a wrong answer. Over the bound: absent.", [233000], null, shifted(2000)],
+  ["ladder-shifted-ten-bases", "The ladder ran 10 bases high: absent.", [243000], null, shifted(10000)],
+  ["three-peaks", "More than two peaks (mixture, extra copy, contamination): absent.", [231000, 233000, 235000], null, NOM],
+  ["beyond-the-ladder", "Far larger than any bin.", [1100000], null, NOM],
 ].map(([name, why, peaks, expect, ladder]) => {
-  const got = callLocus(peaks as number[], loc0.bins, panel.windowMilli, ladder as number[] | undefined);
+  const lad = ladder === MISSING ? undefined : (ladder as (number | null)[]);
+  const got = callLocus(peaks as number[], loc0.bins, panel.windowMilli, lad, panel.maxShiftMilli);
   if (got !== expect) throw new Error(`binning vector ${name}: expected ${expect}, reference gave ${got}`);
-  return { name, why, locus: loc0.name, peaksMilli: peaks, ...(ladder ? { ladderMilli: ladder } : {}), expect } as BinCase;
+  return { name, why, locus: loc0.name, peaksMilli: peaks, ...(lad ? { ladderMilli: lad } : {}), expect } as BinCase;
 });
 
 // --- comparison (the rule) ---
@@ -331,7 +379,7 @@ const model = {
   perLocusWrongCallRateSource: "Haaland et al. 2011, BMC Genetics 12:36: a minke whale DNA register, 10 microsatellite loci, all labs and years 0.013 per locus. Per laboratory: 0.024, 0.005, 0 and 0.0026 (falling over the years). Not cannabis.",
   perLocusWrongCallRate: E_RATE,
   assumedUnrelatedMatchPerLocus: 0.12,
-  assumedUnrelatedMatchDerivedFrom: "combined discrimination power 0.999999999999988 of a published 15-locus cannabis STR kit on 85 samples (58 of them hemp from one institute): 1.2e-14 over 15 loci is about 0.12 per locus if every locus were equally informative",
+  assumedUnrelatedMatchDerivedFrom: "combined discrimination power 0.999999999999988 of a published 15-locus cannabis STR kit on 85 samples (58 of them hemp, mostly from one source per the paper; not confirmed): 1.2e-14 over 15 loci is about 0.12 per locus if every locus were equally informative",
   assumedFullSiblingMatchPerLocus: 0.45,
   assumedFullSiblingMatchIsAGuess: true,
   rows: [0, 1, 2, 3].map((n) => ({
@@ -362,7 +410,7 @@ const out = {
   verify: cases,
   derived,
   trustLists: { refused: trustRefused, accepted: trustAccepted },
-  binning: { locus: loc0, windowMilli: panel.windowMilli, cases: binCases },
+  binning: { locus: loc0, windowMilli: panel.windowMilli, maxShiftMilli: panel.maxShiftMilli, cases: binCases },
   compare: { same: panel.same, different: panel.different, cases: cmp, refuseValues, refuseComparison: refuseCmp },
   model,
 };

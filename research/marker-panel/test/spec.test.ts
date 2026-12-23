@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { EXAMPLE_PANEL, type PanelDef, binOf, panelDigest, refusePanel, schemaOf } from "../src/panel.ts";
+import { EXAMPLE_PANEL, type PanelDef, binOf, nominalLadder, panelDigest, refusePanel, schemaOf } from "../src/panel.ts";
 import { type Statement, refuseStatement } from "../src/statement.ts";
 import { refuseTrustList, TRUST_FORMAT } from "../src/trust.ts";
 import { testLab } from "../src/testkeys.ts";
@@ -59,10 +59,12 @@ test("the panel digest follows every rule in it, and the schema id follows the d
 
 test("binning is half-open and never guesses", () => {
   const bins = EXAMPLE_PANEL.loci[0].bins;
-  assert.equal(binOf(232500, bins, 500), 233);
-  assert.equal(binOf(233499, bins, 500), 233);
-  assert.equal(binOf(233500, bins, 500), null);
-  assert.throws(() => binOf(233.5, bins, 500));
+  const nom = nominalLadder(bins);
+  const m = EXAMPLE_PANEL.maxShiftMilli;
+  assert.equal(binOf(232500, bins, 500, nom, m), 233);
+  assert.equal(binOf(233499, bins, 500, nom, m), 233);
+  assert.equal(binOf(233500, bins, 500, nom, m), null);
+  assert.throws(() => binOf(233.5, bins, 500, nom, m));
 });
 
 const validStatement = (): Statement => {
@@ -80,6 +82,7 @@ const validStatement = (): Statement => {
     present: 16,
     fieldSetRoot: "d".repeat(64),
     rid: "e".repeat(32),
+    ladderShiftMilli: 300,
   };
 };
 

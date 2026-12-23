@@ -8,10 +8,15 @@
 import { bindingOf, packAlleles } from "./binding.ts";
 import { openEnvelope, openPanelEnvelope, signatureHolds } from "./envelope.ts";
 import { type PanelDef, PANEL_PAYLOAD_TYPE, panelDigest, refusePanel } from "./panel.ts";
-import { type PrivateCopy, refuseCopyShape, refuseValues, rootOf } from "./record.ts";
+import { type PrivateCopy, commitmentFromStatement, refuseCopyShape, refuseValues, rootOf } from "./record.ts";
 import type { KeyEntry, TrustList } from "./trust.ts";
-import { refuseTrustList } from "./trust.ts";
-import { hex, rfc3339Ms } from "./util.ts";
+import { compromisedFromOf, refuseTrustList } from "./trust.ts";
+import { HEX32, hex, rfc3339Ms } from "./util.ts";
+
+/** How far in the future a statement's `issuedAt` may be of the verifier's clock (clocks differ): 5 minutes. */
+export const CLOCK_SKEW_SECONDS = 300;
+/** How long after the end of a key's last day an anchor still counts as "dated while the key was in use": 30 days. */
+export const ANCHOR_GRACE_DAYS = 30;
 
 export type Code =
   | "VALID"
@@ -27,7 +32,9 @@ export type Code =
   | "RETRACTION"
   | "ROOT_MISMATCH"
   | "COUNT_MISMATCH"
-  | "BINDING_MISMATCH";
+  | "BINDING_MISMATCH"
+  | "LADDER_SHIFT"
+  | "RECORD_MISMATCH";
 
 export type Context = {
   /** The verifier's own list of laboratory keys. */
@@ -40,6 +47,15 @@ export type Context = {
   panelOwner?: string;
   /** When the verifier requires one exact panel, id, version and digest. Optional. This digest, obtained out of band, is the pin; a signature on the definition shows who published it, not that the verifier should accept it. */
   expectPanel?: { id: string; version: string; digest: string };
+  /** The proof code of the record the verifier is looking at (64 hex). When given, the statement's `subject` must be it. Optional. */
+  expectSubject?: string;
+  /**
+   * The record commitment (SPEC 4.5) the verifier found on the ledger for this marker-panel record
+   * (64 hex). When given, the commitment computed from the statement and the panel must be it: this
+   * is what ties a statement to a dated record. Optional, but without it (or `expectSubject`) a VALID
+   * statement is a bearer item: anyone holding the file can present it.
+   */
+  expectCommitment?: string;
   /** The verifier's clock: an RFC 3339 date-time with an offset. Required. */
   asOf: string;
   /** When the record was dated (an anchor the verifier checked itself): an RFC 3339 date-time. Optional. It is used for the compromise check and as an upper bound on `issuedAt`, never to choose the key's window. */
@@ -60,6 +76,8 @@ export type Result = {
   listedAs?: string;
   /** The lab's own description of itself, from the signed statement. Not verified. */
   labSays?: string;
+  /** The largest ladder shift the lab says this run had, in thousandths of a base (the lab's word, bounded by the panel's `maxShiftMilli`). */
+  ladderShiftMilli?: number;
   /** The two times the checks used: the lab's own `issuedAt` (it picks the key's window) and the anchor, if any (it decides the compromise check). */
   times?: { issuedAt: string; anchoredAt?: string };
   /** For VALID on a statement that replaces an earlier result (re-test or correction): what it says it replaces. Not checked against anything. */
@@ -115,6 +133,8 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
       revoked.add(r.toLowerCase());
     }
   }
+  for (const k of ["expectSubject", "expectCommitment"] as const)
+    if (ctx[k] !== undefined && (typeof ctx[k] !== "string" || !HEX32.test(ctx[k] as string))) return fail("MALFORMED", { notes }, `context: ${k} is 64 lowercase hex characters`);
   const listBad = refuseTrustList(ctx.trust);
   if (listBad) return fail("MALFORMED", { notes }, `key list: ${listBad}`);
 
@@ -151,7 +171,7 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
 
   const good = sigs.filter((s) => signatureHolds(payloadType, body, s));
   if (good.length === 0) return fail("BAD_SIGNATURE", { notes }, "no signature verifies over the payload");
-  const base: Partial<Result> = { signatureValid: true, labSays: st.lab.name, notes };
+  const base: Partial<Result> = { signatureValid: true, labSays: st.lab.name, ladderShiftMilli: st.ladderShiftMilli, notes };
 
   const listed = good.filter((s) => ctx.trust.entries.some((e) => e.signer === s.signer));
   if (listed.length === 0) return fail("UNKNOWN_KEY", base, "signed, but by no key on this verifier's list: the lab's identity is not established");
@@ -164,6 +184,8 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
   const issuedMs = Date.parse(st.issuedAt);
   base.times = { issuedAt: st.issuedAt, ...(ctx.anchoredAt === undefined ? {} : { anchoredAt: ctx.anchoredAt }) };
   if (anchorMs !== undefined && anchorMs < issuedMs) return fail("TIME_CONFLICT", base, `the record was anchored (${ctx.anchoredAt}) before the lab says it issued it (${st.issuedAt})`);
+  // A statement dated after the verifier's own clock (beyond a small skew) was not written yet.
+  if (issuedMs > asOfMs + CLOCK_SKEW_SECONDS * 1000) return fail("TIME_CONFLICT", base, `the lab says it issued this at ${st.issuedAt}, after the verifier's clock (${ctx.asOf}) by more than ${CLOCK_SKEW_SECONDS} seconds`);
   if (anchorMs === undefined) notes.push("not anchored: the date is the lab's own issuedAt");
   const day = st.issuedAt.slice(0, 10);
 
@@ -183,15 +205,17 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
   let why = "";
   for (const s of usable) {
     const e = keyAt(ctx.trust.entries, s.signer, day) as KeyEntry;
-    if (e.compromisedFrom === undefined) {
+    // Compromise is a fact about the key: the earliest compromisedFrom of ANY entry for it counts, not only the entry that covers this day.
+    const cf = compromisedFromOf(ctx.trust.entries, s.signer);
+    if (cf === undefined) {
       chosen = { s, e };
       break;
     }
-    if (anchorMs === undefined) why ||= `the key is listed as compromised from ${e.compromisedFrom}; with no anchor this record's date is only the lab's own word`;
-    else if (anchorMs >= Date.parse(e.compromisedFrom)) why ||= `the key is listed as compromised from ${e.compromisedFrom}; this record is not shown to be older`;
+    if (anchorMs === undefined) why ||= `the key is listed as compromised from ${cf}; with no anchor this record's date is only the lab's own word`;
+    else if (anchorMs >= Date.parse(cf)) why ||= `the key is listed as compromised from ${cf}; this record is not shown to be older`;
     else {
       chosen = { s, e };
-      notes.push(`the key was listed as compromised from ${e.compromisedFrom}; this record is anchored before that`);
+      notes.push(`the key was listed as compromised from ${cf}; this record is anchored before that`);
       break;
     }
   }
@@ -200,7 +224,13 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
     return fail("SUSPECT_KEY", base, why);
   }
   base.listedAs = chosen.e.name;
+  // An anchor long after the key's window ended says nothing about when the statement was written:
+  // a retired key that leaked (and was never marked compromised) could sign a backdated statement
+  // and have it dated late. Such an anchor counts as no anchor, and the report says so.
+  if (anchorMs !== undefined && chosen.e.validUntil !== undefined && anchorMs > Date.parse(`${chosen.e.validUntil}T00:00:00Z`) + (1 + ANCHOR_GRACE_DAYS) * 86400000)
+    notes.push(`the anchor (${ctx.anchoredAt}) is more than ${ANCHOR_GRACE_DAYS} days after the key's last day (${chosen.e.validUntil}): it does not show when the statement was written, so the date is only the lab's own issuedAt`);
 
+  if (panel.status !== "adopted") notes.push(`panel status is "${panel.status}", not adopted: the panel's numbers are provisional and VALID says nothing about them`);
   const dgst = panelDigest(panel);
   const want = ctx.expectPanel ?? { id: panel.id, version: panel.version, digest: dgst };
   if (st.panel.id !== want.id || st.panel.version !== want.version || st.panel.digest !== want.digest || st.panel.digest !== dgst)
@@ -209,6 +239,13 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
   // Checks that need no private copy: the statement must make sense on this panel.
   if (st.present > panel.loci.length) return fail("COUNT_MISMATCH", base, `the statement says ${st.present} loci were called; the panel has ${panel.loci.length}`);
   if (st.alleleBinding && st.alleleBinding.loci !== panel.loci.length) return fail("BINDING_MISMATCH", base, "the binding covers a different number of loci than the panel");
+
+  if (st.ladderShiftMilli > panel.maxShiftMilli) return fail("LADDER_SHIFT", base, `the lab says the ladder ran ${st.ladderShiftMilli} thousandths of a base from nominal; the panel allows ${panel.maxShiftMilli}`);
+
+  // Tie the statement to a record. Without this a statement is a bearer item.
+  if (ctx.expectSubject !== undefined && st.subject !== ctx.expectSubject) return fail("RECORD_MISMATCH", base, "the statement's subject is not the record the verifier is looking at");
+  if (ctx.expectCommitment !== undefined && commitmentFromStatement(panel, st) !== ctx.expectCommitment) return fail("RECORD_MISMATCH", base, "the record commitment this statement makes is not the one found on the ledger");
+  if (ctx.expectSubject === undefined && ctx.expectCommitment === undefined) notes.push("statement not tied to a record: neither expectSubject nor expectCommitment was given, so anyone holding this file can present it");
 
   if (st.validUntil !== undefined && asOfMs > Date.parse(st.validUntil)) return fail("EXPIRED", base, `the lab's statement ended ${st.validUntil}`);
 

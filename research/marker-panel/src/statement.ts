@@ -24,6 +24,13 @@ export type Statement = {
   validUntil?: string;
   /** How many of the panel's loci were called. */
   present: number;
+  /**
+   * The largest distance, in thousandths of a base, between a ladder peak and its bin's nominal size,
+   * over the loci called in this run (`ladderShiftMilli` in panel.ts). The lab's own measurement: a
+   * verifier cannot recompute it, but can see it and refuse a record whose number is above the panel's
+   * `maxShiftMilli`.
+   */
+  ladderShiftMilli: number;
   /** The SPEC 4.5 field-set root of the record that holds the allele pairs. */
   fieldSetRoot: string;
   /** For the two-party comparison engine: a salted hash of the packed alleles. Optional. */
@@ -34,8 +41,8 @@ export type Statement = {
   replaces?: { result: string; reason: "re-test" | "correction" | "retraction" };
 };
 
-const KEYS = ["format", "panel", "lab", "subject", "sample", "method", "tested", "issuedAt", "validUntil", "present", "fieldSetRoot", "alleleBinding", "rid", "qc", "replaces"];
-const REQUIRED = ["format", "panel", "lab", "subject", "sample", "method", "tested", "issuedAt", "present", "fieldSetRoot", "rid"];
+const KEYS = ["format", "panel", "lab", "subject", "sample", "method", "tested", "issuedAt", "validUntil", "present", "ladderShiftMilli", "fieldSetRoot", "alleleBinding", "rid", "qc", "replaces"];
+const REQUIRED = ["format", "panel", "lab", "subject", "sample", "method", "tested", "issuedAt", "present", "ladderShiftMilli", "fieldSetRoot", "rid"];
 
 const exact = (o: unknown, required: string[], optional: string[] = []): o is Record<string, unknown> => {
   if (!o || typeof o !== "object" || Array.isArray(o)) return false;
@@ -60,6 +67,7 @@ export const refuseStatement = (s: unknown): string | undefined => {
   if (s.validUntil !== undefined && (!isInstant(s.validUntil) || s.validUntil <= (s.issuedAt as string))) return "validUntil is a UTC instant after issuedAt";
   if ((s.tested as string) > (s.issuedAt as string).slice(0, 10)) return "tested is not after issuedAt";
   if (!Number.isInteger(s.present) || (s.present as number) < 0 || (s.present as number) > 16) return "present is a whole number from 0 to 16";
+  if (!Number.isInteger(s.ladderShiftMilli) || (s.ladderShiftMilli as number) < 0 || (s.ladderShiftMilli as number) > 100000) return "ladderShiftMilli is a whole number of thousandths of a base, 0 to 100000";
   if (typeof s.fieldSetRoot !== "string" || !HEX32.test(s.fieldSetRoot)) return "fieldSetRoot is 64 lowercase hex characters";
   if (typeof s.rid !== "string" || !/^[0-9a-f]{32}$/.test(s.rid)) return "rid is 32 lowercase hex characters";
   const b = s.alleleBinding;

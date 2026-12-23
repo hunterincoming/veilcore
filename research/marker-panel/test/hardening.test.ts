@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openEnvelope, openPanelEnvelope, signBody, signPanel, signStatement } from "../src/envelope.ts";
-import { EXAMPLE_PANEL, type PanelDef, binOf, panelDigest, refusePanel } from "../src/panel.ts";
+import { EXAMPLE_PANEL, type PanelDef, panelDigest, refusePanel } from "../src/panel.ts";
 import { issueRecord } from "../src/record.ts";
 import { refuseTrustList, TRUST_FORMAT, type KeyEntry, type TrustList } from "../src/trust.ts";
 import { testLab } from "../src/testkeys.ts";
@@ -29,6 +29,7 @@ const issue = (over: Partial<Parameters<typeof issueRecord>[0]> = {}) =>
     tested: "2026-10-05",
     issuedAt: "2026-10-06T09:00:00Z",
     rid: hex(fromLabel("rid")).slice(0, 32),
+    ladderShiftMilli: 300,
     privateSalt: hex(fromLabel("p")),
     bindingSalt: hex(fromLabel("b")).slice(0, 30),
     sampleSalt: hex(fromLabel("m")),
@@ -156,17 +157,6 @@ test("a panel definition names its primer set and a dye for every locus", () => 
   const other = clone(EXAMPLE_PANEL);
   other.primerSet = "another primer set";
   assert.notEqual(panelDigest(other), panelDigest(EXAMPLE_PANEL), "the digest commits to the primer set");
-});
-
-test("sizes are ladder-relative: the window follows where the ladder ran, and a ladder that ran badly gives no call", () => {
-  const bins = [223, 225, 227];
-  const high = bins.map((b) => b * 1000 + 1300);
-  assert.equal(binOf(224300, bins, 500, high), 223);
-  assert.equal(binOf(224300, bins, 500), null);
-  assert.equal(binOf(223800, bins, 500, high), 223);
-  assert.equal(binOf(223799, bins, 500, high), null);
-  assert.equal(binOf(224300, bins, 500, [223000 + 1300, 225000 - 100, 227000]), null, "ladder peaks closer than two windows");
-  assert.throws(() => binOf(223000, bins, 500, [223000]), /one ladder peak per bin/);
 });
 
 test("a panel definition is signed in its own envelope, and only that type opens it", () => {

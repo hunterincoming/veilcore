@@ -8,7 +8,8 @@
 // tested without the whole document profile. A conforming record uses the full document record.
 // SPDX-License-Identifier: Apache-2.0
 
-import { canonicalise, sealFieldSetFile, type FieldSetFile, type TypedSlotValue } from "../../../contract/src/field-schema.ts";
+import { canonicalise, fieldSchemaId, sealFieldSetFile, type FieldSetFile, type TypedSlotValue } from "../../../contract/src/field-schema.ts";
+import { recordOf } from "../../../contract/src/fields.ts";
 import { bindingOf, packAlleles } from "./binding.ts";
 import { signStatement, type Envelope } from "./envelope.ts";
 import { type PanelDef, panelDigest, schemaOf } from "./panel.ts";
@@ -82,6 +83,18 @@ export const commitmentOf = (panel: PanelDef, copy: PrivateCopy, statement: Stat
   return hex(sealFieldSetFile(file).commitment);
 };
 
+/**
+ * The record commitment (SPEC 4.5) as a verifier computes it from the statement and the panel alone:
+ * no private copy needed, because the root is in the statement and the committed JSON is built from
+ * the schema id, that root and the statement's own hash. This is what a verifier compares with the
+ * commitment it finds on the ledger (`expectCommitment`).
+ */
+export const commitmentFromStatement = (panel: PanelDef, statement: Statement): string => {
+  const schemaId = hex(fieldSchemaId(schemaOf(panel)));
+  const jsonDigest = sha256(utf8(canonicalise(committedRecord(schemaId, statement.fieldSetRoot, statement))));
+  return hex(recordOf(Uint8Array.from(Buffer.from(statement.fieldSetRoot, "hex")), jsonDigest));
+};
+
 export type IssueArgs = {
   panel: PanelDef;
   values: (string | null)[];
@@ -94,6 +107,8 @@ export type IssueArgs = {
   issuedAt: string;
   validUntil?: string;
   rid: string;
+  /** The largest ladder shift of the run, from `ladderShiftMilli` in panel.ts. */
+  ladderShiftMilli: number;
   qc?: { name: string; value: string }[];
   replaces?: Statement["replaces"];
   withBinding?: boolean;
@@ -126,6 +141,7 @@ export const issueRecord = (a: IssueArgs): Issued => {
     issuedAt: a.issuedAt,
     ...(a.validUntil === undefined ? {} : { validUntil: a.validUntil }),
     present: a.presentOverride ?? a.values.filter((v) => v !== null).length,
+    ladderShiftMilli: a.ladderShiftMilli,
     fieldSetRoot: root,
     ...(a.withBinding === false
       ? {}

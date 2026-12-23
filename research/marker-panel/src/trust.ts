@@ -36,6 +36,7 @@ export const refuseTrustList = (t: unknown): string | undefined => {
     if ((e.status === "compromised") !== (e.compromisedFrom !== undefined)) return "status compromised and compromisedFrom go together";
     if (e.status !== undefined && e.status !== "compromised") return "status is compromised or left out";
     if (e.compromisedFrom !== undefined && !isInstant(e.compromisedFrom)) return "compromisedFrom is a UTC instant";
+    if (e.compromisedFrom !== undefined && Date.parse(e.compromisedFrom) < Date.parse(`${e.validFrom}T00:00:00Z`)) return "compromisedFrom is not before the entry's validFrom";
     if (e.statusUrl !== undefined && !/^https:\/\/[^\s]+$/.test(e.statusUrl)) return "statusUrl is an https address";
   }
   // One key, one window at a time. Two entries for a key whose days overlap would let the order of
@@ -51,3 +52,15 @@ export const refuseTrustList = (t: unknown): string | undefined => {
   }
   return undefined;
 };
+
+/**
+ * When a key is believed compromised: the earliest `compromisedFrom` of ANY entry for that signer, or
+ * undefined. A compromise is a fact about the key, not about one window of the list: a list that
+ * keeps a clean entry (January to June) and a compromised one (from 2 July) for one key still has a
+ * key that was compromised from 2 July, so a record claiming May needs an anchor from before 2 July.
+ */
+export const compromisedFromOf = (entries: readonly KeyEntry[], signer: string): string | undefined =>
+  entries
+    .filter((e) => e.signer === signer && e.compromisedFrom !== undefined)
+    .map((e) => e.compromisedFrom as string)
+    .sort((a, b) => Date.parse(a) - Date.parse(b))[0];

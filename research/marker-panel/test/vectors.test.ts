@@ -20,7 +20,7 @@ import { fieldSchemaId } from "../../../contract/src/field-schema.ts";
 const V = JSON.parse(readFileSync(new URL("../vectors/marker-panel-v1.json", import.meta.url), "utf8"));
 const panel = V.panel as PanelDef;
 
-type VCase = { context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: Context["expectPanel"]; copy?: Context["copy"]; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string } };
+type VCase = { context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: Context["expectPanel"]; expectSubject?: string; expectCommitment?: string; copy?: Context["copy"]; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string } };
 /** The runner uses only the JSON: the panel is the vectors' own unless a case brings its own definition or a signed envelope. */
 const ctxOf = (c: VCase): Context => ({
   trust: V.trust,
@@ -31,6 +31,8 @@ const ctxOf = (c: VCase): Context => ({
   anchoredAt: c.context.anchoredAt,
   revoked: c.context.revoked === null ? undefined : new Set<string>(c.context.revoked),
   expectPanel: c.context.expectPanel,
+  expectSubject: c.context.expectSubject,
+  expectCommitment: c.context.expectCommitment,
   copy: c.context.copy,
 });
 
@@ -72,7 +74,20 @@ test("verify: notes say what was not checked", () => {
   assert.ok(run("valid-with-private-copy").notes.includes("replacement not checked: a later statement from the lab may replace this one"));
   // An unsigned panel definition says its digest is the only pin; a signed one pinned to its owner does not.
   assert.ok(run("valid-with-private-copy").notes.includes("panel definition not signed: its digest is the only pin"));
-  assert.ok(run("signed-panel-owner-pinned").notes.every((n: string) => !n.startsWith("panel")));
+  assert.ok(run("signed-panel-owner-pinned").notes.every((n: string) => !n.startsWith("panel definition") && !n.startsWith("panel owner")));
+  // A panel that is not adopted says so; a statement not tied to a record says so; naming the record removes that note.
+  assert.ok(run("valid-with-private-copy").notes.some((n: string) => n.includes('panel status is "example"')));
+  assert.ok(run("valid-with-private-copy").notes.some((n: string) => n.startsWith("statement not tied to a record")));
+  assert.ok(run("record-commitment-matches").notes.every((n: string) => !n.startsWith("statement not tied")));
+  // An anchor long after a retired key's last day is said not to show the date; one inside the grace is not.
+  const late = (n: string) => run(n).notes.some((x: string) => x.includes("does not show when the statement was written"));
+  assert.equal(late("retired-key-anchor-at-the-grace-limit"), false);
+  assert.equal(late("retired-key-anchor-one-second-past-the-grace"), true);
+  assert.equal(late("rotated-key-late-anchor"), true);
+  assert.equal(late("valid-with-private-copy"), false);
+  // The ladder shift the lab reported is shown.
+  assert.equal(run("ladder-shift-at-the-panel-bound").ladderShiftMilli, 800);
+  assert.ok(run("split-key-list-anchored-before-compromise").notes.some((n: string) => n.includes("compromised from 2026-07-02T00:00:00Z")));
 });
 
 for (const d of V.derived) {
@@ -91,7 +106,7 @@ for (const d of V.derived) {
 }
 
 for (const c of V.binning.cases) {
-  test(`binning: ${c.name}`, () => assert.equal(callLocus(c.peaksMilli, V.binning.locus.bins, V.binning.windowMilli, c.ladderMilli), c.expect));
+  test(`binning: ${c.name}`, () => assert.equal(callLocus(c.peaksMilli, V.binning.locus.bins, V.binning.windowMilli, c.ladderMilli, V.binning.maxShiftMilli), c.expect));
 }
 
 for (const c of V.trustLists.refused) test(`key list refused: ${c.name}`, () => assert.ok(refuseTrustList(c.list), c.why));
