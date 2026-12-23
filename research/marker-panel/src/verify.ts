@@ -340,19 +340,23 @@ const verifyInner = (envelope: unknown, ctx: Context): Result => {
     base.listedAs = report[0].listedAs;
     return fail("SUSPECT_KEY", base, why);
   }
-  const chosen = counting[0];
-  base.listedAs = chosen.e.name;
+  base.listedAs = counting[0].e.name;
+  // With more than one counting lab, "late" is judged against the EARLIEST key end among them: the anchor is
+  // late if it is late for any one of them (it says nothing about when that lab's own date was written), so
+  // the warning does not depend on the order of the list or of the signers.
+  const ends = counting.map((c) => c.e.validUntil).filter((u): u is string => u !== undefined).sort();
+  const lastDay = ends[0];
 
   // The anchor, in one place, so the notes and `dateEvidence` agree. An anchor long after the key's last day
   // shows the record existed by then and nothing about when it was written: a retired key that leaked unmarked
   // could have signed a backdated statement in the gap. It is still a fact that the record existed by then, so a
   // compromise listed LATER than the anchor is still cleared by it (the list owner's date is the claim being relied on).
-  if (evidence.anchor.status === "used" && chosen.e.validUntil !== undefined && (usedAnchorMs as number) > Date.parse(`${chosen.e.validUntil}T00:00:00Z`) + (1 + ANCHOR_GRACE_DAYS) * 86400000) evidence.anchor.late = true;
+  if (evidence.anchor.status === "used" && lastDay !== undefined && (usedAnchorMs as number) > Date.parse(`${lastDay}T00:00:00Z`) + (1 + ANCHOR_GRACE_DAYS) * 86400000) evidence.anchor.late = true;
   if (evidence.anchor.status === "none") notes.push("not anchored: the date is the lab's own issuedAt");
   else if (evidence.anchor.status === "ignored") notes.push(`anchoredAt ignored: ${evidence.anchor.ignoredBecause}; the date is the lab's own issuedAt`);
   else {
     notes.push(`anchored: the record existed by ${ctx.anchoredAt}`);
-    if (evidence.anchor.late) notes.push(`the anchor (${ctx.anchoredAt}) is more than ${ANCHOR_GRACE_DAYS} days after the key's last day (${chosen.e.validUntil}): it shows only that the record existed by then, not that it was written when the lab says; that date is still only the lab's own issuedAt`);
+    if (evidence.anchor.late) notes.push(`the anchor (${ctx.anchoredAt}) is more than ${ANCHOR_GRACE_DAYS} days after the key's last day (${lastDay}): it shows only that the record existed by then, not that it was written when the lab says; that date is still only the lab's own issuedAt`);
   }
   if (compromiseNote) notes.push(compromiseNote);
 
