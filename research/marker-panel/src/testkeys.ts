@@ -12,6 +12,8 @@ export const TEST_LAB_NAMES = {
   beta: "TEST LAB BETA (not a real laboratory)",
   gamma: "TEST LAB GAMMA (not a real laboratory)",
   delta: "TEST LAB DELTA (not a real laboratory)",
+  owner: "TEST PANEL OWNER (not a real organisation)",
+  stranger: "TEST OTHER KEY (not a real organisation)",
 } as const;
 
 export type TestLabId = keyof typeof TEST_LAB_NAMES;

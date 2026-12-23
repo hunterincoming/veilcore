@@ -6,10 +6,12 @@
 
 import { createPrivateKey, createPublicKey, sign as edSign, verify as edVerify } from "node:crypto";
 import { PAYLOAD_TYPE, type Statement, refuseStatement, statementBytes } from "./statement.ts";
-import { fromHex, hex, utf8, cat } from "./util.ts";
+import { canonicalise } from "../../../contract/src/field-schema.ts";
+import { type PanelDef, PANEL_PAYLOAD_TYPE, refusePanel } from "./panel.ts";
+import { fromHex, hex, isCanonicalBase64, utf8, cat } from "./util.ts";
 
 export type Signature = { scheme: "ed25519"; signer: string; sig: string };
-export type Envelope = { payloadType: typeof PAYLOAD_TYPE; payload: string; signatures: Signature[] };
+export type Envelope = { payloadType: string; payload: string; signatures: Signature[] };
 
 /** DSSE PAE: "DSSEv1" SP len(type) SP type SP len(body) SP body, lengths in ASCII decimal bytes. */
 export const pae = (type: string, body: Uint8Array): Uint8Array => {
@@ -29,11 +31,11 @@ export const publicKeyOf = (seed: Uint8Array): string => {
 };
 
 /** Sign exact payload bytes. Only for building vectors that must carry bytes a conforming writer would not produce. */
-export const signBody = (body: Uint8Array, seed: Uint8Array): Envelope => {
+export const signBody = (body: Uint8Array, seed: Uint8Array, type: string = PAYLOAD_TYPE): Envelope => {
   const priv = createPrivateKey({ key: Buffer.from(cat(PKCS8, seed)), format: "der", type: "pkcs8" });
-  const sig = edSign(null, Buffer.from(pae(PAYLOAD_TYPE, body)), priv);
+  const sig = edSign(null, Buffer.from(pae(type, body)), priv);
   return {
-    payloadType: PAYLOAD_TYPE,
+    payloadType: type,
     payload: Buffer.from(body).toString("base64"),
     signatures: [{ scheme: "ed25519", signer: publicKeyOf(seed), sig: hex(new Uint8Array(sig)) }],
   };
@@ -52,30 +54,65 @@ export const signatureHolds = (type: string, body: Uint8Array, s: Signature): bo
   }
 };
 
-/** Read the payload of an envelope: the exact bytes and the statement, or why it is refused. */
-export const openEnvelope = (e: unknown): { body: Uint8Array; statement: Statement } | { refused: string } => {
+/** Sign a panel definition (its canonical bytes) with the panel owner's key. Its own payload type, so a panel signature cannot be read as a statement. */
+export const signPanel = (p: PanelDef, seed: Uint8Array): Envelope => {
+  const why = refusePanel(p);
+  if (why) throw new Error(`panel definition refused: ${why}`);
+  return signBody(utf8(canonicalise(p)), seed, PANEL_PAYLOAD_TYPE);
+};
+
+/**
+ * The shared checks of an envelope: its shape, its payload type, strict base64, 1 to 4 signatures
+ * of the right shape, a payload that is JSON. Never throws.
+ */
+const openShape = (e: unknown, type: string): { body: Uint8Array; parsed: unknown } | { refused: string } => {
   const env = e as Partial<Envelope> | null;
   if (!env || typeof env !== "object" || Array.isArray(env)) return { refused: "an envelope is an object" };
   const k = Object.keys(env).sort().join(",");
   if (k !== "payload,payloadType,signatures") return { refused: "an envelope has payloadType, payload and signatures" };
-  if (env.payloadType !== PAYLOAD_TYPE) return { refused: "the payload type is not marker-panel/v1" };
-  if (typeof env.payload !== "string" || !/^[A-Za-z0-9+/]*={0,2}$/.test(env.payload)) return { refused: "the payload is not base64" };
+  if (env.payloadType !== type) return { refused: `the payload type is not ${type}` };
+  // Exactly the spelling Buffer writes: padded, trailing bits zero. Another spelling of the same bytes is refused, not tidied.
+  if (!isCanonicalBase64(env.payload)) return { refused: "the payload is not canonical base64" };
   if (!Array.isArray(env.signatures) || env.signatures.length < 1 || env.signatures.length > 4) return { refused: "an envelope has 1 to 4 signatures" };
   for (const s of env.signatures) {
     if (!s || typeof s !== "object" || Object.keys(s).sort().join(",") !== "scheme,sig,signer") return { refused: "a signature has scheme, signer and sig" };
   }
-  const body = new Uint8Array(Buffer.from(env.payload, "base64"));
-  let parsed: unknown;
+  const body = new Uint8Array(Buffer.from(env.payload as string, "base64"));
   try {
-    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body));
+    return { body, parsed: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body)) };
   } catch {
     return { refused: "the payload is not JSON" };
   }
-  const why = refuseStatement(parsed);
-  if (why) return { refused: why };
-  const statement = parsed as Statement;
-  // Refused, not tidied: a payload whose bytes are not the canonical bytes of its own statement
-  // could be read two ways by two implementations.
-  if (hex(body) !== hex(statementBytes(statement))) return { refused: "the payload is not in canonical form" };
-  return { body, statement };
+};
+
+/** Read the payload of an envelope: the exact bytes and the statement, or why it is refused. Never throws. */
+export const openEnvelope = (e: unknown): { body: Uint8Array; statement: Statement } | { refused: string } => {
+  const o = openShape(e, PAYLOAD_TYPE);
+  if ("refused" in o) return o;
+  try {
+    const why = refuseStatement(o.parsed);
+    if (why) return { refused: why };
+    const statement = o.parsed as Statement;
+    // Refused, not tidied: a payload whose bytes are not the canonical bytes of its own statement
+    // could be read two ways by two implementations.
+    if (hex(o.body) !== hex(statementBytes(statement))) return { refused: "the payload is not in canonical form" };
+    return { body: o.body, statement };
+  } catch {
+    return { refused: "the payload is not a statement that can be put in canonical form" };
+  }
+};
+
+/** Read a signed panel definition: the exact bytes and the definition, or why it is refused. Never throws. */
+export const openPanelEnvelope = (e: unknown): { body: Uint8Array; panel: PanelDef } | { refused: string } => {
+  const o = openShape(e, PANEL_PAYLOAD_TYPE);
+  if ("refused" in o) return o;
+  try {
+    const why = refusePanel(o.parsed);
+    if (why) return { refused: why };
+    const panel = o.parsed as PanelDef;
+    if (hex(o.body) !== hex(utf8(canonicalise(panel)))) return { refused: "the panel payload is not in canonical form" };
+    return { body: o.body, panel };
+  } catch {
+    return { refused: "the payload is not a panel definition that can be put in canonical form" };
+  }
 };

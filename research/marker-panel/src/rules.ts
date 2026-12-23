@@ -23,7 +23,7 @@ export const requestFor = (panel: PanelDef, question: Question) =>
 /**
  * A locus counts only when both records have it. It differs when the two allele pairs are not
  * the same text. An absent locus is never a difference. Off by one bin is a difference: v1 has
- * no slack inside the comparison, the bins are the slack (docs/marker-panel-v1.md, section 3).
+ * no slack inside the comparison, the bins are the slack (docs/marker-panel-v1.md, section 2.3).
  */
 export const evaluate = (question: Question, a: readonly (string | null)[], b: readonly (string | null)[], panel: PanelDef): Evaluation => {
   if (a.length !== panel.loci.length || b.length !== panel.loci.length) throw new Error("both records have one value per locus of the panel");

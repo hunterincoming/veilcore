@@ -38,5 +38,16 @@ export const refuseTrustList = (t: unknown): string | undefined => {
     if (e.compromisedFrom !== undefined && !isInstant(e.compromisedFrom)) return "compromisedFrom is a UTC instant";
     if (e.statusUrl !== undefined && !/^https:\/\/[^\s]+$/.test(e.statusUrl)) return "statusUrl is an https address";
   }
+  // One key, one window at a time. Two entries for a key whose days overlap would let the order of
+  // the list decide whether a compromise is seen, so such a list is refused, not merged.
+  const bySigner = new Map<string, KeyEntry[]>();
+  for (const e of l.entries) bySigner.set(e.signer, [...(bySigner.get(e.signer) ?? []), e]);
+  for (const mine of bySigner.values()) {
+    for (let i = 0; i < mine.length; i++)
+      for (let j = i + 1; j < mine.length; j++) {
+        const [a, b] = [mine[i], mine[j]];
+        if (a.validFrom <= (b.validUntil ?? "9999-12-31") && b.validFrom <= (a.validUntil ?? "9999-12-31")) return "two entries for one key cover the same day: one key has one window at a time";
+      }
+  }
   return undefined;
 };

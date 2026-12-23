@@ -2,7 +2,9 @@
 
 **Status: a research draft, 22 December 2026. Not adopted by anyone. Nothing in it is live on veilcore.org, on the test network, or anywhere else.** No laboratory signs marker records yet. The reference code in `research/marker-panel/` uses test keys that anyone can recompute, and an invented example panel.
 
-**One sentence for a lab technician.** It lets a lab hand a customer a signed result of a marker test (which allele it called at each marker) in a form the customer can later use to compare against someone else's result without either of them showing the numbers, and that anyone can check was signed by that lab, years from now, without asking VeilCore.
+**One sentence a grower would understand.** It lets a lab give you a signed record of a DNA fingerprint test on your plant, which anyone can check was signed by that lab, years from now, without asking VeilCore; and, once a comparing step exists, would let two people find out whether two plants look the same without showing each other their results.
+
+**What is built and what is not.** The record, its signature, the verifier and the rule for "same" and "different" are in the reference code in this repository (research only, test keys, not on main as a product). **The step that compares two records without either side showing its results is not built here and is not on `main`.** It exists only as an unmerged research prototype on the branches `research/two-party-compare` and `research/two-party-engine` (section 4). Everything in section 4 is what that step would have to do, not something that runs.
 
 The rule this follows (from `docs/claims-design.md` and the strategy): VeilCore never vouches for anyone. A record says *who* signed *what*; the verifier decides whether to trust that signer, from a list the verifier keeps. Records have to outlive the company and verify without VeilCore. Privacy and control are never traded for simplicity.
 
@@ -13,7 +15,10 @@ The rule this follows (from `docs/claims-design.md` and the strategy): VeilCore 
 | Alleles are **bin codes** from the panel's published ladder, not raw base-pair sizes. A peak that is off the ladder, missing, or more than two per locus is **absent**, never guessed. | Raw sizes drift between labs by whole bases (section 2). A bin rule turns drift into "absent" instead of a wrong call. |
 | "Same" and "different" are **rules the panel's owner publishes** (at most *n* differ, at least *m* present), never numbers typed per comparison. Between the two rules the answer is neither. | One locus wrong would make an exact-equality rule fail about three true-same pairs in ten (section 2.3). |
 | No slack inside the comparison in v1 (`binTolerance` is 0). The bins are the slack. | Keeps the circuit the research prototype already has. A slack rule is a new circuit and a new attack review. |
-| A record is a **field set** (SPEC 4.5) in a **document record** (SPEC 11.11), bound the way lab results v2 are (SPEC 11.12). The statement is signed in a **DSSE envelope** with Ed25519. | Borrow, don't invent. Every piece but the panel definition and the statement already exists. |
+| A record is a **field set** (SPEC 4.5) in a **document record** (SPEC 11.11), following the pattern of lab results v2 (SPEC 11.12) with the differences listed in section 1.8. The statement is signed in a **DSSE envelope** with Ed25519. | Borrow, don't invent. Every piece but the panel definition and the statement already exists. |
+| The **panel definition is signed** by its owner's key (a DSSE envelope of its own). The verifier still pins the panel by an out-of-band digest. | A definition with `status: adopted` and a `publisher` that anyone can type proves nothing. The signature shows who published it; the digest is what the verifier accepts. |
+| Sizes are **ladder-relative**: a peak is called against where the allelic ladder ran in the same run, and the panel names its primers and dyes (section 1.3). | Raw sizes mean different things at two labs. |
+| The key's validity window follows the lab's **`issuedAt`**; the anchor decides only whether the key was compromised, and a key marked compromised **needs** an anchor from before the compromise (section 3.3). | SPEC 7.3 verifies against the key valid at `issuedAt`, and a stolen key can write any `issuedAt`. |
 | The verifier brings the **key list**. VeilCore ships none and preselects none. | The settled strategy. |
 | The lab can also sign the record commitment on the ledger side (SPEC 4.5 `attested`), with the key already derived from its attester key. | So the same record works with on-chain claims. Not exercised by the reference code. |
 
@@ -25,7 +30,8 @@ The rule this follows (from `docs/claims-design.md` and the strategy): VeilCore 
 | Whether the lab's ledger signature (Jubjub) and this Ed25519 signature should be one scheme. | Cryptography review |
 | Where a lab hosts its revocation list, and who monitors it. | A lab |
 | Whether a panel version change can ever be compared across versions. | Panel owner |
-| The questions in section 9 for a real lab. | Hunter, with a lab |
+| The questions in section 9 for a real lab. | A lab willing to answer them |
+| Whether this belongs as optional fields on SPEC 11.12 rather than as a new format (section 1.8). | SPEC review |
 
 ## 1. The record a lab issues
 
@@ -52,22 +58,29 @@ A JSON document with exactly these fields. Its **digest** is SHA-256 of its cano
 | Field | Meaning |
 |---|---|
 | `id`, `version`, `publisher`, `organism` | Names, one line each. |
+| `primerSet` | One line naming the published primer sequences the loci are amplified with. Two labs on other primers do not produce the same sizes. |
 | `status` | `example`, `draft` or `adopted`. Only the owner says `adopted`. |
 | `kind` | `ssr` in v1. |
 | `windowMilli` | Half-width of a bin in thousandths of a base. 500 = plus or minus 0.5 base. |
 | `alleleBits` | 10 in v1 (allele codes 1 to 1023). |
 | `calibration` | `{ kind: allelic-ladder or reference-dna, id }`: how a run is tied to the bins. |
-| `loci` | 1 to 16 of `{ slot, name, repeat, bins }`. `bins` are the nominal sizes of the ladder's alleles, ascending, whole numbers; windows must not overlap. |
+| `loci` | 1 to 16 of `{ slot, name, dye, repeat, bins }`. `dye` is the label of the locus's primer (for example 6FAM). `bins` are the nominal sizes of the ladder's alleles, ascending, whole numbers; windows must not overlap. A panel of fewer than 16 loci leaves the other slots of the field set absent. |
 | `same` | `{ maxDiffering, minPresent }`. |
 | `different` | `{ minDiffering, minPresent }`. `maxDiffering` must be below `minDiffering`: between them the answer is neither. |
 | `binTolerance` | 0 in v1. The field is there so a later version can add slack without changing the shape. |
 
 The record is sealed under the **field schema derived from the panel** (`schemaOf` in the reference code): one comparable `allele-pair` slot per locus (SPEC 4.5), and `k` = `different.minDiffering`. The schema's title carries the panel digest, so the schema id commits to the whole definition, including the rules. Because `k` is inside the schema id, a "distinct" claim on the ledger cannot choose its own threshold: the panel's owner chose it.
 
+**What the ledger claim does not enforce.** SPEC 4.5's `distinct` claim counts only the slots present in both records and has **no minimum count** of them. The panel's `different.minPresent` (14 in the example) is therefore **not** enforced by a ledger `distinct` claim: a claim at `k` = 4 would hold with only four slots present in both. Only the comparison step of section 4 applies `minPresent`. A ledger `distinct` claim on a marker-panel record shall not be shown as the panel's "different" answer. If it is shown at all, it says what SPEC 4.5 requires: "differs in at least *k* comparable values", never "distinct".
+
+**The signed panel definition.** The definition is published as a DSSE envelope of its own: payload type `application/vnd.veilcore.marker-panel-def.v1+json`, payload the definition's canonical bytes (SPEC 4.4), signed by the **panel owner's** Ed25519 key (`signPanel` in the reference code). The payload type differs from a statement's, so a panel signature cannot be read as a statement or the other way round. The signature shows **who published** this definition and that nobody altered it. It does not make the definition one the verifier should accept: **the verifier's pin is still the digest it obtained out of band** (`expectPanel`), and, if it knows the owner's key, that key (`panelOwner`). A verifier given an unsigned definition says "panel definition not signed: its digest is the only pin". `status: adopted` is the owner's word and means nothing unless the verifier trusts the owner key.
+
 ### 1.3 Allele representation and how a lab calls
 
 - An **allele code** is the nominal size (in bases) of the ladder bin the peak falls in. It is a whole number, 1 to 1023. A genotype at a locus is a pair `a/b`, smaller first, `a/a` for a homozygote (SPEC 4.5 `allele-pair`; anything else is refused, not tidied).
-- **Binning.** A measured size (in thousandths of a base, no floating point) falls in bin *b* when `b*1000 - windowMilli <= size < b*1000 + windowMilli`. The window is half-open. With the usual 0.5 base window and bins at least a base apart, no size is in two bins.
+- **Binning, ladder-relative.** A measured size is in thousandths of a base (no floating point) and is **ladder-relative**: the allelic ladder (the `calibration`) runs in the same run, and each bin is centred on **where the ladder's own peak for that bin ran in that run**, not on the nominal size. A peak falls in bin *b* when `ladder_b - windowMilli <= size < ladder_b + windowMilli`, with `ladder_b` the observed ladder size. The window is half-open. A run that sizes everything 1.3 bases high, with a ladder that ran 1.3 bases high with it, calls correctly; this is how the cited kit's bin file works (observed ladder sizes, plus or minus 0.5 base, against each run's ladder). If a run's ladder peaks are closer than two windows apart, or the ladder is missing, **every locus of that run is absent**: never a nearest-bin guess. With no ladder offset (an exact run) the nominal sizes stand in for the observed ones, which is what the vectors without a ladder use.
+- **Different primers, dyes and size standards give different sizes.** The panel names the `primerSet` and each locus's `dye`. A lab on other primers, another dye set or another size standard is not on the same panel until its sizes have been tied to the same ladder.
+- **Cross-lab offsets make loci absent, not wrong.** If two labs' ladders differ by one to two bases (the soybean-pathogen study found 3.2 bases on average), a lab that calls against **its own** ladder still gets the right bins. A lab that calls against another lab's nominal sizes gets peaks outside every window: those loci come out **absent**, which is safe but means no result. Absence is what to expect when ladders disagree, not an error flag.
 - **A locus is absent** (the slot is left absent, SPEC 4.5) when there is no peak above the lab's threshold, when any peak is outside every window, or when there are more than two peaks. The lab never reports the nearest bin. A whole locus is dropped rather than half-called.
 - The lab's own thresholds (analytical threshold, homozygote rule, stutter filter, balance, pull-up checks) are the lab's method. The statement names the method and version and may list `qc` entries (call rate, size standard, instrument, ladder run). They are the lab's word.
 - `present` in the statement is how many loci were called.
@@ -107,9 +120,10 @@ Exactly these fields, no others. Optional fields are omitted, never `null` (SPEC
 
 ### 1.6 Time, expiry, revocation, replacement
 
-- `issuedAt` is the lab's claim. The holder dates the record like any record (SPEC 5); that anchor is independent evidence and is what the key checks use when the verifier has it (3.3).
+- `issuedAt` is the lab's claim. It picks which window of the lab's key applies (3.3). The holder dates the record like any record (SPEC 5); that anchor is independent evidence. It is used for the compromise check and as an upper bound on `issuedAt` (3.3), not to choose the key window.
 - `validUntil` is optional. A genotype does not go out of date; a lab may still limit how long it stands behind a calibration. After `validUntil` a verifier reports EXPIRED and does not use the record for a **new** comparison. Anchored history stays history.
-- **Revocation** has three layers, from strongest to weakest: (a) the lab publishes a later statement with `replaces` (SPEC 11.12 rules: same key, same subject, not earlier, no mutual naming; **not in the reference code**); (b) the lab lists the record's `rid` in a revocation list the verifier's key list points to (`statusUrl`), served as a DSSE envelope signed with the same key so the list outlives its host (**specified, not in the reference code: `revoked` is an input there**); (c) the verifier marks the key compromised from a date (3.2). A verifier that cannot reach the list reports "revocation not checked" and does not treat that as valid or invalid (SPEC 7.3).
+- **Replacement and retraction.** A statement with `replaces.reason` of `retraction` **is not a result**: the verifier reports it as `RETRACTION` (`ok` false), never `VALID`. A statement that replaces another (`re-test`, `correction`) is reported `VALID` with the replaced result named in `replaces` and the note "not checked against that record". **An older record stays `VALID` for the verifier unless the lab's `rid` list names it:** every `VALID` report carries the note "replacement not checked: a later statement from the lab may replace this one". The reference code does not follow replacement chains.
+- **Revocation** has three layers, from strongest to weakest: (a) the lab publishes a later statement with `replaces` (SPEC 11.12 rules: same key, same subject, not earlier, no mutual naming; **the rules are not checked in the reference code**, see the bullet above); (b) the lab lists the record's `rid` in a revocation list the verifier's key list points to (`statusUrl`), served as a DSSE envelope signed with the same key so the list outlives its host (**specified, not in the reference code: `revoked` is an input there**; a `rid` is 32 lowercase hex characters, a list entry in upper case is read as its lower-case form, and an entry that is not a `rid` makes the list refused); (c) the verifier marks the key compromised from a date (3.2). A verifier that cannot reach the list reports "revocation not checked" and does not treat that as valid or invalid (SPEC 7.3).
 - `rid` is random per record, so the list tells nobody which sample or holder, and a record is not linkable to another by its `rid`.
 
 ### 1.7 The holder's private copy and the commitment
@@ -122,14 +136,31 @@ The private copy is `{ values (16 allele pairs or absent), privateSalt, bindingS
 4. The holder dates the record. The lab may also sign the commitment with its claims key, which `docs/lab-signing.md` derives from its attester key.
 5. To show a verifier "this private copy is the signed record", the holder gives the values and `privateSalt`: the verifier recomputes `fieldSetRoot`, compares it with the signed statement, and checks `present` and the binding. No VeilCore server is involved.
 
+### 1.8 Where this differs from SPEC 4.4, 4.5, 11.11 and 11.12, and why
+
+Used as written: the canonical form of 4.4; the field-set construction of 4.5 (the 184-bit salts, the slot layout and the `allele-pair` format); the one-line text rules, `qc` and `replaces` of 11.12. The differences:
+
+| Point | SPEC | This draft | Why |
+|---|---|---|---|
+| Sample name and accession | 11.12 `sampleId` and `accession` in plaintext in the statement | Not in the statement; `sample.commit` is a salted commitment to both | A statement is shown to people who need not learn the lab's sample numbers or the sender's names. The holder can open it to the lab. |
+| Name binding | 11.12 `bindingSalt` ties the lab's registry identity to the result | None. Who the lab is comes from the verifier's key list only | The statement is verified offline with no registry. A name binding needs a registry that does not exist. |
+| Fields added | 11.12 has `kind`, `result`, `received` | This has `lab`, `rid`, `issuedAt`, `validUntil`, `present`, a panel `digest`, `alleleBinding` | `issuedAt` and `validUntil` are what SPEC 7.3 verifies against; `rid` is the revocation handle; the digest pins the whole panel definition, which 11.12's `panel { id, version }` does not. |
+| Fields not used | | `kind` and `result`: the result is in the field set only, and no statement carries an allele | The point of the format is that the statement shows no genotype. |
+| What the lab signs | 4.5 and 11.12: the laboratory's signature is over the record commitment (Jubjub, on the ledger side) | The statement is signed with Ed25519 (DSSE). The ledger-side signature is described and **not exercised**; whether to keep two signatures is **open** | The ledger signature needs the claims contract; a plain signature verifies with SHA-256 and Ed25519 alone. |
+| Panel | 11.12 `match` kind and `panel { id, version }` name a panel without defining its rules | A signed panel definition with bins, primers, dyes and the "same" and "different" rules, pinned by digest | A rule that is not inside what is signed can be changed under a record. |
+| The 4.5 `distinct` claim | counts slots present in both, no minimum | `different.minPresent` is not enforced by the ledger claim (section 1.2) | Only the comparison step applies it. |
+| Replacement | 11.12 rules: same key, same subject, not earlier | Form checked only | Following a chain needs the lab's later statements. |
+
+**Why not `kind: numbers`?** 11.12's `numbers` kind carries a field set under a published form, and a marker result could be written as one: a `numbers` result with an `allele-pair` form. It would be a smaller change. The reasons this draft is a separate format: (1) `numbers` has no place for a panel digest, `present`, the allele binding the comparison step checks, `rid` or `validUntil`; (2) it keeps the sample name and accession in plaintext; (3) the panel's rules must sit inside what is signed; (4) 11.12 is signed on the ledger side and this must verify offline. **None of these is a reason it could not be proposed as optional fields on 11.12 instead.** That is open (section 0), and a SPEC review should decide it before anything here is adopted.
+
 ## 2. What "same" and "different" mean for real calls
 
 ### 2.1 What real calls look like (short; sources in `docs/marker-panel-research.md`)
 
 - Capillary fragment sizing is reproducible within a lab to a small fraction of a base (a published cannabis STR kit reports bins at plus or minus 0.5 base and a largest standard deviation of 0.06 base over 24 ladder injections), but **instruments, dyes, size standards and software shift sizes between labs by whole bases**. A study of two labs on one set of SSRs found sizes differing by 3.2 bases on average and by 5 to 13 bases above 400 bases. That study was on a soybean pathogen, not cannabis; no cannabis cross-lab figure was found.
-- Software can disagree: four fragment-analysis programmes gave different allele panels on the same data, wrong in 0% to 33% of samples depending on the data set, from dye bleed-through into the size-standard channel.
-- Per-locus error: a calibrated DNA register re-typed 240 samples at 10 microsatellite loci and found 1.3% of loci wrong (0.8% of alleles), most size errors one base off, about a 17% chance of at least one error in a 10-locus profile. Errors cluster within samples.
-- No cannabis clone threshold is published. UPOV's guidance on markers in distinctness testing endorses calibrated marker distances for managing reference collections and found no consensus on using marker characteristics as distinctness characters. Animal parentage (ICAR) uses accept, doubtful and exclude bands, not one line.
+- Software can disagree: four fragment-analysis programmes gave different calls on the same data (a 2018 book chapter). On the two larger sets the wrong-call rate was 0% to 16.7% by programme; in one 6-sample treatment where a size-standard fragment sat on a dye pull-up peak, one programme was wrong in all six samples (100%) while the other three were wrong in none. The cause named is dye bleed-through into the size-standard channel.
+- Per-locus error: the only figure used is from **a minke whale DNA register** (Haaland et al., BMC Genetics 2011; not a plant, not cannabis). It re-typed 240 samples at 10 microsatellite loci and found 1.3% of loci wrong over all labs and years (0.8% of alleles), most size errors one base off, about a 17% chance of at least one error in a 10-locus profile. **By laboratory the per-locus rate was 2.4%, 0.5%, 0% and 0.26%, falling over the years**, so a modern single lab is probably well below 1.3%. Errors cluster within samples.
+- No cannabis clone threshold is published. UPOV's guidance on markers in distinctness testing (UPOV/INF/18) assessed calibrated molecular distances positively for managing reference collections and records no consensus on using marker characteristics directly as distinctness characters. Animal parentage (ICAR) counts Mendelian conflicts between an animal and its parent in accept, doubtful and exclude bands, not one line; that is a different count from "loci that differ between two records", so it is only the model for having a band in the middle.
 
 ### 2.2 The rule
 
@@ -156,7 +187,7 @@ What happens to a call that is wrong by one base or one bin:
 
 ### 2.4 Error rates, stated (and what they are worth)
 
-These come from a model (`research/marker-panel/src/rates.ts`, checked by the tests). Inputs: 1.3% of loci miscalled per run (the register above), calls independent, 14 loci present. **These are floors on the true error because errors cluster, and the match chances are assumptions, not measurements of any panel.** The unrelated figure (0.12 per locus) is derived from the combined discrimination power a published 15-autosomal-locus cannabis STR kit reports on 85 unrelated samples; the full-sibling figure (0.45) is a guess to show the shape.
+These come from a model (`research/marker-panel/src/rates.ts`, checked by the tests). Inputs: 1.3% of loci miscalled per run (from the whale register above, all labs and years), calls independent, 14 loci present. **Read the table as an order of magnitude, direction unknown.** A modern single lab is probably below 1.3% per locus (the register's per-lab range was 0% to 2.4%), which would make the "not same" column too high. Errors that repeat between two runs of one sample, and errors that cluster across samples, would make it too low. The match chances are assumptions, not measurements of any panel. The unrelated figure (0.12 per locus) is derived from the combined discrimination power of a published 15-autosomal-locus cannabis STR kit, 0.999999999999988 on 85 samples, 58 of them hemp from one institute (per an independent re-read of the paper): 1.2e-14 over 15 loci is about 0.12 per locus **if every locus were equally informative**. Cultivars are bred from shared parents, so the sibling column is the more realistic one for cultivars; its figure (0.45 per locus) is **a guess made up to show the shape**, not a measurement.
 
 | Rule: same, at most *n* differ | True same pair told "not same" | Different, unrelated pair told "same" | Full siblings told "same" |
 |---|---|---|---|
@@ -174,14 +205,14 @@ These come from a model (`research/marker-panel/src/rates.ts`, checked by the te
 And chance of at least 14 of 16 loci present on both sides: 99.95% if 0.5% of loci drop out per run, 97.6% if 2% do (dropout is an assumption; the one published cannabis figure is 6 of 126 mostly old samples losing a locus).
 
 What these numbers say, plainly:
-- **Exact equality is wrong for real calls.** At the literature error rate it would call about three true-same pairs in ten "not the same".
-- With the example rule a genuinely same pair fails about once in 200, an unrelated pair is never called same, but **full siblings are called "same" about 1 time in 465**, and "different" misses about 1 in 90 sibling pairs. A 16-locus panel cannot reliably separate close relatives. Say so wherever a result is shown.
+- **Exact equality is wrong for real calls.** At the whale-register error rate it would call about three true-same pairs in ten "not the same". At the lowest per-lab rate (0.26%) it would still be a few pairs in a hundred.
+- With the example rule a genuinely same pair fails about once in 200 **at that error rate**. An unrelated pair is called "same" about **6e-10 under this model** (not "never": the model assumes equally informative loci and unrelated plants). **Full siblings are called "same" about 1 time in 465** (on the guessed 0.45), and "different" misses about 1 in 87 sibling pairs. A 16-locus panel cannot reliably separate close relatives. Say so wherever a result is shown.
 - **Seed-grown plants of one named strain are not the same genotype.** This compares two *records of individual plants or clones*, not names.
 - The example numbers `2, 14, 4` are provisional and invented for the vectors. Real ones need section 2.5.
 
 ### 2.5 What sets the real numbers
 
-From one real lab: about 20 technical replicate pairs (same plant, run twice, ideally on two days and two instruments) and 10 known-different pairs on the actual panel. Count differing loci per replicate pair: that sets `maxDiffering` (cover the replicate tail with margin) and shows `minPresent`. Known-different pairs set `minDiffering`. Until then a panel is `example` or `draft`, and a receipt says "VeilCore's own provisional rule, from the panel's publisher". For two **different labs**, add a cross-lab ring: the same samples at both, as UPOV/INF/17 recommends for shared databases (section 3.3 there: duplicates and sub-samples between labs). The panel must say how labs tie to the ladder (`calibration`); two labs on different ladders cannot be compared and the engine cannot know. Expect NO_RESULT, not wrong answers, when ladders disagree.
+From one real lab: about 20 technical replicate pairs (same plant, run twice, ideally on two days and two instruments) and 10 known-different pairs on the actual panel. Count differing loci per replicate pair: that sets `maxDiffering` (cover the replicate tail with margin) and shows `minPresent`. Known-different pairs set `minDiffering`. Until then a panel is `example` or `draft`, and a receipt says "VeilCore's own provisional rule, from the panel's publisher". For two **different labs**, add a cross-lab ring: the same samples at both, as UPOV/INF/17 recommends for shared databases (section 3.3 there: duplicates and sub-samples between labs). The panel must say how labs tie to the ladder (`calibration`, `primerSet`, `dye`); two labs on different ladders cannot be compared and the engine cannot know. Expect absent loci and NO_RESULT, not wrong answers, when ladders disagree.
 
 ## 3. Trust model
 
@@ -199,37 +230,43 @@ Nobody, by default. A verifier decides, and the decision is a **key list** it ow
 
 ### 3.2 Rotation and compromise (SPEC 7.3 made concrete)
 
-- Rotation: the lab adds a new entry with `validFrom`; the old one gets `validUntil`. A record verifies against the key valid at the **effective time**.
-- Compromise: the list's owner marks an entry `compromised` from an instant. A record whose effective time is at or after it is **suspect**; one before it is valid with a note. The compromise date is the list owner's claim, not a finding.
+- Rotation: the lab adds a new entry with `validFrom`; the old one gets `validUntil`. A record verifies against the key valid on the day of the statement's **`issuedAt`** (SPEC 7.3), even if the holder dated it later. Windows are whole days, both ends included.
+- **One key, one window at a time.** A key list in which two entries for one key cover the same day is **refused** (`MALFORMED`), not merged: otherwise the order of the list would decide whether a compromise is seen. A lookup that still meets two entries takes the most restrictive.
+- Compromise: the list's owner marks an entry `compromised` from an instant. A record anchored **before** that instant is valid with a note. A record anchored at or after it, **or not anchored at all**, is **suspect** (`SUSPECT_KEY`). A forger with a stolen key writes any `issuedAt`, so for a key marked compromised an unanchored record cannot be shown to be older. (This draft uses `SUSPECT_KEY` for the unanchored case rather than a separate code; the detail says "no anchor".) The compromise date is the list owner's claim, not a finding.
 - Records outlive keys. Ed25519 and SHA-256 are not post-quantum. A scheme change is a new `scheme` value and a re-signed statement by the lab; the old anchored record stays as evidence of what existed on its date.
 
 ### 3.3 Which time
 
-The effective time is the record's **anchor** (the date the verifier itself checked it was dated, SPEC 5) if there is one, otherwise `issuedAt`. A forger with a stolen key can write any `issuedAt`; they cannot write an earlier anchor. With no anchor the report says "the time is the lab's own word".
+Two times, two jobs.
+- **`issuedAt`** (the lab's word) chooses the key window, as SPEC 7.3 says. A holder who dates a record after the lab retired its key is not penalised: the record is checked against the key it was signed under (vector `rotated-key-late-anchor`).
+- **The anchor** (the date the verifier itself checked the record was dated, SPEC 5) decides the compromise question, and bounds `issuedAt`: a statement cannot have been written after the anchor that already holds it. An anchor **earlier** than `issuedAt` is `TIME_CONFLICT` (the lab's date is wrong).
+- A forger with a stolen key can write any `issuedAt`; they cannot write an earlier anchor. With no anchor the report says "not anchored: the date is the lab's own issuedAt", and a compromised key is refused (3.2).
+- The verifier's own times are RFC 3339 date-times with an offset, compared as **instants**, never as text. A date alone, a missing clock or a day that does not exist (30 February) is refused (`MALFORMED`), so a sloppy input cannot switch expiry off. The statement's own instants are the stricter `YYYY-MM-DDTHH:MM:SSZ`.
 
 ### 3.4 What a verifier sees
 
-A report, in this order, stopping at the first failure: record well formed; a signature holds; the key is on **your** list; the key was valid at the effective time and not compromised then; the record is on the panel **you** need (id, version, digest, recomputed from the definition you hold); not expired; not revoked (or "not checked"); and, if shown a private copy, that it makes the signed root, count and binding. Result codes: `VALID`, `MALFORMED`, `BAD_SIGNATURE`, `UNKNOWN_KEY`, `KEY_NOT_VALID_AT_TIME`, `SUSPECT_KEY`, `WRONG_PANEL`, `EXPIRED`, `REVOKED`, `ROOT_MISMATCH`, `COUNT_MISMATCH`, `BINDING_MISMATCH`. Strength is reported, never enforced (SPEC 7.2): `VALID` means "this lab key on your list signed this, still stands, and the copy matches". It does not say the lab was right, the sample came from the plant named, or the panel's rule is wise.
+A report, in this order, stopping at the first failure: your own inputs well formed; the panel definition (and its signature, when it came signed); record well formed; a signature holds; the key is on **your** list; the anchor not earlier than `issuedAt`; the key valid on the day of `issuedAt`; the key not compromised (an anchor before the compromise, when it is); the record is on the panel **you** need (id, version, digest, recomputed from the definition you hold); `present` and the binding make sense on that panel; not expired; not revoked (or "not checked"); not a retraction; and, if shown a private copy, that it has the right shape and makes the signed root, count and binding. Result codes: `VALID`, `MALFORMED`, `BAD_SIGNATURE`, `UNKNOWN_KEY`, `KEY_NOT_VALID_AT_TIME`, `SUSPECT_KEY`, `TIME_CONFLICT`, `WRONG_PANEL`, `EXPIRED`, `REVOKED`, `RETRACTION`, `ROOT_MISMATCH`, `COUNT_MISMATCH`, `BINDING_MISMATCH`. **The verifier answers with a code for every input, including hostile ones; it never throws.** Strength is reported, never enforced (SPEC 7.2): `VALID` means "this lab key on your list signed this, still stands, and the copy matches". It does not say the lab was right, the sample came from the plant named, or the panel's rule is wise.
 
 **Without VeilCore:** everything above needs only SHA-256, Ed25519, base64 and the canonical JSON of SPEC 4.4, the envelope, the panel definition and the verifier's own list. If veilcore.org is gone, a record still verifies. Revocation is the one optional look-up, and it is the lab's, not VeilCore's.
 
 ## 4. What the comparison engine receives, and what a receipt says
 
-Context: the research two-party engine (`research/two-party-compare`, not audited) answers one yes/no without either side showing its alleles. See its `GAPS.md`. This section says how it uses a marker-panel record.
+**Status of this section: research only, and not on `main`.** The comparing step is a prototype that lives only on the unmerged branches `research/two-party-compare` (the construction cross-checked below, commit b3846604, with a `GAPS.md` listing what it lacks) and `research/two-party-engine`. It is not audited, not part of the site, and nothing in this section runs from this pull request. What follows is what such a step would have to do to use a marker-panel record, so the format can be reviewed first.
 
 **Each side receives (public, exchanged):** the other's envelope; the panel definition; nothing else.
 
 **Each side keeps (private, enters the joint computation only):** its 16 allele pairs packed 10 bits each (40 bytes) and its 15-byte `bindingSalt`. The computation checks `SHA-256(packed || bindingSalt)` against the `alleleBinding.binding` in that side's **signed** statement, so a side cannot feed the engine alleles the lab did not sign.
 
-> The prototype today reads the binding from a second signed record. In v1 it is a field in the statement, so there is one signature, not two. That change to the prototype is small but **not made or tested here**.
+> The prototype (on `research/two-party-compare`) reads the binding from a second signed record. In v1 it is a field in the statement, so there is one signature, not two. That change to the prototype is small but **not made or tested here**.
 
-**Before computing, each side shall** verify the other's envelope with section 3 against *its own* key list and the *agreed* panel (revocation fetched at run time where possible), and refuse unless `VALID`. It shall refuse when the two statements name different panel id, version or digest, when either lacks `alleleBinding`, or when the request carries any `binTolerance` other than 0. Both numbers in the question come from the panel (`requestFor` in the reference code), never from the request.
+**Before computing, each side shall** verify the other's envelope with section 3 against *its own* key list and the *agreed* panel (revocation fetched at run time where possible), and refuse unless `VALID`. It shall refuse when the two statements name different panel id, version or digest, when either lacks `alleleBinding`, or when the request carries any `binTolerance` other than 0. Both numbers in the question come from the panel (`requestFor` in the reference code), never from the request. The **`minPresent` is applied by this step**, not by the ledger: SPEC 4.5's `distinct` claim counts slots present in both and has no minimum (section 1.2).
 
 **The request** (identical on both sides): panel `{id, version, digest}`; `question` (`same` or `different`); the numbers copied from the panel; both statement digests; both bindings; both sides' one-request public keys; a nonce; the requester's text.
 
 **The receipt shall say** (and both sides get the same hash): the panel and its digest; the question and the panel's numbers; the answer `YES`, `NO` or `NO_RESULT`; both statement digests. Not the alleles, salts, binding salts, or either side's local checks (those differ by side and stay in a local log). Wording:
 
 - YES (same): "Both records are on panel *P*. At most *n* of the at least *m* loci present in both records differ. Neither side showed the other its results. Both holders signed this answer. VeilCore did not run or check the comparison."
+- YES (different): "Both records are on panel *P*. At least *m* loci were present in both records, and the two records **differ in at least *k* comparable values**. Neither side showed the other its results. Both holders signed this answer. VeilCore did not run or check the comparison." The word "distinct" is never used for this answer: whether two plants are distinct is the examining body's decision (SPEC 4.5).
 - NO: "The two records were not shown to meet the rule. This does not mean they are different (or the same)."
 - NO_RESULT: "Too few loci were present in both records to answer."
 - Never: "match confirmed", "proves", "my plant differs from yours", "ownership". Say "these two records", not "these two plants". A seller can offer a different plant than the one sold.
@@ -241,8 +278,9 @@ Context: the research two-party engine (`research/two-party-compare`, not audite
 | Threat | What happens | What this draft does | What stays true |
 |---|---|---|---|
 | **A dishonest lab** (signs calls it did not make, or for a sample it never ran, or sells signatures) | Everything it signs verifies. | Nothing in the format can stop it. The verifier's key list is the defence: do not list a lab you do not trust; require two independent labs for anything that matters. | The format shows only what a lab *said*. |
-| **A stolen lab key** | A forger signs anything, with any `issuedAt`. | Anchored time beats `issuedAt`; compromise from a date; rotation. | Records signed in the gap before anyone notices stay valid. |
-| **An honest lab's error** (1.3% of loci per run in the literature) | A true pair looks different. | The panel's `maxDiffering`; replacement and retraction. | Errors cluster; the table is a floor. |
+| **A stolen lab key** | A forger signs anything, with any `issuedAt`. | A key marked compromised needs an anchor from before the compromise; rotation; the key window follows `issuedAt`. | Records signed in the gap before anyone notices stay valid. A key never marked compromised is trusted as before. |
+| **An honest lab's error** (1.3% of loci per run in one whale register; 0% to 2.4% by lab) | A true pair looks different. | The panel's `maxDiffering`; replacement and retraction. | Errors cluster; the table is an order of magnitude, direction unknown. |
+| **A forged or swapped panel definition** | An owner name and `status: adopted` are text anyone can type. | The definition is a signed DSSE envelope; the verifier pins the digest out of band and, if it knows it, the owner key. | A signature shows who published a definition, not that it is a good one. |
 | **A holder who lies about which record** | The lab signs "the sender named record S". The sender can name any record, or send another plant's tissue. | `subject` is labelled the sender's word; the page says "these two records". | Custody records and a lab that collects the sample itself are the only fix, and are outside this format. |
 | **A copied private copy** | Anyone holding the values and salts can run a comparison as the holder; the statement names no holder. | Prior-possession dating of the record helps show who had it first, not who holds it now. | The private copy is a bearer secret. Treat it like a key. |
 | **Probing by repeated questions** | Each answer is one bit about the other side. The research notes say about 80 to 560 answers recover a 16-marker file, and a person who makes up a record needs no prior knowledge. | With a real lab key on your list a probe costs a signed record per guess (the lab's fee). The panel form asks "at most *n* / at least *k*", which gives less than an exact distance. The prototype's per-record counters help and are a plain file that resets. | **Do not run a comparison with anyone you would not trust with the answers to many yes/no questions.** A lab that signs for anyone makes probing free. |
@@ -257,23 +295,26 @@ Context: the research two-party engine (`research/two-party-compare`, not audite
 
 `research/marker-panel/vectors/marker-panel-v1.json` (generated by `npm run vectors`, checked byte for byte by the tests). **Test keys only: every seed is the SHA-256 of a public label, and the labs and panel are invented.** It holds:
 
-- **24 verification cases**: valid with a private copy; valid without a revocation check; tampered statement; tampered signature; wrong payload type; non-canonical payload that is correctly signed; an unknown field (an allele smuggled into the statement); two signatures with one bad; a key on no list; a key outside its listed dates; a compromised key (dated before, dated after, unanchored before, issued after); another panel version required; a panel definition changed under the same version; expired and not yet expired; revoked and not on the list; a private copy with one allele changed; a wrong binding salt; a lab that signed a wrong `present`; a lab whose binding is not of its own alleles.
+- **61 verification cases**, among them: valid with a private copy; valid without a revocation check; tampered statement and signature; wrong payload type; a non-canonical payload that is correctly signed; an unknown field (an allele smuggled in); 1, 4 and 5 signatures; a key on no list; key windows at the exact day, with a late anchor on a rotated key, and an anchor earlier than `issuedAt`; a compromised key (anchored one second before the instant, at the instant, with an offset, with a date-only anchor, unanchored, issued after, and with a second good key); another panel version required; a panel definition changed under the same version and a pinned digest whose definition is another; a signed panel definition (owner pinned, another owner pinned, altered, wrong payload type); expiry at the exact instant, one second after, half a second after and with an offset; clocks that are a date only or not a real day; a retraction and a correction; revoked, revoked with an upper-case list, a list entry that is not a `rid`; `present` above the panel's loci and a binding over the wrong number of loci with no copy shown; base64 without padding and with non-zero trailing bits; an escaped lone surrogate; a private copy with a bad salt, a null salt, a null copy, values that are not a list, one allele changed, a wrong binding salt, a wrong signed count, and a binding not of its own alleles.
+- **5 key-list cases** (4 refused for overlapping windows, 1 accepted rotation).
 - **Derived values** for three records (packed alleles, binding, sample commitment, schema id, field-set root, statement digest, commitment) so another implementation can check each step.
-- **11 binning cases** (window edges, two peaks in one bin, one peak off the ladder, a run shifted one base, no peak, three peaks, beyond the ladder).
+- **16 binning cases** (window edges, two peaks in one bin, one peak off the ladder, a run shifted one base, no peak, three peaks, beyond the ladder, and five ladder-relative cases: a run sized 1.3 bases high with its ladder, the same peak without the offset, both window edges, and a ladder whose peaks are too close).
 - **14 comparison cases**, including exactly *n* differing and *n + 1*, the same three differing loci asked both ways (NO and NO), absent loci on each side, three absent loci (NO_RESULT), one bin off, and a heterozygote against a homozygote.
 - **8 refused values** (not smaller first, off the ladder, zero, too big, leading zero, padding, no slash, text) and **4 refused comparisons** (different panel version or digest, no binding).
 - **The error-model table** of section 2.4.
 
 ## 7. Reference implementation
 
-`research/marker-panel/` (TypeScript, runs on Node 22.18 or later with no install, imports the repository's `contract/src/field-schema.ts` for the SPEC 4.4 canonical form and SPEC 4.5 field sets). `npm test` there: 67 tests (the vectors through the public functions, refused forms of every document, checks made by hand that breaking one verifier check or the comparison rule makes vectors fail). Not audited. See its README for what is and is not covered.
+`research/marker-panel/` (TypeScript, runs on Node 22.18 or later with no install, imports the repository's `contract/src/field-schema.ts` for the SPEC 4.4 canonical form and SPEC 4.5 field sets). `npm test` there: 128 tests (the vectors through the public functions, refused forms of every document, hostile inputs, and a hand mutation run on the boundary checks, in its README). `npm run typecheck` there runs `tsc --strict` from the repository's own `tsconfig.json`. **The tests do not run in CI**: no workflow runs them (adding one is a CI change and is not part of this draft). Not audited. See its README for what is and is not covered.
 
 ## 8. What this draft does not do
 
 - No lab flow, no screen, no site change, no contract change, no change to `veilcore-sdk`. This text belongs in the SDK's SPEC (as a section next to 11.12) if and when it is adopted; it sits here as a docs file so it can be reviewed first.
 - No SNP panel, no more than 16 loci, no slack inside the comparison.
 - The Ed25519 statement signature is not the ledger's Jubjub signature; how the two relate for one lab is stated (same identity, SPEC 7 and `docs/lab-signing.md`) but not exercised.
-- Revocation lists and the full document record are specified, not implemented.
+- Revocation lists and the full document record are specified, not implemented. Replacement chains are not followed.
+- The comparison step is not built or on `main` (section 4).
+- No tests run in CI.
 - Real numbers, a real panel, a real lab: none exists.
 
 ## 9. Questions a real lab must answer

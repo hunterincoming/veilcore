@@ -9,8 +9,9 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { bindingOf, packAlleles } from "./binding.ts";
-import { signBody } from "./envelope.ts";
+import { signBody, signPanel } from "./envelope.ts";
 import { EXAMPLE_PANEL, type PanelDef, callLocus, panelDigest, schemaOf } from "./panel.ts";
+import { refuseTrustList } from "./trust.ts";
 import { type Issued, type IssueArgs, issueRecord, rootOf } from "./record.ts";
 import { evaluate, refuseComparison, type Question } from "./rules.ts";
 import { falseDifferent, falseNotSame, falseSame, enoughPresent, missedDifferent } from "./rates.ts";
@@ -66,13 +67,13 @@ const make = (tag: string, lab: TestLabId, values: (string | null)[], extra: Par
     ...extra,
   });
 
-type Expect = { code: string; ok: boolean; signatureValid: boolean };
-type VerifyCase = { name: string; why: string; envelope: unknown; context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: { id: string; version: string; digest: string }; copy?: unknown }; expect: Expect };
+type Expect = { code: string; ok: boolean; signatureValid: boolean; replaces?: boolean };
+type VerifyCase = { name: string; why: string; envelope: unknown; context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: { id: string; version: string; digest: string }; copy?: unknown; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string }; expect: Expect };
 const cases: VerifyCase[] = [];
-const ctxOf = (c: VerifyCase["context"]): Context => ({ trust, panel, asOf: c.asOf, anchoredAt: c.anchoredAt, revoked: c.revoked === null ? undefined : new Set(c.revoked), expectPanel: c.expectPanel, copy: c.copy as Context["copy"] });
+const ctxOf = (c: VerifyCase["context"]): Context => ({ trust, panel: c.panelEnvelope === undefined ? (c.panel ?? panel) : c.panel, panelEnvelope: c.panelEnvelope, panelOwner: c.panelOwner, asOf: c.asOf, anchoredAt: c.anchoredAt, revoked: c.revoked === null ? undefined : new Set(c.revoked), expectPanel: c.expectPanel, copy: c.copy as Context["copy"] });
 const add = (name: string, why: string, envelope: unknown, context: VerifyCase["context"], expect: Expect) => {
   const got = verifyRecord(envelope, ctxOf(context));
-  if (got.code !== expect.code || got.ok !== expect.ok || got.signatureValid !== expect.signatureValid) throw new Error(`vector ${name}: expected ${JSON.stringify(expect)}, the reference gave ${got.code} ${got.ok} ${got.signatureValid} (${got.detail ?? ""})`);
+  if (got.code !== expect.code || got.ok !== expect.ok || got.signatureValid !== expect.signatureValid || (expect.replaces !== undefined && Boolean(got.replaces) !== expect.replaces)) throw new Error(`vector ${name}: expected ${JSON.stringify(expect)}, the reference gave ${got.code} ${got.ok} ${got.signatureValid} (${got.detail ?? ""})`);
   cases.push({ name, why, envelope, context, expect });
 };
 const NOW = "2026-12-01T00:00:00Z";
@@ -99,11 +100,24 @@ add("two-signatures-one-bad", "Two signatures, the first broken, the second by a
 const D = make("D", "delta", REF);
 add("unknown-key", "Signed correctly by a key that is on no list this verifier holds. The lab's identity is not established.", D.envelope, { asOf: NOW, revoked: [] }, { code: "UNKNOWN_KEY", ok: false, signatureValid: true });
 const B = make("B", "beta", REF);
-add("key-not-valid-then", "Signed by a listed key whose listed validity ended 2026-06-30, issued 2026-10-06.", B.envelope, { asOf: NOW, revoked: [] }, { code: "KEY_NOT_VALID_AT_TIME", ok: false, signatureValid: true });
+const B2 = make("B2", "beta", REF, { issuedAt: "2026-06-20T09:00:00Z", tested: "2026-06-19" });
+add("rotated-key-late-anchor", "The lab retired this key on 2026-06-30. The record says it was issued 2026-06-20 and the holder dated it only on 2026-10-07. The key window follows issuedAt (SPEC 7.3), so the record is valid; the late anchor is not a reason to refuse it.", B2.envelope, { asOf: NOW, anchoredAt: "2026-10-07T00:00:00Z", revoked: [] }, OK);
+const B3 = make("B3", "beta", REF, { issuedAt: "2026-06-30T23:59:59Z", tested: "2026-06-30" });
+add("key-valid-until-day-inclusive", "issuedAt is the last second of the key's validUntil day (2026-06-30): inside the window.", B3.envelope, { asOf: NOW, revoked: [] }, OK);
+const B4 = make("B4", "beta", REF, { issuedAt: "2026-07-01T00:00:00Z", tested: "2026-06-30" });
+add("key-valid-until-next-second", "issuedAt is the first second of the day after validUntil: outside the window.", B4.envelope, { asOf: NOW, revoked: [] }, { code: "KEY_NOT_VALID_AT_TIME", ok: false, signatureValid: true });
+add("anchor-before-issuedAt", "The record was anchored 2026-10-05, a day before the lab says it issued it (2026-10-06). The anchor already holds the record, so the lab's date is wrong: TIME_CONFLICT.", A.envelope, { asOf: NOW, anchoredAt: "2026-10-05T00:00:00Z", revoked: [] }, { code: "TIME_CONFLICT", ok: false, signatureValid: true });
+add("key-not-valid-then", "Signed by a listed key whose listed validity ended 2026-06-30, issued 2026-10-06 (the anchor does not rescue it: the window follows the lab's issuedAt).", B.envelope, { asOf: NOW, anchoredAt: "2026-10-07T00:00:00Z", revoked: [] }, { code: "KEY_NOT_VALID_AT_TIME", ok: false, signatureValid: true });
 const G1 = make("G1", "gamma", REF, { issuedAt: "2026-08-15T09:00:00Z", tested: "2026-08-14" });
 add("compromised-key-dated-before", "The key is listed as compromised from 2026-09-01. This record was dated on 2026-08-16, before. Valid, with a note.", G1.envelope, { asOf: NOW, anchoredAt: "2026-08-16T00:00:00Z", revoked: [] }, OK);
 add("compromised-key-anchored-after", "The same record, but the only date the verifier can show is 2026-09-20: after the compromise. A later forger could have written any issuedAt, so it is suspect.", G1.envelope, { asOf: NOW, anchoredAt: "2026-09-20T00:00:00Z", revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
-add("compromised-key-unanchored-before", "Unanchored: the time is the lab's own issuedAt (2026-08-15), before the compromise. Valid, with the note that the time is the lab's word.", G1.envelope, { asOf: NOW, revoked: [] }, OK);
+add("compromised-key-unanchored-before", "Unanchored: the only date is the lab's own issuedAt (2026-08-15), before the compromise. A holder of a stolen key can write any issuedAt, so a key marked compromised needs an anchor from before the compromise. Refused as SUSPECT_KEY (this draft's choice; no separate code).", G1.envelope, { asOf: NOW, revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
+add("compromised-key-anchor-one-second-before", "The exact boundary: anchored 2026-08-31T23:59:59Z, one second before the key's compromisedFrom. Valid, with a note.", G1.envelope, { asOf: NOW, anchoredAt: "2026-08-31T23:59:59Z", revoked: [] }, OK);
+add("compromised-key-anchor-at-the-instant", "Anchored exactly at compromisedFrom (2026-09-01T00:00:00Z): not before it, so suspect.", G1.envelope, { asOf: NOW, anchoredAt: "2026-09-01T00:00:00Z", revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
+add("compromised-key-anchor-with-offset", "The same instant written with an offset (2026-09-01T09:00:00+09:00): instants are compared as instants, not as text.", G1.envelope, { asOf: NOW, anchoredAt: "2026-09-01T09:00:00+09:00", revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
+add("compromised-key-anchor-date-only", "An anchor written as a date only is not an RFC 3339 instant: refused, not read as midnight.", G1.envelope, { asOf: NOW, anchoredAt: "2026-08-16", revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
+const G1b = signBody(Buffer.from(G1.envelope.payload, "base64"), testLab("alpha").seed);
+add("two-keys-one-compromised-one-fine", "Signed by the compromised key and also by a key on the list that is not compromised, unanchored. One listed key that passes is enough: VALID.", { ...G1.envelope, signatures: [G1.envelope.signatures[0], G1b.signatures[0]] }, { asOf: NOW, revoked: [] }, OK);
 const G2 = make("G2", "gamma", REF, { issuedAt: "2026-09-10T09:00:00Z", tested: "2026-09-09" });
 add("compromised-key-issued-after", "Unanchored, and the lab's own issuedAt is after the compromise.", G2.envelope, { asOf: NOW, revoked: [] }, { code: "SUSPECT_KEY", ok: false, signatureValid: true });
 
@@ -113,17 +127,77 @@ const altPanel: PanelDef = { ...panel, same: { maxDiffering: 3, minPresent: 14 }
 const P = issueRecord({ panel: altPanel, values: REF, lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("P"), sampleId: "EXAMPLE-SAMPLE-P", accession: "EXAMPLE-ACC-P", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("P"), ...salts("P") });
 add("panel-definition-changed-same-version", "The lab signed a record on a panel definition that has the same id and version but a different rule (so a different digest). The verifier's definition does not match.", P.envelope, { asOf: NOW, revoked: [] }, { code: "WRONG_PANEL", ok: false, signatureValid: true });
 
+add("expected-panel-digest-of-another-definition", "The verifier pins the digest of a record's panel (the one the lab signed under) but holds a different definition under the same id and version: the definition does not make that digest. Refused, never trusted because the two names agree.", P.envelope, { asOf: NOW, revoked: [], expectPanel: { id: panel.id, version: panel.version, digest: P.statement.panel.digest } }, { code: "WRONG_PANEL", ok: false, signatureValid: true });
+
+// number of signatures
+const badSig = { ...A.envelope.signatures[0], sig: "00".repeat(64) };
+add("four-signatures-last-good", "Four signatures, three broken, the last one by a listed lab: the largest envelope allowed, and valid.", { ...A.envelope, signatures: [badSig, badSig, badSig, A.envelope.signatures[0]] }, { asOf: NOW, revoked: [] }, OK);
+add("five-signatures", "Five signatures: more than an envelope may hold, refused before any signature is checked.", { ...A.envelope, signatures: [badSig, badSig, badSig, badSig, A.envelope.signatures[0]] }, { asOf: NOW, revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
+
+// hostile input: the verifier answers with a code, never an exception
+const lone = Buffer.from(JSON.stringify(A.statement).replace(TEST_LAB_NAMES.alpha, "TEST \\ud800 LAB"), "utf8");
+add("escaped-lone-surrogate-in-name", "A payload whose lab name holds an escaped lone surrogate (\\ud800). Not text a statement may hold; refused as MALFORMED instead of crashing the verifier.", signBody(lone, testLab("alpha").seed), { asOf: NOW, revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
+const padded = (() => {
+  for (const v of ["0.1", "0.12", "0.123", "0.1234"]) {
+    const r = make(`NB64-${v}`, "alpha", REF, { method: { id: "EXAMPLE capillary fragment analysis", version: v } });
+    if (r.envelope.payload.endsWith("=")) return r;
+  }
+  throw new Error("no padded payload found");
+})();
+const b64 = padded.envelope.payload;
+add("base64-without-padding", "The same signed statement with the base64 padding left off. The bytes decode the same and the signature holds, but there is one spelling of an envelope: refused.", { ...padded.envelope, payload: b64.replace(/=+$/, "") }, { asOf: NOW, revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const lastIdx = ALPHABET.indexOf(b64.replace(/=+$/, "").slice(-1));
+add("base64-with-nonzero-trailing-bits", "The last base64 character changed in bits that carry no data. Decodes to the same bytes, the signature holds, and it is refused: not the canonical spelling.", { ...padded.envelope, payload: b64.replace(/=+$/, "").slice(0, -1) + ALPHABET[lastIdx | 1] + b64.slice(b64.replace(/=+$/, "").length) }, { asOf: NOW, revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
+
+// retraction and replacement
+const RT = make("RT", "alpha", REF, { replaces: { result: hex(fromLabel("an earlier result")), reason: "retraction" } });
+add("retraction-statement", "The lab's statement says it retracts an earlier result. It is signed and on the list, and it is not a result: RETRACTION, never VALID.", RT.envelope, { asOf: NOW, revoked: [] }, { code: "RETRACTION", ok: false, signatureValid: true });
+const CR = make("CR", "alpha", REF, { replaces: { result: hex(fromLabel("an earlier result")), reason: "correction" } });
+add("correction-statement", "A statement that replaces an earlier result as a correction. VALID, with the replaced result named in `replaces` and a note that this is not checked against the earlier record.", CR.envelope, { asOf: NOW, revoked: [] }, { ...OK, replaces: true });
+
+// the statement must make sense on the panel, with or without a copy
+const smallPanel: PanelDef = { ...panel, id: "example-ssr12", loci: panel.loci.slice(0, 12), same: { maxDiffering: 2, minPresent: 10 }, different: { minDiffering: 4, minPresent: 10 } };
+const SM = issueRecord({ panel: smallPanel, values: REF.slice(0, 12), lab: { name: TEST_LAB_NAMES.alpha, seed: testLab("alpha").seed }, subject: subjectOf("SM"), sampleId: "EXAMPLE-SAMPLE-SM", accession: "EXAMPLE-ACC-SM", method: { id: "EXAMPLE capillary fragment analysis", version: "0.1" }, tested: "2026-10-05", issuedAt: "2026-10-06T09:00:00Z", rid: ridOf("SM"), presentOverride: 16, ...salts("SM") });
+add("present-more-than-the-panel-has", "On a 12-locus panel the lab signed present = 16. No private copy is shown, and the statement is still refused: it cannot be true on this panel.", SM.envelope, { asOf: NOW, revoked: [], panel: smallPanel }, { code: "COUNT_MISMATCH", ok: false, signatureValid: true });
+const BL = make("BL", "alpha", REF, { bindingLoci: 15 });
+add("binding-covers-other-number-of-loci", "The statement's allele binding says 15 loci on a 16-locus panel. No private copy is shown, and it is still refused.", BL.envelope, { asOf: NOW, revoked: [] }, { code: "BINDING_MISMATCH", ok: false, signatureValid: true });
+
+// the signed panel definition
+const ownerSeed = testLab("owner").seed;
+const PE = signPanel(panel, ownerSeed);
+const ownerKey = testLab("owner").signer;
+add("signed-panel-owner-pinned", "The panel definition arrives as a DSSE envelope signed by the panel owner's key, and the verifier pins that key. The record is valid on it.", A.envelope, { asOf: NOW, revoked: [], panelEnvelope: PE, panelOwner: ownerKey }, OK);
+add("signed-panel-other-owner-pinned", "The same signed definition, but the verifier pins another key as the panel owner: WRONG_PANEL.", A.envelope, { asOf: NOW, revoked: [], panelEnvelope: PE, panelOwner: testLab("stranger").signer }, { code: "WRONG_PANEL", ok: false, signatureValid: false });
+const peBody = Buffer.from(PE.payload, "base64").toString("utf8");
+add("signed-panel-altered", "The signed panel's payload was changed after signing (the rule `same.maxDiffering` 2 to 3, still canonical): the signature no longer holds.", A.envelope, { asOf: NOW, revoked: [], panelEnvelope: { ...PE, payload: Buffer.from(peBody.replace('"maxDiffering":2', '"maxDiffering":3')).toString("base64") }, panelOwner: ownerKey }, { code: "BAD_SIGNATURE", ok: false, signatureValid: false });
+add("signed-panel-wrong-payload-type", "A panel envelope that names the statement payload type: refused.", A.envelope, { asOf: NOW, revoked: [], panelEnvelope: { ...PE, payloadType: "application/vnd.veilcore.marker-panel.v1+json" } }, { code: "MALFORMED", ok: false, signatureValid: false });
+
 // expiry and revocation
 const E = make("E", "alpha", REF, { validUntil: "2026-11-01T00:00:00Z" });
 add("expired", "The lab's statement ended 2026-11-01; the verifier's clock says 2026-12-01.", E.envelope, { asOf: NOW, revoked: [] }, { code: "EXPIRED", ok: false, signatureValid: true });
 add("not-yet-expired", "The same statement, checked on 2026-10-20.", E.envelope, { asOf: "2026-10-20T00:00:00Z", revoked: [] }, OK);
+add("expiry-exactly-at-validUntil", "The verifier's clock is exactly validUntil: the statement still stands (it is expired only after).", E.envelope, { asOf: "2026-11-01T00:00:00Z", revoked: [] }, OK);
+add("expiry-one-second-after", "One second after validUntil: EXPIRED.", E.envelope, { asOf: "2026-11-01T00:00:01Z", revoked: [] }, { code: "EXPIRED", ok: false, signatureValid: true });
+add("expiry-fractional-second-after", "Half a second after validUntil, written with a fraction: as text it sorts before validUntil, as an instant it is after. Compared as instants: EXPIRED.", E.envelope, { asOf: "2026-11-01T00:00:00.500Z", revoked: [] }, { code: "EXPIRED", ok: false, signatureValid: true });
+add("expiry-clock-with-offset", "The verifier's clock written with an offset (2026-11-01T09:00:01+09:00 is 00:00:01Z): EXPIRED.", E.envelope, { asOf: "2026-11-01T09:00:01+09:00", revoked: [] }, { code: "EXPIRED", ok: false, signatureValid: true });
+add("clock-date-only", "A clock given as a date only is not an RFC 3339 instant: refused, so a missing or sloppy clock cannot switch expiry off.", E.envelope, { asOf: "2026-12-01", revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
+add("clock-not-a-real-date", "2026-02-30 is not a date: refused.", E.envelope, { asOf: "2026-02-30T00:00:00Z", revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
+add("anchor-after-clock", "An anchor later than the verifier's own clock cannot be right: refused.", E.envelope, { asOf: "2026-10-20T00:00:00Z", anchoredAt: "2026-10-21T00:00:00Z", revoked: [] }, { code: "MALFORMED", ok: false, signatureValid: false });
 const R = make("R", "alpha", REF);
 add("revoked", "The lab's published list holds this record's rid.", R.envelope, { asOf: NOW, revoked: [R.statement.rid, ridOf("other")] }, { code: "REVOKED", ok: false, signatureValid: true });
+add("revoked-list-in-upper-case", "The list spells the rid in upper case. rids are compared in lower case, so it still matches: REVOKED.", R.envelope, { asOf: NOW, revoked: [R.statement.rid.toUpperCase()] }, { code: "REVOKED", ok: false, signatureValid: true });
+add("revoked-entry-not-a-rid", "A revocation list entry that is not 32 hex characters: the list is refused, not skipped.", R.envelope, { asOf: NOW, revoked: ["not-a-rid"] }, { code: "MALFORMED", ok: false, signatureValid: false });
 add("revocation-list-without-it", "A fetched revocation list that does not hold this rid: valid, no revocation note.", R.envelope, { asOf: NOW, revoked: [ridOf("other")] }, OK);
 
 // private copy
 add("private-copy-one-allele-changed", "The holder's copy has one allele pair changed to another bin of the ladder: it does not make the signed root.", A.envelope, { asOf: NOW, revoked: [], copy: { ...A.copy, values: withChange(A.copy.values, { 3: pair(3, [0, 2]) }) } }, { code: "ROOT_MISMATCH", ok: false, signatureValid: true });
 add("private-copy-wrong-binding-salt", "The right alleles and field salt, a wrong binding salt: the root holds, the allele binding does not.", A.envelope, { asOf: NOW, revoked: [], copy: { ...A.copy, bindingSalt: "00".repeat(15) } }, { code: "BINDING_MISMATCH", ok: false, signatureValid: true });
+add("private-copy-binding-salt-not-hex", "A private copy whose bindingSalt is not 30 hex characters: refused as MALFORMED, not an exception.", A.envelope, { asOf: NOW, revoked: [], copy: { ...A.copy, bindingSalt: "zz" } }, { code: "MALFORMED", ok: false, signatureValid: true });
+add("private-copy-private-salt-short", "A private copy whose privateSalt is too short.", A.envelope, { asOf: NOW, revoked: [], copy: { ...A.copy, privateSalt: "ab" } }, { code: "MALFORMED", ok: false, signatureValid: true });
+add("private-copy-null-salt", "A private copy with a null salt.", A.envelope, { asOf: NOW, revoked: [], copy: { ...A.copy, privateSalt: null } }, { code: "MALFORMED", ok: false, signatureValid: true });
+add("private-copy-is-null", "A private copy that is null.", A.envelope, { asOf: NOW, revoked: [], copy: null }, { code: "MALFORMED", ok: false, signatureValid: true });
+add("private-copy-values-not-a-list", "A private copy whose values is not a list.", A.envelope, { asOf: NOW, revoked: [], copy: { ...A.copy, values: "233/233" } }, { code: "MALFORMED", ok: false, signatureValid: true });
 const L = make("L", "alpha", REF, { presentOverride: 15 });
 add("lab-signed-wrong-count", "The lab signed present = 15 for a record with 16 loci called. Only a holder who shows the copy can reveal it.", L.envelope, { asOf: NOW, revoked: [], copy: L.copy }, { code: "COUNT_MISMATCH", ok: false, signatureValid: true });
 const BM = make("BM", "alpha", REF, { bindingValues: withChange(REF, { 0: pair(0, [2, 2]) }) });
@@ -160,9 +234,31 @@ const derived = [
   if (a.statementDigest !== hex(new Uint8Array(await import("node:crypto").then((m) => m.createHash("sha256").update(statementBytes(A.statement)).digest())))) throw new Error("digest");
 }
 
+// --- key lists that are refused ---
+const e0 = trust.entries[0];
+const gammaE = trust.entries[2];
+const trustRefused = [
+  { name: "overlapping-windows-plain-first", why: "Two entries for one key whose days overlap, the plain one first. A verifier that took the first match would never see the compromise. The list is refused.", list: { ...trust, entries: [{ ...e0, signer: gammaE.signer }, gammaE] }, },
+  { name: "overlapping-windows-compromised-first", why: "The same two entries the other way round: refused too, so the order of the list never decides.", list: { ...trust, entries: [gammaE, { ...e0, signer: gammaE.signer }] } },
+  { name: "same-key-twice-identical", why: "One entry listed twice.", list: { ...trust, entries: [e0, e0] } },
+  { name: "adjacent-windows-are-fine-so-not-in-this-list", why: "Windows that touch on a shared day overlap (days are inclusive): validUntil 2026-03-31 and validFrom 2026-03-31.", list: { ...trust, entries: [{ ...e0, validUntil: "2026-03-31" }, { ...e0, validFrom: "2026-03-31" }] } },
+].map((c) => {
+  if (!refuseTrustList(c.list)) throw new Error(`trust vector ${c.name}: the reference accepted it`);
+  return { ...c, expect: "refused" };
+});
+const trustAccepted = [
+  { name: "rotation-next-day", why: "Rotation: the old window ends 2026-03-31, the new one starts 2026-04-01. Accepted.", list: { ...trust, entries: [{ ...e0, validUntil: "2026-03-31" }, { ...e0, validFrom: "2026-04-01" }] } },
+].map((c) => {
+  const why = refuseTrustList(c.list);
+  if (why) throw new Error(`trust vector ${c.name}: refused (${why})`);
+  return { ...c, expect: "accepted" };
+});
+
 // --- binning (the lab's side) ---
 const loc0 = panel.loci[0]; // bins 223, 225 ... 243
-type BinCase = { name: string; why: string; locus: string; peaksMilli: number[]; expect: string | null };
+const LADDER_HIGH = loc0.bins.map((b) => b * 1000 + 1300);
+const LADDER_CLOSE = loc0.bins.map((b, i) => (i === 1 ? b * 1000 - 1100 : b * 1000)); // bins 223 and 225: 223.000 and 223.900
+type BinCase = { name: string; why: string; locus: string; peaksMilli: number[]; ladderMilli?: number[]; expect: string | null };
 const binCases: BinCase[] = [
   ["on-the-bin", "A single peak at 233.000: homozygote.", [233000], "233/233"],
   ["lower-window-edge-in", "232.500 is the first size in the 233 window (the window is half-open: [232.500, 233.500)).", [232500], "233/233"],
@@ -173,12 +269,17 @@ const binCases: BinCase[] = [
   ["one-peak-off-ladder", "One peak on a bin, one off the ladder: the whole locus is absent, never half-called.", [233000, 234000], null],
   ["uncalibrated-run-shifted-one-base", "A run whose sizing is one base high: every peak lands off the ladder, so the locus is absent. Off-by-one never becomes a wrong call.", [234000], null],
   ["no-peak", "Nothing above threshold: absent.", [], null],
+  ["run-sized-high-with-its-ladder", "Ladder-relative sizes: this run sized everything 1.3 bases high, and its ladder ran 1.3 bases high with it. A peak at 234.300 is the 233 allele. The same peak in a run with no ladder offset would be off the ladder (case below).", [234300], "233/233", LADDER_HIGH],
+  ["same-peak-without-the-ladder-offset", "The same peak, 234.300, in a run whose ladder ran on the nominal sizes: off the ladder, so absent.", [234300], null],
+  ["ladder-relative-lower-edge-in", "With the ladder 1.3 bases high, the 233 window starts at 233.800 (inclusive).", [233800], "233/233", LADDER_HIGH],
+  ["ladder-relative-lower-edge-out", "233.799: one thousandth below the window: absent.", [233799], null, LADDER_HIGH],
+  ["ladder-peaks-too-close", "A run whose ladder has two peaks 0.9 base apart: windows would overlap, the ladder is not usable, every locus is absent. Never a nearest-bin guess.", [233000], null, LADDER_CLOSE],
   ["three-peaks", "More than two peaks (mixture, extra copy, contamination): absent.", [231000, 233000, 235000], null],
   ["beyond-the-ladder", "Far larger than any bin.", [1100000], null],
-].map(([name, why, peaks, expect]) => {
-  const got = callLocus(peaks as number[], loc0.bins, panel.windowMilli);
+].map(([name, why, peaks, expect, ladder]) => {
+  const got = callLocus(peaks as number[], loc0.bins, panel.windowMilli, ladder as number[] | undefined);
   if (got !== expect) throw new Error(`binning vector ${name}: expected ${expect}, reference gave ${got}`);
-  return { name, why, locus: loc0.name, peaksMilli: peaks, expect } as BinCase;
+  return { name, why, locus: loc0.name, peaksMilli: peaks, ...(ladder ? { ladderMilli: ladder } : {}), expect } as BinCase;
 });
 
 // --- comparison (the rule) ---
@@ -226,10 +327,13 @@ void other;
 // --- the error model ---
 const E_RATE = 0.013;
 const model = {
-  note: "Independence model, literature rates and ASSUMED allele-match chances. A floor on the real error: errors cluster within samples. Not a measurement of any panel. See docs/marker-panel-v1.md section 3.",
+  note: "Independence model: one literature rate and ASSUMED allele-match chances. An order of magnitude, direction unknown (a modern single lab may be well below the rate; error that repeats between runs of one sample, and errors that cluster across samples, push the other way). Not a measurement of any panel. See docs/marker-panel-v1.md section 2.4.",
+  perLocusWrongCallRateSource: "Haaland et al. 2011, BMC Genetics 12:36: a minke whale DNA register, 10 microsatellite loci, all labs and years 0.013 per locus. Per laboratory: 0.024, 0.005, 0 and 0.0026 (falling over the years). Not cannabis.",
   perLocusWrongCallRate: E_RATE,
   assumedUnrelatedMatchPerLocus: 0.12,
+  assumedUnrelatedMatchDerivedFrom: "combined discrimination power 0.999999999999988 of a published 15-locus cannabis STR kit on 85 samples (58 of them hemp from one institute): 1.2e-14 over 15 loci is about 0.12 per locus if every locus were equally informative",
   assumedFullSiblingMatchPerLocus: 0.45,
+  assumedFullSiblingMatchIsAGuess: true,
   rows: [0, 1, 2, 3].map((n) => ({
     maxDiffering: n,
     present: 14,
@@ -257,6 +361,7 @@ const out = {
   genotype: REF,
   verify: cases,
   derived,
+  trustLists: { refused: trustRefused, accepted: trustAccepted },
   binning: { locus: loc0, windowMilli: panel.windowMilli, cases: binCases },
   compare: { same: panel.same, different: panel.different, cases: cmp, refuseValues, refuseComparison: refuseCmp },
   model,

@@ -1,6 +1,6 @@
 // The compact commitment the two-party comparison engine checks a side's private input against:
 // SHA-256(packed alleles || 15-byte salt), one SHA-256 block. Same construction as the research
-// prototype's lab-binding/v1 (research/two-party-compare/src/binding.ts), written again here and
+// prototype's lab-binding/v1 (file src/binding.ts on the unmerged branch research/two-party-compare, not on main), written again here and
 // cross-checked against it by hand (see the README). Here the lab puts it in the signed statement
 // instead of in a second signed record.
 // SPDX-License-Identifier: Apache-2.0

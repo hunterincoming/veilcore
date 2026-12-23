@@ -42,7 +42,20 @@ export const refuseValues = (panel: PanelDef, values: readonly (string | null)[]
   return undefined;
 };
 
-const typed = (values: readonly (string | null)[]): TypedSlotValue[] => values.map((v) => (v === null ? null : { text: v }));
+/** Why a private copy is not the shape of one (before any of it is used), or undefined. Never throws. */
+export const refuseCopyShape = (c: unknown): string | undefined => {
+  if (!c || typeof c !== "object" || Array.isArray(c)) return "a private copy is an object";
+  const x = c as Record<string, unknown>;
+  if (Object.keys(x).sort().join(",") !== "bindingSalt,privateSalt,sampleSalt,values") return "a private copy has values, privateSalt, bindingSalt and sampleSalt";
+  if (!Array.isArray(x.values) || x.values.some((v) => v !== null && typeof v !== "string")) return "values is a list of allele-pair text or null";
+  if (typeof x.privateSalt !== "string" || !/^[0-9a-f]{64}$/.test(x.privateSalt)) return "privateSalt is 64 lowercase hex characters";
+  if (typeof x.bindingSalt !== "string" || !/^[0-9a-f]{30}$/.test(x.bindingSalt)) return "bindingSalt is 30 lowercase hex characters (15 bytes)";
+  if (typeof x.sampleSalt !== "string" || !/^[0-9a-f]{64}$/.test(x.sampleSalt)) return "sampleSalt is 64 lowercase hex characters";
+  return undefined;
+};
+
+/** A field set always has 16 slots (SPEC 4.5): a panel of fewer loci leaves the rest absent. */
+const typed = (values: readonly (string | null)[]): TypedSlotValue[] => Array.from({ length: 16 }, (_, i) => (values[i] === undefined || values[i] === null ? null : { text: values[i] as string }));
 
 /** The record JSON this reference commits (reduced; see the file header). */
 export const committedRecord = (schemaIdHex: string, fieldSetRoot: string, statement: Statement) => {
@@ -84,6 +97,8 @@ export type IssueArgs = {
   qc?: { name: string; value: string }[];
   replaces?: Statement["replaces"];
   withBinding?: boolean;
+  /** Test only: a laboratory that signs a binding over a different number of loci than the panel has. */
+  bindingLoci?: number;
   /** Test only: a laboratory that signs a wrong `present` count, to show the verifier catches it. */
   presentOverride?: number;
   /** Test only: allele pairs the binding is computed from, when they are not the pairs in the field set. */
@@ -118,7 +133,7 @@ export const issueRecord = (a: IssueArgs): Issued => {
           alleleBinding: {
             mode: BINDING_MODE,
             alleleBits: 10 as const,
-            loci: a.panel.loci.length,
+            loci: a.bindingLoci ?? a.panel.loci.length,
             binding: hex(bindingOf(packAlleles(a.bindingValues ?? a.values), Uint8Array.from(Buffer.from(a.bindingSalt, "hex")))),
           },
         }),

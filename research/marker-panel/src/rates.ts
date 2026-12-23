@@ -1,4 +1,4 @@
-// The arithmetic behind the example numbers in docs/marker-panel-v1.md section 3. It is a model
+// The arithmetic behind the example numbers in docs/marker-panel-v1.md section 2.4. It is a model
 // with stated assumptions, not a measurement. Every input is an argument, so a lab's real replicate
 // counts can replace the literature figures without changing the code.
 // SPDX-License-Identifier: Apache-2.0

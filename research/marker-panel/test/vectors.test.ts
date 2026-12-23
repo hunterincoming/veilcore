@@ -8,16 +8,31 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { bindingOf, packAlleles } from "../src/binding.ts";
 import { callLocus, panelDigest, schemaOf, type PanelDef } from "../src/panel.ts";
+import { refuseTrustList } from "../src/trust.ts";
 import { enoughPresent, falseDifferent, falseNotSame, falseSame, missedDifferent } from "../src/rates.ts";
 import { refuseValues, rootOf } from "../src/record.ts";
 import { evaluate, refuseComparison } from "../src/rules.ts";
 import { sampleCommit } from "../src/statement.ts";
 import { verifyRecord, type Context } from "../src/verify.ts";
-import { fromHex, hex, sha256 } from "../src/util.ts";
+import { fromHex, hex } from "../src/util.ts";
 import { fieldSchemaId } from "../../../contract/src/field-schema.ts";
 
 const V = JSON.parse(readFileSync(new URL("../vectors/marker-panel-v1.json", import.meta.url), "utf8"));
 const panel = V.panel as PanelDef;
+
+type VCase = { context: { asOf: string; anchoredAt?: string; revoked: string[] | null; expectPanel?: Context["expectPanel"]; copy?: Context["copy"]; panel?: PanelDef; panelEnvelope?: unknown; panelOwner?: string } };
+/** The runner uses only the JSON: the panel is the vectors' own unless a case brings its own definition or a signed envelope. */
+const ctxOf = (c: VCase): Context => ({
+  trust: V.trust,
+  panel: c.context.panelEnvelope === undefined ? (c.context.panel ?? panel) : c.context.panel,
+  panelEnvelope: c.context.panelEnvelope,
+  panelOwner: c.context.panelOwner,
+  asOf: c.context.asOf,
+  anchoredAt: c.context.anchoredAt,
+  revoked: c.context.revoked === null ? undefined : new Set<string>(c.context.revoked),
+  expectPanel: c.context.expectPanel,
+  copy: c.context.copy,
+});
 
 test("the panel digest and schema id in the vectors are the ones the code computes", () => {
   assert.equal(panelDigest(panel), V.panelDigest);
@@ -28,19 +43,12 @@ test("the panel digest and schema id in the vectors are the ones the code comput
 
 for (const c of V.verify) {
   test(`verify: ${c.name}`, () => {
-    const ctx: Context = {
-      trust: V.trust,
-      panel,
-      asOf: c.context.asOf,
-      anchoredAt: c.context.anchoredAt,
-      revoked: c.context.revoked === null ? undefined : new Set<string>(c.context.revoked),
-      expectPanel: c.context.expectPanel,
-      copy: c.context.copy,
-    };
+    const ctx = ctxOf(c);
     const got = verifyRecord(c.envelope, ctx);
     assert.equal(got.code, c.expect.code, got.detail ?? "");
     assert.equal(got.ok, c.expect.ok);
     assert.equal(got.signatureValid, c.expect.signatureValid);
+    if (c.expect.replaces !== undefined) assert.equal(Boolean(got.replaces), c.expect.replaces);
     // The name shown is the verifier's own, never the lab's.
     if (got.listedAs) assert.match(got.listedAs, /as this list's owner names it/);
   });
@@ -48,15 +56,23 @@ for (const c of V.verify) {
 
 test("verify: notes say what was not checked", () => {
   const find = (n: string) => V.verify.find((c: { name: string }) => c.name === n);
-  const run = (n: string) => {
-    const c = find(n);
-    return verifyRecord(c.envelope, { trust: V.trust, panel, asOf: c.context.asOf, anchoredAt: c.context.anchoredAt, revoked: c.context.revoked === null ? undefined : new Set<string>(c.context.revoked), copy: c.context.copy });
-  };
+  const run = (n: string) => verifyRecord(find(n).envelope, ctxOf(find(n)));
   assert.ok(run("valid-without-revocation-check").notes.includes("revocation not checked"));
   assert.ok(run("valid-with-private-copy").notes.every((n: string) => !n.includes("revocation")));
-  assert.ok(run("compromised-key-unanchored-before").notes.some((n: string) => n.startsWith("not anchored")));
+  assert.ok(run("valid-without-revocation-check").notes.some((n: string) => n.startsWith("not anchored")));
+  assert.ok(run("valid-with-private-copy").notes.every((n: string) => !n.startsWith("not anchored")));
   assert.ok(run("compromised-key-dated-before").notes.some((n: string) => n.includes("compromised")));
-  assert.equal(run("valid-with-private-copy").effective?.from, "anchor");
+  assert.deepEqual(run("valid-with-private-copy").times, { issuedAt: "2026-10-06T09:00:00Z", anchoredAt: "2026-10-07T00:00:00Z" });
+  // A statement that replaces something says so, and says it did not check.
+  const cr = run("correction-statement");
+  assert.equal(cr.code, "VALID");
+  assert.equal(cr.replaces?.reason, "correction");
+  assert.ok(cr.notes.some((n: string) => n.includes("not checked against that record")));
+  // Valid is never silent about replacement: a later statement may replace any record.
+  assert.ok(run("valid-with-private-copy").notes.includes("replacement not checked: a later statement from the lab may replace this one"));
+  // An unsigned panel definition says its digest is the only pin; a signed one pinned to its owner does not.
+  assert.ok(run("valid-with-private-copy").notes.includes("panel definition not signed: its digest is the only pin"));
+  assert.ok(run("signed-panel-owner-pinned").notes.every((n: string) => !n.startsWith("panel")));
 });
 
 for (const d of V.derived) {
@@ -75,8 +91,11 @@ for (const d of V.derived) {
 }
 
 for (const c of V.binning.cases) {
-  test(`binning: ${c.name}`, () => assert.equal(callLocus(c.peaksMilli, V.binning.locus.bins, V.binning.windowMilli), c.expect));
+  test(`binning: ${c.name}`, () => assert.equal(callLocus(c.peaksMilli, V.binning.locus.bins, V.binning.windowMilli, c.ladderMilli), c.expect));
 }
+
+for (const c of V.trustLists.refused) test(`key list refused: ${c.name}`, () => assert.ok(refuseTrustList(c.list), c.why));
+for (const c of V.trustLists.accepted) test(`key list accepted: ${c.name}`, () => assert.equal(refuseTrustList(c.list), undefined, c.why));
 
 for (const c of V.compare.cases) {
   test(`compare: ${c.name}`, () => assert.deepEqual(evaluate(c.question, c.a, c.b, panel), c.expect));
@@ -120,14 +139,21 @@ test("the error model numbers are the ones the functions give", () => {
   assert.equal(panel.same.maxDiffering, 2);
   assert.ok(m.rows[0].falseNotSame > 0.25, "exact equality (n = 0) would tell about three in ten true-same pairs they are not the same");
   assert.ok(m.rows[2].falseNotSame < 0.01);
+  assert.equal(m.assumedFullSiblingMatchIsAGuess, true);
 });
 
 test("the allele binding matches the research prototype's construction (known answer)", () => {
-  // Computed with research/two-party-compare/src/binding.ts (packAlleles, bindingOf) at engine
-  // commit b3846604 on the same inputs, then compared by hand.
+  // Computed with src/binding.ts (packAlleles, bindingOf) on the unmerged branch research/two-party-compare
+  // (not on main), engine commit b3846604, on the same inputs, then compared by hand.
   const loci = ["233/233", "180/184", null, "155/159", "312/318", null, "222/226", "1/1023", "260/264", "175/175", "290/290", "133/137", "148/152", "301/301", "210/214", "187/191"];
   const salt = Uint8Array.from({ length: 15 }, (_, i) => i * 17 + 3);
   assert.equal(hex(packAlleles(loci)), "e9a4430b2e0000b0c92738f9040000de8813c0ff0421f4ca2b22895448229460d2524bd258b3cb2f");
   assert.equal(hex(bindingOf(packAlleles(loci), salt)), "7d812b3acd73e4f614ac0f720e303ea27e2eaec8ed675f5620208cd1d88fdaab");
-  assert.equal(hex(sha256("")).slice(0, 8), "e3b0c442");
+  // The binding depends on every bit of the alleles and on the salt, and a salt is exactly 15 bytes.
+  const flipped = loci.slice();
+  flipped[3] = "155/161";
+  assert.notEqual(hex(bindingOf(packAlleles(flipped), salt)), hex(bindingOf(packAlleles(loci), salt)));
+  assert.notEqual(hex(bindingOf(packAlleles(loci), salt.map((b, i) => (i === 14 ? b ^ 1 : b)))), hex(bindingOf(packAlleles(loci), salt)));
+  assert.throws(() => bindingOf(packAlleles(loci), salt.slice(1)));
+  assert.equal(packAlleles(loci).length, 40);
 });

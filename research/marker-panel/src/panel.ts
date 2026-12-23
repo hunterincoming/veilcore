@@ -10,11 +10,15 @@ import { type FieldSchema, canonicalise } from "../../../contract/src/field-sche
 import { hex, isOneLine, sha256 } from "./util.ts";
 
 export const PANEL_FORMAT = "veilcore/marker-panel-def/v1";
+/** The payload type a signed panel definition carries (DSSE), distinct from a statement's so one cannot be read as the other. */
+export const PANEL_PAYLOAD_TYPE = "application/vnd.veilcore.marker-panel-def.v1+json";
 
 export type Locus = {
   slot: number;
   /** Upper-case letters and digits, at most 16. */
   name: string;
+  /** The fluorescent dye the locus's primer carries (for example 6FAM), upper-case letters and digits, at most 16. Peaks of other dyes are not this locus. */
+  dye: string;
   /** Length of the repeat unit in bases (2 for a dinucleotide SSR). */
   repeat: number;
   /** The nominal size, in bases, of each bin of the allelic ladder, ascending. A bin's code is its nominal size. */
@@ -28,8 +32,14 @@ export type PanelDef = {
   publisher: string;
   status: "example" | "draft" | "adopted";
   organism: string;
+  /** Names the published primer sequences (and their dye labels) the loci are amplified with. Two labs on other primers do not produce the same sizes. */
+  primerSet: string;
   kind: "ssr";
-  /** Half-width of a bin, in thousandths of a base: 500 is plus or minus 0.5 base. The window is half-open: [size - w, size + w). */
+  /**
+   * Half-width of a bin, in thousandths of a base: 500 is plus or minus 0.5 base. The window is half-open: [size - w, size + w).
+   * Sizes are LADDER-RELATIVE: a peak is compared with where the allelic ladder's own peak for that bin ran in the same run
+   * (see `callLocus`), not with the bin's nominal size taken as a fixed number.
+   */
   windowMilli: number;
   /** Bits an allele code needs when packed for the comparison engine. */
   alleleBits: 10;
@@ -45,7 +55,7 @@ export type PanelDef = {
 };
 
 const KEYS = [
-  "format", "id", "version", "publisher", "status", "organism", "kind", "windowMilli", "alleleBits",
+  "format", "id", "version", "publisher", "status", "organism", "primerSet", "kind", "windowMilli", "alleleBits",
   "calibration", "loci", "same", "different", "binTolerance",
 ].sort();
 
@@ -61,7 +71,7 @@ export const refusePanel = (p: unknown): string | undefined => {
   const d = p as Record<string, unknown>;
   if (!sameKeys(d, KEYS)) return "a panel definition has exactly its published fields";
   if (d.format !== PANEL_FORMAT) return "not a marker-panel-def/v1 document";
-  for (const k of ["id", "version", "publisher", "organism"]) if (!isOneLine(d[k], 120)) return `${k} is one line of text`;
+  for (const k of ["id", "version", "publisher", "organism", "primerSet"]) if (!isOneLine(d[k], 120)) return `${k} is one line of text`;
   if (!/^[a-z0-9][a-z0-9._-]{0,62}$/.test(d.id as string)) return "id is lower-case letters, digits, . _ -";
   if (!["example", "draft", "adopted"].includes(d.status as string)) return "status is example, draft or adopted";
   if (d.kind !== "ssr") return "v1 panels are SSR panels";
@@ -75,11 +85,12 @@ export const refusePanel = (p: unknown): string | undefined => {
   if (!Array.isArray(loci) || loci.length < 1 || loci.length > 16) return "a panel has 1 to 16 loci";
   const names = new Set<string>();
   for (const [i, l] of loci.entries()) {
-    if (!l || typeof l !== "object" || !sameKeys(l, ["slot", "name", "repeat", "bins"])) return `locus ${i} has exactly slot, name, repeat, bins`;
+    if (!l || typeof l !== "object" || !sameKeys(l, ["slot", "name", "dye", "repeat", "bins"])) return `locus ${i} has exactly slot, name, dye, repeat, bins`;
     const x = l as Locus;
     if (x.slot !== i) return `locus ${i} is in slot ${i}, in order`;
     if (typeof x.name !== "string" || !/^[A-Z0-9]{1,16}$/.test(x.name) || names.has(x.name)) return `locus ${i} has a name of 1 to 16 capitals or digits, not used twice`;
     names.add(x.name);
+    if (typeof x.dye !== "string" || !/^[A-Z0-9]{1,16}$/.test(x.dye)) return `locus ${i} has a dye of 1 to 16 capitals or digits`;
     if (!isInt(x.repeat, 1, 6)) return `locus ${i}: repeat is 1 to 6`;
     if (!Array.isArray(x.bins) || x.bins.length < 1 || x.bins.length > 64) return `locus ${i}: 1 to 64 bins`;
     for (const [j, b] of x.bins.entries()) {
@@ -129,12 +140,23 @@ export const schemaOf = (p: PanelDef): FieldSchema => ({
 });
 
 /**
- * Put one measured peak into a bin: the bin whose window holds the size, or null (off the
- * ladder). Sizes are in thousandths of a base so that no floating point is involved.
+ * Put one measured peak into a bin: the bin whose window holds the size, or null (off the ladder).
+ * Sizes are in thousandths of a base so that no floating point is involved. `ladderMilli` is where
+ * the allelic ladder's peak for each bin ran IN THIS RUN (same order as `bins`); without it the bins'
+ * nominal sizes stand in, which is only right for a run whose sizing is exact. A window is centred on
+ * the ladder peak, so a run that sizes everything 1.3 bases high still calls correctly, because the
+ * ladder ran 1.3 bases high with it. Windows that would overlap in this run (a ladder that ran badly)
+ * make the call null, never a nearest-bin guess.
  */
-export const binOf = (sizeMilli: number, bins: readonly number[], windowMilli: number): number | null => {
+export const binOf = (sizeMilli: number, bins: readonly number[], windowMilli: number, ladderMilli?: readonly number[]): number | null => {
   if (!Number.isInteger(sizeMilli) || sizeMilli < 0) throw new Error("a size is a whole number of thousandths of a base");
-  for (const b of bins) if (b * 1000 - windowMilli <= sizeMilli && sizeMilli < b * 1000 + windowMilli) return b;
+  const centres = ladderMilli ?? bins.map((b) => b * 1000);
+  if (centres.length !== bins.length) throw new Error("one ladder peak per bin");
+  for (const [j, c] of centres.entries()) {
+    if (!Number.isInteger(c) || c < 0) throw new Error("a ladder size is a whole number of thousandths of a base");
+    if (j > 0 && c - centres[j - 1] < 2 * windowMilli) return null;
+  }
+  for (const [j, b] of bins.entries()) if (centres[j] - windowMilli <= sizeMilli && sizeMilli < centres[j] + windowMilli) return b;
   return null;
 };
 
@@ -143,9 +165,9 @@ export const binOf = (sizeMilli: number, bins: readonly number[], windowMilli: n
  * or null when the locus is not read cleanly. Null, never a nearest-bin guess, when any peak is
  * off the ladder, when there is no peak, or when there are more than two.
  */
-export const callLocus = (peaksMilli: readonly number[], bins: readonly number[], windowMilli: number): string | null => {
+export const callLocus = (peaksMilli: readonly number[], bins: readonly number[], windowMilli: number, ladderMilli?: readonly number[]): string | null => {
   if (peaksMilli.length < 1 || peaksMilli.length > 2) return null;
-  const codes = peaksMilli.map((s) => binOf(s, bins, windowMilli));
+  const codes = peaksMilli.map((s) => binOf(s, bins, windowMilli, ladderMilli));
   if (codes.some((c) => c === null)) return null;
   const [a, b] = (codes as number[]).sort((x, y) => x - y);
   return `${a}/${b ?? a}`;
@@ -161,6 +183,7 @@ export const EXAMPLE_PANEL: PanelDef = (() => {
     publisher: "EXAMPLE ONLY, invented for research: not a real panel and not adopted by any body",
     status: "example",
     organism: "EXAMPLE plant (no real species is meant)",
+    primerSet: "EXAMPLE primer set, invented: no real primers are named",
     kind: "ssr",
     windowMilli: 500,
     alleleBits: 10,
@@ -168,10 +191,11 @@ export const EXAMPLE_PANEL: PanelDef = (() => {
     loci: centres.map((c, i) => ({
       slot: i,
       name: `SSR${String(i + 1).padStart(2, "0")}`,
+      dye: ["6FAM", "VIC", "NED", "PET"][i % 4],
       repeat: 2,
       bins: Array.from({ length: 11 }, (_, j) => c - 10 + 2 * j),
     })),
-    // PROVISIONAL numbers, from the independence model in docs/marker-panel-v1.md section 3, not from lab data.
+    // PROVISIONAL numbers, from the independence model in docs/marker-panel-v1.md section 2.4, not from lab data.
     same: { maxDiffering: 2, minPresent: 14 },
     different: { minDiffering: 4, minPresent: 14 },
     binTolerance: 0,

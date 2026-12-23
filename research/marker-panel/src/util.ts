@@ -36,6 +36,7 @@ export const isOneLine = (s: unknown, max = 200): s is string =>
   typeof s === "string" &&
   s.length >= 1 &&
   s.length <= max &&
+  s.isWellFormed() &&
   s === s.normalize("NFC") &&
   !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(s) &&
   s === s.trim();
@@ -53,3 +54,27 @@ export const isInstant = (s: unknown): s is string => {
   const d = new Date(s);
   return !Number.isNaN(d.getTime()) && d.toISOString().replace(".000Z", "Z") === s;
 };
+
+/**
+ * Any RFC 3339 date-time with a UTC offset (Z or +hh:mm), as milliseconds since the epoch, or null.
+ * Checked field by field (a Date alone would roll 30 February into March). Used for the verifier's
+ * own inputs, which are compared as instants, never as text: "...00:00:00.500Z" is after "...00:00:00Z".
+ */
+export const rfc3339Ms = (s: unknown): number | null => {
+  if (typeof s !== "string") return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d{1,9})?([Zz]|[+-]\d{2}:\d{2})$/.exec(s);
+  if (!m) return null;
+  const [y, mo, d, h, mi, se] = [m[1], m[2], m[3], m[4], m[5], m[6]].map(Number);
+  if (mo < 1 || mo > 12 || h > 23 || mi > 59 || se > 59) return null;
+  if (d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  if (m[8] !== "Z" && m[8] !== "z") {
+    const oh = Number(m[8].slice(1, 3));
+    const om = Number(m[8].slice(4, 6));
+    if (oh > 23 || om > 59) return null;
+  }
+  const t = Date.parse(s.toUpperCase());
+  return Number.isNaN(t) ? null : t;
+};
+
+/** Standard base64 exactly as `Buffer.toString("base64")` writes it (padded, zero trailing bits): the only spelling accepted. */
+export const isCanonicalBase64 = (s: unknown): s is string => typeof s === "string" && Buffer.from(s, "base64").toString("base64") === s;
