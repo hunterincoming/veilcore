@@ -13,6 +13,7 @@ import {
   holdVaultKey,
   isolate,
   json,
+  makeFirstLink,
   newVaultKey,
   openRecordRows,
   plainRowRefusal,
@@ -54,6 +55,8 @@ const standIn = async (page: Page, held: { records: Rec[] } = { records: [] }) =
     'GET /api/licenses': (route) => json(route, 200, []),
     'PUT /api/licenses': (route) => json(route, 200, { ok: true }),
     'GET /transfers/sent': (route) => json(route, 200, { transfers: [] }),
+    'PUT /api/records/:record/disclosure': (route, _url, body) =>
+      json(route, 200, { show: (body as { show: string[] }).show, updatedAt: new Date().toISOString() }),
   });
   return held;
 };
@@ -112,6 +115,8 @@ test('seal, see it is not tied to the plant, save a DNA report, see it tied, dat
   await expect(row).toContainText('Not tied to the plant yet');
   await expect(row).toContainText('add a DNA report');
   await expect(row).toContainText('A DNA report from your lab is what ties a record to the plant itself.');
+  // Showing it to someone comes first, until a link is made (#431).
+  await makeFirstLink(page);
   const next = page.locator('[data-next-step]');
   await expect(next.getByRole('heading', { name: 'Get a DNA report for this plant' })).toBeVisible();
   const paths = next.locator('[data-dna-paths]');

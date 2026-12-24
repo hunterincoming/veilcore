@@ -417,3 +417,17 @@ export const startPlant = async (page: Page): Promise<void> => {
   await page.locator('[data-screen-heading]').first().waitFor();
   if (await page.locator('[data-start-choice]').isVisible()) await page.locator('[data-start="plant"]').click();
 };
+
+/**
+ * On a record's page whose next step is "Show someone" (it leads until a link is made, #431): make
+ * the link as offered and come back, so the page moves on to the step after it.
+ */
+export const makeFirstLink = async (page: Page): Promise<void> => {
+  await page.locator('[data-next-step]').getByRole('button', { name: 'Show someone' }).click();
+  await page.getByRole('button', { name: 'Get the link' }).click();
+  await expect(page.getByLabel('The link', { exact: true })).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Back to the (plant|animal|strain)$/ })
+    .first()
+    .click();
+};
