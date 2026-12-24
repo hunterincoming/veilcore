@@ -233,7 +233,7 @@ for (const { lang, locale, o, p, l } of LANGS) {
       await block.scrollIntoViewIfNeeded();
       await shot(page, `origin-travels-send-${lang}-390`);
       await a.getByRole('radio', { name: l['app.lab.recv.no'], exact: true }).check();
-      await expect(page.locator('[data-origin-left-out="agreements"]')).toHaveText(
+      await expect(page.locator('[data-origin-left-out="agreements"]')).toContainText(
         o['app.origin.travel.agreementsLeftOut'],
       );
       await c.getByRole('checkbox').check();

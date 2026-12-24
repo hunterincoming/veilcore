@@ -226,6 +226,8 @@ export const lab = {
   'app.lab.send.forLab': 'Un laboratoire',
   'app.lab.send.forOther': 'Un obtenteur ou un acheteur',
   'app.lab.send.writeNumber': 'Écrivez seulement le numéro d’échantillon <b>{number}</b> sur le tube ou le sachet.',
+  'app.lab.send.writeNumberNamed':
+    'Écrivez le numéro d’échantillon <b>{number}</b> sur le tube ou le sachet, pour que le destinataire puisse l’identifier.',
   'app.lab.send.number': 'Numéro d’échantillon <b>{number}</b>',
   'app.lab.send.numberHelp':
     'Le destinataire reçoit un numéro d’échantillon, pas votre nom ni celui de l’enregistrement. Il peut tout de même voir que deux échantillons viennent d’un même enregistrement, et l’envoi postal ou le paiement peuvent montrer qui vous êtes.',
@@ -267,6 +269,7 @@ export const lab = {
   'app.lab.send.otherBrowser':
     ' Ce code a été créé dans un autre navigateur et n’est pas dans celui-ci ; créez-en un nouveau s’il est perdu.',
   'app.lab.recv.statement': 'Un échantillon étiqueté « {label} »{qty} est arrivé{code}.',
+  'app.lab.recv.statementNumber': 'Un échantillon envoyé sous le nom « {label} »{qty} est arrivé{code}.',
   'app.lab.recv.unlabelled': 'sans étiquette',
   'app.lab.recv.statementQty': ' ({qty}, tel que l’obtenteur l’a écrit)',
   'app.lab.recv.statementCode': ' sous le code laboratoire {code}',
@@ -281,6 +284,8 @@ export const lab = {
   'app.lab.recv.checkTube':
     'Vérifiez le tube ou le sachet. Modifiez tout ce qui ne correspond pas à ce que l’obtenteur a écrit. Tout est facultatif.',
   'app.lab.recv.sampleIdOnArrival': 'Identifiant d’échantillon à l’arrivée',
+  'app.lab.recv.sampleIdSent':
+    'Saisissez ce qui est écrit sur le tube ou le sachet. L’enregistrement de l’expéditeur indique {id}.',
   'app.lab.recv.sealOnArrival': 'Numéro de scellé à l’arrivée',
   'app.lab.recv.sealIntactQ': 'Scellé intact ?',
   'app.lab.recv.yes': 'Oui',

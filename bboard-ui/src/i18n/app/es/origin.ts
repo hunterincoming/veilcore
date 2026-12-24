@@ -147,9 +147,9 @@ export const origin = {
   'app.origin.travel.askAgreements': '¿Enviar los acuerdos y permisos?',
   'app.origin.travel.agreementsHelp': 'Normalmente deben ir con el material. Pueden mostrar quién es usted.',
   'app.origin.travel.agreementsLeftOut':
-    'Se dejan fuera. El registro que reciba el destinatario no los mostrará, solo que se dejaron fuera.',
+    'Se dejan fuera. El registro que reciba el destinatario no mostrará esto, solo que se dejó algo fuera:',
   'app.origin.travel.receivedWithout':
-    'El remitente dejó fuera acuerdos o permisos de este material. Pídaselos si los necesita.',
+    'El remitente dejó fuera documentos o datos de este material. Pídaselos si los necesita.',
   'app.origin.travel.sendAgreements': 'Enviarlas con el material',
   'app.origin.travel.agreementsTyped':
     'Todo lo escrito en estas líneas va con ellas, así que el nombre de una comunidad no va aquí.',

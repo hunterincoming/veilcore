@@ -9,6 +9,7 @@
 // It does not make a sample anonymous: the record's ID and proof code still go with it, so a
 // receiver can tell that two samples are of one record.
 // SPDX-License-Identifier: Apache-2.0
+import type { Translator } from '../i18n/translate';
 
 /**
  * The name a number-only record carries, sealed in the receiver's record. The same English word
@@ -21,6 +22,10 @@ export const sampleNumberName = (number: string): string => `Sample ${number}`;
  * (animal-profile.ts, strain-profile.ts), and a made-up breeder would be false. A plant's is empty.
  */
 export const NOT_GIVEN = 'Not given by the sender';
+
+/** Who bred, made or holds it, to show: NOT_GIVEN is stored in English, so it is said in the reader's language. */
+export const breederWords = (r: { readonly bredBy?: string }, { t }: Pick<Translator, 't'>): string =>
+  r.bredBy === NOT_GIVEN ? t('app.lab.facts.notGivenBy') : (r.bredBy ?? '');
 
 const DIGITS = 10;
 
@@ -46,14 +51,21 @@ export const newSampleNumber = (used: Iterable<string> = []): string => {
 const NUMBER = /^\d{5}-\d{5}$/;
 const NUMBER_NAME = /^Sample \d{5}-\d{5}$/;
 
+/**
+ * Whether a value is a number made here, not a label a person typed. The form is the only sign needed: a
+ * typed label of the very same form is treated as a number too, and then the lab types it, as it would any.
+ */
 export const isSampleNumber = (v: unknown): v is string => typeof v === 'string' && NUMBER.test(v);
+
+/** The name of a record sent by number ("Sample 48271-95306"): what it went as, not a label anyone saw. */
+export const isSampleNumberName = (v: unknown): v is string => typeof v === 'string' && NUMBER_NAME.test(v);
 
 /** A received record whose sender sent only a number. */
 export const isNumberOnly = (r: {
   readonly strainName?: string;
   readonly bredBy?: string;
   readonly receivedFrom?: string;
-}): boolean => !!r.receivedFrom && NUMBER_NAME.test(r.strainName ?? '') && (!r.bredBy || r.bredBy === NOT_GIVEN);
+}): boolean => !!r.receivedFrom && isSampleNumberName(r.strainName) && (!r.bredBy || r.bredBy === NOT_GIVEN);
 
 /** The numbers a record was sent under, by delivery; anything else in the field is dropped. */
 export const sampleNumbersOf = (r: { readonly sampleNumbers?: unknown }): [transferId: string, number: string][] =>

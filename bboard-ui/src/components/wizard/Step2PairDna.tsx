@@ -23,6 +23,7 @@ import { FingerprintReveal } from './FingerprintReveal';
 import { Dropzone } from './Dropzone';
 import { rich, useRecordT } from '../../i18n/app';
 import { recordTitle } from '../../veilcore/animal-profile';
+import { breederWords } from '../../veilcore/sample-number';
 import { utcDate } from '../../veilcore/time';
 import { REAL_CHAIN, chainNotReady } from '../../veilcore/chain/config';
 import { useRecordKeys } from '../../veilcore/record-keys';
@@ -219,7 +220,7 @@ export const Step2PairDna: React.FC<{
         </Typography>
         {record && (
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-            {rich(t('app.pair.savingTo'), { b }, { name: recordTitle(record), by: record.bredBy })}
+            {rich(t('app.pair.savingTo'), { b }, { name: recordTitle(record), by: breederWords(record, tr) })}
           </Typography>
         )}
       </Box>

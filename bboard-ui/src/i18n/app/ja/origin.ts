@@ -148,9 +148,9 @@ export const origin = {
   'app.origin.travel.agreementsHelp':
     'これらは通常、素材といっしょに渡す必要があります。あなたが誰かわかることがあります。',
   'app.origin.travel.agreementsLeftOut':
-    '送りません。相手が受け取る記録には内容は表示されず、省かれたことだけが表示されます。',
+    '送りません。相手が受け取る記録には次の内容は表示されず、何かが省かれたことだけが表示されます：',
   'app.origin.travel.receivedWithout':
-    '送り主は、この素材に関する契約や許可を省いています。必要な場合は送り主に尋ねてください。',
+    '送り主は、この素材に関する書類や情報の一部を省いています。必要な場合は送り主に尋ねてください。',
   'app.origin.travel.sendAgreements': 'これらをいっしょに送る',
   'app.origin.travel.agreementsTyped':
     'これらの行に書かれた内容はすべていっしょに送られます。コミュニティの名前はここに書かないでください。',

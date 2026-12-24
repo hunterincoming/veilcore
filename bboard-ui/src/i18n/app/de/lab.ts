@@ -224,6 +224,8 @@ export const lab = {
   'app.lab.send.forLab': 'Ein Labor',
   'app.lab.send.forOther': 'Züchter oder Käufer',
   'app.lab.send.writeNumber': 'Schreiben Sie nur die Probennummer <b>{number}</b> auf das Röhrchen oder den Beutel.',
+  'app.lab.send.writeNumberNamed':
+    'Schreiben Sie die Probennummer <b>{number}</b> auf das Röhrchen oder den Beutel, damit der Empfänger sie zuordnen kann.',
   'app.lab.send.number': 'Probennummer <b>{number}</b>',
   'app.lab.send.numberHelp':
     'Der Empfänger erhält eine Probennummer, nicht Ihren Namen oder den Namen des Datensatzes. Er kann trotzdem erkennen, wenn zwei Proben zu einem Datensatz gehören, und Porto oder Bezahlung können zeigen, wer Sie sind.',
@@ -264,6 +266,7 @@ export const lab = {
   'app.lab.send.otherBrowser':
     ' Dieser Code wurde in einem anderen Browser erstellt und ist nicht in diesem; erstellen Sie einen neuen, falls er verloren ist.',
   'app.lab.recv.statement': 'Eine Probe mit dem Etikett „{label}“{qty} ist angekommen{code}.',
+  'app.lab.recv.statementNumber': 'Eine als „{label}“ gesendete Probe{qty} ist angekommen{code}.',
   'app.lab.recv.unlabelled': 'ohne Etikett',
   'app.lab.recv.statementQty': ' ({qty}, wie vom Züchter angegeben)',
   'app.lab.recv.statementCode': ' unter dem Laborcode {code}',
@@ -278,6 +281,8 @@ export const lab = {
   'app.lab.recv.checkTube':
     'Prüfen Sie Röhrchen oder Beutel. Ändern Sie alles, was nicht dem entspricht, was der Züchter geschrieben hat. Alles optional.',
   'app.lab.recv.sampleIdOnArrival': 'Proben-ID bei Ankunft',
+  'app.lab.recv.sampleIdSent':
+    'Geben Sie ein, was auf dem Röhrchen oder Beutel steht. Im Datensatz des Absenders steht {id}.',
   'app.lab.recv.sealOnArrival': 'Siegelnummer bei Ankunft',
   'app.lab.recv.sealIntactQ': 'Siegel unversehrt?',
   'app.lab.recv.yes': 'Ja',

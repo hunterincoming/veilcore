@@ -147,9 +147,9 @@ export const origin = {
   'app.origin.travel.agreementsHelp':
     'Ils doivent normalement accompagner le matériel. Ils peuvent montrer qui vous êtes.',
   'app.origin.travel.agreementsLeftOut':
-    'Laissés de côté. L’enregistrement reçu ne les montrera pas, seulement qu’ils ont été laissés de côté.',
+    'Laissé de côté. L’enregistrement reçu ne montrera pas ceci, seulement que quelque chose a été laissé de côté :',
   'app.origin.travel.receivedWithout':
-    'L’expéditeur a laissé de côté des accords ou permis liés à ce matériel. Demandez-les-lui si vous en avez besoin.',
+    'L’expéditeur a laissé de côté des documents ou des informations sur ce matériel. Demandez-les-lui si vous en avez besoin.',
   'app.origin.travel.sendAgreements': 'Les envoyer avec',
   'app.origin.travel.agreementsTyped':
     'Tout ce qui est écrit dans ces lignes part avec elles : le nom d’une communauté n’a donc pas sa place ici.',

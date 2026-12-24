@@ -160,9 +160,9 @@ export const origin = {
   'app.origin.travel.askAgreements': 'Send the agreements and permits?',
   'app.origin.travel.agreementsHelp': 'These normally have to go with the material. They can show who you are.',
   'app.origin.travel.agreementsLeftOut':
-    'Left out. The record they receive won’t show them, only that they were left out.',
+    'Left out. The record they receive won’t show these, only that something was left out:',
   'app.origin.travel.receivedWithout':
-    'The sender left out agreements or permits held for this material. Ask them if you need them.',
+    'The sender left out some papers or details about this material. Ask them if you need them.',
   'app.origin.travel.sendAgreements': 'Send these with it',
   'app.origin.travel.agreementsTyped':
     'Anything written in these lines goes with them, so a community’s name doesn’t belong here.',

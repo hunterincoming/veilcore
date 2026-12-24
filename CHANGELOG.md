@@ -20,8 +20,11 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 - Sending a sample asks first who it is for. A lab gets a random sample number and the species, and no
   name, breeder, date, animal ID, breed, sex, strain reference or deposit number. A breeder or buyer
   gets the names, listed before they go. Either can be switched. When a record has permits or
-  material agreements, it asks whether to send them and makes no code until you answer; if you
-  leave them out, the receiver sees that they were left out, not what they were. Your own name is no
+  material agreements, it asks whether to send them and makes no code until you answer; a country, a
+  permanent ID, a status or a variety registration (granted or pending) stays behind unless you tick
+  it. What stays behind is listed before you send, and the receiver sees that something was left out,
+  not what it was. A lab types the number it finds on the tube when it signs for a sample; it is not
+  filled in for it. Your own name is no
   longer filled in, and the Share title doesn't name the record. The number is shown with the code,
   and the record's Technical details keep it. The record's proof code still goes, so a lab can tell
   that two samples are of one record; the DNA itself can show that two samples are the same plant.

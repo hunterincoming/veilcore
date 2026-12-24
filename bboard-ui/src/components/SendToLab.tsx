@@ -49,7 +49,7 @@ import { LAB_RESULTS_ENABLED } from '../config/network';
 import { labChanged } from '../veilcore/lab-results';
 import { resultRecipientFor } from '../veilcore/lab-results';
 import { integrityOf, recordSecretSaved, sampleNumbersUsed, type StrainRecord } from '../veilcore/records';
-import { newSampleNumber } from '../veilcore/sample-number';
+import { breederWords, newSampleNumber } from '../veilcore/sample-number';
 import { labelOf, loadGrant, sealedGrantOf, type DisclosureKey } from '../veilcore/disclosure';
 import { rich, useRecordT, useT } from '../i18n/app';
 import { isAnimal, recordTitle } from '../veilcore/animal-profile';
@@ -79,9 +79,6 @@ export const SendToLab: React.FC<{
   // no names (sample-number.ts); a breeder or buyer gets the names. Either can be switched.
   const [to, setTo] = useState<Recipient>();
   const [names, setNames] = useState(false);
-  // The number the code just made went out under. Never shown before: one shown and then lost (the
-  // dialog closed) may already be on a tube, and it would be nobody's.
-  const [number, setNumber] = useState('');
   const [from, setFrom] = useState('');
   const [quantity, setQuantity] = useState('');
   const [note, setNote] = useState('');
@@ -97,7 +94,10 @@ export const SendToLab: React.FC<{
   const [termsAnswered, setTermsAnswered] = useState(false);
   const [originChoice, setOriginChoice] = useState<OriginChoice>(DEFAULT_ORIGIN_CHOICE);
   const [busy, setBusy] = useState(false);
-  const [transferId, setTransferId] = useState<string | null>(null);
+  // The code just made, with what it was made with: the form can be closed or changed while it is
+  // being made. Its number is never shown before: one shown and then lost (the dialog closed) may
+  // already be on a tube, and it would be nobody's.
+  const [made, setMade] = useState<Made>();
   const [error, setError] = useState<string | null>(null);
   // The code was made, but the sealed sample details weren't stored (transfers.ts offerTransfer).
   const [sampleError, setSampleError] = useState<string | null>(null);
@@ -113,7 +113,7 @@ export const SendToLab: React.FC<{
   const mismatch = integrityOf(record.id) === 'mismatch';
 
   const send = async () => {
-    if (!to || !handle.trim() || problems.length || mismatch || (askTerms && !termsAnswered)) return;
+    if (busy || !to || !handle.trim() || problems.length || mismatch || (askTerms && !termsAnswered)) return;
     setBusy(true);
     setError(null);
     // The record secret that lab reports are locked to must be in the record's sealed copy on
@@ -133,15 +133,18 @@ export const SendToLab: React.FC<{
     // lab never takes a lock from VeilCore's server, even with a code cut short.
     const plantLock = recordSecret ? await resultRecipientFor(recordSecret).catch(() => undefined) : undefined;
     const sampleNumber = newSampleNumber(sampleNumbersUsed());
-    const res = await offerTransfer(record, handle.trim(), {
+    const typedId = sample.sampleId.trim();
+    // The number is also the sample's label, unless the sender typed their own.
+    const label = { ...sample, sampleId: typedId || sampleNumber };
+    const who = handle.trim();
+    const res = await offerTransfer(record, who, {
       quantity: quantity.trim() || undefined,
       note: note.trim() || undefined,
       names,
       from: names ? from.trim() || undefined : undefined,
       sampleNumber,
       origin: originChoice,
-      // The number is also the sample's label, unless the sender typed their own.
-      sample: { ...sample, sampleId: sample.sampleId.trim() || sampleNumber },
+      sample: label,
       ...(plantLock ? { resultLock: plantLock } : {}),
     });
     if ('error' in res) setError(labErrorWords(res.error, tr));
@@ -157,9 +160,15 @@ export const SendToLab: React.FC<{
       const code = shareCodeFor(res.transferId, res.claimCode, lock, res.offerKey);
       // Kept here (and in the backup): the registry can't show the code again.
       rememberSentCode(code);
-      setNumber(sampleNumber);
+      setMade({
+        code,
+        handle: who,
+        names,
+        number: sampleNumber,
+        labelled: !!typedId,
+        line: sampleLine(sampleDetailsOf(label), tr),
+      });
       setSampleError(res.sampleError ?? null);
-      setTransferId(code);
       labChanged();
     }
     setBusy(false);
@@ -169,18 +178,22 @@ export const SendToLab: React.FC<{
     setTo(who);
     setNames(who === 'other');
     setFrom('');
+    // What to send is a different answer for a different receiver: asked again, and unticked.
+    setTermsAnswered(false);
+    setOriginChoice(DEFAULT_ORIGIN_CHOICE);
   };
 
-  const reset = () => {
+  const close = () => {
     setOpen(false);
-    setTransferId(null);
+    // A code on its way can't be called back: what it was made with stays, for when it is opened again.
+    if (busy) return;
+    setMade(undefined);
     setHandle('');
     setQuantity('');
     setNote('');
     setTo(undefined);
     setNames(false);
     setFrom('');
-    setNumber('');
     setTermsAnswered(false);
     setSample(EMPTY_SAMPLE);
     setShowSample(false);
@@ -205,8 +218,8 @@ export const SendToLab: React.FC<{
   });
 
   const copyCode = async () => {
-    if (!transferId) return;
-    await navigator.clipboard.writeText(transferId);
+    if (!made) return;
+    await navigator.clipboard.writeText(made.code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -223,15 +236,15 @@ export const SendToLab: React.FC<{
         </Button>
       )}
 
-      <Dialog open={open} onClose={reset} maxWidth="sm" fullWidth>
+      <Dialog open={open} onClose={close} maxWidth="sm" fullWidth>
         <DialogTitle>
-          {transferId ? t('app.lab.send.ready') : t('app.lab.send.title', { name: recordTitle(record) })}
+          {made ? t('app.lab.send.ready') : t('app.lab.send.title', { name: recordTitle(record) })}
         </DialogTitle>
         <DialogContent>
-          {transferId ? (
+          {made ? (
             <Stack spacing={2} sx={{ pt: 1 }}>
               <Alert severity="success" variant="outlined">
-                {t(LAB_RESULTS_ENABLED ? 'app.lab.send.giveWithResults' : 'app.lab.send.give', { handle })}
+                {t(LAB_RESULTS_ENABLED ? 'app.lab.send.giveWithResults' : 'app.lab.send.give', { handle: made.handle })}
               </Alert>
               <Box
                 sx={{
@@ -245,7 +258,7 @@ export const SendToLab: React.FC<{
                   wordBreak: 'break-all',
                 }}
               >
-                {transferId}
+                {made.code}
               </Box>
               <Stack direction="row" spacing={1}>
                 <Button
@@ -257,7 +270,7 @@ export const SendToLab: React.FC<{
                 >
                   {copied ? t('app.lab.send.copied') : t('app.lab.send.copy')}
                 </Button>
-                {canShare && <ShareCodeButton code={transferId} />}
+                {canShare && <ShareCodeButton code={made.code} />}
               </Stack>
               <Alert severity="warning" variant="outlined">
                 {rich(t('app.lab.send.dontWrite'), { b: (c) => <b>{c}</b> })}
@@ -268,7 +281,7 @@ export const SendToLab: React.FC<{
                 {rich(
                   t('app.lab.send.shortRef'),
                   { b: (c) => <b style={{ fontFamily: CODE_FONT }}>{c}</b> },
-                  { ref: parseShareCode(transferId).transferId },
+                  { ref: parseShareCode(made.code).transferId },
                 )}
               </Typography>
               {sampleError && (
@@ -277,24 +290,24 @@ export const SendToLab: React.FC<{
                 </Alert>
               )}
               {/* Its own label was typed: that is on the tube already, and the number is only its name. */}
-              {(!names || !sample.sampleId.trim()) && (
+              {(!made.names || !made.labelled) && (
                 <Typography variant="body1" data-write-number="">
                   {rich(
-                    t(sample.sampleId.trim() ? 'app.lab.send.number' : 'app.lab.send.writeNumber'),
+                    t(
+                      made.labelled
+                        ? 'app.lab.send.number'
+                        : made.names
+                          ? 'app.lab.send.writeNumberNamed'
+                          : 'app.lab.send.writeNumber',
+                    ),
                     { b: (c) => <b style={{ fontFamily: CODE_FONT, whiteSpace: 'nowrap' }}>{c}</b> },
-                    { number },
+                    { number: made.number },
                   )}
                 </Typography>
               )}
-              {!sampleError && sampleLine(sampleDetailsOf(sample)) && (
+              {!sampleError && made.line && (
                 <Typography variant="body2" data-sample-sent="">
-                  {rich(
-                    t('app.lab.send.labWillCheck'),
-                    { b: (c) => <b>{c}</b> },
-                    {
-                      line: sampleLine(sampleDetailsOf({ ...sample, sampleId: sample.sampleId.trim() || number }), tr),
-                    },
-                  )}
+                  {rich(t('app.lab.send.labWillCheck'), { b: (c) => <b>{c}</b> }, { line: made.line })}
                 </Typography>
               )}
               <Typography variant="caption" color="text.secondary">
@@ -323,7 +336,7 @@ export const SendToLab: React.FC<{
               />
             </Stack>
           )}
-          {!transferId && to && (
+          {!made && to && (
             <Stack spacing={2} sx={{ pt: 2 }}>
               <WhatTheySee record={record} names={names} setNames={setNames} from={from} setFrom={setFrom} />
               <TextField
@@ -352,7 +365,7 @@ export const SendToLab: React.FC<{
                   // The registry holds the offer only up to a size (transfers.ts OFFER_MAX_BYTES);
                   // capping the note here means a code is never refused after it was typed.
                   note.length >= OFFER_NOTE_MAX * 0.8
-                    ? `${t('app.lab.send.noteHelp')} ${t('app.lab.send.count', { n: note.length, max: OFFER_NOTE_MAX })}`
+                    ? `${t('app.lab.send.noteHelp')}${t('app.common.sentenceSep')}${t('app.lab.send.count', { n: note.length, max: OFFER_NOTE_MAX })}`
                     : t('app.lab.send.noteHelp')
                 }
                 value={note}
@@ -383,15 +396,16 @@ export const SendToLab: React.FC<{
                           setOriginChoice({ ...originChoice, agreements: v === 'yes' });
                         }}
                       />
-                      <OriginLines origin={groups.agreements} />
-                      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
-                        {t('app.origin.travel.agreementsHelp')} {t('app.origin.travel.agreementsTyped')}
-                      </Typography>
-                      {termsAnswered && !originChoice.agreements && (
-                        <Alert severity="warning" variant="outlined" sx={{ mt: 1 }} data-origin-left-out="agreements">
-                          {t('app.origin.travel.agreementsLeftOut')}
-                        </Alert>
+                      {termsAnswered && !originChoice.agreements ? (
+                        <LeftOut lines={groups.agreements} />
+                      ) : (
+                        <OriginLines origin={groups.agreements} />
                       )}
+                      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+                        {t('app.origin.travel.agreementsHelp')}
+                        {t('app.common.sentenceSep')}
+                        {t('app.origin.travel.agreementsTyped')}
+                      </Typography>
                     </Box>
                   ) : (
                     groups.agreements && (
@@ -475,8 +489,11 @@ export const SendToLab: React.FC<{
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={reset}>{transferId ? t('app.backup.done') : t('app.common.cancel')}</Button>
-          {!transferId && (
+          {/* Not "Cancel" while the code is being made: closing doesn't stop it. */}
+          <Button onClick={close}>
+            {made ? t('app.backup.done') : t(busy ? 'app.lab.send.hide' : 'app.common.cancel')}
+          </Button>
+          {!made && (
             <Button
               variant="contained"
               onClick={send}
@@ -503,6 +520,18 @@ const EMPTY_SAMPLE: Record<keyof SampleDetails, string> = {
 };
 
 type Recipient = 'lab' | 'other';
+
+/** A code, and what it was made with. */
+type Made = {
+  code: string;
+  handle: string;
+  names: boolean;
+  number: string;
+  /** The sender typed the tube's own label, so the number isn't on it. */
+  labelled: boolean;
+  /** The sample details that went with it, in one line. */
+  line: string;
+};
 
 /** One question with two answers, neither picked for the sender. */
 const Choice = <V extends string>({
@@ -575,7 +604,7 @@ const WhatTheySee: React.FC<{
   const strain = isStrain(record) ? record.strain : undefined;
   const details = [
     record.strainName,
-    record.bredBy,
+    breederWords(record, tr),
     record.dateCreated,
     ...(animal ? [record.refId, animal.idScheme, animal.breed, sexWords(animal.sex, tr)] : []),
     ...(strain ? [record.refId, ...(strain.deposits ?? []), strain.generation] : []),
@@ -589,7 +618,7 @@ const WhatTheySee: React.FC<{
     >
       <Typography variant="body2">
         {names ? t('app.lab.send.namesGo', { details: details.join(' · ') }) : t('app.lab.send.numberHelp')}
-        {kind.length > 0 && ` ${t('app.lab.send.speciesGoes', { species: kind.join(' · ') })}`}
+        {kind.length > 0 && t('app.common.sentenceSep') + t('app.lab.send.speciesGoes', { species: kind.join(' · ') })}
       </Typography>
       <Button
         size="small"
@@ -713,6 +742,20 @@ export const WaitingDeliveries: React.FC<{ open: readonly SentTransfer[] }> = ({
 };
 
 /**
+ * What stays behind, line by line, before anything is sent: a country, a permit, a variety's
+ * registration (granted or pending). The receiver is told only that something was left out.
+ */
+const LeftOut: React.FC<{ lines: Parameters<typeof OriginLines>[0]['origin'] }> = ({ lines }) => {
+  const { t } = useT();
+  return (
+    <Alert severity="warning" variant="outlined" sx={{ my: 0.5 }} data-origin-left-out="agreements">
+      {t('app.origin.travel.agreementsLeftOut')}
+      <OriginLines origin={lines} />
+    </Alert>
+  );
+};
+
+/**
  * One kind of origin line in the send dialog: its lines (struck through while they won't go), a
  * plain line about it, and its own tick.
  */
@@ -734,9 +777,13 @@ const OriginGroup: React.FC<{
     <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 0.5 }}>
       {help}
     </Typography>
-    <Box sx={on ? undefined : { opacity: 0.6, textDecoration: 'line-through' }}>
-      <OriginLines origin={lines} />
-    </Box>
+    {!on && kind === 'agreements' ? (
+      <LeftOut lines={lines} />
+    ) : (
+      <Box sx={on ? undefined : { opacity: 0.6, textDecoration: 'line-through' }}>
+        <OriginLines origin={lines} />
+      </Box>
+    )}
     {note && (
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }} data-origin-note={kind}>
         {note}

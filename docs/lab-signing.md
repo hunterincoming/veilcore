@@ -41,8 +41,9 @@ VeilCore says exactly what it can check and nothing more.
    sealed field it wrote: its name for the result, its registered name, the date tested, the sample
    ID and accession number, the report file's name and SHA-256, the signed statement (version 2,
    below) and the numbers with a fresh field secret. It carries neither the breeder's name nor the
-   plant's unless the lab types one: the record tested is named by its proof code only, and the
-   sample ID starts as the number the breeder sent it under. (Version 1 did carry the breeder's name
+   plant's unless the lab types one: the record tested is named by its proof code only. The sample
+   ID starts as what the lab wrote on arrival, or the label the breeder typed; a number VeilCore
+   made for the send is never filled in, so the lab types it from the tube. (Version 1 did carry the breeder's name
    and the plant's, as the lab had them; those results still check as before.) It signs the record's
    commitment with its claims key.
 3. **It binds the key, per record, to its report.** It signs the report as always, then publishes an

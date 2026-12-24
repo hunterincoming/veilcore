@@ -25,6 +25,7 @@ import { offerFieldsOf, shareableRecord } from './records';
 import { offerPlaintext } from './transfers';
 import { matchesQuery } from '../components/RecordFinder';
 import { labCardLine } from '../components/flow/LabResults';
+import { arrivalStart, receiptWords } from '../components/ClaimTransfer';
 
 let reg: FakeRegistry;
 beforeEach(() => {
@@ -100,6 +101,24 @@ describe('a sample number', () => {
   });
 });
 
+describe('what a lab signs about a sample sent by number', () => {
+  it('the number is never filled in as what arrived, whether or not names went; a typed label is', () => {
+    expect(arrivalStart({ sampleId: '12345-67890', sealNumber: '4471' }, {})).toMatchObject({
+      sampleId: '',
+      sealNumber: '4471',
+    });
+    expect(arrivalStart({ sampleId: 'BLU-07' }, {}).sampleId).toBe('BLU-07');
+    // What the lab wrote itself comes back.
+    expect(arrivalStart({ sampleId: '12345-67890' }, { sampleId: '12345-67890' }).sampleId).toBe('12345-67890');
+  });
+
+  it('the receipt says what it was sent as, not that a label said so', () => {
+    const at = (cultivar: string) => receiptWords({ cultivar } as never);
+    expect(at('Sample 12345-67890')).toBe('A sample sent as “Sample 12345-67890” arrived.');
+    expect(at('Harbour Mist')).toBe('A sample labelled “Harbour Mist” arrived.');
+  });
+});
+
 describe('what the offer says', () => {
   it.each(['plant', 'animal', 'strain'] as const)('%s: by default a number and the species, nothing else', (kind) => {
     const r = { id: 'VEIL-S', recordFingerprint: 'ab'.repeat(32), ...fieldsOf(kind) } as never;
@@ -164,7 +183,14 @@ describe('permits and agreements', () => {
     expect(offerPlaintext(r({ smta: 'ZZSMTA' }), { origin: { ...no, agreements: true } })).not.toHaveProperty(
       'agreementsLeftOut',
     );
-    expect(offerPlaintext(r({ country: 'MEX' }), { origin: no })).not.toHaveProperty('agreementsLeftOut');
+    // A country, a DOI, a status or a registration (granted or pending) isn't asked about, but its absence is said.
+    for (const k of ['country', 'doi', 'sampStat', 'registration', 'registrationPending'] as const) {
+      const o = offerPlaintext(r({ [k]: 'ZZ1' }), { origin: no });
+      expect(o.agreementsLeftOut, k).toBe(true);
+      expect(JSON.stringify(o), k).not.toMatch(/ZZ1/);
+    }
+    // A community or place line left out isn't hinted at to the receiver.
+    expect(offerPlaintext(r({ collection: 'ZZBANK' }), { origin: no })).not.toHaveProperty('agreementsLeftOut');
     // Anything but a plain true is not taken from an offer.
     expect(offerFieldsOf({ agreementsLeftOut: 'SMTA 1' })).toEqual({});
   });

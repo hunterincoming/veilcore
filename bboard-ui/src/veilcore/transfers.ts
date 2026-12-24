@@ -34,7 +34,7 @@ import { newSampleNumber, NOT_GIVEN, sampleNumberName } from './sample-number';
 import { registerCustodySummaries, type CustodySummaryEntry } from './disclosure';
 import { inOutbox, neverSend } from './outbox';
 import { rowStateOf } from './api-store';
-import { DEFAULT_ORIGIN_CHOICE, hasPermitOrAgreement, originToSend, type OriginChoice } from './origin-travels';
+import { DEFAULT_ORIGIN_CHOICE, originGroupsOf, originToSend, type OriginChoice } from './origin-travels';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
@@ -610,8 +610,10 @@ export const offerPlaintext = (
         }
       : {}),
     ...(origin ? { origin } : {}),
-    // Only that something was left out, never which or whose: the receiver can then ask for it.
-    ...(hasPermitOrAgreement(r) && !(opts.origin ?? DEFAULT_ORIGIN_CHOICE).agreements
+    // Only that something was left out (a permit, a country, a registration), never what: the
+    // receiver can then ask for it. A community or place line left out isn't said, so nothing here
+    // hints at a community.
+    ...(originGroupsOf(r).agreements && !(opts.origin ?? DEFAULT_ORIGIN_CHOICE).agreements
       ? { agreementsLeftOut: true }
       : {}),
     ...(opts.quantity ? { quantity: opts.quantity } : {}),

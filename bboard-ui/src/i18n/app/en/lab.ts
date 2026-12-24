@@ -218,6 +218,7 @@ export const lab = {
   'app.lab.send.forLab': 'A lab',
   'app.lab.send.forOther': 'A breeder or buyer',
   'app.lab.send.writeNumber': 'Write only the sample number <b>{number}</b> on the tube or bag.',
+  'app.lab.send.writeNumberNamed': 'Write the sample number <b>{number}</b> on the tube or bag, so they can match it.',
   'app.lab.send.number': 'Sample number <b>{number}</b>',
   'app.lab.send.numberHelp':
     'They get a sample number, not your name or the record’s name. They can still tell when two samples are of one record, and postage or payment can show who you are.',
@@ -259,6 +260,7 @@ export const lab = {
     ' This code was made in another browser and isn’t in this one; make a new one if it’s lost.',
   // ClaimTransfer.tsx: receiving with a lab code, and the lab's signed receipt.
   'app.lab.recv.statement': 'A sample labelled “{label}”{qty} arrived{code}.',
+  'app.lab.recv.statementNumber': 'A sample sent as “{label}”{qty} arrived{code}.',
   'app.lab.recv.unlabelled': 'unlabelled',
   'app.lab.recv.statementQty': ' ({qty}, as the breeder wrote it)',
   'app.lab.recv.statementCode': ' under lab code {code}',
@@ -272,6 +274,7 @@ export const lab = {
   'app.lab.recv.howArrived': 'How it arrived',
   'app.lab.recv.checkTube': "Check the tube or bag. Change anything that isn't what the breeder wrote. All optional.",
   'app.lab.recv.sampleIdOnArrival': 'Sample ID on arrival',
+  'app.lab.recv.sampleIdSent': 'Type what is on the tube or bag. The sender’s record says {id}.',
   'app.lab.recv.sealOnArrival': 'Seal number on arrival',
   'app.lab.recv.sealIntactQ': 'Seal intact?',
   'app.lab.recv.yes': 'Yes',

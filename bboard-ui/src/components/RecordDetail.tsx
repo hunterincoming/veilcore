@@ -75,7 +75,7 @@ import { RecordHistory } from './RecordHistory';
 import { SendToLab } from './SendToLab';
 import { OriginLines } from './flow/OriginStep';
 import { hasOriginStep, sentOriginOf } from '../veilcore/origin-travels';
-import { NOT_GIVEN, sampleNumbersOf } from '../veilcore/sample-number';
+import { breederWords, sampleNumbersOf } from '../veilcore/sample-number';
 import { CorrectRecord } from './CorrectRecord';
 import { LicenseStateChip } from './licensing/LicenseStateChip';
 import { AgreementTypeChip } from './licensing/AgreementTypeChip';
@@ -148,10 +148,6 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
     <Typography variant="body2">{children}</Typography>
   </Box>
 );
-
-/** Who bred or holds it; a sample received by number says so in the visitor's language. */
-const breederWords = (record: { readonly bredBy?: string }, { t }: Translator): string =>
-  record.bredBy === NOT_GIVEN ? t('app.lab.facts.notGivenBy') : (record.bredBy ?? '');
 
 /** An animal's own fields, in its technical details (animal-profile.ts). */
 const AnimalFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>> }> = ({ record }) => {
@@ -379,7 +375,7 @@ export const RecordDetail: React.FC = () => {
               ? t('app.home.receivedFromNamed', { name: record.senderName, id: record.receivedFrom })
               : t('app.home.receivedFrom', { name: record.receivedFrom })
             : record.bredBy
-              ? t('app.plant.bredByName', { name: record.bredBy })
+              ? t('app.plant.bredByName', { name: breederWords(record, tr) })
               : t('app.origin.breederNotStated')}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ...CODE_TEXT, overflowWrap: 'anywhere' }}>
@@ -691,7 +687,9 @@ export const RecordDetail: React.FC = () => {
                       <StrainFields record={record} />
                     ) : (
                       <>
-                        <Field label={t('app.log.bredBy')}>{record.bredBy || t('app.origin.notStated')}</Field>
+                        <Field label={t('app.log.bredBy')}>
+                          {breederWords(record, tr) || t('app.origin.notStated')}
+                        </Field>
                         {record.taxon && <Field label={t('app.log.species')}>{record.taxon}</Field>}
                         {record.breedingMethod && (
                           <Field label={t('app.plant.f.method')}>

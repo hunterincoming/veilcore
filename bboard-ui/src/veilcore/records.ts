@@ -308,7 +308,8 @@ export type StrainRecord = {
    */
   readonly senderName?: string;
   /**
-   * The sender holds permits or material agreements for it and didn't send them (origin-travels.ts).
+   * The sender holds agreement lines for it (origin-travels.ts AGREEMENT_FIELDS: a permit, a country,
+   * a registration) and didn't send them.
    * Only that; from inside the sealed offer, kept in the sealed copy only.
    */
   readonly agreementsLeftOut?: true;
@@ -2834,7 +2835,7 @@ export type OfferFields = {
   readonly strain?: { readonly group?: string; readonly deposits?: readonly string[]; readonly generation?: string };
   readonly quantity?: string;
   readonly note?: string;
-  /** The sender left out permits or agreements they hold for it (origin-travels.ts). */
+  /** The sender left out agreement lines they hold for it (origin-travels.ts AGREEMENT_FIELDS). */
   readonly agreementsLeftOut?: true;
   /** The sender's name, as they typed it (sealed offers made since 17 Oct). */
   readonly from?: string;

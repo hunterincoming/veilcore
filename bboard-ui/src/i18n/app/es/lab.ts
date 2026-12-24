@@ -222,6 +222,8 @@ export const lab = {
   'app.lab.send.forLab': 'Un laboratorio',
   'app.lab.send.forOther': 'Un obtentor o comprador',
   'app.lab.send.writeNumber': 'Escriba solo el número de muestra <b>{number}</b> en el tubo o la bolsa.',
+  'app.lab.send.writeNumberNamed':
+    'Escriba el número de muestra <b>{number}</b> en el tubo o la bolsa, para que el destinatario pueda identificarla.',
   'app.lab.send.number': 'Número de muestra <b>{number}</b>',
   'app.lab.send.numberHelp':
     'Reciben un número de muestra, no su nombre ni el nombre del registro. Aun así pueden saber cuándo dos muestras son de un mismo registro, y el envío postal o el pago pueden mostrar quién es usted.',
@@ -261,6 +263,7 @@ export const lab = {
   'app.lab.send.waitingSample': ' {line}.',
   'app.lab.send.otherBrowser': ' Este código se hizo en otro navegador y no está en este; haga uno nuevo si lo perdió.',
   'app.lab.recv.statement': 'Llegó una muestra etiquetada “{label}”{qty}{code}.',
+  'app.lab.recv.statementNumber': 'Llegó una muestra enviada como “{label}”{qty}{code}.',
   'app.lab.recv.unlabelled': 'sin etiqueta',
   'app.lab.recv.statementQty': ' ({qty}, según lo escribió el obtentor)',
   'app.lab.recv.statementCode': ' con el código de laboratorio {code}',
@@ -275,6 +278,7 @@ export const lab = {
   'app.lab.recv.checkTube':
     'Revise el tubo o la bolsa. Cambie lo que no coincida con lo que escribió el obtentor. Todo es opcional.',
   'app.lab.recv.sampleIdOnArrival': 'ID de muestra al llegar',
+  'app.lab.recv.sampleIdSent': 'Escriba lo que dice el tubo o la bolsa. El registro del remitente dice {id}.',
   'app.lab.recv.sealOnArrival': 'Número de precinto al llegar',
   'app.lab.recv.sealIntactQ': '¿Precinto intacto?',
   'app.lab.recv.yes': 'Sí',

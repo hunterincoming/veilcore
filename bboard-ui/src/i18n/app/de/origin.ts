@@ -149,9 +149,9 @@ export const origin = {
   'app.origin.travel.agreementsHelp':
     'Diese müssen normalerweise mit dem Material mitgehen. Sie können zeigen, wer Sie sind.',
   'app.origin.travel.agreementsLeftOut':
-    'Weggelassen. Der Datensatz, den der Empfänger erhält, zeigt sie nicht, nur dass sie weggelassen wurden.',
+    'Weggelassen. Der Datensatz, den der Empfänger erhält, zeigt dies nicht, nur dass etwas weggelassen wurde:',
   'app.origin.travel.receivedWithout':
-    'Der Absender hat Vereinbarungen oder Genehmigungen zu diesem Material weggelassen. Fragen Sie ihn, wenn Sie sie brauchen.',
+    'Der Absender hat Unterlagen oder Angaben zu diesem Material weggelassen. Fragen Sie ihn, wenn Sie sie brauchen.',
   'app.origin.travel.sendAgreements': 'Diese mitsenden',
   'app.origin.travel.agreementsTyped':
     'Alles, was in diesen Zeilen steht, geht mit. Der Name einer Gemeinschaft gehört deshalb nicht hierher.',

@@ -12,7 +12,8 @@
 //     information, the place of access included, and pass it on to the next user). They can also
 //     say who the sender is, and a sample goes without names unless the sender adds them
 //     (sample-number.ts), so since 23 Dec 2026 they too go only when ticked, and the dialog says
-//     they normally have to go. A country alone names no community, and an IRCC number carries it anyway
+//     they normally have to go. Left out, the sender sees each line that stays behind, and the
+//     receiver is told that something did, never what (transfers.ts agreementsLeftOut). A country alone names no community, and an IRCC number carries it anyway
 //     (ABSCH-IRCC-MX-...), so it travels with them (review of #254, round 2). Free text typed into
 //     any of these goes with them too: the dialog says a community's name doesn't belong there.
 //   - Community, place and pedigree (where it came from, the collection or community, the
@@ -73,7 +74,8 @@ export const AGREEMENT_FIELDS: readonly OriginField[] = [
 /**
  * The lines that are a permit or a material agreement: a record with one is asked about on every
  * send (SendToLab.tsx). The other agreement lines (country, status, DOI, registration) say what the
- * material is, not on what terms it is held, so they alone ask nothing and keep their tick.
+ * material is, not on what terms it is held, so they alone ask nothing and keep their tick,
+ * with what stays behind named beside it.
  */
 const TERMS_FIELDS: readonly OriginField[] = ['permit', 'smta', 'ircc', 'mlsStat'];
 

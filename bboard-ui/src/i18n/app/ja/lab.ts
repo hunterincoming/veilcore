@@ -211,6 +211,8 @@ export const lab = {
   'app.lab.send.forLab': 'ラボ',
   'app.lab.send.forOther': '育成者または購入者',
   'app.lab.send.writeNumber': 'チューブや袋には、サンプル番号 <b>{number}</b> だけを書いてください。',
+  'app.lab.send.writeNumberNamed':
+    '相手が照合できるように、チューブや袋にサンプル番号 <b>{number}</b> を書いてください。',
   'app.lab.send.number': 'サンプル番号 <b>{number}</b>',
   'app.lab.send.numberHelp':
     '相手に届くのはサンプル番号で、あなたの名前や記録の名前は届きません。それでも、2つのサンプルが同じ記録のものであることは相手にわかります。発送や支払いからあなたが誰かわかることもあります。',
@@ -251,6 +253,7 @@ export const lab = {
   'app.lab.send.otherBrowser':
     'このコードは別のブラウザで作られたため、ここにはありません。なくした場合は新しく作ってください。',
   'app.lab.recv.statement': '「{label}」と表示されたサンプル{qty}が{code}届きました。',
+  'app.lab.recv.statementNumber': '「{label}」として送られたサンプル{qty}が{code}届きました。',
   'app.lab.recv.unlabelled': 'ラベルなし',
   'app.lab.recv.statementQty': '（{qty}、育成者の記載どおり）',
   'app.lab.recv.statementCode': 'ラボコード {code} で',
@@ -264,6 +267,7 @@ export const lab = {
   'app.lab.recv.howArrived': '到着時の様子',
   'app.lab.recv.checkTube': 'チューブや袋を確認してください。育成者の記載と違う点は変更してください。すべて任意です。',
   'app.lab.recv.sampleIdOnArrival': '到着時のサンプルID',
+  'app.lab.recv.sampleIdSent': 'チューブや袋に書かれているとおりに入力してください。送り主の記録では {id} です。',
   'app.lab.recv.sealOnArrival': '到着時の封緘番号',
   'app.lab.recv.sealIntactQ': '封緘は無傷ですか？',
   'app.lab.recv.yes': 'はい',
