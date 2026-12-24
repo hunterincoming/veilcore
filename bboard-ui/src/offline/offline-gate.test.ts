@@ -24,6 +24,9 @@ describe('the offline download starts by itself only where nobody pays for it un
       '/check-claim',
       '/check-lab-result',
       '/check-this-site',
+      // Goes to /verify (App.tsx SAME_AS), in any case.
+      '/check',
+      '/Check/',
       '/license-invite/LI-1',
       '/lender',
       '/claim',

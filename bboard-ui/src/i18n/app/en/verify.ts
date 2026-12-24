@@ -109,6 +109,8 @@ export const verify = {
   'app.verify.heading.pending': 'In a batch, no date stamp here yet',
   'app.verify.heading.unchecked': 'Couldn’t check the date stamp right now',
   'app.verify.heading.none': 'No date stamp yet',
+  'app.verify.heading.waiting': 'Date on its way',
+  'app.verify.heading.waitingStamped': 'Timestamped, Midnight date to follow',
   // pages/VerifyPage.tsx: the public check page.
   'app.verify.thisId': 'this ID',
   'app.verify.kindReceipt': 'Lab’s receipt for a sample',
@@ -133,8 +135,9 @@ export const verify = {
   'app.verify.verdict.reportedNoDate':
     'VeilCore’s server reports it was dated, but gives no date. Your browser hasn’t confirmed it itself.',
   'app.verify.verdict.dateFailed': 'The date didn’t check out in your browser. Don’t rely on this date.',
-  'app.verify.verdict.notYet':
-    'Recorded. Its public date is added with the next group of records, usually within the hour. Check back then.',
+  'app.verify.verdict.notYet': 'Recorded. Its public date is added with the next group of records. Check back later.',
+  'app.verify.verdict.notYetStamped':
+    'Recorded, and timestamped {date}. The date on Midnight follows with the next group of records.',
   'app.verify.verdict.reportedNoDateButFailed':
     'VeilCore’s server reports it was dated, but gives no date, and not every check passed. See the checks below.',
   'app.verify.verdict.reportedButFailed':

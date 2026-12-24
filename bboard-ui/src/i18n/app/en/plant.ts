@@ -209,8 +209,6 @@ export const plant = {
   'app.plant.next.dates.title': 'This record dates a DNA report',
   'app.plant.next.dates.why':
     'It holds only the report’s SHA-256, its lab report code and the lab’s name as signed, never the report. When its batch is dated, it shows the report existed by then, without showing anyone the markers.',
-  'app.plant.next.stamp.why':
-    'Your record is dated by itself, in a batch on Midnight. You don’t need this step for that. This step dates your record’s key, which you need only to prove later that you hold the record, or to license it. About a minute, and free. You can do it any time.',
   'app.plant.next.rejected.title': 'You turned this sample away',
   'app.plant.next.rejected.why':
     'Nothing was signed. VeilCore doesn’t tell the breeder: let them know yourself, so they can send another.',
@@ -285,11 +283,10 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'No current DNA report from {lab}',
   'app.plant.next.open.title': 'Open the lab report from {lab}',
   'app.plant.next.label': 'Next step',
-  'app.plant.next.stamp.title': 'Add the key date stamp, to prove later you hold it',
   'app.plant.next.stamp.action': 'Add the key date stamp',
   'app.plant.next.share.title': 'Send someone the link to this record',
   'app.plant.next.share.why': 'They can check it themselves in their browser. You choose what they see.',
-  'app.plant.action.stampHint': 'To prove later that you hold it',
+  'app.plant.action.stampHint': 'To license it, or prove later that you hold it',
   'app.plant.next.open.action': 'Open',
   'app.plant.chain.sealed': 'Sealed',
   'app.plant.chain.reportSaved': 'DNA report saved',
@@ -382,6 +379,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, Midnight’s clock)',
   'app.plant.anchor.label': 'Key date stamp',
   'app.plant.anchor.notAvailable': 'Not available in this build: {why}',
+  'app.plant.anchor.why':
+    'Your record is dated by itself, in a batch on Midnight. You don’t need this step for that. This step dates your record’s key, which you need to license the record or to prove later that you hold it. About a minute, and free. You can do it any time; the key’s date is the day you do it.',
   'app.plant.anchor.intro':
     'This gives the record an identity on the network that only this browser can act as. Your browser builds and proves the transaction itself; VeilCore pays the network fee and sees only what the network publishes. You need no wallet and no crypto. Later you can show someone who asks that your key existed by this block and that you still control it.',
   'app.plant.anchor.notKeeping':

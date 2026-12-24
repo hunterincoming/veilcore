@@ -209,8 +209,6 @@ export const plant = {
   'app.plant.next.dates.title': 'Este registro fecha un informe de ADN',
   'app.plant.next.dates.why':
     'Solo contiene el SHA-256 del informe, su código de informe de laboratorio y el nombre del laboratorio según su firma, nunca el informe. Cuando su lote se fecha, muestra que el informe existía para entonces, sin mostrarle a nadie los marcadores.',
-  'app.plant.next.stamp.why':
-    'Su registro se fecha solo, en un lote en Midnight. Para eso no necesita este paso. Este paso fecha la clave de su registro, que solo necesita para demostrar más adelante que tiene el registro, o para licenciarlo. Alrededor de un minuto, y gratis. Puede hacerlo cuando quiera.',
   'app.plant.next.rejected.title': 'Usted rechazó esta muestra',
   'app.plant.next.rejected.why':
     'No se firmó nada. VeilCore no avisa al obtentor: avísele usted, para que pueda enviar otra.',
@@ -285,11 +283,10 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'No hay un informe de ADN vigente de {lab}',
   'app.plant.next.open.title': 'Abrir el informe de laboratorio de {lab}',
   'app.plant.next.label': 'Siguiente paso',
-  'app.plant.next.stamp.title': 'Agregue el sello de fecha de la clave para probar luego que lo tiene',
   'app.plant.next.stamp.action': 'Agregar el sello de fecha de la clave',
   'app.plant.next.share.title': 'Envíe a alguien el enlace de este registro',
-  'app.plant.next.share.why': 'Puede comprobarlo por sí misma en su navegador. Usted elige lo que ve.',
-  'app.plant.action.stampHint': 'Para demostrar más adelante que lo tiene',
+  'app.plant.next.share.why': 'Esa persona puede comprobarlo por sí misma en su navegador. Usted elige lo que ve.',
+  'app.plant.action.stampHint': 'Para licenciarlo o demostrar más adelante que lo tiene',
   'app.plant.next.open.action': 'Abrir',
   'app.plant.chain.sealed': 'Sellado',
   'app.plant.chain.reportSaved': 'Informe de ADN guardado',
@@ -380,6 +377,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, según el reloj de Midnight)',
   'app.plant.anchor.label': 'Sello de fecha de la clave',
   'app.plant.anchor.notAvailable': 'No disponible en esta versión: {why}',
+  'app.plant.anchor.why':
+    'Su registro se fecha solo, en un lote en Midnight. Para eso no necesita este paso. Este paso fecha la clave de su registro, que necesita para licenciar el registro o para demostrar más adelante que lo tiene. Alrededor de un minuto, y gratis. Puede hacerlo cuando quiera; la fecha de la clave es el día en que lo hace.',
   'app.plant.anchor.intro':
     'Esto da al registro una identidad en la red con la que solo este navegador puede actuar. Su navegador arma y demuestra la transacción por sí mismo; VeilCore paga la tarifa de la red y solo ve lo que la red publica. No necesita billetera ni criptomonedas. Más adelante puede mostrar a quien se lo pida que su clave existía en este bloque y que todavía la controla.',
   'app.plant.anchor.notKeeping':

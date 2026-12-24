@@ -32,6 +32,7 @@ import { RecordSaveNotices } from './RecordSaveNotices';
 import { RecordChangedNotice } from './flow/RecordChanged';
 import { FinishReceiving } from './FinishReceiving';
 import { useRecordKeys } from '../veilcore/record-keys';
+import { shareIsNext } from './flow/share-next';
 import { useKeysCovered } from './flow/useSealedCopyHolds';
 import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
@@ -329,9 +330,11 @@ export const RecordDetail: React.FC = () => {
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.
   const datesReportHere = isLabReportRecord(record);
   const backupIsNext = REAL_CHAIN && !!keys && !covered && !datesReportHere;
-  // A freshly sealed record whose backup is done: "Show someone" is the next step (NextStep.tsx),
-  // so its row leaves the list below, where the optional key date stamp takes its place.
-  const shareIsNext = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
+  // "Show someone" is the next step until a link is made (flow/share-next.ts); its row in the list
+  // below waits meanwhile, so it is said once.
+  const shareNext = shareIsNext(record, { backupIsNext, labOnly });
+  // The key date stamp sealing starts by itself, when it didn't land: a row in that list.
+  const stampOffered = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 
   const back = () => setMode('overview');
   const openResult = (resultId?: string) => {
@@ -490,9 +493,9 @@ export const RecordDetail: React.FC = () => {
           {/* The evidence bundle (everything needed to check the record without us) is under
               "Technical details", with what it holds (22 Nov: it was also a line up here). */}
 
-          {/* The next step says "Open the lab report" unless the backup or date stamp comes
+          {/* The next step says "Open the lab report" unless the backup or showing someone comes
               first; then this says it, so a lab report never waits unseen. */}
-          {waiting.length > 0 && REAL_CHAIN && (!keys?.backedUpAt || !keys?.anchor) && (
+          {waiting.length > 0 && (backupIsNext || shareNext) && (
             <Alert
               severity="success"
               variant="outlined"
@@ -508,8 +511,8 @@ export const RecordDetail: React.FC = () => {
           )}
 
           {/* Same for a saved lab report the lab replaced or withdrew (round 5): when the
-              backup or date stamp is the next step, this says it. */}
-          {REAL_CHAIN && (!keys?.backedUpAt || !keys?.anchor) && <SavedReportAlert saved={saved} onOpen={openResult} />}
+              backup or showing someone is the next step, this says it. */}
+          {(backupIsNext || shareNext) && <SavedReportAlert saved={saved} onOpen={openResult} />}
 
           {deliveries && <WaitingDeliveries open={deliveries.open} />}
 
@@ -520,6 +523,7 @@ export const RecordDetail: React.FC = () => {
             record={record}
             keys={keys}
             onBackup={() => setMode('backup')}
+            shareIsNext={shareNext}
             onShare={() => setMode('share')}
             onPairDna={() => setMode('pair')}
             onAgreement={() => navigate(`/record/${record.id}/license?type=license`)}
@@ -541,7 +545,7 @@ export const RecordDetail: React.FC = () => {
               {t('app.plant.moreYouCanDo')}
             </Typography>
             <Paper sx={{ p: { xs: 0.75, md: 1 } }}>
-              {!shareIsNext && (
+              {!shareNext && (
                 <ActionRow
                   section="prove"
                   label={t('app.plant.action.show')}
@@ -557,9 +561,10 @@ export const RecordDetail: React.FC = () => {
                 />
               )}
               <ActionRow section="prove" label={t('app.plant.action.certificate')} onClick={() => setMode('cert')} />
-              {/* Optional, so under "More" (it was the page's one filled button until Dec 2026): the
-                  record is dated by itself; this dates its key, for proving later that it is held. */}
-              {shareIsNext && (
+              {/* Under "More" (it was the page's one filled button until Dec 2026): the record is
+                  dated by itself; this dates its key, for proving it is held and for licensing.
+                  What it is for, how long it takes and which day it dates are in its panel. */}
+              {stampOffered && (
                 <ActionRow
                   section="prove"
                   label={t('app.plant.next.stamp.action')}

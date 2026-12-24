@@ -203,8 +203,6 @@ export const plant = {
   'app.plant.next.dates.title': 'この記録はDNA報告書に日付を付けます',
   'app.plant.next.dates.why':
     '中身は報告書のSHA-256、検査報告書のコード、署名どおりのラボ名だけで、報告書そのものは入っていません。バッチに日付が付くと、その時点までに報告書が存在したことを、マーカーを誰にも見せずに示せます。',
-  'app.plant.next.stamp.why':
-    '記録の日付付けは、Midnight上のバッチで自動的に行われます。そのためにこの手順は必要ありません。この手順は記録の鍵に日付を付けます。鍵が必要なのは、後で記録を保有していることを証明するとき、またはライセンスを出すときだけです。約1分、無料です。いつでも行えます。',
   'app.plant.next.rejected.title': 'このサンプルの受け取りを断りました',
   'app.plant.next.rejected.why':
     '何も署名されていません。VeilCoreは育成者に知らせません。別のものを送ってもらえるよう、ご自身で伝えてください。',
@@ -280,11 +278,10 @@ export const plant = {
   'app.plant.next.noCurrent.title': '{lab}からの現在のDNA報告書はありません',
   'app.plant.next.open.title': '{lab}からの検査報告書を開く',
   'app.plant.next.label': '次のステップ',
-  'app.plant.next.stamp.title': '鍵の日付スタンプを付ける（後で保有を証明するため）',
   'app.plant.next.stamp.action': '鍵の日付スタンプを付ける',
   'app.plant.next.share.title': 'この記録へのリンクを相手に送る',
   'app.plant.next.share.why': '相手は自分のブラウザーで確認できます。見せる内容はあなたが選びます。',
-  'app.plant.action.stampHint': '後で、これを保有していると示すため',
+  'app.plant.action.stampHint': 'ライセンスを出すとき、または後で保有を証明するため',
   'app.plant.next.open.action': '開く',
   'app.plant.chain.sealed': '封印済み',
   'app.plant.chain.reportSaved': 'DNA報告書を保存済み',
@@ -371,6 +368,8 @@ export const plant = {
   'app.plant.anchor.chainClock': '（{when}、Midnightの時計による）',
   'app.plant.anchor.label': '鍵の日付スタンプ',
   'app.plant.anchor.notAvailable': 'このビルドでは使えません：{why}',
+  'app.plant.anchor.why':
+    '記録の日付付けは、Midnight上のバッチで自動的に行われます。そのためにこの手順は必要ありません。この手順は記録の鍵に日付を付けます。鍵の日付は、記録のライセンスを出すとき、または後で記録を保有していることを証明するときに必要です。約1分、無料です。いつでも行えます。鍵の日付は、この手順を行った日になります。',
   'app.plant.anchor.intro':
     'これにより、記録はネットワーク上にIDを持ち、そのIDとして振る舞えるのはこのブラウザだけになります。トランザクションはブラウザ自身が作って証明し、ネットワーク手数料はVeilCoreが払います。VeilCoreに見えるのは、ネットワークが公開する内容だけです。ウォレットも暗号資産も不要です。後で、求めた人に、このブロックの時点であなたの鍵が存在し、今もあなたが管理していることを示せます。',
   'app.plant.anchor.notKeeping':

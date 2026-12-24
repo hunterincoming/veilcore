@@ -213,8 +213,6 @@ export const plant = {
   'app.plant.next.dates.title': 'Dieser Datensatz datiert einen DNA-Bericht',
   'app.plant.next.dates.why':
     'Er enthält nur den SHA-256 des Berichts, seinen Laborberichtscode und den Namen des Labors wie signiert, nie den Bericht. Wenn sein Stapel datiert ist, zeigt er, dass der Bericht bis dahin existierte, ohne jemandem die Marker zu zeigen.',
-  'app.plant.next.stamp.why':
-    'Ihr Datensatz wird von selbst datiert, in einem Stapel auf Midnight. Dafür brauchen Sie diesen Schritt nicht. Er datiert den Schlüssel Ihres Datensatzes, den Sie nur brauchen, um später zu beweisen, dass Sie den Datensatz halten, oder um ihn zu lizenzieren. Etwa eine Minute, kostenlos. Sie können es jederzeit tun.',
   'app.plant.next.rejected.title': 'Sie haben diese Probe abgelehnt',
   'app.plant.next.rejected.why':
     'Es wurde nichts signiert. VeilCore benachrichtigt den Züchter nicht: Sagen Sie es ihm selbst, damit er eine andere senden kann.',
@@ -291,11 +289,10 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'Kein aktueller DNA-Bericht von {lab}',
   'app.plant.next.open.title': 'Den Laborbericht von {lab} öffnen',
   'app.plant.next.label': 'Nächster Schritt',
-  'app.plant.next.stamp.title': 'Datumsstempel des Schlüssels setzen – zum späteren Nachweis, dass Sie ihn haben',
   'app.plant.next.stamp.action': 'Datumsstempel des Schlüssels setzen',
   'app.plant.next.share.title': 'Jemandem den Link zu diesem Datensatz schicken',
   'app.plant.next.share.why': 'Die Person kann ihn selbst im Browser prüfen. Sie wählen, was sie sieht.',
-  'app.plant.action.stampHint': 'Damit Sie später belegen können, dass Sie ihn halten',
+  'app.plant.action.stampHint': 'Um ihn zu lizenzieren oder später zu beweisen, dass Sie ihn halten',
   'app.plant.next.open.action': 'Öffnen',
   'app.plant.chain.sealed': 'Versiegelt',
   'app.plant.chain.reportSaved': 'DNA-Bericht gespeichert',
@@ -388,6 +385,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, nach der Uhr von Midnight)',
   'app.plant.anchor.label': 'Datumsstempel des Schlüssels',
   'app.plant.anchor.notAvailable': 'In diesem Build nicht verfügbar: {why}',
+  'app.plant.anchor.why':
+    'Ihr Datensatz wird von selbst datiert, in einem Stapel auf Midnight. Dafür brauchen Sie diesen Schritt nicht. Er datiert den Schlüssel Ihres Datensatzes, den Sie brauchen, um den Datensatz zu lizenzieren oder um später zu beweisen, dass Sie ihn halten. Etwa eine Minute, kostenlos. Sie können es jederzeit tun; das Datum des Schlüssels ist der Tag, an dem Sie es tun.',
   'app.plant.anchor.intro':
     'Damit erhält der Datensatz eine Identität im Netzwerk, als die nur dieser Browser handeln kann. Ihr Browser erstellt und beweist die Transaktion selbst; VeilCore zahlt die Netzwerkgebühr und sieht nur, was das Netzwerk veröffentlicht. Sie brauchen keine Wallet und keine Kryptowährung. Später können Sie jemandem, der danach fragt, zeigen, dass Ihr Schlüssel bis zu diesem Block existierte und dass Sie ihn noch kontrollieren.',
   'app.plant.anchor.notKeeping':

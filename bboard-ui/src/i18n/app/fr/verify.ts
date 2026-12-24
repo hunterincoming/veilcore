@@ -110,6 +110,8 @@ export const verify = {
   'app.verify.heading.pending': 'Dans un lot, pas encore d’horodatage ici',
   'app.verify.heading.unchecked': 'Impossible de vérifier l’horodatage pour le moment',
   'app.verify.heading.none': 'Pas encore d’horodatage',
+  'app.verify.heading.waiting': 'Date à venir',
+  'app.verify.heading.waitingStamped': 'Horodaté, date sur Midnight à venir',
   'app.verify.thisId': 'cet identifiant',
   'app.verify.kindReceipt': 'Accusé de réception d’un laboratoire pour un échantillon',
   'app.verify.kindReport': 'Rapport de laboratoire (SHA-256 du fichier {sha})',
@@ -134,7 +136,9 @@ export const verify = {
   'app.verify.verdict.dateFailed':
     'La vérification de la date a échoué dans votre navigateur. Ne vous fiez pas à cette date.',
   'app.verify.verdict.notYet':
-    'Enregistré. Sa date publique est ajoutée avec le prochain groupe d’enregistrements, en général dans l’heure. Revenez voir à ce moment-là.',
+    'Enregistré. Sa date publique est ajoutée avec le prochain groupe d’enregistrements. Revenez voir plus tard.',
+  'app.verify.verdict.notYetStamped':
+    'Enregistré, avec un horodatage du {date}. La date sur Midnight suit avec le prochain groupe d’enregistrements.',
   'app.verify.verdict.reportedNoDateButFailed':
     'Le serveur de VeilCore indique qu’il est daté, sans donner de date, et toutes les vérifications n’ont pas réussi. Voir les vérifications ci-dessous.',
   'app.verify.verdict.reportedButFailed':

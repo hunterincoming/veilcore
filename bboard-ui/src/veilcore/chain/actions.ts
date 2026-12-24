@@ -244,10 +244,21 @@ export const NO_RECOVERY_TO_ANCHOR =
  * that keep no recovery secret (record-keys.ts NO_RECOVERY_SECRET, 64 zeros) are refused here,
  * before any proof: the contract would refuse that commitment anyway (assertUsableRecovery).
  */
-export const anchorOnChain = (recordSecret: Uint8Array, recoverySecret: Uint8Array, opts: CallOptions = {}) =>
-  recoverySecret.length !== 32 || recoverySecret.every((b) => b === 0)
-    ? Promise.reject(new Error(NO_RECOVERY_TO_ANCHOR))
-    : call('anchor', [recoveryCommitmentOf(recoverySecret)], createVeilcorePrivateState(recordSecret), opts);
+export const anchorOnChain = (
+  recordSecret: Uint8Array,
+  recoverySecret: Uint8Array,
+  opts: CallOptions = {},
+): Promise<ChainReceipt> => {
+  if (recoverySecret.length !== 32 || recoverySecret.every((b) => b === 0))
+    return Promise.reject(new Error(NO_RECOVERY_TO_ANCHOR));
+  // The end-to-end build's stand-in for Midnight (e2e-chain.ts); undefined in every other build.
+  const stand = e2eChain()?.stamp;
+  if (stand) {
+    const r = stand();
+    return Promise.resolve({ circuit: 'anchor', txHash: r.txId, ...r });
+  }
+  return call('anchor', [recoveryCommitmentOf(recoverySecret)], createVeilcorePrivateState(recordSecret), opts);
+};
 
 /** Prove possession to a verifier, answering their challenge (64 hex characters). */
 export const proveOwnershipOnChain = (recordSecret: Uint8Array, challengeHex: string, opts: CallOptions = {}) =>

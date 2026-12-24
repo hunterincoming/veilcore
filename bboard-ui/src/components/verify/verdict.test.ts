@@ -56,7 +56,20 @@ describe('the check page’s one line', () => {
     expect(recordVerdict({ ...base, proof: 'checking' }).key).toBe('app.verify.verdict.checking');
     expect(recordVerdict({ ...base, signaturesChecking: true }).key).toBe('app.verify.verdict.checking');
     expect(recordVerdict({ ...base, anchor: 'checking' }).key).toBe('app.verify.verdict.checking');
-    expect(recordVerdict({ ...base, proof: { status: 'none' } })).toMatchObject({ tone: 'wait' });
+    expect(recordVerdict({ ...base, proof: { status: 'none' } })).toEqual({
+      tone: 'wait',
+      key: 'app.verify.verdict.notYet',
+    });
+    // Its own timestamp, checked here: the line says so; a failed check still comes first.
+    const at = '2026-12-23T10:00:00.000Z';
+    expect(recordVerdict({ ...base, proof: { status: 'none' }, timestampedAt: at })).toEqual({
+      tone: 'wait',
+      key: 'app.verify.verdict.notYetStamped',
+      date: at,
+    });
+    expect(recordVerdict({ ...base, proof: { status: 'none' }, timestampedAt: at, failed: true }).key).toBe(
+      'app.verify.verdict.notYetFailed',
+    );
     expect(recordVerdict({ ...base, proof: { status: 'none' }, failed: true }).key).toBe(
       'app.verify.verdict.notYetFailed',
     );

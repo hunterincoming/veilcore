@@ -210,8 +210,6 @@ export const plant = {
   'app.plant.next.dates.title': 'Cet enregistrement date un rapport ADN',
   'app.plant.next.dates.why':
     'Il ne contient que le SHA-256 du rapport, son code de rapport de laboratoire et le nom du laboratoire tel que signé, jamais le rapport. Quand son lot est daté, il montre que le rapport existait déjà à ce moment-là, sans montrer les marqueurs à personne.',
-  'app.plant.next.stamp.why':
-    'Votre enregistrement est daté tout seul, dans un lot sur Midnight. Cette étape n’est pas nécessaire pour cela. Elle date la clé de votre enregistrement, dont vous n’avez besoin que pour prouver plus tard que vous le détenez, ou pour le concéder sous licence. Environ une minute, et gratuit. Vous pouvez le faire à tout moment.',
   'app.plant.next.rejected.title': 'Vous avez refusé cet échantillon',
   'app.plant.next.rejected.why':
     'Rien n’a été signé. VeilCore ne prévient pas l’obtenteur : informez-le vous-même, pour qu’il puisse en envoyer un autre.',
@@ -287,11 +285,11 @@ export const plant = {
   'app.plant.next.noCurrent.title': 'Aucun rapport ADN en vigueur de {lab}',
   'app.plant.next.open.title': 'Ouvrir le rapport de laboratoire de {lab}',
   'app.plant.next.label': 'Étape suivante',
-  'app.plant.next.stamp.title': 'Ajoutez l’horodatage de la clé pour prouver que vous détenez l’enregistrement',
   'app.plant.next.stamp.action': 'Ajouter l’horodatage de la clé',
   'app.plant.next.share.title': 'Envoyez à quelqu’un le lien de cet enregistrement',
-  'app.plant.next.share.why': 'Elle peut le vérifier elle-même dans son navigateur. Vous choisissez ce qu’elle voit.',
-  'app.plant.action.stampHint': 'Pour prouver plus tard que vous le détenez',
+  'app.plant.next.share.why':
+    'Cette personne peut le vérifier elle-même dans son navigateur. Vous choisissez ce qu’elle voit.',
+  'app.plant.action.stampHint': 'Pour le concéder sous licence ou prouver plus tard que vous le détenez',
   'app.plant.next.open.action': 'Ouvrir',
   'app.plant.chain.sealed': 'Scellé',
   'app.plant.chain.reportSaved': 'Rapport ADN enregistré',
@@ -383,6 +381,8 @@ export const plant = {
   'app.plant.anchor.chainClock': ' ({when}, selon l’horloge de Midnight)',
   'app.plant.anchor.label': 'Horodatage de la clé',
   'app.plant.anchor.notAvailable': 'Indisponible dans cette version : {why}',
+  'app.plant.anchor.why':
+    'Votre enregistrement est daté tout seul, dans un lot sur Midnight. Cette étape n’est pas nécessaire pour cela. Elle date la clé de votre enregistrement, dont vous avez besoin pour le concéder sous licence ou pour prouver plus tard que vous le détenez. Environ une minute, et gratuit. Vous pouvez le faire à tout moment ; la date de la clé est le jour où vous le faites.',
   'app.plant.anchor.intro':
     'Cela donne à l’enregistrement une identité sur le réseau au nom de laquelle seul ce navigateur peut agir. Votre navigateur construit et prouve lui-même la transaction ; VeilCore paie les frais du réseau et ne voit que ce que le réseau publie. Vous n’avez besoin ni de portefeuille ni de cryptomonnaie. Plus tard, vous pourrez montrer à qui vous le demande que votre clé existait à ce bloc et que vous la contrôlez toujours.',
   'app.plant.anchor.notKeeping':

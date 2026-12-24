@@ -98,6 +98,8 @@ export const verify = {
   'app.verify.heading.pending': 'バッチに入っています。ここでは日付スタンプはまだです',
   'app.verify.heading.unchecked': '今は日付スタンプを確認できませんでした',
   'app.verify.heading.none': '日付スタンプはまだありません',
+  'app.verify.heading.waiting': '日付はこれから付きます',
+  'app.verify.heading.waitingStamped': 'タイムスタンプあり。Midnightの日付はこれから付きます',
   'app.verify.thisId': 'このID',
   'app.verify.kindReceipt': 'サンプルについてのラボの受領書',
   'app.verify.kindReport': '検査報告書（ファイルのSHA-256 {sha}）',
@@ -120,8 +122,9 @@ export const verify = {
   'app.verify.verdict.reportedNoDate':
     'VeilCoreのサーバーによると日付は付いていますが、日時は示されていません。このブラウザではまだ確かめていません。',
   'app.verify.verdict.dateFailed': '日付の確認がこのブラウザで通りませんでした。この日付を当てにしないでください。',
-  'app.verify.verdict.notYet':
-    '記録済みです。公開の日付は次のまとまりで付き、通常1⁠時間以内です。そのころにもう一度確認してください。',
+  'app.verify.verdict.notYet': '記録済みです。公開の日付は次のまとまりで付きます。後でもう一度確認してください。',
+  'app.verify.verdict.notYetStamped':
+    '記録済みです。{date}のタイムスタンプがあります。Midnightでの日付は次のまとまりで付きます。',
   'app.verify.verdict.reportedNoDateButFailed':
     'VeilCoreのサーバーによると日付は付いていますが、日時は示されておらず、通らなかった確認もあります。下の確認内容を見てください。',
   'app.verify.verdict.reportedButFailed':

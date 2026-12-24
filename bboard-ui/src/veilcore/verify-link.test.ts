@@ -36,8 +36,14 @@ describe('the check page heading', () => {
       verifyHeading({ sealed: true, bound: true, proof: 'pending' }),
       verifyHeading({ sealed: true, bound: true, proof: 'none' }),
       verifyHeading({ sealed: true, bound: true, proof: 'unchecked' }),
+      verifyHeading({ sealed: true, bound: true, proof: 'none', waiting: 'date' }),
+      verifyHeading({ sealed: true, bound: true, proof: 'none', waiting: 'midnight' }),
     ];
+    // Only under the top line that says the date is coming (verdict.ts notYet); with a check that
+    // failed, or a date the registry reports and this page couldn't check, it stays as it was.
     expect(all[5]).toBe('No date stamp yet');
+    expect(all[7]).toBe('Date on its way');
+    expect(all[8]).toBe('Timestamped, Midnight date to follow');
     // "here": with a dropped anchor the batch may be dated; this page just has no usable stamp.
     expect(all[4]).toBe('In a batch, no date stamp here yet');
     // The registry didn't answer: never "no date stamp yet".

@@ -276,6 +276,8 @@ export const verifyHeading = (
     bound: boolean;
     /** `unchecked`: the registry didn't answer the proof lookup (proofs.ts proofUnreachable). */
     proof: 'checking' | 'none' | 'unchecked' | 'pending' | 'anchor-reported';
+    /** The page's top line says the date is coming (verdict.ts notYet): so does this. */
+    waiting?: 'date' | 'midnight';
   },
   tr: Translator = enT,
 ): string =>
@@ -292,5 +294,9 @@ export const verifyHeading = (
               ? 'app.verify.heading.pending'
               : s.proof === 'unchecked'
                 ? 'app.verify.heading.unchecked'
-                : 'app.verify.heading.none',
+                : s.waiting === 'midnight'
+                  ? 'app.verify.heading.waitingStamped'
+                  : s.waiting === 'date'
+                    ? 'app.verify.heading.waiting'
+                    : 'app.verify.heading.none',
   );

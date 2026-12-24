@@ -553,7 +553,7 @@ const AboutRedirect: React.FC = () => <Navigate to={`/founders${useLocation().ha
 const SAME_AS: Record<string, string> = { '/check': '/verify', '/app': '/records' };
 const UnknownAddress: React.FC = () => {
   const { pathname, search, hash } = useLocation();
-  const to = SAME_AS[pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname];
+  const to = SAME_AS[pathname.replace(/\/+$/, '').toLowerCase()];
   return to ? <Navigate to={`${to}${search}${hash}`} replace /> : <NotFound />;
 };
 

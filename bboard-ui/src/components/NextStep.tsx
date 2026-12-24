@@ -58,7 +58,9 @@ export const NextStep: React.FC<{
   /** This record's keys in this browser, on builds that use them (test networks). */
   keys?: RecordKeys;
   onBackup?: () => void;
-  /** Opens "Show someone": the first thing to do with a freshly sealed record. */
+  /** No link has been made for this record yet, and one can be (flow/share-next.ts). */
+  shareIsNext?: boolean;
+  /** Opens "Show someone". */
   onShare?: () => void;
   /** The breeder's: lab reports back on this plant, not yet opened on this device. */
   waiting?: readonly ArrivedResult[];
@@ -81,6 +83,7 @@ export const NextStep: React.FC<{
   onAgreement,
   keys,
   onBackup,
+  shareIsNext,
   onShare,
   waiting,
   onOpenResult,
@@ -112,7 +115,7 @@ export const NextStep: React.FC<{
   const firstWaiting = waiting?.[0];
 
   // Keys that live only in this browser come first: everything else can wait, a lost
-  // browser can't be undone. Then the date stamp, which the logging flow normally did.
+  // browser can't be undone. Then showing it to someone.
   if (REAL_CHAIN && keys && !covered && onBackup) {
     step = {
       title: t('app.plant.next.backup.title'),
@@ -133,9 +136,10 @@ export const NextStep: React.FC<{
           }
         : {}),
     };
-  } else if (REAL_CHAIN && !isReceived && !keys?.anchor && onShare) {
-    // A freshly sealed record: what a grower is here for is showing it to a buyer. The key date
-    // stamp is optional (the record is dated by itself), so it is a row under "More you can do".
+  } else if (shareIsNext && onShare) {
+    // What a grower is here for is showing the record to a buyer: this leads until a link is made.
+    // The key date stamp isn't needed for that (the record is dated by itself), so when sealing
+    // didn't land one it is a row under "More you can do".
     step = {
       title: t('app.plant.next.share.title'),
       why: t('app.plant.next.share.why'),

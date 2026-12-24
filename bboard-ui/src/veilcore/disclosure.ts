@@ -396,9 +396,26 @@ export const sendGrant = async (r: StrainRecord, show: readonly DisclosureKey[])
  */
 export const keepSealedGrant = async (r: StrainRecord): Promise<boolean> => {
   const ok = await sendGrant(r, sealedGrantOf(r) ?? []);
-  if (ok) clearGrantDifference(r.id);
+  if (ok) {
+    clearGrantDifference(r.id);
+    lastTry.set(r.id, true);
+  }
   return ok;
 };
+
+/**
+ * How this page's last try to save a link for a record went. The choice is kept in the sealed copy
+ * before it is published, so a choice alone doesn't say the registry took it.
+ */
+const lastTry = new Map<string, boolean>();
+
+/**
+ * Whether the holder has made a link for this record: this page's own last try when there was
+ * one, else the choice kept with the record (or one from before records were locked, which the page
+ * asks about on its own). Nothing is asked of the registry.
+ */
+export const linkMade = (r: StrainRecord): boolean =>
+  lastTry.get(r.id) ?? (sealedGrantOf(r) !== null || !!r.grantToConfirm?.length);
 
 /**
  * Store the holder's choice as the record's grant. Replaces the previous one; [] withdraws
@@ -407,6 +424,18 @@ export const keepSealedGrant = async (r: StrainRecord): Promise<boolean> => {
  * stored, so the page never shows a link whose view the registry did not agree to.
  */
 export const saveGrant = async (
+  record: StrainRecord,
+  d: Disclosure,
+  shared?: readonly string[],
+): Promise<Grant | { error: string }> => {
+  const before = linkMade(record);
+  const out = await storeGrant(record, d, shared);
+  // A failed change to a record already shared leaves its link as it was.
+  lastTry.set(record.id, before || !('error' in out));
+  return out;
+};
+
+const storeGrant = async (
   record: StrainRecord,
   d: Disclosure,
   shared?: readonly string[],
