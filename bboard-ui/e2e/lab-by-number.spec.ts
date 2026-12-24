@@ -365,13 +365,14 @@ test('the whole trip by number: send, receive, sign, report, show a buyer', asyn
   await breeder.getByRole('button', { name: 'Technical details' }).click();
   await expect(breeder.locator('[data-sample-number]')).toContainText(`${number} · lab ${u}`);
 
-  // Show a buyer: both lab signatures on, checked in the buyer's own browser, and the holder's
-  // own check link still names the plant to the buyer.
+  // Show a buyer: both lab signatures on, checked in the buyer's own browser, and the plant's
+  // name, which the breeder chooses to show the buyer and never showed the lab.
   await breeder.getByRole('button', { name: /Show someone/ }).click();
   await breeder.getByLabel(/Whether a DNA report is saved/).check();
   const section = breeder.locator('[data-lab-share-section]');
   await expect(section.locator('[data-lab-share]')).toHaveCount(2);
   for (const s of await section.getByRole('switch').all()) await s.check();
+  await breeder.getByLabel('Put the name in the link').check();
   await breeder.getByRole('button', { name: /Get the link/ }).click();
   const link = new URL(await breeder.locator('input[readonly]').first().inputValue());
   const buyerCtx = await browser.newContext();
@@ -380,6 +381,7 @@ test('the whole trip by number: send, receive, sign, report, show a buyer', asyn
   await isolate(buyer);
   await buyer.goto(link.pathname + link.search + link.hash);
   await expect(buyer.getByText(plantName).first()).toBeVisible();
+  await buyer.getByRole('button', { name: 'See the checks' }).click();
   await expect(buyer.getByText(/Lab report, signature checked in this browser/)).toBeVisible();
   await expect(buyer.getByText(/Lab.s receipt for a sample, signature checked in this browser/)).toBeVisible();
   await buyer.locator('[data-dna-file]').setInputFiles({ name: 'r.pdf', mimeType: 'application/pdf', buffer: report });
