@@ -86,8 +86,9 @@ test('a lab signs a before/after kill-step pair; the producer checks them togeth
   expect(strain).toMatch(/^[0-9a-f]{64}$/);
   await producer.goto(`/record/${recordId}`);
   await producer.getByText('Send it to a lab or breeder').click();
-  await producer.getByLabel(/Who are you sending it to/).fill('micro-lab@e2e');
-  await producer.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await producer.getByLabel('A lab', { exact: true }).check();
+  await producer.getByLabel('Their name or business').fill('micro-lab@e2e');
+  await producer.getByRole('button', { name: /^Make a code$/ }).click();
   const code = (await producer.getByText(/^TR-[0-9A-F]{8}\./).innerText()).trim();
   await producer.getByRole('button', { name: /^Done$/ }).click();
 

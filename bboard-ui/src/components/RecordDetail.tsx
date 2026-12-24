@@ -701,7 +701,9 @@ export const RecordDetail: React.FC = () => {
                         {record.parents && record.parents.length > 0 && (
                           <Field label={t('app.log.parents')}>{record.parents.map((p) => p.name).join(' × ')}</Field>
                         )}
-                        <Field label={t('app.plant.f.statedDate')}>{record.dateCreated || t('app.origin.notStated')}</Field>
+                        <Field label={t('app.plant.f.statedDate')}>
+                          {record.dateCreated || t('app.origin.notStated')}
+                        </Field>
                       </>
                     )}
                     <Field label={t('app.plant.f.sealedClock')}>{fmt(record.loggedAt)}</Field>

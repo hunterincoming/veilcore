@@ -12,6 +12,7 @@ import { stubWebLocks } from './fixtures/web-locks';
 import { ANIMAL_PROFILE } from './animal-profile';
 import { STRAIN_PROFILE } from './strain-profile';
 import { originNotes } from './origin-notes';
+import { hasPermitOrAgreement } from './origin-travels';
 import {
   isNumberOnly,
   isSampleNumber,
@@ -112,6 +113,8 @@ describe('what the offer says', () => {
       ...(kind === 'plant' ? {} : { profile: KINDS[kind].profile, refId: '' }),
       ...(kind === 'animal' ? { animal: { breed: '', idScheme: '', sex: 'unknown' } } : {}),
       ...(kind === 'strain' ? { strain: { group: 'filamentous-fungus', deposits: [], generation: '' } } : {}),
+      // Only that something was left out: this plant's notes hold an SMTA.
+      ...(kind === 'plant' ? { agreementsLeftOut: true } : {}),
     });
   });
 
@@ -127,6 +130,7 @@ describe('what the offer says', () => {
       dateCreated: NAMES.dateCreated,
       taxon: 'Cannabis sativa',
       from: 'ZZFROM',
+      agreementsLeftOut: true,
     });
     expect(at('animal')).toMatchObject({
       refId: NAMES.refId,
@@ -136,6 +140,33 @@ describe('what the offer says', () => {
       refId: NAMES.refId,
       strain: { group: 'filamentous-fungus', deposits: ['ZZDEPOSIT 123'], generation: 'ZZGEN' },
     });
+  });
+});
+
+describe('permits and agreements', () => {
+  const at = (o: Parameters<typeof originNotes>[0]) => ({ notes: originNotes(o, 'mine') });
+  it('only a permit or a material agreement is asked about: a country, a status or a DOI is neither', () => {
+    for (const k of ['permit', 'smta', 'ircc', 'mlsStat'] as const)
+      expect(hasPermitOrAgreement(at({ [k]: 'X' })), k).toBe(true);
+    for (const k of ['country', 'doi', 'sampStat', 'collSrc', 'registration', 'from', 'collection', 'donor'] as const)
+      expect(hasPermitOrAgreement(at({ [k]: 'X' })), k).toBe(false);
+    expect(hasPermitOrAgreement({ notes: 'plain' })).toBe(false);
+    expect(hasPermitOrAgreement({ ...at({ smta: 'X' }), profile: ANIMAL_PROFILE })).toBe(false);
+  });
+
+  it('the receiver learns only that something was left out, and only when it was', () => {
+    const r = (o: Parameters<typeof originNotes>[0]) =>
+      ({ id: 'VEIL-S', recordFingerprint: 'ab'.repeat(32), ...fieldsOf('plant'), ...at(o) }) as never;
+    const no = { agreements: false, community: false };
+    const left = offerPlaintext(r({ smta: 'ZZSMTA', permit: 'ZZPERMIT' }), { origin: no });
+    expect(left.agreementsLeftOut).toBe(true);
+    expect(JSON.stringify(left)).not.toMatch(/ZZ/);
+    expect(offerPlaintext(r({ smta: 'ZZSMTA' }), { origin: { ...no, agreements: true } })).not.toHaveProperty(
+      'agreementsLeftOut',
+    );
+    expect(offerPlaintext(r({ country: 'MEX' }), { origin: no })).not.toHaveProperty('agreementsLeftOut');
+    // Anything but a plain true is not taken from an offer.
+    expect(offerFieldsOf({ agreementsLeftOut: 'SMTA 1' })).toEqual({});
   });
 });
 
@@ -188,6 +219,8 @@ describe('sent, received, kept', () => {
       expect(record.taxon).toBe(KINDS[kind].taxon);
       expect(isNumberOnly(record)).toBe(true);
       expect(record.recordFingerprint).toMatch(/^[0-9a-f]{64}$/);
+      expect(record.agreementsLeftOut).toBe(kind === 'plant' ? true : undefined);
+      expect(shareableRecord(record)).not.toHaveProperty('agreementsLeftOut');
       // Nothing in the lab's whole browser names it.
       expect(JSON.stringify([record, ...L.storage.values()])).not.toMatch(/ZZ/);
       expect(labCardLine(record)).toMatch(/^Breeder not given/);

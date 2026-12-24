@@ -51,11 +51,12 @@ const holder = async (browser: Browser) => {
 /** Make a code for the record open on `page`, and give it back. */
 const makeCode = async (page: Page, name: string, community: boolean) => {
   await page.getByText('Send it to a lab or breeder', { exact: true }).click();
+  await page.getByLabel('A breeder or buyer', { exact: true }).check();
   const a = page.locator('[data-origin-group="agreements"]');
   const c = page.locator('[data-origin-group="community"]');
-  // Neither kind goes until it is ticked.
-  await expect(a).toHaveAttribute('data-send', 'no');
-  await a.getByRole('checkbox').check();
+  // Asked every time, neither answer picked; no code until it is answered.
+  await expect(a).toHaveAttribute('data-send', 'ask');
+  await a.getByRole('radio', { name: 'Yes' }).check();
   await expect(a).toContainText(`SMTA: ${LINES.smta}`);
   await expect(a).toContainText(`IRCC: ${LINES.ircc}`);
   // Off every time the dialog opens, also on a record that received them.
@@ -63,7 +64,7 @@ const makeCode = async (page: Page, name: string, community: boolean) => {
   await expect(c).toContainText(`Collection or community: ${LINES.collection}`);
   if (community) await c.getByRole('checkbox').check();
   await shot(page, `${name}-send`);
-  await page.getByLabel(/Who are you sending it to/).fill(`next@${name}`);
+  await page.getByLabel('Their name or business').fill(`next@${name}`);
   await page.getByRole('button', { name: /Make a code/ }).click();
   const codeEl = page.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();

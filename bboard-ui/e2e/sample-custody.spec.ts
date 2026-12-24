@@ -100,7 +100,8 @@ const sendAndReceive = async (browser: Browser, t: Typed, arrivedSeal: string, t
   await backupAfterLogging(breeder, recordId);
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  await breeder.getByLabel(/Who are you sending it to/).fill('lab@e2e');
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill('lab@e2e');
   await breeder.getByRole('button', { name: /Add the sample.s label and seal/ }).click();
   await breeder.getByLabel(/Sample ID \/ label on the tube or bag/).fill(t.sampleId);
   await breeder.getByLabel(/Seal or bag number/).fill(t.seal);
@@ -108,7 +109,7 @@ const sendAndReceive = async (browser: Browser, t: Typed, arrivedSeal: string, t
   await breeder.getByLabel(/^Taken on/).fill(t.takenOn);
   await breeder.getByLabel(/^Witness/).fill(t.witness);
   await shot(breeder, `custody-${tag}-1-send`);
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   const code = (await codeEl.innerText()).trim();
@@ -420,18 +421,19 @@ test('the whole way round: logged, backed up, sent with sample details; received
   // It goes to a lab, with the sample's details.
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  await breeder.getByLabel(/Who are you sending it to/).fill(typed.recipient);
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill(typed.recipient);
   // The names go too, so the scan covers everything an offer can carry (by default: a number).
-  await breeder.getByLabel('Include names and details').check();
+  await breeder.getByRole('button', { name: 'Add names and details' }).click();
   await breeder.getByLabel(/Quantity/).fill(typed.quantity);
-  await breeder.getByLabel(/Note for the lab/).fill(typed.labNote);
+  await breeder.getByLabel(/Note for them/).fill(typed.labNote);
   await breeder.getByRole('button', { name: /Add the sample.s label and seal/ }).click();
   await breeder.getByLabel(/Sample ID \/ label on the tube or bag/).fill(t.sampleId);
   await breeder.getByLabel(/Seal or bag number/).fill(t.seal);
   await breeder.getByLabel(/^Taken from/).fill(t.takenFrom);
   await breeder.getByLabel(/^Taken on/).fill(t.takenOn);
   await breeder.getByLabel(/^Witness/).fill(t.witness);
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   const code = (await codeEl.innerText()).trim();

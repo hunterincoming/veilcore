@@ -1,16 +1,17 @@
-// Sending a sample to a lab by number (veilcore/sample-number.ts).
+// Sending a sample to a lab by number, or to a breeder with its names (veilcore/sample-number.ts).
 //
-// Against the stand-in registry, on a phone (390px) in all five languages: the send dialog opens
-// with a sample number and nothing ticked; what it seals names nothing; "Include names and
-// details" shows what goes and sends it; a record whose name is already public says so; the
-// record keeps its numbers under Technical details; a lab's record of a number-only sample says
-// the sender gave no name. NEW_SHOTS=<dir> saves each screen.
+// Against the stand-in registry, on a phone (390px) in all five languages: the dialog asks who it
+// is for, nothing picked; for a lab it sends a sample number and no names, for a breeder or buyer
+// the names, listed first, and either can be switched; a record with an agreement asks about it, and
+// no code is made until that is answered; the number is shown only with the code it went out under,
+// never on a screen that can be closed and lost; the record keeps it under Technical details; a
+// lab's record says the sender gave no name, or left agreements out. NEW_SHOTS=<dir> saves screens.
 //
-// Against a real registry (E2E_API_BASE): the whole trip with a number only. The breeder sends,
-// the lab receives, checks the seal, signs its receipt, signs a result and sends its report, the
-// breeder opens and saves the report and shows a buyer the lab's signatures. The breeder's and
-// the plant's names are on none of the lab's screens, nor anything its browser keeps, and with
-// E2E_REGISTRY_DB not in the registry's database file, nor is the number.
+// Against a real registry (E2E_API_BASE), two whole trips. To a lab, with a number only: receive,
+// check the seal, sign, report back, show a buyer. And a landrace with an SMTA: to a breeder with
+// the names and the agreement, then to a lab with neither. What a receiver wasn't sent is on none
+// of its screens here, nor in its local storage; with E2E_REGISTRY_DB, nothing typed, and no
+// number, is in the registry's database file.
 // SPDX-License-Identifier: Apache-2.0
 import fs from 'node:fs';
 import { createDecipheriv, createHash, randomBytes } from 'node:crypto';
@@ -52,11 +53,39 @@ const { userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['iPhone 14'
 const PHONE = { userAgent, deviceScaleFactor, isMobile, hasTouch, viewport: { width: 390, height: 844 } };
 
 const LANGS = [
-  { lang: 'en', locale: 'en-US', o: enO, p: enP, l: enL },
-  { lang: 'de', locale: 'de-DE', o: { ...enO, ...deO }, p: { ...enP, ...deP }, l: { ...enL, ...deL } },
-  { lang: 'es', locale: 'es-AR', o: { ...enO, ...esO }, p: { ...enP, ...esP }, l: { ...enL, ...esL } },
-  { lang: 'fr', locale: 'fr-FR', o: { ...enO, ...frO }, p: { ...enP, ...frP }, l: { ...enL, ...frL } },
-  { lang: 'ja', locale: 'ja-JP', o: { ...enO, ...jaO }, p: { ...enP, ...jaP }, l: { ...enL, ...jaL } },
+  { lang: 'en', locale: 'en-US', o: enO, p: enP, l: enL, cancel: 'Cancel' },
+  {
+    lang: 'de',
+    locale: 'de-DE',
+    o: { ...enO, ...deO },
+    p: { ...enP, ...deP },
+    l: { ...enL, ...deL },
+    cancel: 'Abbrechen',
+  },
+  {
+    lang: 'es',
+    locale: 'es-AR',
+    o: { ...enO, ...esO },
+    p: { ...enP, ...esP },
+    l: { ...enL, ...esL },
+    cancel: 'Cancelar',
+  },
+  {
+    lang: 'fr',
+    locale: 'fr-FR',
+    o: { ...enO, ...frO },
+    p: { ...enP, ...frP },
+    l: { ...enL, ...frL },
+    cancel: 'Annuler',
+  },
+  {
+    lang: 'ja',
+    locale: 'ja-JP',
+    o: { ...enO, ...jaO },
+    p: { ...enP, ...jaP },
+    l: { ...enL, ...jaL },
+    cancel: 'キャンセル',
+  },
 ] as const;
 
 const NUMBER = /\d{5}-\d{5}/;
@@ -104,6 +133,46 @@ const row = (vault: string, over: Record<string, unknown>, extra: Record<string,
   return { id, recordFingerprint, sealed: sealedRecordRow({ id, ...committed, recordFingerprint, ...extra }, vault) };
 };
 
+/** A strain record in its profile's sealed form (strain-profile.ts). */
+const strainRow = (vault: string) => {
+  const id = `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`;
+  const profile = 'veilcore/profile/strain/v1';
+  const base = { loggedAt: Date.UTC(2026, 11, 1, 10), nonce: randomBytes(16).toString('hex'), notes: '', parents: [] };
+  const recordFingerprint = createHash('sha256')
+    .update(
+      canonicalise({
+        ...base,
+        deposits: [],
+        designation: 'KX-7',
+        generation: '',
+        group: 'bacterium',
+        madeOn: '',
+        maker: 'Hollis Farm',
+        method: '',
+        name: '',
+        photoFingerprints: [],
+        profile,
+        species: 'Bacillus subtilis',
+      }),
+    )
+    .digest('hex');
+  const record = {
+    ...base,
+    id,
+    recordFingerprint,
+    profile,
+    strainName: '',
+    bredBy: 'Hollis Farm',
+    dateCreated: '',
+    breedingMethod: '',
+    refId: 'KX-7',
+    taxon: 'Bacillus subtilis',
+    strain: { group: 'bacterium', deposits: [], generation: '' },
+    photoFingerprints: [],
+  };
+  return { id, recordFingerprint, sealed: sealedRecordRow(record, vault) };
+};
+
 const standIn = async (page: Page, role: 'breeder' | 'lab') => {
   const vault = newVaultKey();
   await page.addInitScript(
@@ -134,108 +203,162 @@ const recordsHandlers = (start: Record<string, unknown>[]): Record<string, Handl
   };
 };
 
-for (const { lang, locale, o, p, l } of LANGS) {
+for (const { lang, locale, o, p, l, cancel } of LANGS) {
   test.describe(`by number, in ${lang}`, () => {
     test.skip(REAL_REGISTRY, 'this part uses the stand-in registry');
     test.use({ ...PHONE, locale });
 
-    test(`the send dialog sends a number, and names only when ticked (${lang})`, async ({ page }) => {
-      test.setTimeout(180_000);
+    test(`asks who it is for, then sends a number or the names (${lang})`, async ({ page }) => {
+      test.setTimeout(240_000);
       const errors = watch(page);
       const vault = await standIn(page, 'breeder');
-      const r = row(vault, {
+      const withSmta = row(vault, {
         strainName: 'Harbour Mist',
         bredBy: 'Hollis Farm',
         dateCreated: '2024-05-06',
         notes: 'SMTA: 00AB12\nCollection or community: Banco Comunitario\n\nmy notes',
       });
       const taxon = 'Cannabis sativa';
-      const withTaxon = row(vault, { strainName: 'Harbour Mist', bredBy: 'Hollis Farm', taxon });
+      const plain = row(vault, { strainName: 'Harbour Mist', bredBy: 'Hollis Farm', taxon });
+      const strain = strainRow(vault);
       const offers: { iv: string; ct: string }[] = [];
       let shown: string[] = [];
-      const handlers = recordsHandlers([r.sealed, withTaxon.sealed]);
+      const handlers = recordsHandlers([withSmta.sealed, plain.sealed, strain.sealed]);
       handlers['GET /api/records/:record/disclosure'] = (route) => json(route, 200, { show: shown });
       handlers['POST /transfers'] = (route, _url, body) => {
         offers.push((body as { sealedOffer: { iv: string; ct: string } }).sealedOffer);
         return json(route, 200, { transferId: `TR-0A1B2C3${offers.length}`, claimCode: 'ab'.repeat(16) });
       };
-      for (let i = 1; i <= 4; i++)
+      for (let i = 1; i <= 6; i++)
         handlers[`POST /transfers/TR-0A1B2C3${i}/custody`] = (route, _url, body) =>
           json(route, 200, { transferId: `TR-0A1B2C3${i}`, sample: (body as { sample: unknown }).sample });
       await isolate(page, handlers);
 
+      const dialog = page.getByRole('dialog');
+      const see = page.locator('[data-they-see]');
+      const makeButton = page.getByRole('button', { name: l['app.lab.send.make'], exact: true });
+      const forWhom = (k: 'forLab' | 'forOther') =>
+        page.getByRole('radio', { name: l[`app.lab.send.${k}`], exact: true });
       const open = async (id: string) => {
         await page.goto(`/record/${id}`);
         await page.getByText(p['app.plant.action.sendToLab'], { exact: true }).click();
-        const see = page.locator('[data-they-see]');
-        await expect(see).toBeVisible();
-        const number = NUMBER.exec(await see.innerText())?.[0] ?? '';
-        expect(number).toMatch(NUMBER);
-        return { see, number };
+        await expect(forWhom('forLab')).toBeVisible();
       };
+      const noNumberYet = async () => expect(await dialog.innerText()).not.toMatch(NUMBER);
       const make = async (x: { id: string; recordFingerprint: string }) => {
-        await page.getByLabel(l['app.lab.send.who']).fill('lab@e2e');
-        await page.getByRole('button', { name: l['app.lab.send.make'] }).click();
+        await makeButton.click();
         const codeEl = page.getByText(/^TR-[0-9A-F]{8}\./);
         await expect(codeEl).toBeVisible();
         return openOffer((await codeEl.innerText()).trim(), x.id, x.recordFingerprint, offers[offers.length - 1]);
       };
 
-      // As it opens: the number, no box for the sender's name, nothing ticked, no public warning.
-      const first = await open(r.id);
-      await expect(first.see).toContainText(l['app.lab.send.numberHelp']);
-      await expect(page.getByLabel(l['app.lab.send.from'])).toHaveCount(0);
-      for (const c of await page.getByRole('dialog').getByRole('checkbox').all()) await expect(c).not.toBeChecked();
-      await expect(page.locator('[data-origin-group]')).toHaveCount(2);
-      await expect(page.locator('[data-origin-group="agreements"]')).toContainText(
-        o['app.origin.travel.agreementsHelp'],
-      );
-      await expect(page.locator('[data-already-public]')).toHaveCount(0);
-      await expect(page.getByRole('dialog')).toContainText(l['app.lab.send.noteHelp']);
-      await shot(page, `by-number-send-${lang}`);
-      const plain = await make(r);
-      expect(plain).toMatchObject({ strainName: `Sample ${first.number}`, bredBy: '', dateCreated: '' });
-      expect(JSON.stringify(plain)).not.toMatch(/Harbour|Hollis|2024|00AB12|Banco|from/);
-      await expect(page.locator('[data-sample-sent]')).toContainText(first.number);
-      await shot(page, `by-number-code-${lang}`);
+      // As it opens: one question, neither answer picked, and nothing else to fill in.
+      await open(withSmta.id);
+      for (const answer of await dialog.getByRole('radio').all()) await expect(answer).not.toBeChecked();
+      await expect(see).toHaveCount(0);
+      await expect(dialog.getByRole('textbox')).toHaveCount(0);
+      await expect(makeButton).toBeDisabled();
+      await shot(page, `ask-${lang}`);
 
-      // Which number was this record, under Technical details.
-      await page.goto(`/record/${r.id}`);
+      // A lab: no names. The name typed for them doesn't change what goes.
+      await forWhom('forLab').check();
+      await expect(see).toHaveAttribute('data-they-see', 'number');
+      await expect(see).toContainText(l['app.lab.send.numberHelp']);
+      await expect(page.getByLabel(l['app.lab.send.from'])).toHaveCount(0);
+      await page.getByLabel(l['app.lab.send.who']).fill('A Breeder & Buyer');
+      await expect(see).toHaveAttribute('data-they-see', 'number');
+      // The agreement is asked about: no answer, no code. A No is said plainly.
+      const terms = page.locator('[data-origin-group="agreements"]');
+      await expect(terms).toHaveAttribute('data-send', 'ask');
+      await expect(makeButton).toBeDisabled();
+      await expect(page.locator('[data-origin-group="community"]').getByRole('checkbox')).not.toBeChecked();
+      await shot(page, `lab-permits-${lang}`);
+      await terms.getByRole('radio', { name: l['app.lab.recv.no'], exact: true }).check();
+      await expect(terms).toContainText(o['app.origin.travel.agreementsLeftOut']);
+      await expect(makeButton).toBeEnabled();
+      await shot(page, `lab-permits-no-${lang}`);
+
+      // No number anywhere before there is a code: closing loses nothing someone may have written down.
+      await page.getByRole('button', { name: l['app.lab.send.addSample'] }).click();
+      await expect(page.getByLabel(l['app.lab.send.sampleId'])).toHaveValue('');
+      await noNumberYet();
+      await page.getByRole('button', { name: cancel, exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      await open(withSmta.id);
+      await noNumberYet();
+      await expect(makeButton).toBeDisabled();
+      expect(offers).toHaveLength(0);
+
+      // The code, and with it the one number, to write and nothing else.
+      await forWhom('forLab').check();
+      await page.getByLabel(l['app.lab.send.who']).fill('lab@e2e');
+      await terms.getByRole('radio', { name: l['app.lab.recv.no'], exact: true }).check();
+      const sent = await make(withSmta);
+      const write = page.locator('[data-write-number]');
+      const number = NUMBER.exec(await write.innerText())?.[0] ?? '';
+      expect(number).toMatch(NUMBER);
+      expect(sent).toMatchObject({
+        strainName: `Sample ${number}`,
+        bredBy: '',
+        dateCreated: '',
+        agreementsLeftOut: true,
+      });
+      expect(JSON.stringify(sent)).not.toMatch(/Harbour|Hollis|2024|00AB12|Banco|from/);
+      await shot(page, `lab-code-${lang}`);
+
+      // Closed, reloaded: the same number, with the record.
+      await page.goto(`/record/${withSmta.id}`);
       await page.getByRole('button', { name: p['app.plant.technicalDetails'] }).click();
       const kept = page.locator('[data-sample-number]');
       await expect(kept).toHaveCount(1);
-      await expect(kept).toContainText(first.number);
+      await expect(kept).toContainText(number);
       await expect(kept).toContainText('lab@e2e');
       await kept.scrollIntoViewIfNeeded();
-      await shot(page, `by-number-kept-${lang}`);
+      await shot(page, `kept-${lang}`);
 
-      // A record whose name and breeder the holder already shows: said once, only while names stay out.
+      // A breeder or buyer: the names, listed, and who it's from is theirs to type. No agreement, no question.
       shown = ['existence', 'name', 'bred-by'];
-      const second = await open(withTaxon.id);
-      expect(second.number).not.toBe(first.number);
-      await expect(second.see).toContainText(taxon);
-      await expect(page.locator('[data-already-public]')).toHaveCount(1);
-      await page.getByRole('button', { name: l['app.lab.send.addSample'] }).click();
-      await expect(page.getByLabel(l['app.lab.send.sampleId'])).toHaveValue(second.number);
-      await expect(page.locator('[data-sample-details]')).toContainText(l['app.lab.send.sampleHelp']);
-      await shot(page, `by-number-public-${lang}`);
-
-      // Names on: what goes is listed, and the sender's name is theirs to type.
-      await second.see.getByRole('checkbox', { name: l['app.lab.send.addNames'] }).check();
-      await expect(page.locator('[data-already-public]')).toHaveCount(0);
-      await expect(second.see).toContainText('Harbour Mist · Hollis Farm');
+      await open(plain.id);
+      await forWhom('forOther').check();
+      await expect(see).toHaveAttribute('data-they-see', 'names');
+      await expect(see).toContainText('Harbour Mist · Hollis Farm');
+      await expect(see).toContainText(taxon);
+      await expect(page.locator('[data-origin-travels]')).toHaveCount(0);
       await expect(page.getByLabel(l['app.lab.send.from'])).toHaveValue('');
       await page.getByLabel(l['app.lab.send.from']).fill('Hilltop Seeds');
-      await shot(page, `by-number-names-${lang}`);
-      expect(await make(withTaxon)).toMatchObject({
-        strainName: 'Harbour Mist',
-        bredBy: 'Hollis Farm',
-        taxon,
-        from: 'Hilltop Seeds',
-      });
-      // The next send starts without them again.
-      const third = await open(withTaxon.id);
-      await expect(third.see).toHaveAttribute('data-they-see', 'number');
+      await page.getByLabel(l['app.lab.send.who']).fill('buyer@e2e');
+      await shot(page, `breeder-${lang}`);
+      const named = await make(plain);
+      expect(named).toMatchObject({ strainName: 'Harbour Mist', bredBy: 'Hollis Farm', taxon, from: 'Hilltop Seeds' });
+      expect(named).not.toHaveProperty('agreementsLeftOut');
+
+      // The breeder's names switched off; what is already public is said once, only then.
+      await open(plain.id);
+      await forWhom('forOther').check();
+      await expect(page.locator('[data-already-public]')).toHaveCount(0);
+      await see.getByRole('button', { name: l['app.lab.send.dropNames'] }).click();
+      await expect(page.locator('[data-already-public]')).toHaveCount(1);
+      await page.getByLabel(l['app.lab.send.who']).fill('buyer@e2e');
+      await shot(page, `breeder-no-names-${lang}`);
+      expect(JSON.stringify(await make(plain))).not.toMatch(/Harbour|Hollis|Hilltop/);
+
+      // A lab that needs the names: added on the same screen. With an agreement, a Yes sends it.
+      await open(withSmta.id);
+      await forWhom('forLab').check();
+      await see.getByRole('button', { name: l['app.lab.send.addNames'] }).click();
+      await expect(see).toContainText('Harbour Mist · Hollis Farm · 2024-05-06');
+      await page.getByLabel(l['app.lab.send.who']).fill('lab@e2e');
+      await terms.getByRole('radio', { name: l['app.lab.recv.yes'], exact: true }).check();
+      await shot(page, `lab-names-permits-yes-${lang}`);
+      const both = await make(withSmta);
+      expect(both).toMatchObject({ strainName: 'Harbour Mist', origin: { smta: '00AB12' } });
+      expect(both).not.toHaveProperty('agreementsLeftOut');
+
+      // A strain: its kind and species are both sent, so both are shown.
+      await open(strain.id);
+      await forWhom('forLab').check();
+      await expect(see).toContainText('· Bacillus subtilis');
+      await shot(page, `strain-${lang}`);
       expectNoErrors(errors);
     });
 
@@ -249,6 +372,7 @@ for (const { lang, locale, o, p, l } of LANGS) {
           receivedFrom: `VEIL-${randomBytes(16).toString('hex').toUpperCase()}`,
           receivedAt: Date.UTC(2026, 11, 2, 10),
           quantity: '3 leaves',
+          agreementsLeftOut: true,
         },
       );
       await isolate(page, recordsHandlers([received.sealed]));
@@ -257,6 +381,7 @@ for (const { lang, locale, o, p, l } of LANGS) {
       await shot(page, `by-number-lab-home-${lang}`);
       await page.goto(`/record/${received.id}`);
       await expect(page.getByText(l['app.lab.facts.numberOnly'].replace('{name}', 'Sample 48271-95306'))).toBeVisible();
+      await expect(page.locator('[data-agreements-left-out]')).toHaveText(o['app.origin.travel.receivedWithout']);
       await shot(page, `by-number-lab-${lang}`);
       expectNoErrors(errors);
     });
@@ -265,7 +390,7 @@ for (const { lang, locale, o, p, l } of LANGS) {
 
 const DB = process.env.E2E_REGISTRY_DB ?? '';
 
-test('the whole trip by number: send, receive, sign, report, show a buyer', async ({ browser }) => {
+test('the whole trip to a lab, by number: send, receive, sign, report, show a buyer', async ({ browser }) => {
   test.skip(!REAL_REGISTRY, 'needs a real registry: set E2E_API_BASE and build with it');
   test.setTimeout(420_000);
   const u = Date.now().toString(36).toUpperCase();
@@ -293,16 +418,21 @@ test('the whole trip by number: send, receive, sign, report, show a buyer', asyn
   // Send: only who it's for is typed.
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
-  const number = NUMBER.exec(await breeder.locator('[data-they-see]').innerText())?.[0] ?? '';
-  expect(number).toMatch(NUMBER);
-  await breeder.getByLabel(/Who are you sending it to/).fill(`lab ${u}`);
+  await breeder.getByLabel('A lab', { exact: true }).check();
+  await breeder.getByLabel('Their name or business').fill(`lab ${u}`);
   await breeder.getByRole('button', { name: /Add the sample.s label and seal/ }).click();
   await breeder.getByLabel(/Seal or bag number/).fill('4471');
-  await breeder.getByRole('button', { name: /Make a code for the lab/ }).click();
+  await breeder.getByRole('button', { name: /^Make a code$/ }).click();
   const codeEl = breeder.getByText(/^TR-[0-9A-F]{8}\./);
   await expect(codeEl).toBeVisible();
   const code = (await codeEl.innerText()).trim();
+  const number = NUMBER.exec(await breeder.locator('[data-write-number]').innerText())?.[0] ?? '';
+  expect(number).toMatch(NUMBER);
   await breeder.getByRole('button', { name: /^Done$/ }).click();
+  // Reloaded before anyone used the code: the waiting line still has the number that is on the tube.
+  await breeder.reload();
+  await expect(breeder.getByText(/waiting/).first()).toBeVisible();
+  await expect(breeder.getByRole('alert').filter({ hasText: number })).toBeVisible();
 
   // Receive: what the lab's screens say, at each step.
   const labCtx = await browser.newContext({ acceptDownloads: true });
@@ -396,4 +526,84 @@ test('the whole trip by number: send, receive, sign, report, show a buyer', asyn
   }
   for (const e of [breederErrors, labErrors, buyerErrors]) expectNoErrors(e);
   for (const c of [breederCtx, labCtx, buyerCtx]) await c.close();
+});
+
+test('a landrace with an SMTA: to a breeder with names and agreement, to a lab with neither', async ({ browser }) => {
+  test.skip(!REAL_REGISTRY, 'needs a real registry: set E2E_API_BASE and build with it');
+  test.setTimeout(420_000);
+  const u = Date.now().toString(36).toUpperCase();
+  const name = `Sierra Blanca ${u}`;
+  const smta = `SMTA${u}`;
+  const from = `Hollis Farm ${u}`;
+  const person = async () => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors = watch(page);
+    await isolate(page);
+    return { ctx, page, errors };
+  };
+  const A = await person();
+  await A.page.goto('/records');
+  await A.page.locator('main').getByRole('link', { name: 'Make a record', exact: true }).click();
+  await startPlant(A.page);
+  await A.page.getByLabel(/Plant or line name/).fill(name);
+  await A.page.getByRole('radio', { name: 'A landrace or heirloom kept by a community' }).check();
+  await A.page.getByRole('button', { name: /Next: check it/ }).click();
+  const step = A.page.locator('[data-origin-step]');
+  await step.getByLabel('SMTA number').fill(smta);
+  await step.getByRole('button', { name: /Next: check it/ }).click();
+  await A.page.getByRole('button', { name: /Seal it/ }).click();
+  await A.page.getByRole('button', { name: /Go on without waiting/ }).click({ timeout: 90_000 });
+  const recordId = await A.page.evaluate(
+    () => Object.keys(JSON.parse(localStorage.getItem('veilcore.record-keys.v1') ?? '{}') as object)[0],
+  );
+  await backupAfterLogging(A.page, recordId);
+
+  const send = async (who: 'A lab' | 'A breeder or buyer', agreements: 'Yes' | 'No') => {
+    await A.page.goto(`/record/${recordId}`);
+    await A.page.getByText('Send it to a lab or breeder').click();
+    await A.page.getByLabel(who, { exact: true }).check();
+    await A.page.getByLabel('Their name or business').fill(who);
+    if (who !== 'A lab') await A.page.getByLabel(/^Your name or business/).fill(from);
+    await expect(A.page.getByRole('button', { name: /^Make a code$/ })).toBeDisabled();
+    await A.page.locator('[data-origin-group="agreements"]').getByRole('radio', { name: agreements }).check();
+    await A.page.getByRole('button', { name: /^Make a code$/ }).click();
+    const codeEl = A.page.getByText(/^TR-[0-9A-F]{8}\./);
+    await expect(codeEl).toBeVisible();
+    return (await codeEl.innerText()).trim();
+  };
+  const receive = async (code: string) => {
+    const x = await person();
+    await x.page.goto('/records');
+    await receiveWithBackupFirst(x.page, code);
+    await expect(x.page).toHaveURL(/\/record\/VEIL-/, { timeout: 60_000 });
+    await x.page.getByRole('button', { name: 'Technical details' }).click();
+    const text = await x.page.locator('main').innerText();
+    return { ...x, text, keeps: await x.page.evaluate(() => JSON.stringify({ ...localStorage })) };
+  };
+
+  const B = await receive(await send('A breeder or buyer', 'Yes'));
+  await expect(B.page.getByRole('heading', { name })).toBeVisible();
+  expect(B.text).toContain(from);
+  expect(B.text).toContain(`SMTA: ${smta}`);
+  await expect(B.page.locator('[data-agreements-left-out]')).toHaveCount(0);
+
+  const L = await receive(await send('A lab', 'No'));
+  await expect(L.page.getByRole('heading', { name: /^Sample \d{5}-\d{5}$/ })).toBeVisible();
+  await expect(L.page.locator('[data-agreements-left-out]')).toBeVisible();
+  for (const v of [name, from, smta]) {
+    expect(L.text).not.toContain(v);
+    expect(L.keeps).not.toContain(v);
+  }
+  if (DB) {
+    const bytes = Buffer.concat(
+      [DB, `${DB}-wal`, `${DB}-journal`].filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f)),
+    );
+    for (const v of [name, from, smta])
+      expect(bytes.includes(Buffer.from(v, 'utf8')), `${v} in the registry’s database file`).toBe(false);
+  }
+  for (const x of [A, B, L]) {
+    expectNoErrors(x.errors);
+    await x.ctx.close();
+  }
 });
