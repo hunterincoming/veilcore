@@ -37,7 +37,7 @@ import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
 import { SectionBand, focusScreenHeading, type Section } from './flow/FlowFrame';
 import { ActionRow, PlantStatus } from './flow/PlantParts';
-import { rich, useRecordT, useT, type Translator } from '../i18n/app';
+import { rich, useRecordT, useT } from '../i18n/app';
 import { damOf, isAnimal, recordTitle, sireOf } from '../veilcore/animal-profile';
 import { isStrain } from '../veilcore/strain-profile';
 import { strainGroupWords, strainParentWords } from './flow/StrainForm';

@@ -461,7 +461,7 @@ for (const { lang, locale, o, p, l, cancel } of LANGS) {
       await page.getByLabel(l['app.lab.send.who']).fill('buyer@e2e');
       await makeButton.click();
       await expect.poll(() => n).toBe(2);
-      await page.keyboard.press('Escape');
+      await dialog.getByRole('button', { name: l['app.lab.send.hide'], exact: true }).click();
       await expect(dialog).toHaveCount(0);
       const saved = page.waitForResponse(/TR-0A1B2C32\/custody/);
       answer();
