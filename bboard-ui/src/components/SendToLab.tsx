@@ -439,7 +439,11 @@ const SampleNumber: React.FC<{ number: string }> = ({ number }) => {
   const { t } = useT();
   return (
     <Typography variant="body1">
-      {rich(t('app.lab.send.number'), { b: (c) => <b style={{ fontFamily: CODE_FONT }}>{c}</b> }, { number })}
+      {rich(
+        t('app.lab.send.number'),
+        { b: (c) => <b style={{ fontFamily: CODE_FONT, whiteSpace: 'nowrap' }}>{c}</b> },
+        { number },
+      )}
     </Typography>
   );
 };

@@ -421,6 +421,8 @@ test('the whole way round: logged, backed up, sent with sample details; received
   await breeder.goto(`/record/${recordId}`);
   await breeder.getByText('Send it to a lab or breeder').click();
   await breeder.getByLabel(/Who are you sending it to/).fill(typed.recipient);
+  // The names go too, so the scan covers everything an offer can carry (by default: a number).
+  await breeder.getByLabel('Include names and details').check();
   await breeder.getByLabel(/Quantity/).fill(typed.quantity);
   await breeder.getByLabel(/Note for the lab/).fill(typed.labNote);
   await breeder.getByRole('button', { name: /Add the sample.s label and seal/ }).click();
