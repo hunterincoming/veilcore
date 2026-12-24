@@ -142,12 +142,14 @@ export const origin = {
     'Rien d’autre n’est touché : cet enregistrement n’a ni descendance ni accord dans ce navigateur. L’ancienne version reste enregistrée, et la correction y renvoie.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'Origine',
-  'app.origin.travel.help':
-    'Verrouillées comme le reste. La personne ou le laboratoire à qui vous l’envoyez verra les lignes envoyées, et elles peuvent suivre le matériel s’il est transmis à nouveau.',
   'app.origin.travel.agreements': 'Accords et permis',
+  'app.origin.travel.askAgreements': 'Envoyer les accords et permis ?',
   'app.origin.travel.agreementsHelp':
-    'Ils doivent normalement accompagner le matériel : cochez-les s’ils s’appliquent. Ils peuvent montrer qui vous êtes.',
+    'Ils doivent normalement accompagner le matériel. Ils peuvent montrer qui vous êtes.',
+  'app.origin.travel.agreementsLeftOut':
+    'Laissés de côté. L’enregistrement reçu ne les montrera pas, seulement qu’ils ont été laissés de côté.',
+  'app.origin.travel.receivedWithout':
+    'L’expéditeur a laissé de côté des accords ou permis liés à ce matériel. Demandez-les-lui si vous en avez besoin.',
   'app.origin.travel.sendAgreements': 'Les envoyer avec',
   'app.origin.travel.agreementsTyped':
     'Tout ce qui est écrit dans ces lignes part avec elles : le nom d’une communauté n’a donc pas sa place ici.',

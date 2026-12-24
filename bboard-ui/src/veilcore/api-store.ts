@@ -167,6 +167,7 @@ const SEALED_ONLY = [
   'sampleNumbers',
   'secrets',
   'senderName',
+  'agreementsLeftOut',
 ] as const;
 /**
  * A record saved before sealing is the server's row: its lock for lab reports could be the

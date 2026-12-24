@@ -17,6 +17,8 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  Radio,
+  RadioGroup,
   Stack,
   TextField,
   Typography,
@@ -28,7 +30,6 @@ import ShareIcon from '@mui/icons-material/IosShareOutlined';
 import {
   CUSTODY_LIMITS,
   custodyProblems,
-  offerPlaintext,
   offerTransfer,
   OFFER_NOTE_MAX,
   OFFER_QUANTITY_MAX,
@@ -51,10 +52,17 @@ import { integrityOf, recordSecretSaved, sampleNumbersUsed, type StrainRecord } 
 import { newSampleNumber } from '../veilcore/sample-number';
 import { labelOf, loadGrant, sealedGrantOf, type DisclosureKey } from '../veilcore/disclosure';
 import { rich, useRecordT, useT } from '../i18n/app';
-import { recordTitle } from '../veilcore/animal-profile';
-import { DEFAULT_ORIGIN_CHOICE, originGroupsOf, type OriginChoice } from '../veilcore/origin-travels';
+import { isAnimal, recordTitle } from '../veilcore/animal-profile';
+import { isStrain } from '../veilcore/strain-profile';
+import {
+  DEFAULT_ORIGIN_CHOICE,
+  hasPermitOrAgreement,
+  originGroupsOf,
+  type OriginChoice,
+} from '../veilcore/origin-travels';
 import { OriginLines } from './flow/OriginStep';
 import { sexWords } from './flow/AnimalForm';
+import { strainGroupWords } from './flow/StrainForm';
 import { SupportDetails } from './SupportDetails';
 import { CODE_FONT } from '../config/theme';
 import { color, mix } from '../config/tokens';
@@ -67,10 +75,13 @@ export const SendToLab: React.FC<{
 }> = ({ record, trigger }) => {
   const [open, setOpen] = useState(false);
   const [handle, setHandle] = useState('');
-  // A sample goes under a number, new on every send, and names nothing (sample-number.ts) until
-  // the sender ticks "Include names and details"; only then is there a box for who it's from.
-  const [number, setNumber] = useState('');
+  // Asked first, nothing picked, never guessed from the name typed. A lab is told a sample number and
+  // no names (sample-number.ts); a breeder or buyer gets the names. Either can be switched.
+  const [to, setTo] = useState<Recipient>();
   const [names, setNames] = useState(false);
+  // The number the code just made went out under. Never shown before: one shown and then lost (the
+  // dialog closed) may already be on a tube, and it would be nobody's.
+  const [number, setNumber] = useState('');
   const [from, setFrom] = useState('');
   const [quantity, setQuantity] = useState('');
   const [note, setNote] = useState('');
@@ -78,9 +89,12 @@ export const SendToLab: React.FC<{
   const [sample, setSample] = useState<Record<keyof SampleDetails, string>>(EMPTY_SAMPLE);
   const [showSample, setShowSample] = useState(false);
   // Where it came from goes with it (summit 5b.4, origin-travels.ts), in two kinds the sender
-  // chooses on every send, neither ticked: both can say who the sender or a community is. A
-  // record with neither shows nothing.
+  // chooses on every send. A record with a permit or a material agreement asks about those, and no
+  // code is made until it is answered: they normally have to go, and can say who the sender is.
+  // Community and place lines go only when ticked. A record with neither shows nothing.
   const groups = originGroupsOf(record);
+  const askTerms = hasPermitOrAgreement(record);
+  const [termsAnswered, setTermsAnswered] = useState(false);
   const [originChoice, setOriginChoice] = useState<OriginChoice>(DEFAULT_ORIGIN_CHOICE);
   const [busy, setBusy] = useState(false);
   const [transferId, setTransferId] = useState<string | null>(null);
@@ -99,7 +113,7 @@ export const SendToLab: React.FC<{
   const mismatch = integrityOf(record.id) === 'mismatch';
 
   const send = async () => {
-    if (!handle.trim() || problems.length || mismatch) return;
+    if (!to || !handle.trim() || problems.length || mismatch || (askTerms && !termsAnswered)) return;
     setBusy(true);
     setError(null);
     // The record secret that lab reports are locked to must be in the record's sealed copy on
@@ -118,14 +132,16 @@ export const SendToLab: React.FC<{
     // The plant's lock for lab reports goes sealed inside the offer too (round 3, P1), so a
     // lab never takes a lock from VeilCore's server, even with a code cut short.
     const plantLock = recordSecret ? await resultRecipientFor(recordSecret).catch(() => undefined) : undefined;
+    const sampleNumber = newSampleNumber(sampleNumbersUsed());
     const res = await offerTransfer(record, handle.trim(), {
       quantity: quantity.trim() || undefined,
       note: note.trim() || undefined,
       names,
       from: names ? from.trim() || undefined : undefined,
-      sampleNumber: number,
+      sampleNumber,
       origin: originChoice,
-      sample,
+      // The number is also the sample's label, unless the sender typed their own.
+      sample: { ...sample, sampleId: sample.sampleId.trim() || sampleNumber },
       ...(plantLock ? { resultLock: plantLock } : {}),
     });
     if ('error' in res) setError(labErrorWords(res.error, tr));
@@ -141,6 +157,7 @@ export const SendToLab: React.FC<{
       const code = shareCodeFor(res.transferId, res.claimCode, lock, res.offerKey);
       // Kept here (and in the backup): the registry can't show the code again.
       rememberSentCode(code);
+      setNumber(sampleNumber);
       setSampleError(res.sampleError ?? null);
       setTransferId(code);
       labChanged();
@@ -148,12 +165,10 @@ export const SendToLab: React.FC<{
     setBusy(false);
   };
 
-  // The number is also the sample's label: the lab checks it on the tube when it arrives.
-  const openDialog = () => {
-    const n = newSampleNumber(sampleNumbersUsed());
-    setNumber(n);
-    setSample({ ...EMPTY_SAMPLE, sampleId: n });
-    setOpen(true);
+  const pick = (who: Recipient) => {
+    setTo(who);
+    setNames(who === 'other');
+    setFrom('');
   };
 
   const reset = () => {
@@ -162,8 +177,11 @@ export const SendToLab: React.FC<{
     setHandle('');
     setQuantity('');
     setNote('');
+    setTo(undefined);
     setNames(false);
     setFrom('');
+    setNumber('');
+    setTermsAnswered(false);
     setSample(EMPTY_SAMPLE);
     setShowSample(false);
     setOriginChoice(DEFAULT_ORIGIN_CHOICE);
@@ -198,9 +216,9 @@ export const SendToLab: React.FC<{
   return (
     <>
       {trigger ? (
-        trigger(openDialog)
+        trigger(() => setOpen(true))
       ) : (
-        <Button variant="outlined" startIcon={<SendIcon />} onClick={openDialog}>
+        <Button variant="outlined" startIcon={<SendIcon />} onClick={() => setOpen(true)}>
           {t('app.plant.next.sample.action')}
         </Button>
       )}
@@ -258,14 +276,24 @@ export const SendToLab: React.FC<{
                   {t('app.lab.send.sampleNotSaved', { error: labErrorWords(sampleError, tr) })}
                 </Alert>
               )}
-              {/* The sample details didn't go, but the delivery still goes by this number. */}
-              {sampleError && <SampleNumber number={number} />}
+              {/* Its own label was typed: that is on the tube already, and the number is only its name. */}
+              {(!names || !sample.sampleId.trim()) && (
+                <Typography variant="body1" data-write-number="">
+                  {rich(
+                    t(sample.sampleId.trim() ? 'app.lab.send.number' : 'app.lab.send.writeNumber'),
+                    { b: (c) => <b style={{ fontFamily: CODE_FONT, whiteSpace: 'nowrap' }}>{c}</b> },
+                    { number },
+                  )}
+                </Typography>
+              )}
               {!sampleError && sampleLine(sampleDetailsOf(sample)) && (
                 <Typography variant="body2" data-sample-sent="">
                   {rich(
                     t('app.lab.send.labWillCheck'),
                     { b: (c) => <b>{c}</b> },
-                    { line: sampleLine(sampleDetailsOf(sample), tr) },
+                    {
+                      line: sampleLine(sampleDetailsOf({ ...sample, sampleId: sample.sampleId.trim() || number }), tr),
+                    },
                   )}
                 </Typography>
               )}
@@ -283,14 +311,21 @@ export const SendToLab: React.FC<{
               <Typography variant="body2" color="text.secondary">
                 {t('app.lab.send.intro')}
               </Typography>
-              <WhatTheySee
-                record={record}
-                number={number}
-                names={names}
-                setNames={setNames}
-                from={from}
-                setFrom={setFrom}
+              <Choice
+                name="for-whom"
+                label={t('app.lab.send.forWhom')}
+                value={to}
+                options={[
+                  ['lab', t('app.lab.send.forLab')],
+                  ['other', t('app.lab.send.forOther')],
+                ]}
+                onPick={pick}
               />
+            </Stack>
+          )}
+          {!transferId && to && (
+            <Stack spacing={2} sx={{ pt: 2 }}>
+              <WhatTheySee record={record} names={names} setNames={setNames} from={from} setFrom={setFrom} />
               <TextField
                 label={t('app.lab.send.who')}
                 helperText={t('app.lab.send.whoHelp')}
@@ -330,21 +365,47 @@ export const SendToLab: React.FC<{
                   data-origin-travels=""
                   sx={{ p: 1.5, borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
                 >
-                  <Typography variant="subtitle2">{t('app.origin.travel.title')}</Typography>
-                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 1 }}>
-                    {t('app.origin.travel.help')}
-                  </Typography>
-                  {groups.agreements && (
-                    <OriginGroup
-                      kind="agreements"
-                      lines={groups.agreements}
-                      on={originChoice.agreements}
-                      setOn={(agreements) => setOriginChoice({ ...originChoice, agreements })}
-                      title={t('app.origin.travel.agreements')}
-                      help={t('app.origin.travel.agreementsHelp')}
-                      note={t('app.origin.travel.agreementsTyped')}
-                      tick={t('app.origin.travel.sendAgreements')}
-                    />
+                  {groups.agreements && askTerms ? (
+                    <Box
+                      data-origin-group="agreements"
+                      data-send={!termsAnswered ? 'ask' : originChoice.agreements ? 'yes' : 'no'}
+                    >
+                      <Choice
+                        name="agreements"
+                        label={t('app.origin.travel.askAgreements')}
+                        value={termsAnswered ? (originChoice.agreements ? 'yes' : 'no') : undefined}
+                        options={[
+                          ['yes', t('app.lab.recv.yes')],
+                          ['no', t('app.lab.recv.no')],
+                        ]}
+                        onPick={(v) => {
+                          setTermsAnswered(true);
+                          setOriginChoice({ ...originChoice, agreements: v === 'yes' });
+                        }}
+                      />
+                      <OriginLines origin={groups.agreements} />
+                      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+                        {t('app.origin.travel.agreementsHelp')} {t('app.origin.travel.agreementsTyped')}
+                      </Typography>
+                      {termsAnswered && !originChoice.agreements && (
+                        <Alert severity="warning" variant="outlined" sx={{ mt: 1 }} data-origin-left-out="agreements">
+                          {t('app.origin.travel.agreementsLeftOut')}
+                        </Alert>
+                      )}
+                    </Box>
+                  ) : (
+                    groups.agreements && (
+                      <OriginGroup
+                        kind="agreements"
+                        lines={groups.agreements}
+                        on={originChoice.agreements}
+                        setOn={(agreements) => setOriginChoice({ ...originChoice, agreements })}
+                        title={t('app.origin.travel.agreements')}
+                        help={t('app.origin.travel.agreementsHelp')}
+                        note={t('app.origin.travel.agreementsTyped')}
+                        tick={t('app.origin.travel.sendAgreements')}
+                      />
+                    )
                   )}
                   {groups.community && (
                     <OriginGroup
@@ -365,7 +426,11 @@ export const SendToLab: React.FC<{
                   <Typography variant="caption" color="text.secondary" sx={{ mt: '0 !important' }}>
                     {t('app.lab.send.sampleHelp')}
                   </Typography>
-                  <ScanTextField label={t('app.lab.send.sampleId')} {...scanField('sampleId')} />
+                  <ScanTextField
+                    label={t('app.lab.send.sampleId')}
+                    helperText={t('app.lab.send.sampleIdHelp')}
+                    {...scanField('sampleId')}
+                  />
                   <ScanTextField label={t('app.lab.send.sealNumber')} {...scanField('sealNumber')} />
                   <TextField
                     label={t('app.lab.field.takenFrom')}
@@ -415,7 +480,9 @@ export const SendToLab: React.FC<{
             <Button
               variant="contained"
               onClick={send}
-              disabled={busy || !handle.trim() || problems.length > 0 || mismatch}
+              disabled={
+                busy || !to || !handle.trim() || problems.length > 0 || mismatch || (askTerms && !termsAnswered)
+              }
               aria-describedby="seal-consent-send"
             >
               {t('app.lab.send.make')}
@@ -435,18 +502,38 @@ const EMPTY_SAMPLE: Record<keyof SampleDetails, string> = {
   witness: '',
 };
 
-const SampleNumber: React.FC<{ number: string }> = ({ number }) => {
-  const { t } = useT();
-  return (
-    <Typography variant="body1">
-      {rich(
-        t('app.lab.send.number'),
-        { b: (c) => <b style={{ fontFamily: CODE_FONT, whiteSpace: 'nowrap' }}>{c}</b> },
-        { number },
-      )}
+type Recipient = 'lab' | 'other';
+
+/** One question with two answers, neither picked for the sender. */
+const Choice = <V extends string>({
+  name,
+  label,
+  value,
+  options,
+  onPick,
+}: {
+  name: string;
+  label: string;
+  value: V | undefined;
+  options: readonly (readonly [V, string])[];
+  onPick: (v: V) => void;
+}) => (
+  <Box data-choice={name} data-picked={value ?? 'none'}>
+    <Typography variant="subtitle2" id={`choice-${name}`}>
+      {label}
     </Typography>
-  );
-};
+    <RadioGroup
+      row
+      aria-labelledby={`choice-${name}`}
+      value={value ?? ''}
+      onChange={(e) => onPick(e.target.value as V)}
+    >
+      {options.map(([v, words]) => (
+        <FormControlLabel key={v} value={v} control={<Radio />} label={words} />
+      ))}
+    </RadioGroup>
+  </Box>
+);
 
 /** What a receiver can already look up about a record, that would say whose or what it is. */
 const NAMING: readonly DisclosureKey[] = ['name', 'bred-by', 'parent-names', 'individual-id'];
@@ -471,50 +558,50 @@ const usePublicNames = (record: StrainRecord): DisclosureKey[] => {
 };
 
 /**
- * What the receiver is told about the material: a sample number, or, when the sender ticks it,
- * the names and details too, each shown here before anything is sent.
+ * What the receiver is told about the material, each thing shown before it is sent: a sample number
+ * and no names (a lab), or the names and details (a breeder or buyer). One button switches it.
  */
 const WhatTheySee: React.FC<{
   record: StrainRecord;
-  number: string;
   names: boolean;
   setNames: (on: boolean) => void;
   from: string;
   setFrom: (v: string) => void;
-}> = ({ record, number, names, setNames, from, setFrom }) => {
+}> = ({ record, names, setNames, from, setFrom }) => {
   const tr = useRecordT(record);
   const { t } = tr;
   const isPublic = usePublicNames(record);
-  const go = offerPlaintext(record, { names: true }) as {
-    refId?: string;
-    strain?: { deposits: string[]; generation: string };
-  };
+  const animal = isAnimal(record) ? record.animal : undefined;
+  const strain = isStrain(record) ? record.strain : undefined;
   const details = [
     record.strainName,
     record.bredBy,
     record.dateCreated,
-    go.refId,
-    record.animal?.idScheme,
-    record.animal?.breed,
-    record.animal ? sexWords(record.animal.sex, tr) : undefined,
-    ...(go.strain?.deposits ?? []),
-    go.strain?.generation,
+    ...(animal ? [record.refId, animal.idScheme, animal.breed, sexWords(animal.sex, tr)] : []),
+    ...(strain ? [record.refId, ...(strain.deposits ?? []), strain.generation] : []),
   ].filter(Boolean);
+  // Goes with a number and with the names alike: a lab needs it to test.
+  const kind = [strain ? strainGroupWords(strain.group ?? 'other', tr) : undefined, record.taxon].filter(Boolean);
   return (
     <Box
       sx={{ p: 1.5, borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
       data-they-see={names ? 'names' : 'number'}
     >
-      <SampleNumber number={number} />
-      <Typography variant="body2" color="text.secondary">
-        {names
-          ? t('app.lab.send.namesGo', { details: details.join(' · ') })
-          : `${t('app.lab.send.numberHelp')}${record.taxon ? ` ${t('app.lab.send.speciesGoes', { species: record.taxon })}` : ''}`}
+      <Typography variant="body2">
+        {names ? t('app.lab.send.namesGo', { details: details.join(' · ') }) : t('app.lab.send.numberHelp')}
+        {kind.length > 0 && ` ${t('app.lab.send.speciesGoes', { species: kind.join(' · ') })}`}
       </Typography>
-      <FormControlLabel
-        control={<Checkbox checked={names} onChange={(e) => setNames(e.target.checked)} />}
-        label={t('app.lab.send.addNames')}
-      />
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={() => {
+          setNames(!names);
+          setFrom('');
+        }}
+        sx={{ mt: 1, minHeight: 40 }}
+      >
+        {names ? t('app.lab.send.dropNames') : t('app.lab.send.addNames')}
+      </Button>
       {names && (
         <TextField
           label={t('app.lab.send.from')}
@@ -523,11 +610,11 @@ const WhatTheySee: React.FC<{
           onChange={(e) => setFrom(e.target.value.slice(0, OFFER_FROM_MAX))}
           slotProps={{ htmlInput: { maxLength: OFFER_FROM_MAX } }}
           fullWidth
-          sx={{ mt: 1 }}
+          sx={{ mt: 2 }}
         />
       )}
       {!names && isPublic.length > 0 && (
-        <Alert severity="info" variant="outlined" data-already-public="">
+        <Alert severity="info" variant="outlined" sx={{ mt: 1 }} data-already-public="">
           {t('app.lab.send.alreadyPublic', { list: isPublic.map((k) => labelOf(k, tr)).join(' · ') })}
         </Alert>
       )}

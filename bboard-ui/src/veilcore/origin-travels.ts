@@ -70,6 +70,19 @@ export const AGREEMENT_FIELDS: readonly OriginField[] = [
   'registrationPending',
 ];
 
+/**
+ * The lines that are a permit or a material agreement: a record with one is asked about on every
+ * send (SendToLab.tsx). The other agreement lines (country, status, DOI, registration) say what the
+ * material is, not on what terms it is held, so they alone ask nothing and keep their tick.
+ */
+const TERMS_FIELDS: readonly OriginField[] = ['permit', 'smta', 'ircc', 'mlsStat'];
+
+/** Whether a record holds a permit or a material agreement that could go with it. */
+export const hasPermitOrAgreement = (r: { readonly notes?: unknown; readonly profile?: string }): boolean => {
+  const { agreements } = originGroupsOf(r);
+  return !!agreements && TERMS_FIELDS.some((k) => !!agreements[k]);
+};
+
 /** Lines that can name a people or a place: sent only when the sender ticks them, on that send. */
 export const COMMUNITY_FIELDS: readonly OriginField[] = ['from', 'collection', 'collSite', 'ancest'];
 

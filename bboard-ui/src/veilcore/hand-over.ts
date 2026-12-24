@@ -425,6 +425,7 @@ export const PER_HOLDER_STORES = [
   'veilcore.outbox.v1',
   'veilcore.outbox-names.v1',
   'veilcore.outbox-offer-keys.v1',
+  'veilcore.outbox-sample-numbers.v1',
   'veilcore.unsure.v1',
 ] as const;
 

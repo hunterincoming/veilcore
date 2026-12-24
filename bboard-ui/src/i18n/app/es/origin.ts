@@ -143,12 +143,13 @@ export const origin = {
     'Nada más se ve afectado: este registro no tiene descendencia ni acuerdos en este navegador. La versión anterior se conserva y la corrección remite a ella.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'Origen',
-  'app.origin.travel.help':
-    'Cifradas como el resto. La persona o el laboratorio al que lo envíe verá las líneas que envíe, y pueden ir con el material si se vuelve a pasar.',
   'app.origin.travel.agreements': 'Acuerdos y permisos',
-  'app.origin.travel.agreementsHelp':
-    'Normalmente deben ir con el material: márquelos si corresponden. Pueden mostrar quién es usted.',
+  'app.origin.travel.askAgreements': '¿Enviar los acuerdos y permisos?',
+  'app.origin.travel.agreementsHelp': 'Normalmente deben ir con el material. Pueden mostrar quién es usted.',
+  'app.origin.travel.agreementsLeftOut':
+    'Se dejan fuera. El registro que reciba el destinatario no los mostrará, solo que se dejaron fuera.',
+  'app.origin.travel.receivedWithout':
+    'El remitente dejó fuera acuerdos o permisos de este material. Pídaselos si los necesita.',
   'app.origin.travel.sendAgreements': 'Enviarlas con el material',
   'app.origin.travel.agreementsTyped':
     'Todo lo escrito en estas líneas va con ellas, así que el nombre de una comunidad no va aquí.',

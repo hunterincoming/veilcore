@@ -144,12 +144,14 @@ export const origin = {
     'Sonst ist nichts betroffen: Dieser Datensatz hat in diesem Browser keine Nachkommen und keine Vereinbarungen. Die alte Fassung bleibt erhalten, und die Korrektur verweist auf sie.',
 
   // SendToLab.tsx and RecordDetail.tsx: where it came from goes with the material (origin-travels.ts).
-  'app.origin.travel.title': 'Herkunft',
-  'app.origin.travel.help':
-    'Verschlossen wie der Rest. Die Person oder das Labor, an die Sie senden, sieht die Zeilen, die Sie mitsenden, und sie können mitgehen, wenn das Material weitergegeben wird.',
   'app.origin.travel.agreements': 'Vereinbarungen und Genehmigungen',
+  'app.origin.travel.askAgreements': 'Vereinbarungen und Genehmigungen mitsenden?',
   'app.origin.travel.agreementsHelp':
-    'Diese müssen normalerweise mit dem Material mitgehen: Kreuzen Sie sie an, wenn sie gelten. Sie können zeigen, wer Sie sind.',
+    'Diese müssen normalerweise mit dem Material mitgehen. Sie können zeigen, wer Sie sind.',
+  'app.origin.travel.agreementsLeftOut':
+    'Weggelassen. Der Datensatz, den der Empfänger erhält, zeigt sie nicht, nur dass sie weggelassen wurden.',
+  'app.origin.travel.receivedWithout':
+    'Der Absender hat Vereinbarungen oder Genehmigungen zu diesem Material weggelassen. Fragen Sie ihn, wenn Sie sie brauchen.',
   'app.origin.travel.sendAgreements': 'Diese mitsenden',
   'app.origin.travel.agreementsTyped':
     'Alles, was in diesen Zeilen steht, geht mit. Der Name einer Gemeinschaft gehört deshalb nicht hierher.',

@@ -34,7 +34,7 @@ import { newSampleNumber, NOT_GIVEN, sampleNumberName } from './sample-number';
 import { registerCustodySummaries, type CustodySummaryEntry } from './disclosure';
 import { inOutbox, neverSend } from './outbox';
 import { rowStateOf } from './api-store';
-import { originToSend, type OriginChoice } from './origin-travels';
+import { DEFAULT_ORIGIN_CHOICE, hasPermitOrAgreement, originToSend, type OriginChoice } from './origin-travels';
 
 const BASE = import.meta.env.VITE_API_BASE ?? '';
 
@@ -610,6 +610,10 @@ export const offerPlaintext = (
         }
       : {}),
     ...(origin ? { origin } : {}),
+    // Only that something was left out, never which or whose: the receiver can then ask for it.
+    ...(hasPermitOrAgreement(r) && !(opts.origin ?? DEFAULT_ORIGIN_CHOICE).agreements
+      ? { agreementsLeftOut: true }
+      : {}),
     ...(opts.quantity ? { quantity: opts.quantity } : {}),
     ...(opts.note ? { note: opts.note } : {}),
     // Who it's from, as the sender typed it (persona review, 17 Oct): the receiver's page says
@@ -725,7 +729,9 @@ export const offerTransfer = async (
     const body = await readJson(res);
     if (!isObject(body)) return unexpected;
     if (isString(body.transferId)) {
-      noteSentTo(record.id, body.transferId, name, offerKey, sampleNumber);
+      // Kept only when the receiver was told it: as the name, or as the sample's ID.
+      const told = !names || details.sampleId === sampleNumber;
+      noteSentTo(record.id, body.transferId, name, offerKey, told ? sampleNumber : undefined);
       const saved = await setSample(body.transferId, offerKey, details);
       return {
         transferId: body.transferId,

@@ -87,6 +87,7 @@ import {
 import {
   dropNames,
   dropOfferKeys,
+  dropSampleNumbers,
   deviceOnlyInBackup,
   deviceOnlyRaw,
   deviceOnlyRecords,
@@ -101,8 +102,10 @@ import {
   purgeDeviceOnlyFromOutbox,
   keepName,
   keepOfferKey,
+  keepSampleNumber,
   outboxNames,
   outboxOfferKeys,
+  outboxSampleNumbers,
   outboxRecords,
   putInOutbox,
   scrubBeforeKeeping,
@@ -304,6 +307,11 @@ export type StrainRecord = {
    * offer opened with the code's key; kept in the sealed copy only, never a clear field.
    */
   readonly senderName?: string;
+  /**
+   * The sender holds permits or material agreements for it and didn't send them (origin-travels.ts).
+   * Only that; from inside the sealed offer, kept in the sealed copy only.
+   */
+  readonly agreementsLeftOut?: true;
   /** The lab's own reference or accession number. Not refId: refId is in the fingerprint. */
   readonly labRef?: string;
   /** The breeder's lock for lab reports, from the delivery code (a public key). */
@@ -371,7 +379,14 @@ export type StrainRecord = {
 export type ReceivedNotes = Partial<
   Pick<
     StrainRecord,
-    'deliveryNote' | 'labRef' | 'resultLock' | 'resultLockFrom' | 'receiptRejected' | 'offerKeys' | 'senderName'
+    | 'deliveryNote'
+    | 'labRef'
+    | 'resultLock'
+    | 'resultLockFrom'
+    | 'receiptRejected'
+    | 'offerKeys'
+    | 'senderName'
+    | 'agreementsLeftOut'
   >
 >;
 
@@ -1246,8 +1261,7 @@ export const noteSentTo = (
           ...(label ? { sentTo: { ...(r.sentTo ?? {}), [transferId]: label } } : {}),
           // The delivery's offer key, sealed with the record (CONTRACT.md #27).
           ...(offerKey ? { offerKeys: { ...(r.offerKeys ?? {}), [transferId]: offerKey } } : {}),
-          // Which number this record went out under. For a record saved before locking, a reload
-          // finds it only in the delivery's own locked sample details (transfers.ts sentByMe).
+          // Which number this record went out under (sample-number.ts).
           ...(sampleNumber ? { sampleNumbers: { ...(r.sampleNumbers ?? {}), [transferId]: sampleNumber } } : {}),
         }
       : r,
@@ -1258,6 +1272,7 @@ export const noteSentTo = (
   if (rowStateOf(RECORDS_KEY, recordId) === 'legacy') {
     if (label) keepName(recordId, transferId, label);
     if (offerKey) keepOfferKey(recordId, transferId, offerKey);
+    if (sampleNumber) keepSampleNumber(recordId, transferId, sampleNumber);
     notify();
     return;
   }
@@ -1585,6 +1600,18 @@ const mergeOutbox = async (): Promise<boolean> => {
       continue;
     }
     records = records.map((x) => (x.id === id ? { ...x, offerKeys: { ...keys, ...has } } : x));
+    if (rowStateOf(RECORDS_KEY, id) === 'open') needsSave = true;
+  }
+  // And for the sample numbers it went out under.
+  for (const [id, keys] of Object.entries(outboxSampleNumbers())) {
+    const r = getRecord(id);
+    if (!r) continue;
+    const has = r.sampleNumbers ?? {};
+    if (Object.entries(keys).every(([t, k]) => has[t] === k)) {
+      if (rowStateOf(RECORDS_KEY, id) === 'open') dropSampleNumbers(id);
+      continue;
+    }
+    records = records.map((x) => (x.id === id ? { ...x, sampleNumbers: { ...keys, ...has } } : x));
     if (rowStateOf(RECORDS_KEY, id) === 'open') needsSave = true;
   }
   return needsSave;
@@ -2442,6 +2469,7 @@ export const HOLDER_ONLY_FIELDS = [
   'sampleNumbers',
   'sentTo',
   'senderName',
+  'agreementsLeftOut',
   'deliveryNote',
   'labRef',
   'resultLock',
@@ -2806,6 +2834,8 @@ export type OfferFields = {
   readonly strain?: { readonly group?: string; readonly deposits?: readonly string[]; readonly generation?: string };
   readonly quantity?: string;
   readonly note?: string;
+  /** The sender left out permits or agreements they hold for it (origin-travels.ts). */
+  readonly agreementsLeftOut?: true;
   /** The sender's name, as they typed it (sealed offers made since 17 Oct). */
   readonly from?: string;
   /**
@@ -2859,6 +2889,7 @@ export const offerFieldsOf = (v: unknown): OfferFields => {
   if (lock && LOCK.test(lock)) out.resultLock = lock;
   const origin = originFromOffer(o.origin);
   if (origin) out.origin = origin;
+  if (o.agreementsLeftOut === true) out.agreementsLeftOut = true;
   return out;
 };
 

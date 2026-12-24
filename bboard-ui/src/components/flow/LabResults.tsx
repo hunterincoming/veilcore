@@ -885,6 +885,11 @@ export const ReceivedFacts: React.FC<{ record: StrainRecord }> = ({ record }) =>
         <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
           {rich(t('app.lab.facts.note'), { b }, { note: record.deliveryNote ?? t('app.lab.facts.none') })}
         </Typography>
+        {record.agreementsLeftOut && (
+          <Typography variant="body2" data-agreements-left-out="">
+            {t('app.origin.travel.receivedWithout')}
+          </Typography>
+        )}
         {custody?.locked && (
           <Typography variant="body2" color="text.secondary" data-custody-locked="">
             {wayBack.say('app.lab.custody.locked')}
