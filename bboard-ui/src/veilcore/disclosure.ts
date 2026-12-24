@@ -436,6 +436,16 @@ const noteLink = (id: string, state: 'not-made' | 'made' | 'gone'): void => {
 /** The record is gone from this browser: so is the note about its link. */
 export const forgetLink = (id: string): void => noteLink(id, 'gone');
 
+/** The records with such a note in this browser now (records.ts refresh drops those that are gone). */
+export const linkNotes = (): string[] => readNotMade();
+
+/** The registry lists the holder's own choice as stored: a link saved in another browser counts here. */
+const linkIsStored = (id: string): void => {
+  if (!notMadeHere.has(id) && !readNotMade().includes(id)) return;
+  noteLink(id, 'made');
+  diffChanged();
+};
+
 /**
  * Whether the holder has made a link for this record: the choice kept with it (or one from before
  * records were locked, which the page asks about on its own), unless the registry never took it.
@@ -650,13 +660,17 @@ export const syncGrants = (
         continue;
       }
       if (differences.delete(r.id)) diffChanged();
+      if (show && g.forFingerprint === r.recordFingerprint) linkIsStored(r.id);
       if (!show || !show.some((k) => VALUE_KEYS.includes(k))) continue;
       const current = g.forFingerprint === r.recordFingerprint;
       const stored = current ? await storedValuesOf(g, key) : undefined;
       const wanted = await grantValuesNow(r, show, stored);
       if (current && !forced.has(r.id) && sameGrantValues(stored, wanted)) continue;
       try {
-        if ((await putGrant(r, show, wanted)).ok) sent++;
+        if ((await putGrant(r, show, wanted)).ok) {
+          sent++;
+          linkIsStored(r.id);
+        }
       } catch {
         /* tried again at the next sync */
       }

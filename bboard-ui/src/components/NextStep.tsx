@@ -26,7 +26,6 @@ import type { StrainRecord } from '../veilcore/records';
 import type { BreederReceipt, LabReceipt } from '../veilcore/custody';
 import { LAB_RESULTS_ENABLED } from '../config/network';
 import { loadAttester } from '../veilcore/attester-keys';
-import { SendToLab } from './SendToLab';
 import { OPEN_SIGNING_KEY_EVENT } from './AttesterSetup';
 import type { ArrivedResult } from './flow/LabResults';
 import { color } from '../config/tokens';
@@ -336,9 +335,12 @@ export const NextStep: React.FC<{
     step = {
       title: t('app.plant.next.sample.title'),
       why: t('app.plant.next.sample.whySaved'),
-      action: t('app.plant.next.sample.action'),
-      icon: <ScienceIcon />,
-      custom: <SendToLab record={record} />,
+      // The list's form and its words (RecordDetail.tsx stepSends): it sends to a breeder too.
+      custom: (
+        <Button variant="outlined" startIcon={<SendIcon />} onClick={onSendToLab} sx={{ minHeight: 44 }}>
+          {t('app.plant.action.sendToLab')}
+        </Button>
+      ),
     };
   } else {
     step = {

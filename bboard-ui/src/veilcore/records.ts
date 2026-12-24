@@ -76,6 +76,7 @@ import { forgetVault, onVaultChange, vaultKeyIfAny, vaultNeedsBackup, vaultKid }
 import {
   disclosureFrom,
   forgetLink,
+  linkNotes,
   keysOn,
   listGrants,
   registerGrantKeeper,
@@ -1085,6 +1086,21 @@ const relinkCorrections = (): boolean => {
   return changed;
 };
 
+/**
+ * After a full read of the registry: a note that a record's link wasn't saved (disclosure.ts
+ * forgetLink) goes when the record was deleted in another browser. `notes` are the ones there were
+ * before the read was asked for, so a record made meanwhile keeps its note. Nothing goes after a read
+ * that was cut off or had a row that couldn't be read, nor for a record this browser still has:
+ * waiting to be sent, or kept on this device only.
+ */
+const dropLinkNotes = (notes: readonly string[]): void => {
+  const { truncated, unreadable } = loadNoticeOf(RECORDS_KEY);
+  if (!notes.length || truncated || unreadable) return;
+  for (const id of notes)
+    if (rowStateOf(RECORDS_KEY, id) === undefined && !keptOnDeviceOnly(id) && !inOutbox(id) && !getRecord(id))
+      forgetLink(id);
+};
+
 /** Re-fetch from the registry. Used on start, after a claim, and by the sync below. */
 export const hydrate = async (opts: { resave?: boolean } = {}): Promise<void> => {
   await refresh(opts);
@@ -1104,6 +1120,8 @@ export const hydrateAnswered = (): Promise<boolean> => refresh();
  */
 export const refresh = async (opts: { resave?: boolean } = {}): Promise<boolean> => {
   const before = records;
+  const key = holderKeyIfAny();
+  const notes = linkNotes();
   // The plan for this key, read alongside (billing.ts): known before the holder makes a record.
   void refreshPlan();
   try {
@@ -1142,6 +1160,7 @@ export const refresh = async (opts: { resave?: boolean } = {}): Promise<boolean>
   const merged = await mergeOutbox();
   // Records kept on this device only: shown, never sent (docs/device-only-records.md).
   mergeDeviceOnly();
+  if (key && key === holderKeyIfAny()) dropLinkNotes(notes);
   // A record whose public rev isn't the one sealed inside it (round 3, L2): sent again, so
   // the registry checks saves against the right number.
   const revFix = (loadNoticeOf(RECORDS_KEY).revMismatch ?? 0) > 0;

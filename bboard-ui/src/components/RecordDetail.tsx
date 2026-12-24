@@ -31,8 +31,9 @@ import { LockedRecords } from './LockedRecords';
 import { RecordSaveNotices } from './RecordSaveNotices';
 import { RecordChangedNotice } from './flow/RecordChanged';
 import { FinishReceiving } from './FinishReceiving';
+import { useGrantDifference } from '../veilcore/disclosure';
 import { useRecordKeys } from '../veilcore/record-keys';
-import { dnaIsNext, shareIsNext } from './flow/share-next';
+import { dateIsNext, dnaIsNext, sampleIsNext, shareIsNext } from './flow/share-next';
 import { useKeysCovered } from './flow/useSealedCopyHolds';
 import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
@@ -263,6 +264,9 @@ export const RecordDetail: React.FC = () => {
   // focus to its heading (or the plant's name), so a screen reader says where they are.
   // The first render is the route's, and App already focuses that.
   const firstMode = useRef(true);
+  // The registry's word on this record's link, read after the page opens: a link saved in another
+  // browser moves the next step on here too (disclosure.ts syncGrants).
+  useGrantDifference(id);
   // Opens the send form, which stays mounted in the list whatever the next step is.
   const openSend = useRef<(() => void) | undefined>(undefined);
   // An animal record's page says "animal" where a plant's says "plant" (i18n forKind).
@@ -336,10 +340,14 @@ export const RecordDetail: React.FC = () => {
   // below waits meanwhile, so it is said once.
   const facts = { backupIsNext, labOnly, saved, waiting: waiting.length };
   const shareNext = shareIsNext(record, facts);
-  // While the step is getting a DNA report, its own buttons save one and send the plant to a lab or
-  // breeder (the same screens): those two rows wait, so each is said once.
-  const dnaNext = dnaIsNext(record, { ...facts, shareIsNext: shareNext });
-  const stepSends = dnaNext && LAB_RESULTS_ENABLED && breederReceipt?.kind !== 'signed';
+  // What the step has a button or a form for isn't in the list too: saving a DNA report, dating it,
+  // and sending the plant to a lab or breeder (the same screens), so each is said once.
+  const stepFacts = { ...facts, shareIsNext: shareNext };
+  const dnaNext = dnaIsNext(record, stepFacts);
+  const dateNext = dateIsNext(record, stepFacts, heldRecords);
+  const stepSends =
+    (dnaNext && LAB_RESULTS_ENABLED && breederReceipt?.kind !== 'signed') ||
+    sampleIsNext(record, { ...stepFacts, receipt: received ? null : breederReceipt }, heldRecords);
   // The key date stamp sealing starts by itself, when it didn't land: a row in that list.
   const stampOffered = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 
@@ -628,7 +636,7 @@ export const RecordDetail: React.FC = () => {
                 <ActionRow section="log" label={t('app.plant.action.saveReport')} onClick={() => setMode('pair')} />
               )}
               {/* The next stage of a breeding history, and dating the saved lab report (components/stage). */}
-              <StageRows record={record} labOnly={labOnly} saved={saved} />
+              <StageRows record={record} labOnly={labOnly} saved={saved} dateIsNext={dateNext} />
               {hasFamily && (
                 <ActionRow section="log" label={t('app.plant.action.familyTree')} onClick={() => setMode('tree')} />
               )}

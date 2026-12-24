@@ -8,8 +8,10 @@
 
 import { linkMade } from '../../veilcore/disclosure';
 import { integrityOf, unsavedReason, type StrainRecord } from '../../veilcore/records';
+import type { BreederReceipt } from '../../veilcore/custody';
 import type { SavedReport } from '../../veilcore/saved-report';
-import { isLabReportRecord } from '../stage/lab-report-notes';
+import { labReportFacts } from '../stage/lab-report-date';
+import { datingRecordFor, isLabReportRecord } from '../stage/lab-report-notes';
 
 export type ShareFacts = {
   /** The holder's own plant, not one that arrived through a delivery, nor a dated lab report. */
@@ -64,15 +66,41 @@ export const shareIsNext = (record: StrainRecord, o: PageFacts): boolean =>
     shared: linkMade(record),
   });
 
-/**
- * Whether the step is getting or saving a DNA report (NextStep.tsx), which has a button of its own
- * that saves one: the list under it doesn't say it again.
- */
-export const dnaIsNext = (record: StrainRecord, o: PageFacts & { readonly shareIsNext: boolean }): boolean =>
-  !record.dnaFingerprint &&
+type StepFacts = PageFacts & { readonly shareIsNext: boolean };
+
+/** The step is about the holder's own DNA report or sample: nothing that comes first is waiting. */
+const reportStep = (record: StrainRecord, o: StepFacts): boolean =>
   !record.receivedFrom &&
   !isLabReportRecord(record) &&
   !o.labOnly &&
   !o.backupIsNext &&
   !o.shareIsNext &&
   !labNeedsYou(record, o);
+
+/**
+ * Whether the step is getting or saving a DNA report (NextStep.tsx), which has a button of its own
+ * that saves one: the list under it doesn't say it again.
+ */
+export const dnaIsNext = (record: StrainRecord, o: StepFacts): boolean =>
+  !record.dnaFingerprint && reportStep(record, o);
+
+/**
+ * Whether the step is dating the saved DNA report, with the whole form for it: the list's own form
+ * (stage/DateLabReport.tsx) waits, and comes back whenever this step isn't the one shown.
+ */
+export const dateIsNext = (record: StrainRecord, o: StepFacts, all: readonly StrainRecord[]): boolean => {
+  if (!record.dnaFingerprint || !reportStep(record, o)) return false;
+  const facts = labReportFacts(record, o.saved);
+  return !!facts && !datingRecordFor(record.id, facts.sha, all);
+};
+
+/**
+ * Whether the step is sending a sample to a lab: a report is saved, there is nothing to date, and no
+ * lab has signed for a sample. Its button opens the same form as the list's "Send it" row.
+ */
+export const sampleIsNext = (
+  record: StrainRecord,
+  o: StepFacts & { readonly receipt: Pick<BreederReceipt, 'kind'> | null },
+  all: readonly StrainRecord[],
+): boolean =>
+  !!record.dnaFingerprint && reportStep(record, o) && !dateIsNext(record, o, all) && o.receipt?.kind !== 'signed';

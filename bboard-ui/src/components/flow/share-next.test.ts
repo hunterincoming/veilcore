@@ -1,7 +1,8 @@
 // When "Show someone" is the next step on a record's page (share-next.ts; review of #431).
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dnaIsNext, labNeedsYou, shareLeads, type ShareFacts } from './share-next';
+import { dateIsNext, dnaIsNext, sampleIsNext, labNeedsYou, shareLeads, type ShareFacts } from './share-next';
+import { LAB_REPORT_METHOD, labReportNotes } from '../stage/lab-report-notes';
 import type { SavedReport } from '../../veilcore/saved-report';
 import { defaultDisclosure, forgetLink, linkMade, registerGrantKeeper, saveGrant } from '../../veilcore/disclosure';
 import type { StrainRecord } from '../../veilcore/records';
@@ -64,6 +65,55 @@ describe('the DNA step stands in for its rows only while it is the step', () => 
       expect(dnaIsNext(r, { ...o, ...not }), JSON.stringify(not)).toBe(false);
     expect(dnaIsNext({ ...r, dnaFingerprint: 'ef'.repeat(32) }, o)).toBe(false);
     expect(dnaIsNext({ ...r, receivedFrom: 'x' }, o)).toBe(false);
+  });
+});
+
+describe('dating the report, then sending a sample: each is the step only when nothing comes first', () => {
+  const sha = 'a1'.repeat(32);
+  const r = { id: 'VEIL-T', dnaFingerprint: 'ef'.repeat(32) } as StrainRecord;
+  const saved: SavedReport = { kind: 'self', sha };
+  const o = { backupIsNext: false, labOnly: false, saved, waiting: 0, shareIsNext: false };
+  const dated = [
+    {
+      id: 'VEIL-U',
+      strainName: 'x',
+      breedingMethod: LAB_REPORT_METHOD,
+      notes: labReportNotes({ sha }),
+      parents: [{ name: 'x', recordId: 'VEIL-T' }],
+    } as StrainRecord,
+  ];
+  const none = { kind: 'none' } as const;
+  const signed = { kind: 'signed' } as const;
+  it('a saved report not dated yet is dated first, whether or not a lab signed for a sample', () => {
+    expect(dateIsNext(r, o, [])).toBe(true);
+    for (const receipt of [none, signed, null]) expect(sampleIsNext(r, { ...o, receipt }, [])).toBe(false);
+  });
+  it('once dated, a sample is next until a lab signs for one', () => {
+    expect(dateIsNext(r, o, dated)).toBe(false);
+    expect(sampleIsNext(r, { ...o, receipt: none }, dated)).toBe(true);
+    expect(sampleIsNext(r, { ...o, receipt: null }, dated)).toBe(true);
+    expect(sampleIsNext(r, { ...o, receipt: signed }, dated)).toBe(false);
+  });
+  it('a report saved with no file code can’t be dated: a sample is next', () => {
+    const old = { ...o, saved: { kind: 'self' } as SavedReport };
+    expect(dateIsNext(r, old, [])).toBe(false);
+    expect(sampleIsNext(r, { ...old, receipt: none }, [])).toBe(true);
+  });
+  it('neither while something else is the step, so the list keeps its own form and row', () => {
+    for (const not of [
+      { backupIsNext: true },
+      { labOnly: true },
+      { waiting: 1 },
+      { shareIsNext: true },
+      { saved: null },
+      { saved: { kind: 'withdrawn', lab: 'Lab' } as SavedReport },
+      { saved: { kind: 'replaced', lab: 'Lab' } as SavedReport },
+    ]) {
+      expect(dateIsNext(r, { ...o, ...not }, []), JSON.stringify(not)).toBe(false);
+      expect(sampleIsNext(r, { ...o, ...not, receipt: none }, dated), JSON.stringify(not)).toBe(false);
+    }
+    expect(dateIsNext({ ...r, receivedFrom: 'x' }, o, [])).toBe(false);
+    expect(dateIsNext({ ...r, dnaFingerprint: undefined }, o, [])).toBe(false);
   });
 });
 
