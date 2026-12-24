@@ -206,6 +206,21 @@ for (const stampLands of [true, false])
     // The button opens the same screen the row did, which names both.
     await nextStep(page).getByRole('button', { name: 'Send it to a lab or breeder' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    // A step that changes under it (a report arrives) doesn't close a form being filled in.
+    const transfer = {
+      id: 'TR-E2E0000000000001',
+      source_record: id,
+      to_handle: 'E2E Lab',
+      created_at: 1,
+      claimed_at: 2,
+    };
+    held.handlers['GET /transfers/sent'] = (r) => json(r, 200, { transfers: [transfer] });
+    held.handlers[`GET /transfers/${transfer.id}/results`] = (r) =>
+      json(r, 200, { results: [{ id: 'LR-E2E', size: 1000, sha256: 'f'.repeat(64), createdAt: Date.now() }] });
+    await page.evaluate(() => window.dispatchEvent(new Event('veilcore:lab-changed')));
+    await expect(nextStep(page)).toContainText('Open the lab report from E2E Lab');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    held.handlers['GET /transfers/sent'] = (r) => json(r, 200, { transfers: [] });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     if (process.env.E2E_SHOTS)

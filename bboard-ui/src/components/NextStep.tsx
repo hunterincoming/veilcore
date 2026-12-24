@@ -54,6 +54,8 @@ type Step = {
 export const NextStep: React.FC<{
   record: StrainRecord;
   onPairDna: () => void;
+  /** Opens the send form (RecordDetail.tsx keeps it, so it outlives this step). */
+  onSendToLab: () => void;
   onAgreement: () => void;
   /** This record's keys in this browser, on builds that use them (test networks). */
   keys?: RecordKeys;
@@ -80,6 +82,7 @@ export const NextStep: React.FC<{
 }> = ({
   record,
   onPairDna,
+  onSendToLab,
   onAgreement,
   keys,
   onBackup,
@@ -276,14 +279,9 @@ export const NextStep: React.FC<{
             {/* Named as the row it stands in for (RecordDetail.tsx stepSends): the same screen sends
                 to a breeder too, so a breeder's way in is said here. */}
             {LAB_RESULTS_ENABLED && (
-              <SendToLab
-                record={record}
-                trigger={(open) => (
-                  <Button variant="outlined" startIcon={<SendIcon />} onClick={open} sx={{ minHeight: 44 }}>
-                    {t('app.plant.action.sendToLab')}
-                  </Button>
-                )}
-              />
+              <Button variant="outlined" startIcon={<SendIcon />} onClick={onSendToLab} sx={{ minHeight: 44 }}>
+                {t('app.plant.action.sendToLab')}
+              </Button>
             )}
           </Box>
           <Box>

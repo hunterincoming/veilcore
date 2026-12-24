@@ -2914,6 +2914,8 @@ const NOT_NEEDED: Readonly<Record<string, string>> = {
   'veilcore.record-keys.forgotten.v1': 'records deleted on this browser (the registry keeps its own list)',
   'veilcore.record-keys.forgotten-at.v1': 'records deleted on this browser (the registry keeps its own list)',
   'veilcore.records.arrived.v1': 'which records arrived by restore, so none is listed as in progress',
+  'veilcore.link-not-made.v1':
+    'records whose sharing link VeilCore refused here, so “Show someone” goes on leading; on another device it is in the list',
   'veilcore.unsure.v1': 'when this browser found its holder key no longer used here',
   'veilcore.vault.made.v1': 'when this browser made a vault key, for the words on a locked record',
   'veilcore.handover.v1': 'a change of locks under way; its new keys go in the new backup file it makes',

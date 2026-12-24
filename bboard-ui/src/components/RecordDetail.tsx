@@ -263,6 +263,8 @@ export const RecordDetail: React.FC = () => {
   // focus to its heading (or the plant's name), so a screen reader says where they are.
   // The first render is the route's, and App already focuses that.
   const firstMode = useRef(true);
+  // Opens the send form, which stays mounted in the list whatever the next step is.
+  const openSend = useRef<(() => void) | undefined>(undefined);
   // An animal record's page says "animal" where a plant's says "plant" (i18n forKind).
   const tr = useRecordT(record);
   const { t, tp } = tr;
@@ -532,6 +534,7 @@ export const RecordDetail: React.FC = () => {
             shareIsNext={shareNext}
             onShare={() => setMode('share')}
             onPairDna={() => setMode('pair')}
+            onSendToLab={() => openSend.current?.()}
             onAgreement={() => navigate(`/record/${record.id}/license?type=license`)}
             waiting={waiting}
             onOpenResult={openResult}
@@ -600,12 +603,17 @@ export const RecordDetail: React.FC = () => {
               {arrived && arrived.length > 0 && (
                 <ActionRow section="send" label={t('app.plant.action.labReports')} onClick={() => openResult()} />
               )}
-              {!labOnly && !stepSends && (
+              {/* The form stays here even while the step above has the button (stepSends): a step that
+                  changes (a lab signs, a report arrives) must not close a form being filled in. */}
+              {!labOnly && (
                 <SendToLab
                   record={record}
-                  trigger={(open) => (
-                    <ActionRow section="send" label={t('app.plant.action.sendToLab')} onClick={open} />
-                  )}
+                  trigger={(open) => {
+                    openSend.current = open;
+                    return stepSends ? null : (
+                      <ActionRow section="send" label={t('app.plant.action.sendToLab')} onClick={open} />
+                    );
+                  }}
                 />
               )}
               {!labOnly && (
