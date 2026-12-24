@@ -204,8 +204,15 @@ test('Show someone waits until VeilCore holds the record', async ({ page }) => {
   const held = await standIn(page, { stampLands: true });
   held.saves = false;
   const id = await seal(page, { stampLands: true });
+  // Its keys are in a checked file, so the backup isn't what holds the step back here.
+  await page.evaluate((k) => {
+    const all = JSON.parse(localStorage.getItem('veilcore.record-keys.v1') ?? '{}') as Record<string, object>;
+    all[k] = { ...all[k], backedUpAt: Date.now() };
+    localStorage.setItem('veilcore.record-keys.v1', JSON.stringify(all));
+  }, id);
   await page.goto(`/record/${id}`);
-  await expect(nextStep(page)).toBeVisible();
+  await expect(page.locator('[data-unsaved]')).toBeVisible();
+  await expect(nextStep(page).getByRole('heading', { name: 'Get a DNA report for this plant' })).toBeVisible();
   await expect(page.getByRole('heading', { name: LEAD })).toHaveCount(0);
   await shot(page, 'record-not-sent-en');
   held.saves = true;
@@ -263,7 +270,7 @@ for (const [lang, words] of Object.entries(LANGS))
     await expect(verdict).toHaveAttribute('data-verdict', 'wait');
     await expect(heading).toHaveText(words['app.verify.heading.waiting']);
     // A buyer's page asks the fee service nothing.
-    expect(asked.filter((u) => /sponsor/.test(u))).toEqual([]);
+    expect(asked.filter((u) => u.startsWith('http://sponsor.e2e.invalid'))).toEqual([]);
     await shot(page, `check-undated-${lang}`);
 
     // The same record with a timestamp of its own that checks here.

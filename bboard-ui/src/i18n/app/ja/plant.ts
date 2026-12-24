@@ -280,7 +280,7 @@ export const plant = {
   'app.plant.next.label': '次のステップ',
   'app.plant.next.stamp.action': '鍵の日付スタンプを付ける',
   'app.plant.next.share.title': 'この記録へのリンクを相手に送る',
-  'app.plant.next.share.why': '相手は自分のブラウザーで確認できます。見せる内容はあなたが選びます。',
+  'app.plant.next.share.why': '相手は自分のブラウザで確認できます。見せる内容はあなたが選びます。',
   'app.plant.action.stampHint': 'ライセンスを出すとき、または後で保有を証明するため',
   'app.plant.next.open.action': '開く',
   'app.plant.chain.sealed': '封印済み',
