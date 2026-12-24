@@ -372,8 +372,8 @@ test('the whole trip by number: send, receive, sign, report, show a buyer', asyn
   const section = breeder.locator('[data-lab-share-section]');
   await expect(section.locator('[data-lab-share]')).toHaveCount(2);
   for (const s of await section.getByRole('switch').all()) await s.check();
-  await breeder.getByLabel('Put the name in the link').check();
   await breeder.getByRole('button', { name: /Get the link/ }).click();
+  await breeder.getByLabel('Put the name in the link').check();
   const link = new URL(await breeder.locator('input[readonly]').first().inputValue());
   const buyerCtx = await browser.newContext();
   const buyer = await buyerCtx.newPage();
