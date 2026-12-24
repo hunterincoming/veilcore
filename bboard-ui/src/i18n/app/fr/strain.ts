@@ -92,9 +92,8 @@ export const strain = {
     'Pour l’instant, cet enregistrement est votre propre description de la souche. Un laboratoire qui signe avoir reçu un échantillon et renvoie un rapport en fait une preuve plus solide que votre seule description.',
   'app.strain.v.app.plant.next.dna.title': 'Obtenez un rapport ADN de cette souche',
   'app.strain.v.app.plant.next.dna.why':
-    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (l’empreinte génétique de la souche faite par un laboratoire) est ce qui lie votre enregistrement à la souche réelle. Deux façons d’en obtenir un :',
-  'app.strain.v.app.plant.next.dna.haveText':
-    'Enregistrez-le sur cette souche. Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
+    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (l’empreinte génétique de la souche faite par un laboratoire) est ce qui lie votre enregistrement à la souche réelle.',
+  'app.strain.v.app.plant.next.dna.haveText': 'Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
   'app.strain.v.app.plant.next.date.why':
     'Il est enregistré sur cette souche, mais rien ne le date encore. Le dater montre que le rapport existait déjà à cette date, sans montrer les marqueurs à personne.',
   'app.strain.v.app.plant.next.save.title': 'Enregistrez le rapport ADN sur cette souche',

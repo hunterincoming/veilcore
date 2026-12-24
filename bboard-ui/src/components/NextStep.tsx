@@ -273,7 +273,18 @@ export const NextStep: React.FC<{
             <Typography variant="body2" color="text.secondary" sx={{ mb: LAB_RESULTS_ENABLED ? 1 : 0 }}>
               {LAB_RESULTS_ENABLED ? t('app.plant.next.dna.labText') : t('app.plant.next.dna.labSoon')}
             </Typography>
-            {LAB_RESULTS_ENABLED && <SendToLab record={record} />}
+            {/* Named as the row it stands in for (RecordDetail.tsx stepSends): the same screen sends
+                to a breeder too, so a breeder's way in is said here. */}
+            {LAB_RESULTS_ENABLED && (
+              <SendToLab
+                record={record}
+                trigger={(open) => (
+                  <Button variant="outlined" startIcon={<SendIcon />} onClick={open} sx={{ minHeight: 44 }}>
+                    {t('app.plant.action.sendToLab')}
+                  </Button>
+                )}
+              />
+            )}
           </Box>
           <Box>
             <Typography variant="subtitle2" component="h3">

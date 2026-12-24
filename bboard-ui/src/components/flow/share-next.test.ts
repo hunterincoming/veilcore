@@ -1,8 +1,9 @@
 // When "Show someone" is the next step on a record's page (share-next.ts; review of #431).
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { shareLeads, type ShareFacts } from './share-next';
-import { defaultDisclosure, linkMade, registerGrantKeeper, saveGrant } from '../../veilcore/disclosure';
+import { dnaIsNext, labNeedsYou, shareLeads, type ShareFacts } from './share-next';
+import type { SavedReport } from '../../veilcore/saved-report';
+import { defaultDisclosure, forgetLink, linkMade, registerGrantKeeper, saveGrant } from '../../veilcore/disclosure';
 import type { StrainRecord } from '../../veilcore/records';
 import { appDe } from '../../i18n/app/de';
 import { appEn } from '../../i18n/app/en';
@@ -10,7 +11,14 @@ import { appEs } from '../../i18n/app/es';
 import { appFr } from '../../i18n/app/fr';
 import { appJa } from '../../i18n/app/ja';
 
-const ready: ShareFacts = { own: true, backupIsNext: false, sent: true, shareable: true, shared: false };
+const ready: ShareFacts = {
+  own: true,
+  backupIsNext: false,
+  sent: true,
+  shareable: true,
+  labNeedsYou: false,
+  shared: false,
+};
 
 describe('Show someone leads until a link is made', () => {
   it('for the holder’s own record, backed up and sent, and only then', () => {
@@ -21,21 +29,57 @@ describe('Show someone leads until a link is made', () => {
       { sent: false },
       { own: false },
       { shareable: false },
+      { labNeedsYou: true },
     ] satisfies Partial<ShareFacts>[])
       expect(shareLeads({ ...ready, ...not }), JSON.stringify(not)).toBe(false);
   });
 
   it('never goes by the key date stamp: it isn’t one of the facts', () => {
-    expect(Object.keys(ready).sort()).toEqual(['backupIsNext', 'own', 'sent', 'shareable', 'shared']);
+    expect(Object.keys(ready).sort()).toEqual(['backupIsNext', 'labNeedsYou', 'own', 'sent', 'shareable', 'shared']);
+  });
+});
+
+describe('a lab report that needs the holder comes before Show someone', () => {
+  const saved = { dnaFingerprint: 'ef'.repeat(32) };
+  it('withdrawn, replaced, or waiting to be opened; and while a saved report’s standing isn’t known', () => {
+    expect(labNeedsYou(saved, { saved: { kind: 'withdrawn', lab: 'Lab' }, waiting: 0 })).toBe(true);
+    expect(labNeedsYou(saved, { saved: { kind: 'replaced', lab: 'Lab' }, waiting: 0 })).toBe(true);
+    expect(labNeedsYou({}, { saved: { kind: 'none' }, waiting: 1 })).toBe(true);
+    expect(labNeedsYou(saved, { saved: null, waiting: 0 })).toBe(true);
+  });
+  it('never a report that stands, the holder’s own, or none', () => {
+    expect(labNeedsYou(saved, { saved: { kind: 'self' }, waiting: 0 })).toBe(false);
+    expect(labNeedsYou({}, { saved: { kind: 'none' }, waiting: 0 })).toBe(false);
+    expect(labNeedsYou({}, { saved: null, waiting: 0 })).toBe(false);
+  });
+});
+
+describe('the DNA step stands in for its rows only while it is the step', () => {
+  const r = { id: 'VEIL-D' } as StrainRecord;
+  const none: SavedReport = { kind: 'none' };
+  const o = { backupIsNext: false, labOnly: false, saved: none, waiting: 0, shareIsNext: false };
+  it('with nothing before it and no report saved', () => {
+    expect(dnaIsNext(r, o)).toBe(true);
+    for (const not of [{ backupIsNext: true }, { labOnly: true }, { waiting: 1 }, { shareIsNext: true }])
+      expect(dnaIsNext(r, { ...o, ...not }), JSON.stringify(not)).toBe(false);
+    expect(dnaIsNext({ ...r, dnaFingerprint: 'ef'.repeat(32) }, o)).toBe(false);
+    expect(dnaIsNext({ ...r, receivedFrom: 'x' }, o)).toBe(false);
   });
 });
 
 describe('a link made (disclosure.ts linkMade)', () => {
   let n = 0;
+  const kept = new Map<string, string>();
   const rec = (more: Partial<StrainRecord> = {}): StrainRecord =>
     ({ id: `VEIL-SHARE-${++n}`, strainName: 'x', recordFingerprint: 'ab'.repeat(32), ...more }) as StrainRecord;
   beforeEach(() => {
-    vi.stubGlobal('localStorage', { getItem: () => 'cd'.repeat(32), setItem: () => undefined });
+    kept.clear();
+    kept.set('veilcore.holder.v1', 'cd'.repeat(32));
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => kept.set(k, v),
+      removeItem: (k: string) => kept.delete(k),
+    });
     registerGrantKeeper((id, show) => Promise.resolve(rec({ id, grant: show })));
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -66,6 +110,28 @@ describe('a link made (disclosure.ts linkMade)', () => {
     answers(200);
     expect(await saveGrant(r, defaultDisclosure())).not.toHaveProperty('error');
     expect(linkMade(r)).toBe(true);
+  });
+
+  it('a refused link is still no link after a reload, until a save succeeds; deleting the record forgets it', async () => {
+    const r = rec();
+    const after: StrainRecord = { ...r, grant: ['existence'] };
+    answers(500);
+    await saveGrant(r, defaultDisclosure());
+    vi.resetModules();
+    const again = await import('../../veilcore/disclosure');
+    expect(again.linkMade(after)).toBe(false);
+    again.registerGrantKeeper((id, show) => Promise.resolve(rec({ id, grant: show })));
+    answers(200);
+    expect(await again.saveGrant(after, defaultDisclosure())).not.toHaveProperty('error');
+    vi.resetModules();
+    expect((await import('../../veilcore/disclosure')).linkMade(after)).toBe(true);
+    expect(kept.has('veilcore.link-not-made.v1')).toBe(false);
+    answers(500);
+    const other = rec();
+    await saveGrant(other, defaultDisclosure());
+    expect(kept.has('veilcore.link-not-made.v1')).toBe(true);
+    forgetLink(other.id);
+    expect(kept.has('veilcore.link-not-made.v1')).toBe(false);
   });
 
   it('a failed change to a record already shared leaves it shared', async () => {

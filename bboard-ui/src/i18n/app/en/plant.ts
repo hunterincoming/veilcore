@@ -259,14 +259,13 @@ export const plant = {
   'app.plant.next.sample.action': 'Send to a lab',
   'app.plant.next.dna.title': 'Get a DNA report for this plant',
   'app.plant.next.dna.why':
-    'A dated record shows a description existed. A DNA report (a lab’s DNA fingerprint of the plant) is what ties your record to the actual plant. Two ways to get one:',
+    'A dated record shows a description existed. A DNA report (a lab’s DNA fingerprint of the plant) is what ties your record to the actual plant.',
   'app.plant.next.dna.labTitle': 'Send a sample to a lab',
-  'app.plant.next.dna.labText':
-    'Make a lab code and send a sample with it. The lab’s DNA report comes back here, locked so only you can open it.',
+  'app.plant.next.dna.labText': 'The lab’s DNA report comes back here, locked so only you can open it.',
   'app.plant.next.dna.labSoon':
     'Getting the lab’s DNA report back here, locked so only you can open it, is coming to this site soon. For now, ask your lab for the report and save it here.',
   'app.plant.next.dna.haveTitle': 'Already have a DNA report?',
-  'app.plant.next.dna.haveText': 'Save it to this plant. It’s read on your device; the file is never uploaded.',
+  'app.plant.next.dna.haveText': 'It’s read on your device; the file is never uploaded.',
   'app.plant.next.dna.haveAction': 'Save a DNA report',
   'app.plant.next.date.title': 'Date this DNA report',
   'app.plant.next.date.why':
@@ -286,7 +285,6 @@ export const plant = {
   'app.plant.next.stamp.action': 'Add the key date stamp',
   'app.plant.next.share.title': 'Send someone the link to this record',
   'app.plant.next.share.why': 'They can check it themselves in their browser. You choose what they see.',
-  'app.plant.action.stampHint': 'To license it, or prove later that you hold it',
   'app.plant.next.open.action': 'Open',
   'app.plant.chain.sealed': 'Sealed',
   'app.plant.chain.reportSaved': 'DNA report saved',

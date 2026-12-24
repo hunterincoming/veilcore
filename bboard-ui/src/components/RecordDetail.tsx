@@ -32,7 +32,7 @@ import { RecordSaveNotices } from './RecordSaveNotices';
 import { RecordChangedNotice } from './flow/RecordChanged';
 import { FinishReceiving } from './FinishReceiving';
 import { useRecordKeys } from '../veilcore/record-keys';
-import { shareIsNext } from './flow/share-next';
+import { dnaIsNext, shareIsNext } from './flow/share-next';
 import { useKeysCovered } from './flow/useSealedCopyHolds';
 import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
@@ -332,7 +332,12 @@ export const RecordDetail: React.FC = () => {
   const backupIsNext = REAL_CHAIN && !!keys && !covered && !datesReportHere;
   // "Show someone" is the next step until a link is made (flow/share-next.ts); its row in the list
   // below waits meanwhile, so it is said once.
-  const shareNext = shareIsNext(record, { backupIsNext, labOnly });
+  const facts = { backupIsNext, labOnly, saved, waiting: waiting.length };
+  const shareNext = shareIsNext(record, facts);
+  // While the step is getting a DNA report, its own buttons save one and send the plant to a lab or
+  // breeder (the same screens): those two rows wait, so each is said once.
+  const dnaNext = dnaIsNext(record, { ...facts, shareIsNext: shareNext });
+  const stepSends = dnaNext && LAB_RESULTS_ENABLED && breederReceipt?.kind !== 'signed';
   // The key date stamp sealing starts by itself, when it didn't land: a row in that list.
   const stampOffered = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 
@@ -488,14 +493,15 @@ export const RecordDetail: React.FC = () => {
             labSent={labSent}
             labSentEver={labSentEver}
             saved={saved}
+            dnaIsNext={dnaNext}
           />
 
           {/* The evidence bundle (everything needed to check the record without us) is under
               "Technical details", with what it holds (22 Nov: it was also a line up here). */}
 
-          {/* The next step says "Open the lab report" unless the backup or showing someone comes
+          {/* The next step says "Open the lab report" unless the backup comes
               first; then this says it, so a lab report never waits unseen. */}
-          {waiting.length > 0 && (backupIsNext || shareNext) && (
+          {waiting.length > 0 && backupIsNext && (
             <Alert
               severity="success"
               variant="outlined"
@@ -511,8 +517,8 @@ export const RecordDetail: React.FC = () => {
           )}
 
           {/* Same for a saved lab report the lab replaced or withdrew (round 5): when the
-              backup or showing someone is the next step, this says it. */}
-          {(backupIsNext || shareNext) && <SavedReportAlert saved={saved} onOpen={openResult} />}
+              backup is the next step, this says it. */}
+          {backupIsNext && <SavedReportAlert saved={saved} onOpen={openResult} />}
 
           {deliveries && <WaitingDeliveries open={deliveries.open} />}
 
@@ -565,12 +571,7 @@ export const RecordDetail: React.FC = () => {
                   dated by itself; this dates its key, for proving it is held and for licensing.
                   What it is for, how long it takes and which day it dates are in its panel. */}
               {stampOffered && (
-                <ActionRow
-                  section="prove"
-                  label={t('app.plant.next.stamp.action')}
-                  hint={t('app.plant.action.stampHint')}
-                  onClick={() => setMode('stamp')}
-                />
+                <ActionRow section="prove" label={t('app.plant.next.stamp.action')} onClick={() => setMode('stamp')} />
               )}
               {LAB_RESULTS_ENABLED && record.receivedFrom && record.transferId && (
                 <ActionRow
@@ -599,7 +600,7 @@ export const RecordDetail: React.FC = () => {
               {arrived && arrived.length > 0 && (
                 <ActionRow section="send" label={t('app.plant.action.labReports')} onClick={() => openResult()} />
               )}
-              {!labOnly && (
+              {!labOnly && !stepSends && (
                 <SendToLab
                   record={record}
                   trigger={(open) => (
@@ -615,7 +616,7 @@ export const RecordDetail: React.FC = () => {
                   onClick={() => navigate(`/record/${record.id}/license?type=license`)}
                 />
               )}
-              {!record.dnaFingerprint && !received && (
+              {!record.dnaFingerprint && !received && !dnaNext && (
                 <ActionRow section="log" label={t('app.plant.action.saveReport')} onClick={() => setMode('pair')} />
               )}
               {/* The next stage of a breeding history, and dating the saved lab report (components/stage). */}

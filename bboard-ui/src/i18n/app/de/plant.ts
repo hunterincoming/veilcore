@@ -264,15 +264,14 @@ export const plant = {
   'app.plant.next.sample.action': 'An ein Labor senden',
   'app.plant.next.dna.title': 'Einen DNA-Bericht für diese Pflanze bekommen',
   'app.plant.next.dna.why':
-    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (der DNA-Fingerabdruck der Pflanze von einem Labor) verknüpft Ihren Datensatz mit der tatsächlichen Pflanze. Zwei Wege, einen zu bekommen:',
+    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (der DNA-Fingerabdruck der Pflanze von einem Labor) verknüpft Ihren Datensatz mit der tatsächlichen Pflanze.',
   'app.plant.next.dna.labTitle': 'Eine Probe an ein Labor senden',
   'app.plant.next.dna.labText':
-    'Erstellen Sie einen Laborcode und senden Sie eine Probe damit. Der DNA-Bericht des Labors kommt hierher zurück, verschlossen, sodass nur Sie ihn öffnen können.',
+    'Der DNA-Bericht des Labors kommt hierher zurück, verschlossen, sodass nur Sie ihn öffnen können.',
   'app.plant.next.dna.labSoon':
     'Den DNA-Bericht des Labors hier zu bekommen, verschlossen, sodass nur Sie ihn öffnen können, kommt bald auf diese Website. Bitten Sie bis dahin Ihr Labor um den Bericht und speichern Sie ihn hier.',
   'app.plant.next.dna.haveTitle': 'Haben Sie schon einen DNA-Bericht?',
-  'app.plant.next.dna.haveText':
-    'Speichern Sie ihn bei dieser Pflanze. Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
+  'app.plant.next.dna.haveText': 'Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
   'app.plant.next.dna.haveAction': 'Einen DNA-Bericht speichern',
   'app.plant.next.date.title': 'Diesen DNA-Bericht datieren',
   'app.plant.next.date.why':
@@ -292,7 +291,6 @@ export const plant = {
   'app.plant.next.stamp.action': 'Datumsstempel des Schlüssels setzen',
   'app.plant.next.share.title': 'Jemandem den Link zu diesem Datensatz schicken',
   'app.plant.next.share.why': 'Die Person kann ihn selbst im Browser prüfen. Sie wählen, was sie sieht.',
-  'app.plant.action.stampHint': 'Um ihn zu lizenzieren oder später zu beweisen, dass Sie ihn halten',
   'app.plant.next.open.action': 'Öffnen',
   'app.plant.chain.sealed': 'Versiegelt',
   'app.plant.chain.reportSaved': 'DNA-Bericht gespeichert',

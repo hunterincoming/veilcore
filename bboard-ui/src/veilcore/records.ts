@@ -75,6 +75,7 @@ import { nextSyncDelay, SYNC_BASE_MS, SYNC_MIN_GAP_MS } from './sync-schedule';
 import { forgetVault, onVaultChange, vaultKeyIfAny, vaultNeedsBackup, vaultKid } from './vault';
 import {
   disclosureFrom,
+  forgetLink,
   keysOn,
   listGrants,
   registerGrantKeeper,
@@ -719,6 +720,7 @@ const dropDeletedLinks = (result: SaveResult): SaveResult => {
       records = records.filter((r) => r.id !== ref.id);
       takeFromOutbox([ref.id]);
       forgetKeys(ref.id);
+      forgetLink(ref.id);
       changed = true;
       // Said like any record removed because of a deletion elsewhere (SaveProblemBar).
       const was = removedAsDeleted.size;
@@ -754,7 +756,10 @@ const dropDeleted = (result: SaveResult): SaveResult => {
   if (!gone.size) return result;
   records = records.filter((r) => !gone.has(r.id));
   takeFromOutbox([...gone]);
-  for (const id of gone) forgetKeys(id);
+  for (const id of gone) {
+    forgetKeys(id);
+    forgetLink(id);
+  }
   notify();
   // Saved here too, or the copy came back on every reload until the next refused save.
   persist();
@@ -1743,6 +1748,7 @@ export const deleteDeviceOnly = (id: string): boolean => {
   dropFromDevice(id);
   records = records.filter((r) => r.id !== id);
   forgetKeys(id);
+  forgetLink(id);
   notify();
   return true;
 };
@@ -1943,6 +1949,7 @@ const discardHeld = async (id: string, confirmed: 'undo' | 'discard'): Promise<D
   if (how === 'discard') {
     records = records.filter((r) => r.id !== id);
     forgetKeys(id);
+    forgetLink(id);
     notify();
     await hydrate();
     return 'ok';
@@ -2032,6 +2039,7 @@ export const deleteRecord = async (id: string): Promise<{ ok: true } | { error: 
     records = records.filter((x) => x.id !== id);
     takeFromOutbox([id]);
     forgetKeys(id);
+    forgetLink(id);
     if (linksDeletedHere.delete(id)) linksDeletedListeners.forEach((l) => l());
     notify();
   } finally {

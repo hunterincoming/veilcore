@@ -88,9 +88,8 @@ export const strain = {
     'Right now this record is your own account of the strain. A lab signing that it received a sample, and sending a lab report back, makes it stronger evidence than your own account.',
   'app.strain.v.app.plant.next.dna.title': 'Get a DNA report for this strain',
   'app.strain.v.app.plant.next.dna.why':
-    'A dated record shows a description existed. A DNA report (a lab’s DNA fingerprint of the strain) is what ties your record to the actual strain. Two ways to get one:',
-  'app.strain.v.app.plant.next.dna.haveText':
-    'Save it to this strain. It’s read on your device; the file is never uploaded.',
+    'A dated record shows a description existed. A DNA report (a lab’s DNA fingerprint of the strain) is what ties your record to the actual strain.',
+  'app.strain.v.app.plant.next.dna.haveText': 'It’s read on your device; the file is never uploaded.',
   'app.strain.v.app.plant.next.date.why':
     'It’s saved to this strain, but nothing dates it yet. Dating it shows the report existed by that date, without showing anyone the markers.',
   'app.strain.v.app.plant.next.save.title': 'Save the DNA report to this strain',

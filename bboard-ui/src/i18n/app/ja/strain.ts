@@ -90,9 +90,8 @@ export const strain = {
     '今のところ、この記録はあなた自身による系統の説明です。ラボがサンプルを受け取ったことに署名し、検査報告書を送り返すと、あなたの説明だけよりも強い証拠になります。',
   'app.strain.v.app.plant.next.dna.title': 'この系統のDNA報告書を取得する',
   'app.strain.v.app.plant.next.dna.why':
-    '日付の付いた記録は、説明が存在したことを示します。記録を実際の系統に結び付けるのは、DNA報告書（ラボが作る系統のDNAフィンガープリント）です。入手する方法は2つあります：',
-  'app.strain.v.app.plant.next.dna.haveText':
-    'この系統に保存してください。お使いの端末で読み込み、ファイルはアップロードされません。',
+    '日付の付いた記録は、説明が存在したことを示します。記録を実際の系統に結び付けるのは、DNA報告書（ラボが作る系統のDNAフィンガープリント）です。',
+  'app.strain.v.app.plant.next.dna.haveText': 'お使いの端末で読み込み、ファイルはアップロードされません。',
   'app.strain.v.app.plant.next.date.why':
     'この系統に保存されていますが、まだ日付がありません。日付を付けると、その日付までに報告書が存在したことを、マーカーを誰にも見せずに示せます。',
   'app.strain.v.app.plant.next.save.title': 'DNA報告書をこの系統に保存する',

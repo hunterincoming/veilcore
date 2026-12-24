@@ -168,9 +168,8 @@ export const animal = {
     'Pour l’instant, cet enregistrement est votre propre description de l’animal. Un laboratoire qui signe avoir reçu un échantillon et renvoie un rapport en fait une preuve plus solide que votre seule description.',
   'app.animal.v.app.plant.next.dna.title': 'Obtenez un rapport ADN de cet animal',
   'app.animal.v.app.plant.next.dna.why':
-    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (le profil génétique de l’animal fait par un laboratoire) est ce qui lie votre enregistrement à l’animal réel. Deux façons d’en obtenir un :',
-  'app.animal.v.app.plant.next.dna.haveText':
-    'Enregistrez-le sur cet animal. Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
+    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (le profil génétique de l’animal fait par un laboratoire) est ce qui lie votre enregistrement à l’animal réel.',
+  'app.animal.v.app.plant.next.dna.haveText': 'Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
   'app.animal.v.app.plant.next.date.why':
     'Il est enregistré sur cet animal, mais rien ne le date encore. Le dater montre que le rapport existait déjà à cette date, sans montrer les marqueurs à personne.',
   'app.animal.v.app.plant.next.save.title': 'Enregistrez le rapport ADN sur cet animal',

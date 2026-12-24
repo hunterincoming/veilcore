@@ -260,15 +260,14 @@ export const plant = {
   'app.plant.next.sample.action': 'Envoyer à un laboratoire',
   'app.plant.next.dna.title': 'Obtenez un rapport ADN de cette plante',
   'app.plant.next.dna.why':
-    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (l’empreinte génétique de la plante faite par un laboratoire) est ce qui lie votre enregistrement à la plante réelle. Deux façons d’en obtenir un :',
+    'Un enregistrement daté montre qu’une description existait. Un rapport ADN (l’empreinte génétique de la plante faite par un laboratoire) est ce qui lie votre enregistrement à la plante réelle.',
   'app.plant.next.dna.labTitle': 'Envoyer un échantillon à un laboratoire',
   'app.plant.next.dna.labText':
-    'Créez un code laboratoire et envoyez un échantillon avec. Le rapport ADN du laboratoire revient ici, verrouillé pour que vous seul puissiez l’ouvrir.',
+    'Le rapport ADN du laboratoire revient ici, verrouillé pour que vous seul puissiez l’ouvrir.',
   'app.plant.next.dna.labSoon':
     'Recevoir ici le rapport ADN du laboratoire, verrouillé pour que vous seul puissiez l’ouvrir, arrive bientôt sur ce site. Pour l’instant, demandez le rapport à votre laboratoire et enregistrez-le ici.',
   'app.plant.next.dna.haveTitle': 'Vous avez déjà un rapport ADN ?',
-  'app.plant.next.dna.haveText':
-    'Enregistrez-le sur cette plante. Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
+  'app.plant.next.dna.haveText': 'Il est lu sur votre appareil ; le fichier n’est jamais envoyé.',
   'app.plant.next.dna.haveAction': 'Enregistrer un rapport ADN',
   'app.plant.next.date.title': 'Datez ce rapport ADN',
   'app.plant.next.date.why':
@@ -289,7 +288,6 @@ export const plant = {
   'app.plant.next.share.title': 'Envoyez à quelqu’un le lien de cet enregistrement',
   'app.plant.next.share.why':
     'Cette personne peut le vérifier elle-même dans son navigateur. Vous choisissez ce qu’elle voit.',
-  'app.plant.action.stampHint': 'Pour le concéder sous licence ou prouver plus tard que vous le détenez',
   'app.plant.next.open.action': 'Ouvrir',
   'app.plant.chain.sealed': 'Scellé',
   'app.plant.chain.reportSaved': 'Rapport ADN enregistré',

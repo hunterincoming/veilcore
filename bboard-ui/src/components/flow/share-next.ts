@@ -8,6 +8,7 @@
 
 import { linkMade } from '../../veilcore/disclosure';
 import { integrityOf, unsavedReason, type StrainRecord } from '../../veilcore/records';
+import type { SavedReport } from '../../veilcore/saved-report';
 import { isLabReportRecord } from '../stage/lab-report-notes';
 
 export type ShareFacts = {
@@ -19,19 +20,59 @@ export type ShareFacts = {
   readonly sent: boolean;
   /** The record can be shared: it matches its proof code and no correction replaces it. */
   readonly shareable: boolean;
+  /**
+   * A lab report needs the holder first: the lab withdrew or replaced the saved one, or one came
+   * back and waits to be opened. Nobody is told to send a record whose report was just withdrawn.
+   */
+  readonly labNeedsYou: boolean;
   /** A link was saved, now or before. */
   readonly shared: boolean;
 };
 
-export const shareLeads = (f: ShareFacts): boolean => f.own && !f.backupIsNext && f.sent && f.shareable && !f.shared;
+export const shareLeads = (f: ShareFacts): boolean =>
+  f.own && !f.backupIsNext && f.sent && f.shareable && !f.labNeedsYou && !f.shared;
+
+/** What the record's page already knows. */
+export type PageFacts = {
+  readonly backupIsNext: boolean;
+  readonly labOnly: boolean;
+  /** Where the saved lab report stands; null while that isn't known. */
+  readonly saved: SavedReport | null;
+  /** Lab reports that came back and weren't opened here. */
+  readonly waiting: number;
+};
+
+/** A lab report waits to be opened, or the saved one no longer stands (or that isn't known yet). */
+export const labNeedsYou = (
+  record: Pick<StrainRecord, 'dnaFingerprint'>,
+  o: Pick<PageFacts, 'saved' | 'waiting'>,
+): boolean =>
+  o.waiting > 0 ||
+  o.saved?.kind === 'withdrawn' ||
+  o.saved?.kind === 'replaced' ||
+  (!!record.dnaFingerprint && o.saved === null);
 
 /** The same, read from the record as this browser has it. */
-export const shareIsNext = (record: StrainRecord, o: { backupIsNext: boolean; labOnly: boolean }): boolean =>
+export const shareIsNext = (record: StrainRecord, o: PageFacts): boolean =>
   shareLeads({
     // Read-only for a lab-only account: the breeder's next steps aren't theirs.
     own: !record.receivedFrom && !isLabReportRecord(record) && !o.labOnly,
     backupIsNext: o.backupIsNext,
     sent: unsavedReason(record.id) === undefined,
     shareable: !!record.recordFingerprint && integrityOf(record.id) !== 'mismatch' && !record.supersededBy,
+    labNeedsYou: labNeedsYou(record, o),
     shared: linkMade(record),
   });
+
+/**
+ * Whether the step is getting or saving a DNA report (NextStep.tsx), which has a button of its own
+ * that saves one: the list under it doesn't say it again.
+ */
+export const dnaIsNext = (record: StrainRecord, o: PageFacts & { readonly shareIsNext: boolean }): boolean =>
+  !record.dnaFingerprint &&
+  !record.receivedFrom &&
+  !isLabReportRecord(record) &&
+  !o.labOnly &&
+  !o.backupIsNext &&
+  !o.shareIsNext &&
+  !labNeedsYou(record, o);

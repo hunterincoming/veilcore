@@ -91,9 +91,8 @@ export const strain = {
     'Por ahora, este registro es su propio relato de la cepa. Que un laboratorio firme que recibió una muestra y devuelva un informe lo convierte en una evidencia más sólida que su relato.',
   'app.strain.v.app.plant.next.dna.title': 'Obtenga un informe de ADN de esta cepa',
   'app.strain.v.app.plant.next.dna.why':
-    'Un registro fechado muestra que existía una descripción. Un informe de ADN (la huella de ADN de la cepa que hace un laboratorio) es lo que vincula su registro con la cepa real. Hay dos formas de conseguirlo:',
-  'app.strain.v.app.plant.next.dna.haveText':
-    'Guárdelo en esta cepa. Se lee en su dispositivo; el archivo nunca se sube.',
+    'Un registro fechado muestra que existía una descripción. Un informe de ADN (la huella de ADN que hace un laboratorio) es lo que vincula su registro con la cepa real.',
+  'app.strain.v.app.plant.next.dna.haveText': 'Se lee en su dispositivo; el archivo nunca se sube.',
   'app.strain.v.app.plant.next.date.why':
     'Está guardado en esta cepa, pero todavía nada lo fecha. Fecharlo muestra que el informe ya existía a esa fecha, sin mostrarle a nadie los marcadores.',
   'app.strain.v.app.plant.next.save.title': 'Guarde el informe de ADN en esta cepa',

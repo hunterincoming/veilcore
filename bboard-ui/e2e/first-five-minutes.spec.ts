@@ -6,8 +6,9 @@
 //     with no time promised, and says so when the record already has a timestamp of its own;
 //   - /check and /app land on the pages people meant, in any case.
 // SPDX-License-Identifier: Apache-2.0
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { generateKeypair, signAttestation, signRetraction } from 'veilcore-records';
 import { testTsa } from '../src/veilcore/fixtures/test-stamps';
 import { plant as plantDe } from '../src/i18n/app/de/plant';
 import { verify as verifyDe } from '../src/i18n/app/de/verify';
@@ -28,6 +29,7 @@ import {
   newVaultKey,
   plainRowRefusal,
   startPlant,
+  type Handler,
   watch,
 } from './helpers';
 
@@ -50,14 +52,20 @@ const shot = async (page: Page, name: string) => {
 
 type Row = { id: string } & Record<string, unknown>;
 type Grant = { recordId: string; show: string[]; forFingerprint: string | null; values: unknown };
-type Held = { rows: Row[]; grants: Map<string, Grant>; saves: boolean; links: boolean };
+type Held = {
+  rows: Row[];
+  grants: Map<string, Grant>;
+  saves: boolean;
+  links: boolean;
+  handlers: Record<string, Handler>;
+};
 
 /**
  * A browser with the vault key, backed up (or not yet), and the registry as these screens need it:
  * proof codes first, locked copies, and the holder's sharing choices.
  */
 const standIn = async (page: Page, o: { stampLands: boolean }): Promise<Held> => {
-  const held: Held = { rows: [], grants: new Map(), saves: true, links: true };
+  const held: Held = { rows: [], grants: new Map(), saves: true, links: true, handlers: {} };
   await page.addInitScript(
     ({ holder, stampLands }) => {
       localStorage.setItem('veilcore.holder.v1', holder);
@@ -72,7 +80,7 @@ const standIn = async (page: Page, o: { stampLands: boolean }): Promise<Held> =>
   );
   await holdVaultKey(page, newVaultKey());
   const grantId = (url: URL) => decodeURIComponent(url.pathname.split('/')[3]);
-  await isolate(page, {
+  Object.assign(held.handlers, {
     'GET /api/records': (r) => json(r, 200, held.rows),
     'PUT /api/records/dating': (r, _u, body) => {
       const sent = body as Row[];
@@ -101,7 +109,8 @@ const standIn = async (page: Page, o: { stampLands: boolean }): Promise<Held> =>
     'GET /api/licenses': (r) => json(r, 200, []),
     'PUT /api/licenses': (r) => json(r, 200, { ok: true }),
     'GET /transfers/sent': (r) => json(r, 200, { transfers: [] }),
-  });
+  } satisfies Record<string, Handler>);
+  await isolate(page, held.handlers);
   return held;
 };
 
@@ -155,7 +164,6 @@ for (const stampLands of [true, false])
       }
     if (process.env.E2E_SHOTS) await page.goto(`/record/${id}?lang=en`);
     if (!stampLands) {
-      await expect(stampRow(page)).toContainText('To license it, or prove later that you hold it');
       await stampRow(page).click();
       await expect(page.locator('[data-key-stamp-why]')).toContainText('the key’s date is the day you do it');
       await expect(page.locator('[data-key-stamp-button]')).toBeVisible();
@@ -173,6 +181,8 @@ for (const stampLands of [true, false])
       .first()
       .click();
     await expect(nextStep(page).getByRole('heading', { name: LEAD })).toBeVisible();
+    await page.goto(`/record/${id}`);
+    await expect(nextStep(page).getByRole('heading', { name: LEAD })).toBeVisible();
 
     // The link is made: the page moves on, now and after a reload, stamp or no stamp.
     held.links = true;
@@ -187,8 +197,17 @@ for (const stampLands of [true, false])
       await expect(nextStep(page).getByRole('heading', { name: 'Get a DNA report for this plant' })).toBeVisible();
       await expect(page.getByRole('button', { name: /^Show someone/ })).toHaveCount(1);
       await expect(stampRow(page)).toHaveCount(stampLands ? 0 : 1);
+      // The step's own buttons send to a lab or a breeder and save a report: each is said once.
+      await expect(nextStep(page).getByRole('button', { name: 'Send it to a lab or breeder' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^(Send it|Send to)/ })).toHaveCount(1);
+      await expect(page.getByRole('button', { name: /^Save a DNA report/ })).toHaveCount(1);
       await page.goto(`/record/${id}`);
     }
+    // The button opens the same screen the row did, which names both.
+    await nextStep(page).getByRole('button', { name: 'Send it to a lab or breeder' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     if (process.env.E2E_SHOTS)
       for (const lang of Object.keys(LANGS)) {
         await page.goto(`/record/${id}?lang=${lang}`);
@@ -237,6 +256,77 @@ test('the backup comes before Show someone', async ({ page }) => {
   await expect(page.getByRole('heading', { name: LEAD })).toHaveCount(0);
   await expect(nextStep(page)).toContainText(LANGS.en['app.plant.next.backup.title']);
 });
+
+// A lab report that needs the holder comes before sending the record to anyone (review 2 of #431).
+for (const what of ['withdrawn', 'replaced', 'waiting'] as const)
+  test(`a lab report ${what}: the page says that, not "Show someone"`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const held = await standIn(page, { stampLands: true });
+    const id = await seal(page, { stampLands: true });
+    await page.goto(`/record/${id}`);
+    await expect(nextStep(page).getByRole('heading', { name: LEAD })).toBeVisible();
+    if (what === 'waiting') {
+      const transfer = {
+        id: 'TR-E2E0000000000001',
+        source_record: id,
+        to_handle: 'E2E Lab',
+        created_at: 1,
+        claimed_at: 2,
+      };
+      held.handlers['GET /transfers/sent'] = (r) => json(r, 200, { transfers: [transfer] });
+      held.handlers[`GET /transfers/${transfer.id}/results`] = (r) =>
+        json(r, 200, { results: [{ id: 'LR-E2E', size: 1000, sha256: 'f'.repeat(64), createdAt: Date.now() }] });
+    } else {
+      // The holder saves a report the lab signed; then the lab takes its signature back.
+      const file = Buffer.from('Practice DNA report (test data)\n');
+      await page.getByRole('button', { name: 'Save a DNA report to this plant' }).click();
+      await page
+        .locator('input[type="file"]')
+        .setInputFiles({ name: 'Practice DNA report.txt', mimeType: 'text/plain', buffer: file });
+      await page.getByRole('button', { name: /^Save it to this plant$/ }).click();
+      await expect(page.getByRole('heading', { name: /DNA report saved to this plant/ })).toBeVisible();
+      const fp = String(held.rows.find((x) => x.id === id)?.recordFingerprint);
+      const lab = await generateKeypair();
+      const report = await signAttestation(
+        {
+          attestationId: 'att_first_five_e2e',
+          type: 'laboratory-report',
+          subjectCommitment: fp,
+          attester: { publicKey: lab.publicKey, displayName: 'E2E Lab' },
+          documentHash: createHash('sha256').update(file).digest('hex'),
+          hashAlgorithm: 'sha256',
+          issuedAt: '2026-12-20T10:00:00Z',
+        },
+        lab.privateKey,
+      );
+      const retraction = await signRetraction(
+        {
+          attestationId: report.attestationId,
+          attesterPublicKey: lab.publicKey,
+          reason: what === 'replaced' ? 'superseded' : 'issued-in-error',
+          retractedAt: '2026-12-21T10:00:00Z',
+        },
+        lab.privateKey,
+      );
+      held.handlers[`GET /attestations/subject/${fp}`] = (r) =>
+        json(r, 200, {
+          attestations: [{ ...report, strength: 'signed', vettedAttester: false, registeredAs: null, retraction }],
+          total: 1,
+        });
+    }
+    await page.goto(`/record/${id}`);
+    await expect(nextStep(page).getByRole('heading')).toHaveText(
+      {
+        withdrawn: LANGS.en['app.plant.next.labWithdrew.title'],
+        replaced: /^No current DNA report from /,
+        waiting: 'Open the lab report from E2E Lab',
+      }[what],
+    );
+    await expect(page.getByRole('heading', { name: LEAD })).toHaveCount(0);
+    // Showing someone is still there, in the list.
+    await expect(page.getByRole('button', { name: /^Show someone/ })).toHaveCount(1);
+    await shot(page, `record-lab-${what}-en`);
+  });
 
 // ---- the check page -----------------------------------------------------------------------
 

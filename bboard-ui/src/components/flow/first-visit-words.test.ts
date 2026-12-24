@@ -89,20 +89,20 @@ describe('one name for the key date stamp (review of #388)', () => {
     const SAYS: Record<string, RegExp[]> = {
       en: [/dated by itself/, /license the record/, /hold it/, /a minute/, /free/, /any time/, /the day you do it/],
       de: [/von selbst datiert/, /lizenzieren/, /halten/, /eine Minute/, /kostenlos/, /jederzeit/, /der Tag, an dem/],
-      es: [/se fecha solo/, /licenciar/, /lo tiene/, /un minuto/, /gratis/, /cuando quiera/, /el día en que lo hace/],
+      es: [
+        /se fecha solo/,
+        /licenciar/,
+        /lo tiene/,
+        /un minuto/,
+        /gratis/,
+        /cuando quiera/,
+        /será el día en que lo haga/,
+      ],
       fr: [/daté tout seul/, /sous licence/, /détenez/, /une minute/, /gratuit/, /à tout moment/, /le jour où/],
       ja: [/自動的/, /ライセンス/, /保有/, /約1分/, /無料/, /いつでも/, /行った日/],
     };
-    const LICENSE: Record<string, RegExp> = {
-      en: /license/,
-      de: /lizenz/,
-      es: /licenci/,
-      fr: /licence/,
-      ja: /ライセンス/,
-    };
     for (const [lang, d] of Object.entries(APP)) {
       for (const re of SAYS[lang]) expect(d['app.plant.anchor.why'], `${lang} ${String(re)}`).toMatch(re);
-      expect(d['app.plant.action.stampHint'], lang).toMatch(LICENSE[lang]);
     }
   });
 

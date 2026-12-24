@@ -114,15 +114,17 @@ test('seal, see it is not tied to the plant, save a DNA report, see it tied, dat
   await expect(row).toHaveAttribute('data-mark', 'wait');
   await expect(row).toContainText('Not tied to the plant yet');
   await expect(row).toContainText('add a DNA report');
-  await expect(row).toContainText('A DNA report from your lab is what ties a record to the plant itself.');
   // Showing it to someone comes first, until a link is made (#431).
   await makeFirstLink(page);
   const next = page.locator('[data-next-step]');
   await expect(next.getByRole('heading', { name: 'Get a DNA report for this plant' })).toBeVisible();
+  // Why it matters, said by the step, not by the row above as well (#431).
+  await expect(next).toContainText('is what ties your record to the actual plant.');
   const paths = next.locator('[data-dna-paths]');
   await expect(paths).toContainText('Send a sample to a lab');
   await expect(paths).toContainText('The lab’s DNA report comes back here, locked so only you can open it.');
-  await expect(paths.getByRole('button', { name: 'Send to a lab' })).toBeVisible();
+  // The same words, and the same screen, as the list's row it stands in for (#431).
+  await expect(paths.getByRole('button', { name: 'Send it to a lab or breeder' })).toBeVisible();
   await expect(paths).toContainText('Already have a DNA report?');
   await shot(page, 'dna-1-not-tied');
 

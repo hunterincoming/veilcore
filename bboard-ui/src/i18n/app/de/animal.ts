@@ -164,9 +164,8 @@ export const animal = {
     'Im Moment ist dieser Datensatz Ihre eigene Darstellung des Tieres. Wenn ein Labor signiert, dass es eine Probe erhalten hat, und einen Laborbericht zurücksendet, wird daraus ein stärkerer Nachweis als Ihre eigene Darstellung.',
   'app.animal.v.app.plant.next.dna.title': 'Einen DNA-Bericht für dieses Tier bekommen',
   'app.animal.v.app.plant.next.dna.why':
-    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (das genetische Profil des Tieres von einem Labor) verknüpft Ihren Datensatz mit dem tatsächlichen Tier. Zwei Wege, einen zu bekommen:',
-  'app.animal.v.app.plant.next.dna.haveText':
-    'Speichern Sie ihn bei diesem Tier. Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
+    'Ein datierter Datensatz zeigt, dass eine Beschreibung existierte. Ein DNA-Bericht (das genetische Profil des Tieres von einem Labor) verknüpft Ihren Datensatz mit dem tatsächlichen Tier.',
+  'app.animal.v.app.plant.next.dna.haveText': 'Er wird auf Ihrem Gerät gelesen; die Datei wird nie hochgeladen.',
   'app.animal.v.app.plant.next.date.why':
     'Er ist bei diesem Tier gespeichert, aber noch datiert ihn nichts. Ihn zu datieren zeigt, dass der Bericht spätestens zu diesem Datum existierte, ohne jemandem die Marker zu zeigen.',
   'app.animal.v.app.plant.next.save.title': 'Den DNA-Bericht bei diesem Tier speichern',

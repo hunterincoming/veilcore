@@ -253,15 +253,13 @@ export const plant = {
   'app.plant.next.sample.action': 'ラボに送る',
   'app.plant.next.dna.title': 'この植物のDNA報告書を取得する',
   'app.plant.next.dna.why':
-    '日付の付いた記録は、説明が存在したことを示します。記録を実際の植物に結び付けるのは、DNA報告書（ラボが作る植物のDNAフィンガープリント）です。入手する方法は2つあります：',
+    '日付の付いた記録は、説明が存在したことを示します。記録を実際の植物に結び付けるのは、DNA報告書（ラボが作る植物のDNAフィンガープリント）です。',
   'app.plant.next.dna.labTitle': 'サンプルをラボに送る',
-  'app.plant.next.dna.labText':
-    'ラボコードを作り、サンプルと一緒に送ります。ラボのDNA報告書は、あなただけが開けるように鍵がかかった状態でここに届きます。',
+  'app.plant.next.dna.labText': 'ラボのDNA報告書は、あなただけが開けるように鍵がかかった状態でここに届きます。',
   'app.plant.next.dna.labSoon':
     'ラボのDNA報告書を、あなただけが開けるように鍵をかけてここで受け取る機能は、このサイトに近日追加されます。今のところは、ラボから報告書を受け取ってここに保存してください。',
   'app.plant.next.dna.haveTitle': 'DNA報告書がすでにありますか？',
-  'app.plant.next.dna.haveText':
-    'この植物に保存してください。お使いの端末で読み込み、ファイルはアップロードされません。',
+  'app.plant.next.dna.haveText': 'お使いの端末で読み込み、ファイルはアップロードされません。',
   'app.plant.next.dna.haveAction': 'DNA報告書を保存する',
   'app.plant.next.date.title': 'このDNA報告書に日付を付ける',
   'app.plant.next.date.why':
@@ -281,7 +279,6 @@ export const plant = {
   'app.plant.next.stamp.action': '鍵の日付スタンプを付ける',
   'app.plant.next.share.title': 'この記録へのリンクを相手に送る',
   'app.plant.next.share.why': '相手は自分のブラウザで確認できます。見せる内容はあなたが選びます。',
-  'app.plant.action.stampHint': 'ライセンスを出すとき、または後で保有を証明するため',
   'app.plant.next.open.action': '開く',
   'app.plant.chain.sealed': '封印済み',
   'app.plant.chain.reportSaved': 'DNA報告書を保存済み',
