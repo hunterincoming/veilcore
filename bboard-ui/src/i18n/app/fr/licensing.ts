@@ -206,6 +206,8 @@ export const licensing = {
   'app.lic.f.extraHelpDeal': 'Tout ce qui fait aussi partie de l’accord, avec vos propres mots.',
   'app.lic.f.lab': 'Laboratoire destinataire',
   'app.lic.f.labHelp': 'Le laboratoire de culture de tissus ou d’analyse ADN qui reçoit la génétique.',
+  'app.lic.f.labNames':
+    'Cet accord montre le nom de l’enregistrement, celui du laboratoire et ce que vous ajoutez. Si le laboratoire le reçoit, envoyer l’échantillon par numéro ne cache pas cela.',
   'app.lic.f.purpose': 'Objet',
   'app.lic.f.purposeHelp': 'Pourquoi le laboratoire reçoit le matériel.',
   'app.lic.f.custodyEnd': 'Quand la garde prend fin.',

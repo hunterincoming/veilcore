@@ -53,7 +53,9 @@ const makeCode = async (page: Page, name: string, community: boolean) => {
   await page.getByText('Send it to a lab or breeder', { exact: true }).click();
   const a = page.locator('[data-origin-group="agreements"]');
   const c = page.locator('[data-origin-group="community"]');
-  await expect(a).toHaveAttribute('data-send', 'yes');
+  // Neither kind goes until it is ticked.
+  await expect(a).toHaveAttribute('data-send', 'no');
+  await a.getByRole('checkbox').check();
   await expect(a).toContainText(`SMTA: ${LINES.smta}`);
   await expect(a).toContainText(`IRCC: ${LINES.ircc}`);
   // Off every time the dialog opens, also on a record that received them.

@@ -17,6 +17,13 @@ release `xxxxxxx` (DD Mon YYYY) carried no change listed here. The 26 releases b
 
 ## [Unreleased]
 
+- Sending a sample to a lab goes by number. The lab gets a random sample number and the species, and
+  no name, breeder, date, animal ID, breed, sex, strain reference or deposit number; your own name is
+  no longer filled in, agreements and permits are no longer ticked, and the Share title doesn't name
+  the record. "Include names and details" sends them when a lab needs them. The record's Technical
+  details keep which number it was sent under. The record's proof code still goes, so a lab can tell
+  that two samples are of one record.
+
 ## 19 Dec 2026: veilcore.org release `53095d9`
 
 - Make a record, Your records and Get your records back open sooner on a slow phone, and show

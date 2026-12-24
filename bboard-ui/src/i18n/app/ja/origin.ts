@@ -147,9 +147,9 @@ export const origin = {
   'app.origin.travel.help':
     'ほかの項目と同じく鍵がかかります。送り先の人やラボは送った行を見ることができ、さらに渡されるときにもいっしょに渡ることがあります。',
   'app.origin.travel.agreements': '契約と許可',
-  'app.origin.travel.agreementsHelp': 'これらは通常、素材といっしょに渡す必要があります。',
+  'app.origin.travel.agreementsHelp':
+    'これらは通常、素材といっしょに渡す必要があります。当てはまる場合はチェックしてください。あなたが誰かわかることがあります。',
   'app.origin.travel.sendAgreements': 'これらをいっしょに送る',
-  'app.origin.travel.agreementsLeftOut': '送りません。相手が受け取る記録には表示されません。',
   'app.origin.travel.agreementsTyped':
     'これらの行に書かれた内容はすべていっしょに送られます。コミュニティの名前はここに書かないでください。',
   'app.origin.travel.community': 'コミュニティ・場所・系譜',

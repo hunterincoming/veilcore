@@ -38,9 +38,13 @@ VeilCore says exactly what it can check and nothing more.
    derived from it (`claims-key.ts`), so there is no second key or backup.
 2. **The lab writes the record.** When it sends a report back through the lab results flow, the lab
    can add numbers from it under a published form. Its browser builds a document record whose every
-   sealed field it wrote: its result name, its registered name, the breeder's name from the plant
-   record, the date, the report file's SHA-256, the plant by name, and the numbers with a fresh
-   field secret. It signs the record's commitment with its claims key.
+   sealed field it wrote: its name for the result, its registered name, the date tested, the sample
+   ID and accession number, the report file's name and SHA-256, the signed statement (version 2,
+   below) and the numbers with a fresh field secret. It carries neither the breeder's name nor the
+   plant's unless the lab types one: the record tested is named by its proof code only, and the
+   sample ID starts as the number the breeder sent it under. (Version 1 did carry the breeder's name
+   and the plant's, as the lab had them; those results still check as before.) It signs the record's
+   commitment with its claims key.
 3. **It binds the key, per record, to its report.** It signs the report as always, then publishes an
    ordinary attestation from its attester key (type `other`, id ending `_ck1_` + an owner proof):
    about the numbers record, naming the claims key, the plant's proof code and that report

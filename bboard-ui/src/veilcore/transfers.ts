@@ -29,7 +29,8 @@ import {
 } from './vault';
 import { isAnimal } from './animal-profile';
 import { isStrain } from './strain-profile';
-import { noteSentTo, offerKeyInRecords, sentToName, type StrainRecord } from './records';
+import { noteSentTo, offerKeyInRecords, sampleNumbersUsed, sentToName, type StrainRecord } from './records';
+import { newSampleNumber, NOT_GIVEN, sampleNumberName } from './sample-number';
 import { registerCustodySummaries, type CustodySummaryEntry } from './disclosure';
 import { inOutbox, neverSend } from './outbox';
 import { rowStateOf } from './api-store';
@@ -552,41 +553,60 @@ export const MISSING_LOCK_WORDS =
   'This code is missing its last part; you can receive the sample but can’t send a report back until you have the full code.';
 
 /**
- * The offer's plaintext (CONTRACT.md #8): what names the material, as the claim used to
- * copy it across. An animal's individual ID, scheme, breed and sex go with it, so the lab's
- * record says which animal a sample is from; a plant's own reference doesn't.
+ * The offer's plaintext (CONTRACT.md #8): what the receiver is told about the material.
  *
- * A plant's "Where it came from" lines go with it too, as the sender chose (summit 5b.4,
- * origin-travels.ts): agreements and permits unless unticked, community and place lines only
- * when ticked on this send. Never the sender's own receipt date, donor or holding institute.
+ * By default a sample number and nothing that names it (sample-number.ts): "Sample
+ * 48271-95306", its kind and species, and no breeder, date, animal ID, scheme, breed, sex,
+ * strain reference, deposit number, generation or sender's name. A strain keeps its group
+ * (fungus, bacterium, cell line): a lab needs it to test, and its profile needs one.
+ *
+ * With `names`, the sender chose to say: the name, breeder and date; an animal's individual
+ * ID, scheme, breed and sex; a strain's reference, deposit numbers and generation; and who it
+ * is from. A plant's own reference never goes.
+ *
+ * A plant's "Where it came from" lines go only as the sender ticked them on this send
+ * (summit 5b.4, origin-travels.ts), with or without names. Never the sender's own receipt date, donor or holding institute.
  */
 export const offerPlaintext = (
   r: StrainRecord,
-  opts: { quantity?: string; note?: string; resultLock?: string; from?: string; origin?: OriginChoice } = {},
+  opts: {
+    quantity?: string;
+    note?: string;
+    resultLock?: string;
+    from?: string;
+    origin?: OriginChoice;
+    /** Say the names and details too. Off unless the sender turned it on. */
+    names?: boolean;
+    /** The number it goes under without names; a new one when none is given. */
+    sampleNumber?: string;
+  } = {},
 ): Record<string, unknown> => {
   const animal = isAnimal(r);
   const strain = isStrain(r);
+  const names = opts.names === true;
   const origin = originToSend(r, opts.origin);
   return {
-    strainName: r.strainName,
-    bredBy: r.bredBy,
-    dateCreated: r.dateCreated,
+    strainName: names ? r.strainName : sampleNumberName(opts.sampleNumber ?? newSampleNumber()),
+    bredBy: names ? r.bredBy : animal || strain ? NOT_GIVEN : '',
+    dateCreated: names ? r.dateCreated : '',
     ...(r.profile !== undefined ? { profile: r.profile } : {}),
     ...(r.taxon !== undefined ? { taxon: r.taxon } : {}),
-    ...(animal || strain ? { refId: r.refId ?? '' } : {}),
+    ...(animal || strain ? { refId: names ? (r.refId ?? '') : '' } : {}),
     // A strain's group, deposit numbers and generation say which strain a sample is.
     ...(strain
       ? {
           strain: {
             group: r.strain?.group ?? 'other',
-            deposits: [...(r.strain?.deposits ?? [])],
-            generation: r.strain?.generation ?? '',
+            deposits: names ? [...(r.strain?.deposits ?? [])] : [],
+            generation: names ? (r.strain?.generation ?? '') : '',
           },
         }
       : {}),
     ...(animal
       ? {
-          animal: { breed: r.animal?.breed ?? '', idScheme: r.animal?.idScheme ?? '', sex: r.animal?.sex ?? 'unknown' },
+          animal: names
+            ? { breed: r.animal?.breed ?? '', idScheme: r.animal?.idScheme ?? '', sex: r.animal?.sex ?? 'unknown' }
+            : { breed: '', idScheme: '', sex: 'unknown' },
         }
       : {}),
     ...(origin ? { origin } : {}),
@@ -594,7 +614,7 @@ export const offerPlaintext = (
     ...(opts.note ? { note: opts.note } : {}),
     // Who it's from, as the sender typed it (persona review, 17 Oct): the receiver's page says
     // "From <name>" instead of the sender's record id. Sealed like the rest of the offer.
-    ...(opts.from ? { from: opts.from } : {}),
+    ...(names && opts.from ? { from: opts.from } : {}),
     // The breeder's lock for lab reports (round 3, P1): sealed with the offer, so only the
     // code's key vouches for it and a lab whose code lost its lock part still gets the
     // breeder's, never one the registry made up.
@@ -646,13 +666,21 @@ export const offerTransfer = async (
     /** The sender's name or business, as they want the receiver to see it. */
     from?: string;
     /**
-     * Which of the record's origin lines go (origin-travels.ts): agreements and permits unless
-     * unticked, community and place lines only when ticked. The default sends no community line.
+     * Which of the record's origin lines go (origin-travels.ts): only the kinds the sender
+     * ticked. The default sends none.
      */
     origin?: OriginChoice;
+    /** Say the names and details, and who it is from (offerPlaintext). Off by default: a number goes. */
+    names?: boolean;
+    /** The sample number shown to the sender before the code was made; a new one when none is given. */
+    sampleNumber?: string;
   } = {},
-): Promise<{ transferId: string; claimCode?: string; offerKey: string; sampleError?: string } | { error: string }> => {
-  const { sample, quantity, note, resultLock, origin } = opts;
+): Promise<
+  | { transferId: string; claimCode?: string; offerKey: string; sampleNumber: string; sampleError?: string }
+  | { error: string }
+> => {
+  const { sample, quantity, note, resultLock, origin, names } = opts;
+  const sampleNumber = opts.sampleNumber ?? newSampleNumber(sampleNumbersUsed());
   const from = opts.from?.normalize('NFC').trim().slice(0, OFFER_FROM_MAX) || undefined;
   // SendToLab.tsx caps both while typing; anything longer never leaves this browser.
   if ((quantity?.length ?? 0) > OFFER_QUANTITY_MAX || (note?.length ?? 0) > OFFER_NOTE_MAX) {
@@ -682,7 +710,7 @@ export const offerTransfer = async (
       offerKey,
       record.id,
       record.recordFingerprint ?? '',
-      offerPlaintext(record, { quantity, note, resultLock, from, origin }),
+      offerPlaintext(record, { quantity, note, resultLock, from, origin, names, sampleNumber }),
     );
     if (JSON.stringify(sealedOffer).length > OFFER_MAX_BYTES) return { error: 'this record is too large to send' };
     const res = await fetch(`${BASE}/transfers`, {
@@ -697,12 +725,13 @@ export const offerTransfer = async (
     const body = await readJson(res);
     if (!isObject(body)) return unexpected;
     if (isString(body.transferId)) {
-      noteSentTo(record.id, body.transferId, name, offerKey);
+      noteSentTo(record.id, body.transferId, name, offerKey, sampleNumber);
       const saved = await setSample(body.transferId, offerKey, details);
       return {
         transferId: body.transferId,
         ...(isString(body.claimCode) ? { claimCode: body.claimCode } : {}),
         offerKey,
+        sampleNumber,
         ...('error' in saved ? { sampleError: saved.error } : {}),
       };
     }

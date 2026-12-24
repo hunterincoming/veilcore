@@ -69,6 +69,7 @@ import {
   type ReportSigner,
 } from '../../veilcore/custody';
 import { LAB_RESULTS_ENABLED, LAB_SIGNING_ENABLED, viabilityNotRead } from '../../config/network';
+import { isNumberOnly } from '../../veilcore/sample-number';
 import { ResultForm } from '../lab/ResultForm';
 import { ResultFacts, ViabilityNotRead, kindWords } from '../lab/ResultFacts';
 import { emptyDraft, tryDraft, type ResultDraft } from '../../veilcore/lab-result-draft';
@@ -869,7 +870,12 @@ export const ReceivedFacts: React.FC<{ record: StrainRecord }> = ({ record }) =>
           {t('app.lab.facts.title')}
         </Typography>
         <Typography variant="body2">
-          {t('app.lab.facts.labelled', { name: record.strainName, by: record.bredBy || t('app.lab.facts.unknown') })}
+          {isNumberOnly(record)
+            ? t('app.lab.facts.numberOnly', { name: record.strainName })
+            : t('app.lab.facts.labelled', {
+                name: record.strainName,
+                by: record.bredBy || t('app.lab.facts.unknown'),
+              })}
           {record.transferId ? t('app.lab.facts.code', { code: record.transferId }) : ''}
           {record.receivedAt ? t('app.lab.facts.arrived', { date: day(record.receivedAt, tr.locale) }) : ''}
         </Typography>
@@ -1502,7 +1508,7 @@ export const SendResultsPanel: React.FC<{
 /** One line for a lab's Home card: who it's from, when, receipt, lab reports sent. */
 export const labCardLine = (r: StrainRecord, facts?: LabCardFacts, tr: Translator = enT): string =>
   [
-    r.bredBy || tr.t('app.lab.card.unknownBreeder'),
+    isNumberOnly(r) ? tr.t('app.lab.card.numberOnly') : r.bredBy || tr.t('app.lab.card.unknownBreeder'),
     r.receivedAt ? tr.t('app.lab.card.received', { date: day(r.receivedAt, tr.locale) }) : undefined,
     r.receiptRejected
       ? tr.t('app.lab.card.turnedAway')

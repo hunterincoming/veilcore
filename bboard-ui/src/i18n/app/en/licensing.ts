@@ -205,6 +205,8 @@ export const licensing = {
   'app.lic.f.extraHelpDeal': 'Anything else that’s part of the deal, in your own words.',
   'app.lic.f.lab': 'Receiving lab',
   'app.lic.f.labHelp': 'The tissue-culture or DNA-testing lab the genetics are going to.',
+  'app.lic.f.labNames':
+    'This agreement shows the record’s name, the lab’s name and anything you add. If the lab gets it, sending the sample by number doesn’t hide those.',
   'app.lic.f.purpose': 'Purpose',
   'app.lic.f.purposeHelp': 'Why the lab is receiving the material.',
   'app.lic.f.custodyEnd': 'When custody ends.',

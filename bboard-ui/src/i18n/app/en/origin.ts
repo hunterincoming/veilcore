@@ -160,9 +160,9 @@ export const origin = {
   'app.origin.travel.help':
     'Locked like the rest. The person or lab you send it to will see the lines you send, and they can go with it if it’s passed on again.',
   'app.origin.travel.agreements': 'Agreements and permits',
-  'app.origin.travel.agreementsHelp': 'These normally have to go with the material.',
+  'app.origin.travel.agreementsHelp':
+    'These normally have to go with the material, so tick them if they apply. They can show who you are.',
   'app.origin.travel.sendAgreements': 'Send these with it',
-  'app.origin.travel.agreementsLeftOut': 'Left out. The record they receive won’t show them.',
   'app.origin.travel.agreementsTyped':
     'Anything written in these lines goes with them, so a community’s name doesn’t belong here.',
   'app.origin.travel.community': 'Community, place and pedigree',

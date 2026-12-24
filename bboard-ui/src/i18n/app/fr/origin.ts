@@ -146,9 +146,9 @@ export const origin = {
   'app.origin.travel.help':
     'Verrouillées comme le reste. La personne ou le laboratoire à qui vous l’envoyez verra les lignes envoyées, et elles peuvent suivre le matériel s’il est transmis à nouveau.',
   'app.origin.travel.agreements': 'Accords et permis',
-  'app.origin.travel.agreementsHelp': 'Ils doivent normalement accompagner le matériel.',
+  'app.origin.travel.agreementsHelp':
+    'Ils doivent normalement accompagner le matériel : cochez-les s’ils s’appliquent. Ils peuvent montrer qui vous êtes.',
   'app.origin.travel.sendAgreements': 'Les envoyer avec',
-  'app.origin.travel.agreementsLeftOut': 'Laissées de côté. L’enregistrement reçu ne les montrera pas.',
   'app.origin.travel.agreementsTyped':
     'Tout ce qui est écrit dans ces lignes part avec elles : le nom d’une communauté n’a donc pas sa place ici.',
   'app.origin.travel.community': 'Communauté, lieu et pedigree',

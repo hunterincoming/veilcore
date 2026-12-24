@@ -195,6 +195,8 @@ export const licensing = {
   'app.lic.f.extraHelpDeal': '取引に含まれるその他のことを、あなた自身の言葉で。',
   'app.lic.f.lab': '受け取るラボ',
   'app.lic.f.labHelp': '遺伝資源の送り先となる組織培養ラボまたはDNA検査ラボです。',
+  'app.lic.f.labNames':
+    'この契約には、記録の名前、ラボの名前、あなたが書き加えた内容が表示されます。ラボがこれを受け取ると、サンプルを番号で送っても、それらは隠れません。',
   'app.lic.f.purpose': '目的',
   'app.lic.f.purposeHelp': 'ラボが素材を受け取る理由です。',
   'app.lic.f.custodyEnd': '預かりが終わる日です。',

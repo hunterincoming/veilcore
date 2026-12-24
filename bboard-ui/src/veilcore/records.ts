@@ -115,6 +115,7 @@ import { enT, type Translator } from '../i18n/translate';
 import type { AppKey } from '../i18n/app/en';
 import { originNotes, type Origin } from './origin-notes';
 import { hasOriginStep, originFromOffer, receivedOrigin } from './origin-travels';
+import { sampleNumbersOf } from './sample-number';
 
 /**
  * A second party confirming they received this material.
@@ -349,6 +350,12 @@ export type StrainRecord = {
    * here, sealed with the vault key, so a restore from the backup file brings it back.
    */
   readonly offerKeys?: Readonly<Record<string, string>>;
+  /**
+   * The sample number each delivery of this record went out under, by transfer id
+   * (sample-number.ts): the only place that says which number was which record. Kept here,
+   * locked with the record, so a restore from the backup file brings it back.
+   */
+  readonly sampleNumbers?: Readonly<Record<string, string>>;
   /**
    * The record's own secrets (record-keys.ts), sealed with the record (round 4, F5): its lab
    * reports are locked to the record secret, which used to live only in this browser and the
@@ -1223,7 +1230,13 @@ registerRecordLookup((id) => getRecord(id));
  * Keep the name the holder gave a delivery's recipient, sealed with the source record
  * (CONTRACT.md #15): the registry has only a tag for it.
  */
-export const noteSentTo = (recordId: string, transferId: string, name: string, offerKey?: string): void => {
+export const noteSentTo = (
+  recordId: string,
+  transferId: string,
+  name: string,
+  offerKey?: string,
+  sampleNumber?: string,
+): void => {
   const label = name.normalize('NFC').trim();
   if ((!label && !offerKey) || !getRecord(recordId)) return;
   records = records.map((r) =>
@@ -1233,6 +1246,9 @@ export const noteSentTo = (recordId: string, transferId: string, name: string, o
           ...(label ? { sentTo: { ...(r.sentTo ?? {}), [transferId]: label } } : {}),
           // The delivery's offer key, sealed with the record (CONTRACT.md #27).
           ...(offerKey ? { offerKeys: { ...(r.offerKeys ?? {}), [transferId]: offerKey } } : {}),
+          // Which number this record went out under. For a record saved before locking, a reload
+          // finds it only in the delivery's own locked sample details (transfers.ts sentByMe).
+          ...(sampleNumber ? { sampleNumbers: { ...(r.sampleNumbers ?? {}), [transferId]: sampleNumber } } : {}),
         }
       : r,
   );
@@ -1260,6 +1276,9 @@ export const offerKeyInRecords = (transferId: string): string | undefined => {
   }
   return undefined;
 };
+
+/** Every sample number this holder's records went out under, so none is given twice. */
+export const sampleNumbersUsed = (): string[] => records.flatMap((r) => sampleNumbersOf(r).map(([, n]) => n));
 
 /** The name the holder gave a delivery's recipient, if this browser's records have it. */
 export const sentToName = (sourceRecordId: string | undefined, transferId: string): string | undefined =>
@@ -2412,13 +2431,15 @@ export const exportEnvelope = async (id: string): Promise<void> => {
 /**
  * A record's fields that are the holder's alone, never in a file the holder may hand on:
  * its secrets (round 4, F5: they are in the backup file, which says it is secret), the keys
- * that open its deliveries' sealed offers, the names given to recipients, the holder's
+ * that open its deliveries' sealed offers, the sample numbers it went out under, the names given to
+ * recipients, the holder's
  * sharing choices, a delivery's private notes, and its agreements (sealed terms; a count at
  * most, said by whoever builds the file).
  */
 export const HOLDER_ONLY_FIELDS = [
   'secrets',
   'offerKeys',
+  'sampleNumbers',
   'sentTo',
   'senderName',
   'deliveryNote',

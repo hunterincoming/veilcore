@@ -148,9 +148,9 @@ export const origin = {
   'app.origin.travel.help':
     'Verschlossen wie der Rest. Die Person oder das Labor, an die Sie senden, sieht die Zeilen, die Sie mitsenden, und sie können mitgehen, wenn das Material weitergegeben wird.',
   'app.origin.travel.agreements': 'Vereinbarungen und Genehmigungen',
-  'app.origin.travel.agreementsHelp': 'Diese müssen normalerweise mit dem Material mitgehen.',
+  'app.origin.travel.agreementsHelp':
+    'Diese müssen normalerweise mit dem Material mitgehen: Kreuzen Sie sie an, wenn sie gelten. Sie können zeigen, wer Sie sind.',
   'app.origin.travel.sendAgreements': 'Diese mitsenden',
-  'app.origin.travel.agreementsLeftOut': 'Weggelassen. Der Datensatz, den der Empfänger erhält, zeigt sie nicht.',
   'app.origin.travel.agreementsTyped':
     'Alles, was in diesen Zeilen steht, geht mit. Der Name einer Gemeinschaft gehört deshalb nicht hierher.',
   'app.origin.travel.community': 'Gemeinschaft, Ort und Abstammung',

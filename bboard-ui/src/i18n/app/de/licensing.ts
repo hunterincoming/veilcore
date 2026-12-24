@@ -206,6 +206,8 @@ export const licensing = {
   'app.lic.f.extraHelpDeal': 'Alles, was sonst zum Geschäft gehört, in Ihren eigenen Worten.',
   'app.lic.f.lab': 'Empfangendes Labor',
   'app.lic.f.labHelp': 'Das Labor für Gewebekultur oder DNA-Analyse, an das die Genetik geht.',
+  'app.lic.f.labNames':
+    'Diese Vereinbarung zeigt den Namen des Datensatzes, den Namen des Labors und alles, was Sie ergänzen. Erhält das Labor sie, verbirgt eine Probennummer das nicht.',
   'app.lic.f.purpose': 'Zweck',
   'app.lic.f.purposeHelp': 'Warum das Labor das Material erhält.',
   'app.lic.f.custodyEnd': 'Wann die Verwahrung endet.',

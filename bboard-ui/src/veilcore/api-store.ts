@@ -164,6 +164,7 @@ const SEALED_ONLY = [
   'sentTo',
   'resultLockFrom',
   'offerKeys',
+  'sampleNumbers',
   'secrets',
   'senderName',
 ] as const;
@@ -190,10 +191,10 @@ const STUB_FIELDS = [
 /**
  * Fields kept only in this browser (records.ts) that a save of a record saved before sealing
  * can carry without being a change to it: the name given to a recipient while the record
- * waits for the backup (L11), the delivery's offer key (CONTRACT.md #27), and the record's
- * secrets (round 4, F5).
+ * waits for the backup (L11), the delivery's offer key (CONTRACT.md #27), the sample number it
+ * went out under, and the record's secrets (round 4, F5).
  */
-const LOCAL_ONLY = ['sentTo', 'offerKeys', 'secrets'] as const;
+const LOCAL_ONLY = ['sentTo', 'offerKeys', 'sampleNumbers', 'secrets'] as const;
 const withoutKeys = (r: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> => {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(r)) if (!keys.includes(k)) out[k] = v;

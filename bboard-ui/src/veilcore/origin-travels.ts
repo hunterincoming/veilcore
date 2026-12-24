@@ -9,8 +9,10 @@
 //     System status, biological status, collecting source, variety registration, granted or
 //     pending). The law expects
 //     these to go with the material (SMTA 6.4 and 6.5; EU Regulation 511/2014 Art. 4(3): keep the
-//     information, the place of access included, and pass it on to the next user). Sent unless the
-//     sender unticks them. A country alone names no community, and an IRCC number carries it anyway
+//     information, the place of access included, and pass it on to the next user). They can also
+//     say who the sender is, and a sample goes without names unless the sender adds them
+//     (sample-number.ts), so since 23 Dec 2026 they too go only when ticked, and the dialog says
+//     they normally have to go. A country alone names no community, and an IRCC number carries it anyway
 //     (ABSCH-IRCC-MX-...), so it travels with them (review of #254, round 2). Free text typed into
 //     any of these goes with them too: the dialog says a community's name doesn't belong there.
 //   - Community, place and pedigree (where it came from, the collection or community, the
@@ -54,7 +56,7 @@ import { isDocument } from './document-profile';
 export const hasOriginStep = (r: { readonly profile?: string }): boolean =>
   !isAnimal(r) && !isStrain(r) && !isDocument(r);
 
-/** Agreements and permits: the law expects them to go with the material. Sent unless unticked. */
+/** Agreements and permits: the law expects them to go with the material. Sent when ticked, on that send. */
 export const AGREEMENT_FIELDS: readonly OriginField[] = [
   'country',
   'permit',
@@ -77,8 +79,8 @@ export const TRAVELLING_FIELDS: readonly OriginField[] = [...AGREEMENT_FIELDS, .
 /** What the sender chose to send: agreements and permits, and community and place lines. */
 export type OriginChoice = { readonly agreements: boolean; readonly community: boolean };
 
-/** The default on every send: agreements go, community and place lines don't. */
-export const DEFAULT_ORIGIN_CHOICE: OriginChoice = { agreements: true, community: false };
+/** The default on every send: neither kind goes until the sender ticks it. */
+export const DEFAULT_ORIGIN_CHOICE: OriginChoice = { agreements: false, community: false };
 
 /** The origin block at the start of a record's notes, after a stage header if there is one. */
 export const originOfNotes = (notes: unknown): Partial<Origin> => parseOriginBlock(parseStageHeader(notes).rest).origin;
@@ -106,8 +108,7 @@ export const originGroupsOf = (r: {
 };
 
 /**
- * The origin lines a record's sealed offer carries, as the sender chose (agreements unless
- * unticked; community and place lines only when ticked). Undefined when nothing is left, and for
+ * The origin lines a record's sealed offer carries: each kind only when the sender ticked it. Undefined when nothing is left, and for
  * any record that isn't a plant record.
  */
 export const originToSend = (

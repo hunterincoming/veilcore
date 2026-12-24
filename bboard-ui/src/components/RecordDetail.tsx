@@ -37,7 +37,7 @@ import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
 import { SectionBand, focusScreenHeading, type Section } from './flow/FlowFrame';
 import { ActionRow, PlantStatus } from './flow/PlantParts';
-import { rich, useRecordT, useT } from '../i18n/app';
+import { rich, useRecordT, useT, type Translator } from '../i18n/app';
 import { damOf, isAnimal, recordTitle, sireOf } from '../veilcore/animal-profile';
 import { isStrain } from '../veilcore/strain-profile';
 import { strainGroupWords, strainParentWords } from './flow/StrainForm';
@@ -75,6 +75,7 @@ import { RecordHistory } from './RecordHistory';
 import { SendToLab } from './SendToLab';
 import { OriginLines } from './flow/OriginStep';
 import { hasOriginStep, sentOriginOf } from '../veilcore/origin-travels';
+import { NOT_GIVEN, sampleNumbersOf } from '../veilcore/sample-number';
 import { CorrectRecord } from './CorrectRecord';
 import { LicenseStateChip } from './licensing/LicenseStateChip';
 import { AgreementTypeChip } from './licensing/AgreementTypeChip';
@@ -148,6 +149,10 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
   </Box>
 );
 
+/** Who bred or holds it; a sample received by number says so in the visitor's language. */
+const breederWords = (record: { readonly bredBy?: string }, { t }: Translator): string =>
+  record.bredBy === NOT_GIVEN ? t('app.lab.facts.notGivenBy') : (record.bredBy ?? '');
+
 /** An animal's own fields, in its technical details (animal-profile.ts). */
 const AnimalFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>> }> = ({ record }) => {
   const tr = useRecordT(record);
@@ -156,7 +161,7 @@ const AnimalFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>>
   const dam = damOf(record);
   return (
     <>
-      <Field label={t('app.animal.breeder')}>{record.bredBy}</Field>
+      <Field label={t('app.animal.breeder')}>{breederWords(record, tr)}</Field>
       {record.refId && (
         <Field label={t('app.animal.individualId')}>
           {t('app.animal.idIn', { id: record.refId, scheme: record.animal?.idScheme ?? '' })}
@@ -180,7 +185,7 @@ const StrainFields: React.FC<{ record: NonNullable<ReturnType<typeof getRecord>>
   const parents = (record.parents ?? []).map((p) => strainParentWords(p)).filter(Boolean);
   return (
     <>
-      <Field label={t('app.strain.maker')}>{record.bredBy}</Field>
+      <Field label={t('app.strain.maker')}>{breederWords(record, tr)}</Field>
       {record.refId && <Field label={t('app.strain.designation')}>{record.refId}</Field>}
       <Field label={t('app.strain.k.kindSpecies')}>
         {strainGroupWords(record.strain?.group, tr)} · {record.taxon}
@@ -328,6 +333,7 @@ export const RecordDetail: React.FC = () => {
   // The backup is asked for once (22 Nov: it was the notice, the next step and a row, all on one
   // screen): while it is the next step, the notice's button and "Save a fresh backup" wait.
   const datesReportHere = isLabReportRecord(record);
+  const sampleNumbers = sampleNumbersOf(record);
   const backupIsNext = REAL_CHAIN && !!keys && !covered && !datesReportHere;
 
   const back = () => setMode('overview');
@@ -700,6 +706,22 @@ export const RecordDetail: React.FC = () => {
                     )}
                     <Field label={t('app.plant.f.sealedClock')}>{fmt(record.loggedAt)}</Field>
                     {record.refId && plant && <Field label={t('app.plant.f.ref')}>{record.refId}</Field>}
+                    {/* Which number was this record (sample-number.ts): a report that names only the number. */}
+                    {sampleNumbers.length > 0 && (
+                      <Field label={t('app.lab.send.numbersSent')}>
+                        {sampleNumbers.map(([transferId, number]) => (
+                          <Box key={transferId} component="span" sx={{ display: 'block' }} data-sample-number="">
+                            <Box component="span" sx={CODE_TEXT}>
+                              {number}
+                            </Box>
+                            {` · ${record.sentTo?.[transferId] ?? t('app.lab.send.theLab')} · ${transferId}`}
+                          </Box>
+                        ))}
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                          {t('app.lab.send.numbersSentHelp')}
+                        </Typography>
+                      </Field>
+                    )}
                     {record.photoFingerprints && record.photoFingerprints.length > 0 && (
                       <Field label={t('app.plant.f.photos')}>
                         {t('app.plant.f.photosSealed', { n: record.photoFingerprints.length })}

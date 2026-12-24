@@ -147,9 +147,9 @@ export const origin = {
   'app.origin.travel.help':
     'Cifradas como el resto. La persona o el laboratorio al que lo envíe verá las líneas que envíe, y pueden ir con el material si se vuelve a pasar.',
   'app.origin.travel.agreements': 'Acuerdos y permisos',
-  'app.origin.travel.agreementsHelp': 'Normalmente deben ir con el material.',
+  'app.origin.travel.agreementsHelp':
+    'Normalmente deben ir con el material: márquelos si corresponden. Pueden mostrar quién es usted.',
   'app.origin.travel.sendAgreements': 'Enviarlas con el material',
-  'app.origin.travel.agreementsLeftOut': 'Se dejan fuera. El registro que reciba no las mostrará.',
   'app.origin.travel.agreementsTyped':
     'Todo lo escrito en estas líneas va con ellas, así que el nombre de una comunidad no va aquí.',
   'app.origin.travel.community': 'Comunidad, lugar y pedigrí',

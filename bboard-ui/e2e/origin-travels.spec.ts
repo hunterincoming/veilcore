@@ -1,9 +1,9 @@
 // Where it came from goes with the material (summit 5b.4, veilcore/origin-travels.ts), against
 // the stand-in registry, on a phone (390px) in all five languages:
 //   - the send dialog of a landrace shows its origin lines in two kinds, each with its own tick:
-//     agreements and permits ticked, community and place lines not (review of #254, F1); the
-//     sender's own date received and donor are in neither; unticking the agreements says plainly
-//     what that means; a plant with no origin lines shows nothing new;
+//     neither ticked (review of #254, F1; agreements too since 23 Dec 2026); the
+//     sender's own date received and donor are in neither; the agreements say they normally
+//     have to go; a plant with no origin lines shows nothing new;
 //   - what each tick does reaches the sealed offer: the stand-in keeps what the dialog sends, and
 //     the test opens it with the offer key from the code, as the receiver's browser would;
 //   - a received plant's page shows, under Technical details, exactly the lines the sender gave,
@@ -182,10 +182,10 @@ for (const { lang, locale, o, p, l } of LANGS) {
         const block = page.locator('[data-origin-travels]');
         const a = block.locator('[data-origin-group="agreements"]');
         const c = block.locator('[data-origin-group="community"]');
-        // Every time the dialog opens: agreements ticked, community not.
-        await expect(a).toHaveAttribute('data-send', 'yes');
+        // Every time the dialog opens: neither ticked.
+        await expect(a).toHaveAttribute('data-send', 'no');
         await expect(c).toHaveAttribute('data-send', 'no');
-        if (!agreements) await a.getByRole('checkbox').uncheck();
+        if (agreements) await a.getByRole('checkbox').check();
         if (community) await c.getByRole('checkbox').check();
         await expect(a).toHaveAttribute('data-send', agreements ? 'yes' : 'no');
         await expect(c).toHaveAttribute('data-send', community ? 'yes' : 'no');
@@ -214,7 +214,7 @@ for (const { lang, locale, o, p, l } of LANGS) {
       await expect(a.locator('[data-origin-note="agreements"]')).toHaveText(o['app.origin.travel.agreementsTyped']);
       await expect(a).toContainText(line(o['app.origin.x.smta'], '00AB12'));
       await expect(a).toContainText(line(o['app.origin.x.ircc'], 'ABSCH-IRCC-MX-123456-1'));
-      await expect(a.getByRole('checkbox', { name: o['app.origin.travel.sendAgreements'] })).toBeChecked();
+      await expect(a.getByRole('checkbox', { name: o['app.origin.travel.sendAgreements'] })).not.toBeChecked();
       await expect(c).toContainText(o['app.origin.travel.community']);
       await expect(c).toContainText(o['app.origin.travel.communityHelp']);
       await expect(c).toContainText(line(o['app.origin.x.collection'], 'Banco Comunitario de Semillas'));
@@ -226,10 +226,7 @@ for (const { lang, locale, o, p, l } of LANGS) {
         await expect(block).not.toContainText(v);
       await block.scrollIntoViewIfNeeded();
       await shot(page, `origin-travels-send-${lang}-390`);
-      await a.getByRole('checkbox').uncheck();
-      await expect(page.locator('[data-origin-left-out="agreements"]')).toHaveText(
-        o['app.origin.travel.agreementsLeftOut'],
-      );
+      await a.getByRole('checkbox').check();
       await c.getByRole('checkbox').check();
       await shot(page, `origin-travels-ticks-flipped-${lang}-390`);
 

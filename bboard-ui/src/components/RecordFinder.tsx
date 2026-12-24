@@ -13,6 +13,7 @@ import React from 'react';
 import { Box, InputAdornment, MenuItem, Stack, TextField } from '@mui/material';
 import SearchIcon from '@mui/icons-material/SearchOutlined';
 import type { StrainRecord } from '../veilcore/records';
+import { sampleNumberName, sampleNumbersOf } from '../veilcore/sample-number';
 import { useT } from '../i18n/app';
 import type { AppKey } from '../i18n/app/en';
 
@@ -30,7 +31,8 @@ export const SORTS: { key: SortKey; label: AppKey }[] = [
  *
  * Plant name, breeder, the record identifier, any internal reference - because a lab
  * looking for a sample has its own accession number, not ours - and for a received
- * sample the lab code it came under and the breeder's note.
+ * sample the lab code it came under and the breeder's note. A holder finds a record by the
+ * sample number it was sent under.
  */
 export const matchesQuery = (r: StrainRecord, q: string): boolean => {
   const needle = q.trim().toLowerCase();
@@ -45,6 +47,8 @@ export const matchesQuery = (r: StrainRecord, q: string): boolean => {
     r.transferId,
     r.deliveryNote,
     r.receivedFrom,
+    // The numbers it was sent to a lab under: a report that names only the number finds its record.
+    ...sampleNumbersOf(r).map(([, n]) => sampleNumberName(n)),
   ]
     .filter(Boolean)
     .some((v) => String(v).toLowerCase().includes(needle));

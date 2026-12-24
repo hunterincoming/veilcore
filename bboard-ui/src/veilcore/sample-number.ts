@@ -1,0 +1,62 @@
+// Sending a sample by number: what the receiver is told instead of names.
+//
+// By default a delivery names nothing: the record goes as "Sample 48271-95306", with no breeder,
+// date, animal ID or strain reference (transfers.ts offerPlaintext). The number is random, made
+// for one send, and never worked out from the record, so neither it nor two of them together say
+// which record they are. The holder's app keeps which number was which record inside the record's
+// locked copy (records.ts sampleNumbers), so it comes back with a restore from a backup.
+//
+// It does not make a sample anonymous: the record's ID and proof code still go with it, so a
+// receiver can tell that two samples are of one record.
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * The name a number-only record carries, sealed in the receiver's record. The same English word
+ * on every send: the sender's language would be one more thing said about them.
+ */
+export const sampleNumberName = (number: string): string => `Sample ${number}`;
+
+/**
+ * The breeder or holder of a number-only animal or strain: their profiles refuse an empty one
+ * (animal-profile.ts, strain-profile.ts), and a made-up breeder would be false. A plant's is empty.
+ */
+export const NOT_GIVEN = 'Not given by the sender';
+
+const DIGITS = 10;
+
+/** Ten random digits in two groups ("48271-95306"): easy to write on a tube and to read out. */
+const randomNumber = (): string => {
+  let out = '';
+  while (out.length < DIGITS) {
+    // 250 and up are thrown away, so each digit is as likely as any other.
+    for (const b of crypto.getRandomValues(new Uint8Array(16)))
+      if (b < 250 && out.length < DIGITS) out += String(b % 10);
+  }
+  return `${out.slice(0, 5)}-${out.slice(5)}`;
+};
+
+/** A number for one send, never one of `used` (every number this holder's records keep). */
+export const newSampleNumber = (used: Iterable<string> = []): string => {
+  const taken = new Set(used);
+  let n = randomNumber();
+  while (taken.has(n)) n = randomNumber();
+  return n;
+};
+
+const NUMBER = /^\d{5}-\d{5}$/;
+const NUMBER_NAME = /^Sample \d{5}-\d{5}$/;
+
+export const isSampleNumber = (v: unknown): v is string => typeof v === 'string' && NUMBER.test(v);
+
+/** A received record whose sender sent only a number. */
+export const isNumberOnly = (r: {
+  readonly strainName?: string;
+  readonly bredBy?: string;
+  readonly receivedFrom?: string;
+}): boolean => !!r.receivedFrom && NUMBER_NAME.test(r.strainName ?? '') && (!r.bredBy || r.bredBy === NOT_GIVEN);
+
+/** The numbers a record was sent under, by delivery; anything else in the field is dropped. */
+export const sampleNumbersOf = (r: { readonly sampleNumbers?: unknown }): [transferId: string, number: string][] =>
+  r.sampleNumbers && typeof r.sampleNumbers === 'object' && !Array.isArray(r.sampleNumbers)
+    ? Object.entries(r.sampleNumbers).filter((e): e is [string, string] => isSampleNumber(e[1]))
+    : [];

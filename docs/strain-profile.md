@@ -61,8 +61,9 @@ deposits and generation.
   date stamp, the backup.
 - Saving a DNA report (for a strain usually a genome sequence or a typing result) and dating it.
 - Parent strains, linked to their own records when logged here.
-- Labs: lab codes, signed receipts, signed reports; the offer a lab receives names the kind,
-  deposits and generation, never the parents.
+- Labs: lab codes, signed receipts, signed reports; the offer a lab receives names the kind and
+  species. The reference, deposits and generation go only when the holder ticks "Include names and
+  details"; the parents never go.
 - Show someone: the parent strains with their deposit numbers under "Parent strains", the
   method under "How it was made", the maker under "Made or isolated by". The check page says
   "strain" throughout.
