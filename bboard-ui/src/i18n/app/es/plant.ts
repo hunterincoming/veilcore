@@ -278,7 +278,6 @@ export const plant = {
   'app.plant.next.ready.title': 'Este registro está listo para usarse',
   'app.plant.next.ready.why':
     'Un laboratorio firmó que recibió una muestra, y hay un informe de ADN guardado en esta planta. Puede enviar material o licenciarlo, con condiciones que se aplican a la descendencia declarada a partir de este registro.',
-  'app.plant.next.ready.action': 'Iniciar un acuerdo',
   'app.plant.next.backTo': 'Volver a {name}',
   'app.plant.next.noCurrent.title': 'No hay un informe de ADN vigente de {lab}',
   'app.plant.next.open.title': 'Abrir el informe de laboratorio de {lab}',

@@ -94,6 +94,10 @@ export const dateIsNext = (record: StrainRecord, o: StepFacts, all: readonly Str
   return !!facts && !datingRecordFor(record.id, facts.sha, all);
 };
 
+/** A report is saved and there is nothing to date: what is left is a lab's receipt for a sample. */
+const sampleStep = (record: StrainRecord, o: StepFacts, all: readonly StrainRecord[]): boolean =>
+  !!record.dnaFingerprint && reportStep(record, o) && !dateIsNext(record, o, all);
+
 /**
  * Whether the step is sending a sample to a lab: a report is saved, there is nothing to date, and no
  * lab has signed for a sample. Its button opens the same form as the list's "Send it" row.
@@ -102,5 +106,11 @@ export const sampleIsNext = (
   record: StrainRecord,
   o: StepFacts & { readonly receipt: Pick<BreederReceipt, 'kind'> | null },
   all: readonly StrainRecord[],
-): boolean =>
-  !!record.dnaFingerprint && reportStep(record, o) && !dateIsNext(record, o, all) && o.receipt?.kind !== 'signed';
+): boolean => sampleStep(record, o, all) && o.receipt?.kind !== 'signed';
+
+/**
+ * Whether the step is that the record is ready to use: the report is dated and a lab signed for a
+ * sample. Its button is the list's "License it", so that row waits.
+ */
+export const readyIsNext: typeof sampleIsNext = (record, o, all) =>
+  sampleStep(record, o, all) && o.receipt?.kind === 'signed';

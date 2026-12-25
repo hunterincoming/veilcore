@@ -33,7 +33,7 @@ import { RecordChangedNotice } from './flow/RecordChanged';
 import { FinishReceiving } from './FinishReceiving';
 import { useGrantDifference } from '../veilcore/disclosure';
 import { useRecordKeys } from '../veilcore/record-keys';
-import { dateIsNext, dnaIsNext, sampleIsNext, shareIsNext } from './flow/share-next';
+import { dateIsNext, dnaIsNext, readyIsNext, sampleIsNext, shareIsNext } from './flow/share-next';
 import { useKeysCovered } from './flow/useSealedCopyHolds';
 import { ProveOwnershipPanel } from './chain/ProveOwnershipPanel';
 import { BackupStep } from './flow/BackupStep';
@@ -341,13 +341,15 @@ export const RecordDetail: React.FC = () => {
   const facts = { backupIsNext, labOnly, saved, waiting: waiting.length };
   const shareNext = shareIsNext(record, facts);
   // What the step has a button or a form for isn't in the list too: saving a DNA report, dating it,
-  // and sending the plant to a lab or breeder (the same screens), so each is said once.
+  // sending the plant to a lab or breeder, and licensing it (the same screens), so each is said once.
   const stepFacts = { ...facts, shareIsNext: shareNext };
   const dnaNext = dnaIsNext(record, stepFacts);
   const dateNext = dateIsNext(record, stepFacts, heldRecords);
+  const receiptFacts = { ...stepFacts, receipt: received ? null : breederReceipt };
+  const readyNext = readyIsNext(record, receiptFacts, heldRecords);
   const stepSends =
     (dnaNext && LAB_RESULTS_ENABLED && breederReceipt?.kind !== 'signed') ||
-    sampleIsNext(record, { ...stepFacts, receipt: received ? null : breederReceipt }, heldRecords);
+    sampleIsNext(record, receiptFacts, heldRecords);
   // The key date stamp sealing starts by itself, when it didn't land: a row in that list.
   const stampOffered = REAL_CHAIN && !backupIsNext && !datesReportHere && !record.receivedFrom && !keys?.anchor;
 
@@ -624,7 +626,7 @@ export const RecordDetail: React.FC = () => {
                   }}
                 />
               )}
-              {!labOnly && (
+              {!labOnly && !readyNext && (
                 <ActionRow
                   section="license"
                   label={t('app.plant.action.licenseIt')}

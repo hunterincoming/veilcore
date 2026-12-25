@@ -277,7 +277,6 @@ export const plant = {
   'app.plant.next.ready.title': 'This record is ready to use',
   'app.plant.next.ready.why':
     'A lab signed that it received a sample, and a DNA report is saved to this plant. You can send material onward or license it, with terms that apply to offspring declared from this record.',
-  'app.plant.next.ready.action': 'Start an agreement',
   'app.plant.next.backTo': 'Back to {name}',
   'app.plant.next.noCurrent.title': 'No current DNA report from {lab}',
   'app.plant.next.open.title': 'Open the lab report from {lab}',

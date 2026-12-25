@@ -271,7 +271,6 @@ export const plant = {
   'app.plant.next.ready.title': 'この記録は使える状態です',
   'app.plant.next.ready.why':
     'ラボがサンプルを受け取ったことに署名し、DNA報告書がこの植物に保存されています。素材を送ったりライセンスを出したりできます。条件は、この記録から申告された子孫にも適用されます。',
-  'app.plant.next.ready.action': '契約を始める',
   'app.plant.next.backTo': '{name}に戻る',
   'app.plant.next.noCurrent.title': '{lab}からの現在のDNA報告書はありません',
   'app.plant.next.open.title': '{lab}からの検査報告書を開く',

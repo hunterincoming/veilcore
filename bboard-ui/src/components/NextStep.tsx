@@ -346,7 +346,8 @@ export const NextStep: React.FC<{
     step = {
       title: t('app.plant.next.ready.title'),
       why: t('app.plant.next.ready.why'),
-      action: t('app.plant.next.ready.action'),
+      // The list's "License it", its words and its tag (RecordDetail.tsx readyNext).
+      action: [t('app.plant.action.licenseIt'), t('app.copy.practiceLabel')].filter(Boolean).join(' · '),
       icon: <SendIcon />,
       onClick: onAgreement,
     };

@@ -1,7 +1,15 @@
 // When "Show someone" is the next step on a record's page (share-next.ts; review of #431).
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dateIsNext, dnaIsNext, sampleIsNext, labNeedsYou, shareLeads, type ShareFacts } from './share-next';
+import {
+  dateIsNext,
+  dnaIsNext,
+  readyIsNext,
+  sampleIsNext,
+  labNeedsYou,
+  shareLeads,
+  type ShareFacts,
+} from './share-next';
 import { LAB_REPORT_METHOD, labReportNotes } from '../stage/lab-report-notes';
 import type { SavedReport } from '../../veilcore/saved-report';
 import { defaultDisclosure, forgetLink, linkMade, registerGrantKeeper, saveGrant } from '../../veilcore/disclosure';
@@ -93,6 +101,10 @@ describe('dating the report, then sending a sample: each is the step only when n
     expect(sampleIsNext(r, { ...o, receipt: none }, dated)).toBe(true);
     expect(sampleIsNext(r, { ...o, receipt: null }, dated)).toBe(true);
     expect(sampleIsNext(r, { ...o, receipt: signed }, dated)).toBe(false);
+    // Then it is ready to use, and only then.
+    expect(readyIsNext(r, { ...o, receipt: signed }, dated)).toBe(true);
+    expect(readyIsNext(r, { ...o, receipt: signed }, [])).toBe(false);
+    for (const receipt of [none, null]) expect(readyIsNext(r, { ...o, receipt }, dated)).toBe(false);
   });
   it('a report saved with no file code can’t be dated: a sample is next', () => {
     const old = { ...o, saved: { kind: 'self' } as SavedReport };
@@ -111,6 +123,7 @@ describe('dating the report, then sending a sample: each is the step only when n
     ]) {
       expect(dateIsNext(r, { ...o, ...not }, []), JSON.stringify(not)).toBe(false);
       expect(sampleIsNext(r, { ...o, ...not, receipt: none }, dated), JSON.stringify(not)).toBe(false);
+      expect(readyIsNext(r, { ...o, ...not, receipt: signed }, dated), JSON.stringify(not)).toBe(false);
     }
     expect(dateIsNext({ ...r, receivedFrom: 'x' }, o, [])).toBe(false);
     expect(dateIsNext({ ...r, dnaFingerprint: undefined }, o, [])).toBe(false);

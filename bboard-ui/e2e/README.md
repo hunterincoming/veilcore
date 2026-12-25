@@ -22,6 +22,10 @@ a prove link; the paste box. The registry is a stand-in inside the test.
 `complexity-budget.spec.ts`: the default screens on an iPhone 14 in all five languages, against
 the limits in `complexity-budget.json` (docs/complexity-budget.md).
 
+`record-page-busy.spec.ts`: a record's page after the backup, in the same five languages: never more
+to tap or more words than before "Show someone" led it (#431), and no button said twice.
+`BUSY_REPORT=1` prints the numbers for every state instead (long).
+
 `backup-restore-drill.spec.ts`: the backup restore drill (docs/runbooks/backup-restore-drill.md).
 A representative set saved in a backup with a password, then restored in empty browsers through
 the real restore page, with the registry there and with it gone, and compared item by item.

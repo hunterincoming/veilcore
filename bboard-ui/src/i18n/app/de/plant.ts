@@ -283,7 +283,6 @@ export const plant = {
   'app.plant.next.ready.title': 'Dieser Datensatz ist einsatzbereit',
   'app.plant.next.ready.why':
     'Ein Labor hat signiert, dass es eine Probe erhalten hat, und ein DNA-Bericht ist bei dieser Pflanze gespeichert. Sie können Material weitergeben oder es lizenzieren, mit Bedingungen, die für aus diesem Datensatz angegebene Nachkommen gelten.',
-  'app.plant.next.ready.action': 'Eine Vereinbarung beginnen',
   'app.plant.next.backTo': 'Zurück zu {name}',
   'app.plant.next.noCurrent.title': 'Kein aktueller DNA-Bericht von {lab}',
   'app.plant.next.open.title': 'Den Laborbericht von {lab} öffnen',

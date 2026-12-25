@@ -279,7 +279,6 @@ export const plant = {
   'app.plant.next.ready.title': 'Cet enregistrement est prêt à servir',
   'app.plant.next.ready.why':
     'Un laboratoire a signé avoir reçu un échantillon, et un rapport ADN est enregistré sur cette plante. Vous pouvez transmettre du matériel ou accorder une licence, avec des conditions qui s’appliquent à la descendance déclarée à partir de cet enregistrement.',
-  'app.plant.next.ready.action': 'Commencer un accord',
   'app.plant.next.backTo': 'Retour à {name}',
   'app.plant.next.noCurrent.title': 'Aucun rapport ADN en vigueur de {lab}',
   'app.plant.next.open.title': 'Ouvrir le rapport de laboratoire de {lab}',
