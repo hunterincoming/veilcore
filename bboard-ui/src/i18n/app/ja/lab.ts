@@ -215,13 +215,14 @@ export const lab = {
     '相手が照合できるように、チューブや袋にサンプル番号 <b>{number}</b> を書いてください。',
   'app.lab.send.number': 'サンプル番号 <b>{number}</b>',
   'app.lab.send.numberHelp':
-    '相手に届くのはサンプル番号で、あなたの名前や記録の名前は届きません。それでも、2つのサンプルが同じ記録のものであることは相手にわかります。発送や支払いからあなたが誰かわかることもあります。',
+    '相手に届くのはサンプル番号です。VeilCoreがあなたの名前や記録の名前を相手に伝えることはありません。それでも、2つのサンプルが同じ記録のものであることは相手にわかります。発送や支払いからあなたが誰かわかることもあります。',
   'app.lab.send.speciesGoes': 'いっしょに送るもの：{species}。',
   'app.lab.send.addNames': '名前と詳細を加える',
   'app.lab.send.dropNames': '名前を送らない',
   'app.lab.send.namesGo': '相手に届くもの：{details}。',
   'app.lab.send.alreadyPublic': 'この記録ですでに公開されているもの：{list}。調べた人は誰でも見ることができます。',
-  'app.lab.send.wentNumber': '相手に届くのはサンプル番号で、あなたの名前や記録の名前は届きません。',
+  'app.lab.send.wentNumber':
+    '相手に届くのはサンプル番号です。VeilCoreがあなたの名前や記録の名前を相手に伝えることはありません。',
   'app.lab.send.failedClosed': '{handle}へのコードはまだありません。入力した内容はフォームに残っています。',
   'app.lab.send.openAgain': 'フォームをもう一度開く',
   'app.lab.send.numbersSent': '送ったときのサンプル番号',

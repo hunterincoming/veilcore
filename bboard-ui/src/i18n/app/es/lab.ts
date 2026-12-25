@@ -226,13 +226,14 @@ export const lab = {
     'Escriba el número de muestra <b>{number}</b> en el tubo o la bolsa, para que el destinatario pueda identificarla.',
   'app.lab.send.number': 'Número de muestra <b>{number}</b>',
   'app.lab.send.numberHelp':
-    'Reciben un número de muestra, no su nombre ni el nombre del registro. Aun así pueden saber cuándo dos muestras son de un mismo registro, y el envío postal o el pago pueden mostrar quién es usted.',
+    'Reciben un número de muestra. VeilCore no les dice el nombre de usted ni el del registro. Aun así pueden saber cuándo dos muestras son de un mismo registro, y el envío postal o el pago pueden mostrar quién es usted.',
   'app.lab.send.speciesGoes': 'También se envía: {species}.',
   'app.lab.send.addNames': 'Agregar nombres y detalles',
   'app.lab.send.dropNames': 'No enviar nombres',
   'app.lab.send.namesGo': 'Reciben esto: {details}.',
   'app.lab.send.alreadyPublic': 'Ya es público en este registro: {list}. Cualquiera que lo busque puede verlo.',
-  'app.lab.send.wentNumber': 'Reciben el número de muestra, no su nombre ni el nombre del registro.',
+  'app.lab.send.wentNumber':
+    'Reciben el número de muestra. VeilCore no les dice el nombre de usted ni el del registro.',
   'app.lab.send.failedClosed': 'Todavía no hay código para {handle}. Lo que escribió sigue en el formulario.',
   'app.lab.send.openAgain': 'Volver a abrir el formulario',
   'app.lab.send.numbersSent': 'Números de muestra con los que se envió',

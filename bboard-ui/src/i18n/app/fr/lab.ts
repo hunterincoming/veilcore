@@ -230,7 +230,7 @@ export const lab = {
     'Écrivez le numéro d’échantillon <b>{number}</b> sur le tube ou le sachet, pour que le destinataire puisse l’identifier.',
   'app.lab.send.number': 'Numéro d’échantillon <b>{number}</b>',
   'app.lab.send.numberHelp':
-    'Le destinataire reçoit un numéro d’échantillon, pas votre nom ni celui de l’enregistrement. Il peut tout de même voir que deux échantillons viennent d’un même enregistrement, et l’envoi postal ou le paiement peuvent montrer qui vous êtes.',
+    'Le destinataire reçoit un numéro d’échantillon. VeilCore ne lui donne ni votre nom ni celui de l’enregistrement. Il peut tout de même voir que deux échantillons viennent d’un même enregistrement, et l’envoi postal ou le paiement peuvent montrer qui vous êtes.',
   'app.lab.send.speciesGoes': 'Envoyé aussi : {species}.',
   'app.lab.send.addNames': 'Ajouter les noms et les détails',
   'app.lab.send.dropNames': 'Ne pas envoyer les noms',
@@ -238,7 +238,7 @@ export const lab = {
   'app.lab.send.alreadyPublic':
     'Déjà public pour cet enregistrement : {list}. Toute personne qui le consulte peut le voir.',
   'app.lab.send.wentNumber':
-    'Le destinataire reçoit le numéro d’échantillon, pas votre nom ni celui de l’enregistrement.',
+    'Le destinataire reçoit le numéro d’échantillon. VeilCore ne lui donne ni votre nom ni celui de l’enregistrement.',
   'app.lab.send.failedClosed':
     'Pas encore de code pour {handle}. Ce que vous avez saisi est toujours dans le formulaire.',
   'app.lab.send.openAgain': 'Rouvrir le formulaire',

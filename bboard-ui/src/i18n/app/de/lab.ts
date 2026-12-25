@@ -228,13 +228,14 @@ export const lab = {
     'Schreiben Sie die Probennummer <b>{number}</b> auf das Röhrchen oder den Beutel, damit der Empfänger sie zuordnen kann.',
   'app.lab.send.number': 'Probennummer <b>{number}</b>',
   'app.lab.send.numberHelp':
-    'Der Empfänger erhält eine Probennummer, nicht Ihren Namen oder den Namen des Datensatzes. Er kann trotzdem erkennen, wenn zwei Proben zu einem Datensatz gehören, und Porto oder Bezahlung können zeigen, wer Sie sind.',
+    'Der Empfänger erhält eine Probennummer. VeilCore nennt ihm weder Ihren Namen noch den Namen des Datensatzes. Er kann trotzdem erkennen, wenn zwei Proben zu einem Datensatz gehören, und Porto oder Bezahlung können zeigen, wer Sie sind.',
   'app.lab.send.speciesGoes': 'Geht auch mit: {species}.',
   'app.lab.send.addNames': 'Namen und Angaben ergänzen',
   'app.lab.send.dropNames': 'Namen weglassen',
   'app.lab.send.namesGo': 'Der Empfänger erhält: {details}.',
   'app.lab.send.alreadyPublic': 'Bei diesem Datensatz schon öffentlich: {list}. Wer nachsieht, kann das sehen.',
-  'app.lab.send.wentNumber': 'Der Empfänger erhält die Probennummer, nicht Ihren Namen oder den Namen des Datensatzes.',
+  'app.lab.send.wentNumber':
+    'Der Empfänger erhält die Probennummer. VeilCore nennt ihm weder Ihren Namen noch den Namen des Datensatzes.',
   'app.lab.send.failedClosed': 'Noch kein Code für {handle}. Ihre Eingaben stehen noch im Formular.',
   'app.lab.send.openAgain': 'Formular wieder öffnen',
   'app.lab.send.numbersSent': 'Probennummern, unter denen es gesendet wurde',
